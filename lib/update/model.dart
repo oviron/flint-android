@@ -150,11 +150,18 @@ String? parseSha256Digest(Object? raw) {
 
 bool isTrustedReleaseUrl(String rawUrl) {
   final uri = Uri.tryParse(rawUrl);
-  if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) return false;
+  if (uri == null ||
+      uri.scheme != 'https' ||
+      uri.host.isEmpty ||
+      uri.userInfo.isNotEmpty) {
+    return false;
+  }
   final host = uri.host.toLowerCase();
   return host == 'github.com' ||
       host == 'api.github.com' ||
-      host.endsWith('.githubusercontent.com');
+      (host.endsWith('.githubusercontent.com') &&
+          host.length > '.githubusercontent.com'.length &&
+          !host.startsWith('.'));
 }
 
 /// Parses a GitHub `/releases/latest` JSON payload into an [AppRelease]
