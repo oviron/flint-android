@@ -9,6 +9,7 @@ import android.provider.Settings
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import io.github.oviron.flint.common.GlobalState
+import io.github.oviron.flint.common.isPirateIconEnabled
 import io.github.oviron.flint.common.LifecycleSequencer
 import io.github.oviron.flint.common.RecoveryBudget
 import io.github.oviron.flint.common.shouldShowTileActionToast
@@ -243,6 +244,7 @@ object State {
             NotificationParams(
                 title = sharedState.currentProfileName,
                 stopText = sharedState.stopText,
+                pirateIcon = GlobalState.application.isPirateIconEnabled(),
             )
         )
     }

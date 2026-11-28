@@ -14,15 +14,11 @@ import android.os.Build
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.ContextCompat.getSystemService
-import androidx.core.content.pm.ShortcutInfoCompat
-import androidx.core.content.pm.ShortcutManagerCompat
-import androidx.core.graphics.drawable.IconCompat
+import io.github.oviron.flint.AppIconHelper
 import io.github.oviron.flint.AutoStartReceiver
-import io.github.oviron.flint.R
 import io.github.oviron.flint.common.Components
 import io.github.oviron.flint.common.GlobalState
-import io.github.oviron.flint.common.QuickAction
-import io.github.oviron.flint.common.quickIntent
+import io.github.oviron.flint.common.isPirateIconEnabled
 import io.github.oviron.flint.QuickTile
 import io.github.oviron.flint.getPackageIconPath
 import io.github.oviron.flint.healthStatsJson
@@ -86,25 +82,21 @@ private fun isInstalledAppsPermissionMissing(): Boolean {
         PackageManager.PERMISSION_GRANTED
 }
 
-private fun handleLauncherIconCall(context: Context, call: MethodCall, result: Result): Boolean {
-    val pm = context.packageManager
-    val pkg = context.packageName
-    val main = ComponentName(pkg, "${Components.PACKAGE_NAME}.LauncherDefault")
-    val pirate = ComponentName(pkg, "${Components.PACKAGE_NAME}.LauncherPirate")
+private fun handleLauncherIconCall(
+    context: Context,
+    activity: Activity?,
+    call: MethodCall,
+    result: Result,
+): Boolean {
     return when (call.method) {
         AppMethod.IS_PIRATE_ICON_ENABLED -> {
-            result.success(
-                pm.getComponentEnabledSetting(pirate) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-            )
+            result.success(context.isPirateIconEnabled())
             true
         }
 
         AppMethod.SET_PIRATE_ICON_ENABLED -> {
             val enabled = call.arguments as Boolean
-            val on = PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-            val off = PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-            pm.setComponentEnabledSetting(if (enabled) pirate else main, on, PackageManager.DONT_KILL_APP)
-            pm.setComponentEnabledSetting(if (enabled) main else pirate, off, PackageManager.DONT_KILL_APP)
+            AppIconHelper.applyPirateIcon(context, activity, enabled)
             result.success(true)
             true
         }
@@ -322,7 +314,7 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
             }
 
             else -> {
-                if (!handleLauncherIconCall(applicationContext, call, result)) {
+                if (!handleLauncherIconCall(applicationContext, activityRef?.get(), call, result)) {
                     result.notImplemented()
                 }
             }
@@ -343,19 +335,10 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
     }
 
     private fun initShortcuts(label: String) {
-        val shortcut = with(ShortcutInfoCompat.Builder(GlobalState.application, "toggle")) {
-            setShortLabel(label)
-            setIcon(
-                IconCompat.createWithResource(
-                    GlobalState.application,
-                    R.mipmap.ic_launcher_round,
-                )
-            )
-            setIntent(QuickAction.TOGGLE.quickIntent)
-            build()
-        }
-        ShortcutManagerCompat.setDynamicShortcuts(
-            GlobalState.application, listOf(shortcut)
+        AppIconHelper.updateToggleShortcut(
+            GlobalState.application,
+            label,
+            GlobalState.application.isPirateIconEnabled(),
         )
     }
 

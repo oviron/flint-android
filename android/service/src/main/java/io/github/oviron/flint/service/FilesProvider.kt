@@ -6,6 +6,7 @@ import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.DocumentsProvider
+import io.github.oviron.flint.common.isPirateIconEnabled
 import java.io.File
 import java.io.FileNotFoundException
 
@@ -40,7 +41,12 @@ class FilesProvider : DocumentsProvider() {
             newRow().apply {
                 add(DocumentsContract.Root.COLUMN_ROOT_ID, DEFAULT_ROOT_ID)
                 add(DocumentsContract.Root.COLUMN_FLAGS, DocumentsContract.Root.FLAG_LOCAL_ONLY)
-                add(DocumentsContract.Root.COLUMN_ICON, R.drawable.ic_service)
+                val icon = if (context?.isPirateIconEnabled() == true) {
+                    R.drawable.ic_service_pirate
+                } else {
+                    R.drawable.ic_service
+                }
+                add(DocumentsContract.Root.COLUMN_ICON, icon)
                 add(DocumentsContract.Root.COLUMN_TITLE, "Flint")
                 add(DocumentsContract.Root.COLUMN_SUMMARY, "Data")
                 add(DocumentsContract.Root.COLUMN_DOCUMENT_ID, "/")

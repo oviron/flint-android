@@ -725,7 +725,7 @@
   "libLoadFailed": "所选 {version} 加载失败",
   "license": "许可证",
   "pirateIcon": "弗林特船长图标",
-  "pirateIconDesc": "在启动器中使用海盗图标",
+  "pirateIconDesc": "在启动器、启动画面和通知栏中使用海盗图标",
   "updates": "更新",
   "checkForUpdates": "检查更新",
   "autoCheckUpdates": "自动检查更新",

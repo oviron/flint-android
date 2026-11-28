@@ -725,7 +725,7 @@
   "libLoadFailed": "選択した {version} の読み込みに失敗しました",
   "license": "ライセンス",
   "pirateIcon": "キャプテン・フリントのアイコン",
-  "pirateIconDesc": "ランチャーで海賊アイコンを使用する",
+  "pirateIconDesc": "ランチャー、起動画面、通知に海賊アイコンを使用する",
   "updates": "アップデート",
   "checkForUpdates": "アップデートを確認",
   "autoCheckUpdates": "自動で更新を確認",

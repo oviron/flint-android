@@ -1,0 +1,32 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="68"
+    android:viewportHeight="68">
+    <group
+        android:translateX="-20"
+        android:translateY="-20">
+        <!-- Pirate Hat with spark emblem cutout -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M24.2,47.1 C25.1,41.7 30.7,39.5 36.1,37.8 C39.5,28.3 46.0,24.0 54,24.0 C62.0,24.0 68.5,28.3 71.9,37.8 C77.3,39.5 82.9,41.7 83.8,47.1 C84.2,51.0 78.4,52.1 73.4,51.4 Q64.6,48.2 54,48.2 Q43.4,48.2 34.6,51.4 C29.6,52.1 23.8,51.0 24.2,47.1 Z M54,31.5 L58.3,37.4 L54,43.2 L49.7,37.4 Z" />
+        <!-- Skull with eyes, nose, and teeth cutouts -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M37.6,53.6 C41.5,51.2 47.7,50.8 54,50.8 C60.3,50.8 66.5,51.2 70.4,53.6 C72.8,56.2 73.2,60.4 71.7,63.8 L66.5,68.7 L65.2,77.5 L58.8,81.6 L49.2,81.6 L42.8,77.5 L41.5,68.7 L36.3,63.8 C34.8,60.4 35.2,56.2 37.6,53.6 Z M40.8,57.4 L50.5,60.2 C51.0,64.6 48.0,66.7 44.5,66.3 C40.8,65.6 40.0,61.5 40.8,57.4 Z M67.2,57.4 L57.5,60.2 C57.0,64.6 60.0,66.7 63.5,66.3 C67.2,65.6 68.0,61.5 67.2,57.4 Z M54,65.6 L56.8,71.3 L51.2,71.3 Z M48.0,75.2 L49.6,75.2 L49.6,80.4 L48.0,80.4 Z M53.2,75.2 L54.8,75.2 L54.8,80.4 L53.2,80.4 Z M58.4,75.2 L60.0,75.2 L60.0,80.4 L58.4,80.4 Z" />
+        <!-- Pipe stem -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M61.8,73.4 L74.1,79.0 L72.1,82.5 L60.3,76.5 Z" />
+        <!-- Pipe bowl -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M73.5,71.9 L78.8,71.9 Q81.6,71.9 81.6,74.7 L81.6,81.2 Q81.6,84.0 78.8,84.0 L73.5,84.0 Q70.8,84.0 70.8,81.2 L70.8,74.7 Q70.8,71.9 73.5,71.9 Z" />
+        <!-- Flame / smoke wisp -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M76.7,69.5 C80.3,66.9 82.7,63.1 80.6,60.0 C78.6,57.2 74.5,55.5 76.0,51.6 C77.3,49.2 79.1,48.2 79.7,46.9 C75.6,49.2 71.7,53.1 73.2,57.0 C75.2,61.3 77.5,65.4 76.7,69.5 Z" />
+    </group>
+</vector>

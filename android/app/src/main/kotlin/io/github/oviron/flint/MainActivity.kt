@@ -2,6 +2,7 @@ package io.github.oviron.flint
 
 import android.os.Bundle
 import io.github.oviron.flint.common.GlobalState
+import io.github.oviron.flint.common.isPirateIconEnabled
 import io.github.oviron.flint.plugins.AppPlugin
 import io.github.oviron.flint.plugins.LibraryPlugin
 import io.github.oviron.flint.plugins.NetworkRulesPlugin
@@ -21,6 +22,7 @@ class MainActivity : FlutterActivity(),
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppIconHelper.applyTaskIcon(this, isPirateIconEnabled())
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {

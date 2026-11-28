@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.graphics.drawable.Icon
 import android.os.Build
 import androidx.core.content.ContextCompat
+import io.github.oviron.flint.common.isPirateIconEnabled
 
 // A Quick Settings tile is never placed automatically; the user has to drag it
 // in from the QS editor. Android 13 added a system prompt that does it in one
@@ -32,8 +33,8 @@ object QuickTile {
             ComponentName(activity, TileService::class.java),
             label,
             // Non-transitive R: the tile drawable lives in the :service module,
-            // same one the manifest points the TileService at.
-            Icon.createWithResource(activity, io.github.oviron.flint.service.R.drawable.ic),
+            // matching the active Flint/pirate icon.
+            Icon.createWithResource(activity, AppIconHelper.statusIconRes(activity.isPirateIconEnabled())),
             { it.run() },
             { onResult(it) },
         )

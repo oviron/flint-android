@@ -8,8 +8,10 @@ import android.content.Intent
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
-import io.github.oviron.flint.MainActivity
+import io.github.oviron.flint.AppIconHelper
 import io.github.oviron.flint.R
+import io.github.oviron.flint.common.activeLaunchIntent
+import io.github.oviron.flint.common.isPirateIconEnabled
 import io.github.oviron.flint.common.startForegroundCompat
 
 // Resident foreground service in the default (UI) process. Its whole job is to
@@ -19,6 +21,7 @@ class NetworkRulesService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        instance = this
         startForegroundCompat(NOTIFICATION_ID, buildNotification())
         NetworkRulesController.start(this)
     }
@@ -26,6 +29,7 @@ class NetworkRulesService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
 
     override fun onDestroy() {
+        if (instance === this) instance = null
         NetworkRulesController.stop()
         super.onDestroy()
     }
@@ -46,28 +50,34 @@ class NetworkRulesService : Service() {
             }
         }
         val open = NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(AppIconHelper.statusIconRes(isPirateIconEnabled()))
             .setContentTitle("Flint")
             .setContentText(getString(R.string.network_rules_notification))
             .setOngoing(true)
             .setShowWhen(false)
             .setPriority(NotificationCompat.PRIORITY_LOW)
-        Intent(this, MainActivity::class.java).let {
-            it.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            open.setContentIntent(
-                android.app.PendingIntent.getActivity(
-                    this,
-                    0,
-                    it,
-                    android.app.PendingIntent.FLAG_IMMUTABLE,
-                ),
-            )
-        }
+        open.setContentIntent(
+            android.app.PendingIntent.getActivity(
+                this,
+                0,
+                activeLaunchIntent(),
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
+            ),
+        )
         return open.build()
     }
 
     companion object {
         const val CHANNEL = "FlintNetworkRules"
         const val NOTIFICATION_ID = 2
+
+        @Volatile
+        private var instance: NetworkRulesService? = null
+
+        fun refreshNotification() {
+            val service = instance ?: return
+            val manager = service.getSystemService(NotificationManager::class.java) ?: return
+            runCatching { manager.notify(NOTIFICATION_ID, service.buildNotification()) }
+        }
     }
 }
