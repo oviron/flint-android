@@ -617,7 +617,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pinned": MessageLookupByLibrary.simpleMessage("固定中"),
     "pirateIcon": MessageLookupByLibrary.simpleMessage("キャプテン・フリントのアイコン"),
     "pirateIconDesc": MessageLookupByLibrary.simpleMessage(
-      "ランチャー、起動画面、通知に海賊アイコンを使用する",
+      "OSが対応する範囲でランチャー、起動画面、タイル、通知に海賊アイコンを使用する",
     ),
     "pleaseBindWebDAV": MessageLookupByLibrary.simpleMessage(
       "WebDAVをバインドしてください",

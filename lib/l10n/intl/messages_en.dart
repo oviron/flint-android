@@ -740,7 +740,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pinned": MessageLookupByLibrary.simpleMessage("Pinned"),
     "pirateIcon": MessageLookupByLibrary.simpleMessage("Captain Flint icon"),
     "pirateIconDesc": MessageLookupByLibrary.simpleMessage(
-      "Use the pirate icon for the launcher, splash, and notifications",
+      "Use the pirate icon across launcher, splash, tile, and notifications where supported by the OS",
     ),
     "pleaseBindWebDAV": MessageLookupByLibrary.simpleMessage(
       "Please bind WebDAV",
