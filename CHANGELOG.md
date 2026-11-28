@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.2.1 - 2026-11-28
+
+- Fix in-app update checks and APK downloads failing while the VPN is active under strict routing profiles (such as `MATCH,REJECT`) by routing direct GitHub requests over the physical (`NET_CAPABILITY_NOT_VPN`) network with automatic fallback to the local proxy.
+- Map TLS and socket transport errors to the network error message instead of "Unknown network error".
+- Move the Updates section (manual check and automatic-check toggle) from About into General Settings.
+
 ## v0.2.0 - 2026-11-28
 
 - In-app auto-update from GitHub Releases for signed release builds (`io.github.oviron.flint`), with daily background checks, manual check and opt-out toggle in About, a dismissible Dashboard update banner, and a release-notes/progress dialog.
