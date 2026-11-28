@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.2.0 - 2026-11-28
+
+- In-app auto-update from GitHub Releases for signed release builds (`io.github.oviron.flint`), with daily background checks, manual check and opt-out toggle in About, a dismissible Dashboard update banner, and a release-notes/progress dialog.
+- Verifies GitHub SHA-256 asset digest, trusted HTTPS hosts across redirects, matching APK ABI, package name, version name, monotonic version code, and signing certificate before installing through Android `PackageInstaller`.
+- Downloads directly first and automatically falls back to the active local proxy when the tunnel is running.
+
 ## v0.1.0 - 2026-11-28
 
 First release of Flint for Android (`io.github.oviron.flint`).
