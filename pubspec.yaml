@@ -15,8 +15,8 @@ dependencies:
   defer_pointer: ^0.0.2
   device_info_plus: ^12.2.0
   dio: ^5.8.0+1
-  drift: ^2.29.0
-  drift_flutter: ^0.2.7
+  drift: ^2.35.4
+  drift_flutter: ^0.3.1
   dynamic_color: ^1.8.1
   emoji_regex: ^0.0.5
   ffi: ^2.1.4
@@ -27,13 +27,13 @@ dependencies:
   flutter_js: ^0.8.7
   flutter_localizations:
     sdk: flutter
-  flutter_riverpod: ^3.0.0
+  flutter_riverpod: ^3.5.0
   flutter_svg: ^2.1.0
   freezed_annotation: ^3.1.0
   image_picker: ^1.2.0
-  intl: ^0.20.2
-  json_annotation: ^4.9.0
-  material_color_utilities: ^0.11.1
+  intl: ^0.20.3
+  json_annotation: ^4.12.0
+  material_color_utilities: ^0.13.0
   mobile_scanner: ^7.0.1
   package_info_plus: ^9.0.0
   path: ^1.9.0
@@ -41,9 +41,9 @@ dependencies:
   permission_handler: ^12.0.1
   re_editor: ^0.8.0
   re_highlight: ^0.0.3
-  riverpod: ^3.0.0
-  riverpod_annotation: ^3.0.0
-  shared_preferences: ^2.5.3
+  riverpod: ^3.5.0
+  riverpod_annotation: ^4.0.8
+  shared_preferences: ^2.5.6
   super_sliver_list: ^0.4.1
   uni_platform: ^0.1.3
   url_launcher: ^6.3.2
@@ -53,16 +53,16 @@ dependencies:
   yaml_writer: ^2.1.0
 dev_dependencies:
   args: ^2.4.2
-  build_runner: ^2.7.1
-  dart_code_linter: ^3.1.1
-  drift_dev: ^2.29.0
+  build_runner: ^2.17.1
+  dart_code_linter: ^4.4.5
+  drift_dev: ^2.35.3
   fake_async: ^1.3.1
   flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
-  freezed: ^3.2.0
-  json_serializable: ^6.7.1
-  riverpod_generator: ^3.0.0
+  freezed: ^4.0.3
+  json_serializable: ^6.15.2
+  riverpod_generator: ^4.0.10
 
 flutter:
   uses-material-design: true
