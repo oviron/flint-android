@@ -1,5 +1,7 @@
 package io.github.oviron.flint
 
+import android.app.ActivityManager
+import android.graphics.Bitmap
 import android.os.Bundle
 import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.isPirateIconEnabled
@@ -20,9 +22,39 @@ import kotlinx.coroutines.launch
 class MainActivity : FlutterActivity(),
     CoroutineScope by CoroutineScope(SupervisorJob() + Dispatchers.Default) {
 
+    private var lastTaskDescription: ActivityManager.TaskDescription? = null
+    private var cachedPirateIcon: Boolean? = null
+    private var cachedTaskIcon: Bitmap? = null
+
+    private fun taskIconBitmap(pirate: Boolean): Bitmap? {
+        if (cachedPirateIcon != pirate || cachedTaskIcon == null) {
+            cachedPirateIcon = pirate
+            cachedTaskIcon = AppIconHelper.renderLauncherIconBitmap(this, pirate)
+        }
+        return cachedTaskIcon
+    }
+
+    fun refreshTaskIcon(pirate: Boolean) {
+        val desc = AppIconHelper.withTaskIcon(lastTaskDescription, taskIconBitmap(pirate)) ?: return
+        runCatching { super.setTaskDescription(desc) }
+    }
+
+    override fun setTaskDescription(taskDescription: ActivityManager.TaskDescription?) {
+        val pirate = cachedPirateIcon ?: isPirateIconEnabled()
+        val bitmap = taskIconBitmap(pirate)
+        @Suppress("DEPRECATION")
+        if (bitmap == null || taskDescription?.icon === bitmap) {
+            super.setTaskDescription(taskDescription)
+            return
+        }
+        lastTaskDescription = taskDescription
+        val enriched = AppIconHelper.withTaskIcon(taskDescription, bitmap)
+        super.setTaskDescription(enriched ?: taskDescription)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        AppIconHelper.applyTaskIcon(this, isPirateIconEnabled())
+        refreshTaskIcon(isPirateIconEnabled())
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -42,6 +74,9 @@ class MainActivity : FlutterActivity(),
             Service.setEventListener(null)
         }
         State.flutterEngine = null
+        cachedTaskIcon = null
+        cachedPirateIcon = null
+        lastTaskDescription = null
         super.onDestroy()
     }
 }

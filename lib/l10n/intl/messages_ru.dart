@@ -773,7 +773,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Иконка капитана Флинта",
     ),
     "pirateIconDesc": MessageLookupByLibrary.simpleMessage(
-      "Использовать пиратскую иконку в лаунчере, на заставке и в шторке",
+      "Использовать пиратскую иконку в лаунчере, на заставке, в плитке и уведомлениях (где позволяет система)",
     ),
     "pleaseBindWebDAV": MessageLookupByLibrary.simpleMessage(
       "Пожалуйста, привяжите WebDAV",

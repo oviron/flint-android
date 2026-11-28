@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 object AppIconHelper {
     private const val SHORTCUT_TOGGLE_ID = "toggle"
     private const val TASK_ICON_SIZE_PX = 192
+    private const val OPAQUE_ALPHA_MASK = 0xFF000000.toInt()
 
     fun statusIconRes(pirate: Boolean): Int =
         if (pirate) {
@@ -45,16 +46,34 @@ object AppIconHelper {
         return ComponentName(context.packageName, "${Components.PACKAGE_NAME}.$name")
     }
 
-    // Pass an in-memory Bitmap so AOSP Launcher3 Quickstep TaskIconCache updates
-    // Recents immediately on API 24..37 instead of falling back to the component icon.
-    fun applyTaskIcon(activity: Activity, pirate: Boolean) {
-        val drawable = ContextCompat.getDrawable(activity, launcherIconRoundRes(activity, pirate)) ?: return
-        val bitmap = Bitmap.createBitmap(TASK_ICON_SIZE_PX, TASK_ICON_SIZE_PX, Bitmap.Config.ARGB_8888)
+    fun renderLauncherIconBitmap(context: Context, pirate: Boolean, sizePx: Int = TASK_ICON_SIZE_PX): Bitmap? {
+        val drawable = ContextCompat.getDrawable(context, launcherIconRoundRes(context, pirate)) ?: return null
+        val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         drawable.setBounds(0, 0, canvas.width, canvas.height)
         drawable.draw(canvas)
+        return bitmap
+    }
+
+    // Pass an in-memory Bitmap so AOSP Launcher3 Quickstep TaskIconCache updates
+    // Recents immediately on API 24..37 instead of falling back to the component icon.
+    fun withTaskIcon(
+        base: ActivityManager.TaskDescription?,
+        bitmap: Bitmap?,
+    ): ActivityManager.TaskDescription? {
+        if (bitmap == null) return base
+        val primaryColor = base?.primaryColor ?: 0
+        val opaqueColor = if (primaryColor != 0) primaryColor or OPAQUE_ALPHA_MASK else 0
         @Suppress("DEPRECATION")
-        val desc = ActivityManager.TaskDescription(null, bitmap)
+        return ActivityManager.TaskDescription(base?.label, bitmap, opaqueColor)
+    }
+
+    fun applyTaskIcon(activity: Activity, pirate: Boolean) {
+        if (activity is MainActivity) {
+            activity.refreshTaskIcon(pirate)
+            return
+        }
+        val desc = withTaskIcon(null, renderLauncherIconBitmap(activity, pirate)) ?: return
         runCatching { activity.setTaskDescription(desc) }
     }
 
