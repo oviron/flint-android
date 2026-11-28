@@ -15,7 +15,6 @@ import androidx.core.graphics.drawable.IconCompat
 import io.github.oviron.flint.common.Components
 import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.QuickAction
-import io.github.oviron.flint.common.isPirateIconEnabled
 import io.github.oviron.flint.common.quickIntent
 import io.github.oviron.flint.networkrules.NetworkRulesService
 import kotlinx.coroutines.launch
@@ -70,7 +69,15 @@ object AppIconHelper {
     }
 
     fun applyPirateIcon(context: Context, activity: Activity?, enabled: Boolean) {
-        if (context.isPirateIconEnabled() == enabled) return
+        val pm = context.packageManager
+        val main = launcherAlias(context, pirate = false)
+        val pirate = launcherAlias(context, pirate = true)
+        val pirateOn = pm.getComponentEnabledSetting(pirate) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        val mainState = pm.getComponentEnabledSetting(main)
+        val mainOn = mainState == PackageManager.COMPONENT_ENABLED_STATE_ENABLED ||
+            mainState == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+        if (pirateOn == enabled && mainOn != enabled) return
+
         // Read the existing localized shortcut label BEFORE disabling the old alias:
         // disabling the alias can cause ShortcutService to prune its shortcuts.
         val existingLabel = ShortcutManagerCompat.getDynamicShortcuts(context)
@@ -78,9 +85,6 @@ object AppIconHelper {
             ?.shortLabel
             ?.toString()
 
-        val pm = context.packageManager
-        val main = launcherAlias(context, pirate = false)
-        val pirate = launcherAlias(context, pirate = true)
         val on = PackageManager.COMPONENT_ENABLED_STATE_ENABLED
         val off = PackageManager.COMPONENT_ENABLED_STATE_DISABLED
         pm.setComponentEnabledSetting(if (enabled) pirate else main, on, PackageManager.DONT_KILL_APP)
