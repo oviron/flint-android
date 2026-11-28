@@ -725,5 +725,34 @@
   "libLoadFailed": "Выбранное {version} не загрузилось",
   "license": "Лицензия",
   "pirateIcon": "Иконка капитана Флинта",
-  "pirateIconDesc": "Использовать пиратскую иконку в лаунчере"
+  "pirateIconDesc": "Использовать пиратскую иконку в лаунчере",
+  "updates": "Обновления",
+  "checkForUpdates": "Проверить обновления",
+  "autoCheckUpdates": "Проверять автоматически",
+  "autoCheckUpdatesDesc": "Проверять релизы на GitHub раз в день",
+  "checkingForUpdates": "Проверка обновлений…",
+  "upToDate": "Установлена последняя версия",
+  "updateAvailable": "Доступен Flint {version}",
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {}
+    }
+  },
+  "updateToVersion": "Обновить до {version}",
+  "@updateToVersion": {
+    "placeholders": {
+      "version": {}
+    }
+  },
+  "updateDownloading": "Загрузка обновления…",
+  "updateInstalling": "Установка обновления…",
+  "updateInstall": "Установить",
+  "updateLater": "Позже",
+  "updateReleaseBuildsOnly": "Обновления приходят в релизные сборки",
+  "updateCheckFailed": "Не удалось проверить обновления",
+  "updateInstallFailed": "Не удалось установить обновление",
+  "updatePermissionTitle": "Разрешить установку приложений",
+  "updatePermissionBody": "Android требует разрешение на установку обновлений из Flint. Включите его в настройках и вернитесь сюда.",
+  "updateOpenSettings": "Открыть настройки",
+  "updateTapToInstall": "Нажмите, чтобы посмотреть и установить"
 }

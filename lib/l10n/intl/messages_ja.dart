@@ -93,9 +93,13 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m34(app) => "${app} から移行";
 
-  static String m35(label) => "${label}はURLである必要があります";
+  static String m35(version) => "Flint ${version} が利用可能です";
 
-  static String m36(count) => "${count}年前";
+  static String m36(version) => "バージョン ${version} に更新";
+
+  static String m37(label) => "${label}はURLである必要があります";
+
+  static String m38(count) => "${count}年前";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -131,6 +135,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "application": MessageLookupByLibrary.simpleMessage("アプリケーション"),
     "applicationDesc": MessageLookupByLibrary.simpleMessage("アプリ関連設定を変更"),
     "auto": MessageLookupByLibrary.simpleMessage("自動"),
+    "autoCheckUpdates": MessageLookupByLibrary.simpleMessage("自動で更新を確認"),
+    "autoCheckUpdatesDesc": MessageLookupByLibrary.simpleMessage(
+      "1日1回 GitHub のリリースを確認します",
+    ),
     "autoCloseConnections": MessageLookupByLibrary.simpleMessage(
       "ノード切替時に接続を切断",
     ),
@@ -159,6 +167,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "キャッシュが破損しています。クリアしますか？",
     ),
     "cancel": MessageLookupByLibrary.simpleMessage("キャンセル"),
+    "checkForUpdates": MessageLookupByLibrary.simpleMessage("アップデートを確認"),
+    "checkingForUpdates": MessageLookupByLibrary.simpleMessage("アップデートを確認中…"),
     "clearData": MessageLookupByLibrary.simpleMessage("データを消去"),
     "colorSchemes": MessageLookupByLibrary.simpleMessage("カラースキーム"),
     "comingSoon": MessageLookupByLibrary.simpleMessage("近日公開"),
@@ -416,6 +426,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "libraryVersionDesc": MessageLookupByLibrary.simpleMessage(
       "mihomoコアのバージョンをダウンロードして切り替え",
     ),
+    "license": MessageLookupByLibrary.simpleMessage("ライセンス"),
     "light": MessageLookupByLibrary.simpleMessage("ライト"),
     "list": MessageLookupByLibrary.simpleMessage("リスト"),
     "listen": MessageLookupByLibrary.simpleMessage("リスン"),
@@ -604,6 +615,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "permissionNotNow": MessageLookupByLibrary.simpleMessage("今はしない"),
     "permissionRequiredHint": MessageLookupByLibrary.simpleMessage("権限が必要です"),
     "pinned": MessageLookupByLibrary.simpleMessage("固定中"),
+    "pirateIcon": MessageLookupByLibrary.simpleMessage("キャプテン・フリントのアイコン"),
+    "pirateIconDesc": MessageLookupByLibrary.simpleMessage("ランチャーで海賊アイコンを使用する"),
     "pleaseBindWebDAV": MessageLookupByLibrary.simpleMessage(
       "WebDAVをバインドしてください",
     ),
@@ -1080,10 +1093,39 @@ class MessageLookup extends MessageLookupByLibrary {
     "undo": MessageLookupByLibrary.simpleMessage("元に戻す"),
     "unknownNetworkError": MessageLookupByLibrary.simpleMessage("不明なネットワークエラー"),
     "unnamed": MessageLookupByLibrary.simpleMessage("無題"),
+    "upToDate": MessageLookupByLibrary.simpleMessage("最新バージョンです"),
+    "updateAvailable": m35,
+    "updateCheckFailed": MessageLookupByLibrary.simpleMessage(
+      "アップデートの確認に失敗しました",
+    ),
+    "updateDownloading": MessageLookupByLibrary.simpleMessage(
+      "アップデートをダウンロード中…",
+    ),
+    "updateInstall": MessageLookupByLibrary.simpleMessage("インストール"),
+    "updateInstallFailed": MessageLookupByLibrary.simpleMessage(
+      "アップデートのインストールに失敗しました",
+    ),
+    "updateInstalling": MessageLookupByLibrary.simpleMessage("アップデートをインストール中…"),
+    "updateLater": MessageLookupByLibrary.simpleMessage("後で"),
+    "updateOpenSettings": MessageLookupByLibrary.simpleMessage("設定を開く"),
+    "updatePermissionBody": MessageLookupByLibrary.simpleMessage(
+      "Flint からアップデートをインストールするには Android の権限が必要です。設定で許可してから戻ってください。",
+    ),
+    "updatePermissionTitle": MessageLookupByLibrary.simpleMessage(
+      "アプリのインストールを許可",
+    ),
+    "updateReleaseBuildsOnly": MessageLookupByLibrary.simpleMessage(
+      "アップデートはリリースビルドにのみ配信されます",
+    ),
+    "updateTapToInstall": MessageLookupByLibrary.simpleMessage(
+      "タップして詳細を表示・インストール",
+    ),
+    "updateToVersion": m36,
+    "updates": MessageLookupByLibrary.simpleMessage("アップデート"),
     "upload": MessageLookupByLibrary.simpleMessage("アップロード"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("URL経由でプロファイルを取得"),
-    "urlTip": m35,
+    "urlTip": m37,
     "useHosts": MessageLookupByLibrary.simpleMessage("ホストを使用"),
     "useSystemHosts": MessageLookupByLibrary.simpleMessage("システムホストを使用"),
     "userAgent": MessageLookupByLibrary.simpleMessage("User-Agent"),
@@ -1106,10 +1148,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "vpnSettings": MessageLookupByLibrary.simpleMessage("VPN設定"),
     "webDAVConfiguration": MessageLookupByLibrary.simpleMessage("WebDAV設定"),
-    "yearsAgo": m36,
-    "license": MessageLookupByLibrary.simpleMessage("ライセンス"),
-    "pirateIcon": MessageLookupByLibrary.simpleMessage("キャプテン・フリントのアイコン"),
-    "pirateIconDesc": MessageLookupByLibrary.simpleMessage("ランチャーで海賊アイコンを使用する"),
+    "yearsAgo": m38,
     "zh_CN": MessageLookupByLibrary.simpleMessage("簡体字中国語"),
   };
 }

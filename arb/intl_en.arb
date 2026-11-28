@@ -725,5 +725,34 @@
   "libLoadFailed": "Selected {version} failed to load",
   "license": "License",
   "pirateIcon": "Captain Flint icon",
-  "pirateIconDesc": "Use the pirate icon in the launcher"
+  "pirateIconDesc": "Use the pirate icon in the launcher",
+  "updates": "Updates",
+  "checkForUpdates": "Check for updates",
+  "autoCheckUpdates": "Check automatically",
+  "autoCheckUpdatesDesc": "Check GitHub releases once a day",
+  "checkingForUpdates": "Checking for updates…",
+  "upToDate": "Up to date",
+  "updateAvailable": "Flint {version} available",
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {}
+    }
+  },
+  "updateToVersion": "Update to {version}",
+  "@updateToVersion": {
+    "placeholders": {
+      "version": {}
+    }
+  },
+  "updateDownloading": "Downloading update…",
+  "updateInstalling": "Installing update…",
+  "updateInstall": "Install",
+  "updateLater": "Later",
+  "updateReleaseBuildsOnly": "Updates are delivered to release builds",
+  "updateCheckFailed": "Could not check for updates",
+  "updateInstallFailed": "Could not install update",
+  "updatePermissionTitle": "Allow app installs",
+  "updatePermissionBody": "Android requires permission to install updates from Flint. Allow it in Settings, then return here.",
+  "updateOpenSettings": "Open settings",
+  "updateTapToInstall": "Tap to view and install"
 }

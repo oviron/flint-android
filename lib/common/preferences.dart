@@ -151,6 +151,23 @@ class Preferences {
     }
   }
 
+  Future<Map<String, dynamic>?> getAppUpdateCache() async {
+    try {
+      final preferences = await sharedPreferencesCompleter.future;
+      final raw = preferences?.getString('appUpdateCache');
+      if (raw == null) return null;
+      return (json.decode(raw) as Map).cast<String, dynamic>();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<bool> setAppUpdateCache(Map<String, dynamic> value) async {
+    final preferences = await sharedPreferencesCompleter.future;
+    return await preferences?.setString('appUpdateCache', json.encode(value)) ??
+        false;
+  }
+
   /// Device values the other local build of the app hands over with its data;
   /// group snapshots are keyed by profile ids that come along.
   Future<void> importTransferred(Map<String, Object?> values) async {

@@ -725,5 +725,34 @@
   "libLoadFailed": "選択した {version} の読み込みに失敗しました",
   "license": "ライセンス",
   "pirateIcon": "キャプテン・フリントのアイコン",
-  "pirateIconDesc": "ランチャーで海賊アイコンを使用する"
+  "pirateIconDesc": "ランチャーで海賊アイコンを使用する",
+  "updates": "アップデート",
+  "checkForUpdates": "アップデートを確認",
+  "autoCheckUpdates": "自動で更新を確認",
+  "autoCheckUpdatesDesc": "1日1回 GitHub のリリースを確認します",
+  "checkingForUpdates": "アップデートを確認中…",
+  "upToDate": "最新バージョンです",
+  "updateAvailable": "Flint {version} が利用可能です",
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {}
+    }
+  },
+  "updateToVersion": "バージョン {version} に更新",
+  "@updateToVersion": {
+    "placeholders": {
+      "version": {}
+    }
+  },
+  "updateDownloading": "アップデートをダウンロード中…",
+  "updateInstalling": "アップデートをインストール中…",
+  "updateInstall": "インストール",
+  "updateLater": "後で",
+  "updateReleaseBuildsOnly": "アップデートはリリースビルドにのみ配信されます",
+  "updateCheckFailed": "アップデートの確認に失敗しました",
+  "updateInstallFailed": "アップデートのインストールに失敗しました",
+  "updatePermissionTitle": "アプリのインストールを許可",
+  "updatePermissionBody": "Flint からアップデートをインストールするには Android の権限が必要です。設定で許可してから戻ってください。",
+  "updateOpenSettings": "設定を開く",
+  "updateTapToInstall": "タップして詳細を表示・インストール"
 }

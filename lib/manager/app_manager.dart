@@ -6,6 +6,7 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/providers/location_permission.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/state.dart';
+import 'package:flint/update/providers.dart';
 import 'package:flint/widgets/active_polling.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -74,6 +75,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
           // Pick up a location grant/revoke made in system Settings while we
           // were backgrounded, so the network-rules banner never lies.
           ref.read(locationPermissionProvider.notifier).refresh();
+          unawaited(ref.read(appUpdateProvider.notifier).maybeAutoCheck());
         }
       });
     } else {

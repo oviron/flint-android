@@ -83,6 +83,7 @@ abstract class AppSettingProps with _$AppSettingProps {
     @Default(false) bool includeDavCredsInBackup,
     @Default(GeoUpdateInterval.weekly) GeoUpdateInterval geoUpdateInterval,
     DateTime? lastGeoUpdate,
+    @Default(true) bool autoCheckUpdate,
   }) = _AppSettingProps;
 
   factory AppSettingProps.fromJson(Map<String, Object?> json) =>

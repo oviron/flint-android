@@ -102,9 +102,13 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m34(app) => "Перенести из ${app}";
 
-  static String m35(label) => "${label} должен быть URL";
+  static String m35(version) => "Доступен Flint ${version}";
 
-  static String m36(count) =>
+  static String m36(version) => "Обновить до ${version}";
+
+  static String m37(label) => "${label} должен быть URL";
+
+  static String m38(count) =>
       "${Intl.plural(count, one: '${count} год назад', few: '${count} года назад', many: '${count} лет назад', other: '${count} года назад')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -153,6 +157,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Изменение настроек, связанных с приложением",
     ),
     "auto": MessageLookupByLibrary.simpleMessage("Авто"),
+    "autoCheckUpdates": MessageLookupByLibrary.simpleMessage(
+      "Проверять автоматически",
+    ),
+    "autoCheckUpdatesDesc": MessageLookupByLibrary.simpleMessage(
+      "Проверять релизы на GitHub раз в день",
+    ),
     "autoCloseConnections": MessageLookupByLibrary.simpleMessage(
       "Закрывать соединения при смене узла",
     ),
@@ -191,6 +201,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Кэш поврежден. Хотите очистить его?",
     ),
     "cancel": MessageLookupByLibrary.simpleMessage("Отмена"),
+    "checkForUpdates": MessageLookupByLibrary.simpleMessage(
+      "Проверить обновления",
+    ),
+    "checkingForUpdates": MessageLookupByLibrary.simpleMessage(
+      "Проверка обновлений…",
+    ),
     "clearData": MessageLookupByLibrary.simpleMessage("Очистить данные"),
     "colorSchemes": MessageLookupByLibrary.simpleMessage("Цветовые схемы"),
     "comingSoon": MessageLookupByLibrary.simpleMessage("Скоро"),
@@ -506,6 +522,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "libraryVersionDesc": MessageLookupByLibrary.simpleMessage(
       "Загрузка и переключение версии ядра mihomo",
     ),
+    "license": MessageLookupByLibrary.simpleMessage("Лицензия"),
     "light": MessageLookupByLibrary.simpleMessage("Светлый"),
     "list": MessageLookupByLibrary.simpleMessage("Список"),
     "listen": MessageLookupByLibrary.simpleMessage("Слушать"),
@@ -752,6 +769,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Требуется разрешение",
     ),
     "pinned": MessageLookupByLibrary.simpleMessage("Закреплён"),
+    "pirateIcon": MessageLookupByLibrary.simpleMessage(
+      "Иконка капитана Флинта",
+    ),
+    "pirateIconDesc": MessageLookupByLibrary.simpleMessage(
+      "Использовать пиратскую иконку в лаунчере",
+    ),
     "pleaseBindWebDAV": MessageLookupByLibrary.simpleMessage(
       "Пожалуйста, привяжите WebDAV",
     ),
@@ -1392,12 +1415,47 @@ class MessageLookup extends MessageLookupByLibrary {
       "Неизвестная сетевая ошибка",
     ),
     "unnamed": MessageLookupByLibrary.simpleMessage("Без имени"),
+    "upToDate": MessageLookupByLibrary.simpleMessage(
+      "Установлена последняя версия",
+    ),
+    "updateAvailable": m35,
+    "updateCheckFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось проверить обновления",
+    ),
+    "updateDownloading": MessageLookupByLibrary.simpleMessage(
+      "Загрузка обновления…",
+    ),
+    "updateInstall": MessageLookupByLibrary.simpleMessage("Установить"),
+    "updateInstallFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось установить обновление",
+    ),
+    "updateInstalling": MessageLookupByLibrary.simpleMessage(
+      "Установка обновления…",
+    ),
+    "updateLater": MessageLookupByLibrary.simpleMessage("Позже"),
+    "updateOpenSettings": MessageLookupByLibrary.simpleMessage(
+      "Открыть настройки",
+    ),
+    "updatePermissionBody": MessageLookupByLibrary.simpleMessage(
+      "Android требует разрешение на установку обновлений из Flint. Включите его в настройках и вернитесь сюда.",
+    ),
+    "updatePermissionTitle": MessageLookupByLibrary.simpleMessage(
+      "Разрешить установку приложений",
+    ),
+    "updateReleaseBuildsOnly": MessageLookupByLibrary.simpleMessage(
+      "Обновления приходят в релизные сборки",
+    ),
+    "updateTapToInstall": MessageLookupByLibrary.simpleMessage(
+      "Нажмите, чтобы посмотреть и установить",
+    ),
+    "updateToVersion": m36,
+    "updates": MessageLookupByLibrary.simpleMessage("Обновления"),
     "upload": MessageLookupByLibrary.simpleMessage("Загрузка"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage(
       "Получить профиль через URL",
     ),
-    "urlTip": m35,
+    "urlTip": m37,
     "useHosts": MessageLookupByLibrary.simpleMessage("Использовать hosts"),
     "useSystemHosts": MessageLookupByLibrary.simpleMessage(
       "Использовать системные hosts",
@@ -1424,14 +1482,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "webDAVConfiguration": MessageLookupByLibrary.simpleMessage(
       "Конфигурация WebDAV",
     ),
-    "yearsAgo": m36,
-    "license": MessageLookupByLibrary.simpleMessage("Лицензия"),
-    "pirateIcon": MessageLookupByLibrary.simpleMessage(
-      "Иконка капитана Флинта",
-    ),
-    "pirateIconDesc": MessageLookupByLibrary.simpleMessage(
-      "Использовать пиратскую иконку в лаунчере",
-    ),
+    "yearsAgo": m38,
     "zh_CN": MessageLookupByLibrary.simpleMessage("Упрощенный китайский"),
   };
 }

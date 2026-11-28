@@ -5957,6 +5957,176 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `Updates`
+  String get updates {
+    return Intl.message('Updates', name: 'updates', desc: '', args: []);
+  }
+
+  /// `Check for updates`
+  String get checkForUpdates {
+    return Intl.message(
+      'Check for updates',
+      name: 'checkForUpdates',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Check automatically`
+  String get autoCheckUpdates {
+    return Intl.message(
+      'Check automatically',
+      name: 'autoCheckUpdates',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Check GitHub releases once a day`
+  String get autoCheckUpdatesDesc {
+    return Intl.message(
+      'Check GitHub releases once a day',
+      name: 'autoCheckUpdatesDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Checking for updates…`
+  String get checkingForUpdates {
+    return Intl.message(
+      'Checking for updates…',
+      name: 'checkingForUpdates',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Up to date`
+  String get upToDate {
+    return Intl.message('Up to date', name: 'upToDate', desc: '', args: []);
+  }
+
+  /// `Flint {version} available`
+  String updateAvailable(Object version) {
+    return Intl.message(
+      'Flint $version available',
+      name: 'updateAvailable',
+      desc: '',
+      args: [version],
+    );
+  }
+
+  /// `Update to {version}`
+  String updateToVersion(Object version) {
+    return Intl.message(
+      'Update to $version',
+      name: 'updateToVersion',
+      desc: '',
+      args: [version],
+    );
+  }
+
+  /// `Downloading update…`
+  String get updateDownloading {
+    return Intl.message(
+      'Downloading update…',
+      name: 'updateDownloading',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Installing update…`
+  String get updateInstalling {
+    return Intl.message(
+      'Installing update…',
+      name: 'updateInstalling',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Install`
+  String get updateInstall {
+    return Intl.message('Install', name: 'updateInstall', desc: '', args: []);
+  }
+
+  /// `Later`
+  String get updateLater {
+    return Intl.message('Later', name: 'updateLater', desc: '', args: []);
+  }
+
+  /// `Updates are delivered to release builds`
+  String get updateReleaseBuildsOnly {
+    return Intl.message(
+      'Updates are delivered to release builds',
+      name: 'updateReleaseBuildsOnly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not check for updates`
+  String get updateCheckFailed {
+    return Intl.message(
+      'Could not check for updates',
+      name: 'updateCheckFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not install update`
+  String get updateInstallFailed {
+    return Intl.message(
+      'Could not install update',
+      name: 'updateInstallFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Allow app installs`
+  String get updatePermissionTitle {
+    return Intl.message(
+      'Allow app installs',
+      name: 'updatePermissionTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Android requires permission to install updates from Flint. Allow it in Settings, then return here.`
+  String get updatePermissionBody {
+    return Intl.message(
+      'Android requires permission to install updates from Flint. Allow it in Settings, then return here.',
+      name: 'updatePermissionBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Open settings`
+  String get updateOpenSettings {
+    return Intl.message(
+      'Open settings',
+      name: 'updateOpenSettings',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tap to view and install`
+  String get updateTapToInstall {
+    return Intl.message(
+      'Tap to view and install',
+      name: 'updateTapToInstall',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {
