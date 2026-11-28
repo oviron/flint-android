@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.2.2 - 2026-11-28
+
+- Apply the Captain Flint pirate icon toggle consistently across every dynamic surface: launcher adaptive and Material You monochrome themed icons, Android 12+ splash screen (including notification, deep-link, and Quick Settings launches), VPN and Network Rules status bar notifications, Quick Settings tile, home screen widget (including Android 15+ widget picker preview), dynamic toggle shortcut, Recents task icon, file provider root icon, and in-app Theme/About views.
+- Scale the pirate adaptive icon layer so the pipe stays inside circular launcher and splash masks.
+- Clarify in Theme settings that the Android system App Info screen always shows the default app icon.
+
 ## v0.2.1 - 2026-11-28
 
 - Fix in-app update checks and APK downloads failing while the VPN is active under strict routing profiles (such as `MATCH,REJECT`) by routing direct GitHub requests over the physical (`NET_CAPABILITY_NOT_VPN`) network with automatic fallback to the local proxy.
