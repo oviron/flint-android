@@ -1,0 +1,53 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Skull -->
+    <path
+        android:fillColor="#F0F5FA"
+        android:pathData="M37.6,51.4 C41.5,48.4 47.7,47.7 54,47.7 C60.3,47.7 66.5,48.4 70.4,51.4 C72.8,54.4 73.2,59.4 71.7,63.1 L66.5,68.7 L65.2,77.5 L58.8,81.6 L49.2,81.6 L42.8,77.5 L41.5,68.7 L36.3,63.1 C34.8,59.4 35.2,54.4 37.6,51.4 Z" />
+    <!-- Pirate Hat -->
+    <path
+        android:fillColor="#1A3246"
+        android:pathData="M24.2,47.1 C25.1,41.7 30.7,39.5 36.1,37.8 C39.5,28.3 46.0,24.0 54,24.0 C62.0,24.0 68.5,28.3 71.9,37.8 C77.3,39.5 82.9,41.7 83.8,47.1 C84.2,51.0 78.4,52.1 73.4,51.4 Q64.6,48.2 54,48.2 Q43.4,48.2 34.6,51.4 C29.6,52.1 23.8,51.0 24.2,47.1 Z" />
+    <!-- Hat Rim Highlight -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M24.8,46.7 C26.4,42.6 31.3,40.6 36.9,38.7 C40.4,29.8 46.4,25.7 54,25.7 C61.6,25.7 67.6,29.8 71.1,38.7 C76.7,40.6 81.6,42.6 83.2,46.7" />
+    <!-- Orange Spark Emblem on Hat -->
+    <path
+        android:fillColor="#FF6600"
+        android:pathData="M54,31.5 L58.3,37.4 L54,43.2 L49.7,37.4 Z" />
+    <!-- Eyes & Nose -->
+    <path
+        android:fillColor="#0B1A26"
+        android:pathData="M40.8,57.2 L50.5,60.0 C51.0,64.4 48.0,66.5 44.5,66.1 C40.8,65.4 40.0,61.3 40.8,57.2 Z" />
+    <path
+        android:fillColor="#0B1A26"
+        android:pathData="M67.2,57.2 L57.5,60.0 C57.0,64.4 60.0,66.5 63.5,66.1 C67.2,65.4 68.0,61.3 67.2,57.2 Z" />
+    <path
+        android:fillColor="#0B1A26"
+        android:pathData="M54,65.4 L56.8,71.1 L51.2,71.1 Z" />
+    <!-- Teeth -->
+    <path
+        android:strokeColor="#0B1A26"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:pathData="M48.8,74.9 L48.8,80.3 M54,74.9 L54,80.3 M59.2,74.9 L59.2,80.3" />
+    <!-- Pipe Stem -->
+    <path
+        android:fillColor="#162430"
+        android:pathData="M61.8,73.4 L74.1,79.0 L72.1,82.5 L60.3,76.5 Z" />
+    <!-- Pipe Bowl -->
+    <path
+        android:fillColor="#FF5A00"
+        android:pathData="M73.5,71.9 L78.8,71.9 Q81.6,71.9 81.6,74.7 L81.6,81.2 Q81.6,84.0 78.8,84.0 L73.5,84.0 Q70.8,84.0 70.8,81.2 L70.8,74.7 Q70.8,71.9 73.5,71.9 Z" />
+    <!-- Flame/Smoke Wisp -->
+    <path
+        android:fillColor="#FFCC4D"
+        android:pathData="M76.7,69.5 C80.3,66.9 82.7,63.1 80.6,60.0 C78.6,57.2 74.5,55.5 76.0,51.6 C77.3,49.2 79.1,48.2 79.7,46.9 C75.6,49.2 71.7,53.1 73.2,57.0 C75.2,61.3 77.5,65.4 76.7,69.5 Z" />
+</vector>

@@ -1,0 +1,79 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flint/common/common.dart';
+import 'package:flint/core/controller.dart';
+import 'package:flint/state.dart';
+import 'package:flint/widgets/widgets.dart';
+import 'package:flutter/material.dart';
+
+final _memoryStateNotifier = ValueNotifier<num>(0);
+
+class MemoryInfo extends StatefulWidget {
+  const MemoryInfo({super.key});
+
+  @override
+  State<MemoryInfo> createState() => _MemoryInfoState();
+}
+
+class _MemoryInfoState extends State<MemoryInfo>
+    with WidgetsBindingObserver, ActivePollingMixin<MemoryInfo> {
+  @override
+  Duration get pollInterval => const Duration(seconds: 2);
+
+  @override
+  Future<void> poll() async {
+    final rss = ProcessInfo.currentRss;
+    _memoryStateNotifier.value = coreController.isCompleted
+        ? await coreController.getMemory() + rss
+        : rss;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: getWidgetHeight(1),
+      child: CommonCard(
+        info: Info(iconData: Icons.memory, label: appLocalizations.memoryInfo),
+        onPressed: () {
+          coreController.requestGc();
+        },
+        child: Container(
+          padding: baseInfoEdgeInsets.copyWith(top: 0),
+          child: Column(
+            mainAxisSize: MainAxisSize.max,
+            mainAxisAlignment: MainAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                height: globalState.measure.bodyMediumHeight + 2,
+                child: ValueListenableBuilder(
+                  valueListenable: _memoryStateNotifier,
+                  builder: (_, memory, _) {
+                    final traffic = memory.traffic;
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.start,
+                      children: [
+                        Text(
+                          traffic.value,
+                          style: context.textTheme.bodyMedium?.toLight
+                              .adjustSize(1),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          traffic.unit,
+                          style: context.textTheme.bodyMedium?.toLight
+                              .adjustSize(1),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

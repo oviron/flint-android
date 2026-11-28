@@ -1,0 +1,702 @@
+import 'package:dynamic_color/dynamic_color.dart';
+import 'package:flint/common/common.dart';
+import 'package:flint/core/controller.dart';
+import 'package:flint/enum/enum.dart';
+import 'package:flint/models/models.dart';
+import 'package:flint/state.dart';
+import 'package:flint/views/navigation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+import 'app.dart';
+import 'config.dart';
+import 'database.dart';
+
+part 'generated/state.g.dart';
+
+@riverpod
+GroupsState currentGroupsState(Ref ref) {
+  final mode = ref.watch(
+    patchClashConfigProvider.select((state) => state.mode),
+  );
+  final groups = ref.watch(
+    groupsProvider.select(
+      (state) => state.map((item) {
+        return item.copyWith(
+          now: '',
+          all: item.all.map((proxy) => proxy.copyWith(now: '')).toList(),
+        );
+      }),
+    ),
+  );
+  return GroupsState(
+    value: switch (mode) {
+      Mode.direct => [],
+      Mode.global => groups.toList(),
+      Mode.rule =>
+        groups
+            .where((item) => item.hidden == false)
+            .where((element) => element.name != GroupName.GLOBAL.name)
+            .toList(),
+    },
+  );
+}
+
+@riverpod
+NavigationItemsState navigationItemsState(Ref ref) {
+  final inAppLogsEnabled = ref.watch(appSettingProvider).inAppLogsEnabled;
+  final hasProfiles = ref.watch(
+    profilesProvider.select((state) => state.isNotEmpty),
+  );
+  final hasProxies = ref.watch(
+    currentGroupsStateProvider.select((state) => state.value.isNotEmpty),
+  );
+  final isInit = ref.watch(initProvider);
+  return NavigationItemsState(
+    value: navigation.getItems(
+      inAppLogsEnabled: inAppLogsEnabled,
+      hasProxies: !isInit ? hasProfiles : hasProxies,
+    ),
+  );
+}
+
+@riverpod
+NavigationItemsState currentNavigationItemsState(Ref ref) {
+  final navigationItemsState = ref.watch(navigationItemsStateProvider);
+  return NavigationItemsState(
+    value: navigationItemsState.value
+        .where((element) => element.visible && !element.isMore)
+        .toList(),
+  );
+}
+
+@riverpod
+UpdateParams updateParams(Ref ref) {
+  final routeMode = ref.watch(
+    networkSettingProvider.select((state) => state.routeMode),
+  );
+  return ref.watch(
+    patchClashConfigProvider.select(
+      (state) => UpdateParams(
+        tun: state.tun.getRealTun(routeMode),
+        allowLan: state.allowLan,
+        findProcessMode: state.findProcessMode,
+        mode: state.mode,
+        logLevel: state.logLevel,
+        ipv6: state.ipv6,
+        tcpConcurrent: state.tcpConcurrent,
+        mixedPort: state.mixedPort,
+      ),
+    ),
+  );
+}
+
+@riverpod
+ProxyState proxyState(Ref ref) {
+  final isStart = ref.watch(runTimeProvider.select((state) => state != null));
+  final vm2 = ref.watch(
+    networkSettingProvider.select(
+      (state) => VM2(state.systemProxy, state.bypassDomain),
+    ),
+  );
+  final mixedPort = ref.watch(
+    patchClashConfigProvider.select((state) => state.mixedPort),
+  );
+  return ProxyState(
+    isStart: isStart,
+    systemProxy: vm2.a,
+    bassDomain: vm2.b,
+    port: mixedPort,
+  );
+}
+
+@riverpod
+VpnState vpnState(Ref ref) {
+  final vpnProps = ref.watch(vpnSettingProvider);
+  final routeMode = ref.watch(
+    networkSettingProvider.select((state) => state.routeMode),
+  );
+  final bypassDomain = ref.watch(
+    networkSettingProvider.select((state) => state.bypassDomain),
+  );
+  final tun = ref.watch(patchClashConfigProvider.select((state) => state.tun));
+  final captureAll = ref.watch(
+    patchClashConfigProvider.select((state) => state.mode == Mode.global),
+  );
+  final realTun = tun.getRealTun(routeMode);
+  return VpnState(
+    stack: realTun.stack,
+    vpnProps: vpnProps,
+    captureAll: captureAll,
+    routeAddress: realTun.routeAddress,
+    // Only baked into the Builder when the system HTTP proxy is on; otherwise it
+    // is inert and must not trigger a needless re-establish.
+    bypassDomain: vpnProps.systemProxy ? bypassDomain : const [],
+    mtu: realTun.mtu,
+  );
+}
+
+@riverpod
+NavigationState navigationState(Ref ref) {
+  final pageLabel = ref.watch(currentPageLabelProvider);
+  final navigationItems = ref.watch(currentNavigationItemsStateProvider).value;
+  final locale = ref.watch(appSettingProvider).locale;
+  final index = navigationItems.lastIndexWhere(
+    (element) => element.label == pageLabel,
+  );
+  final currentIndex = index == -1 ? 0 : index;
+  return NavigationState(
+    pageLabel: pageLabel,
+    navigationItems: navigationItems,
+    locale: locale,
+    currentIndex: currentIndex,
+  );
+}
+
+@riverpod
+double contentWidth(Ref ref) {
+  return ref.watch(viewWidthProvider);
+}
+
+@riverpod
+DashboardState dashboardState(Ref ref) {
+  final dashboardWidgets = ref.watch(
+    appSettingProvider.select((state) => state.dashboardWidgets),
+  );
+  final contentWidth = ref.watch(contentWidthProvider);
+  return DashboardState(
+    dashboardWidgets: dashboardWidgets,
+    contentWidth: contentWidth,
+  );
+}
+
+@riverpod
+ProxiesActionsState proxiesActionsState(Ref ref) {
+  final pageLabel = ref.watch(currentPageLabelProvider);
+  final hasProviders = ref.watch(
+    providersProvider.select((state) => state.isNotEmpty),
+  );
+  final type = ref.watch(
+    proxiesStyleSettingProvider.select((state) => state.type),
+  );
+  return ProxiesActionsState(
+    pageLabel: pageLabel,
+    hasProviders: hasProviders,
+    type: type,
+  );
+}
+
+@riverpod
+ProfilesState profilesState(Ref ref) {
+  final currentProfileId = ref.watch(currentProfileIdProvider);
+  final profiles = ref.watch(profilesProvider);
+  final columns = ref.watch(
+    contentWidthProvider.select((state) => utils.getProfilesColumns(state)),
+  );
+  return ProfilesState(
+    profiles: profiles,
+    currentProfileId: currentProfileId,
+    columns: columns,
+  );
+}
+
+@riverpod
+GroupsState filterGroupsState(Ref ref, String query) {
+  final currentGroups = ref.watch(currentGroupsStateProvider);
+  if (query.isEmpty) {
+    return currentGroups;
+  }
+  final lowQuery = query.toLowerCase();
+  final groups = currentGroups.value
+      .map((group) {
+        return group.copyWith(
+          all: group.all
+              .where((proxy) => proxy.name.toLowerCase().contains(lowQuery))
+              .toList(),
+        );
+      })
+      .where((group) => group.all.isNotEmpty)
+      .toList();
+  return currentGroups.copyWith(value: groups);
+}
+
+@riverpod
+ProxiesListState proxiesListState(Ref ref) {
+  final query = ref.watch(queryProvider(QueryTag.proxies));
+  final currentGroups = ref.watch(filterGroupsStateProvider(query));
+  final currentUnfoldSet = ref.watch(unfoldSetProvider);
+  final cardType = ref.watch(
+    proxiesStyleSettingProvider.select((state) => state.cardType),
+  );
+
+  final columns = ref.watch(getProxiesColumnsProvider);
+  return ProxiesListState(
+    groups: currentGroups.value,
+    currentUnfoldSet: currentUnfoldSet,
+    proxyCardType: cardType,
+    columns: columns,
+  );
+}
+
+@riverpod
+ProxiesTabState proxiesTabState(Ref ref) {
+  final query = ref.watch(queryProvider(QueryTag.proxies));
+  final currentGroups = ref.watch(filterGroupsStateProvider(query));
+  final currentGroupName = ref.watch(
+    currentProfileProvider.select((state) => state?.currentGroupName),
+  );
+  final cardType = ref.watch(
+    proxiesStyleSettingProvider.select((state) => state.cardType),
+  );
+  final columns = ref.watch(getProxiesColumnsProvider);
+  return ProxiesTabState(
+    groups: currentGroups.value,
+    currentGroupName: currentGroupName,
+    proxyCardType: cardType,
+    columns: columns,
+  );
+}
+
+@riverpod
+bool isStart(Ref ref) {
+  return ref.watch(runTimeProvider.select((state) => state != null));
+}
+
+@riverpod
+VM2<List<String>, String?> proxiesTabControllerState(Ref ref) {
+  return ref.watch(
+    proxiesTabStateProvider.select(
+      (state) => VM2(
+        state.groups.map((group) => group.name).toList(),
+        state.currentGroupName,
+      ),
+    ),
+  );
+}
+
+@riverpod
+ProxyGroupSelectorState proxyGroupSelectorState(
+  Ref ref,
+  String groupName,
+  String query,
+) {
+  final proxiesStyle = ref.watch(proxiesStyleSettingProvider);
+  final group = ref.watch(
+    currentGroupsStateProvider.select(
+      (state) => state.value.getGroup(groupName),
+    ),
+  );
+  final sortNum = ref.watch(sortNumProvider);
+  final columns = ref.watch(getProxiesColumnsProvider);
+  final lowQuery = query.toLowerCase();
+  final proxies =
+      group?.all.where((item) {
+        return item.name.toLowerCase().contains(lowQuery);
+      }).toList() ??
+      [];
+  return ProxyGroupSelectorState(
+    testUrl: group?.testUrl,
+    proxiesSortType: proxiesStyle.sortType,
+    proxyCardType: proxiesStyle.cardType,
+    sortNum: sortNum,
+    groupType: group?.type ?? GroupType.Selector,
+    proxies: proxies,
+    columns: columns,
+  );
+}
+
+@riverpod
+PackageListSelectorState packageListSelectorState(Ref ref) {
+  final packages = ref.watch(packagesProvider);
+  final guiAcl = ref.watch(
+    vpnSettingProvider.select((state) => state.accessControlProps),
+  );
+  final accessControlProps =
+      ref.watch(effectiveAccessControlProvider).value ?? guiAcl;
+  return PackageListSelectorState(
+    packages: packages,
+    accessControlProps: accessControlProps,
+  );
+}
+
+@riverpod
+MoreToolsSelectorState moreToolsSelectorState(Ref ref) {
+  final navigationItems = ref.watch(
+    navigationItemsStateProvider.select((state) {
+      return state.value
+          .where((element) => element.visible && element.isMore)
+          .toList();
+    }),
+  );
+
+  return MoreToolsSelectorState(navigationItems: navigationItems);
+}
+
+@riverpod
+String realTestUrl(Ref ref, [String? testUrl]) {
+  final currentTestUrl = ref.watch(appSettingProvider).testUrl;
+  return testUrl.takeFirstValid([currentTestUrl]);
+}
+
+@riverpod
+int? getDelay(Ref ref, {required String proxyName, String? testUrl}) {
+  final currentTestUrl = ref.watch(realTestUrlProvider(testUrl));
+  final proxyState = ref.watch(realSelectedProxyStateProvider(proxyName));
+  final delayTestUrl = getDelayTestUrl(
+    proxyName: proxyState.proxyName,
+    testUrl: proxyState.testUrl.takeFirstValid([currentTestUrl]),
+  );
+  final delay = ref.watch(
+    delayDataSourceProvider.select((state) {
+      final delayMap = state[delayTestUrl];
+      return delayMap?[proxyState.proxyName];
+    }),
+  );
+
+  return delay;
+}
+
+@riverpod
+Map<String, String> selectedMap(Ref ref) {
+  final selectedMap = ref.watch(
+    currentProfileProvider.select((state) => state?.selectedMap ?? {}),
+  );
+  return selectedMap;
+}
+
+@riverpod
+Set<String> unfoldSet(Ref ref) {
+  final unfoldSet = ref.watch(
+    currentProfileProvider.select((state) => state?.unfoldSet ?? {}),
+  );
+  return unfoldSet;
+}
+
+@riverpod
+HotKeyAction getHotKeyAction(Ref ref, HotAction hotAction) {
+  return ref.watch(
+    hotKeyActionsProvider.select((state) {
+      final index = state.indexWhere((item) => item.action == hotAction);
+      return index != -1 ? state[index] : HotKeyAction(action: hotAction);
+    }),
+  );
+}
+
+@riverpod
+Profile? currentProfile(Ref ref) {
+  final profileId = ref.watch(currentProfileIdProvider);
+  return ref.watch(
+    profilesProvider.select((state) => state.getProfile(profileId)),
+  );
+}
+
+@riverpod
+int getProxiesColumns(Ref ref) {
+  final contentWidth = ref.watch(contentWidthProvider);
+  final proxiesLayout = ref.watch(
+    proxiesStyleSettingProvider.select((state) => state.layout),
+  );
+  return utils.getProxiesColumns(contentWidth, proxiesLayout);
+}
+
+@riverpod
+SelectedProxyState realSelectedProxyState(Ref ref, String proxyName) {
+  final groups = ref.watch(groupsProvider);
+  final selectedMap = ref.watch(selectedMapProvider);
+  return computeRealSelectedProxyState(
+    proxyName,
+    groups: groups,
+    selectedMap: selectedMap,
+  );
+}
+
+@riverpod
+String? getProxyName(Ref ref, String groupName) {
+  final proxyName = ref.watch(
+    selectedMapProvider.select((state) => state[groupName]),
+  );
+  return proxyName;
+}
+
+@riverpod
+String? getSelectedProxyName(Ref ref, String groupName) {
+  final proxyName = ref.watch(getProxyNameProvider(groupName));
+  final group = ref.watch(
+    groupsProvider.select((state) => state.getGroup(groupName)),
+  );
+  return group?.getCurrentSelectedName(proxyName ?? '');
+}
+
+@riverpod
+String getProxyDesc(Ref ref, Proxy proxy) {
+  // A node's type never names a group, so plain nodes keep out of the groups
+  // list and are spared a rebuild on every delay result.
+  if (!GroupType.values.any((e) => e.name == proxy.type)) {
+    return proxy.type;
+  }
+  return computeProxyDesc(
+    proxy,
+    groups: ref.watch(groupsProvider),
+    selectedMap: ref.watch(selectedMapProvider),
+  );
+}
+
+@riverpod
+VM3<bool, int, bool> checkIp(Ref ref) {
+  final isInit = ref.watch(initProvider);
+  final checkIpNum = ref.watch(checkIpNumProvider);
+  final containsDetection = ref.watch(
+    dashboardStateProvider.select(
+      (state) =>
+          state.dashboardWidgets.contains(DashboardWidget.networkDetection),
+    ),
+  );
+  return VM3(isInit, checkIpNum, containsDetection);
+}
+
+@riverpod
+ColorScheme genColorScheme(
+  Ref ref,
+  Brightness brightness, {
+  Color? color,
+  bool ignoreConfig = false,
+}) {
+  final vm2 = ref.watch(
+    themeSettingProvider.select(
+      (state) => VM2(state.primaryColor, state.schemeVariant),
+    ),
+  );
+  if (color == null && (ignoreConfig == true || vm2.a == null)) {
+    return ColorScheme.fromSeed(
+      seedColor:
+          globalState.corePalette
+              ?.toColorScheme(brightness: brightness)
+              .primary ??
+          globalState.accentColor,
+      brightness: brightness,
+      dynamicSchemeVariant: vm2.b,
+    );
+  }
+  return ColorScheme.fromSeed(
+    seedColor: color ?? Color(vm2.a!),
+    brightness: brightness,
+    dynamicSchemeVariant: vm2.b,
+  );
+}
+
+@riverpod
+SetupState? currentSetupState(Ref ref) {
+  final profileId = ref.watch(currentProfileIdProvider);
+  return ref.watch(setupStateProvider(profileId)).value;
+}
+
+@riverpod
+Brightness currentBrightness(Ref ref) {
+  final themeMode = ref.watch(
+    themeSettingProvider.select((state) => state.themeMode),
+  );
+  final systemBrightness = ref.watch(systemBrightnessProvider);
+  return switch (themeMode) {
+    ThemeMode.system => systemBrightness,
+    ThemeMode.light => Brightness.light,
+    ThemeMode.dark => Brightness.dark,
+  };
+}
+
+@riverpod
+VM2<bool, bool> autoSetSystemDnsState(Ref ref) {
+  final isStart = ref.watch(runTimeProvider.select((state) => state != null));
+  final realTunEnable = ref.watch(realTunEnableProvider);
+  final autoSetSystemDns = ref.watch(
+    networkSettingProvider.select((state) => state.autoSetSystemDns),
+  );
+  return VM2(isStart ? realTunEnable : false, autoSetSystemDns);
+}
+
+@riverpod
+VM3<bool, int, ProxiesSortType> needUpdateGroups(Ref ref) {
+  final isProxies = ref.watch(
+    currentPageLabelProvider.select((state) => state == PageLabel.proxies),
+  );
+  final sortNum = ref.watch(sortNumProvider);
+  final sortType = ref.watch(
+    proxiesStyleSettingProvider.select((state) => state.sortType),
+  );
+  return VM3(isProxies, sortNum, sortType);
+}
+
+@riverpod
+SharedState sharedState(Ref ref) {
+  ref.watch(appSettingProvider.select((state) => state.locale));
+  final currentProfileVM2 = ref.watch(
+    currentProfileProvider.select(
+      (state) => VM2(state?.label ?? '', state?.selectedMap ?? {}),
+    ),
+  );
+  final testUrl = ref.watch(
+    appSettingProvider.select((state) => state.testUrl),
+  );
+  final quickTileCollapsePanel = ref.watch(
+    appSettingProvider.select((state) => state.quickTileCollapsePanel),
+  );
+  final bypassDomain = ref.watch(
+    networkSettingProvider.select((state) => state.bypassDomain),
+  );
+  final clashConfigVM2 = ref.watch(
+    patchClashConfigProvider.select(
+      (state) => VM2(state.tun.stack.name, state.mixedPort),
+    ),
+  );
+  final routeMode = ref.watch(
+    networkSettingProvider.select((state) => state.routeMode),
+  );
+  final routeAddress = ref.watch(
+    patchClashConfigProvider.select(
+      (state) => state.tun.getRealTun(routeMode).routeAddress,
+    ),
+  );
+  final mtu = ref.watch(
+    patchClashConfigProvider.select(
+      (state) => state.tun.getRealTun(routeMode).mtu,
+    ),
+  );
+  final vpnSetting = ref.watch(vpnSettingProvider);
+  final effectiveAcl =
+      ref.watch(effectiveAccessControlProvider).value ??
+      vpnSetting.accessControlProps;
+  final currentProfileName = currentProfileVM2.a;
+  final selectedMap = currentProfileVM2.b;
+  final stack = clashConfigVM2.a;
+  final port = clashConfigVM2.b;
+  return SharedState(
+    currentProfileName: currentProfileName,
+    stopText: appLocalizations.stop,
+    stopTip: appLocalizations.stopVpn,
+    startTip: appLocalizations.startVpn,
+    quickTileCollapsePanel: quickTileCollapsePanel,
+    setupParams: SetupParams(selectedMap: selectedMap, testUrl: testUrl),
+    vpnOptions: VpnOptions(
+      enable: vpnSetting.enable,
+      stack: stack,
+      systemProxy: vpnSetting.systemProxy,
+      port: port,
+      ipv6: vpnSetting.ipv6,
+      dnsHijacking: vpnSetting.dnsHijacking,
+      accessControlProps: effectiveAcl,
+      allowBypass: vpnSetting.allowBypass,
+      bypassDomain: bypassDomain,
+      routeAddress: routeAddress,
+      mtu: mtu,
+    ),
+  );
+}
+
+@riverpod
+double overlayTopOffset(Ref ref) {
+  return kToolbarHeight.toDouble();
+}
+
+@riverpod
+Profile? profile(Ref ref, int? profileId) {
+  return ref.watch(
+    profilesProvider.select((state) => state.getProfile(profileId)),
+  );
+}
+
+@riverpod
+OverwriteType overwriteType(Ref ref, int? profileId) {
+  return ref.watch(
+    profileProvider(
+      profileId,
+    ).select((state) => state?.overwriteType ?? OverwriteType.standard),
+  );
+}
+
+@riverpod
+Future<Script?> script(Ref ref, int? scriptId) async {
+  final script = await ref.watch(
+    scriptsProvider.future.select((state) async {
+      final scripts = await state;
+      return scripts.get(scriptId);
+    }),
+  );
+  return script;
+}
+
+@riverpod
+Future<SetupState> setupState(Ref ref, int? profileId) async {
+  final profile = ref.watch(profileProvider(profileId));
+  final scriptId = profile?.scriptId;
+  final profileLastUpdateDate = profile?.lastUpdateDate?.millisecondsSinceEpoch;
+  final overwriteType = profile?.overwriteType ?? OverwriteType.standard;
+  final dns = ref.watch(patchClashConfigProvider.select((state) => state.dns));
+  final dnsOverrideKeys = ref.watch(
+    patchClashConfigProvider.select((state) => state.dnsOverrideKeys),
+  );
+  final script = await ref.watch(scriptProvider(scriptId).future);
+  final overrideDns = ref.watch(overrideDnsProvider);
+  final List<Rule> addedRules = profileId != null
+      ? await ref.watch(addedRuleStreamProvider(profileId).future)
+      : [];
+  return SetupState(
+    profileId: profileId,
+    profileLastUpdateDate: profileLastUpdateDate,
+    overwriteType: overwriteType,
+    addedRules: addedRules,
+    script: script,
+    overrideDns: overrideDns,
+    dns: dns,
+    dnsOverrideKeys: dnsOverrideKeys,
+  );
+}
+
+// The subtitle under the override switch has to state which DNS block the core
+// ends up with, not what the switch alone implies.
+@riverpod
+Future<DnsSource?> dnsSource(Ref ref) async {
+  final overrideDns = ref.watch(overrideDnsProvider);
+  final profile = ref.watch(currentProfileProvider);
+
+  Map<String, dynamic>? profileConfig;
+  if (!overrideDns && profile != null) {
+    try {
+      profileConfig = await coreController.getConfig(profile.id);
+    } catch (e) {
+      commonPrint.log('dnsSource: yaml read failed: $e');
+    }
+  }
+
+  return resolveDnsSource(
+    overrideDns: overrideDns,
+    profileConfig: profileConfig,
+  );
+}
+
+@riverpod
+Future<AccessControlProps> effectiveAccessControl(Ref ref) async {
+  final isGlobalMode =
+      ref.watch(patchClashConfigProvider.select((state) => state.mode)) ==
+      Mode.global;
+  final guiAcl = ref.watch(
+    vpnSettingProvider.select((state) => state.accessControlProps),
+  );
+  final profile = ref.watch(currentProfileProvider);
+  final profileAcl = profile?.accessControlProps;
+
+  Map<String, dynamic>? profileConfig;
+  if (!isGlobalMode && profile != null && !(profileAcl?.enable ?? false)) {
+    try {
+      profileConfig = await coreController.getConfig(profile.id);
+    } catch (e) {
+      commonPrint.log('effectiveAccessControl: yaml read failed: $e');
+    }
+  }
+
+  return resolveEffectiveAccessControl(
+    isGlobalMode: isGlobalMode,
+    guiAcl: guiAcl,
+    profileAcl: profileAcl,
+    profileConfig: profileConfig,
+  );
+}

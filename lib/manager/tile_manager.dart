@@ -1,0 +1,55 @@
+import 'dart:async';
+import 'package:flint/common/app_localizations.dart';
+import 'package:flint/controller.dart';
+import 'package:flint/core/controller.dart';
+import 'package:flint/plugins/app.dart';
+import 'package:flint/plugins/tile.dart';
+import 'package:flint/providers/providers.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+class TileManager extends ConsumerStatefulWidget {
+  final Widget child;
+
+  const TileManager({super.key, required this.child});
+
+  @override
+  ConsumerState<TileManager> createState() => _TileContainerState();
+}
+
+class _TileContainerState extends ConsumerState<TileManager> with TileListener {
+  @override
+  Widget build(BuildContext context) {
+    return widget.child;
+  }
+
+  bool get isStart => ref.read(isStartProvider);
+
+  @override
+  Future<void> onStart() async {
+    if (!isStart || !coreController.isCompleted) {
+      unawaited(app?.tip(appLocalizations.startVpn));
+    }
+    unawaited(appController.ensureStatus(true));
+    super.onStart();
+  }
+
+  @override
+  Future<void> onStop() async {
+    if (isStart) unawaited(app?.tip(appLocalizations.stopVpn));
+    unawaited(appController.ensureStatus(false));
+    super.onStop();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    tile?.addListener(this);
+  }
+
+  @override
+  void dispose() {
+    tile?.removeListener(this);
+    super.dispose();
+  }
+}

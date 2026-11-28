@@ -1,0 +1,164 @@
+import 'dart:async';
+
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flint/common/common.dart';
+import 'package:flint/enum/enum.dart';
+import 'package:flint/l10n/l10n.dart';
+import 'package:flint/manager/manager.dart';
+import 'package:flint/plugins/app.dart';
+import 'package:flint/providers/providers.dart';
+import 'package:flint/state.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'controller.dart';
+import 'pages/pages.dart';
+
+class Application extends ConsumerStatefulWidget {
+  const Application({super.key});
+
+  @override
+  ConsumerState<Application> createState() => ApplicationState();
+}
+
+class ApplicationState extends ConsumerState<Application> {
+  Timer? _autoUpdateProfilesTaskTimer;
+  bool _preHasVpn = false;
+
+  final _pageTransitionsTheme = const PageTransitionsTheme(
+    builders: <TargetPlatform, PageTransitionsBuilder>{
+      TargetPlatform.android: commonSharedXPageTransitions,
+    },
+  );
+
+  ColorScheme _getAppColorScheme({
+    required Brightness brightness,
+    int? primaryColor,
+  }) {
+    return ref.read(genColorSchemeProvider(brightness));
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((timeStamp) async {
+      try {
+        await appController.attach(ref);
+      } catch (e, s) {
+        commonPrint.log(
+          'AppController.attach failed: $e\n$s',
+          logLevel: LogLevel.error,
+        );
+        return;
+      }
+      _autoUpdateProfilesTask();
+      appController.initLink();
+      unawaited(app?.initShortcuts());
+    });
+  }
+
+  void _autoUpdateProfilesTask() {
+    _autoUpdateProfilesTaskTimer = Timer(const Duration(minutes: 20), () async {
+      await appController.autoUpdateProfiles();
+      _autoUpdateProfilesTask();
+    });
+  }
+
+  Widget _buildPlatformState({required Widget child}) {
+    return AndroidManager(child: TileManager(child: child));
+  }
+
+  Widget _buildState({required Widget child}) {
+    return GlobalProxyWatchdogManager(
+      child: AppStateManager(
+        child: CoreManager(
+          child: NetworkRulesBridge(
+            child: ConnectivityManager(
+              onConnectivityChanged: (results) async {
+                commonPrint.log('connectivityChanged ${results.toString()}');
+                unawaited(appController.updateLocalIp());
+                final hasVpn = results.contains(ConnectivityResult.vpn);
+                if (_preHasVpn == hasVpn) {
+                  appController.addCheckIp();
+                }
+                _preHasVpn = hasVpn;
+              },
+              child: child,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPlatformApp({required Widget child}) {
+    return VpnManager(child: child);
+  }
+
+  Widget _buildApp({required Widget child}) {
+    return StatusManager(child: ThemeManager(child: child));
+  }
+
+  @override
+  Widget build(context) {
+    return Consumer(
+      builder: (_, ref, child) {
+        final locale = ref.watch(
+          appSettingProvider.select((state) => state.locale),
+        );
+        final themeProps = ref.watch(themeSettingProvider);
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          navigatorKey: globalState.navigatorKey,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+          ],
+          builder: (_, child) {
+            return AppEnvManager(
+              child: _buildApp(
+                child: _buildPlatformState(
+                  child: _buildState(child: _buildPlatformApp(child: child!)),
+                ),
+              ),
+            );
+          },
+          scrollBehavior: BaseScrollBehavior(),
+          title: appName,
+          locale: utils.getLocaleForString(locale),
+          supportedLocales: AppLocalizations.delegate.supportedLocales,
+          themeMode: themeProps.themeMode,
+          theme: ThemeData(
+            useMaterial3: true,
+            pageTransitionsTheme: _pageTransitionsTheme,
+            colorScheme: _getAppColorScheme(
+              brightness: Brightness.light,
+              primaryColor: themeProps.primaryColor,
+            ),
+          ),
+          darkTheme: ThemeData(
+            useMaterial3: true,
+            pageTransitionsTheme: _pageTransitionsTheme,
+            colorScheme: _getAppColorScheme(
+              brightness: Brightness.dark,
+              primaryColor: themeProps.primaryColor,
+            ).toPureBlack(themeProps.pureBlack),
+          ),
+          home: child!,
+        );
+      },
+      child: const HomePage(),
+    );
+  }
+
+  @override
+  void dispose() {
+    linkManager.destroy();
+    _autoUpdateProfilesTaskTimer?.cancel();
+    unawaited(appController.handleExit());
+    super.dispose();
+  }
+}
