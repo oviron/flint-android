@@ -103,9 +103,13 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m34(app) => "Transfer from ${app}";
 
-  static String m35(label) => "${label} must be a url";
+  static String m35(version) => "Flint ${version} available";
 
-  static String m36(count) =>
+  static String m36(version) => "Update to ${version}";
+
+  static String m37(label) => "${label} must be a url";
+
+  static String m38(count) =>
       "${Intl.plural(count, one: '1 year ago', other: '${count} years ago')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -154,6 +158,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Modify application related settings",
     ),
     "auto": MessageLookupByLibrary.simpleMessage("Auto"),
+    "autoCheckUpdates": MessageLookupByLibrary.simpleMessage(
+      "Check automatically",
+    ),
+    "autoCheckUpdatesDesc": MessageLookupByLibrary.simpleMessage(
+      "Check GitHub releases once a day",
+    ),
     "autoCloseConnections": MessageLookupByLibrary.simpleMessage(
       "Drop connections on node switch",
     ),
@@ -188,6 +198,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "The cache is corrupt. Do you want to clear it?",
     ),
     "cancel": MessageLookupByLibrary.simpleMessage("Cancel"),
+    "checkForUpdates": MessageLookupByLibrary.simpleMessage(
+      "Check for updates",
+    ),
+    "checkingForUpdates": MessageLookupByLibrary.simpleMessage(
+      "Checking for updates…",
+    ),
     "clearData": MessageLookupByLibrary.simpleMessage("Clear Data"),
     "colorSchemes": MessageLookupByLibrary.simpleMessage("Color schemes"),
     "comingSoon": MessageLookupByLibrary.simpleMessage("Coming soon"),
@@ -487,6 +503,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "libraryVersionDesc": MessageLookupByLibrary.simpleMessage(
       "Download and switch the mihomo core version",
     ),
+    "license": MessageLookupByLibrary.simpleMessage("License"),
     "light": MessageLookupByLibrary.simpleMessage("Light"),
     "list": MessageLookupByLibrary.simpleMessage("List"),
     "listen": MessageLookupByLibrary.simpleMessage("Listen"),
@@ -721,6 +738,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Permission required",
     ),
     "pinned": MessageLookupByLibrary.simpleMessage("Pinned"),
+    "pirateIcon": MessageLookupByLibrary.simpleMessage("Captain Flint icon"),
+    "pirateIconDesc": MessageLookupByLibrary.simpleMessage(
+      "Use the pirate icon in the launcher",
+    ),
     "pleaseBindWebDAV": MessageLookupByLibrary.simpleMessage(
       "Please bind WebDAV",
     ),
@@ -1313,12 +1334,43 @@ class MessageLookup extends MessageLookupByLibrary {
       "Unknown network error",
     ),
     "unnamed": MessageLookupByLibrary.simpleMessage("Unnamed"),
+    "upToDate": MessageLookupByLibrary.simpleMessage("Up to date"),
+    "updateAvailable": m35,
+    "updateCheckFailed": MessageLookupByLibrary.simpleMessage(
+      "Could not check for updates",
+    ),
+    "updateDownloading": MessageLookupByLibrary.simpleMessage(
+      "Downloading update…",
+    ),
+    "updateInstall": MessageLookupByLibrary.simpleMessage("Install"),
+    "updateInstallFailed": MessageLookupByLibrary.simpleMessage(
+      "Could not install update",
+    ),
+    "updateInstalling": MessageLookupByLibrary.simpleMessage(
+      "Installing update…",
+    ),
+    "updateLater": MessageLookupByLibrary.simpleMessage("Later"),
+    "updateOpenSettings": MessageLookupByLibrary.simpleMessage("Open settings"),
+    "updatePermissionBody": MessageLookupByLibrary.simpleMessage(
+      "Android requires permission to install updates from Flint. Allow it in Settings, then return here.",
+    ),
+    "updatePermissionTitle": MessageLookupByLibrary.simpleMessage(
+      "Allow app installs",
+    ),
+    "updateReleaseBuildsOnly": MessageLookupByLibrary.simpleMessage(
+      "Updates are delivered to release builds",
+    ),
+    "updateTapToInstall": MessageLookupByLibrary.simpleMessage(
+      "Tap to view and install",
+    ),
+    "updateToVersion": m36,
+    "updates": MessageLookupByLibrary.simpleMessage("Updates"),
     "upload": MessageLookupByLibrary.simpleMessage("Upload"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage(
       "Obtain profile through URL",
     ),
-    "urlTip": m35,
+    "urlTip": m37,
     "useHosts": MessageLookupByLibrary.simpleMessage("Use hosts"),
     "useSystemHosts": MessageLookupByLibrary.simpleMessage("Use system hosts"),
     "userAgent": MessageLookupByLibrary.simpleMessage("User-Agent"),
@@ -1343,12 +1395,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "webDAVConfiguration": MessageLookupByLibrary.simpleMessage(
       "WebDAV configuration",
     ),
-    "yearsAgo": m36,
-    "license": MessageLookupByLibrary.simpleMessage("License"),
-    "pirateIcon": MessageLookupByLibrary.simpleMessage("Captain Flint icon"),
-    "pirateIconDesc": MessageLookupByLibrary.simpleMessage(
-      "Use the pirate icon in the launcher",
-    ),
+    "yearsAgo": m38,
     "zh_CN": MessageLookupByLibrary.simpleMessage("Simplified Chinese"),
   };
 }

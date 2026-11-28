@@ -4,6 +4,9 @@ import 'package:flint/common/common.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/providers/config.dart';
 import 'package:flint/state.dart';
+import 'package:flint/update/model.dart';
+import 'package:flint/update/providers.dart';
+import 'package:flint/views/update_dialog.dart';
 import 'package:flint/widgets/list.dart';
 import 'package:flint/widgets/scaffold.dart';
 import 'package:flutter/material.dart';
@@ -29,6 +32,14 @@ class _AboutViewState extends State<AboutView> {
     final enabled = await app?.isPirateIconEnabled() ?? false;
     if (!mounted) return;
     setState(() => _pirateIcon = enabled);
+  }
+
+  List<Widget> _buildUpdateSection(BuildContext context) {
+    return generateSection(
+      separated: false,
+      title: appLocalizations.updates,
+      items: const [_CheckUpdateItem(), _AutoCheckUpdateItem()],
+    );
   }
 
   List<Widget> _buildMoreSection(BuildContext context) {
@@ -142,6 +153,7 @@ class _AboutViewState extends State<AboutView> {
         ),
       ),
       const SizedBox(height: 12),
+      ..._buildUpdateSection(context),
       ..._buildMoreSection(context),
       _buildUpstreamNote(context),
     ];
@@ -198,5 +210,123 @@ class _DeveloperModeDetectorState extends State<_DeveloperModeDetector> {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(onTap: _handleTap, child: widget.child);
+  }
+}
+
+class _CheckUpdateItem extends ConsumerWidget {
+  const _CheckUpdateItem();
+
+  Future<void> _runManualCheck(BuildContext context, WidgetRef ref) async {
+    final found = await ref
+        .read(appUpdateProvider.notifier)
+        .checkForUpdates(manual: true);
+    if (!context.mounted) return;
+    if (found != null) {
+      await showUpdateDialog(context);
+    } else if (ref.read(appUpdateProvider).error == null) {
+      context.showNotifier(appLocalizations.upToDate);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final update = ref.watch(appUpdateProvider);
+    final release = update.latest;
+
+    if (!update.enabled) {
+      return ListItem(
+        title: Text(appLocalizations.checkForUpdates),
+        subtitle: Text(appLocalizations.updateReleaseBuildsOnly),
+      );
+    }
+
+    final progress = update.downloadProgress;
+    final checkSubtitle = switch (update.stage) {
+      UpdateStage.checking => appLocalizations.checkingForUpdates,
+      _ =>
+        update.error ??
+            (release == null && update.lastCheckedAt != null
+                ? appLocalizations.upToDate
+                : globalState.packageInfo.version),
+    };
+
+    final checkTile = ListItem(
+      title: Text(appLocalizations.checkForUpdates),
+      subtitle: Text(
+        checkSubtitle,
+        style: update.error != null
+            ? TextStyle(color: context.colorScheme.error)
+            : null,
+      ),
+      trailing: update.stage == UpdateStage.checking
+          ? const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.refresh),
+      onTap: update.isBusy ? null : () => _runManualCheck(context, ref),
+    );
+
+    if (release == null) return checkTile;
+
+    final installSubtitle = switch (update.stage) {
+      UpdateStage.downloading =>
+        progress != null
+            ? '${appLocalizations.updateDownloading} ${(progress * 100).round()}%'
+            : appLocalizations.updateDownloading,
+      UpdateStage.installing => appLocalizations.updateInstalling,
+      _ => appLocalizations.updateTapToInstall,
+    };
+    final installing =
+        update.stage == UpdateStage.downloading ||
+        update.stage == UpdateStage.installing;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ListItem(
+          title: Text(appLocalizations.updateToVersion(release.version)),
+          subtitle: Text(installSubtitle),
+          trailing: installing
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Icon(
+                  Icons.system_update_outlined,
+                  color: context.colorScheme.primary,
+                ),
+          onTap: () => showUpdateDialog(context),
+        ),
+        checkTile,
+      ],
+    );
+  }
+}
+
+class _AutoCheckUpdateItem extends ConsumerWidget {
+  const _AutoCheckUpdateItem();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final enabled = ref.watch(appUpdateProvider.select((s) => s.enabled));
+    if (!enabled) return const SizedBox.shrink();
+    final autoCheck = ref.watch(
+      appSettingProvider.select((state) => state.autoCheckUpdate),
+    );
+    return ListItem.switchItem(
+      title: Text(appLocalizations.autoCheckUpdates),
+      subtitle: Text(appLocalizations.autoCheckUpdatesDesc),
+      delegate: SwitchDelegate(
+        value: autoCheck,
+        onChanged: (value) {
+          ref
+              .read(appSettingProvider.notifier)
+              .update((state) => state.copyWith(autoCheckUpdate: value));
+        },
+      ),
+    );
   }
 }

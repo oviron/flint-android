@@ -11,6 +11,8 @@ import 'package:flint/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:flint/views/update_dialog.dart';
+
 import 'widgets/widgets.dart' as dash;
 import 'widgets/hero.dart';
 import 'widgets/quickstart_verify.dart';
@@ -310,6 +312,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                       const DashboardHero(),
                       const QuickStartVerifyOverlay(),
                       const RunningCoreNote(),
+                      const UpdateBanner(),
                       const SizedBox(height: 10),
                       DashboardDetailsSection(
                         openNotifier: _detailsOpenNotifier,

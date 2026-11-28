@@ -44,6 +44,7 @@ _AppSettingProps _$AppSettingPropsFromJson(
   lastGeoUpdate: json['lastGeoUpdate'] == null
       ? null
       : DateTime.parse(json['lastGeoUpdate'] as String),
+  autoCheckUpdate: json['autoCheckUpdate'] as bool? ?? true,
 );
 
 Map<String, dynamic> _$AppSettingPropsToJson(
@@ -71,6 +72,7 @@ Map<String, dynamic> _$AppSettingPropsToJson(
   'includeDavCredsInBackup': instance.includeDavCredsInBackup,
   'geoUpdateInterval': _$GeoUpdateIntervalEnumMap[instance.geoUpdateInterval]!,
   'lastGeoUpdate': instance.lastGeoUpdate?.toIso8601String(),
+  'autoCheckUpdate': instance.autoCheckUpdate,
 };
 
 const _$LogLevelEnumMap = {

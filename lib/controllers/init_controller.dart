@@ -17,6 +17,12 @@ extension InitControllerExt on AppController {
     await _initStatus();
     unawaited(autoUpdateGeo());
     _ref.read(initProvider.notifier).value = true;
+    unawaited(
+      Future<void>.delayed(const Duration(seconds: 5), () {
+        if (!_ref.context.mounted) return;
+        unawaited(_ref.read(appUpdateProvider.notifier).maybeAutoCheck());
+      }),
+    );
   }
 
   Future<void> _handleFailedPreference() async {

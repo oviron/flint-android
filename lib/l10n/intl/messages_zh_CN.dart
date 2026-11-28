@@ -91,9 +91,13 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m34(app) => "从 ${app} 迁移";
 
-  static String m35(label) => "${label}必须为URL";
+  static String m35(version) => "Flint ${version} 可用";
 
-  static String m36(count) => "${count} 年前";
+  static String m36(version) => "更新到 ${version}";
+
+  static String m37(label) => "${label}必须为URL";
+
+  static String m38(count) => "${count} 年前";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -125,6 +129,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "application": MessageLookupByLibrary.simpleMessage("应用程序"),
     "applicationDesc": MessageLookupByLibrary.simpleMessage("修改应用程序相关设置"),
     "auto": MessageLookupByLibrary.simpleMessage("自动"),
+    "autoCheckUpdates": MessageLookupByLibrary.simpleMessage("自动检查更新"),
+    "autoCheckUpdatesDesc": MessageLookupByLibrary.simpleMessage(
+      "每天检查一次 GitHub 发布版本",
+    ),
     "autoCloseConnections": MessageLookupByLibrary.simpleMessage("切换节点时断开连接"),
     "autoCloseConnectionsDesc": MessageLookupByLibrary.simpleMessage(
       "更换代理节点时关闭现有连接，使新连接使用新节点",
@@ -149,6 +157,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "bypassDomain": MessageLookupByLibrary.simpleMessage("排除域名"),
     "cacheCorrupt": MessageLookupByLibrary.simpleMessage("缓存已损坏，是否清空？"),
     "cancel": MessageLookupByLibrary.simpleMessage("取消"),
+    "checkForUpdates": MessageLookupByLibrary.simpleMessage("检查更新"),
+    "checkingForUpdates": MessageLookupByLibrary.simpleMessage("正在检查更新…"),
     "clearData": MessageLookupByLibrary.simpleMessage("清除数据"),
     "colorSchemes": MessageLookupByLibrary.simpleMessage("配色方案"),
     "comingSoon": MessageLookupByLibrary.simpleMessage("即将推出"),
@@ -384,6 +394,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "libraryVersionDesc": MessageLookupByLibrary.simpleMessage(
       "下载并切换 mihomo 内核版本",
     ),
+    "license": MessageLookupByLibrary.simpleMessage("许可证"),
     "light": MessageLookupByLibrary.simpleMessage("浅色"),
     "list": MessageLookupByLibrary.simpleMessage("列表"),
     "listen": MessageLookupByLibrary.simpleMessage("监听"),
@@ -554,6 +565,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "permissionNotNow": MessageLookupByLibrary.simpleMessage("暂不允许"),
     "permissionRequiredHint": MessageLookupByLibrary.simpleMessage("需要权限"),
     "pinned": MessageLookupByLibrary.simpleMessage("已固定"),
+    "pirateIcon": MessageLookupByLibrary.simpleMessage("弗林特船长图标"),
+    "pirateIconDesc": MessageLookupByLibrary.simpleMessage("在启动器中使用海盗图标"),
     "pleaseBindWebDAV": MessageLookupByLibrary.simpleMessage("请绑定WebDAV"),
     "pleaseEnterScriptName": MessageLookupByLibrary.simpleMessage("请输入脚本名称"),
     "port": MessageLookupByLibrary.simpleMessage("端口"),
@@ -972,10 +985,29 @@ class MessageLookup extends MessageLookupByLibrary {
     "undo": MessageLookupByLibrary.simpleMessage("撤销"),
     "unknownNetworkError": MessageLookupByLibrary.simpleMessage("未知网络错误"),
     "unnamed": MessageLookupByLibrary.simpleMessage("未命名"),
+    "upToDate": MessageLookupByLibrary.simpleMessage("已是最新版本"),
+    "updateAvailable": m35,
+    "updateCheckFailed": MessageLookupByLibrary.simpleMessage("检查更新失败"),
+    "updateDownloading": MessageLookupByLibrary.simpleMessage("正在下载更新…"),
+    "updateInstall": MessageLookupByLibrary.simpleMessage("安装"),
+    "updateInstallFailed": MessageLookupByLibrary.simpleMessage("安装更新失败"),
+    "updateInstalling": MessageLookupByLibrary.simpleMessage("正在安装更新…"),
+    "updateLater": MessageLookupByLibrary.simpleMessage("稍后"),
+    "updateOpenSettings": MessageLookupByLibrary.simpleMessage("打开设置"),
+    "updatePermissionBody": MessageLookupByLibrary.simpleMessage(
+      "Android 需要授予 Flint 安装未知应用的权限。请在设置中允许后返回。",
+    ),
+    "updatePermissionTitle": MessageLookupByLibrary.simpleMessage("允许安装应用"),
+    "updateReleaseBuildsOnly": MessageLookupByLibrary.simpleMessage(
+      "仅正式发布版本支持应用内更新",
+    ),
+    "updateTapToInstall": MessageLookupByLibrary.simpleMessage("点击查看并安装"),
+    "updateToVersion": m36,
+    "updates": MessageLookupByLibrary.simpleMessage("更新"),
     "upload": MessageLookupByLibrary.simpleMessage("上传"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("通过URL获取配置文件"),
-    "urlTip": m35,
+    "urlTip": m37,
     "useHosts": MessageLookupByLibrary.simpleMessage("使用Hosts"),
     "useSystemHosts": MessageLookupByLibrary.simpleMessage("使用系统Hosts"),
     "userAgent": MessageLookupByLibrary.simpleMessage("User-Agent"),
@@ -996,10 +1028,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "vpnSettings": MessageLookupByLibrary.simpleMessage("VPN 设置"),
     "webDAVConfiguration": MessageLookupByLibrary.simpleMessage("WebDAV配置"),
-    "yearsAgo": m36,
-    "license": MessageLookupByLibrary.simpleMessage("许可证"),
-    "pirateIcon": MessageLookupByLibrary.simpleMessage("弗林特船长图标"),
-    "pirateIconDesc": MessageLookupByLibrary.simpleMessage("在启动器中使用海盗图标"),
+    "yearsAgo": m38,
     "zh_CN": MessageLookupByLibrary.simpleMessage("中文简体"),
   };
 }

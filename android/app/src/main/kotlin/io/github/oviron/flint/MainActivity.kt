@@ -8,6 +8,7 @@ import io.github.oviron.flint.plugins.NetworkRulesPlugin
 import io.github.oviron.flint.plugins.ServicePlugin
 import io.github.oviron.flint.plugins.TilePlugin
 import io.github.oviron.flint.plugins.TransferPlugin
+import io.github.oviron.flint.plugins.UpdatePlugin
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import kotlinx.coroutines.CoroutineScope
@@ -30,6 +31,7 @@ class MainActivity : FlutterActivity(),
         flutterEngine.plugins.add(NetworkRulesPlugin())
         flutterEngine.plugins.add(LibraryPlugin())
         flutterEngine.plugins.add(TransferPlugin())
+        flutterEngine.plugins.add(UpdatePlugin())
         State.flutterEngine = flutterEngine
     }
 

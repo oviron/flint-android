@@ -44,6 +44,13 @@ abstract final class TransferMethod {
   static const pull = 'pull';
 }
 
+abstract final class UpdateMethod {
+  static const supportedAbis = 'supportedAbis';
+  static const canRequestPackageInstalls = 'canRequestPackageInstalls';
+  static const requestInstallPermission = 'requestInstallPermission';
+  static const installApk = 'installApk';
+}
+
 abstract final class AppMethod {
   static const exit = 'exit';
   static const moveTaskToBack = 'moveTaskToBack';

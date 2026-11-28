@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'preferences.dart';
 
-const _kInboundAuthUser = 'fl-clash';
+const inboundAuthUser = 'fl-clash';
 const _kInboundAuthAlphabet =
     'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz0123456789';
 const _kInboundAuthLength = 24;
@@ -44,5 +44,5 @@ Future<void> ensureInboundAuth(
   if (existing is Iterable && existing.isNotEmpty) return;
 
   final pwd = await _ensureInboundPassword();
-  config['authentication'] = ['$_kInboundAuthUser:$pwd'];
+  config['authentication'] = ['$inboundAuthUser:$pwd'];
 }
