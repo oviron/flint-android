@@ -274,7 +274,10 @@ final request = Request();
 /// (including connectionError, the everyday "no internet" case, which used to
 /// surface as a raw DioException dump) reads as a human sentence.
 String? describeNetworkError(Object error) {
-  if (error is TimeoutException) {
+  if (error is TimeoutException ||
+      error is SocketException ||
+      error is HttpException ||
+      error is TlsException) {
     return appLocalizations.networkException;
   }
   if (error is! DioException) {
@@ -282,7 +285,13 @@ String? describeNetworkError(Object error) {
   }
   return switch (error.type) {
     DioExceptionType.cancel => null,
-    DioExceptionType.unknown => appLocalizations.unknownNetworkError,
+    DioExceptionType.unknown =>
+      error.error is SocketException ||
+              error.error is HttpException ||
+              error.error is TlsException ||
+              error.error is TimeoutException
+          ? appLocalizations.networkException
+          : appLocalizations.unknownNetworkError,
     DioExceptionType.badResponse => _describeBadResponse(error),
     DioExceptionType.connectionTimeout ||
     DioExceptionType.sendTimeout ||

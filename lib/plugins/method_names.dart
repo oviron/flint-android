@@ -49,6 +49,11 @@ abstract final class UpdateMethod {
   static const canRequestPackageInstalls = 'canRequestPackageInstalls';
   static const requestInstallPermission = 'requestInstallPermission';
   static const installApk = 'installApk';
+  static const directGet = 'directGet';
+  static const directDownload = 'directDownload';
+  static const cancelDirectDownload = 'cancelDirectDownload';
+  // Inbound (Kotlin → Dart)
+  static const downloadProgress = 'downloadProgress';
 }
 
 abstract final class AppMethod {

@@ -171,7 +171,10 @@ class AppUpdateNotifier extends Notifier<UpdateState> {
           (e.response?.statusCode == HttpStatus.notFound ||
               e.response?.statusCode == HttpStatus.gone);
       final errorText = manual
-          ? (describeNetworkError(e) ?? appLocalizations.updateCheckFailed)
+          ? (e is UpdateException
+                ? e.message
+                : (describeNetworkError(e) ??
+                      appLocalizations.updateCheckFailed))
           : null;
       final nextState = state.copyWith(
         stage: UpdateStage.idle,
@@ -308,12 +311,16 @@ class AppUpdateNotifier extends Notifier<UpdateState> {
     } catch (e) {
       if (!ref.mounted) return;
       commonPrint.log('app update failed: $e');
-      state = state.copyWith(
-        stage: UpdateStage.idle,
-        error: e is UpdateException
-            ? e.message
-            : appLocalizations.updateInstallFailed,
-      );
+      final errorText = switch (e) {
+        UpdateException() => e.message,
+        SocketException() ||
+        HttpException() ||
+        TlsException() ||
+        TimeoutException() =>
+          describeNetworkError(e) ?? appLocalizations.updateInstallFailed,
+        _ => appLocalizations.updateInstallFailed,
+      };
+      state = state.copyWith(stage: UpdateStage.idle, error: errorText);
     } finally {
       if (identical(_downloadCancelToken, cancelToken)) {
         _downloadCancelToken = null;

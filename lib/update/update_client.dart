@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
@@ -9,6 +10,7 @@ import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/state.dart';
 import 'package:flint/update/model.dart';
+import 'package:flint/update/update_plugin.dart';
 import 'package:yaml/yaml.dart';
 
 class UpdateException implements Exception {
@@ -18,6 +20,46 @@ class UpdateException implements Exception {
 
   @override
   String toString() => message;
+}
+
+class DirectGetResponse {
+  final int statusCode;
+  final String body;
+
+  const DirectGetResponse({required this.statusCode, required this.body});
+}
+
+class DirectDownloadResponse {
+  final int statusCode;
+  final int bytes;
+  final String body;
+
+  const DirectDownloadResponse({
+    required this.statusCode,
+    this.bytes = 0,
+    this.body = '',
+  });
+}
+
+/// Platform transport that binds update requests to the underlying physical
+/// network (`NET_CAPABILITY_NOT_VPN`) so Flint's own VPN tunnel (e.g. a strict
+/// `MATCH,REJECT` profile) never blocks update checks or APK downloads.
+abstract interface class DirectHttpTransport {
+  Future<DirectGetResponse> directGet({
+    required String url,
+    required Map<String, String> headers,
+    CancelToken? cancelToken,
+  });
+
+  Future<DirectDownloadResponse> directDownload({
+    required String url,
+    required String destPath,
+    required String userAgent,
+    required int maxBytes,
+    required int expectedSize,
+    CancelToken? cancelToken,
+    void Function(int received, int total)? onProgress,
+  });
 }
 
 typedef AppliedProxyConfig = ({int port, String? user, String? password});
@@ -56,9 +98,19 @@ class UpdateClient {
   final String repo;
   final String userAgent;
   final Dio? _injectedDio;
+  final DirectHttpTransport? _directTransport;
+  final Future<Dio?> Function()? _proxyDioFactory;
 
-  UpdateClient({this.repo = repository, required this.userAgent, Dio? dio})
-    : _injectedDio = dio;
+  UpdateClient({
+    this.repo = repository,
+    required this.userAgent,
+    Dio? dio,
+    DirectHttpTransport? directTransport,
+    Future<Dio?> Function()? proxyDioFactory,
+  }) : _injectedDio = dio,
+       _directTransport =
+           directTransport ?? (dio == null ? updatePlugin : null),
+       _proxyDioFactory = proxyDioFactory;
 
   Dio _buildDio({AppliedProxyConfig? proxy}) {
     final dio = Dio(
@@ -116,32 +168,40 @@ class UpdateClient {
     );
   }
 
-  Future<T> _withFallback<T>(Future<T> Function(Dio dio) action) async {
-    final injected = _injectedDio;
-    if (injected != null) return action(injected);
+  Future<Dio?> _openProxyDio() async {
+    final customFactory = _proxyDioFactory;
+    if (customFactory != null) return customFactory();
+    if (!appController.isStart || globalState.bootstrappingConfig) return null;
+    final proxy = await _resolveAppliedProxy();
+    if (proxy == null) return null;
+    return _buildDio(proxy: proxy);
+  }
 
-    final direct = _buildDio();
+  Future<T> _runWithProxyFallback<T>({
+    required Future<T> Function() runDirect,
+    required Future<T> Function(Dio dio) runViaProxy,
+    CancelToken? cancelToken,
+  }) async {
     try {
-      return await action(direct);
+      return await runDirect();
     } catch (e) {
-      if (!_shouldTryProxy(e)) rethrow;
-      if (!appController.isStart || globalState.bootstrappingConfig) rethrow;
-      final proxy = await _resolveAppliedProxy();
-      if (proxy == null) rethrow;
-      final proxied = _buildDio(proxy: proxy);
+      if (cancelToken?.isCancelled == true || !_shouldTryProxy(e)) rethrow;
+      final proxied = await _openProxyDio();
+      if (proxied == null) rethrow;
       try {
-        return await action(proxied);
+        return await runViaProxy(proxied);
       } finally {
-        proxied.close();
+        if (_proxyDioFactory == null) {
+          proxied.close();
+        }
       }
-    } finally {
-      direct.close();
     }
   }
 
   // Retry through the local proxy on transport errors (including mid-stream
-  // HttpException/SocketException from Dio's ResponseBody.stream), while
-  // never swallowing cancellations, TLS failures, HTTP errors, or integrity checks.
+  // HttpException/SocketException from Dio's ResponseBody.stream or physical-
+  // network failures on Android), while never swallowing cancellations, TLS
+  // certificate failures, HTTP errors, or integrity checks.
   static bool _shouldTryProxy(Object e) {
     if (e is UpdateException || e is TlsException) return false;
     if (e is SocketException || e is HttpException || e is TimeoutException) {
@@ -163,22 +223,233 @@ class UpdateClient {
     return false;
   }
 
+  static DioException _badResponse(String url, int statusCode, String body) {
+    final options = RequestOptions(path: url);
+    return DioException.badResponse(
+      statusCode: statusCode,
+      requestOptions: options,
+      response: Response<String>(
+        requestOptions: options,
+        statusCode: statusCode,
+        data: body,
+      ),
+    );
+  }
+
+  static const _maxReleaseMetadataBytes = 2 * 1024 * 1024;
+  static const _maxErrorBodyBytes = 4 * 1024;
+  static const _errorPreviewTimeout = Duration(seconds: 3);
+
+  static CancelToken _childToken(CancelToken? parent) {
+    final child = CancelToken();
+    if (parent != null) {
+      if (parent.isCancelled) {
+        child.cancel(parent.cancelError);
+      } else {
+        unawaited(
+          parent.whenCancel.then((err) {
+            if (!child.isCancelled) child.cancel(err);
+          }),
+        );
+      }
+    }
+    return child;
+  }
+
+  // Dio 5.9's handleResponseStream does not attach an onCancel hook to its
+  // sink; cancelling a per-hop CancelToken is what closes the underlying
+  // ResponseBody and cancels the source stream subscription.
+  static Future<void> _closeHopStream(
+    ResponseBody? body,
+    CancelToken hopToken,
+  ) async {
+    final sub = body?.stream.listen((_) {}, onError: (_) {});
+    if (!hopToken.isCancelled) {
+      hopToken.cancel('closed');
+    }
+    // Let Dio's whenCancel.whenComplete close the source before detaching.
+    await Future<void>.delayed(Duration.zero);
+    await sub?.cancel();
+  }
+
+  static String _singleRedirectLocation(Headers headers) {
+    final values = headers['location'];
+    if (values == null || values.isEmpty || values.first.isEmpty) {
+      throw const UpdateException('Redirect without Location header');
+    }
+    if (values.length > 1) {
+      throw const UpdateException('Ambiguous redirect Location header');
+    }
+    return values.first;
+  }
+
+  static Future<String> _readBoundedBody(
+    ResponseBody? body, {
+    required CancelToken hopToken,
+    required int maxBytes,
+    required bool truncate,
+    required RequestOptions requestOptions,
+    CancelToken? cancelToken,
+  }) async {
+    if (body == null) return '';
+    final builder = BytesBuilder(copy: false);
+    var total = 0;
+    final iterator = StreamIterator<Uint8List>(body.stream);
+    var abortedEarly = false;
+    try {
+      while (await iterator.moveNext()) {
+        if (cancelToken?.isCancelled == true) {
+          throw DioException.requestCancelled(
+            requestOptions: requestOptions,
+            reason: 'cancelled',
+          );
+        }
+        final chunk = iterator.current;
+        if (total + chunk.length > maxBytes) {
+          abortedEarly = true;
+          if (truncate) {
+            final remaining = maxBytes - total;
+            if (remaining > 0) {
+              builder.add(chunk.sublist(0, remaining));
+            }
+            break;
+          }
+          throw const UpdateException('Release metadata exceeds size limit');
+        }
+        total += chunk.length;
+        builder.add(chunk);
+        if (truncate && total >= maxBytes) {
+          abortedEarly = true;
+          break;
+        }
+      }
+    } finally {
+      if (abortedEarly && !hopToken.isCancelled) {
+        hopToken.cancel('closed');
+        await Future<void>.delayed(Duration.zero);
+      }
+      await iterator.cancel();
+    }
+    return utf8.decode(builder.takeBytes(), allowMalformed: truncate);
+  }
+
+  static Future<String> _readErrorPreview(
+    Response<ResponseBody> res,
+    CancelToken hopToken,
+    CancelToken? cancelToken,
+  ) async {
+    try {
+      return await _readBoundedBody(
+        res.data,
+        hopToken: hopToken,
+        maxBytes: _maxErrorBodyBytes,
+        truncate: true,
+        requestOptions: res.requestOptions,
+        cancelToken: cancelToken,
+      ).timeout(_errorPreviewTimeout);
+    } on DioException catch (e) {
+      if (e.type == DioExceptionType.cancel &&
+          cancelToken?.isCancelled == true) {
+        rethrow;
+      }
+      return '';
+    } catch (_) {
+      return '';
+    } finally {
+      if (!hopToken.isCancelled) {
+        hopToken.cancel('closed');
+        await Future<void>.delayed(Duration.zero);
+      }
+    }
+  }
+
+  // Follows redirects manually and caps body size so the Dio path enforces the
+  // same trusted-host and memory bounds as Android's UpdateHttpClient.
+  Future<String?> _fetchLatestViaDio(
+    Dio dio,
+    String initialUrl,
+    CancelToken? cancelToken,
+  ) async {
+    var currentUrl = initialUrl;
+    for (var hop = 0; hop < 6; hop++) {
+      if (!isTrustedReleaseUrl(currentUrl)) {
+        throw const UpdateException('Untrusted release metadata host');
+      }
+      final hopToken = _childToken(cancelToken);
+      final res = await dio.get<ResponseBody>(
+        currentUrl,
+        cancelToken: hopToken,
+        options: Options(
+          responseType: ResponseType.stream,
+          headers: const {'Accept': 'application/vnd.github+json'},
+          followRedirects: false,
+          validateStatus: (_) => true,
+        ),
+      );
+      final code = res.statusCode ?? 0;
+      if (code >= 300 && code < 400) {
+        await _closeHopStream(res.data, hopToken);
+        final loc = _singleRedirectLocation(res.headers);
+        currentUrl = Uri.parse(currentUrl).resolve(loc).toString();
+        continue;
+      }
+      if (code < 200 || code >= 300) {
+        final preview = await _readErrorPreview(res, hopToken, cancelToken);
+        throw _badResponse(currentUrl, code, preview);
+      }
+      if (res.data == null) return null;
+      return _readBoundedBody(
+        res.data,
+        hopToken: hopToken,
+        maxBytes: _maxReleaseMetadataBytes,
+        truncate: false,
+        requestOptions: res.requestOptions,
+        cancelToken: cancelToken,
+      );
+    }
+    throw const UpdateException(
+      'Too many redirects while fetching release metadata',
+    );
+  }
+
   Future<AppRelease?> fetchLatest({
     required List<String> supportedAbis,
     CancelToken? cancelToken,
   }) async {
     final url = 'https://api.github.com/repos/$repo/releases/latest';
-    final res = await _withFallback(
-      (dio) => dio.get<String>(
-        url,
+    final injected = _injectedDio;
+    final String? raw;
+    if (injected != null) {
+      raw = await _fetchLatestViaDio(injected, url, cancelToken);
+    } else {
+      final transport = _directTransport;
+      raw = await _runWithProxyFallback<String?>(
         cancelToken: cancelToken,
-        options: Options(
-          responseType: ResponseType.plain,
-          headers: const {'Accept': 'application/vnd.github+json'},
-        ),
-      ),
-    );
-    final raw = res.data;
+        runDirect: () async {
+          if (transport != null) {
+            final res = await transport.directGet(
+              url: url,
+              headers: {
+                'User-Agent': userAgent,
+                'Accept': 'application/vnd.github+json',
+              },
+              cancelToken: cancelToken,
+            );
+            if (res.statusCode < 200 || res.statusCode >= 300) {
+              throw _badResponse(url, res.statusCode, res.body);
+            }
+            return res.body;
+          }
+          final direct = _buildDio();
+          try {
+            return await _fetchLatestViaDio(direct, url, cancelToken);
+          } finally {
+            direct.close();
+          }
+        },
+        runViaProxy: (dio) => _fetchLatestViaDio(dio, url, cancelToken),
+      );
+    }
     if (raw == null || raw.isEmpty) return null;
     final decoded = json.decode(raw);
     if (decoded is! Map) return null;
@@ -218,16 +489,67 @@ class UpdateClient {
     }
 
     try {
-      await _withFallback(
-        (dio) => _streamToFile(
-          dio,
+      final injected = _injectedDio;
+      if (injected != null) {
+        await _streamToFile(
+          injected,
           release.downloadUrl,
           part,
           expectedSize: release.size,
           cancelToken: cancelToken,
           onProgress: onProgress,
-        ),
-      );
+        );
+      } else {
+        final transport = _directTransport;
+        await _runWithProxyFallback<void>(
+          cancelToken: cancelToken,
+          runDirect: () async {
+            if (transport != null) {
+              final res = await transport.directDownload(
+                url: release.downloadUrl,
+                destPath: part.path,
+                userAgent: userAgent,
+                maxBytes: maxApkDownloadBytes,
+                expectedSize: release.size,
+                cancelToken: cancelToken,
+                onProgress: onProgress,
+              );
+              if (res.statusCode < 200 || res.statusCode >= 300) {
+                throw _badResponse(
+                  release.downloadUrl,
+                  res.statusCode,
+                  res.body,
+                );
+              }
+              return;
+            }
+            final direct = _buildDio();
+            try {
+              await _streamToFile(
+                direct,
+                release.downloadUrl,
+                part,
+                expectedSize: release.size,
+                cancelToken: cancelToken,
+                onProgress: onProgress,
+              );
+            } finally {
+              direct.close();
+            }
+          },
+          runViaProxy: (dio) {
+            onProgress?.call(0, release.size);
+            return _streamToFile(
+              dio,
+              release.downloadUrl,
+              part,
+              expectedSize: release.size,
+              cancelToken: cancelToken,
+              onProgress: onProgress,
+            );
+          },
+        );
+      }
       checkCancelled();
 
       final actualSize = await part.length();
@@ -275,25 +597,27 @@ class UpdateClient {
       if (!isTrustedReleaseUrl(currentUrl)) {
         throw const UpdateException('Untrusted release download host');
       }
+      final hopToken = _childToken(cancelToken);
       final res = await dio.get<ResponseBody>(
         currentUrl,
-        cancelToken: cancelToken,
+        cancelToken: hopToken,
         options: Options(
           responseType: ResponseType.stream,
           receiveTimeout: const Duration(minutes: 5),
           followRedirects: false,
-          validateStatus: (code) => code != null && code < 400,
+          validateStatus: (_) => true,
         ),
       );
       final code = res.statusCode ?? 0;
       if (code >= 300 && code < 400) {
-        final loc = res.headers.value('location');
-        await res.data?.stream.drain<void>();
-        if (loc == null || loc.isEmpty) {
-          throw const UpdateException('Redirect without Location header');
-        }
+        await _closeHopStream(res.data, hopToken);
+        final loc = _singleRedirectLocation(res.headers);
         currentUrl = Uri.parse(currentUrl).resolve(loc).toString();
         continue;
+      }
+      if (code < 200 || code >= 300) {
+        final preview = await _readErrorPreview(res, hopToken, cancelToken);
+        throw _badResponse(currentUrl, code, preview);
       }
       final body = res.data;
       if (body == null) {
@@ -304,9 +628,11 @@ class UpdateClient {
       final total = headerLength > 0 ? headerLength : expectedSize;
       final raf = await target.open(mode: FileMode.write);
       var received = 0;
+      var abortedEarly = false;
       try {
         await for (final chunk in body.stream) {
           if (cancelToken?.isCancelled == true) {
+            abortedEarly = true;
             throw DioException.requestCancelled(
               requestOptions: res.requestOptions,
               reason: 'cancelled',
@@ -314,6 +640,7 @@ class UpdateClient {
           }
           received += chunk.length;
           if (received > maxApkDownloadBytes) {
+            abortedEarly = true;
             throw const UpdateException('APK exceeds size limit');
           }
           await raf.writeFrom(chunk);
@@ -321,6 +648,9 @@ class UpdateClient {
         }
         await raf.flush();
       } finally {
+        if (abortedEarly && !hopToken.isCancelled) {
+          hopToken.cancel('closed');
+        }
         await raf.close();
       }
       return;

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -156,6 +157,26 @@ void main() {
 
     test('a deliberate cancel is left to the caller', () {
       expect(describeNetworkError(_dio(DioExceptionType.cancel)), isNull);
+    });
+
+    test('TLS and socket failures map to the network message', () {
+      for (final cause in <Object>[
+        const HandshakeException('Connection terminated during handshake'),
+        const SocketException('Connection reset by peer'),
+        const HttpException('Connection closed'),
+      ]) {
+        expect(describeNetworkError(cause), appLocalizations.networkException);
+        expect(
+          describeNetworkError(
+            DioException(
+              requestOptions: RequestOptions(path: '/'),
+              type: DioExceptionType.unknown,
+              error: cause,
+            ),
+          ),
+          appLocalizations.networkException,
+        );
+      }
     });
 
     test('anything non-transport falls back to the unknown message', () {

@@ -1,16 +1,42 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:dio/dio.dart';
 import 'package:flint/common/constant.dart';
 import 'package:flint/common/system.dart';
 import 'package:flint/plugins/method_names.dart';
+import 'package:flint/update/update_client.dart';
 import 'package:flutter/services.dart';
 
 enum ApkInstallResult { installed, cancelled }
 
-class UpdatePlugin {
+class UpdatePlugin implements DirectHttpTransport {
   static final UpdatePlugin instance = UpdatePlugin._();
 
   final MethodChannel _channel = const MethodChannel('$packageName/update');
+  final Map<String, void Function(int received, int total)> _progressListeners =
+      {};
+  int _nextDownloadId = 0;
 
-  UpdatePlugin._();
+  UpdatePlugin._() {
+    _channel.setMethodCallHandler(_handleInboundCall);
+  }
+
+  Future<dynamic> _handleInboundCall(MethodCall call) async {
+    if (call.method == UpdateMethod.downloadProgress) {
+      final args = call.arguments;
+      if (args is Map) {
+        final id = args['id'];
+        final received = args['received'];
+        final total = args['total'];
+        if (id is String && received is num && total is num) {
+          _progressListeners[id]?.call(received.toInt(), total.toInt());
+        }
+      }
+      return null;
+    }
+    throw MissingPluginException();
+  }
 
   Future<List<String>> supportedAbis() async {
     final raw = await _channel.invokeListMethod<String>(
@@ -44,6 +70,120 @@ class UpdatePlugin {
     return raw == 'installed'
         ? ApkInstallResult.installed
         : ApkInstallResult.cancelled;
+  }
+
+  @override
+  Future<DirectGetResponse> directGet({
+    required String url,
+    required Map<String, String> headers,
+    CancelToken? cancelToken,
+  }) async {
+    if (cancelToken?.isCancelled == true) {
+      throw _cancelled(url);
+    }
+    try {
+      final raw = await _channel.invokeMapMethod<String, dynamic>(
+        UpdateMethod.directGet,
+        {'url': url, 'headers': headers},
+      );
+      if (cancelToken?.isCancelled == true) {
+        throw _cancelled(url);
+      }
+      final statusCode = (raw?['statusCode'] as num?)?.toInt() ?? 0;
+      final body = raw?['body'] as String? ?? '';
+      return DirectGetResponse(statusCode: statusCode, body: body);
+    } on PlatformException catch (e) {
+      throw _mapPlatformError(e, url);
+    }
+  }
+
+  @override
+  Future<DirectDownloadResponse> directDownload({
+    required String url,
+    required String destPath,
+    required String userAgent,
+    required int maxBytes,
+    required int expectedSize,
+    CancelToken? cancelToken,
+    void Function(int received, int total)? onProgress,
+  }) async {
+    if (cancelToken?.isCancelled == true) {
+      throw _cancelled(url);
+    }
+    final id = 'dl-${++_nextDownloadId}';
+    if (onProgress != null) {
+      _progressListeners[id] = onProgress;
+    }
+    var completed = false;
+    if (cancelToken != null) {
+      unawaited(
+        cancelToken.whenCancel.then((_) {
+          if (!completed) {
+            unawaited(_cancelDirectDownload(id));
+          }
+        }),
+      );
+    }
+    try {
+      final raw = await _channel
+          .invokeMapMethod<String, dynamic>(UpdateMethod.directDownload, {
+            'id': id,
+            'url': url,
+            'destPath': destPath,
+            'userAgent': userAgent,
+            'maxBytes': maxBytes,
+            'expectedSize': expectedSize,
+          });
+      if (cancelToken?.isCancelled == true) {
+        throw _cancelled(url);
+      }
+      final statusCode = (raw?['statusCode'] as num?)?.toInt() ?? 0;
+      final bytes = (raw?['bytes'] as num?)?.toInt() ?? 0;
+      final body = raw?['body'] as String? ?? '';
+      return DirectDownloadResponse(
+        statusCode: statusCode,
+        bytes: bytes,
+        body: body,
+      );
+    } on PlatformException catch (e) {
+      if (cancelToken?.isCancelled == true) {
+        throw _cancelled(url);
+      }
+      throw _mapPlatformError(e, url);
+    } finally {
+      completed = true;
+      _progressListeners.remove(id);
+    }
+  }
+
+  Future<void> _cancelDirectDownload(String id) async {
+    try {
+      await _channel.invokeMethod<bool>(UpdateMethod.cancelDirectDownload, {
+        'id': id,
+      });
+    } catch (_) {}
+  }
+
+  static DioException _cancelled(String url) {
+    return DioException.requestCancelled(
+      requestOptions: RequestOptions(path: url),
+      reason: 'cancelled',
+    );
+  }
+
+  static Object _mapPlatformError(PlatformException e, String url) {
+    final msg = e.message ?? 'Network error';
+    return switch (e.code) {
+      'cancelled' => _cancelled(url),
+      'tls_error' => HandshakeException(msg),
+      'storage_error' ||
+      'size_limit' ||
+      'untrusted_url' ||
+      'redirect_error' ||
+      'invalid_path' ||
+      'invalid_args' => UpdateException(msg),
+      _ => SocketException(msg),
+    };
   }
 }
 

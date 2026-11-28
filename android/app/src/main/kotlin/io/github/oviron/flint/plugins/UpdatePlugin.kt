@@ -11,6 +11,8 @@ import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.core.content.IntentCompat
 import androidx.core.content.pm.PackageInfoCompat
@@ -44,6 +46,10 @@ private object UpdateMethod {
     const val CAN_REQUEST_PACKAGE_INSTALLS = "canRequestPackageInstalls"
     const val REQUEST_INSTALL_PERMISSION = "requestInstallPermission"
     const val INSTALL_APK = "installApk"
+    const val DIRECT_GET = "directGet"
+    const val DIRECT_DOWNLOAD = "directDownload"
+    const val CANCEL_DIRECT_DOWNLOAD = "cancelDirectDownload"
+    const val DOWNLOAD_PROGRESS = "downloadProgress"
 }
 
 private sealed class InstallOutcome {
@@ -387,6 +393,12 @@ class UpdatePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwa
     private lateinit var channel: MethodChannel
     private lateinit var scope: CoroutineScope
 
+    private val httpClient = UpdateHttpClient()
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    @Volatile
+    private var engineAttached = false
+
     private var activityRef: WeakReference<Activity>? = null
     private var observedLifecycle: Lifecycle? = null
     private var permissionDeferred: CompletableDeferred<Boolean>? = null
@@ -409,12 +421,21 @@ class UpdatePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwa
         scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         channel = MethodChannel(binding.binaryMessenger, "${Components.PACKAGE_NAME}/update")
         channel.setMethodCallHandler(this)
+        engineAttached = true
         InstallSessionRegistry.setActivityProvider { activityRef?.get() }
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        engineAttached = false
         detachLifecycleObserver()
         channel.setMethodCallHandler(null)
+        val cancelled = httpClient.cancelAll()
+        if (cancelled.isNotEmpty()) {
+            // Disconnect on IO so engine teardown on Main never triggers NetworkOnMainThread.
+            CoroutineScope(Dispatchers.IO).launch {
+                for (handle in cancelled) handle.disconnect()
+            }
+        }
         InstallSessionRegistry.cancelActive(
             applicationContext.packageManager.packageInstaller,
             clearProvider = true,
@@ -464,7 +485,115 @@ class UpdatePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwa
             UpdateMethod.CAN_REQUEST_PACKAGE_INSTALLS -> result.success(canInstallPackages())
             UpdateMethod.REQUEST_INSTALL_PERMISSION -> handleRequestInstallPermission(result)
             UpdateMethod.INSTALL_APK -> handleInstallApk(call, result)
+            UpdateMethod.DIRECT_GET -> handleDirectGet(call, result)
+            UpdateMethod.DIRECT_DOWNLOAD -> handleDirectDownload(call, result)
+            UpdateMethod.CANCEL_DIRECT_DOWNLOAD -> handleCancelDirectDownload(call, result)
             else -> result.notImplemented()
+        }
+    }
+
+    private fun handleDirectGet(call: MethodCall, result: Result) {
+        val url = call.argument<String>("url")
+        if (url.isNullOrEmpty()) {
+            result.error("invalid_args", "url is required", null)
+            return
+        }
+        val rawHeaders = call.argument<Map<*, *>>("headers").orEmpty()
+        val headers = buildMap {
+            for ((k, v) in rawHeaders) {
+                if (k is String && v is String) put(k, v)
+            }
+        }
+        scope.launch {
+            try {
+                val res = httpClient.getText(applicationContext, url, headers)
+                withContext(Dispatchers.Main) {
+                    result.success(mapOf("statusCode" to res.statusCode, "body" to res.body))
+                }
+            } catch (e: DirectHttpError) {
+                withContext(Dispatchers.Main) { result.error(e.code, e.message, null) }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    result.error("transport_error", e.message ?: "Network error", null)
+                }
+            }
+        }
+    }
+
+    private fun handleDirectDownload(call: MethodCall, result: Result) {
+        val id = call.argument<String>("id")
+        val url = call.argument<String>("url")
+        val destPath = call.argument<String>("destPath")
+        val userAgent = call.argument<String>("userAgent").orEmpty()
+        val maxBytes = call.argument<Number>("maxBytes")?.toLong() ?: 0L
+        val expectedSize = call.argument<Number>("expectedSize")?.toLong() ?: 0L
+        if (id.isNullOrEmpty() || url.isNullOrEmpty() || destPath.isNullOrEmpty()) {
+            result.error("invalid_args", "id, url, and destPath are required", null)
+            return
+        }
+        if (!scope.isActive) {
+            result.error("cancelled", "Download cancelled", null)
+            return
+        }
+        val handle = try {
+            httpClient.beginDownload(id)
+        } catch (e: DirectHttpError) {
+            result.error(e.code, e.message, null)
+            return
+        }
+        scope.launch {
+            try {
+                val request = DirectDownloadRequest(
+                    id = id,
+                    url = url,
+                    destPath = destPath,
+                    userAgent = userAgent,
+                    maxBytes = maxBytes,
+                    expectedSize = expectedSize,
+                )
+                val res = httpClient.downloadFile(applicationContext, request, handle) { received, total ->
+                    emitDownloadProgress(id, received, total)
+                }
+                withContext(Dispatchers.Main) {
+                    result.success(
+                        mapOf(
+                            "statusCode" to res.statusCode,
+                            "bytes" to res.bytes,
+                            "body" to res.body,
+                        ),
+                    )
+                }
+            } catch (e: DirectHttpError) {
+                withContext(Dispatchers.Main) { result.error(e.code, e.message, null) }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    result.error("transport_error", e.message ?: "Network error", null)
+                }
+            }
+        }
+    }
+
+    private fun handleCancelDirectDownload(call: MethodCall, result: Result) {
+        val id = call.argument<String>("id")
+        if (!id.isNullOrEmpty()) {
+            val handle = httpClient.markDownloadCancelled(id)
+            if (handle != null) {
+                scope.launch { handle.disconnect() }
+            }
+        }
+        result.success(true)
+    }
+
+    private fun emitDownloadProgress(id: String, received: Long, total: Long) {
+        if (!engineAttached) return
+        mainHandler.post {
+            if (!engineAttached) return@post
+            runCatching {
+                channel.invokeMethod(
+                    UpdateMethod.DOWNLOAD_PROGRESS,
+                    mapOf("id" to id, "received" to received, "total" to total),
+                )
+            }
         }
     }
 
