@@ -67,11 +67,12 @@ Looking for macOS or Windows? See the companion desktop client: **[oviron/flint]
 - **On-device core swaps & bundled GeoSite:** runs `mihomo v1.19.34` out of the box and supports swapping to `oviron/mihomo` `compat` or `full` builds directly in Settings. Ships with a bundled GeoSite baseline + background auto-update so the first connection never stalls when GitHub is blocked.
 - **Subscriptions & quotas:** Xray/V2Ray subscription ingest with per-group organization and traffic/expiry quota display (`Subscription-Userinfo`).
 - **Built-in diagnostics:** live history of resolved DNS queries, on-demand IP quality & exit check via `WithSpecialProxy` (works even on strict `MATCH,REJECT` profiles), configurable tunnel MTU (default `1400`), and Android 17 (`API 37`) `ACCESS_LOCAL_NETWORK` support.
-- **Material You & Captain Flint icon:** adaptive light/dark/AMOLED themes, dynamic colors, Russian & English localization, and an optional **Captain Flint** pirate launcher icon in *Theme* settings.
+- **In-app auto-updates:** signed release builds check GitHub Releases daily (or manually in *General Settings*), download directly over the physical network with automatic local-proxy fallback when the VPN is active, and verify the GitHub SHA-256 digest, matching ABI, monotonic version code, and signing certificate before installing via Android `PackageInstaller`.
+- **Material You & Captain Flint icon:** adaptive light/dark/AMOLED themes, dynamic colors, multi-language localization (`en`, `ru`, `ja`, `zh_CN`), and an optional **Captain Flint** pirate icon in *Theme* settings applied across the launcher (including Material You monochrome), splash screen, Quick Settings tile, widget, shortcut, Recents, and notifications where supported by the OS.
 
 ## Install
 
-Download the APK matching your device ABI from [GitHub Releases](https://github.com/oviron/flint-android/releases/latest):
+Download the APK matching your device ABI from [GitHub Releases](https://github.com/oviron/flint-android/releases/latest) (subsequent releases update in-app automatically):
 
 | File | Devices |
 | :--- | :--- |
