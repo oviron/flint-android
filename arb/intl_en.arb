@@ -725,7 +725,7 @@
   "libLoadFailed": "Selected {version} failed to load",
   "license": "License",
   "pirateIcon": "Captain Flint icon",
-  "pirateIconDesc": "Use the pirate icon in the launcher",
+  "pirateIconDesc": "Use the pirate icon for the launcher, splash, and notifications",
   "updates": "Updates",
   "checkForUpdates": "Check for updates",
   "autoCheckUpdates": "Check automatically",

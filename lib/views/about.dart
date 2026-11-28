@@ -1,35 +1,16 @@
 import 'dart:async';
 
 import 'package:flint/common/common.dart';
-import 'package:flint/plugins/app.dart';
 import 'package:flint/providers/config.dart';
+import 'package:flint/providers/pirate_icon.dart';
 import 'package:flint/state.dart';
 import 'package:flint/widgets/list.dart';
 import 'package:flint/widgets/scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class AboutView extends StatefulWidget {
+class AboutView extends StatelessWidget {
   const AboutView({super.key});
-
-  @override
-  State<AboutView> createState() => _AboutViewState();
-}
-
-class _AboutViewState extends State<AboutView> {
-  bool _pirateIcon = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadIcon();
-  }
-
-  Future<void> _loadIcon() async {
-    final enabled = await app?.isPirateIconEnabled() ?? false;
-    if (!mounted) return;
-    setState(() => _pirateIcon = enabled);
-  }
 
   List<Widget> _buildMoreSection(BuildContext context) {
     return generateSection(
@@ -92,6 +73,7 @@ class _AboutViewState extends State<AboutView> {
           children: [
             Consumer(
               builder: (_, ref, _) {
+                final pirateIcon = ref.watch(pirateIconProvider);
                 return _DeveloperModeDetector(
                   child: Wrap(
                     spacing: 16,
@@ -99,13 +81,15 @@ class _AboutViewState extends State<AboutView> {
                     children: [
                       Padding(
                         padding: const EdgeInsets.all(12),
-                        child: Image.asset(
-                          _pirateIcon
-                              ? 'assets/images/icon_pirate.png'
-                              : 'assets/images/icon.png',
-                          width: 64,
-                          height: 64,
-                        ),
+                        child: pirateIcon == null
+                            ? const SizedBox(width: 64, height: 64)
+                            : Image.asset(
+                                pirateIcon
+                                    ? 'assets/images/icon_pirate.png'
+                                    : 'assets/images/icon.png',
+                                width: 64,
+                                height: 64,
+                              ),
                       ),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

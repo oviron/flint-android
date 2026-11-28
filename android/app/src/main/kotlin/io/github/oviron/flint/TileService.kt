@@ -1,10 +1,12 @@
 package io.github.oviron.flint
 
 import android.annotation.SuppressLint
+import android.graphics.drawable.Icon
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import io.github.oviron.flint.common.QuickAction
+import io.github.oviron.flint.common.isPirateIconEnabled
 import io.github.oviron.flint.common.quickIntent
 import io.github.oviron.flint.common.tileSubtitle
 import io.github.oviron.flint.common.toPendingIntent
@@ -18,6 +20,10 @@ class TileService : TileService() {
     private var scope: CoroutineScope? = null
     private fun updateTile(runState: RunState) {
         if (qsTile != null) {
+            qsTile.icon = Icon.createWithResource(
+                this,
+                AppIconHelper.statusIconRes(isPirateIconEnabled()),
+            )
             qsTile.state = when (runState) {
                 RunState.START -> Tile.STATE_ACTIVE
                 RunState.PENDING -> Tile.STATE_UNAVAILABLE
@@ -31,6 +37,11 @@ class TileService : TileService() {
             }
             qsTile.updateTile()
         }
+    }
+
+    override fun onTileAdded() {
+        super.onTileAdded()
+        updateTile(State.runStateFlow.value)
     }
 
     override fun onStartListening() {

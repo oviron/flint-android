@@ -566,7 +566,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "permissionRequiredHint": MessageLookupByLibrary.simpleMessage("需要权限"),
     "pinned": MessageLookupByLibrary.simpleMessage("已固定"),
     "pirateIcon": MessageLookupByLibrary.simpleMessage("弗林特船长图标"),
-    "pirateIconDesc": MessageLookupByLibrary.simpleMessage("在启动器中使用海盗图标"),
+    "pirateIconDesc": MessageLookupByLibrary.simpleMessage(
+      "在启动器、启动画面和通知栏中使用海盗图标",
+    ),
     "pleaseBindWebDAV": MessageLookupByLibrary.simpleMessage("请绑定WebDAV"),
     "pleaseEnterScriptName": MessageLookupByLibrary.simpleMessage("请输入脚本名称"),
     "port": MessageLookupByLibrary.simpleMessage("端口"),

@@ -4,8 +4,8 @@ import 'dart:math';
 
 import 'package:flint/common/common.dart';
 import 'package:flint/models/models.dart';
-import 'package:flint/plugins/app.dart';
 import 'package:flint/providers/config.dart';
+import 'package:flint/providers/pirate_icon.dart';
 import 'package:flint/state.dart';
 import 'package:flint/views/theme/item_card.dart';
 import 'package:flint/views/theme/palette_dialog.dart';
@@ -497,46 +497,23 @@ class _TextScaleFactorItem extends ConsumerWidget {
   }
 }
 
-class _PirateIconItem extends StatefulWidget {
+class _PirateIconItem extends ConsumerWidget {
   const _PirateIconItem();
 
   @override
-  State<_PirateIconItem> createState() => _PirateIconItemState();
-}
-
-class _PirateIconItemState extends State<_PirateIconItem> {
-  bool _enabled = false;
-  bool _loaded = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    final enabled = await app?.isPirateIconEnabled() ?? false;
-    if (!mounted) return;
-    setState(() {
-      _enabled = enabled;
-      _loaded = true;
-    });
-  }
-
-  Future<void> _toggle(bool value) async {
-    setState(() => _enabled = value);
-    await app?.setPirateIconEnabled(value);
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final enabled = ref.watch(pirateIconProvider);
     return SliverToBoxAdapter(
       child: ListItem.switchItem(
-        leading: Image.asset(
-          _enabled ? 'assets/images/icon_pirate.png' : 'assets/images/icon.png',
-          width: 28,
-          height: 28,
-        ),
+        leading: enabled == null
+            ? const SizedBox(width: 28, height: 28)
+            : Image.asset(
+                enabled
+                    ? 'assets/images/icon_pirate.png'
+                    : 'assets/images/icon.png',
+                width: 28,
+                height: 28,
+              ),
         horizontalTitleGap: 12,
         title: Text(
           appLocalizations.pirateIcon,
@@ -546,8 +523,11 @@ class _PirateIconItemState extends State<_PirateIconItem> {
         ),
         subtitle: Text(appLocalizations.pirateIconDesc),
         delegate: SwitchDelegate(
-          value: _enabled,
-          onChanged: _loaded ? _toggle : null,
+          value: enabled ?? false,
+          onChanged: enabled == null
+              ? null
+              : (value) =>
+                    ref.read(pirateIconProvider.notifier).setEnabled(value),
         ),
       ),
     );

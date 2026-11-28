@@ -616,7 +616,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "permissionRequiredHint": MessageLookupByLibrary.simpleMessage("権限が必要です"),
     "pinned": MessageLookupByLibrary.simpleMessage("固定中"),
     "pirateIcon": MessageLookupByLibrary.simpleMessage("キャプテン・フリントのアイコン"),
-    "pirateIconDesc": MessageLookupByLibrary.simpleMessage("ランチャーで海賊アイコンを使用する"),
+    "pirateIconDesc": MessageLookupByLibrary.simpleMessage(
+      "ランチャー、起動画面、通知に海賊アイコンを使用する",
+    ),
     "pleaseBindWebDAV": MessageLookupByLibrary.simpleMessage(
       "WebDAVをバインドしてください",
     ),

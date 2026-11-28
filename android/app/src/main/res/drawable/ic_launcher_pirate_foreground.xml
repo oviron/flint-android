@@ -3,6 +3,11 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.88"
+        android:scaleY="0.88">
     <!-- Skull -->
     <path
         android:fillColor="#F0F5FA"
@@ -50,4 +55,5 @@
     <path
         android:fillColor="#FFCC4D"
         android:pathData="M76.7,69.5 C80.3,66.9 82.7,63.1 80.6,60.0 C78.6,57.2 74.5,55.5 76.0,51.6 C77.3,49.2 79.1,48.2 79.7,46.9 C75.6,49.2 71.7,53.1 73.2,57.0 C75.2,61.3 77.5,65.4 76.7,69.5 Z" />
+    </group>
 </vector>

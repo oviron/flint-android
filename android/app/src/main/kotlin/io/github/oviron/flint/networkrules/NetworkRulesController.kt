@@ -18,7 +18,6 @@ import io.github.oviron.flint.common.networkrules.decideManualSwitch
 import io.github.oviron.flint.common.networkrules.rebaseOnNetworkChange
 import io.github.oviron.flint.common.networkrules.NetworkSnapshot
 import io.github.oviron.flint.common.networkrules.RulesMirror
-import io.github.oviron.flint.service.models.NotificationParams
 import com.google.gson.Gson
 import com.google.gson.JsonParser
 import kotlinx.coroutines.CoroutineScope
@@ -275,9 +274,7 @@ object NetworkRulesController {
         // failure it keeps showing the actually-active profile.
         if (profileName != null) {
             State.sharedState = State.sharedState.copy(currentProfileName = profileName)
-            Service.updateNotificationParams(
-                NotificationParams(title = profileName, stopText = State.sharedState.stopText),
-            )
+            State.syncState()
         }
     }
 

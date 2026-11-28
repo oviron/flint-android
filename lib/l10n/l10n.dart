@@ -5948,10 +5948,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Use the pirate icon in the launcher`
+  /// `Use the pirate icon for the launcher, splash, and notifications`
   String get pirateIconDesc {
     return Intl.message(
-      'Use the pirate icon in the launcher',
+      'Use the pirate icon for the launcher, splash, and notifications',
       name: 'pirateIconDesc',
       desc: '',
       args: [],

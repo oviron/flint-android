@@ -9,9 +9,10 @@ import android.os.Build
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.getSystemService
-import io.github.oviron.flint.common.Components
 import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.QuickAction
+import io.github.oviron.flint.common.activeLaunchIntent
+import io.github.oviron.flint.common.isPirateIconEnabled
 import io.github.oviron.flint.common.quickIntent
 import io.github.oviron.flint.common.receiveBroadcastFlow
 import io.github.oviron.flint.common.startForeground
@@ -35,11 +36,12 @@ data class ExtendedNotificationParams(
     val title: String,
     val stopText: String,
     val contentText: String,
+    val pirateIcon: Boolean,
 )
 
-val NotificationParams.extended: ExtendedNotificationParams
-    get() = ExtendedNotificationParams(
-        title, stopText, Clash.getSpeedTrafficText()
+fun NotificationParams.toExtended(pirateIcon: Boolean): ExtendedNotificationParams =
+    ExtendedNotificationParams(
+        title, stopText, Clash.getSpeedTrafficText(), pirateIcon
     )
 
 class NotificationModule(private val service: Service) : Module() {
@@ -58,7 +60,7 @@ class NotificationModule(private val service: Service) : Module() {
 
             notificationRefreshFlow(
                 screenFlow, State.notificationParamsFlow, TICK_MS
-            ).map { it.extended }
+            ).map { it.toExtended(service.isPirateIconEnabled()) }
                 .distinctUntilChanged()
                 .collect { extended ->
                     update(extended)
@@ -75,15 +77,14 @@ class NotificationModule(private val service: Service) : Module() {
     }
 
     private val notificationBuilder: NotificationCompat.Builder by lazy {
-        val intent = Intent().setComponent(Components.MAIN_ACTIVITY)
         with(
             NotificationCompat.Builder(
                 service, GlobalState.NOTIFICATION_CHANNEL
             )
         ) {
-            setSmallIcon(R.drawable.ic)
+            setSmallIcon(if (service.isPirateIconEnabled()) R.drawable.ic_pirate else R.drawable.ic)
             setContentTitle("Flint")
-            setContentIntent(intent.toPendingIntent)
+            setContentIntent(service.activeLaunchIntent().toPendingIntent)
             setPriority(NotificationCompat.PRIORITY_HIGH)
             setCategory(NotificationCompat.CATEGORY_SERVICE)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -98,6 +99,8 @@ class NotificationModule(private val service: Service) : Module() {
     private fun update(params: ExtendedNotificationParams) {
         service.startForeground(
             with(notificationBuilder) {
+                setSmallIcon(if (params.pirateIcon) R.drawable.ic_pirate else R.drawable.ic)
+                setContentIntent(service.activeLaunchIntent().toPendingIntent)
                 setContentTitle(params.title)
                 setContentText(params.contentText)
                 clearActions()
