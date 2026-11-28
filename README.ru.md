@@ -1,0 +1,128 @@
+<div align="center">
+
+<img src="assets/images/icon.png" alt="Flint для Android" width="128" height="128">
+
+# Flint для Android
+
+**Открытый Android-клиент на ядре mihomo через прямой JNI — без рекламы и телеметрии.**
+
+[English](README.md) · **Русский**
+
+<p>
+  <a href="https://github.com/oviron/flint-android/releases/latest"><img src="https://img.shields.io/github/v/release/oviron/flint-android?style=flat-square&color=FF6B00&logo=github" alt="Последний релиз"></a>
+  <a href="https://github.com/oviron/flint-android/actions/workflows/build.yaml"><img src="https://img.shields.io/github/actions/workflow/status/oviron/flint-android/build.yaml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=CI" alt="Статус CI"></a>
+  <a href="https://github.com/oviron/flint-android/releases/latest"><img src="https://img.shields.io/badge/Android-7.0%2B%20(API%2024%E2%80%9337)-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 7.0+"></a>
+  <a href="https://github.com/oviron/libmihomo-android"><img src="https://img.shields.io/badge/core-mihomo%20v1.19.34%20JNI-162B3D?style=flat-square" alt="mihomo JNI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/oviron/flint-android?style=flat-square&color=2B6CB0" alt="Лицензия GPL-3.0"></a>
+</p>
+
+<p>
+  <a href="#скриншоты">Скриншоты</a> ·
+  <a href="#возможности">Возможности</a> ·
+  <a href="#установка">Установка</a> ·
+  <a href="#сборка-из-исходников">Сборка</a> ·
+  <a href="#лицензия-и-благодарности">Лицензия</a> ·
+  <a href="https://github.com/oviron/flint/blob/main/README.ru.md">Десктоп-версия</a>
+</p>
+
+</div>
+
+---
+
+Flint запускает [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo) внутри Android **напрямую через JNI** — без локального REST-контроллера. Нативный мост живёт в отдельном репозитории [oviron/libmihomo-android](https://github.com/oviron/libmihomo-android) и подтягивается при сборке как `.aar` с проверкой SHA-256 и GPG-подписи.
+
+Нужен клиент для macOS или Windows? См. десктопную версию: **[oviron/flint](https://github.com/oviron/flint/blob/main/README.ru.md)**.
+
+## Скриншоты
+
+<div align="center">
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/android-dashboard-dark.png">
+        <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/android-dashboard-light.png">
+        <img src="docs/screenshots/android-dashboard-dark.png" alt="Главный экран" width="240">
+      </picture>
+      <br><sub><b>Главный экран</b> — скорость и переключение режимов</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/android-proxies-dark.png" alt="Прокси" width="240">
+      <br><sub><b>Прокси</b> — группы, протоколы и замер задержки</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/android-theme-dark.png" alt="Тема и иконка Капитан Флинт" width="240">
+      <br><sub><b>Тема</b> — Material You и иконка «Капитан Флинт»</sub>
+    </td>
+  </tr>
+</table>
+</div>
+
+## Возможности
+
+- **Быстрый старт «вставил и работает»:** достаточно вставить ссылку (`VLESS`, `Hysteria2`, `TUIC`, `Trojan`, `Shadowsocks`, `VMess`), base64-подписку, URL или отсканировать QR-код. Приложение соберёт защищённый профиль и проверит реальную связность через HTTP-204, прежде чем показать статус «Подключено».
+- **Конструктор маршрутизации:** понятный редактор списков, сценариев, приложений и точек выхода с сохранением исходного YAML без потерь; для продвинутой настройки доступны редакторы групп, правил, провайдеров и DNS.
+- **Раздельное туннелирование по приложениям на профиль:** режимы *Все*, *Только выбранные* и *Кроме выбранных* через `tun.include-package` / `tun.exclude-package` на уровне `VpnService.Builder` (банковские и локальные приложения остаются вне туннеля), с автоматическим переподнятием туннеля при изменении списка.
+- **Сетевые правила (Network Rules):** фоновый наблюдатель (`NetworkRulesService`), который сам включает/выключает VPN или меняет профиль в зависимости от сети (*конкретный Wi-Fi*, *любой Wi-Fi*, *мобильная сеть*).
+- **Смена ядра на телефоне и встроенная база GeoSite:** из коробки работает `mihomo v1.19.34`, а в «Версии ядра» можно переключиться на сборки `oviron/mihomo` (`compat` или `full`). В APK вшита базовая база GeoSite с фоновым автообновлением — первое подключение не зависнет в сети с заблокированным GitHub.
+- **Подписки и квоты:** импорт Xray/V2Ray-подписок с группировкой и отображением остатка трафика и срока действия (`Subscription-Userinfo`).
+- **Диагностика:** история DNS-запросов ядра, проверка выходного IP через `WithSpecialProxy` (работает даже на белых списках с `MATCH,REJECT`), настраиваемый MTU туннеля (по умолчанию `1400`) и поддержка разрешения локальной сети Android 17 (`API 37`).
+- **Material You и иконка «Капитан Флинт»:** светлая, тёмная и чисто-чёрная AMOLED-темы, динамические цвета, русский и английский языки, а также опциональная пиратская иконка лаунчера в настройках темы.
+
+## Установка
+
+Скачайте APK под архитектуру вашего устройства из [последнего релиза на GitHub](https://github.com/oviron/flint-android/releases/latest):
+
+| Файл | Устройства |
+| :--- | :--- |
+| `Flint-<version>-android-arm64-v8a.apk` | Большинство современных смартфонов и планшетов *(рекомендуется)* |
+| `Flint-<version>-android-armeabi-v7a.apk` | Старые 32-битные ARM-устройства |
+| `Flint-<version>-android-x86_64.apk` | Эмуляторы Android и планшеты на x86_64 |
+
+Установка через ADB:
+
+```bash
+adb install -r Flint-<version>-android-arm64-v8a.apk
+```
+
+Идентификатор релизного пакета — `io.github.oviron.flint` (локальные dev-сборки используют `io.github.oviron.flint.dev`, их можно держать рядом).
+
+## Сборка из исходников
+
+<details>
+<summary><b>Сборка и настройка окружения</b></summary>
+
+Потребуются **Flutter**, **Android SDK platform 37** и **NDK 28**. `./gradlew` напрямую не вызывается — используйте `setup.dart`:
+
+```bash
+git clone https://github.com/oviron/flint-android.git
+cd flint-android
+dart setup.dart android          # все 3 ABI; --arch arm64 для одного ABI
+```
+
+Скрипт скачивает закреплённую версию `libmihomo-android-<version>.aar` в `android/core/libs/`, проверяет её SHA-256 и GPG-подпись (`scripts/oviron-signing.pub.asc`) и собирает split-APK в `dist/`.
+
+**Pre-commit хук** (запускает `dart format` и `flutter analyze --fatal-infos` на staged-файлах):
+
+```bash
+ln -s ../../scripts/pre-commit.sh .git/hooks/pre-commit
+```
+
+CI проверяет форматирование, статический анализ, тесты, неиспользуемый код (DCM), Kotlin `detekt`, паритет ключей локализации, `shellcheck`, `gitleaks`, выравнивание нативных библиотек под страницы 16 КБ и smoke-запуск APK на эмуляторе при публикации релизных тегов.
+
+</details>
+
+## Десктоп-версия
+
+- **[Flint для macOS и Windows](https://github.com/oviron/flint/blob/main/README.ru.md)** — нативные клиенты на AppKit и WPF с тем же ядром mihomo.
+
+## Лицензия и благодарности
+
+Распространяется под лицензией **GNU General Public License v3.0 (GPL-3.0)**. См. [LICENSE](LICENSE).
+
+Flint для Android — модифицированная производная работа на базе [chen08209/FlClash](https://github.com/chen08209/FlClash) (GPL-3.0), развивается самостоятельно с мая 2026 года.
+
+- [chen08209/FlClash](https://github.com/chen08209/FlClash) — исходная кодовая база (GPL-3.0).
+- [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo) — ядро прокси (GPL-3.0).
+- [oviron/libmihomo-android](https://github.com/oviron/libmihomo-android) — нативный JNI-мост `.aar` (GPL-3.0).
+- [kr328/ClashMetaForAndroid](https://github.com/kr328/ClashMetaForAndroid) — референсные паттерны для JNI-моста Android.

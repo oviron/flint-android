@@ -1,67 +1,128 @@
-## Flint (Android)
+<div align="center">
 
-[![License](https://img.shields.io/github/license/oviron/flint-android?style=flat-square)](LICENSE) [![Last Version](https://img.shields.io/github/release/oviron/flint-android/all.svg?style=flat-square)](https://github.com/oviron/flint-android/releases/)
+<img src="assets/images/icon.png" alt="Flint for Android" width="128" height="128">
 
-Android `mihomo` proxy client. Open source, no ads, no telemetry.
+# Flint for Android
 
-Desktop companion (macOS & Windows): [oviron/flint](https://github.com/oviron/flint).
+**Open-source Android proxy client powered by mihomo via native JNI — no ads, no telemetry.**
 
-Flint for Android runs `metacubex/mihomo v1.19.34` direct via 100% JNI, no REST controller. The mihomo bridge lives in [oviron/libmihomo-android](https://github.com/oviron/libmihomo-android). Flint consumes it as a SHA-256 + GPG-pinned `.aar` download, with no C/C++/Go code in this repository.
+**English** · [Русский](README.ru.md)
+
+<p>
+  <a href="https://github.com/oviron/flint-android/releases/latest"><img src="https://img.shields.io/github/v/release/oviron/flint-android?style=flat-square&color=FF6B00&logo=github" alt="Latest Release"></a>
+  <a href="https://github.com/oviron/flint-android/actions/workflows/build.yaml"><img src="https://img.shields.io/github/actions/workflow/status/oviron/flint-android/build.yaml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=CI" alt="CI Status"></a>
+  <a href="https://github.com/oviron/flint-android/releases/latest"><img src="https://img.shields.io/badge/Android-7.0%2B%20(API%2024%E2%80%9337)-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 7.0+"></a>
+  <a href="https://github.com/oviron/libmihomo-android"><img src="https://img.shields.io/badge/core-mihomo%20v1.19.34%20JNI-162B3D?style=flat-square" alt="mihomo JNI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/oviron/flint-android?style=flat-square&color=2B6CB0" alt="GPL-3.0 License"></a>
+</p>
+
+<p>
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#building-from-source">Build</a> ·
+  <a href="#license--acknowledgements">License</a> ·
+  <a href="https://github.com/oviron/flint">Desktop App</a>
+</p>
+
+</div>
+
+---
+
+Flint runs [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo) directly inside Android via **100% native JNI** — no local REST controller overhead. The native bridge lives in [oviron/libmihomo-android](https://github.com/oviron/libmihomo-android) and is downloaded at build time as a SHA-256 and GPG-verified `.aar`, keeping this repository free of C/C++/Go build chains.
+
+Looking for macOS or Windows? See the companion desktop client: **[oviron/flint](https://github.com/oviron/flint)**.
+
+## Screenshots
+
+<div align="center">
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/android-dashboard-dark.png">
+        <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/android-dashboard-light.png">
+        <img src="docs/screenshots/android-dashboard-dark.png" alt="Dashboard" width="240">
+      </picture>
+      <br><sub><b>Dashboard</b> — live throughput & mode switch</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/android-proxies-dark.png" alt="Proxies" width="240">
+      <br><sub><b>Proxies</b> — groups, protocols & latency test</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/android-theme-dark.png" alt="Theme & Captain Flint icon" width="240">
+      <br><sub><b>Theme</b> — Material You & Captain Flint icon</sub>
+    </td>
+  </tr>
+</table>
+</div>
 
 ## Features
 
-- **Onboarding, paste-and-go:** paste a share link, base64 blob, subscription URL, or QR; the app builds a leak-hardened full-tunnel profile and proves it with a functional HTTP-204 probe before it shows "Connected."
-- **Routing constructor:** a plain-language per-profile editor (Lists, Scenarios, Apps, exit) over a lossless YAML round-trip; the raw proxy-group / rule / provider / DNS editors stay under Advanced for power users.
-- **Per-profile app routing:** All / Selected / Except tunnel modes via `tun.include-package` / `tun.exclude-package`, honored by `VpnService.Builder` so bank/gov apps stay out of the tunnel, with an automatic re-establish when the set changes.
-- **Configurable tunnel MTU** (default 1400).
-- **Bundled GeoSite baseline + background auto-update**, so a first connect on a GitHub-blocked network never stalls on a geo-DB download.
-- **Subscription support:** xray/v2ray subscription ingest with per-remark grouping and per-provider quota (used / total / expiry).
-- **Network Rules:** automatic VPN on/off based on the current network (WifiNamed / AnyWifi / AnyCellular).
-- **Diagnostics:** a history of the DNS queries the core resolved, and an on-demand IP quality check against five HTTPS services.
-- **Targets Android 17 (API 37):** asks for local network access at VPN start so LAN traffic keeps working.
-- **Backend:** `metacubex/mihomo v1.19.34` direct (and optional on-device core swaps to `oviron/mihomo` `compat`/`full` releases), with CMfA-style patterns: type-explicit providers API, async-callback path, push subscription for connections/log, INNER-bypass via Dart pre-process.
-- **Dashboard checkIp probe:** JNI `WithSpecialProxy` bypasses user rules so the real exit-IP shows even on whitelist profiles with `MATCH,REJECT`.
-- **Stability stack:** wake/Wi-Fi locks, idempotent module loader, defensive Go type-assertions, MATCH-rule guard, Global proxy watchdog.
-- **Optional Captain Flint pirate icon** in Theme settings.
+- **Paste-and-go onboarding:** paste a share link (`VLESS`, `Hysteria2`, `TUIC`, `Trojan`, `Shadowsocks`, `VMess`), base64 subscription, URL, or scan a QR code. Flint generates a leak-hardened full-tunnel profile and verifies connectivity with an HTTP-204 probe before showing *Connected*.
+- **Visual routing constructor:** edit Lists, Scenarios, per-app rules, and exit behavior in plain language over a lossless YAML round-trip, while keeping raw proxy-group, rule, provider, and DNS editors available under *Advanced*.
+- **Per-profile app routing:** *All*, *Selected*, or *Except* modes via `tun.include-package` / `tun.exclude-package`, applied natively through `VpnService.Builder` (keeping banking and local apps outside the tunnel) with automatic tunnel re-establish when rules change.
+- **Network Rules:** resident foreground observer (`NetworkRulesService`) that automatically toggles VPN or switches profiles based on your current network (*Named Wi-Fi*, *Any Wi-Fi*, *Any Cellular*).
+- **On-device core swaps & bundled GeoSite:** runs `mihomo v1.19.34` out of the box and supports swapping to `oviron/mihomo` `compat` or `full` builds directly in Settings. Ships with a bundled GeoSite baseline + background auto-update so the first connection never stalls when GitHub is blocked.
+- **Subscriptions & quotas:** Xray/V2Ray subscription ingest with per-group organization and traffic/expiry quota display (`Subscription-Userinfo`).
+- **Built-in diagnostics:** live history of resolved DNS queries, on-demand IP quality & exit check via `WithSpecialProxy` (works even on strict `MATCH,REJECT` profiles), configurable tunnel MTU (default `1400`), and Android 17 (`API 37`) `ACCESS_LOCAL_NETWORK` support.
+- **Material You & Captain Flint icon:** adaptive light/dark/AMOLED themes, dynamic colors, Russian & English localization, and an optional **Captain Flint** pirate launcher icon in *Theme* settings.
 
 ## Install
 
-`./gradlew` is not used directly; APKs are produced by the GitHub Actions workflow in this repo.
+Download the APK matching your device ABI from [GitHub Releases](https://github.com/oviron/flint-android/releases/latest):
+
+| File | Devices |
+| :--- | :--- |
+| `Flint-<version>-android-arm64-v8a.apk` | Most modern Android phones & tablets *(recommended)* |
+| `Flint-<version>-android-armeabi-v7a.apk` | Older 32-bit ARM devices |
+| `Flint-<version>-android-x86_64.apk` | Android emulators & x86_64 tablets |
+
+Or install via ADB:
 
 ```bash
 adb install -r Flint-<version>-android-arm64-v8a.apk
 ```
 
-Releases are published under [Releases](https://github.com/oviron/flint-android/releases/). Package ID is `io.github.oviron.flint` (local/dev builds use `io.github.oviron.flint.dev`).
+Release package ID is `io.github.oviron.flint` (local debug/dev builds use `io.github.oviron.flint.dev` so both can coexist side-by-side).
 
-## Build
+## Building from Source
+
+<details>
+<summary><b>Build & development setup</b></summary>
+
+Requires **Flutter**, **Android SDK platform 37**, and **NDK 28**. `./gradlew` is not invoked directly — use `setup.dart`:
 
 ```bash
 git clone https://github.com/oviron/flint-android.git
 cd flint-android
-dart setup.dart android
+dart setup.dart android          # all 3 ABIs; add --arch arm64 for a single ABI
 ```
 
-Requires Flutter, Android SDK platform 37 and NDK 28. The build script downloads `libmihomo-android-<version>.aar` from GitHub Releases into `android/core/libs/`, checks it against the pinned SHA-256 and its GPG signature, and produces split APKs for `arm`, `arm64`, and `x86_64` in `dist/` (`--arch` builds one).
+The script downloads the pinned `libmihomo-android-<version>.aar` into `android/core/libs/`, verifies its SHA-256 checksum and GPG signature (`scripts/oviron-signing.pub.asc`), and builds split APKs into `dist/`.
 
-## Development
-
-Pre-commit hook runs `dart format --set-exit-if-changed` and `flutter analyze --fatal-infos` on staged Dart files. Install once after cloning:
+**Pre-commit hook** (runs `dart format` and `flutter analyze --fatal-infos` on staged Dart files):
 
 ```bash
 ln -s ../../scripts/pre-commit.sh .git/hooks/pre-commit
 ```
 
-CI runs the same checks plus `flutter test`, DCM dead-code, `detekt` on Kotlin sources, locale parity, `shellcheck` and a `gitleaks` secret scan on every push and PR to `main`. Pushes to `main` also build the APKs; `v*` tags add an emulator smoke test and publish signed APKs to Releases.
+CI runs formatting, static analysis, unit & widget tests, DCM dead-code checks, Kotlin `detekt`, locale key parity, `shellcheck`, `gitleaks`, 16-KB native library page-size verification, and an Android emulator boot/launch smoke test on release tags.
 
-## License
+</details>
 
-GNU General Public License v3.0 (GPL-3.0). See [LICENSE](LICENSE).
+## Companion App
 
-Flint for Android is a modified derivative work originally based on [chen08209/FlClash](https://github.com/chen08209/FlClash) (GPL-3.0), independently developed and modified since May 2026.
+- **[Flint for Desktop](https://github.com/oviron/flint)** — native macOS (AppKit) and Windows (WPF) client sharing the same mihomo core.
 
-## Acknowledgements
+## License & Acknowledgements
+
+Released under the **GNU General Public License v3.0 (GPL-3.0)**. See [LICENSE](LICENSE).
+
+Flint for Android is a modified derivative work originally based on [chen08209/FlClash](https://github.com/chen08209/FlClash) (GPL-3.0), independently developed and maintained since May 2026.
 
 - [chen08209/FlClash](https://github.com/chen08209/FlClash) — original application codebase (GPL-3.0).
 - [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo) — proxy core (GPL-3.0).
-- [kr328/ClashMetaForAndroid](https://github.com/MetaCubeX/ClashMetaForAndroid) — reference patterns for the JNI bridge.
+- [oviron/libmihomo-android](https://github.com/oviron/libmihomo-android) — native JNI bridge `.aar` (GPL-3.0).
+- [kr328/ClashMetaForAndroid](https://github.com/kr328/ClashMetaForAndroid) — reference patterns for the Android JNI bridge.
