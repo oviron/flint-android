@@ -31,7 +31,7 @@
 
 Flint runs [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo) directly inside Android via **100% native JNI** — no local REST controller overhead. The native bridge lives in [oviron/libmihomo-android](https://github.com/oviron/libmihomo-android) and is downloaded at build time as a SHA-256 and GPG-verified `.aar`, keeping this repository free of C/C++/Go build chains.
 
-Looking for macOS or Windows? See the companion desktop client: **[oviron/flint](https://github.com/oviron/flint)**.
+Looking for macOS, Windows, or Linux? See the companion desktop client: **[oviron/flint](https://github.com/oviron/flint)**.
 
 ## Screenshots
 
@@ -119,7 +119,7 @@ Flint is a small set of focused repositories. The apps and Android JNI bridge ar
 
 ```mermaid
 flowchart LR
-  FD["<b>oviron/flint</b><br/>macOS · Windows"] --> MH
+  FD["<b>oviron/flint</b><br/>macOS · Windows · Linux"] --> MH
   FA["<b>oviron/flint-android</b><br/>Android app"] --> LM["<b>oviron/libmihomo-android</b><br/>Android JNI .aar"]
   LM -. "stable: upstream" .-> UP["MetaCubeX/mihomo"]
   LM -. "compat/full builds" .-> MH["<b>oviron/mihomo</b><br/>temporary patchset"]
@@ -129,7 +129,7 @@ flowchart LR
 
 | Repository | Role | Lifecycle |
 | :--- | :--- | :--- |
-| **[oviron/flint](https://github.com/oviron/flint)** | Native desktop client (macOS AppKit, Windows WPF) | Standalone app |
+| **[oviron/flint](https://github.com/oviron/flint)** | Native desktop client (macOS AppKit, Windows WPF, Linux GTK 4) | Standalone app |
 | **[oviron/flint-android](https://github.com/oviron/flint-android)** | Android client (Flutter + Kotlin Material 3) | Standalone app |
 | **[oviron/libmihomo-android](https://github.com/oviron/libmihomo-android)** | Standalone Android JNI `.aar` library wrapping mihomo | Standalone library |
 | **[oviron/mihomo](https://github.com/oviron/mihomo)** | Layered patchset on `MetaCubeX/mihomo` (`utls` / `compat` / `full`) | Temporary upstream bridge |

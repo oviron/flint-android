@@ -31,7 +31,7 @@
 
 Flint запускает [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo) внутри Android **напрямую через JNI** — без локального REST-контроллера. Нативный мост живёт в отдельном репозитории [oviron/libmihomo-android](https://github.com/oviron/libmihomo-android) и подтягивается при сборке как `.aar` с проверкой SHA-256 и GPG-подписи.
 
-Нужен клиент для macOS или Windows? См. десктопную версию: **[oviron/flint](https://github.com/oviron/flint/blob/main/README.ru.md)**.
+Нужен клиент для macOS, Windows или Linux? См. десктопную версию: **[oviron/flint](https://github.com/oviron/flint/blob/main/README.ru.md)**.
 
 ## Скриншоты
 
@@ -119,7 +119,7 @@ Flint устроен как набор небольших независимых
 
 ```mermaid
 flowchart LR
-  FD["<b>oviron/flint</b><br/>macOS · Windows"] --> MH
+  FD["<b>oviron/flint</b><br/>macOS · Windows · Linux"] --> MH
   FA["<b>oviron/flint-android</b><br/>Android-клиент"] --> LM["<b>oviron/libmihomo-android</b><br/>Android JNI .aar"]
   LM -. "стабильные: апстрим" .-> UP["MetaCubeX/mihomo"]
   LM -. "сборки compat/full" .-> MH["<b>oviron/mihomo</b><br/>временные патчи"]
@@ -129,7 +129,7 @@ flowchart LR
 
 | Репозиторий | Роль | Статус |
 | :--- | :--- | :--- |
-| **[oviron/flint](https://github.com/oviron/flint/blob/main/README.ru.md)** | Нативный десктопный клиент (macOS AppKit, Windows WPF) | Самостоятельный продукт |
+| **[oviron/flint](https://github.com/oviron/flint/blob/main/README.ru.md)** | Нативный десктопный клиент (macOS AppKit, Windows WPF, Linux GTK 4) | Самостоятельный продукт |
 | **[oviron/flint-android](https://github.com/oviron/flint-android/blob/main/README.ru.md)** | Android-клиент (Flutter + Kotlin Material 3) | Самостоятельный продукт |
 | **[oviron/libmihomo-android](https://github.com/oviron/libmihomo-android/blob/main/README.ru.md)** | Отдельная Android JNI-библиотека `.aar` поверх mihomo | Самостоятельная библиотека |
 | **[oviron/mihomo](https://github.com/oviron/mihomo/blob/compat/README.ru.md)** | Слои патчей поверх `MetaCubeX/mihomo` (`utls` / `compat` / `full`) | Временный форк до апстрима |
