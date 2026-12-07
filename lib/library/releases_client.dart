@@ -42,6 +42,10 @@ class ReleasesClient {
       );
       if (meta == null || aar == null || asc == null) continue;
 
+      final tag = r['tag_name'] as String;
+      final version = tag.startsWith('v') ? tag.substring(1) : tag;
+      if (requiresHybridSig(version) && sig == null) continue;
+
       final metaRes = await _dio.get<String>(
         meta['browser_download_url'] as String,
         options: Options(responseType: ResponseType.plain),
@@ -49,12 +53,11 @@ class ReleasesClient {
       final m = (jsonDecode(metaRes.data ?? '{}') as Map)
           .cast<String, dynamic>();
       final core = (m['core'] as Map?)?.cast<String, dynamic>() ?? const {};
-      final tag = r['tag_name'] as String;
 
       out.add(
         LibraryRelease(
           label: label,
-          version: tag.startsWith('v') ? tag.substring(1) : tag,
+          version: version,
           coreName: core['name'] as String? ?? label,
           coreVersion: core['version'] as String? ?? '',
           bridgeAbi: (m['bridgeABI'] as num?)?.toInt() ?? -1,

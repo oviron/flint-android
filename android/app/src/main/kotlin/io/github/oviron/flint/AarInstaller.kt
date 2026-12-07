@@ -1,8 +1,7 @@
 package io.github.oviron.flint
 
 import android.content.Context
-import org.bouncycastle.crypto.params.Ed25519PublicKeyParameters
-import org.bouncycastle.crypto.signers.Ed25519Signer
+import org.bouncycastle.math.ec.rfc8032.Ed25519
 import org.bouncycastle.openpgp.PGPObjectFactory
 import org.bouncycastle.openpgp.PGPPublicKey
 import org.bouncycastle.openpgp.PGPPublicKeyRingCollection
@@ -40,8 +39,19 @@ object AarInstaller {
         val abi: String,
         val requiredSo: List<String>,
         val dirName: String,
+        val version: String = "",
         val sig: File? = null,
     )
+
+    internal fun requiresHybridSig(version: String): Boolean {
+        val parts = version.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
+        val minParts = listOf(0, 3, 16)
+        for (i in minParts.indices) {
+            val v = parts.getOrElse(i) { 0 }
+            if (v != minParts[i]) return v > minParts[i]
+        }
+        return true
+    }
 
     fun install(context: Context, spec: InstallSpec): File {
         verify(context, spec)
@@ -72,6 +82,8 @@ object AarInstaller {
                 "SHA-256 mismatch: expected ${spec.expectedSha256}, got $sha"
             !verifyDetached(context, spec.aar, spec.asc) ->
                 "GPG signature verification failed"
+            spec.version.isNotEmpty() && requiresHybridSig(spec.version) && spec.sig == null ->
+                "Hybrid .aar.sig is required for v${spec.version}"
             spec.sig != null && !verifyHybridDetached(context, spec.aar, spec.sig) ->
                 "Hybrid Ed25519 + ML-DSA-65 signature verification failed"
             else -> null
@@ -84,23 +96,17 @@ object AarInstaller {
         val (edPubBytes, mlPubBytes) = parseHybridLines(pubLines, requireVersion = false) ?: return false
         val (edSigBytes, mlSigBytes) = parseHybridLines(sigFile.readLines(), requireVersion = true) ?: return false
 
+        if (edPubBytes.size != Ed25519.PUBLIC_KEY_SIZE || edSigBytes.size != Ed25519.SIGNATURE_SIZE) {
+            return false
+        }
         return runCatching {
-            val edVerifier = Ed25519Signer().apply {
-                init(false, Ed25519PublicKeyParameters(edPubBytes, 0))
-            }
+            val aarBytes = data.readBytes()
+            val edOk = Ed25519.verify(edSigBytes, 0, edPubBytes, 0, aarBytes, 0, aarBytes.size)
             val mlVerifier = MLDSASigner().apply {
                 init(false, MLDSAPublicKeyParameters(MLDSAParameters.ml_dsa_65, mlPubBytes))
+                update(aarBytes, 0, aarBytes.size)
             }
-            data.inputStream().use { ins ->
-                val buf = ByteArray(8192)
-                var n = ins.read(buf)
-                while (n > 0) {
-                    edVerifier.update(buf, 0, n)
-                    mlVerifier.update(buf, 0, n)
-                    n = ins.read(buf)
-                }
-            }
-            edVerifier.verifySignature(edSigBytes) && mlVerifier.verifySignature(mlSigBytes)
+            edOk && mlVerifier.verifySignature(mlSigBytes)
         }.getOrDefault(false)
     }
 

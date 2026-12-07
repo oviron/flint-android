@@ -12,6 +12,7 @@ import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/services/quickstart_config_service.dart';
 import 'package:flint/state.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:yaml/yaml.dart';
 
 import 'clash_config.dart';
 import 'config.dart';
@@ -284,9 +285,25 @@ extension ProfileExtension on Profile {
       }
       final mFile = await file;
       await tempFile.copy(mFile.path);
+      _logImportWarnings(bytes);
       return copyWith(lastUpdateDate: DateTime.now());
     } finally {
       await tempFile.safeDelete();
+    }
+  }
+
+  static void _logImportWarnings(Uint8List bytes) {
+    try {
+      final doc = loadYaml(utf8.decode(bytes, allowMalformed: true));
+      if (doc is Map && doc['proxies'] is List) {
+        final proxies = (doc['proxies'] as List)
+            .whereType<Map<dynamic, dynamic>>();
+        for (final warning in collectWeakCipherWarnings(proxies)) {
+          commonPrint.log(warning, logLevel: LogLevel.warning);
+        }
+      }
+    } catch (_) {
+      // Non-blocking best-effort warning scan.
     }
   }
 }

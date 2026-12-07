@@ -131,6 +131,7 @@ class LibraryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                         abi = abi,
                         requiredSo = requiredSo,
                         dirName = "$label-v$version",
+                        version = version,
                         sig = sigPath?.let(::File),
                     ),
                 )

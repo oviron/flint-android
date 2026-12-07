@@ -215,6 +215,22 @@ void main() {
         }),
         isNotNull,
       );
+      expect(
+        wireguardPskWarning({
+          'name': 'wg-peers-override',
+          'type': 'wireguard',
+          'pre-shared-key': 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
+          'peers': [
+            {
+              'server': 'wg.example.com',
+              'port': 51820,
+              'pre-shared-key': 'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB=',
+            },
+            {'server': 'wg2.example.com', 'port': 51820},
+          ],
+        }),
+        isNotNull,
+      );
     });
 
     test('collectWeakCipherWarnings includes WireGuard PSK warning', () {

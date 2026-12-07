@@ -229,9 +229,6 @@ class Build {
       requireVersion: true,
       label: sigFile.path,
     );
-    if (sig.mldsa65.isEmpty) {
-      throw 'hybrid signature ${sigFile.path} has empty mldsa65 entry';
-    }
     final ok = await Ed25519().verify(
       await aar.readAsBytes(),
       signature: Signature(
@@ -242,7 +239,55 @@ class Build {
     if (!ok) {
       throw 'Hybrid Ed25519 signature verification failed for ${aar.path}';
     }
-    print('  Hybrid .aar.sig verified (Ed25519 + ML-DSA-65 envelope)');
+
+    final bcJar = await _findOrFetchBcprovJar();
+    final javaRes = await Process.run('java', [
+      '-cp',
+      bcJar,
+      join(current, 'scripts', 'VerifyHybridSig.java'),
+      pubFile.path,
+      aar.path,
+      sigFile.path,
+    ]);
+    if (javaRes.exitCode != 0) {
+      throw 'Hybrid Ed25519 + ML-DSA-65 verification failed for ${aar.path}:\n'
+          '${javaRes.stdout}\n${javaRes.stderr}';
+    }
+    print('  Hybrid .aar.sig verified (Ed25519 + ML-DSA-65)');
+  }
+
+  static Future<String> _findOrFetchBcprovJar() async {
+    final gradleHome =
+        Platform.environment['GRADLE_USER_HOME'] ??
+        join(Platform.environment['HOME'] ?? '', '.gradle');
+    final cachesDir = Directory(join(gradleHome, 'caches'));
+    String? findJar() {
+      if (!cachesDir.existsSync()) return null;
+      for (final entity in cachesDir.listSync(recursive: true)) {
+        if (entity is File &&
+            entity.uri.pathSegments.last == 'bcprov-jdk18on-1.80.jar') {
+          return entity.path;
+        }
+      }
+      return null;
+    }
+
+    var jar = findJar();
+    if (jar != null) return jar;
+
+    final gradlew = Platform.isWindows ? 'gradlew.bat' : './gradlew';
+    await exec([
+      gradlew,
+      '-q',
+      ':app:dependencies',
+      '--configuration',
+      'debugRuntimeClasspath',
+    ], workingDirectory: join(current, 'android'));
+    jar = findJar();
+    if (jar == null) {
+      throw 'bcprov-jdk18on-1.80.jar not found in $gradleHome/caches';
+    }
+    return jar;
   }
 
   static ({List<int> ed25519, List<int> mldsa65}) _parseHybridLines(

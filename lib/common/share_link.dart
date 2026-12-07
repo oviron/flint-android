@@ -66,21 +66,22 @@ String? wireguardPskWarning(Map<dynamic, dynamic> proxy) {
     return psk is String && psk.trim().isNotEmpty;
   }
 
-  final hasTopLevelPsk = hasNonEmptyPsk(proxy);
   final peers = proxy['peers'];
-  var missingPeerPsk = false;
+  var missingPsk = false;
   if (peers is List && peers.isNotEmpty) {
+    // When `peers` is non-empty, mihomo uses each peer's `pre-shared-key`
+    // and ignores the top-level field.
     for (final peer in peers) {
       if (peer is Map && !hasNonEmptyPsk(peer)) {
-        missingPeerPsk = true;
+        missingPsk = true;
         break;
       }
     }
   } else {
-    missingPeerPsk = !hasTopLevelPsk;
+    missingPsk = !hasNonEmptyPsk(proxy);
   }
 
-  if (hasTopLevelPsk || !missingPeerPsk) return null;
+  if (!missingPsk) return null;
   final name = '${proxy['name'] ?? ''}'.trim();
   final label = name.isNotEmpty ? ' ($name)' : '';
   return 'WireGuard proxy$label omits pre-shared-key; consider configuring a 256-bit pre-shared-key for post-quantum symmetric defense.';
