@@ -15,9 +15,9 @@ import 'package:yaml/yaml.dart';
 const _signerFpr = '1139C91B6525883E6783DCF04A94DA488A4C5033';
 const _signerPubKeyPath = 'scripts/oviron-signing.pub.asc';
 
-const _libmihomoVersion = '0.3.14';
+const _libmihomoVersion = '0.3.15';
 const _libmihomoSha256 =
-    '7c3a68a4ef9afcb5018e167dc70fba7485652d0a0e29ba006703cf00fed9e230';
+    '4c453293368ced0c4feb078fa2fea3537e56815f20612303ca6a0bff8a1f811d';
 
 class _PinnedAar {
   final String label;
