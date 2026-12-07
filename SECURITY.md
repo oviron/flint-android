@@ -24,7 +24,7 @@ Include as much detail as possible to reproduce the issue (app version, Android 
 In scope:
 - Credential or profile secret leakage (storage permissions, logs, backups, QR/deep-link ingest)
 - Transport security, certificate validation, and WebDAV backup cryptography
-- In-app auto-update verification (checksum, signature, APK metadata checks)
+- In-app auto-update and native core `.aar` verification (checksum, OpenPGP `.aar.asc`, hybrid Ed25519 + ML-DSA-65 `.aar.sig`, APK metadata checks)
 - Native JNI / `VpnService` traffic leaks or privilege boundaries
 
 Out of scope:

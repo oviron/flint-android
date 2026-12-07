@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.2.5 - 2026-12-07
+
+- **Hybrid post-quantum `.aar.sig` verification:** upgrade BouncyCastle (`bcpg-jdk18on` / `bcprov-jdk18on`) to `1.80`, bundle `oviron-signing-hybrid.pub`, and verify both Ed25519 and ML-DSA-65 (`.aar.sig`) alongside OpenPGP (`.aar.asc`) in `AarInstaller` and `setup.dart` (keeping `.aar.asc`-only fallback for older AAR releases without `.aar.sig`).
+- **Core update:** bump pinned `libmihomo-android` to `v0.3.16`.
+- **WireGuard PQ defense:** emit a non-blocking warning when importing or applying WireGuard profiles that omit `pre-shared-key`, recommending a 256-bit PSK for post-quantum symmetric defense.
+
 ## v0.2.4 - 2026-12-07
 
 - **Client-side encrypted WebDAV backups:** encrypt WebDAV backups with `AES-256-GCM` and `Argon2id` key derivation (`FLINTBK1` versioned header) before upload, while preserving seamless restore of legacy plaintext `backup.zip` archives.

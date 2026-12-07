@@ -12,6 +12,7 @@ class LibraryRelease {
   final List<String> abis;
   final String aarUrl;
   final String ascUrl;
+  final String? sigUrl;
   final String sha256;
 
   const LibraryRelease({
@@ -23,6 +24,7 @@ class LibraryRelease {
     required this.abis,
     required this.aarUrl,
     required this.ascUrl,
+    this.sigUrl,
     required this.sha256,
   });
 

@@ -56,6 +56,7 @@ class LibraryController extends Notifier<void> {
     await LibraryPlugin.instance.installFromAar(
       aarPath: files.aar,
       ascPath: files.asc,
+      sigPath: files.sig,
       sha256: rel.sha256,
       label: rel.label,
       version: rel.version,

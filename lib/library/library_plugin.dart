@@ -56,10 +56,12 @@ class LibraryPlugin {
     return m.map((k, v) => MapEntry(k, v as String?));
   }
 
-  // Verifies SHA-256 + GPG, extracts the per-ABI .so. Returns the installed dir.
+  // Verifies SHA-256 + GPG (and hybrid Ed25519 + ML-DSA-65 when sigPath is
+  // provided), extracts the per-ABI .so. Returns the installed dir.
   Future<String> installFromAar({
     required String aarPath,
     required String ascPath,
+    String? sigPath,
     required String sha256,
     required String label,
     required String version,
@@ -68,6 +70,7 @@ class LibraryPlugin {
         .invokeMethod<String>(LibraryMethod.installFromAar, {
           'aarPath': aarPath,
           'ascPath': ascPath,
+          if (sigPath != null) 'sigPath': sigPath,
           'sha256': sha256,
           'label': label,
           'version': version,

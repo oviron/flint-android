@@ -1,6 +1,8 @@
 package io.github.oviron.flint
 
 import android.content.Context
+import org.bouncycastle.crypto.params.Ed25519PublicKeyParameters
+import org.bouncycastle.crypto.signers.Ed25519Signer
 import org.bouncycastle.openpgp.PGPObjectFactory
 import org.bouncycastle.openpgp.PGPPublicKey
 import org.bouncycastle.openpgp.PGPPublicKeyRingCollection
@@ -8,42 +10,53 @@ import org.bouncycastle.openpgp.PGPSignatureList
 import org.bouncycastle.openpgp.PGPUtil
 import org.bouncycastle.openpgp.operator.bc.BcKeyFingerprintCalculator
 import org.bouncycastle.openpgp.operator.bc.BcPGPContentVerifierBuilderProvider
+import org.bouncycastle.pqc.crypto.mldsa.MLDSAParameters
+import org.bouncycastle.pqc.crypto.mldsa.MLDSAPublicKeyParameters
+import org.bouncycastle.pqc.crypto.mldsa.MLDSASigner
+import org.bouncycastle.util.encoders.Base64
 import java.io.File
 import java.security.MessageDigest
 import java.util.zip.ZipFile
 
 // On-device equivalent of setup.dart's build-time check: SHA-256 + detached OpenPGP
-// signature verification of a downloaded wrapper .aar against the pinned signing key,
-// then extraction of the per-ABI .so into app-internal storage. Uses BouncyCastle's
-// lightweight (Bc*) OpenPGP operators so no JCE provider registration is required.
+// (and hybrid Ed25519 + ML-DSA-65 when .sig is present) signature verification of a
+// downloaded wrapper .aar against the pinned signing keys, then extraction of the
+// per-ABI .so into app-internal storage. Uses BouncyCastle's lightweight (Bc* / crypto)
+// operators so no JCE provider registration is required.
 object AarInstaller {
     private const val SIGNER_FPR = "1139C91B6525883E6783DCF04A94DA488A4C5033"
     private const val PUBKEY_ASSET = "oviron-signing.pub.asc"
+    private const val HYBRID_PUBKEY_ASSET = "oviron-signing-hybrid.pub"
+    private const val HYBRID_SIG_VERSION = "v1"
+    private const val ED25519_PREFIX = "ed25519:"
+    private const val MLDSA65_PREFIX = "mldsa65:"
 
     class InstallException(message: String) : Exception(message)
 
-    fun install(
-        context: Context,
-        aar: File,
-        asc: File,
-        expectedSha256: String,
-        abi: String,
-        requiredSo: List<String>,
-        dirName: String,
-    ): File {
-        verify(context, aar, asc, expectedSha256)
+    data class InstallSpec(
+        val aar: File,
+        val asc: File,
+        val expectedSha256: String,
+        val abi: String,
+        val requiredSo: List<String>,
+        val dirName: String,
+        val sig: File? = null,
+    )
+
+    fun install(context: Context, spec: InstallSpec): File {
+        verify(context, spec)
         val libsRoot = File(context.filesDir, "libs").apply { mkdirs() }
-        val tmp = File(libsRoot, "$dirName.tmp")
+        val tmp = File(libsRoot, "${spec.dirName}.tmp")
         if (tmp.exists()) tmp.deleteRecursively()
         tmp.mkdirs()
-        extractSo(aar, abi, requiredSo, tmp)
-        for (so in requiredSo) {
+        extractSo(spec.aar, spec.abi, spec.requiredSo, tmp)
+        for (so in spec.requiredSo) {
             if (!File(tmp, so).exists()) {
                 tmp.deleteRecursively()
-                throw InstallException("missing $so for $abi in AAR")
+                throw InstallException("missing $so for ${spec.abi} in AAR")
             }
         }
-        val dest = File(libsRoot, dirName)
+        val dest = File(libsRoot, spec.dirName)
         if (dest.exists()) dest.deleteRecursively()
         if (!tmp.renameTo(dest)) {
             tmp.deleteRecursively()
@@ -52,14 +65,65 @@ object AarInstaller {
         return dest
     }
 
-    private fun verify(context: Context, aar: File, asc: File, expectedSha256: String) {
-        val sha = sha256(aar)
-        if (!sha.equals(expectedSha256, ignoreCase = true)) {
-            throw InstallException("SHA-256 mismatch: expected $expectedSha256, got $sha")
+    private fun verify(context: Context, spec: InstallSpec) {
+        val sha = sha256(spec.aar)
+        val error = when {
+            !sha.equals(spec.expectedSha256, ignoreCase = true) ->
+                "SHA-256 mismatch: expected ${spec.expectedSha256}, got $sha"
+            !verifyDetached(context, spec.aar, spec.asc) ->
+                "GPG signature verification failed"
+            spec.sig != null && !verifyHybridDetached(context, spec.aar, spec.sig) ->
+                "Hybrid Ed25519 + ML-DSA-65 signature verification failed"
+            else -> null
         }
-        if (!verifyDetached(context, aar, asc)) {
-            throw InstallException("GPG signature verification failed")
+        if (error != null) throw InstallException(error)
+    }
+
+    private fun verifyHybridDetached(context: Context, data: File, sigFile: File): Boolean {
+        val pubLines = context.assets.open(HYBRID_PUBKEY_ASSET).bufferedReader().use { it.readLines() }
+        val (edPubBytes, mlPubBytes) = parseHybridLines(pubLines, requireVersion = false) ?: return false
+        val (edSigBytes, mlSigBytes) = parseHybridLines(sigFile.readLines(), requireVersion = true) ?: return false
+
+        return runCatching {
+            val edVerifier = Ed25519Signer().apply {
+                init(false, Ed25519PublicKeyParameters(edPubBytes, 0))
+            }
+            val mlVerifier = MLDSASigner().apply {
+                init(false, MLDSAPublicKeyParameters(MLDSAParameters.ml_dsa_65, mlPubBytes))
+            }
+            data.inputStream().use { ins ->
+                val buf = ByteArray(8192)
+                var n = ins.read(buf)
+                while (n > 0) {
+                    edVerifier.update(buf, 0, n)
+                    mlVerifier.update(buf, 0, n)
+                    n = ins.read(buf)
+                }
+            }
+            edVerifier.verifySignature(edSigBytes) && mlVerifier.verifySignature(mlSigBytes)
+        }.getOrDefault(false)
+    }
+
+    private fun parseHybridLines(lines: List<String>, requireVersion: Boolean): Pair<ByteArray, ByteArray>? {
+        val nonEmpty = lines.map { it.trim() }.filter { it.isNotEmpty() }
+        val expectedCount = if (requireVersion) 3 else 2
+        if (nonEmpty.size != expectedCount) return null
+        if (requireVersion && nonEmpty[0] != HYBRID_SIG_VERSION) return null
+        val payload = if (requireVersion) nonEmpty.drop(1) else nonEmpty
+        var ed: ByteArray? = null
+        var ml: ByteArray? = null
+        for (line in payload) {
+            when {
+                line.startsWith(ED25519_PREFIX) && ed == null -> {
+                    ed = runCatching { Base64.decode(line.removePrefix(ED25519_PREFIX)) }.getOrNull()
+                }
+                line.startsWith(MLDSA65_PREFIX) && ml == null -> {
+                    ml = runCatching { Base64.decode(line.removePrefix(MLDSA65_PREFIX)) }.getOrNull()
+                }
+                else -> return null
+            }
         }
+        return if (ed != null && ml != null) ed to ml else null
     }
 
     private fun sha256(f: File): String {
