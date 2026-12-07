@@ -1,4 +1,5 @@
 export 'app_localizations.dart';
+export 'backup_crypto.dart';
 export 'backup_task.dart';
 export 'cache.dart';
 export 'color.dart';

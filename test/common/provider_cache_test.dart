@@ -1,9 +1,12 @@
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flint/common/provider_cache.dart';
-import 'package:flint/common/string.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart';
+
+String _md5(String s) => md5.convert(utf8.encode(s)).toString();
 
 void main() {
   const blanc = {'type': 'http', 'url': 'https://sub.test/blanc'};
@@ -98,8 +101,8 @@ void main() {
 
     test('takes over a profile\'s file from older versions', () async {
       const url = 'https://sub.test/blanc';
-      await write('1/proxies/${url.toMd5()}', 'old');
-      await write('1/proxies/${url.toMd5()}.remarks.json', '[]');
+      await write('1/proxies/${_md5(url)}', 'old');
+      await write('1/proxies/${_md5(url)}.remarks.json', '[]');
       await write('1/proxies/stale');
       await claimProviderCache(root.path, 1, config({'b': url}), [1]);
       expect(await File(shared(url)).readAsString(), 'old');
@@ -111,7 +114,7 @@ void main() {
       const url = 'https://sub.test/blanc';
       await claimProviderCache(root.path, 1, config({'b': url}), [1, 2]);
       await put(shared(url), 'shared');
-      await write('2/proxies/${url.toMd5()}', 'old');
+      await write('2/proxies/${_md5(url)}', 'old');
       await claimProviderCache(root.path, 2, config({'b': url}), [1, 2]);
       expect(await File(shared(url)).readAsString(), 'shared');
       expect(await Directory(join(root.path, '2')).exists(), isFalse);
@@ -142,8 +145,8 @@ void main() {
 
     test('keeps both profiles\' files when two are applied at once', () async {
       const url = 'https://sub.test/blanc';
-      await write('1/proxies/${url.toMd5()}');
-      await write('2/proxies/${'https://other'.toMd5()}');
+      await write('1/proxies/${_md5(url)}');
+      await write('2/proxies/${_md5('https://other')}');
       await Future.wait([
         claimProviderCache(root.path, 1, config({'b': url}), [1, 2]),
         claimProviderCache(root.path, 2, config({'o': 'https://other'}), [
@@ -170,10 +173,10 @@ void main() {
 
     test('copies an old file in before the core applied the config', () async {
       const url = 'https://sub.test/blanc';
-      await write('1/proxies/${url.toMd5()}', 'old');
+      await write('1/proxies/${_md5(url)}', 'old');
       (await reserveProviderCache(root.path, 1, config({'b': url})))();
       expect(await File(shared(url)).readAsString(), 'old');
-      expect(await file('1/proxies/${url.toMd5()}').exists(), isTrue);
+      expect(await file('1/proxies/${_md5(url)}').exists(), isTrue);
     });
 
     test('counts a subscription the app turned into a file', () async {
@@ -228,7 +231,7 @@ void main() {
 
     test('copies an old file a file provider still reads', () async {
       const url = 'https://sub.test/blanc';
-      final old = '1/proxies/${url.toMd5()}';
+      final old = '1/proxies/${_md5(url)}';
       await write(old, 'old');
       await claimProviderCache(
         root.path,
@@ -262,5 +265,18 @@ void main() {
       await claimProviderCache(root.path, 1, config({}), [1]);
       expect(await File(shared('https://a')).exists(), isFalse);
     });
+
+    test(
+      'uses 64-char sha256 filenames and sweeps legacy 32-char md5 files',
+      () async {
+        expect(basename(shared('https://a')).length, 64);
+        final legacyMd5 = 'proxies/${_md5('https://legacy')}';
+        await write(legacyMd5, 'stale');
+        await write('$legacyMd5.remarks.json', '[]');
+        await claimProviderCache(root.path, 1, config({'b': 'https://a'}), [1]);
+        expect(await file(legacyMd5).exists(), isFalse);
+        expect(await file('$legacyMd5.remarks.json').exists(), isFalse);
+      },
+    );
   });
 }

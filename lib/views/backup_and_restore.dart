@@ -29,13 +29,23 @@ class BackupAndRestore extends ConsumerWidget {
   }
 
   Future<void> _backupOnWebDAV(DAVClient client) async {
+    final passphrase = await globalState.showCommonDialog<String>(
+      child: const BackupPassphraseDialog(confirm: true),
+    );
+    if (passphrase == null || passphrase.isEmpty) return;
     final res = await appController.loadingRun<bool>(
       () async {
         final path = await appController.backup();
         if (path.isEmpty) {
           return false;
         }
-        return await client.backup(path);
+        final encryptedPath = '$path.enc';
+        try {
+          await encryptBackupFile(path, encryptedPath, passphrase);
+          return await client.backup(encryptedPath);
+        } finally {
+          await File(encryptedPath).safeDelete();
+        }
       },
       tag: LoadingTag.backup_restore,
       title: appLocalizations.backup,
@@ -49,15 +59,55 @@ class BackupAndRestore extends ConsumerWidget {
     );
   }
 
+  Future<String?> _promptPassphraseIfEncrypted() async {
+    final backupFilePath = await appPath.backupFilePath;
+    final format = await detectBackupFormat(backupFilePath);
+    if (!format.encrypted) return '';
+    return await globalState.showCommonDialog<String>(
+      child: const BackupPassphraseDialog(confirm: false),
+    );
+  }
+
+  Future<void> _decryptAndRestore(
+    RestoreOption option,
+    String passphrase,
+  ) async {
+    final backupFilePath = await appPath.backupFilePath;
+    final decryptedPath = '$backupFilePath.dec';
+    try {
+      final wasEncrypted = await decryptBackupFileIfNeeded(
+        backupFilePath,
+        decryptedPath,
+        () async => passphrase,
+      );
+      if (wasEncrypted) {
+        await File(decryptedPath).rename(backupFilePath);
+      }
+      await appController.restore(option);
+    } finally {
+      await File(decryptedPath).safeDelete();
+    }
+  }
+
   Future<void> _restoreOnWebDAV(
     BuildContext context,
     DAVClient client,
     RestoreOption option,
   ) async {
-    final res = await appController.loadingRun<bool>(
+    final downloaded = await appController.loadingRun<bool>(
       () async {
         await client.restore();
-        await appController.restore(option);
+        return true;
+      },
+      tag: LoadingTag.backup_restore,
+      title: appLocalizations.restore,
+    );
+    if (downloaded != true) return;
+    final passphrase = await _promptPassphraseIfEncrypted();
+    if (passphrase == null) return;
+    final res = await appController.loadingRun<bool>(
+      () async {
+        await _decryptAndRestore(option, passphrase);
         return true;
       },
       tag: LoadingTag.backup_restore,
@@ -114,9 +164,11 @@ class BackupAndRestore extends ConsumerWidget {
     final path = file?.path;
     if (path == null) return;
     await File(path).safeCopy(await appPath.backupFilePath);
+    final passphrase = await _promptPassphraseIfEncrypted();
+    if (passphrase == null) return;
     final res = await appController.loadingRun<bool>(
       () async {
-        await appController.restore(option);
+        await _decryptAndRestore(option, passphrase);
         return true;
       },
       tag: LoadingTag.backup_restore,

@@ -2,6 +2,74 @@ import 'dart:convert';
 
 import 'package:flint/common/yaml.dart';
 
+/// uTLS fingerprints whose ClientHello carries the X25519MLKEM768 key share,
+/// which REALITY keeps only when `support-x25519mlkem768: true` is set.
+const Set<String> mlkemCapableFingerprints = {'firefox', 'chrome155'};
+
+/// Returns true if [fingerprint] sends an X25519MLKEM768 key share.
+bool carriesMlkemFingerprint(String? fingerprint) =>
+    fingerprint != null && mlkemCapableFingerprints.contains(fingerprint);
+
+const Set<String> _legacySsStreamCiphers = {
+  'none',
+  'table',
+  'rc4',
+  'rc4-md5',
+  'bf-cfb',
+  'des-cfb',
+  'cast5-cfb',
+  'idea-cfb',
+  'rc2-cfb',
+  'seed-cfb',
+  'salsa20',
+  'chacha20',
+  'xsalsa20',
+  'camellia-128-cfb',
+  'camellia-192-cfb',
+  'camellia-256-cfb',
+  'aes-128-cfb',
+  'aes-192-cfb',
+  'aes-256-cfb',
+  'aes-128-ctr',
+  'aes-192-ctr',
+  'aes-256-ctr',
+};
+
+/// Returns a non-blocking warning message if [type] + [cipher] uses a weak or
+/// legacy cipher (`aes-128-*`, legacy Shadowsocks stream ciphers, or VMess
+/// `auto`), or `null` otherwise.
+String? weakCipherWarning(String type, String cipher, {String? name}) {
+  final c = cipher.trim().toLowerCase();
+  final t = type.trim().toLowerCase();
+  if (c.isEmpty) return null;
+  final label = (name != null && name.isNotEmpty) ? ' ($name)' : '';
+  if (c.startsWith('aes-128-')) {
+    return 'Weak cipher "$cipher" on $t proxy$label: prefer AES-256-GCM or ChaCha20-Poly1305.';
+  }
+  if (t == 'vmess' && c == 'auto') {
+    return 'VMess cipher "auto" on proxy$label may negotiate aes-128-gcm; prefer aes-256-gcm or chacha20-poly1305.';
+  }
+  if (t == 'ss' && _legacySsStreamCiphers.contains(c)) {
+    return 'Legacy Shadowsocks stream cipher "$cipher" on proxy$label: prefer AEAD (aes-256-gcm, chacha20-ietf-poly1305) or 2022-blake3.';
+  }
+  return null;
+}
+
+/// Collects non-blocking weak-cipher warnings for a list of parsed proxies.
+List<String> collectWeakCipherWarnings(
+  Iterable<Map<dynamic, dynamic>> proxies,
+) {
+  final warnings = <String>[];
+  for (final p in proxies) {
+    final type = '${p['type'] ?? ''}';
+    final cipher = '${p['cipher'] ?? ''}';
+    final name = '${p['name'] ?? ''}';
+    final warning = weakCipherWarning(type, cipher, name: name);
+    if (warning != null) warnings.add(warning);
+  }
+  return warnings;
+}
+
 // Recognized single-proxy schemes; only vless/vmess/ss/trojan/hysteria2 parse,
 // the rest return null so the artifact still classifies as a share link.
 const shareLinkSchemes = [
@@ -162,8 +230,9 @@ Map<String, dynamic>? _parseVless(String text) {
     'udp': true,
     'tls': security == 'tls' || security == 'reality' || security == 'xtls',
   };
+  final fp = q['fp'] ?? '';
   if ((q['sni'] ?? '').isNotEmpty) proxy['servername'] = q['sni'];
-  if ((q['fp'] ?? '').isNotEmpty) proxy['client-fingerprint'] = q['fp'];
+  if (fp.isNotEmpty) proxy['client-fingerprint'] = fp;
   // vision flow is tcp/raw-only; mihomo rejects it on ws/grpc/xhttp.
   if ((q['flow'] ?? '').isNotEmpty && network == 'tcp') {
     proxy['flow'] = q['flow'];
@@ -177,6 +246,9 @@ Map<String, dynamic>? _parseVless(String text) {
     if (pbk.isEmpty) return null; // a reality node with no key is dead
     final reality = <String, dynamic>{'public-key': pbk};
     if ((q['sid'] ?? '').isNotEmpty) reality['short-id'] = q['sid'];
+    if (carriesMlkemFingerprint(fp)) {
+      reality['support-x25519mlkem768'] = true;
+    }
     proxy['reality-opts'] = reality;
   }
   _applyTransport(proxy, network, q);

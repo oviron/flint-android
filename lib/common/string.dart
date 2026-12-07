@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:crypto/crypto.dart';
 import 'package:flint/common/common.dart';
 
 extension StringExtension on String {
@@ -74,11 +73,6 @@ extension StringExtension on String {
       commonPrint.log(e.toString());
       return false;
     }
-  }
-
-  String toMd5() {
-    final bytes = utf8.encode(this);
-    return md5.convert(bytes).toString();
   }
 
   Future<T> commonToJSON<T>() async {

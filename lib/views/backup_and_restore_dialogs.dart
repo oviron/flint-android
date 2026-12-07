@@ -180,3 +180,105 @@ class _WebDAVFormDialogState extends ConsumerState<WebDAVFormDialog> {
     );
   }
 }
+
+class BackupPassphraseDialog extends StatefulWidget {
+  final bool confirm;
+
+  const BackupPassphraseDialog({super.key, this.confirm = false});
+
+  @override
+  State<BackupPassphraseDialog> createState() => _BackupPassphraseDialogState();
+}
+
+class _BackupPassphraseDialogState extends State<BackupPassphraseDialog> {
+  final _passphraseController = TextEditingController();
+  final _confirmController = TextEditingController();
+  final _obscureController = ValueNotifier<bool>(true);
+  final _formKey = GlobalKey<FormState>();
+
+  @override
+  void dispose() {
+    _obscureController.dispose();
+    _passphraseController.dispose();
+    _confirmController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!_formKey.currentState!.validate()) return;
+    Navigator.of(context).pop(_passphraseController.text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return CommonDialog(
+      title: widget.confirm
+          ? appLocalizations.backup
+          : appLocalizations.restore,
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(appLocalizations.cancel),
+        ),
+        TextButton(onPressed: _submit, child: Text(appLocalizations.confirm)),
+      ],
+      child: Form(
+        key: _formKey,
+        child: ValueListenableBuilder<bool>(
+          valueListenable: _obscureController,
+          builder: (_, obscure, _) {
+            return Wrap(
+              runSpacing: 16,
+              children: [
+                TextFormField(
+                  controller: _passphraseController,
+                  obscureText: obscure,
+                  autofocus: true,
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.lock_outline),
+                    border: const OutlineInputBorder(),
+                    labelText: appLocalizations.password,
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        obscure ? Icons.visibility : Icons.visibility_off,
+                      ),
+                      onPressed: () {
+                        _obscureController.value = !obscure;
+                      },
+                    ),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return appLocalizations.emptyTip(
+                        appLocalizations.password,
+                      );
+                    }
+                    return null;
+                  },
+                ),
+                if (widget.confirm)
+                  TextFormField(
+                    controller: _confirmController,
+                    obscureText: obscure,
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(Icons.lock_outline),
+                      border: const OutlineInputBorder(),
+                      labelText: appLocalizations.confirm,
+                    ),
+                    validator: (value) {
+                      if (value != _passphraseController.text) {
+                        return appLocalizations.emptyTip(
+                          appLocalizations.password,
+                        );
+                      }
+                      return null;
+                    },
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
