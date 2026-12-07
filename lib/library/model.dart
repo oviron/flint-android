@@ -2,6 +2,22 @@ const kLibMihomo = 'mihomo';
 
 String repoFor(String label) => 'oviron/libmihomo-android';
 
+/// Returns true for wrapper versions (>= 0.3.16) that must ship `.aar.sig`.
+bool requiresHybridSig(String version) {
+  final parts = version
+      .split('-')
+      .first
+      .split('.')
+      .map((s) => int.tryParse(s) ?? 0)
+      .toList();
+  const minParts = [0, 3, 16];
+  for (var i = 0; i < minParts.length; i++) {
+    final v = i < parts.length ? parts[i] : 0;
+    if (v != minParts[i]) return v > minParts[i];
+  }
+  return true;
+}
+
 // A wrapper release as advertised by its metadata.json GitHub release asset.
 class LibraryRelease {
   final String label; // mihomo (the wrapper repo)
@@ -12,6 +28,7 @@ class LibraryRelease {
   final List<String> abis;
   final String aarUrl;
   final String ascUrl;
+  final String? sigUrl;
   final String sha256;
 
   const LibraryRelease({
@@ -23,6 +40,7 @@ class LibraryRelease {
     required this.abis,
     required this.aarUrl,
     required this.ascUrl,
+    this.sigUrl,
     required this.sha256,
   });
 

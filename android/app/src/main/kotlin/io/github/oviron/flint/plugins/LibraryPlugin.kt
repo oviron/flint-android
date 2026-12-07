@@ -114,6 +114,7 @@ class LibraryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     private fun handleInstall(call: MethodCall, result: Result) {
         val aarPath = call.argument<String>("aarPath")!!
         val ascPath = call.argument<String>("ascPath")!!
+        val sigPath = call.argument<String>("sigPath")
         val sha = call.argument<String>("sha256")!!
         val label = call.argument<String>("label")!!
         val version = call.argument<String>("version")!!
@@ -122,8 +123,17 @@ class LibraryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: error("no supported ABI")
                 val requiredSo = ActiveLibs.MIHOMO_SO
                 val dir = AarInstaller.install(
-                    applicationContext, File(aarPath), File(ascPath), sha, abi, requiredSo,
-                    "$label-v$version",
+                    applicationContext,
+                    AarInstaller.InstallSpec(
+                        aar = File(aarPath),
+                        asc = File(ascPath),
+                        expectedSha256 = sha,
+                        abi = abi,
+                        requiredSo = requiredSo,
+                        dirName = "$label-v$version",
+                        version = version,
+                        sig = sigPath?.let(::File),
+                    ),
                 )
                 withContext(Dispatchers.Main) { result.success(dir.absolutePath) }
             } catch (e: Throwable) {

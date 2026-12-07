@@ -5,19 +5,22 @@ import 'dart:io';
 
 import 'package:args/command_runner.dart';
 import 'package:crypto/crypto.dart';
+import 'package:cryptography/cryptography.dart';
 import 'package:path/path.dart';
 import 'package:yaml/yaml.dart';
 
-// Pre-fetch libraries with SHA-256 + GPG verification, then hand off to
-// Gradle. The Gradle download tasks are SHA-pinned too; this script's
-// pre-fetch is the GPG defense-in-depth layer Gradle alone cannot provide.
+// Pre-fetch libraries with SHA-256 + GPG + hybrid Ed25519/ML-DSA-65 verification,
+// then hand off to Gradle. The Gradle download tasks are SHA-pinned too; this
+// script's pre-fetch is the signature defense-in-depth layer Gradle alone cannot
+// provide.
 
 const _signerFpr = '1139C91B6525883E6783DCF04A94DA488A4C5033';
 const _signerPubKeyPath = 'scripts/oviron-signing.pub.asc';
+const _hybridPubKeyPath = 'scripts/oviron-signing-hybrid.pub';
 
-const _libmihomoVersion = '0.3.15';
+const _libmihomoVersion = '0.3.16';
 const _libmihomoSha256 =
-    '4c453293368ced0c4feb078fa2fea3537e56815f20612303ca6a0bff8a1f811d';
+    '3091b1f99550e7a3a5110786573956fd7b61e9e8b9bacf42f30d281be3f4e089';
 
 class _PinnedAar {
   final String label;
@@ -103,15 +106,18 @@ class Build {
 
     // Gradle uses fileTree("libs") { include("lib<label>-android-v*.aar") } —
     // setup.dart is the single source of version truth. Sweep any stale .aar
-    // (and its .asc) so a downgrade or version change can't leave two .aars
-    // matching the include glob and double-linking in the APK.
+    // (and its .asc / .sig) so a downgrade or version change can't leave two
+    // .aars matching the include glob and double-linking in the APK.
     for (final f in libsDir.listSync()) {
       final name = f.uri.pathSegments.last;
       if (f is File &&
           name.startsWith('lib${pinned.label}-android-v') &&
-          (name.endsWith('.aar') || name.endsWith('.aar.asc')) &&
+          (name.endsWith('.aar') ||
+              name.endsWith('.aar.asc') ||
+              name.endsWith('.aar.sig')) &&
           name != pinned.fileName &&
-          name != '${pinned.fileName}.asc') {
+          name != '${pinned.fileName}.asc' &&
+          name != '${pinned.fileName}.sig') {
         f.deleteSync();
         print('removed stale ${f.path}');
       }
@@ -144,6 +150,18 @@ class Build {
       // Stale or corrupt .asc would otherwise loop forever — drop it so the
       // next run re-downloads. Re-throw to surface the failure to the caller.
       if (asc.existsSync()) await asc.delete();
+      rethrow;
+    }
+
+    final sig = File('${target.path}.sig');
+    if (!sig.existsSync()) {
+      print('fetching ${pinned.url}.sig');
+      await _download('${pinned.url}.sig', sig);
+    }
+    try {
+      await _verifyHybridSig(target, sig);
+    } catch (_) {
+      if (sig.existsSync()) await sig.delete();
       rethrow;
     }
   }
@@ -194,6 +212,116 @@ class Build {
     } finally {
       await gpgHome.delete(recursive: true);
     }
+  }
+
+  static Future<void> _verifyHybridSig(File aar, File sigFile) async {
+    final pubFile = File(join(current, _hybridPubKeyPath));
+    if (!pubFile.existsSync()) {
+      throw 'pinned hybrid pubkey missing: ${pubFile.path}';
+    }
+    final pub = _parseHybridLines(
+      await pubFile.readAsLines(),
+      requireVersion: false,
+      label: pubFile.path,
+    );
+    final sig = _parseHybridLines(
+      await sigFile.readAsLines(),
+      requireVersion: true,
+      label: sigFile.path,
+    );
+    final ok = await Ed25519().verify(
+      await aar.readAsBytes(),
+      signature: Signature(
+        sig.ed25519,
+        publicKey: SimplePublicKey(pub.ed25519, type: KeyPairType.ed25519),
+      ),
+    );
+    if (!ok) {
+      throw 'Hybrid Ed25519 signature verification failed for ${aar.path}';
+    }
+
+    final bcJar = await _findOrFetchBcprovJar();
+    final javaRes = await Process.run('java', [
+      '-cp',
+      bcJar,
+      join(current, 'scripts', 'VerifyHybridSig.java'),
+      pubFile.path,
+      aar.path,
+      sigFile.path,
+    ]);
+    if (javaRes.exitCode != 0) {
+      throw 'Hybrid Ed25519 + ML-DSA-65 verification failed for ${aar.path}:\n'
+          '${javaRes.stdout}\n${javaRes.stderr}';
+    }
+    print('  Hybrid .aar.sig verified (Ed25519 + ML-DSA-65)');
+  }
+
+  static Future<String> _findOrFetchBcprovJar() async {
+    final gradleHome =
+        Platform.environment['GRADLE_USER_HOME'] ??
+        join(Platform.environment['HOME'] ?? '', '.gradle');
+    final cachesDir = Directory(join(gradleHome, 'caches'));
+    String? findJar() {
+      if (!cachesDir.existsSync()) return null;
+      for (final entity in cachesDir.listSync(recursive: true)) {
+        if (entity is File &&
+            entity.uri.pathSegments.last == 'bcprov-jdk18on-1.80.jar') {
+          return entity.path;
+        }
+      }
+      return null;
+    }
+
+    var jar = findJar();
+    if (jar != null) return jar;
+
+    final gradlew = Platform.isWindows ? 'gradlew.bat' : './gradlew';
+    await exec([
+      gradlew,
+      '-q',
+      ':app:dependencies',
+      '--configuration',
+      'debugRuntimeClasspath',
+    ], workingDirectory: join(current, 'android'));
+    jar = findJar();
+    if (jar == null) {
+      throw 'bcprov-jdk18on-1.80.jar not found in $gradleHome/caches';
+    }
+    return jar;
+  }
+
+  static ({List<int> ed25519, List<int> mldsa65}) _parseHybridLines(
+    List<String> lines, {
+    required bool requireVersion,
+    required String label,
+  }) {
+    final nonEmpty = lines
+        .map((l) => l.trim())
+        .where((l) => l.isNotEmpty)
+        .toList();
+    final expected = requireVersion ? 3 : 2;
+    if (nonEmpty.length != expected) {
+      throw 'invalid hybrid format in $label: expected $expected lines';
+    }
+    if (requireVersion && nonEmpty[0] != 'v1') {
+      throw 'unsupported hybrid signature version in $label: ${nonEmpty[0]}';
+    }
+    final payload = requireVersion ? nonEmpty.sublist(1) : nonEmpty;
+    List<int>? ed;
+    List<int>? ml;
+    for (final line in payload) {
+      if (line.startsWith('ed25519:') && ed == null) {
+        ed = base64Decode(line.substring('ed25519:'.length));
+      } else if (line.startsWith('mldsa65:') && ml == null) {
+        ml = base64Decode(line.substring('mldsa65:'.length));
+      } else {
+        throw 'unexpected hybrid line in $label';
+      }
+    }
+    if (ed == null || ml == null) {
+      throw 'missing ed25519 or mldsa65 entry in $label';
+    }
+    return (ed25519: ed, mldsa65: ml);
   }
 
   static Future<void> _download(String url, File target) async {

@@ -51,11 +51,15 @@ class LibraryController extends Notifier<void> {
   void build() {}
 
   Future<void> downloadAndInstall(LibraryRelease rel) async {
+    if (requiresHybridSig(rel.version) && rel.sigUrl == null) {
+      throw StateError('Missing .aar.sig for ${rel.label} v${rel.version}');
+    }
     final tmp = (await getTemporaryDirectory()).path;
     final files = await ReleasesClient().download(rel, tmp);
     await LibraryPlugin.instance.installFromAar(
       aarPath: files.aar,
       ascPath: files.asc,
+      sigPath: files.sig,
       sha256: rel.sha256,
       label: rel.label,
       version: rel.version,

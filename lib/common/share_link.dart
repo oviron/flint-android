@@ -55,7 +55,40 @@ String? weakCipherWarning(String type, String cipher, {String? name}) {
   return null;
 }
 
-/// Collects non-blocking weak-cipher warnings for a list of parsed proxies.
+/// Returns a non-blocking warning if a WireGuard [proxy] omits
+/// `pre-shared-key` (either top-level or on any entry in `peers`), or `null`.
+String? wireguardPskWarning(Map<dynamic, dynamic> proxy) {
+  final type = '${proxy['type'] ?? ''}'.trim().toLowerCase();
+  if (type != 'wireguard') return null;
+
+  bool hasNonEmptyPsk(Map<dynamic, dynamic> m) {
+    final psk = m['pre-shared-key'];
+    return psk is String && psk.trim().isNotEmpty;
+  }
+
+  final peers = proxy['peers'];
+  var missingPsk = false;
+  if (peers is List && peers.isNotEmpty) {
+    // When `peers` is non-empty, mihomo uses each peer's `pre-shared-key`
+    // and ignores the top-level field.
+    for (final peer in peers) {
+      if (peer is Map && !hasNonEmptyPsk(peer)) {
+        missingPsk = true;
+        break;
+      }
+    }
+  } else {
+    missingPsk = !hasNonEmptyPsk(proxy);
+  }
+
+  if (!missingPsk) return null;
+  final name = '${proxy['name'] ?? ''}'.trim();
+  final label = name.isNotEmpty ? ' ($name)' : '';
+  return 'WireGuard proxy$label omits pre-shared-key; consider configuring a 256-bit pre-shared-key for post-quantum symmetric defense.';
+}
+
+/// Collects non-blocking weak-cipher and WireGuard PSK warnings for a list of
+/// parsed proxies.
 List<String> collectWeakCipherWarnings(
   Iterable<Map<dynamic, dynamic>> proxies,
 ) {
@@ -66,6 +99,8 @@ List<String> collectWeakCipherWarnings(
     final name = '${p['name'] ?? ''}';
     final warning = weakCipherWarning(type, cipher, name: name);
     if (warning != null) warnings.add(warning);
+    final wgWarning = wireguardPskWarning(p);
+    if (wgWarning != null) warnings.add(wgWarning);
   }
   return warnings;
 }

@@ -17,6 +17,17 @@ LibraryRelease _rel({
 );
 
 void main() {
+  group('requiresHybridSig', () {
+    test('returns false before 0.3.16 and true from 0.3.16 onward', () {
+      expect(requiresHybridSig('0.3.15'), isFalse);
+      expect(requiresHybridSig('0.1.4'), isFalse);
+      expect(requiresHybridSig('0.3.16'), isTrue);
+      expect(requiresHybridSig('0.3.17-rc1'), isTrue);
+      expect(requiresHybridSig('0.4.0'), isTrue);
+      expect(requiresHybridSig('1.0.0'), isTrue);
+    });
+  });
+
   group('LibraryRelease.compatibleWith', () {
     test('matching bridgeABI + device abi present is compatible', () {
       expect(

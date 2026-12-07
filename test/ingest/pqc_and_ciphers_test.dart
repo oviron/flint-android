@@ -165,4 +165,81 @@ void main() {
       expect(warnings, hasLength(2));
     });
   });
+
+  group('WireGuard pre-shared-key non-blocking warnings', () {
+    test('warns when WireGuard proxy omits pre-shared-key', () {
+      final w = wireguardPskWarning({
+        'name': 'wg-no-psk',
+        'type': 'wireguard',
+        'server': 'wg.example.com',
+        'port': 51820,
+      });
+      expect(w, isNotNull);
+      expect(w, contains('wg-no-psk'));
+      expect(w, contains('pre-shared-key'));
+    });
+
+    test('does not warn when top-level pre-shared-key is set', () {
+      final w = wireguardPskWarning({
+        'name': 'wg-psk',
+        'type': 'wireguard',
+        'server': 'wg.example.com',
+        'port': 51820,
+        'pre-shared-key': 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
+      });
+      expect(w, isNull);
+    });
+
+    test('checks peers list when top-level pre-shared-key is absent', () {
+      expect(
+        wireguardPskWarning({
+          'name': 'wg-peers-ok',
+          'type': 'wireguard',
+          'peers': [
+            {
+              'server': 'wg.example.com',
+              'port': 51820,
+              'pre-shared-key': 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
+            },
+          ],
+        }),
+        isNull,
+      );
+      expect(
+        wireguardPskWarning({
+          'name': 'wg-peers-missing',
+          'type': 'wireguard',
+          'peers': [
+            {'server': 'wg.example.com', 'port': 51820},
+          ],
+        }),
+        isNotNull,
+      );
+      expect(
+        wireguardPskWarning({
+          'name': 'wg-peers-override',
+          'type': 'wireguard',
+          'pre-shared-key': 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
+          'peers': [
+            {
+              'server': 'wg.example.com',
+              'port': 51820,
+              'pre-shared-key': 'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB=',
+            },
+            {'server': 'wg2.example.com', 'port': 51820},
+          ],
+        }),
+        isNotNull,
+      );
+    });
+
+    test('collectWeakCipherWarnings includes WireGuard PSK warning', () {
+      final warnings = collectWeakCipherWarnings([
+        {'name': 'wg1', 'type': 'wireguard', 'server': 'wg.example.com'},
+        {'name': 'vless1', 'type': 'vless', 'server': 'v.example.com'},
+      ]);
+      expect(warnings, hasLength(1));
+      expect(warnings.single, contains('wg1'));
+    });
+  });
 }

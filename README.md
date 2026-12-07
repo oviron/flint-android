@@ -29,7 +29,7 @@
 
 ---
 
-Flint runs [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo) directly inside Android via **100% native JNI** — no local REST controller overhead. The native bridge lives in [oviron/libmihomo-android](https://github.com/oviron/libmihomo-android) and is downloaded at build time as a SHA-256 and GPG-verified `.aar`, keeping this repository free of C/C++/Go build chains.
+Flint runs [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo) directly inside Android via **100% native JNI** — no local REST controller overhead. The native bridge lives in [oviron/libmihomo-android](https://github.com/oviron/libmihomo-android) and is downloaded at build time as a SHA-256, OpenPGP (`.aar.asc`), and hybrid Ed25519 + ML-DSA-65 (`.aar.sig`) verified `.aar`, keeping this repository free of C/C++/Go build chains.
 
 Looking for macOS, Windows, or Linux? See the companion desktop client: **[oviron/flint](https://github.com/oviron/flint)**.
 
@@ -67,7 +67,7 @@ Looking for macOS, Windows, or Linux? See the companion desktop client: **[oviro
 - **On-device core swaps & bundled GeoSite:** runs `mihomo v1.19.34` out of the box and supports swapping to `oviron/mihomo` `compat` or `full` builds directly in Settings. Ships with a bundled GeoSite baseline + background auto-update so the first connection never stalls when GitHub is blocked.
 - **Subscriptions & quotas:** Xray/V2Ray subscription ingest with per-group organization and traffic/expiry quota display (`Subscription-Userinfo`).
 - **Built-in diagnostics:** live history of resolved DNS queries, on-demand IP quality & exit check via `WithSpecialProxy` over HTTPS-only sources (works even on strict `MATCH,REJECT` profiles), configurable tunnel MTU (default `1400`), and Android 17 (`API 37`) `ACCESS_LOCAL_NETWORK` support.
-- **Encrypted backups & transport hardening:** WebDAV backups are encrypted client-side with `AES-256-GCM` + `Argon2id` (with full backward compatibility for legacy plaintext `backup.zip` archives), provider cache filenames use SHA-256, release builds trust system CAs only, and VLESS REALITY enables `support-x25519mlkem768` for PQ-capable fingerprints (`firefox`, `chrome155`).
+- **Encrypted backups & transport hardening:** WebDAV backups are encrypted client-side with `AES-256-GCM` + `Argon2id` (with full backward compatibility for legacy plaintext `backup.zip` archives), provider cache filenames use SHA-256, release builds trust system CAs only, VLESS REALITY enables `support-x25519mlkem768` for PQ-capable fingerprints (`firefox`, `chrome155`), and WireGuard profiles without `pre-shared-key` emit a non-blocking warning recommending a 256-bit PSK.
 - **In-app auto-updates:** signed release builds check GitHub Releases daily (or manually in *General Settings*), download directly over the physical network with automatic local-proxy fallback when the VPN is active, and verify the GitHub SHA-256 digest, matching ABI, monotonic version code, and signing certificate before installing via Android `PackageInstaller`.
 - **Material You & Captain Flint icon:** adaptive light/dark/AMOLED themes, dynamic colors, multi-language localization (`en`, `ru`, `ja`, `zh_CN`), and an optional **Captain Flint** pirate icon in *Theme* settings applied across the launcher (including Material You monochrome), splash screen, Quick Settings tile, widget, shortcut, Recents, and notifications where supported by the OS.
 
