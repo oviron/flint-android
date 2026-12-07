@@ -191,6 +191,14 @@ Future<Map<String, dynamic>> _makeRealProfileTask(
   if (clientFingerprint is! String || clientFingerprint.isEmpty) {
     rawConfig['global-client-fingerprint'] = 'chrome';
   }
+  final proxies = rawConfig['proxies'];
+  if (proxies is List) {
+    for (final warning in collectWeakCipherWarnings(
+      proxies.whereType<Map<dynamic, dynamic>>(),
+    )) {
+      commonPrint.log(warning, logLevel: LogLevel.warning);
+    }
+  }
   final hosts = _mapAt(rawConfig, 'hosts');
   for (final host in realPatchConfig.hosts.entries) {
     hosts[host.key] = host.value.splitByMultipleSeparators;

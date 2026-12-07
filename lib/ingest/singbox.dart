@@ -61,6 +61,8 @@ Map<String, dynamic>? _convertOutbound(Map<dynamic, dynamic> ob) {
       };
       final flow = '${ob['flow'] ?? ''}';
       if (flow.isNotEmpty && network == 'tcp') proxy['flow'] = flow;
+      final enc = '${ob['encryption'] ?? ''}';
+      if (enc.isNotEmpty && enc != 'none') proxy['encryption'] = enc;
       _applyTls(proxy, ob['tls']);
       _applyTransport(proxy, network, ob['transport']);
       return proxy;
@@ -139,6 +141,11 @@ void _applyTls(Map<String, dynamic> proxy, Object? tls) {
   if (alpn is List && alpn.isNotEmpty) {
     proxy['alpn'] = [for (final a in alpn) '$a'];
   }
+  final utls = tls['utls'];
+  final fp = utls is Map ? '${utls['fingerprint'] ?? ''}' : '';
+  if (fp.isNotEmpty) {
+    proxy['client-fingerprint'] = fp;
+  }
   final reality = tls['reality'];
   if (reality is Map && reality['enabled'] == true) {
     final pbk = '${reality['public_key'] ?? ''}';
@@ -147,12 +154,9 @@ void _applyTls(Map<String, dynamic> proxy, Object? tls) {
         'public-key': pbk,
         if ('${reality['short_id'] ?? ''}'.isNotEmpty)
           'short-id': '${reality['short_id']}',
+        if (carriesMlkemFingerprint(fp)) 'support-x25519mlkem768': true,
       };
     }
-  }
-  final utls = tls['utls'];
-  if (utls is Map && '${utls['fingerprint'] ?? ''}'.isNotEmpty) {
-    proxy['client-fingerprint'] = '${utls['fingerprint']}';
   }
 }
 

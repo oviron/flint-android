@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flint/common/file.dart';
-import 'package:flint/common/string.dart';
 import 'package:path/path.dart';
 
 const _providerTypes = {
@@ -30,8 +30,32 @@ String providerCachePath(
     if (provider['size-limit'] case final limit? when '$limit' != '0') '$limit',
     if (xray != null) ...[xray, name],
   ]);
-  return join(providersPath, type, key.toMd5());
+  final shaPath = join(providersPath, type, _sha256Hex(key));
+  final md5Path = join(providersPath, type, _md5Hex(key));
+  _migrateSharedMd5(md5Path, shaPath);
+  return shaPath;
 }
+
+void _migrateSharedMd5(String md5Path, String shaPath) {
+  try {
+    final oldFile = File(md5Path);
+    final newFile = File(shaPath);
+    if (newFile.existsSync() || !oldFile.existsSync()) return;
+    newFile.parent.createSync(recursive: true);
+    oldFile.copySync(shaPath);
+    final oldSidecar = File('$md5Path$_sidecar');
+    if (oldSidecar.existsSync()) {
+      oldSidecar.copySync('$shaPath$_sidecar');
+    }
+  } catch (_) {
+    // Non-fatal: cache will be re-fetched if migration fails.
+  }
+}
+
+String _sha256Hex(String input) =>
+    sha256.convert(utf8.encode(input)).toString();
+
+String _md5Hex(String input) => md5.convert(utf8.encode(input)).toString();
 
 // Index edits and the sweep run one at a time: two profiles applied at once
 // would each sweep by an index missing the other's files.
@@ -139,7 +163,7 @@ Future<({List<String> used, bool legacyInUse})> _scan(
   ];
   for (final (:type, :provider, :path) in entries) {
     if (provider['type'] != 'http' || provider['url'] is! String) continue;
-    final legacy = join(legacyDir, type, (provider['url'] as String).toMd5());
+    final legacy = join(legacyDir, type, _md5Hex(provider['url'] as String));
     if (await File(path).exists() || !await File(legacy).exists()) continue;
     await File(path).parent.create(recursive: true);
     // A copy: the config the core runs now may still read the old file.
@@ -188,8 +212,9 @@ Future<void> _deleteDir(String path) async {
   }
 }
 
-// Only cache files and their sidecars: a `.tmp` of a write still running stays.
-final _cacheFile = RegExp(r'^[0-9a-f]{32}(\.remarks\.json)?$');
+// Only cache files (64-char SHA-256 or legacy 32-char MD5) and their sidecars:
+// a `.tmp` of a write still running stays.
+final _cacheFile = RegExp(r'^([0-9a-f]{32}|[0-9a-f]{64})(\.remarks\.json)?$');
 
 Future<void> _sweep(
   String providersPath,
@@ -205,7 +230,10 @@ Future<void> _sweep(
     await for (final file in dir.list()) {
       final name = basename(file.path);
       if (file is! File || !_cacheFile.hasMatch(name)) continue;
-      if (!kept.contains(join(type, name.substring(0, 32)))) {
+      final stem = name.endsWith(_sidecar)
+          ? name.substring(0, name.length - _sidecar.length)
+          : name;
+      if (!kept.contains(join(type, stem))) {
         await file.delete();
       }
     }

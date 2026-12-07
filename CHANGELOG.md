@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.2.4 - 2026-12-07
+
+- **Client-side encrypted WebDAV backups:** encrypt WebDAV backups with `AES-256-GCM` and `Argon2id` key derivation (`FLINTBK1` versioned header) before upload, while preserving seamless restore of legacy plaintext `backup.zip` archives.
+- **Post-quantum & cipher hardening:** enable `support-x25519mlkem768` for PQ-capable REALITY uTLS fingerprints (`firefox`, `chrome155`) across `share_link`, `xray`, `singbox`, and `task`, preserve VLESS ML-KEM `encryption`, and log non-blocking warnings when importing `aes-128-*`, legacy Shadowsocks stream ciphers, or VMess `auto`.
+- **Transport & cache hardening:** replace MD5 provider cache filenames with SHA-256 (with automatic sweep of legacy 32-char MD5 cache files), remove cleartext `http://ip-api.com/json` from IP-info probes, and restrict release `network_security_config.xml` to system trust anchors (keeping user CAs in `debug`).
+- **Signing key & OSS governance:** sync hardened `oviron-signing.pub.asc` (`4A94DA488A4C5033`), add `SECURITY.md`, `CONTRIBUTING.md` (DCO required), and `CODE_OF_CONDUCT.md`, and pin all GitHub Actions in CI to full 40-char commit SHAs.
+
 ## v0.2.3 - 2026-11-29
 
 - Preserve the active Captain Flint / default icon in Recents (`Activity.setTaskDescription`) across Flutter title and theme updates by caching the rendered icon bitmap in `MainActivity`, avoiding repeated `PackageManager` queries and redraws during system-bar animations.

@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flint/common/share_link.dart';
+
 import 'package:flint/common/yaml.dart';
 
 typedef XrayGroup = ({String remark, List<Map<String, dynamic>> proxies});
@@ -282,14 +284,16 @@ Map<String, dynamic>? _convertOutbound(
     final publicKey = '${rs['publicKey'] ?? ''}';
     if (publicKey.isEmpty) return null; // a reality node with no key is dead
     proxy['servername'] = '${rs['serverName'] ?? ''}';
-    proxy['reality-opts'] = {
-      'public-key': publicKey,
-      'short-id': '${rs['shortId'] ?? ''}',
-    };
     final fp = '${rs['fingerprint'] ?? ''}';
     if (fingerprint == 'upstream' && fp.isNotEmpty) {
       proxy['client-fingerprint'] = fp;
     }
+    final effectiveFp = '${proxy['client-fingerprint'] ?? ''}';
+    proxy['reality-opts'] = {
+      'public-key': publicKey,
+      'short-id': '${rs['shortId'] ?? ''}',
+      if (carriesMlkemFingerprint(effectiveFp)) 'support-x25519mlkem768': true,
+    };
   } else if (security == 'tls') {
     final tlsSettings = stream['tlsSettings'] is Map
         ? stream['tlsSettings'] as Map

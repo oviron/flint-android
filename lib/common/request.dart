@@ -119,14 +119,13 @@ class Request {
     'https://api.myip.com': IpInfo.fromMyIpJson,
     'https://ipapi.co/json': IpInfo.fromIpApiCoJson,
     'https://ident.me/json': IpInfo.fromIdentMeJson,
-    'http://ip-api.com/json': IpInfo.fromIpAPIJson,
     'https://api.ip.sb/geoip': IpInfo.fromIpSbJson,
     'https://ipinfo.io/json': IpInfo.fromIpInfoIoJson,
   };
 
   Future<Result<IpInfo?>> checkIp({CancelToken? cancelToken}) async {
     // VPN on  → JNI probe (mode-aware target, bypasses user rules).
-    // VPN off → 7-source dio fallback below (direct system path).
+    // VPN off → 6-source dio fallback below (direct system path).
     if (appController.isStart) {
       try {
         final raw = await coreController.probeCurrentProxyIp(
