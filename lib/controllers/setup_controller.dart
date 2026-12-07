@@ -480,6 +480,9 @@ extension SetupControllerExt on AppController {
     final file = File(path);
     final metaFile = File('$path.remarks.json');
     if (proxies.isNotEmpty) {
+      for (final warning in collectWeakCipherWarnings(proxies)) {
+        commonPrint.log(warning, logLevel: LogLevel.warning);
+      }
       await file.safeWriteAsStringAtomic(
         await encodeYamlTask({'proxies': proxies}),
       );

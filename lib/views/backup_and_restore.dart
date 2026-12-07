@@ -41,7 +41,7 @@ class BackupAndRestore extends ConsumerWidget {
         }
         final encryptedPath = '$path.enc';
         try {
-          await encryptBackupFile(path, encryptedPath, passphrase);
+          await encryptBackupFileTask(path, encryptedPath, passphrase);
           return await client.backup(encryptedPath);
         } finally {
           await File(encryptedPath).safeDelete();
@@ -75,10 +75,10 @@ class BackupAndRestore extends ConsumerWidget {
     final backupFilePath = await appPath.backupFilePath;
     final decryptedPath = '$backupFilePath.dec';
     try {
-      final wasEncrypted = await decryptBackupFileIfNeeded(
+      final wasEncrypted = await decryptBackupFileTask(
         backupFilePath,
         decryptedPath,
-        () async => passphrase,
+        passphrase,
       );
       if (wasEncrypted) {
         await File(decryptedPath).rename(backupFilePath);

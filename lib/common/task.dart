@@ -191,20 +191,8 @@ Future<Map<String, dynamic>> _makeRealProfileTask(
   if (clientFingerprint is! String || clientFingerprint.isEmpty) {
     rawConfig['global-client-fingerprint'] = 'chrome';
   }
-  final globalFp = '${rawConfig['global-client-fingerprint'] ?? ''}';
   final proxies = rawConfig['proxies'];
   if (proxies is List) {
-    for (final item in proxies) {
-      if (item is! Map) continue;
-      final realityOpts = item['reality-opts'];
-      if (realityOpts is Map) {
-        final nodeFp = '${item['client-fingerprint'] ?? ''}';
-        final effectiveFp = nodeFp.isNotEmpty ? nodeFp : globalFp;
-        if (carriesMlkemFingerprint(effectiveFp)) {
-          realityOpts['support-x25519mlkem768'] ??= true;
-        }
-      }
-    }
     for (final warning in collectWeakCipherWarnings(
       proxies.whereType<Map<dynamic, dynamic>>(),
     )) {

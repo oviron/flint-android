@@ -30,7 +30,26 @@ String providerCachePath(
     if (provider['size-limit'] case final limit? when '$limit' != '0') '$limit',
     if (xray != null) ...[xray, name],
   ]);
-  return join(providersPath, type, _sha256Hex(key));
+  final shaPath = join(providersPath, type, _sha256Hex(key));
+  final md5Path = join(providersPath, type, _md5Hex(key));
+  _migrateSharedMd5(md5Path, shaPath);
+  return shaPath;
+}
+
+void _migrateSharedMd5(String md5Path, String shaPath) {
+  try {
+    final oldFile = File(md5Path);
+    final newFile = File(shaPath);
+    if (newFile.existsSync() || !oldFile.existsSync()) return;
+    newFile.parent.createSync(recursive: true);
+    oldFile.copySync(shaPath);
+    final oldSidecar = File('$md5Path$_sidecar');
+    if (oldSidecar.existsSync()) {
+      oldSidecar.copySync('$shaPath$_sidecar');
+    }
+  } catch (_) {
+    // Non-fatal: cache will be re-fetched if migration fails.
+  }
 }
 
 String _sha256Hex(String input) =>

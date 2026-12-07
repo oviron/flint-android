@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
+import 'package:flutter/foundation.dart';
 
 /// Magic header identifying client-side encrypted Flint backup files.
 /// Format (v1):
@@ -225,3 +225,25 @@ Future<bool> decryptBackupFileIfNeeded(
   await File(outputPath).writeAsBytes(plaintext, flush: true);
   return true;
 }
+
+/// Runs [encryptBackupFile] in a background isolate so Argon2id + AES-256-GCM
+/// do not block the UI thread on large archives.
+Future<void> encryptBackupFileTask(
+  String inputPath,
+  String outputPath,
+  String passphrase,
+) => compute((args) => encryptBackupFile(args.$1, args.$2, args.$3), (
+  inputPath,
+  outputPath,
+  passphrase,
+));
+
+/// Runs [decryptBackupFileIfNeeded] in a background isolate.
+Future<bool> decryptBackupFileTask(
+  String inputPath,
+  String outputPath,
+  String passphrase,
+) => compute(
+  (args) => decryptBackupFileIfNeeded(args.$1, args.$2, () async => args.$3),
+  (inputPath, outputPath, passphrase),
+);

@@ -43,11 +43,11 @@ String? weakCipherWarning(String type, String cipher, {String? name}) {
   final t = type.trim().toLowerCase();
   if (c.isEmpty) return null;
   final label = (name != null && name.isNotEmpty) ? ' ($name)' : '';
+  if (t == 'vmess' && (c == 'auto' || c.startsWith('aes-128-'))) {
+    return 'VMess cipher "$cipher" on proxy$label may use aes-128-gcm; prefer chacha20-poly1305.';
+  }
   if (c.startsWith('aes-128-')) {
     return 'Weak cipher "$cipher" on $t proxy$label: prefer AES-256-GCM or ChaCha20-Poly1305.';
-  }
-  if (t == 'vmess' && c == 'auto') {
-    return 'VMess cipher "auto" on proxy$label may negotiate aes-128-gcm; prefer aes-256-gcm or chacha20-poly1305.';
   }
   if (t == 'ss' && _legacySsStreamCiphers.contains(c)) {
     return 'Legacy Shadowsocks stream cipher "$cipher" on proxy$label: prefer AEAD (aes-256-gcm, chacha20-ietf-poly1305) or 2022-blake3.';

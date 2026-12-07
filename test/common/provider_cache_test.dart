@@ -278,5 +278,23 @@ void main() {
         expect(await file('$legacyMd5.remarks.json').exists(), isFalse);
       },
     );
+
+    test(
+      'migrates shared 32-char md5 cache file to 64-char sha256 before sweep',
+      () async {
+        const url = 'https://sub.test/shared-legacy';
+        const legacyKey = '["$url",null,"ua"]';
+        final legacyPath = 'proxies/${_md5(legacyKey)}';
+        await write(legacyPath, 'cached-yaml');
+        await write('$legacyPath.remarks.json', '["group"]');
+
+        final migrated = shared(url);
+        expect(await File(migrated).readAsString(), 'cached-yaml');
+        expect(
+          await File('$migrated.remarks.json').readAsString(),
+          '["group"]',
+        );
+      },
+    );
   });
 }
