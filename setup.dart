@@ -21,6 +21,10 @@ const _hybridPubKeyPath = 'scripts/oviron-signing-hybrid.pub';
 const _libmihomoVersion = '0.3.16';
 const _libmihomoSha256 =
     '3091b1f99550e7a3a5110786573956fd7b61e9e8b9bacf42f30d281be3f4e089';
+const _bcprovUrl =
+    'https://repo1.maven.org/maven2/org/bouncycastle/bcprov-jdk18on/1.80/bcprov-jdk18on-1.80.jar';
+const _bcprovSha256 =
+    'e8ad209f8c58d291a37ca9750e9e9fac60596956c983e49dd8282381dd8b3249';
 
 class _PinnedAar {
   final String label;
@@ -257,37 +261,37 @@ class Build {
   }
 
   static Future<String> _findOrFetchBcprovJar() async {
+    final cachedTool = File(
+      join(current, '.dart_tool', 'bcprov-jdk18on-1.80.jar'),
+    );
+    if (cachedTool.existsSync() &&
+        await _verifySha256(cachedTool, _bcprovSha256)) {
+      return cachedTool.path;
+    }
+
     final gradleHome =
         Platform.environment['GRADLE_USER_HOME'] ??
         join(Platform.environment['HOME'] ?? '', '.gradle');
     final cachesDir = Directory(join(gradleHome, 'caches'));
-    String? findJar() {
-      if (!cachesDir.existsSync()) return null;
+    if (cachesDir.existsSync()) {
       for (final entity in cachesDir.listSync(recursive: true)) {
         if (entity is File &&
-            entity.uri.pathSegments.last == 'bcprov-jdk18on-1.80.jar') {
+            entity.uri.pathSegments.last == 'bcprov-jdk18on-1.80.jar' &&
+            await _verifySha256(entity, _bcprovSha256)) {
           return entity.path;
         }
       }
-      return null;
     }
 
-    var jar = findJar();
-    if (jar != null) return jar;
-
-    final gradlew = Platform.isWindows ? 'gradlew.bat' : './gradlew';
-    await exec([
-      gradlew,
-      '-q',
-      ':app:dependencies',
-      '--configuration',
-      'debugRuntimeClasspath',
-    ], workingDirectory: join(current, 'android'));
-    jar = findJar();
-    if (jar == null) {
-      throw 'bcprov-jdk18on-1.80.jar not found in $gradleHome/caches';
+    print('fetching $_bcprovUrl');
+    await _download(_bcprovUrl, cachedTool);
+    if (!await _verifySha256(cachedTool, _bcprovSha256)) {
+      final actual = await _sha256Hex(cachedTool);
+      await cachedTool.delete();
+      throw 'bcprov-jdk18on-1.80.jar SHA-256 mismatch: '
+          'expected $_bcprovSha256, got $actual';
     }
-    return jar;
+    return cachedTool.path;
   }
 
   static ({List<int> ed25519, List<int> mldsa65}) _parseHybridLines(
