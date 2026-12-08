@@ -100,7 +100,8 @@ void main() {
       await shown();
       final gate = Completer<void>();
       io.writeGate = gate.future;
-      Future<String?> mode() => routing().switchTunnelMode(TunnelMode.all);
+      Future<String?> mode() async =>
+          (await routing().switchTunnelMode(TunnelMode.all)).error;
       Future<String?> app() =>
           routing().apply((m) => m.withAppRoute('org.new', toBlock));
       final both = modeFirst ? [mode(), app()] : [app(), mode()];

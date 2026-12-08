@@ -146,3 +146,10 @@ String namesSummary(AppLocalizations l10n, List<String> names, {int max = 2}) {
 // An app's name, or its package when the phone does not list it.
 String appTitle(Map<String, String> labels, String packageName) =>
     labels[packageName] ?? packageName;
+
+String tunnelModeLabel(AppLocalizations l10n, TunnelMode mode) =>
+    switch (mode) {
+      TunnelMode.all => l10n.edAModeAll,
+      TunnelMode.whitelist => l10n.edAModeSelected,
+      TunnelMode.blacklist => l10n.edAModeExcept,
+    };

@@ -893,5 +893,8 @@
   "edATypeAppPathRegex": "App path by regex",
   "edATypeUid": "App user ID (UID)",
   "edAAboveApps": "above app routes",
-  "edARouteGroupHint": "Through this group of the profile"
+  "edARouteGroupHint": "Through this group of the profile",
+  "edAModeSwitched": "Mode: {mode}",
+  "edADropConditions": "Drop port and network",
+  "edAGeoRefused": "no such geo category or country"
 }

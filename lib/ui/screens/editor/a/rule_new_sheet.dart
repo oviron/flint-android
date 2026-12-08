@@ -175,8 +175,8 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
       listId: _listId,
       op: _op,
       clauses: _allClauses,
-      port: _more ? _port.text : '',
-      network: _more ? _network : null,
+      port: _port.text,
+      network: _network,
       noResolve: _noResolve,
       dest: dest,
     );
@@ -700,14 +700,39 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
     ];
   }
 
-  Widget _moreRow(AppLocalizations l10n) => IskraRow(
-    title: l10n.edAMoreExact,
-    subtitle: l10n.edAMoreExactHint,
-    trailing: IskraTrailing.widget(
-      IskraIcon(IskraIcons.chevronDown, color: context.iskra.text3),
-    ),
-    onTap: () => setState(() => _more = true),
-  );
+  String? _portError(AppLocalizations l10n) {
+    final port = _port.text.trim();
+    return port.isEmpty || normalizeRuleValue(RuleAction.DST_PORT, port) != null
+        ? null
+        : l10n.edAPortInvalid;
+  }
+
+  // «Точнее» folded: what it adds to the rule is still there, and says so.
+  Widget _moreRow(AppLocalizations l10n) {
+    final port = _port.text.trim();
+    final narrowed = [
+      ?_network,
+      if (port.isNotEmpty)
+        '${l10n.edATypePort}: ${[port, ?_portError(l10n)].join(' — ')}',
+    ];
+    return IskraRow(
+      title: l10n.edAMoreExact,
+      subtitle: narrowed.isEmpty ? l10n.edAMoreExactHint : narrowed.join(' · '),
+      trailing: IskraTrailing.widget(
+        narrowed.isEmpty
+            ? IskraIcon(IskraIcons.chevronDown, color: context.iskra.text3)
+            : IskraIconButton(
+                icon: IskraIcons.close,
+                tooltip: l10n.edADropConditions,
+                onPressed: () => setState(() {
+                  _port.clear();
+                  _network = null;
+                }),
+              ),
+      ),
+      onTap: () => setState(() => _more = true),
+    );
+  }
 
   Widget _moreCard(AppLocalizations l10n) {
     final type = _type;
@@ -715,7 +740,6 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
       for (final t in domainMatchTypes)
         if (normalizeRuleValue(t, _input.text) != null) t,
     ];
-    final port = _port.text.trim();
     return IskraCard(
       padding: EdgeInsets.zero,
       child: Column(
@@ -769,12 +793,7 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
                         label: l10n.edATypePort,
                         hint: l10n.edAPortAny,
                         controller: _port,
-                        error:
-                            port.isEmpty ||
-                                normalizeRuleValue(RuleAction.DST_PORT, port) !=
-                                    null
-                            ? null
-                            : l10n.edAPortInvalid,
+                        error: _portError(l10n),
                         keyboardType: TextInputType.number,
                         inputFormatters: [
                           FilteringTextInputFormatter.allow(

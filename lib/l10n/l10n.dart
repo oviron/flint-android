@@ -7013,6 +7013,36 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `Mode: {mode}`
+  String edAModeSwitched(Object mode) {
+    return Intl.message(
+      'Mode: $mode',
+      name: 'edAModeSwitched',
+      desc: '',
+      args: [mode],
+    );
+  }
+
+  /// `Drop port and network`
+  String get edADropConditions {
+    return Intl.message(
+      'Drop port and network',
+      name: 'edADropConditions',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `no such geo category or country`
+  String get edAGeoRefused {
+    return Intl.message(
+      'no such geo category or country',
+      name: 'edAGeoRefused',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

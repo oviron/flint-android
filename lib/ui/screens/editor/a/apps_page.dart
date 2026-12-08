@@ -70,8 +70,14 @@ class _AppsRoutingPageState extends ConsumerState<AppsRoutingPage>
       confirmLabel: l10n.edASwitch,
     );
     if (!ok) return;
-    final error = await _routing.switchTunnelMode(mode);
-    if (error != null && mounted) showRoutingError(context, error);
+    if (!mounted) return;
+    final undo = undoHost(context, widget.profileId);
+    final (:done, :error) = await _routing.switchTunnelMode(mode);
+    if (error != null) return undo.showError(error);
+    undo.offer(
+      l10n.edAModeSwitched(tunnelModeLabel(l10n, mode)),
+      (routing) => routing.undoTunnelMode(done!),
+    );
   }
 
   Future<void> _route(RoutingModel m, Package p) async {

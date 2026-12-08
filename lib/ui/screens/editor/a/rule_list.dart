@@ -67,7 +67,8 @@ class _RuleListState extends State<RuleList> {
       if (!mounted) return;
       if (_focusKey.currentContext case final target? when target.mounted) {
         await Scrollable.ensureVisible(target, alignment: 0.4);
-        return widget.onFocusShown?.call();
+        if (mounted) widget.onFocusShown?.call();
+        return;
       }
       final at = _scroll.position;
       if (at.pixels >= at.maxScrollExtent) return;
@@ -78,22 +79,14 @@ class _RuleListState extends State<RuleList> {
   }
 
   void _move(int from, int to) {
-    final m = widget.model;
-    final scenario = widget.scenario;
-    final l10n = AppLocalizations.of(context);
-    final ref = m.ruleRef(scenario, from);
-    final there = m.ruleSpot(scenario, from, to: to);
-    final back = m.ruleSpot(scenario, from);
-    final moved = m.ruleMovedTo(scenario, from, to);
-    final landed = m
-        .withRuleMoved(scenario, ref, there, moved)
-        .ruleRef(scenario, to);
+    final drag = widget.model.ruleDrag(widget.scenario, from, to);
+    if (drag == null) return;
     applyWithUndo(
       context,
       widget.profileId,
-      change: (m) => m.withRuleMoved(scenario, ref, there, moved),
-      undo: (m) => m.withRuleMoved(scenario, landed, back, ref.rule),
-      message: l10n.edARuleMoved,
+      change: drag.change,
+      undo: drag.undo,
+      message: AppLocalizations.of(context).edARuleMoved,
     );
   }
 
@@ -110,42 +103,60 @@ class _RuleListState extends State<RuleList> {
             _plainTitle(l10n, rules[i], m, locale).toLowerCase().contains(q))
           i,
     ];
-    // One kind of list whatever is in it, so the header keeps its state: the
-    // search field lives there.
-    return ReorderableListView.builder(
-      scrollController: _scroll,
-      padding: const EdgeInsets.only(bottom: 120),
-      header: widget.header,
-      footer: rules.isEmpty
-          ? EmptyState(
+    Widget row(BuildContext _, int n) {
+      final i = shown[n];
+      return _RuleRow(
+        key: ValueKey<(int, int, ScenarioRule)>((_swiped, i, rules[i])),
+        profileId: widget.profileId,
+        index: i,
+        model: m,
+        scenario: widget.scenario,
+        first: n == 0,
+        last: n == shown.length - 1,
+        draggable: q.isEmpty,
+        focusKey: i == widget.focus ? _focusKey : null,
+        onSwiped: () => setState(() => _swiped++),
+      );
+    }
+
+    return CustomScrollView(
+      controller: _scroll,
+      slivers: [
+        // In the tree whatever is below it, so the search field in it keeps
+        // what was typed.
+        SliverToBoxAdapter(child: widget.header),
+        // Found rules are not all the rules, so they cannot be reordered, by
+        // a screen reader either.
+        if (q.isEmpty)
+          SliverReorderableList(
+            itemCount: shown.length,
+            itemBuilder: row,
+            onReorder: (from, to) {
+              if (to > from) to -= 1;
+              if (to != from) _move(from, to);
+            },
+            proxyDecorator: (child, _, _) => Material(
+              type: MaterialType.transparency,
+              child: DecoratedBox(
+                decoration: BoxDecoration(boxShadow: context.iskra.e2),
+                child: child,
+              ),
+            ),
+          )
+        else
+          SliverList.builder(itemCount: shown.length, itemBuilder: row),
+        if (rules.isEmpty)
+          SliverToBoxAdapter(
+            child: EmptyState(
               icon: IskraIcons.rules,
               title: l10n.edANoRules,
               text: widget.scenario == null ? l10n.edANoRulesText : null,
-            )
-          : shown.isEmpty
-          ? EmptyState(title: l10n.edANothingFound)
-          : null,
-      buildDefaultDragHandles: false,
-      itemCount: shown.length,
-      onReorder: (from, to) {
-        if (to > from) to -= 1;
-        if (to != from) _move(from, to);
-      },
-      itemBuilder: (_, n) {
-        final i = shown[n];
-        return _RuleRow(
-          key: ValueKey<(int, int, ScenarioRule)>((_swiped, i, rules[i])),
-          profileId: widget.profileId,
-          index: i,
-          model: m,
-          scenario: widget.scenario,
-          first: n == 0,
-          last: n == shown.length - 1,
-          draggable: q.isEmpty,
-          focusKey: i == widget.focus ? _focusKey : null,
-          onSwiped: () => setState(() => _swiped++),
-        );
-      },
+            ),
+          )
+        else if (shown.isEmpty)
+          SliverToBoxAdapter(child: EmptyState(title: l10n.edANothingFound)),
+        const SliverToBoxAdapter(child: SizedBox(height: 120)),
+      ],
     );
   }
 }

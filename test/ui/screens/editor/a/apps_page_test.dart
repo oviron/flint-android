@@ -1,3 +1,4 @@
+import 'package:flint/models/models.dart';
 import 'package:flint/services/routing_edits.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/screens/editor/a/apps_page.dart';
@@ -173,5 +174,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(io.model.appRoute('org.example.chat'), const ToGroup('Work'));
     expect(find.text('Work'), findsOneWidget);
+  });
+
+  testWidgets('a mode switch can be taken back with its routes', (
+    tester,
+  ) async {
+    final io = await pumpEditor(
+      tester,
+      const AppsRoutingPage(profileId: profileId),
+    );
+    const stash = AppFilterStash(exclude: ['org.example.claude']);
+    io.stash = stash;
+    await tester.tap(find.text('Кроме'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Сменить'));
+    await tester.pumpAndSettle();
+    expect(io.model.appAssignment('org.example.chrome'), isNull);
+    expect(find.text('Режим: Кроме'), findsOneWidget);
+
+    await tester.tap(find.text('Отменить'));
+    await tester.pumpAndSettle();
+    expect(io.model.tunnelMode, TunnelMode.whitelist);
+    expect(
+      io.model.appRoute('org.example.chrome'),
+      const ToScenario('browser-route'),
+    );
+    expect(io.model.appAssignment('org.example.claude'), isNull);
+    expect(io.stash, stash);
   });
 }

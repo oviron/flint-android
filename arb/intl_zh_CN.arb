@@ -893,5 +893,8 @@
   "edATypeAppPathRegex": "正则应用路径",
   "edATypeUid": "用户 ID（UID）",
   "edAAboveApps": "优先于应用",
-  "edARouteGroupHint": "经配置中的此分组"
+  "edARouteGroupHint": "经配置中的此分组",
+  "edAModeSwitched": "模式：{mode}",
+  "edADropConditions": "去掉端口和网络",
+  "edAGeoRefused": "没有这样的地理分类或国家"
 }

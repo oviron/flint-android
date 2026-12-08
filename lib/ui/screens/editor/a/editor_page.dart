@@ -9,6 +9,7 @@ import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
 import 'package:flint/ui/screens/editor/a/common.dart';
+import 'package:flint/ui/screens/editor/a/labels.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -28,6 +29,9 @@ class _ProfileEditorPageState extends ConsumerState<ProfileEditorPage> {
   bool _warningSeen = true;
 
   ProfileEditorIo get _io => ref.read(profileEditorIoProvider);
+
+  ProfileRouting get _routing =>
+      ref.read(profileRoutingProvider(widget.profileId).notifier);
 
   @override
   void initState() {
@@ -52,7 +56,7 @@ class _ProfileEditorPageState extends ConsumerState<ProfileEditorPage> {
 
   Future<void> _reload() async {
     if (!mounted) return;
-    await ref.read(profileRoutingProvider(widget.profileId).notifier).reload();
+    await _routing.reload();
   }
 
   Future<void> _rename(Profile profile) async {
@@ -69,26 +73,19 @@ class _ProfileEditorPageState extends ConsumerState<ProfileEditorPage> {
   }
 
   Future<void> _updateNow(Profile profile) async {
-    try {
-      await _io.updateProfile(profile);
-      await _reload();
-    } catch (e) {
-      if (mounted) {
-        showIskraToast(
-          context,
-          AppLocalizations.of(context).edAUpdateFailed('$e'),
-          icon: IskraIcons.error,
-          tone: IskraTone.danger,
-        );
-      }
-    }
+    final error = await _routing.updateSubscription(profile);
+    if (error == null || !mounted) return;
+    showIskraToast(
+      context,
+      AppLocalizations.of(context).edAUpdateFailed(error),
+      icon: IskraIcons.error,
+      tone: IskraTone.danger,
+    );
   }
 
   Future<void> _replaceFile(Profile profile) async {
     final l10n = AppLocalizations.of(context);
-    final result = await ref
-        .read(profileRoutingProvider(widget.profileId).notifier)
-        .replaceFile(profile);
+    final result = await _routing.replaceFile(profile);
     if (!mounted) return;
     if (result.error case final error?) return showRoutingError(context, error);
     if (!result.replaced || !profile.realAutoUpdate) return;
@@ -104,20 +101,14 @@ class _ProfileEditorPageState extends ConsumerState<ProfileEditorPage> {
   }
 
   Future<void> _editUrl(Profile profile) async {
-    final result = await showIskraSheet<_UrlFormResult>(
+    final replace = await showIskraSheet<bool>(
       context: context,
       title: AppLocalizations.of(context).edASubscriptionUrl,
       guarded: true,
-      builder: (_) => _UrlForm(profile: profile, io: _io),
+      builder: (_) =>
+          _UrlForm(profile: profile, update: _routing.updateSubscription),
     );
-    switch (result) {
-      case _UrlFormResult.updated:
-        await _reload();
-      case _UrlFormResult.replaceFile:
-        if (mounted) await _replaceFile(profile);
-      case null:
-        break;
-    }
+    if (replace == true && mounted) await _replaceFile(profile);
   }
 
   void _setInterval(Profile profile, int? minutes) => _io.putProfile(
@@ -375,22 +366,14 @@ String autoUpdateLabel(AppLocalizations l10n, int? minutes) =>
       _ => l10n.edAEveryMinutes(minutes),
     };
 
-String tunnelModeLabel(AppLocalizations l10n, TunnelMode mode) =>
-    switch (mode) {
-      TunnelMode.all => l10n.edAModeAll,
-      TunnelMode.whitelist => l10n.edAModeSelected,
-      TunnelMode.blacklist => l10n.edAModeExcept,
-    };
-
-enum _UrlFormResult { updated, replaceFile }
-
-// Changes the subscription link. The profile is downloaded from the new link
-// first; when that fails nothing changes and the typed link stays.
+// Changes the subscription link. The link is kept once the core runs what it
+// leads to; otherwise nothing changes and the typed link stays. Closes with
+// true to replace the file instead.
 class _UrlForm extends StatefulWidget {
   final Profile profile;
-  final ProfileEditorIo io;
+  final Future<String?> Function(Profile) update;
 
-  const _UrlForm({required this.profile, required this.io});
+  const _UrlForm({required this.profile, required this.update});
 
   @override
   State<_UrlForm> createState() => _UrlFormState();
@@ -410,7 +393,7 @@ class _UrlFormState extends State<_UrlForm> {
   bool get _dirty => _controller.text.trim() != widget.profile.url;
 
   // Asks before a typed link is dropped, then closes with [result].
-  Future<void> _leave([_UrlFormResult? result]) async {
+  Future<void> _leave([bool? result]) async {
     if (_busy) return;
     if (!_dirty) return Navigator.of(context).pop(result);
     final choice = await showSaveChangesDialog(context);
@@ -441,17 +424,13 @@ class _UrlFormState extends State<_UrlForm> {
       _busy = true;
       _error = null;
     });
-    try {
-      await widget.io.updateProfile(widget.profile.copyWith(url: url));
-      if (mounted) Navigator.of(context).pop(_UrlFormResult.updated);
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _error = l10n.edAUpdateFailed('$e');
-        });
-      }
-    }
+    final error = await widget.update(widget.profile.copyWith(url: url));
+    if (!mounted) return;
+    if (error == null) return Navigator.of(context).pop();
+    setState(() {
+      _busy = false;
+      _error = l10n.edAUpdateFailed(error);
+    });
   }
 
   @override
@@ -485,7 +464,7 @@ class _UrlFormState extends State<_UrlForm> {
           IskraButton.text(
             label: l10n.edAReplaceFile,
             icon: IskraIcons.upload,
-            onPressed: _busy ? null : () => _leave(_UrlFormResult.replaceFile),
+            onPressed: _busy ? null : () => _leave(true),
           ),
         ],
       ),

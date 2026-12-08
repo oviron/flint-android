@@ -3,6 +3,7 @@ import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/providers/profile_editor.dart';
+import 'package:flint/services/routing_model.dart' as model_;
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/services/rule_place.dart';
 import 'package:flint/ui/iskra/iskra.dart';
@@ -26,7 +27,8 @@ class FakeEditorIo implements ProfileEditorIo {
   final putProfiles = <Profile>[];
   final updated = <Profile>[];
   final modeSwitches = <TunnelMode>[];
-  Object? updateError;
+  AppFilterStash? stash;
+  String? updateError;
 
   // Writes and the list of apps wait for these.
   Future<void>? writeGate;
@@ -78,9 +80,25 @@ class FakeEditorIo implements ProfileEditorIo {
     final read = model;
     if (writeGate case final gate?) await gate;
     modeSwitches.add(mode);
-    model = read.copyWith(tunnelMode: mode);
+    final result = model_.switchTunnelMode(
+      current: read,
+      stashInclude: stash?.include ?? const [],
+      stashExclude: stash?.exclude ?? const [],
+      newMode: mode,
+    );
+    model = result.model;
+    stash = AppFilterStash(
+      include: result.stashInclude,
+      exclude: result.stashExclude,
+    );
     return null;
   }
+
+  @override
+  AppFilterStash? appFilterStash(int id) => stash;
+
+  @override
+  void putAppFilterStash(int id, AppFilterStash? next) => stash = next;
 
   @override
   Future<List<Package>> installedApps() async {
@@ -95,9 +113,10 @@ class FakeEditorIo implements ProfileEditorIo {
   void putProfile(Profile profile) => putProfiles.add(profile);
 
   @override
-  Future<void> updateProfile(Profile profile) async {
-    if (updateError case final e?) throw e;
+  Future<String?> updateProfile(Profile profile) async {
+    if (updateError case final e?) return e;
     updated.add(profile);
+    return null;
   }
 
   @override

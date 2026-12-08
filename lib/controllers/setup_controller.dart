@@ -162,24 +162,7 @@ extension SetupControllerExt on AppController {
         await _setupConfig(onConfigApplied);
         await updateGroups();
         await updateProviders();
-        final groups = _ref.read(groupsProvider);
-        if (groups.isEmpty) {
-          throw appLocalizations.noProxy;
-        }
-        final hasProxy = groups.any(
-          (g) => g.all.any(
-            (p) => ![
-              'Selector',
-              'URLTest',
-              'Fallback',
-              'LoadBalance',
-              'Direct',
-              'Reject',
-              'Pass',
-            ].contains(p.type),
-          ),
-        );
-        if (!hasProxy) {
+        if (!_ref.read(groupsProvider).hasProxy) {
           throw appLocalizations.noProxy;
         }
         return true;

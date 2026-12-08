@@ -893,5 +893,8 @@
   "edATypeAppPathRegex": "正規表現のアプリのパス",
   "edATypeUid": "ユーザー ID (UID)",
   "edAAboveApps": "アプリより優先",
-  "edARouteGroupHint": "プロファイルのこのグループ経由"
+  "edARouteGroupHint": "プロファイルのこのグループ経由",
+  "edAModeSwitched": "モード: {mode}",
+  "edADropConditions": "ポートとネットワークを外す",
+  "edAGeoRefused": "該当するジオカテゴリまたは国がありません"
 }

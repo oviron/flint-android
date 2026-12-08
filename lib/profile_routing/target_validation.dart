@@ -7,6 +7,7 @@ const _builtinTargets = {
   'REJECT',
   'REJECT-DROP',
   'PASS',
+  'PASS-RULE',
   'GLOBAL',
   'COMPATIBLE',
 };
@@ -26,8 +27,8 @@ Set<String> configTargets(String yaml) {
     final list = doc[key];
     if (list is! YamlList) continue;
     for (final item in list) {
-      if (item is YamlMap && item['name'] is String) {
-        names.add(item['name'] as String);
+      if (item is YamlMap && item['name'] != null) {
+        names.add(item['name'].toString());
       }
     }
   }

@@ -32,12 +32,45 @@ Widget routingBody(
   _ => const Center(child: IskraSpinner()),
 };
 
+// Where the result of a quick action on a profile shows: the app's navigator.
+// The row that started it may be gone by the time the core answers, and the
+// page by the time someone taps «Отменить».
+class UndoHost {
+  final BuildContext _context;
+  final ProviderContainer _container;
+  final int _profileId;
+
+  const UndoHost._(this._context, this._container, this._profileId);
+
+  ProfileRouting get routing =>
+      _container.read(profileRoutingProvider(_profileId).notifier);
+
+  void showError(String error) {
+    if (_context.mounted) showRoutingError(_context, error);
+  }
+
+  // Tells what was done and offers to take it back with [undo].
+  void offer(String message, Future<String?> Function(ProfileRouting) undo) {
+    if (!_context.mounted) return;
+    showUndoSnackBar(
+      _context,
+      message: message,
+      onUndo: () async {
+        final error = await undo(routing);
+        if (error != null) showError(error);
+      },
+    );
+  }
+}
+
+UndoHost undoHost(BuildContext context, int profileId) => UndoHost._(
+  Navigator.of(context).context,
+  ProviderScope.containerOf(context, listen: false),
+  profileId,
+);
+
 // Applies a quick action to a profile and offers to undo it. [undo] is
 // applied to the profile as it is when the person taps «Отменить».
-//
-// The toast belongs to the app's navigator: the row that started the action
-// may be gone by the time the core answers, and the page by the time someone
-// taps «Отменить».
 Future<void> applyWithUndo(
   BuildContext context,
   int profileId, {
@@ -45,18 +78,10 @@ Future<void> applyWithUndo(
   required RoutingChange undo,
   required String message,
 }) async {
-  final host = Navigator.of(context).context;
-  final container = ProviderScope.containerOf(context, listen: false);
-  Future<bool> apply(RoutingChange change) async {
-    final error = await container
-        .read(profileRoutingProvider(profileId).notifier)
-        .apply(change);
-    if (error != null && host.mounted) showRoutingError(host, error);
-    return error == null;
-  }
-
-  if (!await apply(change) || !host.mounted) return;
-  showUndoSnackBar(host, message: message, onUndo: () => apply(undo));
+  final host = undoHost(context, profileId);
+  final error = await host.routing.apply(change);
+  if (error != null) return host.showError(error);
+  host.offer(message, (routing) => routing.apply(undo));
 }
 
 void showRoutingError(BuildContext context, String error) => showIskraToast(

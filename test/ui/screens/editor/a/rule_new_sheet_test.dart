@@ -446,9 +446,36 @@ void main() {
     // The scenario cannot take a combined rule: another route is chosen.
     expect(_chipOn(tester, 'Через VPN'), isTrue);
 
+    // Folded, it still counts and says so, until it is dropped.
     await _tap(tester, find.text('Точнее'));
     await tester.pumpAndSettle();
-    expect(find.text('От 1 до 65535'), findsNothing);
+    expect(find.text('Порт: 99999 — От 1 до 65535'), findsOneWidget);
+    await _tap(tester, find.byTooltip('Убрать порт и сеть'));
+    await tester.pumpAndSettle();
+    expect(find.text('Порт, сеть, способ сравнения'), findsOneWidget);
     expect(_chipOn(tester, 'browser-route'), isTrue);
+  });
+
+  testWidgets('a folded «Точнее» is saved with the rule', (tester) async {
+    final io = await _openSheet(tester);
+    await tester.enterText(_field, 'example.org');
+    await tester.pumpAndSettle();
+    await _tap(tester, _chip('Блокировать'));
+    await _tap(tester, find.text('Точнее'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText).at(1), '443');
+    await _tap(tester, find.text('TCP'));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Точнее'));
+    await tester.pumpAndSettle();
+    expect(find.text('TCP · Порт: 443'), findsOneWidget);
+    await _tap(tester, find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(
+      io.model.toYaml('rules: []\n'),
+      contains(
+        'AND,((DOMAIN-SUFFIX,example.org),(DST-PORT,443),(NETWORK,TCP)),REJECT',
+      ),
+    );
   });
 }

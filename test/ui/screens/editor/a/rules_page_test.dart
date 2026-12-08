@@ -428,4 +428,58 @@ void main() {
     );
     expect(find.text('Домен · выше приложений'), findsOneWidget);
   });
+
+  testWidgets('found rules offer a screen reader no moves', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpEditor(tester, const RulesPage(profileId: profileId));
+    List<int> moves(String text) =>
+        tester
+            .getSemantics(find.text(text))
+            .getSemanticsData()
+            .customSemanticsActionIds ??
+        const [];
+    expect(moves('Домен и поддомены'), isNotEmpty);
+    await tester.tap(find.byTooltip('Поиск'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), 's');
+    await tester.pumpAndSettle();
+    expect(moves('Домен и поддомены'), isEmpty);
+    semantics.dispose();
+  });
+
+  testWidgets('a drag above the safety rules is taken back whole', (
+    tester,
+  ) async {
+    const file =
+        'proxy-groups:\n'
+        '  - {name: PROXY, type: select, proxies: [DIRECT]}\n'
+        'rules:\n'
+        '  - GEOIP,private,DIRECT\n'
+        '  - DOMAIN-SUFFIX,a.example,DIRECT\n'
+        '  - DOMAIN-SUFFIX,b.example,DIRECT\n'
+        '  - MATCH,PROXY\n';
+    final semantics = tester.ensureSemantics();
+    final io = FakeEditorIo(RoutingModel.fromYaml(file))..yaml = file;
+    await pumpEditor(tester, const RulesPage(profileId: profileId), io: io);
+    final before = io.model.globalRules;
+    final row = tester.getSemantics(find.text('b.​example'));
+    tester.binding.performSemanticsAction(
+      SemanticsActionEvent(
+        type: SemanticsAction.customAction,
+        viewId: tester.view.viewId,
+        nodeId: row.id,
+        arguments: row.getSemanticsData().customSemanticsActionIds!.firstWhere(
+          (id) =>
+              CustomSemanticsAction.getAction(id)!.label ==
+              'Переместить в начало',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(io.model.globalRules, [before[0], before[2], before[1]]);
+    await tester.tap(find.text('Отменить'));
+    await tester.pumpAndSettle();
+    expect(io.model.globalRules, before);
+    semantics.dispose();
+  });
 }

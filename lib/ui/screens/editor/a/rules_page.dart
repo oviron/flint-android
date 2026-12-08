@@ -54,7 +54,7 @@ class _RulesPageState extends ConsumerState<RulesPage> {
   // Once the target is on the screen, shows it for a while.
   void _focusShown() {
     _focusTimer ??= Timer(Spotlight.duration, () {
-      setState(() => _focus = _focusScenario = null);
+      if (mounted) setState(() => _focus = _focusScenario = null);
     });
   }
 

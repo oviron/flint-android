@@ -893,5 +893,8 @@
   "edATypeAppPathRegex": "Путь приложения по regex",
   "edATypeUid": "ID пользователя (UID)",
   "edAAboveApps": "выше приложений",
-  "edARouteGroupHint": "Через эту группу профиля"
+  "edARouteGroupHint": "Через эту группу профиля",
+  "edAModeSwitched": "Режим: {mode}",
+  "edADropConditions": "Убрать порт и сеть",
+  "edAGeoRefused": "нет такой гео-категории или страны"
 }

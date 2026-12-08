@@ -339,6 +339,21 @@ extension GroupsExt on List<Group> {
     final index = indexWhere((element) => element.name == groupName);
     return index != -1 ? this[index] : null;
   }
+
+  // Whether any group leads to a real server.
+  bool get hasProxy => any(
+    (g) => g.all.any(
+      (p) => !const [
+        'Selector',
+        'URLTest',
+        'Fallback',
+        'LoadBalance',
+        'Direct',
+        'Reject',
+        'Pass',
+      ].contains(p.type),
+    ),
+  );
 }
 
 extension GroupExt on Group {

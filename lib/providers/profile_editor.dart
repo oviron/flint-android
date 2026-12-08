@@ -5,6 +5,7 @@ import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
+import 'package:flint/services/routing_edits.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/services/rule_place.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,6 +29,11 @@ abstract interface class ProfileEditorIo {
   // Switches which apps enter the tunnel; each mode keeps its own app list.
   Future<String?> switchTunnelMode(int profileId, TunnelMode mode);
 
+  // The app lists of the modes not in use.
+  AppFilterStash? appFilterStash(int profileId);
+
+  void putAppFilterStash(int profileId, AppFilterStash? stash);
+
   Future<List<Package>> installedApps();
 
   // True when the phone hides installed apps until a permission is granted.
@@ -35,8 +41,9 @@ abstract interface class ProfileEditorIo {
 
   void putProfile(Profile profile);
 
-  // Downloads the subscription again; throws when it fails.
-  Future<void> updateProfile(Profile profile);
+  // Downloads the subscription again, from [profile]'s link. Returns why it
+  // was not kept, or null.
+  Future<String?> updateProfile(Profile profile);
 
   // Replaces the profile's file with one the person picks, and applies it
   // when the profile is in use.
@@ -79,6 +86,14 @@ class _AppProfileEditorIo implements ProfileEditorIo {
       appController.applyTunnelModeSwitch(profileId, mode);
 
   @override
+  AppFilterStash? appFilterStash(int profileId) =>
+      appController.appFilterStash(profileId);
+
+  @override
+  void putAppFilterStash(int profileId, AppFilterStash? stash) =>
+      appController.putAppFilterStash(profileId, stash);
+
+  @override
   Future<List<Package>> installedApps() => appController.getPackages();
 
   @override
@@ -89,8 +104,8 @@ class _AppProfileEditorIo implements ProfileEditorIo {
   void putProfile(Profile profile) => appController.putProfile(profile);
 
   @override
-  Future<void> updateProfile(Profile profile) =>
-      appController.updateProfile(profile, showLoading: true);
+  Future<String?> updateProfile(Profile profile) =>
+      appController.updateProfileChecked(profile);
 
   @override
   Future<FileReplacement> replaceProfileFile(Profile profile) async {
@@ -139,6 +154,13 @@ final _editQueueProvider = Provider.family<_EditQueue, int>(
   (_, _) => _EditQueue(),
 );
 
+// A tunnel mode switch: the profile on both sides of it, to go back.
+typedef ModeSwitch = ({
+  RoutingModel before,
+  RoutingModel after,
+  AppFilterStash? stash,
+});
+
 typedef RoutingChange = RoutingModel? Function(RoutingModel);
 
 // The routing of one profile as the editor shows it. Every change goes
@@ -178,29 +200,64 @@ class ProfileRouting extends AsyncNotifier<RoutingModel> {
       }
     }
     return _queue.run(() async {
-      String? error;
-      try {
+      final error = await _try(() async {
         final next = change(await _io.readRouting(profileId));
-        if (next != null) error = await _io.writeRouting(profileId, next);
-      } catch (e) {
-        error = '$e';
-      }
+        return next == null ? null : _io.writeRouting(profileId, next);
+      });
       _pending.remove(change);
       await reload();
       return error;
     });
   }
 
-  Future<String?> switchTunnelMode(TunnelMode mode) => _queue.run(() async {
-    String? error;
-    try {
-      error = await _io.switchTunnelMode(profileId, mode);
-    } catch (e) {
-      error = '$e';
-    }
+  // Switches the tunnel mode; [done] is null when [error] says why not.
+  Future<({ModeSwitch? done, String? error})> switchTunnelMode(
+    TunnelMode mode,
+  ) => _queue.run(() async {
+    ModeSwitch? done;
+    final error = await _try(() async {
+      final before = await _io.readRouting(profileId);
+      final stash = _io.appFilterStash(profileId);
+      final error = await _io.switchTunnelMode(profileId, mode);
+      if (error != null) return error;
+      final after = await _io.readRouting(profileId);
+      done = (before: before, after: after, stash: stash);
+      return null;
+    });
+    await reload();
+    return (done: done, error: error);
+  });
+
+  // Takes a switch back, unless the mode was switched again since.
+  Future<String?> undoTunnelMode(ModeSwitch s) => _queue.run(() async {
+    final error = await _try(() async {
+      final now = await _io.readRouting(profileId);
+      if (now.tunnelMode != s.after.tunnelMode) return null;
+      final error = await _io.writeRouting(
+        profileId,
+        now.withModeUndone(before: s.before, after: s.after),
+      );
+      if (error == null) _io.putAppFilterStash(profileId, s.stash);
+      return error;
+    });
     await reload();
     return error;
   });
+
+  // Downloads the subscription again; the edits wait for it.
+  Future<String?> updateSubscription(Profile profile) => _queue.run(() async {
+    final error = await _try(() => _io.updateProfile(profile));
+    await reload();
+    return error;
+  });
+
+  Future<String?> _try(Future<String?> Function() task) async {
+    try {
+      return await task();
+    } catch (e) {
+      return '$e';
+    }
+  }
 
   // Replaces the whole file with one the person picks.
   Future<FileReplacement> replaceFile(Profile profile) => _queue.run(() async {
