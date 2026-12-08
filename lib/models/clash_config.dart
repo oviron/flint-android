@@ -142,6 +142,7 @@ const defaultSniff = {
 
 @freezed
 abstract class Sniffer with _$Sniffer {
+  @JsonSerializable(explicitToJson: true)
   const factory Sniffer({
     @Default(true) bool enable,
     @Default(true) @JsonKey(name: 'override-destination') bool overrideDest,
@@ -174,6 +175,21 @@ abstract class SnifferConfig with _$SnifferConfig {
 
   factory SnifferConfig.fromJson(Map<String, Object?> json) =>
       _$SnifferConfigFromJson(json);
+}
+
+enum SnifferPolicy { keepProfile, replace }
+
+@freezed
+abstract class SnifferSettings with _$SnifferSettings {
+  const factory SnifferSettings({
+    @Default(SnifferPolicy.keepProfile)
+    @JsonKey(unknownEnumValue: SnifferPolicy.keepProfile)
+    SnifferPolicy policy,
+    @Default(Sniffer()) Sniffer config,
+  }) = _SnifferSettings;
+
+  factory SnifferSettings.fromJson(Map<String, Object?> json) =>
+      _$SnifferSettingsFromJson(json);
 }
 
 @freezed
@@ -514,6 +530,7 @@ abstract class ClashConfig with _$ClashConfig {
     @Default({})
     @JsonKey(name: _dnsOverrideKeysJson)
     Set<String> dnsOverrideKeys,
+    @Default(SnifferSettings()) SnifferSettings sniffer,
     @Default(defaultGeoXUrl)
     @JsonKey(name: 'geox-url', fromJson: GeoXUrl.safeFormJson)
     GeoXUrl geoXUrl,
