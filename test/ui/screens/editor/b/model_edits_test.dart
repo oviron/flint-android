@@ -207,7 +207,7 @@ rules:
   });
 
   group('list files', () {
-    const withHeaders = """
+    const withHeaders = '''
 proxy-groups:
   - {name: VPN, type: select, proxies: [DIRECT]}
 rule-providers:
@@ -223,7 +223,7 @@ rules:
   - RULE-SET,ru,VPN
   - AND,((RULE-SET,ru),(NETWORK,udp)),REJECT
   - MATCH,VPN
-""";
+''';
 
     test('a renamed list keeps its provider settings', () {
       final ru = RoutingModel.fromYaml(withHeaders).lists.single;
@@ -254,7 +254,7 @@ rules:
     });
 
     test('a rule the model keeps verbatim blocks a rename', () {
-      const nested = """
+      const nested = '''
 rule-providers:
   ru: {type: http, behavior: domain, url: https://lists.example/ru.txt}
 rules:
@@ -263,7 +263,7 @@ rules:
 sub-rules:
   games:
     - MATCH,DIRECT
-""";
+''';
       expect(listRenameBlocker(nested, 'ru'), isA<RuleUse>());
       expect(listRenameBlocker(withHeaders, 'ru'), isNull);
     });
