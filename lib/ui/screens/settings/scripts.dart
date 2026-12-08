@@ -1,0 +1,294 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flint/common/common.dart';
+import 'package:flint/enum/enum.dart';
+import 'package:flint/l10n/l10n.dart';
+import 'package:flint/models/models.dart';
+import 'package:flint/pages/editor.dart';
+import 'package:flint/providers/database.dart';
+import 'package:flint/providers/providers.dart';
+import 'package:flint/ui/iskra/iskra.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'widgets.dart';
+
+/// Why a script name cannot be used; null when it can.
+enum ScriptNameProblem { empty, taken }
+
+ScriptNameProblem? scriptNameProblem(
+  String name, {
+  required String? current,
+  required bool Function(String) exists,
+}) {
+  if (name.isEmpty) return ScriptNameProblem.empty;
+  if (name != current && exists(name)) return ScriptNameProblem.taken;
+  return null;
+}
+
+/// Override scripts: local or from a link, enabled per profile in the
+/// profile editor.
+class ScriptsSettingsView extends ConsumerStatefulWidget {
+  const ScriptsSettingsView({super.key});
+
+  @override
+  ConsumerState<ScriptsSettingsView> createState() =>
+      _ScriptsSettingsViewState();
+}
+
+class _ScriptsSettingsViewState extends ConsumerState<ScriptsSettingsView> {
+  final _urls = <int, Future<String?>>{};
+  String? _editingUrl;
+
+  AppLocalizations get _l => AppLocalizations.of(context);
+
+  Future<String?> _urlOf(Script script) =>
+      _urls[script.id] ??= script.remoteUrl;
+
+  void _toast(String message, {bool error = false}) {
+    if (!mounted) return;
+    showIskraToast(
+      context,
+      message,
+      icon: error ? IskraIcons.error : IskraIcons.checkCircle,
+      tone: error ? IskraTone.danger : IskraTone.ok,
+    );
+  }
+
+  Future<void> _delete(Script script) async {
+    final l = _l;
+    final ok = await showIskraDialog(
+      context: context,
+      icon: IskraIcons.trash,
+      title: l.setScriptDeleteConfirm(script.label),
+      confirmLabel: l.setDelete,
+      danger: true,
+    );
+    if (!ok || ref.read(isUpdatingProvider(script.updatingKey))) return;
+    ref.read(scriptsProvider.notifier).del(script.id);
+    await _clearFiles(script.id);
+  }
+
+  Future<void> _clearFiles(int id) async {
+    await File(await appPath.getScriptPath(id.toString())).safeDelete();
+    await File(await getScriptRemoteUrlPath(id)).safeDelete();
+    _urls.remove(id)?.ignore();
+  }
+
+  Future<void> _resetAll() async {
+    final scripts = ref.read(scriptsProvider).value ?? const <Script>[];
+    for (final script in scripts) {
+      ref.read(scriptsProvider.notifier).del(script.id);
+      await _clearFiles(script.id);
+    }
+  }
+
+  Future<void> _sync(Script script) async {
+    final l = _l;
+    final url = await script.remoteUrl;
+    if (url == null || url.isEmpty) {
+      _toast(l.setScriptNoUrl, error: true);
+      return;
+    }
+    final busy = ref.read(isUpdatingProvider(script.updatingKey).notifier);
+    busy.value = true;
+    try {
+      final content = (await request.getTextResponseForUrl(url)).data;
+      if (content == null) {
+        _toast(l.setScriptEmptyDownload, error: true);
+        return;
+      }
+      if (await script.content == content) {
+        _toast(l.setScriptUpToDate);
+        return;
+      }
+      final current = (ref.read(scriptsProvider).value ?? const <Script>[]).get(
+        script.id,
+      );
+      if (current == null) return;
+      ref.read(scriptsProvider.notifier).put(await current.save(content));
+      _toast(l.setScriptUpdated);
+    } catch (e) {
+      _toast('$e', error: true);
+    } finally {
+      busy.value = false;
+    }
+  }
+
+  // The name is settled before anything is written, so a refused name
+  // leaves no orphan file behind.
+  Future<void> _save(String title, String content, Script? script) async {
+    final l = _l;
+    final notifier = ref.read(scriptsProvider.notifier);
+    var name = title.trim();
+    if (name.isEmpty) {
+      final typed = await showSetInputDialog(
+        context,
+        title: l.setScriptName,
+        field: SetField(
+          label: l.setScriptName,
+          validator: (v) => switch (scriptNameProblem(
+            v,
+            current: script?.label,
+            exists: notifier.isExits,
+          )) {
+            ScriptNameProblem.empty => l.setErrorEmpty,
+            ScriptNameProblem.taken => l.setScriptNameTaken,
+            null => null,
+          },
+        ),
+      );
+      if (typed == null) return;
+      name = typed;
+    }
+    if (scriptNameProblem(
+          name,
+          current: script?.label,
+          exists: notifier.isExits,
+        ) !=
+        null) {
+      _toast(l.setScriptNameTaken, error: true);
+      return;
+    }
+    var next = script?.copyWith(label: name) ?? Script.create(label: name);
+    next = await next.save(content);
+    final url = _editingUrl;
+    if (url != null) {
+      if (url.isEmpty) {
+        await next.clearRemoteUrl();
+      } else {
+        await next.saveRemoteUrl(url);
+      }
+      _urls[next.id] = Future.value(url.isEmpty ? null : url);
+    }
+    notifier.put(next);
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _open([Script? script]) async {
+    _editingUrl = null;
+    final raw = (await script?.content) ?? scriptTemplate;
+    if (!mounted) return;
+    unawaited(
+      BaseNavigator.push<void>(
+        context,
+        EditorPage(
+          titleEditable: true,
+          title: script?.label ?? '',
+          content: raw,
+          supportRemoteDownload: true,
+          languages: const [Language.javaScript],
+          onRemoteDownload: (url) => _editingUrl = url,
+          onLocalImport: () => _editingUrl = '',
+          onSave: (_, title, content) => _save(title, content, script),
+          onPop: (_, title, content) async {
+            if (content == raw) return true;
+            final choice = await showSaveChangesDialog(context);
+            if (choice == SaveChoice.save) {
+              unawaited(_save(title, content, script));
+              return false;
+            }
+            return choice == SaveChoice.discard;
+          },
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = _l;
+    final scripts = ref.watch(scriptsProvider).value ?? const <Script>[];
+    return SettingsPage(
+      title: l.setScripts,
+      onReset: _resetAll,
+      resetText: l.setScriptsResetText,
+      fab: scripts.isEmpty
+          ? null
+          : IskraFab(
+              label: l.setScriptsAdd,
+              icon: IskraIcons.plus,
+              onPressed: _open,
+            ),
+      children: [
+        if (scripts.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 80),
+            child: EmptyState(
+              icon: IskraIcons.code,
+              title: l.setScriptsEmpty,
+              text: l.setScriptsEmptyText,
+              actions: [
+                IskraButton.primary(
+                  label: l.setScriptsAdd,
+                  icon: IskraIcons.plus,
+                  onPressed: _open,
+                ),
+              ],
+            ),
+          )
+        else ...[
+          SetHint(
+            l.setScriptsHint,
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+          ),
+          IskraCardList(
+            children: [
+              for (final script in scripts)
+                FutureBuilder<String?>(
+                  future: _urlOf(script),
+                  builder: (_, snapshot) {
+                    final url = snapshot.data;
+                    final busy = ref.watch(
+                      isUpdatingProvider(script.updatingKey),
+                    );
+                    return IskraRow(
+                      icon: url == null ? IskraIcons.file : IskraIcons.link,
+                      title: script.label,
+                      subtitle: url,
+                      onTap: () => _open(script),
+                      trailing: busy
+                          ? const IskraTrailing.widget(
+                              IskraSpinner(small: true),
+                            )
+                          : IskraTrailing.widget(
+                              IskraMenuButton<_ScriptAction>(
+                                items: [
+                                  if (url != null)
+                                    IskraMenuItem(
+                                      value: _ScriptAction.sync,
+                                      label: l.setScriptSync,
+                                      icon: IskraIcons.refresh,
+                                    ),
+                                  IskraMenuItem(
+                                    value: _ScriptAction.edit,
+                                    label: l.setEdit,
+                                    icon: IskraIcons.edit,
+                                  ),
+                                  IskraMenuItem(
+                                    value: _ScriptAction.delete,
+                                    label: l.setDelete,
+                                    icon: IskraIcons.trash,
+                                    danger: true,
+                                  ),
+                                ],
+                                onSelected: (action) => switch (action) {
+                                  _ScriptAction.sync => _sync(script),
+                                  _ScriptAction.edit => _open(script),
+                                  _ScriptAction.delete => _delete(script),
+                                },
+                              ),
+                            ),
+                    );
+                  },
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+enum _ScriptAction { sync, edit, delete }

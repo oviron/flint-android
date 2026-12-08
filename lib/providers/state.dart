@@ -311,19 +311,6 @@ PackageListSelectorState packageListSelectorState(Ref ref) {
 }
 
 @riverpod
-MoreToolsSelectorState moreToolsSelectorState(Ref ref) {
-  final navigationItems = ref.watch(
-    navigationItemsStateProvider.select((state) {
-      return state.value
-          .where((element) => element.visible && element.isMore)
-          .toList();
-    }),
-  );
-
-  return MoreToolsSelectorState(navigationItems: navigationItems);
-}
-
-@riverpod
 String realTestUrl(Ref ref, [String? testUrl]) {
   final currentTestUrl = ref.watch(appSettingProvider).testUrl;
   return testUrl.takeFirstValid([currentTestUrl]);

@@ -156,8 +156,7 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
     if (index == -1) {
       return;
     }
-    final isAnimateToPage = ref.read(appSettingProvider).isAnimateToPage;
-    if (isAnimateToPage && !ignoreAnimateTo) {
+    if (!ignoreAnimateTo && !IskraMotion.reduced(context)) {
       await _pageController.animateToPage(
         index,
         duration: kTabScrollDuration,

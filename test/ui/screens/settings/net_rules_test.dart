@@ -1,0 +1,221 @@
+import 'package:flint/enum/enum.dart';
+import 'package:flint/network_rules/now.dart';
+import 'package:flint/providers/network_rules.dart';
+import 'package:flint/providers/network_rules_settings.dart';
+import 'package:flint/providers/network_state.dart';
+import 'package:flint/ui/screens/settings/net_rules.dart';
+import 'package:flint/ui/iskra/iskra.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'settings_host.dart';
+
+const _home = NetworkRule(
+  id: 1,
+  conditions: [WifiNamed('HOME'), AnyCellular()],
+  matchMode: NetworkMatchMode.any,
+  action: NetworkAction.turnOff,
+  priority: 0,
+);
+
+class _FakeRepo extends NetworkRulesRepo {
+  final added = <NetworkRule>[];
+  final updated = <NetworkRule>[];
+
+  @override
+  List<NetworkRule> build() => const [];
+
+  @override
+  Future<int> add(NetworkRule rule) async {
+    added.add(rule);
+    return 1;
+  }
+
+  @override
+  Future<int> update(NetworkRule rule) async {
+    updated.add(rule);
+    return 1;
+  }
+}
+
+NetworkRulesNow _now({NetworkManualOverride? manual, bool location = false}) =>
+    NetworkRulesNow(
+      enabled: true,
+      snapshot: location
+          ? const NetworkSnapshot.wifi()
+          : const NetworkSnapshot.wifi(ssid: 'HOME'),
+      decision: NetworkDecision.stop,
+      rule: location ? null : _home,
+      ruleNumber: location ? null : 1,
+      manualOverride: manual,
+      needsLocationPermission: location,
+    );
+
+void main() {
+  late _FakeRepo repo;
+
+  setUp(() => repo = _FakeRepo());
+
+  Future<dynamic> pump(
+    WidgetTester tester, {
+    NetworkRulesNow? now,
+    bool enabled = true,
+  }) async {
+    final container = await pumpSettings(
+      tester,
+      const NetRulesView(),
+      rules: const [_home],
+      overrides: {
+        networkRulesNowProvider: networkRulesNowProvider.overrideWithValue(
+          now ?? _now(),
+        ),
+        networkRulesRepoProvider: networkRulesRepoProvider.overrideWith(
+          () => repo,
+        ),
+      },
+    );
+    if (enabled) {
+      container.read(networkRulesSettingsProvider.notifier).setEnabled(true);
+      await tester.pumpAndSettle();
+    }
+    return container;
+  }
+
+  testWidgets('the «Now» card names the network and the matched rule', (
+    tester,
+  ) async {
+    await pump(tester);
+    expect(find.text('Now: Wi-Fi HOME'), findsOneWidget);
+    expect(find.text('Rule 1: turn the VPN off'), findsOneWidget);
+    expect(find.textContaining('matched', findRichText: true), findsOneWidget);
+  });
+
+  testWidgets('a rule reads as its conditions joined by «or» and the action', (
+    tester,
+  ) async {
+    await pump(tester);
+    expect(find.text('HOME'), findsOneWidget);
+    expect(find.text('or'), findsOneWidget);
+    expect(find.text('Cellular'), findsOneWidget);
+    expect(find.text('VPN off'), findsOneWidget);
+  });
+
+  testWidgets('the switch of a rule is stored through the repository', (
+    tester,
+  ) async {
+    await pump(tester);
+    // The first switch is the master one; the second belongs to rule 1.
+    await tester.tap(find.byType(IskraSwitch).at(1));
+    await tester.pumpAndSettle();
+    expect(repo.updated.single.id, 1);
+    expect(repo.updated.single.enabled, isFalse);
+  });
+
+  testWidgets('manual until the network changes offers to resume', (
+    tester,
+  ) async {
+    const channel = MethodChannel('io.github.oviron.flint/network_rules');
+    final calls = <String>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          calls.add(call.method);
+          return true;
+        });
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null),
+    );
+    await pump(tester, now: _now(manual: NetworkManualOverride.vpnOn));
+    expect(find.text('Manual until the network changes'), findsOneWidget);
+    expect(find.text('The VPN was turned on by hand'), findsOneWidget);
+    await tester.tap(find.text('Resume automation'));
+    await tester.pumpAndSettle();
+    expect(calls, ['resumeAutomation']);
+  });
+
+  testWidgets('an unnamed Wi-Fi asks for location access instead', (
+    tester,
+  ) async {
+    await pump(tester, now: _now(location: true));
+    expect(
+      find.text('Location access is needed to see the Wi-Fi name'),
+      findsOneWidget,
+    );
+    expect(find.text('Allow'), findsOneWidget);
+  });
+
+  testWidgets('«If nothing matches» is a segment', (tester) async {
+    final container = await pump(tester);
+    await tester.tap(find.text('Turn on'));
+    await tester.pumpAndSettle();
+    expect(
+      container.read(networkRulesSettingsProvider).defaultAction,
+      DefaultNetworkAction.turnOn,
+    );
+  });
+
+  testWidgets('switched off, there is no «Now» card', (tester) async {
+    await pump(tester, enabled: false);
+    expect(find.text('Now: Wi-Fi HOME'), findsNothing);
+    expect(find.text('Rule 1'), findsOneWidget);
+  });
+
+  group('rule sheet', () {
+    testWidgets('a new rule needs a condition; «this network» adds one', (
+      tester,
+    ) async {
+      final container = await pump(tester);
+      container
+          .read(currentNetworkSnapshotProvider.notifier)
+          .update(const NetworkSnapshot.cellular());
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      expect(find.text('New rule'), findsOneWidget);
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(repo.added, isEmpty);
+
+      await tester.tap(find.text('This network: Cellular'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(repo.added.single.conditions, [const AnyCellular()]);
+      expect(repo.added.single.action.vpn, NetworkVpnMode.turnOn);
+      expect(repo.added.single.matchMode, NetworkMatchMode.any);
+    });
+
+    testWidgets('editing keeps the rule and stores the new action', (
+      tester,
+    ) async {
+      await pump(tester);
+      await tester.tap(find.textContaining('Rule 1', findRichText: true).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Leave as is').last);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('The rule changes nothing: pick a VPN action or a profile.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Turn on').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(repo.updated.single.id, 1);
+      expect(repo.updated.single.action.vpn, NetworkVpnMode.turnOn);
+      expect(repo.updated.single.conditions, _home.conditions);
+    });
+
+    testWidgets('a condition is added from its own page', (tester) async {
+      await pump(tester);
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Condition'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Any Wi-Fi'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(repo.added.single.conditions, [const AnyWifi()]);
+    });
+  });
+}

@@ -69,121 +69,11 @@ class AppLocalizations {
     return Intl.message('Engine', name: 'engine', desc: '', args: []);
   }
 
-  /// `VPN settings`
-  String get vpnSettings {
-    return Intl.message(
-      'VPN settings',
-      name: 'vpnSettings',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Routing rules`
   String get routingRules {
     return Intl.message(
       'Routing rules',
       name: 'routingRules',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Ports, IPv6, hosts, find-process, geodata loader, test URL`
-  String get coreDesc {
-    return Intl.message(
-      'Ports, IPv6, hosts, find-process, geodata loader, test URL',
-      name: 'coreDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Behavior`
-  String get dnsBehaviorSection {
-    return Intl.message(
-      'Behavior',
-      name: 'dnsBehaviorSection',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Launch & background`
-  String get launchAndBackground {
-    return Intl.message(
-      'Launch & background',
-      name: 'launchAndBackground',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `User interface`
-  String get userInterface {
-    return Intl.message(
-      'User interface',
-      name: 'userInterface',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Reset`
-  String get resetSection {
-    return Intl.message('Reset', name: 'resetSection', desc: '', args: []);
-  }
-
-  /// `Privacy & Security`
-  String get privacyAndSecurity {
-    return Intl.message(
-      'Privacy & Security',
-      name: 'privacyAndSecurity',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Adds a Developer screen with diagnostic actions.`
-  String get developerModeDesc {
-    return Intl.message(
-      'Adds a Developer screen with diagnostic actions.',
-      name: 'developerModeDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Crash reporting`
-  String get crashReporting {
-    return Intl.message(
-      'Crash reporting',
-      name: 'crashReporting',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Coming soon`
-  String get comingSoon {
-    return Intl.message('Coming soon', name: 'comingSoon', desc: '', args: []);
-  }
-
-  /// `Not used in Bypass private mode`
-  String get routeAddressBypassPrivateHint {
-    return Intl.message(
-      'Not used in Bypass private mode',
-      name: 'routeAddressBypassPrivateHint',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Delete WebDAV configuration?`
-  String get confirmDeleteWebDAV {
-    return Intl.message(
-      'Delete WebDAV configuration?',
-      name: 'confirmDeleteWebDAV',
       desc: '',
       args: [],
     );
@@ -359,16 +249,6 @@ class AppLocalizations {
     return Intl.message('Theme', name: 'theme', desc: '', args: []);
   }
 
-  /// `Set dark mode,adjust the color`
-  String get themeDesc {
-    return Intl.message(
-      'Set dark mode,adjust the color',
-      name: 'themeDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Override`
   String get override {
     return Intl.message('Override', name: 'override', desc: '', args: []);
@@ -377,16 +257,6 @@ class AppLocalizations {
   /// `AllowLan`
   String get allowLan {
     return Intl.message('AllowLan', name: 'allowLan', desc: '', args: []);
-  }
-
-  /// `Allow access proxy through the LAN`
-  String get allowLanDesc {
-    return Intl.message(
-      'Allow access proxy through the LAN',
-      name: 'allowLanDesc',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Minimize instead of exit`
@@ -399,66 +269,11 @@ class AppLocalizations {
     );
   }
 
-  /// `Back button sends the app to background instead of closing it`
-  String get minimizeOnExitDesc {
-    return Intl.message(
-      'Back button sends the app to background instead of closing it',
-      name: 'minimizeOnExitDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Connect on app open`
   String get autoRun {
     return Intl.message(
       'Connect on app open',
       name: 'autoRun',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Tunnel comes up immediately when the app is launched`
-  String get autoRunDesc {
-    return Intl.message(
-      'Tunnel comes up immediately when the app is launched',
-      name: 'autoRunDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `In-app log buffer`
-  String get inAppLogBuffer {
-    return Intl.message(
-      'In-app log buffer',
-      name: 'inAppLogBuffer',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Keep recent events in the Logs view (internal buffer, separate from adb logcat)`
-  String get inAppLogBufferDesc {
-    return Intl.message(
-      'Keep recent events in the Logs view (internal buffer, separate from adb logcat)',
-      name: 'inAppLogBufferDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Logging`
-  String get loggingTitle {
-    return Intl.message('Logging', name: 'loggingTitle', desc: '', args: []);
-  }
-
-  /// `Logcat verbosity, file sink, in-app buffer`
-  String get loggingDesc {
-    return Intl.message(
-      'Logcat verbosity, file sink, in-app buffer',
-      name: 'loggingDesc',
       desc: '',
       args: [],
     );
@@ -669,179 +484,9 @@ class AppLocalizations {
     );
   }
 
-  /// `Source`
-  String get loggingSourceSection {
-    return Intl.message(
-      'Source',
-      name: 'loggingSourceSection',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Source log level`
-  String get loggingSourceLevel {
-    return Intl.message(
-      'Source log level',
-      name: 'loggingSourceLevel',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Maximum verbosity mihomo emits. Per-sink filters below cannot raise above this.`
-  String get loggingSourceLevelDesc {
-    return Intl.message(
-      'Maximum verbosity mihomo emits. Per-sink filters below cannot raise above this.',
-      name: 'loggingSourceLevelDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Android logcat (adb)`
-  String get loggingLogcatSection {
-    return Intl.message(
-      'Android logcat (adb)',
-      name: 'loggingLogcatSection',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Logcat level`
-  String get loggingLogcatLevel {
-    return Intl.message(
-      'Logcat level',
-      name: 'loggingLogcatLevel',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Filter for the always-on logcat sink. View via: adb logcat -s libclash:V libclash-stderr:V proxy:V Flint:V flutter:V`
-  String get loggingLogcatLevelDesc {
-    return Intl.message(
-      'Filter for the always-on logcat sink. View via: adb logcat -s libclash:V libclash-stderr:V proxy:V Flint:V flutter:V',
-      name: 'loggingLogcatLevelDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Persistent file`
-  String get loggingFileSection {
-    return Intl.message(
-      'Persistent file',
-      name: 'loggingFileSection',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Write log file`
-  String get loggingFileEnabled {
-    return Intl.message(
-      'Write log file',
-      name: 'loggingFileEnabled',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Append events to a rotated file under the app's external dir`
-  String get loggingFileEnabledDesc {
-    return Intl.message(
-      'Append events to a rotated file under the app\'s external dir',
-      name: 'loggingFileEnabledDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `File level`
-  String get loggingFileLevel {
-    return Intl.message(
-      'File level',
-      name: 'loggingFileLevel',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Filter for the persistent file sink`
-  String get loggingFileLevelDesc {
-    return Intl.message(
-      'Filter for the persistent file sink',
-      name: 'loggingFileLevelDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `File path`
-  String get loggingFilePathLabel {
-    return Intl.message(
-      'File path',
-      name: 'loggingFilePathLabel',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Rotates at 5 MB, keeps 5 files (.log + .1 .. .4)`
-  String get loggingFileRotationHint {
-    return Intl.message(
-      'Rotates at 5 MB, keeps 5 files (.log + .1 .. .4)',
-      name: 'loggingFileRotationHint',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `In-app viewer`
-  String get loggingInAppSection {
-    return Intl.message(
-      'In-app viewer',
-      name: 'loggingInAppSection',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Open log viewer`
-  String get loggingOpenViewer {
-    return Intl.message(
-      'Open log viewer',
-      name: 'loggingOpenViewer',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `ADB tip: adb pull <file path> to fetch the log to your machine without root`
-  String get loggingHintAdb {
-    return Intl.message(
-      'ADB tip: adb pull <file path> to fetch the log to your machine without root',
-      name: 'loggingHintAdb',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Application`
   String get application {
     return Intl.message('Application', name: 'application', desc: '', args: []);
-  }
-
-  /// `Modify application related settings`
-  String get applicationDesc {
-    return Intl.message(
-      'Modify application related settings',
-      name: 'applicationDesc',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Advanced`
@@ -849,69 +494,9 @@ class AppLocalizations {
     return Intl.message('Advanced', name: 'advanced', desc: '', args: []);
   }
 
-  /// `Details`
-  String get detailsSection {
-    return Intl.message('Details', name: 'detailsSection', desc: '', args: []);
-  }
-
   /// `Diagnostics`
   String get diagnostics {
     return Intl.message('Diagnostics', name: 'diagnostics', desc: '', args: []);
-  }
-
-  /// `Core`
-  String get dnsCoreSection {
-    return Intl.message('Core', name: 'dnsCoreSection', desc: '', args: []);
-  }
-
-  /// `Servers`
-  String get dnsServersSection {
-    return Intl.message(
-      'Servers',
-      name: 'dnsServersSection',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Fake-IP`
-  String get dnsFakeIpSection {
-    return Intl.message(
-      'Fake-IP',
-      name: 'dnsFakeIpSection',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Geo databases`
-  String get geoDatabases {
-    return Intl.message(
-      'Geo databases',
-      name: 'geoDatabases',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `GeoIP, GeoSite, MMDB, ASN updaters`
-  String get geoDatabasesDesc {
-    return Intl.message(
-      'GeoIP, GeoSite, MMDB, ASN updaters',
-      name: 'geoDatabasesDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `General settings`
-  String get generalSettings {
-    return Intl.message(
-      'General settings',
-      name: 'generalSettings',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Legal & disclaimer`
@@ -1089,11 +674,6 @@ class AppLocalizations {
     return Intl.message('Theme mode', name: 'themeMode', desc: '', args: []);
   }
 
-  /// `Theme color`
-  String get themeColor {
-    return Intl.message('Theme color', name: 'themeColor', desc: '', args: []);
-  }
-
   /// `Preview`
   String get preview {
     return Intl.message('Preview', name: 'preview', desc: '', args: []);
@@ -1199,24 +779,9 @@ class AppLocalizations {
     );
   }
 
-  /// `Project`
-  String get project {
-    return Intl.message('Project', name: 'project', desc: '', args: []);
-  }
-
   /// `Core`
   String get core {
     return Intl.message('Core', name: 'core', desc: '', args: []);
-  }
-
-  /// `Tab animation`
-  String get tabAnimation {
-    return Intl.message(
-      'Tab animation',
-      name: 'tabAnimation',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Android mihomo proxy client. Open source, no ads, no telemetry.`
@@ -1259,39 +824,9 @@ class AppLocalizations {
     return Intl.message('tip', name: 'tip', desc: '', args: []);
   }
 
-  /// `Account`
-  String get account {
-    return Intl.message('Account', name: 'account', desc: '', args: []);
-  }
-
   /// `Backup`
   String get backup {
     return Intl.message('Backup', name: 'backup', desc: '', args: []);
-  }
-
-  /// `Backup success`
-  String get backupSuccess {
-    return Intl.message(
-      'Backup success',
-      name: 'backupSuccess',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `No info`
-  String get noInfo {
-    return Intl.message('No info', name: 'noInfo', desc: '', args: []);
-  }
-
-  /// `Please bind WebDAV`
-  String get pleaseBindWebDAV {
-    return Intl.message(
-      'Please bind WebDAV',
-      name: 'pleaseBindWebDAV',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Bind`
@@ -1309,39 +844,9 @@ class AppLocalizations {
     );
   }
 
-  /// `WebDAV configuration`
-  String get webDAVConfiguration {
-    return Intl.message(
-      'WebDAV configuration',
-      name: 'webDAVConfiguration',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Address`
   String get address {
     return Intl.message('Address', name: 'address', desc: '', args: []);
-  }
-
-  /// `WebDAV server address`
-  String get addressHelp {
-    return Intl.message(
-      'WebDAV server address',
-      name: 'addressHelp',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Please enter a valid WebDAV address`
-  String get addressTip {
-    return Intl.message(
-      'Please enter a valid WebDAV address',
-      name: 'addressTip',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Password`
@@ -1359,26 +864,6 @@ class AppLocalizations {
     return Intl.message(
       'Allow applications to bypass VPN',
       name: 'allowBypass',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Some apps can bypass VPN when turned on`
-  String get allowBypassDesc {
-    return Intl.message(
-      'Some apps can bypass VPN when turned on',
-      name: 'allowBypassDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `When turned on it will be able to receive IPv6 traffic`
-  String get ipv6Desc {
-    return Intl.message(
-      'When turned on it will be able to receive IPv6 traffic',
-      name: 'ipv6Desc',
       desc: '',
       args: [],
     );
@@ -1404,31 +889,11 @@ class AppLocalizations {
     );
   }
 
-  /// `Enabling it will allow TCP concurrency`
-  String get tcpConcurrentDesc {
-    return Intl.message(
-      'Enabling it will allow TCP concurrency',
-      name: 'tcpConcurrentDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Geo Low Memory Mode`
   String get geodataLoader {
     return Intl.message(
       'Geo Low Memory Mode',
       name: 'geodataLoader',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Enabling will use the Geo low memory loader`
-  String get geodataLoaderDesc {
-    return Intl.message(
-      'Enabling will use the Geo low memory loader',
-      name: 'geodataLoaderDesc',
       desc: '',
       args: [],
     );
@@ -1494,26 +959,6 @@ class AppLocalizations {
     return Intl.message('Sync', name: 'sync', desc: '', args: []);
   }
 
-  /// `Hide from recents`
-  String get hideFromRecents {
-    return Intl.message(
-      'Hide from recents',
-      name: 'hideFromRecents',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `App icon does not appear in the recent apps list while the app is in background`
-  String get hideFromRecentsDesc {
-    return Intl.message(
-      'App icon does not appear in the recent apps list while the app is in background',
-      name: 'hideFromRecentsDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Delay`
   String get delay {
     return Intl.message('Delay', name: 'delay', desc: '', args: []);
@@ -1574,36 +1019,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Drop connections on node switch`
-  String get autoCloseConnections {
-    return Intl.message(
-      'Drop connections on node switch',
-      name: 'autoCloseConnections',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `When the proxy node changes, active connections are closed so new ones use the new node`
-  String get autoCloseConnectionsDesc {
-    return Intl.message(
-      'When the proxy node changes, active connections are closed so new ones use the new node',
-      name: 'autoCloseConnectionsDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Pure black mode`
-  String get pureBlackMode {
-    return Intl.message(
-      'Pure black mode',
-      name: 'pureBlackMode',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// ` entries`
   String get entries {
     return Intl.message(' entries', name: 'entries', desc: '', args: []);
@@ -1617,26 +1032,6 @@ class AppLocalizations {
   /// `Remote`
   String get remote {
     return Intl.message('Remote', name: 'remote', desc: '', args: []);
-  }
-
-  /// `Backup local data to WebDAV`
-  String get remoteBackupDesc {
-    return Intl.message(
-      'Backup local data to WebDAV',
-      name: 'remoteBackupDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Backup local data to local`
-  String get localBackupDesc {
-    return Intl.message(
-      'Backup local data to local',
-      name: 'localBackupDesc',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Source`
@@ -1679,16 +1074,6 @@ class AppLocalizations {
     return Intl.message('Stop', name: 'stop', desc: '', args: []);
   }
 
-  /// `Update DNS related settings`
-  String get dnsDesc {
-    return Intl.message(
-      'Update DNS related settings',
-      name: 'dnsDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Key`
   String get key {
     return Intl.message('Key', name: 'key', desc: '', args: []);
@@ -1697,11 +1082,6 @@ class AppLocalizations {
   /// `Value`
   String get value {
     return Intl.message('Value', name: 'value', desc: '', args: []);
-  }
-
-  /// `Add Hosts`
-  String get hostsDesc {
-    return Intl.message('Add Hosts', name: 'hostsDesc', desc: '', args: []);
   }
 
   /// `Auto routes all system traffic through VpnService`
@@ -1754,16 +1134,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Controls whose DNS the core uses: the profile's or the app's`
-  String get overrideDnsDesc {
-    return Intl.message(
-      'Controls whose DNS the core uses: the profile\'s or the app\'s',
-      name: 'overrideDnsDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `The DNS keys picked below override the profile's`
   String get dnsSourceAppOverride {
     return Intl.message(
@@ -1804,59 +1174,9 @@ class AppLocalizations {
     );
   }
 
-  /// `None yet: the profile's DNS stays as is`
-  String get dnsOverrideKeysNone {
-    return Intl.message(
-      'None yet: the profile\'s DNS stays as is',
-      name: 'dnsOverrideKeysNone',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `All: the app's DNS block replaces the profile's`
-  String get dnsOverrideKeysAll {
-    return Intl.message(
-      'All: the app\'s DNS block replaces the profile\'s',
-      name: 'dnsOverrideKeysAll',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Only checked keys replace the profile's values. Editing a setting checks its key.`
-  String get dnsOverrideKeysTip {
-    return Intl.message(
-      'Only checked keys replace the profile\'s values. Editing a setting checks its key.',
-      name: 'dnsOverrideKeysTip',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Status`
   String get status {
     return Intl.message('Status', name: 'status', desc: '', args: []);
-  }
-
-  /// `System DNS will be used when turned off`
-  String get statusDesc {
-    return Intl.message(
-      'System DNS will be used when turned off',
-      name: 'statusDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Prioritize the use of DOH's http/3`
-  String get preferH3Desc {
-    return Intl.message(
-      'Prioritize the use of DOH\'s http/3',
-      name: 'preferH3Desc',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Respect rules`
@@ -1869,39 +1189,9 @@ class AppLocalizations {
     );
   }
 
-  /// `DNS connection following rules, need to configure proxy-server-nameserver`
-  String get respectRulesDesc {
-    return Intl.message(
-      'DNS connection following rules, need to configure proxy-server-nameserver',
-      name: 'respectRulesDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `DNS mode`
   String get dnsMode {
     return Intl.message('DNS mode', name: 'dnsMode', desc: '', args: []);
-  }
-
-  /// `Fakeip range`
-  String get fakeipRange {
-    return Intl.message(
-      'Fakeip range',
-      name: 'fakeipRange',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Fakeip filter`
-  String get fakeipFilter {
-    return Intl.message(
-      'Fakeip filter',
-      name: 'fakeipFilter',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Default nameserver`
@@ -1914,29 +1204,9 @@ class AppLocalizations {
     );
   }
 
-  /// `For resolving DNS server`
-  String get defaultNameserverDesc {
-    return Intl.message(
-      'For resolving DNS server',
-      name: 'defaultNameserverDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Nameserver`
   String get nameserver {
     return Intl.message('Nameserver', name: 'nameserver', desc: '', args: []);
-  }
-
-  /// `For resolving domain`
-  String get nameserverDesc {
-    return Intl.message(
-      'For resolving domain',
-      name: 'nameserverDesc',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Use hosts`
@@ -1959,56 +1229,6 @@ class AppLocalizations {
     return Intl.message(
       'Nameserver policy',
       name: 'nameserverPolicy',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Nameservers per domain; separate several with commas`
-  String get nameserverPolicyDesc {
-    return Intl.message(
-      'Nameservers per domain; separate several with commas',
-      name: 'nameserverPolicyDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Proxy nameserver`
-  String get proxyNameserver {
-    return Intl.message(
-      'Proxy nameserver',
-      name: 'proxyNameserver',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Domain for resolving proxy nodes`
-  String get proxyNameserverDesc {
-    return Intl.message(
-      'Domain for resolving proxy nodes',
-      name: 'proxyNameserverDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Proxy Nameserver Policy`
-  String get proxyNameserverPolicy {
-    return Intl.message(
-      'Proxy Nameserver Policy',
-      name: 'proxyNameserverPolicy',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Nameservers per domain for resolving proxy servers; separate several with commas`
-  String get proxyNameserverPolicyDesc {
-    return Intl.message(
-      'Nameservers per domain for resolving proxy servers; separate several with commas',
-      name: 'proxyNameserverPolicyDesc',
       desc: '',
       args: [],
     );
@@ -2079,16 +1299,6 @@ class AppLocalizations {
     return Intl.message('MTU', name: 'mtu', desc: '', args: []);
   }
 
-  /// `Modify network-related settings`
-  String get networkDesc {
-    return Intl.message(
-      'Modify network-related settings',
-      name: 'networkDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Bypass domain`
   String get bypassDomain {
     return Intl.message(
@@ -2129,16 +1339,6 @@ class AppLocalizations {
     return Intl.message(
       'Route address',
       name: 'routeAddress',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Config listen route address`
-  String get routeAddressDesc {
-    return Intl.message(
-      'Config listen route address',
-      name: 'routeAddressDesc',
       desc: '',
       args: [],
     );
@@ -2294,16 +1494,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Used only when the profile YAML omits find-process-mode. Looking up the app of every connection costs battery.`
-  String get findProcessModeDesc {
-    return Intl.message(
-      'Used only when the profile YAML omits find-process-mode. Looking up the app of every connection costs battery.',
-      name: 'findProcessModeDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Every connection`
   String get findProcessModeAlways {
     return Intl.message(
@@ -2327,26 +1517,6 @@ class AppLocalizations {
   /// `Off`
   String get findProcessModeOff {
     return Intl.message('Off', name: 'findProcessModeOff', desc: '', args: []);
-  }
-
-  /// `Smooth slide between tabs (mobile layout only)`
-  String get tabAnimationDesc {
-    return Intl.message(
-      'Smooth slide between tabs (mobile layout only)',
-      name: 'tabAnimationDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Color schemes`
-  String get colorSchemes {
-    return Intl.message(
-      'Color schemes',
-      name: 'colorSchemes',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Palette`
@@ -2399,11 +1569,6 @@ class AppLocalizations {
     return Intl.message('Crash test', name: 'crashTest', desc: '', args: []);
   }
 
-  /// `Clear Data`
-  String get clearData {
-    return Intl.message('Clear Data', name: 'clearData', desc: '', args: []);
-  }
-
   /// `Text Scaling`
   String get textScale {
     return Intl.message('Text Scaling', name: 'textScale', desc: '', args: []);
@@ -2439,16 +1604,6 @@ class AppLocalizations {
     return Intl.message(
       '$label must be a url',
       name: 'urlTip',
-      desc: '',
-      args: [label],
-    );
-  }
-
-  /// `{label} must be a number`
-  String numberTip(Object label) {
-    return Intl.message(
-      '$label must be a number',
-      name: 'numberTip',
       desc: '',
       args: [label],
     );
@@ -2532,26 +1687,6 @@ class AppLocalizations {
   /// `Tproxy Port`
   String get tproxyPort {
     return Intl.message('Tproxy Port', name: 'tproxyPort', desc: '', args: []);
-  }
-
-  /// `{label} must be between 1024 and 49151`
-  String portTip(Object label) {
-    return Intl.message(
-      '$label must be between 1024 and 49151',
-      name: 'portTip',
-      desc: '',
-      args: [label],
-    );
-  }
-
-  /// `Please enter a different port`
-  String get portConflictTip {
-    return Intl.message(
-      'Please enter a different port',
-      name: 'portConflictTip',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Import`
@@ -2764,16 +1899,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Forcefully append system DNS to the configuration`
-  String get appendSystemDnsTip {
-    return Intl.message(
-      'Forcefully append system DNS to the configuration',
-      name: 'appendSystemDnsTip',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Edit rule`
   String get editRule {
     return Intl.message('Edit rule', name: 'editRule', desc: '', args: []);
@@ -2869,16 +1994,6 @@ class AppLocalizations {
     return Intl.message(
       'Are you sure you want to force crash the core?',
       name: 'confirmForceCrashCore',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Are you sure you want to clear all data?`
-  String get confirmClearAllData {
-    return Intl.message(
-      'Are you sure you want to clear all data?',
-      name: 'confirmClearAllData',
       desc: '',
       args: [],
     );
@@ -3014,79 +2129,9 @@ class AppLocalizations {
     return Intl.message('Prune cache', name: 'pruneCache', desc: '', args: []);
   }
 
-  /// `Backup and Restore`
-  String get backupAndRestore {
-    return Intl.message(
-      'Backup and Restore',
-      name: 'backupAndRestore',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Sync data via WebDAV or files`
-  String get backupAndRestoreDesc {
-    return Intl.message(
-      'Sync data via WebDAV or files',
-      name: 'backupAndRestoreDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Restore`
   String get restore {
     return Intl.message('Restore', name: 'restore', desc: '', args: []);
-  }
-
-  /// `Restore success`
-  String get restoreSuccess {
-    return Intl.message(
-      'Restore success',
-      name: 'restoreSuccess',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Restore data via WebDAV`
-  String get restoreFromWebDAVDesc {
-    return Intl.message(
-      'Restore data via WebDAV',
-      name: 'restoreFromWebDAVDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Restore data via file`
-  String get restoreFromFileDesc {
-    return Intl.message(
-      'Restore data via file',
-      name: 'restoreFromFileDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Restore profiles only`
-  String get restoreOnlyProfiles {
-    return Intl.message(
-      'Restore profiles only',
-      name: 'restoreOnlyProfiles',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Restore all data`
-  String get restoreAllData {
-    return Intl.message(
-      'Restore all data',
-      name: 'restoreAllData',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Add Profile`
@@ -3154,16 +2199,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Network rules need Wi-Fi permission to match SSIDs`
-  String get networkRulesPermissionBanner {
-    return Intl.message(
-      'Network rules need Wi-Fi permission to match SSIDs',
-      name: 'networkRulesPermissionBanner',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Permission is granted, but Location is turned off on the device. Turn on Location in system settings so the Wi-Fi network name can be read.`
   String get locationServicesDisabled {
     return Intl.message(
@@ -3189,131 +2224,6 @@ class AppLocalizations {
     return Intl.message(
       'Network rules',
       name: 'networkRulesTitle',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Enable network rules`
-  String get networkRulesEnable {
-    return Intl.message(
-      'Enable network rules',
-      name: 'networkRulesEnable',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Add your first rule`
-  String get networkRulesEmpty {
-    return Intl.message(
-      'Add your first rule',
-      name: 'networkRulesEmpty',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Add rule`
-  String get networkRulesAdd {
-    return Intl.message(
-      'Add rule',
-      name: 'networkRulesAdd',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Edit`
-  String get networkRulesEdit {
-    return Intl.message('Edit', name: 'networkRulesEdit', desc: '', args: []);
-  }
-
-  /// `Delete`
-  String get networkRulesDelete {
-    return Intl.message(
-      'Delete',
-      name: 'networkRulesDelete',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Disable`
-  String get networkRulesDisable {
-    return Intl.message(
-      'Disable',
-      name: 'networkRulesDisable',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Enable`
-  String get networkRulesEnableShort {
-    return Intl.message(
-      'Enable',
-      name: 'networkRulesEnableShort',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Profile`
-  String get networkRulesActionProfile {
-    return Intl.message(
-      'Profile',
-      name: 'networkRulesActionProfile',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Don't switch`
-  String get networkRulesActionNoProfile {
-    return Intl.message(
-      'Don\'t switch',
-      name: 'networkRulesActionNoProfile',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `ON`
-  String get networkRulesActionShortOn {
-    return Intl.message(
-      'ON',
-      name: 'networkRulesActionShortOn',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `OFF`
-  String get networkRulesActionShortOff {
-    return Intl.message(
-      'OFF',
-      name: 'networkRulesActionShortOff',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `KEEP`
-  String get networkRulesActionShortLeave {
-    return Intl.message(
-      'KEEP',
-      name: 'networkRulesActionShortLeave',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Wi-Fi named`
-  String get networkRulesConditionWifiNamed {
-    return Intl.message(
-      'Wi-Fi named',
-      name: 'networkRulesConditionWifiNamed',
       desc: '',
       args: [],
     );
@@ -3349,191 +2259,11 @@ class AppLocalizations {
     );
   }
 
-  /// `Profile: `
-  String get networkRulesConditionProfileIs {
-    return Intl.message(
-      'Profile: ',
-      name: 'networkRulesConditionProfileIs',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Add condition`
-  String get networkRulesAddCondition {
-    return Intl.message(
-      'Add condition',
-      name: 'networkRulesAddCondition',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Edit condition`
-  String get networkRulesConditionEdit {
-    return Intl.message(
-      'Edit condition',
-      name: 'networkRulesConditionEdit',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Not (invert)`
-  String get networkRulesConditionNegate {
-    return Intl.message(
-      'Not (invert)',
-      name: 'networkRulesConditionNegate',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Exact`
-  String get networkRulesWifiMatchExact {
-    return Intl.message(
-      'Exact',
-      name: 'networkRulesWifiMatchExact',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Starts with`
-  String get networkRulesWifiMatchPrefix {
-    return Intl.message(
-      'Starts with',
-      name: 'networkRulesWifiMatchPrefix',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Contains`
-  String get networkRulesWifiMatchContains {
-    return Intl.message(
-      'Contains',
-      name: 'networkRulesWifiMatchContains',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Match all`
-  String get networkRulesMatchAll {
-    return Intl.message(
-      'Match all',
-      name: 'networkRulesMatchAll',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Match any`
-  String get networkRulesMatchAny {
-    return Intl.message(
-      'Match any',
-      name: 'networkRulesMatchAny',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `AND`
-  String get networkRulesJoinAnd {
-    return Intl.message('AND', name: 'networkRulesJoinAnd', desc: '', args: []);
-  }
-
-  /// `OR`
-  String get networkRulesJoinOr {
-    return Intl.message('OR', name: 'networkRulesJoinOr', desc: '', args: []);
-  }
-
   /// `Delete this rule?`
   String get networkRulesConfirmDelete {
     return Intl.message(
       'Delete this rule?',
       name: 'networkRulesConfirmDelete',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `When no rule matches`
-  String get networkRulesDefaultActionTitle {
-    return Intl.message(
-      'When no rule matches',
-      name: 'networkRulesDefaultActionTitle',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Leave unchanged`
-  String get networkRulesDefaultLeave {
-    return Intl.message(
-      'Leave unchanged',
-      name: 'networkRulesDefaultLeave',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Turn VPN on`
-  String get networkRulesDefaultTurnOn {
-    return Intl.message(
-      'Turn VPN on',
-      name: 'networkRulesDefaultTurnOn',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Turn VPN off`
-  String get networkRulesDefaultTurnOff {
-    return Intl.message(
-      'Turn VPN off',
-      name: 'networkRulesDefaultTurnOff',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Current decision`
-  String get networkRulesStatusLabel {
-    return Intl.message(
-      'Current decision',
-      name: 'networkRulesStatusLabel',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Manual choice kept until the network changes`
-  String get networkRulesOverrideActive {
-    return Intl.message(
-      'Manual choice kept until the network changes',
-      name: 'networkRulesOverrideActive',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Unsupported condition, update the app`
-  String get networkRulesInvalidRule {
-    return Intl.message(
-      'Unsupported condition, update the app',
-      name: 'networkRulesInvalidRule',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Name (optional)`
-  String get ruleNameOptional {
-    return Intl.message(
-      'Name (optional)',
-      name: 'ruleNameOptional',
       desc: '',
       args: [],
     );
@@ -3579,16 +2309,6 @@ class AppLocalizations {
     return Intl.message(
       'timeout',
       name: 'detectionTimeout',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Off by default. Turn on only if you trust the storage where the backup will live.`
-  String get includeDavCredsInBackupDesc {
-    return Intl.message(
-      'Off by default. Turn on only if you trust the storage where the backup will live.',
-      name: 'includeDavCredsInBackupDesc',
       desc: '',
       args: [],
     );
@@ -3654,86 +2374,6 @@ class AppLocalizations {
     );
   }
 
-  /// `On`
-  String get networkRulesVpnOn {
-    return Intl.message('On', name: 'networkRulesVpnOn', desc: '', args: []);
-  }
-
-  /// `Off`
-  String get networkRulesVpnOff {
-    return Intl.message('Off', name: 'networkRulesVpnOff', desc: '', args: []);
-  }
-
-  /// `Keep`
-  String get networkRulesVpnKeep {
-    return Intl.message(
-      'Keep',
-      name: 'networkRulesVpnKeep',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Wi-Fi «{ssid}»`
-  String networkRulesNetWifiNamed(Object ssid) {
-    return Intl.message(
-      'Wi-Fi «$ssid»',
-      name: 'networkRulesNetWifiNamed',
-      desc: '',
-      args: [ssid],
-    );
-  }
-
-  /// `Wi-Fi`
-  String get networkRulesNetWifi {
-    return Intl.message(
-      'Wi-Fi',
-      name: 'networkRulesNetWifi',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `No network`
-  String get networkRulesNetNone {
-    return Intl.message(
-      'No network',
-      name: 'networkRulesNetNone',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Conditions`
-  String get networkRulesConditionsLabel {
-    return Intl.message(
-      'Conditions',
-      name: 'networkRulesConditionsLabel',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Library version`
-  String get libraryVersion {
-    return Intl.message(
-      'Library version',
-      name: 'libraryVersion',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Download and switch the mihomo core version`
-  String get libraryVersionDesc {
-    return Intl.message(
-      'Download and switch the mihomo core version',
-      name: 'libraryVersionDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Switch core version`
   String get libSwitchTitle {
     return Intl.message(
@@ -3755,11 +2395,6 @@ class AppLocalizations {
   }
 
   /// `Installed`
-  String get libInstalled {
-    return Intl.message('Installed', name: 'libInstalled', desc: '', args: []);
-  }
-
-  /// `Installed`
   String get libInstalledTag {
     return Intl.message(
       'Installed',
@@ -3767,16 +2402,6 @@ class AppLocalizations {
       desc: '',
       args: [],
     );
-  }
-
-  /// `Available`
-  String get libAvailable {
-    return Intl.message('Available', name: 'libAvailable', desc: '', args: []);
-  }
-
-  /// `Active`
-  String get libActive {
-    return Intl.message('Active', name: 'libActive', desc: '', args: []);
   }
 
   /// `In use`
@@ -3812,21 +2437,6 @@ class AppLocalizations {
   /// `Delete`
   String get libDelete {
     return Intl.message('Delete', name: 'libDelete', desc: '', args: []);
-  }
-
-  /// `Refresh`
-  String get libRefresh {
-    return Intl.message('Refresh', name: 'libRefresh', desc: '', args: []);
-  }
-
-  /// `Reset to bundled`
-  String get libReset {
-    return Intl.message(
-      'Reset to bundled',
-      name: 'libReset',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Failed to load releases`
@@ -5319,41 +3929,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Auto-update`
-  String get geoAutoUpdate {
-    return Intl.message(
-      'Auto-update',
-      name: 'geoAutoUpdate',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Off`
-  String get geoUpdateOff {
-    return Intl.message('Off', name: 'geoUpdateOff', desc: '', args: []);
-  }
-
-  /// `Daily`
-  String get geoUpdateDaily {
-    return Intl.message('Daily', name: 'geoUpdateDaily', desc: '', args: []);
-  }
-
-  /// `Every 3 days`
-  String get geoUpdateEvery3Days {
-    return Intl.message(
-      'Every 3 days',
-      name: 'geoUpdateEvery3Days',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Weekly`
-  String get geoUpdateWeekly {
-    return Intl.message('Weekly', name: 'geoUpdateWeekly', desc: '', args: []);
-  }
-
   /// `Hidden`
   String get routingGroupHidden {
     return Intl.message(
@@ -5808,16 +4383,6 @@ class AppLocalizations {
     return Intl.message('User-Agent', name: 'userAgent', desc: '', args: []);
   }
 
-  /// `Sent when updating subscriptions and providers`
-  String get userAgentDesc {
-    return Intl.message(
-      'Sent when updating subscriptions and providers',
-      name: 'userAgentDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Custom`
   String get userAgentCustom {
     return Intl.message('Custom', name: 'userAgentCustom', desc: '', args: []);
@@ -5833,11 +4398,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Other build`
-  String get otherBuild {
-    return Intl.message('Other build', name: 'otherBuild', desc: '', args: []);
-  }
-
   /// `Transfer from {app}`
   String transferFrom(Object app) {
     return Intl.message(
@@ -5845,16 +4405,6 @@ class AppLocalizations {
       name: 'transferFrom',
       desc: '',
       args: [app],
-    );
-  }
-
-  /// `All profiles and settings here are replaced with the ones from there`
-  String get transferFromDesc {
-    return Intl.message(
-      'All profiles and settings here are replaced with the ones from there',
-      name: 'transferFromDesc',
-      desc: '',
-      args: [],
     );
   }
 
@@ -5936,26 +4486,6 @@ class AppLocalizations {
   /// `License`
   String get license {
     return Intl.message('License', name: 'license', desc: '', args: []);
-  }
-
-  /// `Captain Flint icon`
-  String get pirateIcon {
-    return Intl.message(
-      'Captain Flint icon',
-      name: 'pirateIcon',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Use the pirate icon across launcher, splash, tile, and notifications where supported by the OS`
-  String get pirateIconDesc {
-    return Intl.message(
-      'Use the pirate icon across launcher, splash, tile, and notifications where supported by the OS',
-      name: 'pirateIconDesc',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Updates`
@@ -6343,6 +4873,4364 @@ class AppLocalizations {
     return Intl.message(
       'Reset to defaults?',
       name: 'resetConfirmTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Settings`
+  String get setTitle {
+    return Intl.message('Settings', name: 'setTitle', desc: '', args: []);
+  }
+
+  /// `Updated {time}`
+  String setProfileUpdated(Object time) {
+    return Intl.message(
+      'Updated $time',
+      name: 'setProfileUpdated',
+      desc: '',
+      args: [time],
+    );
+  }
+
+  /// `No profile selected`
+  String get setProfileNone {
+    return Intl.message(
+      'No profile selected',
+      name: 'setProfileNone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add a profile`
+  String get setProfileAdd {
+    return Intl.message(
+      'Add a profile',
+      name: 'setProfileAdd',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Apps`
+  String get setApps {
+    return Intl.message('Apps', name: 'setApps', desc: '', args: []);
+  }
+
+  /// `All apps`
+  String get setAppsAll {
+    return Intl.message('All apps', name: 'setAppsAll', desc: '', args: []);
+  }
+
+  /// `Selected`
+  String get setAppsSelected {
+    return Intl.message(
+      'Selected',
+      name: 'setAppsSelected',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All except`
+  String get setAppsExcept {
+    return Intl.message(
+      'All except',
+      name: 'setAppsExcept',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{mode} · {count} changed`
+  String setAppsSummary(Object mode, Object count) {
+    return Intl.message(
+      '$mode · $count changed',
+      name: 'setAppsSummary',
+      desc: '',
+      args: [mode, count],
+    );
+  }
+
+  /// `Rules`
+  String get setRules {
+    return Intl.message('Rules', name: 'setRules', desc: '', args: []);
+  }
+
+  /// `Connection`
+  String get setSectionConnection {
+    return Intl.message(
+      'Connection',
+      name: 'setSectionConnection',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Allow running in the background`
+  String get setBatteryTitle {
+    return Intl.message(
+      'Allow running in the background',
+      name: 'setBatteryTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Otherwise Android may stop the VPN`
+  String get setBatteryText {
+    return Intl.message(
+      'Otherwise Android may stop the VPN',
+      name: 'setBatteryText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Work mode`
+  String get setWorkMode {
+    return Intl.message('Work mode', name: 'setWorkMode', desc: '', args: []);
+  }
+
+  /// `VPN`
+  String get setWorkModeVpnShort {
+    return Intl.message('VPN', name: 'setWorkModeVpnShort', desc: '', args: []);
+  }
+
+  /// `Port only`
+  String get setWorkModePortShort {
+    return Intl.message(
+      'Port only',
+      name: 'setWorkModePortShort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `On · now: {state}`
+  String setNetRulesOnSummary(Object state) {
+    return Intl.message(
+      'On · now: $state',
+      name: 'setNetRulesOnSummary',
+      desc: '',
+      args: [state],
+    );
+  }
+
+  /// `On · manual until the network changes`
+  String get setNetRulesManualSummary {
+    return Intl.message(
+      'On · manual until the network changes',
+      name: 'setNetRulesManualSummary',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `VPN on`
+  String get setNetRulesWantOn {
+    return Intl.message(
+      'VPN on',
+      name: 'setNetRulesWantOn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `VPN off`
+  String get setNetRulesWantOff {
+    return Intl.message(
+      'VPN off',
+      name: 'setNetRulesWantOff',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `VPN left as is`
+  String get setNetRulesWantLeave {
+    return Intl.message(
+      'VPN left as is',
+      name: 'setNetRulesWantLeave',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connect when Flint opens`
+  String get setAutoRun {
+    return Intl.message(
+      'Connect when Flint opens',
+      name: 'setAutoRun',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connect when the phone starts`
+  String get setAutoStart {
+    return Intl.message(
+      'Connect when the phone starts',
+      name: 'setAutoStart',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Quick Settings tile`
+  String get setTile {
+    return Intl.message(
+      'Quick Settings tile',
+      name: 'setTile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The shade will collapse after a tap on the tile again.`
+  String get setTileResetText {
+    return Intl.message(
+      'The shade will collapse after a tap on the tile again.',
+      name: 'setTileResetText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Look`
+  String get setSectionView {
+    return Intl.message('Look', name: 'setSectionView', desc: '', args: []);
+  }
+
+  /// `Appearance`
+  String get setAppearance {
+    return Intl.message(
+      'Appearance',
+      name: 'setAppearance',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `System`
+  String get setThemeSystem {
+    return Intl.message('System', name: 'setThemeSystem', desc: '', args: []);
+  }
+
+  /// `Light`
+  String get setThemeLight {
+    return Intl.message('Light', name: 'setThemeLight', desc: '', args: []);
+  }
+
+  /// `Dark`
+  String get setThemeDark {
+    return Intl.message('Dark', name: 'setThemeDark', desc: '', args: []);
+  }
+
+  /// `from wallpaper`
+  String get setAccentWallpaperShort {
+    return Intl.message(
+      'from wallpaper',
+      name: 'setAccentWallpaperShort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `System`
+  String get setLanguageSystem {
+    return Intl.message(
+      'System',
+      name: 'setLanguageSystem',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Data`
+  String get setSectionData {
+    return Intl.message('Data', name: 'setSectionData', desc: '', args: []);
+  }
+
+  /// `Backups`
+  String get setBackup {
+    return Intl.message('Backups', name: 'setBackup', desc: '', args: []);
+  }
+
+  /// `WebDAV not linked`
+  String get setBackupNotBound {
+    return Intl.message(
+      'WebDAV not linked',
+      name: 'setBackupNotBound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `WebDAV: {host}`
+  String setBackupBound(Object host) {
+    return Intl.message(
+      'WebDAV: $host',
+      name: 'setBackupBound',
+      desc: '',
+      args: [host],
+    );
+  }
+
+  /// `Help`
+  String get setSectionHelp {
+    return Intl.message('Help', name: 'setSectionHelp', desc: '', args: []);
+  }
+
+  /// `Diagnostics`
+  String get setDiagnostics {
+    return Intl.message(
+      'Diagnostics',
+      name: 'setDiagnostics',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `About`
+  String get setAbout {
+    return Intl.message('About', name: 'setAbout', desc: '', args: []);
+  }
+
+  /// `Advanced`
+  String get setAdvanced {
+    return Intl.message('Advanced', name: 'setAdvanced', desc: '', args: []);
+  }
+
+  /// `Tunnel, DNS, core, geo databases, logs`
+  String get setAdvancedDesc {
+    return Intl.message(
+      'Tunnel, DNS, core, geo databases, logs',
+      name: 'setAdvancedDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Off`
+  String get setOff {
+    return Intl.message('Off', name: 'setOff', desc: '', args: []);
+  }
+
+  /// `On`
+  String get setOn {
+    return Intl.message('On', name: 'setOn', desc: '', args: []);
+  }
+
+  /// `VPN — whole phone`
+  String get setWorkModeVpn {
+    return Intl.message(
+      'VPN — whole phone',
+      name: 'setWorkModeVpn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Port only`
+  String get setWorkModePort {
+    return Intl.message(
+      'Port only',
+      name: 'setWorkModePort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All phone traffic goes through Flint. In «Port only» mode only apps set up to use 127.0.0.1:{port} do.`
+  String setWorkModeVpnHint(Object port) {
+    return Intl.message(
+      'All phone traffic goes through Flint. In «Port only» mode only apps set up to use 127.0.0.1:$port do.',
+      name: 'setWorkModeVpnHint',
+      desc: '',
+      args: [port],
+    );
+  }
+
+  /// `Only apps set up to use 127.0.0.1:{port} go through Flint. Everything else goes direct.`
+  String setWorkModePortHint(Object port) {
+    return Intl.message(
+      'Only apps set up to use 127.0.0.1:$port go through Flint. Everything else goes direct.',
+      name: 'setWorkModePortHint',
+      desc: '',
+      args: [port],
+    );
+  }
+
+  /// `The mode, ports, LAN access and system proxy go back to their defaults.`
+  String get setWorkModeResetText {
+    return Intl.message(
+      'The mode, ports, LAN access and system proxy go back to their defaults.',
+      name: 'setWorkModeResetText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Ports`
+  String get setSectionPorts {
+    return Intl.message('Ports', name: 'setSectionPorts', desc: '', args: []);
+  }
+
+  /// `Mixed port`
+  String get setMixedPort {
+    return Intl.message('Mixed port', name: 'setMixedPort', desc: '', args: []);
+  }
+
+  /// `HTTP and SOCKS on one port`
+  String get setMixedPortDesc {
+    return Intl.message(
+      'HTTP and SOCKS on one port',
+      name: 'setMixedPortDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `HTTP port`
+  String get setHttpPort {
+    return Intl.message('HTTP port', name: 'setHttpPort', desc: '', args: []);
+  }
+
+  /// `SOCKS port`
+  String get setSocksPort {
+    return Intl.message('SOCKS port', name: 'setSocksPort', desc: '', args: []);
+  }
+
+  /// `0 turns the port off.`
+  String get setPortZeroHint {
+    return Intl.message(
+      '0 turns the port off.',
+      name: 'setPortZeroHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Password`
+  String get setPassword {
+    return Intl.message('Password', name: 'setPassword', desc: '', args: []);
+  }
+
+  /// `Ask connections for a login and password`
+  String get setPasswordDesc {
+    return Intl.message(
+      'Ask connections for a login and password',
+      name: 'setPasswordDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Set`
+  String get setPasswordAuto {
+    return Intl.message('Set', name: 'setPasswordAuto', desc: '', args: []);
+  }
+
+  /// `Not needed`
+  String get setPasswordNone {
+    return Intl.message(
+      'Not needed',
+      name: 'setPasswordNone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Port login and password`
+  String get setPasswordTitle {
+    return Intl.message(
+      'Port login and password',
+      name: 'setPasswordTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Flint sets a password itself so other apps cannot use the port unasked. Enter these in the app you set up to use 127.0.0.1:{port}.`
+  String setPasswordText(Object port) {
+    return Intl.message(
+      'Flint sets a password itself so other apps cannot use the port unasked. Enter these in the app you set up to use 127.0.0.1:$port.',
+      name: 'setPasswordText',
+      desc: '',
+      args: [port],
+    );
+  }
+
+  /// `While the system proxy is on, the port is open to every app without a password.`
+  String get setPasswordOffText {
+    return Intl.message(
+      'While the system proxy is on, the port is open to every app without a password.',
+      name: 'setPasswordOffText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Appears after the first connection`
+  String get setPasswordPending {
+    return Intl.message(
+      'Appears after the first connection',
+      name: 'setPasswordPending',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Login`
+  String get setLogin {
+    return Intl.message('Login', name: 'setLogin', desc: '', args: []);
+  }
+
+  /// `Copy`
+  String get setCopy {
+    return Intl.message('Copy', name: 'setCopy', desc: '', args: []);
+  }
+
+  /// `Copied`
+  String get setCopied {
+    return Intl.message('Copied', name: 'setCopied', desc: '', args: []);
+  }
+
+  /// `Access from the local network`
+  String get setLan {
+    return Intl.message(
+      'Access from the local network',
+      name: 'setLan',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Other devices can connect to {address}`
+  String setLanDesc(Object address) {
+    return Intl.message(
+      'Other devices can connect to $address',
+      name: 'setLanDesc',
+      desc: '',
+      args: [address],
+    );
+  }
+
+  /// `System proxy`
+  String get setSectionSystemProxy {
+    return Intl.message(
+      'System proxy',
+      name: 'setSectionSystemProxy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `System proxy`
+  String get setSystemProxy {
+    return Intl.message(
+      'System proxy',
+      name: 'setSystemProxy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tell apps the port address; works together with the VPN`
+  String get setSystemProxyDesc {
+    return Intl.message(
+      'Tell apps the port address; works together with the VPN',
+      name: 'setSystemProxyDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Proxy exceptions`
+  String get setBypass {
+    return Intl.message(
+      'Proxy exceptions',
+      name: 'setBypass',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Addresses that bypass the proxy`
+  String get setBypassDesc {
+    return Intl.message(
+      'Addresses that bypass the proxy',
+      name: 'setBypassDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Works while the system proxy is on.`
+  String get setBypassHint {
+    return Intl.message(
+      'Works while the system proxy is on.',
+      name: 'setBypassHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add an address`
+  String get setBypassAdd {
+    return Intl.message(
+      'Add an address',
+      name: 'setBypassAdd',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Address or pattern`
+  String get setBypassField {
+    return Intl.message(
+      'Address or pattern',
+      name: 'setBypassField',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enter a value`
+  String get setErrorEmpty {
+    return Intl.message(
+      'Enter a value',
+      name: 'setErrorEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enter a number`
+  String get setErrorNumber {
+    return Intl.message(
+      'Enter a number',
+      name: 'setErrorNumber',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A port from 1024 to 49151`
+  String get setErrorPortRange {
+    return Intl.message(
+      'A port from 1024 to 49151',
+      name: 'setErrorPortRange',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Another inbound already uses this port`
+  String get setErrorPortConflict {
+    return Intl.message(
+      'Another inbound already uses this port',
+      name: 'setErrorPortConflict',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enter an address like https://…`
+  String get setErrorUrl {
+    return Intl.message(
+      'Enter an address like https://…',
+      name: 'setErrorUrl',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Remove`
+  String get setRemove {
+    return Intl.message('Remove', name: 'setRemove', desc: '', args: []);
+  }
+
+  /// `Add`
+  String get setAdd {
+    return Intl.message('Add', name: 'setAdd', desc: '', args: []);
+  }
+
+  /// `Delete`
+  String get setDelete {
+    return Intl.message('Delete', name: 'setDelete', desc: '', args: []);
+  }
+
+  /// `Edit`
+  String get setEdit {
+    return Intl.message('Edit', name: 'setEdit', desc: '', args: []);
+  }
+
+  /// `Show`
+  String get setShow {
+    return Intl.message('Show', name: 'setShow', desc: '', args: []);
+  }
+
+  /// `Hide`
+  String get setHide {
+    return Intl.message('Hide', name: 'setHide', desc: '', args: []);
+  }
+
+  /// `Select all`
+  String get setSelectAll {
+    return Intl.message('Select all', name: 'setSelectAll', desc: '', args: []);
+  }
+
+  /// `The rules stay. The master switch and «If nothing matches» go back to their defaults.`
+  String get setNetRulesResetText {
+    return Intl.message(
+      'The rules stay. The master switch and «If nothing matches» go back to their defaults.',
+      name: 'setNetRulesResetText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Wi-Fi`
+  String get setNetWifi {
+    return Intl.message('Wi-Fi', name: 'setNetWifi', desc: '', args: []);
+  }
+
+  /// `Wi-Fi {ssid}`
+  String setNetWifiNamed(Object ssid) {
+    return Intl.message(
+      'Wi-Fi $ssid',
+      name: 'setNetWifiNamed',
+      desc: '',
+      args: [ssid],
+    );
+  }
+
+  /// `No network`
+  String get setNetNone {
+    return Intl.message('No network', name: 'setNetNone', desc: '', args: []);
+  }
+
+  /// `Now: {network}`
+  String setNetNow(Object network) {
+    return Intl.message(
+      'Now: $network',
+      name: 'setNetNow',
+      desc: '',
+      args: [network],
+    );
+  }
+
+  /// `Rule {number}: {action}`
+  String setNetNowRule(Object number, Object action) {
+    return Intl.message(
+      'Rule $number: $action',
+      name: 'setNetNowRule',
+      desc: '',
+      args: [number, action],
+    );
+  }
+
+  /// `Nothing matched: {action}`
+  String setNetNowDefault(Object action) {
+    return Intl.message(
+      'Nothing matched: $action',
+      name: 'setNetNowDefault',
+      desc: '',
+      args: [action],
+    );
+  }
+
+  /// `turn the VPN on`
+  String get setNetActionOn {
+    return Intl.message(
+      'turn the VPN on',
+      name: 'setNetActionOn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `turn the VPN off`
+  String get setNetActionOff {
+    return Intl.message(
+      'turn the VPN off',
+      name: 'setNetActionOff',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `leave the VPN as is`
+  String get setNetActionLeave {
+    return Intl.message(
+      'leave the VPN as is',
+      name: 'setNetActionLeave',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Manual until the network changes`
+  String get setNetManualTitle {
+    return Intl.message(
+      'Manual until the network changes',
+      name: 'setNetManualTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The VPN was turned on by hand`
+  String get setNetManualVpnOn {
+    return Intl.message(
+      'The VPN was turned on by hand',
+      name: 'setNetManualVpnOn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The VPN was turned off by hand`
+  String get setNetManualVpnOff {
+    return Intl.message(
+      'The VPN was turned off by hand',
+      name: 'setNetManualVpnOff',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The profile was picked by hand`
+  String get setNetManualProfile {
+    return Intl.message(
+      'The profile was picked by hand',
+      name: 'setNetManualProfile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Resume automation`
+  String get setNetResume {
+    return Intl.message(
+      'Resume automation',
+      name: 'setNetResume',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Location access is needed to see the Wi-Fi name`
+  String get setNetLocationNeeded {
+    return Intl.message(
+      'Location access is needed to see the Wi-Fi name',
+      name: 'setNetLocationNeeded',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Turn on location to see the Wi-Fi name`
+  String get setNetLocationOff {
+    return Intl.message(
+      'Turn on location to see the Wi-Fi name',
+      name: 'setNetLocationOff',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rule {number}`
+  String setNetRuleN(Object number) {
+    return Intl.message(
+      'Rule $number',
+      name: 'setNetRuleN',
+      desc: '',
+      args: [number],
+    );
+  }
+
+  /// `Edit rule {number}`
+  String setNetRuleEdit(Object number) {
+    return Intl.message(
+      'Edit rule $number',
+      name: 'setNetRuleEdit',
+      desc: '',
+      args: [number],
+    );
+  }
+
+  /// `matched`
+  String get setNetRuleMatched {
+    return Intl.message(
+      'matched',
+      name: 'setNetRuleMatched',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `or`
+  String get setNetJoinOr {
+    return Intl.message('or', name: 'setNetJoinOr', desc: '', args: []);
+  }
+
+  /// `and`
+  String get setNetJoinAnd {
+    return Intl.message('and', name: 'setNetJoinAnd', desc: '', args: []);
+  }
+
+  /// `VPN on`
+  String get setNetVpnOn {
+    return Intl.message('VPN on', name: 'setNetVpnOn', desc: '', args: []);
+  }
+
+  /// `VPN off`
+  String get setNetVpnOff {
+    return Intl.message('VPN off', name: 'setNetVpnOff', desc: '', args: []);
+  }
+
+  /// `VPN as is`
+  String get setNetVpnLeave {
+    return Intl.message(
+      'VPN as is',
+      name: 'setNetVpnLeave',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rule not recognised`
+  String get setNetRuleInvalid {
+    return Intl.message(
+      'Rule not recognised',
+      name: 'setNetRuleInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No rules yet`
+  String get setNetRulesEmpty {
+    return Intl.message(
+      'No rules yet',
+      name: 'setNetRulesEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `For example: turn the VPN off on home Wi-Fi and on in mobile data.`
+  String get setNetRulesEmptyText {
+    return Intl.message(
+      'For example: turn the VPN off on home Wi-Fi and on in mobile data.',
+      name: 'setNetRulesEmptyText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Order does not matter: an exact network beats a general rule.`
+  String get setNetOrderHint {
+    return Intl.message(
+      'Order does not matter: an exact network beats a general rule.',
+      name: 'setNetOrderHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `If nothing matches`
+  String get setNetDefaultSection {
+    return Intl.message(
+      'If nothing matches',
+      name: 'setNetDefaultSection',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Turn on`
+  String get setNetTurnOn {
+    return Intl.message('Turn on', name: 'setNetTurnOn', desc: '', args: []);
+  }
+
+  /// `Turn off`
+  String get setNetTurnOff {
+    return Intl.message('Turn off', name: 'setNetTurnOff', desc: '', args: []);
+  }
+
+  /// `Leave as is`
+  String get setNetLeave {
+    return Intl.message('Leave as is', name: 'setNetLeave', desc: '', args: []);
+  }
+
+  /// `not {condition}`
+  String setNetNot(Object condition) {
+    return Intl.message(
+      'not $condition',
+      name: 'setNetNot',
+      desc: '',
+      args: [condition],
+    );
+  }
+
+  /// `Profile {name}`
+  String setNetProfileIs(Object name) {
+    return Intl.message(
+      'Profile $name',
+      name: 'setNetProfileIs',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `New rule`
+  String get setNetRuleNew {
+    return Intl.message('New rule', name: 'setNetRuleNew', desc: '', args: []);
+  }
+
+  /// `Name`
+  String get setNetRuleName {
+    return Intl.message('Name', name: 'setNetRuleName', desc: '', args: []);
+  }
+
+  /// `Optional`
+  String get setNetRuleNameHint {
+    return Intl.message(
+      'Optional',
+      name: 'setNetRuleNameHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `If`
+  String get setNetIf {
+    return Intl.message('If', name: 'setNetIf', desc: '', args: []);
+  }
+
+  /// `OR`
+  String get setNetOr {
+    return Intl.message('OR', name: 'setNetOr', desc: '', args: []);
+  }
+
+  /// `AND`
+  String get setNetAnd {
+    return Intl.message('AND', name: 'setNetAnd', desc: '', args: []);
+  }
+
+  /// `Condition`
+  String get setNetAddCondition {
+    return Intl.message(
+      'Condition',
+      name: 'setNetAddCondition',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This network: {network}`
+  String setNetThisNetwork(Object network) {
+    return Intl.message(
+      'This network: $network',
+      name: 'setNetThisNetwork',
+      desc: '',
+      args: [network],
+    );
+  }
+
+  /// `OR — any condition is enough, AND — all are needed.`
+  String get setNetMatchHint {
+    return Intl.message(
+      'OR — any condition is enough, AND — all are needed.',
+      name: 'setNetMatchHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `VPN`
+  String get setNetVpn {
+    return Intl.message('VPN', name: 'setNetVpn', desc: '', args: []);
+  }
+
+  /// `Profile`
+  String get setNetProfile {
+    return Intl.message('Profile', name: 'setNetProfile', desc: '', args: []);
+  }
+
+  /// `Do not switch`
+  String get setNetProfileKeep {
+    return Intl.message(
+      'Do not switch',
+      name: 'setNetProfileKeep',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add at least one condition.`
+  String get setNetProblemNoConditions {
+    return Intl.message(
+      'Add at least one condition.',
+      name: 'setNetProblemNoConditions',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The rule changes nothing: pick a VPN action or a profile.`
+  String get setNetProblemNoop {
+    return Intl.message(
+      'The rule changes nothing: pick a VPN action or a profile.',
+      name: 'setNetProblemNoop',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Condition`
+  String get setNetConditionTitle {
+    return Intl.message(
+      'Condition',
+      name: 'setNetConditionTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Wi-Fi by name`
+  String get setNetKindWifiNamed {
+    return Intl.message(
+      'Wi-Fi by name',
+      name: 'setNetKindWifiNamed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Active profile`
+  String get setNetKindProfile {
+    return Intl.message(
+      'Active profile',
+      name: 'setNetKindProfile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Inverted`
+  String get setNetNegate {
+    return Intl.message('Inverted', name: 'setNetNegate', desc: '', args: []);
+  }
+
+  /// `Matches when the condition is not met`
+  String get setNetNegateDesc {
+    return Intl.message(
+      'Matches when the condition is not met',
+      name: 'setNetNegateDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Network name (SSID)`
+  String get setNetSsid {
+    return Intl.message(
+      'Network name (SSID)',
+      name: 'setNetSsid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Exact`
+  String get setNetMatchExact {
+    return Intl.message('Exact', name: 'setNetMatchExact', desc: '', args: []);
+  }
+
+  /// `Starts with`
+  String get setNetMatchPrefix {
+    return Intl.message(
+      'Starts with',
+      name: 'setNetMatchPrefix',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Contains`
+  String get setNetMatchContains {
+    return Intl.message(
+      'Contains',
+      name: 'setNetMatchContains',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The theme, accent, background, text size and language go back to their defaults.`
+  String get setAppearanceResetText {
+    return Intl.message(
+      'The theme, accent, background, text size and language go back to their defaults.',
+      name: 'setAppearanceResetText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Theme`
+  String get setSectionTheme {
+    return Intl.message('Theme', name: 'setSectionTheme', desc: '', args: []);
+  }
+
+  /// `Accent`
+  String get setSectionAccent {
+    return Intl.message('Accent', name: 'setSectionAccent', desc: '', args: []);
+  }
+
+  /// `From wallpaper`
+  String get setAccentWallpaper {
+    return Intl.message(
+      'From wallpaper',
+      name: 'setAccentWallpaper',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Material You: the colour comes from the wallpaper`
+  String get setAccentWallpaperDesc {
+    return Intl.message(
+      'Material You: the colour comes from the wallpaper',
+      name: 'setAccentWallpaperDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Colour {hex}`
+  String setAccentColor(Object hex) {
+    return Intl.message(
+      'Colour $hex',
+      name: 'setAccentColor',
+      desc: '',
+      args: [hex],
+    );
+  }
+
+  /// `Custom colour`
+  String get setAccentCustom {
+    return Intl.message(
+      'Custom colour',
+      name: 'setAccentCustom',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Screen`
+  String get setSectionScreen {
+    return Intl.message('Screen', name: 'setSectionScreen', desc: '', args: []);
+  }
+
+  /// `Black background`
+  String get setPureBlack {
+    return Intl.message(
+      'Black background',
+      name: 'setPureBlack',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `For OLED screens`
+  String get setPureBlackDesc {
+    return Intl.message(
+      'For OLED screens',
+      name: 'setPureBlackDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Custom text size`
+  String get setTextScale {
+    return Intl.message(
+      'Custom text size',
+      name: 'setTextScale',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Now as in the system`
+  String get setTextScaleSystem {
+    return Intl.message(
+      'Now as in the system',
+      name: 'setTextScaleSystem',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Now {percent}%`
+  String setTextScaleValue(Object percent) {
+    return Intl.message(
+      'Now $percent%',
+      name: 'setTextScaleValue',
+      desc: '',
+      args: [percent],
+    );
+  }
+
+  /// `Pirate icon`
+  String get setPirateIcon {
+    return Intl.message(
+      'Pirate icon',
+      name: 'setPirateIcon',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Captain Flint on the home screen`
+  String get setPirateIconDesc {
+    return Intl.message(
+      'Captain Flint on the home screen',
+      name: 'setPirateIconDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Language`
+  String get setLanguage {
+    return Intl.message('Language', name: 'setLanguage', desc: '', args: []);
+  }
+
+  /// `The restore strategy and WebDAV data in backups go back to their defaults. The WebDAV link stays.`
+  String get setBackupResetText {
+    return Intl.message(
+      'The restore strategy and WebDAV data in backups go back to their defaults. The WebDAV link stays.',
+      name: 'setBackupResetText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `WebDAV`
+  String get setSectionWebdav {
+    return Intl.message('WebDAV', name: 'setSectionWebdav', desc: '', args: []);
+  }
+
+  /// `Not linked`
+  String get setWebdavNotBound {
+    return Intl.message(
+      'Not linked',
+      name: 'setWebdavNotBound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The backup is kept on your WebDAV server: address, login, password`
+  String get setWebdavHint {
+    return Intl.message(
+      'The backup is kept on your WebDAV server: address, login, password',
+      name: 'setWebdavHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Link`
+  String get setWebdavBind {
+    return Intl.message('Link', name: 'setWebdavBind', desc: '', args: []);
+  }
+
+  /// `Edit`
+  String get setWebdavEdit {
+    return Intl.message('Edit', name: 'setWebdavEdit', desc: '', args: []);
+  }
+
+  /// `Checking the connection…`
+  String get setWebdavChecking {
+    return Intl.message(
+      'Checking the connection…',
+      name: 'setWebdavChecking',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connected`
+  String get setWebdavOnline {
+    return Intl.message(
+      'Connected',
+      name: 'setWebdavOnline',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No connection`
+  String get setWebdavOffline {
+    return Intl.message(
+      'No connection',
+      name: 'setWebdavOffline',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Back up to WebDAV`
+  String get setWebdavBackup {
+    return Intl.message(
+      'Back up to WebDAV',
+      name: 'setWebdavBackup',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Restore from WebDAV`
+  String get setWebdavRestore {
+    return Intl.message(
+      'Restore from WebDAV',
+      name: 'setWebdavRestore',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `WebDAV server`
+  String get setWebdavTitle {
+    return Intl.message(
+      'WebDAV server',
+      name: 'setWebdavTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Address`
+  String get setWebdavAddress {
+    return Intl.message(
+      'Address',
+      name: 'setWebdavAddress',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `For example, https://dav.example.com/remote.php/dav`
+  String get setWebdavAddressHelp {
+    return Intl.message(
+      'For example, https://dav.example.com/remote.php/dav',
+      name: 'setWebdavAddressHelp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Login`
+  String get setWebdavUser {
+    return Intl.message('Login', name: 'setWebdavUser', desc: '', args: []);
+  }
+
+  /// `Password`
+  String get setWebdavPassword {
+    return Intl.message(
+      'Password',
+      name: 'setWebdavPassword',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `File name`
+  String get setWebdavFile {
+    return Intl.message('File name', name: 'setWebdavFile', desc: '', args: []);
+  }
+
+  /// `Unlink`
+  String get setWebdavUnbind {
+    return Intl.message('Unlink', name: 'setWebdavUnbind', desc: '', args: []);
+  }
+
+  /// `Unlink WebDAV?`
+  String get setWebdavUnbindConfirm {
+    return Intl.message(
+      'Unlink WebDAV?',
+      name: 'setWebdavUnbindConfirm',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The backups on the server stay.`
+  String get setWebdavUnbindText {
+    return Intl.message(
+      'The backups on the server stay.',
+      name: 'setWebdavUnbindText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `On the phone`
+  String get setSectionPhone {
+    return Intl.message(
+      'On the phone',
+      name: 'setSectionPhone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Make a backup`
+  String get setBackupMake {
+    return Intl.message(
+      'Make a backup',
+      name: 'setBackupMake',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Restore from a file`
+  String get setBackupRestoreFile {
+    return Intl.message(
+      'Restore from a file',
+      name: 'setBackupRestoreFile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Backup saved`
+  String get setBackupDone {
+    return Intl.message(
+      'Backup saved',
+      name: 'setBackupDone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Data restored`
+  String get setRestoreDone {
+    return Intl.message(
+      'Data restored',
+      name: 'setRestoreDone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `When restoring`
+  String get setSectionRestore {
+    return Intl.message(
+      'When restoring',
+      name: 'setSectionRestore',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Merge`
+  String get setRestoreMerge {
+    return Intl.message('Merge', name: 'setRestoreMerge', desc: '', args: []);
+  }
+
+  /// `Replace`
+  String get setRestoreReplace {
+    return Intl.message(
+      'Replace',
+      name: 'setRestoreReplace',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Merge adds the backup's profiles and settings to the current ones. Replace deletes the current ones.`
+  String get setRestoreHint {
+    return Intl.message(
+      'Merge adds the backup\'s profiles and settings to the current ones. Replace deletes the current ones.',
+      name: 'setRestoreHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Include WebDAV details in backups`
+  String get setIncludeDav {
+    return Intl.message(
+      'Include WebDAV details in backups',
+      name: 'setIncludeDav',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The WebDAV password ends up in the backup file`
+  String get setIncludeDavWarn {
+    return Intl.message(
+      'The WebDAV password ends up in the backup file',
+      name: 'setIncludeDavWarn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Move over from another Flint build`
+  String get setTransfer {
+    return Intl.message(
+      'Move over from another Flint build',
+      name: 'setTransfer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `From {app} on this phone`
+  String setTransferDesc(Object app) {
+    return Intl.message(
+      'From $app on this phone',
+      name: 'setTransferDesc',
+      desc: '',
+      args: [app],
+    );
+  }
+
+  /// `Move over`
+  String get setTransferAction {
+    return Intl.message(
+      'Move over',
+      name: 'setTransferAction',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What to restore`
+  String get setRestoreWhatTitle {
+    return Intl.message(
+      'What to restore',
+      name: 'setRestoreWhatTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Everything`
+  String get setRestoreAll {
+    return Intl.message(
+      'Everything',
+      name: 'setRestoreAll',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Profiles, rules and settings`
+  String get setRestoreAllDesc {
+    return Intl.message(
+      'Profiles, rules and settings',
+      name: 'setRestoreAllDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Profiles only`
+  String get setRestoreProfiles {
+    return Intl.message(
+      'Profiles only',
+      name: 'setRestoreProfiles',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Settings stay as they are`
+  String get setRestoreProfilesDesc {
+    return Intl.message(
+      'Settings stay as they are',
+      name: 'setRestoreProfilesDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Backup password`
+  String get setPassphraseBackupTitle {
+    return Intl.message(
+      'Backup password',
+      name: 'setPassphraseBackupTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The WebDAV backup is encrypted. It cannot be restored without this password.`
+  String get setPassphraseBackupText {
+    return Intl.message(
+      'The WebDAV backup is encrypted. It cannot be restored without this password.',
+      name: 'setPassphraseBackupText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Backup password`
+  String get setPassphraseRestoreTitle {
+    return Intl.message(
+      'Backup password',
+      name: 'setPassphraseRestoreTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Password`
+  String get setPassphrase {
+    return Intl.message('Password', name: 'setPassphrase', desc: '', args: []);
+  }
+
+  /// `Repeat the password`
+  String get setPassphraseRepeat {
+    return Intl.message(
+      'Repeat the password',
+      name: 'setPassphraseRepeat',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The passwords do not match`
+  String get setErrorPassphraseMismatch {
+    return Intl.message(
+      'The passwords do not match',
+      name: 'setErrorPassphraseMismatch',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The tunnel, DNS, site detection, core, geo databases, behaviour and logging go back to their defaults. Rules, scripts and profiles stay.`
+  String get setAdvancedResetText {
+    return Intl.message(
+      'The tunnel, DNS, site detection, core, geo databases, behaviour and logging go back to their defaults. Rules, scripts and profiles stay.',
+      name: 'setAdvancedResetText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Network and core`
+  String get setSectionNetCore {
+    return Intl.message(
+      'Network and core',
+      name: 'setSectionNetCore',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tunnel`
+  String get setTunnel {
+    return Intl.message('Tunnel', name: 'setTunnel', desc: '', args: []);
+  }
+
+  /// `Stack {stack} · MTU {mtu}`
+  String setTunnelSummary(Object stack, Object mtu) {
+    return Intl.message(
+      'Stack $stack · MTU $mtu',
+      name: 'setTunnelSummary',
+      desc: '',
+      args: [stack, mtu],
+    );
+  }
+
+  /// `DNS`
+  String get setDns {
+    return Intl.message('DNS', name: 'setDns', desc: '', args: []);
+  }
+
+  /// `Own · {mode}`
+  String setDnsOwn(Object mode) {
+    return Intl.message(
+      'Own · $mode',
+      name: 'setDnsOwn',
+      desc: '',
+      args: [mode],
+    );
+  }
+
+  /// `From the profile`
+  String get setDnsProfile {
+    return Intl.message(
+      'From the profile',
+      name: 'setDnsProfile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Site detection`
+  String get setSniffer {
+    return Intl.message(
+      'Site detection',
+      name: 'setSniffer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Core`
+  String get setCore {
+    return Intl.message('Core', name: 'setCore', desc: '', args: []);
+  }
+
+  /// `Geo databases`
+  String get setGeodata {
+    return Intl.message(
+      'Geo databases',
+      name: 'setGeodata',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not updated automatically`
+  String get setGeoSummaryOff {
+    return Intl.message(
+      'Not updated automatically',
+      name: 'setGeoSummaryOff',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Updated daily`
+  String get setGeoSummaryDaily {
+    return Intl.message(
+      'Updated daily',
+      name: 'setGeoSummaryDaily',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Updated every 3 days`
+  String get setGeoSummaryEvery3Days {
+    return Intl.message(
+      'Updated every 3 days',
+      name: 'setGeoSummaryEvery3Days',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Updated weekly`
+  String get setGeoSummaryWeekly {
+    return Intl.message(
+      'Updated weekly',
+      name: 'setGeoSummaryWeekly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rules for all profiles`
+  String get setGlobalRules {
+    return Intl.message(
+      'Rules for all profiles',
+      name: 'setGlobalRules',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No rules`
+  String get setRulesNone {
+    return Intl.message('No rules', name: 'setRulesNone', desc: '', args: []);
+  }
+
+  /// `{count, plural, =1{1 rule} other{{count} rules}}`
+  String setRulesCount(num count) {
+    return Intl.plural(
+      count,
+      one: '1 rule',
+      other: '$count rules',
+      name: 'setRulesCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Scripts`
+  String get setScripts {
+    return Intl.message('Scripts', name: 'setScripts', desc: '', args: []);
+  }
+
+  /// `No scripts`
+  String get setScriptsNone {
+    return Intl.message(
+      'No scripts',
+      name: 'setScriptsNone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =1{1 script} other{{count} scripts}}`
+  String setScriptsCount(num count) {
+    return Intl.plural(
+      count,
+      one: '1 script',
+      other: '$count scripts',
+      name: 'setScriptsCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `App`
+  String get setSectionApp {
+    return Intl.message('App', name: 'setSectionApp', desc: '', args: []);
+  }
+
+  /// `Behaviour`
+  String get setBehavior {
+    return Intl.message('Behaviour', name: 'setBehavior', desc: '', args: []);
+  }
+
+  /// `Node switch, «Back»`
+  String get setBehaviorDesc {
+    return Intl.message(
+      'Node switch, «Back»',
+      name: 'setBehaviorDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Logging`
+  String get setLogging {
+    return Intl.message('Logging', name: 'setLogging', desc: '', args: []);
+  }
+
+  /// `Core: {level}`
+  String setLoggingSummary(Object level) {
+    return Intl.message(
+      'Core: $level',
+      name: 'setLoggingSummary',
+      desc: '',
+      args: [level],
+    );
+  }
+
+  /// `Developer`
+  String get setDeveloper {
+    return Intl.message('Developer', name: 'setDeveloper', desc: '', args: []);
+  }
+
+  /// `Developer mode turns off and this row leaves «Advanced».`
+  String get setDeveloperResetText {
+    return Intl.message(
+      'Developer mode turns off and this row leaves «Advanced».',
+      name: 'setDeveloperResetText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Checks`
+  String get setSectionDevTools {
+    return Intl.message(
+      'Checks',
+      name: 'setSectionDevTools',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reset all data`
+  String get setClearData {
+    return Intl.message(
+      'Reset all data',
+      name: 'setClearData',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reset all data?`
+  String get setClearDataConfirm {
+    return Intl.message(
+      'Reset all data?',
+      name: 'setClearDataConfirm',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Profiles, rules and settings are deleted for good. Flint starts from scratch.`
+  String get setClearDataText {
+    return Intl.message(
+      'Profiles, rules and settings are deleted for good. Flint starts from scratch.',
+      name: 'setClearDataText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `IPv6, DNS hijacking, VPN bypass, stack, MTU and routing go back to their defaults.`
+  String get setTunnelResetText {
+    return Intl.message(
+      'IPv6, DNS hijacking, VPN bypass, stack, MTU and routing go back to their defaults.',
+      name: 'setTunnelResetText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `IPv6`
+  String get setIpv6 {
+    return Intl.message('IPv6', name: 'setIpv6', desc: '', args: []);
+  }
+
+  /// `Pass IPv6 traffic through the tunnel`
+  String get setIpv6Desc {
+    return Intl.message(
+      'Pass IPv6 traffic through the tunnel',
+      name: 'setIpv6Desc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `DNS hijacking`
+  String get setDnsHijack {
+    return Intl.message(
+      'DNS hijacking',
+      name: 'setDnsHijack',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Answer apps' DNS queries itself`
+  String get setDnsHijackDesc {
+    return Intl.message(
+      'Answer apps\' DNS queries itself',
+      name: 'setDnsHijackDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Apps may bypass the VPN`
+  String get setAllowBypass {
+    return Intl.message(
+      'Apps may bypass the VPN',
+      name: 'setAllowBypass',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Apps can go around the VPN on their own`
+  String get setAllowBypassDesc {
+    return Intl.message(
+      'Apps can go around the VPN on their own',
+      name: 'setAllowBypassDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Stack`
+  String get setSectionStack {
+    return Intl.message('Stack', name: 'setSectionStack', desc: '', args: []);
+  }
+
+  /// `gvisor — its own network stack: more compatible, but slower.`
+  String get setStackGvisor {
+    return Intl.message(
+      'gvisor — its own network stack: more compatible, but slower.',
+      name: 'setStackGvisor',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `system — the system's stack: faster, but fails on some firmware.`
+  String get setStackSystem {
+    return Intl.message(
+      'system — the system\'s stack: faster, but fails on some firmware.',
+      name: 'setStackSystem',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `mixed — TCP through system, UDP through gvisor.`
+  String get setStackMixed {
+    return Intl.message(
+      'mixed — TCP through system, UDP through gvisor.',
+      name: 'setStackMixed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `MTU`
+  String get setSectionMtu {
+    return Intl.message('MTU', name: 'setSectionMtu', desc: '', args: []);
+  }
+
+  /// `Custom`
+  String get setMtuCustom {
+    return Intl.message('Custom', name: 'setMtuCustom', desc: '', args: []);
+  }
+
+  /// `Custom · {mtu}`
+  String setMtuCustomValue(Object mtu) {
+    return Intl.message(
+      'Custom · $mtu',
+      name: 'setMtuCustomValue',
+      desc: '',
+      args: [mtu],
+    );
+  }
+
+  /// `Edit the custom MTU`
+  String get setMtuEdit {
+    return Intl.message(
+      'Edit the custom MTU',
+      name: 'setMtuEdit',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Smaller is safer on mobile networks and tunnels, bigger is faster at home.`
+  String get setMtuHint {
+    return Intl.message(
+      'Smaller is safer on mobile networks and tunnels, bigger is faster at home.',
+      name: 'setMtuHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Custom MTU`
+  String get setMtuTitle {
+    return Intl.message('Custom MTU', name: 'setMtuTitle', desc: '', args: []);
+  }
+
+  /// `From {min} to {max}`
+  String setMtuRange(Object min, Object max) {
+    return Intl.message(
+      'From $min to $max',
+      name: 'setMtuRange',
+      desc: '',
+      args: [min, max],
+    );
+  }
+
+  /// `Routing`
+  String get setSectionRouting {
+    return Intl.message(
+      'Routing',
+      name: 'setSectionRouting',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `From the profile`
+  String get setRouteConfig {
+    return Intl.message(
+      'From the profile',
+      name: 'setRouteConfig',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Bypass private networks`
+  String get setRouteBypassPrivate {
+    return Intl.message(
+      'Bypass private networks',
+      name: 'setRouteBypassPrivate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The addresses in the list below go into the tunnel; an empty list sends all traffic.`
+  String get setRouteConfigHint {
+    return Intl.message(
+      'The addresses in the list below go into the tunnel; an empty list sends all traffic.',
+      name: 'setRouteConfigHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Local networks (192.168.*, 10.* and others) go around the tunnel.`
+  String get setRouteBypassHint {
+    return Intl.message(
+      'Local networks (192.168.*, 10.* and others) go around the tunnel.',
+      name: 'setRouteBypassHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Route addresses`
+  String get setRouteAddress {
+    return Intl.message(
+      'Route addresses',
+      name: 'setRouteAddress',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Which addresses to send into the tunnel`
+  String get setRouteAddressDesc {
+    return Intl.message(
+      'Which addresses to send into the tunnel',
+      name: 'setRouteAddressDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not used while «Bypass private networks» is chosen`
+  String get setRouteAddressOff {
+    return Intl.message(
+      'Not used while «Bypass private networks» is chosen',
+      name: 'setRouteAddressOff',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `An empty list sends all traffic into the tunnel.`
+  String get setRouteAddressHint {
+    return Intl.message(
+      'An empty list sends all traffic into the tunnel.',
+      name: 'setRouteAddressHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add a subnet`
+  String get setRouteAddressAdd {
+    return Intl.message(
+      'Add a subnet',
+      name: 'setRouteAddressAdd',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Subnet (CIDR)`
+  String get setRouteAddressField {
+    return Intl.message(
+      'Subnet (CIDR)',
+      name: 'setRouteAddressField',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All DNS settings go back to their defaults, and Flint overrides nothing in the profile's DNS.`
+  String get setDnsResetText {
+    return Intl.message(
+      'All DNS settings go back to their defaults, and Flint overrides nothing in the profile\'s DNS.',
+      name: 'setDnsResetText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Own DNS over the profile's`
+  String get setDnsOverride {
+    return Intl.message(
+      'Own DNS over the profile\'s',
+      name: 'setDnsOverride',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Turn off to use the profile's DNS`
+  String get setDnsOverrideDesc {
+    return Intl.message(
+      'Turn off to use the profile\'s DNS',
+      name: 'setDnsOverrideDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The profile's DNS is used.`
+  String get setDnsUsingProfile {
+    return Intl.message(
+      'The profile\'s DNS is used.',
+      name: 'setDnsUsingProfile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The profile sets no DNS, so Flint's DNS runs.`
+  String get setDnsUsingFlint {
+    return Intl.message(
+      'The profile sets no DNS, so Flint\'s DNS runs.',
+      name: 'setDnsUsingFlint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Mode`
+  String get setSectionDnsMode {
+    return Intl.message('Mode', name: 'setSectionDnsMode', desc: '', args: []);
+  }
+
+  /// `fakeIp — fastest: the app gets a stand-in address at once, and the server resolves the name.`
+  String get setDnsModeFakeIp {
+    return Intl.message(
+      'fakeIp — fastest: the app gets a stand-in address at once, and the server resolves the name.',
+      name: 'setDnsModeFakeIp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `normal — plain DNS answers, no stand-in addresses.`
+  String get setDnsModeNormal {
+    return Intl.message(
+      'normal — plain DNS answers, no stand-in addresses.',
+      name: 'setDnsModeNormal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `redirHost — real addresses, with the name checked against the rules.`
+  String get setDnsModeRedirHost {
+    return Intl.message(
+      'redirHost — real addresses, with the name checked against the rules.',
+      name: 'setDnsModeRedirHost',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `hosts — answers from the core's address table.`
+  String get setDnsModeHosts {
+    return Intl.message(
+      'hosts — answers from the core\'s address table.',
+      name: 'setDnsModeHosts',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Name servers`
+  String get setSectionNameservers {
+    return Intl.message(
+      'Name servers',
+      name: 'setSectionNameservers',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add a server`
+  String get setDnsAddServer {
+    return Intl.message(
+      'Add a server',
+      name: 'setDnsAddServer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Server address`
+  String get setDnsServerField {
+    return Intl.message(
+      'Server address',
+      name: 'setDnsServerField',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `System`
+  String get setDnsSystem {
+    return Intl.message('System', name: 'setDnsSystem', desc: '', args: []);
+  }
+
+  /// `Plain DNS`
+  String get setDnsPlain {
+    return Intl.message('Plain DNS', name: 'setDnsPlain', desc: '', args: []);
+  }
+
+  /// `What to override`
+  String get setDnsKeys {
+    return Intl.message(
+      'What to override',
+      name: 'setDnsKeys',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =1{The 1 key} other{All {count} keys}}`
+  String setDnsKeysAll(num count) {
+    return Intl.plural(
+      count,
+      one: 'The 1 key',
+      other: 'All $count keys',
+      name: 'setDnsKeysAll',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count} of {total}`
+  String setDnsKeysSome(Object count, Object total) {
+    return Intl.message(
+      '$count of $total',
+      name: 'setDnsKeysSome',
+      desc: '',
+      args: [count, total],
+    );
+  }
+
+  /// `Nothing`
+  String get setDnsKeysNone {
+    return Intl.message('Nothing', name: 'setDnsKeysNone', desc: '', args: []);
+  }
+
+  /// `DNS · {count} of {total} ticked`
+  String setDnsKeysCounter(Object count, Object total) {
+    return Intl.message(
+      'DNS · $count of $total ticked',
+      name: 'setDnsKeysCounter',
+      desc: '',
+      args: [count, total],
+    );
+  }
+
+  /// `Flint replaces only the ticked keys in the profile's DNS and takes the rest from the profile. A setting you change is ticked by itself.`
+  String get setDnsKeysHint {
+    return Intl.message(
+      'Flint replaces only the ticked keys in the profile\'s DNS and takes the rest from the profile. A setting you change is ticked by itself.',
+      name: 'setDnsKeysHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Flint stops overriding the profile's DNS keys.`
+  String get setDnsKeysResetText {
+    return Intl.message(
+      'Flint stops overriding the profile\'s DNS keys.',
+      name: 'setDnsKeysResetText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `More`
+  String get setDnsMore {
+    return Intl.message('More', name: 'setDnsMore', desc: '', args: []);
+  }
+
+  /// `Default and proxy servers, policies, the fake-ip filter, rules, system DNS`
+  String get setDnsMoreDesc {
+    return Intl.message(
+      'Default and proxy servers, policies, the fake-ip filter, rules, system DNS',
+      name: 'setDnsMoreDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Core DNS on`
+  String get setDnsKeyEnable {
+    return Intl.message(
+      'Core DNS on',
+      name: 'setDnsKeyEnable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `DNS server address`
+  String get setDnsKeyListen {
+    return Intl.message(
+      'DNS server address',
+      name: 'setDnsKeyListen',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `HTTP/3 for DoH`
+  String get setDnsKeyPreferH3 {
+    return Intl.message(
+      'HTTP/3 for DoH',
+      name: 'setDnsKeyPreferH3',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Own hosts`
+  String get setDnsKeyUseHosts {
+    return Intl.message(
+      'Own hosts',
+      name: 'setDnsKeyUseHosts',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `System hosts`
+  String get setDnsKeyUseSystemHosts {
+    return Intl.message(
+      'System hosts',
+      name: 'setDnsKeyUseSystemHosts',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `DNS by the rules`
+  String get setDnsKeyRespectRules {
+    return Intl.message(
+      'DNS by the rules',
+      name: 'setDnsKeyRespectRules',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `IPv6 answers`
+  String get setDnsKeyIpv6 {
+    return Intl.message(
+      'IPv6 answers',
+      name: 'setDnsKeyIpv6',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Bootstrap DNS`
+  String get setDnsKeyDefaultNameserver {
+    return Intl.message(
+      'Bootstrap DNS',
+      name: 'setDnsKeyDefaultNameserver',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `DNS mode`
+  String get setDnsKeyEnhancedMode {
+    return Intl.message(
+      'DNS mode',
+      name: 'setDnsKeyEnhancedMode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `fake-ip range`
+  String get setDnsKeyFakeIpRange {
+    return Intl.message(
+      'fake-ip range',
+      name: 'setDnsKeyFakeIpRange',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `fake-ip exceptions`
+  String get setDnsKeyFakeIpFilter {
+    return Intl.message(
+      'fake-ip exceptions',
+      name: 'setDnsKeyFakeIpFilter',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Server policy`
+  String get setDnsKeyNameserverPolicy {
+    return Intl.message(
+      'Server policy',
+      name: 'setDnsKeyNameserverPolicy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Name servers`
+  String get setDnsKeyNameserver {
+    return Intl.message(
+      'Name servers',
+      name: 'setDnsKeyNameserver',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Policy for nodes`
+  String get setDnsKeyProxyPolicy {
+    return Intl.message(
+      'Policy for nodes',
+      name: 'setDnsKeyProxyPolicy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `DNS for nodes`
+  String get setDnsKeyProxyNameserver {
+    return Intl.message(
+      'DNS for nodes',
+      name: 'setDnsKeyProxyNameserver',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Servers`
+  String get setSectionServers {
+    return Intl.message(
+      'Servers',
+      name: 'setSectionServers',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Bootstrap servers`
+  String get setDnsDefaultNameserver {
+    return Intl.message(
+      'Bootstrap servers',
+      name: 'setDnsDefaultNameserver',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Resolve the addresses of other name servers; IPs only`
+  String get setDnsDefaultNameserverDesc {
+    return Intl.message(
+      'Resolve the addresses of other name servers; IPs only',
+      name: 'setDnsDefaultNameserverDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Servers for node addresses`
+  String get setDnsProxyNameserver {
+    return Intl.message(
+      'Servers for node addresses',
+      name: 'setDnsProxyNameserver',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Resolve the domains of proxy servers`
+  String get setDnsProxyNameserverDesc {
+    return Intl.message(
+      'Resolve the domains of proxy servers',
+      name: 'setDnsProxyNameserverDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Name server policy`
+  String get setDnsPolicy {
+    return Intl.message(
+      'Name server policy',
+      name: 'setDnsPolicy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A server of its own for some domains`
+  String get setDnsPolicyDesc {
+    return Intl.message(
+      'A server of its own for some domains',
+      name: 'setDnsPolicyDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Policy for node addresses`
+  String get setDnsProxyPolicy {
+    return Intl.message(
+      'Policy for node addresses',
+      name: 'setDnsProxyPolicy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A server of its own for node domains`
+  String get setDnsProxyPolicyDesc {
+    return Intl.message(
+      'A server of its own for node domains',
+      name: 'setDnsProxyPolicyDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add an entry`
+  String get setDnsPolicyAdd {
+    return Intl.message(
+      'Add an entry',
+      name: 'setDnsPolicyAdd',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Domain or set (geosite:…)`
+  String get setDnsPolicyKey {
+    return Intl.message(
+      'Domain or set (geosite:…)',
+      name: 'setDnsPolicyKey',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Servers, comma-separated`
+  String get setDnsPolicyValue {
+    return Intl.message(
+      'Servers, comma-separated',
+      name: 'setDnsPolicyValue',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `fake-ip`
+  String get setSectionFakeIp {
+    return Intl.message(
+      'fake-ip',
+      name: 'setSectionFakeIp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `fake-ip exceptions`
+  String get setDnsFakeIpFilter {
+    return Intl.message(
+      'fake-ip exceptions',
+      name: 'setDnsFakeIpFilter',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `These domains get real addresses`
+  String get setDnsFakeIpFilterDesc {
+    return Intl.message(
+      'These domains get real addresses',
+      name: 'setDnsFakeIpFilterDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add a domain`
+  String get setDnsFakeIpFilterAdd {
+    return Intl.message(
+      'Add a domain',
+      name: 'setDnsFakeIpFilterAdd',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Domain`
+  String get setDnsDomainField {
+    return Intl.message(
+      'Domain',
+      name: 'setDnsDomainField',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `fake-ip range`
+  String get setDnsFakeIpRange {
+    return Intl.message(
+      'fake-ip range',
+      name: 'setDnsFakeIpRange',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Behaviour`
+  String get setSectionBehavior {
+    return Intl.message(
+      'Behaviour',
+      name: 'setSectionBehavior',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `DNS by the rules`
+  String get setDnsRespectRules {
+    return Intl.message(
+      'DNS by the rules',
+      name: 'setDnsRespectRules',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Queries to name servers follow the profile's rules`
+  String get setDnsRespectRulesDesc {
+    return Intl.message(
+      'Queries to name servers follow the profile\'s rules',
+      name: 'setDnsRespectRulesDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add the system DNS`
+  String get setDnsAppendSystem {
+    return Intl.message(
+      'Add the system DNS',
+      name: 'setDnsAppendSystem',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The system server goes to the end of the name servers`
+  String get setDnsAppendSystemDesc {
+    return Intl.message(
+      'The system server goes to the end of the name servers',
+      name: 'setDnsAppendSystemDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `HTTP/3 for DoH`
+  String get setDnsPreferH3 {
+    return Intl.message(
+      'HTTP/3 for DoH',
+      name: 'setDnsPreferH3',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Own hosts`
+  String get setDnsUseHosts {
+    return Intl.message(
+      'Own hosts',
+      name: 'setDnsUseHosts',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Answer from «Core › Own addresses»`
+  String get setDnsUseHostsDesc {
+    return Intl.message(
+      'Answer from «Core › Own addresses»',
+      name: 'setDnsUseHostsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `System hosts`
+  String get setDnsUseSystemHosts {
+    return Intl.message(
+      'System hosts',
+      name: 'setDnsUseSystemHosts',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Core DNS`
+  String get setDnsEnable {
+    return Intl.message('Core DNS', name: 'setDnsEnable', desc: '', args: []);
+  }
+
+  /// `mihomo's built-in name server`
+  String get setDnsEnableDesc {
+    return Intl.message(
+      'mihomo\'s built-in name server',
+      name: 'setDnsEnableDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `DNS server address`
+  String get setDnsListen {
+    return Intl.message(
+      'DNS server address',
+      name: 'setDnsListen',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Site detection goes back to its defaults: on, and the profile keeps its own.`
+  String get setSnifferResetText {
+    return Intl.message(
+      'Site detection goes back to its defaults: on, and the profile keeps its own.',
+      name: 'setSnifferResetText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Detect the site from the traffic`
+  String get setSnifferEnable {
+    return Intl.message(
+      'Detect the site from the traffic',
+      name: 'setSnifferEnable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Domain rules work even when an app connects by IP: Chrome's own DNS, QUIC, HTTP/3`
+  String get setSnifferEnableDesc {
+    return Intl.message(
+      'Domain rules work even when an app connects by IP: Chrome\'s own DNS, QUIC, HTTP/3',
+      name: 'setSnifferEnableDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{profile} sets no site detection, so Flint's setting runs`
+  String setSnifferFromFlint(Object profile) {
+    return Intl.message(
+      '$profile sets no site detection, so Flint\'s setting runs',
+      name: 'setSnifferFromFlint',
+      desc: '',
+      args: [profile],
+    );
+  }
+
+  /// `{profile} sets its own site detection, and it runs`
+  String setSnifferFromProfile(Object profile) {
+    return Intl.message(
+      '$profile sets its own site detection, and it runs',
+      name: 'setSnifferFromProfile',
+      desc: '',
+      args: [profile],
+    );
+  }
+
+  /// `{profile} sets its own site detection; Flint replaces it`
+  String setSnifferOverProfile(Object profile) {
+    return Intl.message(
+      '$profile sets its own site detection; Flint replaces it',
+      name: 'setSnifferOverProfile',
+      desc: '',
+      args: [profile],
+    );
+  }
+
+  /// `Site detection is off: {profile} has none either`
+  String setSnifferNone(Object profile) {
+    return Intl.message(
+      'Site detection is off: $profile has none either',
+      name: 'setSnifferNone',
+      desc: '',
+      args: [profile],
+    );
+  }
+
+  /// `If the profile sets its own`
+  String get setSectionSnifferPolicy {
+    return Intl.message(
+      'If the profile sets its own',
+      name: 'setSectionSnifferPolicy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Keep the profile's`
+  String get setSnifferKeep {
+    return Intl.message(
+      'Keep the profile\'s',
+      name: 'setSnifferKeep',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Replace with this`
+  String get setSnifferReplace {
+    return Intl.message(
+      'Replace with this',
+      name: 'setSnifferReplace',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Flint leaves the YAML settings alone until you choose to replace them.`
+  String get setSnifferPolicyHint {
+    return Intl.message(
+      'Flint leaves the YAML settings alone until you choose to replace them.',
+      name: 'setSnifferPolicyHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Protocols`
+  String get setSectionProtocols {
+    return Intl.message(
+      'Protocols',
+      name: 'setSectionProtocols',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Ports {ports}`
+  String setSnifferPorts(Object ports) {
+    return Intl.message(
+      'Ports $ports',
+      name: 'setSnifferPorts',
+      desc: '',
+      args: [ports],
+    );
+  }
+
+  /// `rewrite the address`
+  String get setSnifferOverrideDest {
+    return Intl.message(
+      'rewrite the address',
+      name: 'setSnifferOverrideDest',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{protocol}: edit ports`
+  String setSnifferPortsEdit(Object protocol) {
+    return Intl.message(
+      '$protocol: edit ports',
+      name: 'setSnifferPortsEdit',
+      desc: '',
+      args: [protocol],
+    );
+  }
+
+  /// `{protocol} ports`
+  String setSnifferPortsTitle(Object protocol) {
+    return Intl.message(
+      '$protocol ports',
+      name: 'setSnifferPortsTitle',
+      desc: '',
+      args: [protocol],
+    );
+  }
+
+  /// `Ports and ranges`
+  String get setSnifferPortsField {
+    return Intl.message(
+      'Ports and ranges',
+      name: 'setSnifferPortsField',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Comma-separated, for example 80, 8080-8880`
+  String get setSnifferPortsHelp {
+    return Intl.message(
+      'Comma-separated, for example 80, 8080-8880',
+      name: 'setSnifferPortsHelp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Use ports from 1 to 65535 or ranges like 8080-8880`
+  String get setSnifferPortsError {
+    return Intl.message(
+      'Use ports from 1 to 65535 or ranges like 8080-8880',
+      name: 'setSnifferPortsError',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Fine-tuning`
+  String get setSnifferMore {
+    return Intl.message(
+      'Fine-tuning',
+      name: 'setSnifferMore',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `substitute the address`
+  String get setSnifferMoreOverride {
+    return Intl.message(
+      'substitute the address',
+      name: 'setSnifferMoreOverride',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `bare IP`
+  String get setSnifferMorePureIp {
+    return Intl.message(
+      'bare IP',
+      name: 'setSnifferMorePureIp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `DNS matching`
+  String get setSnifferMoreDnsMapping {
+    return Intl.message(
+      'DNS matching',
+      name: 'setSnifferMoreDnsMapping',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `no exceptions`
+  String get setSnifferMoreNoSkips {
+    return Intl.message(
+      'no exceptions',
+      name: 'setSnifferMoreNoSkips',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `exceptions: {count}`
+  String setSnifferMoreSkips(Object count) {
+    return Intl.message(
+      'exceptions: $count',
+      name: 'setSnifferMoreSkips',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Substitute the address`
+  String get setSnifferOverrideDestTitle {
+    return Intl.message(
+      'Substitute the address',
+      name: 'setSnifferOverrideDestTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The connection goes to the detected domain instead of the IP`
+  String get setSnifferOverrideDestDesc {
+    return Intl.message(
+      'The connection goes to the detected domain instead of the IP',
+      name: 'setSnifferOverrideDestDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Detect on bare IP`
+  String get setSnifferPureIp {
+    return Intl.message(
+      'Detect on bare IP',
+      name: 'setSnifferPureIp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Even when the app made no DNS query`
+  String get setSnifferPureIpDesc {
+    return Intl.message(
+      'Even when the app made no DNS query',
+      name: 'setSnifferPureIpDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `DNS matching`
+  String get setSnifferDnsMapping {
+    return Intl.message(
+      'DNS matching',
+      name: 'setSnifferDnsMapping',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Take domains from DNS answers`
+  String get setSnifferDnsMappingDesc {
+    return Intl.message(
+      'Take domains from DNS answers',
+      name: 'setSnifferDnsMappingDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Exceptions`
+  String get setSectionSnifferSkips {
+    return Intl.message(
+      'Exceptions',
+      name: 'setSectionSnifferSkips',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Domains to skip`
+  String get setSnifferSkipDomain {
+    return Intl.message(
+      'Domains to skip',
+      name: 'setSnifferSkipDomain',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The address is not swapped for these domains`
+  String get setSnifferSkipDomainDesc {
+    return Intl.message(
+      'The address is not swapped for these domains',
+      name: 'setSnifferSkipDomainDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add a domain`
+  String get setSnifferSkipDomainAdd {
+    return Intl.message(
+      'Add a domain',
+      name: 'setSnifferSkipDomainAdd',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Addresses to skip`
+  String get setSnifferSkipDst {
+    return Intl.message(
+      'Addresses to skip',
+      name: 'setSnifferSkipDst',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `IPs and subnets site detection does not touch`
+  String get setSnifferSkipDstDesc {
+    return Intl.message(
+      'IPs and subnets site detection does not touch',
+      name: 'setSnifferSkipDstDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add a subnet`
+  String get setSnifferSkipDstAdd {
+    return Intl.message(
+      'Add a subnet',
+      name: 'setSnifferSkipDstAdd',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The test address, User-Agent, process lookup, TCP concurrency, geo loading and hosts go back to their defaults.`
+  String get setCoreResetText {
+    return Intl.message(
+      'The test address, User-Agent, process lookup, TCP concurrency, geo loading and hosts go back to their defaults.',
+      name: 'setCoreResetText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Core version`
+  String get setCoreVersion {
+    return Intl.message(
+      'Core version',
+      name: 'setCoreVersion',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{version} · running`
+  String setCoreRunningSummary(Object version) {
+    return Intl.message(
+      '$version · running',
+      name: 'setCoreRunningSummary',
+      desc: '',
+      args: [version],
+    );
+  }
+
+  /// `Latency test address`
+  String get setTestUrl {
+    return Intl.message(
+      'Latency test address',
+      name: 'setTestUrl',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Find the app of a connection`
+  String get setSectionFindProcess {
+    return Intl.message(
+      'Find the app of a connection',
+      name: 'setSectionFindProcess',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `For rules`
+  String get setFindStrict {
+    return Intl.message('For rules', name: 'setFindStrict', desc: '', args: []);
+  }
+
+  /// `Always`
+  String get setFindAlways {
+    return Intl.message('Always', name: 'setFindAlways', desc: '', args: []);
+  }
+
+  /// `«Always» costs battery. A mode set in the profile wins.`
+  String get setFindHint {
+    return Intl.message(
+      '«Always» costs battery. A mode set in the profile wins.',
+      name: 'setFindHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Subscription User-Agent`
+  String get setSectionUserAgent {
+    return Intl.message(
+      'Subscription User-Agent',
+      name: 'setSectionUserAgent',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Default`
+  String get setUaStandard {
+    return Intl.message('Default', name: 'setUaStandard', desc: '', args: []);
+  }
+
+  /// `Sent when updating subscriptions and providers. Verge is {verge}, CFW is {cfw}.`
+  String setUaHint(Object verge, Object cfw) {
+    return Intl.message(
+      'Sent when updating subscriptions and providers. Verge is $verge, CFW is $cfw.',
+      name: 'setUaHint',
+      desc: '',
+      args: [verge, cfw],
+    );
+  }
+
+  /// `Custom: {value}`
+  String setUaCustomHint(Object value) {
+    return Intl.message(
+      'Custom: $value',
+      name: 'setUaCustomHint',
+      desc: '',
+      args: [value],
+    );
+  }
+
+  /// `Custom User-Agent`
+  String get setUaCustomTitle {
+    return Intl.message(
+      'Custom User-Agent',
+      name: 'setUaCustomTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Edit the custom User-Agent`
+  String get setUaEdit {
+    return Intl.message(
+      'Edit the custom User-Agent',
+      name: 'setUaEdit',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `TCP concurrency`
+  String get setTcpConcurrent {
+    return Intl.message(
+      'TCP concurrency',
+      name: 'setTcpConcurrent',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Use the fastest server address`
+  String get setTcpConcurrentDesc {
+    return Intl.message(
+      'Use the fastest server address',
+      name: 'setTcpConcurrentDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Light geo database loading`
+  String get setGeoLoader {
+    return Intl.message(
+      'Light geo database loading',
+      name: 'setGeoLoader',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Less memory, slower loading`
+  String get setGeoLoaderDesc {
+    return Intl.message(
+      'Less memory, slower loading',
+      name: 'setGeoLoaderDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Own addresses (hosts)`
+  String get setHosts {
+    return Intl.message(
+      'Own addresses (hosts)',
+      name: 'setHosts',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `None set`
+  String get setHostsNone {
+    return Intl.message('None set', name: 'setHostsNone', desc: '', args: []);
+  }
+
+  /// `{count, plural, =1{1 address} other{{count} addresses}}`
+  String setHostsCount(num count) {
+    return Intl.plural(
+      count,
+      one: '1 address',
+      other: '$count addresses',
+      name: 'setHostsCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Domain → address. Works while «Own hosts» is on in DNS.`
+  String get setHostsHint {
+    return Intl.message(
+      'Domain → address. Works while «Own hosts» is on in DNS.',
+      name: 'setHostsHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add an address`
+  String get setHostsAdd {
+    return Intl.message(
+      'Add an address',
+      name: 'setHostsAdd',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `IP addresses, comma-separated`
+  String get setHostsValue {
+    return Intl.message(
+      'IP addresses, comma-separated',
+      name: 'setHostsValue',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Check available versions`
+  String get setCoreCheckVersions {
+    return Intl.message(
+      'Check available versions',
+      name: 'setCoreCheckVersions',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not running`
+  String get setCoreStopped {
+    return Intl.message(
+      'Not running',
+      name: 'setCoreStopped',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The core starts with the connection.`
+  String get setCoreStoppedHint {
+    return Intl.message(
+      'The core starts with the connection.',
+      name: 'setCoreStoppedHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Wrong core`
+  String get setCoreProblem {
+    return Intl.message(
+      'Wrong core',
+      name: 'setCoreProblem',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `mihomo, compat layer. The chosen and the running core are the same.`
+  String get setCoreMatch {
+    return Intl.message(
+      'mihomo, compat layer. The chosen and the running core are the same.',
+      name: 'setCoreMatch',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Installed on the phone`
+  String get setSectionInstalled {
+    return Intl.message(
+      'Installed on the phone',
+      name: 'setSectionInstalled',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Available to download`
+  String get setSectionAvailable {
+    return Intl.message(
+      'Available to download',
+      name: 'setSectionAvailable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Looking for versions…`
+  String get setCoreSearching {
+    return Intl.message(
+      'Looking for versions…',
+      name: 'setCoreSearching',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Download`
+  String get setCoreDownload {
+    return Intl.message(
+      'Download',
+      name: 'setCoreDownload',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `If the core does not start`
+  String get setSectionCoreTrouble {
+    return Intl.message(
+      'If the core does not start',
+      name: 'setSectionCoreTrouble',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Back to the bundled core`
+  String get setCoreRestoreBundled {
+    return Intl.message(
+      'Back to the bundled core',
+      name: 'setCoreRestoreBundled',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Flint runs the core that came with the app and reconnects`
+  String get setCoreRestoreBundledDesc {
+    return Intl.message(
+      'Flint runs the core that came with the app and reconnects',
+      name: 'setCoreRestoreBundledDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The bundled core is already chosen`
+  String get setCoreAlreadyBundled {
+    return Intl.message(
+      'The bundled core is already chosen',
+      name: 'setCoreAlreadyBundled',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Database addresses and auto-update go back to their defaults.`
+  String get setGeodataResetText {
+    return Intl.message(
+      'Database addresses and auto-update go back to their defaults.',
+      name: 'setGeodataResetText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rules use these databases to tell a country, a site or a provider's network.`
+  String get setGeodataHint {
+    return Intl.message(
+      'Rules use these databases to tell a country, a site or a provider\'s network.',
+      name: 'setGeodataHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Update automatically`
+  String get setSectionGeoAuto {
+    return Intl.message(
+      'Update automatically',
+      name: 'setSectionGeoAuto',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Daily`
+  String get setGeoDaily {
+    return Intl.message('Daily', name: 'setGeoDaily', desc: '', args: []);
+  }
+
+  /// `Every 3 days`
+  String get setGeoEvery3Days {
+    return Intl.message(
+      'Every 3 days',
+      name: 'setGeoEvery3Days',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Weekly`
+  String get setGeoWeekly {
+    return Intl.message('Weekly', name: 'setGeoWeekly', desc: '', args: []);
+  }
+
+  /// `Databases`
+  String get setSectionGeoBases {
+    return Intl.message(
+      'Databases',
+      name: 'setSectionGeoBases',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Country by IP address`
+  String get setGeoipDesc {
+    return Intl.message(
+      'Country by IP address',
+      name: 'setGeoipDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Site categories`
+  String get setGeositeDesc {
+    return Intl.message(
+      'Site categories',
+      name: 'setGeositeDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Country by IP, MaxMind format`
+  String get setMmdbDesc {
+    return Intl.message(
+      'Country by IP, MaxMind format',
+      name: 'setMmdbDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Provider networks`
+  String get setAsnDesc {
+    return Intl.message(
+      'Provider networks',
+      name: 'setAsnDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not downloaded yet`
+  String get setGeoMissing {
+    return Intl.message(
+      'Not downloaded yet',
+      name: 'setGeoMissing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Update {name}`
+  String setGeoUpdate(Object name) {
+    return Intl.message(
+      'Update $name',
+      name: 'setGeoUpdate',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Update all`
+  String get setGeoUpdateAll {
+    return Intl.message(
+      'Update all',
+      name: 'setGeoUpdateAll',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Databases updated`
+  String get setGeoUpdated {
+    return Intl.message(
+      'Databases updated',
+      name: 'setGeoUpdated',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Database address`
+  String get setGeoUrl {
+    return Intl.message(
+      'Database address',
+      name: 'setGeoUrl',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Source: {source}. Tap a database to change its address.`
+  String setGeoSource(Object source) {
+    return Intl.message(
+      'Source: $source. Tap a database to change its address.',
+      name: 'setGeoSource',
+      desc: '',
+      args: [source],
+    );
+  }
+
+  /// `Each database has its own source. Tap a database to change its address.`
+  String get setGeoSourceMixed {
+    return Intl.message(
+      'Each database has its own source. Tap a database to change its address.',
+      name: 'setGeoSourceMixed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No rules of your own`
+  String get setGlobalRulesEmpty {
+    return Intl.message(
+      'No rules of your own',
+      name: 'setGlobalRulesEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `These rules apply over any profile and survive subscription updates. For example: the bank's site goes around the VPN.`
+  String get setGlobalRulesEmptyText {
+    return Intl.message(
+      'These rules apply over any profile and survive subscription updates. For example: the bank\'s site goes around the VPN.',
+      name: 'setGlobalRulesEmptyText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add a rule`
+  String get setGlobalRulesAdd {
+    return Intl.message(
+      'Add a rule',
+      name: 'setGlobalRulesAdd',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `They apply over any profile and are checked before its rules, top to bottom.`
+  String get setGlobalRulesHint {
+    return Intl.message(
+      'They apply over any profile and are checked before its rules, top to bottom.',
+      name: 'setGlobalRulesHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All rules for all profiles are deleted.`
+  String get setGlobalRulesResetText {
+    return Intl.message(
+      'All rules for all profiles are deleted.',
+      name: 'setGlobalRulesResetText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rule deleted`
+  String get setRuleDeleted {
+    return Intl.message(
+      'Rule deleted',
+      name: 'setRuleDeleted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All scripts are deleted.`
+  String get setScriptsResetText {
+    return Intl.message(
+      'All scripts are deleted.',
+      name: 'setScriptsResetText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No scripts`
+  String get setScriptsEmpty {
+    return Intl.message(
+      'No scripts',
+      name: 'setScriptsEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A script changes a profile on every load: it adds rules, groups or nodes. It comes from a file or a link and is turned on in the profile editor, under «Override».`
+  String get setScriptsEmptyText {
+    return Intl.message(
+      'A script changes a profile on every load: it adds rules, groups or nodes. It comes from a file or a link and is turned on in the profile editor, under «Override».',
+      name: 'setScriptsEmptyText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add a script`
+  String get setScriptsAdd {
+    return Intl.message(
+      'Add a script',
+      name: 'setScriptsAdd',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Turned on in the profile editor, under «Override».`
+  String get setScriptsHint {
+    return Intl.message(
+      'Turned on in the profile editor, under «Override».',
+      name: 'setScriptsHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Update from the link`
+  String get setScriptSync {
+    return Intl.message(
+      'Update from the link',
+      name: 'setScriptSync',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Delete the script «{name}»?`
+  String setScriptDeleteConfirm(Object name) {
+    return Intl.message(
+      'Delete the script «$name»?',
+      name: 'setScriptDeleteConfirm',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `The script has no link`
+  String get setScriptNoUrl {
+    return Intl.message(
+      'The script has no link',
+      name: 'setScriptNoUrl',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Nothing came from the link`
+  String get setScriptEmptyDownload {
+    return Intl.message(
+      'Nothing came from the link',
+      name: 'setScriptEmptyDownload',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The script has not changed`
+  String get setScriptUpToDate {
+    return Intl.message(
+      'The script has not changed',
+      name: 'setScriptUpToDate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Script updated`
+  String get setScriptUpdated {
+    return Intl.message(
+      'Script updated',
+      name: 'setScriptUpdated',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Script name`
+  String get setScriptName {
+    return Intl.message(
+      'Script name',
+      name: 'setScriptName',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A script with this name exists`
+  String get setScriptNameTaken {
+    return Intl.message(
+      'A script with this name exists',
+      name: 'setScriptNameTaken',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Closing connections, «Back» and hiding from recents go back to their defaults.`
+  String get setBehaviorResetText {
+    return Intl.message(
+      'Closing connections, «Back» and hiding from recents go back to their defaults.',
+      name: 'setBehaviorResetText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connections`
+  String get setSectionConnections {
+    return Intl.message(
+      'Connections',
+      name: 'setSectionConnections',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Close connections when the node changes`
+  String get setCloseConnections {
+    return Intl.message(
+      'Close connections when the node changes',
+      name: 'setCloseConnections',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Open connections drop so new ones go through the new node at once`
+  String get setCloseConnectionsDesc {
+    return Intl.message(
+      'Open connections drop so new ones go through the new node at once',
+      name: 'setCloseConnectionsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `«Back» minimises Flint`
+  String get setMinimizeOnBack {
+    return Intl.message(
+      '«Back» minimises Flint',
+      name: 'setMinimizeOnBack',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The app goes to the background instead of closing`
+  String get setMinimizeOnBackDesc {
+    return Intl.message(
+      'The app goes to the background instead of closing',
+      name: 'setMinimizeOnBackDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Hide from recents`
+  String get setHideFromRecents {
+    return Intl.message(
+      'Hide from recents',
+      name: 'setHideFromRecents',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Flint is not shown in recent apps while it runs in the background`
+  String get setHideFromRecentsDesc {
+    return Intl.message(
+      'Flint is not shown in recent apps while it runs in the background',
+      name: 'setHideFromRecentsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Log levels and destinations go back to their defaults.`
+  String get setLoggingResetText {
+    return Intl.message(
+      'Log levels and destinations go back to their defaults.',
+      name: 'setLoggingResetText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `How much to log`
+  String get setSectionLogLevel {
+    return Intl.message(
+      'How much to log',
+      name: 'setSectionLogLevel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Errors`
+  String get setLogError {
+    return Intl.message('Errors', name: 'setLogError', desc: '', args: []);
+  }
+
+  /// `Important`
+  String get setLogWarning {
+    return Intl.message('Important', name: 'setLogWarning', desc: '', args: []);
+  }
+
+  /// `Normal`
+  String get setLogInfo {
+    return Intl.message('Normal', name: 'setLogInfo', desc: '', args: []);
+  }
+
+  /// `Everything`
+  String get setLogDebug {
+    return Intl.message('Everything', name: 'setLogDebug', desc: '', args: []);
+  }
+
+  /// `Nothing`
+  String get setLogSilent {
+    return Intl.message('Nothing', name: 'setLogSilent', desc: '', args: []);
+  }
+
+  /// `failures only`
+  String get setLogErrorDesc {
+    return Intl.message(
+      'failures only',
+      name: 'setLogErrorDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `warnings too`
+  String get setLogWarningDesc {
+    return Intl.message(
+      'warnings too',
+      name: 'setLogWarningDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `every connection too`
+  String get setLogInfoDesc {
+    return Intl.message(
+      'every connection too',
+      name: 'setLogInfoDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `in detail, for finding problems; costs battery`
+  String get setLogDebugDesc {
+    return Intl.message(
+      'in detail, for finding problems; costs battery',
+      name: 'setLogDebugDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Where to log`
+  String get setSectionLogSinks {
+    return Intl.message(
+      'Where to log',
+      name: 'setSectionLogSinks',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `In-app log`
+  String get setLogInApp {
+    return Intl.message('In-app log', name: 'setLogInApp', desc: '', args: []);
+  }
+
+  /// `Recent events show in Diagnostics, the «Logs» tab`
+  String get setLogInAppDesc {
+    return Intl.message(
+      'Recent events show in Diagnostics, the «Logs» tab',
+      name: 'setLogInAppDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The debug.log file`
+  String get setLogFile {
+    return Intl.message(
+      'The debug.log file',
+      name: 'setLogFile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Old entries are removed on their own. Export the file from Diagnostics`
+  String get setLogFileDesc {
+    return Intl.message(
+      'Old entries are removed on their own. Export the file from Diagnostics',
+      name: 'setLogFileDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `File and logcat level`
+  String get setLogSinks {
+    return Intl.message(
+      'File and logcat level',
+      name: 'setLogSinks',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{level}, but no more than chosen above`
+  String setLogSinksDesc(Object level) {
+    return Intl.message(
+      '$level, but no more than chosen above',
+      name: 'setLogSinksDesc',
+      desc: '',
+      args: [level],
+    );
+  }
+
+  /// `The core writes no more than «How much to log» allows.`
+  String get setLogCap {
+    return Intl.message(
+      'The core writes no more than «How much to log» allows.',
+      name: 'setLogCap',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The file has a size cap: old entries are removed.`
+  String get setLogRotation {
+    return Intl.message(
+      'The file has a size cap: old entries are removed.',
+      name: 'setLogRotation',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Open the logs`
+  String get setLogOpen {
+    return Intl.message(
+      'Open the logs',
+      name: 'setLogOpen',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Diagnostics › Logs`
+  String get setLogOpenDesc {
+    return Intl.message(
+      'Diagnostics › Logs',
+      name: 'setLogOpenDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Automatic update checks and developer mode go back to their defaults.`
+  String get setAboutResetText {
+    return Intl.message(
+      'Automatic update checks and developer mode go back to their defaults.',
+      name: 'setAboutResetText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Version {version}`
+  String setAppVersion(Object version) {
+    return Intl.message(
+      'Version $version',
+      name: 'setAppVersion',
+      desc: '',
+      args: [version],
+    );
+  }
+
+  /// `Updates`
+  String get setSectionUpdates {
+    return Intl.message(
+      'Updates',
+      name: 'setSectionUpdates',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not checked yet`
+  String get setUpdatesNeverChecked {
+    return Intl.message(
+      'Not checked yet',
+      name: 'setUpdatesNeverChecked',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Links`
+  String get setSectionLinks {
+    return Intl.message('Links', name: 'setSectionLinks', desc: '', args: []);
+  }
+
+  /// `Source code`
+  String get setSourceCode {
+    return Intl.message(
+      'Source code',
+      name: 'setSourceCode',
       desc: '',
       args: [],
     );

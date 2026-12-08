@@ -1,7 +1,7 @@
 import 'package:flint/common/common.dart';
 import 'package:flint/library/model.dart';
 import 'package:flint/library/providers.dart';
-import 'package:flint/views/setting/library_version.dart';
+import 'package:flint/ui/screens/settings/core_version.dart';
 import 'package:flint/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,7 +42,7 @@ class RunningCoreNote extends ConsumerWidget {
       child: CommonCard(
         radius: 18,
         onPressed: () =>
-            BaseNavigator.push(context, const LibraryVersionView()),
+            BaseNavigator.push(context, const CoreVersionView()),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(

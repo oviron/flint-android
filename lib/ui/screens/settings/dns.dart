@@ -1,0 +1,524 @@
+import 'package:flint/enum/enum.dart';
+import 'package:flint/l10n/l10n.dart';
+import 'package:flint/models/models.dart';
+import 'package:flint/providers/providers.dart';
+import 'package:flint/ui/iskra/iskra.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'logic.dart';
+import 'widgets.dart';
+
+/// Back to the default DNS, overriding nothing of the profile's.
+void resetDns(WidgetRef ref) {
+  ref
+      .read(patchClashConfigProvider.notifier)
+      .update((s) => s.copyWith(dns: defaultDns, dnsOverrideKeys: {}));
+  ref
+      .read(networkSettingProvider.notifier)
+      .update((s) => s.copyWith(appendSystemDns: false));
+}
+
+void _updateDns(WidgetRef ref, Dns Function(Dns) apply) {
+  ref
+      .read(patchClashConfigProvider.notifier)
+      .update((s) => s.withDns(apply(s.dns)));
+}
+
+String dnsServerTag(AppLocalizations l, String server) =>
+    switch (dnsServerKindOf(server)) {
+      DnsServerKind.doh => 'DoH',
+      DnsServerKind.dot => 'DoT',
+      DnsServerKind.doq => 'DoQ',
+      DnsServerKind.system => l.setDnsSystem,
+      DnsServerKind.plain => l.setDnsPlain,
+    };
+
+/// «Все 15 ключей», «3 из 15», «Ничего».
+String dnsKeysSummary(AppLocalizations l, Set<String> keys) {
+  final count = allDnsKeys.where(keys.contains).length;
+  if (count == 0) return l.setDnsKeysNone;
+  if (count == allDnsKeys.length) return l.setDnsKeysAll(count);
+  return l.setDnsKeysSome(count, allDnsKeys.length);
+}
+
+/// A DNS of Flint's own over the profile's: mode, servers, which keys it
+/// replaces, and the rarer options.
+class DnsView extends ConsumerWidget {
+  const DnsView({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final override = ref.watch(overrideDnsProvider);
+    final dns = ref.watch(patchClashConfigProvider.select((s) => s.dns));
+    final keys = ref.watch(
+      patchClashConfigProvider.select((s) => s.dnsOverrideKeys),
+    );
+    final source = override ? null : ref.watch(dnsSourceProvider).value;
+    return SettingsPage(
+      title: l.setDns,
+      onReset: () => resetDns(ref),
+      resetText: l.setDnsResetText,
+      children: [
+        IskraCardList(
+          children: [
+            IskraRow(
+              title: l.setDnsOverride,
+              subtitle: l.setDnsOverrideDesc,
+              trailing: IskraTrailing.switcher(
+                value: override,
+                onChanged: (v) =>
+                    ref.read(overrideDnsProvider.notifier).value = v,
+              ),
+            ),
+          ],
+        ),
+        if (!override)
+          SetHint(
+            source == DnsSource.appFallback
+                ? l.setDnsUsingFlint
+                : l.setDnsUsingProfile,
+          )
+        else ...[
+          SectionHeader(l.setSectionDnsMode),
+          IskraSegmented<DnsMode>(
+            segments: [
+              for (final mode in [
+                DnsMode.fakeIp,
+                DnsMode.normal,
+                DnsMode.redirHost,
+                DnsMode.hosts,
+              ])
+                IskraSegment(value: mode, label: mode.name),
+            ],
+            value: dns.enhancedMode,
+            onChanged: (v) =>
+                _updateDns(ref, (d) => d.copyWith(enhancedMode: v)),
+            hint: switch (dns.enhancedMode) {
+              DnsMode.fakeIp => l.setDnsModeFakeIp,
+              DnsMode.normal => l.setDnsModeNormal,
+              DnsMode.redirHost => l.setDnsModeRedirHost,
+              DnsMode.hosts => l.setDnsModeHosts,
+            },
+          ),
+          SectionHeader(l.setSectionNameservers),
+          _ServerList(
+            servers: dns.nameserver,
+            onChanged: (v) => _updateDns(ref, (d) => d.copyWith(nameserver: v)),
+          ),
+          const SizedBox(height: IskraSpace.s4),
+          IskraCardList(
+            children: [
+              IskraRow(
+                title: l.setDnsKeys,
+                trailing: IskraTrailing.value(dnsKeysSummary(l, keys)),
+                onTap: () => pushSettingsPage(context, const DnsKeysView()),
+              ),
+            ],
+          ),
+          const SizedBox(height: IskraSpace.s3),
+          IskraCardList(
+            children: [
+              IskraRow(
+                title: l.setDnsMore,
+                subtitle: l.setDnsMoreDesc,
+                trailing: const IskraTrailing.chevron(),
+                onTap: () => pushSettingsPage(context, const DnsMoreView()),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Servers as rows with ×, and «Добавить сервер».
+class _ServerList extends StatelessWidget {
+  final List<String> servers;
+  final ValueChanged<List<String>> onChanged;
+
+  const _ServerList({required this.servers, required this.onChanged});
+
+  Future<void> _add(BuildContext context) async {
+    final l = AppLocalizations.of(context);
+    final value = await showSetInputDialog(
+      context,
+      title: l.setDnsAddServer,
+      field: SetField(
+        label: l.setDnsServerField,
+        hint: 'https://…/dns-query',
+        mono: true,
+        keyboardType: TextInputType.url,
+        validator: (v) => v.isEmpty ? l.setErrorEmpty : null,
+      ),
+    );
+    if (value == null || servers.contains(value)) return;
+    onChanged([...servers, value]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return IskraCardList(
+      children: [
+        for (var i = 0; i < servers.length; i++)
+          IskraRow(
+            title: servers[i],
+            subtitle: dnsServerTag(l, servers[i]),
+            trailing: IskraTrailing.widget(
+              IskraIconButton(
+                icon: IskraIcons.close,
+                tooltip: l.setRemove,
+                variant: IskraIconButtonVariant.muted,
+                onPressed: () => onChanged([...servers]..removeAt(i)),
+              ),
+            ),
+          ),
+        IskraRow(
+          title: l.setDnsAddServer,
+          icon: IskraIcons.plus,
+          iconStyle: IskraRowIcon.plain,
+          selected: true,
+          onTap: () => _add(context),
+        ),
+      ],
+    );
+  }
+}
+
+String dnsKeyDescription(AppLocalizations l, String key) => switch (key) {
+  'enable' => l.setDnsKeyEnable,
+  'listen' => l.setDnsKeyListen,
+  'prefer-h3' => l.setDnsKeyPreferH3,
+  'use-hosts' => l.setDnsKeyUseHosts,
+  'use-system-hosts' => l.setDnsKeyUseSystemHosts,
+  'respect-rules' => l.setDnsKeyRespectRules,
+  'ipv6' => l.setDnsKeyIpv6,
+  'default-nameserver' => l.setDnsKeyDefaultNameserver,
+  'enhanced-mode' => l.setDnsKeyEnhancedMode,
+  'fake-ip-range' => l.setDnsKeyFakeIpRange,
+  'fake-ip-filter' => l.setDnsKeyFakeIpFilter,
+  'nameserver-policy' => l.setDnsKeyNameserverPolicy,
+  'nameserver' => l.setDnsKeyNameserver,
+  'proxy-server-nameserver-policy' => l.setDnsKeyProxyPolicy,
+  'proxy-server-nameserver' => l.setDnsKeyProxyNameserver,
+  _ => '',
+};
+
+enum _KeysAction { all, reset }
+
+/// Which DNS keys Flint replaces in the profile's DNS.
+class DnsKeysView extends ConsumerWidget {
+  const DnsKeysView({super.key});
+
+  void _set(WidgetRef ref, Set<String> keys) => ref
+      .read(patchClashConfigProvider.notifier)
+      .update((s) => s.copyWith(dnsOverrideKeys: keys));
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final t = context.iskra;
+    final keys = ref.watch(
+      patchClashConfigProvider.select((s) => s.dnsOverrideKeys),
+    );
+    final count = allDnsKeys.where(keys.contains).length;
+    return SettingsPage(
+      title: l.setDnsKeys,
+      subtitle: l.setDnsKeysCounter(count, allDnsKeys.length),
+      actions: [
+        IskraMenuButton<_KeysAction>(
+          items: [
+            IskraMenuItem(
+              value: _KeysAction.all,
+              label: l.setSelectAll,
+              icon: IskraIcons.check,
+            ),
+            IskraMenuItem(
+              value: _KeysAction.reset,
+              label: l.actionReset,
+              icon: IskraIcons.reset,
+            ),
+          ],
+          onSelected: (action) async {
+            if (action == _KeysAction.all) {
+              _set(ref, {...allDnsKeys});
+              return;
+            }
+            final ok = await showIskraDialog(
+              context: context,
+              icon: IskraIcons.reset,
+              title: l.resetConfirmTitle,
+              text: l.setDnsKeysResetText,
+              confirmLabel: l.actionReset,
+              danger: true,
+            );
+            if (ok) _set(ref, {});
+          },
+        ),
+      ],
+      children: [
+        SetHint(
+          l.setDnsKeysHint,
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+        ),
+        IskraCardList(
+          children: [
+            for (final key in allDnsKeys)
+              Semantics(
+                checked: keys.contains(key),
+                child: InkWell(
+                  onTap: () => _set(
+                    ref,
+                    keys.contains(key)
+                        ? ({...keys}..remove(key))
+                        : {...keys, key},
+                  ),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: IskraSize.row),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        spacing: 14,
+                        children: [
+                          IskraCheckbox(value: keys.contains(key)),
+                          Expanded(
+                            child: Text(
+                              key,
+                              style: IskraType.monoS.copyWith(color: t.text),
+                            ),
+                          ),
+                          Flexible(
+                            child: Text(
+                              dnsKeyDescription(l, key),
+                              textAlign: TextAlign.right,
+                              style: IskraType.caption.copyWith(color: t.text2),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// The rarer DNS options: other servers, policies, fake-ip and behaviour.
+class DnsMoreView extends ConsumerWidget {
+  const DnsMoreView({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final dns = ref.watch(patchClashConfigProvider.select((s) => s.dns));
+    final appendSystem = ref.watch(
+      networkSettingProvider.select((s) => s.appendSystemDns),
+    );
+    Widget servers(
+      String title,
+      String subtitle,
+      List<String> items,
+      Dns Function(Dns, List<String>) apply,
+    ) => IskraRow(
+      title: title,
+      subtitle: subtitle,
+      trailing: IskraTrailing.value('${items.length}'),
+      onTap: () => pushSettingsPage(
+        context,
+        SetListEditorPage(
+          title: title,
+          hint: subtitle,
+          items: items,
+          addLabel: l.setDnsAddServer,
+          fieldLabel: l.setDnsServerField,
+          tagOf: (v) => dnsServerTag(l, v),
+          onChanged: (v) => _updateDns(ref, (d) => apply(d, v)),
+        ),
+      ),
+    );
+    Widget policy(
+      String title,
+      String subtitle,
+      Map<String, String> map,
+      Dns Function(Dns, Map<String, String>) apply,
+    ) => IskraRow(
+      title: title,
+      subtitle: subtitle,
+      trailing: IskraTrailing.value('${map.length}'),
+      onTap: () => pushSettingsPage(
+        context,
+        SetMapEditorPage(
+          title: title,
+          hint: subtitle,
+          map: map,
+          addLabel: l.setDnsPolicyAdd,
+          keyLabel: l.setDnsPolicyKey,
+          valueLabel: l.setDnsPolicyValue,
+          onChanged: (v) => _updateDns(ref, (d) => apply(d, v)),
+        ),
+      ),
+    );
+    Widget toggle(
+      String title,
+      String? subtitle,
+      bool value,
+      Dns Function(Dns, bool) apply,
+    ) => IskraRow(
+      title: title,
+      subtitle: subtitle,
+      trailing: IskraTrailing.switcher(
+        value: value,
+        onChanged: (v) => _updateDns(ref, (d) => apply(d, v)),
+      ),
+    );
+    Future<void> input(
+      String title,
+      String value,
+      Dns Function(Dns, String) apply,
+    ) async {
+      final text = await showSetInputDialog(
+        context,
+        title: title,
+        field: SetField(
+          label: title,
+          initial: value,
+          mono: true,
+          validator: (v) => v.isEmpty ? l.setErrorEmpty : null,
+        ),
+      );
+      if (text != null) _updateDns(ref, (d) => apply(d, text));
+    }
+
+    return SettingsPage(
+      title: l.setDnsMore,
+      onReset: () => resetDns(ref),
+      resetText: l.setDnsResetText,
+      children: [
+        SectionHeader(l.setSectionServers, first: true),
+        IskraCardList(
+          children: [
+            servers(
+              l.setDnsDefaultNameserver,
+              l.setDnsDefaultNameserverDesc,
+              dns.defaultNameserver,
+              (d, v) => d.copyWith(defaultNameserver: v),
+            ),
+            servers(
+              l.setDnsProxyNameserver,
+              l.setDnsProxyNameserverDesc,
+              dns.proxyServerNameserver,
+              (d, v) => d.copyWith(proxyServerNameserver: v),
+            ),
+            policy(
+              l.setDnsPolicy,
+              l.setDnsPolicyDesc,
+              dns.nameserverPolicy,
+              (d, v) => d.copyWith(nameserverPolicy: v),
+            ),
+            policy(
+              l.setDnsProxyPolicy,
+              l.setDnsProxyPolicyDesc,
+              dns.proxyServerNameserverPolicy,
+              (d, v) => d.copyWith(proxyServerNameserverPolicy: v),
+            ),
+          ],
+        ),
+        SectionHeader(l.setSectionFakeIp),
+        IskraCardList(
+          children: [
+            IskraRow(
+              title: l.setDnsFakeIpFilter,
+              subtitle: l.setDnsFakeIpFilterDesc,
+              trailing: IskraTrailing.value('${dns.fakeIpFilter.length}'),
+              onTap: () => pushSettingsPage(
+                context,
+                SetListEditorPage(
+                  title: l.setDnsFakeIpFilter,
+                  hint: l.setDnsFakeIpFilterDesc,
+                  items: dns.fakeIpFilter,
+                  addLabel: l.setDnsFakeIpFilterAdd,
+                  fieldLabel: l.setDnsDomainField,
+                  onChanged: (v) =>
+                      _updateDns(ref, (d) => d.copyWith(fakeIpFilter: v)),
+                ),
+              ),
+            ),
+            IskraRow(
+              title: l.setDnsFakeIpRange,
+              trailing: IskraTrailing.value(dns.fakeIpRange),
+              onTap: () => input(
+                l.setDnsFakeIpRange,
+                dns.fakeIpRange,
+                (d, v) => d.copyWith(fakeIpRange: v),
+              ),
+            ),
+          ],
+        ),
+        SectionHeader(l.setSectionBehavior),
+        IskraCardList(
+          children: [
+            toggle(
+              l.setDnsRespectRules,
+              l.setDnsRespectRulesDesc,
+              dns.respectRules,
+              (d, v) => d.copyWith(respectRules: v),
+            ),
+            IskraRow(
+              title: l.setDnsAppendSystem,
+              subtitle: l.setDnsAppendSystemDesc,
+              trailing: IskraTrailing.switcher(
+                value: appendSystem,
+                onChanged: (v) => ref
+                    .read(networkSettingProvider.notifier)
+                    .update((s) => s.copyWith(appendSystemDns: v)),
+              ),
+            ),
+            toggle(
+              l.setDnsPreferH3,
+              null,
+              dns.preferH3,
+              (d, v) => d.copyWith(preferH3: v),
+            ),
+            toggle(
+              l.setDnsUseHosts,
+              l.setDnsUseHostsDesc,
+              dns.useHosts,
+              (d, v) => d.copyWith(useHosts: v),
+            ),
+            toggle(
+              l.setDnsUseSystemHosts,
+              null,
+              dns.useSystemHosts,
+              (d, v) => d.copyWith(useSystemHosts: v),
+            ),
+            toggle(
+              l.setDnsEnable,
+              l.setDnsEnableDesc,
+              dns.enable,
+              (d, v) => d.copyWith(enable: v),
+            ),
+            IskraRow(
+              title: l.setDnsListen,
+              trailing: IskraTrailing.value(dns.listen),
+              onTap: () => input(
+                l.setDnsListen,
+                dns.listen,
+                (d, v) => d.copyWith(listen: v),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
