@@ -356,4 +356,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.overrideRules, isEmpty);
   });
+
+  testWidgets(
+    'a single-label suffix rule keeps working when its target changes',
+    (tester) async {
+      final repo = FakeProfileEditRepo();
+      await _pump(
+        tester,
+        repo: repo,
+        profile: _fileProfile,
+        rules: const [Rule(id: 7, value: 'DOMAIN-SUFFIX,local,DIRECT')],
+      );
+      await tester.tap(find.text('local'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Блок'));
+      await tester.tap(find.text('Сохранить'));
+      await tester.pumpAndSettle();
+      expect(find.text('Не подходит для этого типа'), findsNothing);
+      expect(_values(repo), ['DOMAIN-SUFFIX,local,REJECT']);
+    },
+  );
 }
