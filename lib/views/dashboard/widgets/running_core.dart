@@ -41,8 +41,7 @@ class RunningCoreNote extends ConsumerWidget {
       padding: const EdgeInsets.only(top: 10),
       child: CommonCard(
         radius: 18,
-        onPressed: () =>
-            BaseNavigator.push(context, const CoreVersionView()),
+        onPressed: () => BaseNavigator.push(context, const CoreVersionView()),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(
