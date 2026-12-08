@@ -27,8 +27,8 @@ extension BackupControllerExt on AppController {
   }
 
   Future<String> backup() async {
-    final profileFileNames = _ref.read(
-      profilesProvider.select((state) => state.map((item) => item.fileName)),
+    final profileIds = _ref.read(
+      profilesProvider.select((state) => state.map((item) => item.id)),
     );
     final scriptFileNames = await _ref.read(
       scriptsProvider.future.select(
@@ -48,7 +48,7 @@ extension BackupControllerExt on AppController {
       }
     }
     return await backupTask(configMap, [
-      ...profileFileNames,
+      ...profileIds.expand(profileBackupFiles),
       ...scriptFileNames,
     ]);
   }
@@ -88,10 +88,6 @@ extension BackupControllerExt on AppController {
         isOverride: isOverride,
         networkRules: migrationData.networkRules,
       );
-      // What was downloaded here says nothing about a profile from elsewhere.
-      for (final profile in migrationData.profiles) {
-        await profile.forgetEdits();
-      }
       if (fromSibling) {
         // The files of the profiles and scripts the transfer replaced.
         await _deleteStoreFilesExcept(

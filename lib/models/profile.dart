@@ -235,12 +235,6 @@ extension ProfileExtension on Profile {
   Future<Set<String>> readReleasedApps() async =>
       decodeReleasedApps(await releasedAppsFile);
 
-  // What the app remembers of a profile beside its file, forgotten with it.
-  Future<void> forgetEdits() async {
-    await (await originalFile).safeDelete();
-    await (await releasedAppsFile).safeDelete();
-  }
-
   // The subscription as last downloaded, to tell the edits made since.
   Future<File> get originalFile async =>
       File(await appPath.getOriginalPath(id.toString()));
