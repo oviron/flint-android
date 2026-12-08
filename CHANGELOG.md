@@ -1,5 +1,7 @@
 # Changelog
 
+Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`) are not listed here: each carries its source commit in its own release notes.
+
 ## [Unreleased]
 
 - **Canary channel:** a separate app, Flint Canary (`io.github.oviron.flint.canary`), built by the `canary` workflow on each push to the `canary` branch or on demand and published as prereleases `canary-<N>` (version `X.Y.Z-canary.N`, last 50 kept). It installs beside stable Flint, updates itself hourly and only to newer canary builds; stable keeps reading `/releases/latest` and never sees a canary.
@@ -7,13 +9,16 @@
 
 ## v0.2.7 - 2026-12-07
 
-- **Release versioning:** bump `pubspec.yaml` version to `0.2.7+2026120701` so built APK filenames and `versionCode` match the release tag, and verify tag-to-`pubspec.yaml` parity in CI.
+- **Release versioning:** bump `pubspec.yaml` version to `0.2.7+2026120701` so built APK filenames and `versionCode` match the release tag, and verify tag-to-`pubspec.yaml` parity in CI. The `v0.2.4` and `v0.2.6` releases shipped APKs built as `0.2.3`, so installed apps never updated to them; `v0.2.7` is the first release that carries their changes to existing installs.
 
-## v0.2.5 - 2026-12-07
+## v0.2.6 - 2026-12-07
+
+`v0.2.5` was tagged but never published; its changes shipped here.
 
 - **Hybrid post-quantum `.aar.sig` verification:** upgrade BouncyCastle (`bcpg-jdk18on` / `bcprov-jdk18on`) to `1.80`, bundle `oviron-signing-hybrid.pub`, and verify both Ed25519 and ML-DSA-65 (`.aar.sig`) alongside OpenPGP (`.aar.asc`) in `AarInstaller` and `setup.dart` (keeping `.aar.asc`-only fallback for older AAR releases without `.aar.sig`).
 - **Core update:** bump pinned `libmihomo-android` to `v0.3.16`.
 - **WireGuard PQ defense:** emit a non-blocking warning when importing or applying WireGuard profiles that omit `pre-shared-key`, recommending a 256-bit PSK for post-quantum symmetric defense.
+- **Build:** `setup.dart` fetches the SHA-256-pinned `bcprov-jdk18on-1.80.jar` itself instead of through `gradlew`.
 
 ## v0.2.4 - 2026-12-07
 

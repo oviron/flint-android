@@ -2,12 +2,15 @@
 
 ## Supported Versions
 
-Security updates are applied to the latest release on `main`:
+Security updates are applied to the latest stable release:
 
 | Version | Supported |
 | :--- | :--- |
 | `0.2.x` | Yes |
 | `< 0.2.0` | No |
+| Canary builds (`X.Y.Z-canary.N`) | Only the newest; fixes ship as the next canary |
+
+Reports against a canary build are welcome; note its version from *About*.
 
 ## Reporting a Vulnerability
 

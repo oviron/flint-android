@@ -67,7 +67,7 @@ Flint запускает [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo)
 - **Смена ядра на телефоне и встроенная база GeoSite:** из коробки работает `mihomo v1.19.34`, а в «Версии ядра» можно переключиться на сборки `oviron/mihomo` (`compat` или `full`). В APK вшита базовая база GeoSite с фоновым автообновлением — первое подключение не зависнет в сети с заблокированным GitHub.
 - **Подписки и квоты:** импорт Xray/V2Ray-подписок с группировкой и отображением остатка трафика и срока действия (`Subscription-Userinfo`).
 - **Диагностика:** история DNS-запросов ядра, проверка выходного IP через `WithSpecialProxy` (работает даже на белых списках с `MATCH,REJECT`), настраиваемый MTU туннеля (по умолчанию `1400`) и поддержка разрешения локальной сети Android 17 (`API 37`).
-- **Встроенное автообновление:** подписанные релизные сборки раз в сутки (или вручную в *Общих настройках*) проверяют GitHub Releases, скачивают APK напрямую через физическую сеть с автоматическим фоллбэком на локальный прокси при включённом VPN и проверяют SHA-256 digest, ABI, рост `versionCode` и сертификат подписи перед установкой через `PackageInstaller`.
+- **Встроенное автообновление:** stable-сборки проверяют GitHub Releases раз в сутки, canary — раз в час, каждая только в своём канале (или вручную в *Общих настройках*). APK скачивается напрямую через физическую сеть с автоматическим фоллбэком на локальный прокси при включённом VPN; перед установкой через `PackageInstaller` проверяются SHA-256 digest, ABI, рост `versionCode`, пакет и сертификат подписи.
 - **Material You и иконка «Капитан Флинт»:** светлая, тёмная и чисто-чёрная AMOLED-темы, динамические цвета, локализация (`ru`, `en`, `ja`, `zh_CN`), а также опциональная пиратская иконка в настройках темы — для лаунчера (включая монохром Material You), заставки, плитки быстрых настроек, виджета, ярлыка, Recents и уведомлений (где позволяет оболочка).
 
 ## Установка
@@ -86,16 +86,17 @@ Flint запускает [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo)
 adb install -r Flint-<version>-android-arm64-v8a.apk
 ```
 
-Идентификатор релизного пакета — `io.github.oviron.flint` (локальные dev-сборки используют `io.github.oviron.flint.dev`, их можно держать рядом).
+### Каналы выпуска
 
-### Canary-сборки
+| Канал | Приложение | Идентификатор пакета | Откуда | Обновления |
+| :--- | :--- | :--- | :--- | :--- |
+| **Stable** | Flint | `io.github.oviron.flint` | [последний релиз](https://github.com/oviron/flint-android/releases/latest) (`vX.Y.Z`) | в приложении, только до новых stable-релизов |
+| **Canary** | Flint Canary | `io.github.oviron.flint.canary` | pre-release `canary-<N>` на странице [релизов](https://github.com/oviron/flint-android/releases) | в приложении, только до новых canary-сборок |
+| **Dev** | Flint Dev | `io.github.oviron.flint.dev` | локальные сборки из исходников | нет |
 
-Canary-сборки несут самые свежие изменения, иногда по нескольку раз в день, и могут ломаться. Это отдельное приложение **Flint Canary** (`io.github.oviron.flint.canary`): оно ставится рядом со стабильным, со своими профилями и настройками.
+Каналы — отдельные приложения: ставятся рядом, у каждого свои профили и настройки. В Android одновременно работает только один VPN, поэтому включение одного приложения выключает другое.
 
-- Скачать можно на странице [релизов](https://github.com/oviron/flint-android/releases): pre-release с тегом `canary-<N>`, APK `Flint-<X.Y.Z>-canary.<N>-android-<abi>.apk`.
-- Flint Canary обновляется только до более новых canary-сборок, а стабильный Flint никогда не предлагает canary. Чтобы уйти с canary, удалите Flint Canary.
-- В Android одновременно работает только один VPN: включение одного приложения выключает другое.
-- Хранятся только последние 50 canary-сборок.
+Canary-сборки несут самые свежие изменения, иногда по нескольку раз в день, и могут ломаться. Их APK называются `Flint-<X.Y.Z>-canary.<N>-android-<abi>.apk`, хранятся последние 50. Стабильный Flint никогда не предлагает canary; чтобы уйти с canary, удалите Flint Canary.
 
 ## Сборка из исходников
 
@@ -110,7 +111,7 @@ cd flint-android
 dart setup.dart android          # все 3 ABI; --arch arm64 для одного ABI
 ```
 
-Скрипт скачивает закреплённую версию `libmihomo-android-<version>.aar` в `android/core/libs/`, проверяет её SHA-256 и GPG-подпись (`scripts/oviron-signing.pub.asc`) и собирает split-APK в `dist/`.
+Скрипт скачивает закреплённую версию `libmihomo-android-<version>.aar` в `android/core/libs/`, проверяет её SHA-256, подпись OpenPGP (`scripts/oviron-signing.pub.asc`) и гибридную подпись Ed25519 + ML-DSA-65 (`scripts/oviron-signing-hybrid.pub`) и собирает split-APK в `dist/`. Без релизного ключа подписи это сборки **Flint Dev** (`io.github.oviron.flint.dev`).
 
 **Pre-commit хук** (запускает `dart format` и `flutter analyze --fatal-infos` на staged-файлах):
 
@@ -118,7 +119,7 @@ dart setup.dart android          # все 3 ABI; --arch arm64 для одног�
 ln -s ../../scripts/pre-commit.sh .git/hooks/pre-commit
 ```
 
-CI проверяет форматирование, статический анализ, тесты, неиспользуемый код (DCM), Kotlin `detekt`, паритет ключей локализации, `shellcheck`, `gitleaks`, выравнивание нативных библиотек под страницы 16 КБ и smoke-запуск APK на эмуляторе при публикации релизных тегов.
+CI (`build.yaml`) проверяет форматирование, статический анализ, тесты, неиспользуемый код (DCM), Kotlin `detekt`, паритет ключей локализации, `shellcheck`, `gitleaks`, выравнивание нативных библиотек под страницы 16 КБ и smoke-запуск APK на эмуляторе при публикации релизных тегов. Canary-сборки делает `canary.yaml` на каждый push в ветку `canary`: анализ и тесты, затем проверка пакета, версии, подписи, выравнивания и размера каждого APK перед публикацией pre-release.
 
 </details>
 
