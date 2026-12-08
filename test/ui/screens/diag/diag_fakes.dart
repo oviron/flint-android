@@ -145,16 +145,21 @@ class FakeDiagSource extends DiagSource {
     int profileId,
   ) async => (exitGroup: 'Proxy', servers: servers);
 
-  @override
-  Future<List<String>> overrideRules(int profileId) async => overrides;
-
+  /// Stands for the core config builder: [overrides] come first, as the
+  /// builder puts the Override rules before the profile's.
   @override
   Future<String?> editRules(
     int profileId,
-    List<RoutingRule>? Function(List<RoutingRule> rules) edit,
-  ) async {
+    List<RoutingRule>? Function(List<RoutingRule> rules) edit, {
+    String? Function(List<String> coreRules)? check,
+  }) async {
     final next = edit(rules);
     if (next == null) return null;
+    final refusal = check?.call([
+      ...overrides,
+      for (final r in next) r.serialize(),
+    ]);
+    if (refusal != null) return refusal;
     if (writeError != null) return writeError;
     writes++;
     rules = next;

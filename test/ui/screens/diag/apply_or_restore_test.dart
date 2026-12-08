@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -126,5 +127,73 @@ void main() {
       throwsStateError,
     );
     expect(await tasks.run(() async => 1), 1);
+  });
+
+  group('editProfileFile', () {
+    late String file;
+    late List<String> events;
+    late bool accepts;
+
+    Future<String?> run({
+      Future<void> Function()? duringValidation,
+      String? refuse,
+      bool active = true,
+    }) => editProfileFile(
+      read: () async => file,
+      write: (text) async {
+        events.add('write $text');
+        file = text;
+      },
+      edit: (raw) => '$raw+rule',
+      validate: (next) async {
+        await duringValidation?.call();
+        return '';
+      },
+      check: (next) async => refuse,
+      apply: active
+          ? ({required bool stopOnFailure}) async {
+              events.add('apply');
+              return file == 'v1+rule' ? accepts : true;
+            }
+          : null,
+      touch: () => events.add('touch'),
+      changedMeanwhile: 'changed',
+      refused: 'refused',
+    );
+
+    setUp(() {
+      file = 'v1';
+      events = [];
+      accepts = true;
+    });
+
+    test('writes, applies, then tells the profile changed', () async {
+      expect(await run(), isNull);
+      expect(file, 'v1+rule');
+      expect(events, ['write v1+rule', 'apply', 'touch']);
+    });
+
+    test('a profile saved during validation is never overwritten', () async {
+      final result = await run(
+        duringValidation: () async => file = 'v2 from a subscription update',
+      );
+      expect(result, 'changed');
+      expect(file, 'v2 from a subscription update');
+      expect(events, isEmpty);
+    });
+
+    test('a refusing check leaves the file alone', () async {
+      expect(await run(refuse: 'shadowed'), 'shadowed');
+      expect(file, 'v1');
+      expect(events, isEmpty);
+    });
+
+    test('a refused apply restores the file before the profile is marked '
+        'changed', () async {
+      accepts = false;
+      expect(await run(), 'refused');
+      expect(file, 'v1');
+      expect(events, ['write v1+rule', 'apply', 'write v1', 'apply', 'touch']);
+    });
   });
 }

@@ -18,17 +18,20 @@ extension RoutingConstructorController on AppController {
 
   // Materializes [model] onto the live profile (rest preserved) and hot-applies
   // on the active profile. Returns a validation error (file untouched) or null.
-  Future<String?> writeRoutingModel(int profileId, RoutingModel model) async {
-    final file = File(await appPath.getProfilePath(profileId.toString()));
-    final raw = await file.exists() ? await file.readAsString() : 'rules: []\n';
-    final String next;
-    try {
-      next = model.toYaml(raw);
-    } on ProfileRulesWriteException catch (e) {
-      return e.message;
-    }
-    return _writeValidatedApply(file, profileId, next);
-  }
+  Future<String?> writeRoutingModel(int profileId, RoutingModel model) =>
+      profileEdits.run(() async {
+        final file = File(await appPath.getProfilePath(profileId.toString()));
+        final raw = await file.exists()
+            ? await file.readAsString()
+            : 'rules: []\n';
+        final String next;
+        try {
+          next = model.toYaml(raw);
+        } on ProfileRulesWriteException catch (e) {
+          return e.message;
+        }
+        return _writeValidatedApply(file, profileId, next);
+      });
 
   // Switches tunnel mode, preserving each mode's app selection via the
   // per-profile stash so passing through `all` never loses a list. Returns a
@@ -67,25 +70,51 @@ extension RoutingConstructorController on AppController {
   // Edits the profile's `rules:` list in place: the lines [edit] leaves alone
   // stay as written, where a model rewrite would turn an app routed to a group
   // into one routed to the exit group. A null from [edit] leaves the file
-  // alone. When the running core then refuses the edit, the file goes back as
-  // it was. One such edit runs at a time. Returns the refusal, or null.
+  // alone. [check] sees the rules of the config the core would run, built as
+  // for the core (Override or script included), and may refuse. See
+  // [editProfileFile] for the rest. Returns the refusal, or null.
   Future<String?> editProfileRules(
     int profileId,
-    List<RoutingRule>? Function(List<RoutingRule> rules) edit,
-  ) => profileEdits.run(() async {
+    List<RoutingRule>? Function(List<RoutingRule> rules) edit, {
+    String? Function(List<String> coreRules)? check,
+  }) => profileEdits.run(() async {
     final file = File(await appPath.getProfilePath(profileId.toString()));
-    final raw = await file.exists() ? await file.readAsString() : 'rules: []\n';
-    final doc = ProfileRulesDocument(raw);
-    final String next;
-    try {
-      final rules = edit(doc.rules);
-      if (rules == null) return null;
-      next = doc.withRules(rules);
-    } on ProfileRulesWriteException catch (e) {
-      return e.message;
-    }
-    return _writeValidatedApply(file, profileId, next, restore: raw);
+    Future<String> read() async =>
+        await file.exists() ? await file.readAsString() : 'rules: []\n';
+    return editProfileFile(
+      read: read,
+      write: file.safeWriteAsString,
+      edit: (raw) {
+        final doc = ProfileRulesDocument(raw);
+        final rules = edit(doc.rules);
+        return rules == null ? null : doc.withRules(rules);
+      },
+      validate: coreController.validateConfigWithData,
+      check: check == null
+          ? null
+          : (next) async => check(await coreRulesFor(profileId, next)),
+      apply: profileId == _ref.read(currentProfileIdProvider)
+          ? ({required bool stopOnFailure}) {
+              _ref.invalidate(effectiveAccessControlProvider);
+              return applyProfile(force: true, stopOnFailure: stopOnFailure);
+            }
+          : null,
+      touch: () => _touchProfile(profileId),
+      changedMeanwhile: appLocalizations.diagProfileChanged,
+      refused: appLocalizations.diagApplyFailed,
+    );
   });
+
+  // The rules of the config the core would run for [profileId] with [yaml]
+  // as its file: the builder the core's setup uses.
+  Future<List<String>> coreRulesFor(int profileId, String yaml) async {
+    final config = await getProfile(
+      setupState: await _ref.read(setupStateProvider(profileId).future),
+      patchConfig: _ref.read(patchClashConfigProvider),
+      rawYaml: yaml,
+    );
+    return [for (final rule in config['rules'] as List? ?? const []) '$rule'];
+  }
 
   // Marks the profile as changed, so everything keyed on its file (the
   // Network Rules bake) reads it again.
@@ -97,40 +126,21 @@ extension RoutingConstructorController on AppController {
   }
 
   // Validate the candidate config, persist it, and hot-apply when it targets the
-  // active profile. Returns a validation error (file untouched) or null. With
-  // [restore], a core that refuses to run the saved file gets [restore] back,
-  // unless the file changed again meanwhile, and the tunnel stays up on the
-  // config it ran before.
+  // active profile. Returns a validation error (file untouched) or null.
   Future<String?> _writeValidatedApply(
     File file,
     int profileId,
-    String next, {
-    String? restore,
-  }) async {
+    String next,
+  ) async {
     final error = await coreController.validateConfigWithData(next);
     if (error.isNotEmpty) return error;
     await file.safeWriteAsString(next);
+    // Like a raw-editor save, so everything keyed on the file (Network Rules bake) sees the edit.
     _touchProfile(profileId);
     if (profileId == _ref.read(currentProfileIdProvider)) {
       // The apply compares the tunnel's app list with this off-graph YAML read.
-      return applyOrRestore(
-        apply: ({required bool stopOnFailure}) {
-          _ref.invalidate(effectiveAccessControlProvider);
-          return applyProfile(force: true, stopOnFailure: stopOnFailure);
-        },
-        restore: restore == null
-            ? null
-            : () async {
-                final restored = await restoreIfUnchanged(
-                  read: file.readAsString,
-                  write: file.safeWriteAsString,
-                  written: next,
-                  previous: restore,
-                );
-                if (restored) _touchProfile(profileId);
-              },
-        refusal: appLocalizations.diagApplyFailed,
-      );
+      _ref.invalidate(effectiveAccessControlProvider);
+      await applyProfile(force: true);
     }
     return null;
   }
@@ -166,16 +176,50 @@ Future<bool> restoreIfUnchanged({
   return true;
 }
 
-// Runs profile edits one after another, so an edit that is refused and
-// restored never overlaps one that started after it.
-class SerialTasks {
-  Future<void> _tail = Future.value();
-
-  Future<T> run<T>(Future<T> Function() task) {
-    final result = _tail.then((_) => task());
-    _tail = result.then<void>((_) {}, onError: (_) {});
-    return result;
+// One edit of a profile file: [edit] the text read, [validate] the result,
+// let [check] refuse it, then write it only if the file still holds what was
+// read (a subscription update saved meanwhile wins), and apply it when it is
+// the active profile ([apply] not null). A refused apply puts the old text
+// back (see [applyOrRestore]). [touch] tells the profile's readers (the
+// Network Rules bake) after the outcome is known. Returns the refusal, or
+// null.
+Future<String?> editProfileFile({
+  required Future<String> Function() read,
+  required Future<void> Function(String text) write,
+  required String? Function(String raw) edit,
+  required Future<String> Function(String next) validate,
+  Future<String?> Function(String next)? check,
+  Future<bool> Function({required bool stopOnFailure})? apply,
+  required void Function() touch,
+  required String changedMeanwhile,
+  required String refused,
+}) async {
+  final raw = await read();
+  final String? next;
+  try {
+    next = edit(raw);
+  } on ProfileRulesWriteException catch (e) {
+    return e.message;
   }
+  if (next == null) return null;
+  final error = await validate(next);
+  if (error.isNotEmpty) return error;
+  final refusal = await check?.call(next);
+  if (refusal != null) return refusal;
+  if (await read() != raw) return changedMeanwhile;
+  await write(next);
+  final result = apply == null
+      ? null
+      : await applyOrRestore(
+          apply: apply,
+          restore: () => restoreIfUnchanged(
+            read: read,
+            write: write,
+            written: next!,
+            previous: raw,
+          ),
+          refusal: refused,
+        );
+  touch();
+  return result;
 }
-
-final profileEdits = SerialTasks();

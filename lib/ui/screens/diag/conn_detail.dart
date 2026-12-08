@@ -74,34 +74,36 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
     final meta = _info.metadata;
     setState(() => _busy = true);
     TypedRule? line;
-    RoutingRule? replaced;
+    AddressPlacement? placement;
     String? shadow;
+    String? maybe;
     // What went wrong, as the person reads it; null when the rule holds.
     String? notice;
     try {
       final routes = await source.profileRoutes(profileId);
-      final overrides = await source.overrideRules(profileId);
       if (dest is! ToBypass &&
           routes.servers.contains(rule.input.toLowerCase())) {
         notice = l10n.diagServerAddress;
       } else {
         final added = line = addressRoutingRule(rule, dest, routes.exitGroup);
-        final error = await source.editRules(profileId, (rules) {
-          final placed = placeAddressRule(rules, added);
-          final first = firstMatchingRule(
-            [...overrides, for (final r in placed.rules) r.serialize()],
-            host: meta.host,
-            ip: meta.destinationIP,
-            process: meta.process,
-          );
-          final firstRule = first == null ? null : RoutingRule.parse(first);
-          if (firstRule is TypedRule && firstRule.target != added.target) {
-            shadow = first;
-            return null;
-          }
-          replaced = placed.replaced;
-          return placed.rules;
-        });
+        final error = await source.editRules(
+          profileId,
+          (rules) => (placement = placeAddressRule(rules, added)).rules,
+          // The rules as the core will read them, Override or script
+          // included: the new one must come first for this connection.
+          check: (coreRules) {
+            final verdict = judgeRule(
+              coreRules,
+              added,
+              host: meta.host,
+              ip: meta.destinationIP,
+              port: meta.destinationPort,
+              process: meta.process,
+            );
+            maybe = verdict.maybe;
+            return shadow = verdict.shadow;
+          },
+        );
         notice = switch ((shadow, error)) {
           (final String rule, _) => l10n.diagRuleShadowed(rule),
           (_, final String e) when e == l10n.diagApplyFailed => e,
@@ -127,12 +129,15 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
       return;
     }
     final added = line!;
-    final previous = replaced;
+    final placed = placement!;
+    final caution = maybe;
     showUndoSnackBar(
       host,
-      message: l10n.diagRuleAdded(rule.value),
+      message: caution == null
+          ? l10n.diagRuleAdded(rule.value)
+          : l10n.diagRuleMaybe(caution),
       onUndo: () => unawaited(
-        _undo(source, host, l10n, profileId, added, previous).then((undone) {
+        _undo(source, host, l10n, profileId, added, placed).then((undone) {
           if (!undone || !mounted) return;
           setState(() => _added = null);
         }),
@@ -146,13 +151,14 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
     AppLocalizations l10n,
     int profileId,
     TypedRule line,
-    RoutingRule? replaced,
+    AddressPlacement placed,
   ) async {
     String? error;
     try {
       error = await source.editRules(
         profileId,
-        (rules) => unplaceAddressRule(rules, line, replaced),
+        (rules) =>
+            unplaceAddressRule(rules, line, placed.replaced, placed.index),
       );
     } catch (e) {
       error = '$e';
@@ -180,6 +186,14 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
     final l10n = AppLocalizations.of(context);
     final t = context.iskra;
     final profile = ref.watch(currentProfileProvider);
+    // Outside «По правилам» the core ignores the profile's rules, so a rule
+    // for this address would claim an effect it does not have.
+    final mode = ref.watch(patchClashConfigProvider.select((c) => c.mode));
+    final modeNote = switch (mode) {
+      Mode.rule => null,
+      Mode.global => l10n.diagModeGlobal,
+      Mode.direct => l10n.diagModeDirect,
+    };
     final kind = routeKindOf(_info);
     final process = _info.metadata.process;
     final rule = addressRuleFor(_info);
@@ -267,7 +281,11 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
                       IskraChip.choice(
                         label: label,
                         selected: _added == dest,
-                        onTap: profile == null || _busy || _added == dest
+                        onTap:
+                            profile == null ||
+                                modeNote != null ||
+                                _busy ||
+                                _added == dest
                             ? null
                             : () => _addRule(rule, dest),
                       ),
@@ -279,7 +297,8 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
                 child: Text(
                   profile == null
                       ? l10n.diagNoProfile
-                      : l10n.diagAddRuleHint(rule.value, profile.realLabel),
+                      : modeNote ??
+                            l10n.diagAddRuleHint(rule.value, profile.realLabel),
                   style: IskraType.caption.copyWith(color: t.text2),
                 ),
               ),

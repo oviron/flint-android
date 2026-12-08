@@ -6899,6 +6899,46 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `The profile changed while the rule was being checked; nothing was saved. Try again.`
+  String get diagProfileChanged {
+    return Intl.message(
+      'The profile changed while the rule was being checked; nothing was saved. Try again.',
+      name: 'diagProfileChanged',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `In «All through proxy» mode the profile's rules do not apply. Add a rule for this address in «By rules» mode.`
+  String get diagModeGlobal {
+    return Intl.message(
+      'In «All through proxy» mode the profile\'s rules do not apply. Add a rule for this address in «By rules» mode.',
+      name: 'diagModeGlobal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `In «No proxy» mode the profile's rules do not apply. Add a rule for this address in «By rules» mode.`
+  String get diagModeDirect {
+    return Intl.message(
+      'In «No proxy» mode the profile\'s rules do not apply. Add a rule for this address in «By rules» mode.',
+      name: 'diagModeDirect',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rule saved, but «{rule}» comes first and may catch this address.`
+  String diagRuleMaybe(Object rule) {
+    return Intl.message(
+      'Rule saved, but «$rule» comes first and may catch this address.',
+      name: 'diagRuleMaybe',
+      desc: '',
+      args: [rule],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

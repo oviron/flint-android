@@ -1,8 +1,8 @@
-import 'package:flint/common/task.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
+import 'package:flint/services/profile_setup_service.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/diag/diag_logic.dart';
@@ -124,7 +124,7 @@ rules:
 
       final after = ProfileRulesDocument(added);
       final undone = after.withRules(
-        unplaceAddressRule(after.rules, line, placed.replaced),
+        unplaceAddressRule(after.rules, line, placed.replaced, placed.index),
       );
       expect(lines(undone), lines(profile));
       // Byte for byte what the same writer makes of the untouched profile.
@@ -146,15 +146,20 @@ rules:
       expect(placed.rules, isNot(contains(bypass)));
       expect(placed.rules.indexOf(block), 1);
       expect(
-        firstMatchingRule(
+        judgeRule(
           [for (final r in placed.rules) r.serialize()],
+          block,
           host: '',
           ip: '178.217.98.148',
+          port: '853',
           process: '',
         ),
-        block.serialize(),
+        (shadow: null, maybe: null),
       );
-      expect(unplaceAddressRule(placed.rules, block, placed.replaced), rules);
+      expect(
+        unplaceAddressRule(placed.rules, block, placed.replaced, placed.index),
+        rules,
+      );
     });
 
     test('the run keeps other addresses and stops at the first app route', () {
@@ -178,57 +183,165 @@ rules:
     });
   });
 
-  group('firstMatchingRule', () {
-    test('reads rules in order and passes over what it cannot judge', () {
+  test('undo puts back exactly the line it replaced, '
+      'whatever copies of it stand lower', () {
+    const direct = TypedRule(
+      action: RuleAction.DOMAIN,
+      value: 'example.com',
+      target: 'DIRECT',
+    );
+    const broader = TypedRule(
+      action: RuleAction.DOMAIN_SUFFIX,
+      value: 'example.com',
+      target: 'REJECT',
+    );
+    final rules = <RoutingRule>[direct, broader, direct];
+    final block = addressRoutingRule(
+      const AddressRule(RuleAction.DOMAIN, 'example.com'),
+      toBlock,
+      'Proxy',
+    );
+    final placed = placeAddressRule(rules, block);
+    expect(placed.rules, [block, broader, direct]);
+    expect(
+      unplaceAddressRule(placed.rules, block, placed.replaced, placed.index),
+      rules,
+    );
+  });
+
+  group('judgeRule', () {
+    const block = TypedRule(
+      action: RuleAction.DOMAIN,
+      value: 'example.com',
+      target: 'REJECT',
+    );
+    RuleVerdict judge(
+      List<String> lines, {
+      String ip = '',
+      String port = '443',
+    }) => judgeRule(
+      [...lines, block.serialize(), 'MATCH,Proxy'],
+      block,
+      host: 'example.com',
+      ip: ip,
+      port: port,
+      process: 'com.app',
+    );
+
+    test('a rule that surely matches first with another target shadows', () {
       expect(
-        firstMatchingRule(
-          [
-            'GEOIP,RU,DIRECT',
-            'IP-CIDR,192.168.0.0/16,DIRECT,no-resolve',
-            'MATCH,Proxy',
-          ],
-          host: '',
-          ip: '192.168.1.5',
-          process: '',
-        ),
-        'IP-CIDR,192.168.0.0/16,DIRECT,no-resolve',
+        judge(['DOMAIN-SUFFIX,example.com,DIRECT']).shadow,
+        'DOMAIN-SUFFIX,example.com,DIRECT',
       );
       expect(
-        firstMatchingRule(
-          ['PROCESS-NAME,com.app,Work', 'DOMAIN-SUFFIX,example.com,REJECT'],
-          host: 'cdn.example.com',
-          ip: '',
-          process: 'com.other',
-        ),
-        'DOMAIN-SUFFIX,example.com,REJECT',
+        judge(['PROCESS-NAME,com.app,Work']).shadow,
+        'PROCESS-NAME,com.app,Work',
+      );
+      expect(
+        judge(['DST-PORT,400-500,DIRECT']).shadow,
+        'DST-PORT,400-500,DIRECT',
+      );
+      expect(
+        judge([
+          'IP-CIDR,192.168.0.0/16,DIRECT,no-resolve',
+        ], ip: '192.168.1.5').shadow,
+        'IP-CIDR,192.168.0.0/16,DIRECT,no-resolve',
       );
     });
 
-    test('an Override rule comes before the profile in the built config, '
-        'so it can hide a new rule for the same address', () async {
-      final config = await makeRealProfileTask(
-        const MakeRealProfileState(
-          profilesPath: '/profiles',
-          rawConfig: {
-            'rules': ['DOMAIN,example.com,REJECT', 'MATCH,Proxy'],
-          },
-          realPatchConfig: defaultClashConfig,
+    test('the same target, a miss or the core\'s own traffic do not', () {
+      expect(
+        judge([
+          'DOMAIN-SUFFIX,example.com,REJECT',
+          'DOMAIN,other.example,DIRECT',
+          'IN-TYPE,INNER,DIRECT',
+          'GEOIP,private,DIRECT',
+        ], ip: '93.184.216.34'),
+        (shadow: null, maybe: null),
+      );
+    });
+
+    test('what cannot be judged here is reported as maybe', () {
+      final verdict = judge(['GEOIP,NL,DIRECT', 'RULE-SET,ads,DIRECT']);
+      expect(verdict.shadow, isNull);
+      expect(verdict.maybe, 'GEOIP,NL,DIRECT');
+    });
+  });
+
+  group('the check reads the config the core is built from', () {
+    SetupState state(OverwriteType type, {Script? script}) => SetupState(
+      profileId: 1,
+      profileLastUpdateDate: 1,
+      overwriteType: type,
+      addedRules: const [Rule(id: 1, value: 'DOMAIN,example.com,DIRECT')],
+      script: script,
+      overrideDns: false,
+      dns: defaultDns,
+      dnsOverrideKeys: const {},
+    );
+    const block = TypedRule(
+      action: RuleAction.DOMAIN,
+      value: 'example.com',
+      target: 'REJECT',
+    );
+
+    Future<List<String>> build(
+      SetupState setupState, {
+      List<String> Function(List<String> rules)? script,
+    }) async {
+      final service = ProfileSetupService(
+        loadRawProfile: (_) async => {
+          'rules': [block.serialize(), 'MATCH,Proxy'],
+        },
+        evaluateScript: (_, raw) async => {
+          ...raw,
+          'rules': script!((raw['rules'] as List).cast<String>()),
+        },
+        loadScriptContent: (_) async => 'main',
+      );
+      final config = await service.buildConfig(
+        ProfileSetupRequest(
+          setupState: setupState,
+          patchConfig: defaultClashConfig,
+          routeMode: RouteMode.config,
           overrideDns: false,
           appendSystemDns: false,
-          addedRules: [Rule(id: 1, value: 'DOMAIN-SUFFIX,example.com,DIRECT')],
-          defaultUA: 'ua',
+          profilesPath: '/profiles',
+          defaultUserAgent: 'ua',
           geoUpdateInterval: GeoUpdateInterval.off,
         ),
       );
-      expect(
-        firstMatchingRule(
-          (config['rules'] as List).cast<String>(),
-          host: 'example.com',
-          ip: '',
-          process: '',
-        ),
-        'DOMAIN-SUFFIX,example.com,DIRECT',
+      return [for (final r in config['rules'] as List) '$r'];
+    }
+
+    RuleVerdict judge(List<String> rules) => judgeRule(
+      rules,
+      block,
+      host: 'example.com',
+      ip: '',
+      port: '443',
+      process: '',
+    );
+
+    test('the standard Override comes first and hides the rule', () async {
+      final rules = await build(state(OverwriteType.standard));
+      expect(judge(rules).shadow, 'DOMAIN,example.com,DIRECT');
+    });
+
+    test('with a script, the stored Override is left out '
+        'and what the script puts first counts', () async {
+      final script = Script(id: 1, label: 's', lastUpdateTime: DateTime(2026));
+      final untouched = await build(
+        state(OverwriteType.script, script: script),
+        script: (rules) => rules,
       );
+      expect(judge(untouched), (shadow: null, maybe: null));
+
+      final reordered = await build(
+        state(OverwriteType.script, script: script),
+        script: (rules) => ['DOMAIN-KEYWORD,example,DIRECT', ...rules],
+      );
+      expect(judge(reordered).shadow, 'DOMAIN-KEYWORD,example,DIRECT');
     });
   });
 

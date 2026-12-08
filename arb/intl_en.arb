@@ -866,5 +866,9 @@
   "diagUndoFailed": "Could not undo: {error}",
   "diagExportShown": "Export the lines shown",
   "diagRuleShadowed": "It would not take effect: «{rule}» comes first. Change or remove that rule in the profile or in Override.",
-  "diagServerAddress": "This is the address of a VPN server: such a rule would cut the connection."
+  "diagServerAddress": "This is the address of a VPN server: such a rule would cut the connection.",
+  "diagProfileChanged": "The profile changed while the rule was being checked; nothing was saved. Try again.",
+  "diagModeGlobal": "In «All through proxy» mode the profile's rules do not apply. Add a rule for this address in «By rules» mode.",
+  "diagModeDirect": "In «No proxy» mode the profile's rules do not apply. Add a rule for this address in «By rules» mode.",
+  "diagRuleMaybe": "Rule saved, but «{rule}» comes first and may catch this address."
 }

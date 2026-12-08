@@ -284,7 +284,7 @@ extension ProfileExtension on Profile {
         throw message;
       }
       final mFile = await file;
-      await tempFile.copy(mFile.path);
+      await profileEdits.run(() => tempFile.copy(mFile.path));
       _logImportWarnings(bytes);
       return copyWith(lastUpdateDate: DateTime.now());
     } finally {

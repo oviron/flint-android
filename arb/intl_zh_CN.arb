@@ -866,5 +866,9 @@
   "diagUndoFailed": "无法撤销：{error}",
   "diagExportShown": "导出显示的日志",
   "diagRuleShadowed": "不会生效：「{rule}」会先匹配。请在配置或覆写中修改或删除该规则。",
-  "diagServerAddress": "这是 VPN 服务器的地址：这样的规则会切断连接。"
+  "diagServerAddress": "这是 VPN 服务器的地址：这样的规则会切断连接。",
+  "diagProfileChanged": "检查规则期间配置已更改，未保存任何内容。请重试。",
+  "diagModeGlobal": "在“全部走代理”模式下配置规则不生效。请在“按规则”模式下为此地址添加规则。",
+  "diagModeDirect": "在“不走代理”模式下配置规则不生效。请在“按规则”模式下为此地址添加规则。",
+  "diagRuleMaybe": "规则已保存，但「{rule}」在前，可能会先匹配此地址。"
 }

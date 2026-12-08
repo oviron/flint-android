@@ -110,8 +110,13 @@ bool isAddressRoutingRule(RoutingRule rule) =>
 bool isAboveAppRoutes(RoutingRule rule) =>
     isSafetyRoutingRule(rule) || isAddressRoutingRule(rule);
 
-/// What [placeAddressRule] did: the new rules and the line it replaced.
-typedef AddressPlacement = ({List<RoutingRule> rules, RoutingRule? replaced});
+/// What [placeAddressRule] did: the new rules, where [line] stands, and the
+/// line it replaced there.
+typedef AddressPlacement = ({
+  List<RoutingRule> rules,
+  int index,
+  RoutingRule? replaced,
+});
 
 /// [line] in the run above app routes: in place of the rule there for the
 /// same address (what the person changes, even one written in an earlier
@@ -127,52 +132,107 @@ AddressPlacement placeAddressRule(List<RoutingRule> rules, TypedRule line) {
         !r.src &&
         r.action == line.action &&
         r.value.toLowerCase() == line.value.toLowerCase()) {
-      return (rules: List.of(rules)..[i] = line, replaced: r);
+      return (rules: List.of(rules)..[i] = line, index: i, replaced: r);
     }
   }
-  return (rules: List.of(rules)..insert(end, line), replaced: null);
+  return (rules: List.of(rules)..insert(end, line), index: end, replaced: null);
 }
 
-/// Undoes [placeAddressRule]: [line] goes and what it [replaced] comes back.
+/// Undoes [placeAddressRule]: where [line] still stands at its [index], what
+/// it [replaced] goes back there exactly (a copy of it elsewhere does not
+/// count); otherwise the first [line] found is undone the same way.
 List<RoutingRule> unplaceAddressRule(
   List<RoutingRule> rules,
   TypedRule line,
   RoutingRule? replaced,
+  int index,
 ) {
-  final i = rules.indexOf(line);
-  if (i == -1) return rules;
-  final next = List.of(rules)..removeAt(i);
-  if (replaced != null && !next.contains(replaced)) next.insert(i, replaced);
+  final at = index < rules.length && rules[index] == line
+      ? index
+      : rules.indexOf(line);
+  if (at == -1) return rules;
+  final next = List.of(rules);
+  if (replaced == null) {
+    next.removeAt(at);
+  } else {
+    next[at] = replaced;
+  }
   return next;
 }
 
-/// The first of [lines], in the order the core reads them, that a
-/// connection to [host] or [ip] from [process] matches. Matchers this cannot
-/// judge here (GEOIP, RULE-SET, ports, logical rules) are passed over.
-String? firstMatchingRule(
-  Iterable<String> lines, {
+/// What the rules before [line] mean for a connection: one that surely
+/// matches it first with another target ([shadow]), or one that may and
+/// cannot be judged here ([maybe]: GEOIP by country, RULE-SET, logical
+/// rules and the like).
+typedef RuleVerdict = ({String? shadow, String? maybe});
+
+/// Reads [lines], the rules of the config the core runs, in its order up to
+/// [line] (the first copy) for a connection to [host] or [ip] on [port]
+/// from [process].
+RuleVerdict judgeRule(
+  List<String> lines,
+  TypedRule line, {
   required String host,
   required String ip,
+  required String port,
   required String process,
 }) {
-  final h = host.toLowerCase();
-  final address = ip.isNotEmpty ? ip : host;
-  for (final line in lines) {
-    final r = RoutingRule.parse(line);
-    if (r is! TypedRule || r.src) continue;
-    final v = r.value.toLowerCase();
-    final hit = switch (r.action) {
-      RuleAction.MATCH => true,
-      RuleAction.DOMAIN => h.isNotEmpty && h == v,
-      RuleAction.DOMAIN_SUFFIX => h.isNotEmpty && (h == v || h.endsWith('.$v')),
-      RuleAction.DOMAIN_KEYWORD => h.isNotEmpty && h.contains(v),
-      RuleAction.IP_CIDR || RuleAction.IP_CIDR6 => _inCidr(address, v),
-      RuleAction.PROCESS_NAME => process.isNotEmpty && process == r.value,
-      _ => false,
-    };
-    if (hit) return line;
+  final own = line.serialize();
+  String? maybe;
+  for (final text in lines) {
+    if (text == own) break;
+    final r = RoutingRule.parse(text);
+    if (r is TypedRule && r.target == line.target) continue;
+    final hit = _matches(r, host: host, ip: ip, port: port, process: process);
+    if (hit == true) return (shadow: text, maybe: null);
+    if (hit == null) maybe ??= text;
   }
-  return null;
+  return (shadow: null, maybe: maybe);
+}
+
+// True when [r] matches the connection, false when it surely does not, null
+// when that cannot be told from the connection alone.
+bool? _matches(
+  RoutingRule r, {
+  required String host,
+  required String ip,
+  required String port,
+  required String process,
+}) {
+  if (r is! TypedRule) return null;
+  if (r.src) return false;
+  final h = host.toLowerCase();
+  final v = r.value.toLowerCase();
+  final address = ip.isNotEmpty ? ip : host;
+  return switch (r.action) {
+    RuleAction.MATCH => true,
+    RuleAction.DOMAIN => h.isNotEmpty && h == v,
+    RuleAction.DOMAIN_SUFFIX => h.isNotEmpty && (h == v || h.endsWith('.$v')),
+    RuleAction.DOMAIN_KEYWORD => h.isNotEmpty && h.contains(v),
+    RuleAction.IP_CIDR || RuleAction.IP_CIDR6 => _inCidr(address, v),
+    RuleAction.PROCESS_NAME => process.isNotEmpty && process == r.value,
+    RuleAction.DST_PORT => _inPorts(port, v),
+    // Traffic of the core's own (rule providers, DoH), never an app's.
+    RuleAction.IN_TYPE => false,
+    RuleAction.GEOIP when v == 'private' || v == 'lan' =>
+      InternetAddress.tryParse(address) == null
+          ? null
+          : !shouldLookUpCountryCode(address),
+    _ => null,
+  };
+}
+
+bool? _inPorts(String port, String spec) {
+  final p = int.tryParse(port);
+  if (p == null) return null;
+  for (final part in spec.split(RegExp('[/,]'))) {
+    final range = part.split('-');
+    final lo = int.tryParse(range.first);
+    final hi = int.tryParse(range.last);
+    if (lo == null || hi == null) return null;
+    if (p >= lo && p <= hi) return true;
+  }
+  return false;
 }
 
 bool _inCidr(String address, String cidr) {

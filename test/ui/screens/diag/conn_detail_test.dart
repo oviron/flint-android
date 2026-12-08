@@ -27,6 +27,7 @@ void main() {
     TrackerInfo info, {
     bool active = true,
     Profile? profile = _profile,
+    Mode mode = Mode.rule,
   }) async {
     tester.view.physicalSize = const Size(390 * 3, 1200 * 3);
     tester.view.devicePixelRatio = 3;
@@ -36,6 +37,9 @@ void main() {
         diagSourceProvider.overrideWithValue(source),
         currentProfileProvider.overrideWithValue(profile),
         currentProfileIdProvider.overrideWithBuild((_, _) => profile?.id),
+        patchClashConfigProvider.overrideWithBuild(
+          (_, _) => ClashConfig(mode: mode),
+        ),
       ],
     );
     addTearDown(container.dispose);
@@ -213,6 +217,46 @@ void main() {
     expect(
       find.text(
         'Ядро не применило профиль с этим правилом, профиль возвращён как был.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  for (final (mode, note) in [
+    (
+      Mode.global,
+      'В режиме «Всё через прокси» правила профиля не действуют. '
+          'Правило для адреса можно добавить в режиме «По правилам».',
+    ),
+    (
+      Mode.direct,
+      'В режиме «Без прокси» правила профиля не действуют. '
+          'Правило для адреса можно добавить в режиме «По правилам».',
+    ),
+  ]) {
+    testWidgets('in ${mode.name} mode the address actions say they would not '
+        'apply', (tester) async {
+      await pumpDetail(tester, tracker('a'), mode: mode);
+      expect(find.text(note), findsOneWidget);
+      await tester.tap(find.text('Блок'));
+      await tester.pumpAndSettle();
+      expect(source.writes, 0);
+      expect(find.textContaining('Правило добавлено'), findsNothing);
+    });
+  }
+
+  testWidgets('a rule saved behind one that cannot be judged says so', (
+    tester,
+  ) async {
+    source = FakeDiagSource(overrides: const ['GEOIP,NL,DIRECT']);
+    await pumpDetail(tester, tracker('a', host: 'example.com'));
+    await tester.tap(find.text('Блок'));
+    await tester.pumpAndSettle();
+    expect(source.writes, 1);
+    expect(
+      find.text(
+        'Правило сохранено, но раньше стоит «GEOIP,NL,DIRECT»: '
+        'оно может перехватить этот адрес.',
       ),
       findsOneWidget,
     );

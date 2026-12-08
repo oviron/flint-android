@@ -6,7 +6,6 @@ import 'package:flint/controller.dart';
 import 'package:flint/core/controller.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
-import 'package:flint/database/database.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/state.dart';
@@ -88,20 +87,15 @@ class DiagSource {
     );
   }
 
-  /// The «Переопределение» rules of [profileId]: the core reads them before
-  /// the profile's own.
-  Future<List<String>> overrideRules(int profileId) async => [
-    for (final rule in await database.rulesDao.allAddedRules(profileId).get())
-      rule.value,
-  ];
-
   /// Edits the `rules:` of [profileId] in place, then validates, saves and
-  /// applies it; null from [edit] leaves the file alone. The core's refusal
+  /// applies it; null from [edit] leaves the file alone, and [check] reads
+  /// the rules of the config the core would run and may refuse. The core's refusal
   /// (the file restored), or null.
   Future<String?> editRules(
     int profileId,
-    List<RoutingRule>? Function(List<RoutingRule> rules) edit,
-  ) => appController.editProfileRules(profileId, edit);
+    List<RoutingRule>? Function(List<RoutingRule> rules) edit, {
+    String? Function(List<String> coreRules)? check,
+  }) => appController.editProfileRules(profileId, edit, check: check);
 }
 
 final diagSourceProvider = Provider<DiagSource>((_) => const DiagSource());
