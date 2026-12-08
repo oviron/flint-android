@@ -149,20 +149,16 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
       danger: true,
     );
     if (!ok || !mounted) return;
-    final error = await _repo.writeModel(
-      widget.profileId,
-      m.removeList(original.id),
-    );
+    final current = await _repo.readModel(widget.profileId);
     if (!mounted) return;
-    if (error != null) return showCoreRefusal(context, error);
-    final repo = _repo;
-    final profileId = widget.profileId;
-    showUndoSnackBar(
+    final deleted = await writeUndoable(
       context,
+      _repo,
+      widget.profileId,
+      current.removeList(original.id),
       message: l10n.edBDeleted(original.name),
-      onUndo: () => repo.writeModel(profileId, m),
     );
-    Navigator.of(context).pop();
+    if (deleted && mounted) Navigator.of(context).pop();
   }
 
   Future<void> _loadFile() async {

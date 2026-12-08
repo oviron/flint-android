@@ -46,8 +46,14 @@ abstract final class IskraRoutes {
   static Future<void> openOverride(BuildContext context, int profileId) =>
       BaseNavigator.push(context, OverrideScreen(profileId: profileId));
 
-  /// Owned by group editorA.
-  static Future<void> openRulesEditor(BuildContext context, int profileId) {
+  /// Owned by group editorA. [rule] (counted from 1 in the file's `rules:`)
+  /// or [scenario] names what to bring into view.
+  static Future<void> openRulesEditor(
+    BuildContext context,
+    int profileId, {
+    int? rule,
+    String? scenario,
+  }) {
     final profile = ProviderScope.containerOf(
       context,
       listen: false,

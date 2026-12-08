@@ -8,7 +8,6 @@ import 'package:flint/profile_routing/node_draft.dart';
 import 'package:flint/services/quickstart_config_service.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
-import 'package:flint/ui/routes.dart';
 import 'package:flint/ui/screens/editor/b/common.dart';
 import 'package:flint/ui/screens/editor/b/node_add_sheet.dart';
 import 'package:flint/ui/screens/editor/b/node_form_screen.dart';
@@ -48,21 +47,15 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
     if (mounted) setState(() => _model = model);
   }
 
-  /// Writes [next]; on success shows [done] with «Отменить», which writes
-  /// the model back as it was.
-  Future<bool> _write(RoutingModel next, {String? done}) async {
-    final before = _model;
+  /// Writes [next]; returns the core's refusal, or null.
+  Future<String?> _write(RoutingModel next) async {
     final error = await _repo.writeModel(widget.profileId, next);
-    if (!mounted) return false;
-    if (error != null) {
-      showCoreRefusal(context, error);
-      return false;
-    }
-    setState(() => _model = next);
-    if (done != null && before != null) {
-      showUndoSnackBar(context, message: done, onUndo: () => _write(before));
-    }
-    return true;
+    if (error == null && mounted) setState(() => _model = next);
+    return error;
+  }
+
+  void _reload() {
+    if (mounted) _load();
   }
 
   Future<void> _duplicate(NodeSource node) async {
@@ -70,34 +63,27 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
     if (m == null) return;
     final result = duplicateNode(m, node.name);
     if (result == null) return;
-    await _write(
+    final done = await writeUndoable(
+      context,
+      _repo,
+      widget.profileId,
       result.model,
-      done: AppLocalizations.of(context).edBDuplicated(result.name),
+      message: AppLocalizations.of(context).edBDuplicated(result.name),
+      onUndone: _reload,
     );
+    if (done) _reload();
   }
 
   Future<void> _delete(ServerSource server) async {
-    final m = _model;
-    if (m == null) return;
-    final l10n = AppLocalizations.of(context);
-    final yaml = await _repo.readYaml(widget.profileId);
-    if (!mounted) return;
-    final use = blockingUse(m, yaml, server.name);
-    if (use != null) {
-      showIskraActionToast(
-        context,
-        blockedMessage(l10n, use, group: false, name: server.name),
-        actionLabel: l10n.edBShow,
-        onAction: () => use is ChainUse
-            ? _openForm(use.node)
-            : IskraRoutes.openRulesEditor(context, widget.profileId),
-      );
-      return;
-    }
-    await _write(
-      m.removeServer(server.name),
-      done: l10n.edBDeleted(server.name),
+    final deleted = await deleteFromProfile(
+      context,
+      _repo,
+      widget.profileId,
+      name: server.name,
+      group: false,
+      onUndone: _reload,
     );
+    if (deleted) _reload();
   }
 
   Future<void> _openForm(String? name) async {
@@ -143,7 +129,7 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
       case NodeAddChoice.qr:
         final code = await BaseNavigator.push<String>(
           context,
-          const ScanPage(),
+          const ScanPage(returnGalleryCode: true),
         );
         if (code == null || !mounted) return;
         final error = await _import(code);
@@ -178,8 +164,9 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
       return l10n.routingImportFailed;
     }
     if (normalized.proxies.isEmpty) return l10n.routingImportFailed;
-    final ok = await _write(addNodes(m, normalized.proxies));
-    if (!ok || !mounted) return null;
+    final error = await _write(addNodes(m, normalized.proxies));
+    if (error != null) return l10n.edBCoreRefused(error);
+    if (!mounted) return null;
     showIskraToast(
       context,
       normalized.skipped > 0
@@ -216,8 +203,9 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
       url: url,
       marker: marker,
     );
-    final ok = await _write(added.model);
-    if (ok && mounted) showIskraToast(context, l10n.routingSubscriptionAdded);
+    final error = await _write(added.model);
+    if (error != null) return l10n.edBCoreRefused(error);
+    if (mounted) showIskraToast(context, l10n.routingSubscriptionAdded);
     return null;
   }
 
@@ -238,7 +226,10 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
     try {
       marker = subscriptionMarker((await _repo.ingest(resolved)).normalized);
     } catch (_) {}
-    await _write(m.updateSubscription(sub.name, url: resolved, xray: marker));
+    final error = await _write(
+      m.updateSubscription(sub.name, url: resolved, xray: marker),
+    );
+    if (error != null && mounted) showCoreRefusal(context, error);
   }
 
   bool _matches(String text) =>

@@ -7705,6 +7705,26 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `Can't undo: the profile changed since`
+  String get edBUndoConflict {
+    return Intl.message(
+      'Can\'t undo: the profile changed since',
+      name: 'edBUndoConflict',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Can't delete: the profile would be left without nodes or groups`
+  String get edBBlockedLast {
+    return Intl.message(
+      'Can\'t delete: the profile would be left without nodes or groups',
+      name: 'edBBlockedLast',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

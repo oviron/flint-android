@@ -2,13 +2,18 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flint/common/color.dart';
+import 'package:flint/common/picker.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/widgets/activate_box.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 class ScanPage extends StatefulWidget {
-  const ScanPage({super.key});
+  /// Returns a code read from a gallery picture to the caller, as a scanned
+  /// one is, instead of adding it as a new profile.
+  final bool returnGalleryCode;
+
+  const ScanPage({super.key, this.returnGalleryCode = false});
 
   @override
   State<ScanPage> createState() => _ScanPageState();
@@ -53,6 +58,13 @@ class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
     } else {
       Navigator.pop(context);
     }
+  }
+
+  Future<void> _pickGalleryCode() async {
+    final text = await appController.safeRun(picker.pickerConfigQRCode);
+    if (text == null || text.isEmpty || !mounted) return;
+    _handled = true;
+    Navigator.pop<String>(context, text);
   }
 
   @override
@@ -158,7 +170,9 @@ class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
               ),
               padding: const EdgeInsets.all(16),
               iconSize: 32.0,
-              onPressed: appController.addProfileFormQrCode,
+              onPressed: widget.returnGalleryCode
+                  ? _pickGalleryCode
+                  : appController.addProfileFormQrCode,
               icon: const Icon(Icons.photo_camera_back),
             ),
           ),

@@ -1176,5 +1176,7 @@
   "edBNotUsed": "Not used yet",
   "edBDeleteListText": "Rules that use it are removed too.",
   "edBErrLink": "Enter a link",
-  "edBErrEntries": "Add at least one entry"
+  "edBErrEntries": "Add at least one entry",
+  "edBUndoConflict": "Can't undo: the profile changed since",
+  "edBBlockedLast": "Can't delete: the profile would be left without nodes or groups"
 }

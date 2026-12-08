@@ -3,7 +3,6 @@ import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/profile_routing/node_draft.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
-import 'package:flint/ui/routes.dart';
 import 'package:flint/ui/screens/editor/b/common.dart';
 import 'package:flint/ui/screens/editor/b/profile_edit_repo.dart';
 import 'package:flutter/material.dart';
@@ -146,7 +145,10 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
       );
       return false;
     }
-    final next = saveGroup(m, _build(name), original: original);
+    // Saved onto the profile as it is now, not as it was when the form
+    // opened, so changes made elsewhere meanwhile are kept.
+    final current = await _repo.readModel(widget.profileId);
+    final next = saveGroup(current, _build(name), original: original);
     setState(() => _saving = true);
     final error = await _repo.writeModel(widget.profileId, next);
     if (!mounted) return false;
@@ -162,50 +164,32 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
 
   Future<void> _onMenu(_GroupMenu item) async {
     final l10n = AppLocalizations.of(context);
-    final m = _model;
     final name = _initial?.name;
-    if (m == null || name == null) return;
+    if (name == null) return;
+    final repo = _repo;
     switch (item) {
       case _GroupMenu.duplicate:
-        final copy = duplicateGroup(m, name);
-        if (copy == null) return;
-        final error = await _repo.writeModel(widget.profileId, copy.model);
-        if (!mounted) return;
-        if (error != null) return showCoreRefusal(context, error);
-        setState(() => _model = copy.model);
-        showUndoSnackBar(
+        final copy = duplicateGroup(
+          await repo.readModel(widget.profileId),
+          name,
+        );
+        if (copy == null || !mounted) return;
+        await writeUndoable(
           context,
+          repo,
+          widget.profileId,
+          copy.model,
           message: l10n.edBDuplicated(copy.name),
-          onUndo: () => _repo.writeModel(widget.profileId, m),
         );
       case _GroupMenu.delete:
-        final yaml = await _repo.readYaml(widget.profileId);
-        if (!mounted) return;
-        final use = blockingUse(m, yaml, name);
-        if (use != null) {
-          showIskraActionToast(
-            context,
-            blockedMessage(l10n, use, group: true, name: name),
-            actionLabel: l10n.edBShow,
-            onAction: () =>
-                IskraRoutes.openRulesEditor(context, widget.profileId),
-          );
-          return;
-        }
-        final error = await _repo.writeModel(
-          widget.profileId,
-          m.removeGroup(name),
-        );
-        if (!mounted) return;
-        if (error != null) return showCoreRefusal(context, error);
-        final repo = _repo;
-        final profileId = widget.profileId;
-        showUndoSnackBar(
+        final deleted = await deleteFromProfile(
           context,
-          message: l10n.edBDeleted(name),
-          onUndo: () => repo.writeModel(profileId, m),
+          repo,
+          widget.profileId,
+          name: name,
+          group: true,
         );
-        Navigator.of(context).pop();
+        if (deleted && mounted) Navigator.of(context).pop();
     }
   }
 

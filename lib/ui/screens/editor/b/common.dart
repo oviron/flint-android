@@ -1,8 +1,12 @@
+import 'package:flint/common/navigator.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
+import 'package:flint/ui/routes.dart';
+import 'package:flint/ui/screens/editor/b/node_form_screen.dart';
+import 'package:flint/ui/screens/editor/b/profile_edit_repo.dart';
 import 'package:flint/models/models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -193,4 +197,115 @@ class EditorLoading extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Writes [next] and offers «Отменить». Undo puts the file back as it was
+/// before, but only while nothing else changed it since (a subscription
+/// update, another screen): otherwise it says so and keeps the newer file.
+/// [onUndone] runs after a successful undo. Works after the screen is gone.
+Future<bool> writeUndoable(
+  BuildContext context,
+  ProfileEditRepo repo,
+  int profileId,
+  RoutingModel next, {
+  required String message,
+  VoidCallback? onUndone,
+}) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final before = await repo.readYaml(profileId);
+  final error = await repo.writeModel(profileId, next);
+  if (error != null) {
+    if (context.mounted) showCoreRefusal(context, error);
+    return false;
+  }
+  final after = await repo.readYaml(profileId);
+  if (!context.mounted) return true;
+  showUndoSnackBar(
+    context,
+    message: message,
+    onUndo: () async {
+      final now = await repo.readYaml(profileId);
+      final failure = now != after
+          ? l10n.edBUndoConflict
+          : await repo.writeYaml(profileId, before);
+      if (failure == null) {
+        onUndone?.call();
+      } else if (context.mounted) {
+        showIskraToast(
+          context,
+          now != after ? failure : l10n.edBCoreRefused(failure),
+          icon: IskraIcons.warning,
+          tone: IskraTone.warn,
+        );
+      } else if (messenger.mounted) {
+        messenger.showSnackBar(SnackBar(content: Text(failure)));
+      }
+    },
+  );
+  return true;
+}
+
+/// Opens what keeps a node or group from being deleted: the node that dials
+/// through it, or the rule or scenario in the rules editor.
+void showBlockingUse(BuildContext context, int profileId, BlockingUse use) {
+  if (!context.mounted) return;
+  switch (use) {
+    case ChainUse(:final node):
+      BaseNavigator.push(
+        context,
+        NodeFormScreen(profileId: profileId, nodeName: node),
+      );
+    case RuleUse(:final number):
+      IskraRoutes.openRulesEditor(context, profileId, rule: number);
+    case ScenarioUse(:final scenario):
+      IskraRoutes.openRulesEditor(context, profileId, scenario: scenario);
+    case FallbackUse() || OtherUse():
+      IskraRoutes.openRulesEditor(context, profileId);
+  }
+}
+
+/// Deletes server or group [name] with «Отменить», unless something points
+/// to it (the toast says what, with «Показать») or the profile would be left
+/// without nodes or groups. True when deleted.
+Future<bool> deleteFromProfile(
+  BuildContext context,
+  ProfileEditRepo repo,
+  int profileId, {
+  required String name,
+  required bool group,
+  VoidCallback? onUndone,
+}) async {
+  final l10n = AppLocalizations.of(context);
+  final model = await repo.readModel(profileId);
+  final yaml = await repo.readYaml(profileId);
+  if (!context.mounted) return false;
+  final use = blockingUse(model, yaml, name);
+  if (use != null) {
+    showIskraActionToast(
+      context,
+      blockedMessage(l10n, use, group: group, name: name),
+      actionLabel: l10n.edBShow,
+      onAction: () => showBlockingUse(context, profileId, use),
+    );
+    return false;
+  }
+  final next = group ? model.removeGroup(name) : model.removeServer(name);
+  if (leavesProfileEmpty(model, next)) {
+    showIskraToast(
+      context,
+      l10n.edBBlockedLast,
+      icon: IskraIcons.warning,
+      tone: IskraTone.warn,
+    );
+    return false;
+  }
+  return writeUndoable(
+    context,
+    repo,
+    profileId,
+    next,
+    message: l10n.edBDeleted(name),
+    onUndone: onUndone,
+  );
 }

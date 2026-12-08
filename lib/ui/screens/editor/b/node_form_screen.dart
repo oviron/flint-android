@@ -115,14 +115,17 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
     final proxy = d.toProxy();
     final name = proxy['name'].toString();
     final original = _original;
+    // Saved onto the profile as it is now, not as it was when the form
+    // opened, so changes made elsewhere meanwhile are kept.
+    final current = await _repo.readModel(widget.profileId);
     final next = original == null
-        ? m.copyWith(
+        ? current.copyWith(
             servers: [
-              ...m.servers,
+              ...current.servers,
               ServerSource.node(name: name, proxy: proxy),
             ],
           )
-        : m.updateNode(original, proxy);
+        : current.updateNode(original, proxy);
     setState(() => _saving = true);
     final error = await _repo.writeModel(widget.profileId, next);
     if (!mounted) return false;

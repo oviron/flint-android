@@ -466,6 +466,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "edBBlockedGroupRule": m7,
     "edBBlockedGroupScenario": m8,
+    "edBBlockedLast": MessageLookupByLibrary.simpleMessage(
+      "Нельзя удалить: профиль останется без узлов или групп",
+    ),
     "edBBlockedServerChain": m9,
     "edBBlockedServerFallback": m10,
     "edBBlockedServerRule": m11,
@@ -724,6 +727,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Из подписок",
     ),
     "edBTransport": MessageLookupByLibrary.simpleMessage("Транспорт"),
+    "edBUndoConflict": MessageLookupByLibrary.simpleMessage(
+      "Отменить нельзя: профиль уже изменился",
+    ),
     "edBUnknownType": MessageLookupByLibrary.simpleMessage(
       "Форма не знает этот протокол: остальные поля правьте в YAML",
     ),

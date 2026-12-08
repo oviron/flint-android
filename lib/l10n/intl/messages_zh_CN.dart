@@ -369,6 +369,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "edBBlockedGroupRule": m7,
     "edBBlockedGroupScenario": m8,
+    "edBBlockedLast": MessageLookupByLibrary.simpleMessage("无法删除：配置将没有节点或分组"),
     "edBBlockedServerChain": m9,
     "edBBlockedServerFallback": m10,
     "edBBlockedServerRule": m11,
@@ -551,6 +552,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "edBSubscriptionsSection": MessageLookupByLibrary.simpleMessage("来自订阅"),
     "edBTransport": MessageLookupByLibrary.simpleMessage("传输"),
+    "edBUndoConflict": MessageLookupByLibrary.simpleMessage("无法撤销：配置之后已被更改"),
     "edBUnknownType": MessageLookupByLibrary.simpleMessage(
       "表单不支持该协议：其余字段请在 YAML 中编辑",
     ),

@@ -19,7 +19,21 @@ import 'package:re_editor/re_editor.dart';
 import 'package:re_highlight/languages/yaml.dart';
 import 'package:yaml/yaml.dart';
 
-enum _YamlMenu { copy, export }
+enum _YamlMenu { copy, export, delete }
+
+/// What a YAML save ended with: an error to show over the code, or saved,
+/// and then whether the screen closes (with [result]).
+class YamlSave {
+  final String? error;
+  final bool close;
+  final Object? result;
+
+  const YamlSave.failed(String this.error) : close = false, result = null;
+
+  const YamlSave.saved({this.close = false, this.result}) : error = null;
+}
+
+enum _Outcome { failed, saved, closed }
 
 /// A YAML text to view and, when [save] is given, edit with its own
 /// «Сохранить». A refusal is shown over the code and the draft stays.
@@ -28,15 +42,18 @@ class YamlEditorScreen extends StatefulWidget {
   final String subtitle;
   final Future<String> Function() load;
 
-  /// Saves the text; returns an error to show, or null. Null makes the
-  /// screen read-only.
-  final Future<String?> Function(String text)? save;
+  /// Saves the text. Null makes the screen read-only. The screen closes
+  /// itself when the result asks to, so it is popped exactly once.
+  final Future<YamlSave> Function(String text)? save;
 
   /// Shown over the code, e.g. the update warning.
   final Widget? banner;
 
   /// Adds «Экспорт» to ⋮.
   final Future<void> Function()? onExport;
+
+  /// Adds «Удалить» to ⋮; the callback closes the screen when it deletes.
+  final Future<void> Function()? onDelete;
 
   const YamlEditorScreen({
     super.key,
@@ -46,6 +63,7 @@ class YamlEditorScreen extends StatefulWidget {
     this.save,
     this.banner,
     this.onExport,
+    this.onDelete,
   });
 
   @override
@@ -99,27 +117,29 @@ class _YamlEditorScreenState extends State<YamlEditorScreen> {
     super.dispose();
   }
 
-  Future<bool> _save() async {
+  Future<_Outcome> _save() async {
     final save = widget.save;
     final controller = _controller;
-    if (save == null || controller == null) return false;
+    if (save == null || controller == null) return _Outcome.failed;
     setState(() {
       _busy = true;
       _error = null;
     });
     final text = controller.text;
-    final error = await save(text);
-    if (!mounted) return false;
+    final outcome = await save(text);
+    if (!mounted) return _Outcome.failed;
+    final error = outcome.error;
     setState(() {
       _busy = false;
       _error = error;
       if (error == null) _saved = text;
       _wasDirty = _dirty;
     });
-    if (error == null) {
-      showIskraToast(context, AppLocalizations.of(context).edBSaved);
-    }
-    return error == null;
+    if (error != null) return _Outcome.failed;
+    showIskraToast(context, AppLocalizations.of(context).edBSaved);
+    if (!outcome.close) return _Outcome.saved;
+    Navigator.of(context).pop(outcome.result);
+    return _Outcome.closed;
   }
 
   void _revert() {
@@ -136,13 +156,18 @@ class _YamlEditorScreenState extends State<YamlEditorScreen> {
         }
       case _YamlMenu.export:
         await widget.onExport?.call();
+      case _YamlMenu.delete:
+        await widget.onDelete?.call();
     }
   }
 
   Future<void> _leave() async {
     final choice = await showSaveChangesDialog(context);
     if (!mounted || choice == null) return;
-    if (choice == SaveChoice.save && !await _save()) return;
+    if (choice == SaveChoice.save) {
+      final outcome = await _save();
+      if (outcome != _Outcome.saved) return;
+    }
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -167,9 +192,11 @@ class _YamlEditorScreenState extends State<YamlEditorScreen> {
               onPressed: find?.findMode,
             ),
             IskraMenuButton<_YamlMenu>(
-              tooltip: widget.onExport == null
-                  ? l10n.edBCopy
-                  : l10n.edBYamlMenu,
+              tooltip: widget.onExport != null
+                  ? l10n.edBYamlMenu
+                  : widget.onDelete != null
+                  ? l10n.actionMore
+                  : l10n.edBCopy,
               items: [
                 IskraMenuItem(
                   value: _YamlMenu.copy,
@@ -180,7 +207,14 @@ class _YamlEditorScreenState extends State<YamlEditorScreen> {
                   IskraMenuItem(
                     value: _YamlMenu.export,
                     label: l10n.edBExport,
-                    icon: IskraIcons.download,
+                    icon: IskraIcons.upload,
+                  ),
+                if (widget.onDelete != null)
+                  IskraMenuItem(
+                    value: _YamlMenu.delete,
+                    label: l10n.edBDelete,
+                    icon: IskraIcons.trash,
+                    danger: true,
                   ),
               ],
               onSelected: _onMenu,
@@ -200,7 +234,7 @@ class _YamlEditorScreenState extends State<YamlEditorScreen> {
                     label: l10n.actionSave,
                     large: true,
                     busy: _busy,
-                    onPressed: _dirty && !_busy ? _save : null,
+                    onPressed: _dirty && !_busy ? () => _save() : null,
                   ),
                 ],
               ),
@@ -338,7 +372,10 @@ class ProfileYamlScreen extends ConsumerWidget {
       title: l10n.edBYaml,
       subtitle: l10n.edBYamlEditing(profile?.realLabel ?? ''),
       load: () => repo.readYaml(profileId),
-      save: (text) => repo.writeYaml(profileId, text),
+      save: (text) async {
+        final error = await repo.writeYaml(profileId, text);
+        return error == null ? const YamlSave.saved() : YamlSave.failed(error);
+      },
       onExport: () async {
         if (await repo.exportProfile(profileId) && context.mounted) {
           showIskraToast(context, l10n.edBExported);
@@ -383,9 +420,10 @@ class CompiledYamlScreen extends ConsumerWidget {
     final doc = loadYaml(text);
     if (doc is! YamlMap) return (map: null, error: l10n.edBYamlNotMap);
     final map = (yamlToDart(doc) as Map).cast<String, dynamic>();
-    if ((map['name'] ?? '').toString().trim().isEmpty) {
-      return (map: null, error: l10n.edBErrName);
-    }
+    final name = (map['name'] ?? '').toString().trim();
+    if (name.isEmpty) return (map: null, error: l10n.edBErrName);
+    // The name is a reference other entries use verbatim: keep it trimmed.
+    map['name'] = name;
     return (map: map, error: null);
   } on YamlException catch (e) {
     return (map: null, error: e.message);
@@ -418,11 +456,11 @@ class NodeYamlScreen extends ConsumerWidget {
       save: (text) async {
         final parsed = parseYamlMap(text, l10n);
         final map = parsed.map;
-        if (map == null) return parsed.error;
-        final name = map['name'].toString().trim();
+        if (map == null) return YamlSave.failed(parsed.error!);
+        final name = map['name'] as String;
         final model = await repo.readModel(profileId);
         if (takenNames(model, except: nodeName).contains(name)) {
-          return l10n.edBErrNameTaken;
+          return YamlSave.failed(l10n.edBErrNameTaken);
         }
         final next = nodeName == null
             ? model.copyWith(
@@ -433,8 +471,9 @@ class NodeYamlScreen extends ConsumerWidget {
               )
             : model.updateNode(nodeName!, map);
         final error = await repo.writeModel(profileId, next);
-        if (error == null && context.mounted) Navigator.of(context).pop(map);
-        return error;
+        return error == null
+            ? YamlSave.saved(close: true, result: map)
+            : YamlSave.failed(error);
       },
     );
   }
@@ -465,11 +504,11 @@ class GroupYamlScreen extends ConsumerWidget {
       save: (text) async {
         final parsed = parseYamlMap(text, l10n);
         final map = parsed.map;
-        if (map == null) return parsed.error;
+        if (map == null) return YamlSave.failed(parsed.error!);
         final model = await repo.readModel(profileId);
-        final name = map['name'].toString().trim();
+        final name = map['name'] as String;
         if (takenNames(model, except: group.name).contains(name)) {
-          return l10n.edBErrNameTaken;
+          return YamlSave.failed(l10n.edBErrNameTaken);
         }
         final next = saveGroup(
           model,
@@ -477,8 +516,19 @@ class GroupYamlScreen extends ConsumerWidget {
           original: group.name,
         );
         final error = await repo.writeModel(profileId, next);
-        if (error == null && context.mounted) Navigator.of(context).pop();
-        return error;
+        return error == null
+            ? const YamlSave.saved(close: true)
+            : YamlSave.failed(error);
+      },
+      onDelete: () async {
+        final deleted = await deleteFromProfile(
+          context,
+          repo,
+          profileId,
+          name: group.name,
+          group: true,
+        );
+        if (deleted && context.mounted) Navigator.of(context).pop();
       },
     );
   }

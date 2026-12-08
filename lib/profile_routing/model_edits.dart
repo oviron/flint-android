@@ -144,6 +144,13 @@ RoutingModel saveGroup(RoutingModel m, ServerGroup group, {String? original}) {
   );
 }
 
+/// True when [next] drops the last server or the last group of [before].
+/// The file keeps a section the model has emptied (an empty model section
+/// means «not edited»), so such a deletion would never reach the profile.
+bool leavesProfileEmpty(RoutingModel before, RoutingModel next) =>
+    (before.servers.isNotEmpty && next.servers.isEmpty) ||
+    (before.groups.isNotEmpty && next.groups.isEmpty);
+
 /// What keeps a node or group from being deleted.
 sealed class BlockingUse {
   const BlockingUse();

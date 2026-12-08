@@ -460,6 +460,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "edBBlockedGroupRule": m7,
     "edBBlockedGroupScenario": m8,
+    "edBBlockedLast": MessageLookupByLibrary.simpleMessage(
+      "Can\'t delete: the profile would be left without nodes or groups",
+    ),
     "edBBlockedServerChain": m9,
     "edBBlockedServerFallback": m10,
     "edBBlockedServerRule": m11,
@@ -706,6 +709,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "From subscriptions",
     ),
     "edBTransport": MessageLookupByLibrary.simpleMessage("Transport"),
+    "edBUndoConflict": MessageLookupByLibrary.simpleMessage(
+      "Can\'t undo: the profile changed since",
+    ),
     "edBUnknownType": MessageLookupByLibrary.simpleMessage(
       "The form doesn\'t know this protocol: edit the rest of its fields in YAML",
     ),

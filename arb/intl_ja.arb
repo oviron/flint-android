@@ -1176,5 +1176,7 @@
   "edBNotUsed": "まだ使われていません",
   "edBDeleteListText": "このリストを使うルールも削除されます。",
   "edBErrLink": "リンクを入力してください",
-  "edBErrEntries": "エントリを 1 つ以上追加してください"
+  "edBErrEntries": "エントリを 1 つ以上追加してください",
+  "edBUndoConflict": "元に戻せません: その後プロファイルが変更されました",
+  "edBBlockedLast": "削除できません: プロファイルにノードかグループがなくなります"
 }

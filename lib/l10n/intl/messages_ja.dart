@@ -394,6 +394,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "edBBlockedGroupRule": m7,
     "edBBlockedGroupScenario": m8,
+    "edBBlockedLast": MessageLookupByLibrary.simpleMessage(
+      "削除できません: プロファイルにノードかグループがなくなります",
+    ),
     "edBBlockedServerChain": m9,
     "edBBlockedServerFallback": m10,
     "edBBlockedServerRule": m11,
@@ -608,6 +611,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "サブスクリプションから",
     ),
     "edBTransport": MessageLookupByLibrary.simpleMessage("トランスポート"),
+    "edBUndoConflict": MessageLookupByLibrary.simpleMessage(
+      "元に戻せません: その後プロファイルが変更されました",
+    ),
     "edBUnknownType": MessageLookupByLibrary.simpleMessage(
       "フォームはこのプロトコルを扱えません。残りの項目は YAML で編集してください",
     ),

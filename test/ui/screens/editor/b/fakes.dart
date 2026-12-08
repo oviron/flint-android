@@ -180,3 +180,22 @@ Future<void> pumpEditorScreen(
   );
   await tester.pumpAndSettle();
 }
+
+/// A page that pushes [screen], so popping it shows «host» again.
+class HostPage extends StatelessWidget {
+  final Widget screen;
+
+  const HostPage(this.screen, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Center(
+      child: TextButton(
+        onPressed: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute<void>(builder: (_) => screen)),
+        child: const Text('host'),
+      ),
+    ),
+  );
+}
