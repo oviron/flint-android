@@ -114,6 +114,13 @@ class SetField {
   /// Returns the error to show, or null when the value is fine.
   final String? Function(String value)? validator;
 
+  /// Off for secrets: a password is taken exactly as typed.
+  final bool trim;
+
+  /// The index of a field this one must repeat, with the error when not.
+  final int? sameAs;
+  final String? sameAsError;
+
   const SetField({
     required this.label,
     this.initial = '',
@@ -124,10 +131,14 @@ class SetField {
     this.keyboardType,
     this.inputFormatters,
     this.validator,
+    this.trim = true,
+    this.sameAs,
+    this.sameAsError,
   });
 }
 
-/// A dialog with [fields]; returns their trimmed values, or null on cancel.
+/// A dialog with [fields]; returns their values (trimmed unless a field
+/// says not), or null on cancel.
 /// [resetTo] adds «Сбросить», which returns those values at once.
 Future<List<String>?> showSetFormDialog(
   BuildContext context, {
@@ -192,6 +203,7 @@ class _SetFormDialogState extends State<_SetFormDialog> {
     for (final f in widget.fields) TextEditingController(text: f.initial),
   ];
   late final _errors = List<String?>.filled(widget.fields.length, null);
+  late final _hidden = [for (final f in widget.fields) f.obscure];
 
   @override
   void dispose() {
@@ -202,10 +214,21 @@ class _SetFormDialogState extends State<_SetFormDialog> {
   }
 
   void _submit() {
-    final values = [for (final c in _controllers) c.text.trim()];
+    final values = [
+      for (var i = 0; i < _controllers.length; i++)
+        widget.fields[i].trim
+            ? _controllers[i].text.trim()
+            : _controllers[i].text,
+    ];
     var ok = true;
     for (var i = 0; i < values.length; i++) {
-      final error = widget.fields[i].validator?.call(values[i]);
+      final field = widget.fields[i];
+      final sameAs = field.sameAs;
+      final error =
+          field.validator?.call(values[i]) ??
+          (sameAs != null && values[i] != values[sameAs]
+              ? field.sameAsError
+              : null);
       _errors[i] = error;
       if (error != null) ok = false;
     }
@@ -235,7 +258,15 @@ class _SetFormDialogState extends State<_SetFormDialog> {
               hint: widget.fields[i].hint,
               error: _errors[i],
               mono: widget.fields[i].mono,
-              obscure: widget.fields[i].obscure,
+              obscure: _hidden[i],
+              trailing: widget.fields[i].obscure
+                  ? IskraIconButton(
+                      icon: _hidden[i] ? IskraIcons.eye : IskraIcons.eyeOff,
+                      tooltip: _hidden[i] ? l10n.setShow : l10n.setHide,
+                      variant: IskraIconButtonVariant.muted,
+                      onPressed: () => setState(() => _hidden[i] = !_hidden[i]),
+                    )
+                  : null,
               keyboardType: widget.fields[i].keyboardType,
               inputFormatters: widget.fields[i].inputFormatters,
               autofocus: i == 0,
@@ -267,7 +298,130 @@ class _SetFormDialogState extends State<_SetFormDialog> {
   }
 }
 
-/// A page editing a list of strings; every change is written at once.
+/// Strings in a card: tap to edit, × to remove, drag to reorder, and a row
+/// to add one. Every change goes to [onChanged] at once.
+class SetStringList extends StatelessWidget {
+  final List<String> items;
+  final ValueChanged<List<String>> onChanged;
+  final String addLabel;
+  final String fieldLabel;
+  final String? fieldHint;
+  final TextInputType? keyboardType;
+
+  /// A short type under a value, e.g. «DoH».
+  final String? Function(String value)? tagOf;
+  final String? Function(String value)? validator;
+
+  const SetStringList({
+    super.key,
+    required this.items,
+    required this.onChanged,
+    required this.addLabel,
+    required this.fieldLabel,
+    this.fieldHint,
+    this.keyboardType,
+    this.tagOf,
+    this.validator,
+  });
+
+  Future<void> _edit(BuildContext context, [int? index]) async {
+    final l10n = AppLocalizations.of(context);
+    final value = await showSetInputDialog(
+      context,
+      title: index == null ? addLabel : fieldLabel,
+      field: SetField(
+        label: fieldLabel,
+        hint: fieldHint,
+        initial: index == null ? '' : items[index],
+        mono: true,
+        keyboardType: keyboardType,
+        validator: (v) {
+          if (v.isEmpty) return l10n.setErrorEmpty;
+          final taken = items.indexOf(v);
+          if (taken != -1 && taken != index) return l10n.setErrorDuplicate;
+          return validator?.call(v);
+        },
+      ),
+    );
+    if (value == null) return;
+    final next = [...items];
+    if (index == null) {
+      next.add(value);
+    } else {
+      next[index] = value;
+    }
+    onChanged(next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = context.iskra;
+    return IskraCard(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ReorderableListView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            buildDefaultDragHandles: false,
+            itemCount: items.length,
+            onReorder: (from, to) {
+              final next = [...items];
+              final item = next.removeAt(from);
+              next.insert(to > from ? to - 1 : to, item);
+              onChanged(next);
+            },
+            itemBuilder: (_, i) => Column(
+              key: ValueKey(items[i]),
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IskraRow(
+                  leading: items.length < 2
+                      ? null
+                      : ReorderableDragStartListener(
+                          index: i,
+                          child: SizedBox.square(
+                            dimension: IskraSize.touch,
+                            child: Center(
+                              child: IskraIcon(
+                                IskraIcons.drag,
+                                color: t.text3,
+                                semanticLabel: l10n.setReorder,
+                              ),
+                            ),
+                          ),
+                        ),
+                  title: items[i],
+                  subtitle: tagOf?.call(items[i]),
+                  onTap: () => _edit(context, i),
+                  trailing: IskraTrailing.widget(
+                    IskraIconButton(
+                      icon: IskraIcons.close,
+                      tooltip: l10n.setRemove,
+                      variant: IskraIconButtonVariant.muted,
+                      onPressed: () => onChanged([...items]..removeAt(i)),
+                    ),
+                  ),
+                ),
+                Divider(height: 1, thickness: 1, color: t.line),
+              ],
+            ),
+          ),
+          IskraRow(
+            title: addLabel,
+            icon: IskraIcons.plus,
+            iconStyle: IskraRowIcon.plain,
+            selected: true,
+            onTap: () => _edit(context),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A page with a [SetStringList]; every change is written at once.
 class SetListEditorPage extends StatefulWidget {
   final String title;
   final String? hint;
@@ -278,7 +432,6 @@ class SetListEditorPage extends StatefulWidget {
 
   /// A short type under a value, e.g. «DoH».
   final String? Function(String value)? tagOf;
-  final String? Function(String value)? validator;
 
   const SetListEditorPage({
     super.key,
@@ -289,7 +442,6 @@ class SetListEditorPage extends StatefulWidget {
     required this.addLabel,
     required this.fieldLabel,
     this.tagOf,
-    this.validator,
   });
 
   @override
@@ -304,33 +456,8 @@ class _SetListEditorPageState extends State<SetListEditorPage> {
     widget.onChanged(List.unmodifiable(next));
   }
 
-  Future<void> _edit([int? index]) async {
-    final value = await showSetInputDialog(
-      context,
-      title: index == null ? widget.addLabel : widget.fieldLabel,
-      field: SetField(
-        label: widget.fieldLabel,
-        initial: index == null ? '' : _items[index],
-        mono: true,
-        validator: (v) => v.isEmpty
-            ? AppLocalizations.of(context).setErrorEmpty
-            : widget.validator?.call(v),
-      ),
-    );
-    if (value == null) return;
-    final next = [..._items];
-    if (index == null) {
-      if (next.contains(value)) return;
-      next.add(value);
-    } else {
-      next[index] = value;
-    }
-    _set(next);
-  }
-
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
     return SettingsPage(
       title: widget.title,
       children: [
@@ -339,30 +466,12 @@ class _SetListEditorPageState extends State<SetListEditorPage> {
             widget.hint!,
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
           ),
-        IskraCardList(
-          children: [
-            for (var i = 0; i < _items.length; i++)
-              IskraRow(
-                title: _items[i],
-                subtitle: widget.tagOf?.call(_items[i]),
-                onTap: () => _edit(i),
-                trailing: IskraTrailing.widget(
-                  IskraIconButton(
-                    icon: IskraIcons.close,
-                    tooltip: l10n.setRemove,
-                    variant: IskraIconButtonVariant.muted,
-                    onPressed: () => _set([..._items]..removeAt(i)),
-                  ),
-                ),
-              ),
-            IskraRow(
-              title: widget.addLabel,
-              icon: IskraIcons.plus,
-              iconStyle: IskraRowIcon.plain,
-              selected: true,
-              onTap: _edit,
-            ),
-          ],
+        SetStringList(
+          items: _items,
+          onChanged: _set,
+          addLabel: widget.addLabel,
+          fieldLabel: widget.fieldLabel,
+          tagOf: widget.tagOf,
         ),
       ],
     );
@@ -414,7 +523,9 @@ class _SetMapEditorPageState extends State<SetMapEditorPage> {
           label: widget.keyLabel,
           initial: key ?? '',
           mono: true,
-          validator: notEmpty,
+          validator: (v) =>
+              notEmpty(v) ??
+              (v != key && _map.containsKey(v) ? l10n.setErrorDuplicate : null),
         ),
         SetField(
           label: widget.valueLabel,

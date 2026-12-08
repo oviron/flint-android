@@ -11,6 +11,7 @@ import 'widgets.dart';
 
 /// Back to the default DNS, overriding nothing of the profile's.
 void resetDns(WidgetRef ref) {
+  ref.read(overrideDnsProvider.notifier).value = false;
   ref
       .read(patchClashConfigProvider.notifier)
       .update((s) => s.copyWith(dns: defaultDns, dnsOverrideKeys: {}));
@@ -56,6 +57,9 @@ class DnsView extends ConsumerWidget {
       patchClashConfigProvider.select((s) => s.dnsOverrideKeys),
     );
     final source = override ? null : ref.watch(dnsSourceProvider).value;
+    final appendSystem = ref.watch(
+      networkSettingProvider.select((s) => s.appendSystemDns),
+    );
     return SettingsPage(
       title: l.setDns,
       onReset: () => resetDns(ref),
@@ -74,13 +78,18 @@ class DnsView extends ConsumerWidget {
             ),
           ],
         ),
-        if (!override)
+        if (!override) ...[
           SetHint(
             source == DnsSource.appFallback
                 ? l.setDnsUsingFlint
+                : appendSystem
+                ? l.setDnsUsingProfileWithSystem
                 : l.setDnsUsingProfile,
-          )
-        else ...[
+          ),
+          const SizedBox(height: IskraSpace.s4),
+          // It applies to the profile's DNS too, so it is not folded away.
+          IskraCardList(children: [_AppendSystemRow(value: appendSystem)]),
+        ] else ...[
           SectionHeader(l.setSectionDnsMode),
           IskraSegmented<DnsMode>(
             segments: [
@@ -103,9 +112,14 @@ class DnsView extends ConsumerWidget {
             },
           ),
           SectionHeader(l.setSectionNameservers),
-          _ServerList(
-            servers: dns.nameserver,
+          SetStringList(
+            items: dns.nameserver,
             onChanged: (v) => _updateDns(ref, (d) => d.copyWith(nameserver: v)),
+            addLabel: l.setDnsAddServer,
+            fieldLabel: l.setDnsServerField,
+            fieldHint: 'https://…/dns-query',
+            keyboardType: TextInputType.url,
+            tagOf: (v) => dnsServerTag(l, v),
           ),
           const SizedBox(height: IskraSpace.s4),
           IskraCardList(
@@ -134,56 +148,24 @@ class DnsView extends ConsumerWidget {
   }
 }
 
-/// Servers as rows with ×, and «Добавить сервер».
-class _ServerList extends StatelessWidget {
-  final List<String> servers;
-  final ValueChanged<List<String>> onChanged;
+/// «Добавлять системный DNS»: works with the profile's DNS and with Flint's.
+class _AppendSystemRow extends ConsumerWidget {
+  final bool value;
 
-  const _ServerList({required this.servers, required this.onChanged});
-
-  Future<void> _add(BuildContext context) async {
-    final l = AppLocalizations.of(context);
-    final value = await showSetInputDialog(
-      context,
-      title: l.setDnsAddServer,
-      field: SetField(
-        label: l.setDnsServerField,
-        hint: 'https://…/dns-query',
-        mono: true,
-        keyboardType: TextInputType.url,
-        validator: (v) => v.isEmpty ? l.setErrorEmpty : null,
-      ),
-    );
-    if (value == null || servers.contains(value)) return;
-    onChanged([...servers, value]);
-  }
+  const _AppendSystemRow({required this.value});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
-    return IskraCardList(
-      children: [
-        for (var i = 0; i < servers.length; i++)
-          IskraRow(
-            title: servers[i],
-            subtitle: dnsServerTag(l, servers[i]),
-            trailing: IskraTrailing.widget(
-              IskraIconButton(
-                icon: IskraIcons.close,
-                tooltip: l.setRemove,
-                variant: IskraIconButtonVariant.muted,
-                onPressed: () => onChanged([...servers]..removeAt(i)),
-              ),
-            ),
-          ),
-        IskraRow(
-          title: l.setDnsAddServer,
-          icon: IskraIcons.plus,
-          iconStyle: IskraRowIcon.plain,
-          selected: true,
-          onTap: () => _add(context),
-        ),
-      ],
+    return IskraRow(
+      title: l.setDnsAppendSystem,
+      subtitle: l.setDnsAppendSystemDesc,
+      trailing: IskraTrailing.switcher(
+        value: value,
+        onChanged: (v) => ref
+            .read(networkSettingProvider.notifier)
+            .update((s) => s.copyWith(appendSystemDns: v)),
+      ),
     );
   }
 }
@@ -473,16 +455,7 @@ class DnsMoreView extends ConsumerWidget {
               dns.respectRules,
               (d, v) => d.copyWith(respectRules: v),
             ),
-            IskraRow(
-              title: l.setDnsAppendSystem,
-              subtitle: l.setDnsAppendSystemDesc,
-              trailing: IskraTrailing.switcher(
-                value: appendSystem,
-                onChanged: (v) => ref
-                    .read(networkSettingProvider.notifier)
-                    .update((s) => s.copyWith(appendSystemDns: v)),
-              ),
-            ),
+            _AppendSystemRow(value: appendSystem),
             toggle(
               l.setDnsPreferH3,
               null,

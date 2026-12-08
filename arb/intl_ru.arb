@@ -930,7 +930,7 @@
   "setSectionRestore": "При восстановлении",
   "setRestoreMerge": "Объединить",
   "setRestoreReplace": "Заменить",
-  "setRestoreHint": "Объединить — добавить профили и настройки из копии к текущим. Заменить — удалить текущие.",
+  "setRestoreHint": "Объединить — профили, скрипты и правила из копии добавятся к текущим. Заменить — текущие удалятся. Настройки при восстановлении «Всего» в обоих случаях берутся из копии.",
   "setIncludeDav": "Включать данные WebDAV в копию",
   "setIncludeDavWarn": "Пароль WebDAV окажется в файле копии",
   "setTransfer": "Перенести из другой сборки Flint",
@@ -943,7 +943,7 @@
   "setTransferAction": "Перенести",
   "setRestoreWhatTitle": "Что восстановить",
   "setRestoreAll": "Всё",
-  "setRestoreAllDesc": "Профили, правила и настройки",
+  "setRestoreAllDesc": "Профили и правила, а настройки заменятся настройками из копии",
   "setRestoreProfiles": "Только профили",
   "setRestoreProfilesDesc": "Настройки останутся как сейчас",
   "setPassphraseBackupTitle": "Пароль для копии",
@@ -1242,7 +1242,7 @@
   "setCoreStopped": "Не запущено",
   "setCoreStoppedHint": "Ядро запустится вместе с подключением.",
   "setCoreProblem": "Не то ядро",
-  "setCoreMatch": "mihomo, слой compat. Выбранное и запущенное ядро совпадают.",
+  "setCoreMatch": "Выбранное и запущенное ядро совпадают.",
   "setSectionInstalled": "Установлено на телефоне",
   "setSectionAvailable": "Доступно для загрузки",
   "setCoreSearching": "Ищем версии…",
@@ -1348,5 +1348,8 @@
   "setSectionUpdates": "Обновления",
   "setUpdatesNeverChecked": "Ещё не проверялось",
   "setSectionLinks": "Ссылки",
-  "setSourceCode": "Исходный код"
+  "setSourceCode": "Исходный код",
+  "setErrorDuplicate": "Такое значение уже есть",
+  "setReorder": "Перетащить",
+  "setDnsUsingProfileWithSystem": "Используется DNS профиля, в конец добавлен системный DNS."
 }

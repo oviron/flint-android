@@ -86,27 +86,25 @@ class _BackupViewState extends ConsumerState<BackupView> {
       text: confirm ? l.setPassphraseBackupText : null,
       confirmLabel: l.actionDone,
       fields: [
+        // Taken exactly as typed: a backup made with spaces around its
+        // password opens only with them.
         SetField(
           label: l.setPassphrase,
           obscure: true,
+          trim: false,
           validator: (v) => v.isEmpty ? l.setErrorEmpty : null,
         ),
-        if (confirm) SetField(label: l.setPassphraseRepeat, obscure: true),
+        if (confirm)
+          SetField(
+            label: l.setPassphraseRepeat,
+            obscure: true,
+            trim: false,
+            sameAs: 0,
+            sameAsError: l.setErrorPassphraseMismatch,
+          ),
       ],
     );
-    if (values == null) return null;
-    if (confirm && values[0] != values[1]) {
-      if (mounted) {
-        showIskraToast(
-          context,
-          l.setErrorPassphraseMismatch,
-          icon: IskraIcons.warning,
-          tone: IskraTone.warn,
-        );
-      }
-      return null;
-    }
-    return values[0];
+    return values?.first;
   }
 
   Future<String?> _passphraseIfEncrypted() async {

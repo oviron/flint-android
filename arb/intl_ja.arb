@@ -930,7 +930,7 @@
   "setSectionRestore": "復元時",
   "setRestoreMerge": "統合",
   "setRestoreReplace": "置き換え",
-  "setRestoreHint": "「統合」はバックアップのプロファイルと設定を現在のものに追加します。「置き換え」は現在のものを削除します。",
+  "setRestoreHint": "「統合」はバックアップのプロファイル、スクリプト、ルールを現在のものに追加します。「置き換え」は現在のものを削除します。「すべて」を復元すると、設定はどちらの場合もバックアップのものになります。",
   "setIncludeDav": "バックアップに WebDAV 情報を含める",
   "setIncludeDavWarn": "WebDAV のパスワードがバックアップファイルに入ります",
   "setTransfer": "別の Flint ビルドから移行",
@@ -943,7 +943,7 @@
   "setTransferAction": "移行",
   "setRestoreWhatTitle": "復元する内容",
   "setRestoreAll": "すべて",
-  "setRestoreAllDesc": "プロファイル、ルール、設定",
+  "setRestoreAllDesc": "プロファイルとルール。設定はバックアップのものに置き換わります",
   "setRestoreProfiles": "プロファイルのみ",
   "setRestoreProfilesDesc": "設定は現在のまま",
   "setPassphraseBackupTitle": "バックアップのパスワード",
@@ -1242,7 +1242,7 @@
   "setCoreStopped": "停止中",
   "setCoreStoppedHint": "コアは接続時に起動します。",
   "setCoreProblem": "別のコア",
-  "setCoreMatch": "mihomo の compat 層。選択中と実行中のコアは一致しています。",
+  "setCoreMatch": "選択中と実行中のコアは一致しています。",
   "setSectionInstalled": "端末にインストール済み",
   "setSectionAvailable": "ダウンロード可能",
   "setCoreSearching": "バージョンを検索中…",
@@ -1348,5 +1348,8 @@
   "setSectionUpdates": "アップデート",
   "setUpdatesNeverChecked": "まだ確認していません",
   "setSectionLinks": "リンク",
-  "setSourceCode": "ソースコード"
+  "setSourceCode": "ソースコード",
+  "setErrorDuplicate": "この値はすでにあります",
+  "setReorder": "ドラッグして並べ替え",
+  "setDnsUsingProfileWithSystem": "プロファイルの DNS を使用中です。末尾にシステム DNS を追加しています。"
 }

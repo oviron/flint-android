@@ -1195,7 +1195,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "setCoreDownload": MessageLookupByLibrary.simpleMessage("Download"),
     "setCoreMatch": MessageLookupByLibrary.simpleMessage(
-      "mihomo, compat layer. The chosen and the running core are the same.",
+      "The chosen and the running core are the same.",
     ),
     "setCoreProblem": MessageLookupByLibrary.simpleMessage("Wrong core"),
     "setCoreResetText": MessageLookupByLibrary.simpleMessage(
@@ -1373,7 +1373,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "setDnsUsingProfile": MessageLookupByLibrary.simpleMessage(
       "The profile\'s DNS is used.",
     ),
+    "setDnsUsingProfileWithSystem": MessageLookupByLibrary.simpleMessage(
+      "The profile\'s DNS is used, with the system DNS added at the end.",
+    ),
     "setEdit": MessageLookupByLibrary.simpleMessage("Edit"),
+    "setErrorDuplicate": MessageLookupByLibrary.simpleMessage(
+      "This value is already there",
+    ),
     "setErrorEmpty": MessageLookupByLibrary.simpleMessage("Enter a value"),
     "setErrorNumber": MessageLookupByLibrary.simpleMessage("Enter a number"),
     "setErrorPassphraseMismatch": MessageLookupByLibrary.simpleMessage(
@@ -1693,13 +1699,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "For OLED screens",
     ),
     "setRemove": MessageLookupByLibrary.simpleMessage("Remove"),
+    "setReorder": MessageLookupByLibrary.simpleMessage("Drag to reorder"),
     "setRestoreAll": MessageLookupByLibrary.simpleMessage("Everything"),
     "setRestoreAllDesc": MessageLookupByLibrary.simpleMessage(
-      "Profiles, rules and settings",
+      "Profiles and rules; settings are replaced by the backup\'s",
     ),
     "setRestoreDone": MessageLookupByLibrary.simpleMessage("Data restored"),
     "setRestoreHint": MessageLookupByLibrary.simpleMessage(
-      "Merge adds the backup\'s profiles and settings to the current ones. Replace deletes the current ones.",
+      "Merge adds the backup\'s profiles, scripts and rules to the current ones. Replace deletes the current ones. When restoring «Everything», settings come from the backup either way.",
     ),
     "setRestoreMerge": MessageLookupByLibrary.simpleMessage("Merge"),
     "setRestoreProfiles": MessageLookupByLibrary.simpleMessage("Profiles only"),

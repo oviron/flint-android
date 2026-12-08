@@ -905,9 +905,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setCoreAlreadyBundled": MessageLookupByLibrary.simpleMessage("当前已选择内置内核"),
     "setCoreCheckVersions": MessageLookupByLibrary.simpleMessage("检查可用版本"),
     "setCoreDownload": MessageLookupByLibrary.simpleMessage("下载"),
-    "setCoreMatch": MessageLookupByLibrary.simpleMessage(
-      "mihomo compat 层。所选内核与运行中的内核一致。",
-    ),
+    "setCoreMatch": MessageLookupByLibrary.simpleMessage("所选内核与运行中的内核一致。"),
     "setCoreProblem": MessageLookupByLibrary.simpleMessage("内核不符"),
     "setCoreResetText": MessageLookupByLibrary.simpleMessage(
       "测试地址、User-Agent、进程查找、TCP 并发、地理数据加载和 hosts 将恢复默认值。",
@@ -1030,7 +1028,11 @@ class MessageLookup extends MessageLookupByLibrary {
       "配置未设置 DNS，正在使用 Flint 的 DNS。",
     ),
     "setDnsUsingProfile": MessageLookupByLibrary.simpleMessage("正在使用配置中的 DNS。"),
+    "setDnsUsingProfileWithSystem": MessageLookupByLibrary.simpleMessage(
+      "正在使用配置中的 DNS，并在末尾追加系统 DNS。",
+    ),
     "setEdit": MessageLookupByLibrary.simpleMessage("编辑"),
+    "setErrorDuplicate": MessageLookupByLibrary.simpleMessage("该值已存在"),
     "setErrorEmpty": MessageLookupByLibrary.simpleMessage("请输入内容"),
     "setErrorNumber": MessageLookupByLibrary.simpleMessage("请输入数字"),
     "setErrorPassphraseMismatch": MessageLookupByLibrary.simpleMessage(
@@ -1264,11 +1266,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "setPureBlack": MessageLookupByLibrary.simpleMessage("纯黑背景"),
     "setPureBlackDesc": MessageLookupByLibrary.simpleMessage("适合 OLED 屏幕"),
     "setRemove": MessageLookupByLibrary.simpleMessage("移除"),
+    "setReorder": MessageLookupByLibrary.simpleMessage("拖动排序"),
     "setRestoreAll": MessageLookupByLibrary.simpleMessage("全部"),
-    "setRestoreAllDesc": MessageLookupByLibrary.simpleMessage("配置、规则和设置"),
+    "setRestoreAllDesc": MessageLookupByLibrary.simpleMessage(
+      "配置和规则；设置将被备份中的设置替换",
+    ),
     "setRestoreDone": MessageLookupByLibrary.simpleMessage("数据已恢复"),
     "setRestoreHint": MessageLookupByLibrary.simpleMessage(
-      "“合并”会把备份中的配置和设置加入当前数据；“替换”会删除当前数据。",
+      "“合并”会把备份中的配置、脚本和规则加入当前数据；“替换”会删除当前数据。恢复“全部”时，两种方式下设置都取自备份。",
     ),
     "setRestoreMerge": MessageLookupByLibrary.simpleMessage("合并"),
     "setRestoreProfiles": MessageLookupByLibrary.simpleMessage("仅配置"),

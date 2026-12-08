@@ -241,9 +241,7 @@ void main() {
       );
       expect(find.text('Running'), findsOneWidget);
       expect(
-        find.text(
-          'mihomo, compat layer. The chosen and the running core are the same.',
-        ),
+        find.text('The chosen and the running core are the same.'),
         findsOneWidget,
       );
     });

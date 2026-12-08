@@ -991,9 +991,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "利用可能なバージョンを確認",
     ),
     "setCoreDownload": MessageLookupByLibrary.simpleMessage("ダウンロード"),
-    "setCoreMatch": MessageLookupByLibrary.simpleMessage(
-      "mihomo の compat 層。選択中と実行中のコアは一致しています。",
-    ),
+    "setCoreMatch": MessageLookupByLibrary.simpleMessage("選択中と実行中のコアは一致しています。"),
     "setCoreProblem": MessageLookupByLibrary.simpleMessage("別のコア"),
     "setCoreResetText": MessageLookupByLibrary.simpleMessage(
       "テストアドレス、User-Agent、プロセス検索、TCP 並列、ジオデータ読み込み、hosts が既定値に戻ります。",
@@ -1138,7 +1136,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "setDnsUsingProfile": MessageLookupByLibrary.simpleMessage(
       "プロファイルの DNS を使用中です。",
     ),
+    "setDnsUsingProfileWithSystem": MessageLookupByLibrary.simpleMessage(
+      "プロファイルの DNS を使用中です。末尾にシステム DNS を追加しています。",
+    ),
     "setEdit": MessageLookupByLibrary.simpleMessage("編集"),
+    "setErrorDuplicate": MessageLookupByLibrary.simpleMessage("この値はすでにあります"),
     "setErrorEmpty": MessageLookupByLibrary.simpleMessage("値を入力してください"),
     "setErrorNumber": MessageLookupByLibrary.simpleMessage("数値を入力してください"),
     "setErrorPassphraseMismatch": MessageLookupByLibrary.simpleMessage(
@@ -1404,11 +1406,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "setPureBlack": MessageLookupByLibrary.simpleMessage("黒い背景"),
     "setPureBlackDesc": MessageLookupByLibrary.simpleMessage("OLED 画面向け"),
     "setRemove": MessageLookupByLibrary.simpleMessage("削除"),
+    "setReorder": MessageLookupByLibrary.simpleMessage("ドラッグして並べ替え"),
     "setRestoreAll": MessageLookupByLibrary.simpleMessage("すべて"),
-    "setRestoreAllDesc": MessageLookupByLibrary.simpleMessage("プロファイル、ルール、設定"),
+    "setRestoreAllDesc": MessageLookupByLibrary.simpleMessage(
+      "プロファイルとルール。設定はバックアップのものに置き換わります",
+    ),
     "setRestoreDone": MessageLookupByLibrary.simpleMessage("データを復元しました"),
     "setRestoreHint": MessageLookupByLibrary.simpleMessage(
-      "「統合」はバックアップのプロファイルと設定を現在のものに追加します。「置き換え」は現在のものを削除します。",
+      "「統合」はバックアップのプロファイル、スクリプト、ルールを現在のものに追加します。「置き換え」は現在のものを削除します。「すべて」を復元すると、設定はどちらの場合もバックアップのものになります。",
     ),
     "setRestoreMerge": MessageLookupByLibrary.simpleMessage("統合"),
     "setRestoreProfiles": MessageLookupByLibrary.simpleMessage("プロファイルのみ"),

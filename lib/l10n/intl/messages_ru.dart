@@ -1257,7 +1257,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "setCoreDownload": MessageLookupByLibrary.simpleMessage("Скачать"),
     "setCoreMatch": MessageLookupByLibrary.simpleMessage(
-      "mihomo, слой compat. Выбранное и запущенное ядро совпадают.",
+      "Выбранное и запущенное ядро совпадают.",
     ),
     "setCoreProblem": MessageLookupByLibrary.simpleMessage("Не то ядро"),
     "setCoreResetText": MessageLookupByLibrary.simpleMessage(
@@ -1437,7 +1437,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "setDnsUsingProfile": MessageLookupByLibrary.simpleMessage(
       "Используется DNS профиля.",
     ),
+    "setDnsUsingProfileWithSystem": MessageLookupByLibrary.simpleMessage(
+      "Используется DNS профиля, в конец добавлен системный DNS.",
+    ),
     "setEdit": MessageLookupByLibrary.simpleMessage("Изменить"),
+    "setErrorDuplicate": MessageLookupByLibrary.simpleMessage(
+      "Такое значение уже есть",
+    ),
     "setErrorEmpty": MessageLookupByLibrary.simpleMessage("Введите значение"),
     "setErrorNumber": MessageLookupByLibrary.simpleMessage("Нужно число"),
     "setErrorPassphraseMismatch": MessageLookupByLibrary.simpleMessage(
@@ -1757,15 +1763,16 @@ class MessageLookup extends MessageLookupByLibrary {
       "Для OLED-экранов",
     ),
     "setRemove": MessageLookupByLibrary.simpleMessage("Убрать"),
+    "setReorder": MessageLookupByLibrary.simpleMessage("Перетащить"),
     "setRestoreAll": MessageLookupByLibrary.simpleMessage("Всё"),
     "setRestoreAllDesc": MessageLookupByLibrary.simpleMessage(
-      "Профили, правила и настройки",
+      "Профили и правила, а настройки заменятся настройками из копии",
     ),
     "setRestoreDone": MessageLookupByLibrary.simpleMessage(
       "Данные восстановлены",
     ),
     "setRestoreHint": MessageLookupByLibrary.simpleMessage(
-      "Объединить — добавить профили и настройки из копии к текущим. Заменить — удалить текущие.",
+      "Объединить — профили, скрипты и правила из копии добавятся к текущим. Заменить — текущие удалятся. Настройки при восстановлении «Всего» в обоих случаях берутся из копии.",
     ),
     "setRestoreMerge": MessageLookupByLibrary.simpleMessage("Объединить"),
     "setRestoreProfiles": MessageLookupByLibrary.simpleMessage(

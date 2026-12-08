@@ -6458,10 +6458,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Merge adds the backup's profiles and settings to the current ones. Replace deletes the current ones.`
+  /// `Merge adds the backup's profiles, scripts and rules to the current ones. Replace deletes the current ones. When restoring «Everything», settings come from the backup either way.`
   String get setRestoreHint {
     return Intl.message(
-      'Merge adds the backup\'s profiles and settings to the current ones. Replace deletes the current ones.',
+      'Merge adds the backup\'s profiles, scripts and rules to the current ones. Replace deletes the current ones. When restoring «Everything», settings come from the backup either way.',
       name: 'setRestoreHint',
       desc: '',
       args: [],
@@ -6538,10 +6538,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Profiles, rules and settings`
+  /// `Profiles and rules; settings are replaced by the backup's`
   String get setRestoreAllDesc {
     return Intl.message(
-      'Profiles, rules and settings',
+      'Profiles and rules; settings are replaced by the backup\'s',
       name: 'setRestoreAllDesc',
       desc: '',
       args: [],
@@ -8461,10 +8461,10 @@ class AppLocalizations {
     );
   }
 
-  /// `mihomo, compat layer. The chosen and the running core are the same.`
+  /// `The chosen and the running core are the same.`
   String get setCoreMatch {
     return Intl.message(
-      'mihomo, compat layer. The chosen and the running core are the same.',
+      'The chosen and the running core are the same.',
       name: 'setCoreMatch',
       desc: '',
       args: [],
@@ -9231,6 +9231,36 @@ class AppLocalizations {
     return Intl.message(
       'Source code',
       name: 'setSourceCode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This value is already there`
+  String get setErrorDuplicate {
+    return Intl.message(
+      'This value is already there',
+      name: 'setErrorDuplicate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Drag to reorder`
+  String get setReorder {
+    return Intl.message(
+      'Drag to reorder',
+      name: 'setReorder',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The profile's DNS is used, with the system DNS added at the end.`
+  String get setDnsUsingProfileWithSystem {
+    return Intl.message(
+      'The profile\'s DNS is used, with the system DNS added at the end.',
+      name: 'setDnsUsingProfileWithSystem',
       desc: '',
       args: [],
     );

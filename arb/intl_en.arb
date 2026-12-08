@@ -930,7 +930,7 @@
   "setSectionRestore": "When restoring",
   "setRestoreMerge": "Merge",
   "setRestoreReplace": "Replace",
-  "setRestoreHint": "Merge adds the backup's profiles and settings to the current ones. Replace deletes the current ones.",
+  "setRestoreHint": "Merge adds the backup's profiles, scripts and rules to the current ones. Replace deletes the current ones. When restoring «Everything», settings come from the backup either way.",
   "setIncludeDav": "Include WebDAV details in backups",
   "setIncludeDavWarn": "The WebDAV password ends up in the backup file",
   "setTransfer": "Move over from another Flint build",
@@ -943,7 +943,7 @@
   "setTransferAction": "Move over",
   "setRestoreWhatTitle": "What to restore",
   "setRestoreAll": "Everything",
-  "setRestoreAllDesc": "Profiles, rules and settings",
+  "setRestoreAllDesc": "Profiles and rules; settings are replaced by the backup's",
   "setRestoreProfiles": "Profiles only",
   "setRestoreProfilesDesc": "Settings stay as they are",
   "setPassphraseBackupTitle": "Backup password",
@@ -1242,7 +1242,7 @@
   "setCoreStopped": "Not running",
   "setCoreStoppedHint": "The core starts with the connection.",
   "setCoreProblem": "Wrong core",
-  "setCoreMatch": "mihomo, compat layer. The chosen and the running core are the same.",
+  "setCoreMatch": "The chosen and the running core are the same.",
   "setSectionInstalled": "Installed on the phone",
   "setSectionAvailable": "Available to download",
   "setCoreSearching": "Looking for versions…",
@@ -1348,5 +1348,8 @@
   "setSectionUpdates": "Updates",
   "setUpdatesNeverChecked": "Not checked yet",
   "setSectionLinks": "Links",
-  "setSourceCode": "Source code"
+  "setSourceCode": "Source code",
+  "setErrorDuplicate": "This value is already there",
+  "setReorder": "Drag to reorder",
+  "setDnsUsingProfileWithSystem": "The profile's DNS is used, with the system DNS added at the end."
 }
