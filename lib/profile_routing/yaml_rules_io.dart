@@ -26,10 +26,13 @@ class ProfileRulesDocument {
   }
 
   // A half-written file must not throw: returns empty when unparseable.
-  List<RoutingRule> get rules {
+  List<RoutingRule> get rules => parseRoutingRules(ruleLines);
+
+  // The same as they are written.
+  List<String> get ruleLines {
     final node = _root?['rules'];
     if (node is! YamlList) return const [];
-    return parseRoutingRules(node.map((e) => e.toString()).toList());
+    return [for (final line in node) line.toString()];
   }
 
   // Throws ProfileRulesWriteException when the root is not a YAML map.

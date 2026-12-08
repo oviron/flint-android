@@ -147,11 +147,11 @@ void main() {
       all: [for (final (n, t) in members) Proxy(name: n, type: t)],
     );
 
-    test('a node of any proxy type is a server', () {
+    test('a node of any proxy type is a server; a relay is a group', () {
       expect(
-        profileHasServers([
+        [
           g('VPN', [('auto', 'URLTest'), ('qde', 'Vless')]),
-        ]),
+        ].hasProxy,
         isTrue,
       );
     });
@@ -159,11 +159,14 @@ void main() {
     // A DIRECT/REJECT-only profile («Пустой профиль») is valid: the core
     // took it, traffic follows the rules directly.
     test('only DIRECT, REJECT or groups, or no groups, is no server', () {
-      expect(profileHasServers(const []), isFalse);
+      expect(const <Group>[].hasProxy, isFalse);
+      expect([
+        g('Chain', [('hop', 'Relay')]),
+      ].hasProxy, isFalse);
       expect(
-        profileHasServers([
+        [
           g('GLOBAL', [('DIRECT', 'Direct'), ('REJECT', 'Reject')]),
-        ]),
+        ].hasProxy,
         isFalse,
       );
     });

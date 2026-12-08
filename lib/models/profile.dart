@@ -167,6 +167,8 @@ extension ProfilesExt on List<Profile> {
   }
 }
 
+String profileUpdatingKey(int profileId) => 'profile_$profileId';
+
 extension ProfileExtension on Profile {
   ProfileType get type =>
       url.isEmpty == true ? ProfileType.file : ProfileType.url;
@@ -177,7 +179,7 @@ extension ProfileExtension on Profile {
 
   String get fileName => '$id.yaml';
 
-  String get updatingKey => 'profile_$id';
+  String get updatingKey => profileUpdatingKey(id);
 
   Future<Profile?> checkAndUpdateAndCopy() async {
     final mFile = await _getFile(false);
@@ -213,7 +215,7 @@ extension ProfileExtension on Profile {
         Uint8List.fromList(utf8.encode(ingested.body));
     final bytes = await _reapplyAppRouting(converted);
     _notifyDanglingTargets(bytes);
-    return await copyWith(
+    final updated = await copyWith(
       label: label.takeFirstValid([
         utils.getFileNameForDisposition(meta.disposition),
         id.toString(),
@@ -223,7 +225,19 @@ extension ProfileExtension on Profile {
           ? Duration(hours: meta.updateHours!)
           : autoUpdateDuration,
     ).saveFile(bytes);
+    await (await originalFile).safeWriteAsBytes(converted);
+    return updated;
   }
+
+  Future<File> get releasedAppsFile async =>
+      File(await appPath.getReleasedAppsPath(id.toString()));
+
+  Future<Set<String>> readReleasedApps() async =>
+      decodeReleasedApps(await releasedAppsFile);
+
+  // The subscription as last downloaded, to tell the edits made since.
+  Future<File> get originalFile async =>
+      File(await appPath.getOriginalPath(id.toString()));
 
   // A subscription refresh can rename/remove a proxy-group a routing rule
   // points at; warn (keep the rule, no auto-rewrite) so the user can re-target.
@@ -244,24 +258,35 @@ extension ProfileExtension on Profile {
     }
   }
 
-  // Carry the user's per-app routing rules across a subscription refresh
-  // (prefer-user); the raw download would otherwise drop them. Best-effort:
+  // Carry the user's per-app routing across a subscription refresh
+  // (prefer-user); the raw download would otherwise drop it. Best-effort:
   // any failure falls back to the untouched download.
   Future<Uint8List> _reapplyAppRouting(Uint8List freshBytes) async {
     try {
       final mFile = await _getFile(false);
       if (!await mFile.exists()) return freshBytes;
+      final original = await originalFile;
       final result = reapplyAppRouting(
         previous: await mFile.readAsString(),
         fresh: utf8.decode(freshBytes),
+        original: await original.exists()
+            ? await original.readAsString()
+            : null,
+        released: await readReleasedApps(),
       );
       if (!result.changed) return freshBytes;
-      globalState.showNotifier(
-        appLocalizations.appRoutingRulesReapplied(
-          result.overlaid,
-          result.conflicts,
-        ),
-      );
+      if (result.rerouted > 0) {
+        globalState.showNotifier(
+          appLocalizations.edAAppsRerouted(result.rerouted, result.exit),
+        );
+      } else if (result.overlaid + result.conflicts > 0) {
+        globalState.showNotifier(
+          appLocalizations.appRoutingRulesReapplied(
+            result.overlaid,
+            result.conflicts,
+          ),
+        );
+      }
       return Uint8List.fromList(utf8.encode(result.content));
     } catch (e) {
       commonPrint.log('reapply app-routing failed: $e');

@@ -106,6 +106,14 @@ class AppPath {
     return join(await profilesPath, '$fileName.yaml');
   }
 
+  Future<String> getOriginalPath(String fileName) async {
+    return join(await profilesPath, originalFileName(fileName));
+  }
+
+  Future<String> getReleasedAppsPath(String fileName) async {
+    return join(await profilesPath, releasedAppsFileName(fileName));
+  }
+
   Future<String> get scriptsDirPath async {
     final path = await homeDirPath;
     return join(path, 'scripts');
@@ -123,3 +131,11 @@ class AppPath {
 }
 
 final appPath = AppPath();
+
+// Under the profiles folder: what a subscription's last download was, before
+// any edit.
+String originalFileName(String id) => join('originals', '$id.yaml');
+
+// Under the profiles folder: the apps of a profile left to its rules, see
+// releasedApps.
+String releasedAppsFileName(String id) => join('originals', '$id.apps.json');

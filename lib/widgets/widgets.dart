@@ -11,7 +11,6 @@ export 'dialog.dart';
 export 'disabled_mask.dart';
 export 'effect.dart';
 export 'fade_box.dart';
-export 'float_layout.dart';
 export 'grid.dart';
 export 'inherited.dart';
 export 'input.dart';

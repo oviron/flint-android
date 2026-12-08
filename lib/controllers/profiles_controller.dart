@@ -34,23 +34,23 @@ extension ProfilesControllerExt on AppController {
     }
     // A local (file) profile embedding xray providers has no URL to re-pull, so
     // the loop above skips it; re-applying re-runs the provider prefetch.
-    if (await _currentProfileHasXrayProviders()) {
+    final currentId = _ref.read(currentProfileIdProvider);
+    if (currentId != null && await _profileHasXrayProviders(currentId)) {
       applyProfileDebounce(silence: true);
     }
   }
 
-  Future<bool> _currentProfileHasXrayProviders() async {
-    final id = _ref.read(currentProfileIdProvider);
-    if (id == null) return false;
+  Future<bool> _profileHasXrayProviders(int id) async =>
+      (await _proxyProviders(id)).any((p) => p.raw['xray'] != null);
+
+  Future<Iterable<ProviderSpec>> _proxyProviders(int id) async {
     try {
       final raw = await File(
         await appPath.getProfilePath(id.toString()),
       ).readAsString();
-      return ProfileRulesDocument(
-        raw,
-      ).proxyProviders.values.any((p) => p.raw['xray'] != null);
+      return ProfileRulesDocument(raw).proxyProviders.values;
     } catch (_) {
-      return false;
+      return const [];
     }
   }
 
@@ -73,22 +73,32 @@ extension ProfilesControllerExt on AppController {
     }
   }
 
+  // Throws why the update was not kept: the download failed, or the core does
+  // not take it, in which case the profile goes on as it was.
   Future<void> updateProfile(
     Profile profile, {
     bool showLoading = false,
   }) async {
+    // After startup: the core has to be there to say what it thinks of it.
+    Future<String?> update() => _startup.after(
+      () => _ref
+          .read(profileQueueProvider)
+          .run(profile.id, () => updateProfileChecked(profile.id)),
+    );
+    final refusal = showLoading
+        ? await whileUpdating(profile.id, update)
+        : await update();
+    if (refusal != null) throw refusal;
+  }
+
+  // Shows the profile as updating while [task] runs.
+  Future<T> whileUpdating<T>(int profileId, Future<T> Function() task) async {
+    final updating = isUpdatingProvider(profileUpdatingKey(profileId));
+    _ref.read(updating.notifier).value = true;
     try {
-      if (showLoading) {
-        _ref.read(isUpdatingProvider(profile.updatingKey).notifier).value =
-            true;
-      }
-      final newProfile = await profile.update();
-      _ref.read(profilesProvider.notifier).put(newProfile);
-      if (profile.id == _ref.read(currentProfileIdProvider)) {
-        applyProfileDebounce(silence: true);
-      }
+      return await task();
     } finally {
-      _ref.read(isUpdatingProvider(profile.updatingKey).notifier).value = false;
+      _ref.read(updating.notifier).value = false;
     }
   }
 
@@ -292,6 +302,12 @@ extension ProfilesControllerExt on AppController {
     final isExists = await profileFile.exists();
     if (isExists) {
       await profileFile.safeDelete(recursive: true);
+    }
+    for (final path in [
+      await appPath.getOriginalPath(profileId.toString()),
+      await appPath.getReleasedAppsPath(profileId.toString()),
+    ]) {
+      await File(path).safeDelete();
     }
   }
 }

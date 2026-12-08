@@ -354,4 +354,29 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('a segment can be activated by a screen reader', (tester) async {
+    final semantics = tester.ensureSemantics();
+    var value = 0;
+    await tester.pumpWidget(
+      iskraHost(
+        StatefulBuilder(
+          builder: (_, setState) => IskraSegmented<int>(
+            segments: const [
+              IskraSegment(value: 0, label: 'One'),
+              IskraSegment(value: 1, label: 'Two'),
+            ],
+            value: value,
+            onChanged: (v) => setState(() => value = v),
+          ),
+        ),
+      ),
+    );
+    final two = find.bySemanticsLabel('Two');
+    expect(tester.getSize(two).height, greaterThanOrEqualTo(48));
+    tester.semantics.tap(find.semantics.byLabel('Two'));
+    await tester.pumpAndSettle();
+    expect(value, 1);
+    semantics.dispose();
+  });
 }

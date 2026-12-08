@@ -30,7 +30,15 @@ extension RoutingConstructorController on AppController {
         } on ProfileRulesWriteException catch (e) {
           return e.message;
         }
-        return _writeValidatedApply(file, profileId, next);
+        final refusal = await _writeValidatedApply(file, profileId, next);
+        if (refusal == null) {
+          await recordReleasedApps(
+            File(await appPath.getReleasedAppsPath(profileId.toString())),
+            before: raw,
+            after: next,
+          );
+        }
+        return refusal;
       });
 
   // Switches tunnel mode, preserving each mode's app selection via the
@@ -42,9 +50,7 @@ extension RoutingConstructorController on AppController {
   ) async {
     final current = await readRoutingModel(profileId);
     if (current.tunnelMode == newMode) return null;
-    final stash =
-        _ref.read(profilesProvider).getProfile(profileId)?.appFilterStash ??
-        const AppFilterStash();
+    final stash = appFilterStash(profileId) ?? const AppFilterStash();
     final result = switchTunnelMode(
       current: current,
       stashInclude: stash.include,
@@ -53,17 +59,13 @@ extension RoutingConstructorController on AppController {
     );
     final error = await writeRoutingModel(profileId, result.model);
     if (error != null) return error;
-    _ref
-        .read(profilesProvider.notifier)
-        .updateProfile(
-          profileId,
-          (p) => p.copyWith(
-            appFilterStash: AppFilterStash(
-              include: result.stashInclude,
-              exclude: result.stashExclude,
-            ),
-          ),
-        );
+    putAppFilterStash(
+      profileId,
+      AppFilterStash(
+        include: result.stashInclude,
+        exclude: result.stashExclude,
+      ),
+    );
     return null;
   }
 
@@ -219,8 +221,89 @@ extension RoutingConstructorController on AppController {
     );
   }
 
-  // Marks the profile as changed, so everything keyed on its file (the
-  // Network Rules bake) reads it again.
+  AppFilterStash? appFilterStash(int profileId) =>
+      _ref.read(profilesProvider).getProfile(profileId)?.appFilterStash;
+
+  void putAppFilterStash(int profileId, AppFilterStash? stash) => _ref
+      .read(profilesProvider.notifier)
+      .updateProfile(profileId, (p) => p.copyWith(appFilterStash: stash));
+
+  // Replaces the profile's whole file. Returns the core's refusal (file
+  // untouched) or null.
+  Future<String?> replaceProfileYaml(int profileId, String yaml) async =>
+      _writeValidatedApply(
+        File(await appPath.getProfilePath(profileId.toString())),
+        profileId,
+        yaml,
+      );
+
+  // Downloads a subscription again, from [url] when it is a new link, and
+  // keeps it and the link once the core takes it. Returns why it did not, or
+  // null. Runs inside the profile's queue.
+  Future<String?> updateProfileChecked(int profileId, {String? url}) =>
+      updateStoredProfile(
+        url: url,
+        stored: () => _ref.read(profilesProvider).getProfile(profileId),
+        put: putProfile,
+        download: (profile) => profile.update(),
+        save: ({required write, required onWritten, required onPutBack}) =>
+            _writeProfile(
+              profileId,
+              write: write,
+              onWritten: onWritten,
+              onPutBack: onPutBack,
+            ),
+        gone: appLocalizations.edANotFound,
+      );
+
+  // Validates the candidate profile, persists it, and hot-applies when it is
+  // the active one. Returns why it was refused (the file and what runs are as
+  // before) or null.
+  Future<String?> _writeValidatedApply(File file, int profileId, String next) =>
+      _writeProfile(
+        profileId,
+        write: () async {
+          final message = await coreController.validateConfigWithData(next);
+          if (message.isNotEmpty) return message;
+          await file.safeWriteAsString(next);
+          return null;
+        },
+        onWritten: () => _touchProfile(profileId),
+        onPutBack: () => _touchProfile(profileId),
+      );
+
+  Future<String?> _writeProfile(
+    int profileId, {
+    required Future<String?> Function() write,
+    required void Function() onWritten,
+    required void Function() onPutBack,
+  }) async {
+    // A profile without servers is let be one; an edit does not make it one.
+    final hadProxy =
+        await preferences.getAppliedProfileId() == profileId &&
+        _ref.read(groupsProvider).hasProxy;
+    return writeProfileFile(
+      cache: await _holdProviderFiles(profileId),
+      files: [
+        File(await appPath.getProfilePath(profileId.toString())),
+        File(await appPath.getOriginalPath(profileId.toString())),
+      ],
+      write: write,
+      active: () => profileId == _ref.read(currentProfileIdProvider),
+      checkBuilt: () => _checkBuiltConfig(profileId),
+      apply: () => _applyWritten(profileId, hadProxy: hadProxy),
+      restore: () async {
+        final refusal = await _applyWritten(profileId, hadProxy: hadProxy);
+        // Not even the old file runs now: the usual handling of that.
+        if (refusal != null) await applyProfile(force: true);
+      },
+      onWritten: onWritten,
+      onPutBack: onPutBack,
+    );
+  }
+
+  // Like a raw-editor save, so everything keyed on the file (Network Rules
+  // bake) sees the edit.
   void _touchProfile(int profileId) {
     final profile = _ref.read(profilesProvider).getProfile(profileId);
     if (profile != null) {
@@ -228,24 +311,70 @@ extension RoutingConstructorController on AppController {
     }
   }
 
-  // Validate the candidate config, persist it, and hot-apply when it targets the
-  // active profile. Returns a validation error (file untouched) or null.
-  Future<String?> _writeValidatedApply(
-    File file,
-    int profileId,
-    String next,
-  ) async {
-    final error = await coreController.validateConfigWithData(next);
-    if (error.isNotEmpty) return error;
-    await file.safeWriteAsString(next);
-    // Like a raw-editor save, so everything keyed on the file (Network Rules bake) sees the edit.
-    _touchProfile(profileId);
-    if (profileId == _ref.read(currentProfileIdProvider)) {
-      // The apply compares the tunnel's app list with this off-graph YAML read.
-      _ref.invalidate(effectiveAccessControlProvider);
-      await applyProfile(force: true);
+  // The servers the profile runs with, to come back with its file.
+  Future<ProviderCacheHold?> _holdProviderFiles(int profileId) async {
+    try {
+      return await holdProviderCache(
+        await appPath.getProvidersRootPath(),
+        profileId,
+      );
+    } catch (e) {
+      commonPrint.log('holdProviderCache: $e');
+      return null;
     }
-    return null;
+  }
+
+  // What is wrong with the config the profile on disk builds, with the
+  // override and the app's own settings in it. Only a geo database problem is
+  // let through, as setup does.
+  Future<List<String>> _checkBuiltConfig(int profileId) async {
+    final config = await getProfile(
+      setupState: await _ref.read(setupStateProvider(profileId).future),
+      patchConfig: _ref.read(patchClashConfigProvider),
+    );
+    final message = await coreController.validateConfigWithData(
+      await encodeYamlTask(config),
+    );
+    if (message.isNotEmpty && !isGeoDataWarning(message)) return [message];
+    return missingInConfig(
+      config,
+      encode: encodeYamlTask,
+      splits: (await _proxyProviders(profileId)).any(splitsByRemark),
+      convert: (config) => _materializeSubscriptions(
+        config,
+        _ref.read(profilesProvider).getProfile(profileId),
+        preview: true,
+      ),
+    );
+  }
+
+  // Has the core run the active profile and returns why it does not, or null.
+  // Unlike [applyProfile] it leaves the VPN on, for the caller to put a
+  // working file back.
+  Future<String?> _applyWritten(int profileId, {required bool hadProxy}) async {
+    final loading = _ref.read(loadingProvider(LoadingTag.proxies).notifier);
+    // The apply compares the tunnel's app list with this off-graph YAML read.
+    _ref.invalidate(effectiveAccessControlProvider);
+    loading.start();
+    try {
+      final refusal = await runOnCore(
+        profileId,
+        setup: () async {
+          await _setupConfig();
+          await updateGroups();
+          await updateProviders();
+        },
+        currentId: () => _ref.read(currentProfileIdProvider),
+        appliedId: preferences.getAppliedProfileId,
+        geoRefusal: appLocalizations.edAGeoRefused,
+      );
+      if (refusal != null) return refusal;
+      return hadProxy && !_ref.read(groupsProvider).hasProxy
+          ? appLocalizations.noProxy
+          : null;
+    } finally {
+      unawaited(loading.stop());
+    }
   }
 }
 

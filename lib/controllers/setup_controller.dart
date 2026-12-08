@@ -181,7 +181,7 @@ extension SetupControllerExt on AppController {
           // Only an answer can show the profile has no servers.
           if (groups == null) throw const CoreNoAnswer('getProxies');
           await updateProviders();
-          noServers = !profileHasServers(groups);
+          noServers = !groups.hasProxy;
         },
         finish: (attempted, failure) {
           _ref.read(profileApplyResultProvider.notifier).put((
@@ -453,10 +453,14 @@ extension SetupControllerExt on AppController {
   // `proxies:` file, and flips the provider to `type: file`. Clash providers are
   // left for the core to fetch natively. The `xray` marker, set at add/edit
   // time, selects the subscriptions to materialize; markers never reach the core.
+  //
+  // With [preview] the config is only being looked at, so nothing outside it
+  // learns of what was fetched.
   Future<void> _materializeSubscriptions(
     Map<String, dynamic> config,
-    Profile? profile,
-  ) async {
+    Profile? profile, {
+    bool preview = false,
+  }) async {
     if (profile == null) return;
     final providers = config['proxy-providers'];
     if (providers is! Map || providers.isEmpty) return;
@@ -481,7 +485,13 @@ extension SetupControllerExt on AppController {
     // concurrently would race, so collect per-provider remarks and inject after.
     final injects = await Future.wait(
       keys.map(
-        (k) => _materializeOneProvider(providers[k], onDisk[k]!, k, profile.id),
+        (k) => _materializeOneProvider(
+          providers[k],
+          onDisk[k]!,
+          k,
+          profile.id,
+          preview: preview,
+        ),
       ),
     );
     for (final inj in injects) {
@@ -493,8 +503,9 @@ extension SetupControllerExt on AppController {
     dynamic entry,
     ProviderSpec onDisk,
     String key,
-    int profileId,
-  ) async {
+    int profileId, {
+    required bool preview,
+  }) async {
     if (entry is! Map) return null;
     // Fetch what the built config, scripts applied, asks for: its cache path
     // is keyed by that request, and another profile may share it.
@@ -505,8 +516,7 @@ extension SetupControllerExt on AppController {
     final path = (entry['path'] ?? spec.path)?.toString();
     if (path == null) return null;
 
-    final xray = spec.raw['xray'];
-    final grouped = xray is Map && '${xray['groups'] ?? ''}' == 'by-remark';
+    final grouped = splitsByRemark(spec);
 
     final base = <String, String>{};
     final rawHeader = spec.raw['header'];
@@ -523,7 +533,7 @@ extension SetupControllerExt on AppController {
       try {
         final ingested = await ingest(url, headers: base.isEmpty ? null : base);
         final userinfo = ingested.meta.userinfo;
-        if (userinfo != null) {
+        if (userinfo != null && !preview) {
           _ref
               .read(providerQuotaProvider.notifier)
               .set(profileId, key, SubscriptionInfo.formHString(userinfo));
@@ -565,7 +575,9 @@ extension SetupControllerExt on AppController {
       // First fetch failed with no cache: write a valid empty provider (never a
       // dangling path) and surface the failure rather than a silent empty group.
       await file.safeWriteAsStringAtomic('proxies: []\n');
-      globalState.showNotifier('$key: ${appLocalizations.networkException}');
+      if (!preview) {
+        globalState.showNotifier('$key: ${appLocalizations.networkException}');
+      }
     } // else: upstream unreachable but a cache exists -> serve it (failover).
 
     // Failed/empty grouped fetch but a cached sidecar exists: recover the remark
@@ -646,21 +658,3 @@ Future<ApplyOutcome> applyInTurn(
   }
   return finish(attempted, failure);
 });
-
-/// Whether a profile the core took has a server to go through. A profile of
-/// only DIRECT, REJECT and groups is valid: its traffic follows the rules
-/// directly.
-bool profileHasServers(List<Group> groups) => groups.any(
-  (g) => g.all.any(
-    (p) => ![
-      'Selector',
-      'URLTest',
-      'Fallback',
-      'LoadBalance',
-      'Relay',
-      'Direct',
-      'Reject',
-      'Pass',
-    ].contains(p.type),
-  ),
-);

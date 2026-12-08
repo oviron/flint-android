@@ -7,9 +7,12 @@ const _builtinTargets = {
   'REJECT',
   'REJECT-DROP',
   'PASS',
+  'PASS-RULE',
   'GLOBAL',
   'COMPATIBLE',
 };
+
+bool isBuiltinTarget(String target) => _builtinTargets.contains(target);
 
 // Names a rule target may legitimately reference in [yaml]: every proxy-group
 // name plus every proxy name. Empty when the document fails to parse.
@@ -26,8 +29,8 @@ Set<String> configTargets(String yaml) {
     final list = doc[key];
     if (list is! YamlList) continue;
     for (final item in list) {
-      if (item is YamlMap && item['name'] is String) {
-        names.add(item['name'] as String);
+      if (item is YamlMap && item['name'] != null) {
+        names.add(item['name'].toString());
       }
     }
   }
@@ -47,7 +50,7 @@ List<String> danglingTargets(List<RoutingRule> rules, Set<String> valid) {
   final out = <String>[];
   void check(String target) {
     if (target.isEmpty) return;
-    if (_builtinTargets.contains(target) || valid.contains(target)) return;
+    if (isBuiltinTarget(target) || valid.contains(target)) return;
     if (!out.contains(target)) out.add(target);
   }
 

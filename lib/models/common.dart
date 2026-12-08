@@ -317,6 +317,23 @@ extension GroupsExt on List<Group> {
     final index = indexWhere((element) => element.name == groupName);
     return index != -1 ? this[index] : null;
   }
+
+  /// Whether any group leads to a real server. A profile of only DIRECT,
+  /// REJECT and groups is valid: its traffic follows the rules directly.
+  bool get hasProxy => any(
+    (g) => g.all.any(
+      (p) => !const [
+        'Selector',
+        'URLTest',
+        'Fallback',
+        'LoadBalance',
+        'Relay',
+        'Direct',
+        'Reject',
+        'Pass',
+      ].contains(p.type),
+    ),
+  );
 }
 
 extension GroupExt on Group {

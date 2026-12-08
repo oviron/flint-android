@@ -979,36 +979,6 @@ class AppLocalizations {
     return Intl.message('Name', name: 'name', desc: '', args: []);
   }
 
-  /// `Please input the profile name`
-  String get profileNameNullValidationDesc {
-    return Intl.message(
-      'Please input the profile name',
-      name: 'profileNameNullValidationDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Please input the profile URL`
-  String get profileUrlNullValidationDesc {
-    return Intl.message(
-      'Please input the profile URL',
-      name: 'profileUrlNullValidationDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Please input a valid profile URL`
-  String get profileUrlInvalidValidationDesc {
-    return Intl.message(
-      'Please input a valid profile URL',
-      name: 'profileUrlInvalidValidationDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Auto update`
   String get autoUpdate {
     return Intl.message('Auto update', name: 'autoUpdate', desc: '', args: []);
@@ -1029,36 +999,6 @@ class AppLocalizations {
     return Intl.message(
       'Script updated',
       name: 'scriptUpdated',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Auto update interval (minutes)`
-  String get autoUpdateInterval {
-    return Intl.message(
-      'Auto update interval (minutes)',
-      name: 'autoUpdateInterval',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Please enter the auto update interval time`
-  String get profileAutoUpdateIntervalNullValidationDesc {
-    return Intl.message(
-      'Please enter the auto update interval time',
-      name: 'profileAutoUpdateIntervalNullValidationDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Please input a valid interval time format`
-  String get profileAutoUpdateIntervalInvalidValidationDesc {
-    return Intl.message(
-      'Please input a valid interval time format',
-      name: 'profileAutoUpdateIntervalInvalidValidationDesc',
       desc: '',
       args: [],
     );
@@ -2057,16 +1997,6 @@ class AppLocalizations {
   /// `Cancel`
   String get cancel {
     return Intl.message('Cancel', name: 'cancel', desc: '', args: []);
-  }
-
-  /// `The file has been modified. Do you want to save the changes?`
-  String get fileIsUpdate {
-    return Intl.message(
-      'The file has been modified. Do you want to save the changes?',
-      name: 'fileIsUpdate',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `The profile has been modified. Do you want to disable auto update?`
@@ -3684,71 +3614,11 @@ class AppLocalizations {
     );
   }
 
-  /// `Lists`
-  String get routingLists {
-    return Intl.message('Lists', name: 'routingLists', desc: '', args: []);
-  }
-
-  /// `Scenarios`
-  String get routingScenarios {
-    return Intl.message(
-      'Scenarios',
-      name: 'routingScenarios',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Apps`
-  String get routingApps {
-    return Intl.message('Apps', name: 'routingApps', desc: '', args: []);
-  }
-
-  /// `Hide system apps`
-  String get routingHideSystemApps {
-    return Intl.message(
-      'Hide system apps',
-      name: 'routingHideSystemApps',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Some nodes of an unsupported type were skipped`
   String get routingSkippedNodes {
     return Intl.message(
       'Some nodes of an unsupported type were skipped',
       name: 'routingSkippedNodes',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Which apps use the VPN and how`
-  String get routingAppsSubtitle {
-    return Intl.message(
-      'Which apps use the VPN and how',
-      name: 'routingAppsSubtitle',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Changed`
-  String get routingAppsSectionChanged {
-    return Intl.message(
-      'Changed',
-      name: 'routingAppsSectionChanged',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Others · default`
-  String get routingAppsSectionRest {
-    return Intl.message(
-      'Others · default',
-      name: 'routingAppsSectionRest',
       desc: '',
       args: [],
     );
@@ -3824,59 +3694,9 @@ class AppLocalizations {
     );
   }
 
-  /// `Via VPN`
-  String get routingViaVpn {
-    return Intl.message('Via VPN', name: 'routingViaVpn', desc: '', args: []);
-  }
-
-  /// `Block`
-  String get routingBlock {
-    return Intl.message('Block', name: 'routingBlock', desc: '', args: []);
-  }
-
-  /// `{count} lists`
-  String routingListCount(Object count) {
-    return Intl.message(
-      '$count lists',
-      name: 'routingListCount',
-      desc: '',
-      args: [count],
-    );
-  }
-
-  /// `{count} scenarios`
-  String routingScenarioCount(Object count) {
-    return Intl.message(
-      '$count scenarios',
-      name: 'routingScenarioCount',
-      desc: '',
-      args: [count],
-    );
-  }
-
-  /// `{count} rules`
-  String routingScenarioRuleCount(Object count) {
-    return Intl.message(
-      '$count rules',
-      name: 'routingScenarioRuleCount',
-      desc: '',
-      args: [count],
-    );
-  }
-
   /// `Add list`
   String get routingAddList {
     return Intl.message('Add list', name: 'routingAddList', desc: '', args: []);
-  }
-
-  /// `No lists yet`
-  String get routingNoLists {
-    return Intl.message(
-      'No lists yet',
-      name: 'routingNoLists',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `By link`
@@ -3924,116 +3744,6 @@ class AppLocalizations {
     return Intl.message(
       'One domain per line',
       name: 'routingPasteHint',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Custom link`
-  String get routingListFromLink {
-    return Intl.message(
-      'Custom link',
-      name: 'routingListFromLink',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Pasted domains`
-  String get routingListPasted {
-    return Intl.message(
-      'Pasted domains',
-      name: 'routingListPasted',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `By country`
-  String get routingListByCountry {
-    return Intl.message(
-      'By country',
-      name: 'routingListByCountry',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `New scenario`
-  String get routingNewScenario {
-    return Intl.message(
-      'New scenario',
-      name: 'routingNewScenario',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `No scenarios yet`
-  String get routingNoScenarios {
-    return Intl.message(
-      'No scenarios yet',
-      name: 'routingNoScenarios',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Scenario name`
-  String get routingScenarioName {
-    return Intl.message(
-      'Scenario name',
-      name: 'routingScenarioName',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Add rule`
-  String get routingAddRule {
-    return Intl.message('Add rule', name: 'routingAddRule', desc: '', args: []);
-  }
-
-  /// `Choose a list`
-  String get routingPickList {
-    return Intl.message(
-      'Choose a list',
-      name: 'routingPickList',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Send to`
-  String get routingSendTo {
-    return Intl.message('Send to', name: 'routingSendTo', desc: '', args: []);
-  }
-
-  /// `Everything else`
-  String get routingEverythingElse {
-    return Intl.message(
-      'Everything else',
-      name: 'routingEverythingElse',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Checked top to bottom`
-  String get routingCheckedTopToBottom {
-    return Intl.message(
-      'Checked top to bottom',
-      name: 'routingCheckedTopToBottom',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Bypass VPN`
-  String get routingAppBypass {
-    return Intl.message(
-      'Bypass VPN',
-      name: 'routingAppBypass',
       desc: '',
       args: [],
     );
@@ -4159,169 +3869,14 @@ class AppLocalizations {
     );
   }
 
-  /// `Connection`
-  String get routingConnection {
-    return Intl.message(
-      'Connection',
-      name: 'routingConnection',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Global rules`
-  String get routingGlobalRules {
-    return Intl.message(
-      'Global rules',
-      name: 'routingGlobalRules',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `{count} rules`
-  String routingGlobalRulesCount(Object count) {
-    return Intl.message(
-      '$count rules',
-      name: 'routingGlobalRulesCount',
-      desc: '',
-      args: [count],
-    );
-  }
-
-  /// `Add preset`
-  String get routingAddPreset {
-    return Intl.message(
-      'Add preset',
-      name: 'routingAddPreset',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Rule presets`
-  String get routingPresetPickerTitle {
-    return Intl.message(
-      'Rule presets',
-      name: 'routingPresetPickerTitle',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Block QUIC / STUN / DoT`
-  String get routingPresetBlockQuicStunDot {
-    return Intl.message(
-      'Block QUIC / STUN / DoT',
-      name: 'routingPresetBlockQuicStunDot',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `LAN direct`
-  String get routingPresetLanDirect {
-    return Intl.message(
-      'LAN direct',
-      name: 'routingPresetLanDirect',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `System services direct`
-  String get routingPresetSystemServicesDirect {
-    return Intl.message(
-      'System services direct',
-      name: 'routingPresetSystemServicesDirect',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `BitTorrent direct`
-  String get routingPresetBittorrentDirect {
-    return Intl.message(
-      'BitTorrent direct',
-      name: 'routingPresetBittorrentDirect',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Domain`
-  String get routingMatcherDomain {
-    return Intl.message(
-      'Domain',
-      name: 'routingMatcherDomain',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Domain suffix`
-  String get routingMatcherDomainSuffix {
-    return Intl.message(
-      'Domain suffix',
-      name: 'routingMatcherDomainSuffix',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Domain keyword`
-  String get routingMatcherDomainKeyword {
-    return Intl.message(
-      'Domain keyword',
-      name: 'routingMatcherDomainKeyword',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `IP range`
-  String get routingMatcherIp {
-    return Intl.message(
-      'IP range',
-      name: 'routingMatcherIp',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `App`
-  String get routingMatcherApp {
-    return Intl.message('App', name: 'routingMatcherApp', desc: '', args: []);
-  }
-
   /// `Proxies`
   String get routingProxies {
     return Intl.message('Proxies', name: 'routingProxies', desc: '', args: []);
   }
 
-  /// `Servers and subscriptions`
-  String get routingProxiesSubtitle {
-    return Intl.message(
-      'Servers and subscriptions',
-      name: 'routingProxiesSubtitle',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Groups`
   String get routingGroups {
     return Intl.message('Groups', name: 'routingGroups', desc: '', args: []);
-  }
-
-  /// `How servers are chosen`
-  String get routingGroupsSubtitle {
-    return Intl.message(
-      'How servers are chosen',
-      name: 'routingGroupsSubtitle',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `{count} servers`
@@ -4332,11 +3887,6 @@ class AppLocalizations {
       desc: '',
       args: [count],
     );
-  }
-
-  /// `Rename`
-  String get routingRename {
-    return Intl.message('Rename', name: 'routingRename', desc: '', args: []);
   }
 
   /// `This group is advanced; edit it in raw YAML`
@@ -4459,16 +4009,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Match type`
-  String get routingListBehavior {
-    return Intl.message(
-      'Match type',
-      name: 'routingListBehavior',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Domains`
   String get routingBehaviorDomain {
     return Intl.message(
@@ -4494,436 +4034,6 @@ class AppLocalizations {
     return Intl.message(
       'Mixed rules',
       name: 'routingBehaviorClassical',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `By list`
-  String get routingRuleByList {
-    return Intl.message(
-      'By list',
-      name: 'routingRuleByList',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `By matcher`
-  String get routingRuleByMatcher {
-    return Intl.message(
-      'By matcher',
-      name: 'routingRuleByMatcher',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Combined condition`
-  String get routingRuleCombined {
-    return Intl.message(
-      'Combined condition',
-      name: 'routingRuleCombined',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Match by`
-  String get routingMatcherType {
-    return Intl.message(
-      'Match by',
-      name: 'routingMatcherType',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `domain, IP range, country or app`
-  String get routingMatchValueHint {
-    return Intl.message(
-      'domain, IP range, country or app',
-      name: 'routingMatchValueHint',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Network (tcp/udp)`
-  String get routingMatcherNetwork {
-    return Intl.message(
-      'Network (tcp/udp)',
-      name: 'routingMatcherNetwork',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Geo category`
-  String get routingMatcherGeosite {
-    return Intl.message(
-      'Geo category',
-      name: 'routingMatcherGeosite',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Domain wildcard`
-  String get routingMatcherDomainWildcard {
-    return Intl.message(
-      'Domain wildcard',
-      name: 'routingMatcherDomainWildcard',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Domain regex`
-  String get routingMatcherDomainRegex {
-    return Intl.message(
-      'Domain regex',
-      name: 'routingMatcherDomainRegex',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `IP range (IPv6)`
-  String get routingMatcherIpV6 {
-    return Intl.message(
-      'IP range (IPv6)',
-      name: 'routingMatcherIpV6',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `IP suffix`
-  String get routingMatcherIpSuffix {
-    return Intl.message(
-      'IP suffix',
-      name: 'routingMatcherIpSuffix',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Network operator (ASN)`
-  String get routingMatcherAsn {
-    return Intl.message(
-      'Network operator (ASN)',
-      name: 'routingMatcherAsn',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Country (GeoIP)`
-  String get routingMatcherGeoip {
-    return Intl.message(
-      'Country (GeoIP)',
-      name: 'routingMatcherGeoip',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Destination port`
-  String get routingMatcherDstPort {
-    return Intl.message(
-      'Destination port',
-      name: 'routingMatcherDstPort',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Source IP range`
-  String get routingMatcherSrcIp {
-    return Intl.message(
-      'Source IP range',
-      name: 'routingMatcherSrcIp',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Source IP suffix`
-  String get routingMatcherSrcIpSuffix {
-    return Intl.message(
-      'Source IP suffix',
-      name: 'routingMatcherSrcIpSuffix',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Source ASN`
-  String get routingMatcherSrcAsn {
-    return Intl.message(
-      'Source ASN',
-      name: 'routingMatcherSrcAsn',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Source country`
-  String get routingMatcherSrcGeoip {
-    return Intl.message(
-      'Source country',
-      name: 'routingMatcherSrcGeoip',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Source port`
-  String get routingMatcherSrcPort {
-    return Intl.message(
-      'Source port',
-      name: 'routingMatcherSrcPort',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `App name wildcard`
-  String get routingMatcherAppWildcard {
-    return Intl.message(
-      'App name wildcard',
-      name: 'routingMatcherAppWildcard',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `App name regex`
-  String get routingMatcherAppRegex {
-    return Intl.message(
-      'App name regex',
-      name: 'routingMatcherAppRegex',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `App path`
-  String get routingMatcherAppPath {
-    return Intl.message(
-      'App path',
-      name: 'routingMatcherAppPath',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `App path wildcard`
-  String get routingMatcherAppPathWildcard {
-    return Intl.message(
-      'App path wildcard',
-      name: 'routingMatcherAppPathWildcard',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `App path regex`
-  String get routingMatcherAppPathRegex {
-    return Intl.message(
-      'App path regex',
-      name: 'routingMatcherAppPathRegex',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `User ID (UID)`
-  String get routingMatcherUid {
-    return Intl.message(
-      'User ID (UID)',
-      name: 'routingMatcherUid',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Domain / website`
-  String get routingMatcherCatDomain {
-    return Intl.message(
-      'Domain / website',
-      name: 'routingMatcherCatDomain',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Destination IP`
-  String get routingMatcherCatDestIp {
-    return Intl.message(
-      'Destination IP',
-      name: 'routingMatcherCatDestIp',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Source`
-  String get routingMatcherCatSource {
-    return Intl.message(
-      'Source',
-      name: 'routingMatcherCatSource',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `App / process`
-  String get routingMatcherCatApp {
-    return Intl.message(
-      'App / process',
-      name: 'routingMatcherCatApp',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Connection`
-  String get routingMatcherCatConnection {
-    return Intl.message(
-      'Connection',
-      name: 'routingMatcherCatConnection',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Search`
-  String get routingSearchHint {
-    return Intl.message(
-      'Search',
-      name: 'routingSearchHint',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Other code`
-  String get routingCountryOther {
-    return Intl.message(
-      'Other code',
-      name: 'routingCountryOther',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `ISO code or geo tag (e.g. private)`
-  String get routingCountryOtherHint {
-    return Intl.message(
-      'ISO code or geo tag (e.g. private)',
-      name: 'routingCountryOtherHint',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `DNS resolution`
-  String get routingNoResolveTitle {
-    return Intl.message(
-      'DNS resolution',
-      name: 'routingNoResolveTitle',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Match IP only`
-  String get routingNoResolveOn {
-    return Intl.message(
-      'Match IP only',
-      name: 'routingNoResolveOn',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Do not resolve domains (no-resolve)`
-  String get routingNoResolveOnDesc {
-    return Intl.message(
-      'Do not resolve domains (no-resolve)',
-      name: 'routingNoResolveOnDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Resolve domains first`
-  String get routingNoResolveOff {
-    return Intl.message(
-      'Resolve domains first',
-      name: 'routingNoResolveOff',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Look up the IP before matching`
-  String get routingNoResolveOffDesc {
-    return Intl.message(
-      'Look up the IP before matching',
-      name: 'routingNoResolveOffDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `All of`
-  String get routingLogicAll {
-    return Intl.message('All of', name: 'routingLogicAll', desc: '', args: []);
-  }
-
-  /// `Any of`
-  String get routingLogicAny {
-    return Intl.message('Any of', name: 'routingLogicAny', desc: '', args: []);
-  }
-
-  /// `None of`
-  String get routingLogicNone {
-    return Intl.message(
-      'None of',
-      name: 'routingLogicNone',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Match when`
-  String get routingLogicOperator {
-    return Intl.message(
-      'Match when',
-      name: 'routingLogicOperator',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Conditions`
-  String get routingConditions {
-    return Intl.message(
-      'Conditions',
-      name: 'routingConditions',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Add condition`
-  String get routingAddCondition {
-    return Intl.message(
-      'Add condition',
-      name: 'routingAddCondition',
       desc: '',
       args: [],
     );
@@ -4964,91 +4074,6 @@ class AppLocalizations {
     return Intl.message(
       'Tolerance (ms)',
       name: 'routingGroupTolerance',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `All`
-  String get routingModeAll {
-    return Intl.message('All', name: 'routingModeAll', desc: '', args: []);
-  }
-
-  /// `Every app goes through the VPN. No per-app exceptions.`
-  String get routingModeAllDesc {
-    return Intl.message(
-      'Every app goes through the VPN. No per-app exceptions.',
-      name: 'routingModeAllDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Selected`
-  String get routingModeOnlySelected {
-    return Intl.message(
-      'Selected',
-      name: 'routingModeOnlySelected',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Only the apps you pick use the VPN. The rest stay off it.`
-  String get routingModeOnlySelectedDesc {
-    return Intl.message(
-      'Only the apps you pick use the VPN. The rest stay off it.',
-      name: 'routingModeOnlySelectedDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Except`
-  String get routingModeAllExcept {
-    return Intl.message(
-      'Except',
-      name: 'routingModeAllExcept',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Every app uses the VPN except the ones you pick.`
-  String get routingModeAllExceptDesc {
-    return Intl.message(
-      'Every app uses the VPN except the ones you pick.',
-      name: 'routingModeAllExceptDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `This profile sets both an include and an exclude list. It runs as a whitelist of include minus exclude. Normalize to edit.`
-  String get routingBothBannerBody {
-    return Intl.message(
-      'This profile sets both an include and an exclude list. It runs as a whitelist of include minus exclude. Normalize to edit.',
-      name: 'routingBothBannerBody',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Your phone hides some installed apps from Flint. Allow "Get installed apps" in the app's permissions to see them all.`
-  String get appListRestrictedBody {
-    return Intl.message(
-      'Your phone hides some installed apps from Flint. Allow "Get installed apps" in the app\'s permissions to see them all.',
-      name: 'appListRestrictedBody',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Normalize`
-  String get routingBothNormalize {
-    return Intl.message(
-      'Normalize',
-      name: 'routingBothNormalize',
       desc: '',
       args: [],
     );
@@ -8719,6 +7744,1757 @@ class AppLocalizations {
       name: 'homeStepNoServers',
       desc: '',
       args: [],
+    );
+  }
+
+  /// `Profile · subscription link`
+  String get edAEditorSubtitleUrl {
+    return Intl.message(
+      'Profile · subscription link',
+      name: 'edAEditorSubtitleUrl',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Profile · local file`
+  String get edAEditorSubtitleFile {
+    return Intl.message(
+      'Profile · local file',
+      name: 'edAEditorSubtitleFile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rename`
+  String get edARename {
+    return Intl.message('Rename', name: 'edARename', desc: '', args: []);
+  }
+
+  /// `Profile name`
+  String get edAProfileName {
+    return Intl.message(
+      'Profile name',
+      name: 'edAProfileName',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Subscription`
+  String get edASubscription {
+    return Intl.message(
+      'Subscription',
+      name: 'edASubscription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Updated {time}`
+  String edAUpdatedAgo(Object time) {
+    return Intl.message(
+      'Updated $time',
+      name: 'edAUpdatedAgo',
+      desc: '',
+      args: [time],
+    );
+  }
+
+  /// `Not updated yet`
+  String get edANeverUpdated {
+    return Intl.message(
+      'Not updated yet',
+      name: 'edANeverUpdated',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Update now`
+  String get edAUpdateNow {
+    return Intl.message('Update now', name: 'edAUpdateNow', desc: '', args: []);
+  }
+
+  /// `Couldn't update: {error}`
+  String edAUpdateFailed(Object error) {
+    return Intl.message(
+      'Couldn\'t update: $error',
+      name: 'edAUpdateFailed',
+      desc: '',
+      args: [error],
+    );
+  }
+
+  /// `Subscription link`
+  String get edASubscriptionUrl {
+    return Intl.message(
+      'Subscription link',
+      name: 'edASubscriptionUrl',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This isn't a link`
+  String get edAUrlInvalid {
+    return Intl.message(
+      'This isn\'t a link',
+      name: 'edAUrlInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Update by itself`
+  String get edAAutoUpdate {
+    return Intl.message(
+      'Update by itself',
+      name: 'edAAutoUpdate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Off`
+  String get edAAutoUpdateOff {
+    return Intl.message('Off', name: 'edAAutoUpdateOff', desc: '', args: []);
+  }
+
+  /// `Every hour`
+  String get edAEveryHour {
+    return Intl.message('Every hour', name: 'edAEveryHour', desc: '', args: []);
+  }
+
+  /// `Every 6 hours`
+  String get edAEvery6Hours {
+    return Intl.message(
+      'Every 6 hours',
+      name: 'edAEvery6Hours',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Once a day`
+  String get edAEveryDay {
+    return Intl.message('Once a day', name: 'edAEveryDay', desc: '', args: []);
+  }
+
+  /// `Once a week`
+  String get edAEveryWeek {
+    return Intl.message(
+      'Once a week',
+      name: 'edAEveryWeek',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Every {count} min`
+  String edAEveryMinutes(Object count) {
+    return Intl.message(
+      'Every $count min',
+      name: 'edAEveryMinutes',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `File`
+  String get edAFile {
+    return Intl.message('File', name: 'edAFile', desc: '', args: []);
+  }
+
+  /// `Changed {time}`
+  String edAFileChanged(Object time) {
+    return Intl.message(
+      'Changed $time',
+      name: 'edAFileChanged',
+      desc: '',
+      args: [time],
+    );
+  }
+
+  /// `Replace file`
+  String get edAReplaceFile {
+    return Intl.message(
+      'Replace file',
+      name: 'edAReplaceFile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The subscription replaces some edits`
+  String get edAUrlWarnTitle {
+    return Intl.message(
+      'The subscription replaces some edits',
+      name: 'edAUrlWarnTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `When it updates, its scenarios, lists and groups are replaced; app routes stay. Add rules that must survive this in More → Override.`
+  String get edAUrlWarnText {
+    return Intl.message(
+      'When it updates, its scenarios, lists and groups are replaced; app routes stay. Add rules that must survive this in More → Override.',
+      name: 'edAUrlWarnText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Got it`
+  String get edAGotIt {
+    return Intl.message('Got it', name: 'edAGotIt', desc: '', args: []);
+  }
+
+  /// `Override`
+  String get edAOverride {
+    return Intl.message('Override', name: 'edAOverride', desc: '', args: []);
+  }
+
+  /// `Apps`
+  String get edAApps {
+    return Intl.message('Apps', name: 'edAApps', desc: '', args: []);
+  }
+
+  /// `{mode} · {count} changed`
+  String edAAppsSummary(Object mode, Object count) {
+    return Intl.message(
+      '$mode · $count changed',
+      name: 'edAAppsSummary',
+      desc: '',
+      args: [mode, count],
+    );
+  }
+
+  /// `Rules`
+  String get edARules {
+    return Intl.message('Rules', name: 'edARules', desc: '', args: []);
+  }
+
+  /// `{count, plural, =1{1 rule} other{{count} rules}}`
+  String edARulesCount(num count) {
+    return Intl.plural(
+      count,
+      one: '1 rule',
+      other: '$count rules',
+      name: 'edARulesCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count, plural, =1{1 scenario} other{{count} scenarios}}`
+  String edAScenariosCount(num count) {
+    return Intl.plural(
+      count,
+      one: '1 scenario',
+      other: '$count scenarios',
+      name: 'edAScenariosCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count, plural, =1{1 list} other{{count} lists}}`
+  String edAListsCount(num count) {
+    return Intl.plural(
+      count,
+      one: '1 list',
+      other: '$count lists',
+      name: 'edAListsCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Nodes`
+  String get edANodes {
+    return Intl.message('Nodes', name: 'edANodes', desc: '', args: []);
+  }
+
+  /// `{count, plural, =1{1 node} other{{count} nodes}}`
+  String edANodesCount(num count) {
+    return Intl.plural(
+      count,
+      one: '1 node',
+      other: '$count nodes',
+      name: 'edANodesCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count, plural, =1{1 subscription} other{{count} subscriptions}}`
+  String edASubscriptionsCount(num count) {
+    return Intl.plural(
+      count,
+      one: '1 subscription',
+      other: '$count subscriptions',
+      name: 'edASubscriptionsCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Groups`
+  String get edAGroups {
+    return Intl.message('Groups', name: 'edAGroups', desc: '', args: []);
+  }
+
+  /// `{count, plural, =1{1 group} other{{count} groups}}`
+  String edAGroupsCount(num count) {
+    return Intl.plural(
+      count,
+      one: '1 group',
+      other: '$count groups',
+      name: 'edAGroupsCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `More`
+  String get edAMore {
+    return Intl.message('More', name: 'edAMore', desc: '', args: []);
+  }
+
+  /// `Override, YAML, export`
+  String get edAMoreSubtitle {
+    return Intl.message(
+      'Override, YAML, export',
+      name: 'edAMoreSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This profile no longer exists`
+  String get edANotFound {
+    return Intl.message(
+      'This profile no longer exists',
+      name: 'edANotFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Couldn't read the profile: {error}`
+  String edALoadFailed(Object error) {
+    return Intl.message(
+      'Couldn\'t read the profile: $error',
+      name: 'edALoadFailed',
+      desc: '',
+      args: [error],
+    );
+  }
+
+  /// `All`
+  String get edAModeAll {
+    return Intl.message('All', name: 'edAModeAll', desc: '', args: []);
+  }
+
+  /// `Selected`
+  String get edAModeSelected {
+    return Intl.message(
+      'Selected',
+      name: 'edAModeSelected',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Except`
+  String get edAModeExcept {
+    return Intl.message('Except', name: 'edAModeExcept', desc: '', args: []);
+  }
+
+  /// `Every app goes through the VPN.`
+  String get edAModeAllHint {
+    return Intl.message(
+      'Every app goes through the VPN.',
+      name: 'edAModeAllHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only the selected apps go through the VPN, the rest bypass it.`
+  String get edAModeSelectedHint {
+    return Intl.message(
+      'Only the selected apps go through the VPN, the rest bypass it.',
+      name: 'edAModeSelectedHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Every app goes through the VPN except the selected ones.`
+  String get edAModeExceptHint {
+    return Intl.message(
+      'Every app goes through the VPN except the selected ones.',
+      name: 'edAModeExceptHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Switch`
+  String get edASwitch {
+    return Intl.message('Switch', name: 'edASwitch', desc: '', args: []);
+  }
+
+  /// `Search apps`
+  String get edASearchApps {
+    return Intl.message(
+      'Search apps',
+      name: 'edASearchApps',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Changed`
+  String get edAChanged {
+    return Intl.message('Changed', name: 'edAChanged', desc: '', args: []);
+  }
+
+  /// `All apps`
+  String get edAAllApps {
+    return Intl.message('All apps', name: 'edAAllApps', desc: '', args: []);
+  }
+
+  /// `No apps found`
+  String get edANoApps {
+    return Intl.message('No apps found', name: 'edANoApps', desc: '', args: []);
+  }
+
+  /// `Show system apps`
+  String get edAShowSystem {
+    return Intl.message(
+      'Show system apps',
+      name: 'edAShowSystem',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reset`
+  String get edAResetApps {
+    return Intl.message('Reset', name: 'edAResetApps', desc: '', args: []);
+  }
+
+  /// `Every app goes back to what the mode sets.`
+  String get edAResetAppsConfirm {
+    return Intl.message(
+      'Every app goes back to what the mode sets.',
+      name: 'edAResetAppsConfirm',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `More: system apps, reset`
+  String get edAAppsMenu {
+    return Intl.message(
+      'More: system apps, reset',
+      name: 'edAAppsMenu',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Some apps are hidden`
+  String get edAAppsHiddenTitle {
+    return Intl.message(
+      'Some apps are hidden',
+      name: 'edAAppsHiddenTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The phone hides some apps from Flint. Allow the list of installed apps to see them all.`
+  String get edAAppsHiddenText {
+    return Intl.message(
+      'The phone hides some apps from Flint. Allow the list of installed apps to see them all.',
+      name: 'edAAppsHiddenText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Allow`
+  String get edAAllow {
+    return Intl.message('Allow', name: 'edAAllow', desc: '', args: []);
+  }
+
+  /// `Both app lists are set`
+  String get edABothTitle {
+    return Intl.message(
+      'Both app lists are set',
+      name: 'edABothTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The profile has both «only these» and «except these» apps. It works as «only these» without the excluded ones. Fix it to edit.`
+  String get edABothText {
+    return Intl.message(
+      'The profile has both «only these» and «except these» apps. It works as «only these» without the excluded ones. Fix it to edit.',
+      name: 'edABothText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Fix`
+  String get edAFix {
+    return Intl.message('Fix', name: 'edAFix', desc: '', args: []);
+  }
+
+  /// `{app} → {route}`
+  String edAAppRouted(Object app, Object route) {
+    return Intl.message(
+      '$app → $route',
+      name: 'edAAppRouted',
+      desc: '',
+      args: [app, route],
+    );
+  }
+
+  /// `Where the app's traffic goes`
+  String get edARouteSheetCrumb {
+    return Intl.message(
+      'Where the app\'s traffic goes',
+      name: 'edARouteSheetCrumb',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All of the app's traffic through the server`
+  String get edARouteVpnHint {
+    return Intl.message(
+      'All of the app\'s traffic through the server',
+      name: 'edARouteVpnHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Directly, without the tunnel`
+  String get edARouteDirectHint {
+    return Intl.message(
+      'Directly, without the tunnel',
+      name: 'edARouteDirectHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Block`
+  String get edARouteBlock {
+    return Intl.message('Block', name: 'edARouteBlock', desc: '', args: []);
+  }
+
+  /// `The app won't reach the network`
+  String get edARouteBlockHint {
+    return Intl.message(
+      'The app won\'t reach the network',
+      name: 'edARouteBlockHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =1{Scenario: 1 rule} other{Scenario: {count} rules}}`
+  String edAScenarioRulesHint(num count) {
+    return Intl.plural(
+      count,
+      one: 'Scenario: 1 rule',
+      other: 'Scenario: $count rules',
+      name: 'edAScenarioRulesHint',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `used by {names}`
+  String edAScenarioGoes(Object names) {
+    return Intl.message(
+      'used by $names',
+      name: 'edAScenarioGoes',
+      desc: '',
+      args: [names],
+    );
+  }
+
+  /// `{first} and {second}`
+  String edANamesTwo(Object first, Object second) {
+    return Intl.message(
+      '$first and $second',
+      name: 'edANamesTwo',
+      desc: '',
+      args: [first, second],
+    );
+  }
+
+  /// `{names} and {count} more`
+  String edANamesMore(Object names, Object count) {
+    return Intl.message(
+      '$names and $count more',
+      name: 'edANamesMore',
+      desc: '',
+      args: [names, count],
+    );
+  }
+
+  /// `Applies at once; undo it in the hint below.`
+  String get edAAppliesAtOnce {
+    return Intl.message(
+      'Applies at once; undo it in the hint below.',
+      name: 'edAAppliesAtOnce',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Checked top to bottom until the first match.`
+  String get edARulesHint {
+    return Intl.message(
+      'Checked top to bottom until the first match.',
+      name: 'edARulesHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Scenarios`
+  String get edASegScenarios {
+    return Intl.message(
+      'Scenarios',
+      name: 'edASegScenarios',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Lists`
+  String get edASegLists {
+    return Intl.message('Lists', name: 'edASegLists', desc: '', args: []);
+  }
+
+  /// `Search`
+  String get edASearch {
+    return Intl.message('Search', name: 'edASearch', desc: '', args: []);
+  }
+
+  /// `Search rules`
+  String get edASearchRules {
+    return Intl.message(
+      'Search rules',
+      name: 'edASearchRules',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Everything else`
+  String get edAEverythingElse {
+    return Intl.message(
+      'Everything else',
+      name: 'edAEverythingElse',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `If nothing matched`
+  String get edAIfNothingMatched {
+    return Intl.message(
+      'If nothing matched',
+      name: 'edAIfNothingMatched',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `New rule`
+  String get edANewRule {
+    return Intl.message('New rule', name: 'edANewRule', desc: '', args: []);
+  }
+
+  /// `New scenario`
+  String get edANewScenario {
+    return Intl.message(
+      'New scenario',
+      name: 'edANewScenario',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `New list`
+  String get edANewList {
+    return Intl.message('New list', name: 'edANewList', desc: '', args: []);
+  }
+
+  /// `No rules yet`
+  String get edANoRules {
+    return Intl.message('No rules yet', name: 'edANoRules', desc: '', args: []);
+  }
+
+  /// `Everything goes where «Everything else» says.`
+  String get edANoRulesText {
+    return Intl.message(
+      'Everything goes where «Everything else» says.',
+      name: 'edANoRulesText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Nothing found`
+  String get edANothingFound {
+    return Intl.message(
+      'Nothing found',
+      name: 'edANothingFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rule deleted`
+  String get edARuleDeleted {
+    return Intl.message(
+      'Rule deleted',
+      name: 'edARuleDeleted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rule moved`
+  String get edARuleMoved {
+    return Intl.message('Rule moved', name: 'edARuleMoved', desc: '', args: []);
+  }
+
+  /// `{rule} → {route}`
+  String edARuleRouted(Object rule, Object route) {
+    return Intl.message(
+      '$rule → $route',
+      name: 'edARuleRouted',
+      desc: '',
+      args: [rule, route],
+    );
+  }
+
+  /// `Delete rule`
+  String get edADeleteRule {
+    return Intl.message(
+      'Delete rule',
+      name: 'edADeleteRule',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Domain`
+  String get edATypeDomain {
+    return Intl.message('Domain', name: 'edATypeDomain', desc: '', args: []);
+  }
+
+  /// `Domain and subdomains`
+  String get edATypeSuffix {
+    return Intl.message(
+      'Domain and subdomains',
+      name: 'edATypeSuffix',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Word in the address`
+  String get edATypeKeyword {
+    return Intl.message(
+      'Word in the address',
+      name: 'edATypeKeyword',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Domain by mask`
+  String get edATypeWildcard {
+    return Intl.message(
+      'Domain by mask',
+      name: 'edATypeWildcard',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Address by regex`
+  String get edATypeRegex {
+    return Intl.message(
+      'Address by regex',
+      name: 'edATypeRegex',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Geo category`
+  String get edATypeGeosite {
+    return Intl.message(
+      'Geo category',
+      name: 'edATypeGeosite',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `IP range`
+  String get edATypeIp {
+    return Intl.message('IP range', name: 'edATypeIp', desc: '', args: []);
+  }
+
+  /// `Source IP`
+  String get edATypeSrcIp {
+    return Intl.message('Source IP', name: 'edATypeSrcIp', desc: '', args: []);
+  }
+
+  /// `Country`
+  String get edATypeCountry {
+    return Intl.message('Country', name: 'edATypeCountry', desc: '', args: []);
+  }
+
+  /// `Network operator (ASN)`
+  String get edATypeAsn {
+    return Intl.message(
+      'Network operator (ASN)',
+      name: 'edATypeAsn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Port`
+  String get edATypePort {
+    return Intl.message('Port', name: 'edATypePort', desc: '', args: []);
+  }
+
+  /// `Source port`
+  String get edATypeSrcPort {
+    return Intl.message(
+      'Source port',
+      name: 'edATypeSrcPort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `App`
+  String get edATypeApp {
+    return Intl.message('App', name: 'edATypeApp', desc: '', args: []);
+  }
+
+  /// `List`
+  String get edATypeList {
+    return Intl.message('List', name: 'edATypeList', desc: '', args: []);
+  }
+
+  /// `Network`
+  String get edATypeNetwork {
+    return Intl.message('Network', name: 'edATypeNetwork', desc: '', args: []);
+  }
+
+  /// `Combined`
+  String get edATypeComposite {
+    return Intl.message(
+      'Combined',
+      name: 'edATypeComposite',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rule`
+  String get edATypeOther {
+    return Intl.message('Rule', name: 'edATypeOther', desc: '', args: []);
+  }
+
+  /// `All conditions`
+  String get edAOpAnd {
+    return Intl.message('All conditions', name: 'edAOpAnd', desc: '', args: []);
+  }
+
+  /// `Any condition`
+  String get edAOpOr {
+    return Intl.message('Any condition', name: 'edAOpOr', desc: '', args: []);
+  }
+
+  /// `None`
+  String get edAOpNot {
+    return Intl.message('None', name: 'edAOpNot', desc: '', args: []);
+  }
+
+  /// `Ready-made`
+  String get edAPresets {
+    return Intl.message('Ready-made', name: 'edAPresets', desc: '', args: []);
+  }
+
+  /// `Local network`
+  String get edAPresetLan {
+    return Intl.message(
+      'Local network',
+      name: 'edAPresetLan',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `BitTorrent`
+  String get edAPresetTorrent {
+    return Intl.message(
+      'BitTorrent',
+      name: 'edAPresetTorrent',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `System services`
+  String get edAPresetSystem {
+    return Intl.message(
+      'System services',
+      name: 'edAPresetSystem',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `QUIC, STUN, DoT`
+  String get edAPresetQuic {
+    return Intl.message(
+      'QUIC, STUN, DoT',
+      name: 'edAPresetQuic',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Added: {name}`
+  String edAPresetAdded(Object name) {
+    return Intl.message(
+      'Added: $name',
+      name: 'edAPresetAdded',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `What`
+  String get edAWhat {
+    return Intl.message('What', name: 'edAWhat', desc: '', args: []);
+  }
+
+  /// ` · understood from the input, can be changed`
+  String get edAWhatHint {
+    return Intl.message(
+      ' · understood from the input, can be changed',
+      name: 'edAWhatHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Address`
+  String get edASrcAddress {
+    return Intl.message('Address', name: 'edASrcAddress', desc: '', args: []);
+  }
+
+  /// `From a list`
+  String get edASrcList {
+    return Intl.message('From a list', name: 'edASrcList', desc: '', args: []);
+  }
+
+  /// `Address, IP, country or app`
+  String get edAValueLabel {
+    return Intl.message(
+      'Address, IP, country or app',
+      name: 'edAValueLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not an address, IP, country or app`
+  String get edAValueInvalid {
+    return Intl.message(
+      'Not an address, IP, country or app',
+      name: 'edAValueInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Doesn't fit «{type}»`
+  String edAValueNotType(Object type) {
+    return Intl.message(
+      'Doesn\'t fit «$type»',
+      name: 'edAValueNotType',
+      desc: '',
+      args: [type],
+    );
+  }
+
+  /// `With subdomains`
+  String get edAHelpSuffix {
+    return Intl.message(
+      'With subdomains',
+      name: 'edAHelpSuffix',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `With subdomains: {names}`
+  String edAHelpSuffixKnown(Object names) {
+    return Intl.message(
+      'With subdomains: $names',
+      name: 'edAHelpSuffixKnown',
+      desc: '',
+      args: [names],
+    );
+  }
+
+  /// `Only this domain`
+  String get edAHelpDomain {
+    return Intl.message(
+      'Only this domain',
+      name: 'edAHelpDomain',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Any address with «{word}»`
+  String edAHelpKeyword(Object word) {
+    return Intl.message(
+      'Any address with «$word»',
+      name: 'edAHelpKeyword',
+      desc: '',
+      args: [word],
+    );
+  }
+
+  /// `Where to`
+  String get edAWhere {
+    return Intl.message('Where to', name: 'edAWhere', desc: '', args: []);
+  }
+
+  /// `More precisely`
+  String get edAMoreExact {
+    return Intl.message(
+      'More precisely',
+      name: 'edAMoreExact',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Port, network, how to compare`
+  String get edAMoreExactHint {
+    return Intl.message(
+      'Port, network, how to compare',
+      name: 'edAMoreExactHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `How to compare the address`
+  String get edACompareAs {
+    return Intl.message(
+      'How to compare the address',
+      name: 'edACompareAs',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `With subdomains`
+  String get edACmpSuffix {
+    return Intl.message(
+      'With subdomains',
+      name: 'edACmpSuffix',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only this domain`
+  String get edACmpDomain {
+    return Intl.message(
+      'Only this domain',
+      name: 'edACmpDomain',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Contains the word`
+  String get edACmpKeyword {
+    return Intl.message(
+      'Contains the word',
+      name: 'edACmpKeyword',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Regex`
+  String get edACmpRegex {
+    return Intl.message('Regex', name: 'edACmpRegex', desc: '', args: []);
+  }
+
+  /// `Any`
+  String get edAPortAny {
+    return Intl.message('Any', name: 'edAPortAny', desc: '', args: []);
+  }
+
+  /// `Any`
+  String get edANetAny {
+    return Intl.message('Any', name: 'edANetAny', desc: '', args: []);
+  }
+
+  /// `Match by IP only`
+  String get edANoResolve {
+    return Intl.message(
+      'Match by IP only',
+      name: 'edANoResolve',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Don't look up the domain's IP`
+  String get edANoResolveHint {
+    return Intl.message(
+      'Don\'t look up the domain\'s IP',
+      name: 'edANoResolveHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The profile has no lists. Add one on the Lists tab.`
+  String get edANoLists {
+    return Intl.message(
+      'The profile has no lists. Add one on the Lists tab.',
+      name: 'edANoLists',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `App name or package`
+  String get edAAppLabel {
+    return Intl.message(
+      'App name or package',
+      name: 'edAAppLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add condition`
+  String get edAAddCondition {
+    return Intl.message(
+      'Add condition',
+      name: 'edAAddCondition',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Match when`
+  String get edAMatchWhen {
+    return Intl.message('Match when', name: 'edAMatchWhen', desc: '', args: []);
+  }
+
+  /// `A combined rule can't go to a scenario`
+  String get edANoScenarioForCombined {
+    return Intl.message(
+      'A combined rule can\'t go to a scenario',
+      name: 'edANoScenarioForCombined',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The core didn't accept it: {error}`
+  String edASaveFailed(Object error) {
+    return Intl.message(
+      'The core didn\'t accept it: $error',
+      name: 'edASaveFailed',
+      desc: '',
+      args: [error],
+    );
+  }
+
+  /// `Rule added`
+  String get edARuleAdded {
+    return Intl.message('Rule added', name: 'edARuleAdded', desc: '', args: []);
+  }
+
+  /// `A scenario is a set of rules of its own. It is given to an app or a rule as «Where to».`
+  String get edAScenariosHint {
+    return Intl.message(
+      'A scenario is a set of rules of its own. It is given to an app or a rule as «Where to».',
+      name: 'edAScenariosHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `used by {names}`
+  String edAUsedBy(Object names) {
+    return Intl.message(
+      'used by $names',
+      name: 'edAUsedBy',
+      desc: '',
+      args: [names],
+    );
+  }
+
+  /// `not used`
+  String get edANotUsed {
+    return Intl.message('not used', name: 'edANotUsed', desc: '', args: []);
+  }
+
+  /// `No scenarios yet`
+  String get edANoScenarios {
+    return Intl.message(
+      'No scenarios yet',
+      name: 'edANoScenarios',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Scenario name`
+  String get edAScenarioName {
+    return Intl.message(
+      'Scenario name',
+      name: 'edAScenarioName',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Create`
+  String get edACreate {
+    return Intl.message('Create', name: 'edACreate', desc: '', args: []);
+  }
+
+  /// `{count, plural, =1{Scenario · 1 rule} other{Scenario · {count} rules}}`
+  String edAScenarioSubtitle(num count) {
+    return Intl.plural(
+      count,
+      one: 'Scenario · 1 rule',
+      other: 'Scenario · $count rules',
+      name: 'edAScenarioSubtitle',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `More: rename, delete`
+  String get edAScenarioMenu {
+    return Intl.message(
+      'More: rename, delete',
+      name: 'edAScenarioMenu',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Used by: {names}`
+  String edAUsedByTitle(Object names) {
+    return Intl.message(
+      'Used by: $names',
+      name: 'edAUsedByTitle',
+      desc: '',
+      args: [names],
+    );
+  }
+
+  /// `No app uses it`
+  String get edANobodyUses {
+    return Intl.message(
+      'No app uses it',
+      name: 'edANobodyUses',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Change in «Apps»`
+  String get edAChangeInApps {
+    return Intl.message(
+      'Change in «Apps»',
+      name: 'edAChangeInApps',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Delete scenario`
+  String get edADeleteScenario {
+    return Intl.message(
+      'Delete scenario',
+      name: 'edADeleteScenario',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `«{name}» and its rules will be deleted.`
+  String edADeleteScenarioText(Object name) {
+    return Intl.message(
+      '«$name» and its rules will be deleted.',
+      name: 'edADeleteScenarioText',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Can't delete: it is used by {names}`
+  String edAScenarioInUse(Object names) {
+    return Intl.message(
+      'Can\'t delete: it is used by $names',
+      name: 'edAScenarioInUse',
+      desc: '',
+      args: [names],
+    );
+  }
+
+  /// `On to the main rules`
+  String get edAFallThrough {
+    return Intl.message(
+      'On to the main rules',
+      name: 'edAFallThrough',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A list is a set of domains or IPs from a link. Rules use it through «From a list».`
+  String get edAListsHint {
+    return Intl.message(
+      'A list is a set of domains or IPs from a link. Rules use it through «From a list».',
+      name: 'edAListsHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Domains`
+  String get edAListDomains {
+    return Intl.message('Domains', name: 'edAListDomains', desc: '', args: []);
+  }
+
+  /// `IPs`
+  String get edAListIps {
+    return Intl.message('IPs', name: 'edAListIps', desc: '', args: []);
+  }
+
+  /// `Mixed`
+  String get edAListMixed {
+    return Intl.message('Mixed', name: 'edAListMixed', desc: '', args: []);
+  }
+
+  /// `Own link`
+  String get edAListOwnLink {
+    return Intl.message('Own link', name: 'edAListOwnLink', desc: '', args: []);
+  }
+
+  /// `Pasted`
+  String get edAListPasted {
+    return Intl.message('Pasted', name: 'edAListPasted', desc: '', args: []);
+  }
+
+  /// `used in {names}`
+  String edAListUsedIn(Object names) {
+    return Intl.message(
+      'used in $names',
+      name: 'edAListUsedIn',
+      desc: '',
+      args: [names],
+    );
+  }
+
+  /// `rules`
+  String get edAListInRules {
+    return Intl.message('rules', name: 'edAListInRules', desc: '', args: []);
+  }
+
+  /// `No lists yet`
+  String get edANoLists2 {
+    return Intl.message(
+      'No lists yet',
+      name: 'edANoLists2',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Type`
+  String get edATypeChip {
+    return Intl.message('Type', name: 'edATypeChip', desc: '', args: []);
+  }
+
+  /// `Another type…`
+  String get edAOtherType {
+    return Intl.message(
+      'Another type…',
+      name: 'edAOtherType',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What to compare`
+  String get edAAllTypes {
+    return Intl.message(
+      'What to compare',
+      name: 'edAAllTypes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose a category`
+  String get edAPickCategory {
+    return Intl.message(
+      'Choose a category',
+      name: 'edAPickCategory',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose a country`
+  String get edAPickCountry {
+    return Intl.message(
+      'Choose a country',
+      name: 'edAPickCountry',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `1 to 65535`
+  String get edAPortInvalid {
+    return Intl.message(
+      '1 to 65535',
+      name: 'edAPortInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leave without saving?`
+  String get edADiscardTitle {
+    return Intl.message(
+      'Leave without saving?',
+      name: 'edADiscardTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The rule is not complete, so it cannot be saved.`
+  String get edADiscardText {
+    return Intl.message(
+      'The rule is not complete, so it cannot be saved.',
+      name: 'edADiscardText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Another interval…`
+  String get edACustomInterval {
+    return Intl.message(
+      'Another interval…',
+      name: 'edACustomInterval',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Minutes`
+  String get edAMinutes {
+    return Intl.message('Minutes', name: 'edAMinutes', desc: '', args: []);
+  }
+
+  /// `Turn off auto update?`
+  String get edAKeepFileTitle {
+    return Intl.message(
+      'Turn off auto update?',
+      name: 'edAKeepFileTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Otherwise the next subscription update replaces this file.`
+  String get edAKeepFileText {
+    return Intl.message(
+      'Otherwise the next subscription update replaces this file.',
+      name: 'edAKeepFileText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Turn off`
+  String get edATurnOff {
+    return Intl.message('Turn off', name: 'edATurnOff', desc: '', args: []);
+  }
+
+  /// `IP suffix`
+  String get edATypeIpSuffix {
+    return Intl.message(
+      'IP suffix',
+      name: 'edATypeIpSuffix',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Source IP suffix`
+  String get edATypeSrcIpSuffix {
+    return Intl.message(
+      'Source IP suffix',
+      name: 'edATypeSrcIpSuffix',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Source operator (ASN)`
+  String get edATypeSrcAsn {
+    return Intl.message(
+      'Source operator (ASN)',
+      name: 'edATypeSrcAsn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Source country`
+  String get edATypeSrcCountry {
+    return Intl.message(
+      'Source country',
+      name: 'edATypeSrcCountry',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `App by mask`
+  String get edATypeAppWildcard {
+    return Intl.message(
+      'App by mask',
+      name: 'edATypeAppWildcard',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `App by regex`
+  String get edATypeAppRegex {
+    return Intl.message(
+      'App by regex',
+      name: 'edATypeAppRegex',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `App path`
+  String get edATypeAppPath {
+    return Intl.message('App path', name: 'edATypeAppPath', desc: '', args: []);
+  }
+
+  /// `App path by mask`
+  String get edATypeAppPathWildcard {
+    return Intl.message(
+      'App path by mask',
+      name: 'edATypeAppPathWildcard',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `App path by regex`
+  String get edATypeAppPathRegex {
+    return Intl.message(
+      'App path by regex',
+      name: 'edATypeAppPathRegex',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `App user ID (UID)`
+  String get edATypeUid {
+    return Intl.message(
+      'App user ID (UID)',
+      name: 'edATypeUid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `above app routes`
+  String get edAAboveApps {
+    return Intl.message(
+      'above app routes',
+      name: 'edAAboveApps',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Through this group of the profile`
+  String get edARouteGroupHint {
+    return Intl.message(
+      'Through this group of the profile',
+      name: 'edARouteGroupHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Mode: {mode}`
+  String edAModeSwitched(Object mode) {
+    return Intl.message(
+      'Mode: $mode',
+      name: 'edAModeSwitched',
+      desc: '',
+      args: [mode],
+    );
+  }
+
+  /// `Drop port and network`
+  String get edADropConditions {
+    return Intl.message(
+      'Drop port and network',
+      name: 'edADropConditions',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `the geo database does not know a category or country of the rules`
+  String get edAGeoRefused {
+    return Intl.message(
+      'the geo database does not know a category or country of the rules',
+      name: 'edAGeoRefused',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Directly`
+  String get edARouteDirectly {
+    return Intl.message(
+      'Directly',
+      name: 'edARouteDirectly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Past the server, but still inside the VPN tunnel. The «{mode}» mode takes an app out of it.`
+  String edARouteDirectlyHint(Object mode) {
+    return Intl.message(
+      'Past the server, but still inside the VPN tunnel. The «$mode» mode takes an app out of it.',
+      name: 'edARouteDirectlyHint',
+      desc: '',
+      args: [mode],
+    );
+  }
+
+  /// `Choose an app`
+  String get edAPickApp {
+    return Intl.message(
+      'Choose an app',
+      name: 'edAPickApp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `By the rules`
+  String get edARouteByRules {
+    return Intl.message(
+      'By the rules',
+      name: 'edARouteByRules',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `As the rules and «Everything else» decide`
+  String get edARouteByRulesHint {
+    return Intl.message(
+      'As the rules and «Everything else» decide',
+      name: 'edARouteByRulesHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `there is a spare MATCH: {target}`
+  String edASpareMatch(Object target) {
+    return Intl.message(
+      'there is a spare MATCH: $target',
+      name: 'edASpareMatch',
+      desc: '',
+      args: [target],
+    );
+  }
+
+  /// `Spare MATCH: {target}. It takes the UDP traffic the main one cannot carry; change it in the YAML.`
+  String edASpareMatchHint(Object target) {
+    return Intl.message(
+      'Spare MATCH: $target. It takes the UDP traffic the main one cannot carry; change it in the YAML.',
+      name: 'edASpareMatchHint',
+      desc: '',
+      args: [target],
+    );
+  }
+
+  /// `{count, plural, =1{1 app now goes} other{{count} apps now go}} through «{group}»: the scenario or group is gone from the subscription`
+  String edAAppsRerouted(num count, Object group) {
+    return Intl.message(
+      '${Intl.plural(count, one: '1 app now goes', other: '$count apps now go')} through «$group»: the scenario or group is gone from the subscription',
+      name: 'edAAppsRerouted',
+      desc: '',
+      args: [count, group],
     );
   }
 }

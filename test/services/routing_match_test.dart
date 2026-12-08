@@ -1,0 +1,118 @@
+import 'package:flint/enum/enum.dart';
+import 'package:flint/profile_routing/rule_codec.dart';
+import 'package:flint/profile_routing/yaml_rules_io.dart';
+import 'package:flint/services/routing_edits.dart';
+import 'package:flint/services/routing_model.dart';
+import 'package:flint/services/rule_place.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+String _file(List<String> rules) => [
+  'proxy-groups:',
+  '  - {name: PROXY, type: select, proxies: [DIRECT]}',
+  '  - {name: Work, type: select, proxies: [DIRECT]}',
+  'rules:',
+  for (final r in rules) '  - $r',
+  '',
+].join('\n');
+
+List<String> _rules(RoutingModel m, String file) =>
+    serializeRoutingRules(ProfileRulesDocument(m.toYaml(file)).rules);
+
+void main() {
+  // UDP that Work cannot carry goes on to the second MATCH.
+  final twice = _file([
+    'DOMAIN-SUFFIX,a.example,DIRECT',
+    'MATCH,Work',
+    'MATCH,DIRECT',
+  ]);
+
+  test('the first MATCH is «everything else», the next its spare', () {
+    final m = RoutingModel.fromYaml(twice);
+    expect(m.fallbackTarget, 'Work');
+    expect(m.spareFallback, 'DIRECT');
+    expect(m.globalRules, hasLength(1));
+  });
+
+  test('no edit drops the spare', () {
+    final m = RoutingModel.fromYaml(twice);
+    expect(_rules(m, twice), [
+      'DOMAIN-SUFFIX,a.example,DIRECT',
+      'MATCH,Work',
+      'MATCH,DIRECT',
+    ]);
+    const rule = MatchRule(
+      action: RuleAction.DOMAIN_SUFFIX,
+      value: 'b.example',
+      dest: toBlock,
+    );
+    expect(_rules(m.withRuleAdded(null, rule), twice), [
+      'DOMAIN-SUFFIX,a.example,DIRECT',
+      'DOMAIN-SUFFIX,b.example,REJECT',
+      'MATCH,Work',
+      'MATCH,DIRECT',
+    ]);
+    for (final mode in TunnelMode.values) {
+      final switched = switchTunnelMode(
+        current: m,
+        stashInclude: const [],
+        stashExclude: const [],
+        newMode: mode,
+      ).model;
+      expect(_rules(switched, twice).last, 'MATCH,DIRECT');
+      expect(
+        _rules(switched.withModeUndone(before: m, after: switched), twice),
+        _rules(m, twice),
+      );
+    }
+  });
+
+  test('«everything else» changes the first MATCH, and undoes it', () {
+    final m = RoutingModel.fromYaml(twice);
+    final blocked = m.withFallback(toBlock);
+    expect(_rules(blocked, twice), [
+      'DOMAIN-SUFFIX,a.example,DIRECT',
+      'MATCH,REJECT',
+      'MATCH,DIRECT',
+    ]);
+    final reread = RoutingModel.fromYaml(blocked.toYaml(twice));
+    expect(_rules(reread.withFallbackOf(m), twice), _rules(m, twice));
+  });
+
+  test('every line below a MATCH stays there, in order', () {
+    const below = [
+      'DOMAIN,udp.example,Work',
+      'MATCH,DIRECT',
+      'PROCESS-NAME,org.udp,DIRECT',
+      'MATCH,REJECT',
+    ];
+    final file = _file(['MATCH,PROXY', ...below]);
+    final m = RoutingModel.fromYaml(file);
+    expect(m.globalRules, isEmpty);
+    expect(m.appAssignment('org.udp'), isNull);
+    expect(m.isReferencedByRule('Work'), isTrue);
+    for (final edited in [
+      m,
+      m.copyWith(apps: const []),
+      m.withFallback(toVpn),
+    ]) {
+      expect(_rules(edited, file), ['MATCH,PROXY', ...below]);
+    }
+  });
+
+  test('a file without MATCH is left without', () {
+    final file = _file(['DOMAIN,a.example,DIRECT']);
+    expect(_rules(RoutingModel.fromYaml(file), file), [
+      'DOMAIN,a.example,DIRECT',
+    ]);
+  });
+
+  test('the editor points to the MATCH that works', () {
+    expect(rulePlaceOf(twice, 1), const ChainPlace(0));
+    expect(rulePlaceOf(twice, 2), isA<FallbackPlace>());
+    expect(rulePlaceOf(twice, 3), isA<FallbackPlace>());
+    expect(
+      rulePlaceOf(_file(['MATCH,PROXY', 'DOMAIN,udp.example,DIRECT']), 2),
+      isNull,
+    );
+  });
+}

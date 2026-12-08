@@ -27,8 +27,8 @@ extension BackupControllerExt on AppController {
   }
 
   Future<String> backup() async {
-    final profileFileNames = _ref.read(
-      profilesProvider.select((state) => state.map((item) => item.fileName)),
+    final profileIds = _ref.read(
+      profilesProvider.select((state) => state.map((item) => item.id)),
     );
     final scriptFileNames = await _ref.read(
       scriptsProvider.future.select(
@@ -48,7 +48,7 @@ extension BackupControllerExt on AppController {
       }
     }
     return await backupTask(configMap, [
-      ...profileFileNames,
+      ...profileIds.expand(profileBackupFiles),
       ...scriptFileNames,
     ]);
   }

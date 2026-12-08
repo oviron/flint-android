@@ -6,6 +6,7 @@ import 'package:flint/profile_routing/group_spec.dart';
 import 'package:flint/profile_routing/provider_spec.dart';
 import 'package:flint/profile_routing/rule_input.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
+import 'package:flint/profile_routing/rule_source.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 
 const _unset = Object();
@@ -16,6 +17,20 @@ sealed class Destination {
 
 final class ToVpn extends Destination {
   const ToVpn();
+}
+
+// Through the VPN by a policy of the profile other than its exit: a group, a
+// node. Only apps have it; a rule to such a target stays raw.
+final class ToGroup extends ToVpn {
+  final String name;
+
+  const ToGroup(this.name);
+
+  @override
+  bool operator ==(Object other) => other is ToGroup && other.name == name;
+
+  @override
+  int get hashCode => name.hashCode;
 }
 
 final class ToBypass extends Destination {
@@ -127,13 +142,28 @@ final class MatchRule extends ScenarioRule {
   final bool noResolve;
   final bool src;
 
+  // A rule for one address the file keeps above the app routes, so it holds
+  // for an app with a route of its own too (Diagnostics writes them there).
+  // It says where the rule stands, not what it is: equality leaves it out.
+  final bool priority;
+
   const MatchRule({
     required this.action,
     required this.value,
     required this.dest,
     this.noResolve = false,
     this.src = false,
+    this.priority = false,
   });
+
+  MatchRule withPriority(bool priority) => MatchRule(
+    action: action,
+    value: value,
+    dest: dest,
+    noResolve: noResolve,
+    src: src,
+    priority: priority,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -340,6 +370,10 @@ class RoutingModel {
   // terminal shadows every per-app rule).
   final RoutingRule? terminalRaw;
 
+  // The lines below the first MATCH, as written. The core reaches them only
+  // with UDP the MATCH target cannot carry, so a second MATCH is its spare.
+  final List<PassthroughRule> afterMatch;
+
   final List<ServerSource> servers;
   final List<ServerGroup> groups;
 
@@ -355,6 +389,7 @@ class RoutingModel {
     this.globalRules = const [],
     this.defaultRoute,
     this.terminalRaw,
+    this.afterMatch = const [],
     this.servers = const [],
     this.groups = const [],
     this.tunnelMode = TunnelMode.whitelist,
@@ -387,6 +422,7 @@ class RoutingModel {
     globalRules: globalRules ?? this.globalRules,
     defaultRoute: defaultRoute ?? this.defaultRoute,
     terminalRaw: terminalRaw ?? this.terminalRaw,
+    afterMatch: afterMatch,
     servers: servers ?? this.servers,
     groups: groups ?? this.groups,
     tunnelMode: tunnelMode ?? this.tunnelMode,
@@ -404,6 +440,15 @@ class RoutingModel {
     _ => null,
   };
 
+  // Where UDP goes that the terminal MATCH cannot carry; null when there is no
+  // MATCH for it.
+  String? get spareFallback {
+    for (final r in afterMatch) {
+      if (isMatchRule(RoutingRule.parse(r.raw))) return policyTargetOf(r);
+    }
+    return null;
+  }
+
   // Sets the terminal MATCH and drops a raw MATCH,<group> it replaces, so the
   // file never ends in two MATCH lines. A scenario cannot be the fallback.
   RoutingModel withFallback(Destination dest) {
@@ -417,12 +462,24 @@ class RoutingModel {
       apps: apps,
       globalRules: globalRules,
       defaultRoute: dest,
+      afterMatch: afterMatch,
       servers: servers,
       groups: groups,
       tunnelMode: tunnelMode,
       degenerateBoth: degenerateBoth,
     );
   }
+
+  // Where an app with no route of its own goes in the current mode: only the
+  // selected apps enter the tunnel in whitelist mode, every app otherwise.
+  Destination get appDefault =>
+      tunnelMode == TunnelMode.whitelist ? toBypass : toVpn;
+
+  // Whether an app sent to [dest] needs no route of its own: one outside the
+  // VPN in whitelist mode, where the file has no way to write it. «Via VPN»
+  // elsewhere is a route, as it overrides the rules for that app.
+  bool isPlainAppRoute(Destination dest) =>
+      dest is ToBypass && appDefault is ToBypass;
 
   // Adds what the «new rule» sheet saves. An app goes to the app list, where
   // it replaces the package's earlier route (the model keeps one route per
@@ -439,10 +496,14 @@ class RoutingModel {
     if (type == RuleAction.PROCESS_NAME) {
       final pkg = normalizeRuleValue(type, input);
       if (pkg == null) return null;
+      final plain = isPlainAppRoute(dest);
       final route = AppAssignment(packageName: pkg, dest: dest);
-      final i = apps.indexWhere((a) => a.packageName == pkg);
       return copyWith(
-        apps: i == -1 ? [...apps, route] : (List.of(apps)..[i] = route),
+        apps: [
+          for (final a in apps)
+            if (a.packageName != pkg) a else if (!plain) route,
+          if (!plain && !apps.any((a) => a.packageName == pkg)) route,
+        ],
       );
     }
     final row = buildRuleRow(type, input, dest, noResolve: noResolve);
@@ -457,6 +518,7 @@ class RoutingModel {
     List<String> ren(List<String> xs) => _replaceName(xs, from, to);
     return copyWith(
       exitGroup: exitGroup == from ? to : exitGroup,
+      apps: _renameAppTarget(apps, from, to),
       groups: [
         for (final g in groups)
           switch (g) {
@@ -480,6 +542,7 @@ class RoutingModel {
     List<String> ren(List<String> xs) => _replaceName(xs, from, to);
     return copyWith(
       exitGroup: exitGroup == from ? to : exitGroup,
+      apps: _renameAppTarget(apps, from, to),
       servers: [
         for (final s in servers)
           if (s.name != from)
@@ -562,13 +625,15 @@ class RoutingModel {
     return copyWith(exitGroup: pruned.exitGroup, groups: pruned.groups);
   }
 
-  // True when [name] is the target of an explicit (raw) rule or the raw terminal
-  // MATCH. Modeled rules route only to VPN/DIRECT/REJECT/scenarios, so a rule
+  // True when [name] is the target of an explicit (raw) rule, an app or the raw
+  // terminal MATCH. Modeled rules route only to VPN/DIRECT/REJECT/scenarios, so a rule
   // naming a specific proxy or non-exit group survives only as a RawScenarioRule.
   bool isReferencedByRule(String name) {
     bool hit(ScenarioRule r) =>
         r is RawScenarioRule && policyTargetOf(r.raw) == name;
     if (globalRules.any(hit)) return true;
+    if (apps.any((a) => a.dest == ToGroup(name))) return true;
+    if (afterMatch.any((r) => policyTargetOf(r) == name)) return true;
     if (scenarios.any((s) => s.rules.any(hit))) return true;
     final t = terminalRaw;
     return t != null && policyTargetOf(t) == name;
@@ -670,11 +735,16 @@ switchTunnelMode({
   final List<AppAssignment> apps;
   switch (newMode) {
     case TunnelMode.whitelist:
-      final cur = includeOf(current);
-      apps = [
-        for (final p in cur.isNotEmpty ? cur : nextInclude)
-          AppAssignment(packageName: p, dest: toVpn),
+      final cur = [
+        for (final a in current.apps)
+          if (a.dest is! ToBypass) a,
       ];
+      apps = cur.isNotEmpty
+          ? cur
+          : [
+              for (final p in nextInclude)
+                AppAssignment(packageName: p, dest: toVpn),
+            ];
     case TunnelMode.blacklist:
       final cur = excludeOf(current);
       apps = [
@@ -690,19 +760,32 @@ switchTunnelMode({
       ];
   }
 
+  final switched = current.copyWith(
+    tunnelMode: newMode,
+    apps: apps,
+    degenerateBoth: false,
+  );
   return (
-    model: current.copyWith(
-      tunnelMode: newMode,
-      apps: apps,
-      degenerateBoth: false,
-      defaultRoute: newMode == TunnelMode.whitelist
-          ? current.defaultRoute
-          : toVpn,
-    ),
+    // With every app in the tunnel, what no rule matched goes through the VPN:
+    // by the one MATCH, also in place of one that names another group.
+    model: newMode == TunnelMode.whitelist
+        ? switched
+        : switched.withFallback(toVpn),
     stashInclude: nextInclude,
     stashExclude: nextExclude,
   );
 }
+
+List<AppAssignment> _renameAppTarget(
+  List<AppAssignment> apps,
+  String from,
+  String to,
+) => [
+  for (final a in apps)
+    a.dest == ToGroup(from)
+        ? AppAssignment(packageName: a.packageName, dest: ToGroup(to))
+        : a,
+];
 
 List<String> _replaceName(List<String> xs, String from, String to) => [
   for (final x in xs) x == from ? to : x,
@@ -904,6 +987,7 @@ String _groupType(GroupBehavior b) => switch (b) {
 
 // Never called with ToScenario; _ruleFor intercepts those into a SUB-RULE.
 String _targetOf(RoutingModel m, Destination d) => switch (d) {
+  ToGroup(:final name) => name,
   ToVpn() => m.exitGroup,
   ToBypass() => 'DIRECT',
   ToBlock() => 'REJECT',
@@ -1006,32 +1090,73 @@ List<RoutingRule> _scenarioToRules(RoutingModel m, Scenario s) {
   ];
 }
 
-// Order is load-bearing (mihomo first-match): safety carve-outs, then per-app,
-// then policy, then the terminal MATCH. Per-app overrides policy but never the
-// safety rules (LAN/loopback/anti-leak), and MATCH can only ever be last.
+// Order is load-bearing (mihomo first-match): safety carve-outs, then priority
+// addresses, then per-app, then policy, then the terminal MATCH. Per-app
+// overrides policy but never the safety rules (LAN/loopback/anti-leak) nor a
+// rule for one address put above it, and MATCH can only ever be last.
 String _writeRulesBlock(RoutingModel m, String yaml) {
   final safety = <ScenarioRule>[];
+  final priority = <ScenarioRule>[];
   final policy = <ScenarioRule>[];
   for (final r in m.globalRules) {
-    (_isSafetyRule(r) ? safety : policy).add(r);
+    (switch (ruleTier(r)) {
+      RuleTier.safety => safety,
+      RuleTier.priority => priority,
+      RuleTier.policy => policy,
+    }).add(r);
   }
   final next = <RoutingRule>[
     ..._rowsToRules(m, safety),
+    ..._rowsToRules(m, priority),
     for (final a in m.apps)
       if (_appRule(m, a) case final rule?) rule,
     ..._rowsToRules(m, policy),
     if (m.defaultRoute case final def?)
       TypedRule(action: RuleAction.MATCH, value: '', target: _targetOf(m, def)),
     if (m.terminalRaw case final t?) t,
+    ...m.afterMatch,
   ];
   return ProfileRulesDocument(yaml).withRules(next);
 }
 
+// [isSafetyRule] and [isAddressRule] for a line as it is in the file.
+bool isSafetyLine(RoutingRule r) => isSafetyRule(
+  _modelRow(r, (target) => target == 'DIRECT' ? toBypass : null) ??
+      RawScenarioRule(r),
+);
+
+bool isAddressLine(RoutingRule r) =>
+    isAddressRule(_modelRow(r, (_) => toVpn) ?? RawScenarioRule(r));
+
+bool isMatchRule(RoutingRule r) =>
+    r is TypedRule && r.action == RuleAction.MATCH;
+
+// The order the file keeps the chain's rules in; app routes come between
+// priority and policy.
+enum RuleTier { safety, priority, policy }
+
+RuleTier ruleTier(ScenarioRule r) => isSafetyRule(r)
+    ? RuleTier.safety
+    : r is MatchRule && r.priority
+    ? RuleTier.priority
+    : RuleTier.policy;
+
+// Whether a rule is for one address only: an exact domain or a single host.
+bool isAddressRule(ScenarioRule r) =>
+    r is MatchRule &&
+    !r.src &&
+    switch (r.action) {
+      RuleAction.DOMAIN => true,
+      RuleAction.IP_CIDR => r.value.endsWith('/32'),
+      RuleAction.IP_CIDR6 => r.value.endsWith('/128'),
+      _ => false,
+    };
+
 // A safety carve-out is a DIRECT network rule for a reserved/private/loopback
 // range or a single host: an app routed "via VPN" above it would pull LAN /
 // loopback / the proxy server into the tunnel (broken net or an anti-leak loop).
-bool _isSafetyRule(ScenarioRule r) {
-  if (_rowDest(r) is! ToBypass) return false;
+bool isSafetyRule(ScenarioRule r) {
+  if (ruleDestination(r) is! ToBypass) return false;
   return switch (r) {
     CountryRule(:final countryCode) => const {
       'private',
@@ -1099,7 +1224,7 @@ RoutingRule? _appRule(RoutingModel m, AppAssignment a) => switch (a.dest) {
   ToVpn() => TypedRule(
     action: RuleAction.PROCESS_NAME,
     value: a.packageName,
-    target: m.exitGroup,
+    target: _targetOf(m, a.dest),
   ),
   ToBlock() => TypedRule(
     action: RuleAction.PROCESS_NAME,
@@ -1179,13 +1304,16 @@ RoutingModel _read(String raw) {
   ];
   final groups = [for (final g in doc.proxyGroups) _readGroup(g)];
 
-  final topRules = doc.rules;
-  final terminal =
-      topRules.isNotEmpty &&
-          topRules.last is TypedRule &&
-          (topRules.last as TypedRule).action == RuleAction.MATCH
-      ? topRules.last as TypedRule
-      : null;
+  // The first MATCH is the terminal: what is below it is only for UDP that one
+  // cannot carry.
+  final allRules = doc.rules;
+  final match = allRules.indexWhere(isMatchRule);
+  final terminal = match == -1 ? null : allRules[match] as TypedRule;
+  final topRules = match == -1 ? allRules : allRules.sublist(0, match);
+  final afterMatch = [
+    if (match != -1)
+      for (final line in doc.ruleLines.skip(match + 1)) PassthroughRule(line),
+  ];
   // Only a terminal MATCH to a base policy (exit/DIRECT/REJECT) is the modeled
   // default route; a non-policy MATCH,<group> is kept verbatim (terminalRaw) and
   // re-emitted last, so it is not folded into globalRules and hoisted above the
@@ -1198,18 +1326,24 @@ RoutingModel _read(String raw) {
   // One destination per package (dedup); a LinkedHashMap keeps first-seen order.
   final appByPkg = <String, Destination>{};
   final globalRules = <ScenarioRule>[];
+  // Still among the rules at the top that outrank app routes: the safety
+  // rules and the single addresses right below them.
+  var top = true;
   for (var i = 0; i < topRules.length; i++) {
-    if ((defaultRoute != null || terminalRaw != null) &&
-        i == topRules.length - 1) {
-      continue;
-    }
     final r = topRules[i];
     if (r is AppToSubRuleRoute) {
+      top = false;
       appByPkg[r.packageName] = ToScenario(r.subRuleName);
     } else if (r is TypedRule && r.action == RuleAction.PROCESS_NAME) {
-      appByPkg[r.value] = destOf(r.target) ?? toVpn;
+      top = false;
+      appByPkg[r.value] = destOf(r.target) ?? ToGroup(r.target);
     } else {
-      globalRules.add(_modelRow(r, destOf) ?? RawScenarioRule(r));
+      final row = _modelRow(r, destOf) ?? RawScenarioRule(r);
+      final address = isAddressRule(row);
+      top = top && (address || isSafetyRule(row));
+      globalRules.add(
+        top && address ? (row as MatchRule).withPriority(true) : row,
+      );
     }
   }
 
@@ -1253,6 +1387,7 @@ RoutingModel _read(String raw) {
     globalRules: globalRules,
     defaultRoute: defaultRoute,
     terminalRaw: terminalRaw,
+    afterMatch: afterMatch,
     servers: servers,
     groups: groups,
     tunnelMode: tunnelMode,
@@ -1296,10 +1431,31 @@ ScenarioRule? _modelRow(RoutingRule r, Destination? Function(String) destOf) {
             src: r.src,
           );
   }
-  // A single-clause SUB-RULE routes an ordinary matcher to a scenario; flags
-  // stay folded in the clause params so it re-serializes byte-for-byte.
+  // A single-clause SUB-RULE routes an ordinary matcher to a scenario. Its
+  // `src` and `no-resolve` are the row's own flags: left in the value, they
+  // would end up as the target once the row is sent elsewhere.
   if (r is SubRuleRoute) {
-    return _matcherRow(r.action, r.params, ToScenario(r.subRuleName));
+    final dest = ToScenario(r.subRuleName);
+    final fields = r.params.split(',');
+    var src = false, noResolve = false;
+    while (fields.length > 1 && {'src', 'no-resolve'}.contains(fields.last)) {
+      fields.removeLast() == 'src' ? src = true : noResolve = true;
+    }
+    // Rows that hold no such flag keep it in the value.
+    final held = switch (r.action) {
+      RuleAction.RULE_SET => !src && !noResolve,
+      RuleAction.GEOIP => !src,
+      _ => true,
+    };
+    return held
+        ? _matcherRow(
+            r.action,
+            fields.join(','),
+            dest,
+            noResolve: noResolve,
+            src: src,
+          )
+        : _matcherRow(r.action, r.params, dest);
   }
   if (r is! TypedRule || r.action == RuleAction.MATCH) return null;
   final d = destOf(r.target);
@@ -1329,7 +1485,9 @@ ScenarioRule _matcherRow(
   ),
 };
 
-Destination? _rowDest(ScenarioRule r) => switch (r) {
+// Where a rule row sends traffic; null for a raw rule, which names its own
+// policy.
+Destination? ruleDestination(ScenarioRule r) => switch (r) {
   ListRule(:final dest) => dest,
   CountryRule(:final dest) => dest,
   MatchRule(:final dest) => dest,
@@ -1337,35 +1495,44 @@ Destination? _rowDest(ScenarioRule r) => switch (r) {
   RawScenarioRule() => null,
 };
 
-ScenarioRule _withDest(ScenarioRule r, Destination dest) => switch (r) {
-  ListRule(:final listId) => ListRule(listId: listId, dest: dest),
-  CountryRule(:final countryCode, :final noResolve) => CountryRule(
-    countryCode: countryCode,
-    dest: dest,
-    noResolve: noResolve,
-  ),
-  MatchRule(:final action, :final value, :final noResolve, :final src) =>
-    MatchRule(
-      action: action,
-      value: value,
-      dest: dest,
-      noResolve: noResolve,
-      src: src,
-    ),
-  LogicRule(:final op, :final clauses, :final noResolve, :final src) =>
-    LogicRule(
-      op: op,
-      clauses: clauses,
-      dest: dest,
-      noResolve: noResolve,
-      src: src,
-    ),
-  RawScenarioRule() => r,
-};
+// [r] sent to [dest] instead; a raw rule comes back unchanged.
+ScenarioRule ruleWithDestination(ScenarioRule r, Destination dest) =>
+    switch (r) {
+      ListRule(:final listId) => ListRule(listId: listId, dest: dest),
+      CountryRule(:final countryCode, :final noResolve) => CountryRule(
+        countryCode: countryCode,
+        dest: dest,
+        noResolve: noResolve,
+      ),
+      MatchRule(
+        :final action,
+        :final value,
+        :final noResolve,
+        :final src,
+        :final priority,
+      ) =>
+        MatchRule(
+          action: action,
+          value: value,
+          dest: dest,
+          noResolve: noResolve,
+          src: src,
+          priority: priority,
+        ),
+      LogicRule(:final op, :final clauses, :final noResolve, :final src) =>
+        LogicRule(
+          op: op,
+          clauses: clauses,
+          dest: dest,
+          noResolve: noResolve,
+          src: src,
+        ),
+      RawScenarioRule() => r,
+    };
 
 ScenarioRule _renameDestScenario(ScenarioRule r, String from, String to) {
-  if (_rowDest(r) case ToScenario(:final name) when name == from) {
-    return _withDest(r, ToScenario(to));
+  if (ruleDestination(r) case ToScenario(:final name) when name == from) {
+    return ruleWithDestination(r, ToScenario(to));
   }
   return r;
 }
@@ -1389,15 +1556,6 @@ String _detectExit(ProfileRulesDocument doc, Set<String> groupNames) {
   return 'PROXY';
 }
 
-// Matchers on an IP that may skip resolving the domain first (`no-resolve`).
-const _ipTypes = {
-  RuleAction.IP_CIDR,
-  RuleAction.IP_CIDR6,
-  RuleAction.IP_SUFFIX,
-  RuleAction.IP_ASN,
-  RuleAction.GEOIP,
-};
-
 // The routing-model row for a rule of [type] on [input] to [dest], with the
 // value normalized as [normalizeRuleValue] does; null when the input does not
 // fit the type. IP matchers default to `no-resolve`, as country rows do, so a
@@ -1410,7 +1568,7 @@ ScenarioRule? buildRuleRow(
 }) {
   final value = normalizeRuleValue(type, input);
   if (value == null) return null;
-  final skipDns = _ipTypes.contains(type) ? (noResolve ?? true) : false;
+  final skipDns = ipMatchTypes.contains(type) ? (noResolve ?? true) : false;
   return switch (type) {
     RuleAction.GEOIP => CountryRule(
       countryCode: value,

@@ -6,13 +6,20 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/pages/editor.dart';
 import 'package:flint/providers/database.dart';
+import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flint/services/rule_place.dart';
 import 'package:flint/ui/screens/diag/diag_logic.dart';
 import 'package:flint/ui/screens/diag/diagnostics_view.dart';
+import 'package:flint/ui/screens/editor/a/apps_page.dart';
+import 'package:flint/ui/screens/editor/a/editor_page.dart';
+import 'package:flint/ui/screens/editor/a/rules_page.dart';
 import 'package:flint/ui/screens/home/add_sheet.dart';
 import 'package:flint/ui/screens/home/profiles_sheet.dart';
 import 'package:flint/views/config/network.dart';
 import 'package:flint/views/profiles/edit.dart';
+import 'package:flint/views/profiles/overwrite.dart';
+import 'package:flint/views/profiles/routing_constructor.dart';
 import 'package:flint/views/setting/library_version.dart';
 import 'package:flint/views/setting/logging.dart';
 import 'package:flint/views/setting/network_rules.dart';
@@ -68,37 +75,74 @@ abstract final class IskraRoutes {
   static Future<void> openLogging(BuildContext context) =>
       BaseNavigator.push<void>(context, const LoggingView());
 
-  /// Owned by group 3.
-  static Future<void> openProfileEditor(BuildContext context, int profileId) {
-    final profile = _profile(context, profileId);
-    if (profile == null) return Future.value();
-    return showExtend<void>(
-      context,
-      builder: (_, type) => AdaptiveSheetScaffold(
-        type: type,
-        body: EditProfileView(profile: profile, context: context),
-        title: '${appLocalizations.edit} ${appLocalizations.profile}',
-      ),
-    );
-  }
+  /// The profile editor: subscription, apps, rules, nodes, groups, more.
+  static Future<void> openProfileEditor(BuildContext context, int profileId) =>
+      BaseNavigator.push(context, ProfileEditorPage(profileId: profileId));
 
-  /// Owned by group 3. [app], a package name, is the app to bring into view.
+  /// Which apps enter the tunnel and where each one goes. [app], a package
+  /// name, is the app to bring into view.
   static Future<void> openAppsRouting(
     BuildContext context,
     int profileId, {
     String? app,
-  }) {
-    final profile = _profile(context, profileId);
-    if (profile == null) return Future.value();
-    return showExtend<void>(
-      context,
-      builder: (_, type) => AdaptiveSheetScaffold(
-        type: type,
-        title: profile.realLabel,
-        body: EditProfileView(profile: profile, context: context),
+  }) => BaseNavigator.push(
+    context,
+    AppsRoutingPage(profileId: profileId, query: app ?? ''),
+  );
+
+  /// The rules of a profile, with its scenarios and lists. [rule] (counted
+  /// from 1 in the file's `rules:`) or [scenario] names what to bring into
+  /// view; a rule that is an app's route opens the apps instead.
+  static Future<void> openRulesEditor(
+    BuildContext context,
+    int profileId, {
+    int? rule,
+    String? scenario,
+  }) async {
+    RulePlace? place;
+    if (rule != null) {
+      place = await ProviderScope.containerOf(
+        context,
+        listen: false,
+      ).read(profileEditorIoProvider).rulePlace(profileId, rule);
+      if (!context.mounted) return;
+    }
+    await BaseNavigator.push(context, switch (place) {
+      AppPlace(:final packageName) => AppsRoutingPage(
+        profileId: profileId,
+        query: packageName,
       ),
-    );
+      _ => RulesPage(
+        profileId: profileId,
+        initial: scenario == null ? RulesSegment.rules : RulesSegment.scenarios,
+        focus: place,
+        focusScenario: scenario,
+      ),
+    });
   }
+
+  /// Owned by group 4.
+  static Future<void> openNodes(BuildContext context, int profileId) =>
+      BaseNavigator.push(context, RoutingProxiesView(profileId: profileId));
+
+  /// Owned by group 4.
+  static Future<void> openGroups(BuildContext context, int profileId) =>
+      BaseNavigator.push(context, RoutingGroupsView(profileId: profileId));
+
+  /// Owned by group 4.
+  static Future<void> openEditorMore(BuildContext context, int profileId) =>
+      BaseNavigator.push(context, ProfileMoreView(profileId: profileId));
+
+  /// Owned by group 4.
+  static Future<void> openOverride(BuildContext context, int profileId) =>
+      BaseNavigator.push(context, OverwriteView(profileId: profileId));
+
+  /// A new list when [listId] is null, otherwise that list. Owned by group 4.
+  static Future<void> openListForm(
+    BuildContext context,
+    int profileId, {
+    String? listId,
+  }) => showRoutingListForm(context, profileId, listId: listId);
 
   /// Owned by group 4.
   static Future<void> openProfileYaml(
