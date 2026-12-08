@@ -74,6 +74,14 @@ flutter:
     - assets/images/
     - assets/images/empty/
   fonts:
+    # Variable fonts (SIL OFL 1.1, licences beside them); weights are set
+    # through the wght axis in lib/ui/iskra/typography.dart.
+    - family: Unbounded
+      fonts:
+        - asset: assets/fonts/Unbounded-Variable.ttf
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Variable.ttf
     - family: JetBrainsMono
       fonts:
         - asset: assets/fonts/JetBrainsMono-Regular.ttf
