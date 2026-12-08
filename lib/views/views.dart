@@ -2,7 +2,6 @@ export 'about.dart';
 export 'application_setting.dart';
 export 'backup_and_restore.dart';
 export 'config/config.dart';
-export 'dashboard/dashboard.dart';
 export 'developer.dart';
 export 'navigation.dart';
 export 'profiles/profiles.dart';

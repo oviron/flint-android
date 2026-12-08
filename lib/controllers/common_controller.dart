@@ -17,10 +17,6 @@ extension CommonControllerExt on AppController {
     unawaited(BaseNavigator.push<void>(context, item.builder(context)));
   }
 
-  void toProfiles() {
-    toPage(PageLabel.profiles);
-  }
-
   void updateStart() {
     updateStatus(!_ref.read(isStartProvider));
   }

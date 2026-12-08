@@ -14,29 +14,47 @@ QuickStartVerifyStatus decideVerifyStatus(Result<IpInfo?> probe) {
   return QuickStartVerifyStatus.verified;
 }
 
+/// The probe through the tunnel; tests pass their own.
+final quickStartProbeProvider = Provider<Future<Result<IpInfo?>> Function()>(
+  (_) => request.checkIp,
+);
+
 // Connect-time honesty gate: after a quick-start key connects, probe the tunnel
 // and report verifying -> verified / failed.
 class QuickStartVerification extends Notifier<QuickStartVerifyStatus> {
+  int _run = 0;
+
   @override
   QuickStartVerifyStatus build() => QuickStartVerifyStatus.idle;
 
-  Future<void> run() async {
+  /// Probes and returns this probe's own verdict. Only the latest run sets
+  /// the shared status: a probe a newer run or a dismiss() overtook cannot
+  /// write its answer over the newer one.
+  Future<QuickStartVerifyStatus> run() async {
+    final run = ++_run;
     state = QuickStartVerifyStatus.verifying;
-    final probe = await request.checkIp();
-    // A newer run() or a dismiss() may have superseded this probe; only commit
-    // if we are still the in-flight verification.
-    if (state != QuickStartVerifyStatus.verifying) return;
-    state = decideVerifyStatus(probe);
+    final probe = await ref.read(quickStartProbeProvider)();
+    final verdict = decideVerifyStatus(probe);
+    if (run != _run || state != QuickStartVerifyStatus.verifying) {
+      return verdict;
+    }
+    state = verdict;
     if (state == QuickStartVerifyStatus.verified) {
       // Auto-dismiss from the notifier (not a widget ref) so a tab switch during
       // the window can't use a disposed ref.
       Future.delayed(const Duration(seconds: 2), () {
-        if (state == QuickStartVerifyStatus.verified) dismiss();
+        if (run == _run && state == QuickStartVerifyStatus.verified) {
+          dismiss();
+        }
       });
     }
+    return verdict;
   }
 
-  void dismiss() => state = QuickStartVerifyStatus.idle;
+  void dismiss() {
+    _run++;
+    state = QuickStartVerifyStatus.idle;
+  }
 }
 
 final quickStartVerificationProvider =

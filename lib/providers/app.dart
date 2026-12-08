@@ -4,7 +4,9 @@ import 'package:dio/dio.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/plugins/service.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flint/providers/tunnel_phase.dart';
 import 'package:flutter/services.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -320,7 +322,30 @@ class NetworkDetection extends _$NetworkDetection
 
   @override
   NetworkDetectionState build() {
+    // The tunnel went up or down: the last answer no longer says where
+    // traffic goes, and a check still in flight answers for the old state.
+    ref.listen(isStartProvider, (prev, next) {
+      if (prev != next) _drop();
+    });
+    // A check that ran while Android's dialog was open or a restore was
+    // under way went the direct way: check again once that wait is over.
+    ref.listen(tunnelPhaseProvider, (prev, next) {
+      if (prev != next && next == TunnelPhase.none) recheck();
+    });
     return const NetworkDetectionState(isLoading: true, ipInfo: null);
+  }
+
+  void _drop() {
+    _generation++;
+    _cancelToken?.cancel();
+    state = const NetworkDetectionState(isLoading: true, ipInfo: null);
+  }
+
+  /// Drops the last answer and checks again: the tunnel's state changed in
+  /// a way the app did not see as a start or stop.
+  void recheck() {
+    _drop();
+    startCheck();
   }
 
   void startCheck() {
@@ -347,15 +372,18 @@ class NetworkDetection extends _$NetworkDetection
     final res = await request.checkIp(cancelToken: _cancelToken);
     commonPrint.log('checkIp res: $res');
     if (gen != _generation) return; // a newer _checkIp() has started
-    if (res.isError) {
-      state = state.copyWith(isLoading: true, ipInfo: null);
-      return;
-    }
-    final ipInfo = res.data;
-    if (ipInfo == null) return;
-    state = state.copyWith(isLoading: false, ipInfo: ipInfo);
+    state = checkedIp(res);
   }
 }
+
+/// What a finished IP check leaves. No answer is a result too: the check
+/// failed, it is not still running.
+NetworkDetectionState checkedIp(Result<IpInfo?> res) => NetworkDetectionState(
+  // A probe that could not go through the tunnel yet has no answer: the
+  // apply that blocked it checks again when it is done.
+  isLoading: res.isError && res.message == checkIpBusy,
+  ipInfo: res.isError ? null : res.data,
+);
 
 List<Override> buildAppStateOverrides(AppState appState) {
   return [

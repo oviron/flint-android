@@ -147,18 +147,6 @@ double contentWidth(Ref ref) {
 }
 
 @riverpod
-DashboardState dashboardState(Ref ref) {
-  final dashboardWidgets = ref.watch(
-    appSettingProvider.select((state) => state.dashboardWidgets),
-  );
-  final contentWidth = ref.watch(contentWidthProvider);
-  return DashboardState(
-    dashboardWidgets: dashboardWidgets,
-    contentWidth: contentWidth,
-  );
-}
-
-@riverpod
 ProfilesState profilesState(Ref ref) {
   final currentProfileId = ref.watch(currentProfileIdProvider);
   final profiles = ref.watch(profilesProvider);
@@ -270,16 +258,10 @@ String? getSelectedProxyName(Ref ref, String groupName) {
 }
 
 @riverpod
-VM3<bool, int, bool> checkIp(Ref ref) {
+VM2<bool, int> checkIp(Ref ref) {
   final isInit = ref.watch(initProvider);
   final checkIpNum = ref.watch(checkIpNumProvider);
-  final containsDetection = ref.watch(
-    dashboardStateProvider.select(
-      (state) =>
-          state.dashboardWidgets.contains(DashboardWidget.networkDetection),
-    ),
-  );
-  return VM3(isInit, checkIpNum, containsDetection);
+  return VM2(isInit, checkIpNum);
 }
 
 @riverpod

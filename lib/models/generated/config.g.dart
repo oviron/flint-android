@@ -10,9 +10,6 @@ _AppSettingProps _$AppSettingPropsFromJson(
   Map<String, dynamic> json,
 ) => _AppSettingProps(
   locale: json['locale'] as String?,
-  dashboardWidgets: json['dashboardWidgets'] == null
-      ? defaultDashboardWidgets
-      : dashboardWidgetsSafeFormJson(json['dashboardWidgets'] as List?),
   autoRun: json['autoRun'] as bool? ?? false,
   inAppLogsEnabled: json['openLogs'] as bool? ?? false,
   logcatLevel:
@@ -51,9 +48,6 @@ Map<String, dynamic> _$AppSettingPropsToJson(
   _AppSettingProps instance,
 ) => <String, dynamic>{
   'locale': instance.locale,
-  'dashboardWidgets': instance.dashboardWidgets
-      .map((e) => _$DashboardWidgetEnumMap[e]!)
-      .toList(),
   'autoRun': instance.autoRun,
   'openLogs': instance.inAppLogsEnabled,
   'logcatLevel': _$LogLevelEnumMap[instance.logcatLevel]!,
@@ -93,17 +87,6 @@ const _$GeoUpdateIntervalEnumMap = {
   GeoUpdateInterval.daily: 'daily',
   GeoUpdateInterval.every3Days: 'every3Days',
   GeoUpdateInterval.weekly: 'weekly',
-};
-
-const _$DashboardWidgetEnumMap = {
-  DashboardWidget.networkSpeed: 'networkSpeed',
-  DashboardWidget.outboundModeV2: 'outboundModeV2',
-  DashboardWidget.outboundMode: 'outboundMode',
-  DashboardWidget.trafficUsage: 'trafficUsage',
-  DashboardWidget.networkDetection: 'networkDetection',
-  DashboardWidget.vpnButton: 'vpnButton',
-  DashboardWidget.intranetIp: 'intranetIp',
-  DashboardWidget.memoryInfo: 'memoryInfo',
 };
 
 _AccessControlProps _$AccessControlPropsFromJson(Map<String, dynamic> json) =>

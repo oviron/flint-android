@@ -9,6 +9,7 @@ import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/providers/app.dart';
 import 'package:flint/providers/config.dart';
+import 'package:flint/providers/core_failure.dart';
 import 'package:flint/providers/state.dart';
 import 'package:flint/state.dart';
 import 'package:flutter/material.dart';
@@ -157,6 +158,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
       return;
     }
     ref.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
+    ref.read(coreFailureProvider.notifier).report(message);
     if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
       context.showNotifier(message);
     }

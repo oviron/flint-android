@@ -12,6 +12,8 @@ import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.isPirateIconEnabled
 import io.github.oviron.flint.common.LifecycleSequencer
 import io.github.oviron.flint.common.RecoveryBudget
+import io.github.oviron.flint.common.TunnelPhase
+import io.github.oviron.flint.common.TunnelPhaseTracker
 import io.github.oviron.flint.common.shouldShowTileActionToast
 import io.github.oviron.flint.models.SharedState
 import io.github.oviron.flint.plugins.AppPlugin
@@ -20,6 +22,7 @@ import io.github.oviron.flint.service.models.NotificationParams
 import io.github.oviron.flint.service.models.VpnOptions
 import com.google.gson.Gson
 import io.flutter.embedding.engine.FlutterEngine
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
@@ -44,6 +47,9 @@ private fun requestBatteryExemptionOnce(activity: Activity) {
             .onFailure { GlobalState.log("Battery exemption request failed: $it") }
     }
 }
+
+// A restore that has not settled by then stops being shown as one.
+private const val RESTORE_PHASE_MS = 30_000L
 
 enum class RunState {
     START, PENDING, STOP
@@ -79,8 +85,20 @@ object State {
 
     val runStateFlow: MutableStateFlow<RunState> = MutableStateFlow(RunState.STOP)
 
+    // What a tunnel that is not up yet waits for: Android's consent, or a restore after a drop.
+    val tunnelPhaseFlow: MutableStateFlow<TunnelPhase> = MutableStateFlow(TunnelPhase.NONE)
+    private val tunnelPhase = TunnelPhaseTracker { tunnelPhaseFlow.tryEmit(it) }
+
     init {
-        GlobalState.launch { runStateFlow.collect { VpnWidget.refresh() } }
+        GlobalState.launch {
+            runStateFlow.collect {
+                VpnWidget.refresh()
+                tunnelPhase.runStateChanged(
+                    started = it == RunState.START,
+                    pending = it == RunState.PENDING,
+                )
+            }
+        }
     }
 
     var flutterEngine: FlutterEngine? = null
@@ -150,6 +168,7 @@ object State {
     // Under runLock so it lands after, never before, a start committing now.
     suspend fun disarmRecovery() {
         runLock.withLock { RecoveryJob.cancel() }
+        tunnelPhase.cancelRestore()
     }
 
     private suspend fun recoverTunnel(): Boolean {
@@ -158,6 +177,11 @@ object State {
             return false
         }
         GlobalState.log("Recovering the tunnel")
+        val restore = tunnelPhase.restoreStarted()
+        GlobalState.launch {
+            delay(RESTORE_PHASE_MS)
+            tunnelPhase.restoreTimedOut(restore)
+        }
         handleStartServiceAction()
         return true
     }
@@ -191,6 +215,7 @@ object State {
 
     // session is the run time a service-destroyed report belongs to; 0 when the stop is not such a report.
     suspend fun handleStopServiceAction(fromTile: Boolean = false, session: Long = 0L) {
+        if (session == 0L) tunnelPhase.cancelRestore()
         runLock.withLock {
             val stale = session != 0L && session != runTime
             // A revoke disarms recovery; a late report about an earlier tunnel must not
@@ -282,8 +307,16 @@ object State {
         )
     }
 
-    private suspend fun prepareVpn(): Boolean =
-        appPlugin?.prepareVpn() ?: (VpnService.prepare(GlobalState.application) == null)
+    // The consent phase shows only while Android's dialog is really up.
+    private suspend fun prepareVpn(): Boolean {
+        val asking = VpnService.prepare(GlobalState.application) != null
+        if (asking) tunnelPhase.consentAsked()
+        return try {
+            appPlugin?.prepareVpn() ?: !asking
+        } finally {
+            if (asking) tunnelPhase.consentAnswered()
+        }
+    }
 
     private fun startService(ticket: Long) {
         lifecycle.launch {
@@ -344,6 +377,8 @@ object State {
 
     fun handleStopService() {
         lifecycle.cancelStarts()
+        // A stop from Dart ends a restore too, even with nothing running yet.
+        tunnelPhase.cancelRestore()
         lifecycle.launch {
             runLock.withLock {
                 RecoveryJob.cancel()

@@ -140,7 +140,7 @@ extension ProfilesControllerExt on AppController {
     if (globalState.navigatorKey.currentState?.canPop() ?? false) {
       globalState.navigatorKey.currentState?.popUntil((route) => route.isFirst);
     }
-    toProfiles();
+    toPage(PageLabel.dashboard);
     final profile = await loadingRun(tag: LoadingTag.profiles, () async {
       return await Profile.normal(
         url: url,
@@ -163,7 +163,7 @@ extension ProfilesControllerExt on AppController {
     if (globalState.navigatorKey.currentState?.canPop() ?? false) {
       globalState.navigatorKey.currentState?.popUntil((route) => route.isFirst);
     }
-    toProfiles();
+    toPage(PageLabel.dashboard);
     final profile = await loadingRun(tag: LoadingTag.profiles, () async {
       final bytes = await _quickStartBytes(text);
       if (bytes == null) {
@@ -175,18 +175,65 @@ extension ProfilesControllerExt on AppController {
     }, title: appLocalizations.addProfile);
     if (profile != null) {
       putProfile(profile);
-      await _connectAndVerifyQuickStart(profile);
+      await _connectQuickStart(profile);
     }
   }
 
-  // Quick-start onboarding: a freshly pasted key auto-connects and the 204
-  // honesty gate probes the tunnel, so the user sees a real "verified" (or an
-  // honest failure) instead of a green light that never loads a page.
-  Future<void> _connectAndVerifyQuickStart(Profile profile) async {
+  /// Turns pasted or scanned [raw] text into a saved profile, without moving
+  /// the screen or connecting. Throws [ProfileImportError] when it does not
+  /// import, so onboarding can say which step failed.
+  Future<Profile> importProfileText(String raw) async {
+    final text = raw.trim();
+    try {
+      if (isSubscriptionUrl(text)) {
+        return await Profile.normal(
+          url: text,
+          label: _getLabelFromURL(text),
+        ).update();
+      }
+      final bytes = await _quickStartBytes(text);
+      if (bytes == null) {
+        throw ProfileImportError(appLocalizations.quickStartNoServers);
+      }
+      return await Profile.normal(
+        label: _quickStartLabel(text),
+      ).saveFile(bytes);
+    } on ProfileImportError {
+      rethrow;
+    } catch (e) {
+      throw ProfileImportError(e.toString());
+    }
+  }
+
+  /// Saves a picked file as a profile; the core checks it. Throws
+  /// [ProfileImportError] with the core's reason.
+  Future<Profile> importProfileFile(Uint8List bytes, String name) async {
+    try {
+      return await Profile.normal(label: name).saveFile(bytes);
+    } catch (e) {
+      throw ProfileImportError(e.toString());
+    }
+  }
+
+  /// Saves an empty profile for someone who builds the nodes and rules
+  /// themselves.
+  Future<Profile?> addEmptyProfile(String label) async {
+    final profile = await loadingRun(tag: LoadingTag.profiles, () async {
+      return await Profile.normal(
+        label: label,
+      ).saveFile(Uint8List.fromList(utf8.encode('proxies: []\n')));
+    }, title: appLocalizations.addProfile);
+    if (profile != null) putProfile(profile);
+    return profile;
+  }
+
+  // A freshly pasted key connects as soon as the core has taken it; Home
+  // then checks the tunnel and says whether a page loads through it.
+  Future<void> _connectQuickStart(Profile profile) async {
     _ref.read(currentProfileIdProvider.notifier).value = profile.id;
-    await applyProfile(force: true);
+    if (!await applyProfile(force: true)) return;
+    // Home checks the tunnel itself once it is up.
     await updateStatus(true);
-    unawaited(_ref.read(quickStartVerificationProvider.notifier).run());
   }
 
   Future<Uint8List?> _quickStartBytes(String text) async {
@@ -217,19 +264,13 @@ extension ProfilesControllerExt on AppController {
     }
     if (globalState.navigatorKey.currentContext?.mounted != true) return;
     globalState.navigatorKey.currentState?.popUntil((route) => route.isFirst);
-    toProfiles();
+    toPage(PageLabel.dashboard);
     final profile = await loadingRun(tag: LoadingTag.profiles, () async {
       return await Profile.normal(label: platformFile?.name).saveFile(bytes);
     }, title: appLocalizations.addProfile);
     if (profile != null) {
       putProfile(profile);
     }
-  }
-
-  Future<void> addProfileFormQrCode() async {
-    final text = await safeRun(picker.pickerConfigQRCode);
-    if (text == null) return;
-    unawaited(addProfileFromText(text));
   }
 
   void reorder(List<Profile> profiles) {
@@ -253,4 +294,14 @@ extension ProfilesControllerExt on AppController {
       await profileFile.safeDelete(recursive: true);
     }
   }
+}
+
+/// Why pasted or scanned text did not become a profile.
+class ProfileImportError implements Exception {
+  final String reason;
+
+  const ProfileImportError(this.reason);
+
+  @override
+  String toString() => reason;
 }

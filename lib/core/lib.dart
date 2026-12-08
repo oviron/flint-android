@@ -68,7 +68,10 @@ class CoreLib extends CoreHandlerInterface {
   @override
   Future<ProxiesData> getProxies() async {
     final raw = await invoke<String>(method: ActionMethod.getProxies);
-    if (raw == null || raw.isEmpty) {
+    // No reply is not an empty profile: a caller deciding about the profile
+    // must be able to tell the two apart.
+    if (raw == null) throw const CoreNoAnswer('getProxies');
+    if (raw.isEmpty) {
       return const ProxiesData(proxies: {}, all: []);
     }
     Map<String, dynamic>? data;
@@ -80,7 +83,7 @@ class CoreLib extends CoreHandlerInterface {
         '[CoreLib] getProxies decode failed: $e',
         logLevel: LogLevel.warning,
       );
-      return const ProxiesData(proxies: {}, all: []);
+      throw const CoreNoAnswer('getProxies');
     }
     if (data == null) return const ProxiesData(proxies: {}, all: []);
     final proxies = data['proxies'];

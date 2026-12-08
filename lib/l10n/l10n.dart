@@ -3684,66 +3684,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Checking your connection...`
-  String get quickStartVerifying {
-    return Intl.message(
-      'Checking your connection...',
-      name: 'quickStartVerifying',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `verified`
-  String get quickStartVerified {
-    return Intl.message(
-      'verified',
-      name: 'quickStartVerified',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Couldn't reach the internet through this key`
-  String get quickStartFailedTitle {
-    return Intl.message(
-      'Couldn\'t reach the internet through this key',
-      name: 'quickStartFailedTitle',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `The key connected, but no page would load.`
-  String get quickStartFailedBody {
-    return Intl.message(
-      'The key connected, but no page would load.',
-      name: 'quickStartFailedBody',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Try again`
-  String get quickStartTryAgain {
-    return Intl.message(
-      'Try again',
-      name: 'quickStartTryAgain',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Use a different key`
-  String get quickStartUseDifferent {
-    return Intl.message(
-      'Use a different key',
-      name: 'quickStartUseDifferent',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Lists`
   String get routingLists {
     return Intl.message('Lists', name: 'routingLists', desc: '', args: []);
@@ -5643,16 +5583,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Core {version}`
-  String libCore(Object version) {
-    return Intl.message(
-      'Core $version',
-      name: 'libCore',
-      desc: '',
-      args: [version],
-    );
-  }
-
   /// `Selected {version} failed to load`
   String libLoadFailed(Object version) {
     return Intl.message(
@@ -7505,6 +7435,1290 @@ class AppLocalizations {
       name: 'diagRuleAddedUntilUpdate',
       desc: '',
       args: [rule],
+    );
+  }
+
+  /// `Flint`
+  String get homeAppTitle {
+    return Intl.message('Flint', name: 'homeAppTitle', desc: '', args: []);
+  }
+
+  /// `Diagnostics`
+  String get homeDiagnostics {
+    return Intl.message(
+      'Diagnostics',
+      name: 'homeDiagnostics',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Disconnected`
+  String get homeOff {
+    return Intl.message('Disconnected', name: 'homeOff', desc: '', args: []);
+  }
+
+  /// `Tap to connect`
+  String get homeTapToConnect {
+    return Intl.message(
+      'Tap to connect',
+      name: 'homeTapToConnect',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tap to turn it on until the network changes`
+  String get homeTapManual {
+    return Intl.message(
+      'Tap to turn it on until the network changes',
+      name: 'homeTapManual',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Turn on by hand until the network changes`
+  String get homeConnectManual {
+    return Intl.message(
+      'Turn on by hand until the network changes',
+      name: 'homeConnectManual',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connecting…`
+  String get homeConnecting {
+    return Intl.message(
+      'Connecting…',
+      name: 'homeConnecting',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Cancel connecting`
+  String get homeCancelConnect {
+    return Intl.message(
+      'Cancel connecting',
+      name: 'homeCancelConnect',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connected`
+  String get homeConnected {
+    return Intl.message('Connected', name: 'homeConnected', desc: '', args: []);
+  }
+
+  /// `Checking the internet…`
+  String get homeCheckingInternet {
+    return Intl.message(
+      'Checking the internet…',
+      name: 'homeCheckingInternet',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Verified through VPN`
+  String get homeVerified {
+    return Intl.message(
+      'Verified through VPN',
+      name: 'homeVerified',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No internet`
+  String get homeNoInternet {
+    return Intl.message(
+      'No internet',
+      name: 'homeNoInternet',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tunnel on · {time}`
+  String homeTunnelOnFor(Object time) {
+    return Intl.message(
+      'Tunnel on · $time',
+      name: 'homeTunnelOnFor',
+      desc: '',
+      args: [time],
+    );
+  }
+
+  /// `Port {port} is working`
+  String homePortWorks(Object port) {
+    return Intl.message(
+      'Port $port is working',
+      name: 'homePortWorks',
+      desc: '',
+      args: [port],
+    );
+  }
+
+  /// `Stop the proxy port`
+  String get homeStopPort {
+    return Intl.message(
+      'Stop the proxy port',
+      name: 'homeStopPort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `VPN off · “Port only” mode`
+  String get homePortOnlyLink {
+    return Intl.message(
+      'VPN off · “Port only” mode',
+      name: 'homePortOnlyLink',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `By rules`
+  String get homeModeRule {
+    return Intl.message('By rules', name: 'homeModeRule', desc: '', args: []);
+  }
+
+  /// `As the profile says`
+  String get homeModeRuleHint {
+    return Intl.message(
+      'As the profile says',
+      name: 'homeModeRuleHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Everything through the proxy`
+  String get homeModeGlobal {
+    return Intl.message(
+      'Everything through the proxy',
+      name: 'homeModeGlobal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Through the chosen node`
+  String get homeModeGlobalHint {
+    return Intl.message(
+      'Through the chosen node',
+      name: 'homeModeGlobalHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No proxy`
+  String get homeModeDirect {
+    return Intl.message('No proxy', name: 'homeModeDirect', desc: '', args: []);
+  }
+
+  /// `Direct; the tunnel stays up`
+  String get homeModeDirectHint {
+    return Intl.message(
+      'Direct; the tunnel stays up',
+      name: 'homeModeDirectHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Turned off by a network rule: `
+  String get homeRuleOff {
+    return Intl.message(
+      'Turned off by a network rule: ',
+      name: 'homeRuleOff',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Manual until the network changes`
+  String get homeManualTitle {
+    return Intl.message(
+      'Manual until the network changes',
+      name: 'homeManualTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `VPN on against the rule for `
+  String get homeManualVpnOn {
+    return Intl.message(
+      'VPN on against the rule for ',
+      name: 'homeManualVpnOn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `VPN off against the rule for `
+  String get homeManualVpnOff {
+    return Intl.message(
+      'VPN off against the rule for ',
+      name: 'homeManualVpnOff',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Profile picked by hand for `
+  String get homeManualProfile {
+    return Intl.message(
+      'Profile picked by hand for ',
+      name: 'homeManualProfile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Resume automation`
+  String get homeResumeAutomation {
+    return Intl.message(
+      'Resume automation',
+      name: 'homeResumeAutomation',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Wi‑Fi {name}`
+  String homeNetworkWifi(Object name) {
+    return Intl.message(
+      'Wi‑Fi $name',
+      name: 'homeNetworkWifi',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Wi‑Fi`
+  String get homeNetworkWifiUnnamed {
+    return Intl.message(
+      'Wi‑Fi',
+      name: 'homeNetworkWifiUnnamed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `mobile data`
+  String get homeNetworkCellular {
+    return Intl.message(
+      'mobile data',
+      name: 'homeNetworkCellular',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Ethernet`
+  String get homeNetworkEthernet {
+    return Intl.message(
+      'Ethernet',
+      name: 'homeNetworkEthernet',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `no network`
+  String get homeNetworkNone {
+    return Intl.message(
+      'no network',
+      name: 'homeNetworkNone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The internet doesn't work through the VPN`
+  String get homeCheckFailedTitle {
+    return Intl.message(
+      'The internet doesn\'t work through the VPN',
+      name: 'homeCheckFailedTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Server {name} didn't answer.`
+  String homeCheckFailedText(Object name) {
+    return Intl.message(
+      'Server $name didn\'t answer.',
+      name: 'homeCheckFailedText',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Retry`
+  String get homeRetry {
+    return Intl.message('Retry', name: 'homeRetry', desc: '', args: []);
+  }
+
+  /// `The core didn't start`
+  String get homeCoreFailedTitle {
+    return Intl.message(
+      'The core didn\'t start',
+      name: 'homeCoreFailedTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Running core {version} (downloaded).`
+  String homeCoreDownloaded(Object version) {
+    return Intl.message(
+      'Running core $version (downloaded).',
+      name: 'homeCoreDownloaded',
+      desc: '',
+      args: [version],
+    );
+  }
+
+  /// `Restart`
+  String get homeCoreRestart {
+    return Intl.message('Restart', name: 'homeCoreRestart', desc: '', args: []);
+  }
+
+  /// `Back to built-in`
+  String get homeCoreResetBundled {
+    return Intl.message(
+      'Back to built-in',
+      name: 'homeCoreResetBundled',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Core`
+  String get homeCoreOpen {
+    return Intl.message('Core', name: 'homeCoreOpen', desc: '', args: []);
+  }
+
+  /// `Server`
+  String get homeServer {
+    return Intl.message('Server', name: 'homeServer', desc: '', args: []);
+  }
+
+  /// `Route`
+  String get homeRouteSection {
+    return Intl.message('Route', name: 'homeRouteSection', desc: '', args: []);
+  }
+
+  /// `Group {name}`
+  String homeGroupSection(Object name) {
+    return Intl.message(
+      'Group $name',
+      name: 'homeGroupSection',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Manual`
+  String get homeGroupManual {
+    return Intl.message('Manual', name: 'homeGroupManual', desc: '', args: []);
+  }
+
+  /// `Auto`
+  String get homeGroupAuto {
+    return Intl.message('Auto', name: 'homeGroupAuto', desc: '', args: []);
+  }
+
+  /// `Fallback`
+  String get homeGroupFallback {
+    return Intl.message(
+      'Fallback',
+      name: 'homeGroupFallback',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Load balance`
+  String get homeGroupBalance {
+    return Intl.message(
+      'Load balance',
+      name: 'homeGroupBalance',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Chain`
+  String get homeGroupRelay {
+    return Intl.message('Chain', name: 'homeGroupRelay', desc: '', args: []);
+  }
+
+  /// `All servers`
+  String get homeAllServers {
+    return Intl.message(
+      'All servers',
+      name: 'homeAllServers',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Groups show up once the profile loads`
+  String get homeNoGroups {
+    return Intl.message(
+      'Groups show up once the profile loads',
+      name: 'homeNoGroups',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `updated {when}`
+  String homeUpdatedAgo(Object when) {
+    return Intl.message(
+      'updated $when',
+      name: 'homeUpdatedAgo',
+      desc: '',
+      args: [when],
+    );
+  }
+
+  /// `Updated {when}`
+  String homeUpdatedAgoTitle(Object when) {
+    return Intl.message(
+      'Updated $when',
+      name: 'homeUpdatedAgoTitle',
+      desc: '',
+      args: [when],
+    );
+  }
+
+  /// `just now`
+  String get homeAgoJustNow {
+    return Intl.message('just now', name: 'homeAgoJustNow', desc: '', args: []);
+  }
+
+  /// `{count} min ago`
+  String homeAgoMinutes(Object count) {
+    return Intl.message(
+      '$count min ago',
+      name: 'homeAgoMinutes',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count} h ago`
+  String homeAgoHours(Object count) {
+    return Intl.message(
+      '$count h ago',
+      name: 'homeAgoHours',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count} d ago`
+  String homeAgoDays(Object count) {
+    return Intl.message(
+      '$count d ago',
+      name: 'homeAgoDays',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `applying…`
+  String get homeApplying {
+    return Intl.message('applying…', name: 'homeApplying', desc: '', args: []);
+  }
+
+  /// `adding a profile…`
+  String get homeAdding {
+    return Intl.message(
+      'adding a profile…',
+      name: 'homeAdding',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Profiles`
+  String get homeProfiles {
+    return Intl.message('Profiles', name: 'homeProfiles', desc: '', args: []);
+  }
+
+  /// `Update all`
+  String get homeUpdateAll {
+    return Intl.message(
+      'Update all',
+      name: 'homeUpdateAll',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, one{{count} group} other{{count} groups}}`
+  String homeGroups(num count) {
+    return Intl.plural(
+      count,
+      one: '$count group',
+      other: '$count groups',
+      name: 'homeGroups',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count, plural, one{{count} node} other{{count} nodes}}`
+  String homeNodes(num count) {
+    return Intl.plural(
+      count,
+      one: '$count node',
+      other: '$count nodes',
+      name: 'homeNodes',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Not updated: {reason}`
+  String homeUpdateFailed(Object reason) {
+    return Intl.message(
+      'Not updated: $reason',
+      name: 'homeUpdateFailed',
+      desc: '',
+      args: [reason],
+    );
+  }
+
+  /// `Active`
+  String get homeActive {
+    return Intl.message('Active', name: 'homeActive', desc: '', args: []);
+  }
+
+  /// `Actions for {name}`
+  String homeProfileActions(Object name) {
+    return Intl.message(
+      'Actions for $name',
+      name: 'homeProfileActions',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Drag`
+  String get homeDrag {
+    return Intl.message('Drag', name: 'homeDrag', desc: '', args: []);
+  }
+
+  /// `Add profile`
+  String get homeAddProfile {
+    return Intl.message(
+      'Add profile',
+      name: 'homeAddProfile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Edit`
+  String get homeEdit {
+    return Intl.message('Edit', name: 'homeEdit', desc: '', args: []);
+  }
+
+  /// `Update`
+  String get homeUpdate {
+    return Intl.message('Update', name: 'homeUpdate', desc: '', args: []);
+  }
+
+  /// `Copy link`
+  String get homeCopyLink {
+    return Intl.message('Copy link', name: 'homeCopyLink', desc: '', args: []);
+  }
+
+  /// `YAML`
+  String get homeYaml {
+    return Intl.message('YAML', name: 'homeYaml', desc: '', args: []);
+  }
+
+  /// `Export`
+  String get homeExport {
+    return Intl.message('Export', name: 'homeExport', desc: '', args: []);
+  }
+
+  /// `Delete`
+  String get homeDelete {
+    return Intl.message('Delete', name: 'homeDelete', desc: '', args: []);
+  }
+
+  /// `Delete {name}?`
+  String homeDeleteTitle(Object name) {
+    return Intl.message(
+      'Delete $name?',
+      name: 'homeDeleteTitle',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `The profile and its file are deleted for good.`
+  String get homeDeleteText {
+    return Intl.message(
+      'The profile and its file are deleted for good.',
+      name: 'homeDeleteText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This is the active profile. {next} becomes active.`
+  String homeDeleteActiveText(Object next) {
+    return Intl.message(
+      'This is the active profile. $next becomes active.',
+      name: 'homeDeleteActiveText',
+      desc: '',
+      args: [next],
+    );
+  }
+
+  /// `This is the last profile: the VPN turns off.`
+  String get homeDeleteLastText {
+    return Intl.message(
+      'This is the last profile: the VPN turns off.',
+      name: 'homeDeleteLastText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Link copied`
+  String get homeLinkCopied {
+    return Intl.message(
+      'Link copied',
+      name: 'homeLinkCopied',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Profile saved`
+  String get homeExported {
+    return Intl.message(
+      'Profile saved',
+      name: 'homeExported',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Paste from clipboard`
+  String get homePasteClipboard {
+    return Intl.message(
+      'Paste from clipboard',
+      name: 'homePasteClipboard',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `QR code`
+  String get homeQr {
+    return Intl.message('QR code', name: 'homeQr', desc: '', args: []);
+  }
+
+  /// `Scan with the camera`
+  String get homeQrHint {
+    return Intl.message(
+      'Scan with the camera',
+      name: 'homeQrHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `File`
+  String get homeFile {
+    return Intl.message('File', name: 'homeFile', desc: '', args: []);
+  }
+
+  /// `A YAML profile from the phone`
+  String get homeFileHint {
+    return Intl.message(
+      'A YAML profile from the phone',
+      name: 'homeFileHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Link`
+  String get homeLink {
+    return Intl.message('Link', name: 'homeLink', desc: '', args: []);
+  }
+
+  /// `Type a subscription address`
+  String get homeLinkHint {
+    return Intl.message(
+      'Type a subscription address',
+      name: 'homeLinkHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Empty profile`
+  String get homeEmptyProfile {
+    return Intl.message(
+      'Empty profile',
+      name: 'homeEmptyProfile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Build nodes and rules yourself`
+  String get homeEmptyProfileHint {
+    return Intl.message(
+      'Build nodes and rules yourself',
+      name: 'homeEmptyProfileHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `New profile`
+  String get homeEmptyProfileName {
+    return Intl.message(
+      'New profile',
+      name: 'homeEmptyProfileName',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The clipboard is read only while this window is open.`
+  String get homeClipboardNote {
+    return Intl.message(
+      'The clipboard is read only while this window is open.',
+      name: 'homeClipboardNote',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Profile text`
+  String get homeClipboardText {
+    return Intl.message(
+      'Profile text',
+      name: 'homeClipboardText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Link or subscription address`
+  String get homeLinkField {
+    return Intl.message(
+      'Link or subscription address',
+      name: 'homeLinkField',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `vless://, https://…`
+  String get homeLinkFieldHint {
+    return Intl.message(
+      'vless://, https://…',
+      name: 'homeLinkFieldHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add by link`
+  String get homeAddByLink {
+    return Intl.message(
+      'Add by link',
+      name: 'homeAddByLink',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add`
+  String get homeAdd {
+    return Intl.message('Add', name: 'homeAdd', desc: '', args: []);
+  }
+
+  /// `Flint found no link or profile here`
+  String get homeLinkInvalid {
+    return Intl.message(
+      'Flint found no link or profile here',
+      name: 'homeLinkInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add a profile`
+  String get homeOnboardTitle {
+    return Intl.message(
+      'Add a profile',
+      name: 'homeOnboardTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A subscription or server link. Flint works out the format.`
+  String get homeOnboardText {
+    return Intl.message(
+      'A subscription or server link. Flint works out the format.',
+      name: 'homeOnboardText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `There is a link on the clipboard`
+  String get homeClipboardHasLink {
+    return Intl.message(
+      'There is a link on the clipboard',
+      name: 'homeClipboardHasLink',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Paste and connect`
+  String get homePasteAndConnect {
+    return Intl.message(
+      'Paste and connect',
+      name: 'homePasteAndConnect',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Or another way`
+  String get homeOtherWays {
+    return Intl.message(
+      'Or another way',
+      name: 'homeOtherWays',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Checking…`
+  String get homeCheckingFirst {
+    return Intl.message(
+      'Checking…',
+      name: 'homeCheckingFirst',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `First connection to {name}`
+  String homeFirstConnect(Object name) {
+    return Intl.message(
+      'First connection to $name',
+      name: 'homeFirstConnect',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Link recognised`
+  String get homeStepLink {
+    return Intl.message(
+      'Link recognised',
+      name: 'homeStepLink',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `not recognised`
+  String get homeStepLinkFailed {
+    return Intl.message(
+      'not recognised',
+      name: 'homeStepLinkFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Android permission`
+  String get homeStepPermission {
+    return Intl.message(
+      'Android permission',
+      name: 'homeStepPermission',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `granted`
+  String get homeStepGranted {
+    return Intl.message('granted', name: 'homeStepGranted', desc: '', args: []);
+  }
+
+  /// `not granted`
+  String get homeStepNotGranted {
+    return Intl.message(
+      'not granted',
+      name: 'homeStepNotGranted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tunnel`
+  String get homeStepTunnel {
+    return Intl.message('Tunnel', name: 'homeStepTunnel', desc: '', args: []);
+  }
+
+  /// `up`
+  String get homeStepTunnelUp {
+    return Intl.message('up', name: 'homeStepTunnelUp', desc: '', args: []);
+  }
+
+  /// `Internet through VPN`
+  String get homeStepInternet {
+    return Intl.message(
+      'Internet through VPN',
+      name: 'homeStepInternet',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `no answer`
+  String get homeStepNoAnswer {
+    return Intl.message(
+      'no answer',
+      name: 'homeStepNoAnswer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The link isn't recognised`
+  String get homeErrLinkTitle {
+    return Intl.message(
+      'The link isn\'t recognised',
+      name: 'homeErrLinkTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Android didn't allow the VPN`
+  String get homeErrPermTitle {
+    return Intl.message(
+      'Android didn\'t allow the VPN',
+      name: 'homeErrPermTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The profile is saved. Allow Flint to create a VPN connection.`
+  String get homeErrPermText {
+    return Intl.message(
+      'The profile is saved. Allow Flint to create a VPN connection.',
+      name: 'homeErrPermText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The server isn't answering`
+  String get homeErrCheckTitle {
+    return Intl.message(
+      'The server isn\'t answering',
+      name: 'homeErrCheckTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The tunnel came up, but {name} didn't answer. The profile is saved; you can retry later.`
+  String homeErrCheckText(Object name) {
+    return Intl.message(
+      'The tunnel came up, but $name didn\'t answer. The profile is saved; you can retry later.',
+      name: 'homeErrCheckText',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Allow`
+  String get homeAllow {
+    return Intl.message('Allow', name: 'homeAllow', desc: '', args: []);
+  }
+
+  /// `Later`
+  String get homeLater {
+    return Intl.message('Later', name: 'homeLater', desc: '', args: []);
+  }
+
+  /// `{used} of {total}`
+  String homeQuota(Object used, Object total) {
+    return Intl.message(
+      '$used of $total',
+      name: 'homeQuota',
+      desc: '',
+      args: [used, total],
+    );
+  }
+
+  /// `until {date}`
+  String homeQuotaUntil(Object date) {
+    return Intl.message(
+      'until $date',
+      name: 'homeQuotaUntil',
+      desc: '',
+      args: [date],
+    );
+  }
+
+  /// `The core didn't accept the profile: {reason} · {kept} stays`
+  String homeProfileRefused(Object reason, Object kept) {
+    return Intl.message(
+      'The core didn\'t accept the profile: $reason · $kept stays',
+      name: 'homeProfileRefused',
+      desc: '',
+      args: [reason, kept],
+    );
+  }
+
+  /// `Applying…`
+  String get homeApplyingTitle {
+    return Intl.message(
+      'Applying…',
+      name: 'homeApplyingTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The profile didn't apply in time`
+  String get homeApplyTimeout {
+    return Intl.message(
+      'The profile didn\'t apply in time',
+      name: 'homeApplyTimeout',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Another link`
+  String get homeOtherLink {
+    return Intl.message(
+      'Another link',
+      name: 'homeOtherLink',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Move up`
+  String get homeMoveUp {
+    return Intl.message('Move up', name: 'homeMoveUp', desc: '', args: []);
+  }
+
+  /// `Move down`
+  String get homeMoveDown {
+    return Intl.message('Move down', name: 'homeMoveDown', desc: '', args: []);
+  }
+
+  /// `Waiting for Android's permission`
+  String get homeWaitingConsent {
+    return Intl.message(
+      'Waiting for Android\'s permission',
+      name: 'homeWaitingConsent',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Confirm the VPN connection in the Android window`
+  String get homeWaitingConsentHint {
+    return Intl.message(
+      'Confirm the VPN connection in the Android window',
+      name: 'homeWaitingConsentHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Restoring…`
+  String get homeRestoring {
+    return Intl.message(
+      'Restoring…',
+      name: 'homeRestoring',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The tunnel dropped; bringing it back`
+  String get homeRestoringHint {
+    return Intl.message(
+      'The tunnel dropped; bringing it back',
+      name: 'homeRestoringHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Open diagnostics`
+  String get homeOpenDiagnostics {
+    return Intl.message(
+      'Open diagnostics',
+      name: 'homeOpenDiagnostics',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `not needed`
+  String get homeStepNotNeeded {
+    return Intl.message(
+      'not needed',
+      name: 'homeStepNotNeeded',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `port only`
+  String get homeStepPortOnly {
+    return Intl.message(
+      'port only',
+      name: 'homeStepPortOnly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Internet through the proxy`
+  String get homeStepInternetProxy {
+    return Intl.message(
+      'Internet through the proxy',
+      name: 'homeStepInternetProxy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `waiting`
+  String get homeStepWaiting {
+    return Intl.message('waiting', name: 'homeStepWaiting', desc: '', args: []);
+  }
+
+  /// `in progress`
+  String get homeStepRunning {
+    return Intl.message(
+      'in progress',
+      name: 'homeStepRunning',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `done`
+  String get homeStepDone {
+    return Intl.message('done', name: 'homeStepDone', desc: '', args: []);
+  }
+
+  /// `failed`
+  String get homeStepFailed {
+    return Intl.message('failed', name: 'homeStepFailed', desc: '', args: []);
+  }
+
+  /// `no groups to pick from`
+  String get homeNoGroupsToPick {
+    return Intl.message(
+      'no groups to pick from',
+      name: 'homeNoGroupsToPick',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The core didn't answer — the profile is saved`
+  String get homeErrNoReplyTitle {
+    return Intl.message(
+      'The core didn\'t answer — the profile is saved',
+      name: 'homeErrNoReplyTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Retry once the core answers again.`
+  String get homeErrNoReplyText {
+    return Intl.message(
+      'Retry once the core answers again.',
+      name: 'homeErrNoReplyText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `not applied`
+  String get homeStepNotApplied {
+    return Intl.message(
+      'not applied',
+      name: 'homeStepNotApplied',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The proxy port is working, but {name} didn't answer. The profile is saved; you can retry later.`
+  String homeErrCheckTextPort(Object name) {
+    return Intl.message(
+      'The proxy port is working, but $name didn\'t answer. The profile is saved; you can retry later.',
+      name: 'homeErrCheckTextPort',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `The profile has no servers — traffic follows its rules directly`
+  String get homeNoServersNotice {
+    return Intl.message(
+      'The profile has no servers — traffic follows its rules directly',
+      name: 'homeNoServersNotice',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `no servers`
+  String get homeStepNoServers {
+    return Intl.message(
+      'no servers',
+      name: 'homeStepNoServers',
+      desc: '',
+      args: [],
     );
   }
 }

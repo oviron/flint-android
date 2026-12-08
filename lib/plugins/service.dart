@@ -8,6 +8,20 @@ import 'package:flint/plugins/method_names.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+/// What a tunnel that is not up yet waits for, as the service reports it.
+enum TunnelPhase {
+  none,
+
+  /// Android's VPN consent dialog is open.
+  consent,
+
+  /// The tunnel died and the service brings it back.
+  restoring;
+
+  static TunnelPhase parse(Object? name) =>
+      values.where((p) => p.name == name).firstOrNull ?? none;
+}
+
 abstract mixin class ServiceListener {
   void onServiceEvent(CoreEvent event) {}
 
@@ -16,6 +30,8 @@ abstract mixin class ServiceListener {
   /// The service's run state changed under us — a tile toggle, a revoke, a
   /// crash. Null means stopped.
   void onRunStateChanged(DateTime? startTime) {}
+
+  void onTunnelPhaseChanged(TunnelPhase phase) {}
 }
 
 class Service {
@@ -61,6 +77,12 @@ class Service {
               : DateTime.fromMillisecondsSinceEpoch(ms);
           for (final listener in _listeners) {
             listener.onRunStateChanged(startTime);
+          }
+          break;
+        case ServiceMethod.tunnelPhase:
+          final phase = TunnelPhase.parse(call.arguments);
+          for (final listener in _listeners) {
+            listener.onTunnelPhaseChanged(phase);
           }
           break;
         default:

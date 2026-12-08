@@ -601,12 +601,6 @@
   "quickStartPasteHint": "プロバイダーから届いたリンク、QR、コードを貼り付けてください",
   "quickStartNoServers": "貼り付けた内容にサーバーが見つかりません",
   "quickStartImported": "取り込み済み",
-  "quickStartVerifying": "接続を確認中...",
-  "quickStartVerified": "確認済み",
-  "quickStartFailedTitle": "このキーではインターネットに接続できませんでした",
-  "quickStartFailedBody": "キーは接続できましたが、ページを読み込めませんでした。",
-  "quickStartTryAgain": "再試行",
-  "quickStartUseDifferent": "別のキーを使う",
   "subDaysLeft": "{count, plural, other{残り{count}日}}",
   "subHoursLeft": "{count, plural, other{残り{count}時間}}",
   "subExpired": "期限切れ",
@@ -685,7 +679,6 @@
   "libRunning": "動作中",
   "libNotAttached": "選択した {version} を読み込めませんでした",
   "libRunningUnknown": "特定できません",
-  "libCore": "コア {version}",
   "libLoadFailed": "選択した {version} の読み込みに失敗しました",
   "license": "ライセンス",
   "pirateIcon": "キャプテン・フリントのアイコン",
@@ -1009,5 +1002,269 @@
   "diagRuleMissing": "ルールがコアの設定に入りませんでした。プロファイルの上書きスクリプトが除外しています。",
   "diagAddRuleHintOverride": "ルール「{rule}」を {profile} の上書きに追加します。サブスクリプションの更新後も残り、すぐに適用されます。元に戻せます。",
   "diagAddRuleHintUntilUpdate": "ルール「{rule}」を {profile} のファイルに追加してすぐに適用します。このプロファイルはスクリプトで構成されるため、ルールは次のサブスクリプション更新まで有効です。元に戻せます。",
-  "diagRuleAddedUntilUpdate": "次のサブスクリプション更新までルールを追加しました: {rule}"
+  "diagRuleAddedUntilUpdate": "次のサブスクリプション更新までルールを追加しました: {rule}",
+  "homeAppTitle": "Flint",
+  "homeDiagnostics": "診断",
+  "homeOff": "切断中",
+  "homeTapToConnect": "タップして接続",
+  "homeTapManual": "タップするとネットワークが変わるまでオンにします",
+  "homeConnectManual": "ネットワークが変わるまで手動でオン",
+  "homeConnecting": "接続中…",
+  "homeCancelConnect": "接続をキャンセル",
+  "homeConnected": "接続済み",
+  "homeCheckingInternet": "インターネットを確認中…",
+  "homeVerified": "VPN経由で確認済み",
+  "homeNoInternet": "インターネットなし",
+  "homeTunnelOnFor": "トンネル稼働中 · {time}",
+  "@homeTunnelOnFor": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "homePortWorks": "ポート {port} 稼働中",
+  "@homePortWorks": {
+    "placeholders": {
+      "port": {}
+    }
+  },
+  "homeStopPort": "プロキシポートを停止",
+  "homePortOnlyLink": "VPNオフ · 「ポートのみ」モード",
+  "homeModeRule": "ルールに従う",
+  "homeModeRuleHint": "プロファイルの設定どおり",
+  "homeModeGlobal": "すべてプロキシ経由",
+  "homeModeGlobalHint": "選んだノード経由",
+  "homeModeDirect": "プロキシなし",
+  "homeModeDirectHint": "直接接続、トンネルは維持",
+  "homeRuleOff": "ネットワークルールでオフ: ",
+  "homeManualTitle": "ネットワークが変わるまで手動",
+  "homeManualVpnOn": "ルールに反してVPNオン: ",
+  "homeManualVpnOff": "ルールに反してVPNオフ: ",
+  "homeManualProfile": "手動で選んだプロファイル: ",
+  "homeResumeAutomation": "自動に戻す",
+  "homeNetworkWifi": "Wi‑Fi {name}",
+  "@homeNetworkWifi": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeNetworkWifiUnnamed": "Wi‑Fi",
+  "homeNetworkCellular": "モバイルデータ",
+  "homeNetworkEthernet": "イーサネット",
+  "homeNetworkNone": "ネットワークなし",
+  "homeCheckFailedTitle": "VPN経由でインターネットが使えません",
+  "homeCheckFailedText": "サーバー {name} が応答しませんでした。",
+  "@homeCheckFailedText": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeRetry": "再試行",
+  "homeCoreFailedTitle": "コアが起動しませんでした",
+  "homeCoreDownloaded": "現在のコア {version}（ダウンロード版）。",
+  "@homeCoreDownloaded": {
+    "placeholders": {
+      "version": {}
+    }
+  },
+  "homeCoreRestart": "再起動",
+  "homeCoreResetBundled": "内蔵に戻す",
+  "homeCoreOpen": "コア",
+  "homeServer": "サーバー",
+  "homeRouteSection": "ルート",
+  "homeGroupSection": "グループ {name}",
+  "@homeGroupSection": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeGroupManual": "手動",
+  "homeGroupAuto": "自動",
+  "homeGroupFallback": "フォールバック",
+  "homeGroupBalance": "負荷分散",
+  "homeGroupRelay": "チェーン",
+  "homeAllServers": "すべてのサーバー",
+  "homeNoGroups": "プロファイルが読み込まれるとグループが表示されます",
+  "homeUpdatedAgo": "更新 {when}",
+  "@homeUpdatedAgo": {
+    "placeholders": {
+      "when": {}
+    }
+  },
+  "homeUpdatedAgoTitle": "更新 {when}",
+  "@homeUpdatedAgoTitle": {
+    "placeholders": {
+      "when": {}
+    }
+  },
+  "homeAgoJustNow": "たった今",
+  "homeAgoMinutes": "{count}分前",
+  "@homeAgoMinutes": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "homeAgoHours": "{count}時間前",
+  "@homeAgoHours": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "homeAgoDays": "{count}日前",
+  "@homeAgoDays": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "homeApplying": "適用中…",
+  "homeAdding": "プロファイルを追加中…",
+  "homeProfiles": "プロファイル",
+  "homeUpdateAll": "すべて更新",
+  "homeGroups": "{count} グループ",
+  "@homeGroups": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "homeNodes": "{count} ノード",
+  "@homeNodes": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "homeUpdateFailed": "更新できませんでした: {reason}",
+  "@homeUpdateFailed": {
+    "placeholders": {
+      "reason": {}
+    }
+  },
+  "homeActive": "有効",
+  "homeProfileActions": "{name} の操作",
+  "@homeProfileActions": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeDrag": "ドラッグ",
+  "homeAddProfile": "プロファイルを追加",
+  "homeEdit": "編集",
+  "homeUpdate": "更新",
+  "homeCopyLink": "リンクをコピー",
+  "homeYaml": "YAML",
+  "homeExport": "エクスポート",
+  "homeDelete": "削除",
+  "homeDeleteTitle": "{name} を削除しますか？",
+  "@homeDeleteTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeDeleteText": "プロファイルとそのファイルは完全に削除されます。",
+  "homeDeleteActiveText": "これは使用中のプロファイルです。{next} が有効になります。",
+  "@homeDeleteActiveText": {
+    "placeholders": {
+      "next": {}
+    }
+  },
+  "homeDeleteLastText": "最後のプロファイルです: VPNはオフになります。",
+  "homeLinkCopied": "リンクをコピーしました",
+  "homeExported": "プロファイルを保存しました",
+  "homePasteClipboard": "クリップボードから貼り付け",
+  "homeQr": "QRコード",
+  "homeQrHint": "カメラでスキャン",
+  "homeFile": "ファイル",
+  "homeFileHint": "端末のYAMLプロファイル",
+  "homeLink": "リンク",
+  "homeLinkHint": "サブスクリプションのアドレスを入力",
+  "homeEmptyProfile": "空のプロファイル",
+  "homeEmptyProfileHint": "ノードとルールを自分で作る",
+  "homeEmptyProfileName": "新しいプロファイル",
+  "homeClipboardNote": "クリップボードはこの画面が開いている間だけ読み取られます。",
+  "homeClipboardText": "プロファイルのテキスト",
+  "homeLinkField": "リンクまたはサブスクリプションのアドレス",
+  "homeLinkFieldHint": "vless://, https://…",
+  "homeAddByLink": "リンクで追加",
+  "homeAdd": "追加",
+  "homeLinkInvalid": "ここにリンクやプロファイルが見つかりません",
+  "homeOnboardTitle": "プロファイルを追加",
+  "homeOnboardText": "サブスクリプションまたはサーバーのリンク。形式はFlintが判断します。",
+  "homeClipboardHasLink": "クリップボードにリンクがあります",
+  "homePasteAndConnect": "貼り付けて接続",
+  "homeOtherWays": "または別の方法で",
+  "homeCheckingFirst": "確認中…",
+  "homeFirstConnect": "{name} への初回接続",
+  "@homeFirstConnect": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeStepLink": "リンクを認識",
+  "homeStepLinkFailed": "認識できません",
+  "homeStepPermission": "Androidの許可",
+  "homeStepGranted": "許可済み",
+  "homeStepNotGranted": "未許可",
+  "homeStepTunnel": "トンネル",
+  "homeStepTunnelUp": "稼働中",
+  "homeStepInternet": "VPN経由のインターネット",
+  "homeStepNoAnswer": "応答なし",
+  "homeErrLinkTitle": "リンクを認識できません",
+  "homeErrPermTitle": "AndroidがVPNを許可しませんでした",
+  "homeErrPermText": "プロファイルは保存済みです。FlintにVPN接続の作成を許可してください。",
+  "homeErrCheckTitle": "サーバーが応答しません",
+  "homeErrCheckText": "トンネルは起動しましたが、{name} が応答しませんでした。プロファイルは保存済みなので、後で再試行できます。",
+  "@homeErrCheckText": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeAllow": "許可",
+  "homeLater": "後で",
+  "homeQuota": "{used} / {total}",
+  "@homeQuota": {
+    "placeholders": {
+      "used": {},
+      "total": {}
+    }
+  },
+  "homeQuotaUntil": "{date} まで",
+  "@homeQuotaUntil": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "homeProfileRefused": "コアがプロファイルを受け付けませんでした: {reason} · {kept} のまま",
+  "@homeProfileRefused": {
+    "placeholders": {
+      "reason": {},
+      "kept": {}
+    }
+  },
+  "homeApplyingTitle": "適用中…",
+  "homeApplyTimeout": "プロファイルが時間内に適用されませんでした",
+  "homeOtherLink": "別のリンク",
+  "homeMoveUp": "上へ移動",
+  "homeMoveDown": "下へ移動",
+  "homeWaitingConsent": "Androidの許可を待っています",
+  "homeWaitingConsentHint": "AndroidのウィンドウでVPN接続を許可してください",
+  "homeRestoring": "復元中…",
+  "homeRestoringHint": "トンネルが切れたため再接続しています",
+  "homeOpenDiagnostics": "診断を開く",
+  "homeStepNotNeeded": "不要",
+  "homeStepPortOnly": "ポートのみ",
+  "homeStepInternetProxy": "プロキシ経由のインターネット",
+  "homeStepWaiting": "待機中",
+  "homeStepRunning": "実行中",
+  "homeStepDone": "完了",
+  "homeStepFailed": "失敗",
+  "homeNoGroupsToPick": "選べるグループがありません",
+  "homeErrNoReplyTitle": "コアが応答しません — プロファイルは保存済み",
+  "homeErrNoReplyText": "コアが再び応答したら再試行してください。",
+  "homeStepNotApplied": "未適用",
+  "homeErrCheckTextPort": "プロキシポートは稼働していますが、{name} が応答しませんでした。プロファイルは保存済みなので、後で再試行できます。",
+  "@homeErrCheckTextPort": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeNoServersNotice": "プロファイルにサーバーがありません — 通信はルールに従って直接送られます",
+  "homeStepNoServers": "サーバーなし"
 }

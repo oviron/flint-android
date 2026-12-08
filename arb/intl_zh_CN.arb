@@ -601,12 +601,6 @@
   "quickStartPasteHint": "粘贴服务商发给你的链接、二维码或代码",
   "quickStartNoServers": "粘贴的内容中未找到服务器",
   "quickStartImported": "已导入",
-  "quickStartVerifying": "正在检查连接…",
-  "quickStartVerified": "已验证",
-  "quickStartFailedTitle": "无法通过此密钥连接互联网",
-  "quickStartFailedBody": "密钥已连接，但网页无法加载。",
-  "quickStartTryAgain": "重试",
-  "quickStartUseDifferent": "换用其他密钥",
   "subDaysLeft": "{count, plural, other{剩余{count}天}}",
   "subHoursLeft": "{count, plural, other{剩余{count}小时}}",
   "subExpired": "已过期",
@@ -685,7 +679,6 @@
   "libRunning": "运行中",
   "libNotAttached": "所选 {version} 未能加载",
   "libRunningUnknown": "无法确定",
-  "libCore": "内核 {version}",
   "libLoadFailed": "所选 {version} 加载失败",
   "license": "许可证",
   "pirateIcon": "弗林特船长图标",
@@ -1009,5 +1002,269 @@
   "diagRuleMissing": "规则未进入核心配置：配置的覆写脚本将其移除了。",
   "diagAddRuleHintOverride": "将规则「{rule}」添加到 {profile} 的覆写中，订阅更新后仍保留，并立即应用。可以撤销。",
   "diagAddRuleHintUntilUpdate": "将规则「{rule}」添加到 {profile} 的文件并立即应用。该配置由脚本构建，因此规则仅在下次订阅更新前有效。可以撤销。",
-  "diagRuleAddedUntilUpdate": "已添加规则，至下次订阅更新前有效：{rule}"
+  "diagRuleAddedUntilUpdate": "已添加规则，至下次订阅更新前有效：{rule}",
+  "homeAppTitle": "Flint",
+  "homeDiagnostics": "诊断",
+  "homeOff": "已断开",
+  "homeTapToConnect": "点击连接",
+  "homeTapManual": "点击开启，直到网络变化",
+  "homeConnectManual": "手动开启，直到网络变化",
+  "homeConnecting": "正在连接…",
+  "homeCancelConnect": "取消连接",
+  "homeConnected": "已连接",
+  "homeCheckingInternet": "正在检查网络…",
+  "homeVerified": "已通过 VPN 验证",
+  "homeNoInternet": "无网络",
+  "homeTunnelOnFor": "隧道已开启 · {time}",
+  "@homeTunnelOnFor": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "homePortWorks": "端口 {port} 正在运行",
+  "@homePortWorks": {
+    "placeholders": {
+      "port": {}
+    }
+  },
+  "homeStopPort": "停止代理端口",
+  "homePortOnlyLink": "VPN 已关闭 · “仅端口”模式",
+  "homeModeRule": "按规则",
+  "homeModeRuleHint": "按配置文件设定",
+  "homeModeGlobal": "全部走代理",
+  "homeModeGlobalHint": "经由所选节点",
+  "homeModeDirect": "不使用代理",
+  "homeModeDirectHint": "直连，隧道保持开启",
+  "homeRuleOff": "已被网络规则关闭：",
+  "homeManualTitle": "手动，直到网络变化",
+  "homeManualVpnOn": "VPN 已违背规则开启：",
+  "homeManualVpnOff": "VPN 已违背规则关闭：",
+  "homeManualProfile": "手动选择的配置：",
+  "homeResumeAutomation": "恢复自动",
+  "homeNetworkWifi": "Wi‑Fi {name}",
+  "@homeNetworkWifi": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeNetworkWifiUnnamed": "Wi‑Fi",
+  "homeNetworkCellular": "移动数据",
+  "homeNetworkEthernet": "以太网",
+  "homeNetworkNone": "无网络",
+  "homeCheckFailedTitle": "通过 VPN 无法上网",
+  "homeCheckFailedText": "服务器 {name} 没有响应。",
+  "@homeCheckFailedText": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeRetry": "重试",
+  "homeCoreFailedTitle": "内核未能启动",
+  "homeCoreDownloaded": "当前内核 {version}（已下载）。",
+  "@homeCoreDownloaded": {
+    "placeholders": {
+      "version": {}
+    }
+  },
+  "homeCoreRestart": "重启",
+  "homeCoreResetBundled": "恢复内置",
+  "homeCoreOpen": "内核",
+  "homeServer": "服务器",
+  "homeRouteSection": "路由",
+  "homeGroupSection": "分组 {name}",
+  "@homeGroupSection": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeGroupManual": "手动",
+  "homeGroupAuto": "自动",
+  "homeGroupFallback": "备用",
+  "homeGroupBalance": "负载均衡",
+  "homeGroupRelay": "链式",
+  "homeAllServers": "所有服务器",
+  "homeNoGroups": "配置加载后将显示分组",
+  "homeUpdatedAgo": "更新于 {when}",
+  "@homeUpdatedAgo": {
+    "placeholders": {
+      "when": {}
+    }
+  },
+  "homeUpdatedAgoTitle": "更新于 {when}",
+  "@homeUpdatedAgoTitle": {
+    "placeholders": {
+      "when": {}
+    }
+  },
+  "homeAgoJustNow": "刚刚",
+  "homeAgoMinutes": "{count} 分钟前",
+  "@homeAgoMinutes": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "homeAgoHours": "{count} 小时前",
+  "@homeAgoHours": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "homeAgoDays": "{count} 天前",
+  "@homeAgoDays": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "homeApplying": "正在应用…",
+  "homeAdding": "正在添加配置…",
+  "homeProfiles": "配置",
+  "homeUpdateAll": "全部更新",
+  "homeGroups": "{count} 个分组",
+  "@homeGroups": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "homeNodes": "{count} 个节点",
+  "@homeNodes": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "homeUpdateFailed": "未更新：{reason}",
+  "@homeUpdateFailed": {
+    "placeholders": {
+      "reason": {}
+    }
+  },
+  "homeActive": "当前",
+  "homeProfileActions": "{name} 的操作",
+  "@homeProfileActions": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeDrag": "拖动",
+  "homeAddProfile": "添加配置",
+  "homeEdit": "编辑",
+  "homeUpdate": "更新",
+  "homeCopyLink": "复制链接",
+  "homeYaml": "YAML",
+  "homeExport": "导出",
+  "homeDelete": "删除",
+  "homeDeleteTitle": "删除 {name}？",
+  "@homeDeleteTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeDeleteText": "配置及其文件将被永久删除。",
+  "homeDeleteActiveText": "这是当前配置。{next} 将成为当前配置。",
+  "@homeDeleteActiveText": {
+    "placeholders": {
+      "next": {}
+    }
+  },
+  "homeDeleteLastText": "这是最后一个配置：VPN 将关闭。",
+  "homeLinkCopied": "链接已复制",
+  "homeExported": "配置已保存",
+  "homePasteClipboard": "从剪贴板粘贴",
+  "homeQr": "二维码",
+  "homeQrHint": "用相机扫描",
+  "homeFile": "文件",
+  "homeFileHint": "手机上的 YAML 配置",
+  "homeLink": "链接",
+  "homeLinkHint": "手动输入订阅地址",
+  "homeEmptyProfile": "空配置",
+  "homeEmptyProfileHint": "自行添加节点和规则",
+  "homeEmptyProfileName": "新配置",
+  "homeClipboardNote": "仅在此窗口打开时读取剪贴板。",
+  "homeClipboardText": "配置文本",
+  "homeLinkField": "链接或订阅地址",
+  "homeLinkFieldHint": "vless://, https://…",
+  "homeAddByLink": "通过链接添加",
+  "homeAdd": "添加",
+  "homeLinkInvalid": "这里没有可识别的链接或配置",
+  "homeOnboardTitle": "添加配置",
+  "homeOnboardText": "订阅或服务器链接。Flint 会自动识别格式。",
+  "homeClipboardHasLink": "剪贴板中有链接",
+  "homePasteAndConnect": "粘贴并连接",
+  "homeOtherWays": "或使用其他方式",
+  "homeCheckingFirst": "正在检查…",
+  "homeFirstConnect": "首次连接到 {name}",
+  "@homeFirstConnect": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeStepLink": "已识别链接",
+  "homeStepLinkFailed": "无法识别",
+  "homeStepPermission": "Android 权限",
+  "homeStepGranted": "已授予",
+  "homeStepNotGranted": "未授予",
+  "homeStepTunnel": "隧道",
+  "homeStepTunnelUp": "已开启",
+  "homeStepInternet": "通过 VPN 上网",
+  "homeStepNoAnswer": "无响应",
+  "homeErrLinkTitle": "无法识别链接",
+  "homeErrPermTitle": "Android 未允许开启 VPN",
+  "homeErrPermText": "配置已保存。请允许 Flint 创建 VPN 连接。",
+  "homeErrCheckTitle": "服务器无响应",
+  "homeErrCheckText": "隧道已开启，但 {name} 没有响应。配置已保存，可以稍后重试。",
+  "@homeErrCheckText": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeAllow": "允许",
+  "homeLater": "稍后",
+  "homeQuota": "{used} / {total}",
+  "@homeQuota": {
+    "placeholders": {
+      "used": {},
+      "total": {}
+    }
+  },
+  "homeQuotaUntil": "有效期至 {date}",
+  "@homeQuotaUntil": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "homeProfileRefused": "内核未接受该配置：{reason} · 仍使用 {kept}",
+  "@homeProfileRefused": {
+    "placeholders": {
+      "reason": {},
+      "kept": {}
+    }
+  },
+  "homeApplyingTitle": "正在应用…",
+  "homeApplyTimeout": "配置未能及时应用",
+  "homeOtherLink": "换一个链接",
+  "homeMoveUp": "上移",
+  "homeMoveDown": "下移",
+  "homeWaitingConsent": "等待 Android 授权",
+  "homeWaitingConsentHint": "请在 Android 窗口中确认 VPN 连接",
+  "homeRestoring": "正在恢复…",
+  "homeRestoringHint": "隧道已断开，正在重新连接",
+  "homeOpenDiagnostics": "打开诊断",
+  "homeStepNotNeeded": "无需",
+  "homeStepPortOnly": "仅端口",
+  "homeStepInternetProxy": "通过代理上网",
+  "homeStepWaiting": "等待中",
+  "homeStepRunning": "进行中",
+  "homeStepDone": "完成",
+  "homeStepFailed": "失败",
+  "homeNoGroupsToPick": "没有可选的分组",
+  "homeErrNoReplyTitle": "内核未响应 — 配置已保存",
+  "homeErrNoReplyText": "内核恢复响应后请重试。",
+  "homeStepNotApplied": "未应用",
+  "homeErrCheckTextPort": "代理端口在运行，但 {name} 没有响应。配置已保存，可以稍后重试。",
+  "@homeErrCheckTextPort": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeNoServersNotice": "配置中没有服务器 — 流量将按规则直连",
+  "homeStepNoServers": "没有服务器"
 }

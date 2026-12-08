@@ -450,12 +450,6 @@
   "quickStartPasteHint": "Paste the link, QR, or code your provider sent you",
   "quickStartNoServers": "No servers found in what you pasted",
   "quickStartImported": "Imported",
-  "quickStartVerifying": "Checking your connection...",
-  "quickStartVerified": "verified",
-  "quickStartFailedTitle": "Couldn't reach the internet through this key",
-  "quickStartFailedBody": "The key connected, but no page would load.",
-  "quickStartTryAgain": "Try again",
-  "quickStartUseDifferent": "Use a different key",
   "routingLists": "Lists",
   "routingScenarios": "Scenarios",
   "routingApps": "Apps",
@@ -685,7 +679,6 @@
   "libRunning": "Running",
   "libNotAttached": "Selected {version} did not attach",
   "libRunningUnknown": "Cannot tell",
-  "libCore": "Core {version}",
   "libLoadFailed": "Selected {version} failed to load",
   "license": "License",
   "pirateIcon": "Captain Flint icon",
@@ -1009,5 +1002,269 @@
   "diagRuleMissing": "The rule did not reach the core's config: the profile's override script leaves it out.",
   "diagAddRuleHintOverride": "Adds the rule «{rule}» to the Override of {profile}, so it survives subscription updates, and applies it at once. You can undo it.",
   "diagAddRuleHintUntilUpdate": "Adds the rule «{rule}» to the file of {profile} and applies it at once. Its override script builds the config, so the rule lasts until the next subscription update. You can undo it.",
-  "diagRuleAddedUntilUpdate": "Rule added until the next subscription update: {rule}"
+  "diagRuleAddedUntilUpdate": "Rule added until the next subscription update: {rule}",
+  "homeAppTitle": "Flint",
+  "homeDiagnostics": "Diagnostics",
+  "homeOff": "Disconnected",
+  "homeTapToConnect": "Tap to connect",
+  "homeTapManual": "Tap to turn it on until the network changes",
+  "homeConnectManual": "Turn on by hand until the network changes",
+  "homeConnecting": "Connecting…",
+  "homeCancelConnect": "Cancel connecting",
+  "homeConnected": "Connected",
+  "homeCheckingInternet": "Checking the internet…",
+  "homeVerified": "Verified through VPN",
+  "homeNoInternet": "No internet",
+  "homeTunnelOnFor": "Tunnel on · {time}",
+  "@homeTunnelOnFor": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "homePortWorks": "Port {port} is working",
+  "@homePortWorks": {
+    "placeholders": {
+      "port": {}
+    }
+  },
+  "homeStopPort": "Stop the proxy port",
+  "homePortOnlyLink": "VPN off · “Port only” mode",
+  "homeModeRule": "By rules",
+  "homeModeRuleHint": "As the profile says",
+  "homeModeGlobal": "Everything through the proxy",
+  "homeModeGlobalHint": "Through the chosen node",
+  "homeModeDirect": "No proxy",
+  "homeModeDirectHint": "Direct; the tunnel stays up",
+  "homeRuleOff": "Turned off by a network rule: ",
+  "homeManualTitle": "Manual until the network changes",
+  "homeManualVpnOn": "VPN on against the rule for ",
+  "homeManualVpnOff": "VPN off against the rule for ",
+  "homeManualProfile": "Profile picked by hand for ",
+  "homeResumeAutomation": "Resume automation",
+  "homeNetworkWifi": "Wi‑Fi {name}",
+  "@homeNetworkWifi": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeNetworkWifiUnnamed": "Wi‑Fi",
+  "homeNetworkCellular": "mobile data",
+  "homeNetworkEthernet": "Ethernet",
+  "homeNetworkNone": "no network",
+  "homeCheckFailedTitle": "The internet doesn't work through the VPN",
+  "homeCheckFailedText": "Server {name} didn't answer.",
+  "@homeCheckFailedText": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeRetry": "Retry",
+  "homeCoreFailedTitle": "The core didn't start",
+  "homeCoreDownloaded": "Running core {version} (downloaded).",
+  "@homeCoreDownloaded": {
+    "placeholders": {
+      "version": {}
+    }
+  },
+  "homeCoreRestart": "Restart",
+  "homeCoreResetBundled": "Back to built-in",
+  "homeCoreOpen": "Core",
+  "homeServer": "Server",
+  "homeRouteSection": "Route",
+  "homeGroupSection": "Group {name}",
+  "@homeGroupSection": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeGroupManual": "Manual",
+  "homeGroupAuto": "Auto",
+  "homeGroupFallback": "Fallback",
+  "homeGroupBalance": "Load balance",
+  "homeGroupRelay": "Chain",
+  "homeAllServers": "All servers",
+  "homeNoGroups": "Groups show up once the profile loads",
+  "homeUpdatedAgo": "updated {when}",
+  "@homeUpdatedAgo": {
+    "placeholders": {
+      "when": {}
+    }
+  },
+  "homeUpdatedAgoTitle": "Updated {when}",
+  "@homeUpdatedAgoTitle": {
+    "placeholders": {
+      "when": {}
+    }
+  },
+  "homeAgoJustNow": "just now",
+  "homeAgoMinutes": "{count} min ago",
+  "@homeAgoMinutes": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "homeAgoHours": "{count} h ago",
+  "@homeAgoHours": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "homeAgoDays": "{count} d ago",
+  "@homeAgoDays": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "homeApplying": "applying…",
+  "homeAdding": "adding a profile…",
+  "homeProfiles": "Profiles",
+  "homeUpdateAll": "Update all",
+  "homeGroups": "{count, plural, one{{count} group} other{{count} groups}}",
+  "@homeGroups": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "homeNodes": "{count, plural, one{{count} node} other{{count} nodes}}",
+  "@homeNodes": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "homeUpdateFailed": "Not updated: {reason}",
+  "@homeUpdateFailed": {
+    "placeholders": {
+      "reason": {}
+    }
+  },
+  "homeActive": "Active",
+  "homeProfileActions": "Actions for {name}",
+  "@homeProfileActions": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeDrag": "Drag",
+  "homeAddProfile": "Add profile",
+  "homeEdit": "Edit",
+  "homeUpdate": "Update",
+  "homeCopyLink": "Copy link",
+  "homeYaml": "YAML",
+  "homeExport": "Export",
+  "homeDelete": "Delete",
+  "homeDeleteTitle": "Delete {name}?",
+  "@homeDeleteTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeDeleteText": "The profile and its file are deleted for good.",
+  "homeDeleteActiveText": "This is the active profile. {next} becomes active.",
+  "@homeDeleteActiveText": {
+    "placeholders": {
+      "next": {}
+    }
+  },
+  "homeDeleteLastText": "This is the last profile: the VPN turns off.",
+  "homeLinkCopied": "Link copied",
+  "homeExported": "Profile saved",
+  "homePasteClipboard": "Paste from clipboard",
+  "homeQr": "QR code",
+  "homeQrHint": "Scan with the camera",
+  "homeFile": "File",
+  "homeFileHint": "A YAML profile from the phone",
+  "homeLink": "Link",
+  "homeLinkHint": "Type a subscription address",
+  "homeEmptyProfile": "Empty profile",
+  "homeEmptyProfileHint": "Build nodes and rules yourself",
+  "homeEmptyProfileName": "New profile",
+  "homeClipboardNote": "The clipboard is read only while this window is open.",
+  "homeClipboardText": "Profile text",
+  "homeLinkField": "Link or subscription address",
+  "homeLinkFieldHint": "vless://, https://…",
+  "homeAddByLink": "Add by link",
+  "homeAdd": "Add",
+  "homeLinkInvalid": "Flint found no link or profile here",
+  "homeOnboardTitle": "Add a profile",
+  "homeOnboardText": "A subscription or server link. Flint works out the format.",
+  "homeClipboardHasLink": "There is a link on the clipboard",
+  "homePasteAndConnect": "Paste and connect",
+  "homeOtherWays": "Or another way",
+  "homeCheckingFirst": "Checking…",
+  "homeFirstConnect": "First connection to {name}",
+  "@homeFirstConnect": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeStepLink": "Link recognised",
+  "homeStepLinkFailed": "not recognised",
+  "homeStepPermission": "Android permission",
+  "homeStepGranted": "granted",
+  "homeStepNotGranted": "not granted",
+  "homeStepTunnel": "Tunnel",
+  "homeStepTunnelUp": "up",
+  "homeStepInternet": "Internet through VPN",
+  "homeStepNoAnswer": "no answer",
+  "homeErrLinkTitle": "The link isn't recognised",
+  "homeErrPermTitle": "Android didn't allow the VPN",
+  "homeErrPermText": "The profile is saved. Allow Flint to create a VPN connection.",
+  "homeErrCheckTitle": "The server isn't answering",
+  "homeErrCheckText": "The tunnel came up, but {name} didn't answer. The profile is saved; you can retry later.",
+  "@homeErrCheckText": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeAllow": "Allow",
+  "homeLater": "Later",
+  "homeQuota": "{used} of {total}",
+  "@homeQuota": {
+    "placeholders": {
+      "used": {},
+      "total": {}
+    }
+  },
+  "homeQuotaUntil": "until {date}",
+  "@homeQuotaUntil": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "homeProfileRefused": "The core didn't accept the profile: {reason} · {kept} stays",
+  "@homeProfileRefused": {
+    "placeholders": {
+      "reason": {},
+      "kept": {}
+    }
+  },
+  "homeApplyingTitle": "Applying…",
+  "homeApplyTimeout": "The profile didn't apply in time",
+  "homeOtherLink": "Another link",
+  "homeMoveUp": "Move up",
+  "homeMoveDown": "Move down",
+  "homeWaitingConsent": "Waiting for Android's permission",
+  "homeWaitingConsentHint": "Confirm the VPN connection in the Android window",
+  "homeRestoring": "Restoring…",
+  "homeRestoringHint": "The tunnel dropped; bringing it back",
+  "homeOpenDiagnostics": "Open diagnostics",
+  "homeStepNotNeeded": "not needed",
+  "homeStepPortOnly": "port only",
+  "homeStepInternetProxy": "Internet through the proxy",
+  "homeStepWaiting": "waiting",
+  "homeStepRunning": "in progress",
+  "homeStepDone": "done",
+  "homeStepFailed": "failed",
+  "homeNoGroupsToPick": "no groups to pick from",
+  "homeErrNoReplyTitle": "The core didn't answer — the profile is saved",
+  "homeErrNoReplyText": "Retry once the core answers again.",
+  "homeStepNotApplied": "not applied",
+  "homeErrCheckTextPort": "The proxy port is working, but {name} didn't answer. The profile is saved; you can retry later.",
+  "@homeErrCheckTextPort": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeNoServersNotice": "The profile has no servers — traffic follows its rules directly",
+  "homeStepNoServers": "no servers"
 }

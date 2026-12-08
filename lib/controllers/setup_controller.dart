@@ -149,9 +149,10 @@ extension SetupControllerExt on AppController {
     });
   }
 
-  // True when the core runs the profile (or nothing needed applying). A
-  // failure stops the tunnel unless [stopOnFailure] is false, for a caller
-  // that puts the previous profile back itself.
+  /// Applies the current profile; true when the core took it. A switch the
+  /// core refuses goes back to the last profile that worked. A failure with
+  /// nothing to go back to stops the tunnel unless [stopOnFailure] is false,
+  /// for a caller that puts the previous profile back and reports it itself.
   Future<bool> applyProfile({
     bool silence = false,
     bool force = false,
@@ -161,40 +162,86 @@ extension SetupControllerExt on AppController {
     if (!force && !await needSetup()) {
       return true;
     }
-    final res = await loadingRun<bool>(
-      () async {
-        await _setupConfig(onConfigApplied);
-        await updateGroups();
-        await updateProviders();
-        final groups = _ref.read(groupsProvider);
-        if (groups.isEmpty) {
-          throw appLocalizations.noProxy;
-        }
-        final hasProxy = groups.any(
-          (g) => g.all.any(
-            (p) => ![
-              'Selector',
-              'URLTest',
-              'Fallback',
-              'LoadBalance',
-              'Direct',
-              'Reject',
-              'Pass',
-            ].contains(p.type),
-          ),
-        );
-        if (!hasProxy) {
-          throw appLocalizations.noProxy;
-        }
-        return true;
-      },
+    var noServers = false;
+    final outcome = await loadingRun<ApplyOutcome>(
+      () => applyInTurn(
+        globalState.setupQueue,
+        setup: (onProfile) async {
+          // A group poll that began on the old config must not answer for
+          // this one, neither on screen nor in the check below.
+          _groupsEpoch.replace();
+          try {
+            await _setupConfig(onConfigApplied, onProfile);
+          } finally {
+            _groupsEpoch.replace();
+          }
+        },
+        check: () async {
+          final groups = await updateGroups();
+          // Only an answer can show the profile has no servers.
+          if (groups == null) throw const CoreNoAnswer('getProxies');
+          await updateProviders();
+          noServers = !profileHasServers(groups);
+        },
+        finish: (attempted, failure) {
+          _ref.read(profileApplyResultProvider.notifier).put((
+            profileId: attempted,
+            failure: failure,
+            unanswered: failure == coreNoReply,
+            noServers: failure == null && noServers,
+          ));
+          return _ref
+              .read(profileSwitchGuardProvider)
+              .finish(
+                attempted: attempted,
+                current: _ref.read(currentProfileIdProvider),
+                failure: failure,
+                unanswered: failure == coreNoReply,
+                profileIds: _ref.read(profilesProvider).map((p) => p.id),
+              );
+        },
+      ),
       silence: true,
       tag: !silence ? LoadingTag.proxies : null,
     );
-    if (res != true && stopOnFailure && _ref.read(isStartProvider)) {
-      await updateStatus(false);
+    if (outcome == null) return false;
+    switch (outcome) {
+      case ApplyDone(:final refusal):
+        // Valid and taken by the core, just without a server to go through.
+        if (noServers) {
+          globalState.showNotifier(appLocalizations.homeNoServersNotice);
+        }
+        if (refusal != null) {
+          final kept =
+              _ref.read(profilesProvider).getProfile(refusal.kept)?.realLabel ??
+              '';
+          _ref
+              .read(profileRefusalProvider.notifier)
+              .report(ProfileRefusal(reason: refusal.reason, kept: kept));
+          globalState.showNotifier(
+            appLocalizations.homeProfileRefused(refusal.reason, kept),
+          );
+        }
+        return true;
+      case ApplyStale():
+        return false;
+      case ApplyUnanswered():
+        // The profile stays selected and the tunnel as it is; applying it
+        // again is the person's call.
+        globalState.showNotifier(appLocalizations.homeErrNoReplyTitle);
+        return false;
+      case ApplyRollback(:final keep):
+        // Selecting it again applies it through fullSetup; the tunnel stays.
+        _ref.read(currentProfileIdProvider.notifier).value = keep;
+        return false;
+      case ApplyStop(:final reason):
+        if (!stopOnFailure) return false;
+        if (reason.isNotEmpty) globalState.showNotifier(reason);
+        if (_ref.read(isStartProvider)) {
+          await updateStatus(false);
+        }
+        return false;
     }
-    return res == true;
   }
 
   // The config the core runs for a profile; with [rawYaml], for that text
@@ -291,21 +338,25 @@ extension SetupControllerExt on AppController {
     }
   }
 
-  Future<void> _setupConfig([Future<void> Function()? onConfigApplied]) =>
-      globalState.setupQueue.run(() async {
-        globalState.bootstrappingConfig = true;
-        try {
-          await _setupConfigInner(onConfigApplied);
-        } finally {
-          globalState.bootstrappingConfig = false;
-        }
-      });
+  Future<void> _setupConfig([
+    Future<void> Function()? onConfigApplied,
+    void Function(int? profileId)? onProfile,
+  ]) => globalState.setupQueue.run(() async {
+    globalState.bootstrappingConfig = true;
+    try {
+      await _setupConfigInner(onConfigApplied, onProfile);
+    } finally {
+      globalState.bootstrappingConfig = false;
+    }
+  });
 
   Future<void> _setupConfigInner([
     Future<void> Function()? onConfigApplied,
+    void Function(int? profileId)? onProfile,
   ]) async {
     commonPrint.log('setup ===>');
     var profile = _ref.read(currentProfileProvider);
+    onProfile?.call(profile?.id);
     final nextProfile = await profile?.checkAndUpdateAndCopy();
     if (nextProfile != null) {
       profile = nextProfile;
@@ -573,3 +624,43 @@ extension SetupControllerExt on AppController {
     }
   }
 }
+
+/// One apply in its turn: the config, the check of the groups it produced
+/// and the verdict on it run as one step of [queue]. An overlapping apply
+/// can neither see this one's groups nor record its result first. [setup]
+/// reports the profile it applies through its callback, also when it then
+/// fails.
+Future<ApplyOutcome> applyInTurn(
+  SerialQueue queue, {
+  required Future<void> Function(void Function(int? profileId) onProfile) setup,
+  required Future<void> Function() check,
+  required ApplyOutcome Function(int? attempted, String? failure) finish,
+}) => queue.run(() async {
+  int? attempted;
+  String? failure;
+  try {
+    await setup((id) => attempted = id);
+    await check();
+  } catch (e) {
+    failure = e.toString();
+  }
+  return finish(attempted, failure);
+});
+
+/// Whether a profile the core took has a server to go through. A profile of
+/// only DIRECT, REJECT and groups is valid: its traffic follows the rules
+/// directly.
+bool profileHasServers(List<Group> groups) => groups.any(
+  (g) => g.all.any(
+    (p) => ![
+      'Selector',
+      'URLTest',
+      'Fallback',
+      'LoadBalance',
+      'Relay',
+      'Direct',
+      'Reject',
+      'Pass',
+    ].contains(p.type),
+  ),
+);

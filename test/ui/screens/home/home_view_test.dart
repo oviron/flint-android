@@ -1,0 +1,543 @@
+import 'package:flint/enum/enum.dart';
+import 'package:flint/library/providers.dart';
+import 'package:flint/models/models.dart';
+import 'package:flint/network_rules/now.dart';
+import 'package:flint/plugins/service.dart';
+import 'package:flint/providers/core_failure.dart';
+import 'package:flint/providers/tunnel_phase.dart';
+import 'package:flint/ui/iskra/iskra.dart';
+import 'package:flint/ui/screens/home/home_view.dart';
+import 'package:flint/ui/screens/home/onboarding_controller.dart';
+import 'package:flint/update/model.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'home_host.dart';
+
+const _verified = NetworkDetectionState(
+  isLoading: false,
+  ipInfo: IpInfo(ip: '45.142.164.71', countryCode: 'NL'),
+);
+const _failed = NetworkDetectionState(isLoading: false, ipInfo: null);
+
+const _release = AppRelease(
+  version: '0.2.0',
+  tagName: 'v0.2.0',
+  htmlUrl: 'https://github.com/oviron/flint-android/releases/tag/v0.2.0',
+  notes: '',
+  assetName: 'Flint-0.2.0-android-arm64-v8a.apk',
+  downloadUrl: 'https://example.invalid/Flint-0.2.0-android-arm64-v8a.apk',
+  size: 52428800,
+  sha256: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+);
+
+class _FixedOnboarding extends Onboarding {
+  final OnboardingState fixed;
+
+  _FixedOnboarding(this.fixed);
+
+  @override
+  OnboardingState build() => fixed;
+}
+
+PowerButton _power(WidgetTester tester) =>
+    tester.widget<PowerButton>(find.byType(PowerButton));
+
+void main() {
+  testWidgets('off: the button, the server card and the profile row', (
+    tester,
+  ) async {
+    await pumpHome(tester, const HomeView(), overrides: homeOverrides());
+    expect(find.text('Flint'), findsOneWidget);
+    expect(find.byTooltip('Диагностика'), findsOneWidget);
+    expect(_power(tester).state, PowerState.off);
+    expect(find.text('Отключено'), findsOneWidget);
+    expect(find.text('Нажмите, чтобы подключиться'), findsOneWidget);
+    expect(find.text('qde-xhttp-2053'), findsOneWidget);
+    expect(text('VPN'), findsWidgets);
+    expect(text('Mobile.yaml'), findsOneWidget);
+    expect(text('обновлён 10 дн. назад'), findsOneWidget);
+    // Gone from Home: the speed tiles, the mode segment, «Ещё».
+    expect(find.text('Ещё'), findsNothing);
+    expect(text('↓'), findsNothing);
+  });
+
+  testWidgets('on: connected, the timer, the check and the IP line', (
+    tester,
+  ) async {
+    await pumpHome(
+      tester,
+      const HomeView(),
+      overrides: homeOverrides(runTime: 14000, detection: _verified),
+    );
+    expect(_power(tester).state, PowerState.on);
+    expect(find.text('Подключено'), findsOneWidget);
+    expect(find.text('00:00:14'), findsOneWidget);
+    expect(text('Проверено через VPN'), findsOneWidget);
+    expect(text('45.142.164.71'), findsOneWidget);
+    expect(text('↓ 0'), findsOneWidget);
+    // «По правилам» is the usual mode and gets no chip.
+    expect(find.text('По правилам'), findsNothing);
+  });
+
+  testWidgets('rule-off: why the VPN is off and what the button does', (
+    tester,
+  ) async {
+    await pumpHome(
+      tester,
+      const HomeView(),
+      overrides: homeOverrides(
+        now: const NetworkRulesNow(
+          enabled: true,
+          snapshot: NetworkSnapshot.wifi(ssid: 'AZATOTH HOME'),
+          decision: NetworkDecision.stop,
+        ),
+      ),
+    );
+    expect(text('Выключен правилом по сети: '), findsOneWidget);
+    expect(text('Wi‑Fi AZATOTH HOME'), findsOneWidget);
+    expect(find.text('Нажмите, чтобы включить до смены сети'), findsOneWidget);
+    expect(_power(tester).semanticLabel, 'Включить вручную до смены сети');
+  });
+
+  testWidgets('manual override: «Вернуть автоматику» resumes the rules', (
+    tester,
+  ) async {
+    final status = FakeRuleStatus();
+    await pumpHome(
+      tester,
+      const HomeView(),
+      overrides: homeOverrides(
+        runTime: 1000,
+        detection: _verified,
+        ruleStatus: status,
+        now: const NetworkRulesNow(
+          enabled: true,
+          snapshot: NetworkSnapshot.wifi(ssid: 'AZATOTH HOME'),
+          decision: NetworkDecision.stop,
+          manualOverride: NetworkManualOverride.vpnOn,
+        ),
+      ),
+    );
+    expect(text('Вручную до смены сети'), findsOneWidget);
+    expect(text('VPN включён вопреки правилу для '), findsOneWidget);
+    await tester.tap(find.text('Вернуть автоматику'));
+    await tester.pump();
+    expect(status.resumed, isTrue);
+  });
+
+  testWidgets('check failed: no «Подключено», a card with its actions', (
+    tester,
+  ) async {
+    await pumpHome(
+      tester,
+      const HomeView(),
+      overrides: homeOverrides(runTime: 41000, detection: _failed),
+    );
+    expect(find.text('Подключено'), findsNothing);
+    expect(find.text('Нет интернета'), findsOneWidget);
+    expect(find.text('Туннель включён · 00:00:41'), findsOneWidget);
+    expect(find.text('Интернет через VPN не работает'), findsOneWidget);
+    expect(find.text('Сервер qde-xhttp-2053 не ответил.'), findsOneWidget);
+    // The card speaks of this check, not of an older latency.
+    expect(find.text('таймаут'), findsOneWidget);
+    expect(find.text('Повторить'), findsOneWidget);
+    expect(find.text('Диагностика'), findsOneWidget);
+  });
+
+  testWidgets('core error: the reason, restart, back to built-in', (
+    tester,
+  ) async {
+    final container = await pumpHome(
+      tester,
+      const HomeView(),
+      overrides: [
+        ...homeOverrides(),
+        activeLibraryDirsProvider.overrideWith(
+          (ref) async => {'mihomo': '/data/libs/mihomo-v0.3.14-compat.2'},
+        ),
+      ],
+    );
+    container
+        .read(coreFailureProvider.notifier)
+        .report('unknown key tun.stack');
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Ядро не запустилось'), findsOneWidget);
+    expect(text('unknown key tun.stack'), findsOneWidget);
+    expect(text('Сейчас ядро v0.3.14-compat.2 (скачанное).'), findsOneWidget);
+    expect(find.text('Перезапустить'), findsOneWidget);
+    expect(find.text('Вернуть встроенное'), findsOneWidget);
+    expect(_power(tester).state, PowerState.blocked);
+    expect(_power(tester).onPressed, isNull);
+    // Picking a server changes nothing while the core is down.
+    expect(find.byType(ServerCard), findsNothing);
+    expect(text('Mobile.yaml'), findsOneWidget);
+  });
+
+  for (final (phase, word) in [
+    (TunnelPhase.consent, 'Ждём разрешения Android'),
+    (TunnelPhase.restoring, 'Восстанавливаем…'),
+  ]) {
+    testWidgets('${phase.name}: Home says what the tunnel waits for', (
+      tester,
+    ) async {
+      await pumpHome(
+        tester,
+        const HomeView(),
+        overrides: [
+          ...homeOverrides(),
+          tunnelPhaseProvider.overrideWithBuild((_, _) => phase),
+        ],
+      );
+      expect(find.text(word), findsOneWidget);
+      expect(find.text('Отключено'), findsNothing);
+      expect(_power(tester).state, PowerState.connecting);
+      expect(_power(tester).semanticLabel, 'Отменить подключение');
+    });
+  }
+
+  testWidgets('port only: never «Подключено», the port and the mode chip', (
+    tester,
+  ) async {
+    await pumpHome(
+      tester,
+      const HomeView(),
+      overrides: homeOverrides(
+        runTime: 14000,
+        vpn: const VpnProps(enable: false),
+        mode: Mode.global,
+      ),
+    );
+    expect(find.text('Подключено'), findsNothing);
+    expect(find.text('Порт 7890 работает'), findsOneWidget);
+    expect(find.text('Всё через прокси'), findsOneWidget);
+    expect(find.text('VPN выключен · режим «Только порт»'), findsOneWidget);
+    expect(_power(tester).semanticLabel, 'Остановить прокси-порт');
+  });
+
+  testWidgets('an update shows as a card that can wait', (tester) async {
+    final update = FakeUpdate(
+      const UpdateState(enabled: true, latest: _release),
+    );
+    await pumpHome(
+      tester,
+      const HomeView(),
+      overrides: homeOverrides(update: update),
+    );
+    expect(text('0.2.0'), findsWidgets);
+    expect(text('50.0 MB'), findsOneWidget);
+    await tester.tap(find.text('Позже'));
+    await tester.pump();
+    expect(update.dismissed, isTrue);
+    expect(text('50.0 MB'), findsNothing);
+  });
+
+  testWidgets('no update card while updates are off', (tester) async {
+    await pumpHome(
+      tester,
+      const HomeView(),
+      overrides: homeOverrides(
+        update: FakeUpdate(const UpdateState(enabled: false, latest: _release)),
+      ),
+    );
+    expect(text('50.0 MB'), findsNothing);
+    expect(find.text('Позже'), findsNothing);
+  });
+
+  testWidgets('a rule on mobile data shows the mobile icon', (tester) async {
+    await pumpHome(
+      tester,
+      const HomeView(),
+      overrides: homeOverrides(
+        now: const NetworkRulesNow(
+          enabled: true,
+          snapshot: NetworkSnapshot.cellular(),
+          decision: NetworkDecision.stop,
+        ),
+      ),
+    );
+    final line = tester.widget<ReasonLine>(find.byType(ReasonLine));
+    expect(line.icon, IskraIcons.cellular);
+    expect(line.strong, 'мобильная сеть');
+  });
+
+  testWidgets('an update in progress shows its percent and cannot wait', (
+    tester,
+  ) async {
+    await pumpHome(
+      tester,
+      const HomeView(),
+      overrides: homeOverrides(
+        update: FakeUpdate(
+          const UpdateState(
+            enabled: true,
+            stage: UpdateStage.downloading,
+            latest: _release,
+            downloadReceived: 26214400,
+            downloadTotal: 52428800,
+          ),
+        ),
+      ),
+    );
+    expect(text('50%'), findsOneWidget);
+    final later = tester.widget<IskraButton>(
+      find.widgetWithText(IskraButton, 'Позже'),
+    );
+    expect(later.onPressed, isNull);
+  });
+
+  testWidgets('the IP line opens Diagnostics, which checks the IP', (
+    tester,
+  ) async {
+    await pumpHome(
+      tester,
+      const HomeView(),
+      overrides: homeOverrides(runTime: 14000, detection: _verified),
+    );
+    expect(
+      find.bySemanticsLabel(RegExp('Открыть диагностику')),
+      findsOneWidget,
+    );
+    // The node's last latency is not the check's: no number by the check.
+    expect(text('Проверено через VPN ·'), findsNothing);
+  });
+
+  group('onboarding', () {
+    testWidgets('a core that failed shows its card before any profile', (
+      tester,
+    ) async {
+      final container = await pumpHome(
+        tester,
+        const HomeView(),
+        overrides: homeOverrides(profiles: const []),
+      );
+      container.read(coreFailureProvider.notifier).report('bad core');
+      await tester.pump();
+      expect(find.text('Ядро не запустилось'), findsOneWidget);
+      expect(find.text('Перезапустить'), findsOneWidget);
+      expect(find.text('Добавьте профиль'), findsOneWidget);
+    });
+
+    testWidgets('a refused link with profiles can go back to Home', (
+      tester,
+    ) async {
+      await pumpHome(
+        tester,
+        const HomeView(),
+        overrides: [
+          ...homeOverrides(),
+          onboardingProvider.overrideWith(
+            () => _FixedOnboarding(
+              const OnboardingState(
+                active: true,
+                error: OnboardingError.link,
+                reason: 'No servers found',
+                steps: {OnboardingStep.link: OnboardingStepState.failed},
+              ),
+            ),
+          ),
+        ],
+      );
+      expect(find.text('Изменить'), findsOneWidget);
+      expect(find.text('Отменить'), findsOneWidget);
+    });
+
+    testWidgets('without a profile Home offers the clipboard and the input', (
+      tester,
+    ) async {
+      await pumpHome(
+        tester,
+        const HomeView(),
+        overrides: homeOverrides(profiles: const []),
+        clipboard: 'vless://secret-id@host.example:443#qde-xhttp',
+      );
+      await tester.pump();
+      expect(find.text('Добавьте профиль'), findsOneWidget);
+      expect(find.text('В буфере есть ссылка'), findsOneWidget);
+      expect(find.text('vless://…#qde-xhttp'), findsOneWidget);
+      expect(text('secret-id'), findsNothing);
+      expect(find.text('Вставить и подключить'), findsOneWidget);
+      expect(find.text('ИЛИ ДРУГИМ СПОСОБОМ'), findsOneWidget);
+      expect(find.text('QR-код'), findsOneWidget);
+      expect(find.text('Файл'), findsOneWidget);
+      expect(find.byTooltip('Диагностика'), findsOneWidget);
+    });
+
+    testWidgets('«Изменить» with profiles reopens the input with a way out', (
+      tester,
+    ) async {
+      await pumpHome(
+        tester,
+        const HomeView(),
+        overrides: [
+          ...homeOverrides(),
+          onboardingProvider.overrideWith(
+            () => _FixedOnboarding(
+              const OnboardingState(text: 'vless://typo', editing: true),
+            ),
+          ),
+        ],
+      );
+      expect(find.text('Добавьте профиль'), findsOneWidget);
+      expect(find.text('vless://typo'), findsOneWidget);
+      expect(find.text('Отменить'), findsOneWidget);
+    });
+
+    testWidgets('the check shows each step as it goes', (tester) async {
+      await pumpHome(
+        tester,
+        const HomeView(),
+        overrides: [
+          ...homeOverrides(profiles: const []),
+          onboardingProvider.overrideWith(
+            () => _FixedOnboarding(
+              const OnboardingState(
+                active: true,
+                text: 'vless://x',
+                linkValue: 'vless · qde-xhttp',
+                serverName: 'qde-xhttp',
+                steps: {
+                  OnboardingStep.link: OnboardingStepState.ok,
+                  OnboardingStep.permission: OnboardingStepState.ok,
+                  OnboardingStep.tunnel: OnboardingStepState.ok,
+                  OnboardingStep.internet: OnboardingStepState.running,
+                },
+              ),
+            ),
+          ),
+        ],
+      );
+      expect(find.text('Проверяем…'), findsOneWidget);
+      expect(find.text('Первое подключение к qde-xhttp'), findsOneWidget);
+      expect(find.text('Ссылка распознана'), findsOneWidget);
+      expect(find.text('vless · qde-xhttp'), findsOneWidget);
+      expect(find.text('выдано'), findsOneWidget);
+      expect(find.text('Интернет через VPN'), findsOneWidget);
+      expect(find.text('Отменить'), findsOneWidget);
+      // TalkBack hears whether a step waits, runs or is done.
+      expect(
+        find.bySemanticsLabel('Интернет через VPN, выполняется'),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel(RegExp('^Туннель, готово')), findsOneWidget);
+    });
+
+    testWidgets('a port-only start claims no VPN and no permission', (
+      tester,
+    ) async {
+      await pumpHome(
+        tester,
+        const HomeView(),
+        overrides: [
+          ...homeOverrides(profiles: const []),
+          onboardingProvider.overrideWith(
+            () => _FixedOnboarding(
+              const OnboardingState(
+                active: true,
+                portOnly: true,
+                serverName: 'qde-xhttp',
+                steps: {
+                  OnboardingStep.link: OnboardingStepState.ok,
+                  OnboardingStep.permission: OnboardingStepState.ok,
+                  OnboardingStep.tunnel: OnboardingStepState.ok,
+                  OnboardingStep.internet: OnboardingStepState.running,
+                },
+              ),
+            ),
+          ),
+        ],
+      );
+      expect(find.text('не нужно'), findsOneWidget);
+      expect(find.text('только порт'), findsOneWidget);
+      expect(find.text('Интернет через прокси'), findsOneWidget);
+      expect(find.text('Интернет через VPN'), findsNothing);
+    });
+
+    testWidgets('a core that did not answer keeps the profile', (tester) async {
+      await pumpHome(
+        tester,
+        const HomeView(),
+        overrides: [
+          ...homeOverrides(profiles: const []),
+          onboardingProvider.overrideWith(
+            () => _FixedOnboarding(
+              const OnboardingState(
+                active: true,
+                error: OnboardingError.noReply,
+                steps: {OnboardingStep.link: OnboardingStepState.failed},
+              ),
+            ),
+          ),
+        ],
+      );
+      expect(find.text('Ядро не ответило — профиль сохранён'), findsOneWidget);
+      expect(find.text('Повторить'), findsOneWidget);
+      expect(find.text('Позже'), findsOneWidget);
+    });
+
+    testWidgets('a failed port-only check does not speak of a tunnel', (
+      tester,
+    ) async {
+      await pumpHome(
+        tester,
+        const HomeView(),
+        overrides: [
+          ...homeOverrides(profiles: const []),
+          onboardingProvider.overrideWith(
+            () => _FixedOnboarding(
+              const OnboardingState(
+                active: true,
+                portOnly: true,
+                serverName: 'qde-xhttp',
+                error: OnboardingError.check,
+              ),
+            ),
+          ),
+        ],
+      );
+      expect(text('Туннель поднялся'), findsNothing);
+      expect(text('Прокси-порт работает'), findsOneWidget);
+    });
+
+    for (final (error, title, action) in [
+      (OnboardingError.link, 'Ссылка не распознана', 'Изменить'),
+      (OnboardingError.permission, 'Android не дал включить VPN', 'Разрешить'),
+      (OnboardingError.check, 'Сервер не отвечает', 'Повторить'),
+    ]) {
+      testWidgets('the ${error.name} failure names its step and its action', (
+        tester,
+      ) async {
+        await pumpHome(
+          tester,
+          const HomeView(),
+          overrides: [
+            ...homeOverrides(profiles: const []),
+            onboardingProvider.overrideWith(
+              () => _FixedOnboarding(
+                OnboardingState(
+                  active: true,
+                  serverName: 'qde-xhttp',
+                  error: error,
+                  reason: 'No servers found',
+                  steps: {
+                    OnboardingStep.link: error == OnboardingError.link
+                        ? OnboardingStepState.failed
+                        : OnboardingStepState.ok,
+                  },
+                ),
+              ),
+            ),
+          ],
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(title), findsOneWidget);
+        expect(find.text(action), findsOneWidget);
+        if (error == OnboardingError.check) {
+          expect(find.text('Диагностика'), findsOneWidget);
+          expect(find.text('Другая ссылка'), findsOneWidget);
+          expect(text('qde-xhttp не ответил'), findsOneWidget);
+        }
+      });
+    }
+  });
+}

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flint/common/color.dart';
+import 'package:flint/common/picker.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/widgets/activate_box.dart';
 import 'package:flutter/material.dart';
@@ -158,7 +159,15 @@ class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
               ),
               padding: const EdgeInsets.all(16),
               iconSize: 32.0,
-              onPressed: appController.addProfileFormQrCode,
+              // A QR from the gallery goes back the way a scanned one does.
+              onPressed: () async {
+                final text = await appController.safeRun(
+                  picker.pickerConfigQRCode,
+                );
+                if (text != null && context.mounted) {
+                  Navigator.pop<String>(context, text);
+                }
+              },
               icon: const Icon(Icons.photo_camera_back),
             ),
           ),

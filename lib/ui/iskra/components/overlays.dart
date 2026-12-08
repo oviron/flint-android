@@ -16,10 +16,15 @@ class IskraSheetPage {
   final String? crumb;
   final WidgetBuilder builder;
 
+  /// Icon buttons in the header before the close button, e.g. «Обновить
+  /// все».
+  final List<Widget> actions;
+
   const IskraSheetPage({
     required this.title,
     this.crumb,
     required this.builder,
+    this.actions = const [],
   });
 }
 
@@ -46,6 +51,7 @@ Future<T?> showIskraSheet<T>({
   required WidgetBuilder builder,
   IskraSheetDismiss dismiss = IskraSheetDismiss.close,
   bool isScrollControlled = true,
+  List<Widget> actions = const [],
 }) {
   final t = context.iskra;
   return showModalBottomSheet<T>(
@@ -57,7 +63,12 @@ Future<T?> showIskraSheet<T>({
     barrierColor: t.scrim,
     elevation: 0,
     builder: (_) => IskraSheet(
-      root: IskraSheetPage(title: title, crumb: crumb, builder: builder),
+      root: IskraSheetPage(
+        title: title,
+        crumb: crumb,
+        builder: builder,
+        actions: actions,
+      ),
       dismiss: dismiss,
     ),
   );
@@ -148,7 +159,9 @@ class IskraSheetState extends State<IskraSheet> {
                 Padding(
                   padding: EdgeInsets.only(
                     left: nested ? IskraSpace.pageX - 12 : IskraSpace.pageX,
-                    right: widget.dismiss == IskraSheetDismiss.none
+                    right:
+                        widget.dismiss == IskraSheetDismiss.none &&
+                            page.actions.isEmpty
                         ? IskraSpace.pageX
                         : IskraSpace.pageX - 12,
                   ),
@@ -187,6 +200,7 @@ class IskraSheetState extends State<IskraSheet> {
                             ),
                           ),
                         ),
+                        ...page.actions,
                         if (widget.dismiss == IskraSheetDismiss.close)
                           IskraIconButton(
                             icon: IskraIcons.close,
