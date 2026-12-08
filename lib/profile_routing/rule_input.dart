@@ -168,6 +168,10 @@ final _regexChars = RegExp(r'[\^$\\()\[\]{}|+]');
 final _suffixMark = RegExp(r'^\+\.[^\^$\\()\[\]{}|+]+$');
 final _countryCode = RegExp(r'^[a-zA-Z]{2}$');
 final _label = RegExp(r'^[a-z0-9]([a-z0-9-]*[a-z0-9])?$');
+final _unicodeLabel = RegExp(
+  r'^[\p{L}\p{N}\p{M}]([\p{L}\p{N}\p{M}-]*[\p{L}\p{N}\p{M}])?$',
+  unicode: true,
+);
 final _packageShape = RegExp(r'^[A-Za-z][\w]*(\.[A-Za-z][\w]*)+$');
 final _geoTag = RegExp(r'^[a-z0-9][a-z0-9_.!@-]*$');
 
@@ -200,9 +204,21 @@ String _stripPrefix(RuleAction type, String text) {
   return text;
 }
 
+// The host of a pasted URL, read by hand: [Uri] percent-encodes a non-ASCII
+// host, which would hide an international domain.
 String? _urlHost(String text) {
-  if (!text.contains('://')) return null;
-  final host = Uri.tryParse(text)?.host ?? '';
+  final scheme = text.indexOf('://');
+  if (scheme <= 0) return null;
+  var rest = text.substring(scheme + 3);
+  final end = rest.indexOf(RegExp('[/?#]'));
+  if (end != -1) rest = rest.substring(0, end);
+  rest = rest.substring(rest.lastIndexOf('@') + 1);
+  if (rest.startsWith('[')) {
+    final close = rest.indexOf(']');
+    return close <= 1 ? null : rest.substring(1, close);
+  }
+  final colon = rest.indexOf(':');
+  final host = colon == -1 ? rest : rest.substring(0, colon);
   return host.isEmpty ? null : host;
 }
 
@@ -218,16 +234,84 @@ String? _domain(String text) {
   if (host.endsWith('.')) host = host.substring(0, host.length - 1);
   final labels = host.split('.');
   if (labels.length < 2 || host.length > 253) return null;
+  final ascii = <String>[];
   for (final l in labels) {
-    if (l.length > 63 || !_label.hasMatch(l)) return null;
+    final a = _asciiLabel(l);
+    if (a == null || a.length > 63 || !_label.hasMatch(a)) return null;
+    ascii.add(a);
   }
   // An all-numeric last label is a broken IP, not a top-level domain.
-  if (RegExp(r'^[0-9]+$').hasMatch(labels.last)) return null;
-  return host;
+  if (RegExp(r'^[0-9]+$').hasMatch(ascii.last)) return null;
+  final out = ascii.join('.');
+  return out.length > 253 ? null : out;
 }
 
+// The core compares rules with the host as sent (ASCII) and only lower-cases
+// the rule, so an international label is written as punycode (`xn--`).
+String? _asciiLabel(String label) {
+  if (_isAscii(label)) return label;
+  if (!_unicodeLabel.hasMatch(label)) return null;
+  return 'xn--${_punycode(label)}';
+}
+
+bool _isAscii(String text) => text.runes.every((c) => c < 0x80);
+
+// RFC 3492 punycode encoding of one label.
+String _punycode(String label) {
+  const base = 36, tMin = 1, tMax = 26;
+  final cps = label.runes.toList();
+  final out = StringBuffer();
+  for (final c in cps) {
+    if (c < 0x80) out.writeCharCode(c);
+  }
+  final basic = out.length;
+  var handled = basic;
+  if (basic > 0) out.write('-');
+  String digit(int d) => String.fromCharCode(d < 26 ? 0x61 + d : 0x30 + d - 26);
+  var n = 0x80, delta = 0, bias = 72;
+  while (handled < cps.length) {
+    final m = cps.where((c) => c >= n).reduce((a, b) => a < b ? a : b);
+    delta += (m - n) * (handled + 1);
+    n = m;
+    for (final c in cps) {
+      if (c < n) delta++;
+      if (c != n) continue;
+      var q = delta;
+      for (var k = base; ; k += base) {
+        final t = k <= bias ? tMin : (k >= bias + tMax ? tMax : k - bias);
+        if (q < t) break;
+        out.write(digit(t + (q - t) % (base - t)));
+        q = (q - t) ~/ (base - t);
+      }
+      out.write(digit(q));
+      bias = _adaptBias(delta, handled + 1, first: handled == basic);
+      delta = 0;
+      handled++;
+    }
+    delta++;
+    n++;
+  }
+  return out.toString();
+}
+
+int _adaptBias(int delta, int points, {required bool first}) {
+  const base = 36, tMin = 1, tMax = 26, skew = 38, damp = 700;
+  var d = first ? delta ~/ damp : delta ~/ 2;
+  d += d ~/ points;
+  var k = 0;
+  while (d > ((base - tMin) * tMax) ~/ 2) {
+    d ~/= base - tMin;
+    k += base;
+  }
+  return k + (base - tMin + 1) * d ~/ (d + skew);
+}
+
+// Keyword, wildcard and regex match the ASCII host as it is, so non-ASCII
+// text in them could never match.
 String? _keyword(String text) {
-  if (text.contains(',') || text.contains(_regexChars)) return null;
+  if (!_isAscii(text) || text.contains(',') || text.contains(_regexChars)) {
+    return null;
+  }
   return text.toLowerCase();
 }
 
@@ -237,7 +321,7 @@ String? _wildcard(String text) {
 }
 
 String? _regex(String text) {
-  if (text.contains(',')) return null;
+  if (!_isAscii(text) || text.contains(',')) return null;
   try {
     RegExp(text);
   } on FormatException {

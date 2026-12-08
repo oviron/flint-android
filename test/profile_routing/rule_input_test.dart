@@ -111,6 +111,65 @@ void main() {
       );
     });
 
+    // The core matches rules against the host as sent on the wire, which is
+    // ASCII (punycode), and only lower-cases the rule: a Cyrillic rule would
+    // never match, so international names are written in punycode.
+    test('an international domain is written in punycode', () {
+      expectGuess(
+        'пример.рф',
+        RuleAction.DOMAIN_SUFFIX,
+        'xn--e1afmkfd.xn--p1ai',
+        alternatives: const [RuleAction.DOMAIN_SUFFIX, RuleAction.DOMAIN],
+      );
+      expectGuess(
+        'Пример.РФ',
+        RuleAction.DOMAIN_SUFFIX,
+        'xn--e1afmkfd.xn--p1ai',
+      );
+      expectGuess(
+        '.пример.рф',
+        RuleAction.DOMAIN_SUFFIX,
+        'xn--e1afmkfd.xn--p1ai',
+      );
+      expectGuess('full:пример.рф', RuleAction.DOMAIN, 'xn--e1afmkfd.xn--p1ai');
+      expectGuess('bücher.de', RuleAction.DOMAIN_SUFFIX, 'xn--bcher-kva.de');
+      expectGuess('mañana.com', RuleAction.DOMAIN_SUFFIX, 'xn--maana-pta.com');
+      expectGuess(
+        'сайт.пример.рф',
+        RuleAction.DOMAIN_SUFFIX,
+        'xn--80aswg.xn--e1afmkfd.xn--p1ai',
+      );
+    });
+
+    test('a pasted international URL yields its punycode host', () {
+      expectGuess(
+        'https://пример.рф/путь?q=1',
+        RuleAction.DOMAIN_SUFFIX,
+        'xn--e1afmkfd.xn--p1ai',
+      );
+      expectGuess(
+        'http://user@[2001:db8::1]:8080/',
+        RuleAction.IP_CIDR6,
+        '2001:db8::1/128',
+      );
+    });
+
+    test('punycode input is kept as it is', () {
+      expectGuess(
+        'xn--e1afmkfd.xn--p1ai',
+        RuleAction.DOMAIN_SUFFIX,
+        'xn--e1afmkfd.xn--p1ai',
+      );
+    });
+
+    test('non-ASCII text that can never match the wire host is refused', () {
+      expectInvalid('пример');
+      expectInvalid('при мер.рф');
+      expect(normalizeRuleValue(RuleAction.DOMAIN_KEYWORD, 'пример'), isNull);
+      expect(normalizeRuleValue(RuleAction.DOMAIN_REGEX, 'пример.рф'), isNull);
+      expect(normalizeRuleValue(RuleAction.DOMAIN, 'при_мер.рф'), isNull);
+    });
+
     test('a broken regex is not understood', () {
       expectInvalid('^(ads');
     });
