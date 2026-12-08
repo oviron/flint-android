@@ -210,7 +210,16 @@ class AppAssignment {
   final String packageName;
   final Destination dest;
 
-  const AppAssignment({required this.packageName, required this.dest});
+  /// The group a profile sends the app to when it is not the exit group
+  /// (`PROCESS-NAME,<pkg>,Work`): kept so a rewrite of the profile does not
+  /// move the app to the exit. Set only with [ToVpn]; a new route drops it.
+  final String? target;
+
+  const AppAssignment({
+    required this.packageName,
+    required this.dest,
+    this.target,
+  });
 }
 
 sealed class ServerSource {
@@ -457,6 +466,16 @@ class RoutingModel {
     List<String> ren(List<String> xs) => _replaceName(xs, from, to);
     return copyWith(
       exitGroup: exitGroup == from ? to : exitGroup,
+      apps: [
+        for (final a in apps)
+          a.target == from
+              ? AppAssignment(
+                  packageName: a.packageName,
+                  dest: a.dest,
+                  target: to,
+                )
+              : a,
+      ],
       groups: [
         for (final g in groups)
           switch (g) {
@@ -562,12 +581,13 @@ class RoutingModel {
     return copyWith(exitGroup: pruned.exitGroup, groups: pruned.groups);
   }
 
-  // True when [name] is the target of an explicit (raw) rule or the raw terminal
-  // MATCH. Modeled rules route only to VPN/DIRECT/REJECT/scenarios, so a rule
+  // True when [name] is the target of an explicit (raw) rule, the raw terminal
+  // MATCH or an app routed to a group other than the exit. Modeled rules route only to VPN/DIRECT/REJECT/scenarios, so a rule
   // naming a specific proxy or non-exit group survives only as a RawScenarioRule.
   bool isReferencedByRule(String name) {
     bool hit(ScenarioRule r) =>
         r is RawScenarioRule && policyTargetOf(r.raw) == name;
+    if (apps.any((a) => a.target == name)) return true;
     if (globalRules.any(hit)) return true;
     if (scenarios.any((s) => s.rules.any(hit))) return true;
     final t = terminalRaw;
@@ -1090,7 +1110,7 @@ RoutingRule? _appRule(RoutingModel m, AppAssignment a) => switch (a.dest) {
   ToVpn() => TypedRule(
     action: RuleAction.PROCESS_NAME,
     value: a.packageName,
-    target: m.exitGroup,
+    target: a.target ?? m.exitGroup,
   ),
   ToBlock() => TypedRule(
     action: RuleAction.PROCESS_NAME,
@@ -1188,6 +1208,7 @@ RoutingModel _read(String raw) {
 
   // One destination per package (dedup); a LinkedHashMap keeps first-seen order.
   final appByPkg = <String, Destination>{};
+  final appTargets = <String, String>{};
   final globalRules = <ScenarioRule>[];
   for (var i = 0; i < topRules.length; i++) {
     if ((defaultRoute != null || terminalRaw != null) &&
@@ -1198,7 +1219,13 @@ RoutingModel _read(String raw) {
     if (r is AppToSubRuleRoute) {
       appByPkg[r.packageName] = ToScenario(r.subRuleName);
     } else if (r is TypedRule && r.action == RuleAction.PROCESS_NAME) {
-      appByPkg[r.value] = destOf(r.target) ?? toVpn;
+      final dest = destOf(r.target);
+      appByPkg[r.value] = dest ?? toVpn;
+      if (dest == null) {
+        appTargets[r.value] = r.target;
+      } else {
+        appTargets.remove(r.value);
+      }
     } else {
       globalRules.add(_modelRow(r, destOf) ?? RawScenarioRule(r));
     }
@@ -1229,11 +1256,16 @@ RoutingModel _read(String raw) {
   for (final pkg in doc.excludedPackages) {
     if (_isFlintSentinel(pkg)) continue;
     appByPkg[pkg] = toBypass;
+    appTargets.remove(pkg);
   }
 
   final apps = [
     for (final e in appByPkg.entries)
-      AppAssignment(packageName: e.key, dest: e.value),
+      AppAssignment(
+        packageName: e.key,
+        dest: e.value,
+        target: appTargets[e.key],
+      ),
   ];
 
   return RoutingModel(
