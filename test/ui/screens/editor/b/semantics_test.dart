@@ -40,7 +40,6 @@ void main() {
         ),
       ),
     );
-    final owner = tester.binding.pipelineOwner.semanticsOwner!;
     for (final label in ['Save', 'Duplicate']) {
       final node = tester.getSemantics(find.bySemanticsLabel(label));
       expect(
@@ -48,10 +47,9 @@ void main() {
         isTrue,
         reason: label,
       );
-      owner.performAction(node.id, SemanticsAction.tap);
+      tester.semantics.tap(find.semantics.byLabel(label));
     }
-    final manual = tester.getSemantics(find.bySemanticsLabel('Manual'));
-    owner.performAction(manual.id, SemanticsAction.tap);
+    tester.semantics.tap(find.semantics.byLabel('Manual'));
     await tester.pump();
     expect(taps, 2);
     expect(segment, 'b');
