@@ -17,9 +17,10 @@ extension ProxiesControllerExt on AppController {
     }, args: [groupName, proxyName]);
   }
 
-  /// Reads the groups from the core and shows them; returns what it read.
-  /// A read that began before an apply replaced the config is not shown.
-  Future<List<Group>> updateGroups() async {
+  /// Reads the groups from the core and shows them; returns what it read,
+  /// null when the core did not answer. A read that began before an apply
+  /// replaced the config is not shown.
+  Future<List<Group>?> updateGroups() async {
     final read = _groupsEpoch.begin();
     try {
       final groups = await retry(
@@ -54,6 +55,9 @@ extension ProxiesControllerExt on AppController {
         unawaited(preferences.saveGroupsSnapshot(profileId, groups));
       }
       return groups;
+    } on CoreNoAnswer {
+      // Keep what is shown: no answer is not an empty list.
+      return null;
     } catch (e) {
       // A profile without groups lands here on every poll: report the change once.
       if (_groupsEpoch.isCurrent(read) &&

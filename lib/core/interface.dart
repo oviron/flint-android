@@ -9,6 +9,17 @@ import 'package:flutter/foundation.dart';
 /// setupConfig's answer when the core did not reply at all.
 const coreNoReply = 'No reply from the core';
 
+/// The core did not answer a read: unlike an empty answer, it says nothing
+/// about the profile.
+class CoreNoAnswer implements Exception {
+  final String method;
+
+  const CoreNoAnswer(this.method);
+
+  @override
+  String toString() => coreNoReply;
+}
+
 mixin CoreInterface {
   Future<bool> init(InitParams params);
 

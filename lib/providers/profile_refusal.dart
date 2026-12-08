@@ -50,6 +50,12 @@ class ApplyRollback extends ApplyOutcome {
   const ApplyRollback(this.keep);
 }
 
+/// The core did not answer: nothing is known about the profile, so it is
+/// neither rolled back nor removed, and the tunnel is left as it is.
+class ApplyUnanswered extends ApplyOutcome {
+  const ApplyUnanswered();
+}
+
 /// Nothing to go back to: report [reason] and stop the tunnel.
 class ApplyStop extends ApplyOutcome {
   final String reason;
@@ -69,8 +75,10 @@ class ProfileSwitchGuard {
     required int? attempted,
     required int? current,
     String? failure,
+    bool unanswered = false,
     required Iterable<int> profileIds,
   }) {
+    if (failure != null && unanswered) return const ApplyUnanswered();
     final pending = _pending;
     final restoring = pending != null && pending.kept == attempted;
     if (failure == null) {

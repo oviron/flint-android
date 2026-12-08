@@ -174,6 +174,8 @@ extension SetupControllerExt on AppController {
         },
         check: () async {
           final groups = await updateGroups();
+          // Only an answer can show the profile has no servers.
+          if (groups == null) throw const CoreNoAnswer('getProxies');
           await updateProviders();
           _checkHasProxy(groups);
         },
@@ -189,6 +191,7 @@ extension SetupControllerExt on AppController {
                 attempted: attempted,
                 current: _ref.read(currentProfileIdProvider),
                 failure: failure,
+                unanswered: failure == coreNoReply,
                 profileIds: _ref.read(profilesProvider).map((p) => p.id),
               );
         },
@@ -212,6 +215,11 @@ extension SetupControllerExt on AppController {
         }
         return true;
       case ApplyStale():
+        return false;
+      case ApplyUnanswered():
+        // The profile stays selected and the tunnel as it is; applying it
+        // again is the person's call.
+        globalState.showNotifier(appLocalizations.homeErrNoReplyTitle);
         return false;
       case ApplyRollback(:final keep):
         // Selecting it again applies it through fullSetup; the tunnel stays.

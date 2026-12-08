@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flint/common/future.dart';
 import 'package:flint/controller.dart';
+import 'package:flint/core/interface.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/providers/profile_refusal.dart';
 import 'package:flint/providers/providers.dart';
@@ -69,6 +70,26 @@ void main() {
       );
     });
 
+    // A lost connection says nothing about the profile: no rollback, no
+    // stop, and the last good profile stays the way back for later.
+    test('a core that did not answer neither rolls back nor stops', () {
+      final unanswered = guard.finish(
+        attempted: 2,
+        current: 2,
+        failure: 'No reply from the core',
+        unanswered: true,
+        profileIds: ids,
+      );
+      expect(unanswered, isA<ApplyUnanswered>());
+      final back = guard.finish(
+        attempted: 2,
+        current: 2,
+        failure: 'bad key',
+        profileIds: ids,
+      );
+      expect((back as ApplyRollback).keep, 1);
+    });
+
     // An empty profile passes the core and fails the proxy check after it;
     // the way back is still the profile that fully worked.
     test('a profile the core took but that has no proxy still goes back', () {
@@ -127,6 +148,23 @@ void main() {
         'check 3',
         'finish 3 ok',
       ]);
+    },
+  );
+
+  test(
+    'a group read the core did not answer is no answer, not «no servers»',
+    () async {
+      String? seen;
+      await applyInTurn(
+        SerialQueue(),
+        setup: (onProfile) async => onProfile(2),
+        check: () async => throw const CoreNoAnswer('getProxies'),
+        finish: (attempted, failure) {
+          seen = failure;
+          return const ApplyDone();
+        },
+      );
+      expect(seen, coreNoReply);
     },
   );
 
