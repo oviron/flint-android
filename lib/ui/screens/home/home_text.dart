@@ -5,6 +5,7 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/network_rules/now.dart';
+import 'package:flint/ui/iskra/icons.dart';
 
 String modeLabel(AppLocalizations l10n, Mode mode) => switch (mode) {
   Mode.rule => l10n.homeModeRule,
@@ -40,6 +41,13 @@ String networkLabel(AppLocalizations l10n, NetworkSnapshot network) {
     NetworkType.none => l10n.homeNetworkNone,
   };
 }
+
+/// The icon of the network a rule matched.
+IskraIcons networkIcon(NetworkSnapshot network) => switch (network.type) {
+  NetworkType.wifi => IskraIcons.wifi,
+  NetworkType.cellular => IskraIcons.cellular,
+  NetworkType.ethernet || NetworkType.none => IskraIcons.globe,
+};
 
 /// «10 дн. назад»; null when [time] is unknown.
 String? agoText(AppLocalizations l10n, DateTime? time, {DateTime? now}) {

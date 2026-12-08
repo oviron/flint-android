@@ -336,7 +336,7 @@ class _ReasonLine extends ConsumerWidget {
         return const SizedBox.shrink();
       case HomeRuleOff(:final network):
         return ReasonLine(
-          icon: IskraIcons.wifi,
+          icon: networkIcon(reason.network),
           text: l10n.homeRuleOff,
           strong: networkLabel(l10n, network),
           onTap: openRules,
@@ -347,7 +347,7 @@ class _ReasonLine extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             ReasonLine(
-              icon: IskraIcons.wifi,
+              icon: networkIcon(reason.network),
               tone: IskraTone.warn,
               title: l10n.homeManualTitle,
               text: switch (override) {
@@ -402,12 +402,14 @@ class _CoreFailedCard extends ConsumerWidget {
             label: l10n.homeCoreResetBundled,
             variant: IskraButtonVariant.text,
             onPressed: () => unawaited(
-              ref
-                  .read(libraryControllerProvider.notifier)
-                  .resetToBundled(
-                    kLibMihomo,
-                    wasRunning: ref.read(isStartProvider),
-                  ),
+              appController.safeRun(
+                () => ref
+                    .read(libraryControllerProvider.notifier)
+                    .resetToBundled(
+                      kLibMihomo,
+                      wasRunning: ref.read(isStartProvider),
+                    ),
+              ),
             ),
           ),
       ],
@@ -464,7 +466,7 @@ class _CoreProblemCard extends ConsumerWidget {
       kind: EventKind.warning,
       title: problem.title,
       text: [
-        '${appLocalizations.libRunning}: ${runningCoreLabel(running, bundled)}',
+        '${l10n.libRunning}: ${runningCoreLabel(running, bundled)}',
         ?problem.detail,
       ].join('\n'),
       actions: [

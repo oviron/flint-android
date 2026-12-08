@@ -206,6 +206,35 @@ void main() {
     expect(text('50.0 MB'), findsNothing);
   });
 
+  testWidgets('no update card while updates are off', (tester) async {
+    await pumpHome(
+      tester,
+      const HomeView(),
+      overrides: homeOverrides(
+        update: FakeUpdate(const UpdateState(enabled: false, latest: _release)),
+      ),
+    );
+    expect(text('50.0 MB'), findsNothing);
+    expect(find.text('Позже'), findsNothing);
+  });
+
+  testWidgets('a rule on mobile data shows the mobile icon', (tester) async {
+    await pumpHome(
+      tester,
+      const HomeView(),
+      overrides: homeOverrides(
+        now: const NetworkRulesNow(
+          enabled: true,
+          snapshot: NetworkSnapshot.cellular(),
+          decision: NetworkDecision.stop,
+        ),
+      ),
+    );
+    final line = tester.widget<ReasonLine>(find.byType(ReasonLine));
+    expect(line.icon, IskraIcons.cellular);
+    expect(line.strong, 'мобильная сеть');
+  });
+
   testWidgets('an update in progress shows its percent and cannot wait', (
     tester,
   ) async {
