@@ -27,9 +27,10 @@ import 'settings_host.dart';
 
 class _FakeGlobalRules extends GlobalRules {
   final List<Rule> initial;
-  final deleted = <int>[];
+  final List<int> deleted;
 
-  _FakeGlobalRules(this.initial);
+  _FakeGlobalRules(this.initial, [List<int>? deleted])
+    : deleted = deleted ?? [];
 
   @override
   Stream<List<Rule>> build() => Stream.value(initial);
@@ -409,6 +410,79 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(rule.value), findsOneWidget);
       expect(fake.deleted, isEmpty);
+    });
+
+    testWidgets('a pending delete survives leaving and coming back', (
+      tester,
+    ) async {
+      const rule = Rule(id: 1, value: 'DOMAIN-SUFFIX,bank.example,DIRECT');
+      final deleted = <int>[];
+      await pumpSettings(
+        tester,
+        Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const GlobalRulesView(),
+                ),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+        overrides: {
+          // The page is left, so the provider is made anew on return.
+          globalRulesProvider: globalRulesProvider.overrideWith(
+            () => _FakeGlobalRules([rule], deleted),
+          ),
+        },
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Delete'));
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      expect(find.text(rule.value), findsNothing);
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(find.text(rule.value), findsOneWidget);
+      expect(deleted, isEmpty);
+    });
+
+    testWidgets('several rules are picked and deleted together', (
+      tester,
+    ) async {
+      const a = Rule(id: 1, value: 'DOMAIN,a.example,DIRECT');
+      const b = Rule(id: 2, value: 'DOMAIN,b.example,DIRECT');
+      const c = Rule(id: 3, value: 'DOMAIN,c.example,DIRECT');
+      final fake = _FakeGlobalRules([a, b, c]);
+      await pumpSettings(
+        tester,
+        const GlobalRulesView(),
+        overrides: {
+          globalRulesProvider: globalRulesProvider.overrideWith(() => fake),
+        },
+      );
+      await tester.tap(find.text('Select'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(a.value));
+      await tester.tap(find.text(c.value));
+      await tester.pumpAndSettle();
+      expect(find.text('Selected: 2'), findsOneWidget);
+      await tester.tap(find.byTooltip('Delete selected'));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete 2 rules?'), findsOneWidget);
+      await tester.tap(find.text('Delete').last);
+      await tester.pumpAndSettle();
+      expect(find.text(a.value), findsNothing);
+      expect(find.text(b.value), findsOneWidget);
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(fake.deleted.toSet(), {1, 3});
     });
 
     testWidgets('a rule is deleted once undo runs out', (tester) async {

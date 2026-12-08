@@ -1366,5 +1366,15 @@
     }
   },
   "setPasswordUnknown": "After connecting",
-  "setPasswordUnknownText": "The port's login and password are known after the first connection: the profile, its script or Flint sets them."
+  "setPasswordUnknownText": "The port's login and password are known after the first connection: the profile, its script or Flint sets them.",
+  "setRulesDeleted": "{count, plural, =1{1 rule deleted} other{{count} rules deleted}}",
+  "setRulesDeleteConfirm": "{count, plural, =1{Delete 1 rule?} other{Delete {count} rules?}}",
+  "setPick": "Select",
+  "setPicked": "Selected: {count}",
+  "@setPicked": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "setDeletePicked": "Delete selected"
 }

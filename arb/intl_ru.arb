@@ -1366,5 +1366,15 @@
     }
   },
   "setPasswordUnknown": "После подключения",
-  "setPasswordUnknownText": "Логин и пароль порта станут известны после первого подключения: их задаёт профиль, его скрипт или сам Flint."
+  "setPasswordUnknownText": "Логин и пароль порта станут известны после первого подключения: их задаёт профиль, его скрипт или сам Flint.",
+  "setRulesDeleted": "{count, plural, one{Удалено {count} правило} few{Удалено {count} правила} many{Удалено {count} правил} other{Удалено {count} правила}}",
+  "setRulesDeleteConfirm": "{count, plural, one{Удалить {count} правило?} few{Удалить {count} правила?} many{Удалить {count} правил?} other{Удалить {count} правила?}}",
+  "setPick": "Выбрать",
+  "setPicked": "Выбрано: {count}",
+  "@setPicked": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "setDeletePicked": "Удалить выбранные"
 }

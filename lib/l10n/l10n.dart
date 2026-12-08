@@ -9365,6 +9365,55 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `{count, plural, =1{1 rule deleted} other{{count} rules deleted}}`
+  String setRulesDeleted(num count) {
+    return Intl.plural(
+      count,
+      one: '1 rule deleted',
+      other: '$count rules deleted',
+      name: 'setRulesDeleted',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count, plural, =1{Delete 1 rule?} other{Delete {count} rules?}}`
+  String setRulesDeleteConfirm(num count) {
+    return Intl.plural(
+      count,
+      one: 'Delete 1 rule?',
+      other: 'Delete $count rules?',
+      name: 'setRulesDeleteConfirm',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Select`
+  String get setPick {
+    return Intl.message('Select', name: 'setPick', desc: '', args: []);
+  }
+
+  /// `Selected: {count}`
+  String setPicked(Object count) {
+    return Intl.message(
+      'Selected: $count',
+      name: 'setPicked',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Delete selected`
+  String get setDeletePicked {
+    return Intl.message(
+      'Delete selected',
+      name: 'setDeletePicked',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

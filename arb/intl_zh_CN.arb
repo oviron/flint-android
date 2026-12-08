@@ -1366,5 +1366,15 @@
     }
   },
   "setPasswordUnknown": "连接后",
-  "setPasswordUnknownText": "端口的用户名和密码在首次连接后才能确定：由配置、其脚本或 Flint 设置。"
+  "setPasswordUnknownText": "端口的用户名和密码在首次连接后才能确定：由配置、其脚本或 Flint 设置。",
+  "setRulesDeleted": "{count, plural, other{已删除 {count} 条规则}}",
+  "setRulesDeleteConfirm": "{count, plural, other{删除 {count} 条规则？}}",
+  "setPick": "选择",
+  "setPicked": "已选：{count}",
+  "@setPicked": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "setDeletePicked": "删除所选"
 }

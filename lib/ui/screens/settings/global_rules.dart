@@ -9,6 +9,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'widgets.dart';
 
+/// Rules for all profiles deleted on screen and kept in the database until
+/// «Отменить» runs out: deleting there also drops each rule's profile
+/// exclusions and order, which putting it back could not restore. Kept
+/// here, not in the page, so leaving and coming back shows the same.
+final pendingRuleDeletesProvider =
+    NotifierProvider<PendingRuleDeletes, Set<int>>(PendingRuleDeletes.new);
+
+class PendingRuleDeletes extends Notifier<Set<int>> {
+  @override
+  Set<int> build() => const {};
+
+  void add(Iterable<int> ids) => state = {...state, ...ids};
+
+  void remove(Iterable<int> ids) => state = {...state}..removeAll(ids);
+}
+
 /// Rules added over every profile; they survive subscription updates.
 class GlobalRulesView extends ConsumerStatefulWidget {
   const GlobalRulesView({super.key});
@@ -18,133 +34,190 @@ class GlobalRulesView extends ConsumerStatefulWidget {
 }
 
 class _GlobalRulesViewState extends ConsumerState<GlobalRulesView> {
-  /// Deleted on screen, kept in the database until «Отменить» runs out:
-  /// deleting there also drops the rule's profile exclusions and order,
-  /// which putting it back could not restore.
-  final _pending = <int>{};
+  /// Picked for deleting together; null outside «Выбрать».
+  Set<int>? _picked;
 
-  Future<void> _edit(WidgetRef ref, [Rule? rule]) async {
+  Future<void> _edit([Rule? rule]) async {
     final res = await globalState.showCommonDialog<Rule>(
       child: AddOrEditRuleDialog(rule: rule),
     );
     if (res != null) ref.read(globalRulesProvider.notifier).put(res);
   }
 
-  void _delete(BuildContext context, WidgetRef ref, Rule rule) {
+  void _delete(Set<int> ids) {
+    final l = AppLocalizations.of(context);
+    // Works on the container: the toast outlives this page.
     final container = ProviderScope.containerOf(context, listen: false);
-    setState(() => _pending.add(rule.id));
+    container.read(pendingRuleDeletesProvider.notifier).add(ids);
     final toast = showUndoSnackBar(
       context,
-      message: AppLocalizations.of(context).setRuleDeleted,
+      message: ids.length == 1
+          ? l.setRuleDeleted
+          : l.setRulesDeleted(ids.length),
       onUndo: () {},
     );
     toast.closed.then((reason) {
       if (reason != SnackBarClosedReason.action) {
-        container.read(globalRulesProvider.notifier).delAll([rule.id]);
+        container.read(globalRulesProvider.notifier).delAll(ids);
       }
-      if (mounted) setState(() => _pending.remove(rule.id));
+      container.read(pendingRuleDeletesProvider.notifier).remove(ids);
     });
+  }
+
+  Future<void> _deletePicked() async {
+    final picked = _picked;
+    if (picked == null || picked.isEmpty) return;
+    final l = AppLocalizations.of(context);
+    final ok = await showIskraDialog(
+      context: context,
+      icon: IskraIcons.trash,
+      title: l.setRulesDeleteConfirm(picked.length),
+      confirmLabel: l.setDelete,
+      danger: true,
+    );
+    if (!ok || !mounted) return;
+    setState(() => _picked = null);
+    _delete(picked);
   }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final all = ref.watch(globalRulesProvider).value ?? const <Rule>[];
+    final pending = ref.watch(pendingRuleDeletesProvider);
     final rules = [
       for (final r in all)
-        if (!_pending.contains(r.id)) r,
+        if (!pending.contains(r.id)) r,
     ];
     final notifier = ref.read(globalRulesProvider.notifier);
-    return IskraScaffold(
-      appBar: IskraAppBar(
-        title: rules.isEmpty ? '' : l.setGlobalRules,
-        actions: [
-          IskraResetMenuButton(
-            confirmText: l.setGlobalRulesResetText,
-            onReset: () => notifier.delAll(rules.map((r) => r.id)),
-          ),
-        ],
-      ),
-      fab: rules.isEmpty
-          ? null
-          : IskraFab(
-              label: l.setGlobalRulesAdd,
-              icon: IskraIcons.plus,
-              onPressed: () => _edit(ref),
-            ),
-      body: rules.isEmpty
-          ? ListView(
-              children: [
-                IskraLargeTitle(l.setGlobalRules),
-                Padding(
-                  padding: const EdgeInsets.only(top: 48),
-                  child: EmptyState(
-                    icon: IskraIcons.rules,
-                    title: l.setGlobalRulesEmpty,
-                    text: l.setGlobalRulesEmptyText,
-                    actions: [
-                      IskraButton.primary(
-                        label: l.setGlobalRulesAdd,
-                        icon: IskraIcons.plus,
-                        onPressed: () => _edit(ref),
-                      ),
-                    ],
-                  ),
+    final picked = _picked;
+    return PopScope(
+      canPop: picked == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(() => _picked = null);
+      },
+      child: IskraScaffold(
+        appBar: IskraAppBar(
+          title: picked != null
+              ? l.setPicked(picked.length)
+              : rules.isEmpty
+              ? ''
+              : l.setGlobalRules,
+          onBack: picked == null ? null : () => setState(() => _picked = null),
+          actions: [
+            if (picked != null)
+              IskraIconButton(
+                icon: IskraIcons.trash,
+                tooltip: l.setDeletePicked,
+                variant: IskraIconButtonVariant.danger,
+                onPressed: picked.isEmpty ? null : _deletePicked,
+              )
+            else ...[
+              if (rules.length > 1)
+                IskraButton.text(
+                  label: l.setPick,
+                  onPressed: () => setState(() => _picked = {}),
                 ),
-              ],
-            )
-          : ReorderableListView.builder(
-              padding: const EdgeInsets.fromLTRB(
-                IskraSpace.pageX,
-                4,
-                IskraSpace.pageX,
-                96,
+              IskraResetMenuButton(
+                confirmText: l.setGlobalRulesResetText,
+                onReset: () => notifier.delAll(rules.map((r) => r.id)),
               ),
-              header: SetHint(
-                l.setGlobalRulesHint,
-                padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+            ],
+          ],
+        ),
+        fab: rules.isEmpty || picked != null
+            ? null
+            : IskraFab(
+                label: l.setGlobalRulesAdd,
+                icon: IskraIcons.plus,
+                onPressed: _edit,
               ),
-              buildDefaultDragHandles: false,
-              itemCount: rules.length,
-              // Indexes of what is shown, mapped onto the stored list.
-              onReorder: (from, to) => notifier.order(
-                all.indexOf(rules[from]),
-                to < rules.length ? all.indexOf(rules[to]) : all.length,
-              ),
-              itemBuilder: (_, i) {
-                final rule = rules[i];
-                return Padding(
-                  key: ValueKey(rule.id),
-                  padding: const EdgeInsets.only(bottom: IskraSpace.s2),
-                  child: IskraCard(
-                    child: IskraRow(
-                      leading: ReorderableDragStartListener(
-                        index: i,
-                        child: SizedBox.square(
-                          dimension: IskraSize.touch,
-                          child: Center(
-                            child: IskraIcon(
-                              IskraIcons.drag,
-                              color: context.iskra.text3,
-                            ),
-                          ),
+        body: rules.isEmpty
+            ? ListView(
+                children: [
+                  IskraLargeTitle(l.setGlobalRules),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 48),
+                    child: EmptyState(
+                      icon: IskraIcons.rules,
+                      title: l.setGlobalRulesEmpty,
+                      text: l.setGlobalRulesEmptyText,
+                      actions: [
+                        IskraButton.primary(
+                          label: l.setGlobalRulesAdd,
+                          icon: IskraIcons.plus,
+                          onPressed: _edit,
                         ),
-                      ),
-                      title: rule.value,
-                      onTap: () => _edit(ref, rule),
-                      trailing: IskraTrailing.widget(
-                        IskraIconButton(
-                          icon: IskraIcons.trash,
-                          tooltip: l.setDelete,
-                          variant: IskraIconButtonVariant.muted,
-                          onPressed: () => _delete(context, ref, rule),
-                        ),
-                      ),
+                      ],
                     ),
                   ),
-                );
-              },
-            ),
+                ],
+              )
+            : ReorderableListView.builder(
+                padding: const EdgeInsets.fromLTRB(
+                  IskraSpace.pageX,
+                  4,
+                  IskraSpace.pageX,
+                  96,
+                ),
+                header: SetHint(
+                  l.setGlobalRulesHint,
+                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+                ),
+                buildDefaultDragHandles: false,
+                itemCount: rules.length,
+                // Indexes of what is shown, mapped onto the stored list.
+                onReorder: (from, to) => notifier.order(
+                  all.indexOf(rules[from]),
+                  to < rules.length ? all.indexOf(rules[to]) : all.length,
+                ),
+                itemBuilder: (_, i) {
+                  final rule = rules[i];
+                  return Padding(
+                    key: ValueKey(rule.id),
+                    padding: const EdgeInsets.only(bottom: IskraSpace.s2),
+                    child: IskraCard(
+                      child: picked != null
+                          ? IskraRow(
+                              title: rule.value,
+                              trailing: IskraTrailing.checkbox(
+                                picked.contains(rule.id),
+                              ),
+                              onTap: () => setState(
+                                () => picked.contains(rule.id)
+                                    ? picked.remove(rule.id)
+                                    : picked.add(rule.id),
+                              ),
+                            )
+                          : IskraRow(
+                              leading: ReorderableDragStartListener(
+                                index: i,
+                                child: SizedBox.square(
+                                  dimension: IskraSize.touch,
+                                  child: Center(
+                                    child: IskraIcon(
+                                      IskraIcons.drag,
+                                      color: context.iskra.text3,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              title: rule.value,
+                              onTap: () => _edit(rule),
+                              trailing: IskraTrailing.widget(
+                                IskraIconButton(
+                                  icon: IskraIcons.trash,
+                                  tooltip: l.setDelete,
+                                  variant: IskraIconButtonVariant.muted,
+                                  onPressed: () => _delete({rule.id}),
+                                ),
+                              ),
+                            ),
+                    ),
+                  );
+                },
+              ),
+      ),
     );
   }
 }

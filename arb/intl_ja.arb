@@ -1366,5 +1366,15 @@
     }
   },
   "setPasswordUnknown": "接続後",
-  "setPasswordUnknownText": "ポートのログインとパスワードは最初の接続後にわかります。プロファイル、そのスクリプト、または Flint が設定します。"
+  "setPasswordUnknownText": "ポートのログインとパスワードは最初の接続後にわかります。プロファイル、そのスクリプト、または Flint が設定します。",
+  "setRulesDeleted": "{count, plural, other{{count} 件のルールを削除しました}}",
+  "setRulesDeleteConfirm": "{count, plural, other{{count} 件のルールを削除しますか?}}",
+  "setPick": "選択",
+  "setPicked": "選択: {count}",
+  "@setPicked": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "setDeletePicked": "選択したものを削除"
 }
