@@ -39,7 +39,9 @@ class HomeView extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final loaded = ref.watch(profilesStreamProvider.select((s) => s.hasValue));
     final hasProfiles = ref.watch(profilesProvider.select((p) => p.isNotEmpty));
-    final onboarding = ref.watch(onboardingProvider.select((s) => s.active));
+    final onboarding = ref.watch(
+      onboardingProvider.select((s) => s.active || s.editing),
+    );
     return IskraScaffold(
       appBar: IskraAppBar(
         title: l10n.homeAppTitle,

@@ -1,10 +1,13 @@
 // First run: the pasted link becomes a profile, the tunnel comes up and a
 // page loads through it. Each step is shown, and a failure names its step.
 
+import 'dart:async';
+
 import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/ingest/normalize.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/providers/profile_refusal.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/quickstart_verification.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,6 +36,12 @@ class OnboardingState {
 
   /// The submitted text, kept for «Изменить».
   final String text;
+
+  /// «Изменить» reopened the input, also when profiles already exist.
+  final bool editing;
+
+  /// The file the text came from, to name the profile after it.
+  final String? label;
   final Map<OnboardingStep, OnboardingStepState> steps;
 
   /// «vless · qde-xhttp».
@@ -48,6 +57,8 @@ class OnboardingState {
   const OnboardingState({
     this.active = false,
     this.text = '',
+    this.editing = false,
+    this.label,
     this.steps = const {},
     this.linkValue,
     this.serverName,
@@ -72,6 +83,7 @@ class OnboardingState {
   }) => OnboardingState(
     active: active,
     text: text,
+    label: label,
     steps: {...this.steps, ...?steps},
     linkValue: linkValue ?? this.linkValue,
     serverName: serverName ?? this.serverName,
@@ -82,10 +94,12 @@ class OnboardingState {
 
 /// What onboarding needs from the app; tests pass a fake.
 abstract class OnboardingPort {
-  Future<Profile> importText(String text);
+  Future<Profile> importText(String text, {String? label});
 
-  /// Makes [profile] the current one and applies it.
-  Future<void> activate(Profile profile);
+  /// Makes [profile] the current one and waits for the core to apply it.
+  /// Returns why it did not, after removing the refused profile; null when
+  /// it applied.
+  Future<String?> activate(Profile profile);
 
   TunnelControl get tunnel;
 
@@ -100,15 +114,35 @@ class _AppOnboardingPort implements OnboardingPort {
 
   _AppOnboardingPort(this._ref);
 
-  @override
-  Future<Profile> importText(String text) =>
-      appController.importProfileText(text);
+  // A subscription with providers to fetch can take a while.
+  static const _applyWait = Duration(minutes: 2);
 
   @override
-  Future<void> activate(Profile profile) async {
-    appController.putProfile(profile);
-    _ref.read(currentProfileIdProvider.notifier).value = profile.id;
-    await appController.applyProfile(force: true);
+  Future<Profile> importText(String text, {String? label}) =>
+      appController.importProfileText(text, label: label);
+
+  @override
+  Future<String?> activate(Profile profile) async {
+    // Selecting the profile applies it (fullSetup); wait for that apply
+    // instead of running a second one.
+    final applied = Completer<String?>();
+    final sub = _ref.listen(profileApplyResultProvider, (_, next) {
+      if (next != null && next.profileId == profile.id) {
+        if (!applied.isCompleted) applied.complete(next.failure);
+      }
+    });
+    try {
+      appController.putProfile(profile);
+      _ref.read(currentProfileIdProvider.notifier).value = profile.id;
+      final failure = await applied.future.timeout(
+        _applyWait,
+        onTimeout: () => appLocalizations.homeApplyTimeout,
+      );
+      if (failure != null) await appController.deleteProfile(profile.id);
+      return failure;
+    } finally {
+      sub.close();
+    }
   }
 
   @override
@@ -149,18 +183,21 @@ class Onboarding extends Notifier<OnboardingState> {
 
   OnboardingPort get _port => ref.read(onboardingPortProvider);
 
-  Future<void> submit(String text) async {
+  /// Imports [text] (a link, or a file's content named [label]) and checks
+  /// the first connection step by step.
+  Future<void> submit(String text, {String? label}) async {
     final t = text.trim();
     if (t.isEmpty || state.busy) return;
     final run = ++_run;
     state = OnboardingState(
       active: true,
-      text: t,
+      text: label == null ? t : '',
+      label: label,
       steps: const {OnboardingStep.link: OnboardingStepState.running},
     );
     final Profile profile;
     try {
-      profile = await _port.importText(t);
+      profile = await _port.importText(t, label: label);
     } on ProfileImportError catch (e) {
       if (run != _run) return;
       state = state.copyWith(
@@ -173,12 +210,25 @@ class Onboarding extends Notifier<OnboardingState> {
     if (run != _run) return;
     final described = describeImported(t, profile);
     state = state.copyWith(
-      steps: {OnboardingStep.link: OnboardingStepState.ok},
+      steps: {OnboardingStep.link: OnboardingStepState.running},
       linkValue: described.value,
       serverName: described.name,
     );
-    await _port.activate(profile);
+    // The step stays running until the core has taken the profile: a
+    // config it refuses is the link's failure, not the tunnel's.
+    final refused = await _port.activate(profile);
     if (run != _run) return;
+    if (refused != null) {
+      state = state.copyWith(
+        steps: {OnboardingStep.link: OnboardingStepState.failed},
+        error: OnboardingError.link,
+        reason: refused,
+      );
+      return;
+    }
+    state = state.copyWith(
+      steps: {OnboardingStep.link: OnboardingStepState.ok},
+    );
     await _connect(run);
   }
 
@@ -238,7 +288,7 @@ class Onboarding extends Notifier<OnboardingState> {
   /// «Изменить»: back to the input with the text kept.
   void edit() {
     _run++;
-    state = OnboardingState(text: state.text);
+    state = OnboardingState(text: state.text, editing: true);
   }
 
   /// «Отменить» and «Позже»: stops the start; a saved profile stays.

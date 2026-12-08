@@ -38,15 +38,21 @@ class _FakePort implements OnboardingPort {
   final List<bool> verdicts = [];
   int verifies = 0;
   Profile? activated;
+  String? activateFailure;
+  String? importedLabel;
 
   @override
-  Future<Profile> importText(String text) async {
+  Future<Profile> importText(String text, {String? label}) async {
     if (importError != null) throw importError!;
-    return Profile.normal(label: 'Imported');
+    importedLabel = label;
+    return Profile.normal(label: label ?? 'Imported');
   }
 
   @override
-  Future<void> activate(Profile profile) async => activated = profile;
+  Future<String?> activate(Profile profile) async {
+    activated = profile;
+    return activateFailure;
+  }
 
   @override
   Future<bool> verify() async {
@@ -148,6 +154,49 @@ void main() {
     expect(port.verifies, 0);
   });
 
+  test(
+    'a profile the core refuses fails on the link step, no tunnel',
+    () async {
+      port.activateFailure = 'unknown key tun.stack';
+      await flow().submit(_link);
+      expect(state().error, OnboardingError.link);
+      expect(state().reason, 'unknown key tun.stack');
+      expect(state().step(OnboardingStep.link), OnboardingStepState.failed);
+      expect(port.tunnel.starts, 0);
+    },
+  );
+
+  test('the link step runs until the profile is applied', () async {
+    final applied = Completer<String?>();
+    final slow = _SlowPort(applied);
+    container = ProviderContainer(
+      overrides: [onboardingPortProvider.overrideWithValue(slow)],
+    );
+    addTearDown(container.dispose);
+    final run = flow().submit(_link);
+    await Future<void>.delayed(Duration.zero);
+    expect(state().step(OnboardingStep.link), OnboardingStepState.running);
+    applied.complete(null);
+    await run;
+    expect(state().active, isFalse);
+  });
+
+  test('a file goes through the same steps under its own name', () async {
+    await flow().submit('proxies: []', label: 'home.yaml');
+    expect(port.importedLabel, 'home.yaml');
+    expect(port.tunnel.starts, 1);
+  });
+
+  test('«Изменить» keeps the input open with the text', () async {
+    port.importError = const ProfileImportError('No servers found');
+    await flow().submit('hello');
+    flow().edit();
+    expect(state().editing, isTrue);
+    expect(state().text, 'hello');
+    await flow().cancel();
+    expect(state().editing, isFalse);
+  });
+
   test('describes a subscription by its host', () {
     final d = describeImported(
       'https://sub.example.com/x',
@@ -195,4 +244,13 @@ void main() {
       },
     );
   });
+}
+
+class _SlowPort extends _FakePort {
+  final Completer<String?> applied;
+
+  _SlowPort(this.applied);
+
+  @override
+  Future<String?> activate(Profile profile) => applied.future;
 }

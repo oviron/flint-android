@@ -253,6 +253,26 @@ void main() {
       expect(find.byTooltip('Диагностика'), findsOneWidget);
     });
 
+    testWidgets('«Изменить» with profiles reopens the input with a way out', (
+      tester,
+    ) async {
+      await pumpHome(
+        tester,
+        const HomeView(),
+        overrides: [
+          ...homeOverrides(),
+          onboardingProvider.overrideWith(
+            () => _FixedOnboarding(
+              const OnboardingState(text: 'vless://typo', editing: true),
+            ),
+          ),
+        ],
+      );
+      expect(find.text('Добавьте профиль'), findsOneWidget);
+      expect(find.text('vless://typo'), findsOneWidget);
+      expect(find.text('Отменить'), findsOneWidget);
+    });
+
     testWidgets('the check shows each step as it goes', (tester) async {
       await pumpHome(
         tester,
@@ -321,6 +341,7 @@ void main() {
         expect(find.text(action), findsOneWidget);
         if (error == OnboardingError.check) {
           expect(find.text('Диагностика'), findsOneWidget);
+          expect(find.text('Другая ссылка'), findsOneWidget);
           expect(text('qde-xhttp не ответил'), findsOneWidget);
         }
       });

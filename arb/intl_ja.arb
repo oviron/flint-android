@@ -1031,5 +1031,7 @@
       "kept": {}
     }
   },
-  "homeApplyingTitle": "適用中…"
+  "homeApplyingTitle": "適用中…",
+  "homeApplyTimeout": "プロファイルが時間内に適用されませんでした",
+  "homeOtherLink": "別のリンク"
 }

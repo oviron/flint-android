@@ -10,7 +10,9 @@ import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'onboarding_controller.dart';
 import 'home_state.dart';
 
 /// The add sheet: the clipboard first, then QR, file, link and an empty
@@ -43,14 +45,25 @@ String clipboardPreview(AppLocalizations l10n, String text) {
 Future<String?> scanCode(BuildContext context) =>
     BaseNavigator.push<String>(context, const ScanPage());
 
-class AddProfileSheetBody extends StatefulWidget {
+/// A pasted or scanned key goes through the same checked first connection
+/// as onboarding; a subscription address is only added, as before.
+void importText(WidgetRef ref, String text) {
+  if (isSubscriptionUrl(text)) {
+    unawaited(appController.addProfileFromText(text));
+  } else {
+    unawaited(ref.read(onboardingProvider.notifier).submit(text));
+  }
+}
+
+class AddProfileSheetBody extends ConsumerStatefulWidget {
   const AddProfileSheetBody({super.key});
 
   @override
-  State<AddProfileSheetBody> createState() => _AddProfileSheetBodyState();
+  ConsumerState<AddProfileSheetBody> createState() =>
+      _AddProfileSheetBodyState();
 }
 
-class _AddProfileSheetBodyState extends State<AddProfileSheetBody> {
+class _AddProfileSheetBodyState extends ConsumerState<AddProfileSheetBody> {
   String? _clipboard;
 
   @override
@@ -65,7 +78,7 @@ class _AddProfileSheetBodyState extends State<AddProfileSheetBody> {
 
   void _import(String text) {
     Navigator.of(context).pop();
-    unawaited(appController.addProfileFromText(text));
+    importText(ref, text);
   }
 
   Future<void> _scan() async {
@@ -73,7 +86,7 @@ class _AddProfileSheetBodyState extends State<AddProfileSheetBody> {
     final text = await scanCode(context);
     if (text == null) return;
     navigator.pop();
-    unawaited(appController.addProfileFromText(text));
+    importText(ref, text);
   }
 
   void _file() {
@@ -183,14 +196,14 @@ class _AddProfileSheetBodyState extends State<AddProfileSheetBody> {
 }
 
 /// The «Ссылка» page of the add sheet: an address typed by hand.
-class AddLinkPage extends StatefulWidget {
+class AddLinkPage extends ConsumerStatefulWidget {
   const AddLinkPage({super.key});
 
   @override
-  State<AddLinkPage> createState() => _AddLinkPageState();
+  ConsumerState<AddLinkPage> createState() => _AddLinkPageState();
 }
 
-class _AddLinkPageState extends State<AddLinkPage> {
+class _AddLinkPageState extends ConsumerState<AddLinkPage> {
   final _controller = TextEditingController();
   String? _error;
 
@@ -207,7 +220,7 @@ class _AddLinkPageState extends State<AddLinkPage> {
       return;
     }
     Navigator.of(context).pop();
-    unawaited(appController.addProfileFromText(text));
+    importText(ref, text);
   }
 
   @override

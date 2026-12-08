@@ -475,6 +475,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeAllServers": MessageLookupByLibrary.simpleMessage("All servers"),
     "homeAllow": MessageLookupByLibrary.simpleMessage("Allow"),
     "homeAppTitle": MessageLookupByLibrary.simpleMessage("Flint"),
+    "homeApplyTimeout": MessageLookupByLibrary.simpleMessage(
+      "The profile didn\'t apply in time",
+    ),
     "homeApplying": MessageLookupByLibrary.simpleMessage("applying…"),
     "homeApplyingTitle": MessageLookupByLibrary.simpleMessage("Applying…"),
     "homeCancelConnect": MessageLookupByLibrary.simpleMessage(
@@ -610,6 +613,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "A subscription or server link. Flint works out the format.",
     ),
     "homeOnboardTitle": MessageLookupByLibrary.simpleMessage("Add a profile"),
+    "homeOtherLink": MessageLookupByLibrary.simpleMessage("Another link"),
     "homeOtherWays": MessageLookupByLibrary.simpleMessage("Or another way"),
     "homePasteAndConnect": MessageLookupByLibrary.simpleMessage(
       "Paste and connect",

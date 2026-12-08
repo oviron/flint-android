@@ -1031,5 +1031,7 @@
       "kept": {}
     }
   },
-  "homeApplyingTitle": "Применяем…"
+  "homeApplyingTitle": "Применяем…",
+  "homeApplyTimeout": "Профиль не применился вовремя",
+  "homeOtherLink": "Другая ссылка"
 }

@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
+import 'package:flint/providers/database.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
@@ -62,11 +65,24 @@ class _OnboardingInputState extends ConsumerState<OnboardingInput> {
     if (text != null) _submit(text);
   }
 
+  // A file goes through the same steps as a link, named after the file.
+  Future<void> _file() async {
+    final file = await appController.safeRun(picker.pickerFile);
+    final bytes = file?.bytes;
+    if (file == null || bytes == null) return;
+    unawaited(
+      ref
+          .read(onboardingProvider.notifier)
+          .submit(utf8.decode(bytes, allowMalformed: true), label: file.name),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = context.iskra;
     final clipboard = _clipboard;
+    final hasProfiles = ref.watch(profilesProvider.select((p) => p.isNotEmpty));
     return ListView(
       padding: const EdgeInsets.fromLTRB(
         IskraSpace.pageX,
@@ -167,11 +183,21 @@ class _OnboardingInputState extends ConsumerState<OnboardingInput> {
                 label: l10n.homeFile,
                 icon: IskraIcons.file,
                 expand: true,
-                onPressed: () => unawaited(appController.addProfileFormFile()),
+                onPressed: () => unawaited(_file()),
               ),
             ),
           ],
         ),
+        if (hasProfiles) ...[
+          const SizedBox(height: IskraSpace.s3),
+          Center(
+            child: IskraButton.text(
+              label: l10n.actionCancel,
+              onPressed: () =>
+                  unawaited(ref.read(onboardingProvider.notifier).cancel()),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -281,6 +307,11 @@ class _Failed extends ConsumerWidget {
           large: true,
           expand: true,
           onPressed: () => IskraRoutes.openDiagnostics(context),
+        ),
+        IskraButton.text(
+          label: l10n.homeOtherLink,
+          expand: true,
+          onPressed: flow.edit,
         ),
         later,
       ],

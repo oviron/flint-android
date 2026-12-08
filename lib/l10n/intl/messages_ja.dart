@@ -411,6 +411,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeAllServers": MessageLookupByLibrary.simpleMessage("すべてのサーバー"),
     "homeAllow": MessageLookupByLibrary.simpleMessage("許可"),
     "homeAppTitle": MessageLookupByLibrary.simpleMessage("Flint"),
+    "homeApplyTimeout": MessageLookupByLibrary.simpleMessage(
+      "プロファイルが時間内に適用されませんでした",
+    ),
     "homeApplying": MessageLookupByLibrary.simpleMessage("適用中…"),
     "homeApplyingTitle": MessageLookupByLibrary.simpleMessage("適用中…"),
     "homeCancelConnect": MessageLookupByLibrary.simpleMessage("接続をキャンセル"),
@@ -516,6 +519,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "サブスクリプションまたはサーバーのリンク。形式はFlintが判断します。",
     ),
     "homeOnboardTitle": MessageLookupByLibrary.simpleMessage("プロファイルを追加"),
+    "homeOtherLink": MessageLookupByLibrary.simpleMessage("別のリンク"),
     "homeOtherWays": MessageLookupByLibrary.simpleMessage("または別の方法で"),
     "homePasteAndConnect": MessageLookupByLibrary.simpleMessage("貼り付けて接続"),
     "homePasteClipboard": MessageLookupByLibrary.simpleMessage("クリップボードから貼り付け"),

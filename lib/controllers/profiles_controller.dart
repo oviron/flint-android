@@ -175,14 +175,14 @@ extension ProfilesControllerExt on AppController {
     }, title: appLocalizations.addProfile);
     if (profile != null) {
       putProfile(profile);
-      await _connectAndVerifyQuickStart(profile);
+      await _connectQuickStart(profile);
     }
   }
 
   /// Turns pasted or scanned [raw] text into a saved profile, without moving
   /// the screen or connecting. Throws [ProfileImportError] when it does not
   /// import, so onboarding can say which step failed.
-  Future<Profile> importProfileText(String raw) async {
+  Future<Profile> importProfileText(String raw, {String? label}) async {
     final text = raw.trim();
     try {
       if (isSubscriptionUrl(text)) {
@@ -196,7 +196,7 @@ extension ProfilesControllerExt on AppController {
         throw ProfileImportError(appLocalizations.quickStartNoServers);
       }
       return await Profile.normal(
-        label: _quickStartLabel(text),
+        label: label ?? _quickStartLabel(text),
       ).saveFile(bytes);
     } on ProfileImportError {
       rethrow;
@@ -217,14 +217,13 @@ extension ProfilesControllerExt on AppController {
     return profile;
   }
 
-  // Quick-start onboarding: a freshly pasted key auto-connects and the 204
-  // honesty gate probes the tunnel, so the user sees a real "verified" (or an
-  // honest failure) instead of a green light that never loads a page.
-  Future<void> _connectAndVerifyQuickStart(Profile profile) async {
+  // A freshly pasted key connects as soon as the core has taken it; Home
+  // then checks the tunnel and says whether a page loads through it.
+  Future<void> _connectQuickStart(Profile profile) async {
     _ref.read(currentProfileIdProvider.notifier).value = profile.id;
-    await applyProfile(force: true);
+    if (!await applyProfile(force: true)) return;
+    // Home checks the tunnel itself once it is up.
     await updateStatus(true);
-    unawaited(_ref.read(quickStartVerificationProvider.notifier).run());
   }
 
   Future<Uint8List?> _quickStartBytes(String text) async {

@@ -7356,6 +7356,26 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `The profile didn't apply in time`
+  String get homeApplyTimeout {
+    return Intl.message(
+      'The profile didn\'t apply in time',
+      name: 'homeApplyTimeout',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Another link`
+  String get homeOtherLink {
+    return Intl.message(
+      'Another link',
+      name: 'homeOtherLink',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

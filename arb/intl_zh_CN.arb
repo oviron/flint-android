@@ -1031,5 +1031,7 @@
       "kept": {}
     }
   },
-  "homeApplyingTitle": "正在应用…"
+  "homeApplyingTitle": "正在应用…",
+  "homeApplyTimeout": "配置未能及时应用",
+  "homeOtherLink": "换一个链接"
 }

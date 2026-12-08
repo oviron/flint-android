@@ -481,6 +481,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeAllServers": MessageLookupByLibrary.simpleMessage("Все серверы"),
     "homeAllow": MessageLookupByLibrary.simpleMessage("Разрешить"),
     "homeAppTitle": MessageLookupByLibrary.simpleMessage("Flint"),
+    "homeApplyTimeout": MessageLookupByLibrary.simpleMessage(
+      "Профиль не применился вовремя",
+    ),
     "homeApplying": MessageLookupByLibrary.simpleMessage("применяем…"),
     "homeApplyingTitle": MessageLookupByLibrary.simpleMessage("Применяем…"),
     "homeCancelConnect": MessageLookupByLibrary.simpleMessage(
@@ -622,6 +625,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeOnboardTitle": MessageLookupByLibrary.simpleMessage(
       "Добавьте профиль",
     ),
+    "homeOtherLink": MessageLookupByLibrary.simpleMessage("Другая ссылка"),
     "homeOtherWays": MessageLookupByLibrary.simpleMessage(
       "Или другим способом",
     ),
