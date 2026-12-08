@@ -1,0 +1,143 @@
+import 'package:flint/services/routing_model.dart';
+import 'package:flint/ui/iskra/iskra.dart';
+import 'package:flint/ui/screens/editor/b/group_form_screen.dart';
+import 'package:flint/ui/screens/editor/b/groups_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'fakes.dart';
+
+Finder _field(String label) => find.descendant(
+  of: find.ancestor(
+    of: find.text(label),
+    matching: find.byType(IskraTextField),
+  ),
+  matching: find.byType(TextField),
+);
+
+void main() {
+  testWidgets('lists groups with how they pick and where nodes come from', (
+    tester,
+  ) async {
+    await pumpEditorScreen(
+      tester,
+      const GroupsScreen(profileId: sampleProfileId),
+      repo: FakeProfileEditRepo(),
+    );
+    expect(find.text('Группы'), findsOneWidget);
+    expect(find.text('Mobile.yaml · 4 группы'), findsOneWidget);
+    expect(find.text('VPN'), findsOneWidget);
+    expect(find.text('Вручную'), findsOneWidget);
+    expect(find.text('Авто'), findsNWidgets(2));
+    expect(find.text('Резерв'), findsOneWidget);
+    expect(find.text('из подписки blanc'), findsOneWidget);
+    expect(find.text('2 узла'), findsNWidgets(2));
+    expect(find.byTooltip('Создать группу'), findsOneWidget);
+  });
+
+  testWidgets('the form shows the mode with a line on what it does', (
+    tester,
+  ) async {
+    await pumpEditorScreen(
+      tester,
+      const GroupFormScreen(profileId: sampleProfileId, groupName: 'qde'),
+      repo: FakeProfileEditRepo(),
+    );
+    expect(find.text('Группа · Mobile.yaml'), findsOneWidget);
+    expect(find.text('КАК ВЫБИРАТЬ УЗЕЛ'), findsOneWidget);
+    expect(find.text('Сам берёт узел с наименьшей задержкой'), findsOneWidget);
+    expect(find.text('Выбрать узлы'), findsOneWidget);
+    expect(find.text('Из подписки'), findsOneWidget);
+    expect(find.text('qde-xhttp'), findsOneWidget);
+    expect(find.text('Точнее'), findsOneWidget);
+    expect(find.text('Проверка раз в 90 с'), findsOneWidget);
+
+    await tester.tap(find.text('Резерв'));
+    await tester.pumpAndSettle();
+    expect(find.text('Берёт первый рабочий узел по порядку'), findsOneWidget);
+  });
+
+  testWidgets('saving writes the mode and members and keeps the test URL', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo();
+    await pumpEditorScreen(
+      tester,
+      const GroupFormScreen(profileId: sampleProfileId, groupName: 'qde'),
+      repo: repo,
+    );
+    await tester.tap(find.text('Резерв'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Добавить узел'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ru-up').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+
+    final qde = repo.model.groups.whereType<SmartGroup>().singleWhere(
+      (g) => g.name == 'qde',
+    );
+    expect(qde.behavior, GroupBehavior.failover);
+    expect(qde.members, ['qde-xhttp', 'ru-up']);
+    expect(qde.url, 'http://example.com/204');
+    expect(qde.interval, 90);
+  });
+
+  testWidgets('a group a rule points to is not deleted, with the reason', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo();
+    await pumpEditorScreen(
+      tester,
+      const GroupFormScreen(profileId: sampleProfileId, groupName: 'video'),
+      repo: repo,
+    );
+    await tester.tap(find.byTooltip('Ещё: дублировать, удалить'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Удалить'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Нельзя удалить: на группу ссылается правило 2'),
+      findsOneWidget,
+    );
+    expect(find.text('Показать'), findsOneWidget);
+    expect(repo.writes, 0);
+  });
+
+  testWidgets('Дублировать adds a copy of the group', (tester) async {
+    final repo = FakeProfileEditRepo();
+    await pumpEditorScreen(
+      tester,
+      const GroupFormScreen(profileId: sampleProfileId, groupName: 'qde'),
+      repo: repo,
+    );
+    await tester.tap(find.byTooltip('Ещё: дублировать, удалить'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Дублировать'));
+    await tester.pumpAndSettle();
+    expect(repo.model.groups.map((g) => g.name), contains('qde-2'));
+    expect(find.text('Добавлена копия: qde-2'), findsOneWidget);
+  });
+
+  testWidgets('a new group needs a free name', (tester) async {
+    final repo = FakeProfileEditRepo();
+    await pumpEditorScreen(
+      tester,
+      const GroupFormScreen(profileId: sampleProfileId),
+      repo: repo,
+    );
+    expect(find.text('Новая группа'), findsOneWidget);
+    await tester.enterText(_field('Название'), 'VPN');
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(find.text('Такое имя уже есть'), findsOneWidget);
+
+    await tester.enterText(_field('Название'), 'games');
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    final games = repo.model.groups.last as SmartGroup;
+    expect(games.name, 'games');
+    expect(games.members, ['qde-xhttp', 'ru-up']);
+  });
+}

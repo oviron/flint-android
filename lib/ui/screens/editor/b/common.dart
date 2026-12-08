@@ -1,0 +1,196 @@
+import 'package:flint/l10n/l10n.dart';
+import 'package:flint/profile_routing/model_edits.dart';
+import 'package:flint/providers/providers.dart';
+import 'package:flint/services/routing_model.dart';
+import 'package:flint/ui/iskra/iskra.dart';
+import 'package:flint/models/models.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// The profile's name for subtitles («Mobile.yaml»).
+String profileLabel(WidgetRef ref, int profileId) =>
+    ref.watch(profileProvider(profileId))?.realLabel ?? '';
+
+/// Tells that the core refused a change; the draft stays where it was.
+void showCoreRefusal(BuildContext context, String error) {
+  showIskraToast(
+    context,
+    AppLocalizations.of(context).edBCoreRefused(error),
+    icon: IskraIcons.error,
+    tone: IskraTone.danger,
+  );
+}
+
+/// «Через VPN», «Мимо VPN», «Блок» or the scenario's name.
+String destinationLabel(AppLocalizations l10n, Destination d) => switch (d) {
+  ToVpn() => l10n.routeViaVpn,
+  ToBypass() => l10n.routeDirect,
+  ToBlock() => l10n.routeBlock,
+  ToScenario(:final name) => l10n.edBDestScenario(name),
+};
+
+/// Why a group or a server cannot be deleted, in words.
+String blockedMessage(
+  AppLocalizations l10n,
+  BlockingUse use, {
+  required bool group,
+  required String name,
+}) => switch (use) {
+  RuleUse(:final number) =>
+    group
+        ? l10n.edBBlockedGroupRule(number)
+        : l10n.edBBlockedServerRule(name, number),
+  ScenarioUse(:final scenario) =>
+    group
+        ? l10n.edBBlockedGroupScenario(scenario)
+        : l10n.edBBlockedServerScenario(name, scenario),
+  FallbackUse() =>
+    group ? l10n.edBBlockedGroupFallback : l10n.edBBlockedServerFallback(name),
+  ChainUse(:final node) =>
+    group
+        ? l10n.edBBlockedGroupChain(node)
+        : l10n.edBBlockedServerChain(name, node),
+  OtherUse() => l10n.routingDeleteInUse,
+};
+
+/// A sheet with one text field and «Готово»; returns the text or null.
+Future<String?> showTextSheet(
+  BuildContext context, {
+  required String title,
+  required String label,
+  String initial = '',
+  String? hint,
+  String? helper,
+  bool mono = false,
+  int? maxLines = 1,
+  TextInputType? keyboardType,
+  List<TextInputFormatter>? inputFormatters,
+}) {
+  return showIskraSheet<String>(
+    context: context,
+    title: title,
+    builder: (_) => _TextSheetBody(
+      label: label,
+      initial: initial,
+      hint: hint,
+      helper: helper,
+      mono: mono,
+      maxLines: maxLines,
+      keyboardType: keyboardType,
+      inputFormatters: inputFormatters,
+    ),
+  );
+}
+
+class _TextSheetBody extends StatefulWidget {
+  final String label;
+  final String initial;
+  final String? hint;
+  final String? helper;
+  final bool mono;
+  final int? maxLines;
+  final TextInputType? keyboardType;
+  final List<TextInputFormatter>? inputFormatters;
+
+  const _TextSheetBody({
+    required this.label,
+    required this.initial,
+    this.hint,
+    this.helper,
+    required this.mono,
+    required this.maxLines,
+    this.keyboardType,
+    this.inputFormatters,
+  });
+
+  @override
+  State<_TextSheetBody> createState() => _TextSheetBodyState();
+}
+
+class _TextSheetBodyState extends State<_TextSheetBody> {
+  late final _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _done() => Navigator.of(context).pop(_controller.text);
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: IskraSpace.s4,
+      children: [
+        IskraTextField(
+          label: widget.label,
+          controller: _controller,
+          hint: widget.hint,
+          helper: widget.helper,
+          mono: widget.mono,
+          maxLines: widget.maxLines,
+          autofocus: true,
+          keyboardType: widget.keyboardType,
+          inputFormatters: widget.inputFormatters,
+          textInputAction: widget.maxLines == 1 ? TextInputAction.done : null,
+          onSubmitted: widget.maxLines == 1 ? (_) => _done() : null,
+        ),
+        IskraButton.primary(
+          label: l10n.actionDone,
+          expand: true,
+          onPressed: _done,
+        ),
+      ],
+    );
+  }
+}
+
+/// A sheet of radio rows; returns the picked value or null.
+Future<T?> showChoiceSheet<T>(
+  BuildContext context, {
+  required String title,
+  required List<(T, String)> options,
+  T? selected,
+}) {
+  return showIskraSheet<T>(
+    context: context,
+    title: title,
+    builder: (sheet) => IskraCardList(
+      children: [
+        for (final (value, label) in options)
+          IskraRow(
+            title: label,
+            selected: value == selected,
+            trailing: IskraTrailing.radio(value == selected),
+            onTap: () => Navigator.of(sheet).pop(value),
+          ),
+      ],
+    ),
+  );
+}
+
+/// How a hidden secret is shown.
+const secretMask = '••••••••';
+
+/// The loading state of an editor page.
+class EditorLoading extends StatelessWidget {
+  const EditorLoading({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(IskraSpace.pageX),
+      children: const [
+        Skeleton(shape: SkeletonShape.box, height: 56),
+        SizedBox(height: 8),
+        Skeleton(shape: SkeletonShape.box, height: 56),
+        SizedBox(height: 8),
+        Skeleton(shape: SkeletonShape.box, height: 56),
+      ],
+    );
+  }
+}

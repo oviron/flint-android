@@ -1,0 +1,182 @@
+import 'package:flint/ingest/normalize.dart';
+import 'package:flint/ingest/pipeline.dart';
+import 'package:flint/l10n/l10n.dart';
+import 'package:flint/models/models.dart';
+import 'package:flint/providers/database.dart';
+import 'package:flint/services/routing_model.dart';
+import 'package:flint/ui/iskra/theme.dart';
+import 'package:flint/ui/screens/editor/b/profile_edit_repo.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+
+/// Made-up profile with a VLESS Reality node carrying keys the form does
+/// not know, a subscription, and groups referenced by rules.
+const sampleProfile = '''
+mode: rule
+proxies:
+  - name: qde-xhttp
+    type: vless
+    server: 203.0.113.10
+    port: 443
+    uuid: 00000000-0000-4000-8000-000000000001
+    tls: true
+    servername: cdn.example.com
+    client-fingerprint: firefox
+    network: xhttp
+    reality-opts: {public-key: FAKEKEY, short-id: abcd}
+    xhttp-opts: {path: /qde, mode: auto}
+    smux: {enabled: true}
+  - {name: ru-up, type: trojan, server: ru.example.com, port: 443, password: fake}
+proxy-providers:
+  blanc:
+    type: http
+    url: https://sub.example.com/blanc
+    path: ./providers/blanc.yaml
+proxy-groups:
+  - {name: VPN, type: select, proxies: [qde, ru-up]}
+  - {name: qde, type: url-test, proxies: [qde-xhttp], url: http://example.com/204, interval: 90}
+  - {name: Blanc, type: url-test, use: [blanc]}
+  - {name: video, type: fallback, proxies: [qde-xhttp, ru-up]}
+rule-providers:
+  ru-blocked:
+    type: http
+    behavior: domain
+    format: text
+    url: https://lists.example.com/ru-blocked.txt
+    path: ./ruleset/ru-blocked.txt
+rules:
+  - RULE-SET,ru-blocked,VPN
+  - DOMAIN-SUFFIX,video.example.com,video
+  - MATCH,VPN
+''';
+
+/// An in-memory profile file: writes go through the routing model, and a
+/// set [refusal] plays a core that refuses the next write.
+class FakeProfileEditRepo implements ProfileEditRepo {
+  String yaml;
+  String? refusal;
+  int writes = 0;
+  bool deleted = false;
+  int reapplies = 0;
+
+  FakeProfileEditRepo([this.yaml = sampleProfile]);
+
+  RoutingModel get model => RoutingModel.fromYaml(yaml);
+
+  @override
+  Future<String> readYaml(int profileId) async => yaml;
+
+  @override
+  Future<RoutingModel> readModel(int profileId) async => model;
+
+  @override
+  Future<String?> writeModel(int profileId, RoutingModel model) async {
+    final error = refusal;
+    if (error != null) return error;
+    yaml = model.toYaml(yaml);
+    writes++;
+    return null;
+  }
+
+  @override
+  Future<String?> writeYaml(int profileId, String text) async {
+    final error = refusal;
+    if (error != null) return error;
+    yaml = text;
+    writes++;
+    return null;
+  }
+
+  @override
+  Future<String> compiledYaml(int profileId) async => yaml;
+
+  // The pure part of the pipeline: inline links only, no fetch.
+  @override
+  Future<Ingested> ingest(String input) async {
+    if (isSubscriptionUrl(input)) throw StateError('no network in tests');
+    return (
+      normalized: normalize(input),
+      meta: (userinfo: null, title: null, disposition: null, updateHours: null),
+      body: input,
+    );
+  }
+
+  @override
+  Future<bool> exportProfile(int profileId) async => true;
+
+  @override
+  Future<void> deleteProfile(int profileId) async => deleted = true;
+
+  @override
+  Future<String?> pickTextFile() async => 'one.example\ntwo.example';
+
+  @override
+  void reapply() => reapplies++;
+
+  @override
+  Future<String> updateRuleProvider(ExternalProvider provider) async => '';
+}
+
+const sampleProfileId = 7;
+
+const sampleProfileRow = Profile(
+  id: sampleProfileId,
+  label: 'Mobile.yaml',
+  url: 'https://sub.example.com/mobile',
+  autoUpdateDuration: Duration(days: 1),
+);
+
+/// The profiles list without the database.
+class FakeProfiles extends Profiles {
+  final List<Profile> initial;
+
+  FakeProfiles(this.initial);
+
+  @override
+  List<Profile> build() => initial;
+
+  @override
+  void updateProfile(int profileId, Profile Function(Profile profile) builder) {
+    state = [for (final p in state) p.id == profileId ? builder(p) : p];
+  }
+}
+
+/// Pumps [screen] in a Russian Iskra app over [repo] and the profiles.
+Future<void> pumpEditorScreen(
+  WidgetTester tester,
+  Widget screen, {
+  required FakeProfileEditRepo repo,
+  List<Override> overrides = const [],
+  List<Profile>? profiles,
+}) async {
+  tester.view.physicalSize = const Size(1170, 2532);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        profileEditRepoProvider.overrideWithValue(repo),
+        profilesProvider.overrideWith(
+          () => FakeProfiles(profiles ?? [sampleProfileRow]),
+        ),
+        ...overrides,
+      ],
+      child: MaterialApp(
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.delegate.supportedLocales,
+        locale: const Locale('ru'),
+        theme: buildIskraTheme(brightness: Brightness.dark),
+        home: screen,
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}

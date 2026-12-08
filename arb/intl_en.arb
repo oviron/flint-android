@@ -347,14 +347,9 @@
   "appendSystemDns": "Append System DNS",
   "appendSystemDnsTip": "Forcefully append system DNS to the configuration",
   "editRule": "Edit rule",
-  "overrideMode": "Override mode",
-  "standardModeDesc": "Standard mode, override basic configuration, provide simple rule addition capability",
-  "scriptModeDesc": "Script mode, use external extension scripts, provide one-click override configuration capability",
   "addedRules": "Added rules",
   "controlGlobalAddedRules": "Control global added rules",
   "overrideScript": "Override script",
-  "goToConfigureScript": "Go to configure script",
-  "editGlobalRules": "Edit global rules",
   "externalFetch": "External fetch",
   "confirmForceCrashCore": "Are you sure you want to force crash the core?",
   "confirmClearAllData": "Are you sure you want to clear all data?",
@@ -523,18 +518,8 @@
   "routingEverythingElse": "Everything else",
   "routingCheckedTopToBottom": "Checked top to bottom",
   "routingAppBypass": "Bypass VPN",
-  "routingAddServer": "Add server",
-  "routingServerHint": "Paste a link or subscription URL",
-  "routingNoServers": "No servers yet",
   "routingImportFailed": "Couldn't read that link",
-  "routingServerAdded": "Server added",
   "routingSubscriptionAdded": "Subscription added",
-  "routingSubscription": "Subscription",
-  "routingCreateGroup": "Create group",
-  "routingGroupAuto": "Auto (fastest)",
-  "routingGroupFailover": "Failover",
-  "routingGroupManual": "Manual pick",
-  "routingGroupNameHint": "Group name",
   "routingConnection": "Connection",
   "routingGlobalRules": "Global rules",
   "routingGlobalRulesCount": "{count} rules",
@@ -555,19 +540,10 @@
   "routingGroupsSubtitle": "How servers are chosen",
   "routingServerCount": "{count} servers",
   "routingRename": "Rename",
-  "routingRawGroupHint": "This group is advanced; edit it in raw YAML",
-  "routingNoGroups": "No groups yet",
-  "routingGroupVia": "via {source}",
-  "routingEditGroup": "Edit group",
-  "routingGroupSource": "Source",
-  "routingGroupBehavior": "Mode",
-  "routingGroupSourceServers": "Pick servers",
-  "routingGroupSourceSubscription": "From a subscription",
   "routingGroupFilter": "Filter (regex)",
   "routingGroupFilterHint": "e.g. main|premium",
   "routingGroupInterval": "Test interval (seconds)",
   "routingGroupLazy": "Lazy testing",
-  "routingListBehavior": "Match type",
   "routingBehaviorDomain": "Domains",
   "routingBehaviorIpcidr": "IP ranges",
   "routingBehaviorClassical": "Mixed rules",
@@ -615,7 +591,6 @@
   "routingLogicOperator": "Match when",
   "routingConditions": "Conditions",
   "routingAddCondition": "Add condition",
-  "routingEditProxy": "Edit server",
   "routingSubscriptionUrl": "Subscription URL",
   "routingGroupTestUrl": "Health-check URL",
   "routingGroupTolerance": "Tolerance (ms)",
@@ -802,5 +777,404 @@
   "powerDisconnect": "Disconnect",
   "saveChangesTitle": "Save changes?",
   "actionDiscard": "Don't save",
-  "resetConfirmTitle": "Reset to defaults?"
+  "resetConfirmTitle": "Reset to defaults?",
+  "edBNodesTitle": "Nodes",
+  "edBNodeCount": "{count, plural, =1{1 node} other{{count} nodes}}",
+  "@edBNodeCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBNodesSearchHint": "Search nodes",
+  "edBDuplicateNode": "Duplicate {name}",
+  "@edBDuplicateNode": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBMoreFor": "More: {name}",
+  "@edBMoreFor": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBEdit": "Edit",
+  "edBDelete": "Delete",
+  "edBYaml": "YAML",
+  "edBAddNode": "Add node",
+  "edBNodeAddCrumb": "to {profile}",
+  "@edBNodeAddCrumb": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBAddByLink": "Paste a link or subscription URL",
+  "edBAddByLinkSub": "vless://, ss://, trojan://… A subscription adds all its nodes",
+  "edBAddByQr": "QR code",
+  "edBAddByQrSub": "Scan with the camera",
+  "edBAddManually": "Manually",
+  "edBAddManuallySub": "Fill in the address, port and keys",
+  "edBLinkField": "Link or URL",
+  "edBAdd": "Add",
+  "edBNodesAdded": "{count, plural, =1{1 node added} other{{count} nodes added}}",
+  "@edBNodesAdded": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBNodesEmpty": "No nodes yet",
+  "edBNodesEmptyText": "Paste a link or a subscription, or fill in a node by hand",
+  "edBNothingFound": "Nothing found",
+  "edBSubscriptionsSection": "From subscriptions",
+  "edBDeleted": "Deleted: {name}",
+  "@edBDeleted": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBDuplicated": "Copy added: {name}",
+  "@edBDuplicated": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBDeleteConfirm": "Delete {name}?",
+  "@edBDeleteConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBShow": "Show",
+  "edBCoreRefused": "The core did not accept it: {error}",
+  "@edBCoreRefused": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "edBCoreRefusedTitle": "The core did not accept the changes",
+  "edBSaved": "Saved",
+  "edBDestScenario": "scenario {name}",
+  "@edBDestScenario": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBBlockedGroupRule": "Can't delete: rule {number} points to the group",
+  "@edBBlockedGroupRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBBlockedGroupScenario": "Can't delete: scenario {scenario} points to the group",
+  "@edBBlockedGroupScenario": {
+    "placeholders": {
+      "scenario": {}
+    }
+  },
+  "edBBlockedGroupFallback": "Can't delete: «Everything else» points to the group",
+  "edBBlockedGroupChain": "Can't delete: node {node} connects through the group",
+  "@edBBlockedGroupChain": {
+    "placeholders": {
+      "node": {}
+    }
+  },
+  "edBBlockedServerRule": "Can't delete: {name} is used in rule {number}",
+  "@edBBlockedServerRule": {
+    "placeholders": {
+      "name": {},
+      "number": {}
+    }
+  },
+  "edBBlockedServerScenario": "Can't delete: {name} is used in scenario {scenario}",
+  "@edBBlockedServerScenario": {
+    "placeholders": {
+      "name": {},
+      "scenario": {}
+    }
+  },
+  "edBBlockedServerFallback": "Can't delete: {name} is used in «Everything else»",
+  "@edBBlockedServerFallback": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBBlockedServerChain": "Can't delete: node {node} connects through {name}",
+  "@edBBlockedServerChain": {
+    "placeholders": {
+      "name": {},
+      "node": {}
+    }
+  },
+  "edBNewNode": "New node",
+  "edBNodeSubtitle": "Node · {profile}",
+  "@edBNodeSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBOpenNodeYaml": "Open the node's YAML",
+  "edBFieldName": "Name",
+  "edBFieldServer": "Address",
+  "edBFieldType": "Type",
+  "edBFieldPort": "Port",
+  "edBFieldPassword": "Password",
+  "edBFieldCipher": "Cipher",
+  "edBFieldSni": "Server name (SNI)",
+  "edBFieldRealityKey": "Public key",
+  "edBFieldFingerprint": "Fingerprint",
+  "edBFieldNetwork": "Network",
+  "edBFieldPath": "Path",
+  "edBFieldServiceName": "Service name",
+  "edBFieldMode": "Mode",
+  "edBFieldPacketEncoding": "Packet encoding",
+  "edBFieldSkipCert": "Skip certificate check",
+  "edBFieldObfs": "Obfuscation",
+  "edBFieldObfsPassword": "Obfuscation password",
+  "edBFieldUp": "Upload speed",
+  "edBFieldDown": "Download speed",
+  "edBFieldCongestion": "Congestion control",
+  "edBFieldUdpRelay": "UDP relay mode",
+  "edBShowField": "Show {field}",
+  "@edBShowField": {
+    "placeholders": {
+      "field": {}
+    }
+  },
+  "edBHideField": "Hide {field}",
+  "@edBHideField": {
+    "placeholders": {
+      "field": {}
+    }
+  },
+  "edBSectionTls": "Encryption",
+  "edBRealitySubtitle": "Key and short-id: {mask}",
+  "@edBRealitySubtitle": {
+    "placeholders": {
+      "mask": {}
+    }
+  },
+  "edBNotSet": "not set",
+  "edBTransport": "Transport",
+  "edBMoreOptions": "More options",
+  "edBPathValue": "path {path}",
+  "@edBPathValue": {
+    "placeholders": {
+      "path": {}
+    }
+  },
+  "edBModeValue": "mode {mode}",
+  "@edBModeValue": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
+  "edBCommaList": "Separate values with commas",
+  "edBUnknownType": "The form doesn't know this protocol: edit the rest of its fields in YAML",
+  "edBErrName": "Enter a name",
+  "edBErrNameTaken": "This name is taken",
+  "edBErrServer": "Enter an address",
+  "edBErrPort": "A port from 1 to 65535",
+  "edBGroupsTitle": "Groups",
+  "edBGroupCount": "{count, plural, =1{1 group} other{{count} groups}}",
+  "@edBGroupCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBCreateGroup": "Create group",
+  "edBModeAuto": "Auto",
+  "edBModeFallback": "Fallback",
+  "edBModeManual": "Manual",
+  "edBFromSubscription": "from subscription {name}",
+  "@edBFromSubscription": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBGroupsEmpty": "No groups yet",
+  "edBGroupsEmptyText": "A group picks a node for the rules: by itself or by your choice",
+  "edBNewGroup": "New group",
+  "edBGroupSubtitle": "Group · {profile}",
+  "@edBGroupSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBGroupMenu": "More: duplicate, delete",
+  "edBDuplicate": "Duplicate",
+  "edBHowToPick": "How to pick a node",
+  "edBModeAutoHint": "Picks the node with the lowest latency itself",
+  "edBModeFallbackHint": "Takes the first working node, in order",
+  "edBModeManualHint": "You pick the node on the Servers tab",
+  "edBSourcePick": "Pick nodes",
+  "edBSourceSubscription": "From subscription",
+  "edBRemoveFromGroup": "Remove {name} from the group",
+  "@edBRemoveFromGroup": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBAddSubscription": "Add subscription",
+  "edBAddToGroup": "Add to the group",
+  "edBGroupMember": "group",
+  "edBNothingToAdd": "Everything is already in the group",
+  "edBNoSubscriptions": "This profile has no subscriptions",
+  "edBErrNoMembers": "Add at least one node",
+  "edBErrNoSubscription": "Add at least one subscription",
+  "edBFineTune": "Fine-tune",
+  "edBCheckEvery": "Checks every {seconds} s",
+  "@edBCheckEvery": {
+    "placeholders": {
+      "seconds": {}
+    }
+  },
+  "edBCheckDefault": "Default check interval",
+  "edBMoreTitle": "More",
+  "edBOverride": "Override",
+  "edBOverrideSubtitle": "Your own rules that survive an update · {mode}",
+  "@edBOverrideSubtitle": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
+  "edBModeStandard": "Standard",
+  "edBModeScript": "Script",
+  "edBYamlSubtitle": "View and edit the whole profile",
+  "edBExport": "Export",
+  "edBExportSubtitle": "Save {profile} to a file",
+  "@edBExportSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBExported": "Saved to a file",
+  "edBDeleteProfile": "Delete profile",
+  "edBDeleteProfileSubtitle": "Asks for confirmation",
+  "edBDeleteProfileTitle": "Delete {profile}?",
+  "@edBDeleteProfileTitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBDeleteProfileText": "The profile and its settings will be removed. This can't be undone.",
+  "edBDeleteActiveProfileText": "This is the active profile: {next} becomes active. This can't be undone.",
+  "@edBDeleteActiveProfileText": {
+    "placeholders": {
+      "next": {}
+    }
+  },
+  "edBDeleteLastProfileText": "This is the only profile: the VPN turns off. This can't be undone.",
+  "edBResult": "Result",
+  "edBCompiledSubtitle": "{profile} · compiled config",
+  "@edBCompiledSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBStandardHint": "Your rules are added to the profile and checked before its own rules. The profile itself doesn't change.",
+  "edBScriptHint": "The script gets the assembled config and can change it. The profile itself doesn't change.",
+  "edBOnUpdateTitle": "When updated by link",
+  "edBOnUpdateRules": "Rules on this screen",
+  "edBOnUpdateApps": "App routes",
+  "edBOnUpdateReplaced": "Nodes, groups, rules, scenarios and lists from the subscription, with your edits",
+  "edBOnUpdateStay": "stay",
+  "edBOnUpdateReplace": "are replaced",
+  "edBOwnRules": "Your rules",
+  "edBNoneYet": "none yet",
+  "edBGlobalRules": "Rules for all profiles",
+  "edBGlobalRulesSubtitle": "Settings › Advanced",
+  "edBForThisProfile": "{profile} · for this profile",
+  "@edBForThisProfile": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBGlobalRulesEmpty": "No rules for all profiles yet",
+  "edBMoveUp": "Move up",
+  "edBMoveDown": "Move down",
+  "edBRuleDeleted": "Rule deleted",
+  "edBScripts": "Scripts",
+  "edBScriptsEmpty": "No scripts yet",
+  "edBScriptsManage": "Manage scripts",
+  "edBRuleNew": "New rule",
+  "edBRuleEdit": "Rule",
+  "edBRuleValue": "Address, IP, country or app",
+  "edBRuleType": "Rule type",
+  "edBRuleWhere": "Where to",
+  "edBRuleBadValue": "This doesn't fit the type",
+  "edBFind": "Find",
+  "edBYamlMenu": "More: copy, export",
+  "edBCopy": "Copy",
+  "edBCopied": "Copied",
+  "edBYamlEditing": "{profile} · editing",
+  "@edBYamlEditing": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBYamlUpdateWarning": "An update by link overwrites edits. Lasting ones go in ",
+  "edBYamlUpdateWarningLink": "Override",
+  "edBYamlNotMap": "Expected a YAML map",
+  "edBNodeYamlSubtitle": "Node · YAML",
+  "edBGroupYamlSubtitle": "Group · YAML",
+  "edBListTitle": "List",
+  "edBNewList": "New list",
+  "edBListSubtitle": "{profile} · Rules",
+  "@edBListSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBListSource": "Source",
+  "edBListByLink": "By link",
+  "edBListFromFile": "From file",
+  "edBListLink": "Link",
+  "edBListEntries": "Entries",
+  "edBListEntriesHint": "One per line",
+  "edBListLoadFile": "Load from file",
+  "edBListContents": "What's inside",
+  "edBContentsDomains": "Domains",
+  "edBContentsMixed": "Mixed",
+  "edBContentsDomainsHint": "Each line is a domain; subdomains match too",
+  "edBContentsIpHint": "Each line is an IP address or a subnet",
+  "edBContentsMixedHint": "Each line is a rule, e.g. DOMAIN-SUFFIX,example.com",
+  "edBEntryCount": "{count, plural, =1{1 entry} other{{count} entries}}",
+  "@edBEntryCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBUpdatedAgo": "Updated {ago}",
+  "@edBUpdatedAgo": {
+    "placeholders": {
+      "ago": {}
+    }
+  },
+  "edBRefreshList": "Update list",
+  "edBListNotLoaded": "Counted once this profile is connected",
+  "edBUsed": "Used",
+  "edBUsedInRules": "Rules → {dest}",
+  "@edBUsedInRules": {
+    "placeholders": {
+      "dest": {}
+    }
+  },
+  "edBUsedInScenario": "Scenario {name} → {dest}",
+  "@edBUsedInScenario": {
+    "placeholders": {
+      "name": {},
+      "dest": {}
+    }
+  },
+  "edBUsedMore": "{text} and {count} more",
+  "@edBUsedMore": {
+    "placeholders": {
+      "text": {},
+      "count": {}
+    }
+  },
+  "edBNotUsed": "Not used yet",
+  "edBDeleteListText": "Rules that use it are removed too.",
+  "edBErrLink": "Enter a link",
+  "edBErrEntries": "Add at least one entry"
 }

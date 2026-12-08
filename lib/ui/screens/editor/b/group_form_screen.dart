@@ -1,0 +1,510 @@
+import 'package:flint/l10n/l10n.dart';
+import 'package:flint/profile_routing/model_edits.dart';
+import 'package:flint/profile_routing/node_draft.dart';
+import 'package:flint/services/routing_model.dart';
+import 'package:flint/ui/iskra/iskra.dart';
+import 'package:flint/ui/routes.dart';
+import 'package:flint/ui/screens/editor/b/common.dart';
+import 'package:flint/ui/screens/editor/b/profile_edit_repo.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+enum _GroupMenu { duplicate, delete }
+
+/// A group as a form: name, how it picks a node, where the nodes come from,
+/// the members, and «Точнее» (health check). ⋮ holds Дублировать and
+/// Удалить; a group something still points to is not deleted.
+class GroupFormScreen extends ConsumerStatefulWidget {
+  final int profileId;
+
+  /// The group to edit; null makes a new one.
+  final String? groupName;
+
+  const GroupFormScreen({super.key, required this.profileId, this.groupName});
+
+  @override
+  ConsumerState<GroupFormScreen> createState() => _GroupFormScreenState();
+}
+
+class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
+  RoutingModel? _model;
+  SmartGroup? _initial;
+  final _name = TextEditingController();
+  final _filter = TextEditingController();
+  final _interval = TextEditingController();
+  final _url = TextEditingController();
+  final _tolerance = TextEditingController();
+  GroupBehavior _behavior = GroupBehavior.autoFastest;
+  bool _fromSub = false;
+  List<String> _members = [];
+  List<String> _use = [];
+  bool? _lazy;
+  bool _hidden = false;
+  bool _fineOpen = false;
+  bool _saving = false;
+  bool _dirty = false;
+  String? _nameError;
+
+  ProfileEditRepo get _repo => ref.read(profileEditRepoProvider);
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_name, _filter, _interval, _url, _tolerance]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final model = await _repo.readModel(widget.profileId);
+    if (!mounted) return;
+    final found = model.groups.whereType<SmartGroup>().where(
+      (g) => g.name == widget.groupName,
+    );
+    // A new group starts with every node, as the old editor did; the person
+    // removes what does not belong.
+    final g = found.isNotEmpty
+        ? found.first
+        : SmartGroup(
+            name: '',
+            behavior: GroupBehavior.autoFastest,
+            members: [
+              for (final s in model.servers)
+                if (s is NodeSource) s.name,
+            ],
+          );
+    _name.text = g.name;
+    _filter.text = g.filter ?? '';
+    _interval.text = g.interval?.toString() ?? '';
+    _url.text = g.url ?? '';
+    _tolerance.text = g.tolerance?.toString() ?? '';
+    setState(() {
+      _model = model;
+      _initial = found.isNotEmpty ? g : null;
+      _behavior = g.behavior;
+      _members = List.of(g.members);
+      _use = List.of(g.use);
+      _fromSub = g.use.isNotEmpty;
+      _lazy = g.lazy;
+      _hidden = g.hidden;
+    });
+  }
+
+  void _touch(VoidCallback change) => setState(() {
+    change();
+    _dirty = true;
+  });
+
+  SmartGroup _build(String name) {
+    final filter = _filter.text.trim();
+    final url = _url.text.trim();
+    final healthCheck = _behavior != GroupBehavior.manual;
+    return SmartGroup(
+      name: name,
+      behavior: _behavior,
+      members: _fromSub ? const [] : List.of(_members),
+      use: _fromSub ? List.of(_use) : const [],
+      filter: _fromSub && filter.isNotEmpty ? filter : null,
+      interval: int.tryParse(_interval.text.trim()),
+      lazy: _lazy,
+      url: healthCheck && url.isNotEmpty ? url : null,
+      hidden: _hidden,
+      tolerance: _behavior == GroupBehavior.autoFastest
+          ? int.tryParse(_tolerance.text.trim())
+          : null,
+      extra: _initial?.extra ?? const {},
+    );
+  }
+
+  Future<bool> _save() async {
+    final l10n = AppLocalizations.of(context);
+    final m = _model;
+    if (m == null) return false;
+    final name = _name.text.trim();
+    final original = _initial?.name;
+    String? nameError;
+    if (name.isEmpty) {
+      nameError = l10n.edBErrName;
+    } else if (takenNames(m, except: original).contains(name)) {
+      nameError = l10n.edBErrNameTaken;
+    }
+    setState(() => _nameError = nameError);
+    if (nameError != null) return false;
+    if (_fromSub ? _use.isEmpty : _members.isEmpty) {
+      showIskraToast(
+        context,
+        _fromSub ? l10n.edBErrNoSubscription : l10n.edBErrNoMembers,
+        icon: IskraIcons.warning,
+        tone: IskraTone.warn,
+      );
+      return false;
+    }
+    final next = saveGroup(m, _build(name), original: original);
+    setState(() => _saving = true);
+    final error = await _repo.writeModel(widget.profileId, next);
+    if (!mounted) return false;
+    setState(() => _saving = false);
+    if (error != null) {
+      showCoreRefusal(context, error);
+      return false;
+    }
+    showIskraToast(context, l10n.edBSaved);
+    Navigator.of(context).pop();
+    return true;
+  }
+
+  Future<void> _onMenu(_GroupMenu item) async {
+    final l10n = AppLocalizations.of(context);
+    final m = _model;
+    final name = _initial?.name;
+    if (m == null || name == null) return;
+    switch (item) {
+      case _GroupMenu.duplicate:
+        final copy = duplicateGroup(m, name);
+        if (copy == null) return;
+        final error = await _repo.writeModel(widget.profileId, copy.model);
+        if (!mounted) return;
+        if (error != null) return showCoreRefusal(context, error);
+        setState(() => _model = copy.model);
+        showUndoSnackBar(
+          context,
+          message: l10n.edBDuplicated(copy.name),
+          onUndo: () => _repo.writeModel(widget.profileId, m),
+        );
+      case _GroupMenu.delete:
+        final yaml = await _repo.readYaml(widget.profileId);
+        if (!mounted) return;
+        final use = blockingUse(m, yaml, name);
+        if (use != null) {
+          showIskraActionToast(
+            context,
+            blockedMessage(l10n, use, group: true, name: name),
+            actionLabel: l10n.edBShow,
+            onAction: () =>
+                IskraRoutes.openRulesEditor(context, widget.profileId),
+          );
+          return;
+        }
+        final error = await _repo.writeModel(
+          widget.profileId,
+          m.removeGroup(name),
+        );
+        if (!mounted) return;
+        if (error != null) return showCoreRefusal(context, error);
+        final repo = _repo;
+        final profileId = widget.profileId;
+        showUndoSnackBar(
+          context,
+          message: l10n.edBDeleted(name),
+          onUndo: () => repo.writeModel(profileId, m),
+        );
+        Navigator.of(context).pop();
+    }
+  }
+
+  Future<void> _leave() async {
+    final choice = await showSaveChangesDialog(context);
+    if (!mounted || choice == null) return;
+    if (choice == SaveChoice.save) {
+      await _save();
+    } else {
+      Navigator.of(context).pop();
+    }
+  }
+
+  String _memberHint(AppLocalizations l10n, RoutingModel m, String name) {
+    final node = m.servers.whereType<NodeSource>().where((s) => s.name == name);
+    return node.isEmpty ? l10n.edBGroupMember : nodeSummary(node.first.proxy);
+  }
+
+  Future<void> _addMember(AppLocalizations l10n, RoutingModel m) async {
+    final self = _initial?.name;
+    final options = <(String, String)>[
+      for (final s in m.servers)
+        if (s is NodeSource && !_members.contains(s.name)) (s.name, s.name),
+      for (final g in m.groups)
+        if (g.name != self && !_members.contains(g.name))
+          (g.name, '${g.name} · ${l10n.edBGroupMember}'),
+    ];
+    if (options.isEmpty) {
+      showIskraToast(context, l10n.edBNothingToAdd, icon: IskraIcons.info);
+      return;
+    }
+    final picked = await showChoiceSheet<String>(
+      context,
+      title: l10n.edBAddToGroup,
+      options: options,
+    );
+    if (picked != null) _touch(() => _members.add(picked));
+  }
+
+  Future<void> _addSubscription(AppLocalizations l10n, RoutingModel m) async {
+    final options = <(String, String)>[
+      for (final s in m.servers)
+        if (s is SubscriptionSource && !_use.contains(s.name)) (s.name, s.name),
+    ];
+    if (options.isEmpty) {
+      showIskraToast(context, l10n.edBNoSubscriptions, icon: IskraIcons.info);
+      return;
+    }
+    final picked = await showChoiceSheet<String>(
+      context,
+      title: l10n.edBAddSubscription,
+      options: options,
+    );
+    if (picked != null) _touch(() => _use.add(picked));
+  }
+
+  String _modeHint(AppLocalizations l10n) => switch (_behavior) {
+    GroupBehavior.autoFastest => l10n.edBModeAutoHint,
+    GroupBehavior.failover => l10n.edBModeFallbackHint,
+    GroupBehavior.manual => l10n.edBModeManualHint,
+  };
+
+  String? _fineSummary(AppLocalizations l10n) {
+    if (_behavior == GroupBehavior.manual) {
+      return _hidden ? l10n.routingGroupHidden : null;
+    }
+    final seconds = int.tryParse(_interval.text.trim());
+    return seconds == null ? l10n.edBCheckDefault : l10n.edBCheckEvery(seconds);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final m = _model;
+    final title = _name.text.trim().isNotEmpty
+        ? _name.text.trim()
+        : (widget.groupName ?? l10n.edBNewGroup);
+    return PopScope(
+      canPop: !_dirty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _leave();
+      },
+      child: IskraScaffold(
+        appBar: IskraAppBar(
+          title: title,
+          subtitle: l10n.edBGroupSubtitle(profileLabel(ref, widget.profileId)),
+          actions: [
+            if (_initial != null)
+              IskraMenuButton<_GroupMenu>(
+                tooltip: l10n.edBGroupMenu,
+                items: [
+                  IskraMenuItem(
+                    value: _GroupMenu.duplicate,
+                    label: l10n.edBDuplicate,
+                    icon: IskraIcons.copy,
+                  ),
+                  IskraMenuItem(
+                    value: _GroupMenu.delete,
+                    label: l10n.edBDelete,
+                    icon: IskraIcons.trash,
+                    danger: true,
+                  ),
+                ],
+                onSelected: _onMenu,
+              ),
+          ],
+        ),
+        bottom: IskraDock(
+          children: [
+            IskraButton.primary(
+              label: l10n.actionSave,
+              large: true,
+              busy: _saving,
+              onPressed: m == null || _saving ? null : _save,
+            ),
+          ],
+        ),
+        body: m == null ? const EditorLoading() : _form(l10n, m),
+      ),
+    );
+  }
+
+  Widget _form(AppLocalizations l10n, RoutingModel m) {
+    final t = context.iskra;
+    final healthCheck = _behavior != GroupBehavior.manual;
+    final fine = _fineSummary(l10n);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        IskraSpace.pageX,
+        IskraSpace.s1,
+        IskraSpace.pageX,
+        IskraSpace.s6,
+      ),
+      children: [
+        IskraTextField(
+          label: l10n.edBFieldName,
+          controller: _name,
+          error: _nameError,
+          onChanged: (_) => _touch(() => _nameError = null),
+        ),
+        SectionHeader(l10n.edBHowToPick),
+        IskraSegmented<GroupBehavior>(
+          segments: [
+            IskraSegment(
+              value: GroupBehavior.autoFastest,
+              label: l10n.edBModeAuto,
+            ),
+            IskraSegment(
+              value: GroupBehavior.failover,
+              label: l10n.edBModeFallback,
+            ),
+            IskraSegment(
+              value: GroupBehavior.manual,
+              label: l10n.edBModeManual,
+            ),
+          ],
+          value: _behavior,
+          hint: _modeHint(l10n),
+          onChanged: (b) => _touch(() => _behavior = b),
+        ),
+        SectionHeader(l10n.edBNodesTitle),
+        IskraSegmented<bool>(
+          segments: [
+            IskraSegment(value: false, label: l10n.edBSourcePick),
+            IskraSegment(value: true, label: l10n.edBSourceSubscription),
+          ],
+          value: _fromSub,
+          onChanged: (v) => _touch(() => _fromSub = v),
+        ),
+        const SizedBox(height: IskraSpace.s3),
+        if (!_fromSub)
+          IskraCardList(
+            children: [
+              for (final name in _members)
+                IskraRow(
+                  title: name,
+                  subtitle: _memberHint(l10n, m, name),
+                  wrapTitle: false,
+                  trailing: IskraTrailing.widget(
+                    IskraIconButton(
+                      icon: IskraIcons.close,
+                      tooltip: l10n.edBRemoveFromGroup(name),
+                      variant: IskraIconButtonVariant.muted,
+                      onPressed: () => _touch(() => _members.remove(name)),
+                    ),
+                  ),
+                ),
+              IskraRow(
+                leading: IskraIcon(IskraIcons.plus, color: t.accentText),
+                title: l10n.edBAddNode,
+                onTap: () => _addMember(l10n, m),
+              ),
+            ],
+          )
+        else ...[
+          IskraCardList(
+            children: [
+              for (final name in _use)
+                IskraRow(
+                  title: name,
+                  wrapTitle: false,
+                  trailing: IskraTrailing.widget(
+                    IskraIconButton(
+                      icon: IskraIcons.close,
+                      tooltip: l10n.edBRemoveFromGroup(name),
+                      variant: IskraIconButtonVariant.muted,
+                      onPressed: () => _touch(() => _use.remove(name)),
+                    ),
+                  ),
+                ),
+              IskraRow(
+                leading: IskraIcon(IskraIcons.plus, color: t.accentText),
+                title: l10n.edBAddSubscription,
+                onTap: () => _addSubscription(l10n, m),
+              ),
+            ],
+          ),
+          const SizedBox(height: IskraSpace.s3),
+          IskraTextField(
+            label: l10n.routingGroupFilter,
+            hint: l10n.routingGroupFilterHint,
+            controller: _filter,
+            mono: true,
+            onChanged: (_) => _touch(() {}),
+          ),
+        ],
+        const SizedBox(height: IskraSpace.s3),
+        IskraCardList(
+          children: [
+            IskraRow(
+              title: l10n.edBFineTune,
+              subtitle: fine,
+              onTap: () => setState(() => _fineOpen = !_fineOpen),
+              trailing: IskraTrailing.widget(
+                IskraIcon(
+                  _fineOpen ? IskraIcons.chevronUp : IskraIcons.chevronDown,
+                  size: 20,
+                  color: t.text3,
+                ),
+              ),
+            ),
+            if (_fineOpen) ...[
+              if (healthCheck) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  child: Column(
+                    spacing: IskraSpace.s3,
+                    children: [
+                      IskraTextField(
+                        label: l10n.routingGroupInterval,
+                        controller: _interval,
+                        mono: true,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        onChanged: (_) => _touch(() {}),
+                      ),
+                      IskraTextField(
+                        label: l10n.routingGroupTestUrl,
+                        hint: defaultGroupTestUrl,
+                        controller: _url,
+                        mono: true,
+                        keyboardType: TextInputType.url,
+                        onChanged: (_) => _touch(() {}),
+                      ),
+                      if (_behavior == GroupBehavior.autoFastest)
+                        IskraTextField(
+                          label: l10n.routingGroupTolerance,
+                          controller: _tolerance,
+                          mono: true,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                          ],
+                          onChanged: (_) => _touch(() {}),
+                        ),
+                    ],
+                  ),
+                ),
+                IskraRow(
+                  title: l10n.routingGroupLazy,
+                  trailing: IskraTrailing.switcher(
+                    value: _lazy ?? true,
+                    onChanged: (v) => _touch(() => _lazy = v),
+                  ),
+                ),
+              ],
+              IskraRow(
+                title: l10n.routingGroupHidden,
+                trailing: IskraTrailing.switcher(
+                  value: _hidden,
+                  onChanged: (v) => _touch(() => _hidden = v),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+}

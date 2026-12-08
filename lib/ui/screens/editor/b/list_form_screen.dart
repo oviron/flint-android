@@ -1,0 +1,372 @@
+import 'package:flint/common/datetime.dart';
+import 'package:flint/l10n/l10n.dart';
+import 'package:flint/models/models.dart';
+import 'package:flint/profile_routing/model_edits.dart';
+import 'package:flint/providers/providers.dart';
+import 'package:flint/services/routing_model.dart';
+import 'package:flint/ui/iskra/iskra.dart';
+import 'package:flint/ui/routes.dart';
+import 'package:flint/ui/screens/editor/b/common.dart';
+import 'package:flint/ui/screens/editor/b/profile_edit_repo.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+enum _ListMenu { delete }
+
+const _behaviors = ['domain', 'ipcidr', 'classical'];
+
+/// One rule list: its name, where it comes from (a link or entries of its
+/// own), what is inside, how many entries the core loaded and where the
+/// list is used. Saved with its own «Сохранить».
+class ListFormScreen extends ConsumerStatefulWidget {
+  final int profileId;
+
+  /// The list to edit; null makes a new one.
+  final String? listId;
+
+  const ListFormScreen({super.key, required this.profileId, this.listId});
+
+  @override
+  ConsumerState<ListFormScreen> createState() => _ListFormScreenState();
+}
+
+class _ListFormScreenState extends ConsumerState<ListFormScreen> {
+  RoutingModel? _model;
+  RoutingList? _original;
+  final _name = TextEditingController();
+  final _url = TextEditingController();
+  final _entries = TextEditingController();
+  bool _fromLink = true;
+  String _behavior = 'domain';
+  bool _dirty = false;
+  bool _saving = false;
+  bool _refreshing = false;
+  final _errors = <String, String>{};
+
+  ProfileEditRepo get _repo => ref.read(profileEditRepoProvider);
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _url.dispose();
+    _entries.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final model = await _repo.readModel(widget.profileId);
+    if (!mounted) return;
+    final found = model.lists.where((l) => l.id == widget.listId);
+    final list = found.isEmpty ? null : found.first;
+    _name.text = list?.name ?? '';
+    _url.text = list?.url ?? '';
+    _entries.text = list?.payload.join('\n') ?? '';
+    setState(() {
+      _model = model;
+      _original = list;
+      _fromLink = list == null || list.kind != ListKind.paste;
+      _behavior = _behaviors.contains(list?.behavior)
+          ? list!.behavior!
+          : 'domain';
+    });
+  }
+
+  void _touch([VoidCallback? change]) => setState(() {
+    change?.call();
+    _dirty = true;
+  });
+
+  List<String> get _payload => [
+    for (final line in _entries.text.split('\n'))
+      if (line.trim().isNotEmpty) line.trim(),
+  ];
+
+  Future<bool> _save() async {
+    final l10n = AppLocalizations.of(context);
+    final m = _model;
+    if (m == null) return false;
+    final original = _original;
+    final name = _name.text.trim();
+    final id = name == original?.name ? original!.id : listIdFromName(name);
+    final url = _url.text.trim();
+    _errors.clear();
+    if (name.isEmpty) {
+      _errors['name'] = l10n.edBErrName;
+    } else if (m.lists.any((l) => l.id == id && l.id != original?.id)) {
+      _errors['name'] = l10n.edBErrNameTaken;
+    }
+    if (_fromLink && url.isEmpty) _errors['url'] = l10n.edBErrLink;
+    if (!_fromLink && _payload.isEmpty) _errors['entries'] = l10n.edBErrEntries;
+    setState(() {});
+    if (_errors.isNotEmpty) return false;
+    final list = RoutingList(
+      id: id,
+      name: id,
+      kind: _fromLink ? ListKind.url : ListKind.paste,
+      url: _fromLink ? url : null,
+      behavior: _behavior,
+      format: !_fromLink
+          ? null
+          : url == original?.url && original?.format != null
+          ? original!.format
+          : listFormatFromUrl(url),
+      payload: _fromLink ? const [] : _payload,
+    );
+    setState(() => _saving = true);
+    final error = await _repo.writeModel(
+      widget.profileId,
+      saveList(m, list, originalId: original?.id),
+    );
+    if (!mounted) return false;
+    setState(() => _saving = false);
+    if (error != null) {
+      showCoreRefusal(context, error);
+      return false;
+    }
+    showIskraToast(context, l10n.edBSaved);
+    Navigator.of(context).pop();
+    return true;
+  }
+
+  Future<void> _delete() async {
+    final l10n = AppLocalizations.of(context);
+    final m = _model;
+    final original = _original;
+    if (m == null || original == null) return;
+    final ok = await showIskraDialog(
+      context: context,
+      title: l10n.edBDeleteConfirm(original.name),
+      text: listUses(m, original.id).isEmpty ? null : l10n.edBDeleteListText,
+      icon: IskraIcons.trash,
+      confirmLabel: l10n.edBDelete,
+      cancelLabel: l10n.actionCancel,
+      danger: true,
+    );
+    if (!ok || !mounted) return;
+    final error = await _repo.writeModel(
+      widget.profileId,
+      m.removeList(original.id),
+    );
+    if (!mounted) return;
+    if (error != null) return showCoreRefusal(context, error);
+    final repo = _repo;
+    final profileId = widget.profileId;
+    showUndoSnackBar(
+      context,
+      message: l10n.edBDeleted(original.name),
+      onUndo: () => repo.writeModel(profileId, m),
+    );
+    Navigator.of(context).pop();
+  }
+
+  Future<void> _loadFile() async {
+    final text = await _repo.pickTextFile();
+    if (text == null || !mounted) return;
+    _entries.text = text.trim();
+    _touch(() => _errors.remove('entries'));
+  }
+
+  Future<void> _refresh(ExternalProvider provider) async {
+    setState(() => _refreshing = true);
+    final error = await _repo.updateRuleProvider(provider);
+    if (!mounted) return;
+    setState(() => _refreshing = false);
+    if (error.isNotEmpty) showCoreRefusal(context, error);
+  }
+
+  Future<void> _leave() async {
+    final choice = await showSaveChangesDialog(context);
+    if (!mounted || choice == null) return;
+    if (choice == SaveChoice.save) {
+      await _save();
+    } else {
+      Navigator.of(context).pop();
+    }
+  }
+
+  String _usage(AppLocalizations l10n, List<ListUse> uses) {
+    if (uses.isEmpty) return l10n.edBNotUsed;
+    final first = uses.first;
+    final dest = destinationLabel(l10n, first.dest);
+    final text = first.scenario == null
+        ? l10n.edBUsedInRules(dest)
+        : l10n.edBUsedInScenario(first.scenario!, dest);
+    return uses.length == 1 ? text : l10n.edBUsedMore(text, uses.length - 1);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final m = _model;
+    return PopScope(
+      canPop: !_dirty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _leave();
+      },
+      child: IskraScaffold(
+        appBar: IskraAppBar(
+          title: _original == null ? l10n.edBNewList : l10n.edBListTitle,
+          subtitle: l10n.edBListSubtitle(profileLabel(ref, widget.profileId)),
+          actions: [
+            if (_original != null)
+              IskraMenuButton<_ListMenu>(
+                tooltip: l10n.actionMore,
+                items: [
+                  IskraMenuItem(
+                    value: _ListMenu.delete,
+                    label: l10n.edBDelete,
+                    icon: IskraIcons.trash,
+                    danger: true,
+                  ),
+                ],
+                onSelected: (_) => _delete(),
+              ),
+          ],
+        ),
+        bottom: IskraDock(
+          children: [
+            IskraButton.primary(
+              label: l10n.actionSave,
+              large: true,
+              busy: _saving,
+              onPressed: m == null || _saving ? null : _save,
+            ),
+          ],
+        ),
+        body: m == null ? const EditorLoading() : _form(l10n, m),
+      ),
+    );
+  }
+
+  Widget _form(AppLocalizations l10n, RoutingModel m) {
+    final original = _original;
+    final hint = switch (_behavior) {
+      'ipcidr' => l10n.edBContentsIpHint,
+      'classical' => l10n.edBContentsMixedHint,
+      _ => l10n.edBContentsDomainsHint,
+    };
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        IskraSpace.pageX,
+        IskraSpace.s1,
+        IskraSpace.pageX,
+        IskraSpace.s6,
+      ),
+      children: [
+        IskraTextField(
+          label: l10n.edBFieldName,
+          controller: _name,
+          mono: true,
+          error: _errors['name'],
+          onChanged: (_) => _touch(() => _errors.remove('name')),
+        ),
+        SectionHeader(l10n.edBListSource),
+        IskraSegmented<bool>(
+          segments: [
+            IskraSegment(value: true, label: l10n.edBListByLink),
+            IskraSegment(value: false, label: l10n.edBListFromFile),
+          ],
+          value: _fromLink,
+          onChanged: (v) => _touch(() => _fromLink = v),
+        ),
+        const SizedBox(height: IskraSpace.s3),
+        if (_fromLink)
+          IskraTextField(
+            label: l10n.edBListLink,
+            controller: _url,
+            mono: true,
+            hint: 'https://',
+            error: _errors['url'],
+            keyboardType: TextInputType.url,
+            onChanged: (_) => _touch(() => _errors.remove('url')),
+          )
+        else ...[
+          IskraTextField(
+            label: l10n.edBListEntries,
+            controller: _entries,
+            mono: true,
+            maxLines: 8,
+            helper: l10n.edBListEntriesHint,
+            error: _errors['entries'],
+            onChanged: (_) => _touch(() => _errors.remove('entries')),
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: IskraButton.text(
+              label: l10n.edBListLoadFile,
+              icon: IskraIcons.file,
+              onPressed: _loadFile,
+            ),
+          ),
+        ],
+        SectionHeader(l10n.edBListContents),
+        IskraSegmented<String>(
+          segments: [
+            IskraSegment(value: 'domain', label: l10n.edBContentsDomains),
+            const IskraSegment(value: 'ipcidr', label: 'IP'),
+            IskraSegment(value: 'classical', label: l10n.edBContentsMixed),
+          ],
+          value: _behavior,
+          hint: hint,
+          onChanged: (v) => _touch(() => _behavior = v),
+        ),
+        if (original != null) ...[
+          const SizedBox(height: IskraSpace.s4),
+          IskraCardList(
+            children: [
+              _statsRow(l10n, original),
+              IskraRow(
+                icon: IskraIcons.route,
+                title: l10n.edBUsed,
+                subtitle: _usage(l10n, listUses(m, original.id)),
+                onTap: () =>
+                    IskraRoutes.openRulesEditor(context, widget.profileId),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _statsRow(AppLocalizations l10n, RoutingList list) {
+    if (list.kind == ListKind.paste) {
+      return IskraRow(
+        icon: IskraIcons.list,
+        title: l10n.edBEntryCount(list.payload.length),
+      );
+    }
+    final active = ref.watch(currentProfileIdProvider) == widget.profileId;
+    final loaded = ref
+        .watch(providersProvider)
+        .where((p) => p.name == list.id && p.type == 'Rule');
+    final provider = active && loaded.isNotEmpty ? loaded.first : null;
+    if (provider == null) {
+      return IskraRow(icon: IskraIcons.list, title: l10n.edBListNotLoaded);
+    }
+    return IskraRow(
+      icon: IskraIcons.list,
+      title: l10n.edBEntryCount(provider.count),
+      subtitle: l10n.edBUpdatedAgo(provider.updateAt.lastUpdateTimeDesc),
+      trailing: IskraTrailing.widget(
+        _refreshing
+            ? const Padding(
+                padding: EdgeInsets.all(14),
+                child: IskraSpinner(small: true),
+              )
+            : IskraIconButton(
+                icon: IskraIcons.refresh,
+                tooltip: l10n.edBRefreshList,
+                variant: IskraIconButtonVariant.tonal,
+                onPressed: () => _refresh(provider),
+              ),
+      ),
+    );
+  }
+}

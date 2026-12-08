@@ -347,14 +347,9 @@
   "appendSystemDns": "Добавить системный DNS",
   "appendSystemDnsTip": "Принудительно добавить системный DNS к конфигурации",
   "editRule": "Редактировать правило",
-  "overrideMode": "Режим переопределения",
-  "standardModeDesc": "Стандартный режим, переопределение базовой конфигурации, предоставление возможности простого добавления правил",
-  "scriptModeDesc": "Режим скрипта, использование внешних расширяющих скриптов, предоставление возможности переопределения конфигурации одним кликом",
   "addedRules": "Добавленные правила",
   "controlGlobalAddedRules": "Управление глобальными добавленными правилами",
   "overrideScript": "Скрипт переопределения",
-  "goToConfigureScript": "Перейти к настройке скрипта",
-  "editGlobalRules": "Редактировать глобальные правила",
   "externalFetch": "Внешнее получение",
   "confirmForceCrashCore": "Вы уверены, что хотите принудительно аварийно завершить работу ядра?",
   "confirmClearAllData": "Вы уверены, что хотите очистить все данные?",
@@ -521,18 +516,8 @@
   "routingEverythingElse": "Всё остальное",
   "routingCheckedTopToBottom": "Проверяется сверху вниз",
   "routingAppBypass": "Мимо VPN",
-  "routingAddServer": "Добавить сервер",
-  "routingServerHint": "Вставьте ссылку или URL подписки",
-  "routingNoServers": "Пока нет серверов",
   "routingImportFailed": "Не удалось прочитать ссылку",
-  "routingServerAdded": "Сервер добавлен",
   "routingSubscriptionAdded": "Подписка добавлена",
-  "routingSubscription": "Подписка",
-  "routingCreateGroup": "Создать группу",
-  "routingGroupAuto": "Авто (быстрейший)",
-  "routingGroupFailover": "Резерв",
-  "routingGroupManual": "Вручную",
-  "routingGroupNameHint": "Название группы",
   "routingConnection": "Подключение",
   "routingGlobalRules": "Общие правила",
   "routingGlobalRulesCount": "{count} правил",
@@ -553,19 +538,10 @@
   "routingGroupsSubtitle": "Как выбираются серверы",
   "routingServerCount": "Серверов: {count}",
   "routingRename": "Переименовать",
-  "routingRawGroupHint": "Это продвинутая группа, правьте её в YAML",
-  "routingNoGroups": "Пока нет групп",
-  "routingGroupVia": "через {source}",
-  "routingEditGroup": "Редактировать группу",
-  "routingGroupSource": "Источник",
-  "routingGroupBehavior": "Режим",
-  "routingGroupSourceServers": "Выбрать серверы",
-  "routingGroupSourceSubscription": "Из подписки",
   "routingGroupFilter": "Фильтр (regex)",
   "routingGroupFilterHint": "напр. main|premium",
   "routingGroupInterval": "Интервал проверки (сек)",
   "routingGroupLazy": "Ленивая проверка",
-  "routingListBehavior": "Тип совпадения",
   "routingBehaviorDomain": "Домены",
   "routingBehaviorIpcidr": "Диапазоны IP",
   "routingBehaviorClassical": "Смешанные правила",
@@ -613,7 +589,6 @@
   "routingLogicOperator": "Совпадение, когда",
   "routingConditions": "Условия",
   "routingAddCondition": "Добавить условие",
-  "routingEditProxy": "Редактировать сервер",
   "routingSubscriptionUrl": "URL подписки",
   "routingGroupTestUrl": "URL проверки",
   "routingGroupTolerance": "Допуск (мс)",
@@ -802,5 +777,404 @@
   "powerDisconnect": "Отключить",
   "saveChangesTitle": "Сохранить изменения?",
   "actionDiscard": "Не сохранять",
-  "resetConfirmTitle": "Сбросить к значениям по умолчанию?"
+  "resetConfirmTitle": "Сбросить к значениям по умолчанию?",
+  "edBNodesTitle": "Узлы",
+  "edBNodeCount": "{count, plural, one{{count} узел} few{{count} узла} many{{count} узлов} other{{count} узла}}",
+  "@edBNodeCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBNodesSearchHint": "Поиск узлов",
+  "edBDuplicateNode": "Дублировать {name}",
+  "@edBDuplicateNode": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBMoreFor": "Ещё: {name}",
+  "@edBMoreFor": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBEdit": "Изменить",
+  "edBDelete": "Удалить",
+  "edBYaml": "YAML",
+  "edBAddNode": "Добавить узел",
+  "edBNodeAddCrumb": "в {profile}",
+  "@edBNodeAddCrumb": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBAddByLink": "Вставить ссылку или URL подписки",
+  "edBAddByLinkSub": "vless://, ss://, trojan://… Подписка добавит все свои узлы",
+  "edBAddByQr": "QR-код",
+  "edBAddByQrSub": "Отсканировать камерой",
+  "edBAddManually": "Вручную",
+  "edBAddManuallySub": "Заполнить адрес, порт и ключи",
+  "edBLinkField": "Ссылка или URL",
+  "edBAdd": "Добавить",
+  "edBNodesAdded": "{count, plural, one{Добавлен {count} узел} few{Добавлено {count} узла} many{Добавлено {count} узлов} other{Добавлено {count} узла}}",
+  "@edBNodesAdded": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBNodesEmpty": "Узлов пока нет",
+  "edBNodesEmptyText": "Вставьте ссылку или подписку либо заполните узел вручную",
+  "edBNothingFound": "Ничего не найдено",
+  "edBSubscriptionsSection": "Из подписок",
+  "edBDeleted": "Удалено: {name}",
+  "@edBDeleted": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBDuplicated": "Добавлена копия: {name}",
+  "@edBDuplicated": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBDeleteConfirm": "Удалить {name}?",
+  "@edBDeleteConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBShow": "Показать",
+  "edBCoreRefused": "Ядро не приняло: {error}",
+  "@edBCoreRefused": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "edBCoreRefusedTitle": "Ядро не приняло изменения",
+  "edBSaved": "Сохранено",
+  "edBDestScenario": "сценарий {name}",
+  "@edBDestScenario": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBBlockedGroupRule": "Нельзя удалить: на группу ссылается правило {number}",
+  "@edBBlockedGroupRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBBlockedGroupScenario": "Нельзя удалить: на группу ссылается сценарий {scenario}",
+  "@edBBlockedGroupScenario": {
+    "placeholders": {
+      "scenario": {}
+    }
+  },
+  "edBBlockedGroupFallback": "Нельзя удалить: на группу ссылается «Всё остальное»",
+  "edBBlockedGroupChain": "Нельзя удалить: через группу подключается узел {node}",
+  "@edBBlockedGroupChain": {
+    "placeholders": {
+      "node": {}
+    }
+  },
+  "edBBlockedServerRule": "Нельзя удалить: {name} используется в правиле {number}",
+  "@edBBlockedServerRule": {
+    "placeholders": {
+      "name": {},
+      "number": {}
+    }
+  },
+  "edBBlockedServerScenario": "Нельзя удалить: {name} используется в сценарии {scenario}",
+  "@edBBlockedServerScenario": {
+    "placeholders": {
+      "name": {},
+      "scenario": {}
+    }
+  },
+  "edBBlockedServerFallback": "Нельзя удалить: {name} используется во «Всём остальном»",
+  "@edBBlockedServerFallback": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBBlockedServerChain": "Нельзя удалить: через {name} подключается узел {node}",
+  "@edBBlockedServerChain": {
+    "placeholders": {
+      "name": {},
+      "node": {}
+    }
+  },
+  "edBNewNode": "Новый узел",
+  "edBNodeSubtitle": "Узел · {profile}",
+  "@edBNodeSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBOpenNodeYaml": "Открыть YAML узла",
+  "edBFieldName": "Название",
+  "edBFieldServer": "Адрес",
+  "edBFieldType": "Тип",
+  "edBFieldPort": "Порт",
+  "edBFieldPassword": "Пароль",
+  "edBFieldCipher": "Шифр",
+  "edBFieldSni": "Имя сервера (SNI)",
+  "edBFieldRealityKey": "Публичный ключ",
+  "edBFieldFingerprint": "Отпечаток",
+  "edBFieldNetwork": "Сеть",
+  "edBFieldPath": "Путь",
+  "edBFieldServiceName": "Имя сервиса",
+  "edBFieldMode": "Режим",
+  "edBFieldPacketEncoding": "Кодирование пакетов",
+  "edBFieldSkipCert": "Не проверять сертификат",
+  "edBFieldObfs": "Обфускация",
+  "edBFieldObfsPassword": "Пароль обфускации",
+  "edBFieldUp": "Скорость отдачи",
+  "edBFieldDown": "Скорость загрузки",
+  "edBFieldCongestion": "Контроль перегрузки",
+  "edBFieldUdpRelay": "Режим UDP-ретрансляции",
+  "edBShowField": "Показать {field}",
+  "@edBShowField": {
+    "placeholders": {
+      "field": {}
+    }
+  },
+  "edBHideField": "Скрыть {field}",
+  "@edBHideField": {
+    "placeholders": {
+      "field": {}
+    }
+  },
+  "edBSectionTls": "Шифрование",
+  "edBRealitySubtitle": "Ключ и short-id: {mask}",
+  "@edBRealitySubtitle": {
+    "placeholders": {
+      "mask": {}
+    }
+  },
+  "edBNotSet": "не задано",
+  "edBTransport": "Транспорт",
+  "edBMoreOptions": "Дополнительно",
+  "edBPathValue": "путь {path}",
+  "@edBPathValue": {
+    "placeholders": {
+      "path": {}
+    }
+  },
+  "edBModeValue": "режим {mode}",
+  "@edBModeValue": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
+  "edBCommaList": "Значения через запятую",
+  "edBUnknownType": "Форма не знает этот протокол: остальные поля правьте в YAML",
+  "edBErrName": "Введите название",
+  "edBErrNameTaken": "Такое имя уже есть",
+  "edBErrServer": "Введите адрес",
+  "edBErrPort": "Порт от 1 до 65535",
+  "edBGroupsTitle": "Группы",
+  "edBGroupCount": "{count, plural, one{{count} группа} few{{count} группы} many{{count} групп} other{{count} группы}}",
+  "@edBGroupCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBCreateGroup": "Создать группу",
+  "edBModeAuto": "Авто",
+  "edBModeFallback": "Резерв",
+  "edBModeManual": "Вручную",
+  "edBFromSubscription": "из подписки {name}",
+  "@edBFromSubscription": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBGroupsEmpty": "Групп пока нет",
+  "edBGroupsEmptyText": "Группа выбирает узел для правил: сама или по вашему выбору",
+  "edBNewGroup": "Новая группа",
+  "edBGroupSubtitle": "Группа · {profile}",
+  "@edBGroupSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBGroupMenu": "Ещё: дублировать, удалить",
+  "edBDuplicate": "Дублировать",
+  "edBHowToPick": "Как выбирать узел",
+  "edBModeAutoHint": "Сам берёт узел с наименьшей задержкой",
+  "edBModeFallbackHint": "Берёт первый рабочий узел по порядку",
+  "edBModeManualHint": "Узел выбираете вы на вкладке «Серверы»",
+  "edBSourcePick": "Выбрать узлы",
+  "edBSourceSubscription": "Из подписки",
+  "edBRemoveFromGroup": "Убрать {name} из группы",
+  "@edBRemoveFromGroup": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBAddSubscription": "Добавить подписку",
+  "edBAddToGroup": "Добавить в группу",
+  "edBGroupMember": "группа",
+  "edBNothingToAdd": "Всё уже в группе",
+  "edBNoSubscriptions": "В профиле нет подписок",
+  "edBErrNoMembers": "Добавьте хотя бы один узел",
+  "edBErrNoSubscription": "Добавьте хотя бы одну подписку",
+  "edBFineTune": "Точнее",
+  "edBCheckEvery": "Проверка раз в {seconds} с",
+  "@edBCheckEvery": {
+    "placeholders": {
+      "seconds": {}
+    }
+  },
+  "edBCheckDefault": "Проверка по умолчанию",
+  "edBMoreTitle": "Дополнительно",
+  "edBOverride": "Переопределение",
+  "edBOverrideSubtitle": "Свои правила, которые переживут обновление · {mode}",
+  "@edBOverrideSubtitle": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
+  "edBModeStandard": "Стандартный",
+  "edBModeScript": "Скрипт",
+  "edBYamlSubtitle": "Просмотр и правка профиля целиком",
+  "edBExport": "Экспорт",
+  "edBExportSubtitle": "Сохранить {profile} в файл",
+  "@edBExportSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBExported": "Сохранено в файл",
+  "edBDeleteProfile": "Удалить профиль",
+  "edBDeleteProfileSubtitle": "Спросит подтверждение",
+  "edBDeleteProfileTitle": "Удалить {profile}?",
+  "@edBDeleteProfileTitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBDeleteProfileText": "Профиль и его настройки удалятся. Отменить это нельзя.",
+  "edBDeleteActiveProfileText": "Это активный профиль: активным станет {next}. Отменить это нельзя.",
+  "@edBDeleteActiveProfileText": {
+    "placeholders": {
+      "next": {}
+    }
+  },
+  "edBDeleteLastProfileText": "Это единственный профиль: VPN выключится. Отменить это нельзя.",
+  "edBResult": "Итог",
+  "edBCompiledSubtitle": "{profile} · собранный конфиг",
+  "@edBCompiledSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBStandardHint": "Ваши правила добавляются к профилю и проверяются раньше его правил. Сам профиль не меняется.",
+  "edBScriptHint": "Скрипт получает собранный конфиг и может его изменить. Сам профиль не меняется.",
+  "edBOnUpdateTitle": "При обновлении по ссылке",
+  "edBOnUpdateRules": "Правила на этом экране",
+  "edBOnUpdateApps": "Маршруты приложений",
+  "edBOnUpdateReplaced": "Узлы, группы, правила, сценарии и списки из подписки — с вашими правками",
+  "edBOnUpdateStay": "останутся",
+  "edBOnUpdateReplace": "заменятся",
+  "edBOwnRules": "Свои правила",
+  "edBNoneYet": "пока нет",
+  "edBGlobalRules": "Правила для всех профилей",
+  "edBGlobalRulesSubtitle": "Настройки › Расширенные",
+  "edBForThisProfile": "{profile} · для этого профиля",
+  "@edBForThisProfile": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBGlobalRulesEmpty": "Общих правил пока нет",
+  "edBMoveUp": "Выше",
+  "edBMoveDown": "Ниже",
+  "edBRuleDeleted": "Правило удалено",
+  "edBScripts": "Скрипты",
+  "edBScriptsEmpty": "Скриптов пока нет",
+  "edBScriptsManage": "Управлять скриптами",
+  "edBRuleNew": "Новое правило",
+  "edBRuleEdit": "Правило",
+  "edBRuleValue": "Адрес, IP, страна или приложение",
+  "edBRuleType": "Тип правила",
+  "edBRuleWhere": "Куда",
+  "edBRuleBadValue": "Не подходит для этого типа",
+  "edBFind": "Найти",
+  "edBYamlMenu": "Ещё: копировать, экспорт",
+  "edBCopy": "Копировать",
+  "edBCopied": "Скопировано",
+  "edBYamlEditing": "{profile} · правка",
+  "@edBYamlEditing": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBYamlUpdateWarning": "Обновление по ссылке перезапишет правки. Постоянные — в ",
+  "edBYamlUpdateWarningLink": "Переопределении",
+  "edBYamlNotMap": "Нужен YAML-словарь",
+  "edBNodeYamlSubtitle": "Узел · YAML",
+  "edBGroupYamlSubtitle": "Группа · YAML",
+  "edBListTitle": "Список",
+  "edBNewList": "Новый список",
+  "edBListSubtitle": "{profile} · Правила",
+  "@edBListSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBListSource": "Откуда",
+  "edBListByLink": "По ссылке",
+  "edBListFromFile": "Из файла",
+  "edBListLink": "Ссылка",
+  "edBListEntries": "Записи",
+  "edBListEntriesHint": "По одной в строке",
+  "edBListLoadFile": "Загрузить из файла",
+  "edBListContents": "Что внутри",
+  "edBContentsDomains": "Домены",
+  "edBContentsMixed": "Смешанные",
+  "edBContentsDomainsHint": "Каждая строка — домен; поддомены совпадут тоже",
+  "edBContentsIpHint": "Каждая строка — IP-адрес или подсеть",
+  "edBContentsMixedHint": "Каждая строка — правило, например DOMAIN-SUFFIX,example.com",
+  "edBEntryCount": "{count, plural, one{{count} запись} few{{count} записи} many{{count} записей} other{{count} записи}}",
+  "@edBEntryCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBUpdatedAgo": "Обновлён {ago}",
+  "@edBUpdatedAgo": {
+    "placeholders": {
+      "ago": {}
+    }
+  },
+  "edBRefreshList": "Обновить список",
+  "edBListNotLoaded": "Посчитается, когда профиль подключён",
+  "edBUsed": "Используется",
+  "edBUsedInRules": "Правила → {dest}",
+  "@edBUsedInRules": {
+    "placeholders": {
+      "dest": {}
+    }
+  },
+  "edBUsedInScenario": "Сценарий {name} → {dest}",
+  "@edBUsedInScenario": {
+    "placeholders": {
+      "name": {},
+      "dest": {}
+    }
+  },
+  "edBUsedMore": "{text} и ещё {count}",
+  "@edBUsedMore": {
+    "placeholders": {
+      "text": {},
+      "count": {}
+    }
+  },
+  "edBNotUsed": "Пока не используется",
+  "edBDeleteListText": "Правила с ним тоже удалятся.",
+  "edBErrLink": "Введите ссылку",
+  "edBErrEntries": "Добавьте хотя бы одну запись"
 }

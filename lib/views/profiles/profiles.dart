@@ -3,10 +3,9 @@ import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
-import 'package:flint/pages/editor.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/state.dart';
-import 'package:flint/views/profiles/overwrite.dart';
+import 'package:flint/ui/routes.dart';
 import 'package:flint/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -187,16 +186,8 @@ class ProfileItem extends StatelessWidget {
     await appController.deleteProfile(profile.id);
   }
 
-  Future<void> _handlePreview(BuildContext context) async {
-    final configMap = await appController.getProfileWithId(profile.id);
-    final content = await encodeYamlTask(configMap);
-    if (!context.mounted) {
-      return;
-    }
-
-    final previewPage = EditorPage(title: profile.realLabel, content: content);
-    unawaited(BaseNavigator.push<String>(context, previewPage));
-  }
+  Future<void> _handlePreview(BuildContext context) =>
+      IskraRoutes.openProfileYaml(context, profile.id);
 
   Future<void> updateProfile() async {
     if (profile.type == ProfileType.file) return;
@@ -281,7 +272,7 @@ class ProfileItem extends StatelessWidget {
   }
 
   void _handlePushGenProfilePage(BuildContext context, int id) {
-    BaseNavigator.push(context, OverwriteView(profileId: id));
+    IskraRoutes.openOverride(context, id);
   }
 
   @override
