@@ -875,5 +875,7 @@
   "diagToNewest": "回到最新记录",
   "diagInternetUnknown": "互联网（路由未知）",
   "diagRuleMissing": "规则未进入核心配置：配置的覆写脚本将其移除了。",
-  "diagAddRuleHintOverride": "将规则「{rule}」添加到 {profile} 的覆写中，订阅更新后仍保留，并立即应用。可以撤销。"
+  "diagAddRuleHintOverride": "将规则「{rule}」添加到 {profile} 的覆写中，订阅更新后仍保留，并立即应用。可以撤销。",
+  "diagAddRuleHintUntilUpdate": "将规则「{rule}」添加到 {profile} 的文件并立即应用。该配置由脚本构建，因此规则仅在下次订阅更新前有效。可以撤销。",
+  "diagRuleAddedUntilUpdate": "已添加规则，至下次订阅更新前有效：{rule}"
 }

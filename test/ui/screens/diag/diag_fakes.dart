@@ -51,6 +51,7 @@ class FakeDiagSource extends DiagSource {
     this.servers = const {},
     List<String> overrides = const [],
     this.probeChains = const ['nl-1', 'Proxy'],
+    this.probeNative = true,
     this.exportResult = true,
     this.writeError,
   }) : overrideRules = [
@@ -70,6 +71,9 @@ class FakeDiagSource extends DiagSource {
 
   /// The chain the core recorded for the probe's connection.
   final List<String>? probeChains;
+
+  /// Whether the core's own probe answered, not the fallback requests.
+  final bool probeNative;
 
   /// The profile's own «Переопределение» rules, first first.
   List<Rule> overrideRules;
@@ -128,11 +132,15 @@ class FakeDiagSource extends DiagSource {
   Future<IpInfo?> country(String ip) async => null;
 
   @override
-  Future<({Result<IpInfo?> result, List<String>? chains})> probeIp() async => (
+  Future<
+    ({Result<IpInfo?> result, bool native, Map<String, List<String>> seen})
+  >
+  probeIp() async => (
     result:
         probe ??
         Result.success(const IpInfo(ip: '45.142.164.71', countryCode: 'NL')),
-    chains: probeChains,
+    native: probeNative,
+    seen: {if (probeChains case final chains?) 'probe': chains},
   );
 
   @override

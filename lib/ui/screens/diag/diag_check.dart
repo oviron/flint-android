@@ -71,7 +71,7 @@ class DiagCheck extends Notifier<DiagCheckState> {
       return result;
     });
     final dns = source.dnsResponds(host.isEmpty ? 'www.gstatic.com' : host);
-    final (:result, :chains) = await probe;
+    final (:result, :native, :seen) = await probe;
     final dnsOk = await dns;
     if (!ref.mounted || gen != _generation) return;
     final info = result.isError ? null : result.data;
@@ -81,7 +81,7 @@ class DiagCheck extends Notifier<DiagCheckState> {
       internetMs: reached ? watch.elapsedMilliseconds : null,
       ip: info,
       dnsOk: dnsOk,
-      route: probeRoute(chains, directMode: directMode),
+      route: probeRoute(seen, native: native, directMode: directMode),
     );
   }
 

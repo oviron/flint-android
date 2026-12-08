@@ -15,10 +15,17 @@ class _SlowSource extends FakeDiagSource {
   final probes = <Completer<Result<IpInfo?>>>[];
 
   @override
-  Future<({Result<IpInfo?> result, List<String>? chains})> probeIp() async {
+  Future<
+    ({Result<IpInfo?> result, bool native, Map<String, List<String>> seen})
+  >
+  probeIp() async {
     final c = Completer<Result<IpInfo?>>();
     probes.add(c);
-    return (result: await c.future, chains: null);
+    return (
+      result: await c.future,
+      native: true,
+      seen: const <String, List<String>>{},
+    );
   }
 }
 
@@ -63,6 +70,15 @@ void main() {
     final container = containerFor(FakeDiagSource(probeChains: ['DIRECT']));
     await container.read(diagCheckProvider.notifier).run();
     expect(container.read(diagCheckProvider).route, RouteKind.direct);
+  });
+
+  test('a fallback answer after the core\'s probe failed claims no route, '
+      'even though that probe went through the VPN', () async {
+    final container = containerFor(
+      FakeDiagSource(probeChains: ['nl-1', 'Proxy'], probeNative: false),
+    );
+    await container.read(diagCheckProvider.notifier).run();
+    expect(container.read(diagCheckProvider).route, isNull);
   });
 
   test('a probe through a node is via the VPN; unseen is unknown', () async {

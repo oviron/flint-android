@@ -34,32 +34,29 @@ const _probeHosts = {
   'api.ip.sb',
 };
 
-/// The chain of the probe's own connection among [connections], or null.
-/// The probe is told apart from an app's request to the same host by its
-/// special proxy, which only Flint's probe sets (the native probe's URL is
-/// fixed, so it carries no marker of its own); when such connections
-/// disagree on the route, which one answered cannot be told: null.
-List<String>? probeChains(List<TrackerInfo> connections) {
-  List<String>? found;
-  for (final c in connections) {
-    if (!_probeHosts.contains(c.metadata.host.toLowerCase()) ||
-        c.metadata.specialProxy.isEmpty ||
-        c.chains.isEmpty) {
-      continue;
-    }
-    if (found != null && _chainRoute(found) != _chainRoute(c.chains)) {
-      return null;
-    }
-    found ??= c.chains;
-  }
-  return found;
-}
+/// Flint's own probe connections among [connections], by id: those to a
+/// probe host with a special proxy, which only Flint's probe sets (the
+/// native probe's URL is fixed, so it carries no marker of its own).
+Map<String, List<String>> probeConnections(List<TrackerInfo> connections) => {
+  for (final c in connections)
+    if (_probeHosts.contains(c.metadata.host.toLowerCase()) &&
+        c.metadata.specialProxy.isNotEmpty &&
+        c.chains.isNotEmpty)
+      c.id: c.chains,
+};
 
-/// Where the probe went: from its connection's chain when the core showed
-/// it, else DIRECT in «Без прокси» (the probe always goes out directly
-/// there), else unknown.
-RouteKind? probeRoute(List<String>? chains, {required bool directMode}) {
-  final route = chains == null ? null : _chainRoute(chains);
+/// Where the probe that answered went. Only an answer from the core's own
+/// probe ([native]) with exactly one probe connection [seen] while it ran
+/// has a known route, read from that connection's chain; anything else is
+/// unknown, except that «Без прокси» sends everything out directly.
+RouteKind? probeRoute(
+  Map<String, List<String>> seen, {
+  required bool native,
+  required bool directMode,
+}) {
+  final route = native && seen.length == 1
+      ? _chainRoute(seen.values.single)
+      : null;
   return route ?? (directMode ? RouteKind.direct : null);
 }
 
@@ -210,6 +207,15 @@ bool usesOverride(Profile? profile) =>
     profile.type == ProfileType.url &&
     profile.overwriteType == OverwriteType.standard;
 
+/// Whether an address rule for [profile] lasts only until the next
+/// subscription update: a subscription built by an override script, which
+/// leaves every Override layer (its own and the global one) out of the
+/// config, so the rule can only live in the file an update replaces.
+bool lastsUntilUpdate(Profile? profile) =>
+    profile != null &&
+    profile.type == ProfileType.url &&
+    profile.overwriteType == OverwriteType.script;
+
 /// The Override rule for the same address as [line], to replace; null when
 /// there is none.
 Rule? overrideFor(List<Rule> rules, TypedRule line) {
@@ -243,6 +249,8 @@ RuleVerdict judgeRule(
   required String port,
   required String process,
   required String inbound,
+  String sourceIP = '',
+  String sourcePort = '',
 }) {
   final own = line.serialize();
   if (!lines.contains(own)) return (shadow: null, maybe: null, missing: true);
@@ -258,6 +266,8 @@ RuleVerdict judgeRule(
       port: port,
       process: process,
       inbound: inbound,
+      sourceIP: sourceIP,
+      sourcePort: sourcePort,
     );
     if (hit == true) return (shadow: text, maybe: null, missing: false);
     if (hit == null) maybe ??= text;
@@ -274,9 +284,25 @@ bool? _matches(
   required String port,
   required String process,
   required String inbound,
+  required String sourceIP,
+  required String sourcePort,
 }) {
   if (r is! TypedRule) return null;
-  if (r.src) return false;
+  final v0 = r.value.toLowerCase();
+  // `,src` turns an IP rule to the connection's source; SRC-IP-CIDR and
+  // SRC-PORT read the source too. Other source and inbound matchers
+  // (SRC-GEOIP, IN-PORT, IN-NAME, IN-USER, …) cannot be judged here.
+  if (r.src) {
+    return switch (r.action) {
+      RuleAction.IP_CIDR ||
+      RuleAction.IP_CIDR6 => sourceIP.isEmpty ? null : _inCidr(sourceIP, v0),
+      _ => null,
+    };
+  }
+  if (r.action == RuleAction.SRC_IP_CIDR) {
+    return sourceIP.isEmpty ? null : _inCidr(sourceIP, v0);
+  }
+  if (r.action == RuleAction.SRC_PORT) return _inPorts(sourcePort, v0);
   final h = host.toLowerCase();
   final v = r.value.toLowerCase();
   final address = ip.isNotEmpty ? ip : host;

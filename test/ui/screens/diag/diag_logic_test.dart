@@ -293,6 +293,40 @@ rules:
       );
     });
 
+    test('source rules are read against the connection\'s source', () {
+      const lan = 'IP-CIDR,192.168.1.0/24,DIRECT,src';
+      RuleVerdict from(String sourceIP, List<String> lines) => judgeRule(
+        [...lines, block.serialize(), 'MATCH,Proxy'],
+        block,
+        host: 'example.com',
+        ip: '',
+        port: '443',
+        process: '',
+        inbound: 'HTTP',
+        sourceIP: sourceIP,
+        sourcePort: '50000',
+      );
+      expect(from('192.168.1.10', [lan]).shadow, lan);
+      expect(from('10.0.0.2', [lan]), (
+        shadow: null,
+        maybe: null,
+        missing: false,
+      ));
+      expect(from('', [lan]).maybe, lan);
+      expect(
+        from('192.168.1.10', ['SRC-IP-CIDR,192.168.0.0/16,DIRECT']).shadow,
+        'SRC-IP-CIDR,192.168.0.0/16,DIRECT',
+      );
+      expect(
+        from('10.0.0.2', ['SRC-PORT,50000,DIRECT']).shadow,
+        'SRC-PORT,50000,DIRECT',
+      );
+      expect(
+        from('10.0.0.2', ['IN-PORT,7890,DIRECT']).maybe,
+        'IN-PORT,7890,DIRECT',
+      );
+    });
+
     test('a rule that never reached the config is missing', () {
       expect(
         judgeRule(
@@ -456,42 +490,52 @@ rules:
   });
 
   group('probe route', () {
-    test('comes from the probe\'s own connection, not an app\'s to the '
-        'same host', () {
-      final probe = tracker(
-        'p',
-        host: 'ipinfo.io',
-        chains: ['DIRECT'],
-        specialProxy: 'DIRECT',
-      );
-      // An app reaches the same host through the VPN at the same time.
-      final app = tracker('a', host: 'ipinfo.io', chains: ['nl-1', 'Proxy']);
-      expect(probeChains([app, probe]), ['DIRECT']);
-      expect(probeChains([app]), isNull);
-      expect(probeRoute(['DIRECT'], directMode: false), RouteKind.direct);
-      expect(probeRoute(['nl-1', 'Proxy'], directMode: false), RouteKind.vpn);
+    final probe = tracker(
+      'p',
+      host: 'ipinfo.io',
+      chains: ['nl-1', 'Proxy'],
+      specialProxy: 'Proxy',
+    );
+    // An app reaches the same host directly at the same time.
+    final app = tracker('a', host: 'ipinfo.io', chains: ['DIRECT']);
+
+    test('only Flint\'s probe connections count, not an app\'s', () {
+      expect(probeConnections([app, probe]), {'p': probe.chains});
     });
 
-    test('probes that disagree leave the route unknown', () {
-      final direct = tracker(
-        'p1',
-        host: 'ipinfo.io',
-        chains: ['DIRECT'],
-        specialProxy: 'DIRECT',
+    test('one probe connection through a node, answered by that probe, '
+        'is via the VPN', () {
+      expect(
+        probeRoute({'p': probe.chains}, native: true, directMode: false),
+        RouteKind.vpn,
       );
-      final vpn = tracker(
-        'p2',
-        host: 'ipwho.is',
-        chains: ['nl-1', 'Proxy'],
-        specialProxy: 'Proxy',
+      expect(
+        probeRoute(
+          {
+            'p': ['DIRECT'],
+          },
+          native: true,
+          directMode: false,
+        ),
+        RouteKind.direct,
       );
-      expect(probeChains([direct, vpn]), isNull);
     });
 
-    test('unseen, it is DIRECT only in «Без прокси», else unknown', () {
-      expect(probeChains([tracker('a')]), isNull);
-      expect(probeRoute(null, directMode: true), RouteKind.direct);
-      expect(probeRoute(null, directMode: false), isNull);
+    test('a fallback answer, several probes or none: no route claimed', () {
+      expect(
+        probeRoute({'p': probe.chains}, native: false, directMode: false),
+        isNull,
+      );
+      expect(
+        probeRoute(
+          {'p1': probe.chains, 'p2': probe.chains},
+          native: true,
+          directMode: false,
+        ),
+        isNull,
+      );
+      expect(probeRoute({}, native: true, directMode: false), isNull);
+      expect(probeRoute({}, native: true, directMode: true), RouteKind.direct);
     });
   });
 

@@ -325,12 +325,27 @@ void main() {
       tracker('a', host: 'example.com'),
       profile: scripted,
     );
+    // Said before the tap and after it: the rule lasts until an update.
+    expect(
+      find.text(
+        'Добавит правило «example.com» в файл профиля Mobile.yaml и '
+        'применит сразу. Профиль собирается скриптом, поэтому правило '
+        'продержится до следующего обновления подписки. Можно отменить.',
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Блок'));
     await tester.pumpAndSettle();
     expect(source.overrideWrites, 0);
     expect(source.rules.map((r) => r.serialize()), [
       'DOMAIN,example.com,REJECT',
     ]);
+    expect(
+      find.text(
+        'Правило добавлено до следующего обновления подписки: example.com',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a rule a script leaves out is reported, not confirmed', (

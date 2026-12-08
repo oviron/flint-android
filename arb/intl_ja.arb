@@ -875,5 +875,7 @@
   "diagToNewest": "新しい記録へ",
   "diagInternetUnknown": "インターネット (経路不明)",
   "diagRuleMissing": "ルールがコアの設定に入りませんでした。プロファイルの上書きスクリプトが除外しています。",
-  "diagAddRuleHintOverride": "ルール「{rule}」を {profile} の上書きに追加します。サブスクリプションの更新後も残り、すぐに適用されます。元に戻せます。"
+  "diagAddRuleHintOverride": "ルール「{rule}」を {profile} の上書きに追加します。サブスクリプションの更新後も残り、すぐに適用されます。元に戻せます。",
+  "diagAddRuleHintUntilUpdate": "ルール「{rule}」を {profile} のファイルに追加してすぐに適用します。このプロファイルはスクリプトで構成されるため、ルールは次のサブスクリプション更新まで有効です。元に戻せます。",
+  "diagRuleAddedUntilUpdate": "次のサブスクリプション更新までルールを追加しました: {rule}"
 }

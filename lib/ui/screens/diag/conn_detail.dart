@@ -109,6 +109,8 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
             port: meta.destinationPort,
             process: meta.process,
             inbound: meta.type,
+            sourceIP: meta.sourceIP,
+            sourcePort: meta.sourcePort,
           );
           return v.shadow ?? (v.missing ? '' : null);
         }
@@ -173,12 +175,15 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
       return;
     }
     final caution = verdict?.maybe;
+    final temporary = lastsUntilUpdate(profile);
     final takeBack = undo;
     showUndoSnackBar(
       host,
-      message: caution == null
-          ? l10n.diagRuleAdded(rule.value)
-          : l10n.diagRuleMaybe(caution),
+      message: caution != null
+          ? l10n.diagRuleMaybe(caution)
+          : temporary
+          ? l10n.diagRuleAddedUntilUpdate(rule.value)
+          : l10n.diagRuleAdded(rule.value),
       onUndo: () => unawaited(
         _undo(host, l10n, takeBack).then((undone) {
           if (!undone || !mounted) return;
@@ -337,6 +342,11 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
                       : modeNote ??
                             (usesOverride(profile)
                                 ? l10n.diagAddRuleHintOverride(
+                                    rule.value,
+                                    profile.realLabel,
+                                  )
+                                : lastsUntilUpdate(profile)
+                                ? l10n.diagAddRuleHintUntilUpdate(
                                     rule.value,
                                     profile.realLabel,
                                   )

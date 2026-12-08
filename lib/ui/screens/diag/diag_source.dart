@@ -54,25 +54,27 @@ class DiagSource {
   IpInfo? peekCountry(String ip) =>
       shouldLookUpCountryCode(ip) ? countryCodeCache.peek(ip) : null;
 
-  /// The exit IP through the tunnel (the core's probe while it is on), and
-  /// the chain of the probe's connection as the core recorded it, looked up
-  /// while the probe runs; null when it closed unseen.
-  Future<({Result<IpInfo?> result, List<String>? chains})> probeIp() async {
-    final probe = request.checkIp();
+  /// The exit IP through the tunnel (the core's probe while it is on),
+  /// whether the core's own probe gave it ([native]), and Flint's probe
+  /// connections the core showed while it ran ([seen], id → chain).
+  Future<
+    ({Result<IpInfo?> result, bool native, Map<String, List<String>> seen})
+  >
+  probeIp() async {
+    var native = false;
+    final probe = request.checkIp(onNativeProbe: (n) => native = n);
     var done = false;
     unawaited(probe.whenComplete(() => done = true));
-    List<String>? chains;
-    while (!done && chains == null) {
+    final seen = <String, List<String>>{};
+    while (!done) {
       try {
-        chains = probeChains(await coreController.getConnections());
+        seen.addAll(probeConnections(await coreController.getConnections()));
       } catch (_) {
         break;
       }
-      if (!done && chains == null) {
-        await Future<void>.delayed(const Duration(milliseconds: 40));
-      }
+      if (!done) await Future<void>.delayed(const Duration(milliseconds: 40));
     }
-    return (result: await probe, chains: chains);
+    return (result: await probe, native: native, seen: seen);
   }
 
   /// Whether the resolver the device uses now answers for [host].

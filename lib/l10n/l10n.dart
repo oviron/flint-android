@@ -6989,6 +6989,26 @@ class AppLocalizations {
       args: [rule, profile],
     );
   }
+
+  /// `Adds the rule «{rule}» to the file of {profile} and applies it at once. Its override script builds the config, so the rule lasts until the next subscription update. You can undo it.`
+  String diagAddRuleHintUntilUpdate(Object rule, Object profile) {
+    return Intl.message(
+      'Adds the rule «$rule» to the file of $profile and applies it at once. Its override script builds the config, so the rule lasts until the next subscription update. You can undo it.',
+      name: 'diagAddRuleHintUntilUpdate',
+      desc: '',
+      args: [rule, profile],
+    );
+  }
+
+  /// `Rule added until the next subscription update: {rule}`
+  String diagRuleAddedUntilUpdate(Object rule) {
+    return Intl.message(
+      'Rule added until the next subscription update: $rule',
+      name: 'diagRuleAddedUntilUpdate',
+      desc: '',
+      args: [rule],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

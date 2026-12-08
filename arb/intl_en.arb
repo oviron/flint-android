@@ -875,5 +875,7 @@
   "diagToNewest": "To new entries",
   "diagInternetUnknown": "Internet, route unknown",
   "diagRuleMissing": "The rule did not reach the core's config: the profile's override script leaves it out.",
-  "diagAddRuleHintOverride": "Adds the rule «{rule}» to the Override of {profile}, so it survives subscription updates, and applies it at once. You can undo it."
+  "diagAddRuleHintOverride": "Adds the rule «{rule}» to the Override of {profile}, so it survives subscription updates, and applies it at once. You can undo it.",
+  "diagAddRuleHintUntilUpdate": "Adds the rule «{rule}» to the file of {profile} and applies it at once. Its override script builds the config, so the rule lasts until the next subscription update. You can undo it.",
+  "diagRuleAddedUntilUpdate": "Rule added until the next subscription update: {rule}"
 }
