@@ -44,6 +44,10 @@ class DiagSource {
     return countryCodeCache.resolve(ip);
   }
 
+  /// The country of [ip] when it is already cached, without a lookup.
+  IpInfo? peekCountry(String ip) =>
+      shouldLookUpCountryCode(ip) ? countryCodeCache.peek(ip) : null;
+
   /// The exit IP through the tunnel (the core's probe while it is on).
   Future<Result<IpInfo?>> probeIp() => request.checkIp();
 

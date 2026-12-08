@@ -88,8 +88,19 @@ class FakeDiagSource extends DiagSource {
     dns = const [];
   }
 
+  var memoryReads = 0;
+
   @override
-  Future<int> memory() async => 522082304;
+  Future<int> memory() async {
+    memoryReads++;
+    return 522082304;
+  }
+
+  /// Countries already in the cache, by IP.
+  final cached = <String, IpInfo>{};
+
+  @override
+  IpInfo? peekCountry(String ip) => cached[ip];
 
   @override
   Future<HealthStats?> healthStats() async => stats;

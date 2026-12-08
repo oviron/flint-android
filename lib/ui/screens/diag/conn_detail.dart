@@ -184,6 +184,7 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
                 children: [
                   IskraButton.danger(
                     label: l10n.diagCloseConnection,
+                    icon: IskraIcons.close,
                     soft: true,
                     large: true,
                     onPressed: _close,

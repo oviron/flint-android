@@ -126,9 +126,10 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView>
 
   @override
   Future<void> poll() async {
-    if (_ticks++ % 2 == 0) {
+    // Memory shows under Connections only; elsewhere it is not read.
+    if (_segment == DiagSegment.connections && _ticks++ % 2 == 0) {
       final memory = await _source.memory();
-      if (mounted) setState(() => _memory = memory);
+      if (mounted && memory != _memory) setState(() => _memory = memory);
     }
     await _refresh();
   }
@@ -418,10 +419,8 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView>
     );
   }
 
-  Widget _headerAction(String label, VoidCallback onPressed) => SizedBox(
-    height: 40,
-    child: IskraButton.text(label: label, accent: true, onPressed: onPressed),
-  );
+  Widget _headerAction(String label, VoidCallback onPressed) =>
+      IskraButton.text(label: label, accent: true, onPressed: onPressed);
 
   List<Widget> _connections(AppLocalizations l10n) {
     final isStart = ref.watch(isStartProvider);
@@ -437,6 +436,7 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView>
             actions: [
               IskraButton.secondary(
                 label: l10n.diagOpenHistory,
+                icon: IskraIcons.history,
                 onPressed: () => _select(DiagSegment.history),
               ),
             ],

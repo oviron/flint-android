@@ -11,6 +11,7 @@ import 'package:flint/ui/screens/diag/diag_source.dart';
 import 'package:flint/ui/screens/diag/diagnostics_view.dart';
 import 'package:flint/ui/screens/diag/ip_quality_sheet.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -103,6 +104,39 @@ void main() {
     await tester.pumpAndSettle();
     expect(source.closedAll, 1);
     expect(find.text('Активных соединений нет'), findsOneWidget);
+  });
+
+  testWidgets('«Закрыть все» under a search closes only what is shown', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.enterText(find.byType(TextField), '9.9.9.9');
+    await tester.pumpAndSettle();
+    expect(find.text('1 АКТИВНОЕ'), findsOneWidget);
+
+    await tester.tap(find.text('Закрыть все'));
+    await tester.pumpAndSettle();
+    expect(source.closed, ['c']);
+    expect(source.closedAll, 0);
+  });
+
+  testWidgets('a country already known shows with the row', (tester) async {
+    source.cached['94.140.14.14'] = const IpInfo(
+      ip: '94.140.14.14',
+      countryCode: 'CY',
+    );
+    await pump(tester);
+    expect(find.textContaining('🇨🇾 tcp'), findsOneWidget);
+  });
+
+  testWidgets('memory is read only where it is shown', (tester) async {
+    await pump(tester, segment: DiagSegment.dns);
+    await tester.pump(const Duration(seconds: 3));
+    expect(source.memoryReads, 0);
+    await tester.tap(segment('Соединения'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
+    expect(source.memoryReads, greaterThan(0));
   });
 
   testWidgets('with the VPN off nothing is checked and History is offered', (
@@ -204,6 +238,7 @@ void main() {
         domain: 'j.sni.global.fastly.net',
         type: 'AAAA',
         rcode: 'NOERROR',
+        delay: 12,
         time: time,
       ),
     ];
@@ -213,7 +248,7 @@ void main() {
 
     expect(find.text('j.sni.global.fastly.net'), findsNWidgets(2));
     expect(find.text('198.18.0.14 · fake-ip'), findsOneWidget);
-    expect(find.text('адреса нет (NOERROR)'), findsOneWidget);
+    expect(find.text('адреса нет (NOERROR) · 12 мс'), findsOneWidget);
     expect(find.text('AAAA'), findsOneWidget);
     expect(
       find.text(
@@ -222,6 +257,21 @@ void main() {
       ),
       findsOneWidget,
     );
+
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      },
+    );
+    await tester.longPress(find.text('198.18.0.14 · fake-ip'));
+    await tester.pumpAndSettle();
+    expect(copied, 'j.sni.global.fastly.net 198.18.0.14');
+    expect(find.text('Копирование успешно'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Очистить журнал DNS'));
     await tester.pumpAndSettle();

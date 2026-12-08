@@ -4,6 +4,7 @@ import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'diag_logic.dart';
@@ -67,10 +68,18 @@ class _DiagFlagState extends ConsumerState<DiagFlag> {
     }
   }
 
+  // A cached country shows in the first frame, so rows do not shift when
+  // they scroll back in.
   void _resolve() {
     final ip = widget.ip;
     if (ip.isEmpty) return;
-    ref.read(diagSourceProvider).country(ip).then((info) {
+    final source = ref.read(diagSourceProvider);
+    final cached = source.peekCountry(ip);
+    if (cached != null) {
+      _flag = countryCodeToEmoji(cached.countryCode);
+      return;
+    }
+    source.country(ip).then((info) {
       if (!mounted || widget.ip != ip || info == null) return;
       final flag = countryCodeToEmoji(info.countryCode);
       if (flag != null) setState(() => _flag = flag);
@@ -146,48 +155,62 @@ class DiagDnsRow extends StatelessWidget {
         : failed
         ? query.rcode
         : l10n.diagDnsNoAddress(query.rcode.isEmpty ? 'NOERROR' : query.rcode);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      child: Row(
-        spacing: 14,
-        children: [
-          ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 60),
-            child: Center(
-              widthFactor: 1,
-              child: IskraBadge(query.type, outlined: true),
-            ),
+    final detail = query.delay > 0
+        ? '$result · ${query.delay} ${l10n.latencyUnit}'
+        : result;
+    // A long press copies the whole domain and answer the row may cut.
+    return InkWell(
+      onLongPress: () {
+        Clipboard.setData(
+          ClipboardData(
+            text: '${query.domain} ${query.answers.join(' ')}'.trim(),
           ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  query.domain,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: IskraType.bodyL
-                      .weight(FontWeight.w500)
-                      .copyWith(color: t.text),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  result,
-                  style: IskraType.caption.copyWith(
-                    color: failed ? t.danger : t.text2,
+        );
+        showIskraToast(context, l10n.copySuccess);
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Row(
+          spacing: 14,
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 60),
+              child: Center(
+                widthFactor: 1,
+                child: IskraBadge(query.type, outlined: true),
+              ),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    query.domain,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: IskraType.bodyL
+                        .weight(FontWeight.w500)
+                        .copyWith(color: t.text),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 2),
+                  Text(
+                    detail,
+                    style: IskraType.caption.copyWith(
+                      color: failed ? t.danger : t.text2,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          Text(
-            query.time.toLocal().showTime.trim(),
-            style: IskraType.bodyS
-                .weight(FontWeight.w500)
-                .copyWith(color: t.text2),
-          ),
-        ],
+            Text(
+              query.time.toLocal().showTime.trim(),
+              style: IskraType.bodyS
+                  .weight(FontWeight.w500)
+                  .copyWith(color: t.text2),
+            ),
+          ],
+        ),
       ),
     );
   }
