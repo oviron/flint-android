@@ -1,18 +1,114 @@
 // The way back for scripts refreshed by link, kept per profile that uses
 // them until that profile is applied once with the new version. A profile
 // not active at the refresh is only built later, when it is switched to;
-// if the core refuses it then, the old version comes back.
+// if the core refuses it then, the old version comes back. The records are
+// kept on disk, so a restart in between does not lose the way back.
 
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flint/common/common.dart';
+import 'package:flint/models/models.dart';
+import 'package:flint/profile_routing/target_validation.dart';
+import 'package:flint/providers/database.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart';
 
-/// How to put one refreshed script back, and the profiles still to prove
-/// the new version.
+/// The previous version of one refreshed script, and the profiles still to
+/// prove the new one.
 class ScriptRollback {
   final Set<int> profileIds;
-  final Future<void> Function() restore;
+  final String content;
 
-  const ScriptRollback({required this.profileIds, required this.restore});
+  const ScriptRollback({required this.profileIds, required this.content});
 }
+
+/// Where the records live between runs.
+abstract interface class ScriptRollbackStore {
+  Future<Map<int, ScriptRollback>> load();
+
+  Future<void> save(Map<int, ScriptRollback> records);
+}
+
+/// One JSON file in the app's folder, beside the scripts.
+class FileScriptRollbackStore implements ScriptRollbackStore {
+  /// The folder; the app's own unless given.
+  final Future<String> Function()? directory;
+
+  const FileScriptRollbackStore({this.directory});
+
+  Future<File> get _file async => File(
+    join(
+      await (directory ?? () => appPath.homeDirPath)(),
+      'script_rollbacks.json',
+    ),
+  );
+
+  @override
+  Future<Map<int, ScriptRollback>> load() async {
+    final file = await _file;
+    if (!await file.exists()) return const {};
+    final data = json.decode(await file.readAsString());
+    if (data is! Map) return const {};
+    return {
+      for (final e in data.entries)
+        if (int.tryParse('${e.key}') case final id?)
+          if (e.value case {
+            'profiles': final List<dynamic> profiles,
+            'content': final String content,
+          })
+            id: ScriptRollback(
+              profileIds: {
+                for (final p in profiles)
+                  if (p is int) p,
+              },
+              content: content,
+            ),
+    };
+  }
+
+  @override
+  Future<void> save(Map<int, ScriptRollback> records) async {
+    final file = await _file;
+    if (records.isEmpty) {
+      await file.safeDelete();
+      return;
+    }
+    await file.safeWriteAsStringAtomic(
+      json.encode({
+        for (final e in records.entries)
+          '${e.key}': {
+            'profiles': e.value.profileIds.toList(),
+            'content': e.value.content,
+          },
+      }),
+    );
+  }
+}
+
+final scriptRollbackStoreProvider = Provider<ScriptRollbackStore>(
+  (_) => const FileScriptRollbackStore(),
+);
+
+/// Writes [content] back as script [scriptId]; nothing when it is gone.
+typedef ScriptRestorer = Future<void> Function(int scriptId, String content);
+
+final scriptRestorerProvider = Provider<ScriptRestorer>(
+  (ref) => (scriptId, content) async {
+    final script = (await ref.read(scriptsProvider.future)).get(scriptId);
+    if (script == null) return;
+    // A refresh still running for it drops what it fetched.
+    final generations = ref.read(scriptGenerationsProvider);
+    generations[scriptId] = (generations[scriptId] ?? 0) + 1;
+    ref.read(scriptsProvider.notifier).put(await script.save(content));
+  },
+);
+
+/// How many times each script was deleted or saved by hand. A refresh that
+/// began before sees another number when it ends and drops what it fetched,
+/// so a reset or a manual edit is not undone by a download still in flight.
+final scriptGenerationsProvider = Provider<Map<int, int>>((ref) => {});
 
 final scriptRollbacksProvider =
     NotifierProvider<ScriptRollbacks, Map<int, ScriptRollback>>(
@@ -20,55 +116,168 @@ final scriptRollbacksProvider =
     );
 
 class ScriptRollbacks extends Notifier<Map<int, ScriptRollback>> {
-  @override
-  Map<int, ScriptRollback> build() => const {};
+  late Future<void> _loaded;
+  // What this run decided before the saved records were read: they give
+  // way to it.
+  final _settled = <int>{};
+  final _proven = <int>{};
+  Future<void> _writing = Future.value();
 
-  /// Keeps [restore] for script [scriptId] until each of [profileIds] has
-  /// been applied with it.
-  void register(
-    int scriptId,
-    Set<int> profileIds,
-    Future<void> Function() restore,
-  ) {
-    if (profileIds.isEmpty) return;
-    state = {
-      ...state,
-      scriptId: ScriptRollback(profileIds: profileIds, restore: restore),
+  @override
+  Map<int, ScriptRollback> build() {
+    _loaded = _load();
+    return const {};
+  }
+
+  Future<void> _load() async {
+    Map<int, ScriptRollback> saved;
+    try {
+      saved = await ref.read(scriptRollbackStoreProvider).load();
+    } catch (e) {
+      commonPrint.log('script rollbacks not read: $e');
+      return;
+    }
+    final merged = <int, ScriptRollback>{
+      for (final e in saved.entries)
+        if (!_settled.contains(e.key) &&
+            e.value.profileIds.difference(_proven).isNotEmpty)
+          e.key: ScriptRollback(
+            profileIds: e.value.profileIds.difference(_proven),
+            content: e.value.content,
+          ),
     };
+    if (merged.isEmpty) return;
+    _set({...merged, ...state});
+  }
+
+  void _set(Map<int, ScriptRollback> next) {
+    state = next;
+    final store = ref.read(scriptRollbackStoreProvider);
+    _writing = _writing.then((_) async {
+      try {
+        await store.save(next);
+      } catch (e) {
+        commonPrint.log('script rollbacks not saved: $e');
+      }
+    });
+  }
+
+  /// Done once the saved records are read and every change is written.
+  Future<void> get settled async {
+    await _loaded;
+    await _writing;
+  }
+
+  /// Keeps [content], the version before a refresh, for script [scriptId]
+  /// until each of [profileIds] has been applied with the new one.
+  void register(int scriptId, Set<int> profileIds, String content) {
+    _settled.add(scriptId);
+    if (profileIds.isEmpty) {
+      clear(scriptId);
+      return;
+    }
+    _set({
+      ...state,
+      scriptId: ScriptRollback(profileIds: profileIds, content: content),
+    });
   }
 
   /// The script is settled another way (taken back, deleted, edited).
-  void clear(int scriptId) => state = {...state}..remove(scriptId);
+  void clear(int scriptId) {
+    _settled.add(scriptId);
+    if (!state.containsKey(scriptId)) return;
+    _set({...state}..remove(scriptId));
+  }
 
-  /// [profileId] was applied and the core took it: its scripts are proven.
+  /// [profileId] was applied in full and the core took it: its scripts are
+  /// proven.
   void applied(int profileId) {
-    state = {
+    _proven.add(profileId);
+    if (!state.values.any((r) => r.profileIds.contains(profileId))) return;
+    _set({
       for (final e in state.entries)
         if (e.value.profileIds.difference({profileId}).isNotEmpty)
           e.key: ScriptRollback(
             profileIds: e.value.profileIds.difference({profileId}),
-            restore: e.value.restore,
+            content: e.value.content,
           ),
-    };
+    });
   }
 
-  /// The core refused [profileId]: puts back the scripts it got new
-  /// versions of. True when something was put back, so the profile can be
-  /// applied again.
+  /// Whether [profileId] runs a script not yet proven with it.
+  Future<bool> pendingFor(int profileId) async {
+    await _loaded;
+    return state.values.any((r) => r.profileIds.contains(profileId));
+  }
+
+  /// [profileId] was refused: puts back the scripts it got new versions
+  /// of. True when something was put back, so the profile can be built
+  /// again.
   Future<bool> restoreFor(int profileId) async {
-    final due = [
+    await _loaded;
+    final due = {
       for (final e in state.entries)
-        if (e.value.profileIds.contains(profileId)) e,
-    ];
-    if (due.isEmpty) return false;
-    final keys = {for (final e in due) e.key};
-    state = {
-      for (final e in state.entries)
-        if (!keys.contains(e.key)) e.key: e.value,
+        if (e.value.profileIds.contains(profileId)) e.key: e.value.content,
     };
-    for (final e in due) {
-      await e.value.restore();
+    if (due.isEmpty) return false;
+    _settled.addAll(due.keys);
+    _set({
+      for (final e in state.entries)
+        if (!due.containsKey(e.key)) e.key: e.value,
+    });
+    final restore = ref.read(scriptRestorerProvider);
+    for (final e in due.entries) {
+      await restore(e.key, e.value);
     }
     return true;
   }
+}
+
+/// Whether [config] carries servers of its own or providers that bring
+/// them; without either nothing but direct and reject is left to route to.
+bool hasProxies(Map<String, dynamic> config) =>
+    (config['proxies'] is List && (config['proxies'] as List).isNotEmpty) ||
+    (config['proxy-providers'] is Map &&
+        (config['proxy-providers'] as Map).isNotEmpty);
+
+/// Why [built], a profile's config after its script ran, cannot run, or
+/// null when it can: a rule target or group member that does not exist, no
+/// servers left where [before] (the config before the script, when known)
+/// had some, or what the core says when it parses it ([validate]).
+Future<String?> scriptedConfigProblem(
+  Map<String, dynamic> built, {
+  Map<String, dynamic>? before,
+  required Future<String> Function(Map<String, dynamic> config) validate,
+}) async {
+  final missing = unresolvedReferences(built);
+  if (missing.isNotEmpty) {
+    return appLocalizations.setScriptMissingTargets(missing.join(', '));
+  }
+  if ((before == null || hasProxies(before)) && !hasProxies(built)) {
+    return appLocalizations.setScriptNoProxies;
+  }
+  final message = await validate(built);
+  return message.isEmpty ? null : message;
+}
+
+/// Builds profile [profileId] for a start the app does not watch: the
+/// network-rules service switches to it on its own. While a script of the
+/// profile waits for proof, the build is checked first; a refused one puts
+/// the previous script back and is built again, as a refused switch in the
+/// app does.
+Future<Map<String, dynamic>> buildProvenProfile(
+  int profileId, {
+  required Future<Map<String, dynamic>> Function(int profileId) build,
+  required ScriptRollbacks rollbacks,
+  required Future<String?> Function(Map<String, dynamic> config) check,
+}) async {
+  final config = await build(profileId);
+  if (config.isEmpty || !await rollbacks.pendingFor(profileId)) {
+    return config;
+  }
+  final problem = await check(config);
+  if (problem == null) return config;
+  commonPrint.log('profile $profileId refused with a new script: $problem');
+  if (!await rollbacks.restoreFor(profileId)) return config;
+  return build(profileId);
 }

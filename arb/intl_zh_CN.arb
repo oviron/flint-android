@@ -1418,5 +1418,6 @@
     }
   },
   "setRedirPort": "Redir 端口",
-  "setTproxyPort": "TProxy 端口"
+  "setTproxyPort": "TProxy 端口",
+  "setScriptNoProxies": "脚本运行后配置中没有剩余服务器"
 }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
@@ -53,6 +54,19 @@ class _FakeScripts extends Scripts {
         if (s.id != id) s,
     ];
   }
+}
+
+class _MemoryRollbackStore implements ScriptRollbackStore {
+  Map<int, ScriptRollback> records;
+
+  _MemoryRollbackStore([this.records = const {}]);
+
+  @override
+  Future<Map<int, ScriptRollback>> load() async => records;
+
+  @override
+  Future<void> save(Map<int, ScriptRollback> records) async =>
+      this.records = records;
 }
 
 class _FakeLibrary extends LibraryController {
@@ -1223,11 +1237,20 @@ void main() {
     test(
       'a profile not in use keeps the way back until it is applied',
       () async {
-        final container = ProviderContainer();
+        var restored = 0;
+        final container = ProviderContainer(
+          overrides: [
+            scriptRollbackStoreProvider.overrideWithValue(
+              _MemoryRollbackStore(),
+            ),
+            scriptRestorerProvider.overrideWithValue(
+              (_, _) async => restored++,
+            ),
+          ],
+        );
         addTearDown(container.dispose);
         final rollbacks = container.read(scriptRollbacksProvider.notifier);
-        var restored = 0;
-        rollbacks.register(7, {1, 2}, () async => restored++);
+        rollbacks.register(7, {1, 2}, 'old');
         // Profile 1 is in use and the core takes it with the new version.
         rollbacks.applied(1);
         expect(container.read(scriptRollbacksProvider)[7]!.profileIds, {2});
@@ -1253,9 +1276,16 @@ void main() {
           overwriteType: OverwriteType.script,
           scriptId: 1,
         );
+        final written = <String>[];
         final container = ProviderContainer(
           overrides: [
             profilesProvider.overrideWithBuild((_, _) => [active, idle]),
+            scriptRollbackStoreProvider.overrideWithValue(
+              _MemoryRollbackStore(),
+            ),
+            scriptRestorerProvider.overrideWithValue(
+              (_, content) async => written.add(content),
+            ),
             scriptsProvider.overrideWith(
               () => _FakeScripts([
                 Script(id: 1, label: 'a', lastUpdateTime: DateTime(2026)),
@@ -1267,7 +1297,6 @@ void main() {
         final keep = container.listen(scriptsProvider, (_, _) {});
         addTearDown(keep.close);
         await container.read(scriptsProvider.future);
-        final written = <String>[];
         final checked = <int>[];
         await refreshScript(
           container,
@@ -1304,5 +1333,146 @@ void main() {
         expect(written, ['new', 'old']);
       },
     );
+  });
+
+  group('round 13', () {
+    test('the way back survives a restart', () async {
+      final store = _MemoryRollbackStore();
+      final before = ProviderContainer(
+        overrides: [scriptRollbackStoreProvider.overrideWithValue(store)],
+      );
+      before.read(scriptRollbacksProvider.notifier).register(7, {2}, 'old');
+      await before.read(scriptRollbacksProvider.notifier).settled;
+      before.dispose();
+      expect(store.records[7]!.profileIds, {2});
+
+      final restored = <(int, String)>[];
+      final after = ProviderContainer(
+        overrides: [
+          scriptRollbackStoreProvider.overrideWithValue(store),
+          scriptRestorerProvider.overrideWithValue(
+            (id, content) async => restored.add((id, content)),
+          ),
+        ],
+      );
+      addTearDown(after.dispose);
+      final rollbacks = after.read(scriptRollbacksProvider.notifier);
+      expect(await rollbacks.restoreFor(2), isTrue);
+      expect(restored, [(7, 'old')]);
+      await rollbacks.settled;
+      expect(store.records, isEmpty);
+    });
+
+    test('what this run settled wins over the saved records', () async {
+      final store = _MemoryRollbackStore({
+        7: const ScriptRollback(profileIds: {1, 2}, content: 'old'),
+        8: const ScriptRollback(profileIds: {2}, content: 'old'),
+      });
+      final c = ProviderContainer(
+        overrides: [scriptRollbackStoreProvider.overrideWithValue(store)],
+      );
+      addTearDown(c.dispose);
+      final rollbacks = c.read(scriptRollbacksProvider.notifier)
+        ..clear(8)
+        ..applied(1);
+      await rollbacks.settled;
+      expect(c.read(scriptRollbacksProvider).keys, [7]);
+      expect(c.read(scriptRollbacksProvider)[7]!.profileIds, {2});
+    });
+
+    test('the file keeps the records between runs', () async {
+      final dir = await Directory.systemTemp.createTemp('rollbacks');
+      addTearDown(() => dir.delete(recursive: true));
+      final store = FileScriptRollbackStore(directory: () async => dir.path);
+      await store.save({
+        7: const ScriptRollback(profileIds: {1, 2}, content: 'a = 1;'),
+      });
+      final read = await store.load();
+      expect(read[7]!.profileIds, {1, 2});
+      expect(read[7]!.content, 'a = 1;');
+      await store.save(const {});
+      expect(await store.load(), isEmpty);
+    });
+
+    test('a profile the service switches to is built with the old script '
+        'when the new one is refused', () async {
+      var script = 'new';
+      final c = ProviderContainer(
+        overrides: [
+          scriptRollbackStoreProvider.overrideWithValue(_MemoryRollbackStore()),
+          scriptRestorerProvider.overrideWithValue(
+            (_, content) async => script = content,
+          ),
+        ],
+      );
+      addTearDown(c.dispose);
+      final rollbacks = c.read(scriptRollbacksProvider.notifier)
+        ..register(7, {2}, 'old');
+      final checked = <int>[];
+      Future<Map<String, dynamic>> build(int id) async => {
+        'script': script,
+        'rules': ['MATCH,DIRECT'],
+      };
+      Future<String?> check(Map<String, dynamic> config) async {
+        checked.add(config.length);
+        return config['script'] == 'new' ? 'refused' : null;
+      }
+
+      // A profile with nothing unproven is not checked.
+      final other = await buildProvenProfile(
+        3,
+        build: build,
+        rollbacks: rollbacks,
+        check: check,
+      );
+      expect(other['script'], 'new');
+      expect(checked, isEmpty);
+      final baked = await buildProvenProfile(
+        2,
+        build: build,
+        rollbacks: rollbacks,
+        check: check,
+      );
+      expect(baked['script'], 'old');
+      expect(c.read(scriptRollbacksProvider), isEmpty);
+    });
+
+    test('a script that leaves no servers is refused', () async {
+      final profile = testProfile.copyWith(
+        overwriteType: OverwriteType.script,
+        scriptId: 7,
+      );
+      final c = ProviderContainer(
+        overrides: [
+          profilesProvider.overrideWithBuild((_, _) => [profile]),
+        ],
+      );
+      addTearDown(c.dispose);
+      final script = Script(id: 7, label: 's', lastUpdateTime: DateTime(2026));
+      Future<String?> run(Map<String, dynamic> raw) => checkScriptForProfiles(
+        c,
+        script,
+        'filters',
+        loadConfig: (_) async => raw,
+        evaluate: (_, config) async => {...config, 'proxies': const []},
+        validate: (_) async => '',
+      );
+      expect(
+        await run({
+          'proxies': [
+            {'name': 'a', 'type': 'socks5', 'server': 'a.example', 'port': 1},
+          ],
+          'rules': ['MATCH,DIRECT'],
+        }),
+        appLocalizations.setScriptNoProxies,
+      );
+      // A profile that had none to begin with is no worse for it.
+      expect(
+        await run({
+          'rules': ['MATCH,DIRECT'],
+        }),
+        isNull,
+      );
+    });
   });
 }

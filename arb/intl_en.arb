@@ -1418,5 +1418,6 @@
     }
   },
   "setRedirPort": "Redir port",
-  "setTproxyPort": "TProxy port"
+  "setTproxyPort": "TProxy port",
+  "setScriptNoProxies": "No servers are left in the config after the script"
 }

@@ -1418,5 +1418,6 @@
     }
   },
   "setRedirPort": "Redir-порт",
-  "setTproxyPort": "TProxy-порт"
+  "setTproxyPort": "TProxy-порт",
+  "setScriptNoProxies": "После скрипта в конфиге не остаётся ни одного сервера"
 }

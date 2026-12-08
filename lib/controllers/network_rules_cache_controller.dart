@@ -18,7 +18,18 @@ extension NetworkRulesCacheControllerExt on AppController {
     }
     final entries = <int, ProfileCacheEntry>{};
     for (final id in profileIds) {
-      final config = await getProfileWithId(id);
+      // The service may switch to this profile with no app to catch a
+      // refusal, so a script not yet proven with it is checked here.
+      final config = await buildProvenProfile(
+        id,
+        build: getProfileWithId,
+        rollbacks: _ref.read(scriptRollbacksProvider.notifier),
+        check: (config) => scriptedConfigProblem(
+          config,
+          validate: (c) async =>
+              coreController.validateConfigWithData(await encodeYamlTask(c)),
+        ),
+      );
       if (config.isEmpty) {
         continue;
       }

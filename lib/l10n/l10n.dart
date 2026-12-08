@@ -9529,6 +9529,16 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `No servers are left in the config after the script`
+  String get setScriptNoProxies {
+    return Intl.message(
+      'No servers are left in the config after the script',
+      name: 'setScriptNoProxies',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

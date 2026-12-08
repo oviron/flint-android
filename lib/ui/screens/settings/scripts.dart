@@ -8,7 +8,6 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/pages/editor.dart';
-import 'package:flint/profile_routing/target_validation.dart';
 import 'package:flint/providers/cold_config.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/providers/script_rollbacks.dart';
@@ -49,11 +48,6 @@ Future<void> deleteScripts(
   await Future.wait(ids.map(clearFiles));
 }
 
-/// How many times each script was deleted or saved by hand. A refresh that
-/// began before sees another number when it ends and drops what it fetched,
-/// so a reset or a manual edit is not undone by a download still in flight.
-final scriptGenerationsProvider = Provider<Map<int, int>>((ref) => {});
-
 /// Records that script [id] was deleted or saved by hand, so a refresh by
 /// link that began earlier drops what it fetched.
 void markScriptChanged(ProviderContainer container, int id) {
@@ -77,9 +71,9 @@ Set<int> scriptUsers(ProviderContainer container, int scriptId) => {
 
 /// Runs [content] the way a profile using [script] would and checks the
 /// result: every rule target and group member must exist (the core's own
-/// check only parses), then the core must parse it. The error, or null when
-/// every such profile builds. A script no profile uses cannot break the
-/// running config.
+/// check only parses), the servers it had must not all be gone, then the
+/// core must parse it. The error, or null when every such profile builds.
+/// A script no profile uses cannot break the running config.
 Future<String?> checkScriptForProfiles(
   ProviderContainer container,
   Script script,
@@ -99,16 +93,15 @@ Future<String?> checkScriptForProfiles(
         content,
         raw,
       );
-      final missing = unresolvedReferences(built);
-      if (missing.isNotEmpty) {
-        return appLocalizations.setScriptMissingTargets(missing.join(', '));
-      }
-      final message =
-          await (validate ??
-              (c) async => coreController.validateConfigWithData(
-                await encodeYamlTask(c),
-              ))(built);
-      if (message.isNotEmpty) return message;
+      final problem = await scriptedConfigProblem(
+        built,
+        before: raw,
+        validate:
+            validate ??
+            (c) async =>
+                coreController.validateConfigWithData(await encodeYamlTask(c)),
+      );
+      if (problem != null) return problem;
     } catch (e) {
       return '$e';
     }
@@ -197,7 +190,7 @@ Future<ScriptRefreshResult> refreshScript(
       // not in use now meets the new version only when switched to.
       container
           .read(scriptRollbacksProvider.notifier)
-          .register(script.id, scriptUsers(container, script.id), restore);
+          .register(script.id, scriptUsers(container, script.id), previous);
     }
     return (outcome: ScriptRefresh.updated, error: null);
   } finally {

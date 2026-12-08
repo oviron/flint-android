@@ -1823,6 +1823,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "setScriptNameTaken": MessageLookupByLibrary.simpleMessage(
       "A script with this name exists",
     ),
+    "setScriptNoProxies": MessageLookupByLibrary.simpleMessage(
+      "No servers are left in the config after the script",
+    ),
     "setScriptNoUrl": MessageLookupByLibrary.simpleMessage(
       "The script has no link",
     ),

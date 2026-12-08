@@ -1899,6 +1899,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "setScriptNameTaken": MessageLookupByLibrary.simpleMessage(
       "Скрипт с таким названием уже есть",
     ),
+    "setScriptNoProxies": MessageLookupByLibrary.simpleMessage(
+      "После скрипта в конфиге не остаётся ни одного сервера",
+    ),
     "setScriptNoUrl": MessageLookupByLibrary.simpleMessage(
       "У скрипта нет ссылки",
     ),

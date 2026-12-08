@@ -207,6 +207,12 @@ extension SetupControllerExt on AppController {
     // what the core refuses now: its old version comes back and the profile
     // is applied again, with the tunnel kept up.
     final profileId = _ref.read(currentProfileIdProvider);
+    if (res == true && profileId != null) {
+      // Proven only now: a core that took the config yet was left with no
+      // servers counts as a refusal, and the old version must still be at
+      // hand for it.
+      _ref.read(scriptRollbacksProvider.notifier).applied(profileId);
+    }
     if (res != true &&
         profileId != null &&
         await _ref
@@ -377,9 +383,6 @@ extension SetupControllerExt on AppController {
       _ref
           .read(appliedPortAuthProvider.notifier)
           .publish(config, accepted: applied);
-      if (applied && profile != null) {
-        _ref.read(scriptRollbacksProvider.notifier).applied(profile.id);
-      }
       // Read after the reply, as a background switch may have landed meanwhile.
       // Any error leaves the core on its default config.
       final previousProfileId = await preferences.getAppliedProfileId();

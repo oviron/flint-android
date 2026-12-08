@@ -1418,5 +1418,6 @@
     }
   },
   "setRedirPort": "Redir ポート",
-  "setTproxyPort": "TProxy ポート"
+  "setTproxyPort": "TProxy ポート",
+  "setScriptNoProxies": "スクリプト適用後、設定にサーバーが残りません"
 }

@@ -1362,6 +1362,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "setScriptMissingTargets": m66,
     "setScriptName": MessageLookupByLibrary.simpleMessage("脚本名称"),
     "setScriptNameTaken": MessageLookupByLibrary.simpleMessage("已有同名脚本"),
+    "setScriptNoProxies": MessageLookupByLibrary.simpleMessage(
+      "脚本运行后配置中没有剩余服务器",
+    ),
     "setScriptNoUrl": MessageLookupByLibrary.simpleMessage("该脚本没有链接"),
     "setScriptRefused": m67,
     "setScriptSync": MessageLookupByLibrary.simpleMessage("从链接更新"),
