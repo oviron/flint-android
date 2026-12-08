@@ -831,7 +831,7 @@
   "setNetRuleInvalid": "ルールを認識できません",
   "setNetRulesEmpty": "ルールはまだありません",
   "setNetRulesEmptyText": "例: 自宅の Wi-Fi では VPN をオフ、モバイル通信ではオン。",
-  "setNetOrderHint": "順序は関係ありません。特定のネットワークが一般的なルールより優先されます。",
+  "setNetOrderHint": "特定のネットワークが優先されます。同じ場合は上から順です。",
   "setNetDefaultSection": "どれにも一致しない場合",
   "setNetTurnOn": "オン",
   "setNetTurnOff": "オフ",
@@ -1376,5 +1376,19 @@
       "count": {}
     }
   },
-  "setDeletePicked": "選択したものを削除"
+  "setDeletePicked": "選択したものを削除",
+  "setNetTieAfter": "ルール {number} と同じ特定度です。上にあるそちらが先に評価されます",
+  "@setNetTieAfter": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "setNetTieBefore": "ルール {number} と同じ特定度です。上にあるこちらが先に評価されます",
+  "@setNetTieBefore": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "setNetMoveEarlier": "先に評価",
+  "setNetMoveLater": "後で評価"
 }

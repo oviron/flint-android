@@ -5833,10 +5833,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Order does not matter: an exact network beats a general rule.`
+  /// `An exact network wins; when equal, top to bottom.`
   String get setNetOrderHint {
     return Intl.message(
-      'Order does not matter: an exact network beats a general rule.',
+      'An exact network wins; when equal, top to bottom.',
       name: 'setNetOrderHint',
       desc: '',
       args: [],
@@ -9410,6 +9410,46 @@ class AppLocalizations {
     return Intl.message(
       'Delete selected',
       name: 'setDeletePicked',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `As specific as rule {number}: that one is above and checked first`
+  String setNetTieAfter(Object number) {
+    return Intl.message(
+      'As specific as rule $number: that one is above and checked first',
+      name: 'setNetTieAfter',
+      desc: '',
+      args: [number],
+    );
+  }
+
+  /// `As specific as rule {number}: this one is above and checked first`
+  String setNetTieBefore(Object number) {
+    return Intl.message(
+      'As specific as rule $number: this one is above and checked first',
+      name: 'setNetTieBefore',
+      desc: '',
+      args: [number],
+    );
+  }
+
+  /// `Check earlier`
+  String get setNetMoveEarlier {
+    return Intl.message(
+      'Check earlier',
+      name: 'setNetMoveEarlier',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Check later`
+  String get setNetMoveLater {
+    return Intl.message(
+      'Check later',
+      name: 'setNetMoveLater',
       desc: '',
       args: [],
     );

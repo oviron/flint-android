@@ -118,3 +118,37 @@ NetworkCondition? conditionForNetwork(NetworkSnapshot snapshot) {
       return null;
   }
 }
+
+/// The ids of [ordered] with the rule at [index] moved one place by [delta]
+/// (−1 earlier, +1 later), as the repository stores them. Only
+/// rules of equal specificity trade places: an exact network always comes
+/// before a general one, so moving across that line would change nothing.
+/// Null when the move is not possible.
+List<int>? moveAmongEqual(List<NetworkRule> ordered, int index, int delta) {
+  final to = index + delta;
+  if (index < 0 || index >= ordered.length) return null;
+  if (to < 0 || to >= ordered.length) return null;
+  if (networkRuleSpecificity(ordered[index]) !=
+      networkRuleSpecificity(ordered[to])) {
+    return null;
+  }
+  final ids = [for (final r in ordered) r.id];
+  ids[index] = ordered[to].id;
+  ids[to] = ordered[index].id;
+  return ids;
+}
+
+/// Who a rule ties with on specificity, and so whose order decides: the
+/// 0-based index of the rule just before it, else just after it; null when
+/// it stands alone.
+int? equalNeighbourOf(List<NetworkRule> ordered, int index) {
+  final s = networkRuleSpecificity(ordered[index]);
+  if (index > 0 && networkRuleSpecificity(ordered[index - 1]) == s) {
+    return index - 1;
+  }
+  if (index + 1 < ordered.length &&
+      networkRuleSpecificity(ordered[index + 1]) == s) {
+    return index + 1;
+  }
+  return null;
+}

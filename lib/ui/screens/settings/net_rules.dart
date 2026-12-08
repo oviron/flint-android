@@ -11,6 +11,7 @@ import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'net_rule_draft.dart';
 import 'net_rule_sheet.dart';
 import 'net_rules_permission.dart';
 import 'widgets.dart';
@@ -50,86 +51,139 @@ class _NetRulesViewState extends ConsumerState<NetRulesView> {
     );
     final now = ref.watch(networkRulesNowProvider);
     final notifier = ref.read(networkRulesSettingsProvider.notifier);
-    return SettingsPage(
-      title: l.networkRulesTitle,
-      onReset: () => resetNetRules(ref),
-      resetText: l.setNetRulesResetText,
-      children: [
-        IskraCardList(
-          children: [
-            IskraRow(
-              title: l.networkRulesTitle,
-              trailing: IskraTrailing.switcher(
-                value: settings.enabled,
-                onChanged: notifier.setEnabled,
-              ),
-            ),
-          ],
-        ),
-        if (settings.enabled) ...[
-          const SizedBox(height: IskraSpace.s3),
-          _NowCard(now: now, rules: rules),
+    final repo = ref.read(networkRulesRepoProvider.notifier);
+    Widget padded(Widget sliver) => SliverPadding(
+      padding: const EdgeInsets.symmetric(horizontal: IskraSpace.pageX),
+      sliver: sliver,
+    );
+    void move(int i, int delta) {
+      final ids = moveAmongEqual(rules, i, delta);
+      if (ids != null) repo.reorder(ids);
+    }
+
+    return IskraScaffold(
+      appBar: IskraAppBar(
+        title: l.networkRulesTitle,
+        actions: [
+          IskraResetMenuButton(
+            onReset: () => resetNetRules(ref),
+            confirmText: l.setNetRulesResetText,
+          ),
         ],
-        SectionHeader(
-          l.setRules,
-          aside: IskraButton.text(
-            label: l.setAdd,
-            icon: IskraIcons.plus,
-            accent: true,
-            onPressed: () => showNetRuleSheet(context),
-          ),
-        ),
-        Opacity(
-          opacity: settings.enabled ? 1 : 0.5,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: IskraSpace.s3,
-            children: [
-              if (rules.isEmpty)
-                IskraCard(
-                  child: EmptyState(
-                    title: l.setNetRulesEmpty,
-                    text: l.setNetRulesEmptyText,
+      ),
+      // The rules are built as they scroll in: an imported list can be long.
+      body: CustomScrollView(
+        slivers: [
+          padded(
+            SliverList.list(
+              children: [
+                const SizedBox(height: 4),
+                IskraCardList(
+                  children: [
+                    IskraRow(
+                      title: l.networkRulesTitle,
+                      trailing: IskraTrailing.switcher(
+                        value: settings.enabled,
+                        onChanged: notifier.setEnabled,
+                      ),
+                    ),
+                  ],
+                ),
+                if (settings.enabled) ...[
+                  const SizedBox(height: IskraSpace.s3),
+                  _NowCard(now: now, rules: rules),
+                ],
+                SectionHeader(
+                  l.setRules,
+                  aside: IskraButton.text(
+                    label: l.setAdd,
+                    icon: IskraIcons.plus,
+                    accent: true,
+                    onPressed: () => showNetRuleSheet(context),
                   ),
                 ),
-              for (var i = 0; i < rules.length; i++)
-                NetRuleCard(
-                  rule: rules[i],
-                  number: i + 1,
-                  matched: settings.enabled && now.rule?.id == rules[i].id,
-                  onTap: () => showNetRuleSheet(
-                    context,
-                    initial: rules[i],
-                    number: i + 1,
+                if (rules.isEmpty)
+                  IskraCard(
+                    child: EmptyState(
+                      title: l.setNetRulesEmpty,
+                      text: l.setNetRulesEmptyText,
+                    ),
                   ),
-                  onToggle: (v) => ref
-                      .read(networkRulesRepoProvider.notifier)
-                      .update(rules[i].copyWith(enabled: v)),
-                ),
-            ],
+              ],
+            ),
           ),
-        ),
-        SetHint(l.setNetOrderHint),
-        SectionHeader(l.setNetDefaultSection),
-        IskraSegmented<DefaultNetworkAction>(
-          segments: [
-            IskraSegment(
-              value: DefaultNetworkAction.turnOn,
-              label: l.setNetTurnOn,
+          padded(
+            SliverList.builder(
+              itemCount: rules.length,
+              itemBuilder: (_, i) {
+                final tie = equalNeighbourOf(rules, i);
+                return Padding(
+                  key: ValueKey(rules[i].id),
+                  padding: const EdgeInsets.only(bottom: IskraSpace.s3),
+                  child: Opacity(
+                    opacity: settings.enabled ? 1 : 0.5,
+                    child: NetRuleCard(
+                      rule: rules[i],
+                      number: i + 1,
+                      matched: settings.enabled && now.rule?.id == rules[i].id,
+                      tieHint: tie == null
+                          ? null
+                          : tie < i
+                          ? l.setNetTieAfter(tie + 1)
+                          : l.setNetTieBefore(tie + 1),
+                      onEarlier: moveAmongEqual(rules, i, -1) == null
+                          ? null
+                          : () => move(i, -1),
+                      onLater: moveAmongEqual(rules, i, 1) == null
+                          ? null
+                          : () => move(i, 1),
+                      onTap: () => showNetRuleSheet(
+                        context,
+                        initial: rules[i],
+                        number: i + 1,
+                      ),
+                      onToggle: (v) =>
+                          repo.update(rules[i].copyWith(enabled: v)),
+                    ),
+                  ),
+                );
+              },
             ),
-            IskraSegment(
-              value: DefaultNetworkAction.turnOff,
-              label: l.setNetTurnOff,
+          ),
+          padded(
+            SliverList.list(
+              children: [
+                SetHint(
+                  l.setNetOrderHint,
+                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 0),
+                ),
+                SectionHeader(l.setNetDefaultSection),
+                IskraSegmented<DefaultNetworkAction>(
+                  segments: [
+                    IskraSegment(
+                      value: DefaultNetworkAction.turnOn,
+                      label: l.setNetTurnOn,
+                    ),
+                    IskraSegment(
+                      value: DefaultNetworkAction.turnOff,
+                      label: l.setNetTurnOff,
+                    ),
+                    IskraSegment(
+                      value: DefaultNetworkAction.leaveAsIs,
+                      label: l.setNetLeave,
+                    ),
+                  ],
+                  value: settings.defaultAction,
+                  onChanged: settings.enabled
+                      ? notifier.setDefaultAction
+                      : null,
+                ),
+                const SizedBox(height: 32),
+              ],
             ),
-            IskraSegment(
-              value: DefaultNetworkAction.leaveAsIs,
-              label: l.setNetLeave,
-            ),
-          ],
-          value: settings.defaultAction,
-          onChanged: settings.enabled ? notifier.setDefaultAction : null,
-        ),
-      ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -312,6 +366,13 @@ class NetRuleCard extends ConsumerWidget {
   final VoidCallback onTap;
   final ValueChanged<bool> onToggle;
 
+  /// Says which rule of the same specificity is checked first.
+  final String? tieHint;
+
+  /// Moves the rule before or after one of the same specificity.
+  final VoidCallback? onEarlier;
+  final VoidCallback? onLater;
+
   const NetRuleCard({
     super.key,
     required this.rule,
@@ -319,6 +380,9 @@ class NetRuleCard extends ConsumerWidget {
     required this.matched,
     required this.onTap,
     required this.onToggle,
+    this.tieHint,
+    this.onEarlier,
+    this.onLater,
   });
 
   @override
@@ -365,6 +429,20 @@ class NetRuleCard extends ConsumerWidget {
                       style: IskraType.label.copyWith(color: t.text2),
                     ),
                   ),
+                  if (onEarlier != null)
+                    IskraIconButton(
+                      icon: IskraIcons.chevronUp,
+                      tooltip: l.setNetMoveEarlier,
+                      variant: IskraIconButtonVariant.muted,
+                      onPressed: onEarlier,
+                    ),
+                  if (onLater != null)
+                    IskraIconButton(
+                      icon: IskraIcons.chevronDown,
+                      tooltip: l.setNetMoveLater,
+                      variant: IskraIconButtonVariant.muted,
+                      onPressed: onLater,
+                    ),
                   // A 48 dp target around the 32 dp switch.
                   GestureDetector(
                     behavior: HitTestBehavior.opaque,
@@ -422,6 +500,13 @@ class NetRuleCard extends ConsumerWidget {
                     ),
                 ],
               ),
+              if (tieHint != null) ...[
+                const SizedBox(height: IskraSpace.s2),
+                Text(
+                  tieHint!,
+                  style: IskraType.caption.copyWith(color: t.warn),
+                ),
+              ],
             ],
           ),
         ),

@@ -831,7 +831,7 @@
   "setNetRuleInvalid": "Rule not recognised",
   "setNetRulesEmpty": "No rules yet",
   "setNetRulesEmptyText": "For example: turn the VPN off on home Wi-Fi and on in mobile data.",
-  "setNetOrderHint": "Order does not matter: an exact network beats a general rule.",
+  "setNetOrderHint": "An exact network wins; when equal, top to bottom.",
   "setNetDefaultSection": "If nothing matches",
   "setNetTurnOn": "Turn on",
   "setNetTurnOff": "Turn off",
@@ -1376,5 +1376,19 @@
       "count": {}
     }
   },
-  "setDeletePicked": "Delete selected"
+  "setDeletePicked": "Delete selected",
+  "setNetTieAfter": "As specific as rule {number}: that one is above and checked first",
+  "@setNetTieAfter": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "setNetTieBefore": "As specific as rule {number}: this one is above and checked first",
+  "@setNetTieBefore": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "setNetMoveEarlier": "Check earlier",
+  "setNetMoveLater": "Check later"
 }

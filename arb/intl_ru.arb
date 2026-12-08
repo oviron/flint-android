@@ -831,7 +831,7 @@
   "setNetRuleInvalid": "Правило не распознано",
   "setNetRulesEmpty": "Правил пока нет",
   "setNetRulesEmptyText": "Например: дома по Wi-Fi выключать VPN, в мобильной сети — включать.",
-  "setNetOrderHint": "Порядок не важен: точная сеть сильнее общего правила.",
+  "setNetOrderHint": "Точная сеть важнее; при равной — порядок сверху вниз.",
   "setNetDefaultSection": "Если ничего не совпало",
   "setNetTurnOn": "Включить",
   "setNetTurnOff": "Выключить",
@@ -1376,5 +1376,19 @@
       "count": {}
     }
   },
-  "setDeletePicked": "Удалить выбранные"
+  "setDeletePicked": "Удалить выбранные",
+  "setNetTieAfter": "Та же точность, что у правила {number}: оно выше и проверяется раньше",
+  "@setNetTieAfter": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "setNetTieBefore": "Та же точность, что у правила {number}: это правило выше и проверяется раньше",
+  "@setNetTieBefore": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "setNetMoveEarlier": "Проверять раньше",
+  "setNetMoveLater": "Проверять позже"
 }

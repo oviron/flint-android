@@ -115,16 +115,25 @@ class _NetRuleFormState extends ConsumerState<NetRuleForm> {
 
   void _set(NetRuleDraft next) => _holder.value = next;
 
+  /// Set while the rule is written, so a second tap cannot add it twice.
+  bool _saving = false;
+
   Future<void> _save() async {
+    if (_saving) return;
+    setState(() => _saving = true);
     final rule = _draft.toRule(
       initial: widget.initial,
       profiles: ref.read(profilesProvider),
     );
     final repo = ref.read(networkRulesRepoProvider.notifier);
-    if (widget.initial == null) {
-      await repo.add(rule);
-    } else {
-      await repo.update(rule);
+    try {
+      if (widget.initial == null) {
+        await repo.add(rule);
+      } else {
+        await repo.update(rule);
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
     if (mounted) Navigator.of(context).pop();
   }
@@ -328,7 +337,8 @@ class _NetRuleFormState extends ConsumerState<NetRuleForm> {
             ),
             IskraButton.primary(
               label: l.actionSave,
-              onPressed: problem == null ? _save : null,
+              busy: _saving,
+              onPressed: problem == null && !_saving ? _save : null,
             ),
           ],
         ),
