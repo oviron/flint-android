@@ -472,8 +472,10 @@ void main() {
       );
       await tester.tap(find.text('Select'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(a.value));
-      await tester.tap(find.text(c.value));
+      await tester.tap(find.text('Select all'));
+      await tester.pumpAndSettle();
+      expect(find.text('Selected: 3'), findsOneWidget);
+      await tester.tap(find.text(b.value));
       await tester.pumpAndSettle();
       expect(find.text('Selected: 2'), findsOneWidget);
       await tester.tap(find.byTooltip('Delete selected'));

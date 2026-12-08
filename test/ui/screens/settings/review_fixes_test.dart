@@ -18,6 +18,7 @@ import 'package:flint/ui/screens/settings/logging.dart';
 import 'package:flint/ui/screens/settings/logic.dart';
 import 'package:flint/ui/screens/settings/widgets.dart';
 import 'package:flint/ui/screens/settings/scripts.dart';
+import 'package:flint/ui/screens/settings/sniffer.dart';
 import 'package:flint/ui/screens/settings/settings_view.dart';
 import 'package:flint/ui/screens/settings/work_mode.dart';
 import 'package:flint/views/logs.dart';
@@ -399,6 +400,7 @@ void main() {
     for (final stage in ['download', 'save']) {
       test('a reset during the $stage of a refresh wins', () async {
         final deleted = <int>[];
+        final cleared = <int>[];
         final container = await container0(deleted);
         final gate = Completer<void>();
         final refresh = refreshScript(
@@ -414,14 +416,46 @@ void main() {
             if (stage == 'save') await gate.future;
             return s;
           },
+          clearFiles: (id) async => cleared.add(id),
         );
         await Future<void>.delayed(Duration.zero);
         await deleteScripts(container, scripts, clearFiles: (_) async {});
         gate.complete();
         expect(await refresh, ScriptRefresh.gone);
         expect(container.read(scriptsProvider).value, isEmpty);
+        // A file written after the reset is taken back out.
+        expect(cleared, stage == 'save' ? [1] : isEmpty);
       });
     }
+
+    test('a manual save during a refresh is not overwritten', () async {
+      final container = await container0([]);
+      final gate = Completer<void>();
+      var saved = 0;
+      final refresh = refreshScript(
+        container,
+        scripts.first,
+        urlOf: (_) async => 'https://scripts.example/a.js',
+        download: (_) async {
+          await gate.future;
+          return 'from the link';
+        },
+        contentOf: (_) async => 'old',
+        save: (s, _) async {
+          saved++;
+          return s.copyWith(label: 'overwritten');
+        },
+      );
+      await Future<void>.delayed(Duration.zero);
+      markScriptChanged(container, scripts.first.id);
+      gate.complete();
+      expect(await refresh, ScriptRefresh.gone);
+      expect(saved, 0);
+      expect(container.read(scriptsProvider).value!.map((s) => s.label), [
+        'a',
+        'b',
+      ]);
+    });
 
     testWidgets('⋮ «Reset» deletes all scripts', (tester) async {
       final deleted = <int>[];
@@ -472,5 +506,40 @@ void main() {
     expect(find.text('Last backup: 2 days ago'), findsOneWidget);
     // Let the connection check of the made-up server time out.
     await tester.pump(const Duration(minutes: 2));
+  });
+
+  group('sniffer reaches the core', () {
+    testWidgets('a change asks for the profile to be applied again', (
+      tester,
+    ) async {
+      var applies = 0;
+      final container = await pumpSettings(
+        tester,
+        const SnifferView(),
+        overrides: {
+          reapplyProfileProvider: reapplyProfileProvider.overrideWithValue(
+            () => applies++,
+          ),
+        },
+      );
+      await tester.tap(find.text('Replace with this'));
+      await tester.pumpAndSettle();
+      expect(applies, 1);
+      // What the apply then sends: the setup sees the change.
+      const before = SetupState(
+        profileId: 1,
+        profileLastUpdateDate: 0,
+        overwriteType: OverwriteType.standard,
+        addedRules: [],
+        script: null,
+        overrideDns: false,
+        dns: defaultDns,
+        dnsOverrideKeys: {},
+      );
+      final after = before.copyWith(
+        sniffer: container.read(patchClashConfigProvider).sniffer,
+      );
+      expect(after.needSetup(before), isTrue);
+    });
   });
 }

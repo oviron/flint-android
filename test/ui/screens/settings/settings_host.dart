@@ -12,6 +12,7 @@ import 'package:flint/state.dart';
 import 'package:flint/ui/iskra/theme.dart';
 import 'package:flint/ui/screens/settings/logic.dart';
 import 'package:flint/ui/screens/settings/providers.dart';
+import 'package:flint/ui/screens/settings/sniffer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -32,6 +33,7 @@ Map<Object, Override> settingsBaseOverrides({
   List<NetworkRule> rules = const [],
 }) => {
   appVersionProvider: appVersionProvider.overrideWithValue('0.2.7'),
+  reapplyProfileProvider: reapplyProfileProvider.overrideWithValue(() {}),
   batteryExemptionProvider: batteryExemptionProvider.overrideWithBuild(
     (_, _) => true,
   ),

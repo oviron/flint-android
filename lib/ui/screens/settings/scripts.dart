@@ -37,18 +37,24 @@ Future<void> deleteScripts(
 }) async {
   final ids = [for (final s in scripts) s.id];
   final notifier = container.read(scriptsProvider.notifier);
-  final generations = container.read(scriptGenerationsProvider);
   for (final id in ids) {
-    generations[id] = (generations[id] ?? 0) + 1;
+    markScriptChanged(container, id);
     notifier.del(id);
   }
   await Future.wait(ids.map(clearFiles));
 }
 
-/// How many times each script was deleted. A refresh that began before a
-/// delete sees another number when it ends and drops what it fetched, so a
-/// reset is not undone by a download still in flight.
+/// How many times each script was deleted or saved by hand. A refresh that
+/// began before sees another number when it ends and drops what it fetched,
+/// so a reset or a manual edit is not undone by a download still in flight.
 final scriptGenerationsProvider = Provider<Map<int, int>>((ref) => {});
+
+/// Records that script [id] was deleted or saved by hand, so a refresh by
+/// link that began earlier drops what it fetched.
+void markScriptChanged(ProviderContainer container, int id) {
+  final generations = container.read(scriptGenerationsProvider);
+  generations[id] = (generations[id] ?? 0) + 1;
+}
 
 /// How a refresh by link ended.
 enum ScriptRefresh { noUrl, empty, upToDate, updated, gone, busy }
@@ -63,6 +69,7 @@ Future<ScriptRefresh> refreshScript(
   Future<String?> Function(String url)? download,
   Future<String?> Function(Script script)? contentOf,
   Future<Script> Function(Script script, String content)? save,
+  Future<void> Function(int id) clearFiles = _deleteScriptFiles,
 }) async {
   final busy = isUpdatingProvider(script.updatingKey);
   if (container.read(busy)) return ScriptRefresh.busy;
@@ -89,7 +96,14 @@ Future<ScriptRefresh> refreshScript(
     final saved = await (save ?? (s, c) => s.save(c))(current, content);
     if (gone()) {
       // Deleted while the file was written: take the file back out too.
-      await _deleteScriptFiles(script.id);
+      // (A manual edit cannot land here: the editor does not open while a
+      // refresh runs.)
+      if ((container.read(scriptsProvider).value ?? const <Script>[]).get(
+            script.id,
+          ) ==
+          null) {
+        await clearFiles(script.id);
+      }
       return ScriptRefresh.gone;
     }
     container.read(scriptsProvider.notifier).put(saved);
@@ -185,6 +199,7 @@ class _ScriptsSettingsViewState extends ConsumerState<ScriptsSettingsView> {
   // leaves no orphan file behind.
   Future<void> _save(String title, String content, Script? script) async {
     final l = _l;
+    final container = ProviderScope.containerOf(context, listen: false);
     final notifier = ref.read(scriptsProvider.notifier);
     var name = title.trim();
     if (name.isEmpty) {
@@ -216,6 +231,7 @@ class _ScriptsSettingsViewState extends ConsumerState<ScriptsSettingsView> {
       _toast(l.setScriptNameTaken, error: true);
       return;
     }
+    if (script != null) markScriptChanged(container, script.id);
     var next = script?.copyWith(label: name) ?? Script.create(label: name);
     next = await next.save(content);
     final url = _editingUrl;
@@ -313,7 +329,8 @@ class _ScriptsSettingsViewState extends ConsumerState<ScriptsSettingsView> {
                       icon: url == null ? IskraIcons.file : IskraIcons.link,
                       title: script.label,
                       subtitle: url,
-                      onTap: () => _open(script),
+                      // Not while a refresh writes the same script.
+                      onTap: busy ? null : () => _open(script),
                       trailing: busy
                           ? const IskraTrailing.widget(
                               IskraSpinner(small: true),

@@ -105,14 +105,22 @@ class _GlobalRulesViewState extends ConsumerState<GlobalRulesView> {
               : l.setGlobalRules,
           onBack: picked == null ? null : () => setState(() => _picked = null),
           actions: [
-            if (picked != null)
+            if (picked != null) ...[
+              IskraButton.text(
+                label: l.setSelectAll,
+                onPressed: () => setState(
+                  () => picked.length == rules.length
+                      ? picked.clear()
+                      : picked.addAll(rules.map((r) => r.id)),
+                ),
+              ),
               IskraIconButton(
                 icon: IskraIcons.trash,
                 tooltip: l.setDeletePicked,
                 variant: IskraIconButtonVariant.danger,
                 onPressed: picked.isEmpty ? null : _deletePicked,
-              )
-            else ...[
+              ),
+            ] else ...[
               if (rules.length > 1)
                 IskraButton.text(
                   label: l.setPick,

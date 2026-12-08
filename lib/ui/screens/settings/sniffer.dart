@@ -1,3 +1,4 @@
+import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
@@ -11,16 +12,25 @@ import 'providers.dart';
 import 'widgets.dart';
 
 /// Back to the default sniffer: on, and the profile keeps its own.
-void resetSniffer(WidgetRef ref) {
-  ref
-      .read(patchClashConfigProvider.notifier)
-      .update((s) => s.copyWith(sniffer: const SnifferSettings()));
-}
+void resetSniffer(WidgetRef ref) =>
+    _update(ref, (_) => const SnifferSettings());
+
+/// Re-applies the profile so a running core gets the new sniffer: it is not
+/// part of the hot config update. The apply is debounced and skipped when
+/// nothing changed (`SetupState.needSetup` compares the sniffer).
+final reapplyProfileProvider = Provider<void Function()>(
+  (ref) =>
+      () => appController.applyProfileDebounce(silence: true),
+);
 
 void _update(WidgetRef ref, SnifferSettings Function(SnifferSettings) apply) {
+  final before = ref.read(patchClashConfigProvider).sniffer;
   ref
       .read(patchClashConfigProvider.notifier)
       .update((s) => s.copyWith(sniffer: apply(s.sniffer)));
+  if (ref.read(patchClashConfigProvider).sniffer != before) {
+    ref.read(reapplyProfileProvider)();
+  }
 }
 
 void _updateConfig(WidgetRef ref, Sniffer Function(Sniffer) apply) =>
