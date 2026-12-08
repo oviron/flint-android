@@ -243,6 +243,27 @@ void main() {
     expect(slow.tunnel.stops, 0);
   });
 
+  test(
+    'a start made by an earlier import is not stopped by a later one',
+    () async {
+      final applied = Completer<String?>();
+      final slow = _GatedPort();
+      container = ProviderContainer(
+        overrides: [onboardingPortProvider.overrideWithValue(slow)],
+      );
+      addTearDown(container.dispose);
+      await flow().submit(_link);
+      expect(slow.tunnel.isStart, isTrue);
+      slow.gate = applied;
+      final second = flow().submit(_link);
+      await Future<void>.delayed(Duration.zero);
+      await flow().cancel();
+      applied.complete(null);
+      await second;
+      expect(slow.tunnel.stops, 0);
+    },
+  );
+
   group('waiting for the apply', () {
     test('a refusal removes the imported profile', () async {
       var discarded = 0;
@@ -336,4 +357,13 @@ class _SlowPort extends _FakePort {
 
   @override
   Future<String?> activate(Profile profile) => applied.future;
+}
+
+/// Applies at once until [gate] is set, then waits for it.
+class _GatedPort extends _FakePort {
+  Completer<String?>? gate;
+
+  @override
+  Future<String?> activate(Profile profile) =>
+      gate?.future ?? Future.value(null);
 }

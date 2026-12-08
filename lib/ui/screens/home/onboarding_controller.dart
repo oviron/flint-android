@@ -247,6 +247,8 @@ class Onboarding extends Notifier<OnboardingState> {
   }) async {
     if (state.busy) return;
     final run = ++_run;
+    // A tunnel an earlier attempt started is no longer this one's to stop.
+    _ownsStart = false;
     state = OnboardingState(
       active: true,
       text: text,
@@ -330,7 +332,9 @@ class Onboarding extends Notifier<OnboardingState> {
       );
       return;
     }
-    // Done: Home takes over and shows «Подключено».
+    // Done: Home takes over and shows «Подключено»; the tunnel is now
+    // simply the running one.
+    _ownsStart = false;
     state = const OnboardingState();
   }
 
