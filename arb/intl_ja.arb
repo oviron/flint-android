@@ -916,5 +916,18 @@
       "held": {},
       "total": {}
     }
+  },
+  "srvRuleFileUnconfirmed": "コアが新しいリストを読み込んだことを確認できなかったため、元に戻しました",
+  "srvPinNode": "{name} を固定",
+  "@srvPinNode": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "srvUnpinNode": "{name} の固定を解除",
+  "@srvUnpinNode": {
+    "placeholders": {
+      "name": {}
+    }
   }
 }

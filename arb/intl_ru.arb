@@ -916,5 +916,18 @@
       "held": {},
       "total": {}
     }
+  },
+  "srvRuleFileUnconfirmed": "Ядро не подтвердило, что взяло новый список, поэтому вернули прежний",
+  "srvPinNode": "Закрепить {name}",
+  "@srvPinNode": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "srvUnpinNode": "Открепить {name}",
+  "@srvUnpinNode": {
+    "placeholders": {
+      "name": {}
+    }
   }
 }

@@ -157,14 +157,14 @@ Color quotaTone(IskraTokens t, double used) {
 }
 
 /// Whether a provider can be loaded from a file: it has a file, and a rule
-/// provider is in a text format the core reads line by line ([spec] from
-/// the config the core runs). An `mrs` list is binary: the app cannot count
-/// its rules, so it does not offer a load it could not confirm.
+/// provider is in a format the core reads from a file (`yaml`, `text`,
+/// `mrs`), known from the config the core runs ([spec]).
 bool canSideLoad(ExternalProvider provider, {RuleSetSpec? spec}) {
   if ((provider.path ?? '').isEmpty) return false;
   return switch (provider.type) {
     'Proxy' => true,
-    'Rule' => spec != null && const {'yaml', 'text'}.contains(spec.format),
+    'Rule' =>
+      spec != null && const {'yaml', 'text', 'mrs'}.contains(spec.format),
     _ => false,
   };
 }
@@ -206,9 +206,10 @@ Future<String?> importPinned({
   );
 }
 
-/// How the core reads a rule provider: `behavior` and `format` from the
-/// `rule-providers` entry of the config it runs.
-typedef RuleSetSpec = ({String behavior, String format});
+/// How the core reads a rule provider, from its `rule-providers` entry in
+/// the config the core runs: `behavior`, `format`, and how many inline
+/// `payload` rules it falls back to when its file does not parse.
+typedef RuleSetSpec = ({String behavior, String format, int fallback});
 
 RuleSetSpec? ruleSetSpec(Object? config, String name) {
   if (config is! Map) return null;
@@ -216,22 +217,28 @@ RuleSetSpec? ruleSetSpec(Object? config, String name) {
   if (providers is! Map) return null;
   final entry = providers[name];
   if (entry is! Map) return null;
-  final behavior = '${entry['behavior'] ?? ''}'.toLowerCase();
-  final format = '${entry['format'] ?? 'yaml'}'.toLowerCase();
-  return (behavior: behavior, format: format);
+  final payload = entry['payload'];
+  return (
+    behavior: '${entry['behavior'] ?? ''}'.toLowerCase(),
+    format: '${entry['format'] ?? 'yaml'}'.toLowerCase(),
+    fallback: payload is List ? payload.length : 0,
+  );
 }
 
-/// The entries the core will try, read as it reads them: `text` is one
-/// entry per line without blank, `#` and `//` lines; `yaml` is the
-/// `payload` and `rules` lists. Null when the file is not such a list (not
-/// YAML, no list, or a binary format); empty when it holds no entries. Which
-/// entries the core accepts is its parser's call, confirmed after loading by
-/// comparing its rule count with this one.
+final _yamlHead = RegExp(r'^(payload|rules)\s*:\s*$');
+
+/// The entries the core will try, read the way mihomo 1.19 reads a rule
+/// file (`rules/provider/provider.go`): `text` is one entry per line without
+/// blank, `#` and `//` lines; `yaml` is read line by line after a
+/// `payload:` or `rules:` head line, each `- entry` line on its own, so a
+/// one-line flow list (`payload: [a]`) is no list to it. Null when the file
+/// is no such list; empty when it holds no entries.
 List<String>? ruleSetEntries(String text, String format) {
+  final lines = const LineSplitter().convert(text);
   switch (format) {
     case 'text':
       return [
-        for (final raw in const LineSplitter().convert(text))
+        for (final raw in lines)
           if (raw.trim() case final line
               when line.isNotEmpty &&
                   !line.startsWith('#') &&
@@ -239,34 +246,56 @@ List<String>? ruleSetEntries(String text, String format) {
             line,
       ];
     case 'yaml':
-      final Object? doc;
-      try {
-        doc = loadYaml(text);
-      } on Exception {
-        return null;
+      String? head;
+      final entries = <String>[];
+      for (final line in lines) {
+        final trimmed = line.trim();
+        if (trimmed.isEmpty || trimmed.startsWith('#')) continue;
+        if (head == null) {
+          if (_yamlHead.hasMatch(trimmed)) head = line;
+          continue;
+        }
+        final Object? doc;
+        try {
+          doc = loadYaml('$head\n$line');
+        } on Exception {
+          continue;
+        }
+        final list = doc is Map ? doc[head.trim().split(':').first] : null;
+        if (list is List && list.isNotEmpty && '${list.first ?? ''}' != '') {
+          entries.add('${list.first}');
+        }
       }
-      if (doc is! Map) return null;
-      final lists = [doc['payload'], doc['rules']].whereType<List<Object?>>();
-      if (lists.isEmpty) return null;
-      return [
-        for (final list in lists)
-          for (final entry in list)
-            if (entry != null && '$entry'.isNotEmpty) '$entry',
-      ];
+      return head == null ? null : entries;
     default:
       return null;
   }
 }
 
+/// A binary `mrs` list is a zstd frame (mihomo compresses its `MRS\x01`
+/// header and rules); anything else is not one.
+bool looksLikeMrs(Uint8List bytes) =>
+    bytes.length > 4 &&
+    bytes[0] == 0x28 &&
+    bytes[1] == 0xB5 &&
+    bytes[2] == 0x2F &&
+    bytes[3] == 0xFD;
+
+/// What the core reports for a rule provider: its rule count and when it
+/// last loaded it.
+typedef RuleSetState = ({int count, DateTime updatedAt});
+
 /// Replaces a rule provider's file and makes the core read it. The core has
 /// no side-load for rule sets, so the app writes the file over the provider
 /// file and applies the profile again through the usual queue; the core's
-/// parser is the judge. The file stays only if the core then holds exactly
-/// as many rules as the file has entries ([heldCount]): a rule it dropped
-/// would send that traffic by the next rule. Otherwise the previous file
-/// comes back, the profile is applied again, and the answer says how many
-/// were taken. Returns '', or the reason through [notList], [empty],
-/// [partial] or [refused].
+/// parser is the judge, and only a confirmed new set stays:
+/// - the provider was loaded again ([held] `updatedAt` moved);
+/// - it holds rules, and for `text`/`yaml` exactly as many as the file has
+///   entries (a dropped rule would send its traffic by the next rule);
+/// - the count is not that of the inline fallback, which the core keeps when
+///   the file does not parse: the app cannot tell the two apart then.
+/// Otherwise the previous file comes back (or the new one goes), the profile
+/// is applied again, and the answer says why.
 Future<String> importRuleFile({
   required Uint8List bytes,
   required RuleSetSpec? spec,
@@ -274,34 +303,51 @@ Future<String> importRuleFile({
   required Future<void> Function(Uint8List bytes) write,
   required Future<void> Function() removeFile,
   required Future<void> Function() reapply,
-  required Future<int?> Function() heldCount,
+  required Future<RuleSetState?> Function() held,
   required String notList,
   required String empty,
   required String Function(int held, int total) partial,
+  required String unconfirmed,
   required String refused,
 }) async {
   if (spec == null) return notList;
-  final String text;
-  try {
-    text = utf8.decode(bytes);
-  } on FormatException {
-    return notList;
+  final int? expected;
+  if (spec.format == 'mrs') {
+    if (!looksLikeMrs(bytes)) return notList;
+    expected = null;
+  } else {
+    final String text;
+    try {
+      text = utf8.decode(bytes);
+    } on FormatException {
+      return notList;
+    }
+    final entries = ruleSetEntries(text, spec.format);
+    if (entries == null) return notList;
+    if (entries.isEmpty) return empty;
+    expected = entries.length;
   }
-  final entries = ruleSetEntries(text, spec.format);
-  if (entries == null) return notList;
-  if (entries.isEmpty) return empty;
+  final before = await held();
   final previous = await readCurrent();
   await write(bytes);
   await reapply();
-  final held = await heldCount();
-  if (held == entries.length) return '';
+  final after = await held();
+  final reloaded =
+      after != null && after.updatedAt != before?.updatedAt && after.count > 0;
+  final counted =
+      after != null && (expected == null || after.count == expected);
+  final notFallback =
+      after != null && (spec.fallback == 0 || after.count != spec.fallback);
+  if (reloaded && counted && notFallback) return '';
   if (previous == null) {
     await removeFile();
   } else {
     await write(previous);
   }
   await reapply();
-  return held == null ? refused : partial(held, entries.length);
+  if (after == null) return refused;
+  if (!counted) return partial(after.count, expected!);
+  return unconfirmed;
 }
 
 /// One operation per provider at a time, whichever button started it: a

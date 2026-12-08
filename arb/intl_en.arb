@@ -916,5 +916,18 @@
       "held": {},
       "total": {}
     }
+  },
+  "srvRuleFileUnconfirmed": "The core did not confirm it took the new list, so the previous one is back",
+  "srvPinNode": "Pin {name}",
+  "@srvPinNode": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "srvUnpinNode": "Unpin {name}",
+  "@srvUnpinNode": {
+    "placeholders": {
+      "name": {}
+    }
   }
 }

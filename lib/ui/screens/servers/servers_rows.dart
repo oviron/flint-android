@@ -193,6 +193,9 @@ class MemberTile extends ConsumerWidget {
       onTap: manual ? () => actions.select(group, proxy.name) : onOpen,
       onPin: auto ? () => actions.select(group, proxy.name) : null,
       pinned: auto && route.pin == proxy.name,
+      pinTooltip: route.pin == proxy.name
+          ? l10n.srvUnpinNode(proxy.name)
+          : l10n.srvPinNode(proxy.name),
       onOpen: onOpen,
     );
   }

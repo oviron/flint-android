@@ -120,7 +120,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: _memberFinder('qde-xhttp'),
-        matching: find.byTooltip('Pin'),
+        matching: find.byTooltip('Pin qde-xhttp'),
       ),
     );
     await tester.pump();
@@ -306,7 +306,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: _memberFinder('ru-xhttp'),
-        matching: find.byTooltip('Pin'),
+        matching: find.byTooltip('Pin ru-xhttp'),
       ),
     );
     await tester.pump();
@@ -400,8 +400,13 @@ void main() {
 
     await tester.tap(find.text('→ qde-xhttp-2053'));
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Pin'), findsWidgets);
-    expect(tappable(find.bySemanticsLabel(RegExp('Pin')).first), isTrue);
+    // Each pin names its node, as the screen reader says it.
+    expect(find.byTooltip('Pin qde-xhttp'), findsOneWidget);
+    expect(find.byTooltip('Pin qde-up'), findsOneWidget);
+    expect(
+      tappable(find.bySemanticsLabel(RegExp('Pin qde-xhttp')).first),
+      isTrue,
+    );
     semantics.dispose();
   });
 

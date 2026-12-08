@@ -916,5 +916,18 @@
       "held": {},
       "total": {}
     }
+  },
+  "srvRuleFileUnconfirmed": "内核未确认已采用新列表，因此已恢复原列表",
+  "srvPinNode": "固定 {name}",
+  "@srvPinNode": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "srvUnpinNode": "取消固定 {name}",
+  "@srvUnpinNode": {
+    "placeholders": {
+      "name": {}
+    }
   }
 }

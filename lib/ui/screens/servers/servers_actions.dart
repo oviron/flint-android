@@ -218,14 +218,17 @@ class _AppServersActions extends ServersActions {
       write: (bytes) => _writeAtomic(file, bytes),
       removeFile: file.safeDelete,
       reapply: () => appController.applyProfile(force: true, silence: true),
-      heldCount: () async {
+      held: () async {
         if (await preferences.getAppliedProfileId() != pinned) return null;
         final held = await coreController.getExternalProvider(
           provider.name,
           provider.type,
         );
-        return held?.count;
+        return held == null
+            ? null
+            : (count: held.count, updatedAt: held.updateAt);
       },
+      unconfirmed: l10n.srvRuleFileUnconfirmed,
       notList: l10n.srvRuleFileNotList,
       empty: l10n.srvRuleFileEmpty,
       partial: l10n.srvRuleFilePartial,

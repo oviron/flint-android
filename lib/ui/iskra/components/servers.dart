@@ -383,6 +383,10 @@ class MemberRow extends StatelessWidget {
   /// Lights every case-insensitive match of this text in [name] (search).
   final String? highlight;
 
+  /// The pin button's name; by default «Закрепить» / «Вернуть авто». Give
+  /// the node's name so a screen reader tells the rows apart.
+  final String? pinTooltip;
+
   const MemberRow({
     super.key,
     required this.name,
@@ -398,6 +402,7 @@ class MemberRow extends StatelessWidget {
     this.pinned = false,
     this.onOpen,
     this.highlight,
+    this.pinTooltip,
   });
 
   List<TextSpan> _nameSpans(Color lit) {
@@ -479,7 +484,7 @@ class MemberRow extends StatelessWidget {
         if (onPin != null)
           IskraIconButton(
             icon: IskraIcons.pin,
-            tooltip: pinned ? l10n.pinUnpin : l10n.pinAction,
+            tooltip: pinTooltip ?? (pinned ? l10n.pinUnpin : l10n.pinAction),
             selected: pinned,
             variant: IskraIconButtonVariant.muted,
             onPressed: onPin,

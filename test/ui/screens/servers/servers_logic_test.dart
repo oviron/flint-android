@@ -203,14 +203,16 @@ void main() {
       updateAt: DateTime(2026),
     );
     expect(canSideLoad(p('Proxy', '/data/p')), isTrue);
-    // A text or YAML rule list is loaded and its count checked; a binary
-    // mrs list cannot be counted, so it is not offered.
-    const text = (behavior: 'domain', format: 'text');
-    const yaml = (behavior: 'classical', format: 'yaml');
-    const mrs = (behavior: 'domain', format: 'mrs');
+    // A rule list in a format the core reads from a file is offered; one
+    // whose entry is unknown is not.
+    const text = (behavior: 'domain', format: 'text', fallback: 0);
+    const yaml = (behavior: 'classical', format: 'yaml', fallback: 0);
+    const mrs = (behavior: 'domain', format: 'mrs', fallback: 0);
+    const json = (behavior: 'domain', format: 'json', fallback: 0);
     expect(canSideLoad(p('Rule', '/data/p'), spec: text), isTrue);
     expect(canSideLoad(p('Rule', '/data/p'), spec: yaml), isTrue);
-    expect(canSideLoad(p('Rule', '/data/p'), spec: mrs), isFalse);
+    expect(canSideLoad(p('Rule', '/data/p'), spec: mrs), isTrue);
+    expect(canSideLoad(p('Rule', '/data/p'), spec: json), isFalse);
     expect(canSideLoad(p('Rule', '/data/p')), isFalse);
     expect(canSideLoad(p('Rule', null), spec: text), isFalse);
     expect(canSideLoad(p('Proxy', null)), isFalse);
@@ -362,13 +364,21 @@ void main() {
       final config = {
         'rule-providers': {
           'ru': {'behavior': 'domain', 'format': 'text'},
-          'ads': {'behavior': 'classical'},
+          'ads': {
+            'behavior': 'classical',
+            'payload': ['DOMAIN,fallback.test'],
+          },
         },
       };
-      expect(ruleSetSpec(config, 'ru'), (behavior: 'domain', format: 'text'));
+      expect(ruleSetSpec(config, 'ru'), (
+        behavior: 'domain',
+        format: 'text',
+        fallback: 0,
+      ));
       expect(ruleSetSpec(config, 'ads'), (
         behavior: 'classical',
         format: 'yaml',
+        fallback: 1,
       ));
       expect(ruleSetSpec(config, 'none'), isNull);
       expect(ruleSetSpec(null, 'ru'), isNull);
@@ -392,7 +402,24 @@ void main() {
       expect(ruleSetEntries('rules:\n  - DOMAIN-SUFFIX,a.test\n', 'yaml'), [
         'DOMAIN-SUFFIX,a.test',
       ]);
-      expect(ruleSetEntries('payload: []\n', 'yaml'), isEmpty);
+      expect(ruleSetEntries('payload:\n', 'yaml'), isEmpty);
+    });
+
+    test('a one-line YAML list is no list, as the core reads it', () {
+      // mihomo reads YAML rule files line by line after a head line.
+      expect(ruleSetEntries('payload: [new.example]\n', 'yaml'), isNull);
+      expect(ruleSetEntries('payload: []\n', 'yaml'), isNull);
+    });
+
+    test('an mrs list is told by its zstd frame', () {
+      expect(
+        looksLikeMrs(Uint8List.fromList([0x28, 0xB5, 0x2F, 0xFD, 0x00])),
+        isTrue,
+      );
+      expect(
+        looksLikeMrs(Uint8List.fromList(utf8.encode('payload:'))),
+        isFalse,
+      );
     });
 
     test('not a list or a binary format is no rule list', () {
@@ -403,37 +430,48 @@ void main() {
   });
 
   group('importRuleFile', () {
-    const spec = (behavior: 'classical', format: 'text');
+    const spec = (behavior: 'classical', format: 'text', fallback: 0);
     // One good rule and one the core drops (no such prefix length).
     final mixed = Uint8List.fromList(
       utf8.encode('DOMAIN-SUFFIX,example.test\nIP-CIDR,10.0.0.0/99\n'),
     );
     final old = Uint8List.fromList(utf8.encode('DOMAIN,old.test\n'));
+    final before = DateTime(2026, 1, 1);
+    final loaded = DateTime(2026, 1, 2);
 
     Future<(String, List<String>)> run({
       Uint8List? bytes,
       RuleSetSpec? withSpec = spec,
       Uint8List? current,
-      int? held = 2,
+      RuleSetState? after,
+      bool afterNull = false,
     }) async {
       final steps = <String>[];
+      var reads = 0;
       final message = await importRuleFile(
         bytes: bytes ?? mixed,
         spec: withSpec,
         readCurrent: () async => current,
-        write: (b) async => steps.add('write ${utf8.decode(b).trim()}'),
+        write: (b) async => steps.add(
+          'write ${withSpec?.format == 'mrs' ? '${b.length} bytes' : utf8.decode(b).trim()}',
+        ),
         removeFile: () async => steps.add('remove'),
         reapply: () async => steps.add('reapply'),
-        heldCount: () async => held,
+        held: () async {
+          if (reads++ == 0) return (count: 1, updatedAt: before);
+          if (afterNull) return null;
+          return after ?? (count: 2, updatedAt: loaded);
+        },
         notList: 'not a list',
         empty: 'empty',
         partial: (held, total) => 'took $held of $total',
+        unconfirmed: 'unconfirmed',
         refused: 'refused',
       );
       return (message, steps);
     }
 
-    test('the file stays when the core holds every rule in it', () async {
+    test('the file stays when the core reloaded every rule in it', () async {
       final (message, steps) = await run(current: old);
       expect(message, isEmpty);
       expect(steps, [
@@ -443,7 +481,10 @@ void main() {
     });
 
     test('a rule the core dropped puts the previous file back', () async {
-      final (message, steps) = await run(current: old, held: 1);
+      final (message, steps) = await run(
+        current: old,
+        after: (count: 1, updatedAt: loaded),
+      );
       expect(message, 'took 1 of 2');
       expect(steps, [
         'write DOMAIN-SUFFIX,example.test\nIP-CIDR,10.0.0.0/99',
@@ -453,8 +494,31 @@ void main() {
       ]);
     });
 
+    test('a provider the core did not load again is not confirmed', () async {
+      final (message, steps) = await run(
+        current: old,
+        after: (count: 2, updatedAt: before),
+      );
+      expect(message, 'unconfirmed');
+      expect(steps.last, 'reapply');
+      expect(steps[2], 'write DOMAIN,old.test');
+    });
+
+    test('a count equal to the inline fallback is not confirmed', () async {
+      // The core keeps a provider's inline payload when its file does not
+      // parse; a new file of the same length cannot be told from it.
+      final (message, steps) = await run(
+        withSpec: (behavior: 'domain', format: 'text', fallback: 1),
+        bytes: Uint8List.fromList(utf8.encode('new.example\n')),
+        current: old,
+        after: (count: 1, updatedAt: loaded),
+      );
+      expect(message, 'unconfirmed');
+      expect(steps[2], 'write DOMAIN,old.test');
+    });
+
     test('a first file the core did not take is removed again', () async {
-      final (message, steps) = await run(held: null);
+      final (message, steps) = await run(afterNull: true);
       expect(message, 'refused');
       expect(steps.sublist(2), ['remove', 'reapply']);
     });
@@ -467,11 +531,54 @@ void main() {
         (await run(bytes: Uint8List.fromList([0xff, 0xfe]))).$1,
         'not a list',
       );
+      final (oneLine, kept) = await run(
+        withSpec: (behavior: 'domain', format: 'yaml', fallback: 1),
+        bytes: Uint8List.fromList(utf8.encode('payload: [new.example]\n')),
+      );
+      expect(oneLine, 'not a list');
+      expect(kept, isEmpty);
       final (message, steps) = await run(
         bytes: Uint8List.fromList(utf8.encode('# only a comment\n')),
       );
       expect(message, 'empty');
       expect(steps, isEmpty);
+    });
+
+    group('mrs', () {
+      const mrs = (behavior: 'domain', format: 'mrs', fallback: 0);
+      final valid = Uint8List.fromList([0x28, 0xB5, 0x2F, 0xFD, 1, 2, 3]);
+      final previous = Uint8List.fromList([0x28, 0xB5, 0x2F, 0xFD, 9]);
+
+      test('a list the core reloaded with rules stays', () async {
+        final (message, steps) = await run(
+          withSpec: mrs,
+          bytes: valid,
+          current: previous,
+          after: (count: 120, updatedAt: loaded),
+        );
+        expect(message, isEmpty);
+        expect(steps, ['write 7 bytes', 'reapply']);
+      });
+
+      test('a damaged list the core holds no rules of goes back', () async {
+        final (message, steps) = await run(
+          withSpec: mrs,
+          bytes: valid,
+          current: previous,
+          after: (count: 0, updatedAt: loaded),
+        );
+        expect(message, 'unconfirmed');
+        expect(steps, ['write 7 bytes', 'reapply', 'write 5 bytes', 'reapply']);
+      });
+
+      test('a file that is no mrs never touches the disk', () async {
+        final (message, steps) = await run(
+          withSpec: mrs,
+          bytes: Uint8List.fromList(utf8.encode('payload:\n  - a\n')),
+        );
+        expect(message, 'not a list');
+        expect(steps, isEmpty);
+      });
     });
   });
 

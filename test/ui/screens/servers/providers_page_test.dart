@@ -109,7 +109,7 @@ void main() {
       tester,
       [_rules.copyWith(path: '/data/rules/ru')],
       ruleSets: const {
-        'ru-blocked-domains': (behavior: 'domain', format: 'text'),
+        'ru-blocked-domains': (behavior: 'domain', format: 'text', fallback: 0),
       },
     );
     await tester.tap(find.text('From file'));
@@ -118,18 +118,17 @@ void main() {
     expect(find.text('ru-blocked-domains loaded from file'), findsOneWidget);
   });
 
-  testWidgets('a binary mrs list offers no load it cannot confirm', (
-    tester,
-  ) async {
+  testWidgets('a binary mrs list loads from a file too', (tester) async {
     await pump(
       tester,
       [_rules.copyWith(path: '/data/rules/ru')],
       ruleSets: const {
-        'ru-blocked-domains': (behavior: 'domain', format: 'mrs'),
+        'ru-blocked-domains': (behavior: 'domain', format: 'mrs', fallback: 0),
       },
     );
-    expect(find.text('From file'), findsNothing);
-    expect(find.text('Update'), findsOneWidget);
+    await tester.tap(find.text('From file'));
+    await tester.pumpAndSettle();
+    expect(actions.calls, ['import Rule ru-blocked-domains profile 7']);
   });
 
   testWidgets('a rule list does not take the quota of a node provider', (

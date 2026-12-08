@@ -6765,6 +6765,36 @@ class AppLocalizations {
       args: [held, total],
     );
   }
+
+  /// `The core did not confirm it took the new list, so the previous one is back`
+  String get srvRuleFileUnconfirmed {
+    return Intl.message(
+      'The core did not confirm it took the new list, so the previous one is back',
+      name: 'srvRuleFileUnconfirmed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Pin {name}`
+  String srvPinNode(Object name) {
+    return Intl.message(
+      'Pin $name',
+      name: 'srvPinNode',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Unpin {name}`
+  String srvUnpinNode(Object name) {
+    return Intl.message(
+      'Unpin $name',
+      name: 'srvUnpinNode',
+      desc: '',
+      args: [name],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {
