@@ -5,13 +5,17 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/library/model.dart';
 import 'package:flint/library/providers.dart';
 import 'package:flint/providers/applied_port_auth.dart';
+import 'package:flint/models/models.dart';
+import 'package:flint/providers/database.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/settings/appearance.dart';
 import 'package:flint/ui/screens/settings/core_version.dart';
 import 'package:flint/ui/screens/settings/geodata.dart';
 import 'package:flint/ui/screens/settings/logging.dart';
 import 'package:flint/ui/screens/settings/logic.dart';
 import 'package:flint/ui/screens/settings/widgets.dart';
+import 'package:flint/ui/screens/settings/scripts.dart';
 import 'package:flint/ui/screens/settings/settings_view.dart';
 import 'package:flint/ui/screens/settings/work_mode.dart';
 import 'package:flint/views/logs.dart';
@@ -21,6 +25,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'settings_host.dart';
+
+class _FakeScripts extends Scripts {
+  final List<Script> initial;
+  final List<int> deleted;
+
+  _FakeScripts(this.initial, this.deleted);
+
+  @override
+  Stream<List<Script>> build() => Stream.value(initial);
+
+  @override
+  void del(int id) {
+    deleted.add(id);
+    value = [
+      for (final s in value)
+        if (s.id != id) s,
+    ];
+  }
+}
 
 class _FakeLibrary extends LibraryController {
   final resets = <String>[];
@@ -323,6 +346,63 @@ void main() {
       await tester.tap(find.byTooltip('Remove').first);
       await tester.pumpAndSettle();
       expect(writes.last, {'b.example': '2.2.2.2,3.3.3.3'});
+    });
+  });
+
+  group('script reset', () {
+    final scripts = [
+      Script(id: 1, label: 'a', lastUpdateTime: DateTime(2026)),
+      Script(id: 2, label: 'b', lastUpdateTime: DateTime(2026)),
+    ];
+
+    test('drops every record before touching any file', () async {
+      final deleted = <int>[];
+      final container = ProviderContainer(
+        overrides: [
+          scriptsProvider.overrideWith(() => _FakeScripts(scripts, deleted)),
+        ],
+      );
+      addTearDown(container.dispose);
+      final keep = container.listen(scriptsProvider, (_, _) {});
+      addTearDown(keep.close);
+      await container.read(scriptsProvider.future);
+      final files = Completer<void>();
+      final reset = deleteScripts(
+        container,
+        scripts,
+        clearFiles: (_) => files.future,
+      );
+      // The files are still being cleared; the records are all gone.
+      expect(deleted, [1, 2]);
+      expect(container.read(scriptsProvider).value, isEmpty);
+      files.complete();
+      await reset;
+    });
+
+    testWidgets('⋮ «Reset» deletes all scripts', (tester) async {
+      final deleted = <int>[];
+      await pumpSettings(
+        tester,
+        const ScriptsSettingsView(),
+        overrides: {
+          scriptsProvider: scriptsProvider.overrideWith(
+            () => _FakeScripts(scripts, deleted),
+          ),
+        },
+      );
+      await tester.tap(
+        find.descendant(
+          of: find.byType(IskraAppBar),
+          matching: find.byTooltip('More'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reset').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reset').last);
+      await tester.pumpAndSettle();
+      expect(deleted, [1, 2]);
+      expect(find.text('No scripts'), findsOneWidget);
     });
   });
 }

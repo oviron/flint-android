@@ -27,6 +27,31 @@ ScriptNameProblem? scriptNameProblem(
   return null;
 }
 
+/// Deletes [scripts]: every record first, in one go, then their files.
+/// Works on [container], so leaving the page midway leaves no script
+/// half-deleted. A download still running finds its script gone and stops.
+Future<void> deleteScripts(
+  ProviderContainer container,
+  Iterable<Script> scripts, {
+  Future<void> Function(int id) clearFiles = _deleteScriptFiles,
+}) async {
+  final ids = [for (final s in scripts) s.id];
+  final notifier = container.read(scriptsProvider.notifier);
+  for (final id in ids) {
+    notifier.del(id);
+  }
+  await Future.wait(ids.map(clearFiles));
+}
+
+Future<void> _deleteScriptFiles(int id) async {
+  try {
+    await File(await appPath.getScriptPath(id.toString())).safeDelete();
+    await File(await getScriptRemoteUrlPath(id)).safeDelete();
+  } catch (_) {
+    // A file already gone or unreachable is no reason to keep the record.
+  }
+}
+
 /// Override scripts: local or from a link, enabled per profile in the
 /// profile editor.
 class ScriptsSettingsView extends ConsumerStatefulWidget {
@@ -58,6 +83,7 @@ class _ScriptsSettingsViewState extends ConsumerState<ScriptsSettingsView> {
 
   Future<void> _delete(Script script) async {
     final l = _l;
+    final container = ProviderScope.containerOf(context, listen: false);
     final ok = await showIskraDialog(
       context: context,
       icon: IskraIcons.trash,
@@ -65,23 +91,16 @@ class _ScriptsSettingsViewState extends ConsumerState<ScriptsSettingsView> {
       confirmLabel: l.setDelete,
       danger: true,
     );
-    if (!ok || ref.read(isUpdatingProvider(script.updatingKey))) return;
-    ref.read(scriptsProvider.notifier).del(script.id);
-    await _clearFiles(script.id);
-  }
-
-  Future<void> _clearFiles(int id) async {
-    await File(await appPath.getScriptPath(id.toString())).safeDelete();
-    await File(await getScriptRemoteUrlPath(id)).safeDelete();
-    _urls.remove(id)?.ignore();
+    if (!ok || container.read(isUpdatingProvider(script.updatingKey))) return;
+    _urls.remove(script.id)?.ignore();
+    await deleteScripts(container, [script]);
   }
 
   Future<void> _resetAll() async {
-    final scripts = ref.read(scriptsProvider).value ?? const <Script>[];
-    for (final script in scripts) {
-      ref.read(scriptsProvider.notifier).del(script.id);
-      await _clearFiles(script.id);
-    }
+    final container = ProviderScope.containerOf(context, listen: false);
+    final scripts = container.read(scriptsProvider).value ?? const <Script>[];
+    _urls.clear();
+    await deleteScripts(container, scripts);
   }
 
   Future<void> _sync(Script script) async {
