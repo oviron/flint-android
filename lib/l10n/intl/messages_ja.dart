@@ -1123,7 +1123,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvProviderBusy": MessageLookupByLibrary.simpleMessage("プロバイダーは更新中です"),
     "srvProviderDone": m38,
     "srvProviderFromFile": MessageLookupByLibrary.simpleMessage("ファイルから"),
+    "srvProviderInline": MessageLookupByLibrary.simpleMessage(
+      "組み込み、更新するものはありません",
+    ),
     "srvProviderLoaded": m39,
+    "srvProviderLocal": MessageLookupByLibrary.simpleMessage(
+      "ローカルファイル、更新するものはありません",
+    ),
     "srvProviderNoAnswer": MessageLookupByLibrary.simpleMessage(
       "コアが読み込みを確認しなかったため、ファイルは読み込まれませんでした",
     ),

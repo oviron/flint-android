@@ -932,5 +932,7 @@
   },
   "srvRuleFileUnverifiable": "コアがこのリストを読み込むか確認できないため、ファイルは読み込みませんでした",
   "srvProviderNoAnswer": "コアが読み込みを確認しなかったため、ファイルは読み込まれませんでした",
-  "srvProviderUpdateNoAnswer": "コアが更新を確認しませんでした"
+  "srvProviderUpdateNoAnswer": "コアが更新を確認しませんでした",
+  "srvProviderInline": "組み込み、更新するものはありません",
+  "srvProviderLocal": "ローカルファイル、更新するものはありません"
 }

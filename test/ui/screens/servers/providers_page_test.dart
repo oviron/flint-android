@@ -248,4 +248,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(actions.calls, ['import Proxy blanc profile 7']);
   });
+
+  testWidgets('an inline list says there is nothing to update', (tester) async {
+    final inline = _rules.copyWith(name: 'ads', vehicleType: 'Inline');
+    await pump(tester, [_blanc, inline]);
+    expect(find.text('built in, nothing to update'), findsOneWidget);
+    expect(find.text('Update'), findsOneWidget);
+    expect(find.text('local file, nothing to update'), findsNothing);
+  });
 }

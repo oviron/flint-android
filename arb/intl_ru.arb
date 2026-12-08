@@ -932,5 +932,7 @@
   },
   "srvRuleFileUnverifiable": "Не удалось проверить, что ядро возьмёт этот список, поэтому файл не загружен",
   "srvProviderNoAnswer": "Ядро не подтвердило загрузку, файл не загружен",
-  "srvProviderUpdateNoAnswer": "Ядро не подтвердило обновление"
+  "srvProviderUpdateNoAnswer": "Ядро не подтвердило обновление",
+  "srvProviderInline": "встроенный, обновлять нечего",
+  "srvProviderLocal": "локальный файл, обновлять нечего"
 }

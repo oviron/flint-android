@@ -1368,7 +1368,13 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "srvProviderDone": m38,
     "srvProviderFromFile": MessageLookupByLibrary.simpleMessage("From file"),
+    "srvProviderInline": MessageLookupByLibrary.simpleMessage(
+      "built in, nothing to update",
+    ),
     "srvProviderLoaded": m39,
+    "srvProviderLocal": MessageLookupByLibrary.simpleMessage(
+      "local file, nothing to update",
+    ),
     "srvProviderNoAnswer": MessageLookupByLibrary.simpleMessage(
       "The core did not confirm the load, so the file was not loaded",
     ),

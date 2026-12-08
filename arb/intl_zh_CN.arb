@@ -932,5 +932,7 @@
   },
   "srvRuleFileUnverifiable": "无法确认内核会采用此列表，因此未加载文件",
   "srvProviderNoAnswer": "内核未确认加载，文件未加载",
-  "srvProviderUpdateNoAnswer": "内核未确认更新"
+  "srvProviderUpdateNoAnswer": "内核未确认更新",
+  "srvProviderInline": "内置，无需更新",
+  "srvProviderLocal": "本地文件，无需更新"
 }

@@ -204,15 +204,22 @@ Future<String> confirmedProviderAction({
   return '';
 }
 
-/// «Обновить все»: every provider ends in the result. One already busy
-/// (its own «Обновить» or «Из файла») is waited for and its answer counts;
-/// the rest are started with [start]. Returns the refusals by name.
+/// Whether a provider has a source to update from: an HTTP one. An inline
+/// list (`payload` in the profile) or a local file has nothing to fetch,
+/// and the core does not stamp a load time on it to confirm by.
+bool canUpdate(ExternalProvider provider) => provider.vehicleType == 'HTTP';
+
+/// «Обновить все»: every provider that can be updated ([canUpdate]) ends in
+/// the result; the others are left out, not counted as failures. One
+/// already busy (its own «Обновить» or «Из файла») is waited for and its
+/// answer counts; the rest are started with [start]. Returns the refusals
+/// by name.
 Future<List<UpdatingMessage>> updateAll(
   Iterable<ExternalProvider> providers,
   ProviderLocks locks,
   Future<String> Function(ExternalProvider provider) start,
 ) => updateEveryProvider(
-  providers,
+  providers.where(canUpdate),
   (provider) => locks.running(provider.updatingKey) ?? start(provider),
 );
 

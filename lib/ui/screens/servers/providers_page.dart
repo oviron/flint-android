@@ -276,6 +276,13 @@ class ProviderCard extends ConsumerWidget {
                         detail,
                         style: IskraType.caption.copyWith(color: t.text2),
                       ),
+                    if (!canUpdate(provider))
+                      Text(
+                        provider.vehicleType == 'Inline'
+                            ? l10n.srvProviderInline
+                            : l10n.srvProviderLocal,
+                        style: IskraType.caption.copyWith(color: t.text3),
+                      ),
                     if (quota != null) _Quota(info: quota),
                   ],
                 ),
@@ -288,7 +295,7 @@ class ProviderCard extends ConsumerWidget {
               spacing: IskraSpace.s2,
               runSpacing: IskraSpace.s2,
               children: [
-                if (provider.vehicleType == 'HTTP')
+                if (canUpdate(provider))
                   IskraButton.secondary(
                     label: l10n.srvProviderUpdate,
                     icon: IskraIcons.refresh,

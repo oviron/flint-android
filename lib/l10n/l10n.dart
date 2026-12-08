@@ -6825,6 +6825,26 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `built in, nothing to update`
+  String get srvProviderInline {
+    return Intl.message(
+      'built in, nothing to update',
+      name: 'srvProviderInline',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `local file, nothing to update`
+  String get srvProviderLocal {
+    return Intl.message(
+      'local file, nothing to update',
+      name: 'srvProviderLocal',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

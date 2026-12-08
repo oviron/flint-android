@@ -834,6 +834,24 @@ void main() {
       expect({for (final m in messages) m.label: m.message}, {'a': 'timeout'});
     });
 
+    test('an inline list and a local file are left out, not failed', () async {
+      final inline = p('ads').copyWith(type: 'Rule', vehicleType: 'Inline');
+      final local = p('own').copyWith(vehicleType: 'File');
+      final started = <String>[];
+      final messages = await updateAll(
+        [inline, p('sub'), local],
+        ProviderLocks(),
+        (provider) async {
+          started.add(provider.name);
+          return '';
+        },
+      );
+      expect(started, ['sub']);
+      expect(messages, isEmpty);
+      expect(canUpdate(inline), isFalse);
+      expect(canUpdate(local), isFalse);
+    });
+
     test('all done only when every provider is', () async {
       final messages = await updateAll(
         [p('a'), p('b')],

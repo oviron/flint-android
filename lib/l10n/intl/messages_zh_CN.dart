@@ -1016,7 +1016,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvProviderBusy": MessageLookupByLibrary.simpleMessage("提供者正在更新"),
     "srvProviderDone": m38,
     "srvProviderFromFile": MessageLookupByLibrary.simpleMessage("从文件"),
+    "srvProviderInline": MessageLookupByLibrary.simpleMessage("内置，无需更新"),
     "srvProviderLoaded": m39,
+    "srvProviderLocal": MessageLookupByLibrary.simpleMessage("本地文件，无需更新"),
     "srvProviderNoAnswer": MessageLookupByLibrary.simpleMessage(
       "内核未确认加载，文件未加载",
     ),

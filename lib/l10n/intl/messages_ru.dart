@@ -1446,7 +1446,13 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "srvProviderDone": m38,
     "srvProviderFromFile": MessageLookupByLibrary.simpleMessage("Из файла"),
+    "srvProviderInline": MessageLookupByLibrary.simpleMessage(
+      "встроенный, обновлять нечего",
+    ),
     "srvProviderLoaded": m39,
+    "srvProviderLocal": MessageLookupByLibrary.simpleMessage(
+      "локальный файл, обновлять нечего",
+    ),
     "srvProviderNoAnswer": MessageLookupByLibrary.simpleMessage(
       "Ядро не подтвердило загрузку, файл не загружен",
     ),
