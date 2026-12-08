@@ -87,12 +87,10 @@ class _ProvidersPageState extends ConsumerState<ProvidersPage> {
     final l10n = AppLocalizations.of(context);
     final t = context.iskra;
     final providers = ref.watch(providersProvider);
-    // The cards are the core's providers, so they belong to the profile the
-    // core runs, which a network rule may not have applied yet.
-    final appliedId = ref.watch(appliedProfileIdProvider).value;
-    final profile = appliedId == null
-        ? null
-        : ref.watch(profilesProvider).getProfile(appliedId);
+    // The cards are the core's providers, published with the profile they
+    // came from; a network rule may have selected or applied another since.
+    final listProfileId = ref.watch(providersProfileIdProvider);
+    final profile = ref.watch(profilesProvider).getProfile(listProfileId);
     final proxies = providers.where((p) => p.type == 'Proxy').toList();
     final rules = providers.where((p) => p.type == 'Rule').toList();
     return IskraScaffold(
@@ -135,14 +133,14 @@ class _ProvidersPageState extends ConsumerState<ProvidersPage> {
                 if (proxies.isNotEmpty) ...[
                   SectionHeader(l10n.srvProvidersNodes, first: true),
                   for (final p in proxies) ...[
-                    ProviderCard(provider: p, profileId: profile?.id),
+                    ProviderCard(provider: p, profileId: listProfileId),
                     const SizedBox(height: IskraSpace.s3),
                   ],
                 ],
                 if (rules.isNotEmpty) ...[
                   SectionHeader(l10n.srvProvidersRules, first: proxies.isEmpty),
                   for (final p in rules) ...[
-                    ProviderCard(provider: p, profileId: profile?.id),
+                    ProviderCard(provider: p, profileId: listProfileId),
                     const SizedBox(height: IskraSpace.s3),
                   ],
                 ],
@@ -205,7 +203,10 @@ class ProviderCard extends ConsumerWidget {
     final actions = ref.read(serversActionsProvider);
     String message;
     try {
-      final result = await actions.importProviderFile(provider);
+      final result = await actions.importProviderFile(
+        provider,
+        profileId: profileId,
+      );
       if (result == null) return;
       message = result;
     } catch (e) {
@@ -234,10 +235,12 @@ class ProviderCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final updating = ref.watch(isUpdatingProvider(provider.updatingKey));
     // A file provider (a converted subscription) carries no subscription info
-    // from the core; the quota captured when it was fetched stands in.
+    // from the core; the quota captured when it was fetched stands in. It is
+    // keyed by name and kept for node subscriptions only, so a rule list of
+    // the same name does not take it.
     final quota =
         provider.subscriptionInfo ??
-        (profileId == null
+        (profileId == null || provider.type != 'Proxy'
             ? null
             : ref.watch(providerQuotaProvider)[providerQuotaKey(
                 profileId!,
@@ -292,7 +295,12 @@ class ProviderCard extends ConsumerWidget {
                     busy: updating,
                     onPressed: updating ? null : () => _update(context, ref),
                   ),
-                if (canSideLoad(provider))
+                if (canSideLoad(
+                  provider,
+                  spec: ref
+                      .watch(runningRuleSetsProvider)
+                      .value?[provider.name],
+                ))
                   IskraButton.text(
                     label: l10n.srvProviderFromFile,
                     icon: IskraIcons.file,

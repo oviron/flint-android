@@ -138,8 +138,15 @@ extension ProxiesControllerExt on AppController {
   }
 
   Future<void> updateProviders() async {
-    _ref.read(providersProvider.notifier).value = await coreController
-        .getExternalProviders();
+    // The list is published with the profile it came from; an apply landing
+    // while it is read leaves that unknown, which refuses an import.
+    final before = await preferences.getAppliedProfileId();
+    final providers = await coreController.getExternalProviders();
+    final after = await preferences.getAppliedProfileId();
+    _ref.read(providersProvider.notifier).value = providers;
+    _ref.read(providersProfileIdProvider.notifier).value = before == after
+        ? after
+        : null;
   }
 
   Future<String> updateProvider(

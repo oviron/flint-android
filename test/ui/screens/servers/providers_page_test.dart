@@ -1,6 +1,9 @@
 import 'package:flint/models/models.dart';
 import 'package:flint/ui/iskra/iskra.dart';
+import 'package:flint/providers/provider_quota.dart';
 import 'package:flint/ui/screens/servers/providers_page.dart';
+import 'package:flint/ui/screens/servers/servers_logic.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'servers_fixtures.dart';
@@ -41,18 +44,22 @@ void main() {
 
   setUp(() => actions = FakeServersActions());
 
-  Future<void> pump(WidgetTester tester, List<ExternalProvider> providers) =>
-      pumpServers(
-        tester,
-        const ProvidersPage(),
-        actions: actions,
-        providers: providers,
-        profile: const Profile(
-          id: 7,
-          label: 'Mobile.yaml',
-          autoUpdateDuration: Duration(hours: 1),
-        ),
-      );
+  Future<void> pump(
+    WidgetTester tester,
+    List<ExternalProvider> providers, {
+    Map<String, RuleSetSpec> ruleSets = const {},
+  }) => pumpServers(
+    tester,
+    const ProvidersPage(),
+    actions: actions,
+    providers: providers,
+    ruleSets: ruleSets,
+    profile: const Profile(
+      id: 7,
+      label: 'Mobile.yaml',
+      autoUpdateDuration: Duration(hours: 1),
+    ),
+  );
 
   testWidgets('node and rule providers with size, age and quota', (
     tester,
@@ -84,7 +91,7 @@ void main() {
     actions.importResult = 'bad yaml';
     await tester.tap(find.text('From file'));
     await tester.pumpAndSettle();
-    expect(actions.calls.skip(1), ['import Proxy blanc']);
+    expect(actions.calls.skip(1), ['import Proxy blanc profile 7']);
     expect(find.text('blanc: bad yaml'), findsOneWidget);
   });
 
@@ -93,16 +100,48 @@ void main() {
     await pump(tester, [_buzz]);
     await tester.tap(find.text('From file'));
     await tester.pumpAndSettle();
-    expect(actions.calls, ['import Proxy buzz']);
+    expect(actions.calls, ['import Proxy buzz profile 7']);
     expect(find.textContaining('loaded from file'), findsNothing);
   });
 
   testWidgets('a rule list with a file loads from a file too', (tester) async {
-    await pump(tester, [_rules.copyWith(path: '/data/rules/ru')]);
+    await pump(
+      tester,
+      [_rules.copyWith(path: '/data/rules/ru')],
+      ruleSets: const {
+        'ru-blocked-domains': (behavior: 'domain', format: 'text'),
+      },
+    );
     await tester.tap(find.text('From file'));
     await tester.pumpAndSettle();
-    expect(actions.calls, ['import Rule ru-blocked-domains']);
+    expect(actions.calls, ['import Rule ru-blocked-domains profile 7']);
     expect(find.text('ru-blocked-domains loaded from file'), findsOneWidget);
+  });
+
+  testWidgets('a binary mrs list offers no load it cannot confirm', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      [_rules.copyWith(path: '/data/rules/ru')],
+      ruleSets: const {
+        'ru-blocked-domains': (behavior: 'domain', format: 'mrs'),
+      },
+    );
+    expect(find.text('From file'), findsNothing);
+    expect(find.text('Update'), findsOneWidget);
+  });
+
+  testWidgets('a rule list does not take the quota of a node provider', (
+    tester,
+  ) async {
+    final shared = _rules.copyWith(name: 'shared');
+    await pump(tester, [shared]);
+    ProviderScope.containerOf(tester.element(find.byType(ProvidersPage)))
+        .read(providerQuotaProvider.notifier)
+        .set(7, 'shared', const SubscriptionInfo(total: 100 << 30));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('of 100GB'), findsNothing);
   });
 
   testWidgets('a node and a rule provider of one name are two cards', (
@@ -170,9 +209,11 @@ void main() {
     expect(tester.getRect(find.text('Close')).bottom, lessThan(844));
   });
 
-  testWidgets('the cards name the profile the core runs', (tester) async {
-    // A network rule selected Home.yaml; Mobile.yaml is still applied, and
-    // the providers on screen are its.
+  testWidgets('a card imports for the profile its list came from', (
+    tester,
+  ) async {
+    // A network rule selected Home.yaml; the providers on screen were read
+    // while Mobile.yaml ran, so their cards and imports are Mobile.yaml's.
     await pumpServers(
       tester,
       const ProvidersPage(),
@@ -191,5 +232,8 @@ void main() {
     );
     expect(find.text('Mobile.yaml'), findsOneWidget);
     expect(find.text('Home.yaml'), findsNothing);
+    await tester.tap(find.text('From file'));
+    await tester.pumpAndSettle();
+    expect(actions.calls, ['import Proxy blanc profile 7']);
   });
 }

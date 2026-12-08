@@ -907,19 +907,14 @@
   "srvShowSelected": "Show the selected node",
   "srvProviderBusy": "The provider is already updating",
   "srvProviderProfileChanged": "The profile changed, so the file was not loaded",
-  "srvRuleFileUnsupported": "A «{format}» file cannot be checked, so it was not loaded",
-  "@srvRuleFileUnsupported": {
-    "placeholders": {
-      "format": {}
-    }
-  },
   "srvRuleFileEmpty": "The file has no rules for this list",
-  "srvRuleFileBadEntry": "Line {line} does not fit: {entry}",
-  "@srvRuleFileBadEntry": {
+  "srvRuleFileRefused": "The core did not take the file; the previous one is back",
+  "srvRuleFileNotList": "This is not a rule list in the provider’s format",
+  "srvRuleFilePartial": "The core took {held} of {total} rules, so the file was not loaded and the previous one is back",
+  "@srvRuleFilePartial": {
     "placeholders": {
-      "line": {},
-      "entry": {}
+      "held": {},
+      "total": {}
     }
-  },
-  "srvRuleFileRefused": "The core did not take the file; the previous one is back"
+  }
 }

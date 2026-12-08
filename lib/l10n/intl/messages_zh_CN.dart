@@ -108,31 +108,30 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m42(ago) => "${ago}更新";
 
-  static String m43(line, entry) => "第 ${line} 行不符合：${entry}";
+  static String m43(held, total) =>
+      "内核只接受了 ${total} 条中的 ${held} 条，因此未加载文件并已恢复原文件";
 
-  static String m44(format) => "无法检查“${format}”格式的文件，未加载";
+  static String m44(count) => "${Intl.plural(count, other: '位于 ${count} 个分组')}";
 
-  static String m45(count) => "${Intl.plural(count, other: '位于 ${count} 个分组')}";
+  static String m45(order) => "排序：${order}";
 
-  static String m46(order) => "排序：${order}";
+  static String m46(count) => "${Intl.plural(count, other: '剩余${count}天')}";
 
-  static String m47(count) => "${Intl.plural(count, other: '剩余${count}天')}";
+  static String m47(count) => "${Intl.plural(count, other: '剩余${count}小时')}";
 
-  static String m48(count) => "${Intl.plural(count, other: '剩余${count}小时')}";
+  static String m48(value) => "剩余${value}";
 
-  static String m49(value) => "剩余${value}";
+  static String m49(app) => "用 ${app} 的数据替换此处的全部数据？Android 权限按应用授予，之后会重新询问。";
 
-  static String m50(app) => "用 ${app} 的数据替换此处的全部数据？Android 权限按应用授予，之后会重新询问。";
+  static String m50(app) => "从 ${app} 迁移";
 
-  static String m51(app) => "从 ${app} 迁移";
+  static String m51(version) => "Flint ${version} 可用";
 
-  static String m52(version) => "Flint ${version} 可用";
+  static String m52(version) => "更新到 ${version}";
 
-  static String m53(version) => "更新到 ${version}";
+  static String m53(label) => "${label}必须为URL";
 
-  static String m54(label) => "${label}必须为URL";
-
-  static String m55(count) => "${count} 年前";
+  static String m54(count) => "${count} 年前";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -1035,12 +1034,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvProvidersRules": MessageLookupByLibrary.simpleMessage("规则"),
     "srvProvidersUpdateAll": MessageLookupByLibrary.simpleMessage("全部更新"),
     "srvRoute": MessageLookupByLibrary.simpleMessage("当前路由"),
-    "srvRuleFileBadEntry": m43,
     "srvRuleFileEmpty": MessageLookupByLibrary.simpleMessage("文件中没有适用于此列表的规则"),
+    "srvRuleFileNotList": MessageLookupByLibrary.simpleMessage(
+      "这不是该提供者格式的规则列表",
+    ),
+    "srvRuleFilePartial": m43,
     "srvRuleFileRefused": MessageLookupByLibrary.simpleMessage(
       "内核未接受该文件，已恢复原文件",
     ),
-    "srvRuleFileUnsupported": m44,
     "srvSearch": MessageLookupByLibrary.simpleMessage("搜索"),
     "srvSearchClose": MessageLookupByLibrary.simpleMessage("关闭搜索"),
     "srvSearchEmpty": MessageLookupByLibrary.simpleMessage("没有找到"),
@@ -1048,9 +1049,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "在所有分组的节点名称中搜索。",
     ),
     "srvSearchHint": MessageLookupByLibrary.simpleMessage("节点名称"),
-    "srvSearchInGroups": m45,
+    "srvSearchInGroups": m44,
     "srvShowSelected": MessageLookupByLibrary.simpleMessage("显示所选节点"),
-    "srvSort": m46,
+    "srvSort": m45,
     "srvSortDelay": MessageLookupByLibrary.simpleMessage("延迟"),
     "srvSortName": MessageLookupByLibrary.simpleMessage("名称"),
     "srvSortProfile": MessageLookupByLibrary.simpleMessage("按配置顺序"),
@@ -1072,10 +1073,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "stop": MessageLookupByLibrary.simpleMessage("暂停"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("正在停止VPN..."),
     "style": MessageLookupByLibrary.simpleMessage("风格"),
-    "subDaysLeft": m47,
+    "subDaysLeft": m46,
     "subExpired": MessageLookupByLibrary.simpleMessage("已过期"),
-    "subHoursLeft": m48,
-    "subRemaining": m49,
+    "subHoursLeft": m47,
+    "subRemaining": m48,
     "submit": MessageLookupByLibrary.simpleMessage("提交"),
     "sync": MessageLookupByLibrary.simpleMessage("同步"),
     "systemProxy": MessageLookupByLibrary.simpleMessage("系统代理"),
@@ -1103,8 +1104,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "tproxyPort": MessageLookupByLibrary.simpleMessage("Tproxy端口"),
     "traffic": MessageLookupByLibrary.simpleMessage("流量"),
     "trafficUsage": MessageLookupByLibrary.simpleMessage("流量统计"),
-    "transferConfirm": m50,
-    "transferFrom": m51,
+    "transferConfirm": m49,
+    "transferFrom": m50,
     "transferFromDesc": MessageLookupByLibrary.simpleMessage(
       "此处的所有配置和设置将被替换为对方的数据",
     ),
@@ -1113,7 +1114,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "unknownNetworkError": MessageLookupByLibrary.simpleMessage("未知网络错误"),
     "unnamed": MessageLookupByLibrary.simpleMessage("未命名"),
     "upToDate": MessageLookupByLibrary.simpleMessage("已是最新版本"),
-    "updateAvailable": m52,
+    "updateAvailable": m51,
     "updateCheckFailed": MessageLookupByLibrary.simpleMessage("检查更新失败"),
     "updateDownloading": MessageLookupByLibrary.simpleMessage("正在下载更新…"),
     "updateInstall": MessageLookupByLibrary.simpleMessage("安装"),
@@ -1129,12 +1130,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "仅正式发布版本支持应用内更新",
     ),
     "updateTapToInstall": MessageLookupByLibrary.simpleMessage("点击查看并安装"),
-    "updateToVersion": m53,
+    "updateToVersion": m52,
     "updates": MessageLookupByLibrary.simpleMessage("更新"),
     "upload": MessageLookupByLibrary.simpleMessage("上传"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("通过URL获取配置文件"),
-    "urlTip": m54,
+    "urlTip": m53,
     "useHosts": MessageLookupByLibrary.simpleMessage("使用Hosts"),
     "useSystemHosts": MessageLookupByLibrary.simpleMessage("使用系统Hosts"),
     "userAgent": MessageLookupByLibrary.simpleMessage("User-Agent"),
@@ -1155,7 +1156,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "vpnSettings": MessageLookupByLibrary.simpleMessage("VPN 设置"),
     "webDAVConfiguration": MessageLookupByLibrary.simpleMessage("WebDAV配置"),
-    "yearsAgo": m55,
+    "yearsAgo": m54,
     "zh_CN": MessageLookupByLibrary.simpleMessage("中文简体"),
   };
 }

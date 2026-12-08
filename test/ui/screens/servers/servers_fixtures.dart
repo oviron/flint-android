@@ -5,6 +5,7 @@ import 'package:flint/providers/database.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/iskra/theme.dart';
 import 'package:flint/ui/screens/servers/servers_actions.dart';
+import 'package:flint/ui/screens/servers/servers_logic.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -125,8 +126,11 @@ class FakeServersActions extends ServersActions {
   }
 
   @override
-  Future<String?> importProviderFile(ExternalProvider provider) async {
-    calls.add('import ${provider.type} ${provider.name}');
+  Future<String?> importProviderFile(
+    ExternalProvider provider, {
+    required int? profileId,
+  }) async {
+    calls.add('import ${provider.type} ${provider.name} profile $profileId');
     if (importError != null) throw importError!;
     return importResult;
   }
@@ -145,6 +149,7 @@ Future<void> pumpServers(
   Profile? applied,
   List<ExternalProvider> providers = const [],
   double textScale = 1,
+  Map<String, RuleSetSpec> ruleSets = const {},
 }) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
@@ -161,9 +166,10 @@ Future<void> pumpServers(
         ),
         currentProfileProvider.overrideWithValue(profile),
         profilesProvider.overrideWithBuild((_, _) => [?profile, ?applied]),
-        appliedProfileIdProvider.overrideWith(
-          (_) async => (applied ?? profile)?.id,
+        providersProfileIdProvider.overrideWithBuild(
+          (_, _) => (applied ?? profile)?.id,
         ),
+        runningRuleSetsProvider.overrideWith((_) async => ruleSets),
         providersProvider.overrideWithBuild((_, _) => providers),
       ],
       child: MaterialApp(

@@ -62,6 +62,17 @@ class Providers extends _$Providers with AutoDisposeNotifierMixin {
   }
 }
 
+/// The profile the core ran when [providersProvider] was read: the cards
+/// belong to it, whatever profile is selected or applied since.
+@Riverpod(keepAlive: true)
+class ProvidersProfileId extends _$ProvidersProfileId
+    with AutoDisposeNotifierMixin {
+  @override
+  int? build() {
+    return null;
+  }
+}
+
 @Riverpod(keepAlive: true)
 class Packages extends _$Packages with AutoDisposeNotifierMixin {
   @override

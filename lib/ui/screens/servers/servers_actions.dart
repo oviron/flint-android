@@ -40,17 +40,32 @@ abstract class ServersActions {
     List<ExternalProvider> providers,
   );
 
-  /// Asks for a file and loads it into [provider] of the profile the core
-  /// runs; null when the pick is cancelled, otherwise the refusal or ''.
-  Future<String?> importProviderFile(ExternalProvider provider);
+  /// Asks for a file and loads it into [provider] of [profileId], the
+  /// profile its card came from; null when the pick is cancelled, otherwise
+  /// the refusal or ''.
+  Future<String?> importProviderFile(
+    ExternalProvider provider, {
+    required int? profileId,
+  });
 }
 
-/// The profile the core runs, which the provider cards show: a network rule
-/// can select another profile a while before it is applied. Read again each
-/// time the core's providers change, which an apply does.
-final appliedProfileIdProvider = FutureProvider<int?>((ref) {
-  ref.watch(providersProvider);
-  return preferences.getAppliedProfileId();
+/// How the core reads each rule provider, from the config it runs; read
+/// again whenever the provider list is.
+final runningRuleSetsProvider = FutureProvider<Map<String, RuleSetSpec>>((
+  ref,
+) async {
+  final providers = ref.watch(providersProvider);
+  Object? config;
+  try {
+    config = loadYaml(await File(await appPath.configFilePath).readAsString());
+  } catch (_) {
+    return const {};
+  }
+  return {
+    for (final p in providers)
+      if (p.type == 'Rule')
+        if (ruleSetSpec(config, p.name) case final spec?) p.name: spec,
+  };
 });
 
 final serversActionsProvider = Provider<ServersActions>(
@@ -135,10 +150,13 @@ class _AppServersActions extends ServersActions {
   }
 
   @override
-  Future<String?> importProviderFile(ExternalProvider provider) async {
+  Future<String?> importProviderFile(
+    ExternalProvider provider, {
+    required int? profileId,
+  }) async {
     final rules = provider.type == 'Rule';
     final message = await importPinned(
-      appliedProfileId: preferences.getAppliedProfileId,
+      pinned: profileId,
       pick: () async => (await picker.pickerFile())?.bytes,
       // Profile applies run in this queue, so none lands between the check
       // and the load; the lock keeps the provider's other buttons out.
@@ -195,29 +213,22 @@ class _AppServersActions extends ServersActions {
     return importRuleFile(
       bytes: bytes,
       spec: ruleSetSpec(config, provider.name),
-      describe: (problem) => switch (problem) {
-        RuleSetUnsupported(:final format) => l10n.srvRuleFileUnsupported(
-          format,
-        ),
-        RuleSetEmpty() => l10n.srvRuleFileEmpty,
-        RuleSetBadEntry(:final line, :final entry) => l10n.srvRuleFileBadEntry(
-          line,
-          entry,
-        ),
-      },
       readCurrent: () async =>
           await file.exists() ? await file.readAsBytes() : null,
       write: (bytes) => _writeAtomic(file, bytes),
       removeFile: file.safeDelete,
       reapply: () => appController.applyProfile(force: true, silence: true),
-      accepted: () async {
-        if (await preferences.getAppliedProfileId() != pinned) return false;
+      heldCount: () async {
+        if (await preferences.getAppliedProfileId() != pinned) return null;
         final held = await coreController.getExternalProvider(
           provider.name,
           provider.type,
         );
-        return held != null && held.count > 0;
+        return held?.count;
       },
+      notList: l10n.srvRuleFileNotList,
+      empty: l10n.srvRuleFileEmpty,
+      partial: l10n.srvRuleFilePartial,
       refused: l10n.srvRuleFileRefused,
     );
   }

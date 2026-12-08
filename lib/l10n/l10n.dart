@@ -6726,16 +6726,6 @@ class AppLocalizations {
     );
   }
 
-  /// `A «{format}» file cannot be checked, so it was not loaded`
-  String srvRuleFileUnsupported(Object format) {
-    return Intl.message(
-      'A «$format» file cannot be checked, so it was not loaded',
-      name: 'srvRuleFileUnsupported',
-      desc: '',
-      args: [format],
-    );
-  }
-
   /// `The file has no rules for this list`
   String get srvRuleFileEmpty {
     return Intl.message(
@@ -6746,16 +6736,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Line {line} does not fit: {entry}`
-  String srvRuleFileBadEntry(Object line, Object entry) {
-    return Intl.message(
-      'Line $line does not fit: $entry',
-      name: 'srvRuleFileBadEntry',
-      desc: '',
-      args: [line, entry],
-    );
-  }
-
   /// `The core did not take the file; the previous one is back`
   String get srvRuleFileRefused {
     return Intl.message(
@@ -6763,6 +6743,26 @@ class AppLocalizations {
       name: 'srvRuleFileRefused',
       desc: '',
       args: [],
+    );
+  }
+
+  /// `This is not a rule list in the provider’s format`
+  String get srvRuleFileNotList {
+    return Intl.message(
+      'This is not a rule list in the provider’s format',
+      name: 'srvRuleFileNotList',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The core took {held} of {total} rules, so the file was not loaded and the previous one is back`
+  String srvRuleFilePartial(Object held, Object total) {
+    return Intl.message(
+      'The core took $held of $total rules, so the file was not loaded and the previous one is back',
+      name: 'srvRuleFilePartial',
+      desc: '',
+      args: [held, total],
     );
   }
 }

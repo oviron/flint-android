@@ -200,7 +200,7 @@ final class ProvidersProvider
   }
 }
 
-String _$providersHash() => r'8752fd5059f1ff767a7dabd0a4ab92effe2f2651';
+String _$providersHash() => r'552bd7f251dbe59536f7380e4413d71be282449b';
 
 abstract class _$Providers extends $Notifier<List<ExternalProvider>> {
   List<ExternalProvider> build();
@@ -215,6 +215,70 @@ abstract class _$Providers extends $Notifier<List<ExternalProvider>> {
             as $ClassProviderElement<
               AnyNotifier<List<ExternalProvider>, List<ExternalProvider>>,
               List<ExternalProvider>,
+              Object?,
+              Object?
+            >;
+    element.handleValue(ref, created);
+  }
+}
+
+/// The profile the core ran when [providersProvider] was read: the cards
+/// belong to it, whatever profile is selected or applied since.
+
+@ProviderFor(ProvidersProfileId)
+const providersProfileIdProvider = ProvidersProfileIdProvider._();
+
+/// The profile the core ran when [providersProvider] was read: the cards
+/// belong to it, whatever profile is selected or applied since.
+final class ProvidersProfileIdProvider
+    extends $NotifierProvider<ProvidersProfileId, int?> {
+  /// The profile the core ran when [providersProvider] was read: the cards
+  /// belong to it, whatever profile is selected or applied since.
+  const ProvidersProfileIdProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'providersProfileIdProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$providersProfileIdHash();
+
+  @$internal
+  @override
+  ProvidersProfileId create() => ProvidersProfileId();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(int? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<int?>(value),
+    );
+  }
+}
+
+String _$providersProfileIdHash() =>
+    r'0a09403387dbdd34e2e4e4d421c2ede3df597c0f';
+
+/// The profile the core ran when [providersProvider] was read: the cards
+/// belong to it, whatever profile is selected or applied since.
+
+abstract class _$ProvidersProfileId extends $Notifier<int?> {
+  int? build();
+  @$mustCallSuper
+  @override
+  void runBuild() {
+    final created = build();
+    final ref = this.ref as $Ref<int?, int?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<int?, int?>,
+              int?,
               Object?,
               Object?
             >;

@@ -907,19 +907,14 @@
   "srvShowSelected": "Показать выбранный узел",
   "srvProviderBusy": "Провайдер уже обновляется",
   "srvProviderProfileChanged": "Профиль сменился, файл не загружен",
-  "srvRuleFileUnsupported": "Формат «{format}» из файла не проверить, файл не загружен",
-  "@srvRuleFileUnsupported": {
-    "placeholders": {
-      "format": {}
-    }
-  },
   "srvRuleFileEmpty": "В файле нет правил для этого списка",
-  "srvRuleFileBadEntry": "Строка {line} не подходит: {entry}",
-  "@srvRuleFileBadEntry": {
+  "srvRuleFileRefused": "Ядро не приняло файл, вернули прежний",
+  "srvRuleFileNotList": "Это не список правил в формате провайдера",
+  "srvRuleFilePartial": "Ядро приняло {held} из {total} правил, поэтому файл не загружен и вернули прежний",
+  "@srvRuleFilePartial": {
     "placeholders": {
-      "line": {},
-      "entry": {}
+      "held": {},
+      "total": {}
     }
-  },
-  "srvRuleFileRefused": "Ядро не приняло файл, вернули прежний"
+  }
 }

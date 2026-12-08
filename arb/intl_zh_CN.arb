@@ -907,19 +907,14 @@
   "srvShowSelected": "显示所选节点",
   "srvProviderBusy": "提供者正在更新",
   "srvProviderProfileChanged": "配置已切换，文件未加载",
-  "srvRuleFileUnsupported": "无法检查“{format}”格式的文件，未加载",
-  "@srvRuleFileUnsupported": {
-    "placeholders": {
-      "format": {}
-    }
-  },
   "srvRuleFileEmpty": "文件中没有适用于此列表的规则",
-  "srvRuleFileBadEntry": "第 {line} 行不符合：{entry}",
-  "@srvRuleFileBadEntry": {
+  "srvRuleFileRefused": "内核未接受该文件，已恢复原文件",
+  "srvRuleFileNotList": "这不是该提供者格式的规则列表",
+  "srvRuleFilePartial": "内核只接受了 {total} 条中的 {held} 条，因此未加载文件并已恢复原文件",
+  "@srvRuleFilePartial": {
     "placeholders": {
-      "line": {},
-      "entry": {}
+      "held": {},
+      "total": {}
     }
-  },
-  "srvRuleFileRefused": "内核未接受该文件，已恢复原文件"
+  }
 }

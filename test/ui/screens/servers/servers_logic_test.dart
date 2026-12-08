@@ -203,9 +203,16 @@ void main() {
       updateAt: DateTime(2026),
     );
     expect(canSideLoad(p('Proxy', '/data/p')), isTrue);
-    // A rule set is checked and written by the app, then reloaded.
-    expect(canSideLoad(p('Rule', '/data/p')), isTrue);
-    expect(canSideLoad(p('Rule', null)), isFalse);
+    // A text or YAML rule list is loaded and its count checked; a binary
+    // mrs list cannot be counted, so it is not offered.
+    const text = (behavior: 'domain', format: 'text');
+    const yaml = (behavior: 'classical', format: 'yaml');
+    const mrs = (behavior: 'domain', format: 'mrs');
+    expect(canSideLoad(p('Rule', '/data/p'), spec: text), isTrue);
+    expect(canSideLoad(p('Rule', '/data/p'), spec: yaml), isTrue);
+    expect(canSideLoad(p('Rule', '/data/p'), spec: mrs), isFalse);
+    expect(canSideLoad(p('Rule', '/data/p')), isFalse);
+    expect(canSideLoad(p('Rule', null), spec: text), isFalse);
     expect(canSideLoad(p('Proxy', null)), isFalse);
     expect(canSideLoad(p('Proxy', '')), isFalse);
   });
@@ -244,20 +251,36 @@ void main() {
     });
   });
 
-  group('a file import is pinned to the applied profile', () {
+  group('a file import is pinned to the card\'s profile', () {
     final bytes = Uint8List.fromList(utf8.encode('proxies: []'));
 
-    test('picking starts while B is selected but A still applied', () async {
-      // A network rule selected B; its apply is still waiting. The cards and
-      // the core are A's, so the file is for A.
-      const selected = 2;
-      const applied = 1;
-      final loads = <(String, int)>[];
+    test('a card of profile A after B was applied loads nothing', () async {
+      // B is applied, but the list on screen (and this card) is still A's;
+      // the provider has the same type, name and shared cache path in both.
+      const applied = 2;
+      var loads = 0;
       final message = await importPinned(
-        appliedProfileId: () async => applied,
+        pinned: 1,
         pick: () async => bytes,
         serialize: SerialQueue().run,
         stillTarget: (pinned) async => applied == pinned,
+        load: (_, _) async {
+          loads++;
+          return '';
+        },
+        changed: 'profile changed',
+      );
+      expect(message, 'profile changed');
+      expect(loads, 0);
+    });
+
+    test('a card of the profile the core runs loads into it', () async {
+      final loads = <(String, int)>[];
+      final message = await importPinned(
+        pinned: 1,
+        pick: () async => bytes,
+        serialize: SerialQueue().run,
+        stillTarget: (pinned) async => pinned == 1,
         load: (data, pinned) async {
           loads.add((utf8.decode(data), pinned));
           return '';
@@ -266,16 +289,15 @@ void main() {
       );
       expect(message, isEmpty);
       expect(loads, [('proxies: []', 1)]);
-      expect(selected, isNot(applied));
     });
 
     test('an apply that lands while the picker is open stops it', () async {
       var applied = 1;
       var loads = 0;
       final message = await importPinned(
-        appliedProfileId: () async => applied,
+        pinned: 1,
         pick: () async {
-          applied = 2; // B got applied meanwhile.
+          applied = 2;
           return bytes;
         },
         serialize: SerialQueue().run,
@@ -300,7 +322,7 @@ void main() {
       });
       var loads = 0;
       final result = importPinned(
-        appliedProfileId: () async => 1,
+        pinned: 1,
         pick: () async => bytes,
         serialize: queue.run,
         stillTarget: (pinned) async => applied == pinned,
@@ -318,18 +340,21 @@ void main() {
       expect(loads, 0);
     });
 
-    test('a cancelled pick or no applied profile loads nothing', () async {
-      Future<String?> run({int? applied, Uint8List? picked}) => importPinned(
-        appliedProfileId: () async => applied,
-        pick: () async => picked,
-        serialize: SerialQueue().run,
-        stillTarget: (_) async => true,
-        load: (_, _) async => fail('no load'),
-        changed: 'profile changed',
-      );
-      expect(await run(applied: 1), isNull);
-      expect(await run(picked: bytes), 'profile changed');
-    });
+    test(
+      'a cancelled pick or a list of unknown profile loads nothing',
+      () async {
+        Future<String?> run({int? pinned, Uint8List? picked}) => importPinned(
+          pinned: pinned,
+          pick: () async => picked,
+          serialize: SerialQueue().run,
+          stillTarget: (_) async => true,
+          load: (_, _) async => fail('no load'),
+          changed: 'profile changed',
+        );
+        expect(await run(pinned: 1), isNull);
+        expect(await run(picked: bytes), 'profile changed');
+      },
+    );
   });
 
   group('rule sets', () {
@@ -349,125 +374,104 @@ void main() {
       expect(ruleSetSpec(null, 'ru'), isNull);
     });
 
-    test('a domain list fits as YAML or text', () {
-      const domain = (behavior: 'domain', format: 'yaml');
+    test('a text list skips blank, # and // lines as the core does', () {
       expect(
-        checkRuleSet("payload:\n  - '+.example.test'\n  - b.test\n", domain),
-        isNull,
-      );
-      expect(
-        checkRuleSet('# list\nexample.test\n+.b.test\n', (
-          behavior: 'domain',
-          format: 'text',
-        )),
-        isNull,
-      );
-      expect(
-        checkRuleSet('payload:\n  - a b.test\n', domain),
-        isA<RuleSetBadEntry>().having((p) => p.entry, 'entry', 'a b.test'),
-      );
-    });
-
-    test('an IP list takes addresses and CIDRs only', () {
-      const ip = (behavior: 'ipcidr', format: 'text');
-      expect(
-        checkRuleSet('10.0.0.0/8\n2001:db8::/32\n192.0.2.1\n', ip),
-        isNull,
-      );
-      expect(
-        checkRuleSet('10.0.0.0/8\n10.0.0.0/40\n', ip),
-        isA<RuleSetBadEntry>().having((p) => p.line, 'line', 2),
-      );
-      expect(checkRuleSet('example.test\n', ip), isA<RuleSetBadEntry>());
-    });
-
-    test('a classical list takes typed rules', () {
-      const classical = (behavior: 'classical', format: 'yaml');
-      expect(
-        checkRuleSet(
-          'payload:\n  - DOMAIN-SUFFIX,example.test\n  - IP-CIDR,10.0.0.0/8,no-resolve\n',
-          classical,
+        ruleSetEntries(
+          '# list\n// premium comment\n\n example.test \n+.b.test\n',
+          'text',
         ),
-        isNull,
-      );
-      expect(
-        checkRuleSet('payload:\n  - example.test\n', classical),
-        isA<RuleSetBadEntry>(),
+        ['example.test', '+.b.test'],
       );
     });
 
-    test('empty, not a rule set, or binary is refused', () {
-      const domain = (behavior: 'domain', format: 'yaml');
-      expect(checkRuleSet('payload: []\n', domain), isA<RuleSetEmpty>());
-      expect(checkRuleSet('proxies: []\n', domain), isA<RuleSetEmpty>());
-      expect(checkRuleSet(': : :\n', domain), isA<RuleSetEmpty>());
-      expect(
-        checkRuleSet('x', (behavior: 'domain', format: 'mrs')),
-        isA<RuleSetUnsupported>(),
-      );
+    test('a YAML list takes payload and rules', () {
+      expect(ruleSetEntries("payload:\n  - '+.a.test'\n  - b.test\n", 'yaml'), [
+        '+.a.test',
+        'b.test',
+      ]);
+      expect(ruleSetEntries('rules:\n  - DOMAIN-SUFFIX,a.test\n', 'yaml'), [
+        'DOMAIN-SUFFIX,a.test',
+      ]);
+      expect(ruleSetEntries('payload: []\n', 'yaml'), isEmpty);
+    });
+
+    test('not a list or a binary format is no rule list', () {
+      expect(ruleSetEntries('proxies: []\n', 'yaml'), isNull);
+      expect(ruleSetEntries(': : :\n', 'yaml'), isNull);
+      expect(ruleSetEntries('x', 'mrs'), isNull);
     });
   });
 
   group('importRuleFile', () {
-    const spec = (behavior: 'domain', format: 'text');
-    final good = Uint8List.fromList(utf8.encode('example.test\n'));
-    final old = Uint8List.fromList(utf8.encode('old.test\n'));
+    const spec = (behavior: 'classical', format: 'text');
+    // One good rule and one the core drops (no such prefix length).
+    final mixed = Uint8List.fromList(
+      utf8.encode('DOMAIN-SUFFIX,example.test\nIP-CIDR,10.0.0.0/99\n'),
+    );
+    final old = Uint8List.fromList(utf8.encode('DOMAIN,old.test\n'));
 
     Future<(String, List<String>)> run({
       Uint8List? bytes,
       RuleSetSpec? withSpec = spec,
       Uint8List? current,
-      bool accepted = true,
+      int? held = 2,
     }) async {
       final steps = <String>[];
       final message = await importRuleFile(
-        bytes: bytes ?? good,
+        bytes: bytes ?? mixed,
         spec: withSpec,
-        describe: (problem) => problem.runtimeType.toString(),
         readCurrent: () async => current,
         write: (b) async => steps.add('write ${utf8.decode(b).trim()}'),
         removeFile: () async => steps.add('remove'),
         reapply: () async => steps.add('reapply'),
-        accepted: () async => accepted,
+        heldCount: () async => held,
+        notList: 'not a list',
+        empty: 'empty',
+        partial: (held, total) => 'took $held of $total',
         refused: 'refused',
       );
       return (message, steps);
     }
 
-    test('a fitting file is written, then the profile applied', () async {
+    test('the file stays when the core holds every rule in it', () async {
       final (message, steps) = await run(current: old);
-      expect(message, '');
-      expect(steps, ['write example.test', 'reapply']);
-    });
-
-    test('a file that does not fit never touches the disk', () async {
-      final (message, steps) = await run(
-        bytes: Uint8List.fromList(utf8.encode('a b\n')),
-      );
-      expect(message, 'RuleSetBadEntry');
-      expect(steps, isEmpty);
-      expect((await run(withSpec: null)).$2, isEmpty);
-      expect(
-        (await run(bytes: Uint8List.fromList([0xff, 0xfe]))).$1,
-        'RuleSetEmpty',
-      );
-    });
-
-    test('a refusal by the core puts the previous file back', () async {
-      final (message, steps) = await run(current: old, accepted: false);
-      expect(message, 'refused');
+      expect(message, isEmpty);
       expect(steps, [
-        'write example.test',
-        'reapply',
-        'write old.test',
+        'write DOMAIN-SUFFIX,example.test\nIP-CIDR,10.0.0.0/99',
         'reapply',
       ]);
     });
 
-    test('a refused first file is removed again', () async {
-      final (message, steps) = await run(accepted: false);
+    test('a rule the core dropped puts the previous file back', () async {
+      final (message, steps) = await run(current: old, held: 1);
+      expect(message, 'took 1 of 2');
+      expect(steps, [
+        'write DOMAIN-SUFFIX,example.test\nIP-CIDR,10.0.0.0/99',
+        'reapply',
+        'write DOMAIN,old.test',
+        'reapply',
+      ]);
+    });
+
+    test('a first file the core did not take is removed again', () async {
+      final (message, steps) = await run(held: null);
       expect(message, 'refused');
-      expect(steps, ['write example.test', 'reapply', 'remove', 'reapply']);
+      expect(steps.sublist(2), ['remove', 'reapply']);
+    });
+
+    test('what is no rule list never touches the disk', () async {
+      final (notList, untouched) = await run(withSpec: null);
+      expect(notList, 'not a list');
+      expect(untouched, isEmpty);
+      expect(
+        (await run(bytes: Uint8List.fromList([0xff, 0xfe]))).$1,
+        'not a list',
+      );
+      final (message, steps) = await run(
+        bytes: Uint8List.fromList(utf8.encode('# only a comment\n')),
+      );
+      expect(message, 'empty');
+      expect(steps, isEmpty);
     });
   });
 
