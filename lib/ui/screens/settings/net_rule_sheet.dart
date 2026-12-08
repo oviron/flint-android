@@ -57,6 +57,9 @@ Future<void> showNetRuleSheet(
   final l = AppLocalizations.of(context);
   // The draft lives outside the sheet: a nested page replaces the form, and
   // what was entered must be there when the form comes back.
+  // Shared by every page of the sheet: while the rule is written nothing in
+  // the sheet can save it again or open another page.
+  final saving = ValueNotifier(false);
   final draft = ValueNotifier(
     initial == null
         ? const NetRuleDraft()
@@ -72,10 +75,12 @@ Future<void> showNetRuleSheet(
     await showIskraSheet<void>(
       context: context,
       title: initial == null ? l.setNetRuleNew : l.setNetRuleN(number ?? 0),
-      builder: (_) => NetRuleForm(initial: initial, draft: draft),
+      builder: (_) =>
+          NetRuleForm(initial: initial, draft: draft, saving: saving),
     );
   } finally {
     draft.dispose();
+    saving.dispose();
   }
 }
 
@@ -83,8 +88,14 @@ Future<void> showNetRuleSheet(
 class NetRuleForm extends ConsumerStatefulWidget {
   final NetworkRule? initial;
   final ValueNotifier<NetRuleDraft> draft;
+  final ValueNotifier<bool> saving;
 
-  const NetRuleForm({super.key, this.initial, required this.draft});
+  const NetRuleForm({
+    super.key,
+    this.initial,
+    required this.draft,
+    required this.saving,
+  });
 
   @override
   ConsumerState<NetRuleForm> createState() => _NetRuleFormState();
@@ -96,10 +107,15 @@ class _NetRuleFormState extends ConsumerState<NetRuleForm> {
 
   NetRuleDraft get _draft => _holder.value;
 
+  late final ValueNotifier<bool> _savingHolder = widget.saving;
+
+  bool get _saving => _savingHolder.value;
+
   @override
   void initState() {
     super.initState();
     _holder.addListener(_changed);
+    _savingHolder.addListener(_changed);
   }
 
   void _changed() {
@@ -109,18 +125,19 @@ class _NetRuleFormState extends ConsumerState<NetRuleForm> {
   @override
   void dispose() {
     _holder.removeListener(_changed);
+    _savingHolder.removeListener(_changed);
     _name.dispose();
     super.dispose();
   }
 
   void _set(NetRuleDraft next) => _holder.value = next;
 
-  /// Set while the rule is written, so a second tap cannot add it twice.
-  bool _saving = false;
-
   Future<void> _save() async {
     if (_saving) return;
-    setState(() => _saving = true);
+    final saving = _savingHolder;
+    saving.value = true;
+    final route = ModalRoute.of(context);
+    final navigator = Navigator.of(context);
     final rule = _draft.toRule(
       initial: widget.initial,
       profiles: ref.read(profilesProvider),
@@ -132,10 +149,13 @@ class _NetRuleFormState extends ConsumerState<NetRuleForm> {
       } else {
         await repo.update(rule);
       }
-    } finally {
-      if (mounted) setState(() => _saving = false);
+    } catch (_) {
+      saving.value = false;
+      rethrow;
     }
-    if (mounted) Navigator.of(context).pop();
+    // Closed from here even if this page is gone; only if the sheet is still
+    // the top route, so a sheet dismissed meanwhile does not take the page.
+    if (route?.isCurrent ?? false) navigator.pop();
   }
 
   Future<void> _delete() async {
@@ -155,11 +175,13 @@ class _NetRuleFormState extends ConsumerState<NetRuleForm> {
   }
 
   Future<void> _addWifi(NetworkCondition condition) async {
+    if (_saving) return;
     if (!await ensureLocationForSsid(context, ref) || !mounted) return;
     _set(_draft.add(condition));
   }
 
   void _openCondition([int? index]) {
+    if (_saving) return;
     final l = AppLocalizations.of(context);
     final sheet = IskraSheet.of(context);
     final current = index == null ? null : _draft.conditions[index];
@@ -193,6 +215,7 @@ class _NetRuleFormState extends ConsumerState<NetRuleForm> {
   }
 
   Future<void> _pickProfile() async {
+    if (_saving) return;
     final l = AppLocalizations.of(context);
     IskraSheet.of(context).push(
       IskraSheetPage(
@@ -329,7 +352,7 @@ class _NetRuleFormState extends ConsumerState<NetRuleForm> {
               IskraButton.text(
                 label: l.setDelete,
                 icon: IskraIcons.trash,
-                onPressed: _delete,
+                onPressed: _saving ? null : _delete,
               ),
             IskraButton.text(
               label: l.actionCancel,

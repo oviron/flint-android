@@ -388,4 +388,31 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.added, hasLength(1));
   });
+
+  testWidgets('while saving, no page of the sheet can save again', (
+    tester,
+  ) async {
+    final container = await pump(tester);
+    container
+        .read(currentNetworkSnapshotProvider.notifier)
+        .update(const NetworkSnapshot.cellular());
+    repo.gate = Completer<void>();
+    await tester.tap(find.text('Add'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('This network: Cellular'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+    // The profile page does not open while the rule is written.
+    await tester.tap(find.text('Profile'));
+    // A spinner turns on «Save», so time is pumped, not settled.
+    await tester.pump(const Duration(milliseconds: 500));
+    // Only the row's value, no picker with the profiles.
+    expect(find.text('Do not switch'), findsOneWidget);
+    expect(find.text('Mobile.yaml'), findsNothing);
+    repo.gate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('New rule'), findsNothing);
+    expect(repo.added, hasLength(1));
+  });
 }
