@@ -72,8 +72,8 @@ class _ProfileEditorPageState extends ConsumerState<ProfileEditorPage> {
     _io.putProfile(profile.copyWith(label: name));
   }
 
-  Future<void> _updateNow(Profile profile) async {
-    final error = await _routing.updateSubscription(profile);
+  Future<void> _updateNow() async {
+    final error = await _routing.updateSubscription();
     if (error == null || !mounted) return;
     showIskraToast(
       context,
@@ -105,8 +105,10 @@ class _ProfileEditorPageState extends ConsumerState<ProfileEditorPage> {
       context: context,
       title: AppLocalizations.of(context).edASubscriptionUrl,
       guarded: true,
-      builder: (_) =>
-          _UrlForm(profile: profile, update: _routing.updateSubscription),
+      builder: (_) => _UrlForm(
+        profile: profile,
+        update: (url) => _routing.updateSubscription(url: url),
+      ),
     );
     if (replace == true && mounted) await _replaceFile(profile);
   }
@@ -258,7 +260,7 @@ class _ProfileEditorPageState extends ConsumerState<ProfileEditorPage> {
             : IskraIconButton(
                 icon: IskraIcons.refresh,
                 tooltip: l10n.edAUpdateNow,
-                onPressed: () => _updateNow(profile),
+                onPressed: () => _updateNow(),
               ),
       ),
     );
@@ -371,7 +373,7 @@ String autoUpdateLabel(AppLocalizations l10n, int? minutes) =>
 // true to replace the file instead.
 class _UrlForm extends StatefulWidget {
   final Profile profile;
-  final Future<String?> Function(Profile) update;
+  final Future<String?> Function(String url) update;
 
   const _UrlForm({required this.profile, required this.update});
 
@@ -424,7 +426,7 @@ class _UrlFormState extends State<_UrlForm> {
       _busy = true;
       _error = null;
     });
-    final error = await widget.update(widget.profile.copyWith(url: url));
+    final error = await widget.update(url);
     if (!mounted) return;
     if (error == null) return Navigator.of(context).pop();
     setState(() {

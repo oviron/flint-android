@@ -896,5 +896,8 @@
   "edARouteGroupHint": "Through this group of the profile",
   "edAModeSwitched": "Mode: {mode}",
   "edADropConditions": "Drop port and network",
-  "edAGeoRefused": "no such geo category or country"
+  "edAGeoRefused": "no such geo category or country",
+  "edARouteDirectly": "Directly",
+  "edARouteDirectlyHint": "Past the server, but still inside the VPN tunnel. The «{mode}» mode takes an app out of it.",
+  "edAPickApp": "Choose an app"
 }

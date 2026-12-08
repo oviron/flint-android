@@ -36,6 +36,7 @@ Future<Destination?> showAppRouteSheet(
             toBlock,
           ],
           selected: route,
+          label: (d) => appRouteLabel(l10n, model, d),
           subtitle: (d) => routeHint(l10n, model, d, labels),
           onSelected: (d) => Navigator.of(sheetContext).pop(d),
         ),
@@ -56,7 +57,10 @@ String routeHint(
 ) => switch (d) {
   ToGroup() => l10n.edARouteGroupHint,
   ToVpn() => l10n.edARouteVpnHint,
-  ToBypass() => l10n.edARouteDirectHint,
+  ToBypass() =>
+    model.tunnelMode == TunnelMode.all
+        ? l10n.edARouteDirectlyHint(l10n.edAModeExcept)
+        : l10n.edARouteDirectHint,
   ToBlock() => l10n.edARouteBlockHint,
   ToScenario(:final name) => () {
     final rules = l10n.edAScenarioRulesHint(model.rulesIn(name).length);
@@ -71,6 +75,7 @@ String routeHint(
 class DestinationOptions extends StatelessWidget {
   final List<Destination> options;
   final Destination? selected;
+  final String Function(Destination)? label;
   final String? Function(Destination)? subtitle;
   final ValueChanged<Destination> onSelected;
 
@@ -79,6 +84,7 @@ class DestinationOptions extends StatelessWidget {
     required this.options,
     required this.selected,
     required this.onSelected,
+    this.label,
     this.subtitle,
   });
 
@@ -90,7 +96,7 @@ class DestinationOptions extends StatelessWidget {
       children: [
         for (final d in options)
           IskraRow(
-            title: routeLabel(l10n, d),
+            title: label?.call(d) ?? routeLabel(l10n, d),
             subtitle: subtitle?.call(d),
             leading: IskraRadio(selected: d == selected),
             selected: d == selected,

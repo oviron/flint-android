@@ -202,4 +202,39 @@ void main() {
     expect(io.model.appAssignment('org.example.claude'), isNull);
     expect(io.stash, stash);
   });
+
+  testWidgets('«Мимо VPN» is called what it is where every app is in the VPN', (
+    tester,
+  ) async {
+    Future<void> open(TunnelMode mode) async {
+      await pumpEditor(
+        tester,
+        const AppsRoutingPage(profileId: profileId),
+        model: sampleModel.copyWith(
+          tunnelMode: mode,
+          apps: const [
+            AppAssignment(packageName: 'org.example.chat', dest: toBypass),
+          ],
+        ),
+      );
+      await tester.tap(find.text('ChatGPT'));
+      await tester.pumpAndSettle();
+    }
+
+    await open(TunnelMode.blacklist);
+    expect(find.text('Мимо VPN'), findsNWidgets(2));
+    expect(find.text('Напрямую, без туннеля'), findsOneWidget);
+
+    await open(TunnelMode.all);
+    expect(find.text('Мимо VPN'), findsNothing);
+    // The pill and the sheet.
+    expect(find.text('Напрямую'), findsNWidgets(2));
+    expect(
+      find.text(
+        'Мимо сервера, но внутри VPN-туннеля. '
+        'Вывести из туннеля можно в режиме «Кроме».',
+      ),
+      findsOneWidget,
+    );
+  });
 }

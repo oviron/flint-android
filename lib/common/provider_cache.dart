@@ -70,6 +70,22 @@ Future<T> _serial<T>(Future<T> Function() task) {
 // Files of configs still on their way to the core: a sweep meanwhile keeps them.
 final _held = <String, int>{};
 
+void _hold(Iterable<String> paths) {
+  for (final path in paths) {
+    _held[path] = (_held[path] ?? 0) + 1;
+  }
+}
+
+void _unhold(Iterable<String> paths) {
+  for (final path in paths) {
+    final left = (_held[path] ?? 1) - 1;
+    left > 0 ? _held[path] = left : _held.remove(path);
+  }
+}
+
+// Profiles whose folder from old versions stays too.
+final _heldFolders = <int>{};
+
 /// Before a built [config] of [profileId] reaches the core: copies in its
 /// files from versions that kept a cache per profile and records the files it
 /// uses next to those it used before. Call the result once the config is
@@ -80,9 +96,7 @@ Future<void Function()> reserveProviderCache(
   Map<String, dynamic> config,
 ) => _serial(() async {
   final (:used, legacyInUse: _) = await _scan(providersPath, profileId, config);
-  for (final path in used) {
-    _held[path] = (_held[path] ?? 0) + 1;
-  }
+  _hold(used);
   final index = await _readIndex(providersPath);
   index['$profileId'] = {...?index['$profileId'], ...used}.toList();
   await _writeIndex(providersPath, index);
@@ -90,10 +104,7 @@ Future<void Function()> reserveProviderCache(
   return () {
     if (done) return;
     done = true;
-    for (final path in used) {
-      final left = (_held[path] ?? 1) - 1;
-      left > 0 ? _held[path] = left : _held.remove(path);
-    }
+    _unhold(used);
   };
 });
 
@@ -110,7 +121,63 @@ Future<void> claimProviderCache(
   final index = await _readIndex(providersPath);
   index['$profileId'] = used;
   await _sweep(providersPath, index, liveIds);
-  if (!legacyInUse) await _deleteDir(join(providersPath, '$profileId'));
+  if (!legacyInUse && !_heldFolders.contains(profileId)) {
+    await _deleteDir(join(providersPath, '$profileId'));
+  }
+});
+
+/// The cache files a profile runs with, kept while a change to it may still
+/// be taken back.
+class ProviderCacheHold {
+  final String _providersPath;
+  final int _profileId;
+  final List<String> _paths;
+  final Map<String, List<int>> _nodes;
+  var _released = false;
+
+  ProviderCacheHold._(
+    this._providersPath,
+    this._profileId,
+    this._paths,
+    this._nodes,
+  );
+
+  /// Puts back the servers as they were: a config tried meanwhile may have
+  /// the same subscription with other ones.
+  Future<void> restore() => _serial(() async {
+    for (final MapEntry(key: path, value: bytes) in _nodes.entries) {
+      final file = File(join(_providersPath, path));
+      await file.parent.create(recursive: true);
+      await file.writeAsBytes(bytes, flush: true);
+    }
+  });
+
+  /// Lets the next sweep take what is no longer used.
+  void release() {
+    if (_released) return;
+    _released = true;
+    _unhold(_paths);
+    _heldFolders.remove(_profileId);
+  }
+}
+
+/// Keeps what [profileId] runs with from any sweep until it is released.
+Future<ProviderCacheHold> holdProviderCache(
+  String providersPath,
+  int profileId,
+) => _serial(() async {
+  final paths = (await _readIndex(providersPath))['$profileId'] ?? const [];
+  final nodes = <String, List<int>>{};
+  for (final path in paths) {
+    if (split(path).first != _providerTypes['proxy-providers']) continue;
+    for (final name in [path, '$path$_sidecar']) {
+      final file = File(join(providersPath, name));
+      if (await file.exists()) nodes[name] = await file.readAsBytes();
+    }
+  }
+  _hold(paths);
+  _heldFolders.add(profileId);
+  return ProviderCacheHold._(providersPath, profileId, paths, nodes);
 });
 
 /// Forgets a deleted profile's cache files, keeping those another uses.

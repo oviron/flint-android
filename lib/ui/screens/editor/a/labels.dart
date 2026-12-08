@@ -16,14 +16,15 @@ RouteKind routeKindOf(Destination d) => switch (d) {
 };
 
 // The pill for [d]; a scenario or a group is named, the rest use the pill's own words.
-RoutePill routePill(Destination d, {VoidCallback? onTap, Key? key}) =>
+RoutePill routePill(Destination d, {VoidCallback? onTap, String? label}) =>
     RoutePill(
-      key: key,
       kind: routeKindOf(d),
-      label: switch (d) {
-        ToScenario(:final name) || ToGroup(:final name) => name,
-        _ => null,
-      },
+      label:
+          label ??
+          switch (d) {
+            ToScenario(:final name) || ToGroup(:final name) => name,
+            _ => null,
+          },
       onTap: onTap,
     );
 
@@ -34,6 +35,13 @@ String routeLabel(AppLocalizations l10n, Destination d) => switch (d) {
   ToBlock() => l10n.edARouteBlock,
   ToScenario(:final name) => name,
 };
+
+// Where an app goes, as its pill and its sheet say it. With every app in the
+// tunnel a bypass cannot leave it: the core sends it on directly from there.
+String appRouteLabel(AppLocalizations l10n, RoutingModel m, Destination d) =>
+    d is ToBypass && m.tunnelMode == TunnelMode.all
+    ? l10n.edARouteDirectly
+    : routeLabel(l10n, d);
 
 String ruleTypeLabel(AppLocalizations l10n, RuleAction type) => switch (type) {
   RuleAction.DOMAIN => l10n.edATypeDomain,

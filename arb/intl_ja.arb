@@ -896,5 +896,8 @@
   "edARouteGroupHint": "プロファイルのこのグループ経由",
   "edAModeSwitched": "モード: {mode}",
   "edADropConditions": "ポートとネットワークを外す",
-  "edAGeoRefused": "該当するジオカテゴリまたは国がありません"
+  "edAGeoRefused": "該当するジオカテゴリまたは国がありません",
+  "edARouteDirectly": "直接",
+  "edARouteDirectlyHint": "サーバーを通りませんが VPN トンネル内です。トンネルから外すには「{mode}」モードを使います。",
+  "edAPickApp": "アプリを選択"
 }

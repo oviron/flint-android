@@ -332,6 +332,15 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
     if (picked != null && mounted) _fill(picked, RuleAction.GEOSITE);
   }
 
+  Future<void> _pickApp(List<Package> apps) async {
+    final picked = await showPickSheet(
+      context,
+      title: AppLocalizations.of(context).edAPickApp,
+      options: [for (final p in apps) (value: p.packageName, label: p.label)],
+    );
+    if (picked != null && mounted) _fill(picked, RuleAction.PROCESS_NAME);
+  }
+
   Future<void> _pickCountry(RuleAction type) async {
     final locale = localeCode(context);
     final picked = await showPickSheet(
@@ -347,8 +356,20 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
 
   // Values to choose from instead of typing, for the types that have them.
   Widget? _choices(AppLocalizations l10n) {
-    final type = _pinnedType ?? _type;
+    final type =
+        _pinnedType ??
+        _type ??
+        (_source == RuleSource.app ? RuleAction.PROCESS_NAME : null);
     switch (type) {
+      case RuleAction.PROCESS_NAME:
+        final apps =
+            ref.watch(installedAppsProvider).value?.apps ?? const <Package>[];
+        if (apps.isEmpty) return null;
+        return IskraButton.secondary(
+          label: l10n.edAPickApp,
+          icon: IskraIcons.apps,
+          onPressed: () => _pickApp(apps),
+        );
       case RuleAction.GEOSITE:
         final categories =
             ref.watch(geoCategoriesProvider).value ?? const <String>[];
@@ -632,11 +653,7 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
             title: p.label,
             subtitle: p.packageName,
             wrapTitle: false,
-            onTap: () => setState(() {
-              _input.text = p.packageName;
-              _pinnedSource = RuleSource.app;
-              _pinnedType = RuleAction.PROCESS_NAME;
-            }),
+            onTap: () => _fill(p.packageName, RuleAction.PROCESS_NAME),
           ),
       ],
     );
@@ -692,6 +709,7 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
         ),
       _valueField(l10n, model, onSubmitted: _addClause),
       ?_choices(l10n),
+      if (_pinnedType == RuleAction.PROCESS_NAME) _appSuggestions(),
       IskraButton.secondary(
         label: l10n.edAAddCondition,
         icon: IskraIcons.plus,

@@ -478,4 +478,57 @@ void main() {
       ),
     );
   });
+
+  testWidgets('a combined rule takes an app picked by its name', (
+    tester,
+  ) async {
+    final io = await _openSheet(tester);
+    await _tap(tester, _chip('Составное'));
+    await tester.pumpAndSettle();
+    await tester.enterText(_field, 'tcp');
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Добавить условие'));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Тип'));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.widgetWithText(IskraRow, 'Приложение'));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Выбрать приложение'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText).last, 'chro');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Chrome'));
+    await tester.pumpAndSettle();
+    expect(_chipOn(tester, 'Составное'), isTrue);
+    await _tap(tester, find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    final rule = io.model.globalRules.last as LogicRule;
+    expect(rule.clauses.map((c) => c.serialize()), [
+      'NETWORK,TCP',
+      'PROCESS-NAME,org.example.chrome',
+    ]);
+  });
+
+  testWidgets('typing a name finds the app for a condition too', (
+    tester,
+  ) async {
+    final io = await _openSheet(tester);
+    await _tap(tester, _chip('Составное'));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Тип'));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.widgetWithText(IskraRow, 'Приложение'));
+    await tester.pumpAndSettle();
+    await tester.enterText(_field, 'clau');
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('org.example.claude'));
+    await tester.pumpAndSettle();
+    expect(_chipOn(tester, 'Составное'), isTrue);
+    await _tap(tester, find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(
+      (io.model.globalRules.last as LogicRule).clauses.single.params,
+      'org.example.claude',
+    );
+  });
 }

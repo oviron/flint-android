@@ -34,14 +34,13 @@ extension ProfilesControllerExt on AppController {
     }
     // A local (file) profile embedding xray providers has no URL to re-pull, so
     // the loop above skips it; re-applying re-runs the provider prefetch.
-    if (await _currentProfileHasXrayProviders()) {
+    final currentId = _ref.read(currentProfileIdProvider);
+    if (currentId != null && await _profileHasXrayProviders(currentId)) {
       applyProfileDebounce(silence: true);
     }
   }
 
-  Future<bool> _currentProfileHasXrayProviders() async {
-    final id = _ref.read(currentProfileIdProvider);
-    if (id == null) return false;
+  Future<bool> _profileHasXrayProviders(int id) async {
     try {
       final raw = await File(
         await appPath.getProfilePath(id.toString()),
@@ -82,9 +81,16 @@ extension ProfilesControllerExt on AppController {
         _ref.read(isUpdatingProvider(profile.updatingKey).notifier).value =
             true;
       }
-      final newProfile = await profile.update();
-      _ref.read(profilesProvider.notifier).put(newProfile);
-      if (profile.id == _ref.read(currentProfileIdProvider)) {
+      final updated = await _ref
+          .read(profileQueueProvider)
+          .refresh(
+            profile.id,
+            stored: () => _ref.read(profilesProvider).getProfile(profile.id),
+            download: (stored) => stored.update(),
+            put: _ref.read(profilesProvider.notifier).put,
+          );
+      if (updated != null &&
+          profile.id == _ref.read(currentProfileIdProvider)) {
         applyProfileDebounce(silence: true);
       }
     } finally {

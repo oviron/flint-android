@@ -102,7 +102,7 @@ class _AppsRoutingPageState extends ConsumerState<AppsRoutingPage>
               AppAssignment(packageName: p.packageName, dest: before),
             ])
           : m.withoutAppRoute(p.packageName),
-      message: l10n.edAAppRouted(p.label, routeLabel(l10n, dest)),
+      message: l10n.edAAppRouted(p.label, appRouteLabel(l10n, m, dest)),
     );
   }
 
@@ -321,7 +321,13 @@ class _AppsRoutingPageState extends ConsumerState<AppsRoutingPage>
         enabled: !locked,
         onTap: locked ? null : () => _route(m, p),
         trailing: IskraTrailing.widget(
-          routePill(dest, onTap: locked ? null : () => _route(m, p)),
+          routePill(
+            dest,
+            label: dest is ToBypass
+                ? appRouteLabel(AppLocalizations.of(context), m, dest)
+                : null,
+            onTap: locked ? null : () => _route(m, p),
+          ),
         ),
       ),
     );

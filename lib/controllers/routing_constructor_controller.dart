@@ -74,26 +74,45 @@ extension RoutingConstructorController on AppController {
         yaml,
       );
 
-  // Downloads a subscription again, from [profile]'s link, and keeps it and
-  // the link once the core runs it. Returns why it did not, or null.
-  Future<String?> updateProfileChecked(Profile profile) async {
-    final stored = _ref.read(profilesProvider).getProfile(profile.id);
+  // Downloads a subscription again, from [url] when it is a new link, and
+  // keeps it and the link once the core takes it. Returns why it did not, or
+  // null. For the editor, whose edits wait in the profile's queue.
+  Future<String?> updateProfileChecked(int profileId, {String? url}) async {
+    Profile? stored() => _ref.read(profilesProvider).getProfile(profileId);
+    final before = stored();
+    if (before == null) return appLocalizations.edANotFound;
+    final asked = before.copyWith(url: url ?? before.url);
     late Profile updated;
-    _ref.read(isUpdatingProvider(profile.updatingKey).notifier).value = true;
+    _ref.read(isUpdatingProvider(asked.updatingKey).notifier).value = true;
     try {
       return await _writeProfile(
-        profile.id,
+        profileId,
         write: () async {
-          updated = await profile.update();
+          updated = await asked.update();
           return null;
         },
-        onWritten: () => putProfile(updated),
+        onWritten: () {
+          if (stored() case final now?) {
+            putProfile(
+              updatedProfile(asked: asked, updated: updated, now: now),
+            );
+          }
+        },
         onPutBack: () {
-          if (stored != null) putProfile(stored);
+          if (stored() case final now?) {
+            putProfile(
+              now.copyWith(
+                url: before.url,
+                lastUpdateDate: before.lastUpdateDate,
+                subscriptionInfo: before.subscriptionInfo,
+                autoUpdateDuration: before.autoUpdateDuration,
+              ),
+            );
+          }
         },
       );
     } finally {
-      _ref.read(isUpdatingProvider(profile.updatingKey).notifier).value = false;
+      _ref.read(isUpdatingProvider(asked.updatingKey).notifier).value = false;
     }
   }
 
@@ -124,6 +143,7 @@ extension RoutingConstructorController on AppController {
     final ran = await preferences.getAppliedProfileId() == profileId;
     final hadProxy = ran && _ref.read(groupsProvider).hasProxy;
     return writeProfileFile(
+      cache: await _holdProviderFiles(profileId),
       file: File(await appPath.getProfilePath(profileId.toString())),
       write: write,
       active: () => profileId == _ref.read(currentProfileIdProvider),
@@ -152,10 +172,23 @@ extension RoutingConstructorController on AppController {
     }
   }
 
+  // The servers the profile runs with, to come back with its file.
+  Future<ProviderCacheHold?> _holdProviderFiles(int profileId) async {
+    try {
+      return await holdProviderCache(
+        await appPath.getProvidersRootPath(),
+        profileId,
+      );
+    } catch (e) {
+      commonPrint.log('holdProviderCache: $e');
+      return null;
+    }
+  }
+
   // What is wrong with the config the profile on disk builds, with the
-  // override and the app's own settings in it; null when nothing seems to be.
-  // Only a geo database problem is let through, as setup does.
-  Future<String?> _checkBuiltConfig(int profileId) async {
+  // override and the app's own settings in it. Only a geo database problem is
+  // let through, as setup does.
+  Future<List<String>> _checkBuiltConfig(int profileId) async {
     final config = await encodeYamlTask(
       await getProfile(
         setupState: await _ref.read(setupStateProvider(profileId).future),
@@ -163,11 +196,11 @@ extension RoutingConstructorController on AppController {
       ),
     );
     final message = await coreController.validateConfigWithData(config);
-    if (message.isNotEmpty && !isGeoDataWarning(message)) return message;
+    if (message.isNotEmpty && !isGeoDataWarning(message)) return [message];
     // Subscriptions the app materializes bring groups of their own on setup.
-    return await _currentProfileHasXrayProviders()
-        ? null
-        : danglingTargetIn(config);
+    return await _profileHasXrayProviders(profileId)
+        ? const []
+        : danglingTargetsIn(config);
   }
 
   // Has the core run the active profile and returns why it does not, or null.
@@ -196,7 +229,10 @@ extension RoutingConstructorController on AppController {
           ? appLocalizations.noProxy
           : null;
     } catch (e) {
-      return '$e';
+      if (ran) return '$e';
+      // It did not run before either; keep what was mended so far.
+      globalState.showNotifier('$e');
+      return null;
     } finally {
       unawaited(loading.stop());
     }

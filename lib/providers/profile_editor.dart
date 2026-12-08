@@ -5,6 +5,7 @@ import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
+import 'package:flint/services/profile_queue.dart';
 import 'package:flint/services/routing_edits.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/services/rule_place.dart';
@@ -41,9 +42,9 @@ abstract interface class ProfileEditorIo {
 
   void putProfile(Profile profile);
 
-  // Downloads the subscription again, from [profile]'s link. Returns why it
-  // was not kept, or null.
-  Future<String?> updateProfile(Profile profile);
+  // Downloads the subscription again, from [url] when it is a new link.
+  // Returns why it was not kept, or null.
+  Future<String?> updateProfile(int profileId, {String? url});
 
   // Replaces the profile's file with one the person picks, and applies it
   // when the profile is in use.
@@ -104,8 +105,8 @@ class _AppProfileEditorIo implements ProfileEditorIo {
   void putProfile(Profile profile) => appController.putProfile(profile);
 
   @override
-  Future<String?> updateProfile(Profile profile) =>
-      appController.updateProfileChecked(profile);
+  Future<String?> updateProfile(int profileId, {String? url}) =>
+      appController.updateProfileChecked(profileId, url: url);
 
   @override
   Future<FileReplacement> replaceProfileFile(Profile profile) async {
@@ -138,22 +139,6 @@ class _AppProfileEditorIo implements ProfileEditorIo {
   }
 }
 
-// Runs a profile's edits one after another, also those of a screen that was
-// closed and opened again meanwhile.
-class _EditQueue {
-  Future<void> _last = Future.value();
-
-  Future<T> run<T>(Future<T> Function() task) {
-    final result = _last.then((_) => task());
-    _last = result.then<void>((_) {}, onError: (_) {});
-    return result;
-  }
-}
-
-final _editQueueProvider = Provider.family<_EditQueue, int>(
-  (_, _) => _EditQueue(),
-);
-
 // A tunnel mode switch: the profile on both sides of it, to go back.
 typedef ModeSwitch = ({
   RoutingModel before,
@@ -174,7 +159,7 @@ class ProfileRouting extends AsyncNotifier<RoutingModel> {
   // Kept apart from `ref`, so an edit under way when the screen closes still
   // reaches the file.
   late ProfileEditorIo _io;
-  late _EditQueue _queue;
+  late ProfileQueue _queue;
 
   // Shown already, not in the file yet.
   final _pending = <RoutingChange>[];
@@ -182,7 +167,7 @@ class ProfileRouting extends AsyncNotifier<RoutingModel> {
   @override
   Future<RoutingModel> build() {
     _io = ref.watch(profileEditorIoProvider);
-    _queue = ref.watch(_editQueueProvider(profileId));
+    _queue = ref.watch(profileQueueProvider);
     return _io.readRouting(profileId);
   }
 
@@ -199,7 +184,7 @@ class ProfileRouting extends AsyncNotifier<RoutingModel> {
         state = AsyncData(change(shown) ?? shown);
       }
     }
-    return _queue.run(() async {
+    return _run(() async {
       final error = await _try(() async {
         final next = change(await _io.readRouting(profileId));
         return next == null ? null : _io.writeRouting(profileId, next);
@@ -213,7 +198,7 @@ class ProfileRouting extends AsyncNotifier<RoutingModel> {
   // Switches the tunnel mode; [done] is null when [error] says why not.
   Future<({ModeSwitch? done, String? error})> switchTunnelMode(
     TunnelMode mode,
-  ) => _queue.run(() async {
+  ) => _run(() async {
     ModeSwitch? done;
     final error = await _try(() async {
       final before = await _io.readRouting(profileId);
@@ -229,7 +214,7 @@ class ProfileRouting extends AsyncNotifier<RoutingModel> {
   });
 
   // Takes a switch back, unless the mode was switched again since.
-  Future<String?> undoTunnelMode(ModeSwitch s) => _queue.run(() async {
+  Future<String?> undoTunnelMode(ModeSwitch s) => _run(() async {
     final error = await _try(() async {
       final now = await _io.readRouting(profileId);
       if (now.tunnelMode != s.after.tunnelMode) return null;
@@ -244,12 +229,15 @@ class ProfileRouting extends AsyncNotifier<RoutingModel> {
     return error;
   });
 
-  // Downloads the subscription again; the edits wait for it.
-  Future<String?> updateSubscription(Profile profile) => _queue.run(() async {
-    final error = await _try(() => _io.updateProfile(profile));
+  // Downloads the subscription again, from [url] when it is a new link; the
+  // edits wait for it.
+  Future<String?> updateSubscription({String? url}) => _run(() async {
+    final error = await _try(() => _io.updateProfile(profileId, url: url));
     await reload();
     return error;
   });
+
+  Future<T> _run<T>(Future<T> Function() task) => _queue.run(profileId, task);
 
   Future<String?> _try(Future<String?> Function() task) async {
     try {
@@ -260,7 +248,7 @@ class ProfileRouting extends AsyncNotifier<RoutingModel> {
   }
 
   // Replaces the whole file with one the person picks.
-  Future<FileReplacement> replaceFile(Profile profile) => _queue.run(() async {
+  Future<FileReplacement> replaceFile(Profile profile) => _run(() async {
     final result = await _io.replaceProfileFile(profile);
     await reload();
     return result;

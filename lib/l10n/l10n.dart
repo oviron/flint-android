@@ -7043,6 +7043,36 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `Directly`
+  String get edARouteDirectly {
+    return Intl.message(
+      'Directly',
+      name: 'edARouteDirectly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Past the server, but still inside the VPN tunnel. The «{mode}» mode takes an app out of it.`
+  String edARouteDirectlyHint(Object mode) {
+    return Intl.message(
+      'Past the server, but still inside the VPN tunnel. The «$mode» mode takes an app out of it.',
+      name: 'edARouteDirectlyHint',
+      desc: '',
+      args: [mode],
+    );
+  }
+
+  /// `Choose an app`
+  String get edAPickApp {
+    return Intl.message(
+      'Choose an app',
+      name: 'edAPickApp',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

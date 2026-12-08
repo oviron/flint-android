@@ -25,7 +25,8 @@ class FakeEditorIo implements ProfileEditorIo {
   String? refuseNext;
   final writes = <RoutingModel>[];
   final putProfiles = <Profile>[];
-  final updated = <Profile>[];
+  // The links updated from; null for the one the profile has.
+  final updated = <String?>[];
   final modeSwitches = <TunnelMode>[];
   AppFilterStash? stash;
   String? updateError;
@@ -113,9 +114,9 @@ class FakeEditorIo implements ProfileEditorIo {
   void putProfile(Profile profile) => putProfiles.add(profile);
 
   @override
-  Future<String?> updateProfile(Profile profile) async {
+  Future<String?> updateProfile(int id, {String? url}) async {
     if (updateError case final e?) return e;
-    updated.add(profile);
+    updated.add(url);
     return null;
   }
 

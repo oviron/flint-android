@@ -18,6 +18,7 @@ import 'package:flint/providers/provider_quota.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/quickstart_verification.dart';
 import 'package:flint/providers/vpn_reestablish_signal.dart';
+import 'package:flint/services/profile_queue.dart';
 import 'package:flint/services/profile_setup_service.dart';
 import 'package:flint/services/profile_write.dart';
 import 'package:flint/services/quickstart_config_service.dart';
