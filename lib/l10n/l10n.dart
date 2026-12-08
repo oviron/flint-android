@@ -9464,6 +9464,46 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `Enter a server: an IP, a name or https://, tls://, quic://…`
+  String get setDnsServerInvalid {
+    return Intl.message(
+      'Enter a server: an IP, a name or https://, tls://, quic://…',
+      name: 'setDnsServerInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A bootstrap server must be an IP address`
+  String get setDnsBootstrapInvalid {
+    return Intl.message(
+      'A bootstrap server must be an IP address',
+      name: 'setDnsBootstrapInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enter an address like 0.0.0.0:1053`
+  String get setDnsListenInvalid {
+    return Intl.message(
+      'Enter an address like 0.0.0.0:1053',
+      name: 'setDnsListenInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The new version of the script failed the check, so the old one stays: {error}`
+  String setScriptRefused(Object error) {
+    return Intl.message(
+      'The new version of the script failed the check, so the old one stays: $error',
+      name: 'setScriptRefused',
+      desc: '',
+      args: [error],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

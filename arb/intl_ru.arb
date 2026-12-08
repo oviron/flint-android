@@ -1401,5 +1401,14 @@
       "mode": {}
     }
   },
-  "setRuleContentInvalid": "Это значение не подходит для такого правила"
+  "setRuleContentInvalid": "Это значение не подходит для такого правила",
+  "setDnsServerInvalid": "Нужен адрес сервера: IP, имя или https://, tls://, quic://…",
+  "setDnsBootstrapInvalid": "Первичный сервер — только IP-адрес",
+  "setDnsListenInvalid": "Нужен адрес вида 0.0.0.0:1053",
+  "setScriptRefused": "Новая версия скрипта не прошла проверку — оставили прежнюю: {error}",
+  "@setScriptRefused": {
+    "placeholders": {
+      "error": {}
+    }
+  }
 }

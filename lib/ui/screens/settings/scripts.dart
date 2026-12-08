@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flint/common/common.dart';
+import 'package:flint/core/core.dart';
+import 'package:flint/state.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
@@ -58,14 +60,47 @@ void markScriptChanged(ProviderContainer container, int id) {
 }
 
 /// How a refresh by link ended.
-enum ScriptRefresh { noUrl, empty, upToDate, updated, gone, busy }
+enum ScriptRefresh { noUrl, empty, upToDate, updated, gone, busy, refused }
+
+/// The outcome of [refreshScript], with the check's error when refused.
+typedef ScriptRefreshResult = ({ScriptRefresh outcome, String? error});
+
+/// Runs [content] the way a profile using [script] would and asks the core
+/// whether it takes the result; the error, or null when every such profile
+/// builds. A script no profile uses cannot break the running config.
+Future<String?> checkScriptForProfiles(
+  ProviderContainer container,
+  Script script,
+  String content,
+) async {
+  final users = container
+      .read(profilesProvider)
+      .where(
+        (p) =>
+            p.overwriteType == OverwriteType.script && p.scriptId == script.id,
+      );
+  for (final profile in users) {
+    try {
+      final raw = await coreController.getConfig(profile.id);
+      final built = await globalState.handleEvaluate(content, raw);
+      final message = await coreController.validateConfigWithData(
+        await encodeYamlTask(built),
+      );
+      if (message.isNotEmpty) return message;
+    } catch (e) {
+      return '$e';
+    }
+  }
+  return null;
+}
 
 /// Downloads [script] again from its link and stores it, unless it was
 /// deleted meanwhile. Works on [container], so it outlives the page; the
 /// busy mark is held for its whole run.
-Future<ScriptRefresh> refreshScript(
+Future<ScriptRefreshResult> refreshScript(
   ProviderContainer container,
   Script script, {
+  Future<String?> Function(Script script, String content)? check,
   Future<String?> Function(Script script)? urlOf,
   Future<String?> Function(String url)? download,
   Future<String?> Function(Script script)? contentOf,
@@ -73,7 +108,7 @@ Future<ScriptRefresh> refreshScript(
   Future<void> Function(int id) clearFiles = _deleteScriptFiles,
 }) async {
   final busy = isUpdatingProvider(script.updatingKey);
-  if (container.read(busy)) return ScriptRefresh.busy;
+  if (container.read(busy)) return (outcome: ScriptRefresh.busy, error: null);
   final hold = container.listen(busy, (_, _) {});
   container.read(busy.notifier).value = true;
   final generations = container.read(scriptGenerationsProvider);
@@ -81,19 +116,32 @@ Future<ScriptRefresh> refreshScript(
   bool gone() => generations[script.id] != generation;
   try {
     final url = await (urlOf ?? (s) => s.remoteUrl)(script);
-    if (url == null || url.isEmpty) return ScriptRefresh.noUrl;
+    if (url == null || url.isEmpty) {
+      return (outcome: ScriptRefresh.noUrl, error: null);
+    }
     final content =
         await (download ??
             (url) async =>
                 (await request.getTextResponseForUrl(url)).data)(url);
-    if (gone()) return ScriptRefresh.gone;
-    if (content == null) return ScriptRefresh.empty;
+    if (gone()) return (outcome: ScriptRefresh.gone, error: null);
+    if (content == null) return (outcome: ScriptRefresh.empty, error: null);
     if (await (contentOf ?? (s) => s.content)(script) == content) {
-      return ScriptRefresh.upToDate;
+      return (outcome: ScriptRefresh.upToDate, error: null);
     }
+    // The new version is tried before it replaces the working one: a
+    // refused script keeps the old one and the tunnel running.
+    final error =
+        await (check ?? (s, c) => checkScriptForProfiles(container, s, c))(
+          script,
+          content,
+        );
+    if (gone()) return (outcome: ScriptRefresh.gone, error: null);
+    if (error != null) return (outcome: ScriptRefresh.refused, error: error);
     final current = (container.read(scriptsProvider).value ?? const <Script>[])
         .get(script.id);
-    if (current == null || gone()) return ScriptRefresh.gone;
+    if (current == null || gone()) {
+      return (outcome: ScriptRefresh.gone, error: null);
+    }
     final saved = await (save ?? (s, c) => s.save(c))(current, content);
     if (gone()) {
       // Deleted while the file was written: take the file back out too.
@@ -105,10 +153,10 @@ Future<ScriptRefresh> refreshScript(
           null) {
         await clearFiles(script.id);
       }
-      return ScriptRefresh.gone;
+      return (outcome: ScriptRefresh.gone, error: null);
     }
     container.read(scriptsProvider.notifier).put(saved);
-    return ScriptRefresh.updated;
+    return (outcome: ScriptRefresh.updated, error: null);
   } finally {
     container.read(busy.notifier).value = false;
     hold.close();
@@ -179,7 +227,10 @@ class _ScriptsSettingsViewState extends ConsumerState<ScriptsSettingsView> {
     final l = _l;
     final container = ProviderScope.containerOf(context, listen: false);
     try {
-      switch (await refreshScript(container, script)) {
+      final result = await refreshScript(container, script);
+      switch (result.outcome) {
+        case ScriptRefresh.refused:
+          _toast(l.setScriptRefused(result.error ?? ''), error: true);
         case ScriptRefresh.noUrl:
           _toast(l.setScriptNoUrl, error: true);
         case ScriptRefresh.empty:

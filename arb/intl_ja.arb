@@ -1401,5 +1401,14 @@
       "mode": {}
     }
   },
-  "setRuleContentInvalid": "この値はこの種類のルールに合いません"
+  "setRuleContentInvalid": "この値はこの種類のルールに合いません",
+  "setDnsServerInvalid": "サーバーを入力してください: IP、名前、または https://、tls://、quic://…",
+  "setDnsBootstrapInvalid": "ブートストラップサーバーは IP アドレスのみです",
+  "setDnsListenInvalid": "0.0.0.0:1053 の形式で入力してください",
+  "setScriptRefused": "新しいバージョンのスクリプトは検証に失敗したため、以前のものを使います: {error}",
+  "@setScriptRefused": {
+    "placeholders": {
+      "error": {}
+    }
+  }
 }

@@ -130,6 +130,7 @@ class DnsView extends ConsumerWidget {
             keyboardType: TextInputType.url,
             tagOf: (v) => dnsServerTag(l, v),
             emptyHint: l.setDnsServersEmpty,
+            validator: (v) => dnsServerValid(v) ? null : l.setDnsServerInvalid,
           ),
           const SizedBox(height: IskraSpace.s4),
           IskraCardList(
@@ -323,6 +324,7 @@ class DnsMoreView extends ConsumerWidget {
       List<String> reset,
       Dns Function(Dns, List<String>) apply, {
       bool required = false,
+      bool Function(String)? valid,
     }) => IskraRow(
       title: title,
       subtitle: subtitle,
@@ -338,6 +340,11 @@ class DnsMoreView extends ConsumerWidget {
           tagOf: (v) => dnsServerTag(l, v),
           resetTo: reset,
           emptyHint: required ? l.setDnsServersEmpty : null,
+          validator: (v) => (valid ?? dnsServerValid)(v)
+              ? null
+              : (valid == null
+                    ? l.setDnsServerInvalid
+                    : l.setDnsBootstrapInvalid),
           onChanged: (v) => _updateDns(ref, (d) => apply(d, v)),
         ),
       ),
@@ -382,8 +389,9 @@ class DnsMoreView extends ConsumerWidget {
     Future<void> input(
       String title,
       String value,
-      Dns Function(Dns, String) apply,
-    ) async {
+      Dns Function(Dns, String) apply, {
+      String? Function(String)? check,
+    }) async {
       final text = await showSetInputDialog(
         context,
         title: title,
@@ -391,7 +399,7 @@ class DnsMoreView extends ConsumerWidget {
           label: title,
           initial: value,
           mono: true,
-          validator: (v) => v.isEmpty ? l.setErrorEmpty : null,
+          validator: (v) => v.isEmpty ? l.setErrorEmpty : check?.call(v),
         ),
       );
       if (text != null) _updateDns(ref, (d) => apply(d, text));
@@ -412,6 +420,7 @@ class DnsMoreView extends ConsumerWidget {
               defaultDns.defaultNameserver,
               (d, v) => d.copyWith(defaultNameserver: v),
               required: true,
+              valid: dnsBootstrapValid,
             ),
             servers(
               l.setDnsProxyNameserver,
@@ -509,6 +518,8 @@ class DnsMoreView extends ConsumerWidget {
                 l.setDnsListen,
                 dns.listen,
                 (d, v) => d.copyWith(listen: v),
+                check: (v) =>
+                    listenAddressValid(v) ? null : l.setDnsListenInvalid,
               ),
             ),
           ],

@@ -414,6 +414,7 @@ void main() {
             return 'new';
           },
           contentOf: (_) async => 'old',
+          check: (_, _) async => null,
           save: (s, _) async {
             if (stage == 'save') await gate.future;
             return s;
@@ -423,7 +424,7 @@ void main() {
         await Future<void>.delayed(Duration.zero);
         await deleteScripts(container, scripts, clearFiles: (_) async {});
         gate.complete();
-        expect(await refresh, ScriptRefresh.gone);
+        expect((await refresh).outcome, ScriptRefresh.gone);
         expect(container.read(scriptsProvider).value, isEmpty);
         // A file written after the reset is taken back out.
         expect(cleared, stage == 'save' ? [1] : isEmpty);
@@ -443,6 +444,7 @@ void main() {
           return 'from the link';
         },
         contentOf: (_) async => 'old',
+        check: (_, _) async => null,
         save: (s, _) async {
           saved++;
           return s.copyWith(label: 'overwritten');
@@ -451,12 +453,34 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       markScriptChanged(container, scripts.first.id);
       gate.complete();
-      expect(await refresh, ScriptRefresh.gone);
+      expect((await refresh).outcome, ScriptRefresh.gone);
       expect(saved, 0);
       expect(container.read(scriptsProvider).value!.map((s) => s.label), [
         'a',
         'b',
       ]);
+    });
+
+    test('a new version the core refuses keeps the old script', () async {
+      final container = await container0([]);
+      var saved = 0;
+      final result = await refreshScript(
+        container,
+        scripts.first,
+        urlOf: (_) async => 'https://scripts.example/a.js',
+        download: (_) async => 'broken',
+        contentOf: (_) async => 'old',
+        check: (_, content) async =>
+            content == 'broken' ? 'proxy group has no proxies' : null,
+        save: (s, _) async {
+          saved++;
+          return s;
+        },
+      );
+      expect(result.outcome, ScriptRefresh.refused);
+      expect(result.error, 'proxy group has no proxies');
+      expect(saved, 0);
+      expect(container.read(scriptsProvider).value, scripts);
     });
 
     testWidgets('⋮ «Reset» deletes all scripts', (tester) async {
@@ -858,22 +882,29 @@ void main() {
       expect(ruleContentValid(RuleAction.IP_CIDR, '10.0.0.0/33'), isFalse);
     });
 
+    // A core that refuses a DNS server listening on «bad».
     ColdApplyQueue queue(
-      ProviderContainer c,
-      List<Future<bool> Function()> applies, {
+      ProviderContainer c, {
       void Function()? rolledBack,
+      Future<void> Function()? slow,
       List<String>? log,
+      bool Function()? refuse,
     }) {
-      var n = 0;
+      Future<bool> core() async {
+        await slow?.call();
+        log?.add('apply');
+        final bad =
+            c.read(patchClashConfigProvider).dns.listen == 'bad' ||
+            (refuse?.call() ?? false);
+        return !bad;
+      }
+
       final q = ColdApplyQueue(
         read: c.read,
-        apply: () {
-          log?.add('apply');
-          return applies[n++]();
-        },
+        apply: core,
         applyFinal: () async {
           log?.add('final');
-          return true;
+          return core();
         },
         onRolledBack: rolledBack ?? () {},
         delay: const Duration(days: 1),
@@ -889,41 +920,55 @@ void main() {
         .read(patchClashConfigProvider.notifier)
         .update((s) => s.copyWith(hosts: {'a.example': '1.1.1.1'}));
 
-    test('only the refused change is taken back', () async {
-      final c = ProviderContainer();
-      addTearDown(c.dispose);
-      var rolled = 0;
-      final log = <String>[];
-      final q = queue(
-        c,
-        [() async => false, () async => true],
-        rolledBack: () => rolled++,
-        log: log,
+    for (final order in ['hosts first', 'bad DNS first']) {
+      test(
+        'hosts and a bad DNS together: only the DNS goes back ($order)',
+        () async {
+          final c = ProviderContainer();
+          addTearDown(c.dispose);
+          var rolled = 0;
+          final q = queue(c, rolledBack: () => rolled++);
+          if (order == 'hosts first') {
+            hosts(c);
+            q.changed();
+            dnsListen(c, 'bad');
+            q.changed();
+          } else {
+            dnsListen(c, 'bad');
+            q.changed();
+            hosts(c);
+            q.changed();
+          }
+          await q.run();
+          final patch = c.read(patchClashConfigProvider);
+          expect(patch.dns.listen, defaultDns.listen);
+          expect(patch.hosts, {'a.example': '1.1.1.1'});
+          expect(rolled, 1);
+        },
       );
-      dnsListen(c, 'bad');
-      q.changed();
-      hosts(c);
-      q.changed();
-      await q.run();
-      final patch = c.read(patchClashConfigProvider);
-      expect(patch.dns.listen, defaultDns.listen);
-      expect(patch.hosts, {'a.example': '1.1.1.1'});
-      expect(rolled, 1);
-      expect(log, ['apply', 'apply']);
-    });
+    }
 
     test('an edit made while the first apply runs keeps its own', () async {
       final c = ProviderContainer();
       addTearDown(c.dispose);
-      final first = Completer<bool>();
-      final q = queue(c, [() => first.future, () async => true]);
+      final gate = Completer<void>();
+      var waited = false;
+      final q = queue(
+        c,
+        slow: () async {
+          if (!waited) {
+            waited = true;
+            await gate.future;
+          }
+        },
+      );
       dnsListen(c, 'bad');
       q.changed();
       final running = q.run();
       // The second edit lands while the core is still answering the first.
       hosts(c);
       q.changed();
-      first.complete(false);
+      gate.complete();
       await running;
       final patch = c.read(patchClashConfigProvider);
       expect(patch.dns.listen, defaultDns.listen);
@@ -934,14 +979,24 @@ void main() {
       final c = ProviderContainer();
       addTearDown(c.dispose);
       var undone = 0;
-      final log = <String>[];
-      final q = queue(c, [() async => false], log: log);
+      final q = queue(c, refuse: () => undone == 0);
       c.read(settingsUndoJournalProvider).record(() async => undone++);
       q.changed();
       await q.run();
       expect(undone, 1);
-      // The rule's take-back is applied as its own last step.
-      expect(log, ['apply', 'final']);
+    });
+
+    test('a refused setting does not undo a rule saved with it', () async {
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      var undone = 0;
+      final q = queue(c);
+      c.read(settingsUndoJournalProvider).record(() async => undone++);
+      dnsListen(c, 'bad');
+      q.changed();
+      await q.run();
+      expect(undone, 0);
+      expect(c.read(patchClashConfigProvider).dns.listen, defaultDns.listen);
     });
 
     test('an old record does not ride along with a later change', () {
@@ -953,5 +1008,19 @@ void main() {
       journal.record(() async {});
       expect(journal.take(), hasLength(1));
     });
+  });
+
+  test('DNS servers are checked as they are typed', () {
+    expect(dnsServerValid('https://9.9.9.9/dns-query'), isTrue);
+    expect(dnsServerValid('tls://dns.example'), isTrue);
+    expect(dnsServerValid('8.8.8.8'), isTrue);
+    expect(dnsServerValid('system://'), isTrue);
+    expect(dnsServerValid('ftp://dns.example'), isFalse);
+    expect(dnsServerValid('not a server'), isFalse);
+    expect(dnsBootstrapValid('1.1.1.1'), isTrue);
+    expect(dnsBootstrapValid('dns.example'), isFalse);
+    expect(dnsBootstrapValid('https://1.1.1.1/dns-query'), isFalse);
+    expect(listenAddressValid('0.0.0.0:1053'), isTrue);
+    expect(listenAddressValid('0.0.0.0'), isFalse);
   });
 }

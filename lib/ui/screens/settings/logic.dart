@@ -258,3 +258,36 @@ bool ruleValueValid(String value) {
   final parsed = ParsedRule.parseString(value);
   return ruleContentValid(parsed.ruleAction, parsed.content ?? '');
 }
+
+const _dnsSchemes = {'udp', 'tcp', 'tls', 'https', 'http3', 'quic', 'dhcp'};
+
+/// Whether [value] is a DNS server mihomo can use: `system`, an address
+/// with an optional port, or one of its schemes with a host.
+bool dnsServerValid(String value) {
+  final v = value.trim();
+  if (v == 'system' || v == 'system://') return true;
+  if (v.contains(RegExp(r'\s'))) return false;
+  final uri = Uri.tryParse(v.contains('://') ? v : 'udp://$v');
+  if (uri == null || uri.host.isEmpty) return false;
+  return _dnsSchemes.contains(uri.scheme);
+}
+
+/// A bootstrap server resolves the others, so it must be a bare IP (with
+/// an optional port or plain `udp`/`tcp` scheme), not a name.
+bool dnsBootstrapValid(String value) {
+  final v = value.trim();
+  final uri = Uri.tryParse(v.contains('://') ? v : 'udp://$v');
+  if (uri == null || !{'udp', 'tcp'}.contains(uri.scheme)) return false;
+  final host = uri.host;
+  return _ipv4.hasMatch(host) || (host.contains(':') && !host.contains('.'));
+}
+
+final _ipv4 = RegExp(
+  r'^((25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(25[0-5]|2[0-4]\d|1?\d?\d)$',
+);
+
+/// `host:port` for the DNS server Flint listens on.
+bool listenAddressValid(String value) {
+  final uri = Uri.tryParse('udp://${value.trim()}');
+  return uri != null && uri.host.isNotEmpty && uri.hasPort && uri.port > 0;
+}

@@ -229,11 +229,12 @@ class ColdChange {
   const ColdChange(this.before, this.after, this.undos);
 }
 
-/// Applies settings changes one at a time, each against its own snapshot.
-/// When the core refuses an apply, only the change behind it is taken back:
-/// the settings it touched return to their values before it (unless a later
-/// change has moved them again) and its database undos run; later changes
-/// keep theirs and are tried next.
+/// Applies settings changes, each kept with its own snapshot. Changes made
+/// close together go to the core at once; when it refuses them, the queue
+/// goes back to the state before them and brings them in one by one, so only
+/// the changes the core refuses on their own are taken back. Database
+/// changes (rules, scripts) are undone only when the core refuses even the
+/// state without the other changes.
 class ColdApplyQueue {
   final ProviderReader read;
 
@@ -276,44 +277,80 @@ class ColdApplyQueue {
     _timer = Timer(delay, run);
   }
 
-  /// Applies what is queued; also called by [changed] after [delay].
+  /// Applies what is queued; also called by [changed] after [delay]. All
+  /// queued changes go to the core at once; when it refuses them, they are
+  /// sorted out one by one and only those it refuses alone are taken back.
   Future<void> run() async {
     if (_running) return;
     _running = true;
     try {
-      var lastRolledBack = false;
       while (_items.isNotEmpty) {
-        final item = _items.removeAt(0);
-        if (await apply()) {
-          lastRolledBack = false;
-          continue;
-        }
-        await _takeBack(item);
-        onRolledBack();
-        lastRolledBack = true;
+        final batch = [..._items];
+        _items.clear();
+        if (await apply()) continue;
+        await _isolate(batch);
       }
-      // The config the core has now is the refused one's predecessor only
-      // after one more apply.
-      if (lastRolledBack) await applyFinal();
     } finally {
       _running = false;
     }
   }
 
-  Future<void> _takeBack(ColdChange item) async {
-    final now = ColdSettings.read(read);
-    for (final field in _fields) {
-      final before = field.get(item.before);
-      final after = field.get(item.after);
-      if (before != after && field.get(now) == after) {
-        field.put(read, before);
+  Future<void> _isolate(List<ColdChange> batch) async {
+    // Back to the state before the batch for the settings kept in providers;
+    // the database changes stay, as they can be undone but not redone.
+    for (final item in batch.reversed) {
+      _putFields(item, back: true);
+    }
+    var accepted = await apply();
+    if (!accepted) {
+      // Then a database change is the one refused.
+      for (final item in batch.reversed) {
+        await _undo(item);
       }
+      accepted = await apply();
+    }
+    // Each provider change on its own, kept only if the core takes it.
+    for (final item in batch) {
+      if (!_putFields(item, back: false)) continue;
+      if (await apply()) {
+        accepted = true;
+        continue;
+      }
+      _putFields(item, back: true);
+      onRolledBack();
+      accepted = false;
     }
     _last = ColdSettings.read(read);
     _tookBack = true;
+    // The core must end on the state the settings now show; this apply may
+    // stop the tunnel if even that is refused.
+    if (!accepted) await applyFinal();
+  }
+
+  /// Moves the fields [item] changed back to their values before it, or
+  /// forward to its values; a field a later change has moved is left alone.
+  /// True when something moved.
+  bool _putFields(ColdChange item, {required bool back}) {
+    final now = ColdSettings.read(read);
+    var moved = false;
+    for (final field in _fields) {
+      final before = field.get(item.before);
+      final after = field.get(item.after);
+      if (before == after) continue;
+      final from = back ? after : before;
+      if (field.get(now) != from) continue;
+      field.put(read, back ? before : after);
+      moved = true;
+    }
+    return moved;
+  }
+
+  Future<void> _undo(ColdChange item) async {
+    if (item.undos.isEmpty) return;
     for (final undo in item.undos.reversed) {
       await undo();
     }
+    onRolledBack();
   }
 
   void dispose() => _timer?.cancel();

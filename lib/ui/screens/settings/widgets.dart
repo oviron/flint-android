@@ -451,6 +451,9 @@ class SetListEditorPage extends StatefulWidget {
   /// Said under the list while it is empty and must not be.
   final String? emptyHint;
 
+  /// Refuses a value inline: returns the error to show, or null.
+  final String? Function(String value)? validator;
+
   const SetListEditorPage({
     super.key,
     required this.title,
@@ -462,6 +465,7 @@ class SetListEditorPage extends StatefulWidget {
     this.tagOf,
     this.resetTo,
     this.emptyHint,
+    this.validator,
   });
 
   @override
@@ -495,6 +499,7 @@ class _SetListEditorPageState extends State<SetListEditorPage> {
           fieldLabel: widget.fieldLabel,
           tagOf: widget.tagOf,
           emptyHint: widget.emptyHint,
+          validator: widget.validator,
         ),
       ],
     );

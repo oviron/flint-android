@@ -1401,5 +1401,14 @@
       "mode": {}
     }
   },
-  "setRuleContentInvalid": "该值不适用于此类规则"
+  "setRuleContentInvalid": "该值不适用于此类规则",
+  "setDnsServerInvalid": "请输入服务器：IP、域名或 https://、tls://、quic://…",
+  "setDnsBootstrapInvalid": "引导服务器只能是 IP 地址",
+  "setDnsListenInvalid": "请输入 0.0.0.0:1053 形式的地址",
+  "setScriptRefused": "新版脚本未通过检查，继续使用旧版：{error}",
+  "@setScriptRefused": {
+    "placeholders": {
+      "error": {}
+    }
+  }
 }
