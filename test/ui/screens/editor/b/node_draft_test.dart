@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flint/profile_routing/node_draft.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -238,6 +240,59 @@ void main() {
     expect(nodeSummary(_nodes['VLESS Reality']!), 'VLESS · 203.0.113.10');
     expect(nodeSummary(_nodes['Hy2']!), 'Hysteria2 · hy.example.com');
     expect(nodeSummary({'type': 'wireguard'}), 'WireGuard');
+  });
+
+  group('what a protocol needs', () {
+    const missing = NodeProblem.required;
+    const unsupported = NodeProblem.unsupported;
+    final key16 = base64.encode(List.filled(16, 1));
+    for (final (proxy, problems) in [
+      ({'type': 'vless'}, {'uuid': missing}),
+      ({'type': 'vmess'}, {'uuid': missing}),
+      (
+        {'type': 'vmess', 'uuid': 'u', 'cipher': 'chacha20-ietf-poly1305'},
+        {'vmessCipher': unsupported},
+      ),
+      ({'type': 'vmess', 'uuid': 'u', 'cipher': 'AUTO'}, <String, Object>{}),
+      ({'type': 'trojan'}, {'password': missing}),
+      ({'type': 'ss'}, {'ssCipher': missing, 'password': missing}),
+      (
+        {'type': 'ss', 'cipher': 'rot13', 'password': 'p'},
+        {'ssCipher': unsupported},
+      ),
+      ({'type': 'ss', 'cipher': 'none', 'password': ''}, <String, Object>{}),
+      ({'type': 'ss', 'cipher': 'none'}, {'password': missing}),
+      (
+        {'type': 'ss', 'cipher': '2022-blake3-aes-256-gcm', 'password': key16},
+        {'password': NodeProblem.key},
+      ),
+      (
+        {
+          'type': 'ss',
+          'cipher': '2022-blake3-aes-128-gcm',
+          'password': '$key16:$key16',
+        },
+        <String, Object>{},
+      ),
+      ({'type': 'hysteria2'}, {'password': missing}),
+      (
+        {'type': 'hysteria2', 'password': 'p', 'obfs': 'salamander'},
+        {'obfsPassword': missing},
+      ),
+      ({'type': 'tuic'}, {'uuid': missing, 'password': missing}),
+      ({'type': 'tuic', 'token': 't'}, <String, Object>{}),
+      ({'type': 'wireguard'}, <String, Object>{}),
+    ]) {
+      test('$proxy', () {
+        expect(nodeProblems(NodeDraft.fromProxy(proxy)), problems);
+      });
+    }
+
+    test('a new VMess node gets the keys the core insists on', () {
+      final draft = NodeDraft.blank(type: 'vmess')..['uuid'] = 'u';
+      expect(draft.toProxy(), containsPair('alterId', 0));
+      expect(draft.toProxy(), containsPair('cipher', 'auto'));
+    });
   });
 }
 

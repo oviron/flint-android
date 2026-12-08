@@ -12,6 +12,7 @@ import 'package:flint/ui/screens/editor/b/common.dart';
 import 'package:flint/ui/screens/editor/b/profile_edit_repo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:yaml/yaml.dart';
 
 enum _ListMenu { delete }
 
@@ -51,6 +52,9 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
   /// The profile file as read when the form opened.
   String _yaml = '';
   final _errors = <String, String>{};
+
+  /// Why the picked type does not fit; the list is not saved with it.
+  String? _kindError;
 
   ProfileEditRepo get _repo => ref.read(profileEditRepoProvider);
 
@@ -106,6 +110,18 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
       _original != null &&
       _original!.kind == ListKind.url &&
       _original!.url == null;
+
+  /// Why [yaml] cannot take the list with the picked type, or null.
+  String? _kindBlocked(AppLocalizations l10n, String yaml) {
+    final id = _original?.id;
+    if (id == null) return null;
+    final doc = loadYaml(yaml);
+    if (doc is! Map) return null;
+    final section = listKindBlocker(doc, id, _behavior);
+    return section == null
+        ? null
+        : l10n.edBListKindBlocked(sectionLabel(section));
+  }
 
   Future<bool> _save() async {
     final l10n = AppLocalizations.of(context);
@@ -167,6 +183,10 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
           !sameEntry(entry, listEntry(current, originalId))) {
         throw EditRefused(l10n.edBListChangedMeanwhile);
       }
+      // The core refuses the profile if DNS or the sniffer use the list and
+      // do not take its new type.
+      final blocked = _kindBlocked(l10n, current);
+      if (blocked != null) throw EditRefused(blocked);
       if (id != originalId &&
           RoutingModel.fromYaml(current).lists.any((l) => l.id == id)) {
         throw EditRefused(l10n.edBErrNameTaken);
@@ -331,7 +351,9 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
               label: l10n.actionSave,
               large: true,
               busy: _saving,
-              onPressed: m == null || _saving ? null : _save,
+              onPressed: m == null || _saving || _kindError != null
+                  ? null
+                  : _save,
             ),
           ],
         ),
@@ -432,8 +454,19 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
           ],
           value: _behavior,
           hint: hint,
-          onChanged: (v) => _touch(() => _behavior = v),
+          onChanged: (v) => _touch(() {
+            _behavior = v;
+            _kindError = _kindBlocked(l10n, _yaml);
+          }),
         ),
+        if (_kindError case final error?)
+          Padding(
+            padding: const EdgeInsets.only(top: IskraSpace.s1),
+            child: Text(
+              error,
+              style: IskraType.caption.copyWith(color: context.iskra.danger),
+            ),
+          ),
         if (original != null) ...[
           const SizedBox(height: IskraSpace.s4),
           IskraCardList(

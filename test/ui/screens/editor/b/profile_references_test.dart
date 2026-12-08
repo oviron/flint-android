@@ -110,4 +110,40 @@ void main() {
         'rules:\n  - MATCH,DIRECT\n';
     expect(listUseIn(yaml, 'private'), isA<SectionUse>());
   });
+
+  for (final target in [
+    'DIRECT',
+    'REJECT',
+    'REJECT-DROP',
+    'COMPATIBLE',
+    'PASS',
+    'PASS-RULE',
+    'GLOBAL',
+  ]) {
+    test('$target is a target of the core itself', () {
+      final rules = ['DOMAIN-SUFFIX,example.org,$target', 'MATCH,VPN'];
+      expect(missingReferences(_config(rules)), isEmpty);
+    });
+  }
+
+  test('DNS takes no IP list, sniffer addresses no domain list', () {
+    final config = <String, dynamic>{
+      'dns': {
+        'fake-ip-filter': ['rule-set:sites'],
+      },
+      'sniffer': {
+        'skip-dst-address': ['rule-set:nets'],
+        'force-domain': ['rule-set:force'],
+      },
+    };
+    expect(listKindBlocker(config, 'sites', 'ipcidr'), 'dns');
+    expect(listKindBlocker(config, 'force', 'ipcidr'), 'sniffer');
+    expect(listKindBlocker(config, 'nets', 'domain'), 'sniffer');
+    for (final id in ['sites', 'nets', 'force']) {
+      expect(listKindBlocker(config, id, 'classical'), isNull);
+    }
+    expect(listKindBlocker(config, 'sites', 'domain'), isNull);
+    expect(listKindBlocker(config, 'nets', 'ipcidr'), isNull);
+    expect(listKindBlocker({'dns': null}, 'sites', 'ipcidr'), isNull);
+  });
 }

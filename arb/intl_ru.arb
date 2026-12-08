@@ -1263,5 +1263,14 @@
     "placeholders": {
       "number": {}
     }
-  }
+  },
+  "edBErrRequired": "Нужно для этого протокола",
+  "edBListKindBlocked": "Этот тип не подходит: список используется в настройках {section} профиля",
+  "@edBListKindBlocked": {
+    "placeholders": {
+      "section": {}
+    }
+  },
+  "edBErrUnsupported": "Ядро не знает такого значения",
+  "edBErrSsKey": "Ключ не подходит к этому шифру"
 }

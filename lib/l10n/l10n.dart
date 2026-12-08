@@ -7947,6 +7947,46 @@ class AppLocalizations {
       args: [number],
     );
   }
+
+  /// `Needed for this protocol`
+  String get edBErrRequired {
+    return Intl.message(
+      'Needed for this protocol',
+      name: 'edBErrRequired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This type doesn't fit: the profile's {section} settings use the list`
+  String edBListKindBlocked(Object section) {
+    return Intl.message(
+      'This type doesn\'t fit: the profile\'s $section settings use the list',
+      name: 'edBListKindBlocked',
+      desc: '',
+      args: [section],
+    );
+  }
+
+  /// `The core does not know this value`
+  String get edBErrUnsupported {
+    return Intl.message(
+      'The core does not know this value',
+      name: 'edBErrUnsupported',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The key does not fit this cipher`
+  String get edBErrSsKey {
+    return Intl.message(
+      'The key does not fit this cipher',
+      name: 'edBErrSsKey',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -191,4 +191,61 @@ void main() {
     );
     expect(repo.yaml, before);
   });
+
+  for (final (name, dns) in [
+    (
+      'nameserver-policy',
+      '{nameserver-policy: {"rule-set:ru-blocked": 1.1.1.1}}',
+    ),
+    ('fake-ip-filter', '{fake-ip-filter: ["rule-set:ru-blocked"]}'),
+    (
+      'fake-ip-filter rules',
+      '{fake-ip-filter-mode: rule, fake-ip-filter: ["RULE-SET,ru-blocked,real-ip"]}',
+    ),
+  ]) {
+    testWidgets('a list in DNS $name does not become an IP list', (
+      tester,
+    ) async {
+      final repo = FakeProfileEditRepo('dns: $dns\n$sampleProfile');
+      final before = repo.yaml;
+      await pumpEditorScreen(
+        tester,
+        const ListFormScreen(profileId: sampleProfileId, listId: 'ru-blocked'),
+        repo: repo,
+      );
+      const reason =
+          'Этот тип не подходит: список используется в настройках DNS профиля';
+      await tester.tap(find.text('IP'));
+      await tester.pumpAndSettle();
+      expect(find.text(reason), findsOneWidget);
+      await tester.tap(find.text('Сохранить'));
+      await tester.pumpAndSettle();
+      expect(repo.yaml, before);
+      expect(repo.writes, 0);
+
+      await tester.tap(find.text('Домены'));
+      await tester.pumpAndSettle();
+      expect(find.text(reason), findsNothing);
+    });
+  }
+
+  testWidgets('a DNS setting added while the form is open counts too', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo();
+    await pumpEditorScreen(
+      tester,
+      const ListFormScreen(profileId: sampleProfileId, listId: 'ru-blocked'),
+      repo: repo,
+    );
+    await tester.tap(find.text('IP'));
+    await tester.pumpAndSettle();
+    final before = repo.yaml =
+        'dns: {fake-ip-filter: ["rule-set:ru-blocked"]}\n$sampleProfile';
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Этот тип не подходит'), findsOneWidget);
+    expect(repo.yaml, before);
+    expect(repo.writes, 0);
+  });
 }

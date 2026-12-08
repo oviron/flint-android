@@ -1263,5 +1263,14 @@
     "placeholders": {
       "number": {}
     }
-  }
+  },
+  "edBErrRequired": "このプロトコルに必要です",
+  "edBListKindBlocked": "この種類は使えません: プロファイルの {section} 設定がこのリストを使っています",
+  "@edBListKindBlocked": {
+    "placeholders": {
+      "section": {}
+    }
+  },
+  "edBErrUnsupported": "コアはこの値を知りません",
+  "edBErrSsKey": "この暗号方式に合わない鍵です"
 }

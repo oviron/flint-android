@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:collection/collection.dart';
 
 /// Where a node field sits in the structured node form.
@@ -389,6 +391,11 @@ class NodeDraft {
         _put(out, f.path, v);
       }
     }
+    // The core refuses a VMess node without these two keys.
+    if (type == 'vmess' && isDirty) {
+      out.putIfAbsent('alterId', () => 0);
+      out.putIfAbsent('cipher', () => 'auto');
+    }
     return out;
   }
 
@@ -512,4 +519,137 @@ String nodeSummary(Map<String, dynamic> proxy) {
   if (server.isEmpty) return type;
   if (type.isEmpty) return server;
   return '$type · $server';
+}
+
+/// The Shadowsocks ciphers the core can create (sing-shadowsocks2's AEAD,
+/// 2022 and stream methods, and `none`).
+const ssCiphers = {
+  'none',
+  'aes-128-gcm',
+  'aes-192-gcm',
+  'aes-256-gcm',
+  'chacha20-ietf-poly1305',
+  'xchacha20-ietf-poly1305',
+  'chacha8-ietf-poly1305',
+  'xchacha8-ietf-poly1305',
+  'rabbit128-poly1305',
+  'aes-128-ccm',
+  'aes-192-ccm',
+  'aes-256-ccm',
+  'aes-128-gcm-siv',
+  'aes-256-gcm-siv',
+  'aegis-128l',
+  'aegis-256',
+  'aez-384',
+  'deoxys-ii-256-128',
+  'lea-128-gcm',
+  'lea-192-gcm',
+  'lea-256-gcm',
+  'ascon128',
+  'ascon128a',
+  '2022-blake3-aes-128-gcm',
+  '2022-blake3-aes-256-gcm',
+  '2022-blake3-chacha20-poly1305',
+  '2022-blake3-chacha8-poly1305',
+  '2022-blake3-aes-128-ccm',
+  '2022-blake3-aes-256-ccm',
+  'aes-128-ctr',
+  'aes-192-ctr',
+  'aes-256-ctr',
+  'aes-128-cfb',
+  'aes-192-cfb',
+  'aes-256-cfb',
+  'rc4-md5',
+  'chacha20-ietf',
+  'xchacha20',
+  'chacha20',
+};
+
+const _vmessCiphers = {
+  'auto',
+  'none',
+  'zero',
+  'aes-128-cfb',
+  'aes-128-gcm',
+  'chacha20-poly1305',
+};
+
+/// Why a field keeps a node from working: it is empty, the core does not
+/// know its value, or the key does not fit the Shadowsocks 2022 cipher.
+enum NodeProblem { required, unsupported, key }
+
+/// What keeps a node of the form's protocols from loading in the core or
+/// from ever connecting, by field id, as the core's adapters read it: a
+/// Shadowsocks cipher it knows and a password that fits it; a VLESS / VMess
+/// UUID; a Trojan or Hysteria2 password, and an obfuscation password with
+/// obfuscation; a TUIC token, or UUID and password. Other protocols are not
+/// checked.
+Map<String, NodeProblem> nodeProblems(NodeDraft d) {
+  final out = <String, NodeProblem>{};
+  bool need(String id) {
+    if (d.text(id).trim().isNotEmpty) return true;
+    out[id] = NodeProblem.required;
+    return false;
+  }
+
+  void among(String id, Set<String> known) {
+    if (!known.contains(d.text(id).trim())) out[id] = NodeProblem.unsupported;
+  }
+
+  switch (d.type) {
+    case 'ss':
+      if (need('ssCipher')) among('ssCipher', ssCiphers);
+      // `none` takes an empty password, but the key has to be there.
+      final cipher = d.text('ssCipher').trim();
+      final blankAllowed =
+          cipher == 'none' &&
+          d.original['password'] != null &&
+          !d.isChanged('password');
+      if (!blankAllowed &&
+          need('password') &&
+          !_fits2022(cipher, d.text('password').trim())) {
+        out['password'] = NodeProblem.key;
+      }
+    case 'vless':
+      need('uuid');
+    case 'vmess':
+      need('uuid');
+      // An empty one is saved as `auto`.
+      final cipher = d.text('vmessCipher').trim().toLowerCase();
+      if (cipher.isNotEmpty && !_vmessCiphers.contains(cipher)) {
+        out['vmessCipher'] = NodeProblem.unsupported;
+      }
+    case 'trojan':
+      need('password');
+    case 'hysteria2':
+      need('password');
+      if (d.text('obfs').trim().isNotEmpty) {
+        among('obfs', const {'salamander', 'gecko'});
+        need('obfsPassword');
+      }
+    case 'tuic':
+      if ('${d.original['token'] ?? ''}'.isEmpty) {
+        need('uuid');
+        need('password');
+      }
+  }
+  return out;
+}
+
+// A 2022 cipher takes base64 keys of its exact length, several (`:`) only
+// with AES.
+bool _fits2022(String cipher, String password) {
+  if (!cipher.startsWith('2022-blake3-') || !ssCiphers.contains(cipher)) {
+    return true;
+  }
+  final keys = password.split(':');
+  if (keys.length > 1 && cipher.contains('chacha')) return false;
+  final length = cipher.contains('aes-128') ? 16 : 32;
+  return keys.every((key) {
+    try {
+      return base64.decode(key).length == length;
+    } on FormatException {
+      return false;
+    }
+  });
 }

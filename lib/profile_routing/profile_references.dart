@@ -8,6 +8,7 @@ const _builtinPolicies = {
   'REJECT',
   'REJECT-DROP',
   'PASS',
+  'PASS-RULE',
   'GLOBAL',
   'COMPATIBLE',
 };
@@ -20,22 +21,32 @@ final _ruleSet = RegExp(r'RULE-SET\s*,\s*([^,()]+)');
 Iterable<String> ruleSetsIn(String line) =>
     _ruleSet.allMatches(line).map((m) => m.group(1)!.trim());
 
-/// The lists DNS and the sniffer name with `rule-set:<name>`, by section:
-/// `nameserver-policy` and `proxy-server-nameserver-policy` keys (a key can
-/// list several), `fake-ip-filter`, and the sniffer's domain and address
-/// lists.
-Map<String, Set<String>> settingRuleSets(Map<dynamic, dynamic> config) {
-  Iterable<String> refs(Object? entry) sync* {
-    final text = '$entry';
-    final at = text.indexOf('rule-set:');
-    if (at == -1) return;
-    for (final name in text.substring(at + 'rule-set:'.length).split(',')) {
-      if (name.trim().isNotEmpty) yield name.trim();
-    }
-  }
+const _snifferDomains = ['force-domain', 'skip-domain'];
+const _snifferAddresses = ['skip-src-address', 'skip-dst-address'];
 
+Iterable<String> _settingRefs(Object? entry) sync* {
+  const prefix = 'rule-set:';
+  final text = '$entry';
+  final at = text.toLowerCase().indexOf(prefix);
+  if (at == -1) return;
+  for (final name in text.substring(at + prefix.length).split(',')) {
+    if (name.trim().isNotEmpty) yield name.trim();
+  }
+}
+
+Set<String> _snifferSets(Map<dynamic, dynamic> config, List<String> keys) => {
+  if (config['sniffer'] case final Map<Object?, Object?> sniffer)
+    for (final key in keys)
+      if (sniffer[key] case final List<Object?> list)
+        for (final e in list) ..._settingRefs(e),
+};
+
+/// The lists DNS and the sniffer name, by section: `rule-set:<name>` in
+/// `nameserver-policy` and `proxy-server-nameserver-policy` keys (a key can
+/// list several), in `fake-ip-filter` (there also as `RULE-SET` rules), and
+/// in the sniffer's domain and address lists.
+Map<String, Set<String>> settingRuleSets(Map<dynamic, dynamic> config) {
   final dns = config['dns'];
-  final sniffer = config['sniffer'];
   return {
     'dns': {
       if (dns is Map) ...[
@@ -44,22 +55,12 @@ Map<String, Set<String>> settingRuleSets(Map<dynamic, dynamic> config) {
           'proxy-server-nameserver-policy',
         ])
           if (dns[key] case final Map<Object?, Object?> policy)
-            for (final k in policy.keys) ...refs(k),
+            for (final k in policy.keys) ..._settingRefs(k),
         if (dns['fake-ip-filter'] case final List<Object?> filter)
-          for (final e in filter) ...refs(e),
+          for (final e in filter) ...[..._settingRefs(e), ...ruleSetsIn('$e')],
       ],
     },
-    'sniffer': {
-      if (sniffer is Map)
-        for (final key in const [
-          'force-domain',
-          'skip-domain',
-          'skip-src-address',
-          'skip-dst-address',
-        ])
-          if (sniffer[key] case final List<Object?> list)
-            for (final e in list) ...refs(e),
-    },
+    'sniffer': _snifferSets(config, [..._snifferDomains, ..._snifferAddresses]),
   };
 }
 
@@ -205,6 +206,26 @@ BlockingUse? listUseIn(String yaml, String id) {
   }
   for (final e in settingRuleSets(doc).entries) {
     if (e.value.contains(id)) return SectionUse(e.key);
+  }
+  return null;
+}
+
+/// The section (`dns` or `sniffer`) whose use of list [id] does not take a
+/// list of [behavior], or null: the core refuses an IP list where domains
+/// are expected and a domain list where addresses are; a mixed one fits both.
+String? listKindBlocker(
+  Map<dynamic, dynamic> config,
+  String id,
+  String? behavior,
+) {
+  switch (behavior) {
+    case 'ipcidr':
+      if (settingRuleSets(config)['dns']!.contains(id)) return 'dns';
+      if (_snifferSets(config, _snifferDomains).contains(id)) return 'sniffer';
+    case 'domain':
+      if (_snifferSets(config, _snifferAddresses).contains(id)) {
+        return 'sniffer';
+      }
   }
   return null;
 }

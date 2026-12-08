@@ -101,11 +101,14 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
     }
     if (d.text('server').trim().isEmpty) _errors['server'] = l10n.edBErrServer;
     final port = int.tryParse(d.text('port').trim());
-    if (port == null || port < 1 || port > 65535) {
+    // Hysteria2 may have a range of ports (`ports`) instead.
+    final portless =
+        d.text('port').trim().isEmpty && d.original['ports'] != null;
+    if (!portless && (port == null || port < 1 || port > 65535)) {
       _errors['port'] = l10n.edBErrPort;
     }
     setState(() {});
-    return _errors.isEmpty;
+    return _errors.isEmpty && nodeProblems(d).isEmpty;
   }
 
   Future<bool> _save() async {
@@ -255,7 +258,11 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
               label: l10n.actionSave,
               large: true,
               busy: _saving,
-              onPressed: d == null || _saving ? null : _save,
+              // A node the core would refuse is not saved: the fields
+              // that keep it say why.
+              onPressed: d == null || _saving || nodeProblems(d).isNotEmpty
+                  ? null
+                  : _save,
             ),
           ],
         ),
@@ -270,6 +277,9 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
     final tls = d.fieldsIn(NodeSection.tls);
     final transport = d.fieldsIn(NodeSection.transport);
     final extra = d.fieldsIn(NodeSection.extra);
+    // A problem keeps the section open: it says why saving is off.
+    final problems = nodeProblems(d);
+    final extraOpen = _extraOpen || extra.any((f) => problems[f.id] != null);
     return ListView(
       padding: const EdgeInsets.fromLTRB(
         IskraSpace.pageX,
@@ -316,6 +326,7 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
               SelectField(
                 label: _label(l10n, f.id),
                 value: _display(d, f),
+                error: _problemText(l10n, nodeProblems(d)[f.id]),
                 onTap: () => _pickChoice(l10n, d, f),
               ),
           ],
@@ -342,10 +353,10 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
                 _foldRow(
                   title: l10n.edBMoreOptions,
                   summary: _extraSummary(d, extra),
-                  open: _extraOpen,
+                  open: extraOpen,
                   onTap: () => setState(() => _extraOpen = !_extraOpen),
                 ),
-                if (_extraOpen)
+                if (extraOpen)
                   for (final f in extra) _fieldRow(l10n, d, f),
               ],
             ],
@@ -377,7 +388,7 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
       controller: _controllers[id],
       mono: mono,
       obscure: secret && !shown,
-      error: _errors[id],
+      error: _errors[id] ?? _problemText(l10n, nodeProblems(d)[id]),
       keyboardType: keyboardType,
       inputFormatters: keyboardType == TextInputType.number
           ? [FilteringTextInputFormatter.digitsOnly]
@@ -462,6 +473,7 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
     final secret = f.kind == NodeFieldKind.secret;
     return IskraRow(
       title: label,
+      subtitle: _problemText(l10n, nodeProblems(d)[f.id]),
       trailing: IskraTrailing.value(
         value.isEmpty
             ? l10n.edBNotSet
@@ -475,6 +487,14 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
           : _editText(l10n, d, f),
     );
   }
+
+  String? _problemText(AppLocalizations l10n, NodeProblem? problem) =>
+      switch (problem) {
+        NodeProblem.required => l10n.edBErrRequired,
+        NodeProblem.unsupported => l10n.edBErrUnsupported,
+        NodeProblem.key => l10n.edBErrSsKey,
+        null => null,
+      };
 
   Future<void> _pickChoice(
     AppLocalizations l10n,
@@ -572,18 +592,41 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
 class SelectField extends StatelessWidget {
   final String label;
   final String value;
+
+  /// Red line under the box, like a text field's error.
+  final String? error;
   final VoidCallback? onTap;
 
   const SelectField({
     super.key,
     required this.label,
     required this.value,
+    this.error,
     this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final t = context.iskra;
+    final message = error;
+    if (message == null) return _box(t);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _box(t),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+          child: Text(
+            message,
+            style: IskraType.caption.copyWith(color: t.danger),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _box(IskraTokens t) {
     return Semantics(
       button: onTap != null,
       label: label,

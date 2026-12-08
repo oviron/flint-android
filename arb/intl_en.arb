@@ -1263,5 +1263,14 @@
     "placeholders": {
       "number": {}
     }
-  }
+  },
+  "edBErrRequired": "Needed for this protocol",
+  "edBListKindBlocked": "This type doesn't fit: the profile's {section} settings use the list",
+  "@edBListKindBlocked": {
+    "placeholders": {
+      "section": {}
+    }
+  },
+  "edBErrUnsupported": "The core does not know this value",
+  "edBErrSsKey": "The key does not fit this cipher"
 }

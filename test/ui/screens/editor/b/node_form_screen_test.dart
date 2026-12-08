@@ -124,6 +124,11 @@ void main() {
       find.descendant(of: _field('Название'), matching: find.byType(TextField)),
       'qde',
     );
+    await tester.enterText(
+      find.descendant(of: _field('UUID'), matching: find.byType(TextField)),
+      '00000000-0000-4000-8000-00000000000a',
+    );
+    await tester.pump();
     await tester.tap(find.text('Сохранить'));
     await tester.pumpAndSettle();
     expect(find.text('Такое имя уже есть'), findsOneWidget);
@@ -150,6 +155,7 @@ void main() {
       find.descendant(of: _field('UUID'), matching: find.byType(TextField)),
       '00000000-0000-4000-8000-00000000000a',
     );
+    await tester.pump();
     await tester.tap(find.text('Сохранить'));
     await tester.pumpAndSettle();
     expect(_node(repo, 'hand-made'), {
@@ -177,5 +183,64 @@ void main() {
     await state.maybePop();
     await tester.pumpAndSettle();
     expect(find.text('Сохранить изменения?'), findsOneWidget);
+  });
+
+  testWidgets('a Shadowsocks node without a cipher is not saved', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo();
+    await pumpEditorScreen(
+      tester,
+      const NodeFormScreen(profileId: sampleProfileId),
+      repo: repo,
+    );
+    Future<void> fill(String label, String text) async {
+      await tester.enterText(
+        find.descendant(of: _field(label), matching: find.byType(TextField)),
+        text,
+      );
+      await tester.pump();
+    }
+
+    bool canSave() =>
+        tester
+            .widget<IskraButton>(find.widgetWithText(IskraButton, 'Сохранить'))
+            .onPressed !=
+        null;
+
+    await tester.tap(find.text('VLESS'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Shadowsocks'));
+    await tester.pumpAndSettle();
+    await fill('Название', 'shadow');
+    await fill('Адрес', '192.0.2.1');
+    await fill('Пароль', 'made-up');
+    expect(find.text('Нужно для этого протокола'), findsOneWidget);
+    expect(canSave(), isFalse);
+
+    // Saving on the way out does not get around it.
+    await tester.state<NavigatorState>(find.byType(Navigator).first).maybePop();
+    await tester.pumpAndSettle();
+    expect(find.text('Сохранить изменения?'), findsOneWidget);
+    await tester.tap(find.text('Сохранить').last);
+    await tester.pumpAndSettle();
+    expect(repo.yaml, sampleProfile);
+    expect(repo.writes, 0);
+
+    await tester.tap(find.text('Шифр'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2022-blake3-aes-128-gcm'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ключ не подходит к этому шифру'), findsOneWidget);
+    expect(canSave(), isFalse);
+
+    await tester.tap(find.text('Шифр'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('aes-128-gcm'));
+    await tester.pumpAndSettle();
+    expect(canSave(), isTrue);
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(_node(repo, 'shadow')['cipher'], 'aes-128-gcm');
   });
 }

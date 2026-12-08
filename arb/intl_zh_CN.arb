@@ -1263,5 +1263,14 @@
     "placeholders": {
       "number": {}
     }
-  }
+  },
+  "edBErrRequired": "此协议需要填写",
+  "edBListKindBlocked": "此类型不适用：配置的 {section} 设置使用了该列表",
+  "@edBListKindBlocked": {
+    "placeholders": {
+      "section": {}
+    }
+  },
+  "edBErrUnsupported": "核心不支持此值",
+  "edBErrSsKey": "密钥与此加密方式不匹配"
 }
