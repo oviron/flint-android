@@ -632,6 +632,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "нет групп для выбора",
     ),
     "homeNoInternet": MessageLookupByLibrary.simpleMessage("Нет интернета"),
+    "homeNoServersNotice": MessageLookupByLibrary.simpleMessage(
+      "В профиле нет серверов — трафик пойдёт по правилам напрямую",
+    ),
     "homeNodes": m23,
     "homeOff": MessageLookupByLibrary.simpleMessage("Отключено"),
     "homeOnboardText": MessageLookupByLibrary.simpleMessage(
@@ -690,6 +693,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeStepLink": MessageLookupByLibrary.simpleMessage("Ссылка распознана"),
     "homeStepLinkFailed": MessageLookupByLibrary.simpleMessage("не распознана"),
     "homeStepNoAnswer": MessageLookupByLibrary.simpleMessage("нет ответа"),
+    "homeStepNoServers": MessageLookupByLibrary.simpleMessage("нет серверов"),
     "homeStepNotApplied": MessageLookupByLibrary.simpleMessage("не применён"),
     "homeStepNotGranted": MessageLookupByLibrary.simpleMessage("не выдано"),
     "homeStepNotNeeded": MessageLookupByLibrary.simpleMessage("не нужно"),

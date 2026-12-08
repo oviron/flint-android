@@ -1058,5 +1058,7 @@
     "placeholders": {
       "name": {}
     }
-  }
+  },
+  "homeNoServersNotice": "プロファイルにサーバーがありません — 通信はルールに従って直接送られます",
+  "homeStepNoServers": "サーバーなし"
 }

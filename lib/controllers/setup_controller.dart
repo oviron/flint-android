@@ -159,6 +159,7 @@ extension SetupControllerExt on AppController {
     if (!force && !await needSetup()) {
       return true;
     }
+    var noServers = false;
     final outcome = await loadingRun<ApplyOutcome>(
       () => applyInTurn(
         globalState.setupQueue,
@@ -177,13 +178,14 @@ extension SetupControllerExt on AppController {
           // Only an answer can show the profile has no servers.
           if (groups == null) throw const CoreNoAnswer('getProxies');
           await updateProviders();
-          _checkHasProxy(groups);
+          noServers = !profileHasServers(groups);
         },
         finish: (attempted, failure) {
           _ref.read(profileApplyResultProvider.notifier).put((
             profileId: attempted,
             failure: failure,
             unanswered: failure == coreNoReply,
+            noServers: failure == null && noServers,
           ));
           return _ref
               .read(profileSwitchGuardProvider)
@@ -202,6 +204,10 @@ extension SetupControllerExt on AppController {
     if (outcome == null) return false;
     switch (outcome) {
       case ApplyDone(:final refusal):
+        // Valid and taken by the core, just without a server to go through.
+        if (noServers) {
+          globalState.showNotifier(appLocalizations.homeNoServersNotice);
+        }
         if (refusal != null) {
           final kept =
               _ref.read(profilesProvider).getProfile(refusal.kept)?.realLabel ??
@@ -231,28 +237,6 @@ extension SetupControllerExt on AppController {
           await updateStatus(false);
         }
         return false;
-    }
-  }
-
-  void _checkHasProxy(List<Group> groups) {
-    if (groups.isEmpty) {
-      throw appLocalizations.noProxy;
-    }
-    final hasProxy = groups.any(
-      (g) => g.all.any(
-        (p) => ![
-          'Selector',
-          'URLTest',
-          'Fallback',
-          'LoadBalance',
-          'Direct',
-          'Reject',
-          'Pass',
-        ].contains(p.type),
-      ),
-    );
-    if (!hasProxy) {
-      throw appLocalizations.noProxy;
     }
   }
 
@@ -650,3 +634,21 @@ Future<ApplyOutcome> applyInTurn(
   }
   return finish(attempted, failure);
 });
+
+/// Whether a profile the core took has a server to go through. A profile of
+/// only DIRECT, REJECT and groups is valid: its traffic follows the rules
+/// directly.
+bool profileHasServers(List<Group> groups) => groups.any(
+  (g) => g.all.any(
+    (p) => ![
+      'Selector',
+      'URLTest',
+      'Fallback',
+      'LoadBalance',
+      'Relay',
+      'Direct',
+      'Reject',
+      'Pass',
+    ].contains(p.type),
+  ),
+);

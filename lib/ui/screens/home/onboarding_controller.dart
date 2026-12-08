@@ -59,6 +59,10 @@ class OnboardingState {
   /// Why the link did not import.
   final String? reason;
 
+  /// The profile was applied but has no server: traffic follows its rules
+  /// directly.
+  final bool noServers;
+
   /// The start brought up only the proxy port («Только порт»): no VPN and
   /// no Android permission to claim.
   final bool portOnly;
@@ -69,6 +73,7 @@ class OnboardingState {
     this.editing = false,
     this.label,
     this.portOnly = false,
+    this.noServers = false,
     this.steps = const {},
     this.linkValue,
     this.serverName,
@@ -91,11 +96,13 @@ class OnboardingState {
     OnboardingError? error,
     String? reason,
     bool? portOnly,
+    bool? noServers,
   }) => OnboardingState(
     active: active,
     text: text,
     label: label,
     portOnly: portOnly ?? this.portOnly,
+    noServers: noServers ?? this.noServers,
     steps: {...this.steps, ...?steps},
     linkValue: linkValue ?? this.linkValue,
     serverName: serverName ?? this.serverName,
@@ -145,13 +152,15 @@ class _AppOnboardingPort implements OnboardingPort {
     // Selecting the profile applies it (fullSetup); wait for that apply
     // instead of running a second one. Already selected (a retry), it is
     // applied again directly.
-    final applied = Completer<({String? failure, bool unanswered})>();
+    final applied =
+        Completer<({String? failure, bool unanswered, bool noServers})>();
     final sub = _ref.listen(profileApplyResultProvider, (_, next) {
       if (next != null && next.profileId == profile.id) {
         if (!applied.isCompleted) {
           applied.complete((
             failure: next.failure,
             unanswered: next.unanswered,
+            noServers: next.noServers,
           ));
         }
       }
@@ -192,24 +201,30 @@ class Activation {
   final String? failure;
   final bool kept;
 
-  const Activation(this.failure, {this.kept = false});
+  /// Applied, but without a server: not a failure.
+  final bool noServers;
+
+  const Activation(this.failure, {this.kept = false, this.noServers = false});
 }
 
 /// Waits for the core's verdict on an imported profile. Only a refusal
 /// removes it. A wait that runs out, or a core that did not reply, keeps
 /// the saved and validated profile, to be applied again.
 Future<Activation> settleImported({
-  required Future<({String? failure, bool unanswered})> applied,
+  required Future<({String? failure, bool unanswered, bool noServers})> applied,
   required Duration wait,
   required Future<void> Function() discard,
   required String timeoutReason,
 }) async {
   final result = await applied.timeout(
     wait,
-    onTimeout: () => (failure: timeoutReason, unanswered: true),
+    onTimeout: () =>
+        (failure: timeoutReason, unanswered: true, noServers: false),
   );
   final failure = result.failure;
-  if (failure == null) return const Activation(null);
+  if (failure == null) {
+    return Activation(null, noServers: result.noServers);
+  }
   if (result.unanswered) return Activation(failure, kept: true);
   await discard();
   return Activation(failure);
@@ -319,6 +334,7 @@ class Onboarding extends Notifier<OnboardingState> {
     }
     state = state.copyWith(
       steps: {OnboardingStep.link: OnboardingStepState.ok},
+      noServers: activation.noServers,
     );
     await _connect(run);
   }

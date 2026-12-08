@@ -7551,6 +7551,26 @@ class AppLocalizations {
       args: [name],
     );
   }
+
+  /// `The profile has no servers — traffic follows its rules directly`
+  String get homeNoServersNotice {
+    return Intl.message(
+      'The profile has no servers — traffic follows its rules directly',
+      name: 'homeNoServersNotice',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `no servers`
+  String get homeStepNoServers {
+    return Intl.message(
+      'no servers',
+      name: 'homeStepNoServers',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

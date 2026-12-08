@@ -106,10 +106,12 @@ final profileSwitchGuardProvider = Provider<ProfileSwitchGuard>(
 /// selected.
 /// [unanswered]: the core did not reply, which says nothing about the
 /// profile.
+/// [noServers]: applied, but the profile has no server to go through.
 typedef ProfileApplyResult = ({
   int? profileId,
   String? failure,
   bool unanswered,
+  bool noServers,
 });
 
 class ProfileApplyResults extends Notifier<ProfileApplyResult?> {

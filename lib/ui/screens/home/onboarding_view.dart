@@ -403,7 +403,8 @@ class OnboardingSteps extends StatelessWidget {
     String? value(OnboardingStep step) {
       final s = state.step(step);
       return switch ((step, s)) {
-        (OnboardingStep.link, OnboardingStepState.ok) => state.linkValue,
+        (OnboardingStep.link, OnboardingStepState.ok) =>
+          state.noServers ? l10n.homeStepNoServers : state.linkValue,
         (OnboardingStep.link, OnboardingStepState.failed) =>
           state.error == OnboardingError.noReply
               ? l10n.homeStepNotApplied

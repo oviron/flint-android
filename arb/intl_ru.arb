@@ -1058,5 +1058,7 @@
     "placeholders": {
       "name": {}
     }
-  }
+  },
+  "homeNoServersNotice": "В профиле нет серверов — трафик пойдёт по правилам напрямую",
+  "homeStepNoServers": "нет серверов"
 }

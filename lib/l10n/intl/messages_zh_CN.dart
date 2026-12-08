@@ -469,6 +469,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeNoGroups": MessageLookupByLibrary.simpleMessage("配置加载后将显示分组"),
     "homeNoGroupsToPick": MessageLookupByLibrary.simpleMessage("没有可选的分组"),
     "homeNoInternet": MessageLookupByLibrary.simpleMessage("无网络"),
+    "homeNoServersNotice": MessageLookupByLibrary.simpleMessage(
+      "配置中没有服务器 — 流量将按规则直连",
+    ),
     "homeNodes": m23,
     "homeOff": MessageLookupByLibrary.simpleMessage("已断开"),
     "homeOnboardText": MessageLookupByLibrary.simpleMessage(
@@ -507,6 +510,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeStepLink": MessageLookupByLibrary.simpleMessage("已识别链接"),
     "homeStepLinkFailed": MessageLookupByLibrary.simpleMessage("无法识别"),
     "homeStepNoAnswer": MessageLookupByLibrary.simpleMessage("无响应"),
+    "homeStepNoServers": MessageLookupByLibrary.simpleMessage("没有服务器"),
     "homeStepNotApplied": MessageLookupByLibrary.simpleMessage("未应用"),
     "homeStepNotGranted": MessageLookupByLibrary.simpleMessage("未授予"),
     "homeStepNotNeeded": MessageLookupByLibrary.simpleMessage("无需"),

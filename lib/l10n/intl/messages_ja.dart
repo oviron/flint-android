@@ -526,6 +526,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "homeNoGroupsToPick": MessageLookupByLibrary.simpleMessage("選べるグループがありません"),
     "homeNoInternet": MessageLookupByLibrary.simpleMessage("インターネットなし"),
+    "homeNoServersNotice": MessageLookupByLibrary.simpleMessage(
+      "プロファイルにサーバーがありません — 通信はルールに従って直接送られます",
+    ),
     "homeNodes": m23,
     "homeOff": MessageLookupByLibrary.simpleMessage("切断中"),
     "homeOnboardText": MessageLookupByLibrary.simpleMessage(
@@ -568,6 +571,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeStepLink": MessageLookupByLibrary.simpleMessage("リンクを認識"),
     "homeStepLinkFailed": MessageLookupByLibrary.simpleMessage("認識できません"),
     "homeStepNoAnswer": MessageLookupByLibrary.simpleMessage("応答なし"),
+    "homeStepNoServers": MessageLookupByLibrary.simpleMessage("サーバーなし"),
     "homeStepNotApplied": MessageLookupByLibrary.simpleMessage("未適用"),
     "homeStepNotGranted": MessageLookupByLibrary.simpleMessage("未許可"),
     "homeStepNotNeeded": MessageLookupByLibrary.simpleMessage("不要"),

@@ -4,6 +4,7 @@ import 'package:flint/common/future.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/core/interface.dart';
 import 'package:flint/enum/enum.dart';
+import 'package:flint/models/models.dart';
 import 'package:flint/providers/profile_refusal.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/screens/home/home_view.dart';
@@ -89,18 +90,6 @@ void main() {
       );
       expect((back as ApplyRollback).keep, 1);
     });
-
-    // An empty profile passes the core and fails the proxy check after it;
-    // the way back is still the profile that fully worked.
-    test('a profile the core took but that has no proxy still goes back', () {
-      final back = guard.finish(
-        attempted: 2,
-        current: 2,
-        failure: 'no proxy',
-        profileIds: ids,
-      );
-      expect((back as ApplyRollback).keep, 1);
-    });
   });
 
   // Before: the group check ran after the queue, so an overlapping apply
@@ -150,6 +139,35 @@ void main() {
       ]);
     },
   );
+
+  group('servers in a profile', () {
+    Group g(String name, List<(String, String)> members) => Group(
+      name: name,
+      type: GroupType.Selector,
+      all: [for (final (n, t) in members) Proxy(name: n, type: t)],
+    );
+
+    test('a node of any proxy type is a server', () {
+      expect(
+        profileHasServers([
+          g('VPN', [('auto', 'URLTest'), ('qde', 'Vless')]),
+        ]),
+        isTrue,
+      );
+    });
+
+    // A DIRECT/REJECT-only profile («Пустой профиль») is valid: the core
+    // took it, traffic follows the rules directly.
+    test('only DIRECT, REJECT or groups, or no groups, is no server', () {
+      expect(profileHasServers(const []), isFalse);
+      expect(
+        profileHasServers([
+          g('GLOBAL', [('DIRECT', 'Direct'), ('REJECT', 'Reject')]),
+        ]),
+        isFalse,
+      );
+    });
+  });
 
   test(
     'a group read the core did not answer is no answer, not «no servers»',

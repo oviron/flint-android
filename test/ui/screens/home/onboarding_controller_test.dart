@@ -61,6 +61,7 @@ class _FakePort implements OnboardingPort {
   }
 
   bool activateKept = false;
+  bool activateNoServers = false;
   int activations = 0;
 
   @override
@@ -69,7 +70,11 @@ class _FakePort implements OnboardingPort {
     activations++;
     final failure = activateFailure;
     activateFailure = null;
-    return Activation(failure, kept: activateKept);
+    return Activation(
+      failure,
+      kept: activateKept,
+      noServers: activateNoServers,
+    );
   }
 
   @override
@@ -270,11 +275,32 @@ void main() {
     },
   );
 
+  test('a profile with no servers is applied, not a failure', () async {
+    port.activateNoServers = true;
+    await flow().submit(_link);
+    expect(state().error, isNull);
+    expect(port.tunnel.starts, 1);
+    expect(port.verifies, 1);
+  });
+
+  test('the link step says the profile has no servers', () async {
+    port
+      ..activateNoServers = true
+      ..verdicts.add(false);
+    await flow().submit(_link);
+    expect(state().noServers, isTrue);
+    expect(state().step(OnboardingStep.link), OnboardingStepState.ok);
+  });
+
   group('waiting for the apply', () {
     test('a refusal removes the imported profile', () async {
       var discarded = 0;
       final result = await settleImported(
-        applied: Future.value((failure: 'bad key', unanswered: false)),
+        applied: Future.value((
+          failure: 'bad key',
+          unanswered: false,
+          noServers: false,
+        )),
         wait: const Duration(seconds: 1),
         discard: () async => discarded++,
         timeoutReason: 'late',
@@ -286,14 +312,15 @@ void main() {
 
     test('a timeout keeps the profile the core is still applying', () async {
       var discarded = 0;
-      final applied = Completer<({String? failure, bool unanswered})>();
+      final applied =
+          Completer<({String? failure, bool unanswered, bool noServers})>();
       final result = await settleImported(
         applied: applied.future,
         wait: const Duration(milliseconds: 10),
         discard: () async => discarded++,
         timeoutReason: 'late',
       );
-      applied.complete((failure: null, unanswered: false));
+      applied.complete((failure: null, unanswered: false, noServers: false));
       expect(result.failure, 'late');
       expect(result.kept, isTrue);
       expect(discarded, 0);
@@ -304,7 +331,11 @@ void main() {
     test('no reply from the core keeps the saved profile', () async {
       var discarded = 0;
       final result = await settleImported(
-        applied: Future.value((failure: 'No reply', unanswered: true)),
+        applied: Future.value((
+          failure: 'No reply',
+          unanswered: true,
+          noServers: false,
+        )),
         wait: const Duration(seconds: 1),
         discard: () async => discarded++,
         timeoutReason: 'late',

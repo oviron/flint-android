@@ -622,6 +622,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "no groups to pick from",
     ),
     "homeNoInternet": MessageLookupByLibrary.simpleMessage("No internet"),
+    "homeNoServersNotice": MessageLookupByLibrary.simpleMessage(
+      "The profile has no servers — traffic follows its rules directly",
+    ),
     "homeNodes": m23,
     "homeOff": MessageLookupByLibrary.simpleMessage("Disconnected"),
     "homeOnboardText": MessageLookupByLibrary.simpleMessage(
@@ -678,6 +681,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "not recognised",
     ),
     "homeStepNoAnswer": MessageLookupByLibrary.simpleMessage("no answer"),
+    "homeStepNoServers": MessageLookupByLibrary.simpleMessage("no servers"),
     "homeStepNotApplied": MessageLookupByLibrary.simpleMessage("not applied"),
     "homeStepNotGranted": MessageLookupByLibrary.simpleMessage("not granted"),
     "homeStepNotNeeded": MessageLookupByLibrary.simpleMessage("not needed"),

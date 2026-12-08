@@ -1058,5 +1058,7 @@
     "placeholders": {
       "name": {}
     }
-  }
+  },
+  "homeNoServersNotice": "配置中没有服务器 — 流量将按规则直连",
+  "homeStepNoServers": "没有服务器"
 }
