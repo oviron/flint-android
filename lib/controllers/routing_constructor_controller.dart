@@ -102,6 +102,7 @@ extension RoutingConstructorController on AppController {
           : null,
       changedMeanwhile: appLocalizations.edBProfileChangedMeanwhile,
       applyRefused: appLocalizations.edBApplyRefused,
+      keptNewer: appLocalizations.edBApplyRefusedKeptNewer,
     );
     if (error != null) return error;
     if (!active) _touchProfile(profileId);

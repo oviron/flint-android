@@ -1227,5 +1227,6 @@
     "placeholders": {
       "group": {}
     }
-  }
+  },
+  "edBApplyRefusedKeptNewer": "この変更ではプロファイルが起動せず、その間にファイルが更新されました。新しいファイルを残します"
 }

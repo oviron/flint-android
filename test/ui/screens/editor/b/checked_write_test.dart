@@ -30,6 +30,7 @@ void main() {
     apply: applyResults == null ? null : () async => applyResults[applies++],
     changedMeanwhile: 'changed',
     applyRefused: 'refused to start',
+    keptNewer: 'kept the newer file',
   );
 
   test('a file the core refuses is not written', () async {
@@ -93,5 +94,32 @@ void main() {
     );
     expect(runs, isTrue);
     expect(reverted, isFalse);
+  });
+
+  test('a rollback keeps a file updated after this save', () async {
+    final error = await checkedProfileWrite(
+      previous: 'old',
+      next: 'new',
+      read: () async => file,
+      validate: (_) async => '',
+      write: (text) async {
+        writes.add(text);
+        file = text;
+      },
+      validateBuilt: () async => '',
+      apply: () async {
+        applies++;
+        // A subscription update lands while the core starts the save.
+        file = 'updated by a subscription';
+        return false;
+      },
+      changedMeanwhile: 'changed',
+      applyRefused: 'refused to start',
+      keptNewer: 'kept the newer file',
+    );
+    expect(error, 'kept the newer file');
+    expect(file, 'updated by a subscription');
+    expect(writes, ['new']);
+    expect(applies, 1);
   });
 }

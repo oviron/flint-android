@@ -407,6 +407,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBApplyRefused": MessageLookupByLibrary.simpleMessage(
       "この変更ではプロファイルが起動しませんでした。以前のものが動作を続けます",
     ),
+    "edBApplyRefusedKeptNewer": MessageLookupByLibrary.simpleMessage(
+      "この変更ではプロファイルが起動せず、その間にファイルが更新されました。新しいファイルを残します",
+    ),
     "edBBlockedCascade": m6,
     "edBBlockedGroupChain": m7,
     "edBBlockedGroupFallback": MessageLookupByLibrary.simpleMessage(

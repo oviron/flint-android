@@ -379,6 +379,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBApplyRefused": MessageLookupByLibrary.simpleMessage(
       "此修改后配置未能启动，仍在运行之前的配置",
     ),
+    "edBApplyRefusedKeptNewer": MessageLookupByLibrary.simpleMessage(
+      "此修改后配置未能启动，且文件在此期间已更新：保留新文件",
+    ),
     "edBBlockedCascade": m6,
     "edBBlockedGroupChain": m7,
     "edBBlockedGroupFallback": MessageLookupByLibrary.simpleMessage(

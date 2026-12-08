@@ -475,6 +475,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBApplyRefused": MessageLookupByLibrary.simpleMessage(
       "the profile did not start with this change; the previous one keeps running",
     ),
+    "edBApplyRefusedKeptNewer": MessageLookupByLibrary.simpleMessage(
+      "the profile did not start with this change, and the file was updated meanwhile: the newer file stays",
+    ),
     "edBBlockedCascade": m6,
     "edBBlockedGroupChain": m7,
     "edBBlockedGroupFallback": MessageLookupByLibrary.simpleMessage(

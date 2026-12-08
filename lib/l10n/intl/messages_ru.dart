@@ -481,6 +481,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBApplyRefused": MessageLookupByLibrary.simpleMessage(
       "профиль с этой правкой не запустился, работает прежний",
     ),
+    "edBApplyRefusedKeptNewer": MessageLookupByLibrary.simpleMessage(
+      "профиль с этой правкой не запустился, а файл тем временем обновился: оставлен новый",
+    ),
     "edBBlockedCascade": m6,
     "edBBlockedGroupChain": m7,
     "edBBlockedGroupFallback": MessageLookupByLibrary.simpleMessage(

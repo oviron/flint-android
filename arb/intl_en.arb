@@ -1227,5 +1227,6 @@
     "placeholders": {
       "group": {}
     }
-  }
+  },
+  "edBApplyRefusedKeptNewer": "the profile did not start with this change, and the file was updated meanwhile: the newer file stays"
 }

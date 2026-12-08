@@ -7,6 +7,8 @@
 /// subscription update meanwhile) is not overwritten.
 ///
 /// Returns the reason it was not written, or null when [next] was written.
+/// A rollback puts [previous] back only while the file is still [next];
+/// otherwise the newer file stays and [keptNewer] says so.
 /// [validate] and [validateBuilt] return '' when the core accepts and may
 /// throw; [validateBuilt] builds from the file as written. [apply] is null
 /// for a profile that is not running and returns whether the start worked.
@@ -20,6 +22,7 @@ Future<String?> checkedProfileWrite({
   Future<bool> Function()? apply,
   required String changedMeanwhile,
   required String applyRefused,
+  required String keptNewer,
 }) async {
   final String error;
   try {
@@ -37,10 +40,14 @@ Future<String?> checkedProfileWrite({
     built = '$e';
   }
   if (built.isNotEmpty) {
+    if (await read() != next) return keptNewer;
     await write(previous);
     return built;
   }
   if (apply == null || await apply()) return null;
+  // Put back only what this save wrote: a file updated since (a
+  // subscription update during the apply) is newer than both and stays.
+  if (await read() != next) return keptNewer;
   await write(previous);
   await apply();
   return applyRefused;

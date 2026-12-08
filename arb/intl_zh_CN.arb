@@ -1227,5 +1227,6 @@
     "placeholders": {
       "group": {}
     }
-  }
+  },
+  "edBApplyRefusedKeptNewer": "此修改后配置未能启动，且文件在此期间已更新：保留新文件"
 }

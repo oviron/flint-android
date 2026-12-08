@@ -7887,6 +7887,16 @@ class AppLocalizations {
       args: [group],
     );
   }
+
+  /// `the profile did not start with this change, and the file was updated meanwhile: the newer file stays`
+  String get edBApplyRefusedKeptNewer {
+    return Intl.message(
+      'the profile did not start with this change, and the file was updated meanwhile: the newer file stays',
+      name: 'edBApplyRefusedKeptNewer',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {
