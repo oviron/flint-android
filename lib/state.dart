@@ -12,6 +12,7 @@ import 'package:flint/plugins/service.dart';
 import 'package:flint/providers/app.dart';
 import 'package:flint/providers/config.dart';
 import 'package:flint/providers/database.dart';
+import 'package:flint/services/routing_model.dart';
 import 'package:flint/widgets/dialog.dart';
 import 'package:flint/widgets/list.dart';
 import 'package:flutter/material.dart';
@@ -34,6 +35,7 @@ class GlobalState {
   final navigatorKey = GlobalKey<NavigatorState>();
   Timer? timer;
   bool isPre = true;
+  bool isCanary = false;
   late final String coreSHA256;
   late final PackageInfo packageInfo;
   late Measure measure;
@@ -77,6 +79,7 @@ class GlobalState {
   Future<ProviderContainer> init(int version) async {
     coreSHA256 = const String.fromEnvironment('CORE_SHA256');
     isPre = const String.fromEnvironment('APP_ENV') != 'stable';
+    isCanary = const String.fromEnvironment('APP_ENV') == 'canary';
     await _initDynamicColor();
     return await _initData(version);
   }
@@ -103,6 +106,7 @@ class GlobalState {
     );
     final appStateOverrides = buildAppStateOverrides(appState);
     packageInfo = await PackageInfo.fromPlatform();
+    routingOwnPackageSentinel = packageInfo.packageName;
     final configMap = await preferences.getConfigMap();
     final config = await migration.migrationIfNeeded(
       configMap,

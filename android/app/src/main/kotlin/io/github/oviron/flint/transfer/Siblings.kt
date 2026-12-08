@@ -5,11 +5,16 @@ import android.content.pm.PackageManager
 import android.os.Build
 import java.security.MessageDigest
 
-// The other local build of this app: the CI release and a build from the dev machine.
+// The other local builds of this app: the CI release, the CI canary and a build
+// from the dev machine. The first one installed, in this order, is the sibling.
 object Siblings {
     const val ACTION_EXPORT = "io.github.oviron.flint.action.EXPORT_DATA"
 
-    private val packages = listOf("io.github.oviron.flint", "io.github.oviron.flint.dev")
+    private val packages = listOf(
+        "io.github.oviron.flint",
+        "io.github.oviron.flint.canary",
+        "io.github.oviron.flint.dev",
+    )
 
     // SHA-256 of the release key and of the dev machine's debug key.
     private val certs = listOf(

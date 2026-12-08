@@ -632,6 +632,42 @@ rules:
     });
   });
 
+  group('own-package sentinel', () {
+    const y = '''
+tun:
+  exclude-package: [com.a]
+proxy-groups:
+  - {name: PROXY, type: select, proxies: [DIRECT]}
+rules:
+  - MATCH,PROXY
+''';
+
+    tearDown(() => routingOwnPackageSentinel = 'io.github.oviron.flint');
+
+    test('a canary build writes its own package, not the stable one', () {
+      routingOwnPackageSentinel = 'io.github.oviron.flint.canary';
+      final out = RoutingModel.fromYaml(y).copyWith(apps: const []).toYaml(y);
+      expect(ProfileRulesDocument(out).excludedPackages, [
+        'io.github.oviron.flint.canary',
+      ]);
+    });
+
+    test('no Flint build reads back as a user app', () {
+      routingOwnPackageSentinel = 'io.github.oviron.flint.canary';
+      const written = '''
+tun:
+  include-package: [io.github.oviron.flint, io.github.oviron.flint.dev, com.a]
+proxy-groups:
+  - {name: PROXY, type: select, proxies: [DIRECT]}
+rules:
+  - MATCH,PROXY
+''';
+      expect(RoutingModel.fromYaml(written).apps.map((a) => a.packageName), [
+        'com.a',
+      ]);
+    });
+  });
+
   group('A1: rename cascades references', () {
     test('renaming a group updates the exit and member references', () {
       final model = RoutingModel.fromYaml(meshProfile);

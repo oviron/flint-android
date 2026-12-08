@@ -412,11 +412,21 @@ class UpdateClient {
     );
   }
 
+  // Canary builds are prereleases, which `/releases/latest` never returns;
+  // they are read from the newest page of the release list instead.
+  static const _canaryPageSize = 30;
+
   Future<AppRelease?> fetchLatest({
     required List<String> supportedAbis,
+    UpdateChannel channel = UpdateChannel.stable,
     CancelToken? cancelToken,
   }) async {
-    final url = 'https://api.github.com/repos/$repo/releases/latest';
+    final url = switch (channel) {
+      UpdateChannel.stable =>
+        'https://api.github.com/repos/$repo/releases/latest',
+      UpdateChannel.canary =>
+        'https://api.github.com/repos/$repo/releases?per_page=$_canaryPageSize',
+    };
     final injected = _injectedDio;
     final String? raw;
     if (injected != null) {
@@ -452,12 +462,19 @@ class UpdateClient {
     }
     if (raw == null || raw.isEmpty) return null;
     final decoded = json.decode(raw);
-    if (decoded is! Map) return null;
-    return parseLatestRelease(
-      decoded.cast<String, dynamic>(),
-      supportedAbis: supportedAbis,
-      repo: repo,
-    );
+    return switch (channel) {
+      UpdateChannel.stable when decoded is Map => parseLatestRelease(
+        decoded.cast<String, dynamic>(),
+        supportedAbis: supportedAbis,
+        repo: repo,
+      ),
+      UpdateChannel.canary when decoded is List => parseLatestCanaryRelease(
+        decoded,
+        supportedAbis: supportedAbis,
+        repo: repo,
+      ),
+      _ => null,
+    };
   }
 
   /// Downloads [release] into [destPath] via a `.part` temp file, verifying

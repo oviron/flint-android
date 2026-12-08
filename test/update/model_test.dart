@@ -286,4 +286,141 @@ void main() {
       },
     );
   });
+
+  group('canary channel', () {
+    const digest =
+        'sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+
+    Map<String, dynamic> canary(
+      int n, {
+      String base = '0.2.7',
+      bool prerelease = true,
+      bool draft = false,
+      String? tag,
+      List<String> abis = const ['arm64-v8a', 'armeabi-v7a'],
+      int? assetNumber,
+    }) {
+      final t = tag ?? 'canary-$n';
+      final version = '$base-canary.${assetNumber ?? n}';
+      return {
+        'tag_name': t,
+        'draft': draft,
+        'prerelease': prerelease,
+        'html_url': 'https://github.com/oviron/flint-android/releases/tag/$t',
+        'body': 'Built from main.',
+        'assets': [
+          for (final abi in abis)
+            {
+              'name': 'Flint-$version-android-$abi.apk',
+              'browser_download_url':
+                  'https://github.com/oviron/flint-android/releases/download/$t/Flint-$version-android-$abi.apk',
+              'size': 55000000,
+              'digest': digest,
+            },
+        ],
+      };
+    }
+
+    test('the channel follows the installed package', () {
+      expect(updateChannelFor('io.github.oviron.flint'), UpdateChannel.stable);
+      expect(
+        updateChannelFor('io.github.oviron.flint.canary'),
+        UpdateChannel.canary,
+      );
+      expect(updateChannelFor('io.github.oviron.flint.dev'), isNull);
+      expect(UpdateChannel.canary.checkInterval, const Duration(hours: 1));
+      expect(UpdateChannel.stable.checkInterval, const Duration(hours: 24));
+    });
+
+    test('reads the build number of a canary version', () {
+      expect(canaryBuildNumber('0.2.7-canary.42'), 42);
+      expect(canaryBuildNumber('0.2.7-canary.42+1042'), 42);
+      expect(canaryBuildNumber('0.2.7'), isNull);
+      expect(canaryBuildNumber('0.2.7-rc1'), isNull);
+      expect(canaryBuildNumber('0.2.7-canary.0'), isNull);
+      expect(canaryBuildNumber('0.2.7-canary.x'), isNull);
+    });
+
+    test('picks the highest build number whatever the list order', () {
+      final release = parseLatestCanaryRelease(
+        [canary(7), canary(12, base: '0.2.6'), canary(9), _releaseJson()],
+        supportedAbis: const ['arm64-v8a'],
+      );
+      expect(release?.tagName, 'canary-12');
+      expect(release?.version, '0.2.6-canary.12');
+      expect(release?.assetName, 'Flint-0.2.6-canary.12-android-arm64-v8a.apk');
+    });
+
+    test('skips stable, draft, foreign and mismatched releases', () {
+      final release = parseLatestCanaryRelease(
+        [
+          canary(1),
+          canary(20, prerelease: false),
+          canary(19, draft: true),
+          canary(18, tag: 'canary-18-x'),
+          canary(17, assetNumber: 16),
+          canary(15, abis: const ['x86_64']),
+          _releaseJson(tagName: 'v0.3.0-rc1', prerelease: true),
+        ],
+        supportedAbis: const ['arm64-v8a'],
+      );
+      expect(release?.tagName, 'canary-1');
+    });
+
+    test('returns null when no canary fits the device', () {
+      expect(
+        parseLatestCanaryRelease(
+          [
+            canary(3, abis: const ['x86_64']),
+            'junk',
+            42,
+          ],
+          supportedAbis: const ['arm64-v8a'],
+        ),
+        isNull,
+      );
+    });
+
+    test('orders canary builds by number, stable by version', () {
+      expect(
+        isNewerOnChannel(
+          UpdateChannel.canary,
+          '0.2.6-canary.124',
+          '0.2.7-canary.123',
+        ),
+        isTrue,
+      );
+      expect(
+        isNewerOnChannel(
+          UpdateChannel.canary,
+          '0.2.8-canary.5',
+          '0.2.7-canary.6',
+        ),
+        isFalse,
+      );
+      expect(
+        isNewerOnChannel(UpdateChannel.canary, '0.2.8', '0.2.7-canary.6'),
+        isFalse,
+      );
+      expect(isNewerOnChannel(UpdateChannel.stable, '0.2.8', '0.2.7'), isTrue);
+      expect(
+        isNewerOnChannel(UpdateChannel.stable, '0.2.7-canary.9', '0.2.7'),
+        isFalse,
+      );
+    });
+
+    test('auto check honours the channel interval', () {
+      final now = DateTime.utc(2026, 12, 8, 12);
+      bool due(Duration since) => shouldAutoCheckUpdate(
+        enabled: true,
+        autoCheck: true,
+        lastCheckedAt: now.subtract(since),
+        lastAttemptAt: null,
+        now: now,
+        interval: UpdateChannel.canary.checkInterval,
+      );
+      expect(due(const Duration(minutes: 59)), isFalse);
+      expect(due(const Duration(minutes: 61)), isTrue);
+    });
+  });
 }

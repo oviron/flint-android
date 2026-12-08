@@ -89,6 +89,15 @@ adb install -r Flint-<version>-android-arm64-v8a.apk
 
 Release package ID is `io.github.oviron.flint` (local debug/dev builds use `io.github.oviron.flint.dev` so both can coexist side-by-side).
 
+### Canary builds
+
+Canary builds carry the newest work, often several times a day, and may break. They are a separate app, **Flint Canary** (`io.github.oviron.flint.canary`), installed beside the stable one with its own profiles and settings:
+
+- Get one from the [Releases](https://github.com/oviron/flint-android/releases) page: prereleases tagged `canary-<N>`, APKs named `Flint-<X.Y.Z>-canary.<N>-android-<abi>.apk`.
+- Flint Canary updates itself only to newer canary builds; stable Flint never offers a canary. Leaving the canary channel means uninstalling Flint Canary.
+- Android runs one VPN at a time: turning on one app turns off the other.
+- Only the last 50 canary builds are kept.
+
 ## Building from Source
 
 <details>
