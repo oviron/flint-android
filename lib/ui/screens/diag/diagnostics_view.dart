@@ -391,12 +391,15 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView>
           icon: IskraIcons.sort,
           tooltip: l10n.diagSortTooltip(sortLabel(state.sortType)),
           items: [
+            // History has no speeds: only open connections are polled.
             for (final type in ConnectionsSortType.values)
-              IskraMenuItem(
-                value: type,
-                label: sortLabel(type),
-                selected: type == state.sortType,
-              ),
+              if (segment != DiagSegment.history ||
+                  type != ConnectionsSortType.speed)
+                IskraMenuItem(
+                  value: type,
+                  label: sortLabel(type),
+                  selected: type == state.sortType,
+                ),
           ],
           onSelected: (value) => update((s) => s.copyWith(sortType: value)),
         ),

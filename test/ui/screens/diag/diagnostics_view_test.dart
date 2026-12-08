@@ -177,6 +177,14 @@ void main() {
     expect(find.text('2 В ИСТОРИИ'), findsOneWidget);
     expect(find.text('example.com:853'), findsOneWidget);
 
+    // Closed connections carry no speed, so it is not offered as an order.
+    await tester.tap(find.byTooltip('Сортировка: По времени'));
+    await tester.pumpAndSettle();
+    expect(find.text('По трафику'), findsOneWidget);
+    expect(find.text('По скорости'), findsNothing);
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
+
     await tester.tap(find.text('Очистить'));
     await tester.pumpAndSettle();
     expect(find.text('История пуста'), findsOneWidget);
