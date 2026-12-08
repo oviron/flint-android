@@ -41,15 +41,19 @@ class _ScenarioPageState extends ConsumerState<ScenarioPage> {
       initial: _name,
     );
     if (typed == null || typed == _name || !mounted) return;
-    var renamed = _name;
-    final error = await _routing.apply((m) {
-      final r = m.withScenarioRenamed(_name, typed);
+    final from = _name;
+    var renamed = from;
+    final applied = _routing.apply((m) {
+      final r = m.withScenarioRenamed(from, typed);
       renamed = r.name;
       return r.model;
     });
-    if (!mounted) return;
-    if (error != null) return showRoutingError(context, error);
+    // The screen already shows the new name.
     setState(() => _name = renamed);
+    final error = await applied;
+    if (!mounted) return;
+    setState(() => _name = error == null ? renamed : from);
+    if (error != null) showRoutingError(context, error);
   }
 
   Future<void> _delete(RoutingModel m) async {

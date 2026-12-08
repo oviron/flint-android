@@ -1,4 +1,6 @@
 import 'package:flint/enum/enum.dart';
+import 'package:flint/profile_routing/rule_codec.dart';
+import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/services/routing_edits.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/services/routing_rule_presets.dart';
@@ -33,11 +35,17 @@ RoutingModel _model({
 
 void main() {
   group('rule lists', () {
+    // A fresh read of what [m] writes, as the editor makes after each edit.
+    RoutingModel reread(RoutingModel m) =>
+        RoutingModel.fromYaml(m.toYaml('rules: []\n'));
+
     test('a removed rule comes back at its place on undo', () {
       final m = _model();
-      final removed = m.withoutRuleAt(null, 1);
+      final ref = m.ruleRef(null, 1);
+      final spot = m.ruleSpot(null, 1);
+      final removed = m.withoutRule(null, ref);
       expect(removed.globalRules, [_a, _c]);
-      expect(removed.withRuleAt(null, 1, _b).globalRules, [_a, _b, _c]);
+      expect(removed.withRuleAt(null, spot, _b).globalRules, [_a, _b, _c]);
     });
 
     test('undo of a removal keeps a rule added in between', () {
@@ -46,28 +54,164 @@ void main() {
         value: 'new.example',
         dest: toBlock,
       );
-      final m = _model().withoutRuleAt(null, 0);
-      final later = m.withRuleAt(null, 2, added);
-      expect(later.withRuleAt(null, 0, _a).globalRules, [_a, _b, _c, added]);
+      final m = _model();
+      final later = m
+          .withoutRule(null, m.ruleRef(null, 0))
+          .withRuleAdded(null, added);
+      expect(later.withRuleAt(null, m.ruleSpot(null, 0), _a).globalRules, [
+        _a,
+        _b,
+        _c,
+        added,
+      ]);
     });
 
-    test('a moved rule moves back by value', () {
-      final moved = _model().withRuleMoved(null, 0, 2);
+    test('a moved rule moves back', () {
+      final m = _model();
+      final moved = m.withRuleMoved(
+        null,
+        m.ruleRef(null, 0),
+        m.ruleSpot(null, 0, to: 2),
+        _a,
+      );
       expect(moved.globalRules, [_b, _c, _a]);
-      expect(moved.withRuleMovedBack(null, _a, 0).globalRules, [_a, _b, _c]);
+      final back = moved.withRuleMoved(
+        null,
+        moved.ruleRef(null, 2),
+        m.ruleSpot(null, 0),
+        _a,
+      );
+      expect(back.globalRules, m.globalRules);
+    });
+
+    test('a move lands by its neighbours, not by its index', () {
+      const lan = CountryRule(countryCode: 'private', dest: toBypass);
+      // The file puts the safety rule first; the screen still has it last.
+      final shown = _model().copyWith(globalRules: const [_a, _b, _c, lan]);
+      final onDisk = shown.copyWith(globalRules: const [lan, _a, _b, _c]);
+      final moved = onDisk.withRuleMoved(
+        null,
+        shown.ruleRef(null, 2),
+        shown.ruleSpot(null, 2, to: 0),
+        _c,
+      );
+      expect(moved.globalRules.where((r) => r != lan), [_c, _a, _b]);
+      final undone = reread(
+        moved.withRuleMoved(
+          null,
+          (rule: _c, nth: 0),
+          shown.ruleSpot(null, 2),
+          _c,
+        ),
+      );
+      expect(undone.globalRules, [lan, _a, _b, _c]);
+    });
+
+    test('in a scenario a safety rule is a neighbour like any other', () {
+      const lan = CountryRule(countryCode: 'private', dest: toBypass);
+      final m = _model().withRulesIn('browser', const [_a, lan, _b, _c]);
+      final moved = m.withRuleMoved(
+        'browser',
+        m.ruleRef('browser', 3),
+        m.ruleSpot('browser', 3, to: 2),
+        _c,
+      );
+      expect(moved.rulesIn('browser'), [_a, lan, _c, _b]);
+    });
+
+    test('one of two equal rules is told from the other', () {
+      final block = ruleWithDestination(_a, toBlock);
+      final m = _model().copyWith(globalRules: [_a, block, _a]);
+      final last = m.ruleRef(null, 2);
+      expect(m.withoutRule(null, last).globalRules, [_a, block]);
+      expect(m.withRuleDestination(null, last, toVpn).globalRules, [
+        _a,
+        block,
+        ruleWithDestination(_a, toVpn),
+      ]);
+      expect(
+        m
+            .withoutRule(null, last)
+            .withRuleAt(null, m.ruleSpot(null, 2), _a)
+            .globalRules,
+        m.globalRules,
+      );
+    });
+
+    test('a rule that is gone changes nothing', () {
+      final m = _model();
+      final ref = m.ruleRef(null, 1);
+      final without = m.withoutRule(null, ref);
+      expect(without.withoutRule(null, ref), same(without));
+      expect(without.withRuleDestination(null, ref, toBlock), same(without));
+      expect(
+        without.withRuleMoved(null, ref, m.ruleSpot(null, 1, to: 0), _b),
+        same(without),
+      );
     });
 
     test('scenario rules are edited apart from the chain', () {
-      final m = _model().withRuleAt('browser', 1, _b);
+      final m = _model().withRuleAdded('browser', _b);
       expect(m.rulesIn('browser'), [_a, _b]);
       expect(m.globalRules, [_a, _b, _c]);
-      expect(m.withoutRule('browser', _a).rulesIn('browser'), [_b]);
+      expect(
+        m.withoutRule('browser', m.ruleRef('browser', 0)).rulesIn('browser'),
+        [_b],
+      );
     });
 
     test('changing a destination touches only that rule', () {
-      final m = _model().withRuleDestination(null, _b, toBlock);
-      expect(ruleDestination(m.globalRules[1]), toBlock);
-      expect(m.globalRules[0], _a);
+      final m = _model();
+      final next = m.withRuleDestination(null, m.ruleRef(null, 1), toBlock);
+      expect(ruleDestination(next.globalRules[1]), toBlock);
+      expect(next.globalRules[0], _a);
+    });
+
+    test('an IP rule leaves a scenario with its DNS flag, not as a target', () {
+      const ip = MatchRule(
+        action: RuleAction.IP_CIDR,
+        value: '192.0.2.0/24',
+        dest: ToScenario('browser'),
+        noResolve: true,
+      );
+      final m = reread(_model().copyWith(globalRules: const [ip]));
+      expect(m.globalRules, [ip]);
+      final out = m.withRuleDestination(null, m.ruleRef(null, 0), toBlock);
+      expect(
+        out.toYaml('rules: []\n'),
+        contains('IP-CIDR,192.0.2.0/24,REJECT,no-resolve'),
+      );
+    });
+
+    test('«everything else» goes back to none and to a group', () {
+      const none = RoutingModel(
+        exitGroup: 'PROXY',
+        lists: [],
+        scenarios: [],
+        apps: [],
+      );
+      expect(none.withFallback(toBlock).withFallbackOf(none).fallback, isNull);
+      const group = RoutingModel(
+        exitGroup: 'PROXY',
+        lists: [],
+        scenarios: [],
+        apps: [],
+        terminalRaw: TypedRule(
+          action: RuleAction.MATCH,
+          value: '',
+          target: 'video',
+        ),
+      );
+      final back = group.withFallback(toBlock).withFallbackOf(group);
+      expect(back.fallbackTarget, 'video');
+      expect(
+        _model()
+            .withScenarioDefault('browser', null)
+            .scenarios
+            .first
+            .defaultDest,
+        isNull,
+      );
     });
 
     test('a preset reports only the rules it added', () {
@@ -105,6 +249,14 @@ void main() {
         const ToScenario('browser'),
       );
       expect(undone.appRoute('org.chat'), const ToScenario('browser'));
+    });
+
+    test('undo of a reset keeps a route set since', () {
+      const chat = AppAssignment(packageName: 'org.chat', dest: toVpn);
+      final later = _model().withAppRoute('org.mail', toBlock);
+      final undone = later.withAppRoutesRestored(const [chat]);
+      expect(undone.appRoute('org.chat'), toVpn);
+      expect(undone.appRoute('org.mail'), toBlock);
     });
 
     test('normalizing both lists keeps the apps that enter the VPN', () {
@@ -155,7 +307,7 @@ void main() {
     });
 
     test('lists report where they are used', () {
-      final m = _model().withRuleAt('browser', 0, _c);
+      final m = _model().withRuleAdded('browser', _c);
       final users = m.listUsers('blocked');
       expect(users.chain, isTrue);
       expect(users.scenarios, ['browser']);
@@ -176,6 +328,71 @@ void main() {
       expect(listFormatFromUrl('https://x.test/a.MRS'), 'mrs');
       expect(listFormatFromUrl('https://x.test/a.txt'), 'text');
       expect(listFormatFromUrl('https://x.test/a'), 'yaml');
+    });
+  });
+
+  group('rules above the app routes', () {
+    // As Diagnostics writes a rule for one connection: right below the
+    // safety rules.
+    const diag = 'DOMAIN,ads.example.org,REJECT';
+    const diagIp = 'IP-CIDR,198.51.100.7/32,REJECT,no-resolve';
+    const file =
+        'proxy-groups:\n'
+        '  - {name: PROXY, type: select, proxies: [DIRECT]}\n'
+        'tun: {include-package: [org.example.chat]}\n'
+        'rules:\n'
+        '  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve\n'
+        '  - $diag\n'
+        '  - $diagIp\n'
+        '  - PROCESS-NAME,org.example.chat,PROXY\n'
+        '  - DOMAIN,late.example.org,DIRECT\n'
+        '  - GEOIP,RU,DIRECT\n'
+        '  - MATCH,PROXY\n';
+
+    List<String> rules(String yaml) =>
+        serializeRoutingRules(ProfileRulesDocument(yaml).rules);
+
+    test('keep their place through a new route and its undo', () {
+      final m = RoutingModel.fromYaml(file);
+      final ref = m.ruleRef(null, 1);
+      final routed = RoutingModel.fromYaml(
+        m.withRuleDestination(null, ref, toVpn).toYaml(file),
+      );
+      expect(rules(routed.toYaml(file))[1], 'DOMAIN,ads.example.org,PROXY');
+      final undone = routed.withRuleMoved(
+        null,
+        routed.ruleRef(null, 1),
+        m.ruleSpot(null, 1),
+        ref.rule,
+      );
+      expect(rules(undone.toYaml(file)), rules(file));
+    });
+
+    test('a single address may be dragged among them and out', () {
+      final m = RoutingModel.fromYaml(file);
+      RoutingModel drag(int from, int to) => m.withRuleMoved(
+        null,
+        m.ruleRef(null, from),
+        m.ruleSpot(null, from, to: to),
+        m.ruleMovedTo(null, from, to),
+      );
+      // Out: below an ordinary rule.
+      expect(rules(drag(1, 4).toYaml(file)), [
+        'IP-CIDR,192.168.0.0/16,DIRECT,no-resolve',
+        diagIp,
+        'PROCESS-NAME,org.example.chat,PROXY',
+        'DOMAIN,late.example.org,DIRECT',
+        'GEOIP,RU,DIRECT',
+        diag,
+        'MATCH,PROXY',
+      ]);
+      // In: above one of them.
+      expect(rules(drag(3, 1).toYaml(file)).take(4), [
+        'IP-CIDR,192.168.0.0/16,DIRECT,no-resolve',
+        'DOMAIN,late.example.org,DIRECT',
+        diag,
+        diagIp,
+      ]);
     });
   });
 }

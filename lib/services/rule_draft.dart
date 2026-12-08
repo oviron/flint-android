@@ -51,8 +51,7 @@ final class RuleDraft {
 
   bool get _refinable =>
       (source == RuleSource.address || source == RuleSource.ip) &&
-      type != RuleAction.DST_PORT &&
-      type != RuleAction.SRC_PORT;
+      ruleTypeRefinable(type);
 }
 
 // The condition [input] makes for a composite rule, typed as [type] or as
@@ -105,7 +104,12 @@ ScenarioRule? ruleDraftRow(RuleDraft d) {
       return LogicRule(
         op: RuleAction.AND,
         clauses: [
-          LogicalClause(action: type, params: value),
+          LogicalClause(
+            action: type,
+            params: ipMatchTypes.contains(type) && d.noResolve
+                ? '$value,no-resolve'
+                : value,
+          ),
           if (ports != null)
             LogicalClause(action: RuleAction.DST_PORT, params: ports),
           if (d.network case final net?)
@@ -132,5 +136,5 @@ RoutingModel? withRuleDraft(
   }
   final row = ruleDraftRow(d);
   if (row == null) return null;
-  return model.withRuleAt(scenario, model.rulesIn(scenario).length, row);
+  return model.withRuleAdded(scenario, row);
 }

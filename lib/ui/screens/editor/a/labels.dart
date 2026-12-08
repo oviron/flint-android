@@ -47,6 +47,16 @@ String ruleTypeLabel(AppLocalizations l10n, RuleAction type) => switch (type) {
   RuleAction.PROCESS_NAME => l10n.edATypeApp,
   RuleAction.RULE_SET => l10n.edATypeList,
   RuleAction.NETWORK => l10n.edATypeNetwork,
+  RuleAction.IP_SUFFIX => l10n.edATypeIpSuffix,
+  RuleAction.SRC_IP_SUFFIX => l10n.edATypeSrcIpSuffix,
+  RuleAction.SRC_IP_ASN => l10n.edATypeSrcAsn,
+  RuleAction.SRC_GEOIP => l10n.edATypeSrcCountry,
+  RuleAction.PROCESS_NAME_WILDCARD => l10n.edATypeAppWildcard,
+  RuleAction.PROCESS_NAME_REGEX => l10n.edATypeAppRegex,
+  RuleAction.PROCESS_PATH => l10n.edATypeAppPath,
+  RuleAction.PROCESS_PATH_WILDCARD => l10n.edATypeAppPathWildcard,
+  RuleAction.PROCESS_PATH_REGEX => l10n.edATypeAppPathRegex,
+  RuleAction.UID => l10n.edATypeUid,
   RuleAction.AND || RuleAction.OR || RuleAction.NOT => l10n.edATypeComposite,
   _ => type.value,
 };
@@ -58,7 +68,9 @@ String logicOpLabel(AppLocalizations l10n, RuleAction op) => switch (op) {
 };
 
 // Lets a long domain wrap at its dots instead of mid-label.
-String breakAtDots(String value) => value.replaceAll('.', '.​');
+String breakAtDots(String value) => value.replaceAll('.', '.$wrapMark');
+
+const wrapMark = '\u200B';
 
 String localeCode(BuildContext context) {
   final l = Localizations.localeOf(context);
@@ -75,7 +87,10 @@ String countryLabel(String code, String locale) =>
     };
 
 String clauseLabel(AppLocalizations l10n, LogicalClause c) =>
-    '${ruleTypeLabel(l10n, c.action)}: ${c.params}';
+    '${ruleTypeLabel(l10n, c.action)}: ${_clauseValue(c)}';
+
+// A condition's value without the DNS flag written after it.
+String _clauseValue(LogicalClause c) => c.params.split(',no-resolve').first;
 
 // What a rule matches, as its row title.
 String ruleTitle(
@@ -88,7 +103,7 @@ String ruleTitle(
   CountryRule(:final countryCode) => countryLabel(countryCode, locale),
   MatchRule(:final value) => breakAtDots(value),
   LogicRule(:final clauses) =>
-    clauses.map((c) => breakAtDots(c.params)).join(' · '),
+    clauses.map((c) => breakAtDots(_clauseValue(c))).join(' · '),
   RawScenarioRule(:final raw) => raw.serialize(),
 };
 

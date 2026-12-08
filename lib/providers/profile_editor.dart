@@ -1,5 +1,4 @@
-import 'dart:async';
-import 'dart:typed_data';
+import 'dart:convert';
 
 import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
@@ -7,6 +6,9 @@ import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+// How replacing a profile's file went; neither when nothing was picked.
+typedef FileReplacement = ({bool replaced, String? error});
 
 // Everything the profile editor reads from and writes to the world outside
 // its screens, so tests can stand in for the profile file, the core and the
@@ -31,9 +33,12 @@ abstract interface class ProfileEditorIo {
   // Downloads the subscription again; throws when it fails.
   Future<void> updateProfile(Profile profile);
 
-  // Replaces the file of a local profile with one the person picks; false
-  // when nothing was picked.
-  Future<bool> replaceProfileFile(Profile profile);
+  // Replaces the profile's file with one the person picks, and applies it
+  // when the profile is in use.
+  Future<FileReplacement> replaceProfileFile(Profile profile);
+
+  // Geo categories of the phone's database; empty when it has none.
+  Future<List<String>> geoCategories();
 
   Future<bool> urlWarningSeen();
 
@@ -76,13 +81,22 @@ class _AppProfileEditorIo implements ProfileEditorIo {
       appController.updateProfile(profile, showLoading: true);
 
   @override
-  Future<bool> replaceProfileFile(Profile profile) async {
-    final file = await picker.pickerFile();
-    final Uint8List? bytes = file?.bytes;
-    if (bytes == null) return false;
-    await appController.saveProfileFile(profile, bytes);
-    return true;
+  Future<FileReplacement> replaceProfileFile(Profile profile) async {
+    try {
+      final bytes = (await picker.pickerFile())?.bytes;
+      if (bytes == null) return (replaced: false, error: null);
+      final error = await appController.replaceProfileYaml(
+        profile.id,
+        utf8.decode(bytes),
+      );
+      return (replaced: error == null, error: error);
+    } catch (e) {
+      return (replaced: false, error: '$e');
+    }
   }
+
+  @override
+  Future<List<String>> geoCategories() => loadGeositeCategories();
 
   @override
   Future<bool> urlWarningSeen() async {
@@ -97,6 +111,24 @@ class _AppProfileEditorIo implements ProfileEditorIo {
   }
 }
 
+// Runs a profile's edits one after another, also those of a screen that was
+// closed and opened again meanwhile.
+class _EditQueue {
+  Future<void> _last = Future.value();
+
+  Future<T> run<T>(Future<T> Function() task) {
+    final result = _last.then((_) => task());
+    _last = result.then<void>((_) {}, onError: (_) {});
+    return result;
+  }
+}
+
+final _editQueueProvider = Provider.family<_EditQueue, int>(
+  (_, _) => _EditQueue(),
+);
+
+typedef RoutingChange = RoutingModel? Function(RoutingModel);
+
 // The routing of one profile as the editor shows it. Every change goes
 // through [apply], which reads the file as it is now, so two screens and an
 // undo never overwrite each other's edits.
@@ -105,52 +137,76 @@ class ProfileRouting extends AsyncNotifier<RoutingModel> {
 
   ProfileRouting(this.profileId);
 
-  Future<void> _queue = Future.value();
+  // Kept apart from `ref`, so an edit under way when the screen closes still
+  // reaches the file.
+  late ProfileEditorIo _io;
+  late _EditQueue _queue;
 
-  ProfileEditorIo get _io => ref.read(profileEditorIoProvider);
+  // Shown already, not in the file yet.
+  final _pending = <RoutingChange>[];
 
   @override
-  Future<RoutingModel> build() =>
-      ref.watch(profileEditorIoProvider).readRouting(profileId);
+  Future<RoutingModel> build() {
+    _io = ref.watch(profileEditorIoProvider);
+    _queue = ref.watch(_editQueueProvider(profileId));
+    return _io.readRouting(profileId);
+  }
 
   // Applies [change] to the profile on disk and keeps the result once the
   // core accepts it. Returns the core's refusal, or null; a null change is a
   // no-op. The screen shows the change at once (a swiped or dragged rule
-  // must not come back while the core checks it); a refusal puts the file's
-  // state back. Changes run one after another.
-  Future<String?> apply(RoutingModel? Function(RoutingModel) change) {
-    if (state.value case final shown?) {
-      if (change(shown) case final preview?) state = AsyncData(preview);
-    }
-    final done = Completer<String?>();
-    _queue = _queue.then((_) async {
-      try {
-        final current = await _io.readRouting(profileId);
-        final next = change(current);
-        if (next == null) {
-          if (ref.mounted) state = AsyncData(current);
-          return done.complete(null);
-        }
-        final error = await _io.writeRouting(profileId, next);
-        if (ref.mounted) state = AsyncData(error == null ? next : current);
-        done.complete(error);
-      } catch (e) {
-        await reload();
-        done.complete('$e');
+  // must not come back while the core checks it), then what the file holds:
+  // it may order the rules differently, and it keeps the old ones when the
+  // core refuses the change.
+  Future<String?> apply(RoutingChange change) {
+    _pending.add(change);
+    if (ref.mounted) {
+      if (state.value case final shown?) {
+        state = AsyncData(change(shown) ?? shown);
       }
+    }
+    return _queue.run(() async {
+      String? error;
+      try {
+        final next = change(await _io.readRouting(profileId));
+        if (next != null) error = await _io.writeRouting(profileId, next);
+      } catch (e) {
+        error = '$e';
+      }
+      _pending.remove(change);
+      await reload();
+      return error;
     });
-    return done.future;
   }
 
-  Future<String?> switchTunnelMode(TunnelMode mode) async {
-    final error = await _io.switchTunnelMode(profileId, mode);
+  Future<String?> switchTunnelMode(TunnelMode mode) => _queue.run(() async {
+    String? error;
+    try {
+      error = await _io.switchTunnelMode(profileId, mode);
+    } catch (e) {
+      error = '$e';
+    }
     await reload();
     return error;
-  }
+  });
 
+  // Replaces the whole file with one the person picks.
+  Future<FileReplacement> replaceFile(Profile profile) => _queue.run(() async {
+    final result = await _io.replaceProfileFile(profile);
+    await reload();
+    return result;
+  });
+
+  // Shows the file as it is now, with the changes still on their way to it.
   Future<void> reload() async {
-    final next = await AsyncValue.guard(() => _io.readRouting(profileId));
-    if (ref.mounted) state = next;
+    final read = await AsyncValue.guard(() => _io.readRouting(profileId));
+    if (!ref.mounted) return;
+    state = switch (read) {
+      AsyncData(:final value) => AsyncData(
+        _pending.fold(value, (m, change) => change(m) ?? m),
+      ),
+      _ => read,
+    };
   }
 }
 
@@ -170,3 +226,7 @@ final installedAppsProvider =
         );
       return (apps: apps, restricted: await io.appListRestricted());
     });
+
+final geoCategoriesProvider = FutureProvider.autoDispose<List<String>>(
+  (ref) => ref.watch(profileEditorIoProvider).geoCategories(),
+);

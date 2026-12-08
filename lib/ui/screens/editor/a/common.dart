@@ -5,6 +5,7 @@ import 'package:flint/providers/database.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 // Pieces the editor screens share.
@@ -31,29 +32,31 @@ Widget routingBody(
   _ => const Center(child: IskraSpinner()),
 };
 
-// Applies a quick action and offers to undo it. [undo] is applied to the
-// profile as it is when the person taps «Отменить».
+// Applies a quick action to a profile and offers to undo it. [undo] is
+// applied to the profile as it is when the person taps «Отменить».
+//
+// The toast belongs to the app's navigator: the row that started the action
+// may be gone by the time the core answers, and the page by the time someone
+// taps «Отменить».
 Future<void> applyWithUndo(
   BuildContext context,
-  ProfileRouting routing, {
-  required RoutingModel? Function(RoutingModel) change,
-  required RoutingModel? Function(RoutingModel) undo,
+  int profileId, {
+  required RoutingChange change,
+  required RoutingChange undo,
   required String message,
 }) async {
-  final error = await routing.apply(change);
-  if (!context.mounted) return;
-  if (error != null) {
-    showRoutingError(context, error);
-    return;
+  final host = Navigator.of(context).context;
+  final container = ProviderScope.containerOf(context, listen: false);
+  Future<bool> apply(RoutingChange change) async {
+    final error = await container
+        .read(profileRoutingProvider(profileId).notifier)
+        .apply(change);
+    if (error != null && host.mounted) showRoutingError(host, error);
+    return error == null;
   }
-  showUndoSnackBar(
-    context,
-    message: message,
-    onUndo: () async {
-      final error = await routing.apply(undo);
-      if (error != null && context.mounted) showRoutingError(context, error);
-    },
-  );
+
+  if (!await apply(change) || !host.mounted) return;
+  showUndoSnackBar(host, message: message, onUndo: () => apply(undo));
 }
 
 void showRoutingError(BuildContext context, String error) => showIskraToast(
@@ -63,13 +66,14 @@ void showRoutingError(BuildContext context, String error) => showIskraToast(
   tone: IskraTone.danger,
 );
 
-// Asks for one line of text; null when cancelled or left empty.
+// Asks for one line of text, or a number with [digits]; null when cancelled or left empty.
 Future<String?> showTextInputDialog(
   BuildContext context, {
   required String title,
   required String label,
   required String confirmLabel,
   String initial = '',
+  bool digits = false,
 }) async {
   final result = await showDialog<String>(
     context: context,
@@ -79,6 +83,7 @@ Future<String?> showTextInputDialog(
       label: label,
       confirmLabel: confirmLabel,
       initial: initial,
+      digits: digits,
     ),
   );
   final text = result?.trim() ?? '';
@@ -90,12 +95,14 @@ class _TextInputDialog extends StatefulWidget {
   final String label;
   final String confirmLabel;
   final String initial;
+  final bool digits;
 
   const _TextInputDialog({
     required this.title,
     required this.label,
     required this.confirmLabel,
     required this.initial,
+    required this.digits,
   });
 
   @override
@@ -120,6 +127,10 @@ class _TextInputDialogState extends State<_TextInputDialog> {
         label: widget.label,
         controller: _controller,
         autofocus: true,
+        keyboardType: widget.digits ? TextInputType.number : null,
+        inputFormatters: widget.digits
+            ? [FilteringTextInputFormatter.digitsOnly]
+            : null,
         textInputAction: TextInputAction.done,
         onSubmitted: (v) => Navigator.of(context).pop(v),
       ),

@@ -176,4 +176,100 @@ void main() {
     );
     expect(ruleClause('not a value'), isNull);
   });
+
+  test('a narrowed IP rule keeps the no-resolve choice in the file', () {
+    for (final noResolve in [true, false]) {
+      final m = withRuleDraft(
+        _empty,
+        RuleDraft(
+          source: RuleSource.ip,
+          type: RuleAction.IP_CIDR,
+          input: '10.0.0.0/8',
+          port: '443',
+          noResolve: noResolve,
+          dest: toBlock,
+        ),
+      )!;
+      final yaml = m.toYaml('rules: []\n');
+      final ip = noResolve ? '10.0.0.0/8,no-resolve' : '10.0.0.0/8';
+      expect(yaml, contains('AND,((IP-CIDR,$ip),(DST-PORT,443)),REJECT'));
+      expect(RoutingModel.fromYaml(yaml).globalRules, m.globalRules);
+    }
+  });
+
+  test('a pasted link is saved as its host', () {
+    for (final type in [RuleAction.DOMAIN_SUFFIX, RuleAction.DOMAIN]) {
+      final m = withRuleDraft(
+        _empty,
+        RuleDraft(
+          source: RuleSource.address,
+          type: type,
+          input: 'https://example.org/path?x=1',
+        ),
+      )!;
+      expect(
+        m.toYaml('rules: []\n'),
+        contains('${type.value},example.org,PROXY'),
+      );
+    }
+  });
+
+  test('an app outside the VPN needs no route of its own', () {
+    const draft = RuleDraft(
+      source: RuleSource.app,
+      type: RuleAction.PROCESS_NAME,
+      input: 'org.example.chat',
+      dest: toBypass,
+    );
+    expect(withRuleDraft(_empty, draft)!.apps, isEmpty);
+    expect(
+      withRuleDraft(
+        _empty.copyWith(tunnelMode: TunnelMode.all),
+        draft,
+      )!.apps.single.dest,
+      toBypass,
+    );
+  });
+
+  test('«via VPN» for an app is a rule where every app uses the VPN', () {
+    // It is not redundant there: it overrides the rules of the chain.
+    final m = withRuleDraft(
+      _empty.copyWith(
+        tunnelMode: TunnelMode.all,
+        globalRules: const [
+          MatchRule(
+            action: RuleAction.DOMAIN_SUFFIX,
+            value: 'example.org',
+            dest: toBypass,
+          ),
+        ],
+      ),
+      const RuleDraft(
+        source: RuleSource.app,
+        type: RuleAction.PROCESS_NAME,
+        input: 'org.example.chat',
+      ),
+    )!;
+    final yaml = m.toYaml('rules: []\n');
+    expect(
+      yaml.indexOf('PROCESS-NAME,org.example.chat,PROXY'),
+      lessThan(yaml.indexOf('DOMAIN-SUFFIX,example.org,DIRECT')),
+    );
+    expect(yaml, contains('PROCESS-NAME,org.example.chat,PROXY'));
+  });
+
+  test('a network alone is a rule', () {
+    expect(
+      ruleDraftRow(
+        const RuleDraft(
+          source: RuleSource.ip,
+          type: RuleAction.NETWORK,
+          input: 'udp',
+          dest: toBlock,
+        ),
+      ),
+      const MatchRule(action: RuleAction.NETWORK, value: 'UDP', dest: toBlock),
+    );
+    expect(ruleClause('tcp')!.serialize(), 'NETWORK,TCP');
+  });
 }

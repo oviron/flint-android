@@ -47,6 +47,11 @@ class _ProfileEditorPageState extends ConsumerState<ProfileEditorPage> {
   ) async {
     await destination(context, widget.profileId);
     // The node, group and more pages write the profile on their own.
+    await _reload();
+  }
+
+  Future<void> _reload() async {
+    if (!mounted) return;
     await ref.read(profileRoutingProvider(widget.profileId).notifier).reload();
   }
 
@@ -66,6 +71,7 @@ class _ProfileEditorPageState extends ConsumerState<ProfileEditorPage> {
   Future<void> _updateNow(Profile profile) async {
     try {
       await _io.updateProfile(profile);
+      await _reload();
     } catch (e) {
       if (mounted) {
         showIskraToast(
@@ -79,20 +85,69 @@ class _ProfileEditorPageState extends ConsumerState<ProfileEditorPage> {
   }
 
   Future<void> _replaceFile(Profile profile) async {
-    await _io.replaceProfileFile(profile);
-    await ref.read(profileRoutingProvider(widget.profileId).notifier).reload();
+    final l10n = AppLocalizations.of(context);
+    final result = await ref
+        .read(profileRoutingProvider(widget.profileId).notifier)
+        .replaceFile(profile);
+    if (!mounted) return;
+    if (result.error case final error?) return showRoutingError(context, error);
+    if (!result.replaced || !profile.realAutoUpdate) return;
+    final off = await showIskraDialog(
+      context: context,
+      title: l10n.edAKeepFileTitle,
+      text: l10n.edAKeepFileText,
+      confirmLabel: l10n.edATurnOff,
+    );
+    if (!off || !mounted) return;
+    final now = ref.read(profilesProvider).getProfile(widget.profileId);
+    if (now != null) _io.putProfile(now.copyWith(autoUpdate: false));
   }
 
-  Future<void> _editUrl(Profile profile) => showIskraSheet<void>(
-    context: context,
-    title: AppLocalizations.of(context).edASubscriptionUrl,
-    builder: (_) => _UrlForm(profile: profile, io: _io),
+  Future<void> _editUrl(Profile profile) async {
+    final result = await showIskraSheet<_UrlFormResult>(
+      context: context,
+      title: AppLocalizations.of(context).edASubscriptionUrl,
+      guarded: true,
+      builder: (_) => _UrlForm(profile: profile, io: _io),
+    );
+    switch (result) {
+      case _UrlFormResult.updated:
+        await _reload();
+      case _UrlFormResult.replaceFile:
+        if (mounted) await _replaceFile(profile);
+      case null:
+        break;
+    }
+  }
+
+  void _setInterval(Profile profile, int? minutes) => _io.putProfile(
+    minutes == null
+        ? profile.copyWith(autoUpdate: false)
+        : profile.copyWith(
+            autoUpdate: true,
+            autoUpdateDuration: Duration(minutes: minutes),
+          ),
   );
+
+  Future<void> _typeInterval(Profile profile) async {
+    final l10n = AppLocalizations.of(context);
+    final typed = await showTextInputDialog(
+      context,
+      title: l10n.edAAutoUpdate,
+      label: l10n.edAMinutes,
+      confirmLabel: l10n.actionSave,
+      initial: '${profile.autoUpdateDuration.inMinutes}',
+      digits: true,
+    );
+    final minutes = int.tryParse(typed ?? '') ?? 0;
+    if (minutes > 0) _setInterval(profile, minutes);
+  }
 
   Future<void> _pickInterval(Profile profile) => showIskraSheet<void>(
     context: context,
     title: AppLocalizations.of(context).edAAutoUpdate,
     builder: (sheetContext) {
+      final l10n = AppLocalizations.of(sheetContext);
       final current = profile.autoUpdate
           ? profile.autoUpdateDuration.inMinutes
           : null;
@@ -113,16 +168,17 @@ class _ProfileEditorPageState extends ConsumerState<ProfileEditorPage> {
               selected: minutes == current,
               onTap: () {
                 Navigator.of(sheetContext).pop();
-                _io.putProfile(
-                  minutes == null
-                      ? profile.copyWith(autoUpdate: false)
-                      : profile.copyWith(
-                          autoUpdate: true,
-                          autoUpdateDuration: Duration(minutes: minutes),
-                        ),
-                );
+                _setInterval(profile, minutes);
               },
             ),
+          IskraRow(
+            title: l10n.edACustomInterval,
+            trailing: const IskraTrailing.chevron(),
+            onTap: () {
+              Navigator.of(sheetContext).pop();
+              _typeInterval(profile);
+            },
+          ),
         ],
       );
     },
@@ -326,6 +382,8 @@ String tunnelModeLabel(AppLocalizations l10n, TunnelMode mode) =>
       TunnelMode.blacklist => l10n.edAModeExcept,
     };
 
+enum _UrlFormResult { updated, replaceFile }
+
 // Changes the subscription link. The profile is downloaded from the new link
 // first; when that fails nothing changes and the typed link stays.
 class _UrlForm extends StatefulWidget {
@@ -349,7 +407,26 @@ class _UrlFormState extends State<_UrlForm> {
     super.dispose();
   }
 
+  bool get _dirty => _controller.text.trim() != widget.profile.url;
+
+  // Asks before a typed link is dropped, then closes with [result].
+  Future<void> _leave([_UrlFormResult? result]) async {
+    if (_busy) return;
+    if (!_dirty) return Navigator.of(context).pop(result);
+    final choice = await showSaveChangesDialog(context);
+    if (!mounted) return;
+    switch (choice) {
+      case SaveChoice.save:
+        await _save();
+      case SaveChoice.discard:
+        Navigator.of(context).pop(result);
+      case null:
+        break;
+    }
+  }
+
   Future<void> _save() async {
+    if (_busy) return;
     final l10n = AppLocalizations.of(context);
     final url = _controller.text.trim();
     if (!url.isUrl) {
@@ -366,7 +443,7 @@ class _UrlFormState extends State<_UrlForm> {
     });
     try {
       await widget.io.updateProfile(widget.profile.copyWith(url: url));
-      if (mounted) Navigator.of(context).pop();
+      if (mounted) Navigator.of(context).pop(_UrlFormResult.updated);
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -380,26 +457,38 @@ class _UrlFormState extends State<_UrlForm> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: IskraSpace.s4,
-      children: [
-        IskraTextField(
-          label: l10n.edASubscriptionUrl,
-          controller: _controller,
-          error: _error,
-          mono: true,
-          keyboardType: TextInputType.url,
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) => _save(),
-        ),
-        IskraButton.primary(
-          label: l10n.actionSave,
-          expand: true,
-          busy: _busy,
-          onPressed: _busy ? null : _save,
-        ),
-      ],
+    return PopScope(
+      canPop: !_dirty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _leave();
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: IskraSpace.s4,
+        children: [
+          IskraTextField(
+            label: l10n.edASubscriptionUrl,
+            controller: _controller,
+            error: _error,
+            mono: true,
+            keyboardType: TextInputType.url,
+            textInputAction: TextInputAction.done,
+            onChanged: (_) => setState(() => _error = null),
+            onSubmitted: (_) => _save(),
+          ),
+          IskraButton.primary(
+            label: l10n.actionSave,
+            expand: true,
+            busy: _busy,
+            onPressed: _busy ? null : _save,
+          ),
+          IskraButton.text(
+            label: l10n.edAReplaceFile,
+            icon: IskraIcons.upload,
+            onPressed: _busy ? null : () => _leave(_UrlFormResult.replaceFile),
+          ),
+        ],
+      ),
     );
   }
 }

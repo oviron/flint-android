@@ -399,8 +399,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Вы хотите пропустить",
     ),
     "download": MessageLookupByLibrary.simpleMessage("Скачивание"),
+    "edAAboveApps": MessageLookupByLibrary.simpleMessage("выше приложений"),
     "edAAddCondition": MessageLookupByLibrary.simpleMessage("Добавить условие"),
     "edAAllApps": MessageLookupByLibrary.simpleMessage("Все приложения"),
+    "edAAllTypes": MessageLookupByLibrary.simpleMessage("Что сравнивать"),
     "edAAllow": MessageLookupByLibrary.simpleMessage("Разрешить"),
     "edAAppLabel": MessageLookupByLibrary.simpleMessage(
       "Название или пакет приложения",
@@ -440,11 +442,20 @@ class MessageLookup extends MessageLookupByLibrary {
       "Как сравнивать адрес",
     ),
     "edACreate": MessageLookupByLibrary.simpleMessage("Создать"),
+    "edACustomInterval": MessageLookupByLibrary.simpleMessage(
+      "Другой интервал…",
+    ),
     "edADeleteRule": MessageLookupByLibrary.simpleMessage("Удалить правило"),
     "edADeleteScenario": MessageLookupByLibrary.simpleMessage(
       "Удалить сценарий",
     ),
     "edADeleteScenarioText": m8,
+    "edADiscardText": MessageLookupByLibrary.simpleMessage(
+      "Правило заполнено не до конца, сохранить его нельзя.",
+    ),
+    "edADiscardTitle": MessageLookupByLibrary.simpleMessage(
+      "Выйти без сохранения?",
+    ),
     "edAEditorSubtitleFile": MessageLookupByLibrary.simpleMessage(
       "Профиль · локальный файл",
     ),
@@ -473,6 +484,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "edAIfNothingMatched": MessageLookupByLibrary.simpleMessage(
       "Если ничего не подошло",
     ),
+    "edAKeepFileText": MessageLookupByLibrary.simpleMessage(
+      "Иначе следующее обновление подписки заменит этот файл.",
+    ),
+    "edAKeepFileTitle": MessageLookupByLibrary.simpleMessage(
+      "Отключить автообновление?",
+    ),
     "edAListDomains": MessageLookupByLibrary.simpleMessage("Домены"),
     "edAListInRules": MessageLookupByLibrary.simpleMessage("правилах"),
     "edAListIps": MessageLookupByLibrary.simpleMessage("IP"),
@@ -486,6 +503,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "edALoadFailed": m16,
     "edAMatchWhen": MessageLookupByLibrary.simpleMessage("Совпадает, когда"),
+    "edAMinutes": MessageLookupByLibrary.simpleMessage("Минуты"),
     "edAModeAll": MessageLookupByLibrary.simpleMessage("Все"),
     "edAModeAllHint": MessageLookupByLibrary.simpleMessage(
       "Через VPN идут все приложения.",
@@ -549,8 +567,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "edAOpAnd": MessageLookupByLibrary.simpleMessage("Все условия"),
     "edAOpNot": MessageLookupByLibrary.simpleMessage("Ни одно"),
     "edAOpOr": MessageLookupByLibrary.simpleMessage("Любое условие"),
+    "edAOtherType": MessageLookupByLibrary.simpleMessage("Другой тип…"),
     "edAOverride": MessageLookupByLibrary.simpleMessage("Переопределение"),
+    "edAPickCategory": MessageLookupByLibrary.simpleMessage(
+      "Выбрать категорию",
+    ),
+    "edAPickCountry": MessageLookupByLibrary.simpleMessage("Выбрать страну"),
     "edAPortAny": MessageLookupByLibrary.simpleMessage("Любой"),
+    "edAPortInvalid": MessageLookupByLibrary.simpleMessage("От 1 до 65535"),
     "edAPresetAdded": m20,
     "edAPresetLan": MessageLookupByLibrary.simpleMessage("Локальная сеть"),
     "edAPresetQuic": MessageLookupByLibrary.simpleMessage("QUIC, STUN, DoT"),
@@ -619,22 +643,48 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "edASubscriptionsCount": m29,
     "edASwitch": MessageLookupByLibrary.simpleMessage("Сменить"),
+    "edATurnOff": MessageLookupByLibrary.simpleMessage("Отключить"),
     "edATypeApp": MessageLookupByLibrary.simpleMessage("Приложение"),
+    "edATypeAppPath": MessageLookupByLibrary.simpleMessage("Путь приложения"),
+    "edATypeAppPathRegex": MessageLookupByLibrary.simpleMessage(
+      "Путь приложения по regex",
+    ),
+    "edATypeAppPathWildcard": MessageLookupByLibrary.simpleMessage(
+      "Путь приложения по маске",
+    ),
+    "edATypeAppRegex": MessageLookupByLibrary.simpleMessage(
+      "Приложение по regex",
+    ),
+    "edATypeAppWildcard": MessageLookupByLibrary.simpleMessage(
+      "Приложение по маске",
+    ),
     "edATypeAsn": MessageLookupByLibrary.simpleMessage("Оператор сети (ASN)"),
+    "edATypeChip": MessageLookupByLibrary.simpleMessage("Тип"),
     "edATypeComposite": MessageLookupByLibrary.simpleMessage("Составное"),
     "edATypeCountry": MessageLookupByLibrary.simpleMessage("Страна"),
     "edATypeDomain": MessageLookupByLibrary.simpleMessage("Домен"),
     "edATypeGeosite": MessageLookupByLibrary.simpleMessage("Гео-категория"),
     "edATypeIp": MessageLookupByLibrary.simpleMessage("Диапазон IP"),
+    "edATypeIpSuffix": MessageLookupByLibrary.simpleMessage("IP-суффикс"),
     "edATypeKeyword": MessageLookupByLibrary.simpleMessage("Слово в адресе"),
     "edATypeList": MessageLookupByLibrary.simpleMessage("Список"),
     "edATypeNetwork": MessageLookupByLibrary.simpleMessage("Сеть"),
     "edATypeOther": MessageLookupByLibrary.simpleMessage("Правило"),
     "edATypePort": MessageLookupByLibrary.simpleMessage("Порт"),
     "edATypeRegex": MessageLookupByLibrary.simpleMessage("Адрес по regex"),
+    "edATypeSrcAsn": MessageLookupByLibrary.simpleMessage(
+      "Оператор источника (ASN)",
+    ),
+    "edATypeSrcCountry": MessageLookupByLibrary.simpleMessage(
+      "Страна источника",
+    ),
     "edATypeSrcIp": MessageLookupByLibrary.simpleMessage("IP источника"),
+    "edATypeSrcIpSuffix": MessageLookupByLibrary.simpleMessage(
+      "IP-суффикс источника",
+    ),
     "edATypeSrcPort": MessageLookupByLibrary.simpleMessage("Порт источника"),
     "edATypeSuffix": MessageLookupByLibrary.simpleMessage("Домен и поддомены"),
+    "edATypeUid": MessageLookupByLibrary.simpleMessage("ID пользователя (UID)"),
     "edATypeWildcard": MessageLookupByLibrary.simpleMessage("Домен по маске"),
     "edAUpdateFailed": m30,
     "edAUpdateNow": MessageLookupByLibrary.simpleMessage("Обновить сейчас"),

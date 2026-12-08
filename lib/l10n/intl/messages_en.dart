@@ -394,8 +394,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Do you want to pass",
     ),
     "download": MessageLookupByLibrary.simpleMessage("Download"),
+    "edAAboveApps": MessageLookupByLibrary.simpleMessage("above app routes"),
     "edAAddCondition": MessageLookupByLibrary.simpleMessage("Add condition"),
     "edAAllApps": MessageLookupByLibrary.simpleMessage("All apps"),
+    "edAAllTypes": MessageLookupByLibrary.simpleMessage("What to compare"),
     "edAAllow": MessageLookupByLibrary.simpleMessage("Allow"),
     "edAAppLabel": MessageLookupByLibrary.simpleMessage("App name or package"),
     "edAAppRouted": m6,
@@ -431,11 +433,20 @@ class MessageLookup extends MessageLookupByLibrary {
       "How to compare the address",
     ),
     "edACreate": MessageLookupByLibrary.simpleMessage("Create"),
+    "edACustomInterval": MessageLookupByLibrary.simpleMessage(
+      "Another interval…",
+    ),
     "edADeleteRule": MessageLookupByLibrary.simpleMessage("Delete rule"),
     "edADeleteScenario": MessageLookupByLibrary.simpleMessage(
       "Delete scenario",
     ),
     "edADeleteScenarioText": m8,
+    "edADiscardText": MessageLookupByLibrary.simpleMessage(
+      "The rule is not complete, so it cannot be saved.",
+    ),
+    "edADiscardTitle": MessageLookupByLibrary.simpleMessage(
+      "Leave without saving?",
+    ),
     "edAEditorSubtitleFile": MessageLookupByLibrary.simpleMessage(
       "Profile · local file",
     ),
@@ -466,6 +477,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "edAIfNothingMatched": MessageLookupByLibrary.simpleMessage(
       "If nothing matched",
     ),
+    "edAKeepFileText": MessageLookupByLibrary.simpleMessage(
+      "Otherwise the next subscription update replaces this file.",
+    ),
+    "edAKeepFileTitle": MessageLookupByLibrary.simpleMessage(
+      "Turn off auto update?",
+    ),
     "edAListDomains": MessageLookupByLibrary.simpleMessage("Domains"),
     "edAListInRules": MessageLookupByLibrary.simpleMessage("rules"),
     "edAListIps": MessageLookupByLibrary.simpleMessage("IPs"),
@@ -479,6 +496,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "edALoadFailed": m16,
     "edAMatchWhen": MessageLookupByLibrary.simpleMessage("Match when"),
+    "edAMinutes": MessageLookupByLibrary.simpleMessage("Minutes"),
     "edAModeAll": MessageLookupByLibrary.simpleMessage("All"),
     "edAModeAllHint": MessageLookupByLibrary.simpleMessage(
       "Every app goes through the VPN.",
@@ -534,8 +552,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "edAOpAnd": MessageLookupByLibrary.simpleMessage("All conditions"),
     "edAOpNot": MessageLookupByLibrary.simpleMessage("None"),
     "edAOpOr": MessageLookupByLibrary.simpleMessage("Any condition"),
+    "edAOtherType": MessageLookupByLibrary.simpleMessage("Another type…"),
     "edAOverride": MessageLookupByLibrary.simpleMessage("Override"),
+    "edAPickCategory": MessageLookupByLibrary.simpleMessage(
+      "Choose a category",
+    ),
+    "edAPickCountry": MessageLookupByLibrary.simpleMessage("Choose a country"),
     "edAPortAny": MessageLookupByLibrary.simpleMessage("Any"),
+    "edAPortInvalid": MessageLookupByLibrary.simpleMessage("1 to 65535"),
     "edAPresetAdded": m20,
     "edAPresetLan": MessageLookupByLibrary.simpleMessage("Local network"),
     "edAPresetQuic": MessageLookupByLibrary.simpleMessage("QUIC, STUN, DoT"),
@@ -598,15 +622,27 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "edASubscriptionsCount": m29,
     "edASwitch": MessageLookupByLibrary.simpleMessage("Switch"),
+    "edATurnOff": MessageLookupByLibrary.simpleMessage("Turn off"),
     "edATypeApp": MessageLookupByLibrary.simpleMessage("App"),
+    "edATypeAppPath": MessageLookupByLibrary.simpleMessage("App path"),
+    "edATypeAppPathRegex": MessageLookupByLibrary.simpleMessage(
+      "App path by regex",
+    ),
+    "edATypeAppPathWildcard": MessageLookupByLibrary.simpleMessage(
+      "App path by mask",
+    ),
+    "edATypeAppRegex": MessageLookupByLibrary.simpleMessage("App by regex"),
+    "edATypeAppWildcard": MessageLookupByLibrary.simpleMessage("App by mask"),
     "edATypeAsn": MessageLookupByLibrary.simpleMessage(
       "Network operator (ASN)",
     ),
+    "edATypeChip": MessageLookupByLibrary.simpleMessage("Type"),
     "edATypeComposite": MessageLookupByLibrary.simpleMessage("Combined"),
     "edATypeCountry": MessageLookupByLibrary.simpleMessage("Country"),
     "edATypeDomain": MessageLookupByLibrary.simpleMessage("Domain"),
     "edATypeGeosite": MessageLookupByLibrary.simpleMessage("Geo category"),
     "edATypeIp": MessageLookupByLibrary.simpleMessage("IP range"),
+    "edATypeIpSuffix": MessageLookupByLibrary.simpleMessage("IP suffix"),
     "edATypeKeyword": MessageLookupByLibrary.simpleMessage(
       "Word in the address",
     ),
@@ -615,11 +651,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "edATypeOther": MessageLookupByLibrary.simpleMessage("Rule"),
     "edATypePort": MessageLookupByLibrary.simpleMessage("Port"),
     "edATypeRegex": MessageLookupByLibrary.simpleMessage("Address by regex"),
+    "edATypeSrcAsn": MessageLookupByLibrary.simpleMessage(
+      "Source operator (ASN)",
+    ),
+    "edATypeSrcCountry": MessageLookupByLibrary.simpleMessage("Source country"),
     "edATypeSrcIp": MessageLookupByLibrary.simpleMessage("Source IP"),
+    "edATypeSrcIpSuffix": MessageLookupByLibrary.simpleMessage(
+      "Source IP suffix",
+    ),
     "edATypeSrcPort": MessageLookupByLibrary.simpleMessage("Source port"),
     "edATypeSuffix": MessageLookupByLibrary.simpleMessage(
       "Domain and subdomains",
     ),
+    "edATypeUid": MessageLookupByLibrary.simpleMessage("App user ID (UID)"),
     "edATypeWildcard": MessageLookupByLibrary.simpleMessage("Domain by mask"),
     "edAUpdateFailed": m30,
     "edAUpdateNow": MessageLookupByLibrary.simpleMessage("Update now"),

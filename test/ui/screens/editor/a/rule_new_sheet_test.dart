@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flint/enum/enum.dart';
 import 'package:flint/services/routing_edits.dart';
 import 'package:flint/services/routing_model.dart';
@@ -220,5 +222,233 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('ГОТОВЫЕ'), findsNothing);
     expect(io.writes, isEmpty);
+  });
+
+  testWidgets('an incomplete draft is never reported as saved', (tester) async {
+    final io = await _openSheet(tester);
+    await tester.enterText(_field, 'a..com');
+    await tester.pumpAndSettle();
+    await _tap(tester, find.byTooltip('Закрыть'));
+    await tester.pumpAndSettle();
+    expect(find.text('Выйти без сохранения?'), findsOneWidget);
+    expect(find.text('Сохранить изменения?'), findsNothing);
+    await _tap(tester, find.text('Отменить'));
+    await tester.pumpAndSettle();
+    expect(find.text('a..com'), findsOneWidget);
+
+    await _tap(tester, find.byTooltip('Закрыть'));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Не сохранять'));
+    await tester.pumpAndSettle();
+    expect(find.text('Правило добавлено'), findsNothing);
+    expect(io.writes, isEmpty);
+  });
+
+  testWidgets('a swipe down with a draft asks, without one closes', (
+    tester,
+  ) async {
+    final io = await _openSheet(tester);
+    Future<void> swipe() async {
+      await tester.fling(
+        find.text('Новое правило').last,
+        const Offset(0, 300),
+        1200,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await tester.enterText(_field, 'example.org');
+    await tester.pumpAndSettle();
+    await swipe();
+    expect(find.text('Сохранить изменения?'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10)); // stay
+    await tester.pumpAndSettle();
+    expect(find.text('example.org'), findsOneWidget);
+
+    await tester.enterText(_field, '');
+    await tester.pumpAndSettle();
+    await swipe();
+    expect(find.text('КУДА'), findsNothing);
+    expect(io.writes, isEmpty);
+  });
+
+  testWidgets('a preset over a draft asks about the draft first', (
+    tester,
+  ) async {
+    final io = await _openSheet(tester);
+    await tester.enterText(_field, 'example.org');
+    await tester.pumpAndSettle();
+    await _tap(tester, _chip('Локальная сеть'));
+    await tester.pumpAndSettle();
+    expect(find.text('Сохранить изменения?'), findsOneWidget);
+    await _tap(tester, find.text('Сохранить').last);
+    await tester.pumpAndSettle();
+    expect(io.model.globalRules, [
+      ...sampleModel.globalRules,
+      const MatchRule(
+        action: RuleAction.DOMAIN_SUFFIX,
+        value: 'example.org',
+        dest: toVpn,
+      ),
+      ...RulePreset.lanDirect.rules,
+    ]);
+  });
+
+  testWidgets('a pasted link becomes a rule for its host', (tester) async {
+    final io = await _openSheet(tester);
+    await tester.enterText(_field, 'https://example.org/path');
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(
+      io.model.toYaml('rules: []\n'),
+      contains('DOMAIN-SUFFIX,example.org,PROXY'),
+    );
+  });
+
+  testWidgets('a package pasted before the apps load is still an app', (
+    tester,
+  ) async {
+    final gate = Completer<void>();
+    final io = FakeEditorIo(sampleModel, apps: sampleApps)
+      ..appsGate = gate.future;
+    await pumpEditor(tester, const RulesPage(profileId: profileId), io: io);
+    await tester.tap(find.text('Новое правило'));
+    await tester.pumpAndSettle();
+    await tester.enterText(_field, 'org.example.claude');
+    await tester.pumpAndSettle();
+    expect(_chipOn(tester, 'Адрес'), isTrue);
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(_chipOn(tester, 'Приложение'), isTrue);
+    await _tap(tester, find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(io.model.appRoute('org.example.claude'), toVpn);
+    expect(io.model.globalRules, sampleModel.globalRules);
+  });
+
+  testWidgets('a combined rule keeps the condition still in the field', (
+    tester,
+  ) async {
+    final io = await _openSheet(tester);
+    await _tap(tester, _chip('Составное'));
+    await tester.pumpAndSettle();
+    await tester.enterText(_field, 'udp');
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Добавить условие'));
+    await tester.pumpAndSettle();
+    // A bad condition says so and is not dropped.
+    await tester.enterText(_field, 'a..com');
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Не похоже на адрес, IP, страну или приложение'),
+      findsOneWidget,
+    );
+    await _tap(tester, find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(io.writes, isEmpty);
+
+    await tester.enterText(_field, '443');
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Порт').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Порт источника'));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    final rule = io.model.globalRules.last as LogicRule;
+    expect(rule.clauses.map((c) => c.serialize()), [
+      'NETWORK,UDP',
+      'SRC-PORT,443',
+    ]);
+  });
+
+  testWidgets('any type can be picked by hand', (tester) async {
+    final io = await _openSheet(tester);
+    await _tap(tester, find.text('Тип'));
+    await tester.pumpAndSettle();
+    expect(find.text('Что сравнивать'), findsOneWidget);
+    await _tap(tester, find.text('Приложение по regex'));
+    await tester.pumpAndSettle();
+    expect(_chipOn(tester, 'Приложение'), isTrue);
+    await tester.enterText(_field, '.*chrome.*');
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(
+      io.model.globalRules.last,
+      const MatchRule(
+        action: RuleAction.PROCESS_NAME_REGEX,
+        value: '.*chrome.*',
+        dest: toVpn,
+      ),
+    );
+  });
+
+  testWidgets('a country and a geo category are chosen from a list', (
+    tester,
+  ) async {
+    final io = await _openSheet(tester);
+    io.categories = ['category-ads', 'youtube'];
+    await _tap(tester, find.text('Тип'));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Гео-категория'));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Выбрать категорию'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText).last, 'you');
+    await tester.pumpAndSettle();
+    expect(find.text('category-ads'), findsNothing);
+    await tester.tap(find.text('youtube'));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(
+      io.model.globalRules.last,
+      const MatchRule(
+        action: RuleAction.GEOSITE,
+        value: 'youtube',
+        dest: toVpn,
+      ),
+    );
+
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Новое правило'));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Тип'));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Страна источника'));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Выбрать страну'));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('RU'));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(
+      io.model.globalRules.last,
+      const MatchRule(action: RuleAction.SRC_GEOIP, value: 'RU', dest: toVpn),
+    );
+  });
+
+  testWidgets('a bad port says why; «Точнее» folds back', (tester) async {
+    await _openSheet(tester);
+    await tester.enterText(_field, 'example.org');
+    await tester.pumpAndSettle();
+    await _tap(tester, _chip('browser-route'));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Точнее'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText).at(1), '99999');
+    await tester.pumpAndSettle();
+    expect(find.text('От 1 до 65535'), findsOneWidget);
+    // The scenario cannot take a combined rule: another route is chosen.
+    expect(_chipOn(tester, 'Через VPN'), isTrue);
+
+    await _tap(tester, find.text('Точнее'));
+    await tester.pumpAndSettle();
+    expect(find.text('От 1 до 65535'), findsNothing);
+    expect(_chipOn(tester, 'browser-route'), isTrue);
   });
 }

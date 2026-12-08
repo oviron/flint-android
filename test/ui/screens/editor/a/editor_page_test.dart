@@ -109,4 +109,99 @@ void main() {
     await tester.pumpAndSettle();
     expect(io.putProfiles.single.label, 'Home');
   });
+
+  testWidgets('an update shows what the new file holds', (tester) async {
+    final io = await pumpEditor(
+      tester,
+      const ProfileEditorPage(profileId: profileId),
+    );
+    io.model = sampleModel.copyWith(globalRules: const []);
+    await tester.tap(find.byTooltip('Обновить сейчас'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('0 правил'), findsOneWidget);
+
+    io.model = sampleModel;
+    await tester.tap(find.text('Подписка'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(EditableText),
+      'https://other.example.test/sub',
+    );
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('3 правила'), findsOneWidget);
+  });
+
+  testWidgets('a typed link is not dropped without asking', (tester) async {
+    final io = await pumpEditor(
+      tester,
+      const ProfileEditorPage(profileId: profileId),
+    );
+    await tester.tap(find.text('Подписка'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(EditableText),
+      'https://other.example.test/sub',
+    );
+    await tester.pumpAndSettle();
+    await tester.fling(
+      find.text('Ссылка подписки').first,
+      const Offset(0, 300),
+      1200,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Сохранить изменения?'), findsOneWidget);
+    await tester.tap(find.text('Не сохранять'));
+    await tester.pumpAndSettle();
+    expect(io.updated, isEmpty);
+    expect(find.text('Ссылка подписки'), findsNothing);
+  });
+
+  testWidgets('any interval can be typed', (tester) async {
+    final io = await pumpEditor(
+      tester,
+      const ProfileEditorPage(profileId: profileId),
+    );
+    await tester.tap(find.text('Обновлять сама'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Другой интервал…'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), '30');
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(
+      io.putProfiles.single.autoUpdateDuration,
+      const Duration(minutes: 30),
+    );
+  });
+
+  testWidgets('a subscription may be replaced by a file', (tester) async {
+    final io = await pumpEditor(
+      tester,
+      const ProfileEditorPage(profileId: profileId),
+    );
+    io.replacement = (replaced: true, error: null);
+    io.model = sampleModel.copyWith(globalRules: const []);
+    await tester.tap(find.text('Подписка'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Заменить файл'));
+    await tester.pumpAndSettle();
+    expect(find.text('Отключить автообновление?'), findsOneWidget);
+    await tester.tap(find.text('Отключить'));
+    await tester.pumpAndSettle();
+    expect(io.putProfiles.single.autoUpdate, isFalse);
+    expect(find.textContaining('0 правил'), findsOneWidget);
+  });
+
+  testWidgets('a file the core refuses says why', (tester) async {
+    final io = await pumpEditor(
+      tester,
+      const ProfileEditorPage(profileId: profileId),
+      profile: urlProfile().copyWith(url: ''),
+    );
+    io.replacement = (replaced: false, error: 'bad yaml');
+    await tester.tap(find.byTooltip('Заменить файл'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ядро не приняло: bad yaml'), findsOneWidget);
+  });
 }

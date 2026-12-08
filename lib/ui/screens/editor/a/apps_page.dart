@@ -27,7 +27,7 @@ class AppsRoutingPage extends ConsumerStatefulWidget {
 
 class _AppsRoutingPageState extends ConsumerState<AppsRoutingPage>
     with WidgetsBindingObserver {
-  String _query = '';
+  final _search = TextEditingController();
   bool _showSystem = false;
 
   ProfileRouting get _routing =>
@@ -42,6 +42,7 @@ class _AppsRoutingPageState extends ConsumerState<AppsRoutingPage>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _search.dispose();
     super.dispose();
   }
 
@@ -79,12 +80,19 @@ class _AppsRoutingPageState extends ConsumerState<AppsRoutingPage>
       app: p,
       labels: appLabels(ref, listen: false),
     );
-    if (dest == null || dest == before || !mounted) return;
+    if (dest == null || !mounted) return;
+    final own = m.appAssignment(p.packageName) != null;
+    // Picking the mode's own route again drops a route set by hand.
+    if (dest == before && !(own && dest == m.appDefault)) return;
     await applyWithUndo(
       context,
-      _routing,
+      widget.profileId,
       change: (m) => m.withAppRoute(p.packageName, dest),
-      undo: (m) => m.withAppRoute(p.packageName, before),
+      undo: (m) => own
+          ? m.withoutAppRoute(p.packageName).withAppRoutesRestored([
+              AppAssignment(packageName: p.packageName, dest: before),
+            ])
+          : m.withoutAppRoute(p.packageName),
       message: l10n.edAAppRouted(p.label, routeLabel(l10n, dest)),
     );
   }
@@ -104,9 +112,9 @@ class _AppsRoutingPageState extends ConsumerState<AppsRoutingPage>
     final routes = m.apps;
     await applyWithUndo(
       context,
-      _routing,
+      widget.profileId,
       change: (m) => m.withoutAppRoutes(),
-      undo: (m) => m.copyWith(apps: routes),
+      undo: (m) => m.withAppRoutesRestored(routes),
       message: l10n.edAResetApps,
     );
   }
@@ -137,7 +145,9 @@ class _AppsRoutingPageState extends ConsumerState<AppsRoutingPage>
                 value: _AppsMenu.reset,
                 label: l10n.edAResetApps,
                 icon: IskraIcons.reset,
-                enabled: routing.value?.apps.isNotEmpty ?? false,
+                enabled:
+                    (routing.value?.apps.isNotEmpty ?? false) &&
+                    !routing.value!.degenerateBoth,
               ),
             ],
             onSelected: (v) => switch (v) {
@@ -154,22 +164,22 @@ class _AppsRoutingPageState extends ConsumerState<AppsRoutingPage>
   Widget _body(AppLocalizations l10n, RoutingModel m) {
     final installed = ref.watch(installedAppsProvider);
     final apps = installed.value?.apps ?? const <Package>[];
-    final q = _query.trim().toLowerCase();
+    final q = _search.text.trim().toLowerCase();
     bool matches(Package p) =>
         q.isEmpty ||
         p.label.toLowerCase().contains(q) ||
         p.packageName.toLowerCase().contains(q);
-    final changed = [
-      for (final p in apps)
-        if (m.appAssignment(p.packageName) != null && matches(p)) p,
-    ];
-    final rest = [
-      for (final p in apps)
-        if (m.appAssignment(p.packageName) == null &&
-            (_showSystem || !p.system) &&
-            matches(p))
-          p,
-    ];
+    final routes = {for (final a in m.apps) a.packageName: a.dest};
+    final changed = <Package>[];
+    final rest = <Package>[];
+    for (final p in apps) {
+      if (!matches(p)) continue;
+      if (routes.containsKey(p.packageName)) {
+        changed.add(p);
+      } else if (_showSystem || !p.system) {
+        rest.add(p);
+      }
+    }
     final locked = m.degenerateBoth;
     final head = <Widget>[
       if (locked)
@@ -213,25 +223,22 @@ class _AppsRoutingPageState extends ConsumerState<AppsRoutingPage>
         ),
       IskraSearchField(
         hint: l10n.edASearchApps,
-        onChanged: (v) => setState(() => _query = v),
+        controller: _search,
+        onChanged: (_) => setState(() {}),
       ),
     ];
+    Widget row(List<Package> section, int i) => _appRow(
+      m,
+      section[i],
+      routes[section[i].packageName] ?? m.appDefault,
+      first: i == 0,
+      last: i == section.length - 1,
+    );
     // One flat lazy list: hundreds of apps stay cheap to scroll.
     final rows = <Widget Function()>[
-      for (final w in head)
-        () => Padding(
-          padding: const EdgeInsets.fromLTRB(
-            IskraSpace.pageX,
-            0,
-            IskraSpace.pageX,
-            IskraSpace.s4,
-          ),
-          child: w,
-        ),
       if (changed.isNotEmpty) ...[
         () => _section(l10n.edAChanged, changed.length),
-        for (var i = 0; i < changed.length; i++)
-          () => _appRow(m, changed[i], i == 0, i == changed.length - 1),
+        for (var i = 0; i < changed.length; i++) () => row(changed, i),
       ],
       () => _section(l10n.edAAllApps, null),
       if (rest.isEmpty && installed.hasValue)
@@ -241,13 +248,32 @@ class _AppsRoutingPageState extends ConsumerState<AppsRoutingPage>
           padding: EdgeInsets.all(IskraSpace.s6),
           child: Center(child: IskraSpinner()),
         ),
-      for (var i = 0; i < rest.length; i++)
-        () => _appRow(m, rest[i], i == 0, i == rest.length - 1),
+      for (var i = 0; i < rest.length; i++) () => row(rest, i),
     ];
-    return ListView.builder(
-      padding: const EdgeInsets.only(top: 4, bottom: IskraSpace.s8),
-      itemCount: rows.length,
-      itemBuilder: (_, i) => rows[i](),
+    return CustomScrollView(
+      slivers: [
+        // Never scrolled out of the tree, so the search keeps its focus.
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(
+            IskraSpace.pageX,
+            4,
+            IskraSpace.pageX,
+            0,
+          ),
+          sliver: SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: IskraSpace.s4,
+              children: head,
+            ),
+          ),
+        ),
+        SliverList.builder(
+          itemCount: rows.length,
+          itemBuilder: (_, i) => rows[i](),
+        ),
+        const SliverToBoxAdapter(child: SizedBox(height: IskraSpace.s8)),
+      ],
     );
   }
 
@@ -257,15 +283,24 @@ class _AppsRoutingPageState extends ConsumerState<AppsRoutingPage>
       title,
       aside: count == null
           ? null
-          : Text(
-              '$count',
-              style: IskraType.caption.copyWith(color: context.iskra.text2),
+          // The header shifts its aside by a button's own padding.
+          : Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: Text(
+                '$count',
+                style: IskraType.caption.copyWith(color: context.iskra.text2),
+              ),
             ),
     ),
   );
 
-  Widget _appRow(RoutingModel m, Package p, bool first, bool last) {
-    final dest = m.appRoute(p.packageName);
+  Widget _appRow(
+    RoutingModel m,
+    Package p,
+    Destination dest, {
+    required bool first,
+    required bool last,
+  }) {
     final locked = m.degenerateBoth;
     return CardSlice(
       first: first,

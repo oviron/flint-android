@@ -35,7 +35,13 @@ class RulesPage extends ConsumerStatefulWidget {
 class _RulesPageState extends ConsumerState<RulesPage> {
   late RulesSegment _segment = widget.initial;
   bool _searching = false;
-  String _query = '';
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   Future<void> _newScenario() async {
     final l10n = AppLocalizations.of(context);
@@ -66,6 +72,7 @@ class _RulesPageState extends ConsumerState<RulesPage> {
 
   Future<void> _openList([String? id]) async {
     await IskraRoutes.openListForm(context, widget.profileId, listId: id);
+    if (!mounted) return;
     await ref.read(profileRoutingProvider(widget.profileId).notifier).reload();
   }
 
@@ -97,7 +104,7 @@ class _RulesPageState extends ConsumerState<RulesPage> {
               selected: _searching,
               onPressed: () => setState(() {
                 _searching = !_searching;
-                _query = '';
+                _search.clear();
               }),
             ),
         ],
@@ -154,7 +161,7 @@ class _RulesPageState extends ConsumerState<RulesPage> {
             onChanged: (s) => setState(() {
               _segment = s;
               _searching = false;
-              _query = '';
+              _search.clear();
             }),
           ),
           EditorHint(switch (_segment) {
@@ -165,8 +172,9 @@ class _RulesPageState extends ConsumerState<RulesPage> {
           if (_searching)
             IskraSearchField(
               hint: l10n.edASearchRules,
+              controller: _search,
               autofocus: true,
-              onChanged: (v) => setState(() => _query = v),
+              onChanged: (_) => setState(() {}),
             ),
         ],
       ),
@@ -176,7 +184,7 @@ class _RulesPageState extends ConsumerState<RulesPage> {
         profileId: widget.profileId,
         scenario: null,
         model: m,
-        query: _query,
+        query: _search.text,
         header: header,
       ),
       RulesSegment.scenarios => _scenarios(l10n, m, header),
@@ -202,6 +210,7 @@ class _RulesPageState extends ConsumerState<RulesPage> {
                     icon: IskraIcons.route,
                     title: s.name,
                     subtitle: _scenarioLine(l10n, m, s.name, labels),
+                    trailing: const IskraTrailing.chevron(),
                     onTap: () => _openScenario(s.name),
                   ),
               ],
@@ -231,6 +240,7 @@ class _RulesPageState extends ConsumerState<RulesPage> {
                         : IskraIcons.link,
                     title: l.name,
                     subtitle: listLines(l10n, m, l, counts[l.id]),
+                    trailing: const IskraTrailing.chevron(),
                     onTap: () => _openList(l.id),
                   ),
               ],
@@ -244,7 +254,10 @@ class _RulesPageState extends ConsumerState<RulesPage> {
   Map<String, int> _ruleCounts() {
     final current = ref.watch(currentProfileIdProvider);
     if (current != widget.profileId) return const {};
-    return {for (final p in ref.watch(providersProvider)) p.name: p.count};
+    return {
+      for (final p in ref.watch(providersProvider))
+        if (p.type == 'Rule') p.name: p.count,
+    };
   }
 }
 
@@ -255,7 +268,11 @@ String _scenarioLine(
   String name,
   Map<String, String> labels,
 ) {
-  final users = [for (final p in m.appsUsing(name)) appTitle(labels, p)];
+  final rules = m.rulesUsing(name);
+  final users = [
+    for (final p in m.appsUsing(name)) appTitle(labels, p),
+    if (rules > 0) l10n.edARulesCount(rules),
+  ];
   return [
     l10n.edARulesCount(m.rulesIn(name).length),
     if (users.isEmpty) l10n.edANotUsed else l10n.edAUsedBy(users.join(', ')),
@@ -274,12 +291,18 @@ String listLines(
     'classical' => l10n.edAListMixed,
     _ => l10n.edAListDomains,
   };
+  // A pasted list carries its rules; the core knows the size of the others.
+  final size = l.kind == ListKind.paste ? l.payload.length : count;
   final users = m.listUsers(l.id);
   final where = [if (users.chain) l10n.edAListInRules, ...users.scenarios];
   return [
-    [kind, if (count != null) l10n.edARulesCount(count)].join(' · '),
+    [kind, if (size != null) l10n.edARulesCount(size)].join(' · '),
     [
-      l.kind == ListKind.paste ? l10n.edAListPasted : l10n.edAListOwnLink,
+      switch (l) {
+        RoutingList(kind: ListKind.paste) => l10n.edAListPasted,
+        RoutingList(url: null) => l10n.edAFile,
+        _ => l10n.edAListOwnLink,
+      },
       if (where.isEmpty)
         l10n.edANotUsed
       else

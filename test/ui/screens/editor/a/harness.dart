@@ -27,6 +27,17 @@ class FakeEditorIo implements ProfileEditorIo {
   final modeSwitches = <TunnelMode>[];
   Object? updateError;
 
+  // Writes and the list of apps wait for these.
+  Future<void>? writeGate;
+  Future<void>? appsGate;
+
+  // What picking a file does.
+  FileReplacement replacement = (replaced: false, error: null);
+  List<String> categories = const [];
+
+  // The profile's text, when the model goes through a real file's format.
+  String? yaml;
+
   FakeEditorIo(
     this.model, {
     this.apps = const [],
@@ -38,26 +49,39 @@ class FakeEditorIo implements ProfileEditorIo {
   Future<RoutingModel> readRouting(int id) async => model;
 
   @override
+  Future<List<String>> geoCategories() async => categories;
+
+  @override
   Future<String?> writeRouting(int id, RoutingModel next) async {
+    if (writeGate case final gate?) await gate;
     final refusal = refuseNext;
     if (refusal != null) {
       refuseNext = null;
       return refusal;
     }
-    model = next;
     writes.add(next);
+    if (yaml case final base?) {
+      model = RoutingModel.fromYaml(yaml = next.toYaml(base));
+    } else {
+      model = next;
+    }
     return null;
   }
 
   @override
   Future<String?> switchTunnelMode(int id, TunnelMode mode) async {
+    final read = model;
+    if (writeGate case final gate?) await gate;
     modeSwitches.add(mode);
-    model = model.copyWith(tunnelMode: mode);
+    model = read.copyWith(tunnelMode: mode);
     return null;
   }
 
   @override
-  Future<List<Package>> installedApps() async => apps;
+  Future<List<Package>> installedApps() async {
+    if (appsGate case final gate?) await gate;
+    return apps;
+  }
 
   @override
   Future<bool> appListRestricted() async => restricted;
@@ -72,7 +96,8 @@ class FakeEditorIo implements ProfileEditorIo {
   }
 
   @override
-  Future<bool> replaceProfileFile(Profile profile) async => false;
+  Future<FileReplacement> replaceProfileFile(Profile profile) async =>
+      replacement;
 
   @override
   Future<bool> urlWarningSeen() async => warningSeen;
@@ -142,7 +167,7 @@ const sampleModel = RoutingModel(
     ),
     MatchRule(
       action: RuleAction.IP_CIDR,
-      value: '192.0.2.71/32',
+      value: '192.0.2.0/24',
       dest: toBypass,
       noResolve: true,
     ),

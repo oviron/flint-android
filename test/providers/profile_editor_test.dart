@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flint/enum/enum.dart';
 import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/services/routing_edits.dart';
 import 'package:flint/services/routing_model.dart';
+import 'package:flint/services/routing_rule_presets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -12,6 +15,9 @@ const _rule = MatchRule(
   value: 'a.example',
   dest: toBlock,
 );
+
+RoutingModel _first(RoutingModel m) =>
+    m.copyWith(globalRules: [_rule, ...m.globalRules]);
 
 void main() {
   late FakeEditorIo io;
@@ -36,7 +42,7 @@ void main() {
     await shown();
     // Someone else edited the profile since the screen read it.
     io.model = io.model.withAppRoute('org.other', toBlock);
-    expect(await routing().apply((m) => m.withRuleAt(null, 0, _rule)), isNull);
+    expect(await routing().apply((m) => _first(m)), isNull);
     expect(io.model.appRoute('org.other'), toBlock);
     expect(io.model.globalRules.first, _rule);
     expect((await shown()).globalRules.first, _rule);
@@ -46,7 +52,7 @@ void main() {
     container.listen(profileRoutingProvider(profileId), (_, _) {});
     await shown();
     io.refuseNext = 'bad';
-    expect(await routing().apply((m) => m.withRuleAt(null, 0, _rule)), 'bad');
+    expect(await routing().apply((m) => _first(m)), 'bad');
     expect(io.model.globalRules, sampleModel.globalRules);
     expect(
       container.read(profileRoutingProvider(profileId)).value!.globalRules,
@@ -57,8 +63,8 @@ void main() {
   test('changes run one after another', () async {
     container.listen(profileRoutingProvider(profileId), (_, _) {});
     await shown();
-    final a = routing().apply((m) => m.withRuleAt(null, 0, _rule));
-    final b = routing().apply((m) => m.withoutRule(null, _rule));
+    final a = routing().apply((m) => _first(m));
+    final b = routing().apply((m) => m.withoutRule(null, m.ruleRef(null, 0)));
     expect(await a, isNull);
     expect(await b, isNull);
     expect(io.model.globalRules, sampleModel.globalRules);
@@ -70,5 +76,73 @@ void main() {
     await shown();
     expect(await routing().apply((_) => null), isNull);
     expect(io.writes, isEmpty);
+  });
+
+  test('the screen shows the rules as the file orders them', () async {
+    io.yaml = 'rules: []\n';
+    io.model = RoutingModel.fromYaml(io.yaml = sampleModel.toYaml(io.yaml!));
+    container.listen(profileRoutingProvider(profileId), (_, _) {});
+    final before = (await shown()).globalRules;
+    await routing().apply((m) => m.withPreset(RulePreset.lanDirect).model);
+    final after = container
+        .read(profileRoutingProvider(profileId))
+        .value!
+        .globalRules;
+    expect(after, hasLength(before.length + 1));
+    expect(after, io.model.globalRules);
+    expect(after.take(2), contains(RulePreset.lanDirect.rules.single));
+  });
+
+  for (final modeFirst in [true, false]) {
+    test('a mode switch ${modeFirst ? 'before' : 'after'} an app route '
+        'loses neither', () async {
+      container.listen(profileRoutingProvider(profileId), (_, _) {});
+      await shown();
+      final gate = Completer<void>();
+      io.writeGate = gate.future;
+      Future<String?> mode() => routing().switchTunnelMode(TunnelMode.all);
+      Future<String?> app() =>
+          routing().apply((m) => m.withAppRoute('org.new', toBlock));
+      final both = modeFirst ? [mode(), app()] : [app(), mode()];
+      gate.complete();
+      expect(await Future.wait(both), [null, null]);
+      expect(io.model.tunnelMode, TunnelMode.all);
+      expect(io.model.appRoute('org.new'), toBlock);
+    });
+  }
+
+  test('an edit that is still waiting stays on the screen', () async {
+    container.listen(profileRoutingProvider(profileId), (_, _) {});
+    await shown();
+    final first = Completer<void>();
+    io.writeGate = first.future;
+    final a = routing().apply((m) => m.withAppRoute('org.a', toBlock));
+    final b = routing().apply((m) => m.withAppRoute('org.b', toBlock));
+    RoutingModel now() =>
+        container.read(profileRoutingProvider(profileId)).value!;
+    expect(now().appRoute('org.b'), toBlock);
+    await pumpEventQueue();
+    final second = Completer<void>();
+    io.writeGate = second.future;
+    first.complete();
+    await a;
+    expect(io.model.appAssignment('org.b'), isNull);
+    expect(now().appRoute('org.b'), toBlock);
+    second.complete();
+    await b;
+    expect(now().apps, io.model.apps);
+  });
+
+  test('an undo after the screen is closed still reaches the file', () async {
+    final sub = container.listen(profileRoutingProvider(profileId), (_, _) {});
+    await shown();
+    final closed = routing();
+    sub.close();
+    await container.pump();
+    expect(
+      await closed.apply((m) => m.withAppRoute('org.late', toBlock)),
+      isNull,
+    );
+    expect(io.model.appRoute('org.late'), toBlock);
   });
 }

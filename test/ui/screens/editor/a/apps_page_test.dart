@@ -101,4 +101,44 @@ void main() {
     await tester.pumpAndSettle();
     expect(io.model.apps, isEmpty);
   });
+
+  testWidgets('the search survives scrolling away from it', (tester) async {
+    await pumpEditor(
+      tester,
+      const AppsRoutingPage(profileId: profileId),
+      apps: [
+        for (var i = 0; i < 80; i++) app('org.example.app$i', 'App $i'),
+        ...sampleApps,
+      ],
+    );
+    await tester.enterText(find.byType(EditableText), 'app');
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 5000));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+      'app',
+    );
+    expect(find.text('Claude'), findsNothing);
+  });
+
+  testWidgets('a route set by hand is dropped by picking the default', (
+    tester,
+  ) async {
+    final io = await pumpEditor(
+      tester,
+      const AppsRoutingPage(profileId: profileId),
+      model: sampleModel.copyWith(tunnelMode: TunnelMode.all),
+    );
+    await tester.tap(find.text('ChatGPT'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Через VPN').last);
+    await tester.pumpAndSettle();
+    expect(io.model.appAssignment('org.example.chat'), isNull);
+    await tester.tap(find.text('Отменить'));
+    await tester.pumpAndSettle();
+    expect(io.model.appAssignment('org.example.chat')?.dest, toVpn);
+  });
 }

@@ -6783,6 +6783,226 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `Type`
+  String get edATypeChip {
+    return Intl.message('Type', name: 'edATypeChip', desc: '', args: []);
+  }
+
+  /// `Another type…`
+  String get edAOtherType {
+    return Intl.message(
+      'Another type…',
+      name: 'edAOtherType',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What to compare`
+  String get edAAllTypes {
+    return Intl.message(
+      'What to compare',
+      name: 'edAAllTypes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose a category`
+  String get edAPickCategory {
+    return Intl.message(
+      'Choose a category',
+      name: 'edAPickCategory',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose a country`
+  String get edAPickCountry {
+    return Intl.message(
+      'Choose a country',
+      name: 'edAPickCountry',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `1 to 65535`
+  String get edAPortInvalid {
+    return Intl.message(
+      '1 to 65535',
+      name: 'edAPortInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leave without saving?`
+  String get edADiscardTitle {
+    return Intl.message(
+      'Leave without saving?',
+      name: 'edADiscardTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The rule is not complete, so it cannot be saved.`
+  String get edADiscardText {
+    return Intl.message(
+      'The rule is not complete, so it cannot be saved.',
+      name: 'edADiscardText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Another interval…`
+  String get edACustomInterval {
+    return Intl.message(
+      'Another interval…',
+      name: 'edACustomInterval',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Minutes`
+  String get edAMinutes {
+    return Intl.message('Minutes', name: 'edAMinutes', desc: '', args: []);
+  }
+
+  /// `Turn off auto update?`
+  String get edAKeepFileTitle {
+    return Intl.message(
+      'Turn off auto update?',
+      name: 'edAKeepFileTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Otherwise the next subscription update replaces this file.`
+  String get edAKeepFileText {
+    return Intl.message(
+      'Otherwise the next subscription update replaces this file.',
+      name: 'edAKeepFileText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Turn off`
+  String get edATurnOff {
+    return Intl.message('Turn off', name: 'edATurnOff', desc: '', args: []);
+  }
+
+  /// `IP suffix`
+  String get edATypeIpSuffix {
+    return Intl.message(
+      'IP suffix',
+      name: 'edATypeIpSuffix',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Source IP suffix`
+  String get edATypeSrcIpSuffix {
+    return Intl.message(
+      'Source IP suffix',
+      name: 'edATypeSrcIpSuffix',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Source operator (ASN)`
+  String get edATypeSrcAsn {
+    return Intl.message(
+      'Source operator (ASN)',
+      name: 'edATypeSrcAsn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Source country`
+  String get edATypeSrcCountry {
+    return Intl.message(
+      'Source country',
+      name: 'edATypeSrcCountry',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `App by mask`
+  String get edATypeAppWildcard {
+    return Intl.message(
+      'App by mask',
+      name: 'edATypeAppWildcard',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `App by regex`
+  String get edATypeAppRegex {
+    return Intl.message(
+      'App by regex',
+      name: 'edATypeAppRegex',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `App path`
+  String get edATypeAppPath {
+    return Intl.message('App path', name: 'edATypeAppPath', desc: '', args: []);
+  }
+
+  /// `App path by mask`
+  String get edATypeAppPathWildcard {
+    return Intl.message(
+      'App path by mask',
+      name: 'edATypeAppPathWildcard',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `App path by regex`
+  String get edATypeAppPathRegex {
+    return Intl.message(
+      'App path by regex',
+      name: 'edATypeAppPathRegex',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `App user ID (UID)`
+  String get edATypeUid {
+    return Intl.message(
+      'App user ID (UID)',
+      name: 'edATypeUid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `above app routes`
+  String get edAAboveApps {
+    return Intl.message(
+      'above app routes',
+      name: 'edAAboveApps',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

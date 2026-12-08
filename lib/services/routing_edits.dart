@@ -1,4 +1,3 @@
-import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/services/routing_rule_presets.dart';
 
@@ -30,55 +29,76 @@ extension RoutingEdits on RoutingModel {
     );
   }
 
-  RoutingModel withoutRuleAt(String? scenario, int index) {
-    final rules = rulesIn(scenario);
-    if (index < 0 || index >= rules.length) return this;
-    return withRulesIn(scenario, List.of(rules)..removeAt(index));
+  // Names the rule at [index] so that it can be found again after other
+  // edits: the rule and which of its equals it is, counted from the top.
+  RuleRef ruleRef(String? scenario, int index) =>
+      _refAt(rulesIn(scenario), index);
+
+  // Where the rule at [index] stands; with [to], where it would stand moved
+  // there.
+  RuleSpot ruleSpot(String? scenario, int index, {int? to}) {
+    final rest = List.of(rulesIn(scenario));
+    var rule = rest.removeAt(index);
+    if (to != null) rule = ruleMovedTo(scenario, index, to);
+    return _spotIn(rest, to ?? index, rule, chain: scenario == null);
   }
 
-  // Puts [rule] back at [index], or as close to it as the list now allows.
-  RoutingModel withRuleAt(String? scenario, int index, ScenarioRule rule) {
-    final rules = rulesIn(scenario);
-    return withRulesIn(
-      scenario,
-      List.of(rules)..insert(index.clamp(0, rules.length), rule),
-    );
+  // The rule at [from] as it is once moved to [to]: dragged below an ordinary
+  // rule it no longer outranks the app routes, and one for a single address
+  // dragged above a rule that does outranks them too.
+  ScenarioRule ruleMovedTo(String? scenario, int from, int to) {
+    final rest = List.of(rulesIn(scenario));
+    final rule = rest.removeAt(from);
+    if (scenario != null || rule is! MatchRule || !isAddressRule(rule)) {
+      return rule;
+    }
+    bool has(Iterable<ScenarioRule> rules, RuleTier tier) =>
+        rules.any((r) => ruleTier(r) == tier);
+    if (has(rest.take(to), RuleTier.policy)) return rule.withPriority(false);
+    if (has(rest.skip(to), RuleTier.priority)) return rule.withPriority(true);
+    return rule;
   }
 
-  // Moves the rule at [from] so it ends up at [to].
-  RoutingModel withRuleMoved(String? scenario, int from, int to) {
+  RoutingModel withoutRule(String? scenario, RuleRef ref) {
     final rules = List.of(rulesIn(scenario));
-    if (from < 0 || from >= rules.length) return this;
-    final rule = rules.removeAt(from);
-    rules.insert(to.clamp(0, rules.length), rule);
-    return withRulesIn(scenario, rules);
+    final i = _find(rules, ref);
+    return i == -1 ? this : withRulesIn(scenario, rules..removeAt(i));
   }
 
-  // Moves [rule] wherever it is now back to [index]; for undoing a move.
-  RoutingModel withRuleMovedBack(String? scenario, ScenarioRule rule, int to) {
-    final from = rulesIn(scenario).indexOf(rule);
-    return from == -1 ? this : withRuleMoved(scenario, from, to);
+  // Adds [rule] at [spot], or last of its tier when its neighbours are gone.
+  RoutingModel withRuleAt(String? scenario, RuleSpot spot, ScenarioRule rule) {
+    final rules = List.of(rulesIn(scenario));
+    final at =
+        _resolve(spot, rules) ??
+        (scenario == null ? _tierEnd(rules, ruleTier(rule)) : rules.length);
+    return withRulesIn(scenario, rules..insert(at, rule));
   }
 
-  // Sends the first rule equal to [rule] to [dest].
+  RoutingModel withRuleAdded(String? scenario, ScenarioRule rule) =>
+      withRulesIn(scenario, [...rulesIn(scenario), rule]);
+
+  // Puts [rule] at [spot] in place of the one [ref] names, if it is there.
+  RoutingModel withRuleMoved(
+    String? scenario,
+    RuleRef ref,
+    RuleSpot spot,
+    ScenarioRule rule,
+  ) {
+    final rest = withoutRule(scenario, ref);
+    return identical(rest, this) ? this : rest.withRuleAt(scenario, spot, rule);
+  }
+
+  // Sends the rule [ref] names to [dest].
   RoutingModel withRuleDestination(
     String? scenario,
-    ScenarioRule rule,
+    RuleRef ref,
     Destination dest,
   ) {
-    final rules = rulesIn(scenario);
-    final i = rules.indexOf(rule);
+    final rules = List.of(rulesIn(scenario));
+    final i = _find(rules, ref);
     if (i == -1) return this;
-    return withRulesIn(
-      scenario,
-      List.of(rules)..[i] = ruleWithDestination(rule, dest),
-    );
-  }
-
-  // Removes the first rule equal to [rule]; for undoing an addition.
-  RoutingModel withoutRule(String? scenario, ScenarioRule rule) {
-    final i = rulesIn(scenario).indexOf(rule);
-    return i == -1 ? this : withoutRuleAt(scenario, i);
+    rules[i] = ruleWithDestination(rules[i], dest);
+    return withRulesIn(scenario, rules);
   }
 
   // Adds a preset's rules to the profile's chain, skipping those it has.
@@ -92,11 +112,6 @@ extension RoutingEdits on RoutingModel {
       added: next.sublist(globalRules.length),
     );
   }
-
-  // Where an app with no route of its own goes in the current mode: only the
-  // selected apps enter the tunnel in whitelist mode, every app otherwise.
-  Destination get appDefault =>
-      tunnelMode == TunnelMode.whitelist ? toBypass : toVpn;
 
   AppAssignment? appAssignment(String packageName) {
     for (final a in apps) {
@@ -119,7 +134,23 @@ extension RoutingEdits on RoutingModel {
     ],
   );
 
+  RoutingModel withoutAppRoute(String packageName) => copyWith(
+    apps: [
+      for (final a in apps)
+        if (a.packageName != packageName) a,
+    ],
+  );
+
   RoutingModel withoutAppRoutes() => copyWith(apps: const []);
+
+  // Puts back the [routes] of apps that have none now; for undoing a reset.
+  RoutingModel withAppRoutesRestored(List<AppAssignment> routes) => copyWith(
+    apps: [
+      for (final a in routes)
+        if (appAssignment(a.packageName) == null) a,
+      ...apps,
+    ],
+  );
 
   // Collapses the both-lists state to the whitelist that actually runs
   // (include minus exclude): keeps the apps that enter the VPN.
@@ -189,23 +220,25 @@ extension RoutingEdits on RoutingModel {
     return (model: renameScenario(from, name), name: name);
   }
 
-  // «Everything else» back to a MATCH that names a group, as the profile had
-  // it; for undoing [withFallback].
-  RoutingModel withRawFallback(RoutingRule terminal) => RoutingModel(
+  // «Everything else» as another model of the profile has it: a destination,
+  // a MATCH that names a group, or none at all; for undoing [withFallback].
+  RoutingModel withFallbackOf(RoutingModel other) => RoutingModel(
     exitGroup: exitGroup,
     lists: lists,
     scenarios: scenarios,
     apps: apps,
     globalRules: globalRules,
-    terminalRaw: terminal,
+    defaultRoute: other.defaultRoute,
+    terminalRaw: other.terminalRaw,
     servers: servers,
     groups: groups,
     tunnelMode: tunnelMode,
     degenerateBoth: degenerateBoth,
   );
 
-  // Sets what a scenario does with traffic none of its rules matched.
-  RoutingModel withScenarioDefault(String scenario, Destination dest) =>
+  // Sets what a scenario does with traffic none of its rules matched; null
+  // hands it back to the main rules.
+  RoutingModel withScenarioDefault(String scenario, Destination? dest) =>
       copyWith(
         scenarios: [
           for (final s in scenarios)
@@ -229,6 +262,64 @@ extension RoutingEdits on RoutingModel {
       ],
     );
   }
+}
+
+// A rule and which of the rules equal to it, so one of two identical rules
+// can be told from the other: what stands between them may conflict.
+typedef RuleRef = ({ScenarioRule rule, int nth});
+
+// A place between rules, by the rule before it and the rule after it. Only
+// neighbours the file keeps in this order count: it writes the chain's rules
+// by [RuleTier], whatever stands around them on the screen.
+typedef RuleSpot = ({RuleRef? after, RuleRef? before});
+
+RuleRef _refAt(List<ScenarioRule> rules, int index) => (
+  rule: rules[index],
+  nth: rules.take(index).where((r) => r == rules[index]).length,
+);
+
+int _find(List<ScenarioRule> rules, RuleRef ref) {
+  var nth = ref.nth;
+  for (var i = 0; i < rules.length; i++) {
+    if (rules[i] == ref.rule && nth-- == 0) return i;
+  }
+  return -1;
+}
+
+// The place at [index] of [rest] for [rule], which is not among them.
+RuleSpot _spotIn(
+  List<ScenarioRule> rest,
+  int index,
+  ScenarioRule rule, {
+  required bool chain,
+}) {
+  bool counts(ScenarioRule r) => !chain || ruleTier(r) == ruleTier(rule);
+  RuleRef? after, before;
+  for (var i = index - 1; i >= 0 && after == null; i--) {
+    if (counts(rest[i])) after = _refAt(rest, i);
+  }
+  for (var i = index; i < rest.length && before == null; i++) {
+    if (counts(rest[i])) before = _refAt(rest, i);
+  }
+  return (after: after, before: before);
+}
+
+int? _resolve(RuleSpot spot, List<ScenarioRule> rules) {
+  if (spot.after case final ref?) {
+    final i = _find(rules, ref);
+    if (i != -1) return i + 1;
+  }
+  if (spot.before case final ref?) {
+    final i = _find(rules, ref);
+    if (i != -1) return i;
+  }
+  return null;
+}
+
+// Where the file would put the last rule of [tier].
+int _tierEnd(List<ScenarioRule> rules, RuleTier tier) {
+  final later = rules.indexWhere((r) => ruleTier(r).index > tier.index);
+  return later == -1 ? rules.length : later;
 }
 
 // Appends -2, -3, ... until the name is free. Sub-rule, group and server names
