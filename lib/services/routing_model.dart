@@ -372,7 +372,7 @@ class RoutingModel {
 
   // The lines below the first MATCH, as written. The core reaches them only
   // with UDP the MATCH target cannot carry, so a second MATCH is its spare.
-  final List<RoutingRule> afterMatch;
+  final List<PassthroughRule> afterMatch;
 
   final List<ServerSource> servers;
   final List<ServerGroup> groups;
@@ -444,7 +444,7 @@ class RoutingModel {
   // MATCH for it.
   String? get spareFallback {
     for (final r in afterMatch) {
-      if (isMatchRule(r)) return policyTargetOf(r);
+      if (isMatchRule(RoutingRule.parse(r.raw))) return policyTargetOf(r);
     }
     return null;
   }
@@ -1286,9 +1286,10 @@ RoutingModel _read(String raw) {
   final match = allRules.indexWhere(isMatchRule);
   final terminal = match == -1 ? null : allRules[match] as TypedRule;
   final topRules = match == -1 ? allRules : allRules.sublist(0, match);
-  final afterMatch = match == -1
-      ? const <RoutingRule>[]
-      : allRules.sublist(match + 1);
+  final afterMatch = [
+    if (match != -1)
+      for (final line in doc.ruleLines.skip(match + 1)) PassthroughRule(line),
+  ];
   // Only a terminal MATCH to a base policy (exit/DIRECT/REJECT) is the modeled
   // default route; a non-policy MATCH,<group> is kept verbatim (terminalRaw) and
   // re-emitted last, so it is not folded into globalRules and hoisted above the
