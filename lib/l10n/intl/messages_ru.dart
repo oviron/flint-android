@@ -597,6 +597,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "edARouteDirectHint": MessageLookupByLibrary.simpleMessage(
       "Напрямую, без туннеля",
     ),
+    "edARouteGroupHint": MessageLookupByLibrary.simpleMessage(
+      "Через эту группу профиля",
+    ),
     "edARouteSheetCrumb": MessageLookupByLibrary.simpleMessage(
       "Куда идёт трафик приложения",
     ),

@@ -451,6 +451,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edARouteBlock": MessageLookupByLibrary.simpleMessage("阻止"),
     "edARouteBlockHint": MessageLookupByLibrary.simpleMessage("应用将无法联网"),
     "edARouteDirectHint": MessageLookupByLibrary.simpleMessage("直连，不走隧道"),
+    "edARouteGroupHint": MessageLookupByLibrary.simpleMessage("经配置中的此分组"),
     "edARouteSheetCrumb": MessageLookupByLibrary.simpleMessage("应用流量的去向"),
     "edARouteVpnHint": MessageLookupByLibrary.simpleMessage("应用的全部流量经服务器"),
     "edARuleAdded": MessageLookupByLibrary.simpleMessage("规则已添加"),

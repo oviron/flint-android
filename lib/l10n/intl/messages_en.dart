@@ -580,6 +580,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "edARouteDirectHint": MessageLookupByLibrary.simpleMessage(
       "Directly, without the tunnel",
     ),
+    "edARouteGroupHint": MessageLookupByLibrary.simpleMessage(
+      "Through this group of the profile",
+    ),
     "edARouteSheetCrumb": MessageLookupByLibrary.simpleMessage(
       "Where the app\'s traffic goes",
     ),

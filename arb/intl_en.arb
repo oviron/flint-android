@@ -892,5 +892,6 @@
   "edATypeAppPathWildcard": "App path by mask",
   "edATypeAppPathRegex": "App path by regex",
   "edATypeUid": "App user ID (UID)",
-  "edAAboveApps": "above app routes"
+  "edAAboveApps": "above app routes",
+  "edARouteGroupHint": "Through this group of the profile"
 }

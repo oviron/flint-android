@@ -7003,6 +7003,16 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `Through this group of the profile`
+  String get edARouteGroupHint {
+    return Intl.message(
+      'Through this group of the profile',
+      name: 'edARouteGroupHint',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

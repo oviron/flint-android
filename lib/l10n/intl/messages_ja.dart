@@ -491,6 +491,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "アプリはネットワークに接続できません",
     ),
     "edARouteDirectHint": MessageLookupByLibrary.simpleMessage("トンネルを使わず直接"),
+    "edARouteGroupHint": MessageLookupByLibrary.simpleMessage(
+      "プロファイルのこのグループ経由",
+    ),
     "edARouteSheetCrumb": MessageLookupByLibrary.simpleMessage("アプリの通信の行き先"),
     "edARouteVpnHint": MessageLookupByLibrary.simpleMessage(
       "アプリの通信をすべてサーバー経由に",

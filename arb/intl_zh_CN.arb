@@ -892,5 +892,6 @@
   "edATypeAppPathWildcard": "通配应用路径",
   "edATypeAppPathRegex": "正则应用路径",
   "edATypeUid": "用户 ID（UID）",
-  "edAAboveApps": "优先于应用"
+  "edAAboveApps": "优先于应用",
+  "edARouteGroupHint": "经配置中的此分组"
 }

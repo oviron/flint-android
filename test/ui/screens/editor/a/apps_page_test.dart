@@ -141,4 +141,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(io.model.appAssignment('org.example.chat')?.dest, toVpn);
   });
+
+  testWidgets('an app in a group of the profile shows and keeps it', (
+    tester,
+  ) async {
+    final io = await pumpEditor(
+      tester,
+      const AppsRoutingPage(profileId: profileId),
+      model: sampleModel.copyWith(
+        apps: const [
+          AppAssignment(packageName: 'org.example.chat', dest: ToGroup('Work')),
+        ],
+      ),
+    );
+    Future<void> open() async {
+      await tester.tap(find.text('ChatGPT'));
+      await tester.pumpAndSettle();
+    }
+
+    await open();
+    expect(find.text('Через эту группу профиля'), findsOneWidget);
+    await tester.tap(find.text('Work').last);
+    await tester.pumpAndSettle();
+    expect(io.writes, isEmpty);
+
+    await open();
+    await tester.tap(find.text('Блокировать'));
+    await tester.pumpAndSettle();
+    expect(io.model.appRoute('org.example.chat'), toBlock);
+    await tester.tap(find.text('Отменить'));
+    await tester.pumpAndSettle();
+    expect(io.model.appRoute('org.example.chat'), const ToGroup('Work'));
+    expect(find.text('Work'), findsOneWidget);
+  });
 }

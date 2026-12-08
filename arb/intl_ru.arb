@@ -892,5 +892,6 @@
   "edATypeAppPathWildcard": "Путь приложения по маске",
   "edATypeAppPathRegex": "Путь приложения по regex",
   "edATypeUid": "ID пользователя (UID)",
-  "edAAboveApps": "выше приложений"
+  "edAAboveApps": "выше приложений",
+  "edARouteGroupHint": "Через эту группу профиля"
 }

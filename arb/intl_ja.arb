@@ -892,5 +892,6 @@
   "edATypeAppPathWildcard": "マスクで指定したアプリのパス",
   "edATypeAppPathRegex": "正規表現のアプリのパス",
   "edATypeUid": "ユーザー ID (UID)",
-  "edAAboveApps": "アプリより優先"
+  "edAAboveApps": "アプリより優先",
+  "edARouteGroupHint": "プロファイルのこのグループ経由"
 }

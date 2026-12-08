@@ -17,6 +17,7 @@ Future<Destination?> showAppRouteSheet(
   required Map<String, String> labels,
 }) {
   final l10n = AppLocalizations.of(context);
+  final route = model.appRoute(app.packageName);
   return showIskraSheet<Destination>(
     context: context,
     title: app.label,
@@ -28,11 +29,13 @@ Future<Destination?> showAppRouteSheet(
         DestinationOptions(
           options: [
             toVpn,
+            // A group the profile itself sends the app to.
+            if (route is ToGroup) route,
             toBypass,
             for (final s in model.scenarios) ToScenario(s.name),
             toBlock,
           ],
-          selected: model.appRoute(app.packageName),
+          selected: route,
           subtitle: (d) => routeHint(l10n, model, d, labels),
           onSelected: (d) => Navigator.of(sheetContext).pop(d),
         ),
@@ -51,6 +54,7 @@ String routeHint(
   Destination d,
   Map<String, String> labels,
 ) => switch (d) {
+  ToGroup() => l10n.edARouteGroupHint,
   ToVpn() => l10n.edARouteVpnHint,
   ToBypass() => l10n.edARouteDirectHint,
   ToBlock() => l10n.edARouteBlockHint,

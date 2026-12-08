@@ -15,16 +15,20 @@ RouteKind routeKindOf(Destination d) => switch (d) {
   ToScenario() => RouteKind.scenario,
 };
 
-// The pill for [d]; a scenario is named, the rest use the pill's own words.
+// The pill for [d]; a scenario or a group is named, the rest use the pill's own words.
 RoutePill routePill(Destination d, {VoidCallback? onTap, Key? key}) =>
     RoutePill(
       key: key,
       kind: routeKindOf(d),
-      label: d is ToScenario ? d.name : null,
+      label: switch (d) {
+        ToScenario(:final name) || ToGroup(:final name) => name,
+        _ => null,
+      },
       onTap: onTap,
     );
 
 String routeLabel(AppLocalizations l10n, Destination d) => switch (d) {
+  ToGroup(:final name) => name,
   ToVpn() => l10n.routeViaVpn,
   ToBypass() => l10n.routeDirect,
   ToBlock() => l10n.edARouteBlock,

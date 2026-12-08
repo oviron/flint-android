@@ -18,6 +18,20 @@ final class ToVpn extends Destination {
   const ToVpn();
 }
 
+// Through the VPN by a policy of the profile other than its exit: a group, a
+// node. Only apps have it; a rule to such a target stays raw.
+final class ToGroup extends ToVpn {
+  final String name;
+
+  const ToGroup(this.name);
+
+  @override
+  bool operator ==(Object other) => other is ToGroup && other.name == name;
+
+  @override
+  int get hashCode => name.hashCode;
+}
+
 final class ToBypass extends Destination {
   const ToBypass();
 }
@@ -484,6 +498,7 @@ class RoutingModel {
     List<String> ren(List<String> xs) => _replaceName(xs, from, to);
     return copyWith(
       exitGroup: exitGroup == from ? to : exitGroup,
+      apps: _renameAppTarget(apps, from, to),
       groups: [
         for (final g in groups)
           switch (g) {
@@ -507,6 +522,7 @@ class RoutingModel {
     List<String> ren(List<String> xs) => _replaceName(xs, from, to);
     return copyWith(
       exitGroup: exitGroup == from ? to : exitGroup,
+      apps: _renameAppTarget(apps, from, to),
       servers: [
         for (final s in servers)
           if (s.name != from)
@@ -589,13 +605,14 @@ class RoutingModel {
     return copyWith(exitGroup: pruned.exitGroup, groups: pruned.groups);
   }
 
-  // True when [name] is the target of an explicit (raw) rule or the raw terminal
-  // MATCH. Modeled rules route only to VPN/DIRECT/REJECT/scenarios, so a rule
+  // True when [name] is the target of an explicit (raw) rule, an app or the raw
+  // terminal MATCH. Modeled rules route only to VPN/DIRECT/REJECT/scenarios, so a rule
   // naming a specific proxy or non-exit group survives only as a RawScenarioRule.
   bool isReferencedByRule(String name) {
     bool hit(ScenarioRule r) =>
         r is RawScenarioRule && policyTargetOf(r.raw) == name;
     if (globalRules.any(hit)) return true;
+    if (apps.any((a) => a.dest == ToGroup(name))) return true;
     if (scenarios.any((s) => s.rules.any(hit))) return true;
     final t = terminalRaw;
     return t != null && policyTargetOf(t) == name;
@@ -697,11 +714,16 @@ switchTunnelMode({
   final List<AppAssignment> apps;
   switch (newMode) {
     case TunnelMode.whitelist:
-      final cur = includeOf(current);
-      apps = [
-        for (final p in cur.isNotEmpty ? cur : nextInclude)
-          AppAssignment(packageName: p, dest: toVpn),
+      final cur = [
+        for (final a in current.apps)
+          if (a.dest is! ToBypass) a,
       ];
+      apps = cur.isNotEmpty
+          ? cur
+          : [
+              for (final p in nextInclude)
+                AppAssignment(packageName: p, dest: toVpn),
+            ];
     case TunnelMode.blacklist:
       final cur = excludeOf(current);
       apps = [
@@ -730,6 +752,17 @@ switchTunnelMode({
     stashExclude: nextExclude,
   );
 }
+
+List<AppAssignment> _renameAppTarget(
+  List<AppAssignment> apps,
+  String from,
+  String to,
+) => [
+  for (final a in apps)
+    a.dest == ToGroup(from)
+        ? AppAssignment(packageName: a.packageName, dest: ToGroup(to))
+        : a,
+];
 
 List<String> _replaceName(List<String> xs, String from, String to) => [
   for (final x in xs) x == from ? to : x,
@@ -931,6 +964,7 @@ String _groupType(GroupBehavior b) => switch (b) {
 
 // Never called with ToScenario; _ruleFor intercepts those into a SUB-RULE.
 String _targetOf(RoutingModel m, Destination d) => switch (d) {
+  ToGroup(:final name) => name,
   ToVpn() => m.exitGroup,
   ToBypass() => 'DIRECT',
   ToBlock() => 'REJECT',
@@ -1139,7 +1173,7 @@ RoutingRule? _appRule(RoutingModel m, AppAssignment a) => switch (a.dest) {
   ToVpn() => TypedRule(
     action: RuleAction.PROCESS_NAME,
     value: a.packageName,
-    target: m.exitGroup,
+    target: _targetOf(m, a.dest),
   ),
   ToBlock() => TypedRule(
     action: RuleAction.PROCESS_NAME,
@@ -1252,7 +1286,7 @@ RoutingModel _read(String raw) {
       appByPkg[r.packageName] = ToScenario(r.subRuleName);
     } else if (r is TypedRule && r.action == RuleAction.PROCESS_NAME) {
       top = false;
-      appByPkg[r.value] = destOf(r.target) ?? toVpn;
+      appByPkg[r.value] = destOf(r.target) ?? ToGroup(r.target);
     } else {
       final row = _modelRow(r, destOf) ?? RawScenarioRule(r);
       final address = isAddressRule(row);
