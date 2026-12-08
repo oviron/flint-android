@@ -365,7 +365,20 @@ class NetRuleCard extends ConsumerWidget {
                       style: IskraType.label.copyWith(color: t.text2),
                     ),
                   ),
-                  IskraSwitch(value: rule.enabled, onChanged: onToggle),
+                  // A 48 dp target around the 32 dp switch.
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => onToggle(!rule.enabled),
+                    child: SizedBox(
+                      height: IskraSize.touch,
+                      child: Center(
+                        child: IskraSwitch(
+                          value: rule.enabled,
+                          onChanged: onToggle,
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 4),

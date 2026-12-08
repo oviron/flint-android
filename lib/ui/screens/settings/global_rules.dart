@@ -95,9 +95,14 @@ class GlobalRulesView extends ConsumerWidget {
                     child: IskraRow(
                       leading: ReorderableDragStartListener(
                         index: i,
-                        child: IskraIcon(
-                          IskraIcons.drag,
-                          color: context.iskra.text3,
+                        child: SizedBox.square(
+                          dimension: IskraSize.touch,
+                          child: Center(
+                            child: IskraIcon(
+                              IskraIcons.drag,
+                              color: context.iskra.text3,
+                            ),
+                          ),
                         ),
                       ),
                       title: rule.value,

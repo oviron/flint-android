@@ -1351,5 +1351,11 @@
   "setSourceCode": "ソースコード",
   "setErrorDuplicate": "この値はすでにあります",
   "setReorder": "ドラッグして並べ替え",
-  "setDnsUsingProfileWithSystem": "プロファイルの DNS を使用中です。末尾にシステム DNS を追加しています。"
+  "setDnsUsingProfileWithSystem": "プロファイルの DNS を使用中です。末尾にシステム DNS を追加しています。",
+  "setLogSilentSwitch": "何も記録しない",
+  "setLogSilentDesc": "コアはエラーも記録しません",
+  "setCoreNoReleases": "この端末向けの他のバージョンはまだありません。",
+  "setPasswordProfile": "プロファイルから",
+  "setPasswordProfileText": "プロファイルがポートのログインを独自に設定しており、コアは Flint のパスワードではなくそれを使います。",
+  "setAutoStartDesc": "Flint の更新後も"
 }

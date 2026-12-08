@@ -105,6 +105,8 @@ class _SegmentButton<T> extends StatelessWidget {
       button: true,
       label: segment.label,
       excludeSemantics: true,
+      // Excluding the child's semantics drops its tap; give it back.
+      onTap: onTap,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,

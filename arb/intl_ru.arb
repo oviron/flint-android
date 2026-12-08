@@ -1351,5 +1351,11 @@
   "setSourceCode": "Исходный код",
   "setErrorDuplicate": "Такое значение уже есть",
   "setReorder": "Перетащить",
-  "setDnsUsingProfileWithSystem": "Используется DNS профиля, в конец добавлен системный DNS."
+  "setDnsUsingProfileWithSystem": "Используется DNS профиля, в конец добавлен системный DNS.",
+  "setLogSilentSwitch": "Не записывать ничего",
+  "setLogSilentDesc": "Ядро молчит, даже об ошибках",
+  "setCoreNoReleases": "Других версий для этого телефона пока нет.",
+  "setPasswordProfile": "Из профиля",
+  "setPasswordProfileText": "Профиль задаёт свои логины и пароли для порта, и ядро берёт их, а не пароль Flint.",
+  "setAutoStartDesc": "И после обновления Flint"
 }

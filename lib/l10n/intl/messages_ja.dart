@@ -943,6 +943,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setAsnDesc": MessageLookupByLibrary.simpleMessage("プロバイダーのネットワーク"),
     "setAutoRun": MessageLookupByLibrary.simpleMessage("起動時に接続"),
     "setAutoStart": MessageLookupByLibrary.simpleMessage("端末の起動時に接続"),
+    "setAutoStartDesc": MessageLookupByLibrary.simpleMessage("Flint の更新後も"),
     "setBackup": MessageLookupByLibrary.simpleMessage("バックアップ"),
     "setBackupBound": m33,
     "setBackupDone": MessageLookupByLibrary.simpleMessage("バックアップを保存しました"),
@@ -992,6 +993,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "setCoreDownload": MessageLookupByLibrary.simpleMessage("ダウンロード"),
     "setCoreMatch": MessageLookupByLibrary.simpleMessage("選択中と実行中のコアは一致しています。"),
+    "setCoreNoReleases": MessageLookupByLibrary.simpleMessage(
+      "この端末向けの他のバージョンはまだありません。",
+    ),
     "setCoreProblem": MessageLookupByLibrary.simpleMessage("別のコア"),
     "setCoreResetText": MessageLookupByLibrary.simpleMessage(
       "テストアドレス、User-Agent、プロセス検索、TCP 並列、ジオデータ読み込み、hosts が既定値に戻ります。",
@@ -1252,6 +1256,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "ファイルにはサイズ上限があり、古い記録は削除されます。",
     ),
     "setLogSilent": MessageLookupByLibrary.simpleMessage("なし"),
+    "setLogSilentDesc": MessageLookupByLibrary.simpleMessage("コアはエラーも記録しません"),
+    "setLogSilentSwitch": MessageLookupByLibrary.simpleMessage("何も記録しない"),
     "setLogSinks": MessageLookupByLibrary.simpleMessage("ファイルと logcat のレベル"),
     "setLogSinksDesc": m43,
     "setLogWarning": MessageLookupByLibrary.simpleMessage("重要"),
@@ -1395,6 +1401,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "システムプロキシがオンの間、ポートはパスワードなしで全アプリに開放されます。",
     ),
     "setPasswordPending": MessageLookupByLibrary.simpleMessage("最初の接続後に表示されます"),
+    "setPasswordProfile": MessageLookupByLibrary.simpleMessage("プロファイルから"),
+    "setPasswordProfileText": MessageLookupByLibrary.simpleMessage(
+      "プロファイルがポートのログインを独自に設定しており、コアは Flint のパスワードではなくそれを使います。",
+    ),
     "setPasswordText": m57,
     "setPasswordTitle": MessageLookupByLibrary.simpleMessage("ポートのログインとパスワード"),
     "setPirateIcon": MessageLookupByLibrary.simpleMessage("海賊アイコン"),

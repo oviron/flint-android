@@ -9265,6 +9265,66 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `Log nothing`
+  String get setLogSilentSwitch {
+    return Intl.message(
+      'Log nothing',
+      name: 'setLogSilentSwitch',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The core stays silent, even about errors`
+  String get setLogSilentDesc {
+    return Intl.message(
+      'The core stays silent, even about errors',
+      name: 'setLogSilentDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No other versions for this phone yet.`
+  String get setCoreNoReleases {
+    return Intl.message(
+      'No other versions for this phone yet.',
+      name: 'setCoreNoReleases',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `From the profile`
+  String get setPasswordProfile {
+    return Intl.message(
+      'From the profile',
+      name: 'setPasswordProfile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The profile sets its own logins for the port, and the core uses them instead of Flint's password.`
+  String get setPasswordProfileText {
+    return Intl.message(
+      'The profile sets its own logins for the port, and the core uses them instead of Flint\'s password.',
+      name: 'setPasswordProfileText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `And after Flint updates`
+  String get setAutoStartDesc {
+    return Intl.message(
+      'And after Flint updates',
+      name: 'setAutoStartDesc',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

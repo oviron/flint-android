@@ -204,11 +204,16 @@ class _ProtocolRow extends StatelessWidget {
     final t = context.iskra;
     final config = this.config;
     final ports = config?.ports ?? const <String>[];
+    final detail = [
+      if (ports.isNotEmpty) l.setSnifferPorts(sniffPortsLabel(ports)),
+      if (config?.overrideDest == true) l.setSnifferOverrideDest,
+    ].join(' · ');
     return Row(
       children: [
         Expanded(
           child: Semantics(
             button: true,
+            enabled: config != null,
             label: l.setSnifferPortsEdit(protocol),
             child: InkWell(
               onTap: config == null ? null : onEdit,
@@ -226,15 +231,11 @@ class _ProtocolRow extends StatelessWidget {
                             .weight(FontWeight.w500)
                             .copyWith(color: t.text),
                       ),
-                      Text(
-                        [
-                          if (ports.isNotEmpty)
-                            l.setSnifferPorts(sniffPortsLabel(ports)),
-                          if (config?.overrideDest == true)
-                            l.setSnifferOverrideDest,
-                        ].join(' · '),
-                        style: IskraType.caption.copyWith(color: t.text2),
-                      ),
+                      if (detail.isNotEmpty)
+                        Text(
+                          detail,
+                          style: IskraType.caption.copyWith(color: t.text2),
+                        ),
                     ],
                   ),
                 ),
@@ -275,13 +276,13 @@ class SnifferMoreView extends ConsumerWidget {
       String title,
       String desc,
       bool value,
-      Sniffer Function(bool) apply,
+      Sniffer Function(Sniffer current, bool value) apply,
     ) => IskraRow(
       title: title,
       subtitle: desc,
       trailing: IskraTrailing.switcher(
         value: value,
-        onChanged: (v) => _updateConfig(ref, (_) => apply(v)),
+        onChanged: (v) => _updateConfig(ref, (cur) => apply(cur, v)),
       ),
     );
     Widget list(
@@ -290,7 +291,7 @@ class SnifferMoreView extends ConsumerWidget {
       List<String> items,
       String addLabel,
       String fieldLabel,
-      Sniffer Function(List<String>) apply,
+      Sniffer Function(Sniffer current, List<String> value) apply,
     ) => IskraRow(
       title: title,
       subtitle: desc,
@@ -303,7 +304,8 @@ class SnifferMoreView extends ConsumerWidget {
           items: items,
           addLabel: addLabel,
           fieldLabel: fieldLabel,
-          onChanged: (v) => _updateConfig(ref, (_) => apply(v)),
+          // The current config, not the one this page was built with.
+          onChanged: (v) => _updateConfig(ref, (cur) => apply(cur, v)),
         ),
       ),
     );
@@ -318,19 +320,19 @@ class SnifferMoreView extends ConsumerWidget {
               l.setSnifferOverrideDestTitle,
               l.setSnifferOverrideDestDesc,
               s.overrideDest,
-              (v) => s.copyWith(overrideDest: v),
+              (cur, v) => cur.copyWith(overrideDest: v),
             ),
             toggle(
               l.setSnifferPureIp,
               l.setSnifferPureIpDesc,
               s.parsePureIp,
-              (v) => s.copyWith(parsePureIp: v),
+              (cur, v) => cur.copyWith(parsePureIp: v),
             ),
             toggle(
               l.setSnifferDnsMapping,
               l.setSnifferDnsMappingDesc,
               s.forceDnsMapping,
-              (v) => s.copyWith(forceDnsMapping: v),
+              (cur, v) => cur.copyWith(forceDnsMapping: v),
             ),
           ],
         ),
@@ -343,7 +345,7 @@ class SnifferMoreView extends ConsumerWidget {
               s.skipDomain,
               l.setSnifferSkipDomainAdd,
               l.setDnsDomainField,
-              (v) => s.copyWith(skipDomain: v),
+              (cur, v) => cur.copyWith(skipDomain: v),
             ),
             list(
               l.setSnifferSkipDst,
@@ -351,7 +353,7 @@ class SnifferMoreView extends ConsumerWidget {
               s.skipDstAddress,
               l.setSnifferSkipDstAdd,
               l.setRouteAddressField,
-              (v) => s.copyWith(skipDstAddress: v),
+              (cur, v) => cur.copyWith(skipDstAddress: v),
             ),
           ],
         ),

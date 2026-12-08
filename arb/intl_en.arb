@@ -1351,5 +1351,11 @@
   "setSourceCode": "Source code",
   "setErrorDuplicate": "This value is already there",
   "setReorder": "Drag to reorder",
-  "setDnsUsingProfileWithSystem": "The profile's DNS is used, with the system DNS added at the end."
+  "setDnsUsingProfileWithSystem": "The profile's DNS is used, with the system DNS added at the end.",
+  "setLogSilentSwitch": "Log nothing",
+  "setLogSilentDesc": "The core stays silent, even about errors",
+  "setCoreNoReleases": "No other versions for this phone yet.",
+  "setPasswordProfile": "From the profile",
+  "setPasswordProfileText": "The profile sets its own logins for the port, and the core uses them instead of Flint's password.",
+  "setAutoStartDesc": "And after Flint updates"
 }

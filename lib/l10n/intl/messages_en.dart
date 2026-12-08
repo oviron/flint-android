@@ -1134,6 +1134,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "setAutoStart": MessageLookupByLibrary.simpleMessage(
       "Connect when the phone starts",
     ),
+    "setAutoStartDesc": MessageLookupByLibrary.simpleMessage(
+      "And after Flint updates",
+    ),
     "setBackup": MessageLookupByLibrary.simpleMessage("Backups"),
     "setBackupBound": m33,
     "setBackupDone": MessageLookupByLibrary.simpleMessage("Backup saved"),
@@ -1196,6 +1199,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "setCoreDownload": MessageLookupByLibrary.simpleMessage("Download"),
     "setCoreMatch": MessageLookupByLibrary.simpleMessage(
       "The chosen and the running core are the same.",
+    ),
+    "setCoreNoReleases": MessageLookupByLibrary.simpleMessage(
+      "No other versions for this phone yet.",
     ),
     "setCoreProblem": MessageLookupByLibrary.simpleMessage("Wrong core"),
     "setCoreResetText": MessageLookupByLibrary.simpleMessage(
@@ -1517,6 +1523,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "The file has a size cap: old entries are removed.",
     ),
     "setLogSilent": MessageLookupByLibrary.simpleMessage("Nothing"),
+    "setLogSilentDesc": MessageLookupByLibrary.simpleMessage(
+      "The core stays silent, even about errors",
+    ),
+    "setLogSilentSwitch": MessageLookupByLibrary.simpleMessage("Log nothing"),
     "setLogSinks": MessageLookupByLibrary.simpleMessage(
       "File and logcat level",
     ),
@@ -1677,6 +1687,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "setPasswordPending": MessageLookupByLibrary.simpleMessage(
       "Appears after the first connection",
+    ),
+    "setPasswordProfile": MessageLookupByLibrary.simpleMessage(
+      "From the profile",
+    ),
+    "setPasswordProfileText": MessageLookupByLibrary.simpleMessage(
+      "The profile sets its own logins for the port, and the core uses them instead of Flint\'s password.",
     ),
     "setPasswordText": m57,
     "setPasswordTitle": MessageLookupByLibrary.simpleMessage(

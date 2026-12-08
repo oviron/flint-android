@@ -243,6 +243,8 @@ class _ConnectionCard extends ConsumerWidget {
           IskraRow(
             icon: IskraIcons.clock,
             title: l.setAutoStart,
+            // The same receiver also starts on an update of Flint.
+            subtitle: l.setAutoStartDesc,
             trailing: IskraTrailing.switcher(
               value: autoStart,
               onChanged: (v) => ref.read(autoStartProvider.notifier).set(v),

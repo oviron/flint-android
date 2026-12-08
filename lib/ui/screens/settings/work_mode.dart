@@ -88,18 +88,48 @@ class WorkModeView extends ConsumerWidget {
     ref.read(patchClashConfigProvider.notifier).update((s) => apply(s, port));
   }
 
-  Future<void> _showPassword(BuildContext context, WidgetRef ref) async {
+  Future<void> _showPassword(
+    BuildContext context,
+    WidgetRef ref,
+    List<String>? profileAuth,
+  ) async {
     final l = AppLocalizations.of(context);
     final systemProxy = ref.read(vpnSettingProvider).systemProxy;
     final port = ref.read(patchClashConfigProvider).mixedPort;
+    // What the core uses: the profile's own logins win over Flint's, and
+    // with the system proxy on Flint sets none.
+    final String text;
+    final Widget? content;
+    if (profileAuth != null) {
+      text = l.setPasswordProfileText;
+      content = Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: IskraSpace.s2,
+        children: [
+          for (final entry in profileAuth)
+            _Credentials(
+              user: entry.split(':').first,
+              password: entry.contains(':')
+                  ? entry.substring(entry.indexOf(':') + 1)
+                  : '',
+            ),
+        ],
+      );
+    } else if (systemProxy) {
+      text = l.setPasswordOffText;
+      content = null;
+    } else {
+      text = l.setPasswordText(port);
+      content = const _FlintCredentials();
+    }
     await showDialog<void>(
       context: context,
       barrierColor: context.iskra.scrim,
       builder: (ctx) => IskraDialog(
         icon: IskraIcons.key,
         title: l.setPasswordTitle,
-        text: systemProxy ? l.setPasswordOffText : l.setPasswordText(port),
-        content: systemProxy ? null : const _Credentials(),
+        text: text,
+        content: content,
         actions: [
           IskraButton.text(
             label: l.actionClose,
@@ -119,6 +149,7 @@ class WorkModeView extends ConsumerWidget {
       networkSettingProvider.select((s) => s.bypassDomain),
     );
     final ip = ref.watch(localIpProvider);
+    final profileAuth = ref.watch(profileAuthenticationProvider).value;
     final port = config.mixedPort;
     String portValue(int p) => p == 0 ? l.setOff : '$p';
     return SettingsPage(
@@ -183,13 +214,19 @@ class WorkModeView extends ConsumerWidget {
               title: l.setPassword,
               subtitle: l.setPasswordDesc,
               trailing: IskraTrailing.value(
-                vpn.systemProxy ? l.setPasswordNone : l.setPasswordAuto,
+                profileAuth != null
+                    ? l.setPasswordProfile
+                    : vpn.systemProxy
+                    ? l.setPasswordNone
+                    : l.setPasswordAuto,
               ),
-              onTap: () => _showPassword(context, ref),
+              onTap: () => _showPassword(context, ref, profileAuth),
             ),
             IskraRow(
               title: l.setLan,
-              subtitle: l.setLanDesc(ip == null ? '$port' : '$ip:$port'),
+              subtitle: l.setLanDesc(
+                ip == null || ip.isEmpty ? '$port' : '$ip:$port',
+              ),
               trailing: IskraTrailing.switcher(
                 value: config.allowLan,
                 onChanged: (v) => ref
@@ -238,13 +275,27 @@ class WorkModeView extends ConsumerWidget {
   }
 }
 
-class _Credentials extends ConsumerWidget {
-  const _Credentials();
+/// Flint's own login for the port, once it has made the password.
+class _FlintCredentials extends ConsumerWidget {
+  const _FlintCredentials();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l = AppLocalizations.of(context);
     final password = ref.watch(inboundPasswordProvider).value;
+    return _Credentials(user: inboundAuthUser, password: password ?? '');
+  }
+}
+
+/// A login and its password, each with a copy button.
+class _Credentials extends StatelessWidget {
+  final String user;
+  final String password;
+
+  const _Credentials({required this.user, required this.password});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     Widget copy(String value) => IskraIconButton(
       icon: IskraIcons.copy,
       tooltip: l.setCopy,
@@ -254,29 +305,19 @@ class _Credentials extends ConsumerWidget {
         if (context.mounted) showIskraToast(context, l.setCopied);
       },
     );
+    Widget value(String text) => Row(
+      children: [
+        Expanded(child: SelectableText(text)),
+        copy(text),
+      ],
+    );
     return KeyValueList(
       items: [
-        KeyValue.widget(
-          l.setLogin,
-          Row(
-            children: [
-              const Expanded(child: SelectableText(inboundAuthUser)),
-              copy(inboundAuthUser),
-            ],
-          ),
-        ),
-        if (password == null || password.isEmpty)
+        KeyValue.widget(l.setLogin, value(user)),
+        if (password.isEmpty)
           KeyValue(l.setPassword, l.setPasswordPending)
         else
-          KeyValue.widget(
-            l.setPassword,
-            Row(
-              children: [
-                Expanded(child: SelectableText(password)),
-                copy(password),
-              ],
-            ),
-          ),
+          KeyValue.widget(l.setPassword, value(password)),
       ],
     );
   }

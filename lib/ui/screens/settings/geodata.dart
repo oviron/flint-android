@@ -40,46 +40,60 @@ class GeodataView extends ConsumerStatefulWidget {
   ConsumerState<GeodataView> createState() => _GeodataViewState();
 }
 
-class _GeodataViewState extends ConsumerState<GeodataView> {
-  /// Updates [items] through the core; returns the errors by database.
-  Future<List<String>> _update(List<GeoItem> items) async {
-    final errors = <String>[];
-    var anyUpdated = false;
-    await Future.wait(
-      items.map((item) async {
-        final busy = ref.read(isUpdatingProvider(item.updatingKey).notifier);
-        if (busy.value) return;
-        busy.value = true;
-        try {
-          final message = await coreController.updateGeoData(
-            UpdateGeoDataParams(geoName: item.fileName, geoType: item.label),
-          );
-          if (message.isEmpty) {
-            anyUpdated = true;
-          } else {
-            errors.add('${item.label}: $message');
-          }
-        } catch (e) {
-          errors.add('${item.label}: $e');
-        } finally {
-          busy.value = false;
-          ref.invalidate(geoFileInfoProvider(item.fileName));
+/// Updates [items] with [fetch] (an error message, empty on success) and
+/// returns the errors by database. Works on [container], not on a widget, so
+/// leaving the page mid-download loses nothing. Only a full update moves the
+/// auto-update clock, and only when something was updated: one database is
+/// no reason to postpone the others, and a total failure (a blocked CDN)
+/// retries next launch.
+Future<List<String>> updateGeoDatabases(
+  ProviderContainer container,
+  List<GeoItem> items, {
+  required Future<String> Function(GeoItem item) fetch,
+}) async {
+  final errors = <String>[];
+  var anyUpdated = false;
+  await Future.wait(
+    items.map((item) async {
+      final key = isUpdatingProvider(item.updatingKey);
+      if (container.read(key)) return;
+      container.read(key.notifier).value = true;
+      try {
+        final message = await fetch(item);
+        if (message.isEmpty) {
+          anyUpdated = true;
+        } else {
+          errors.add('${item.label}: $message');
         }
-      }),
-    );
-    // A total failure (a blocked CDN) retries next launch instead of being
-    // stamped as fresh for a whole interval.
-    if (anyUpdated) {
-      ref
-          .read(appSettingProvider.notifier)
-          .update((s) => s.copyWith(lastGeoUpdate: DateTime.now()));
-    }
-    return errors;
+      } catch (e) {
+        errors.add('${item.label}: $e');
+      } finally {
+        container.read(key.notifier).value = false;
+        container.invalidate(geoFileInfoProvider(item.fileName));
+      }
+    }),
+  );
+  final all = geoItems.every(items.contains);
+  if (all && anyUpdated) {
+    container
+        .read(appSettingProvider.notifier)
+        .update((s) => s.copyWith(lastGeoUpdate: DateTime.now()));
   }
+  return errors;
+}
 
+Future<String> _fetchGeo(GeoItem item) => coreController.updateGeoData(
+  UpdateGeoDataParams(geoName: item.fileName, geoType: item.label),
+);
+
+class _GeodataViewState extends ConsumerState<GeodataView> {
   Future<void> _run(List<GeoItem> items) async {
     final l = AppLocalizations.of(context);
-    final errors = await _update(items);
+    final errors = await updateGeoDatabases(
+      ProviderScope.containerOf(context, listen: false),
+      items,
+      fetch: _fetchGeo,
+    );
     if (!mounted) return;
     if (errors.isEmpty) {
       showIskraToast(context, l.setGeoUpdated);

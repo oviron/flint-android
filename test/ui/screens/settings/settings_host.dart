@@ -50,6 +50,9 @@ Map<Object, Override> settingsBaseOverrides({
   inboundPasswordProvider: inboundPasswordProvider.overrideWith(
     (_) async => null,
   ),
+  profileAuthenticationProvider: profileAuthenticationProvider.overrideWith(
+    (_) async => null,
+  ),
   dnsSourceProvider: dnsSourceProvider.overrideWith(
     (_) async => DnsSource.profile,
   ),

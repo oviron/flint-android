@@ -103,13 +103,16 @@ class _CoreVersionViewState extends ConsumerState<CoreVersionView> {
     );
   }
 
-  Future<void> _resetToBundled() => _guard('reset', () async {
-    if (!await _confirmSwitch()) return;
-    await _controller.resetToBundled(
-      kLibMihomo,
-      wasRunning: ref.read(isStartProvider),
-    );
-  });
+  /// [confirm] is off for the ⋮ «Сбросить», which has asked already.
+  Future<void> _resetToBundled({bool confirm = true}) =>
+      _guard('reset', () async {
+        if (confirm && !await _confirmSwitch()) return;
+        if (!mounted) return;
+        await _controller.resetToBundled(
+          kLibMihomo,
+          wasRunning: ref.read(isStartProvider),
+        );
+      });
 
   @override
   Widget build(BuildContext context) {
@@ -135,7 +138,7 @@ class _CoreVersionViewState extends ConsumerState<CoreVersionView> {
         : 'v$bundled';
     return SettingsPage(
       title: l.setCoreVersion,
-      onReset: active == null ? null : _resetToBundled,
+      onReset: active == null ? null : () => _resetToBundled(confirm: false),
       resetText: l.setCoreRestoreBundledDesc,
       actions: [
         IskraIconButton(
@@ -245,7 +248,9 @@ class _CoreVersionViewState extends ConsumerState<CoreVersionView> {
                           ],
                           onSelected: (use) => use
                               ? _guard('use-${lib.version}', () async {
-                                  if (!await _confirmSwitch()) return;
+                                  if (!await _confirmSwitch() || !mounted) {
+                                    return;
+                                  }
                                   await _controller.switchTo(
                                     lib,
                                     wasRunning: ref.read(isStartProvider),
@@ -283,19 +288,21 @@ class _CoreVersionViewState extends ConsumerState<CoreVersionView> {
             title: l.libLoadError,
             text: '$e',
           ),
-          data: (list) => IskraCardList(
-            children: [
-              for (final rel in list)
-                _releaseRow(
-                  context,
-                  rel,
-                  expectedAbi: expected[label],
-                  deviceAbi: deviceAbi,
-                  installed: installedVersions.contains(rel.version),
-                  isBundled: bundled != null && rel.version == bundled,
+          data: (list) => list.isEmpty
+              ? SetHint(l.setCoreNoReleases)
+              : IskraCardList(
+                  children: [
+                    for (final rel in list)
+                      _releaseRow(
+                        context,
+                        rel,
+                        expectedAbi: expected[label],
+                        deviceAbi: deviceAbi,
+                        installed: installedVersions.contains(rel.version),
+                        isBundled: bundled != null && rel.version == bundled,
+                      ),
+                  ],
                 ),
-            ],
-          ),
         ),
         SectionHeader(l.setSectionCoreTrouble),
         IskraCardList(

@@ -1198,6 +1198,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "setAutoStart": MessageLookupByLibrary.simpleMessage(
       "Подключаться при включении телефона",
     ),
+    "setAutoStartDesc": MessageLookupByLibrary.simpleMessage(
+      "И после обновления Flint",
+    ),
     "setBackup": MessageLookupByLibrary.simpleMessage("Резервные копии"),
     "setBackupBound": m33,
     "setBackupDone": MessageLookupByLibrary.simpleMessage("Копия сохранена"),
@@ -1258,6 +1261,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "setCoreDownload": MessageLookupByLibrary.simpleMessage("Скачать"),
     "setCoreMatch": MessageLookupByLibrary.simpleMessage(
       "Выбранное и запущенное ядро совпадают.",
+    ),
+    "setCoreNoReleases": MessageLookupByLibrary.simpleMessage(
+      "Других версий для этого телефона пока нет.",
     ),
     "setCoreProblem": MessageLookupByLibrary.simpleMessage("Не то ядро"),
     "setCoreResetText": MessageLookupByLibrary.simpleMessage(
@@ -1581,6 +1587,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Файл ограничен по размеру: старые записи удаляются.",
     ),
     "setLogSilent": MessageLookupByLibrary.simpleMessage("Ничего"),
+    "setLogSilentDesc": MessageLookupByLibrary.simpleMessage(
+      "Ядро молчит, даже об ошибках",
+    ),
+    "setLogSilentSwitch": MessageLookupByLibrary.simpleMessage(
+      "Не записывать ничего",
+    ),
     "setLogSinks": MessageLookupByLibrary.simpleMessage(
       "Уровень файла и logcat",
     ),
@@ -1743,6 +1755,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "setPasswordPending": MessageLookupByLibrary.simpleMessage(
       "Появится после первого подключения",
+    ),
+    "setPasswordProfile": MessageLookupByLibrary.simpleMessage("Из профиля"),
+    "setPasswordProfileText": MessageLookupByLibrary.simpleMessage(
+      "Профиль задаёт свои логины и пароли для порта, и ядро берёт их, а не пароль Flint.",
     ),
     "setPasswordText": m57,
     "setPasswordTitle": MessageLookupByLibrary.simpleMessage(

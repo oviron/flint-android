@@ -1351,5 +1351,11 @@
   "setSourceCode": "源代码",
   "setErrorDuplicate": "该值已存在",
   "setReorder": "拖动排序",
-  "setDnsUsingProfileWithSystem": "正在使用配置中的 DNS，并在末尾追加系统 DNS。"
+  "setDnsUsingProfileWithSystem": "正在使用配置中的 DNS，并在末尾追加系统 DNS。",
+  "setLogSilentSwitch": "不记录任何内容",
+  "setLogSilentDesc": "内核不记录任何内容，包括错误",
+  "setCoreNoReleases": "暂无适用于本机的其他版本。",
+  "setPasswordProfile": "来自配置",
+  "setPasswordProfileText": "配置为端口设置了自己的登录信息，内核会使用它们而不是 Flint 的密码。",
+  "setAutoStartDesc": "Flint 更新后也会连接"
 }

@@ -93,6 +93,26 @@ class LoggingView extends ConsumerWidget {
               .update((c) => c.copyWith(logLevel: v)),
         ),
         const SizedBox(height: IskraSpace.s3),
+        // `silent` stays reachable: a fifth segment would not fit.
+        IskraCardList(
+          children: [
+            IskraRow(
+              title: l.setLogSilentSwitch,
+              subtitle: l.setLogSilentDesc,
+              trailing: IskraTrailing.switcher(
+                value: level == LogLevel.silent,
+                onChanged: (v) => ref
+                    .read(patchClashConfigProvider.notifier)
+                    .update(
+                      (c) => c.copyWith(
+                        logLevel: v ? LogLevel.silent : LogLevel.error,
+                      ),
+                    ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: IskraSpace.s3),
         IskraCard(
           padding: const EdgeInsets.all(IskraSpace.card),
           child: Column(
@@ -155,7 +175,10 @@ class LoggingView extends ConsumerWidget {
               title: l.setLogOpen,
               subtitle: l.setLogOpenDesc,
               trailing: const IskraTrailing.chevron(),
-              onTap: () => IskraRoutes.openDiagnostics(context),
+              onTap: () => IskraRoutes.openDiagnostics(
+                context,
+                segment: DiagnosticsSegment.logs,
+              ),
             ),
           ],
         ),
@@ -175,27 +198,31 @@ class _SinkLevels extends ConsumerWidget {
     final dir = ref.watch(logDirectoryProvider).value;
     void update(AppSettingProps Function(AppSettingProps) apply) =>
         ref.read(appSettingProvider.notifier).update(apply);
-    List<IskraSegment<LogLevel>> segments() => [
-      for (final level in _levels)
-        IskraSegment(value: level, label: logLevelLabel(l, level)),
-    ];
+    Widget levels(LogLevel value, ValueChanged<LogLevel> onPick) =>
+        IskraCardList(
+          children: [
+            for (final level in [..._levels, LogLevel.silent])
+              IskraRow(
+                title: logLevelLabel(l, level),
+                trailing: IskraTrailing.radio(level == value),
+                onTap: () => onPick(level),
+              ),
+          ],
+        );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SectionHeader('logcat', first: true),
-        IskraSegmented<LogLevel>(
-          segments: segments(),
-          value: app.logcatLevel,
-          onChanged: (v) => update((s) => s.copyWith(logcatLevel: v)),
+        levels(
+          app.logcatLevel,
+          (v) => update((s) => s.copyWith(logcatLevel: v)),
         ),
         SectionHeader(l.setLogFile),
-        IskraSegmented<LogLevel>(
-          segments: segments(),
-          value: app.fileLogLevel,
-          onChanged: (v) => update((s) => s.copyWith(fileLogLevel: v)),
-          hint: dir == null ? l.setLogCap : '${l.setLogCap}\n$dir/debug.log',
+        levels(
+          app.fileLogLevel,
+          (v) => update((s) => s.copyWith(fileLogLevel: v)),
         ),
-        if (dir != null) const SizedBox(height: 4),
+        SetHint(dir == null ? l.setLogCap : '${l.setLogCap}\n$dir/debug.log'),
         Text(
           l.setLogRotation,
           style: IskraType.caption.copyWith(color: t.text3),

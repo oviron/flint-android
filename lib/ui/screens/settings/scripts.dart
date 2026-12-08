@@ -86,13 +86,16 @@ class _ScriptsSettingsViewState extends ConsumerState<ScriptsSettingsView> {
 
   Future<void> _sync(Script script) async {
     final l = _l;
+    // The download outlives the page if the person leaves; it works on the
+    // container, not on this widget's ref.
+    final container = ProviderScope.containerOf(context, listen: false);
     final url = await script.remoteUrl;
     if (url == null || url.isEmpty) {
       _toast(l.setScriptNoUrl, error: true);
       return;
     }
-    final busy = ref.read(isUpdatingProvider(script.updatingKey).notifier);
-    busy.value = true;
+    final busy = isUpdatingProvider(script.updatingKey);
+    container.read(busy.notifier).value = true;
     try {
       final content = (await request.getTextResponseForUrl(url)).data;
       if (content == null) {
@@ -103,16 +106,17 @@ class _ScriptsSettingsViewState extends ConsumerState<ScriptsSettingsView> {
         _toast(l.setScriptUpToDate);
         return;
       }
-      final current = (ref.read(scriptsProvider).value ?? const <Script>[]).get(
-        script.id,
-      );
+      final current =
+          (container.read(scriptsProvider).value ?? const <Script>[]).get(
+            script.id,
+          );
       if (current == null) return;
-      ref.read(scriptsProvider.notifier).put(await current.save(content));
+      container.read(scriptsProvider.notifier).put(await current.save(content));
       _toast(l.setScriptUpdated);
     } catch (e) {
       _toast('$e', error: true);
     } finally {
-      busy.value = false;
+      container.read(busy.notifier).value = false;
     }
   }
 
@@ -183,7 +187,8 @@ class _ScriptsSettingsViewState extends ConsumerState<ScriptsSettingsView> {
           onLocalImport: () => _editingUrl = '',
           onSave: (_, title, content) => _save(title, content, script),
           onPop: (_, title, content) async {
-            if (content == raw) return true;
+            // A rename alone is a change too.
+            if (content == raw && title == (script?.label ?? '')) return true;
             final choice = await showSaveChangesDialog(context);
             if (choice == SaveChoice.save) {
               unawaited(_save(title, content, script));

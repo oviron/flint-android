@@ -129,3 +129,21 @@ final logDirectoryProvider = FutureProvider.autoDispose<String?>(
 final appVersionProvider = Provider<String>(
   (ref) => globalState.packageInfo.version,
 );
+
+/// The `authentication` the active profile sets for the local port, which
+/// the core uses instead of Flint's; null when it sets none.
+final profileAuthenticationProvider = FutureProvider.autoDispose<List<String>?>(
+  (ref) async {
+    final profile = ref.watch(currentProfileProvider);
+    if (profile == null) return null;
+    try {
+      final auth = (await coreController.getConfig(
+        profile.id,
+      ))['authentication'];
+      if (auth is! Iterable || auth.isEmpty) return null;
+      return [for (final entry in auth) '$entry'];
+    } catch (_) {
+      return null;
+    }
+  },
+);
