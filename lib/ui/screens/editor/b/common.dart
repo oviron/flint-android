@@ -1,6 +1,7 @@
 import 'package:flint/common/navigator.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/profile_routing/model_edits.dart';
+import 'package:flint/profile_routing/override_targets.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
@@ -321,6 +322,23 @@ Future<bool> deleteFromProfile(
     return false;
   }
   final next = group ? model.removeGroup(name) : model.removeServer(name);
+  // «Через VPN» override rules follow the exit group; deleting it would move
+  // them to another group without a word.
+  final viaVpn = (await repo.storedOverrideRules(profileId)).any(
+    (r) => ParsedRule.parseString(r.value).ruleTarget == overrideVpnTarget,
+  );
+  if (!context.mounted) return false;
+  if (viaVpn && next.exitGroup != model.exitGroup) {
+    showIskraActionToast(
+      context,
+      l10n.edBBlockedVpnRules(model.exitGroup),
+      actionLabel: l10n.edBShow,
+      onAction: () {
+        if (context.mounted) IskraRoutes.openOverride(context, profileId);
+      },
+    );
+    return false;
+  }
   if (leavesProfileEmpty(model, next)) {
     showIskraToast(
       context,
@@ -354,6 +372,9 @@ Future<bool> deleteFromProfile(
           : current.removeServer(name);
       if (leavesProfileEmpty(current, after)) {
         throw EditRefused(l10n.edBBlockedLast);
+      }
+      if (viaVpn && after.exitGroup != current.exitGroup) {
+        throw EditRefused(l10n.edBBlockedVpnRules(current.exitGroup));
       }
       final emptied = cascadeBlockingUse(current, after, file, name);
       if (emptied != null) {

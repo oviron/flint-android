@@ -1221,5 +1221,11 @@
       "group": {}
     }
   },
-  "edBAlsoNodes": "Также узлы"
+  "edBAlsoNodes": "Также узлы",
+  "edBBlockedVpnRules": "Нельзя удалить: правила «Через VPN» в Переопределении идут через группу {group}",
+  "@edBBlockedVpnRules": {
+    "placeholders": {
+      "group": {}
+    }
+  }
 }

@@ -7877,6 +7877,16 @@ class AppLocalizations {
   String get edBAlsoNodes {
     return Intl.message('Also nodes', name: 'edBAlsoNodes', desc: '', args: []);
   }
+
+  /// `Can't delete: «Via VPN» rules in Override go through group {group}`
+  String edBBlockedVpnRules(Object group) {
+    return Intl.message(
+      'Can\'t delete: «Via VPN» rules in Override go through group $group',
+      name: 'edBBlockedVpnRules',
+      desc: '',
+      args: [group],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

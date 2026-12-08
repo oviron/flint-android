@@ -1221,5 +1221,11 @@
       "group": {}
     }
   },
-  "edBAlsoNodes": "Also nodes"
+  "edBAlsoNodes": "Also nodes",
+  "edBBlockedVpnRules": "Can't delete: «Via VPN» rules in Override go through group {group}",
+  "@edBBlockedVpnRules": {
+    "placeholders": {
+      "group": {}
+    }
+  }
 }

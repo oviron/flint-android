@@ -139,6 +139,9 @@ class FakeProfileEditRepo extends ProfileEditRepo {
   }
 
   @override
+  Future<List<Rule>> storedOverrideRules(int profileId) async => overrideRules;
+
+  @override
   Future<void> deleteOverrideRules(int profileId, List<int> ruleIds) async {
     overrideRules = [
       for (final r in overrideRules)

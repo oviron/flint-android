@@ -128,6 +128,9 @@ abstract class ProfileEditRepo {
 
   Future<void> deleteOverrideRules(int profileId, List<int> ruleIds);
 
+  /// The profile's own override rules, as stored.
+  Future<List<Rule>> storedOverrideRules(int profileId);
+
   /// Puts deleted rules back, each at its former place.
   Future<void> restoreOverrideRules(
     int profileId,
@@ -280,6 +283,10 @@ class AppProfileEditRepo extends ProfileEditRepo {
       }
     });
   }
+
+  @override
+  Future<List<Rule>> storedOverrideRules(int profileId) =>
+      database.rulesDao.allProfileAddedRules(profileId).get();
 
   @override
   Future<void> deleteOverrideRules(int profileId, List<int> ruleIds) async {

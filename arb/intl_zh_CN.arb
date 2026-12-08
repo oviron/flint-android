@@ -1221,5 +1221,11 @@
       "group": {}
     }
   },
-  "edBAlsoNodes": "另含节点"
+  "edBAlsoNodes": "另含节点",
+  "edBBlockedVpnRules": "无法删除：覆写中的“经由 VPN”规则通过分组 {group}",
+  "@edBBlockedVpnRules": {
+    "placeholders": {
+      "group": {}
+    }
+  }
 }

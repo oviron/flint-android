@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/group_spec.dart';
 import 'package:flint/ui/screens/editor/b/profile_edit_repo.dart';
 import 'package:flint/services/routing_model.dart';
@@ -531,5 +532,85 @@ rules:
     );
     expect(blanc.members, ['ru-up']);
     expect(blanc.use, isEmpty);
+  });
+
+  group('«Через VPN» override rules', () {
+    const yaml = '''
+proxies:
+  - {name: A, type: ss, server: a.example.com, port: 1, cipher: aes-128-gcm, password: p}
+  - {name: B, type: ss, server: b.example.com, port: 1, cipher: aes-128-gcm, password: p}
+proxy-groups:
+  - {name: VPN, type: select, proxies: [A]}
+  - {name: Other, type: select, proxies: [B]}
+rules:
+  - MATCH,DIRECT
+''';
+    const blocked =
+        'Нельзя удалить: правила «Через VPN» в Переопределении идут через '
+        'группу VPN';
+
+    FakeProfileEditRepo repoWithRule() =>
+        FakeProfileEditRepo(yaml)
+          ..overrideRules = [const Rule(id: 1, value: 'DOMAIN,x.example,@VPN')];
+
+    testWidgets('keep the exit group from being deleted', (tester) async {
+      final repo = repoWithRule();
+      await pumpEditorScreen(
+        tester,
+        const GroupFormScreen(profileId: sampleProfileId, groupName: 'VPN'),
+        repo: repo,
+      );
+      await tester.tap(find.byTooltip('Ещё: дублировать, удалить'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Удалить'));
+      await tester.pumpAndSettle();
+      expect(find.text(blocked), findsOneWidget);
+      expect(repo.yaml, yaml);
+    });
+
+    testWidgets('keep its last node from being deleted', (tester) async {
+      final repo = repoWithRule();
+      await pumpEditorScreen(
+        tester,
+        const NodesScreen(profileId: sampleProfileId),
+        repo: repo,
+      );
+      await tester.tap(find.byTooltip('Ещё: A'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Удалить'));
+      await tester.pumpAndSettle();
+      expect(find.text(blocked), findsOneWidget);
+      expect(repo.yaml, yaml);
+    });
+  });
+
+  testWidgets('Дублировать keeps an app routed to another group', (
+    tester,
+  ) async {
+    const yaml = '''
+tun:
+  include-package:
+    - com.android.chrome
+proxies:
+  - {name: A, type: ss, server: a.example.com, port: 1, cipher: aes-128-gcm, password: p}
+proxy-groups:
+  - {name: VPN, type: select, proxies: [A]}
+  - {name: Work, type: select, proxies: [A]}
+rules:
+  - PROCESS-NAME,com.android.chrome,Work
+  - MATCH,VPN
+''';
+    final repo = FakeProfileEditRepo(yaml);
+    await pumpEditorScreen(
+      tester,
+      const NodesScreen(profileId: sampleProfileId),
+      repo: repo,
+    );
+    await tester.tap(find.byTooltip('Дублировать A'));
+    await tester.pumpAndSettle();
+    expect(repo.model.servers.map((s) => s.name), contains('A-2'));
+    expect(repo.yaml, contains('PROCESS-NAME,com.android.chrome,Work'));
+    expect(repo.yaml, isNot(contains('PROCESS-NAME,com.android.chrome,VPN')));
+    expect(repo.yaml, contains('com.android.chrome'));
   });
 }

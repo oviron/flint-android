@@ -1221,5 +1221,11 @@
       "group": {}
     }
   },
-  "edBAlsoNodes": "ほかのノード"
+  "edBAlsoNodes": "ほかのノード",
+  "edBBlockedVpnRules": "削除できません: オーバーライドの「VPN 経由」ルールはグループ {group} を通ります",
+  "@edBBlockedVpnRules": {
+    "placeholders": {
+      "group": {}
+    }
+  }
 }
