@@ -200,6 +200,7 @@ extension RoutingConstructorController on AppController {
       convert: (config) => _materializeSubscriptions(
         config,
         _ref.read(profilesProvider).getProfile(profileId),
+        preview: true,
       ),
     );
   }
