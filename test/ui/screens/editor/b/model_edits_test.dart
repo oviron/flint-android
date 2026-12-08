@@ -1,0 +1,208 @@
+import 'package:flint/profile_routing/model_edits.dart';
+import 'package:flint/services/routing_model.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const _profile = '''
+mode: rule
+proxies:
+  - {name: a, type: ss, server: a.example, port: 443, cipher: aes-128-gcm, password: p}
+  - {name: b, type: ss, server: b.example, port: 443, cipher: aes-128-gcm, password: p, dialer-proxy: chain}
+  - {name: c, type: ss, server: c.example, port: 443, cipher: aes-128-gcm, password: p}
+proxy-groups:
+  - {name: VPN, type: select, proxies: [auto, a]}
+  - {name: auto, type: url-test, proxies: [a, c], url: http://example.com/204, interval: 90}
+  - {name: chain, type: select, proxies: [c]}
+  - {name: video, type: fallback, proxies: [a, c]}
+  - {name: spare, type: select, proxies: [a]}
+rule-providers:
+  ru:
+    type: http
+    behavior: domain
+    format: text
+    url: https://lists.example/ru.txt
+    path: ./ruleset/ru.txt
+rules:
+  - DOMAIN-SUFFIX,example.org,DIRECT
+  - RULE-SET,ru,VPN
+  - DOMAIN-SUFFIX,video.example,video
+  - SUB-RULE,(NETWORK,udp),games
+  - MATCH,VPN
+sub-rules:
+  games:
+    - DST-PORT,3074,spare
+    - RULE-SET,ru,DIRECT
+    - MATCH,VPN
+''';
+
+void main() {
+  final model = RoutingModel.fromYaml(_profile);
+
+  group('blockingUse', () {
+    test('names the rule that targets a group by its number in the file', () {
+      expect(blockingUse(model, _profile, 'video'), isA<RuleUse>());
+      expect((blockingUse(model, _profile, 'video')! as RuleUse).number, 3);
+    });
+
+    test('names the scenario whose rule targets the group', () {
+      final use = blockingUse(model, _profile, 'spare');
+      expect(use, isA<ScenarioUse>());
+      expect((use! as ScenarioUse).scenario, 'games');
+    });
+
+    test('names the node that dials through the group', () {
+      final use = blockingUse(model, _profile, 'chain');
+      expect(use, isA<ChainUse>());
+      expect((use! as ChainUse).node, 'b');
+    });
+
+    test('lets a group nothing points to go', () {
+      expect(blockingUse(model, _profile, 'auto'), isNull);
+    });
+
+    test('a MATCH to a group is «Everything else»', () {
+      const yaml = '''
+proxies:
+  - {name: a, type: ss, server: a.example, port: 443}
+proxy-groups:
+  - {name: VPN, type: select, proxies: [a]}
+  - {name: last, type: select, proxies: [a]}
+rules:
+  - MATCH,last
+''';
+      final m = RoutingModel.fromYaml(yaml);
+      expect(blockingUse(m, yaml, 'last'), isA<FallbackUse>());
+    });
+  });
+
+  test('imported nodes get unique names next to servers and groups', () {
+    final next = addNodes(model, [
+      {'name': 'a', 'type': 'ss'},
+      {'name': 'auto', 'type': 'ss'},
+      {'name': '', 'type': 'ss'},
+    ]);
+    final names = next.servers.map((s) => s.name).toList();
+    expect(names, ['a', 'b', 'c', 'a-2', 'auto-2', 'node']);
+    final added = next.servers.whereType<NodeSource>().last.proxy;
+    expect(added['name'], 'node');
+  });
+
+  test('a duplicate sits right after its node with a free name', () {
+    final result = duplicateNode(model, 'a')!;
+    expect(result.name, 'a-2');
+    expect(result.model.servers.map((s) => s.name), ['a', 'a-2', 'b', 'c']);
+    final copy = result.model.servers[1] as NodeSource;
+    expect(copy.proxy['server'], 'a.example');
+    expect(copy.proxy['name'], 'a-2');
+  });
+
+  test('a subscription gets a provider and an auto group with free names', () {
+    final added = addSubscription(
+      model.copyWith(
+        servers: [
+          ...model.servers,
+          const ServerSource.subscription(name: 'sub', url: 'https://x'),
+        ],
+      ),
+      name: 'sub',
+      url: 'https://sub.example/list',
+      marker: const {'groups': 'flat'},
+    );
+    expect(added.name, 'sub-2');
+    final group = added.model.groups.last as SmartGroup;
+    expect(group.name, 'sub-2-auto');
+    expect(group.use, ['sub-2']);
+    expect(group.behavior, GroupBehavior.autoFastest);
+  });
+
+  test('saving a renamed group renames its references', () {
+    final auto = model.groups[1] as SmartGroup;
+    final next = saveGroup(
+      model,
+      auto.copyWith(name: 'fast', behavior: GroupBehavior.failover),
+      original: 'auto',
+    );
+    expect(next.groups.map((g) => g.name), contains('fast'));
+    expect((next.groups.first as SmartGroup).members, ['fast', 'a']);
+    expect((next.groups[1] as SmartGroup).behavior, GroupBehavior.failover);
+  });
+
+  test('a new group is appended', () {
+    final next = saveGroup(
+      model,
+      const SmartGroup(
+        name: 'new',
+        behavior: GroupBehavior.manual,
+        members: ['a'],
+      ),
+    );
+    expect(next.groups.last.name, 'new');
+  });
+
+  test('a duplicated group keeps its settings under a free name', () {
+    final result = duplicateGroup(model, 'auto')!;
+    expect(result.name, 'auto-2');
+    final copy = result.model.groups[2] as SmartGroup;
+    expect(copy.members, ['a', 'c']);
+    expect(copy.interval, 90);
+  });
+
+  group('lists', () {
+    test('renaming a list renames the rules that use it', () {
+      final ru = model.lists.single;
+      final next = saveList(
+        model,
+        RoutingList(
+          id: 'ru-blocked',
+          name: 'ru-blocked',
+          kind: ListKind.url,
+          url: ru.url,
+          behavior: 'ipcidr',
+          format: ru.format,
+        ),
+        originalId: 'ru',
+      );
+      expect(next.lists.single.id, 'ru-blocked');
+      expect(next.lists.single.behavior, 'ipcidr');
+      final yaml = next.toYaml(_profile);
+      expect(yaml, contains('RULE-SET,ru-blocked,'));
+      expect(yaml, isNot(contains('RULE-SET,ru,')));
+      expect(listUses(RoutingModel.fromYaml(yaml), 'ru-blocked'), hasLength(2));
+    });
+
+    test('a list is used in the rules and in a scenario', () {
+      final uses = listUses(model, 'ru');
+      expect(uses, hasLength(2));
+      expect(uses.first.scenario, isNull);
+      expect(uses.first.dest, isA<ToVpn>());
+      expect(uses.last.scenario, 'games');
+      expect(uses.last.dest, isA<ToBypass>());
+    });
+
+    test('a new list is appended', () {
+      final next = saveList(
+        model,
+        const RoutingList(
+          id: 'mine',
+          name: 'mine',
+          kind: ListKind.paste,
+          behavior: 'domain',
+          payload: ['example.com'],
+        ),
+      );
+      expect(next.lists.map((l) => l.id), ['ru', 'mine']);
+      expect(next.toYaml(_profile), contains('type: inline'));
+    });
+
+    test('the format follows the link', () {
+      expect(listFormatFromUrl('https://x/a.mrs'), 'mrs');
+      expect(listFormatFromUrl('https://x/a.TXT'), 'text');
+      expect(listFormatFromUrl('https://x/a.yaml'), 'yaml');
+    });
+
+    test('a list id keeps letters of any script', () {
+      expect(listIdFromName(' Мои сайты '), 'мои-сайты');
+      expect(listIdFromName('ru-blocked.v2'), 'ru-blocked.v2');
+      expect(listIdFromName('!!!'), 'list');
+    });
+  });
+}

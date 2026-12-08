@@ -1,0 +1,313 @@
+import 'package:flint/enum/enum.dart';
+import 'package:flint/ingest/normalize.dart';
+import 'package:flint/profile_routing/rule_codec.dart';
+import 'package:flint/profile_routing/yaml_rules_io.dart';
+import 'package:flint/services/routing_model.dart';
+
+/// The health-check URL a new subscription group starts with.
+const defaultGroupTestUrl = 'http://www.gstatic.com/generate_204';
+
+/// Appends -2, -3, ... until the name is free. Server, group and list names
+/// key maps on write, so a collision would silently drop an entry.
+String uniqueName(String base, Set<String> taken) {
+  var unique = base;
+  var n = 2;
+  while (taken.contains(unique)) {
+    unique = '$base-${n++}';
+  }
+  return unique;
+}
+
+/// Every server and group name in [m]: they share one namespace.
+Set<String> takenNames(RoutingModel m, {String? except}) => {
+  for (final s in m.servers)
+    if (s.name != except) s.name,
+  for (final g in m.groups)
+    if (g.name != except) g.name,
+};
+
+/// Adds imported proxies as nodes with unique names, in order.
+RoutingModel addNodes(RoutingModel m, List<Map<String, dynamic>> proxies) {
+  final taken = takenNames(m);
+  final added = <ServerSource>[];
+  for (final p in proxies) {
+    var base = (p['name'] as String?)?.trim() ?? '';
+    if (base.isEmpty) base = 'node';
+    final name = uniqueName(base, taken);
+    taken.add(name);
+    added.add(ServerSource.node(name: name, proxy: {...p, 'name': name}));
+  }
+  return m.copyWith(servers: [...m.servers, ...added]);
+}
+
+/// Adds a copy of node [name] right after it; returns the model and the
+/// copy's name, or null when there is no such node.
+({RoutingModel model, String name})? duplicateNode(
+  RoutingModel m,
+  String name,
+) {
+  final i = m.servers.indexWhere((s) => s is NodeSource && s.name == name);
+  if (i == -1) return null;
+  final source = m.servers[i] as NodeSource;
+  final copyName = uniqueName(name, takenNames(m));
+  final copy = ServerSource.node(
+    name: copyName,
+    proxy: {...source.proxy, 'name': copyName},
+  );
+  return (
+    model: m.copyWith(servers: List.of(m.servers)..insert(i + 1, copy)),
+    name: copyName,
+  );
+}
+
+/// Adds a subscription as a provider with an auto group over it, so it is
+/// usable as an exit at once. The provider key and its `<name>-auto` group
+/// must both be free.
+({RoutingModel model, String name}) addSubscription(
+  RoutingModel m, {
+  required String name,
+  required String url,
+  Map<String, dynamic>? marker,
+}) {
+  final taken = takenNames(m);
+  var key = name;
+  var n = 2;
+  while (taken.contains(key) || taken.contains('$key-auto')) {
+    key = '$name-${n++}';
+  }
+  final group = SmartGroup(
+    name: '$key-auto',
+    behavior: GroupBehavior.autoFastest,
+    use: [key],
+    interval: 300,
+    extra: const {'url': defaultGroupTestUrl},
+  );
+  return (
+    model: m.copyWith(
+      servers: [
+        ...m.servers,
+        ServerSource.subscription(name: key, url: url, xray: marker),
+      ],
+      groups: [...m.groups.where((g) => g.name != group.name), group],
+      exitGroup: m.groups.any((g) => g.name == m.exitGroup)
+          ? m.exitGroup
+          : group.name,
+    ),
+    name: key,
+  );
+}
+
+/// The materialize marker for a subscription body: `by-remark` for grouped
+/// xray (split into per-remark groups), `flat` for any other body the core
+/// cannot serve as a provider, none for a clash body.
+Map<String, dynamic>? subscriptionMarker(Normalized n) {
+  if (n.groups != null) return const {'groups': 'by-remark'};
+  if (n.proxies.isNotEmpty) return const {'groups': 'flat'};
+  return null;
+}
+
+/// Saves [group] in place of the group named [original] (or appends it when
+/// new), renaming references when the name changed.
+RoutingModel saveGroup(RoutingModel m, ServerGroup group, {String? original}) {
+  var next = m;
+  final from = original;
+  if (from != null && from != group.name) {
+    next = next.renameGroup(from, group.name);
+  }
+  final at = next.groups.indexWhere((g) => g.name == group.name);
+  if (at == -1) {
+    return next.copyWith(
+      groups: [...next.groups, group],
+      exitGroup: next.groups.any((g) => g.name == next.exitGroup)
+          ? next.exitGroup
+          : group.name,
+    );
+  }
+  return next.copyWith(groups: List.of(next.groups)..[at] = group);
+}
+
+/// Adds a copy of group [name] right after it.
+({RoutingModel model, String name})? duplicateGroup(
+  RoutingModel m,
+  String name,
+) {
+  final i = m.groups.indexWhere((g) => g.name == name);
+  if (i == -1) return null;
+  final copyName = uniqueName(name, takenNames(m));
+  final copy = switch (m.groups[i]) {
+    final SmartGroup g => g.copyWith(name: copyName),
+    RawGroup(:final spec) => RawGroup(spec.copyWith(name: copyName)),
+  };
+  return (
+    model: m.copyWith(groups: List.of(m.groups)..insert(i + 1, copy)),
+    name: copyName,
+  );
+}
+
+/// What keeps a node or group from being deleted.
+sealed class BlockingUse {
+  const BlockingUse();
+}
+
+/// A top-level rule targets it; [number] counts from 1 in `rules:`.
+final class RuleUse extends BlockingUse {
+  final int number;
+
+  const RuleUse(this.number);
+}
+
+/// A rule inside a scenario (`sub-rules`) targets it.
+final class ScenarioUse extends BlockingUse {
+  final String scenario;
+
+  const ScenarioUse(this.scenario);
+}
+
+/// «Everything else» (the terminal MATCH) targets it.
+final class FallbackUse extends BlockingUse {
+  const FallbackUse();
+}
+
+/// Node [node] dials through it (`dialer-proxy`).
+final class ChainUse extends BlockingUse {
+  final String node;
+
+  const ChainUse(this.node);
+}
+
+/// A reference the model reports but the file does not locate.
+final class OtherUse extends BlockingUse {
+  const OtherUse();
+}
+
+/// Why [name] cannot be deleted, or null when it can. The decision is the
+/// model's ([RoutingModel.isReferencedByRule] and
+/// [RoutingModel.isReferencedByProxyChain]); [yaml] only locates the
+/// reference so it can be named.
+BlockingUse? blockingUse(RoutingModel m, String yaml, String name) {
+  if (m.isReferencedByProxyChain(name)) {
+    final node = m.servers.firstWhere(
+      (s) =>
+          s is NodeSource && s.name != name && s.proxy['dialer-proxy'] == name,
+    );
+    return ChainUse(node.name);
+  }
+  if (!m.isReferencedByRule(name)) return null;
+  final doc = ProfileRulesDocument(yaml);
+  final rules = doc.rules;
+  for (var i = 0; i < rules.length; i++) {
+    if (policyTargetOf(rules[i]) != name) continue;
+    final r = rules[i];
+    final terminal =
+        i == rules.length - 1 && r is TypedRule && r.action == RuleAction.MATCH;
+    return terminal ? const FallbackUse() : RuleUse(i + 1);
+  }
+  for (final e in doc.subRules.entries) {
+    if (e.value.any((r) => policyTargetOf(r) == name)) {
+      return ScenarioUse(e.key);
+    }
+  }
+  return const OtherUse();
+}
+
+/// «.mrs» and «.txt» lists say their format; anything else is YAML.
+String listFormatFromUrl(String url) {
+  final lower = url.toLowerCase();
+  if (lower.endsWith('.mrs')) return 'mrs';
+  if (lower.endsWith('.txt')) return 'text';
+  return 'yaml';
+}
+
+/// A provider key from a list name; keeps letters and digits of any script.
+String listIdFromName(String name) {
+  final base = name
+      .trim()
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^\p{L}\p{N}._-]+', unicode: true), '-')
+      .replaceAll(RegExp(r'^-+|-+$'), '');
+  return base.isEmpty ? 'list' : base;
+}
+
+/// Saves [list] in place of the list [originalId] (or appends it when new).
+/// A changed id renames every rule that points to the list.
+RoutingModel saveList(RoutingModel m, RoutingList list, {String? originalId}) {
+  final from = originalId;
+  var next = m;
+  if (from != null && from != list.id) next = _renameList(next, from, list.id);
+  final at = next.lists.indexWhere((l) => l.id == (from ?? list.id));
+  final lists = List.of(next.lists);
+  if (at == -1) {
+    lists.add(list);
+  } else {
+    lists[at] = list;
+  }
+  return next.copyWith(lists: lists);
+}
+
+RoutingModel _renameList(RoutingModel m, String from, String to) {
+  ScenarioRule ren(ScenarioRule r) => switch (r) {
+    ListRule(:final listId, :final dest) when listId == from => ListRule(
+      listId: to,
+      dest: dest,
+    ),
+    final LogicRule l => LogicRule(
+      op: l.op,
+      clauses: _renameClauses(l.clauses, from, to),
+      dest: l.dest,
+      noResolve: l.noResolve,
+      src: l.src,
+    ),
+    RawScenarioRule(:final raw) => RawScenarioRule(_renameRaw(raw, from, to)),
+    _ => r,
+  };
+  return m.copyWith(
+    globalRules: [for (final r in m.globalRules) ren(r)],
+    scenarios: [
+      for (final s in m.scenarios)
+        Scenario(
+          name: s.name,
+          rules: [for (final r in s.rules) ren(r)],
+          defaultDest: s.defaultDest,
+        ),
+    ],
+  );
+}
+
+RoutingRule _renameRaw(RoutingRule r, String from, String to) => switch (r) {
+  final TypedRule t when t.action == RuleAction.RULE_SET && t.value == from =>
+    t.copyWith(value: to),
+  final LogicalRule l => l.copyWith(
+    clauses: _renameClauses(l.clauses, from, to),
+  ),
+  _ => r,
+};
+
+List<LogicalClause> _renameClauses(
+  List<LogicalClause> clauses,
+  String from,
+  String to,
+) => [
+  for (final c in clauses)
+    if (c.action == RuleAction.RULE_SET &&
+        c.params.split(',').first.trim() == from)
+      LogicalClause(
+        action: c.action,
+        params: [to, ...c.params.split(',').skip(1)].join(','),
+      )
+    else
+      c,
+];
+
+/// Where a list is used: in the top-level rules (scenario null) or in a
+/// scenario, and where that rule sends traffic.
+typedef ListUse = ({String? scenario, Destination dest});
+
+List<ListUse> listUses(RoutingModel m, String id) => [
+  for (final r in m.globalRules)
+    if (r case ListRule(:final listId, :final dest) when listId == id)
+      (scenario: null, dest: dest),
+  for (final s in m.scenarios)
+    for (final r in s.rules)
+      if (r case ListRule(:final listId, :final dest) when listId == id)
+        (scenario: s.name, dest: dest),
+];

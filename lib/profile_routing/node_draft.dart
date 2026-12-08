@@ -1,0 +1,510 @@
+import 'package:collection/collection.dart';
+
+/// Where a node field sits in the structured node form.
+enum NodeSection { main, tls, transport, extra }
+
+/// How a node field is edited.
+enum NodeFieldKind { text, secret, number, toggle, choice, list }
+
+/// One field of a mihomo proxy the node form knows, addressed by its key
+/// path in the proxy map. Everything else in the map is left as it is.
+class NodeField {
+  final String id;
+  final List<String> path;
+  final NodeFieldKind kind;
+  final NodeSection section;
+
+  /// Proxy types it applies to; empty means every type.
+  final Set<String> types;
+
+  /// Transport networks it applies to; null means any network.
+  final Set<String>? networks;
+  final List<String> choices;
+
+  const NodeField(
+    this.id,
+    this.path, {
+    required this.kind,
+    this.section = NodeSection.main,
+    this.types = const {},
+    this.networks,
+    this.choices = const [],
+  });
+
+  bool appliesTo(String type, String network) =>
+      (types.isEmpty || types.contains(type)) &&
+      (networks == null || networks!.contains(network));
+}
+
+/// The protocols the form has structured fields for.
+const nodeFormTypes = ['vless', 'vmess', 'trojan', 'ss', 'hysteria2', 'tuic'];
+
+const _tlsTypes = {'vless', 'vmess', 'trojan', 'hysteria2', 'tuic'};
+const _transportTypes = {'vless', 'vmess', 'trojan'};
+
+/// Every field the node form shows, in form order.
+const nodeFields = <NodeField>[
+  NodeField('name', ['name'], kind: NodeFieldKind.text),
+  NodeField('server', ['server'], kind: NodeFieldKind.text),
+  NodeField(
+    'type',
+    ['type'],
+    kind: NodeFieldKind.choice,
+    choices: nodeFormTypes,
+  ),
+  NodeField('port', ['port'], kind: NodeFieldKind.number),
+  NodeField(
+    'uuid',
+    ['uuid'],
+    kind: NodeFieldKind.secret,
+    types: {'vless', 'vmess', 'tuic'},
+  ),
+  NodeField(
+    'password',
+    ['password'],
+    kind: NodeFieldKind.secret,
+    types: {'trojan', 'ss', 'hysteria2', 'tuic'},
+  ),
+  NodeField(
+    'ssCipher',
+    ['cipher'],
+    kind: NodeFieldKind.choice,
+    types: {'ss'},
+    choices: [
+      'aes-128-gcm',
+      'aes-256-gcm',
+      'chacha20-ietf-poly1305',
+      '2022-blake3-aes-128-gcm',
+      '2022-blake3-aes-256-gcm',
+      '2022-blake3-chacha20-poly1305',
+    ],
+  ),
+  NodeField(
+    'tls',
+    ['tls'],
+    kind: NodeFieldKind.toggle,
+    section: NodeSection.tls,
+    types: {'vless', 'vmess'},
+  ),
+  NodeField(
+    'servername',
+    ['servername'],
+    kind: NodeFieldKind.text,
+    section: NodeSection.tls,
+    types: {'vless', 'vmess'},
+  ),
+  NodeField(
+    'sni',
+    ['sni'],
+    kind: NodeFieldKind.text,
+    section: NodeSection.tls,
+    types: {'trojan', 'hysteria2', 'tuic'},
+  ),
+  NodeField(
+    'realityKey',
+    ['reality-opts', 'public-key'],
+    kind: NodeFieldKind.secret,
+    section: NodeSection.tls,
+    types: {'vless'},
+  ),
+  NodeField(
+    'realityShortId',
+    ['reality-opts', 'short-id'],
+    kind: NodeFieldKind.secret,
+    section: NodeSection.tls,
+    types: {'vless'},
+  ),
+  NodeField(
+    'fingerprint',
+    ['client-fingerprint'],
+    kind: NodeFieldKind.choice,
+    section: NodeSection.tls,
+    types: {'vless', 'vmess', 'trojan'},
+    choices: [
+      'chrome',
+      'firefox',
+      'safari',
+      'ios',
+      'android',
+      'edge',
+      'random',
+    ],
+  ),
+  NodeField(
+    'network',
+    ['network'],
+    kind: NodeFieldKind.choice,
+    section: NodeSection.transport,
+    types: _transportTypes,
+    choices: ['tcp', 'ws', 'grpc', 'h2', 'http', 'xhttp'],
+  ),
+  NodeField(
+    'wsPath',
+    ['ws-opts', 'path'],
+    kind: NodeFieldKind.text,
+    section: NodeSection.transport,
+    types: _transportTypes,
+    networks: {'ws'},
+  ),
+  NodeField(
+    'wsHost',
+    ['ws-opts', 'headers', 'Host'],
+    kind: NodeFieldKind.text,
+    section: NodeSection.transport,
+    types: _transportTypes,
+    networks: {'ws'},
+  ),
+  NodeField(
+    'grpcService',
+    ['grpc-opts', 'grpc-service-name'],
+    kind: NodeFieldKind.text,
+    section: NodeSection.transport,
+    types: _transportTypes,
+    networks: {'grpc'},
+  ),
+  NodeField(
+    'h2Path',
+    ['h2-opts', 'path'],
+    kind: NodeFieldKind.text,
+    section: NodeSection.transport,
+    types: _transportTypes,
+    networks: {'h2'},
+  ),
+  NodeField(
+    'h2Host',
+    ['h2-opts', 'host'],
+    kind: NodeFieldKind.list,
+    section: NodeSection.transport,
+    types: _transportTypes,
+    networks: {'h2'},
+  ),
+  NodeField(
+    'httpPath',
+    ['http-opts', 'path'],
+    kind: NodeFieldKind.list,
+    section: NodeSection.transport,
+    types: _transportTypes,
+    networks: {'http'},
+  ),
+  NodeField(
+    'xhttpPath',
+    ['xhttp-opts', 'path'],
+    kind: NodeFieldKind.text,
+    section: NodeSection.transport,
+    types: _transportTypes,
+    networks: {'xhttp'},
+  ),
+  NodeField(
+    'xhttpHost',
+    ['xhttp-opts', 'host'],
+    kind: NodeFieldKind.text,
+    section: NodeSection.transport,
+    types: _transportTypes,
+    networks: {'xhttp'},
+  ),
+  NodeField(
+    'xhttpMode',
+    ['xhttp-opts', 'mode'],
+    kind: NodeFieldKind.choice,
+    section: NodeSection.transport,
+    types: _transportTypes,
+    networks: {'xhttp'},
+    choices: ['auto', 'stream-one', 'stream-up', 'packet-up'],
+  ),
+  NodeField(
+    'udp',
+    ['udp'],
+    kind: NodeFieldKind.toggle,
+    section: NodeSection.extra,
+    types: {'vless', 'vmess', 'trojan', 'ss'},
+  ),
+  NodeField(
+    'packetEncoding',
+    ['packet-encoding'],
+    kind: NodeFieldKind.choice,
+    section: NodeSection.extra,
+    types: {'vless', 'vmess'},
+    choices: ['xudp', 'packetaddr'],
+  ),
+  NodeField(
+    'flow',
+    ['flow'],
+    kind: NodeFieldKind.choice,
+    section: NodeSection.extra,
+    types: {'vless'},
+    choices: ['xtls-rprx-vision'],
+  ),
+  NodeField(
+    'alterId',
+    ['alterId'],
+    kind: NodeFieldKind.number,
+    section: NodeSection.extra,
+    types: {'vmess'},
+  ),
+  NodeField(
+    'vmessCipher',
+    ['cipher'],
+    kind: NodeFieldKind.choice,
+    section: NodeSection.extra,
+    types: {'vmess'},
+    choices: ['auto', 'none', 'zero', 'aes-128-gcm', 'chacha20-poly1305'],
+  ),
+  NodeField(
+    'alpn',
+    ['alpn'],
+    kind: NodeFieldKind.list,
+    section: NodeSection.extra,
+    types: _tlsTypes,
+  ),
+  NodeField(
+    'skipCertVerify',
+    ['skip-cert-verify'],
+    kind: NodeFieldKind.toggle,
+    section: NodeSection.extra,
+    types: _tlsTypes,
+  ),
+  NodeField(
+    'obfs',
+    ['obfs'],
+    kind: NodeFieldKind.choice,
+    section: NodeSection.extra,
+    types: {'hysteria2'},
+    choices: ['salamander'],
+  ),
+  NodeField(
+    'obfsPassword',
+    ['obfs-password'],
+    kind: NodeFieldKind.secret,
+    section: NodeSection.extra,
+    types: {'hysteria2'},
+  ),
+  NodeField(
+    'up',
+    ['up'],
+    kind: NodeFieldKind.text,
+    section: NodeSection.extra,
+    types: {'hysteria2'},
+  ),
+  NodeField(
+    'down',
+    ['down'],
+    kind: NodeFieldKind.text,
+    section: NodeSection.extra,
+    types: {'hysteria2'},
+  ),
+  NodeField(
+    'congestion',
+    ['congestion-controller'],
+    kind: NodeFieldKind.choice,
+    section: NodeSection.extra,
+    types: {'tuic'},
+    choices: ['cubic', 'new_reno', 'bbr'],
+  ),
+  NodeField(
+    'udpRelay',
+    ['udp-relay-mode'],
+    kind: NodeFieldKind.choice,
+    section: NodeSection.extra,
+    types: {'tuic'},
+    choices: ['native', 'quic'],
+  ),
+];
+
+NodeField nodeField(String id) => nodeFields.firstWhere((f) => f.id == id);
+
+/// A form draft over one proxy map. Field values are kept in their edit
+/// form (text, bool, list of strings); [toProxy] writes back only what the
+/// person changed, onto a copy of the original map, so keys the form does
+/// not know and untouched values keep their exact shape.
+class NodeDraft {
+  final Map<String, dynamic> original;
+  final Map<String, Object?> _initial;
+  final Map<String, Object?> _values;
+
+  NodeDraft._(this.original, this._initial)
+    : _values = Map<String, Object?>.of(_initial);
+
+  factory NodeDraft.fromProxy(Map<String, dynamic> proxy) {
+    final copy = deepCopyMap(proxy);
+    return NodeDraft._(copy, {
+      for (final f in nodeFields) f.id: _read(copy, f),
+    });
+  }
+
+  /// A blank node of [type] for the manual form.
+  factory NodeDraft.blank({String type = 'vless'}) => NodeDraft.fromProxy({
+    'name': '',
+    'type': type,
+    'server': '',
+    'port': 443,
+  });
+
+  /// The value as edited: a string, a bool or a list of strings.
+  Object? operator [](String id) => _values[id];
+
+  void operator []=(String id, Object? value) => _values[id] = value;
+
+  /// The value of a text, number, secret or choice field; '' otherwise.
+  String text(String id) => switch (_values[id]) {
+    final String v => v,
+    _ => '',
+  };
+
+  bool flag(String id) => _values[id] == true;
+
+  String get type => text('type');
+
+  String get network {
+    final n = text('network');
+    return n.isEmpty ? 'tcp' : n;
+  }
+
+  /// The fields of the current type (and transport) in [section].
+  List<NodeField> fieldsIn(NodeSection section) => [
+    for (final f in nodeFields)
+      if (f.section == section && f.appliesTo(type, network)) f,
+  ];
+
+  bool isChanged(String id) =>
+      !const DeepCollectionEquality().equals(_values[id], _initial[id]);
+
+  bool get isDirty => nodeFields.any((f) => isChanged(f.id));
+
+  /// The edited proxy: the original map with every changed field of the
+  /// current type written or, when emptied, removed.
+  Map<String, dynamic> toProxy() {
+    final out = deepCopyMap(original);
+    for (final f in nodeFields) {
+      if (f.id != 'type' && !f.appliesTo(type, network)) continue;
+      if (!isChanged(f.id)) continue;
+      final v = _encode(f, _values[f.id]);
+      if (v == null) {
+        _remove(out, f.path);
+      } else {
+        _put(out, f.path, v);
+      }
+    }
+    return out;
+  }
+
+  static Object? _read(Map<String, dynamic> proxy, NodeField f) {
+    Object? v = proxy;
+    for (final k in f.path) {
+      if (v is! Map) return _empty(f);
+      v = v[k];
+    }
+    if (v == null) return _empty(f);
+    return switch (f.kind) {
+      NodeFieldKind.toggle => v == true || v.toString() == 'true',
+      NodeFieldKind.list => [
+        if (v is List)
+          for (final e in v) e.toString()
+        else
+          v.toString(),
+      ],
+      _ => v.toString(),
+    };
+  }
+
+  static Object? _empty(NodeField f) => switch (f.kind) {
+    NodeFieldKind.toggle => false,
+    NodeFieldKind.list => const <String>[],
+    _ => '',
+  };
+
+  static Object? _encode(NodeField f, Object? v) {
+    switch (f.kind) {
+      case NodeFieldKind.toggle:
+        return v == true;
+      case NodeFieldKind.list:
+        final items = [
+          for (final e in (v as List?) ?? const [])
+            if (e.toString().trim().isNotEmpty) e.toString().trim(),
+        ];
+        return items.isEmpty ? null : items;
+      case NodeFieldKind.number:
+        final s = (v as String?)?.trim() ?? '';
+        if (s.isEmpty) return null;
+        return int.tryParse(s) ?? s;
+      default:
+        final s = (v as String?)?.trim() ?? '';
+        return s.isEmpty ? null : s;
+    }
+  }
+}
+
+/// Splits a comma list typed by a person («h2, http/1.1»).
+List<String> splitList(String text) => [
+  for (final p in text.split(','))
+    if (p.trim().isNotEmpty) p.trim(),
+];
+
+void _put(Map<String, dynamic> map, List<String> path, Object value) {
+  var m = map;
+  for (final k in path.take(path.length - 1)) {
+    final next = m[k];
+    if (next is Map<String, dynamic>) {
+      m = next;
+    } else {
+      final created = <String, dynamic>{};
+      m[k] = created;
+      m = created;
+    }
+  }
+  m[path.last] = value;
+}
+
+// Removes the leaf and any parent map it leaves empty.
+void _remove(Map<String, dynamic> map, List<String> path) {
+  final chain = <Map<String, dynamic>>[map];
+  var m = map;
+  for (final k in path.take(path.length - 1)) {
+    final next = m[k];
+    if (next is! Map<String, dynamic>) return;
+    m = next;
+    chain.add(m);
+  }
+  m.remove(path.last);
+  for (var i = chain.length - 1; i > 0; i--) {
+    if (chain[i].isNotEmpty) break;
+    chain[i - 1].remove(path[i - 1]);
+  }
+}
+
+/// A deep copy with string keys, so edits never touch the source map.
+Map<String, dynamic> deepCopyMap(Map<dynamic, dynamic> source) => {
+  for (final e in source.entries) e.key.toString(): _deepCopy(e.value),
+};
+
+Object? _deepCopy(Object? v) => switch (v) {
+  Map() => deepCopyMap(v),
+  List() => [for (final e in v) _deepCopy(e)],
+  _ => v,
+};
+
+/// «VLESS», «Trojan»: the protocol as people know it.
+String nodeTypeLabel(String type) => switch (type.toLowerCase()) {
+  'vless' => 'VLESS',
+  'vmess' => 'VMess',
+  'trojan' => 'Trojan',
+  'ss' => 'Shadowsocks',
+  'ssr' => 'ShadowsocksR',
+  'hysteria2' => 'Hysteria2',
+  'hysteria' => 'Hysteria',
+  'tuic' => 'TUIC',
+  'wireguard' => 'WireGuard',
+  'socks5' => 'SOCKS5',
+  'http' => 'HTTP',
+  'anytls' => 'AnyTLS',
+  '' => '',
+  _ => type.toUpperCase(),
+};
+
+/// «VLESS · 45.142.164.71»: a node's protocol and address.
+String nodeSummary(Map<String, dynamic> proxy) {
+  final type = nodeTypeLabel((proxy['type'] ?? '').toString());
+  final server = proxy['server']?.toString() ?? '';
+  if (server.isEmpty) return type;
+  if (type.isEmpty) return server;
+  return '$type · $server';
+}
