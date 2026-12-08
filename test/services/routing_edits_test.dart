@@ -475,6 +475,37 @@ void main() {
       }
     });
 
+    test('brings back a MATCH to another group, as the file had it', () {
+      const file =
+          'proxy-groups:\n'
+          '  - {name: PROXY, type: select, proxies: [DIRECT]}\n'
+          '  - {name: Work, type: select, proxies: [DIRECT]}\n'
+          'tun: {include-package: [org.web]}\n'
+          'rules:\n'
+          '  - PROCESS-NAME,org.web,PROXY\n'
+          '  - DOMAIN-SUFFIX,a.example,DIRECT\n'
+          '  - MATCH,Work\n';
+      List<String> rules(String yaml) =>
+          serializeRoutingRules(ProfileRulesDocument(yaml).rules);
+      final m = RoutingModel.fromYaml(file);
+      for (final mode in [TunnelMode.all, TunnelMode.blacklist]) {
+        final yaml = switchTunnelMode(
+          current: m,
+          stashInclude: const [],
+          stashExclude: const [],
+          newMode: mode,
+        ).model.toYaml(file);
+        expect(rules(yaml).where((r) => r.startsWith('MATCH')), [
+          'MATCH,PROXY',
+        ]);
+        final after = RoutingModel.fromYaml(yaml);
+        final undone = after
+            .withModeUndone(before: m, after: after)
+            .toYaml(yaml);
+        expect(rules(undone), rules(file));
+      }
+    });
+
     test('keeps what was changed since', () {
       final after = switchTo(TunnelMode.all);
       final later = after

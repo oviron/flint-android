@@ -740,15 +740,17 @@ switchTunnelMode({
       ];
   }
 
+  final switched = current.copyWith(
+    tunnelMode: newMode,
+    apps: apps,
+    degenerateBoth: false,
+  );
   return (
-    model: current.copyWith(
-      tunnelMode: newMode,
-      apps: apps,
-      degenerateBoth: false,
-      defaultRoute: newMode == TunnelMode.whitelist
-          ? current.defaultRoute
-          : toVpn,
-    ),
+    // With every app in the tunnel, what no rule matched goes through the VPN:
+    // by the one MATCH, also in place of one that names another group.
+    model: newMode == TunnelMode.whitelist
+        ? switched
+        : switched.withFallback(toVpn),
     stashInclude: nextInclude,
     stashExclude: nextExclude,
   );
