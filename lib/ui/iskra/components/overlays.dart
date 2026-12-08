@@ -43,6 +43,9 @@ enum IskraSheetDismiss {
 /// and [builder] as content. Inside it, `IskraSheet.of(context).push`
 /// opens a nested page with a back button; system back goes back a page
 /// before it closes the sheet.
+///
+/// [guarded] is for a form: a swipe down asks the form's [PopScope] too,
+/// which a plain sheet's swipe does not.
 Future<T?> showIskraSheet<T>({
   required BuildContext context,
   required String title,
@@ -51,6 +54,7 @@ Future<T?> showIskraSheet<T>({
   IskraSheetDismiss dismiss = IskraSheetDismiss.close,
   bool isScrollControlled = true,
   Widget? leading,
+  bool guarded = false,
 }) {
   final t = context.iskra;
   return showModalBottomSheet<T>(
@@ -58,6 +62,7 @@ Future<T?> showIskraSheet<T>({
     useSafeArea: true,
     isScrollControlled: isScrollControlled,
     showDragHandle: false,
+    enableDrag: !guarded,
     backgroundColor: Colors.transparent,
     barrierColor: t.scrim,
     elevation: 0,
@@ -69,6 +74,7 @@ Future<T?> showIskraSheet<T>({
         leading: leading,
       ),
       dismiss: dismiss,
+      guarded: guarded,
     ),
   );
 }
@@ -78,10 +84,14 @@ class IskraSheet extends StatefulWidget {
   final IskraSheetPage root;
   final IskraSheetDismiss dismiss;
 
+  /// Handles the swipe down itself; see [showIskraSheet].
+  final bool guarded;
+
   const IskraSheet({
     super.key,
     required this.root,
     this.dismiss = IskraSheetDismiss.close,
+    this.guarded = false,
   });
 
   /// The nearest sheet, to push or pop pages inside it.
@@ -95,6 +105,19 @@ class IskraSheet extends StatefulWidget {
 /// Controls the page stack of an [IskraSheet].
 class IskraSheetState extends State<IskraSheet> {
   late final List<IskraSheetPage> _pages = [widget.root];
+
+  // How far a guarded sheet is pulled down; null when it is not.
+  double? _pulled;
+
+  void _pull(DragUpdateDetails d) => setState(
+    () => _pulled = ((_pulled ?? 0) + d.delta.dy).clamp(0, double.infinity),
+  );
+
+  void _release(DragEndDetails d) {
+    final far = (_pulled ?? 0) > 96 || (d.primaryVelocity ?? 0) > 700;
+    setState(() => _pulled = null);
+    if (far) Navigator.of(context).maybePop();
+  }
 
   /// Opens [page] inside the sheet.
   void push(IskraSheetPage page) => setState(() => _pages.add(page));
@@ -120,7 +143,7 @@ class IskraSheetState extends State<IskraSheet> {
     final reduced = IskraMotion.reduced(context);
     final bottom = MediaQuery.viewInsetsOf(context).bottom;
     final safe = MediaQuery.paddingOf(context).bottom;
-    return PopScope(
+    final sheet = PopScope(
       canPop: !nested,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && nested) pop<void>();
@@ -248,6 +271,18 @@ class IskraSheetState extends State<IskraSheet> {
             ),
           ),
         ),
+      ),
+    );
+    if (!widget.guarded) return sheet;
+    return GestureDetector(
+      onVerticalDragUpdate: _pull,
+      onVerticalDragEnd: _release,
+      onVerticalDragCancel: () => setState(() => _pulled = null),
+      child: AnimatedContainer(
+        duration: _pulled != null || reduced ? Duration.zero : IskraMotion.std,
+        curve: IskraMotion.ease,
+        transform: Matrix4.translationValues(0, _pulled ?? 0, 0),
+        child: sheet,
       ),
     );
   }

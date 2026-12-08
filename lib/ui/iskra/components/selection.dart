@@ -40,7 +40,9 @@ class IskraSegmented<T> extends StatelessWidget {
         ? Duration.zero
         : IskraMotion.fast;
     final bar = Container(
-      padding: const EdgeInsets.all(4),
+      // The segments take up the rest of the 4 px above and below, to be
+      // 48 px tall to the touch.
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
       decoration: BoxDecoration(
         color: t.surface,
         borderRadius: IskraRadius.all(IskraRadius.pill),
@@ -104,6 +106,7 @@ class _SegmentButton<T> extends StatelessWidget {
       inMutuallyExclusiveGroup: true,
       button: true,
       label: segment.label,
+      onTap: onTap,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -112,6 +115,7 @@ class _SegmentButton<T> extends StatelessWidget {
           duration: duration,
           curve: IskraMotion.ease,
           height: 44,
+          margin: const EdgeInsets.symmetric(vertical: 2),
           padding: const EdgeInsets.symmetric(horizontal: 8),
           decoration: BoxDecoration(
             color: selected ? t.accent : Colors.transparent,
