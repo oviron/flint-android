@@ -316,15 +316,18 @@ class NetworkDetection extends _$NetworkDetection
 
   @override
   NetworkDetectionState build() {
+    // The tunnel went up or down: the last answer no longer says where
+    // traffic goes, and a check still in flight answers for the old state.
+    ref.listen(isStartProvider, (prev, next) {
+      if (prev == next) return;
+      _generation++;
+      _cancelToken?.cancel();
+      state = const NetworkDetectionState(isLoading: true, ipInfo: null);
+    });
     return const NetworkDetectionState(isLoading: true, ipInfo: null);
   }
 
   void startCheck() {
-    // The tunnel went up or down since the last answer: that IP no longer
-    // says where traffic goes, so it must not show while the new check waits.
-    if (_preIsStart != null && ref.read(isStartProvider) != _preIsStart) {
-      state = state.copyWith(isLoading: true, ipInfo: null);
-    }
     debouncer.call(FunctionTag.checkIp, () {
       _checkIp();
     }, duration: commonDuration);

@@ -52,6 +52,14 @@ void main() {
       );
     });
 
+    // The app marks the tunnel started before Android answers.
+    test('a start in flight connects even when marked started', () {
+      expect(
+        homeTunnel(isStart: true, starting: true, vpnEnabled: true),
+        HomeTunnel.connecting,
+      );
+    });
+
     test('a start in flight connects, nothing running is off', () {
       expect(
         homeTunnel(isStart: false, starting: true, vpnEnabled: true),

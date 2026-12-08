@@ -30,8 +30,11 @@ HomeTunnel homeTunnel({
   required bool starting,
   required bool vpnEnabled,
 }) {
+  // The app marks the tunnel started before Android answers; until the
+  // service confirms, it is still connecting.
+  if (starting) return HomeTunnel.connecting;
   if (isStart) return vpnEnabled ? HomeTunnel.on : HomeTunnel.portOnly;
-  return starting ? HomeTunnel.connecting : HomeTunnel.off;
+  return HomeTunnel.off;
 }
 
 /// A REJECT default route and no answer at all are both failures: Home never

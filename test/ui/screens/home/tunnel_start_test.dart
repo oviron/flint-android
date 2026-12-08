@@ -1,0 +1,92 @@
+import 'package:flint/models/models.dart';
+import 'package:flint/plugins/service.dart';
+import 'package:flint/providers/providers.dart';
+import 'package:flint/ui/screens/home/tunnel_control.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Stands in for the service channel: the app marks the tunnel started at
+/// once, Android answers later.
+class _Channel {
+  final listeners = <ServiceListener>[];
+  bool isStart = false;
+  bool requested = false;
+
+  void push(DateTime? startTime) {
+    for (final l in [...listeners]) {
+      l.onRunStateChanged(startTime);
+    }
+  }
+
+  AppTunnelControl control({bool android = true}) => AppTunnelControl.using(
+    isStart: () => isStart,
+    startRequested: () => requested,
+    requestStart: () async {
+      requested = true;
+      isStart = true;
+    },
+    requestStop: () async => isStart = false,
+    listen: android ? listeners.add : null,
+    unlisten: android ? listeners.remove : null,
+  );
+}
+
+void main() {
+  group('a start waits for Android', () {
+    test('the optimistic start is not taken as consent', () async {
+      final channel = _Channel();
+      var settled = false;
+      final start = channel.control().start().then((up) {
+        settled = true;
+        return up;
+      });
+      await Future<void>.delayed(Duration.zero);
+      expect(settled, isFalse, reason: 'the consent dialog is still open');
+      channel.push(null);
+      expect(await start, isFalse);
+      expect(channel.listeners, isEmpty);
+    });
+
+    test('the service reporting a start time means the tunnel is up', () async {
+      final channel = _Channel();
+      final start = channel.control().start();
+      await Future<void>.delayed(Duration.zero);
+      channel.push(DateTime.now());
+      expect(await start, isTrue);
+    });
+
+    test('a start that never reached the service fails at once', () async {
+      final channel = _Channel();
+      final control = AppTunnelControl.using(
+        isStart: () => false,
+        startRequested: () => false,
+        requestStart: () async {},
+        requestStop: () async {},
+        listen: channel.listeners.add,
+        unlisten: channel.listeners.remove,
+      );
+      expect(
+        await control.start().timeout(const Duration(seconds: 1)),
+        isFalse,
+      );
+    });
+
+    test('without the service the app state is the answer', () async {
+      final channel = _Channel();
+      expect(await channel.control(android: false).start(), isTrue);
+    });
+  });
+
+  test('a tunnel change drops the IP of the last check at once', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final detection = container.read(networkDetectionProvider.notifier);
+    detection.value = const NetworkDetectionState(
+      isLoading: false,
+      ipInfo: IpInfo(ip: '203.0.113.5', countryCode: 'NL'),
+    );
+    container.read(runTimeProvider.notifier).value = 1000;
+    expect(container.read(networkDetectionProvider).ipInfo, isNull);
+    expect(container.read(networkDetectionProvider).isLoading, isTrue);
+  });
+}
