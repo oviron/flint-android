@@ -1245,5 +1245,23 @@
     "placeholders": {
       "scenario": {}
     }
+  },
+  "edBBadRule": "у правила «{line}» нет цели",
+  "@edBBadRule": {
+    "placeholders": {
+      "line": {}
+    }
+  },
+  "edBBlockedSection": "Нельзя удалить: на него ссылаются настройки {section} профиля",
+  "@edBBlockedSection": {
+    "placeholders": {
+      "section": {}
+    }
+  },
+  "edBUsedInRule": "Правило {number}",
+  "@edBUsedInRule": {
+    "placeholders": {
+      "number": {}
+    }
   }
 }

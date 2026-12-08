@@ -20,6 +20,87 @@ final _ruleSet = RegExp(r'RULE-SET\s*,\s*([^,()]+)');
 Iterable<String> ruleSetsIn(String line) =>
     _ruleSet.allMatches(line).map((m) => m.group(1)!.trim());
 
+/// The lists DNS and the sniffer name with `rule-set:<name>`, by section:
+/// `nameserver-policy` and `proxy-server-nameserver-policy` keys (a key can
+/// list several), `fake-ip-filter`, and the sniffer's domain and address
+/// lists.
+Map<String, Set<String>> settingRuleSets(Map<dynamic, dynamic> config) {
+  Iterable<String> refs(Object? entry) sync* {
+    final text = '$entry';
+    final at = text.indexOf('rule-set:');
+    if (at == -1) return;
+    for (final name in text.substring(at + 'rule-set:'.length).split(',')) {
+      if (name.trim().isNotEmpty) yield name.trim();
+    }
+  }
+
+  final dns = config['dns'];
+  final sniffer = config['sniffer'];
+  return {
+    'dns': {
+      if (dns is Map) ...[
+        for (final key in const [
+          'nameserver-policy',
+          'proxy-server-nameserver-policy',
+        ])
+          if (dns[key] case final Map<Object?, Object?> policy)
+            for (final k in policy.keys) ...refs(k),
+        if (dns['fake-ip-filter'] case final List<Object?> filter)
+          for (final e in filter) ...refs(e),
+      ],
+    },
+    'sniffer': {
+      if (sniffer is Map)
+        for (final key in const [
+          'force-domain',
+          'skip-domain',
+          'skip-src-address',
+          'skip-dst-address',
+        ])
+          if (sniffer[key] case final List<Object?> list)
+            for (final e in list) ...refs(e),
+    },
+  };
+}
+
+/// Why a rule line would not load in the core, or null: a rule needs its
+/// target (and a payload, except MATCH), read as the core reads it.
+String? ruleFormatError(String line) {
+  final items = [for (final f in line.split(',')) f.trim()];
+  final type = items.first.toUpperCase();
+  if (type == 'MATCH') {
+    return items.length > 1 && items[1].isNotEmpty ? null : line;
+  }
+  if (items.length < 3) return line;
+  const lastIsTarget = {
+    'NOT',
+    'OR',
+    'AND',
+    'SUB-RULE',
+    'DOMAIN-REGEX',
+    'PROCESS-NAME-REGEX',
+    'PROCESS-PATH-REGEX',
+  };
+  final target = lastIsTarget.contains(type) ? items.last : items[2];
+  return target.isEmpty || items[1].isEmpty ? line : null;
+}
+
+/// The first rule line of [config] the core would not load, or null.
+String? firstBadRule(Map<dynamic, dynamic> config) {
+  for (final r in config['rules'] as List<Object?>? ?? const []) {
+    if (ruleFormatError('$r') case final bad?) return bad;
+  }
+  if (config['sub-rules'] case final Map<Object?, Object?> bodies) {
+    for (final body in bodies.values) {
+      if (body is! List) continue;
+      for (final r in body) {
+        if (ruleFormatError('$r') case final bad?) return bad;
+      }
+    }
+  }
+  return null;
+}
+
 /// Names [config] refers to that nothing in it defines, in the order found:
 /// rule targets and group members that are neither a builtin policy, a node
 /// nor a group; sub-rules, subscriptions (`use`) and lists (`RULE-SET`) that
@@ -83,6 +164,11 @@ List<String> missingReferences(Map<dynamic, dynamic> config) {
       }
     }
   }
+  for (final names in settingRuleSets(config).values) {
+    for (final list in names) {
+      need(list, lists);
+    }
+  }
   if (config['proxies'] case final List<Object?> proxies) {
     for (final p in proxies) {
       if (p is Map && p['dialer-proxy'] != null) {
@@ -94,7 +180,7 @@ List<String> missingReferences(Map<dynamic, dynamic> config) {
 }
 
 /// The first rule of the profile that names list [id] (in any form, see
-/// [ruleSetsIn]), or null when none does.
+/// [ruleSetsIn]), else the DNS or sniffer setting that does, or null.
 BlockingUse? listUseIn(String yaml, String id) {
   final Object? doc;
   try {
@@ -116,6 +202,9 @@ BlockingUse? listUseIn(String yaml, String id) {
         }
       }
     }
+  }
+  for (final e in settingRuleSets(doc).entries) {
+    if (e.value.contains(id)) return SectionUse(e.key);
   }
   return null;
 }

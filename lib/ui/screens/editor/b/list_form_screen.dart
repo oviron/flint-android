@@ -47,6 +47,9 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
 
   /// The list as the file had it when the form opened.
   Map<String, dynamic>? _entry;
+
+  /// The profile file as read when the form opened.
+  String _yaml = '';
   final _errors = <String, String>{};
 
   ProfileEditRepo get _repo => ref.read(profileEditRepoProvider);
@@ -71,6 +74,7 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
     if (!mounted) return;
     final id = widget.listId;
     _entry = id == null ? null : listEntry(yaml, id);
+    _yaml = yaml;
     final found = model.lists.where((l) => l.id == widget.listId);
     final list = found.isEmpty ? null : found.first;
     _name.text = list?.name ?? '';
@@ -208,6 +212,9 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
         switch (use) {
           ScenarioUse(:final scenario) => l10n.edBListUsedByScenario(scenario),
           RuleUse(:final number) => l10n.edBListUsedByRule(number),
+          SectionUse(:final section) => l10n.edBBlockedSection(
+            sectionLabel(section),
+          ),
           _ => l10n.routingDeleteInUse,
         },
         actionLabel: l10n.edBShow,
@@ -268,8 +275,17 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
     }
   }
 
-  String _usage(AppLocalizations l10n, List<ListUse> uses) {
-    if (uses.isEmpty) return l10n.edBNotUsed;
+  String _usage(AppLocalizations l10n, List<ListUse> uses, String id) {
+    if (uses.isEmpty) {
+      // The same reading as the delete check: rules the model keeps raw
+      // (spacing, composites) and DNS or sniffer settings count too.
+      return switch (listUseIn(_yaml, id)) {
+        RuleUse(:final number) => l10n.edBUsedInRule(number),
+        ScenarioUse(:final scenario) => l10n.edBDestScenario(scenario),
+        SectionUse(:final section) => sectionLabel(section),
+        _ => l10n.edBNotUsed,
+      };
+    }
     final first = uses.first;
     final dest = first.dest == null
         ? first.policy ?? ''
@@ -426,7 +442,7 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
               IskraRow(
                 icon: IskraIcons.route,
                 title: l10n.edBUsed,
-                subtitle: _usage(l10n, listUses(m, original.id)),
+                subtitle: _usage(l10n, listUses(m, original.id), original.id),
                 trailing: const IskraTrailing.chevron(),
                 onTap: () =>
                     IskraRoutes.openRulesEditor(context, widget.profileId),

@@ -169,4 +169,26 @@ void main() {
       expect(repo.yaml, before);
     });
   }
+
+  testWidgets('a list only DNS names is not deleted', (tester) async {
+    final repo = FakeProfileEditRepo(
+      'dns:\n  nameserver-policy:\n    "rule-set:ads": 192.168.1.1\n'
+      '${sampleProfile.replaceFirst('rule-providers:\n', 'rule-providers:\n  ads: {type: http, behavior: domain, url: https://lists.example.com/ads.txt}\n')}',
+    );
+    final before = repo.yaml;
+    await pumpEditorScreen(
+      tester,
+      const ListFormScreen(profileId: sampleProfileId, listId: 'ads'),
+      repo: repo,
+    );
+    await tester.tap(find.byTooltip('Ещё'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Удалить'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Нельзя удалить: на него ссылаются настройки DNS профиля'),
+      findsOneWidget,
+    );
+    expect(repo.yaml, before);
+  });
 }

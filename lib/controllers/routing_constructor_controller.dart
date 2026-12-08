@@ -128,6 +128,8 @@ extension RoutingConstructorController on AppController {
     );
     // The core's check of a config skips references; a profile that is not
     // running would only fail on its next start.
+    final bad = firstBadRule(config);
+    if (bad != null) return appLocalizations.edBBadRule(bad);
     final missing = missingReferences(config);
     if (missing.isNotEmpty) {
       return appLocalizations.edBMissingReference(missing.first);

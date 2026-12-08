@@ -1245,5 +1245,23 @@
     "placeholders": {
       "scenario": {}
     }
+  },
+  "edBBadRule": "the rule «{line}» has no target",
+  "@edBBadRule": {
+    "placeholders": {
+      "line": {}
+    }
+  },
+  "edBBlockedSection": "Can't delete: the profile's {section} settings use it",
+  "@edBBlockedSection": {
+    "placeholders": {
+      "section": {}
+    }
+  },
+  "edBUsedInRule": "Rule {number}",
+  "@edBUsedInRule": {
+    "placeholders": {
+      "number": {}
+    }
   }
 }

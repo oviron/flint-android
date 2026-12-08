@@ -73,4 +73,41 @@ void main() {
     expect((listUseIn(scenario, 'ads')! as ScenarioUse).scenario, 'games');
     expect(listUseIn(plain, 'adsx'), isNull);
   });
+
+  test('a rule without its target does not pass', () {
+    expect(ruleFormatError('MATCH,'), 'MATCH,');
+    expect(ruleFormatError('DOMAIN,a.example,'), 'DOMAIN,a.example,');
+    expect(ruleFormatError('DOMAIN,a.example'), 'DOMAIN,a.example');
+    expect(ruleFormatError('AND,((NETWORK,TCP)),'), isNotNull);
+    expect(ruleFormatError('MATCH, VPN'), isNull);
+    expect(ruleFormatError('GEOIP,LAN,DIRECT,no-resolve'), isNull);
+    expect(ruleFormatError(r'DOMAIN-REGEX,^a{1,3}\.example$,DIRECT'), isNull);
+    expect(
+      firstBadRule(_config(['DOMAIN,a.example,DIRECT', 'MATCH,'])),
+      'MATCH,',
+    );
+    expect(firstBadRule(_config(['MATCH,VPN'])), isNull);
+  });
+
+  test('lists named by DNS and the sniffer are found and checked', () {
+    final config = _config(['MATCH,VPN'])
+      ..['dns'] = {
+        'nameserver-policy': {
+          'rule-set:private,ads': '192.168.1.1',
+          'geosite:cn': '223.5.5.5',
+        },
+        'fake-ip-filter': ['rule-set:gone', '*.lan'],
+      }
+      ..['sniffer'] = {
+        'skip-domain': ['rule-set:skip'],
+      };
+    expect(settingRuleSets(config)['dns'], {'private', 'ads', 'gone'});
+    expect(settingRuleSets(config)['sniffer'], {'skip'});
+    expect(missingReferences(config), containsAll(['private', 'gone', 'skip']));
+    expect(missingReferences(config), isNot(contains('ads')));
+    const yaml =
+        'dns:\n  nameserver-policy:\n    "rule-set:private": 192.168.1.1\n'
+        'rules:\n  - MATCH,DIRECT\n';
+    expect(listUseIn(yaml, 'private'), isA<SectionUse>());
+  });
 }

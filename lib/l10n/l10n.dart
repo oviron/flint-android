@@ -7917,6 +7917,36 @@ class AppLocalizations {
       args: [scenario],
     );
   }
+
+  /// `the rule «{line}» has no target`
+  String edBBadRule(Object line) {
+    return Intl.message(
+      'the rule «$line» has no target',
+      name: 'edBBadRule',
+      desc: '',
+      args: [line],
+    );
+  }
+
+  /// `Can't delete: the profile's {section} settings use it`
+  String edBBlockedSection(Object section) {
+    return Intl.message(
+      'Can\'t delete: the profile\'s $section settings use it',
+      name: 'edBBlockedSection',
+      desc: '',
+      args: [section],
+    );
+  }
+
+  /// `Rule {number}`
+  String edBUsedInRule(Object number) {
+    return Intl.message(
+      'Rule $number',
+      name: 'edBUsedInRule',
+      desc: '',
+      args: [number],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

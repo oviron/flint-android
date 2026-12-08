@@ -78,8 +78,12 @@ String blockedMessage(
     group
         ? l10n.edBBlockedGroupChain(node)
         : l10n.edBBlockedServerChain(name, node),
+  SectionUse(:final section) => l10n.edBBlockedSection(sectionLabel(section)),
   OtherUse() => l10n.routingDeleteInUse,
 };
+
+/// A top-level profile section as people know it: «DNS», «sniffer».
+String sectionLabel(String section) => section == 'dns' ? 'DNS' : section;
 
 /// A sheet with one text field and «Готово»; returns the text or null.
 Future<String?> showTextSheet(
@@ -337,6 +341,8 @@ void showBlockingUse(BuildContext context, int profileId, BlockingUse use) {
       IskraRoutes.openRulesEditor(context, profileId, scenario: scenario);
     case FallbackUse() || OtherUse():
       IskraRoutes.openRulesEditor(context, profileId);
+    case SectionUse():
+      IskraRoutes.openProfileYaml(context, profileId);
   }
 }
 

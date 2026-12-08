@@ -1245,5 +1245,23 @@
     "placeholders": {
       "scenario": {}
     }
+  },
+  "edBBadRule": "ルール「{line}」に送信先がありません",
+  "@edBBadRule": {
+    "placeholders": {
+      "line": {}
+    }
+  },
+  "edBBlockedSection": "削除できません: プロファイルの {section} 設定が使っています",
+  "@edBBlockedSection": {
+    "placeholders": {
+      "section": {}
+    }
+  },
+  "edBUsedInRule": "ルール {number}",
+  "@edBUsedInRule": {
+    "placeholders": {
+      "number": {}
+    }
   }
 }

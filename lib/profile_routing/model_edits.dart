@@ -183,6 +183,14 @@ final class ChainUse extends BlockingUse {
   const ChainUse(this.node);
 }
 
+/// A setting outside the rules names it: a DNS policy or the sniffer
+/// ([section] is the top-level key).
+final class SectionUse extends BlockingUse {
+  final String section;
+
+  const SectionUse(this.section);
+}
+
 /// A reference the model reports but the file does not locate.
 final class OtherUse extends BlockingUse {
   const OtherUse();

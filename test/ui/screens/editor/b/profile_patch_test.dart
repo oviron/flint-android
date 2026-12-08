@@ -314,4 +314,29 @@ rules:
     expect(out, contains('  - MATCH, Работа\n'));
     expect(out, isNot(contains(' VPN')));
   });
+
+  test('an empty section with a comment stays when a node changes', () {
+    const empty = '''
+proxies:
+  - {name: A, type: ss, server: a.example.com, port: 1}
+proxy-groups:
+  - {name: VPN, type: select, proxies: [A]}
+rule-providers: {} # filled by the subscription
+rules:
+  - MATCH,VPN
+''';
+    final m = RoutingModel.fromYaml(empty);
+    final out = patchProfile(
+      empty,
+      before: m.toYaml(empty),
+      after: m
+          .updateNode('A', {
+            ...(m.servers.first as NodeSource).proxy,
+            'port': 2,
+          })
+          .toYaml(empty),
+    );
+    expect(out, contains('rule-providers: {} # filled by the subscription\n'));
+    expect(out, contains('port: 2'));
+  });
 }

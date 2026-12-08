@@ -1245,5 +1245,23 @@
     "placeholders": {
       "scenario": {}
     }
+  },
+  "edBBadRule": "规则“{line}”缺少目标",
+  "@edBBadRule": {
+    "placeholders": {
+      "line": {}
+    }
+  },
+  "edBBlockedSection": "无法删除：配置的 {section} 设置引用了它",
+  "@edBBlockedSection": {
+    "placeholders": {
+      "section": {}
+    }
+  },
+  "edBUsedInRule": "规则 {number}",
+  "@edBUsedInRule": {
+    "placeholders": {
+      "number": {}
+    }
   }
 }
