@@ -90,7 +90,7 @@ extension BackupControllerExt on AppController {
       );
       // What was downloaded here says nothing about a profile from elsewhere.
       for (final profile in migrationData.profiles) {
-        await (await profile.originalFile).safeDelete();
+        await profile.forgetEdits();
       }
       if (fromSibling) {
         // The files of the profiles and scripts the transfer replaced.

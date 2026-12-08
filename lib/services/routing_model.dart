@@ -1119,6 +1119,15 @@ String _writeRulesBlock(RoutingModel m, String yaml) {
   return ProfileRulesDocument(yaml).withRules(next);
 }
 
+// [isSafetyRule] and [isAddressRule] for a line as it is in the file.
+bool isSafetyLine(RoutingRule r) => isSafetyRule(
+  _modelRow(r, (target) => target == 'DIRECT' ? toBypass : null) ??
+      RawScenarioRule(r),
+);
+
+bool isAddressLine(RoutingRule r) =>
+    isAddressRule(_modelRow(r, (_) => toVpn) ?? RawScenarioRule(r));
+
 bool isMatchRule(RoutingRule r) =>
     r is TypedRule && r.action == RuleAction.MATCH;
 

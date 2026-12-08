@@ -229,6 +229,18 @@ extension ProfileExtension on Profile {
     return updated;
   }
 
+  Future<File> get releasedAppsFile async =>
+      File(await appPath.getReleasedAppsPath(id.toString()));
+
+  Future<Set<String>> readReleasedApps() async =>
+      decodeReleasedApps(await releasedAppsFile);
+
+  // What the app remembers of a profile beside its file, forgotten with it.
+  Future<void> forgetEdits() async {
+    await (await originalFile).safeDelete();
+    await (await releasedAppsFile).safeDelete();
+  }
+
   // The subscription as last downloaded, to tell the edits made since.
   Future<File> get originalFile async =>
       File(await appPath.getOriginalPath(id.toString()));
@@ -266,6 +278,7 @@ extension ProfileExtension on Profile {
         original: await original.exists()
             ? await original.readAsString()
             : null,
+        released: await readReleasedApps(),
       );
       if (!result.changed) return freshBytes;
       if (result.rerouted > 0) {

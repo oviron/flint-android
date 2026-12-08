@@ -359,6 +359,17 @@ Iterable<String> listsOfRule(RoutingRule r) => [
   for (final m in _ruleSet.allMatches(r.canonical)) m.group(1)!,
 ];
 
+// [r] looking into the list [to] where it did into [from].
+RoutingRule ruleWithList(RoutingRule r, String from, String to) =>
+    RoutingRule.parse(
+      r.canonical.replaceAllMapped(_ruleSet, (m) {
+        final text = m.group(0)!;
+        return m.group(1) == from
+            ? '${text.substring(0, text.length - from.length)}$to'
+            : text;
+      }),
+    );
+
 final _ruleSet = RegExp(
   r'(?:^|\() *RULE-SET *, *([^,()]*[^,() ])',
   caseSensitive: false,

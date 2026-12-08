@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flint/common/yaml.dart';
 import 'package:yaml/yaml.dart';
 
@@ -80,3 +82,16 @@ bool splitsByRemark(ProviderSpec spec) => switch (spec.raw['xray']) {
   {'groups': 'by-remark'} => true,
   _ => false,
 };
+
+// Whether two rule lists are one and the same: the same source, read the same
+// way.
+bool sameRuleList(ProviderSpec a, ProviderSpec b) {
+  String identity(ProviderSpec s) => jsonEncode([
+    s.type,
+    s.url,
+    if (s.url == null) ...[s.path, s.raw['payload']],
+    s.behavior,
+    s.format ?? 'yaml',
+  ]);
+  return identity(a) == identity(b);
+}

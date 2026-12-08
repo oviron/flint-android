@@ -111,6 +111,11 @@ class AppPath {
     return join(await profilesPath, 'originals', '$fileName.yaml');
   }
 
+  // The apps of a profile left to its rules, see releasedApps.
+  Future<String> getReleasedAppsPath(String fileName) async {
+    return join(await profilesPath, 'originals', '$fileName.apps.json');
+  }
+
   Future<String> get scriptsDirPath async {
     final path = await homeDirPath;
     return join(path, 'scripts');

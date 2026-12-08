@@ -1,4 +1,9 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flint/common/file.dart';
 import 'package:flint/enum/enum.dart';
+import 'package:flint/services/routing_edits.dart';
 import 'package:flint/services/routing_model.dart';
 
 import 'provider_spec.dart';
@@ -40,11 +45,55 @@ String? _appKey(RoutingRule r) {
   return null;
 }
 
+Set<String> _appKeys(List<RoutingRule> rules) => {
+  for (final r in rules) ?_appKey(r),
+};
+
+// The apps left to the rules on purpose, after a profile was edited from
+// [before] to [after]: their routes were taken away and not given back. An
+// update brings no route to them.
+Set<String> releasedApps(
+  Set<String> released, {
+  required String before,
+  required String after,
+}) {
+  final now = _appKeys(ProfileRulesDocument(after).rules);
+  return {
+    ...released,
+    ..._appKeys(ProfileRulesDocument(before).rules),
+  }.difference(now);
+}
+
+// The [releasedApps] kept in [file]; one that cannot be read holds none.
+Future<Set<String>> decodeReleasedApps(File file) async {
+  try {
+    if (!await file.exists()) return const {};
+    return {...(jsonDecode(await file.readAsString()) as List).cast<String>()};
+  } on FormatException {
+    return const {};
+  } on TypeError {
+    return const {};
+  }
+}
+
+// Keeps in [file] which apps are left to the rules after an edit.
+Future<void> recordReleasedApps(
+  File file, {
+  required String before,
+  required String after,
+}) async {
+  final known = await decodeReleasedApps(file);
+  final next = releasedApps(known, before: before, after: after);
+  if (next.length == known.length && next.containsAll(known)) return;
+  await file.safeWriteAsStringAtomic(jsonEncode(next.toList()));
+}
+
 // What an update of a subscription keeps of the profile on the device: the
 // routes of apps, the scenarios they go to with the lists those need, and
 // which apps enter the tunnel. [previous] is the profile until now, [fresh]
 // the download. [original] is the download before, when it is known: what
-// differs from it is what the person changed.
+// differs from it is what the person changed. [released] are the apps they
+// left to the rules, see [releasedApps].
 //
 // What is kept never leaves [fresh] with a rule that leads nowhere: the core
 // would refuse the profile, and the VPN would stop.
@@ -52,6 +101,7 @@ ReapplyResult reapplyAppRouting({
   required String previous,
   required String fresh,
   String? original,
+  Set<String> released = const {},
 }) {
   final old = ProfileRulesDocument(previous);
   final next = ProfileRulesDocument(fresh);
@@ -70,7 +120,16 @@ ReapplyResult reapplyAppRouting({
         if (!base.subRules.containsKey(name)) name,
   ]);
 
-  final rules = List<RoutingRule>.of(next.rules);
+  // Taken away here, or in the YAML since the last download.
+  final gone = {
+    ...released,
+    if (base != null) ..._appKeys(base.rules),
+  }.difference(_appKeys(old.rules));
+  final rules = [
+    for (final r in next.rules)
+      if (!gone.contains(_appKey(r))) r,
+  ];
+  final dropped = rules.length < next.rules.length;
   final index = <String, int>{
     for (final (i, r) in rules.indexed) ?_appKey(r): i,
   };
@@ -86,7 +145,7 @@ ReapplyResult reapplyAppRouting({
       conflicts++;
     }
   }
-  rules.insertAll(0, prepend);
+  if (prepend.isNotEmpty || conflicts > 0) _placeApps(rules, prepend);
 
   final apps = _tunnelApps(old, next, base);
   final toAll = apps.include.isEmpty && next.includedPackages.isNotEmpty;
@@ -96,7 +155,7 @@ ReapplyResult reapplyAppRouting({
 
   var content = fresh;
   ProfileRulesDocument doc() => ProfileRulesDocument(content);
-  if (prepend.isNotEmpty || conflicts > 0 || rematched) {
+  if (prepend.isNotEmpty || conflicts > 0 || dropped || rematched) {
     content = doc().withRules(rules);
   }
   if (carry.lists.isNotEmpty) {
@@ -121,6 +180,22 @@ ReapplyResult reapplyAppRouting({
   );
 }
 
+// Puts [apps] where the editor keeps app routes: below the safety rules, which
+// it keeps first, and the rules for one address on top of the others.
+void _placeApps(List<RoutingRule> rules, List<RoutingRule> apps) {
+  final match = rules.indexWhere(isMatchRule);
+  final live = match == -1 ? rules : rules.sublist(0, match);
+  final safety = live.where(isSafetyLine).toList();
+  final rest = live.where((r) => !isSafetyLine(r)).toList();
+  final placed = [
+    ...safety,
+    ...rest.takeWhile(isAddressLine),
+    ...apps,
+    ...rest.skipWhile(isAddressLine),
+  ];
+  rules.replaceRange(0, live.length, placed);
+}
+
 // Takes rules of the old profile over to the new one, making sure that what
 // they refer to is there.
 class _Carry {
@@ -139,6 +214,7 @@ class _Carry {
   // Scenarios and lists to add to the new profile.
   final bodies = <String, List<RoutingRule>>{};
   final lists = <String, ProviderSpec>{};
+  final _listNames = <String, String?>{};
 
   var rerouted = 0;
 
@@ -201,13 +277,28 @@ class _Carry {
     }
   }
 
+  // The name in the new profile of a list of the old one. A list there by the
+  // same name may be quite another: then ours gets a name of its own.
+  String? _list(String name) => _listNames.putIfAbsent(name, () {
+    final ours = _old.ruleProviders[name];
+    if (ours == null) return null;
+    final theirs = _next.ruleProviders[name];
+    if (theirs != null && sameRuleList(ours, theirs)) return name;
+    final free = uniqueRoutingName(name, {
+      ..._next.ruleProviders.keys,
+      ..._old.ruleProviders.keys.where((other) => other != name),
+      ...lists.keys,
+    });
+    lists[free] = ours;
+    return free;
+  });
+
   // A rule of a scenario as it can be in the new profile; null when it cannot.
   RoutingRule? _rule(RoutingRule r) {
-    for (final list in listsOfRule(r)) {
-      if (_next.ruleProviders.containsKey(list)) continue;
-      final spec = _old.ruleProviders[list];
-      if (spec == null) return null;
-      lists[list] = spec;
+    for (final list in listsOfRule(r).toSet()) {
+      final name = _list(list);
+      if (name == null) return null;
+      if (name != list) r = ruleWithList(r, list, name);
     }
     if (subRuleOf(r) case final name?) {
       scenarios([name]);

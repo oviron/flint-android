@@ -27,7 +27,15 @@ extension RoutingConstructorController on AppController {
     } on ProfileRulesWriteException catch (e) {
       return e.message;
     }
-    return _writeValidatedApply(file, profileId, next);
+    final refusal = await _writeValidatedApply(file, profileId, next);
+    if (refusal == null) {
+      await recordReleasedApps(
+        File(await appPath.getReleasedAppsPath(profileId.toString())),
+        before: raw,
+        after: next,
+      );
+    }
+    return refusal;
   }
 
   // Switches tunnel mode, preserving each mode's app selection via the

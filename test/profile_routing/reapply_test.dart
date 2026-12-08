@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flint/profile_routing/reapply.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
@@ -116,6 +117,7 @@ void main() {
       List<String> rules = const ['MATCH,PROXY'],
       Map<String, List<String>> scenarios = const {},
       List<String> lists = const [],
+      String site = 'x.test',
     }) => jsonEncode({
       'proxy-groups': [
         for (final name in groups)
@@ -127,8 +129,7 @@ void main() {
       ],
       if (lists.isNotEmpty)
         'rule-providers': {
-          for (final l in lists)
-            l: {'type': 'http', 'url': 'https://x.test/$l'},
+          for (final l in lists) l: {'type': 'http', 'url': 'https://$site/$l'},
         },
       if (scenarios.isNotEmpty) 'sub-rules': scenarios,
       if (include.isNotEmpty || exclude.isNotEmpty)
@@ -144,11 +145,13 @@ void main() {
       required String previous,
       required String fresh,
       String? original,
+      Set<String> released = const {},
     }) {
       final result = reapplyAppRouting(
         previous: previous,
         fresh: fresh,
         original: original,
+        released: released,
       );
       final doc = ProfileRulesDocument(result.content);
       final rules = [...doc.rules, for (final r in doc.subRules.values) ...r];
@@ -284,12 +287,14 @@ void main() {
           final result = update(
             original: original,
             previous: mine,
-            fresh: sub(rules: ['DOMAIN,new.example,DIRECT', 'MATCH,PROXY']),
+            fresh: sub(
+              rules: ['DOMAIN-SUFFIX,new.example,DIRECT', 'MATCH,PROXY'],
+            ),
           );
           final doc = ProfileRulesDocument(result.content);
           expect(doc.ruleLines, [
             web,
-            'DOMAIN,new.example,DIRECT',
+            'DOMAIN-SUFFIX,new.example,DIRECT',
             'MATCH,PROXY',
           ]);
           expect(serializeRoutingRules(doc.subRules['mine']!), [
@@ -418,6 +423,257 @@ void main() {
             'AND,((DOMAIN,b.example),(NETWORK,UDP)),Renamed',
             'MATCH,Renamed',
           ],
+        );
+      });
+    });
+
+    group('an app left to the rules', () {
+      final theirs = sub(rules: ['PROCESS-NAME,org.web,DIRECT', 'MATCH,PROXY']);
+      final left = sub();
+
+      test('stays so, update after update', () {
+        final released = releasedApps(const {}, before: theirs, after: left);
+        var previous = left;
+        for (final original in [null, theirs, left, theirs]) {
+          previous = update(
+            original: original,
+            previous: previous,
+            fresh: theirs,
+            released: released,
+          ).content;
+          expect(ProfileRulesDocument(previous).ruleLines, ['MATCH,PROXY']);
+        }
+        // Also once the subscription had dropped the route for a while.
+        final without = update(
+          original: theirs,
+          previous: previous,
+          fresh: left,
+          released: released,
+        ).content;
+        expect(
+          ProfileRulesDocument(
+            update(
+              original: left,
+              previous: without,
+              fresh: theirs,
+              released: released,
+            ).content,
+          ).ruleLines,
+          ['MATCH,PROXY'],
+        );
+      });
+
+      test('is known from the last download when the YAML was edited', () {
+        final result = update(original: theirs, previous: left, fresh: theirs);
+        expect(ProfileRulesDocument(result.content).ruleLines, ['MATCH,PROXY']);
+      });
+
+      test('in the editor: released, given a route, undone', () {
+        final m = RoutingModel.fromYaml(theirs);
+        final none = m.withoutAppRoute('org.web').toYaml(theirs);
+        var released = releasedApps(const {}, before: theirs, after: none);
+        expect(released, hasLength(1));
+        // An edit of something else keeps it.
+        released = releasedApps(
+          released,
+          before: none,
+          after: RoutingModel.fromYaml(
+            none,
+          ).withAppRoute('org.mail', toBlock).toYaml(none),
+        );
+        expect(released, hasLength(1));
+        // A route of any kind, or «Отменить», takes it back.
+        for (final dest in const [toVpn, toBlock, ToGroup('Work')]) {
+          final again = RoutingModel.fromYaml(
+            none,
+          ).withAppRoute('org.web', dest).toYaml(none);
+          expect(releasedApps(released, before: none, after: again), isEmpty);
+        }
+      });
+
+      test('is remembered in a file', () async {
+        final dir = Directory.systemTemp.createTempSync('released');
+        addTearDown(() => dir.deleteSync(recursive: true));
+        final file = File('${dir.path}/originals/1.apps.json');
+        expect(await decodeReleasedApps(file), isEmpty);
+        await recordReleasedApps(file, before: left, after: left);
+        expect(file.existsSync(), isFalse);
+        await recordReleasedApps(file, before: theirs, after: left);
+        final released = await decodeReleasedApps(file);
+        expect(
+          ProfileRulesDocument(
+            update(previous: left, fresh: theirs, released: released).content,
+          ).ruleLines,
+          ['MATCH,PROXY'],
+        );
+        await recordReleasedApps(file, before: left, after: theirs);
+        expect(await decodeReleasedApps(file), isEmpty);
+        file.writeAsStringSync('{"broken": 1}');
+        expect(await decodeReleasedApps(file), isEmpty);
+        file.writeAsStringSync('broken');
+        expect(await decodeReleasedApps(file), isEmpty);
+      });
+    });
+
+    group('the order of the rules', () {
+      const lan = 'IP-CIDR,192.168.0.0/16,DIRECT,no-resolve';
+      const late = 'IP-CIDR,10.0.0.0/8,DIRECT,no-resolve';
+      const address = 'DOMAIN,ads.example,REJECT';
+      final theirs = sub(
+        rules: [lan, address, 'GEOIP,RU,DIRECT', late, 'MATCH,PROXY'],
+      );
+
+      test('is the one the editor keeps', () {
+        final saved = RoutingModel.fromYaml(
+          theirs,
+        ).withAppRoute('org.web', toVpn).toYaml(theirs);
+        final updated = update(
+          original: theirs,
+          previous: saved,
+          fresh: theirs,
+        ).content;
+        expect(ProfileRulesDocument(updated).ruleLines, [
+          lan,
+          late,
+          address,
+          'PROCESS-NAME,org.web,PROXY',
+          'GEOIP,RU,DIRECT',
+          'MATCH,PROXY',
+        ]);
+        expect(
+          ProfileRulesDocument(updated).ruleLines,
+          ProfileRulesDocument(saved).ruleLines,
+        );
+        // Saved and updated again, it stays.
+        expect(
+          ProfileRulesDocument(
+            RoutingModel.fromYaml(updated).toYaml(updated),
+          ).ruleLines,
+          ProfileRulesDocument(saved).ruleLines,
+        );
+      });
+
+      test('holds for a route the subscription has too', () {
+        final fresh = sub(
+          rules: ['PROCESS-NAME,org.web,DIRECT', lan, 'MATCH,PROXY'],
+        );
+        final result = update(
+          original: fresh,
+          previous: sub(
+            rules: [lan, 'PROCESS-NAME,org.web,PROXY', 'MATCH,PROXY'],
+          ),
+          fresh: fresh,
+        );
+        expect(ProfileRulesDocument(result.content).ruleLines, [
+          lan,
+          'PROCESS-NAME,org.web,PROXY',
+          'MATCH,PROXY',
+        ]);
+      });
+
+      test('leaves what is below the MATCH there', () {
+        final result = update(
+          previous: sub(rules: ['PROCESS-NAME,org.web,PROXY', 'MATCH,PROXY']),
+          fresh: sub(rules: ['MATCH,PROXY', lan, 'MATCH,DIRECT']),
+        );
+        expect(ProfileRulesDocument(result.content).ruleLines, [
+          'PROCESS-NAME,org.web,PROXY',
+          'MATCH,PROXY',
+          lan,
+          'MATCH,DIRECT',
+        ]);
+      });
+
+      test("is the subscription's own without routes to carry over", () {
+        final result = update(original: sub(), previous: sub(), fresh: theirs);
+        expect(result.changed, isFalse);
+      });
+    });
+
+    group('lists of a scenario made here', () {
+      final previous = sub(
+        site: 'mine.test',
+        lists: ['ads', 'ads-3'],
+        scenarios: {
+          'mine': [
+            'RULE-SET,ads,REJECT',
+            'SUB-RULE,(RULE-SET,ads),deep',
+            'AND,((RULE-SET,ads),(NETWORK,UDP)),PROXY',
+            'AND,((OR,((RULE-SET,ads),(DOMAIN,a.example))),(NETWORK,UDP)),PROXY',
+            'MATCH,PROXY',
+          ],
+          'deep': ['RULE-SET,ads,DIRECT', 'MATCH,PROXY'],
+        },
+        rules: ['SUB-RULE,(PROCESS-NAME,org.web),mine', 'MATCH,PROXY'],
+      );
+
+      test('are not swapped for others by the same name', () {
+        final result = update(
+          original: sub(),
+          previous: previous,
+          fresh: sub(
+            site: 'theirs.test',
+            lists: ['ads', 'ads-2'],
+            rules: ['RULE-SET,ads,DIRECT', 'MATCH,PROXY'],
+          ),
+        );
+        final doc = ProfileRulesDocument(result.content);
+        expect(
+          {for (final e in doc.ruleProviders.entries) e.key: e.value.url},
+          {
+            'ads': 'https://theirs.test/ads',
+            'ads-2': 'https://theirs.test/ads-2',
+            'ads-4': 'https://mine.test/ads',
+          },
+        );
+        expect(serializeRoutingRules(doc.subRules['mine']!), [
+          'RULE-SET,ads-4,REJECT',
+          'SUB-RULE,(RULE-SET,ads-4),deep',
+          'AND,((RULE-SET,ads-4),(NETWORK,UDP)),PROXY',
+          'AND,((OR,((RULE-SET,ads-4),(DOMAIN,a.example))),(NETWORK,UDP)),PROXY',
+          'MATCH,PROXY',
+        ]);
+        expect(
+          serializeRoutingRules(doc.subRules['deep']!).first,
+          'RULE-SET,ads-4,DIRECT',
+        );
+        // The subscription's own rule keeps its list.
+        expect(doc.ruleLines, contains('RULE-SET,ads,DIRECT'));
+      });
+
+      test('keep their name when the subscription has the same one', () {
+        final result = update(
+          original: sub(),
+          previous: previous,
+          fresh: sub(site: 'mine.test', lists: ['ads']),
+        );
+        final doc = ProfileRulesDocument(result.content);
+        expect(doc.ruleProviders.keys, ['ads']);
+        expect(
+          serializeRoutingRules(doc.subRules['mine']!).first,
+          'RULE-SET,ads,REJECT',
+        );
+      });
+
+      test('keep the new name from then on', () {
+        final fresh = sub(site: 'theirs.test', lists: ['ads']);
+        final once = update(
+          original: sub(),
+          previous: previous,
+          fresh: fresh,
+        ).content;
+        final twice = update(
+          original: fresh,
+          previous: once,
+          fresh: fresh,
+        ).content;
+        expect(
+          ProfileRulesDocument(twice).ruleProviders.keys.toSet(),
+          ProfileRulesDocument(once).ruleProviders.keys.toSet(),
+        );
+        expect(
+          ProfileRulesDocument(twice).subRules['mine'],
+          ProfileRulesDocument(once).subRules['mine'],
         );
       });
     });

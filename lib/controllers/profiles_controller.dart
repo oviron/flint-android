@@ -262,8 +262,11 @@ extension ProfilesControllerExt on AppController {
     if (isExists) {
       await profileFile.safeDelete(recursive: true);
     }
-    await File(
+    for (final path in [
       await appPath.getOriginalPath(profileId.toString()),
-    ).safeDelete();
+      await appPath.getReleasedAppsPath(profileId.toString()),
+    ]) {
+      await File(path).safeDelete();
+    }
   }
 }
