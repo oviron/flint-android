@@ -901,5 +901,7 @@
   "edARouteDirectlyHint": "サーバーを通りませんが VPN トンネル内です。トンネルから外すには「{mode}」モードを使います。",
   "edAPickApp": "アプリを選択",
   "edARouteByRules": "ルールに従う",
-  "edARouteByRulesHint": "ルールと「その他すべて」に従います"
+  "edARouteByRulesHint": "ルールと「その他すべて」に従います",
+  "edASpareMatch": "予備の MATCH があります: {target}",
+  "edASpareMatchHint": "予備の MATCH: {target}。メインで扱えない UDP を担当します。変更は YAML で行います。"
 }

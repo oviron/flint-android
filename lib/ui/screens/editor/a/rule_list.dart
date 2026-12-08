@@ -429,6 +429,8 @@ class FallbackDock extends StatelessWidget {
     return null;
   }
 
+  String? get _spare => scenario == null ? model.spareFallback : null;
+
   Future<void> _pick(BuildContext context) async {
     final l10n = AppLocalizations.of(context);
     final before = _current;
@@ -436,12 +438,21 @@ class FallbackDock extends StatelessWidget {
       context: context,
       title: l10n.edAEverythingElse,
       crumb: l10n.edAIfNothingMatched,
-      builder: (sheetContext) => DestinationOptions(
-        // Traffic nothing matched goes through the VPN or nowhere; a file's
-        // own «direct» stays offered so it shows as chosen.
-        options: [toVpn, if (before is ToBypass) toBypass, toBlock],
-        selected: before,
-        onSelected: (d) => Navigator.of(sheetContext).pop(d),
+      builder: (sheetContext) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DestinationOptions(
+            // Traffic nothing matched goes through the VPN or nowhere; a
+            // file's own «direct» stays offered so it shows as chosen.
+            options: [toVpn, if (before is ToBypass) toBypass, toBlock],
+            selected: before,
+            onSelected: (d) => Navigator.of(sheetContext).pop(d),
+          ),
+          if (_spare case final spare?) ...[
+            const SizedBox(height: IskraSpace.s3),
+            EditorHint(l10n.edASpareMatchHint(spare)),
+          ],
+        ],
       ),
     );
     if (picked == null || picked == before || !context.mounted) return;
@@ -496,7 +507,10 @@ class FallbackDock extends StatelessWidget {
               title: l10n.edAEverythingElse,
               subtitle: fallsThrough
                   ? l10n.edAFallThrough
-                  : l10n.edAIfNothingMatched,
+                  : [
+                      l10n.edAIfNothingMatched,
+                      if (_spare case final spare?) l10n.edASpareMatch(spare),
+                    ].join('\n'),
               trailing: trailing,
               onTap: () => _pick(context),
             ),

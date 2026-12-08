@@ -901,5 +901,7 @@
   "edARouteDirectlyHint": "Past the server, but still inside the VPN tunnel. The «{mode}» mode takes an app out of it.",
   "edAPickApp": "Choose an app",
   "edARouteByRules": "By the rules",
-  "edARouteByRulesHint": "As the rules and «Everything else» decide"
+  "edARouteByRulesHint": "As the rules and «Everything else» decide",
+  "edASpareMatch": "there is a spare MATCH: {target}",
+  "edASpareMatchHint": "Spare MATCH: {target}. It takes the UDP traffic the main one cannot carry; change it in the YAML."
 }

@@ -285,7 +285,7 @@ extension RoutingEdits on RoutingModel {
     globalRules: globalRules,
     defaultRoute: other.defaultRoute,
     terminalRaw: other.terminalRaw,
-    deadRules: deadRules,
+    afterMatch: afterMatch,
     servers: servers,
     groups: groups,
     tunnelMode: tunnelMode,

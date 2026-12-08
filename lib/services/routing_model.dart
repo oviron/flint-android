@@ -370,9 +370,9 @@ class RoutingModel {
   // terminal shadows every per-app rule).
   final RoutingRule? terminalRaw;
 
-  // Lines below the MATCH, which nothing ever reaches: kept there, out of the
-  // way, so that no save brings them to life. Further MATCH lines are dropped.
-  final List<RoutingRule> deadRules;
+  // The lines below the first MATCH, as written. The core reaches them only
+  // with UDP the MATCH target cannot carry, so a second MATCH is its spare.
+  final List<RoutingRule> afterMatch;
 
   final List<ServerSource> servers;
   final List<ServerGroup> groups;
@@ -389,7 +389,7 @@ class RoutingModel {
     this.globalRules = const [],
     this.defaultRoute,
     this.terminalRaw,
-    this.deadRules = const [],
+    this.afterMatch = const [],
     this.servers = const [],
     this.groups = const [],
     this.tunnelMode = TunnelMode.whitelist,
@@ -422,7 +422,7 @@ class RoutingModel {
     globalRules: globalRules ?? this.globalRules,
     defaultRoute: defaultRoute ?? this.defaultRoute,
     terminalRaw: terminalRaw ?? this.terminalRaw,
-    deadRules: deadRules,
+    afterMatch: afterMatch,
     servers: servers ?? this.servers,
     groups: groups ?? this.groups,
     tunnelMode: tunnelMode ?? this.tunnelMode,
@@ -440,6 +440,15 @@ class RoutingModel {
     _ => null,
   };
 
+  // Where UDP goes that the terminal MATCH cannot carry; null when there is no
+  // MATCH for it.
+  String? get spareFallback {
+    for (final r in afterMatch) {
+      if (isMatchRule(r)) return policyTargetOf(r);
+    }
+    return null;
+  }
+
   // Sets the terminal MATCH and drops a raw MATCH,<group> it replaces, so the
   // file never ends in two MATCH lines. A scenario cannot be the fallback.
   RoutingModel withFallback(Destination dest) {
@@ -453,7 +462,7 @@ class RoutingModel {
       apps: apps,
       globalRules: globalRules,
       defaultRoute: dest,
-      deadRules: deadRules,
+      afterMatch: afterMatch,
       servers: servers,
       groups: groups,
       tunnelMode: tunnelMode,
@@ -624,8 +633,7 @@ class RoutingModel {
         r is RawScenarioRule && policyTargetOf(r.raw) == name;
     if (globalRules.any(hit)) return true;
     if (apps.any((a) => a.dest == ToGroup(name))) return true;
-    // The core wants the target of a rule it never reaches to exist too.
-    if (deadRules.any((r) => policyTargetOf(r) == name)) return true;
+    if (afterMatch.any((r) => policyTargetOf(r) == name)) return true;
     if (scenarios.any((s) => s.rules.any(hit))) return true;
     final t = terminalRaw;
     return t != null && policyTargetOf(t) == name;
@@ -1106,7 +1114,7 @@ String _writeRulesBlock(RoutingModel m, String yaml) {
     if (m.defaultRoute case final def?)
       TypedRule(action: RuleAction.MATCH, value: '', target: _targetOf(m, def)),
     if (m.terminalRaw case final t?) t,
-    ...m.deadRules,
+    ...m.afterMatch,
   ];
   return ProfileRulesDocument(yaml).withRules(next);
 }
@@ -1272,17 +1280,15 @@ RoutingModel _read(String raw) {
   ];
   final groups = [for (final g in doc.proxyGroups) _readGroup(g)];
 
-  // The first MATCH takes all that reaches it: that one is the terminal, also
-  // in a file an older version ended with two.
+  // The first MATCH is the terminal: what is below it is only for UDP that one
+  // cannot carry.
   final allRules = doc.rules;
   final match = allRules.indexWhere(isMatchRule);
   final terminal = match == -1 ? null : allRules[match] as TypedRule;
   final topRules = match == -1 ? allRules : allRules.sublist(0, match);
-  final deadRules = [
-    if (match != -1)
-      for (final r in allRules.skip(match + 1))
-        if (!isMatchRule(r)) r,
-  ];
+  final afterMatch = match == -1
+      ? const <RoutingRule>[]
+      : allRules.sublist(match + 1);
   // Only a terminal MATCH to a base policy (exit/DIRECT/REJECT) is the modeled
   // default route; a non-policy MATCH,<group> is kept verbatim (terminalRaw) and
   // re-emitted last, so it is not folded into globalRules and hoisted above the
@@ -1356,7 +1362,7 @@ RoutingModel _read(String raw) {
     globalRules: globalRules,
     defaultRoute: defaultRoute,
     terminalRaw: terminalRaw,
-    deadRules: deadRules,
+    afterMatch: afterMatch,
     servers: servers,
     groups: groups,
     tunnelMode: tunnelMode,

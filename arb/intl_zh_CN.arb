@@ -901,5 +901,7 @@
   "edARouteDirectlyHint": "不经服务器，但仍在 VPN 隧道内。「{mode}」模式可将应用移出隧道。",
   "edAPickApp": "选择应用",
   "edARouteByRules": "按规则",
-  "edARouteByRulesHint": "由规则和「其他所有」决定"
+  "edARouteByRulesHint": "由规则和「其他所有」决定",
+  "edASpareMatch": "有备用 MATCH：{target}",
+  "edASpareMatchHint": "备用 MATCH：{target}。用于主目标无法承载的 UDP，可在 YAML 中修改。"
 }

@@ -7093,6 +7093,26 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `there is a spare MATCH: {target}`
+  String edASpareMatch(Object target) {
+    return Intl.message(
+      'there is a spare MATCH: $target',
+      name: 'edASpareMatch',
+      desc: '',
+      args: [target],
+    );
+  }
+
+  /// `Spare MATCH: {target}. It takes the UDP traffic the main one cannot carry; change it in the YAML.`
+  String edASpareMatchHint(Object target) {
+    return Intl.message(
+      'Spare MATCH: $target. It takes the UDP traffic the main one cannot carry; change it in the YAML.',
+      name: 'edASpareMatchHint',
+      desc: '',
+      args: [target],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

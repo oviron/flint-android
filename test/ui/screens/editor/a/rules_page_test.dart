@@ -482,4 +482,26 @@ void main() {
     expect(io.model.globalRules, before);
     semantics.dispose();
   });
+
+  testWidgets('a spare MATCH is mentioned and left alone', (tester) async {
+    const file =
+        'proxy-groups:\n'
+        '  - {name: PROXY, type: select, proxies: [DIRECT]}\n'
+        'rules:\n'
+        '  - MATCH,PROXY\n'
+        '  - MATCH,DIRECT\n';
+    final io = FakeEditorIo(RoutingModel.fromYaml(file))..yaml = file;
+    await pumpEditor(tester, const RulesPage(profileId: profileId), io: io);
+    expect(
+      find.text('Если ничего не подошло\nесть запасной MATCH: DIRECT'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Всё остальное'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('меняется в YAML'), findsOneWidget);
+    await tester.tap(find.text('Блокировать'));
+    await tester.pumpAndSettle();
+    expect(io.yaml, contains('MATCH,REJECT'));
+    expect(io.yaml, contains('MATCH,DIRECT'));
+  });
 }

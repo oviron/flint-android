@@ -901,5 +901,7 @@
   "edARouteDirectlyHint": "Мимо сервера, но внутри VPN-туннеля. Вывести из туннеля можно в режиме «{mode}».",
   "edAPickApp": "Выбрать приложение",
   "edARouteByRules": "По правилам",
-  "edARouteByRulesHint": "Как решат правила и «Всё остальное»"
+  "edARouteByRulesHint": "Как решат правила и «Всё остальное»",
+  "edASpareMatch": "есть запасной MATCH: {target}",
+  "edASpareMatchHint": "Запасной MATCH: {target}. Он берёт UDP, который не может передать основной; меняется в YAML."
 }

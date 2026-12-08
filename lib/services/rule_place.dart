@@ -48,7 +48,7 @@ RulePlace? rulePlaceOf(String yaml, int number) {
   final rule = rules[number - 1];
   final match = rules.indexWhere(isMatchRule);
   if (isMatchRule(rule)) return const FallbackPlace();
-  // Below the MATCH nothing is shown, as nothing gets there.
+  // Below the MATCH only the YAML shows anything.
   if (match != -1 && number - 1 > match) return null;
   if (_appOf(rule) case final app?) return AppPlace(app);
   return ChainPlace(
