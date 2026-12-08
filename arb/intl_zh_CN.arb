@@ -1214,5 +1214,12 @@
   "edBSelectAll": "全选",
   "edBListChangedMeanwhile": "打开期间列表已更改（订阅已更新？）。请重新打开",
   "edBUndoStep": "撤销一步",
-  "edBRedoStep": "重做"
+  "edBRedoStep": "重做",
+  "edBBlockedCascade": "无法删除：分组 {group} 将变为空，而规则引用了它",
+  "@edBBlockedCascade": {
+    "placeholders": {
+      "group": {}
+    }
+  },
+  "edBAlsoNodes": "另含节点"
 }

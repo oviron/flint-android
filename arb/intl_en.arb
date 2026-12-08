@@ -1214,5 +1214,12 @@
   "edBSelectAll": "All",
   "edBListChangedMeanwhile": "The list changed since it was opened (a subscription update?). Open it again",
   "edBUndoStep": "Step back",
-  "edBRedoStep": "Redo"
+  "edBRedoStep": "Redo",
+  "edBBlockedCascade": "Can't delete: group {group} would be left empty, and rules point to it",
+  "@edBBlockedCascade": {
+    "placeholders": {
+      "group": {}
+    }
+  },
+  "edBAlsoNodes": "Also nodes"
 }

@@ -1214,5 +1214,12 @@
   "edBSelectAll": "Все",
   "edBListChangedMeanwhile": "Список изменился, пока был открыт (обновилась подписка?). Откройте его заново",
   "edBUndoStep": "Шаг назад",
-  "edBRedoStep": "Повторить"
+  "edBRedoStep": "Повторить",
+  "edBBlockedCascade": "Нельзя удалить: группа {group} останется пустой, а на неё ссылаются правила",
+  "@edBBlockedCascade": {
+    "placeholders": {
+      "group": {}
+    }
+  },
+  "edBAlsoNodes": "Также узлы"
 }

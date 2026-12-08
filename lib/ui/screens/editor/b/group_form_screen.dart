@@ -36,6 +36,10 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
   final _tolerance = TextEditingController();
   GroupBehavior _behavior = GroupBehavior.autoFastest;
   bool _fromSub = false;
+
+  /// The source when the form opened. A group can take both picked nodes
+  /// and a subscription; only switching the source drops the other one.
+  bool _initialFromSub = false;
   List<String> _members = [];
   List<String> _use = [];
   bool? _lazy;
@@ -98,6 +102,7 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
       _members = List.of(g.members);
       _use = List.of(g.use);
       _fromSub = g.use.isNotEmpty;
+      _initialFromSub = _fromSub;
       _lazy = g.lazy;
       _hidden = g.hidden;
     });
@@ -108,6 +113,8 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
     _dirty = true;
   });
 
+  bool get _switched => _fromSub != _initialFromSub;
+
   SmartGroup _build(String name) {
     final filter = _filter.text.trim();
     final url = _url.text.trim();
@@ -115,8 +122,8 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
     return SmartGroup(
       name: name,
       behavior: _behavior,
-      members: _fromSub ? const [] : List.of(_members),
-      use: _fromSub ? List.of(_use) : const [],
+      members: _fromSub && _switched ? const [] : List.of(_members),
+      use: !_fromSub && _switched ? const [] : List.of(_use),
       filter: _fromSub && filter.isNotEmpty ? filter : null,
       interval: int.tryParse(_interval.text.trim()),
       lazy: _lazy,
@@ -434,6 +441,28 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
               ),
             ],
           ),
+          // A group with both sources keeps its picked nodes too.
+          if (!_switched && _members.isNotEmpty) ...[
+            SectionHeader(l10n.edBAlsoNodes),
+            IskraCardList(
+              children: [
+                for (final name in _members)
+                  IskraRow(
+                    title: name,
+                    subtitle: _memberHint(l10n, m, name),
+                    wrapTitle: false,
+                    trailing: IskraTrailing.widget(
+                      IskraIconButton(
+                        icon: IskraIcons.close,
+                        tooltip: l10n.edBRemoveFromGroup(name),
+                        variant: IskraIconButtonVariant.muted,
+                        onPressed: () => _touch(() => _members.remove(name)),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
           const SizedBox(height: IskraSpace.s3),
           IskraTextField(
             label: l10n.routingGroupFilter,

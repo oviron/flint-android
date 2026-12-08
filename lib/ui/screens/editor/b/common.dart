@@ -330,6 +330,16 @@ Future<bool> deleteFromProfile(
     );
     return false;
   }
+  final cascade = cascadeBlockingUse(model, next, yaml, name);
+  if (cascade != null) {
+    showIskraActionToast(
+      context,
+      l10n.edBBlockedCascade(cascade.group),
+      actionLabel: l10n.edBShow,
+      onAction: () => showBlockingUse(context, profileId, cascade.use),
+    );
+    return false;
+  }
   // Checked again on the profile as it is at write time.
   return writeUndoable(
     context,
@@ -344,6 +354,10 @@ Future<bool> deleteFromProfile(
           : current.removeServer(name);
       if (leavesProfileEmpty(current, after)) {
         throw EditRefused(l10n.edBBlockedLast);
+      }
+      final emptied = cascadeBlockingUse(current, after, file, name);
+      if (emptied != null) {
+        throw EditRefused(l10n.edBBlockedCascade(emptied.group));
       }
       return after;
     },

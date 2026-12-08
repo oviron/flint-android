@@ -449,4 +449,87 @@ void main() {
     await tester.pumpAndSettle();
     expect(code.text, sampleProfile);
   });
+
+  testWidgets('a node is not deleted when that empties a group rules use', (
+    tester,
+  ) async {
+    const yaml = '''
+proxies:
+  - {name: A, type: ss, server: a.example.com, port: 1, cipher: aes-128-gcm, password: p}
+  - {name: B, type: ss, server: b.example.com, port: 1, cipher: aes-128-gcm, password: p}
+proxy-groups:
+  - {name: VPN, type: select, proxies: [A]}
+  - {name: other, type: select, proxies: [B]}
+rules:
+  - MATCH,VPN
+''';
+    final repo = FakeProfileEditRepo(yaml);
+    await pumpEditorScreen(
+      tester,
+      const NodesScreen(profileId: sampleProfileId),
+      repo: repo,
+    );
+    await tester.tap(find.byTooltip('Ещё: A'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Удалить'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Нельзя удалить: группа VPN останется пустой, а на неё ссылаются правила',
+      ),
+      findsOneWidget,
+    );
+    expect(repo.yaml, yaml);
+  });
+
+  testWidgets('a group with nodes and a subscription keeps both', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo(
+      sampleProfile.replaceFirst(
+        '{name: Blanc, type: url-test, use: [blanc]}',
+        '{name: Blanc, type: url-test, proxies: [ru-up], use: [blanc]}',
+      ),
+    );
+    await pumpEditorScreen(
+      tester,
+      const GroupFormScreen(profileId: sampleProfileId, groupName: 'Blanc'),
+      repo: repo,
+    );
+    expect(find.text('ТАКЖЕ УЗЛЫ'), findsOneWidget);
+    await tester.tap(find.text('Резерв'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    final blanc = repo.model.groups.whereType<SmartGroup>().singleWhere(
+      (g) => g.name == 'Blanc',
+    );
+    expect(blanc.members, ['ru-up']);
+    expect(blanc.use, ['blanc']);
+  });
+
+  testWidgets('switching a mixed group to picked nodes drops the provider', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo(
+      sampleProfile.replaceFirst(
+        '{name: Blanc, type: url-test, use: [blanc]}',
+        '{name: Blanc, type: url-test, proxies: [ru-up], use: [blanc]}',
+      ),
+    );
+    await pumpEditorScreen(
+      tester,
+      const GroupFormScreen(profileId: sampleProfileId, groupName: 'Blanc'),
+      repo: repo,
+    );
+    await tester.tap(find.text('Выбрать узлы'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    final blanc = repo.model.groups.whereType<SmartGroup>().singleWhere(
+      (g) => g.name == 'Blanc',
+    );
+    expect(blanc.members, ['ru-up']);
+    expect(blanc.use, isEmpty);
+  });
 }

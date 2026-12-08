@@ -7862,6 +7862,21 @@ class AppLocalizations {
   String get edBRedoStep {
     return Intl.message('Redo', name: 'edBRedoStep', desc: '', args: []);
   }
+
+  /// `Can't delete: group {group} would be left empty, and rules point to it`
+  String edBBlockedCascade(Object group) {
+    return Intl.message(
+      'Can\'t delete: group $group would be left empty, and rules point to it',
+      name: 'edBBlockedCascade',
+      desc: '',
+      args: [group],
+    );
+  }
+
+  /// `Also nodes`
+  String get edBAlsoNodes {
+    return Intl.message('Also nodes', name: 'edBAlsoNodes', desc: '', args: []);
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

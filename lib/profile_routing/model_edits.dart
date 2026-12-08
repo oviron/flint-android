@@ -152,6 +152,23 @@ bool leavesProfileEmpty(RoutingModel before, RoutingModel next) =>
     (before.servers.isNotEmpty && next.servers.isEmpty) ||
     (before.groups.isNotEmpty && next.groups.isEmpty);
 
+/// A group that deleting [deleted] would empty and drop (removing a node
+/// prunes the groups left without members), with what still points to it.
+({String group, BlockingUse use})? cascadeBlockingUse(
+  RoutingModel before,
+  RoutingModel next,
+  String yaml,
+  String deleted,
+) {
+  final left = {for (final g in next.groups) g.name};
+  for (final g in before.groups) {
+    if (g.name == deleted || left.contains(g.name)) continue;
+    final use = blockingUse(before, yaml, g.name);
+    if (use != null) return (group: g.name, use: use);
+  }
+  return null;
+}
+
 /// What keeps a node or group from being deleted.
 sealed class BlockingUse {
   const BlockingUse();

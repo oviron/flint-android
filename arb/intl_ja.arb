@@ -1214,5 +1214,12 @@
   "edBSelectAll": "すべて",
   "edBListChangedMeanwhile": "開いている間にリストが変更されました（サブスクリプションの更新？）。開き直してください",
   "edBUndoStep": "1 つ戻す",
-  "edBRedoStep": "やり直す"
+  "edBRedoStep": "やり直す",
+  "edBBlockedCascade": "削除できません: グループ {group} が空になり、ルールがそれを参照しています",
+  "@edBBlockedCascade": {
+    "placeholders": {
+      "group": {}
+    }
+  },
+  "edBAlsoNodes": "ほかのノード"
 }
