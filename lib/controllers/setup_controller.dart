@@ -139,9 +139,18 @@ extension SetupControllerExt on AppController {
     }
   }
 
-  void applyProfileDebounce({bool silence = false, bool force = false}) {
+  /// [fallbackProfileId]: see [applyProfile].
+  void applyProfileDebounce({
+    bool silence = false,
+    bool force = false,
+    int? fallbackProfileId,
+  }) {
     debouncer.call(FunctionTag.applyProfile, (silence, force) {
-      applyProfile(silence: silence, force: force);
+      applyProfile(
+        silence: silence,
+        force: force,
+        fallbackProfileId: fallbackProfileId,
+      );
     }, args: [silence, force]);
   }
 
@@ -163,19 +172,23 @@ extension SetupControllerExt on AppController {
 
   /// Builds and applies the profile; true when the core took it. A refusal
   /// stops the tunnel unless [stopOnFailure] is off: a settings change that
-  /// can be taken back is put back instead (`ColdApplyQueue`).
+  /// can be taken back is put back instead (`ColdApplyQueue`). A switch the
+  /// app did not ask for (network rules) names the profile that ran before
+  /// as [fallbackProfileId], which is applied again instead.
   Future<bool> applyProfile({
     bool silence = false,
     bool force = false,
     Future<void> Function()? onConfigApplied,
     bool stopOnFailure = true,
+    int? fallbackProfileId,
   }) async {
     if (!force && !await needSetup()) {
       return true;
     }
+    int? builtProfileId;
     final res = await loadingRun<bool>(
       () async {
-        await _setupConfig(onConfigApplied);
+        await _setupConfig(onConfigApplied, (id) => builtProfileId = id);
         await updateGroups();
         await updateProviders();
         final groups = _ref.read(groupsProvider);
@@ -203,36 +216,51 @@ extension SetupControllerExt on AppController {
       silence: true,
       tag: !silence ? LoadingTag.proxies : null,
     );
-    // A script refreshed by link while this profile was not in use may be
-    // what the core refuses now: its old version comes back and the profile
-    // is applied again, with the tunnel kept up.
-    final profileId = _ref.read(currentProfileIdProvider);
-    if (res == true && profileId != null) {
-      // Proven only now: a core that took the config yet was left with no
-      // servers counts as a refusal, and the old version must still be at
-      // hand for it.
-      _ref.read(scriptRollbacksProvider.notifier).applied(profileId);
+    // Settled for the profile this apply built, which is not always the one
+    // chosen now: another may have been picked meanwhile.
+    final next = await settleProfileApply(
+      _ref.read(scriptRollbacksProvider.notifier),
+      accepted: res == true,
+      builtProfileId: builtProfileId,
+      selectedProfileId: _ref.read(currentProfileIdProvider),
+      fallbackProfileId: fallbackProfileId,
+    );
+    switch (next) {
+      case ApplyFollowUp.done:
+        return true;
+      case ApplyFollowUp.superseded:
+        return false;
+      case ApplyFollowUp.retry:
+        // The scripts it ran before are back: the same profile again.
+        return applyProfile(
+          silence: silence,
+          force: true,
+          stopOnFailure: stopOnFailure,
+          fallbackProfileId: fallbackProfileId,
+        );
+      case ApplyFollowUp.fallBack:
+        // Not even those were taken: back to the profile that ran before.
+        _ref.read(currentProfileIdProvider.notifier).value = fallbackProfileId;
+        await applyProfile(
+          silence: silence,
+          force: true,
+          stopOnFailure: stopOnFailure,
+        );
+        return false;
+      case ApplyFollowUp.stop:
+        if (stopOnFailure && _ref.read(isStartProvider)) {
+          await updateStatus(false);
+        }
+        return false;
     }
-    if (res != true &&
-        profileId != null &&
-        await _ref
-            .read(scriptRollbacksProvider.notifier)
-            .restoreFor(profileId)) {
-      return applyProfile(
-        silence: silence,
-        force: true,
-        stopOnFailure: stopOnFailure,
-      );
-    }
-    if (res != true && stopOnFailure && _ref.read(isStartProvider)) {
-      await updateStatus(false);
-    }
-    return res == true;
   }
 
+  /// [scriptContents] stands in for the saved content of the scripts it
+  /// names, by script ID.
   Future<Map<String, dynamic>> getProfile({
     required SetupState setupState,
     required ClashConfig patchConfig,
+    Map<int, String> scriptContents = const {},
   }) async {
     if (setupState.profileId == null) {
       return {};
@@ -251,7 +279,8 @@ extension SetupControllerExt on AppController {
         await File(await appPath.getProfilePath('$id')).readAsString(),
       ),
       evaluateScript: globalState.handleEvaluate,
-      loadScriptContent: (script) => script.content,
+      loadScriptContent: (script) async =>
+          scriptContents[script.id] ?? await script.content,
     );
     return service.buildConfig(
       ProfileSetupRequest(
@@ -269,7 +298,10 @@ extension SetupControllerExt on AppController {
     );
   }
 
-  Future<Map<String, dynamic>> getProfileWithId(int profileId) async {
+  Future<Map<String, dynamic>> getProfileWithId(
+    int profileId, {
+    Map<int, String> scriptContents = const {},
+  }) async {
     var res = <String, dynamic>{};
     try {
       final setupState = await _ref.read(setupStateProvider(profileId).future);
@@ -277,6 +309,7 @@ extension SetupControllerExt on AppController {
       res = await getProfile(
         setupState: setupState,
         patchConfig: patchClashConfig,
+        scriptContents: scriptContents,
       );
     } catch (e) {
       globalState.showNotifier(e.toString());
@@ -316,21 +349,26 @@ extension SetupControllerExt on AppController {
     }
   }
 
-  Future<void> _setupConfig([Future<void> Function()? onConfigApplied]) =>
-      globalState.setupQueue.run(() async {
-        globalState.bootstrappingConfig = true;
-        try {
-          await _setupConfigInner(onConfigApplied);
-        } finally {
-          globalState.bootstrappingConfig = false;
-        }
-      });
-
-  Future<void> _setupConfigInner([
+  /// [onProfile] learns which profile is built, as soon as it is known.
+  Future<void> _setupConfig(
     Future<void> Function()? onConfigApplied,
-  ]) async {
+    void Function(int? profileId) onProfile,
+  ) => globalState.setupQueue.run(() async {
+    globalState.bootstrappingConfig = true;
+    try {
+      await _setupConfigInner(onConfigApplied, onProfile);
+    } finally {
+      globalState.bootstrappingConfig = false;
+    }
+  });
+
+  Future<void> _setupConfigInner(
+    Future<void> Function()? onConfigApplied,
+    void Function(int? profileId) onProfile,
+  ) async {
     commonPrint.log('setup ===>');
     var profile = _ref.read(currentProfileProvider);
+    onProfile(profile?.id);
     final nextProfile = await profile?.checkAndUpdateAndCopy();
     if (nextProfile != null) {
       profile = nextProfile;

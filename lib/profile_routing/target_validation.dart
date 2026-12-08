@@ -103,5 +103,22 @@ List<String> unresolvedReferences(Map<String, dynamic> config) {
       }
     }
   }
+  // A RULE-SET rule names a rule provider; the core's parse does not check
+  // that it exists, the full apply does.
+  final providers = config['rule-providers'];
+  final providerNames = {
+    if (providers is Map) ...providers.keys.map((k) => '$k'),
+  };
+  for (final line in [
+    if (rules is List) ...rules,
+    if (subRules is Map)
+      for (final list in subRules.values)
+        if (list is List) ...list,
+  ]) {
+    final parts = '$line'.split(',');
+    if (parts.length < 2 || parts.first.trim() != 'RULE-SET') continue;
+    final name = parts[1].trim();
+    if (!providerNames.contains(name) && !out.contains(name)) out.add(name);
+  }
   return out;
 }

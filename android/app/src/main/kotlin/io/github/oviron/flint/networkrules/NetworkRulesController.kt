@@ -21,8 +21,10 @@ import io.github.oviron.flint.common.networkrules.overrideAfterManualToggle
 import io.github.oviron.flint.common.networkrules.rebaseOnNetworkChange
 import io.github.oviron.flint.common.networkrules.NetworkSnapshot
 import io.github.oviron.flint.common.networkrules.RulesMirror
+import io.github.oviron.flint.common.networkrules.switchWithFallback
 import com.google.gson.Gson
 import com.google.gson.JsonParser
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -31,6 +33,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
 
@@ -56,6 +59,7 @@ object NetworkRulesController {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val mutex = Mutex()
     private val appliedMutex = Mutex()
+    private val hotMutex = Mutex()
     private val hotSeq = AtomicLong()
     private val swapSeq = AtomicLong(0)
 
@@ -250,40 +254,76 @@ object NetworkRulesController {
 
     // Live profile swap: overwrite config.yaml from the pre-baked cache and tell
     // the running core to re-apply. applyConfig re-reads config.yaml without
-    // touching the TUN fd, so the VPN never drops.
-    private suspend fun applyProfileHot(
+    // touching the TUN fd, so the VPN never drops. Runs in [scope], not the
+    // caller's coroutine (a network change cancels that one), one switch at a
+    // time; a switch superseded before its turn is dropped.
+    private fun applyProfileHot(
         profileId: Long,
         selectedMap: Map<String, String>,
         profileName: String?,
     ) {
-        if (!swapConfig(profileId)) return
-        val data = Gson().toJson(mapOf("selected-map" to selectedMap))
-        val envelope = Gson().toJson(
-            mapOf("id" to "nr-$profileId", "method" to "setupConfig", "data" to data),
-        )
-        // Handled in the callback, not here: a network change cancels this
-        // coroutine, and loading geo data can outlast any timeout.
         val seq = hotSeq.incrementAndGet()
-        val sent = Service.invokeAction(envelope) { reply ->
-            scope.launch { onHotApplied(seq, profileId, profileName, reply) }
-        }
-        if (sent.isFailure) {
-            GlobalState.log("network-rules: hot apply failed for profile $profileId: ${sent.exceptionOrNull()}")
+        scope.launch {
+            hotMutex.withLock {
+                if (seq != hotSeq.get()) return@withLock
+                switchHot(profileId, selectedMap, profileName)
+            }
         }
     }
 
-    private suspend fun onHotApplied(seq: Long, profileId: Long, profileName: String?, reply: String) {
-        // code 0 with empty data is the core's success for setupConfig.
-        val message = runCatching { JsonParser.parseString(reply).asJsonObject }.getOrNull()
-            ?.takeIf { it.get("code")?.asInt == 0 }?.get("data")?.asString
-        val applied = profileId.takeIf { message == "" }
+    // Tries the profile as baked, then as built with the scripts it ran before
+    // a refresh; if the core takes neither, the config that ran before goes
+    // back in the same step, so a refused switch never leaves the core on its
+    // defaults.
+    private suspend fun switchHot(
+        profileId: Long,
+        selectedMap: Map<String, String>,
+        profileName: String?,
+    ) {
+        val app = GlobalState.application
+        val filesDir = app.filesDir
+        val previous = app.appliedProfileId()
+        val backup = File(filesDir, "$CONFIG_FILE.previous")
+        val backedUp = previous != null && runCatching {
+            File(filesDir, CONFIG_FILE).copyTo(backup, overwrite = true)
+        }.isSuccess
+        val candidates = listOf(
+            File(filesDir, "$CACHE_DIR/$profileId.yaml"),
+            File(filesDir, "$CACHE_DIR/$profileId.previous.yaml"),
+        ).filter { it.exists() }
+        if (candidates.isEmpty()) {
+            GlobalState.log("network-rules: cache miss for profile $profileId, leaving profile")
+            return
+        }
+        val result = try {
+            switchWithFallback(
+                candidates,
+                install = { swapConfig(it, profileId) },
+                apply = { setupConfig("nr-$profileId", selectedMap) },
+                restorePrevious = if (backedUp && previous != null) {
+                    {
+                        if (swapConfig(backup, previous)) {
+                            setupConfig("nr-back-$previous", selectedMapOf(previous))
+                        } else {
+                            false
+                        }
+                    }
+                } else {
+                    null
+                },
+            )
+        } finally {
+            backup.delete()
+        }
+        if (result.unanswered) return
+        val applied = when {
+            result.switchedTo != null -> profileId
+            result.keptPrevious -> previous
+            else -> null
+        }
         appliedMutex.withLock {
-            // Replies may arrive out of order; a newer switch's reply settles this one.
-            if (seq != hotSeq.get()) return
-            // As SetupController does: any error leaves the core on its default config,
-            // and the core keeps the last profile's connections open across configs.
-            val app = GlobalState.application
-            val previous = app.appliedProfileId()
+            // As SetupController does: the core keeps the last profile's
+            // connections open across configs.
             if (applied != previous) app.saveAppliedProfileId(applied)
             if (previous != null && previous != applied) {
                 val close = Gson().toJson(
@@ -292,9 +332,15 @@ object NetworkRulesController {
                 Service.invokeAction(close, null)
             }
         }
-        if (applied == null) {
-            GlobalState.log("network-rules: core did not take profile $profileId: $message")
+        if (result.switchedTo == null) {
+            GlobalState.log(
+                "network-rules: core did not take profile $profileId; " +
+                    if (applied == previous) "kept the previous config" else "core on its defaults",
+            )
             return
+        }
+        if (result.switchedTo != candidates.first()) {
+            GlobalState.log("network-rules: profile $profileId runs the scripts it had before their refresh")
         }
         // Retitle the notification only after the core accepted the config; on
         // failure it keeps showing the actually-active profile.
@@ -304,23 +350,57 @@ object NetworkRulesController {
         }
     }
 
+    // Asks the core to apply config.yaml. True when it took it, false when it
+    // refused, null when it gave no answer in time.
+    private suspend fun setupConfig(id: String, selectedMap: Map<String, String>): Boolean? {
+        val data = Gson().toJson(mapOf("selected-map" to selectedMap))
+        val envelope = Gson().toJson(
+            mapOf("id" to id, "method" to "setupConfig", "data" to data),
+        )
+        val reply = CompletableDeferred<String>()
+        val sent = Service.invokeAction(envelope) { reply.complete(it) }
+        if (sent.isFailure) {
+            GlobalState.log("network-rules: apply $id failed: ${sent.exceptionOrNull()}")
+            return false
+        }
+        // Loading geo data takes long; a core that never answers must not
+        // hold every later switch.
+        val text = withTimeoutOrNull(REPLY_TIMEOUT_MS) { reply.await() }
+        if (text == null) {
+            GlobalState.log("network-rules: no answer to $id")
+            return null
+        }
+        // code 0 with empty data is the core's success for setupConfig.
+        val message = runCatching { JsonParser.parseString(text).asJsonObject }.getOrNull()
+            ?.takeIf { it.get("code")?.asInt == 0 }?.get("data")?.asString
+        if (message != "") GlobalState.log("network-rules: core did not take $id: $message")
+        return message == ""
+    }
+
+    // The choices a rule keeps for [profileId], or none.
+    private fun selectedMapOf(profileId: Long): Map<String, String> =
+        readMirror().rules.firstOrNull { it.actionProfileId == profileId }
+            ?.actionSelectedMap ?: emptyMap()
+
     // Atomically replace config.yaml with the cached profile config. Returns
     // false on a cache miss (deleted/never-baked profile) so the caller leaves
     // the profile dimension untouched and never boots into a missing config.
     // The resident is the only writer while headless (Dart's foreground path
     // takes over once attached); a unique tmp per swap keeps two overlapping
     // resident swaps from clobbering each other's rename.
-    private fun swapConfig(profileId: Long): Boolean {
+    private fun swapConfig(profileId: Long): Boolean =
+        swapConfig(File(GlobalState.application.filesDir, "$CACHE_DIR/$profileId.yaml"), profileId)
+
+    private fun swapConfig(source: File, profileId: Long): Boolean {
         val filesDir = GlobalState.application.filesDir
-        val cache = File(filesDir, "$CACHE_DIR/$profileId.yaml")
-        if (!cache.exists()) {
+        if (!source.exists()) {
             GlobalState.log("network-rules: cache miss for profile $profileId, leaving profile")
             return false
         }
         val tmp = File(filesDir, "$CONFIG_FILE.${swapSeq.getAndIncrement()}.tmp")
         return try {
             val target = File(filesDir, CONFIG_FILE)
-            cache.copyTo(tmp, overwrite = true)
+            source.copyTo(tmp, overwrite = true)
             if (!tmp.renameTo(target)) {
                 tmp.copyTo(target, overwrite = true)
             }
@@ -386,6 +466,7 @@ object NetworkRulesController {
     private const val MIRROR_FILE = "network-rules.json"
     private const val CACHE_DIR = "network-rules-cache"
     private const val CONFIG_FILE = "config.yaml"
+    private const val REPLY_TIMEOUT_MS = 5 * 60_000L
     private const val GUARD_MS = 6000L
     private const val NO_NETWORK = Long.MIN_VALUE
 }

@@ -1408,13 +1408,14 @@ void main() {
       addTearDown(c.dispose);
       final rollbacks = c.read(scriptRollbacksProvider.notifier)
         ..register(7, {2}, 'old');
-      final checked = <int>[];
-      Future<Map<String, dynamic>> build(int id) async => {
-        'script': script,
-        'rules': ['MATCH,DIRECT'],
-      };
+      var checks = 0;
+      Future<Map<String, dynamic>> build(int id, Map<int, String> scripts) =>
+          Future.value({
+            'script': scripts[7] ?? script,
+            'rules': ['MATCH,DIRECT'],
+          });
       Future<String?> check(Map<String, dynamic> config) async {
-        checked.add(config.length);
+        checks++;
         return config['script'] == 'new' ? 'refused' : null;
       }
 
@@ -1425,15 +1426,18 @@ void main() {
         rollbacks: rollbacks,
         check: check,
       );
-      expect(other['script'], 'new');
-      expect(checked, isEmpty);
+      expect(other.config['script'], 'new');
+      expect(other.previous, isNull);
+      expect(checks, 0);
       final baked = await buildProvenProfile(
         2,
         build: build,
         rollbacks: rollbacks,
         check: check,
       );
-      expect(baked['script'], 'old');
+      expect(checks, 1);
+      expect(baked.config['script'], 'old');
+      expect(baked.previous, isNull);
       expect(c.read(scriptRollbacksProvider), isEmpty);
     });
 
@@ -1472,6 +1476,129 @@ void main() {
           'rules': ['MATCH,DIRECT'],
         }),
         isNull,
+      );
+    });
+  });
+
+  group('round 14', () {
+    ProviderContainer container() {
+      final c = ProviderContainer(
+        overrides: [
+          scriptRollbackStoreProvider.overrideWithValue(_MemoryRollbackStore()),
+          scriptRestorerProvider.overrideWithValue((_, _) async {}),
+        ],
+      );
+      addTearDown(c.dispose);
+      return c;
+    }
+
+    test('a profile that passes the check is baked with its previous scripts '
+        'beside it, for the service to fall back on', () async {
+      final c = container();
+      final rollbacks = c.read(scriptRollbacksProvider.notifier)
+        ..register(7, {2}, 'old');
+      final baked = await buildProvenProfile(
+        2,
+        build: (id, scripts) async => {'script': scripts[7] ?? 'new'},
+        rollbacks: rollbacks,
+        check: (_) async => null,
+      );
+      expect(baked.config['script'], 'new');
+      expect(baked.previous!['script'], 'old');
+      // Nothing is decided yet: the record waits for a real apply.
+      expect(c.read(scriptRollbacksProvider)[7]!.profileIds, {2});
+    });
+
+    test('A applied while B is chosen settles A only', () async {
+      final c = container();
+      final rollbacks = c.read(scriptRollbacksProvider.notifier)
+        ..register(7, {2}, 'old');
+      // Profile 1 was being applied when profile 2 was picked.
+      expect(
+        await settleProfileApply(
+          rollbacks,
+          accepted: true,
+          builtProfileId: 1,
+          selectedProfileId: 2,
+        ),
+        ApplyFollowUp.done,
+      );
+      expect(c.read(scriptRollbacksProvider)[7]!.profileIds, {2});
+      // Profile 2's own apply is refused: its old script is still at hand.
+      expect(
+        await settleProfileApply(
+          rollbacks,
+          accepted: false,
+          builtProfileId: 2,
+          selectedProfileId: 2,
+        ),
+        ApplyFollowUp.retry,
+      );
+      expect(c.read(scriptRollbacksProvider), isEmpty);
+    });
+
+    test(
+      'a refused profile no longer chosen leaves the next apply be',
+      () async {
+        final c = container();
+        final rollbacks = c.read(scriptRollbacksProvider.notifier)
+          ..register(7, {1}, 'old')
+          ..register(8, {2}, 'old');
+        expect(
+          await settleProfileApply(
+            rollbacks,
+            accepted: false,
+            builtProfileId: 1,
+            selectedProfileId: 2,
+            fallbackProfileId: 3,
+          ),
+          ApplyFollowUp.superseded,
+        );
+        // Its own script went back; profile 2's record is untouched.
+        expect(c.read(scriptRollbacksProvider).keys, [8]);
+      },
+    );
+
+    test('a background switch refused even on old scripts goes back to the '
+        'profile before', () async {
+      final c = container();
+      final rollbacks = c.read(scriptRollbacksProvider.notifier);
+      expect(
+        await settleProfileApply(
+          rollbacks,
+          accepted: false,
+          builtProfileId: 2,
+          selectedProfileId: 2,
+          fallbackProfileId: 1,
+        ),
+        ApplyFollowUp.fallBack,
+      );
+      // Chosen by hand, with nothing to go back to: the tunnel stops.
+      expect(
+        await settleProfileApply(
+          rollbacks,
+          accepted: false,
+          builtProfileId: 2,
+          selectedProfileId: 2,
+        ),
+        ApplyFollowUp.stop,
+      );
+    });
+
+    test('a rule set the config no longer has is found', () {
+      expect(
+        unresolvedReferences({
+          'rule-providers': {'ads-v2': <String, dynamic>{}},
+          'rules': ['RULE-SET,ads,REJECT', 'MATCH,DIRECT'],
+        }),
+        ['ads'],
+      );
+      expect(
+        unresolvedReferences({
+          'rule-providers': {'ads': <String, dynamic>{}},
+          'rules': ['RULE-SET,ads,REJECT', 'MATCH,DIRECT'],
+        }),
+        isEmpty,
       );
     });
   });

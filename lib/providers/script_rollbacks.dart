@@ -204,10 +204,14 @@ class ScriptRollbacks extends Notifier<Map<int, ScriptRollback>> {
     });
   }
 
-  /// Whether [profileId] runs a script not yet proven with it.
-  Future<bool> pendingFor(int profileId) async {
+  /// The previous content of each script [profileId] runs unproven, by
+  /// script ID; empty when there is none.
+  Future<Map<int, String>> previousScriptsFor(int profileId) async {
     await _loaded;
-    return state.values.any((r) => r.profileIds.contains(profileId));
+    return {
+      for (final e in state.entries)
+        if (e.value.profileIds.contains(profileId)) e.key: e.value.content,
+    };
   }
 
   /// [profileId] was refused: puts back the scripts it got new versions
@@ -260,24 +264,74 @@ Future<String?> scriptedConfigProblem(
   return message.isEmpty ? null : message;
 }
 
+/// What follows an apply. [done]: the core took it. [retry]: the scripts
+/// the profile ran before are back, so it is applied again. [fallBack]: the
+/// profile that ran before is applied instead. [superseded]: another
+/// profile was chosen meanwhile and its own apply follows. [stop]: nothing
+/// is left to try.
+enum ApplyFollowUp { done, retry, fallBack, superseded, stop }
+
+/// Settles an apply that built [builtProfileId] while [selectedProfileId]
+/// is the profile chosen now; the two differ when another was picked during
+/// the apply, and only the built one's records are touched.
+Future<ApplyFollowUp> settleProfileApply(
+  ScriptRollbacks rollbacks, {
+  required bool accepted,
+  required int? builtProfileId,
+  required int? selectedProfileId,
+  int? fallbackProfileId,
+}) async {
+  if (accepted) {
+    if (builtProfileId != null) rollbacks.applied(builtProfileId);
+    return ApplyFollowUp.done;
+  }
+  final current = builtProfileId == selectedProfileId;
+  if (builtProfileId != null && await rollbacks.restoreFor(builtProfileId)) {
+    return current ? ApplyFollowUp.retry : ApplyFollowUp.superseded;
+  }
+  if (!current) return ApplyFollowUp.superseded;
+  if (fallbackProfileId != null && fallbackProfileId != builtProfileId) {
+    return ApplyFollowUp.fallBack;
+  }
+  return ApplyFollowUp.stop;
+}
+
+/// A profile baked for the network-rules service, and the same profile
+/// built with the scripts it ran before their refresh, which the service
+/// tries when the core refuses the first.
+typedef BakedProfile = ({
+  Map<String, dynamic> config,
+  Map<String, dynamic>? previous,
+});
+
 /// Builds profile [profileId] for a start the app does not watch: the
 /// network-rules service switches to it on its own. While a script of the
 /// profile waits for proof, the build is checked first; a refused one puts
 /// the previous script back and is built again, as a refused switch in the
-/// app does.
-Future<Map<String, dynamic>> buildProvenProfile(
+/// app does. One that passes comes with a build on the previous scripts,
+/// for the core to fall back on.
+Future<BakedProfile> buildProvenProfile(
   int profileId, {
-  required Future<Map<String, dynamic>> Function(int profileId) build,
+  required Future<Map<String, dynamic>> Function(
+    int profileId,
+    Map<int, String> scriptContents,
+  )
+  build,
   required ScriptRollbacks rollbacks,
   required Future<String?> Function(Map<String, dynamic> config) check,
 }) async {
-  final config = await build(profileId);
-  if (config.isEmpty || !await rollbacks.pendingFor(profileId)) {
-    return config;
-  }
+  final config = await build(profileId, const {});
+  if (config.isEmpty) return (config: config, previous: null);
+  final previousScripts = await rollbacks.previousScriptsFor(profileId);
+  if (previousScripts.isEmpty) return (config: config, previous: null);
   final problem = await check(config);
-  if (problem == null) return config;
+  if (problem == null) {
+    final previous = await build(profileId, previousScripts);
+    return (config: config, previous: previous.isEmpty ? null : previous);
+  }
   commonPrint.log('profile $profileId refused with a new script: $problem');
-  if (!await rollbacks.restoreFor(profileId)) return config;
-  return build(profileId);
+  if (!await rollbacks.restoreFor(profileId)) {
+    return (config: config, previous: null);
+  }
+  return (config: await build(profileId, const {}), previous: null);
 }

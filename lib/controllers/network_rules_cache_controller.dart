@@ -17,12 +17,14 @@ extension NetworkRulesCacheControllerExt on AppController {
       await dir.create(recursive: true);
     }
     final entries = <int, ProfileCacheEntry>{};
+    final withPrevious = <int>{};
     for (final id in profileIds) {
       // The service may switch to this profile with no app to catch a
-      // refusal, so a script not yet proven with it is checked here.
-      final config = await buildProvenProfile(
+      // refusal, so a script not yet proven with it is checked here, and
+      // the build on the scripts it ran before is kept beside it.
+      final baked = await buildProvenProfile(
         id,
-        build: getProfileWithId,
+        build: (id, scripts) => getProfileWithId(id, scriptContents: scripts),
         rollbacks: _ref.read(scriptRollbacksProvider.notifier),
         check: (config) => scriptedConfigProblem(
           config,
@@ -30,22 +32,21 @@ extension NetworkRulesCacheControllerExt on AppController {
               coreController.validateConfigWithData(await encodeYamlTask(c)),
         ),
       );
-      if (config.isEmpty) {
+      if (baked.config.isEmpty) {
         continue;
       }
-      // The resident applies this config itself; its provider files count too.
-      final releaseCache = await reserveProviderFiles(id, config);
-      try {
-        await ensureInboundAuth(
-          config,
-          systemProxy: _ref.read(vpnSettingProvider).systemProxy,
+      await _bakeNetworkRulesConfig(
+        id,
+        baked.config,
+        await appPath.networkRulesCachePath(id),
+      );
+      if (baked.previous case final previous?) {
+        await _bakeNetworkRulesConfig(
+          id,
+          previous,
+          join(dir.path, '$id.previous.yaml'),
         );
-        final yamlString = await encodeYamlTask(config);
-        await File(
-          await appPath.networkRulesCachePath(id),
-        ).safeWriteAsString(yamlString);
-      } finally {
-        releaseCache();
+        withPrevious.add(id);
       }
       final profile = _ref.read(profileProvider(id));
       entries[id] = (
@@ -53,11 +54,33 @@ extension NetworkRulesCacheControllerExt on AppController {
         name: profile?.label ?? '$id',
       );
     }
-    _pruneNetworkRulesCache(dir, profileIds);
+    _pruneNetworkRulesCache(dir, profileIds, withPrevious);
     return entries;
   }
 
-  void _pruneNetworkRulesCache(Directory dir, Set<int> keep) {
+  Future<void> _bakeNetworkRulesConfig(
+    int id,
+    Map<String, dynamic> config,
+    String path,
+  ) async {
+    // The resident applies this config itself; its provider files count too.
+    final releaseCache = await reserveProviderFiles(id, config);
+    try {
+      await ensureInboundAuth(
+        config,
+        systemProxy: _ref.read(vpnSettingProvider).systemProxy,
+      );
+      await File(path).safeWriteAsString(await encodeYamlTask(config));
+    } finally {
+      releaseCache();
+    }
+  }
+
+  void _pruneNetworkRulesCache(
+    Directory dir,
+    Set<int> keep,
+    Set<int> previous,
+  ) {
     if (!dir.existsSync()) {
       return;
     }
@@ -66,10 +89,12 @@ extension NetworkRulesCacheControllerExt on AppController {
         continue;
       }
       final name = entity.uri.pathSegments.last;
-      final id = name.endsWith('.yaml')
-          ? int.tryParse(name.substring(0, name.length - 5))
-          : null;
-      if (id == null || !keep.contains(id)) {
+      final kept = switch (name.split('.')) {
+        [final id, 'yaml'] => keep.contains(int.tryParse(id)),
+        [final id, 'previous', 'yaml'] => previous.contains(int.tryParse(id)),
+        _ => false,
+      };
+      if (!kept) {
         try {
           entity.deleteSync();
         } catch (_) {

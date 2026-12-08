@@ -111,10 +111,17 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
   // Engine asked (Flutter alive) for a profile switch: route it through the
   // app's own machinery so currentProfile + config + UI stay coherent, rather
   // than the resident swapping config.yaml behind Dart's back.
-  void _onSwitchProfile(int profileId) {
+  // Should the core refuse it, the profile the core last took comes back
+  // rather than the tunnel going down.
+  Future<void> _onSwitchProfile(int profileId) async {
     if (ref.read(currentProfileIdProvider) == profileId) return;
+    final previous = await preferences.getAppliedProfileId();
+    if (!mounted) return;
     ref.read(currentProfileIdProvider.notifier).value = profileId;
-    appController.applyProfileDebounce(force: true);
+    appController.applyProfileDebounce(
+      force: true,
+      fallbackProfileId: previous,
+    );
   }
 
   Future<void> _onRulesChanged() async {
