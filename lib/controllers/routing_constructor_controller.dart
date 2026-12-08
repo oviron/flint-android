@@ -64,16 +64,30 @@ extension RoutingConstructorController on AppController {
     return null;
   }
 
-  // Validate the candidate config, persist it, and hot-apply when it targets the
-  // active profile. Returns a validation error (file untouched) or null.
+  // Replaces the profile file with [text] through the same checked path as
+  // the constructor. Returns the core's refusal (file untouched) or null.
+  Future<String?> writeProfileYaml(int profileId, String text) async {
+    final file = File(await appPath.getProfilePath(profileId.toString()));
+    return _writeValidatedApply(file, profileId, text);
+  }
+
+  // Validate the candidate file and the config built from it, persist it,
+  // and hot-apply when it targets the active profile. Returns the core's
+  // refusal (previous file kept) or null.
   Future<String?> _writeValidatedApply(
     File file,
     int profileId,
     String next,
   ) async {
-    final error = await coreController.validateConfigWithData(next);
-    if (error.isNotEmpty) return error;
-    await file.safeWriteAsString(next);
+    final previous = await file.exists() ? await file.readAsString() : '';
+    final error = await checkedProfileWrite(
+      previous: previous,
+      next: next,
+      validate: coreController.validateConfigWithData,
+      write: file.safeWriteAsString,
+      validateBuilt: () => _validateBuiltConfig(profileId),
+    );
+    if (error != null) return error;
     // Like a raw-editor save, so everything keyed on the file (Network Rules bake) sees the edit.
     final profile = _ref.read(profilesProvider).getProfile(profileId);
     if (profile != null) {
@@ -85,5 +99,13 @@ extension RoutingConstructorController on AppController {
       await applyProfile(force: true);
     }
     return null;
+  }
+
+  // The config the core would run for [profileId], checked by the core.
+  // A profile that cannot be built at all is left to the apply to report.
+  Future<String> _validateBuiltConfig(int profileId) async {
+    final config = await getProfileWithId(profileId);
+    if (config.isEmpty) return '';
+    return coreController.validateConfigWithData(await encodeYamlTask(config));
   }
 }

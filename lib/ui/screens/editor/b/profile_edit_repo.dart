@@ -1,13 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/ingest/pipeline.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/database.dart';
-import 'package:flint/providers/providers.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -65,29 +63,23 @@ class AppProfileEditRepo implements ProfileEditRepo {
   Future<RoutingModel> readModel(int profileId) =>
       appController.readRoutingModel(profileId);
 
-  @override
-  Future<String?> writeModel(int profileId, RoutingModel model) =>
-      appController.writeRoutingModel(profileId, model);
+  // Writes to one profile wait for each other, so an undo or a quick action
+  // never interleaves with a save of the same file.
+  Future<void> _last = Future.value();
+
+  Future<T> _serial<T>(Future<T> Function() write) {
+    final run = _last.then((_) => write());
+    _last = run.then((_) {}, onError: (_) {});
+    return run;
+  }
 
   @override
-  Future<String?> writeYaml(int profileId, String yaml) async {
-    final profile = _ref.read(profilesProvider).getProfile(profileId);
-    if (profile == null) return '';
-    try {
-      await appController.saveProfileFile(
-        profile,
-        Uint8List.fromList(utf8.encode(yaml)),
-      );
-    } catch (e) {
-      final message = e.toString();
-      return message.isEmpty ? '?' : message;
-    }
-    if (profileId == _ref.read(currentProfileIdProvider)) {
-      _ref.invalidate(effectiveAccessControlProvider);
-      await appController.applyProfile(force: true);
-    }
-    return null;
-  }
+  Future<String?> writeModel(int profileId, RoutingModel model) =>
+      _serial(() => appController.writeRoutingModel(profileId, model));
+
+  @override
+  Future<String?> writeYaml(int profileId, String yaml) =>
+      _serial(() => appController.writeProfileYaml(profileId, yaml));
 
   @override
   Future<String> compiledYaml(int profileId) async =>
