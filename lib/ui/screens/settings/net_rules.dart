@@ -131,10 +131,10 @@ class _NetRulesViewState extends ConsumerState<NetRulesView> {
                           : tie < i
                           ? l.setNetTieAfter(tie + 1)
                           : l.setNetTieBefore(tie + 1),
-                      onEarlier: moveAmongEqual(rules, i, -1) == null
+                      onEarlier: !canMoveAmongEqual(rules, i, -1)
                           ? null
                           : () => move(i, -1),
-                      onLater: moveAmongEqual(rules, i, 1) == null
+                      onLater: !canMoveAmongEqual(rules, i, 1)
                           ? null
                           : () => move(i, 1),
                       onTap: () => showNetRuleSheet(

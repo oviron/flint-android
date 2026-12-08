@@ -37,10 +37,67 @@ Future<void> deleteScripts(
 }) async {
   final ids = [for (final s in scripts) s.id];
   final notifier = container.read(scriptsProvider.notifier);
+  final generations = container.read(scriptGenerationsProvider);
   for (final id in ids) {
+    generations[id] = (generations[id] ?? 0) + 1;
     notifier.del(id);
   }
   await Future.wait(ids.map(clearFiles));
+}
+
+/// How many times each script was deleted. A refresh that began before a
+/// delete sees another number when it ends and drops what it fetched, so a
+/// reset is not undone by a download still in flight.
+final scriptGenerationsProvider = Provider<Map<int, int>>((ref) => {});
+
+/// How a refresh by link ended.
+enum ScriptRefresh { noUrl, empty, upToDate, updated, gone, busy }
+
+/// Downloads [script] again from its link and stores it, unless it was
+/// deleted meanwhile. Works on [container], so it outlives the page; the
+/// busy mark is held for its whole run.
+Future<ScriptRefresh> refreshScript(
+  ProviderContainer container,
+  Script script, {
+  Future<String?> Function(Script script)? urlOf,
+  Future<String?> Function(String url)? download,
+  Future<String?> Function(Script script)? contentOf,
+  Future<Script> Function(Script script, String content)? save,
+}) async {
+  final busy = isUpdatingProvider(script.updatingKey);
+  if (container.read(busy)) return ScriptRefresh.busy;
+  final hold = container.listen(busy, (_, _) {});
+  container.read(busy.notifier).value = true;
+  final generations = container.read(scriptGenerationsProvider);
+  final generation = generations[script.id];
+  bool gone() => generations[script.id] != generation;
+  try {
+    final url = await (urlOf ?? (s) => s.remoteUrl)(script);
+    if (url == null || url.isEmpty) return ScriptRefresh.noUrl;
+    final content =
+        await (download ??
+            (url) async =>
+                (await request.getTextResponseForUrl(url)).data)(url);
+    if (gone()) return ScriptRefresh.gone;
+    if (content == null) return ScriptRefresh.empty;
+    if (await (contentOf ?? (s) => s.content)(script) == content) {
+      return ScriptRefresh.upToDate;
+    }
+    final current = (container.read(scriptsProvider).value ?? const <Script>[])
+        .get(script.id);
+    if (current == null || gone()) return ScriptRefresh.gone;
+    final saved = await (save ?? (s, c) => s.save(c))(current, content);
+    if (gone()) {
+      // Deleted while the file was written: take the file back out too.
+      await _deleteScriptFiles(script.id);
+      return ScriptRefresh.gone;
+    }
+    container.read(scriptsProvider.notifier).put(saved);
+    return ScriptRefresh.updated;
+  } finally {
+    container.read(busy.notifier).value = false;
+    hold.close();
+  }
 }
 
 Future<void> _deleteScriptFiles(int id) async {
@@ -105,42 +162,22 @@ class _ScriptsSettingsViewState extends ConsumerState<ScriptsSettingsView> {
 
   Future<void> _sync(Script script) async {
     final l = _l;
-    // The download outlives the page if the person leaves; it works on the
-    // container, not on this widget's ref.
     final container = ProviderScope.containerOf(context, listen: false);
-    final busy = isUpdatingProvider(script.updatingKey);
-    if (container.read(busy)) return;
-    // Held until the download ends: coming back and tapping again must not
-    // start a second one writing the same file.
-    final hold = container.listen(busy, (_, _) {});
-    container.read(busy.notifier).value = true;
     try {
-      final url = await script.remoteUrl;
-      if (url == null || url.isEmpty) {
-        _toast(l.setScriptNoUrl, error: true);
-        return;
+      switch (await refreshScript(container, script)) {
+        case ScriptRefresh.noUrl:
+          _toast(l.setScriptNoUrl, error: true);
+        case ScriptRefresh.empty:
+          _toast(l.setScriptEmptyDownload, error: true);
+        case ScriptRefresh.upToDate:
+          _toast(l.setScriptUpToDate);
+        case ScriptRefresh.updated:
+          _toast(l.setScriptUpdated);
+        case ScriptRefresh.gone || ScriptRefresh.busy:
+          break;
       }
-      final content = (await request.getTextResponseForUrl(url)).data;
-      if (content == null) {
-        _toast(l.setScriptEmptyDownload, error: true);
-        return;
-      }
-      if (await script.content == content) {
-        _toast(l.setScriptUpToDate);
-        return;
-      }
-      final current =
-          (container.read(scriptsProvider).value ?? const <Script>[]).get(
-            script.id,
-          );
-      if (current == null) return;
-      container.read(scriptsProvider.notifier).put(await current.save(content));
-      _toast(l.setScriptUpdated);
     } catch (e) {
       _toast('$e', error: true);
-    } finally {
-      container.read(busy.notifier).value = false;
-      hold.close();
     }
   }
 

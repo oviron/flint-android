@@ -198,6 +198,10 @@ void main() {
       await _typeAndSave(tester, '  MyClient/1.0 ');
       expect(container.read(appSettingProvider).userAgent, 'MyClient/1.0');
       expect(find.text('Custom: MyClient/1.0'), findsOneWidget);
+      // Opened again, the editor starts from the saved value.
+      await tester.tap(find.text('Edit the custom User-Agent'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextField, 'MyClient/1.0'), findsOneWidget);
     });
 
     testWidgets('a User-Agent with a line break is refused', (tester) async {

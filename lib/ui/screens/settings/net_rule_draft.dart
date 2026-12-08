@@ -125,17 +125,22 @@ NetworkCondition? conditionForNetwork(NetworkSnapshot snapshot) {
 /// before a general one, so moving across that line would change nothing.
 /// Null when the move is not possible.
 List<int>? moveAmongEqual(List<NetworkRule> ordered, int index, int delta) {
+  if (!canMoveAmongEqual(ordered, index, delta)) return null;
   final to = index + delta;
-  if (index < 0 || index >= ordered.length) return null;
-  if (to < 0 || to >= ordered.length) return null;
-  if (networkRuleSpecificity(ordered[index]) !=
-      networkRuleSpecificity(ordered[to])) {
-    return null;
-  }
   final ids = [for (final r in ordered) r.id];
   ids[index] = ordered[to].id;
   ids[to] = ordered[index].id;
   return ids;
+}
+
+/// Whether [moveAmongEqual] can move the rule at [index] by [delta]; cheap
+/// enough to ask for every card drawn.
+bool canMoveAmongEqual(List<NetworkRule> ordered, int index, int delta) {
+  final to = index + delta;
+  if (index < 0 || index >= ordered.length) return false;
+  if (to < 0 || to >= ordered.length) return false;
+  return networkRuleSpecificity(ordered[index]) ==
+      networkRuleSpecificity(ordered[to]);
 }
 
 /// Who a rule ties with on specificity, and so whose order decides: the

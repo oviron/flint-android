@@ -38,6 +38,9 @@ class _FakeScripts extends Scripts {
   Stream<List<Script>> build() => Stream.value(initial);
 
   @override
+  void put(Script script) => value = [...value, script];
+
+  @override
   void del(int id) {
     deleted.add(id);
     value = [
@@ -380,6 +383,45 @@ void main() {
       files.complete();
       await reset;
     });
+
+    Future<ProviderContainer> container0(List<int> deleted) async {
+      final fake = _FakeScripts(scripts, deleted);
+      final container = ProviderContainer(
+        overrides: [scriptsProvider.overrideWith(() => fake)],
+      );
+      addTearDown(container.dispose);
+      final keep = container.listen(scriptsProvider, (_, _) {});
+      addTearDown(keep.close);
+      await container.read(scriptsProvider.future);
+      return container;
+    }
+
+    for (final stage in ['download', 'save']) {
+      test('a reset during the $stage of a refresh wins', () async {
+        final deleted = <int>[];
+        final container = await container0(deleted);
+        final gate = Completer<void>();
+        final refresh = refreshScript(
+          container,
+          scripts.first,
+          urlOf: (_) async => 'https://scripts.example/a.js',
+          download: (_) async {
+            if (stage == 'download') await gate.future;
+            return 'new';
+          },
+          contentOf: (_) async => 'old',
+          save: (s, _) async {
+            if (stage == 'save') await gate.future;
+            return s;
+          },
+        );
+        await Future<void>.delayed(Duration.zero);
+        await deleteScripts(container, scripts, clearFiles: (_) async {});
+        gate.complete();
+        expect(await refresh, ScriptRefresh.gone);
+        expect(container.read(scriptsProvider).value, isEmpty);
+      });
+    }
 
     testWidgets('⋮ «Reset» deletes all scripts', (tester) async {
       final deleted = <int>[];
