@@ -39,14 +39,11 @@ Future<String?> checkedProfileWrite({
   if (error.isNotEmpty) return error;
   if (await read() != previous) return changedMeanwhile;
   await write(next);
-  String built;
-  try {
-    final config = await build();
-    final problem = firstProfileProblem(config);
-    built = problem == null ? await validateBuilt(config) : describe(problem);
-  } catch (e) {
-    built = '$e';
-  }
+  final built = await configRefusal(
+    build: build,
+    describe: describe,
+    validate: validateBuilt,
+  );
   if (built.isNotEmpty) {
     if (await read() != next) return keptNewer;
     await write(previous);
@@ -59,6 +56,22 @@ Future<String?> checkedProfileWrite({
   await write(previous);
   await apply();
   return applyRefused;
+}
+
+/// Why the config [build] gives would not start, or '': a [ProfileProblem],
+/// the core's verdict, or a failure to build it (a script error).
+Future<String> configRefusal({
+  required Future<Map<dynamic, dynamic>> Function() build,
+  required String Function(ProfileProblem problem) describe,
+  required Future<String> Function(Map<dynamic, dynamic> config) validate,
+}) async {
+  try {
+    final config = await build();
+    final problem = firstProfileProblem(config);
+    return problem == null ? await validate(config) : describe(problem);
+  } catch (e) {
+    return '$e';
+  }
 }
 
 /// Applies a stored change; if [apply] reports the profile did not start,

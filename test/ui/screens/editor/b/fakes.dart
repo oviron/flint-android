@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flint/enum/enum.dart';
 import 'package:flint/ingest/normalize.dart';
 import 'package:flint/ingest/pipeline.dart';
 import 'package:flint/l10n/l10n.dart';
@@ -73,6 +74,12 @@ class FakeProfileEditRepo extends ProfileEditRepo {
   List<Rule> overrideRules = [];
   final disabledRules = <int>{};
   String? overrideRefusal;
+
+  /// How the profile is overridden now, and what scripts make of a config.
+  OverwriteType overwriteType = OverwriteType.standard;
+  Script? script;
+  final scriptResults =
+      <int, Map<dynamic, dynamic> Function(Map<dynamic, dynamic> config)>{};
   final _rules = StreamController<List<Rule>>.broadcast();
 
   FakeProfileEditRepo([this.yaml = sampleProfile]);
@@ -143,17 +150,20 @@ class FakeProfileEditRepo extends ProfileEditRepo {
   }
 
   @override
-  Future<String?> saveOverrideRule(int profileId, Rule rule) async {
-    final error = overrideRefusal;
-    if (error != null) return error;
+  Future<String?> saveOverrideRule(int profileId, Rule rule) {
     final at = overrideRules.indexWhere((r) => r.id == rule.id);
-    if (at == -1) {
-      overrideRules = [...overrideRules, rule];
-    } else {
-      overrideRules = List.of(overrideRules)..[at] = rule;
-    }
-    _changed();
-    return null;
+    final next = at == -1
+        ? [...overrideRules, rule]
+        : (List.of(overrideRules)..[at] = rule);
+    return changeOverride(
+      profileId,
+      candidate: (state) => state.copyWith(addedRules: next),
+      store: () async {
+        overrideRules = next;
+        _rules.add(List.of(next));
+      },
+      revert: () async => fail('nothing here refuses to start'),
+    );
   }
 
   @override
@@ -192,25 +202,63 @@ class FakeProfileEditRepo extends ProfileEditRepo {
   }
 
   @override
-  Future<void> setGlobalRuleEnabled(
+  Future<String?> setGlobalRuleEnabled(
     int profileId,
-    int ruleId,
+    Rule rule,
     bool enabled,
   ) async {
-    enabled ? disabledRules.remove(ruleId) : disabledRules.add(ruleId);
-    applies++;
+    if (!enabled) {
+      disabledRules.add(rule.id);
+      applies++;
+      return null;
+    }
+    return changeOverride(
+      profileId,
+      candidate: (state) =>
+          state.copyWith(addedRules: [...state.addedRules, rule]),
+      store: () async => disabledRules.remove(rule.id),
+      revert: () async => fail('nothing here refuses to start'),
+    );
+  }
+
+  // The file with the override rules on top, or run through its script.
+  @override
+  Future<Map<dynamic, dynamic>> buildConfig(
+    int profileId,
+    SetupState Function(SetupState current) change,
+  ) async {
+    final state = change(
+      SetupState(
+        profileId: profileId,
+        profileLastUpdateDate: null,
+        overwriteType: overwriteType,
+        addedRules: overrideRules,
+        script: script,
+        overrideDns: false,
+        dns: defaultDns,
+        dnsOverrideKeys: const {},
+      ),
+    );
+    final config = Map<dynamic, dynamic>.of(loadYaml(yaml) as YamlMap);
+    if (state.overwriteType == OverwriteType.script) {
+      return scriptResults[state.script?.id]?.call(config) ?? config;
+    }
+    config['rules'] = [
+      for (final r in state.addedRules) r.value.replaceFirst('@VPN', 'VPN'),
+      ...config['rules'] as List,
+    ];
+    return config;
   }
 
   @override
-  Future<String?> changeOverride(
-    int profileId, {
-    required SetupState Function(SetupState current) candidate,
-    required Future<void> Function() store,
-    required Future<void> Function() revert,
-  }) async {
-    final error = overrideRefusal;
-    if (error != null) return error;
-    await store();
+  Future<String> validateConfig(Map<dynamic, dynamic> config) async =>
+      overrideRefusal ?? '';
+
+  @override
+  Future<String?> applyOverride(
+    int profileId,
+    Future<void> Function() revert,
+  ) async {
     applies++;
     return null;
   }

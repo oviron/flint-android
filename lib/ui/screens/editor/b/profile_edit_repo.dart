@@ -10,6 +10,7 @@ import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/checked_write.dart';
 import 'package:flint/profile_routing/override_order.dart';
 import 'package:flint/profile_routing/profile_patch.dart';
+import 'package:flint/profile_routing/profile_problem.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/database.dart';
@@ -141,18 +142,46 @@ abstract class ProfileEditRepo {
   /// Moves rule [ruleId] to [index] of the profile's override rules.
   Future<void> placeOverrideRule(int profileId, int ruleId, int index);
 
-  Future<void> setGlobalRuleEnabled(int profileId, int ruleId, bool enabled);
+  /// Turns a rule of every profile on or off for this one; returns the
+  /// reason it was not turned on, or null.
+  Future<String?> setGlobalRuleEnabled(int profileId, Rule rule, bool enabled);
 
-  /// Changes how the profile is overridden (the mode, the script): the core
-  /// checks the config [candidate] gives first, then [store] keeps it and
-  /// it is applied; if the core cannot start it, [revert] puts the previous
-  /// setting back and that runs again. Returns the reason, or null.
+  /// Changes how the profile is overridden (the mode, the script, a rule):
+  /// the config [candidate] gives is checked first, then [store] keeps it
+  /// and it is applied; if the core cannot start it, [revert] puts the
+  /// previous setting back and that runs again. Returns the reason, or null.
   Future<String?> changeOverride(
     int profileId, {
     required SetupState Function(SetupState current) candidate,
     required Future<void> Function() store,
     required Future<void> Function() revert,
-  });
+  }) async {
+    final refusal = await configRefusal(
+      build: () => buildConfig(profileId, candidate),
+      describe: (problem) => profileProblemText(appLocalizations, problem),
+      validate: validateConfig,
+    );
+    if (refusal.isNotEmpty) return refusal;
+    await store();
+    return applyOverride(profileId, revert);
+  }
+
+  /// The config the profile gives with [change] made to its setup, rules
+  /// and script applied.
+  @protected
+  Future<Map<dynamic, dynamic>> buildConfig(
+    int profileId,
+    SetupState Function(SetupState current) change,
+  );
+
+  /// The core's check of a built config; '' when it passes.
+  @protected
+  Future<String> validateConfig(Map<dynamic, dynamic> config);
+
+  /// Runs a stored override if the profile is the running one, or calls
+  /// [revert] and returns why not.
+  @protected
+  Future<String?> applyOverride(int profileId, Future<void> Function() revert);
 }
 
 /// [ProfileEditRepo.edit] over the routing model of the profile, written
@@ -233,38 +262,30 @@ class AppProfileEditRepo extends ProfileEditRepo {
   Future<String> updateRuleProvider(ExternalProvider provider) =>
       appController.updateProvider(provider, showLoading: true);
 
-  // The core's verdict on the config this profile gives with [change]
-  // applied to its setup; a failure to build it is a refusal too.
-  Future<String?> _check(
+  @override
+  Future<Map<dynamic, dynamic>> buildConfig(
     int profileId,
     SetupState Function(SetupState current) change,
-  ) async {
-    try {
-      final state = await _ref.read(setupStateProvider(profileId).future);
-      final config = await appController.getProfile(
-        setupState: change(state),
-        patchConfig: _ref.read(patchClashConfigProvider),
-      );
-      final error = await coreController.validateConfigWithData(
-        await encodeYamlTask(config),
-      );
-      return error.isEmpty ? null : error;
-    } catch (e) {
-      return '$e';
-    }
-  }
+  ) async => appController.getProfile(
+    setupState: change(await _ref.read(setupStateProvider(profileId).future)),
+    patchConfig: _ref.read(patchClashConfigProvider),
+  );
 
-  // Applies a stored change; if the core cannot start it, [revert] puts the
-  // previous state back and that is applied again, without stopping the VPN.
-  Future<String?> _applyOrRevert(
+  @override
+  Future<String> validateConfig(Map<dynamic, dynamic> config) async =>
+      coreController.validateConfigWithData(await encodeYamlTask(config));
+
+  // If the core cannot start it, the previous state is applied again,
+  // without stopping the VPN.
+  @override
+  Future<String?> applyOverride(
     int profileId,
     Future<void> Function() revert,
   ) async {
+    _ref.invalidate(addedRuleStreamProvider(profileId));
+    if (profileId != _ref.read(currentProfileIdProvider)) return null;
     final runs = await applyOrRevert(
-      apply: () {
-        _ref.invalidate(addedRuleStreamProvider(profileId));
-        return appController.applyProfile(keepRunningOnFailure: true);
-      },
+      apply: () => appController.applyProfile(keepRunningOnFailure: true),
       revert: revert,
       applyAgain: () {
         _ref.invalidate(addedRuleStreamProvider(profileId));
@@ -276,25 +297,29 @@ class AppProfileEditRepo extends ProfileEditRepo {
 
   @override
   Future<String?> saveOverrideRule(int profileId, Rule rule) async {
-    final error = await _check(profileId, (state) {
-      final rules = state.addedRules;
-      final at = rules.indexWhere((r) => r.id == rule.id);
-      return state.copyWith(
-        addedRules: at == -1 ? [rule, ...rules] : (List.of(rules)..[at] = rule),
-      );
-    });
-    if (error != null) return error;
     final dao = database.rulesDao;
     final before = await dao.allProfileAddedRules(profileId).get();
     final at = before.indexWhere((r) => r.id == rule.id);
-    await putProfileRuleAt(dao, profileId, rule, at == -1 ? 0 : at);
-    return _applyOrRevert(profileId, () async {
-      if (at == -1) {
-        await dao.delRules([rule.id]);
-      } else {
-        await putProfileRuleAt(dao, profileId, before[at], at);
-      }
-    });
+    return changeOverride(
+      profileId,
+      candidate: (state) {
+        final rules = state.addedRules;
+        final at = rules.indexWhere((r) => r.id == rule.id);
+        return state.copyWith(
+          addedRules: at == -1
+              ? [rule, ...rules]
+              : (List.of(rules)..[at] = rule),
+        );
+      },
+      store: () => putProfileRuleAt(dao, profileId, rule, at == -1 ? 0 : at),
+      revert: () async {
+        if (at == -1) {
+          await dao.delRules([rule.id]);
+        } else {
+          await putProfileRuleAt(dao, profileId, before[at], at);
+        }
+      },
+    );
   }
 
   @override
@@ -326,30 +351,24 @@ class AppProfileEditRepo extends ProfileEditRepo {
   }
 
   @override
-  Future<void> setGlobalRuleEnabled(
+  Future<String?> setGlobalRuleEnabled(
     int profileId,
-    int ruleId,
+    Rule rule,
     bool enabled,
   ) async {
-    if (enabled) {
-      await database.rulesDao.delDisabledLink(profileId, ruleId);
-    } else {
-      await database.rulesDao.putDisabledLink(profileId, ruleId);
+    final dao = database.rulesDao;
+    if (!enabled) {
+      await dao.putDisabledLink(profileId, rule.id);
+      await _applyOverride(profileId);
+      return null;
     }
-    await _applyOverride(profileId);
-  }
-
-  @override
-  Future<String?> changeOverride(
-    int profileId, {
-    required SetupState Function(SetupState current) candidate,
-    required Future<void> Function() store,
-    required Future<void> Function() revert,
-  }) async {
-    final error = await _check(profileId, candidate);
-    if (error != null) return error;
-    await store();
-    return _applyOrRevert(profileId, revert);
+    return changeOverride(
+      profileId,
+      candidate: (state) =>
+          state.copyWith(addedRules: [...state.addedRules, rule]),
+      store: () => dao.delDisabledLink(profileId, rule.id),
+      revert: () => dao.putDisabledLink(profileId, rule.id),
+    );
   }
 
   Future<void> _applyOverride(int profileId) async {

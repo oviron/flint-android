@@ -431,6 +431,11 @@ class _GlobalRulesForProfileScreenState
     _repo = ref.read(profileEditRepoProvider);
   }
 
+  Future<void> _setEnabled(Rule rule, bool on) async {
+    final error = await _repo.setGlobalRuleEnabled(widget.profileId, rule, on);
+    if (error != null && mounted) showCoreRefusal(context, error);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -460,11 +465,7 @@ class _GlobalRulesForProfileScreenState
                         title: r.value,
                         trailing: IskraTrailing.switcher(
                           value: !disabled.contains(r.id),
-                          onChanged: (on) => _repo.setGlobalRuleEnabled(
-                            widget.profileId,
-                            r.id,
-                            on,
-                          ),
+                          onChanged: (on) => _setEnabled(r, on),
                         ),
                       ),
                   ],

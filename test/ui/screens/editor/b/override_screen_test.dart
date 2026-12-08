@@ -37,8 +37,12 @@ class _GlobalRules extends GlobalRules {
 }
 
 class _Disabled extends ProfileDisabledRuleIds {
+  final List<int> initial;
+
+  _Disabled([this.initial = const []]);
+
   @override
-  Stream<List<int>> build(int profileId) => Stream.value(const []);
+  Stream<List<int>> build(int profileId) => Stream.value(initial);
 }
 
 const _fileProfile = Profile(
@@ -394,5 +398,97 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Не подходит для этого типа'), findsNothing);
     expect(_values(repo), [r'DOMAIN-REGEX,^a{1,3}\.example$,REJECT']);
+  });
+
+  group('an override the profile would not start with is not kept:', () {
+    Map<dynamic, dynamic> loseGroup(Map<dynamic, dynamic> config) => {
+      ...config,
+      'proxy-groups': [
+        for (final g in config['proxy-groups'] as List)
+          {...g as Map, if (g['name'] == 'VPN') 'name': 'Renamed'},
+      ],
+    };
+    const reason = 'Ядро не приняло: в профиле нет ничего с именем «VPN»';
+    final good = Script(id: 1, label: 'good', lastUpdateTime: DateTime(2026));
+    final bad = Script(id: 2, label: 'bad', lastUpdateTime: DateTime(2026));
+
+    testWidgets('a script', (tester) async {
+      final repo = FakeProfileEditRepo()
+        ..overwriteType = OverwriteType.script
+        ..script = good
+        ..scriptResults[2] = loseGroup;
+      final container = await _pump(
+        tester,
+        repo: repo,
+        profile: _fileProfile.copyWith(
+          overwriteType: OverwriteType.script,
+          scriptId: 1,
+        ),
+        scripts: [good, bad],
+      );
+      await tester.tap(find.text('bad'));
+      await tester.pumpAndSettle();
+      expect(find.text(reason), findsOneWidget);
+      expect(container.read(profilesProvider).single.scriptId, 1);
+      expect(repo.applies, 0);
+    });
+
+    testWidgets('the mode', (tester) async {
+      final repo = FakeProfileEditRepo()
+        ..script = bad
+        ..scriptResults[2] = loseGroup;
+      final container = await _pump(
+        tester,
+        repo: repo,
+        profile: _fileProfile.copyWith(scriptId: 2),
+        scripts: [bad],
+      );
+      await tester.tap(find.text('Скрипт'));
+      await tester.pumpAndSettle();
+      expect(find.text(reason), findsOneWidget);
+      expect(
+        container.read(profilesProvider).single.overwriteType,
+        OverwriteType.standard,
+      );
+      expect(repo.applies, 0);
+    });
+
+    testWidgets('a rule', (tester) async {
+      const rule = Rule(id: 7, value: 'DOMAIN,a.example,Gone');
+      final repo = FakeProfileEditRepo();
+      await _pump(
+        tester,
+        repo: repo,
+        profile: _fileProfile,
+        rules: const [rule],
+      );
+      await tester.tap(find.text('a.example'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Сохранить'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('нет ничего с именем «Gone»'), findsOneWidget);
+      expect(repo.overrideRules, [rule]);
+      expect(repo.applies, 0);
+    });
+
+    testWidgets('a rule of every profile turned back on', (tester) async {
+      final repo = FakeProfileEditRepo()..disabledRules.add(3);
+      await pumpEditorScreen(
+        tester,
+        const GlobalRulesForProfileScreen(profileId: sampleProfileId),
+        repo: repo,
+        overrides: [
+          globalRulesProvider.overrideWith(
+            () => _GlobalRules([const Rule(id: 3, value: 'GEOIP,LAN,Gone')]),
+          ),
+          profileDisabledRuleIdsProvider.overrideWith(() => _Disabled([3])),
+        ],
+      );
+      await tester.tap(find.text('GEOIP,LAN,Gone'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('нет ничего с именем «Gone»'), findsOneWidget);
+      expect(repo.disabledRules, {3});
+      expect(repo.applies, 0);
+    });
   });
 }
