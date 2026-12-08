@@ -87,7 +87,7 @@ class EditorMoreScreen extends ConsumerWidget {
                 onTap: () => IskraRoutes.openProfileYaml(context, profileId),
               ),
               IskraRow(
-                icon: IskraIcons.download,
+                icon: IskraIcons.upload,
                 title: l10n.edBExport,
                 subtitle: l10n.edBExportSubtitle(label),
                 onTap: () => _export(context, ref),

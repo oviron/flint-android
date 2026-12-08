@@ -157,6 +157,7 @@ class _OverrideScreenState extends ConsumerState<OverrideScreen> {
         actions: [
           IskraButton.text(
             label: l10n.edBResult,
+            icon: IskraIcons.eye,
             onPressed: () => BaseNavigator.push(
               context,
               CompiledYamlScreen(profileId: widget.profileId),
