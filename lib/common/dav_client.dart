@@ -38,6 +38,16 @@ class DAVClient {
     return true;
   }
 
+  /// When the backup on the server was last written; null when there is
+  /// none or the server does not say.
+  Future<DateTime?> lastBackupTime() async {
+    try {
+      return (await client.readProps(backupFile)).mTime;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<bool> restore() async {
     await client.mkdir(root);
     final backupFilePath = await appPath.backupFilePath;

@@ -1123,25 +1123,25 @@
   "setSnifferResetText": "サイト判別が既定値に戻ります: オン、プロファイルの設定は維持。",
   "setSnifferEnable": "通信からサイトを判別",
   "setSnifferEnableDesc": "アプリが IP で接続してもドメインのルールが効きます: Chrome 独自の DNS、QUIC、HTTP/3",
-  "setSnifferFromFlint": "{profile} にサイト判別の設定がないため、Flint の設定が使われます",
+  "setSnifferFromFlint": "{profile} の YAML にサイト判別の設定がないため、Flint の設定が使われます",
   "@setSnifferFromFlint": {
     "placeholders": {
       "profile": {}
     }
   },
-  "setSnifferFromProfile": "{profile} に独自のサイト判別があり、それが使われます",
+  "setSnifferFromProfile": "{profile} の YAML に独自のサイト判別があり、それが使われます",
   "@setSnifferFromProfile": {
     "placeholders": {
       "profile": {}
     }
   },
-  "setSnifferOverProfile": "{profile} に独自のサイト判別がありますが、Flint が置き換えます",
+  "setSnifferOverProfile": "{profile} の YAML に独自のサイト判別がありますが、Flint が置き換えます",
   "@setSnifferOverProfile": {
     "placeholders": {
       "profile": {}
     }
   },
-  "setSnifferNone": "サイト判別はオフです: {profile} にもありません",
+  "setSnifferNone": "サイト判別はオフです: {profile} の YAML にもありません",
   "@setSnifferNone": {
     "placeholders": {
       "profile": {}
@@ -1359,7 +1359,7 @@
   "setPasswordProfileText": "プロファイルまたはそのスクリプトがポートのログインを独自に設定しており、コアは Flint のパスワードではなくそれを使います。",
   "setAutoStartDesc": "Flint の更新後も",
   "setAccentRemove": "この色を削除",
-  "setSnifferProfileOff": "{profile} ではサイト判別がオフです。Flint はオンにしません",
+  "setSnifferProfileOff": "{profile} の YAML ではサイト判別がオフです。Flint はオンにしません",
   "@setSnifferProfileOff": {
     "placeholders": {
       "profile": {}
@@ -1390,5 +1390,12 @@
     }
   },
   "setNetMoveEarlier": "先に評価",
-  "setNetMoveLater": "後で評価"
+  "setNetMoveLater": "後で評価",
+  "setWebdavLastBackup": "最後のバックアップ: {time}",
+  "@setWebdavLastBackup": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "setSnifferScriptNote": "プロファイルの上書きスクリプトがこれを変更する場合があります。"
 }

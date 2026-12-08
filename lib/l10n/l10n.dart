@@ -7849,40 +7849,40 @@ class AppLocalizations {
     );
   }
 
-  /// `{profile} sets no site detection, so Flint's setting runs`
+  /// `The YAML of {profile} sets no site detection, so Flint's setting runs`
   String setSnifferFromFlint(Object profile) {
     return Intl.message(
-      '$profile sets no site detection, so Flint\'s setting runs',
+      'The YAML of $profile sets no site detection, so Flint\'s setting runs',
       name: 'setSnifferFromFlint',
       desc: '',
       args: [profile],
     );
   }
 
-  /// `{profile} sets its own site detection, and it runs`
+  /// `The YAML of {profile} sets its own site detection, and it runs`
   String setSnifferFromProfile(Object profile) {
     return Intl.message(
-      '$profile sets its own site detection, and it runs',
+      'The YAML of $profile sets its own site detection, and it runs',
       name: 'setSnifferFromProfile',
       desc: '',
       args: [profile],
     );
   }
 
-  /// `{profile} sets its own site detection; Flint replaces it`
+  /// `The YAML of {profile} sets its own site detection; Flint replaces it`
   String setSnifferOverProfile(Object profile) {
     return Intl.message(
-      '$profile sets its own site detection; Flint replaces it',
+      'The YAML of $profile sets its own site detection; Flint replaces it',
       name: 'setSnifferOverProfile',
       desc: '',
       args: [profile],
     );
   }
 
-  /// `Site detection is off: {profile} has none either`
+  /// `Site detection is off: the YAML of {profile} has none either`
   String setSnifferNone(Object profile) {
     return Intl.message(
-      'Site detection is off: $profile has none either',
+      'Site detection is off: the YAML of $profile has none either',
       name: 'setSnifferNone',
       desc: '',
       args: [profile],
@@ -9336,10 +9336,10 @@ class AppLocalizations {
     );
   }
 
-  /// `{profile} turns site detection off, and Flint leaves it off`
+  /// `The YAML of {profile} turns site detection off, and Flint leaves it off`
   String setSnifferProfileOff(Object profile) {
     return Intl.message(
-      '$profile turns site detection off, and Flint leaves it off',
+      'The YAML of $profile turns site detection off, and Flint leaves it off',
       name: 'setSnifferProfileOff',
       desc: '',
       args: [profile],
@@ -9450,6 +9450,26 @@ class AppLocalizations {
     return Intl.message(
       'Check later',
       name: 'setNetMoveLater',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Last backup: {time}`
+  String setWebdavLastBackup(Object time) {
+    return Intl.message(
+      'Last backup: $time',
+      name: 'setWebdavLastBackup',
+      desc: '',
+      args: [time],
+    );
+  }
+
+  /// `The profile's override script may change this.`
+  String get setSnifferScriptNote {
+    return Intl.message(
+      'The profile\'s override script may change this.',
+      name: 'setSnifferScriptNote',
       desc: '',
       args: [],
     );

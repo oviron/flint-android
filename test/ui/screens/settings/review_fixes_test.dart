@@ -10,6 +10,8 @@ import 'package:flint/providers/database.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/settings/appearance.dart';
+import 'package:flint/ui/screens/settings/backup.dart';
+import 'package:flint/ui/screens/settings/providers.dart';
 import 'package:flint/ui/screens/settings/core_version.dart';
 import 'package:flint/ui/screens/settings/geodata.dart';
 import 'package:flint/ui/screens/settings/logging.dart';
@@ -404,5 +406,29 @@ void main() {
       expect(deleted, [1, 2]);
       expect(find.text('No scripts'), findsOneWidget);
     });
+  });
+
+  testWidgets('a linked WebDAV shows when the last backup was made', (
+    tester,
+  ) async {
+    final container = await pumpSettings(
+      tester,
+      const BackupView(),
+      overrides: {
+        davLastBackupProvider: davLastBackupProvider.overrideWith(
+          (_) async => DateTime.now().subtract(const Duration(days: 2)),
+        ),
+      },
+    );
+    container.read(davSettingProvider.notifier).value = const DAVProps(
+      uri: 'https://dav.example',
+      user: 'me',
+      password: 'p',
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Last backup: 2 days ago'), findsOneWidget);
+    // Let the connection check of the made-up server time out.
+    await tester.pump(const Duration(minutes: 2));
   });
 }

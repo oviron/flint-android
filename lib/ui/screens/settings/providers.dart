@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flint/common/common.dart';
+import 'package:flint/common/dav_client.dart';
 import 'package:flint/core/core.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
@@ -126,3 +127,12 @@ final logDirectoryProvider = FutureProvider.autoDispose<String?>(
 final appVersionProvider = Provider<String>(
   (ref) => globalState.packageInfo.version,
 );
+
+/// When the WebDAV backup was last written; null when unbound or unknown.
+final davLastBackupProvider = FutureProvider.autoDispose<DateTime?>((
+  ref,
+) async {
+  final dav = ref.watch(davSettingProvider);
+  if (dav == null) return null;
+  return DAVClient(dav).lastBackupTime();
+});

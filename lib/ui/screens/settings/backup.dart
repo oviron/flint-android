@@ -155,6 +155,7 @@ class _BackupViewState extends ConsumerState<BackupView> {
         await File(encrypted).safeDelete();
       }
     }, l.setBackupMake);
+    if (ok == true && mounted) ref.invalidate(davLastBackupProvider);
     if (ok == true) _done(l.setBackupDone);
   }
 
@@ -271,8 +272,15 @@ class _BackupViewState extends ConsumerState<BackupView> {
                             l.setWebdavHint,
                             style: IskraType.caption.copyWith(color: t.text2),
                           )
-                        else
+                        else ...[
                           _DavStatus(client: client!, uri: dav.uri),
+                          if (ref.watch(davLastBackupProvider).value
+                              case final last?)
+                            Text(
+                              l.setWebdavLastBackup(last.lastUpdateTimeDesc),
+                              style: IskraType.caption.copyWith(color: t.text2),
+                            ),
+                        ],
                       ],
                     ),
                   ),

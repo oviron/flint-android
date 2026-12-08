@@ -1,3 +1,4 @@
+import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
@@ -104,6 +105,9 @@ class SnifferView extends ConsumerWidget {
               profile.realLabel,
             ),
           ),
+          // The label reads the YAML; a script runs after it.
+          if (profile.overwriteType == OverwriteType.script)
+            SetHint(l.setSnifferScriptNote),
         ],
         SectionHeader(l.setSectionSnifferPolicy),
         IskraSegmented<SnifferPolicy>(

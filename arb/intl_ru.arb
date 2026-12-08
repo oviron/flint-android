@@ -1123,25 +1123,25 @@
   "setSnifferResetText": "Распознавание вернётся к значениям по умолчанию: включено, а профиль сохраняет своё.",
   "setSnifferEnable": "Распознавать сайт по трафику",
   "setSnifferEnableDesc": "Правила по доменам срабатывают, даже когда приложение подключается по IP: свой DNS в Chrome, QUIC, HTTP/3",
-  "setSnifferFromFlint": "В {profile} распознавание не задано — работает настройка Flint",
+  "setSnifferFromFlint": "В YAML {profile} распознавание не задано — работает настройка Flint",
   "@setSnifferFromFlint": {
     "placeholders": {
       "profile": {}
     }
   },
-  "setSnifferFromProfile": "В {profile} задано своё распознавание — работает оно",
+  "setSnifferFromProfile": "В YAML {profile} задано своё распознавание — работает оно",
   "@setSnifferFromProfile": {
     "placeholders": {
       "profile": {}
     }
   },
-  "setSnifferOverProfile": "В {profile} задано своё распознавание — Flint заменяет его",
+  "setSnifferOverProfile": "В YAML {profile} задано своё распознавание — Flint заменяет его",
   "@setSnifferOverProfile": {
     "placeholders": {
       "profile": {}
     }
   },
-  "setSnifferNone": "Распознавание выключено: в {profile} его тоже нет",
+  "setSnifferNone": "Распознавание выключено: в YAML {profile} его тоже нет",
   "@setSnifferNone": {
     "placeholders": {
       "profile": {}
@@ -1359,7 +1359,7 @@
   "setPasswordProfileText": "Профиль или его скрипт задаёт свои логины для порта, и ядро берёт их, а не пароль Flint.",
   "setAutoStartDesc": "И после обновления Flint",
   "setAccentRemove": "Убрать этот цвет",
-  "setSnifferProfileOff": "В {profile} распознавание выключено — Flint его не включает",
+  "setSnifferProfileOff": "В YAML {profile} распознавание выключено — Flint его не включает",
   "@setSnifferProfileOff": {
     "placeholders": {
       "profile": {}
@@ -1390,5 +1390,12 @@
     }
   },
   "setNetMoveEarlier": "Проверять раньше",
-  "setNetMoveLater": "Проверять позже"
+  "setNetMoveLater": "Проверять позже",
+  "setWebdavLastBackup": "Последняя копия: {time}",
+  "@setWebdavLastBackup": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "setSnifferScriptNote": "Скрипт переопределения профиля может это изменить."
 }

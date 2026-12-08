@@ -1123,25 +1123,25 @@
   "setSnifferResetText": "网站识别将恢复默认值：开启，配置保留自己的设置。",
   "setSnifferEnable": "根据流量识别网站",
   "setSnifferEnableDesc": "即使应用按 IP 连接，域名规则也能生效：Chrome 自带 DNS、QUIC、HTTP/3",
-  "setSnifferFromFlint": "{profile} 未设置网站识别，正在使用 Flint 的设置",
+  "setSnifferFromFlint": "{profile} 的 YAML 未设置网站识别，正在使用 Flint 的设置",
   "@setSnifferFromFlint": {
     "placeholders": {
       "profile": {}
     }
   },
-  "setSnifferFromProfile": "{profile} 设置了自己的网站识别，正在使用它",
+  "setSnifferFromProfile": "{profile} 的 YAML 设置了自己的网站识别，正在使用它",
   "@setSnifferFromProfile": {
     "placeholders": {
       "profile": {}
     }
   },
-  "setSnifferOverProfile": "{profile} 设置了自己的网站识别，Flint 正在替换它",
+  "setSnifferOverProfile": "{profile} 的 YAML 设置了自己的网站识别，Flint 正在替换它",
   "@setSnifferOverProfile": {
     "placeholders": {
       "profile": {}
     }
   },
-  "setSnifferNone": "网站识别已关闭：{profile} 中也没有",
+  "setSnifferNone": "网站识别已关闭：{profile} 的 YAML 中也没有",
   "@setSnifferNone": {
     "placeholders": {
       "profile": {}
@@ -1359,7 +1359,7 @@
   "setPasswordProfileText": "配置或其脚本为端口设置了自己的登录信息，内核会使用它们而不是 Flint 的密码。",
   "setAutoStartDesc": "Flint 更新后也会连接",
   "setAccentRemove": "移除此颜色",
-  "setSnifferProfileOff": "{profile} 关闭了网站识别，Flint 不会开启它",
+  "setSnifferProfileOff": "{profile} 的 YAML 关闭了网站识别，Flint 不会开启它",
   "@setSnifferProfileOff": {
     "placeholders": {
       "profile": {}
@@ -1390,5 +1390,12 @@
     }
   },
   "setNetMoveEarlier": "更早检查",
-  "setNetMoveLater": "更晚检查"
+  "setNetMoveLater": "更晚检查",
+  "setWebdavLastBackup": "上次备份：{time}",
+  "@setWebdavLastBackup": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "setSnifferScriptNote": "配置的覆写脚本可能会改变这一点。"
 }

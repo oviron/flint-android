@@ -1123,25 +1123,25 @@
   "setSnifferResetText": "Site detection goes back to its defaults: on, and the profile keeps its own.",
   "setSnifferEnable": "Detect the site from the traffic",
   "setSnifferEnableDesc": "Domain rules work even when an app connects by IP: Chrome's own DNS, QUIC, HTTP/3",
-  "setSnifferFromFlint": "{profile} sets no site detection, so Flint's setting runs",
+  "setSnifferFromFlint": "The YAML of {profile} sets no site detection, so Flint's setting runs",
   "@setSnifferFromFlint": {
     "placeholders": {
       "profile": {}
     }
   },
-  "setSnifferFromProfile": "{profile} sets its own site detection, and it runs",
+  "setSnifferFromProfile": "The YAML of {profile} sets its own site detection, and it runs",
   "@setSnifferFromProfile": {
     "placeholders": {
       "profile": {}
     }
   },
-  "setSnifferOverProfile": "{profile} sets its own site detection; Flint replaces it",
+  "setSnifferOverProfile": "The YAML of {profile} sets its own site detection; Flint replaces it",
   "@setSnifferOverProfile": {
     "placeholders": {
       "profile": {}
     }
   },
-  "setSnifferNone": "Site detection is off: {profile} has none either",
+  "setSnifferNone": "Site detection is off: the YAML of {profile} has none either",
   "@setSnifferNone": {
     "placeholders": {
       "profile": {}
@@ -1359,7 +1359,7 @@
   "setPasswordProfileText": "The profile or its script sets its own logins for the port, and the core uses them instead of Flint's password.",
   "setAutoStartDesc": "And after Flint updates",
   "setAccentRemove": "Remove this colour",
-  "setSnifferProfileOff": "{profile} turns site detection off, and Flint leaves it off",
+  "setSnifferProfileOff": "The YAML of {profile} turns site detection off, and Flint leaves it off",
   "@setSnifferProfileOff": {
     "placeholders": {
       "profile": {}
@@ -1390,5 +1390,12 @@
     }
   },
   "setNetMoveEarlier": "Check earlier",
-  "setNetMoveLater": "Check later"
+  "setNetMoveLater": "Check later",
+  "setWebdavLastBackup": "Last backup: {time}",
+  "@setWebdavLastBackup": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "setSnifferScriptNote": "The profile's override script may change this."
 }
