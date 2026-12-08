@@ -1,10 +1,10 @@
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/ui/screens/home/home_view.dart';
 import 'package:flutter/material.dart';
 
 import 'connection/connections.dart';
 import 'connection/requests.dart';
-import 'dashboard/dashboard.dart';
 import 'dns_queries.dart';
 import 'logs.dart';
 import 'profiles/profiles.dart';
@@ -32,7 +32,7 @@ class Navigation {
         icon: const Icon(Icons.space_dashboard),
         label: PageLabel.dashboard,
         builder: (_) =>
-            const DashboardView(key: GlobalObjectKey(PageLabel.dashboard)),
+            const HomeView(key: GlobalObjectKey(PageLabel.dashboard)),
       ),
       NavigationItem(
         icon: const Icon(Icons.article),

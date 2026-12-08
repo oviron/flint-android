@@ -140,7 +140,7 @@ extension ProfilesControllerExt on AppController {
     if (globalState.navigatorKey.currentState?.canPop() ?? false) {
       globalState.navigatorKey.currentState?.popUntil((route) => route.isFirst);
     }
-    toProfiles();
+    toPage(PageLabel.dashboard);
     final profile = await loadingRun(tag: LoadingTag.profiles, () async {
       return await Profile.normal(
         url: url,
@@ -163,7 +163,7 @@ extension ProfilesControllerExt on AppController {
     if (globalState.navigatorKey.currentState?.canPop() ?? false) {
       globalState.navigatorKey.currentState?.popUntil((route) => route.isFirst);
     }
-    toProfiles();
+    toPage(PageLabel.dashboard);
     final profile = await loadingRun(tag: LoadingTag.profiles, () async {
       final bytes = await _quickStartBytes(text);
       if (bytes == null) {
@@ -177,6 +177,44 @@ extension ProfilesControllerExt on AppController {
       putProfile(profile);
       await _connectAndVerifyQuickStart(profile);
     }
+  }
+
+  /// Turns pasted or scanned [raw] text into a saved profile, without moving
+  /// the screen or connecting. Throws [ProfileImportError] when it does not
+  /// import, so onboarding can say which step failed.
+  Future<Profile> importProfileText(String raw) async {
+    final text = raw.trim();
+    try {
+      if (isSubscriptionUrl(text)) {
+        return await Profile.normal(
+          url: text,
+          label: _getLabelFromURL(text),
+        ).update();
+      }
+      final bytes = await _quickStartBytes(text);
+      if (bytes == null) {
+        throw ProfileImportError(appLocalizations.quickStartNoServers);
+      }
+      return await Profile.normal(
+        label: _quickStartLabel(text),
+      ).saveFile(bytes);
+    } on ProfileImportError {
+      rethrow;
+    } catch (e) {
+      throw ProfileImportError(e.toString());
+    }
+  }
+
+  /// Saves an empty profile for someone who builds the nodes and rules
+  /// themselves.
+  Future<Profile?> addEmptyProfile(String label) async {
+    final profile = await loadingRun(tag: LoadingTag.profiles, () async {
+      return await Profile.normal(
+        label: label,
+      ).saveFile(Uint8List.fromList(utf8.encode('proxies: []\n')));
+    }, title: appLocalizations.addProfile);
+    if (profile != null) putProfile(profile);
+    return profile;
   }
 
   // Quick-start onboarding: a freshly pasted key auto-connects and the 204
@@ -217,7 +255,7 @@ extension ProfilesControllerExt on AppController {
     }
     if (globalState.navigatorKey.currentContext?.mounted != true) return;
     globalState.navigatorKey.currentState?.popUntil((route) => route.isFirst);
-    toProfiles();
+    toPage(PageLabel.dashboard);
     final profile = await loadingRun(tag: LoadingTag.profiles, () async {
       return await Profile.normal(label: platformFile?.name).saveFile(bytes);
     }, title: appLocalizations.addProfile);
@@ -253,4 +291,14 @@ extension ProfilesControllerExt on AppController {
       await profileFile.safeDelete(recursive: true);
     }
   }
+}
+
+/// Why pasted or scanned text did not become a profile.
+class ProfileImportError implements Exception {
+  final String reason;
+
+  const ProfileImportError(this.reason);
+
+  @override
+  String toString() => reason;
 }

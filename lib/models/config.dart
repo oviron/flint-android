@@ -36,35 +36,10 @@ const defaultAccessControlProps = AccessControlProps();
 const defaultNetworkRulesProps = NetworkRulesProps();
 const defaultThemeProps = ThemeProps(primaryColor: defaultPrimaryColor);
 
-const List<DashboardWidget> defaultDashboardWidgets = [
-  DashboardWidget.networkSpeed,
-  DashboardWidget.vpnButton,
-  DashboardWidget.outboundMode,
-  DashboardWidget.networkDetection,
-  DashboardWidget.trafficUsage,
-  DashboardWidget.intranetIp,
-];
-
-List<DashboardWidget> dashboardWidgetsSafeFormJson(
-  List<dynamic>? dashboardWidgets,
-) {
-  try {
-    return dashboardWidgets
-            ?.map((e) => $enumDecode(_$DashboardWidgetEnumMap, e))
-            .toList() ??
-        defaultDashboardWidgets;
-  } catch (_) {
-    return defaultDashboardWidgets;
-  }
-}
-
 @freezed
 abstract class AppSettingProps with _$AppSettingProps {
   const factory AppSettingProps({
     String? locale,
-    @Default(defaultDashboardWidgets)
-    @JsonKey(fromJson: dashboardWidgetsSafeFormJson)
-    List<DashboardWidget> dashboardWidgets,
     @Default(false) bool autoRun,
     @JsonKey(name: 'openLogs') @Default(false) bool inAppLogsEnabled,
     @Default(LogLevel.info) LogLevel logcatLevel,

@@ -354,47 +354,6 @@ final class ContentWidthProvider
 
 String _$contentWidthHash() => r'626641d3863c3fe686fcbcd6519c9ca505962a0b';
 
-@ProviderFor(dashboardState)
-const dashboardStateProvider = DashboardStateProvider._();
-
-final class DashboardStateProvider
-    extends $FunctionalProvider<DashboardState, DashboardState, DashboardState>
-    with $Provider<DashboardState> {
-  const DashboardStateProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'dashboardStateProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$dashboardStateHash();
-
-  @$internal
-  @override
-  $ProviderElement<DashboardState> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
-
-  @override
-  DashboardState create(Ref ref) {
-    return dashboardState(ref);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(DashboardState value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<DashboardState>(value),
-    );
-  }
-}
-
-String _$dashboardStateHash() => r'e8616e327c1b96658d917e4e4950f70ecb099d85';
-
 @ProviderFor(proxiesActionsState)
 const proxiesActionsStateProvider = ProxiesActionsStateProvider._();
 
@@ -1649,13 +1608,8 @@ final class GetProxyDescFamily extends $Family
 const checkIpProvider = CheckIpProvider._();
 
 final class CheckIpProvider
-    extends
-        $FunctionalProvider<
-          VM3<bool, int, bool>,
-          VM3<bool, int, bool>,
-          VM3<bool, int, bool>
-        >
-    with $Provider<VM3<bool, int, bool>> {
+    extends $FunctionalProvider<VM2<bool, int>, VM2<bool, int>, VM2<bool, int>>
+    with $Provider<VM2<bool, int>> {
   const CheckIpProvider._()
     : super(
         from: null,
@@ -1672,25 +1626,24 @@ final class CheckIpProvider
 
   @$internal
   @override
-  $ProviderElement<VM3<bool, int, bool>> $createElement(
-    $ProviderPointer pointer,
-  ) => $ProviderElement(pointer);
+  $ProviderElement<VM2<bool, int>> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
-  VM3<bool, int, bool> create(Ref ref) {
+  VM2<bool, int> create(Ref ref) {
     return checkIp(ref);
   }
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(VM3<bool, int, bool> value) {
+  Override overrideWithValue(VM2<bool, int> value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<VM3<bool, int, bool>>(value),
+      providerOverride: $SyncValueProvider<VM2<bool, int>>(value),
     );
   }
 }
 
-String _$checkIpHash() => r'7d8be66f0e8164bcf20c32659da2a4bea9893596';
+String _$checkIpHash() => r'e11c5e5957097038679cdb5b79ef9ecc4e41614b';
 
 @ProviderFor(genColorScheme)
 const genColorSchemeProvider = GenColorSchemeFamily._();

@@ -256,25 +256,6 @@ enum FunctionTag {
   saveSharedFile,
 }
 
-enum DashboardWidget {
-  networkSpeed(crossAxisCellCount: 8),
-  outboundModeV2(crossAxisCellCount: 8),
-  outboundMode(crossAxisCellCount: 4),
-  trafficUsage(crossAxisCellCount: 4),
-  networkDetection(crossAxisCellCount: 4),
-  vpnButton(crossAxisCellCount: 4, platforms: [SupportPlatform.Android]),
-  intranetIp(crossAxisCellCount: 4),
-  memoryInfo(crossAxisCellCount: 4);
-
-  final int crossAxisCellCount;
-  final List<SupportPlatform> platforms;
-
-  const DashboardWidget({
-    required this.crossAxisCellCount,
-    this.platforms = SupportPlatform.values,
-  });
-}
-
 enum GeodataLoader { standard, memconservative }
 
 enum IpType { residential, mobile, business, hosting }

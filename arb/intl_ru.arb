@@ -478,12 +478,6 @@
   "quickStartPasteHint": "Вставьте ссылку, QR или код от провайдера",
   "quickStartNoServers": "В том, что вы вставили, серверы не найдены",
   "quickStartImported": "Импортировано",
-  "quickStartVerifying": "Проверяем подключение...",
-  "quickStartVerified": "проверено",
-  "quickStartFailedTitle": "Не удалось выйти в интернет через этот ключ",
-  "quickStartFailedBody": "Ключ подключился, но страницы не открываются.",
-  "quickStartTryAgain": "Попробовать снова",
-  "quickStartUseDifferent": "Другой ключ",
   "routingLists": "Списки",
   "routingScenarios": "Сценарии",
   "routingApps": "Приложения",
@@ -721,7 +715,6 @@
   "libRunning": "Работает",
   "libNotAttached": "Выбранное {version} не подключилось",
   "libRunningUnknown": "Не удалось определить",
-  "libCore": "Ядро {version}",
   "libLoadFailed": "Выбранное {version} не загрузилось",
   "license": "Лицензия",
   "pirateIcon": "Иконка капитана Флинта",
@@ -802,5 +795,233 @@
   "powerDisconnect": "Отключить",
   "saveChangesTitle": "Сохранить изменения?",
   "actionDiscard": "Не сохранять",
-  "resetConfirmTitle": "Сбросить к значениям по умолчанию?"
+  "resetConfirmTitle": "Сбросить к значениям по умолчанию?",
+  "homeAppTitle": "Flint",
+  "homeDiagnostics": "Диагностика",
+  "homeOff": "Отключено",
+  "homeTapToConnect": "Нажмите, чтобы подключиться",
+  "homeTapManual": "Нажмите, чтобы включить до смены сети",
+  "homeConnectManual": "Включить вручную до смены сети",
+  "homeConnecting": "Подключаемся…",
+  "homeCancelConnect": "Отменить подключение",
+  "homeConnected": "Подключено",
+  "homeCheckingInternet": "Проверяем интернет…",
+  "homeVerified": "Проверено через VPN",
+  "homeNoInternet": "Нет интернета",
+  "homeTunnelOnFor": "Туннель включён · {time}",
+  "@homeTunnelOnFor": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "homePortWorks": "Порт {port} работает",
+  "@homePortWorks": {
+    "placeholders": {
+      "port": {}
+    }
+  },
+  "homeStopPort": "Остановить прокси-порт",
+  "homePortOnlyLink": "VPN выключен · режим «Только порт»",
+  "homeModeRule": "По правилам",
+  "homeModeRuleHint": "Как задано в профиле",
+  "homeModeGlobal": "Всё через прокси",
+  "homeModeGlobalHint": "Через выбранный узел",
+  "homeModeDirect": "Без прокси",
+  "homeModeDirectHint": "Напрямую, туннель остаётся",
+  "homeRuleOff": "Выключен правилом по сети: ",
+  "homeManualTitle": "Вручную до смены сети",
+  "homeManualVpnOn": "VPN включён вопреки правилу для ",
+  "homeManualVpnOff": "VPN выключен вопреки правилу для ",
+  "homeManualProfile": "Профиль выбран вручную для ",
+  "homeResumeAutomation": "Вернуть автоматику",
+  "homeNetworkWifi": "Wi‑Fi {name}",
+  "@homeNetworkWifi": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeNetworkWifiUnnamed": "Wi‑Fi",
+  "homeNetworkCellular": "мобильная сеть",
+  "homeNetworkEthernet": "Ethernet",
+  "homeNetworkNone": "нет сети",
+  "homeCheckFailedTitle": "Интернет через VPN не работает",
+  "homeCheckFailedText": "Сервер {name} не ответил.",
+  "@homeCheckFailedText": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeRetry": "Повторить",
+  "homeCoreFailedTitle": "Ядро не запустилось",
+  "homeCoreDownloaded": "Сейчас ядро {version} (скачанное).",
+  "@homeCoreDownloaded": {
+    "placeholders": {
+      "version": {}
+    }
+  },
+  "homeCoreRestart": "Перезапустить",
+  "homeCoreResetBundled": "Вернуть встроенное",
+  "homeCoreOpen": "Ядро",
+  "homeServer": "Сервер",
+  "homeRouteSection": "Маршрут",
+  "homeGroupSection": "Группа {name}",
+  "@homeGroupSection": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeGroupManual": "Вручную",
+  "homeGroupAuto": "Авто",
+  "homeGroupFallback": "Резерв",
+  "homeGroupBalance": "Балансировка",
+  "homeGroupRelay": "Цепочка",
+  "homeAllServers": "Все серверы",
+  "homeNoGroups": "Группы появятся, когда профиль загрузится",
+  "homeUpdatedAgo": "обновлён {when}",
+  "@homeUpdatedAgo": {
+    "placeholders": {
+      "when": {}
+    }
+  },
+  "homeUpdatedAgoTitle": "Обновлён {when}",
+  "@homeUpdatedAgoTitle": {
+    "placeholders": {
+      "when": {}
+    }
+  },
+  "homeAgoJustNow": "только что",
+  "homeAgoMinutes": "{count} мин назад",
+  "@homeAgoMinutes": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "homeAgoHours": "{count} ч назад",
+  "@homeAgoHours": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "homeAgoDays": "{count} дн. назад",
+  "@homeAgoDays": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "homeApplying": "применяем…",
+  "homeAdding": "добавляем профиль…",
+  "homeProfiles": "Профили",
+  "homeUpdateAll": "Обновить все",
+  "homeGroups": "{count, plural, one{{count} группа} few{{count} группы} many{{count} групп} other{{count} группы}}",
+  "@homeGroups": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "homeNodes": "{count, plural, one{{count} узел} few{{count} узла} many{{count} узлов} other{{count} узла}}",
+  "@homeNodes": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "homeUpdateFailed": "Не обновился: {reason}",
+  "@homeUpdateFailed": {
+    "placeholders": {
+      "reason": {}
+    }
+  },
+  "homeActive": "Активный",
+  "homeProfileActions": "Действия с {name}",
+  "@homeProfileActions": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeDrag": "Перетащить",
+  "homeAddProfile": "Добавить профиль",
+  "homeEdit": "Изменить",
+  "homeUpdate": "Обновить",
+  "homeCopyLink": "Скопировать ссылку",
+  "homeYaml": "YAML",
+  "homeExport": "Экспорт",
+  "homeDelete": "Удалить",
+  "homeDeleteTitle": "Удалить {name}?",
+  "@homeDeleteTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeDeleteText": "Профиль и его файл удалятся без возможности вернуть.",
+  "homeDeleteActiveText": "Это активный профиль. Активным станет {next}.",
+  "@homeDeleteActiveText": {
+    "placeholders": {
+      "next": {}
+    }
+  },
+  "homeDeleteLastText": "Это последний профиль: VPN выключится.",
+  "homeLinkCopied": "Ссылка скопирована",
+  "homeExported": "Профиль сохранён",
+  "homePasteClipboard": "Вставить из буфера",
+  "homeQr": "QR-код",
+  "homeQrHint": "Сканировать камерой",
+  "homeFile": "Файл",
+  "homeFileHint": "YAML-профиль с телефона",
+  "homeLink": "Ссылка",
+  "homeLinkHint": "Ввести адрес подписки вручную",
+  "homeEmptyProfile": "Пустой профиль",
+  "homeEmptyProfileHint": "Собрать узлы и правила самому",
+  "homeEmptyProfileName": "Новый профиль",
+  "homeClipboardNote": "Буфер обмена читается, только когда открыто это окно.",
+  "homeClipboardText": "Текст профиля",
+  "homeLinkField": "Ссылка или адрес подписки",
+  "homeLinkFieldHint": "vless://, https://…",
+  "homeAddByLink": "Добавить по ссылке",
+  "homeAdd": "Добавить",
+  "homeLinkInvalid": "Flint не нашёл здесь ссылку или профиль",
+  "homeOnboardTitle": "Добавьте профиль",
+  "homeOnboardText": "Ссылка на подписку или на сервер. Формат Flint определит сам.",
+  "homeClipboardHasLink": "В буфере есть ссылка",
+  "homePasteAndConnect": "Вставить и подключить",
+  "homeOtherWays": "Или другим способом",
+  "homeCheckingFirst": "Проверяем…",
+  "homeFirstConnect": "Первое подключение к {name}",
+  "@homeFirstConnect": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeStepLink": "Ссылка распознана",
+  "homeStepLinkFailed": "не распознана",
+  "homeStepPermission": "Разрешение Android",
+  "homeStepGranted": "выдано",
+  "homeStepNotGranted": "не выдано",
+  "homeStepTunnel": "Туннель",
+  "homeStepTunnelUp": "поднят",
+  "homeStepInternet": "Интернет через VPN",
+  "homeStepNoAnswer": "нет ответа",
+  "homeErrLinkTitle": "Ссылка не распознана",
+  "homeErrPermTitle": "Android не дал включить VPN",
+  "homeErrPermText": "Профиль сохранён. Разрешите Flint создать VPN-подключение.",
+  "homeErrCheckTitle": "Сервер не отвечает",
+  "homeErrCheckText": "Туннель поднялся, но {name} не ответил. Профиль сохранён, повторить можно и позже.",
+  "@homeErrCheckText": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeAllow": "Разрешить",
+  "homeLater": "Позже",
+  "homeQuota": "{used} из {total}",
+  "@homeQuota": {
+    "placeholders": {
+      "used": {},
+      "total": {}
+    }
+  },
+  "homeQuotaUntil": "до {date}",
+  "@homeQuotaUntil": {
+    "placeholders": {
+      "date": {}
+    }
+  }
 }

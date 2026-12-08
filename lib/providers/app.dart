@@ -320,6 +320,11 @@ class NetworkDetection extends _$NetworkDetection
   }
 
   void startCheck() {
+    // The tunnel went up or down since the last answer: that IP no longer
+    // says where traffic goes, so it must not show while the new check waits.
+    if (_preIsStart != null && ref.read(isStartProvider) != _preIsStart) {
+      state = state.copyWith(isLoading: true, ipInfo: null);
+    }
     debouncer.call(FunctionTag.checkIp, () {
       _checkIp();
     }, duration: commonDuration);
@@ -343,15 +348,16 @@ class NetworkDetection extends _$NetworkDetection
     final res = await request.checkIp(cancelToken: _cancelToken);
     commonPrint.log('checkIp res: $res');
     if (gen != _generation) return; // a newer _checkIp() has started
-    if (res.isError) {
-      state = state.copyWith(isLoading: true, ipInfo: null);
-      return;
-    }
-    final ipInfo = res.data;
-    if (ipInfo == null) return;
-    state = state.copyWith(isLoading: false, ipInfo: ipInfo);
+    state = checkedIp(res);
   }
 }
+
+/// What a finished IP check leaves. No answer is a result too: the check
+/// failed, it is not still running.
+NetworkDetectionState checkedIp(Result<IpInfo?> res) => NetworkDetectionState(
+  isLoading: false,
+  ipInfo: res.isError ? null : res.data,
+);
 
 List<Override> buildAppStateOverrides(AppState appState) {
   return [

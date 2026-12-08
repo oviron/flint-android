@@ -20,6 +20,7 @@ extension CoreControllerExt on AppController {
     final String message = result[0];
     if (message.isNotEmpty) {
       _ref.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
+      _ref.read(coreFailureProvider.notifier).report(message);
       final ctx = globalState.navigatorKey.currentContext;
       if (ctx?.mounted == true) {
         ctx!.showNotifier(message);
@@ -27,6 +28,7 @@ extension CoreControllerExt on AppController {
       return;
     }
     _ref.read(coreStatusProvider.notifier).value = CoreStatus.connected;
+    _ref.read(coreFailureProvider.notifier).clear();
   }
 
   Future<Result<bool>> _requestAdmin(bool enableTun) async {
