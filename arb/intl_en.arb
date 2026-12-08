@@ -929,5 +929,7 @@
     "placeholders": {
       "name": {}
     }
-  }
+  },
+  "srvRuleFileUnverifiable": "There is no way to check the core would take this list, so the file was not loaded",
+  "srvProviderNoAnswer": "The core did not confirm the load, so the file was not loaded"
 }

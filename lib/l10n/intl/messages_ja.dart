@@ -1124,6 +1124,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvProviderDone": m38,
     "srvProviderFromFile": MessageLookupByLibrary.simpleMessage("ファイルから"),
     "srvProviderLoaded": m39,
+    "srvProviderNoAnswer": MessageLookupByLibrary.simpleMessage(
+      "コアが読み込みを確認しなかったため、ファイルは読み込まれませんでした",
+    ),
     "srvProviderNodeCount": m40,
     "srvProviderProfileChanged": MessageLookupByLibrary.simpleMessage(
       "プロファイルが切り替わったため、ファイルは読み込まれませんでした",
@@ -1162,6 +1165,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "srvRuleFileUnconfirmed": MessageLookupByLibrary.simpleMessage(
       "コアが新しいリストを読み込んだことを確認できなかったため、元に戻しました",
+    ),
+    "srvRuleFileUnverifiable": MessageLookupByLibrary.simpleMessage(
+      "コアがこのリストを読み込むか確認できないため、ファイルは読み込みませんでした",
     ),
     "srvSearch": MessageLookupByLibrary.simpleMessage("検索"),
     "srvSearchClose": MessageLookupByLibrary.simpleMessage("検索を閉じる"),

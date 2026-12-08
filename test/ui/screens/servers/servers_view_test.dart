@@ -19,9 +19,13 @@ MemberRow _member(WidgetTester tester, String name) => tester.widget<MemberRow>(
 Finder _memberFinder(String name) =>
     find.byWidgetPredicate((w) => w is MemberRow && w.name == name);
 
+// Every head is built; one below the fold is still read for its state.
 AccordionGroup _head(WidgetTester tester, String name) =>
     tester.widget<AccordionGroup>(
-      find.byWidgetPredicate((w) => w is AccordionGroup && w.name == name),
+      find.byWidgetPredicate(
+        (w) => w is AccordionGroup && w.name == name,
+        skipOffstage: false,
+      ),
     );
 
 Future<void> _openGroup(WidgetTester tester, String summary) async {
@@ -574,5 +578,32 @@ void main() {
   testWidgets('the open group says how to test one node', (tester) async {
     await pumpServers(tester, const ServersView(), actions: actions);
     expect(find.text('Tap a latency to test that node alone.'), findsOneWidget);
+  });
+
+  testWidgets('route links take a 48 px touch, the clear the full field', (
+    tester,
+  ) async {
+    await pumpServers(tester, const ServersView(), actions: actions);
+    final link = find.ancestor(
+      of: find.descendant(
+        of: find.byType(RouteStrip),
+        matching: find.text('auto'),
+      ),
+      matching: find.byType(InkWell),
+    );
+    expect(tester.getSize(link.first).height, greaterThanOrEqualTo(48));
+    await tester.tap(find.byTooltip('Search'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), 'x');
+    await tester.pumpAndSettle();
+    final ink = find.descendant(
+      of: find.byType(ServersSearchBar),
+      matching: find.byWidgetPredicate(
+        (w) => w is InkResponse && w is! InkWell,
+      ),
+    );
+    // 48 wide; as tall as the inside of the 48 px field's border.
+    expect(tester.getSize(ink.first).width, greaterThanOrEqualTo(48));
+    expect(tester.getSize(ink.first).height, greaterThanOrEqualTo(44));
   });
 }

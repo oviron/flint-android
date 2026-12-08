@@ -374,7 +374,7 @@ class _IskraSearchFieldState extends State<IskraSearchField> {
                 onTap: _clear,
                 radius: 22,
                 child: SizedBox.square(
-                  dimension: 44,
+                  dimension: IskraSize.touch,
                   child: Center(
                     child: IskraIcon(
                       IskraIcons.close,

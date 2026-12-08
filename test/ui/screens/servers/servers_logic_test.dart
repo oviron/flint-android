@@ -211,7 +211,23 @@ void main() {
     const json = (behavior: 'domain', format: 'json', fallback: 0);
     expect(canSideLoad(p('Rule', '/data/p'), spec: text), isTrue);
     expect(canSideLoad(p('Rule', '/data/p'), spec: yaml), isTrue);
-    expect(canSideLoad(p('Rule', '/data/p'), spec: mrs), isTrue);
+    // An mrs list only where its load can be confirmed: a file provider
+    // without an inline fallback.
+    expect(canSideLoad(p('Rule', '/data/p'), spec: mrs), isFalse);
+    expect(
+      canSideLoad(
+        p('Rule', '/data/p').copyWith(vehicleType: 'File'),
+        spec: mrs,
+      ),
+      isTrue,
+    );
+    expect(
+      canSideLoad(
+        p('Rule', '/data/p').copyWith(vehicleType: 'File'),
+        spec: (behavior: 'domain', format: 'mrs', fallback: 2),
+      ),
+      isFalse,
+    );
     expect(canSideLoad(p('Rule', '/data/p'), spec: json), isFalse);
     expect(canSideLoad(p('Rule', '/data/p')), isFalse);
     expect(canSideLoad(p('Rule', null), spec: text), isFalse);
@@ -405,6 +421,16 @@ void main() {
       expect(ruleSetEntries('payload:\n', 'yaml'), isEmpty);
     });
 
+    test('a head with a comment is a head, as the core reads it', () {
+      expect(ruleSetEntries('payload: # domains\n  - new.example\n', 'yaml'), [
+        'new.example',
+      ]);
+      expect(
+        ruleSetEntries('# list\nrules: # typed\n  - DOMAIN,a.test\n', 'yaml'),
+        ['DOMAIN,a.test'],
+      );
+    });
+
     test('a one-line YAML list is no list, as the core reads it', () {
       // mihomo reads YAML rule files line by line after a head line.
       expect(ruleSetEntries('payload: [new.example]\n', 'yaml'), isNull);
@@ -445,12 +471,14 @@ void main() {
       Uint8List? current,
       RuleSetState? after,
       bool afterNull = false,
+      bool fileVehicle = true,
     }) async {
       final steps = <String>[];
       var reads = 0;
       final message = await importRuleFile(
         bytes: bytes ?? mixed,
         spec: withSpec,
+        fileVehicle: fileVehicle,
         readCurrent: () async => current,
         write: (b) async => steps.add(
           'write ${withSpec?.format == 'mrs' ? '${b.length} bytes' : utf8.decode(b).trim()}',
@@ -466,6 +494,7 @@ void main() {
         empty: 'empty',
         partial: (held, total) => 'took $held of $total',
         unconfirmed: 'unconfirmed',
+        unverifiable: 'unverifiable',
         refused: 'refused',
       );
       return (message, steps);
@@ -569,6 +598,31 @@ void main() {
         );
         expect(message, 'unconfirmed');
         expect(steps, ['write 7 bytes', 'reapply', 'write 5 bytes', 'reapply']);
+      });
+
+      test('a provider with a fallback cannot confirm an mrs load', () async {
+        // Two fallback rules, of which the core takes one: a damaged list
+        // would leave that one rule, and the count proves nothing.
+        final (message, steps) = await run(
+          withSpec: (behavior: 'ipcidr', format: 'mrs', fallback: 2),
+          bytes: valid,
+          current: previous,
+          after: (count: 1, updatedAt: loaded),
+        );
+        expect(message, 'unverifiable');
+        expect(steps, isEmpty, reason: 'the working file stays');
+      });
+
+      test('an HTTP provider cannot confirm an mrs load', () async {
+        // It downloads its list when the file does not parse.
+        final (message, steps) = await run(
+          withSpec: mrs,
+          bytes: valid,
+          current: previous,
+          fileVehicle: false,
+        );
+        expect(message, 'unverifiable');
+        expect(steps, isEmpty);
       });
 
       test('a file that is no mrs never touches the disk', () async {
@@ -685,6 +739,44 @@ void main() {
       );
       expect(message, 'Bad state: core gone');
       expect(locks.isBusy('blanc'), isFalse);
+    });
+  });
+
+  group('sideLoadConfirmed', () {
+    final bytes = Uint8List.fromList(utf8.encode('proxies: []'));
+    final before = DateTime(2026, 1, 1);
+    final loaded = DateTime(2026, 1, 2);
+
+    Future<String> run({
+      String answer = '',
+      DateTime? after,
+      bool afterNull = false,
+    }) {
+      var reads = 0;
+      return sideLoadConfirmed(
+        bytes: bytes,
+        loadedAt: () async {
+          if (reads++ == 0) return before;
+          return afterNull ? null : after ?? loaded;
+        },
+        load: (_) async => answer,
+        noAnswer: 'no answer',
+      );
+    }
+
+    test('a load the core made is confirmed by its load time', () async {
+      expect(await run(), isEmpty);
+    });
+
+    test('an empty answer with nothing loaded is no success', () async {
+      // The core service went away: the call came back empty and the
+      // provider kept its old load time.
+      expect(await run(after: before), 'no answer');
+      expect(await run(afterNull: true), 'no answer');
+    });
+
+    test('a refusal is passed on', () async {
+      expect(await run(answer: 'bad yaml'), 'bad yaml');
     });
   });
 }

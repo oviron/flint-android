@@ -929,5 +929,7 @@
     "placeholders": {
       "name": {}
     }
-  }
+  },
+  "srvRuleFileUnverifiable": "コアがこのリストを読み込むか確認できないため、ファイルは読み込みませんでした",
+  "srvProviderNoAnswer": "コアが読み込みを確認しなかったため、ファイルは読み込まれませんでした"
 }

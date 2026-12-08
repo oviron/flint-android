@@ -929,5 +929,7 @@
     "placeholders": {
       "name": {}
     }
-  }
+  },
+  "srvRuleFileUnverifiable": "无法确认内核会采用此列表，因此未加载文件",
+  "srvProviderNoAnswer": "内核未确认加载，文件未加载"
 }

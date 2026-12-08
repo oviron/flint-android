@@ -1017,6 +1017,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvProviderDone": m38,
     "srvProviderFromFile": MessageLookupByLibrary.simpleMessage("从文件"),
     "srvProviderLoaded": m39,
+    "srvProviderNoAnswer": MessageLookupByLibrary.simpleMessage(
+      "内核未确认加载，文件未加载",
+    ),
     "srvProviderNodeCount": m40,
     "srvProviderProfileChanged": MessageLookupByLibrary.simpleMessage(
       "配置已切换，文件未加载",
@@ -1049,6 +1052,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "srvRuleFileUnconfirmed": MessageLookupByLibrary.simpleMessage(
       "内核未确认已采用新列表，因此已恢复原列表",
+    ),
+    "srvRuleFileUnverifiable": MessageLookupByLibrary.simpleMessage(
+      "无法确认内核会采用此列表，因此未加载文件",
     ),
     "srvSearch": MessageLookupByLibrary.simpleMessage("搜索"),
     "srvSearchClose": MessageLookupByLibrary.simpleMessage("关闭搜索"),

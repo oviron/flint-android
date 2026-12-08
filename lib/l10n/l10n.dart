@@ -6795,6 +6795,26 @@ class AppLocalizations {
       args: [name],
     );
   }
+
+  /// `There is no way to check the core would take this list, so the file was not loaded`
+  String get srvRuleFileUnverifiable {
+    return Intl.message(
+      'There is no way to check the core would take this list, so the file was not loaded',
+      name: 'srvRuleFileUnverifiable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The core did not confirm the load, so the file was not loaded`
+  String get srvProviderNoAnswer {
+    return Intl.message(
+      'The core did not confirm the load, so the file was not loaded',
+      name: 'srvProviderNoAnswer',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

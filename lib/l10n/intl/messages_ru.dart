@@ -1447,6 +1447,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvProviderDone": m38,
     "srvProviderFromFile": MessageLookupByLibrary.simpleMessage("Из файла"),
     "srvProviderLoaded": m39,
+    "srvProviderNoAnswer": MessageLookupByLibrary.simpleMessage(
+      "Ядро не подтвердило загрузку, файл не загружен",
+    ),
     "srvProviderNodeCount": m40,
     "srvProviderProfileChanged": MessageLookupByLibrary.simpleMessage(
       "Профиль сменился, файл не загружен",
@@ -1489,6 +1492,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "srvRuleFileUnconfirmed": MessageLookupByLibrary.simpleMessage(
       "Ядро не подтвердило, что взяло новый список, поэтому вернули прежний",
+    ),
+    "srvRuleFileUnverifiable": MessageLookupByLibrary.simpleMessage(
+      "Не удалось проверить, что ядро возьмёт этот список, поэтому файл не загружен",
     ),
     "srvSearch": MessageLookupByLibrary.simpleMessage("Поиск"),
     "srvSearchClose": MessageLookupByLibrary.simpleMessage("Закрыть поиск"),

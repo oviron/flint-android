@@ -176,12 +176,17 @@ class _AppServersActions extends ServersActions {
       },
       load: (bytes, pinned) => rules
           ? _importRules(provider, bytes, pinned: pinned)
-          : sideLoadProviderData(
+          : sideLoadConfirmed(
               bytes: bytes,
+              loadedAt: () async => (await coreController.getExternalProvider(
+                provider.name,
+                provider.type,
+              ))?.updateAt,
               load: (data) => coreController.sideLoadExternalProvider(
                 providerName: provider.name,
                 data: data,
               ),
+              noAnswer: appLocalizations.srvProviderNoAnswer,
             ),
       changed: appLocalizations.srvProviderProfileChanged,
     );
@@ -213,6 +218,7 @@ class _AppServersActions extends ServersActions {
     return importRuleFile(
       bytes: bytes,
       spec: ruleSetSpec(config, provider.name),
+      fileVehicle: provider.vehicleType == 'File',
       readCurrent: () async =>
           await file.exists() ? await file.readAsBytes() : null,
       write: (bytes) => _writeAtomic(file, bytes),
@@ -229,6 +235,7 @@ class _AppServersActions extends ServersActions {
             : (count: held.count, updatedAt: held.updateAt);
       },
       unconfirmed: l10n.srvRuleFileUnconfirmed,
+      unverifiable: l10n.srvRuleFileUnverifiable,
       notList: l10n.srvRuleFileNotList,
       empty: l10n.srvRuleFileEmpty,
       partial: l10n.srvRuleFilePartial,

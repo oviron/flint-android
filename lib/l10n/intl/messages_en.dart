@@ -1369,6 +1369,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvProviderDone": m38,
     "srvProviderFromFile": MessageLookupByLibrary.simpleMessage("From file"),
     "srvProviderLoaded": m39,
+    "srvProviderNoAnswer": MessageLookupByLibrary.simpleMessage(
+      "The core did not confirm the load, so the file was not loaded",
+    ),
     "srvProviderNodeCount": m40,
     "srvProviderProfileChanged": MessageLookupByLibrary.simpleMessage(
       "The profile changed, so the file was not loaded",
@@ -1409,6 +1412,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "srvRuleFileUnconfirmed": MessageLookupByLibrary.simpleMessage(
       "The core did not confirm it took the new list, so the previous one is back",
+    ),
+    "srvRuleFileUnverifiable": MessageLookupByLibrary.simpleMessage(
+      "There is no way to check the core would take this list, so the file was not loaded",
     ),
     "srvSearch": MessageLookupByLibrary.simpleMessage("Search"),
     "srvSearchClose": MessageLookupByLibrary.simpleMessage("Close search"),

@@ -611,7 +611,8 @@ class RouteStrip extends StatelessWidget {
     final t = context.iskra;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      // The links' 48 px hit areas take 8 px each side of the 32 px pills.
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: t.surface,
         borderRadius: IskraRadius.all(IskraRadius.l),
@@ -648,7 +649,7 @@ class _StripLink extends StatelessWidget {
           onTap: link.onTap,
           customBorder: const StadiumBorder(),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
+            padding: const EdgeInsets.symmetric(vertical: 8),
             child: Container(
               height: 32,
               padding: const EdgeInsets.symmetric(horizontal: 8),

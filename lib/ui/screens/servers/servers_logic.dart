@@ -157,16 +157,49 @@ Color quotaTone(IskraTokens t, double used) {
 }
 
 /// Whether a provider can be loaded from a file: it has a file, and a rule
-/// provider is in a format the core reads from a file (`yaml`, `text`,
-/// `mrs`), known from the config the core runs ([spec]).
+/// provider is in a format the core reads from a file, known from the config
+/// the core runs ([spec]): `yaml` and `text`, whose entries the app counts,
+/// or `mrs` when its load can be confirmed ([mrsVerifiable]).
 bool canSideLoad(ExternalProvider provider, {RuleSetSpec? spec}) {
   if ((provider.path ?? '').isEmpty) return false;
   return switch (provider.type) {
     'Proxy' => true,
     'Rule' =>
-      spec != null && const {'yaml', 'text', 'mrs'}.contains(spec.format),
+      spec != null &&
+          (const {'yaml', 'text'}.contains(spec.format) ||
+              spec.format == 'mrs' && mrsVerifiable(provider, spec)),
     _ => false,
   };
+}
+
+/// An `mrs` list is compressed, and the app cannot read its rules or their
+/// number; the core reports only a count. That count proves the new file
+/// only when nothing else can fill the provider: a file provider (an HTTP
+/// one downloads its list when the file does not parse) with no inline
+/// `payload` fallback. Any other `mrs` load cannot be checked, so it is not
+/// offered.
+bool mrsVerifiable(ExternalProvider provider, RuleSetSpec spec) =>
+    provider.vehicleType == 'File' && spec.fallback == 0;
+
+/// Hands a picked file to a node provider and confirms the core took it:
+/// the core answers '' both when it loaded the file and when no answer came
+/// (a service that went away), so success also needs the provider's load
+/// time ([loadedAt]) to move, which the core's side-load does even for an
+/// identical file. Returns the refusal, [noAnswer], or ''.
+Future<String> sideLoadConfirmed({
+  required Uint8List bytes,
+  required Future<DateTime?> Function() loadedAt,
+  required Future<String> Function(String data) load,
+  required String noAnswer,
+}) async {
+  final before = await loadedAt();
+  final refused = await sideLoadProviderData(bytes: bytes, load: load);
+  if (refused.isNotEmpty) return refused;
+  final after = await loadedAt();
+  if (after == null || before != null && !after.isAfter(before)) {
+    return noAnswer;
+  }
+  return '';
 }
 
 /// Hands a picked file to the core; returns the refusal, or ''.
@@ -225,14 +258,13 @@ RuleSetSpec? ruleSetSpec(Object? config, String name) {
   );
 }
 
-final _yamlHead = RegExp(r'^(payload|rules)\s*:\s*$');
-
 /// The entries the core will try, read the way mihomo 1.19 reads a rule
 /// file (`rules/provider/provider.go`): `text` is one entry per line without
-/// blank, `#` and `//` lines; `yaml` is read line by line after a
-/// `payload:` or `rules:` head line, each `- entry` line on its own, so a
-/// one-line flow list (`payload: [a]`) is no list to it. Null when the file
-/// is no such list; empty when it holds no entries.
+/// blank, `#` and `//` lines; `yaml` is read line by line: the head is the
+/// first line that, followed by `  - ''`, is YAML with a `payload` or
+/// `rules` list (so `payload: # domains` is one and the one-line flow list
+/// `payload: [a]` is not), then each line is read under that head on its
+/// own. Null when the file is no such list; empty when it holds no entries.
 List<String>? ruleSetEntries(String text, String format) {
   final lines = const LineSplitter().convert(text);
   switch (format) {
@@ -252,24 +284,34 @@ List<String>? ruleSetEntries(String text, String format) {
         final trimmed = line.trim();
         if (trimmed.isEmpty || trimmed.startsWith('#')) continue;
         if (head == null) {
-          if (_yamlHead.hasMatch(trimmed)) head = line;
+          if (_ruleLists(line, "  - ''").isNotEmpty) head = line;
           continue;
         }
-        final Object? doc;
-        try {
-          doc = loadYaml('$head\n$line');
-        } on Exception {
-          continue;
-        }
-        final list = doc is Map ? doc[head.trim().split(':').first] : null;
-        if (list is List && list.isNotEmpty && '${list.first ?? ''}' != '') {
-          entries.add('${list.first}');
-        }
+        final lists = _ruleLists(head, line);
+        // As mihomo: `payload` wins over `rules` when a line fills both.
+        final entry = lists.lastOrNull?.firstOrNull;
+        if (entry != null && '$entry' != '') entries.add('$entry');
       }
       return head == null ? null : entries;
     default:
       return null;
   }
+}
+
+/// The non-empty `rules` and `payload` lists, in that order, of [head]
+/// followed by [line] read as YAML; none when it is not.
+List<List<Object?>> _ruleLists(String head, String line) {
+  final Object? doc;
+  try {
+    doc = loadYaml('$head\n$line');
+  } on Exception {
+    return const [];
+  }
+  if (doc is! Map) return const [];
+  return [
+    for (final key in const ['rules', 'payload'])
+      if (doc[key] case final List<Object?> list when list.isNotEmpty) list,
+  ];
 }
 
 /// A binary `mrs` list is a zstd frame (mihomo compresses its `MRS\x01`
@@ -294,11 +336,14 @@ typedef RuleSetState = ({int count, DateTime updatedAt});
 ///   entries (a dropped rule would send its traffic by the next rule);
 /// - the count is not that of the inline fallback, which the core keeps when
 ///   the file does not parse: the app cannot tell the two apart then.
-/// Otherwise the previous file comes back (or the new one goes), the profile
+/// An `mrs` list goes only to a file provider without a fallback
+/// ([fileVehicle], [mrsVerifiable]); any other is [unverifiable] before the
+/// disk is touched. Otherwise the previous file comes back (or the new one goes), the profile
 /// is applied again, and the answer says why.
 Future<String> importRuleFile({
   required Uint8List bytes,
   required RuleSetSpec? spec,
+  required bool fileVehicle,
   required Future<Uint8List?> Function() readCurrent,
   required Future<void> Function(Uint8List bytes) write,
   required Future<void> Function() removeFile,
@@ -308,11 +353,14 @@ Future<String> importRuleFile({
   required String empty,
   required String Function(int held, int total) partial,
   required String unconfirmed,
+  required String unverifiable,
   required String refused,
 }) async {
   if (spec == null) return notList;
   final int? expected;
   if (spec.format == 'mrs') {
+    // Only a file provider without a fallback has no source but this file.
+    if (!fileVehicle || spec.fallback > 0) return unverifiable;
     if (!looksLikeMrs(bytes)) return notList;
     expected = null;
   } else {
