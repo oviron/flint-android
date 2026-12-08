@@ -9,6 +9,7 @@ import 'package:flint/database/database.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/checked_write.dart';
 import 'package:flint/profile_routing/override_order.dart';
+import 'package:flint/profile_routing/profile_patch.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/database.dart';
@@ -154,16 +155,28 @@ abstract class ProfileEditRepo {
   });
 }
 
-/// [ProfileEditRepo.edit] over the routing model of the profile.
-/// [check] sees the file first and may throw [EditRefused].
+/// [ProfileEditRepo.edit] over the routing model of the profile, written
+/// as a patch of only what [change] touched ([patchProfile]): rules, tunnel
+/// apps and everything else stay byte for byte. [renamed] names the node or
+/// group the change renamed, so the rule lines that name it follow. [check]
+/// sees the file first and may throw [EditRefused].
 Future<ProfileEdit> editModel(
   ProfileEditRepo repo,
   int profileId,
   RoutingModel? Function(RoutingModel model) change, {
   void Function(String yaml)? check,
+  Map<String, String> renamed = const {},
 }) => repo.edit(profileId, (yaml) {
   check?.call(yaml);
-  return change(RoutingModel.fromYaml(yaml))?.toYaml(yaml);
+  final model = RoutingModel.fromYaml(yaml);
+  final next = change(model);
+  if (next == null) return null;
+  return patchProfile(
+    yaml,
+    before: model.toYaml(yaml),
+    after: next.toYaml(yaml),
+    renamed: renamed,
+  );
 });
 
 final profileEditRepoProvider = Provider<ProfileEditRepo>(

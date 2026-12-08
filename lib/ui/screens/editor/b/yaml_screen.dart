@@ -494,29 +494,37 @@ class NodeYamlScreen extends ConsumerWidget {
         final map = parsed.map;
         if (map == null) return YamlSave.failed(parsed.error!);
         final name = map['name'] as String;
-        final result = await editModel(repo, profileId, (model) {
-          if (takenNames(model, except: nodeName).contains(name)) {
-            throw EditRefused(l10n.edBErrNameTaken);
-          }
-          final was = stored;
-          if (nodeName != null && was != null) {
-            final now = model.servers.whereType<NodeSource>().where(
-              (s) => s.name == nodeName,
-            );
-            if (now.isEmpty ||
-                !const DeepCollectionEquality().equals(now.first.proxy, was)) {
-              throw EditRefused(l10n.edBNodeChangedMeanwhile);
+        final result = await editModel(
+          repo,
+          profileId,
+          (model) {
+            if (takenNames(model, except: nodeName).contains(name)) {
+              throw EditRefused(l10n.edBErrNameTaken);
             }
-          }
-          return nodeName == null
-              ? model.copyWith(
-                  servers: [
-                    ...model.servers,
-                    ServerSource.node(name: name, proxy: map),
-                  ],
-                )
-              : model.updateNode(nodeName!, map);
-        });
+            final was = stored;
+            if (nodeName != null && was != null) {
+              final now = model.servers.whereType<NodeSource>().where(
+                (s) => s.name == nodeName,
+              );
+              if (now.isEmpty ||
+                  !const DeepCollectionEquality().equals(
+                    now.first.proxy,
+                    was,
+                  )) {
+                throw EditRefused(l10n.edBNodeChangedMeanwhile);
+              }
+            }
+            return nodeName == null
+                ? model.copyWith(
+                    servers: [
+                      ...model.servers,
+                      ServerSource.node(name: name, proxy: map),
+                    ],
+                  )
+                : model.updateNode(nodeName!, map);
+          },
+          renamed: {if (nodeName != null && nodeName != name) nodeName!: name},
+        );
         final error = editRefusalText(l10n, result);
         return error == null
             ? YamlSave.saved(close: true, result: map)
@@ -569,7 +577,7 @@ class GroupYamlScreen extends ConsumerWidget {
             RawGroup(GroupSpec(map)),
             original: group.name,
           );
-        });
+        }, renamed: {if (group.name != name) group.name: name});
         final error = editRefusalText(l10n, result);
         return error == null
             ? const YamlSave.saved(close: true)

@@ -250,6 +250,16 @@ void main() {
       const NodeFormScreen(profileId: sampleProfileId, nodeName: 'ru-up'),
       repo: repo,
     );
+    await tester.enterText(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text('Порт'),
+          matching: find.byType(IskraTextField),
+        ),
+        matching: find.byType(TextField),
+      ),
+      '444',
+    );
     await tester.tap(find.text('Сохранить'));
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
@@ -687,5 +697,28 @@ rules:
     expect(video.extra['include-all-proxies'], isTrue);
     expect(video.filter, '^ru');
     expect(repo.yaml, isNot(contains('proxies: []')));
+  });
+
+  testWidgets('Reality keys are hidden in their sheet until asked', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo();
+    await pumpEditorScreen(
+      tester,
+      const NodeFormScreen(profileId: sampleProfileId, nodeName: 'qde-xhttp'),
+      repo: repo,
+    );
+    await tester.tap(find.text('Reality'));
+    await tester.pumpAndSettle();
+    TextField field() => tester.widget<TextField>(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byType(TextField),
+      ),
+    );
+    expect(field().obscureText, isTrue);
+    await tester.tap(find.byTooltip('Показать Публичный ключ'));
+    await tester.pump();
+    expect(field().obscureText, isFalse);
   });
 }

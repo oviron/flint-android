@@ -927,12 +927,14 @@ GroupSpec _smartToSpec(SmartGroup g, GroupSpec? base) {
             hidden: g.hidden,
             tolerance: g.tolerance,
           );
-  // A group fed by providers alone lists no proxies: drop any it had, e.g.
-  // after the form switched it from picked nodes to a subscription.
-  final providerOnly = g.use.isNotEmpty && g.members.isEmpty;
-  if (g.extra.isEmpty && !providerOnly) return spec;
+  // A group fed by providers or `include-all*` alone lists no proxies: drop
+  // any it had, e.g. after the form switched it to a subscription or the
+  // last picked node was removed from a dynamic group.
+  final noListed =
+      g.members.isEmpty && (g.use.isNotEmpty || groupIncludesAll(g));
+  if (g.extra.isEmpty && !noListed) return spec;
   final m = Map<String, dynamic>.of(spec.raw);
-  if (providerOnly) m.remove('proxies');
+  if (noListed) m.remove('proxies');
   g.extra.forEach((k, v) => m[k] = v);
   return GroupSpec(m);
 }

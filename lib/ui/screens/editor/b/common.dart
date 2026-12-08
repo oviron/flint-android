@@ -2,6 +2,7 @@ import 'package:flint/common/navigator.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/profile_routing/override_targets.dart';
+import 'package:flint/profile_routing/profile_patch.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
@@ -89,6 +90,7 @@ Future<String?> showTextSheet(
   String? hint,
   String? helper,
   bool mono = false,
+  bool secret = false,
   int? maxLines = 1,
   TextInputType? keyboardType,
   List<TextInputFormatter>? inputFormatters,
@@ -102,6 +104,7 @@ Future<String?> showTextSheet(
       hint: hint,
       helper: helper,
       mono: mono,
+      secret: secret,
       maxLines: maxLines,
       keyboardType: keyboardType,
       inputFormatters: inputFormatters,
@@ -115,6 +118,9 @@ class _TextSheetBody extends StatefulWidget {
   final String? hint;
   final String? helper;
   final bool mono;
+
+  /// Hidden until the eye is tapped.
+  final bool secret;
   final int? maxLines;
   final TextInputType? keyboardType;
   final List<TextInputFormatter>? inputFormatters;
@@ -125,6 +131,7 @@ class _TextSheetBody extends StatefulWidget {
     this.hint,
     this.helper,
     required this.mono,
+    required this.secret,
     required this.maxLines,
     this.keyboardType,
     this.inputFormatters,
@@ -136,6 +143,7 @@ class _TextSheetBody extends StatefulWidget {
 
 class _TextSheetBodyState extends State<_TextSheetBody> {
   late final _controller = TextEditingController(text: widget.initial);
+  bool _shown = false;
 
   @override
   void dispose() {
@@ -158,6 +166,17 @@ class _TextSheetBodyState extends State<_TextSheetBody> {
           hint: widget.hint,
           helper: widget.helper,
           mono: widget.mono,
+          obscure: widget.secret && !_shown,
+          trailing: widget.secret
+              ? IskraIconButton(
+                  icon: _shown ? IskraIcons.eyeOff : IskraIcons.eye,
+                  tooltip: _shown
+                      ? l10n.edBHideField(widget.label)
+                      : l10n.edBShowField(widget.label),
+                  variant: IskraIconButtonVariant.muted,
+                  onPressed: () => setState(() => _shown = !_shown),
+                )
+              : null,
           maxLines: widget.maxLines,
           autofocus: true,
           keyboardType: widget.keyboardType,
@@ -237,7 +256,17 @@ Future<bool> writeUndoable(
   context,
   repo,
   profileId,
-  change: (yaml) => change(RoutingModel.fromYaml(yaml), yaml)?.toYaml(yaml),
+  change: (yaml) {
+    final model = RoutingModel.fromYaml(yaml);
+    final next = change(model, yaml);
+    if (next == null) return null;
+    // Only what the change touched is written.
+    return patchProfile(
+      yaml,
+      before: model.toYaml(yaml),
+      after: next.toYaml(yaml),
+    );
+  },
   message: message,
   onUndone: onUndone,
 );

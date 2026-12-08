@@ -2,6 +2,7 @@ import 'package:flint/common/datetime.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/model_edits.dart';
+import 'package:flint/profile_routing/profile_patch.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
@@ -170,7 +171,15 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
           throw EditRefused(l10n.routingDeleteInUse);
         }
       }
-      return saveListYaml(current, list, originalId: originalId);
+      // Only the list (and, for a rename, the rule lines naming it) changes.
+      return patchProfile(
+        current,
+        before: RoutingModel.fromYaml(current).toYaml(current),
+        after: saveListYaml(current, list, originalId: originalId),
+        renamedLists: {
+          if (originalId != null && originalId != id) originalId: id,
+        },
+      );
     });
     if (!mounted) return false;
     setState(() {
@@ -198,11 +207,18 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
       danger: true,
     );
     if (!ok || !mounted) return;
-    final deleted = await writeUndoable(
+    final deleted = await writeUndoableYaml(
       context,
       _repo,
       widget.profileId,
-      change: (current, _) => current.removeList(original.id),
+      change: (current) => patchProfile(
+        current,
+        before: RoutingModel.fromYaml(current).toYaml(current),
+        after: RoutingModel.fromYaml(
+          current,
+        ).removeList(original.id).toYaml(current),
+        removedLists: {original.id},
+      ),
       message: () => l10n.edBDeleted(original.name),
     );
     if (deleted && mounted) Navigator.of(context).pop();

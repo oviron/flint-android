@@ -189,6 +189,7 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
           throw EditRefused(l10n.edBGroupChangedMeanwhile);
         }
       },
+      renamed: {if (original != null && original != name) original: name},
     );
     if (!mounted) return false;
     setState(() {
