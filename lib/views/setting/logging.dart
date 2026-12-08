@@ -2,7 +2,8 @@ import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/providers/config.dart';
-import 'package:flint/views/logs.dart';
+import 'package:flint/ui/routes.dart';
+import 'package:flint/ui/screens/diag/diag_logic.dart';
 import 'package:flint/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -152,9 +153,10 @@ class _LoggingViewState extends ConsumerState<LoggingView> {
             child: SizedBox(
               width: double.infinity,
               child: FilledButton.tonalIcon(
-                onPressed: () {
-                  BaseNavigator.push(context, const LogsView());
-                },
+                onPressed: () => IskraRoutes.openDiagnostics(
+                  context,
+                  segment: DiagSegment.logs,
+                ),
                 icon: const Icon(Icons.list_alt),
                 label: Text(appLocalizations.loggingOpenViewer),
               ),

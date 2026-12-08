@@ -20,21 +20,7 @@ extension PageLabelL10n on PageLabel {
     PageLabel.proxies => appLocalizations.proxies,
     PageLabel.profiles => appLocalizations.profiles,
     PageLabel.tools => appLocalizations.tools,
-    PageLabel.logs => appLocalizations.logs,
-    PageLabel.requests => appLocalizations.requests,
     PageLabel.resources => appLocalizations.resources,
-    PageLabel.connections => appLocalizations.connections,
-    PageLabel.dnsQueries => appLocalizations.dnsQueries,
-  };
-
-  /// Subtitle shown on the "more" tools rows; null for primary pages.
-  String? get moreDescription => switch (this) {
-    PageLabel.requests => appLocalizations.requestsDesc,
-    PageLabel.connections => appLocalizations.connectionsDesc,
-    PageLabel.dnsQueries => appLocalizations.dnsQueriesDesc,
-    PageLabel.logs => appLocalizations.logsDesc,
-    PageLabel.resources => appLocalizations.resourcesDesc,
-    _ => null,
   };
 }
 

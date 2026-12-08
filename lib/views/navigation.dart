@@ -2,11 +2,7 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flutter/material.dart';
 
-import 'connection/connections.dart';
-import 'connection/requests.dart';
 import 'dashboard/dashboard.dart';
-import 'dns_queries.dart';
-import 'logs.dart';
 import 'profiles/profiles.dart';
 import 'proxies/proxies.dart';
 import 'tools.dart';
@@ -25,7 +21,7 @@ NavigationItem? pushedPageFor(List<NavigationItem> items, PageLabel label) {
 class Navigation {
   static Navigation? _instance;
 
-  List<NavigationItem> getItems({bool inAppLogsEnabled = false}) {
+  List<NavigationItem> getItems() {
     return [
       NavigationItem(
         keep: false,
@@ -45,34 +41,6 @@ class Navigation {
         label: PageLabel.profiles,
         builder: (_) =>
             const ProfilesView(key: GlobalObjectKey(PageLabel.profiles)),
-      ),
-      NavigationItem(
-        icon: const Icon(Icons.view_timeline),
-        label: PageLabel.requests,
-        builder: (_) =>
-            const RequestsView(key: GlobalObjectKey(PageLabel.requests)),
-        isMore: true,
-      ),
-      NavigationItem(
-        icon: const Icon(Icons.ballot),
-        label: PageLabel.connections,
-        builder: (_) =>
-            const ConnectionsView(key: GlobalObjectKey(PageLabel.connections)),
-        isMore: true,
-      ),
-      NavigationItem(
-        icon: const Icon(Icons.dns_outlined),
-        label: PageLabel.dnsQueries,
-        builder: (_) =>
-            const DnsQueriesView(key: GlobalObjectKey(PageLabel.dnsQueries)),
-        isMore: true,
-      ),
-      NavigationItem(
-        icon: const Icon(Icons.adb),
-        label: PageLabel.logs,
-        builder: (_) => const LogsView(key: GlobalObjectKey(PageLabel.logs)),
-        isMore: true,
-        visible: inAppLogsEnabled,
       ),
       NavigationItem(
         icon: const Icon(Icons.construction),

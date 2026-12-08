@@ -366,11 +366,16 @@ class CheckItem {
   /// Opens details; adds a chevron.
   final VoidCallback? onTap;
 
+  /// Drawn instead of the spinner of a [CheckState.pending] line, for a
+  /// check that waits (`.check-item--wait`) rather than runs.
+  final IskraIcons? icon;
+
   const CheckItem({
     required this.title,
     this.value,
     required this.state,
     this.onTap,
+    this.icon,
   });
 }
 
@@ -464,6 +469,12 @@ class _CheckRow extends StatelessWidget {
       ),
       CheckState.warn => IskraIcon(
         IskraIcons.warning,
+        size: 16,
+        strokeWidth: 2.6,
+        color: fg,
+      ),
+      CheckState.pending when item.icon != null => IskraIcon(
+        item.icon!,
         size: 16,
         strokeWidth: 2.6,
         color: fg,

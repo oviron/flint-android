@@ -19,7 +19,6 @@ abstract class NavigationItem with _$NavigationItem {
     @Default(true) bool keep,
     String? path,
     @Default(true) bool visible,
-    @Default(false) bool isMore,
   }) = _NavigationItem;
 }
 
@@ -164,28 +163,6 @@ abstract class Log with _$Log {
   }
 
   factory Log.fromJson(Map<String, Object?> json) => _$LogFromJson(json);
-}
-
-@freezed
-abstract class LogsState with _$LogsState {
-  const factory LogsState({
-    @Default([]) List<Log> logs,
-    @Default([]) List<String> keywords,
-    @Default('') String query,
-    @Default(true) bool autoScrollToEnd,
-  }) = _LogsState;
-}
-
-extension LogsStateExt on LogsState {
-  List<Log> get list {
-    final lowQuery = query.toLowerCase();
-    return logs.where((log) {
-      final logLevelName = log.logLevel.name;
-      return {logLevelName}.containsAll(keywords) &&
-          ((log.payload.toLowerCase().contains(lowQuery)) ||
-              logLevelName.contains(lowQuery));
-    }).toList();
-  }
 }
 
 @freezed

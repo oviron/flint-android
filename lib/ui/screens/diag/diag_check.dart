@@ -1,0 +1,204 @@
+import 'dart:async';
+
+import 'package:flint/common/common.dart';
+import 'package:flint/l10n/l10n.dart';
+import 'package:flint/models/models.dart';
+import 'package:flint/providers/providers.dart';
+import 'package:flint/ui/iskra/iskra.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'diag_source.dart';
+import 'ip_quality_sheet.dart';
+
+/// One run of the check card: the tunnel's exit through the core's probe and
+/// the resolver the device uses.
+@immutable
+class DiagCheckState {
+  final bool running;
+  final DateTime? checkedAt;
+
+  /// Round trip of the probe through the tunnel; null when it failed.
+  final int? internetMs;
+
+  /// The exit IP; [IpInfo.isRejected] when the default route blocks.
+  final IpInfo? ip;
+  final bool? dnsOk;
+
+  const DiagCheckState({
+    this.running = false,
+    this.checkedAt,
+    this.internetMs,
+    this.ip,
+    this.dnsOk,
+  });
+
+  bool get checked => checkedAt != null;
+}
+
+/// Scoped to the Diagnostics screen: closing it drops the result, so the
+/// next visit checks again instead of showing an old one.
+class DiagCheck extends Notifier<DiagCheckState> {
+  int _generation = 0;
+
+  @override
+  DiagCheckState build() => const DiagCheckState();
+
+  Future<void> run() async {
+    final gen = ++_generation;
+    state = DiagCheckState(
+      running: true,
+      checkedAt: state.checkedAt,
+      internetMs: state.internetMs,
+      ip: state.ip,
+      dnsOk: state.dnsOk,
+    );
+    final source = ref.read(diagSourceProvider);
+    final testUrl = ref.read(appSettingProvider).testUrl;
+    final host = Uri.tryParse(testUrl)?.host ?? '';
+    final watch = Stopwatch()..start();
+    final probe = source.probeIp().then((result) {
+      watch.stop();
+      return result;
+    });
+    final dns = source.dnsResponds(host.isEmpty ? 'www.gstatic.com' : host);
+    final result = await probe;
+    final dnsOk = await dns;
+    if (!ref.mounted || gen != _generation) return;
+    final info = result.isError ? null : result.data;
+    final reached = info != null && !info.isRejected;
+    state = DiagCheckState(
+      checkedAt: DateTime.now(),
+      internetMs: reached ? watch.elapsedMilliseconds : null,
+      ip: info,
+      dnsOk: dnsOk,
+    );
+  }
+
+  /// The tunnel went down: what was checked no longer holds.
+  void reset() {
+    _generation++;
+    state = const DiagCheckState();
+  }
+}
+
+final diagCheckProvider =
+    NotifierProvider.autoDispose<DiagCheck, DiagCheckState>(DiagCheck.new);
+
+/// The «Проверка» card at the top of Diagnostics.
+class DiagCheckCard extends ConsumerWidget {
+  const DiagCheckCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final isStart = ref.watch(isStartProvider);
+    final check = ref.watch(diagCheckProvider);
+    final action = IskraButton.secondary(
+      label: l10n.diagCheckRun,
+      icon: IskraIcons.refresh,
+      onPressed: !isStart || check.running
+          ? null
+          : () => ref.read(diagCheckProvider.notifier).run(),
+    );
+    if (!isStart) {
+      return CheckListCard(
+        title: l10n.diagCheckTitle,
+        subtitle: l10n.diagVpnOff,
+        action: action,
+        items: [
+          CheckItem(
+            title: l10n.diagInternet,
+            value: '—',
+            state: CheckState.pending,
+            icon: IskraIcons.power,
+          ),
+          CheckItem(
+            title: l10n.diagExternalIp,
+            value: '—',
+            state: CheckState.pending,
+            icon: IskraIcons.globe,
+          ),
+        ],
+      );
+    }
+    final ip = check.ip;
+    final ipKnown = ip != null && !ip.isRejected && ip.ip.isNotEmpty;
+    return CheckListCard(
+      title: l10n.diagCheckTitle,
+      subtitle: _subtitle(l10n, check),
+      action: action,
+      items: [
+        _item(
+          check,
+          title: l10n.diagInternet,
+          ok: check.internetMs != null,
+          value: check.internetMs != null
+              ? '${check.internetMs} ${l10n.latencyUnit}'
+              : ip != null && ip.isRejected
+              ? l10n.diagBlocked
+              : l10n.diagNoAnswer,
+        ),
+        _item(
+          check,
+          title: l10n.diagExternalIp,
+          ok: ipKnown,
+          value: ipKnown ? _ipText(ip) : l10n.diagNoAnswer,
+        ),
+        _item(
+          check,
+          title: l10n.diagDnsTitle,
+          ok: check.dnsOk == true,
+          value: check.dnsOk == true ? l10n.diagDnsOk : l10n.diagDnsFail,
+        ),
+        if (ipKnown)
+          CheckItem(
+            title: l10n.diagIpQuality,
+            value: l10n.diagIpQualityOpen,
+            state: CheckState.pending,
+            icon: IskraIcons.globe,
+            onTap: () => showDiagIpQualitySheet(context, ip: ip.ip),
+          ),
+      ],
+    );
+  }
+
+  String _subtitle(AppLocalizations l10n, DiagCheckState check) {
+    if (check.running) return l10n.diagChecking;
+    final at = check.checkedAt;
+    if (at == null) return l10n.diagNotChecked;
+    if (DateTime.now().difference(at) < const Duration(minutes: 1)) {
+      return l10n.diagJustNow;
+    }
+    return at.lastUpdateTimeDesc;
+  }
+
+  CheckItem _item(
+    DiagCheckState check, {
+    required String title,
+    required bool ok,
+    required String value,
+  }) {
+    if (!check.checked) {
+      return CheckItem(
+        title: title,
+        value: check.running ? null : '—',
+        state: CheckState.pending,
+        icon: check.running ? null : IskraIcons.clock,
+      );
+    }
+    if (check.running) {
+      return CheckItem(title: title, value: value, state: CheckState.pending);
+    }
+    return CheckItem(
+      title: title,
+      value: value,
+      state: ok ? CheckState.ok : CheckState.fail,
+    );
+  }
+
+  static String _ipText(IpInfo ip) {
+    final flag = countryCodeToEmoji(ip.countryCode);
+    return flag == null ? ip.ip : '$flag ${ip.ip}';
+  }
+}

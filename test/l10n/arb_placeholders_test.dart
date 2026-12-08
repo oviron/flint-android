@@ -1,8 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flint/l10n/l10n.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // The argument names of an ICU message: `{name}` and `{name, plural, ...}`.
@@ -50,21 +48,5 @@ void main() {
       }
     }
     expect(problems, isEmpty);
-  });
-
-  test('connection and request detail titles name what they show', () async {
-    for (final (locale, connection, request) in const [
-      ('en', 'Connection details', 'Request details'),
-      ('ru', 'Соединение: подробности', 'Запрос: подробности'),
-      ('ja', '接続詳細', 'リクエスト詳細'),
-      ('zh_CN', '连接详情', '请求详情'),
-    ]) {
-      final parts = locale.split('_');
-      final l10n = await AppLocalizations.load(
-        Locale(parts.first, parts.length > 1 ? parts[1] : null),
-      );
-      expect(l10n.details(l10n.connection), connection, reason: locale);
-      expect(l10n.details(l10n.request), request, reason: locale);
-    }
   });
 }

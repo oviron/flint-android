@@ -14,7 +14,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$NavigationItem {
 
- Icon get icon; PageLabel get label; WidgetBuilder get builder; bool get keep; String? get path; bool get visible; bool get isMore;
+ Icon get icon; PageLabel get label; WidgetBuilder get builder; bool get keep; String? get path; bool get visible;
 /// Create a copy of NavigationItem
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -25,16 +25,16 @@ $NavigationItemCopyWith<NavigationItem> get copyWith => _$NavigationItemCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is NavigationItem&&(identical(other.icon, icon) || other.icon == icon)&&(identical(other.label, label) || other.label == label)&&(identical(other.builder, builder) || other.builder == builder)&&(identical(other.keep, keep) || other.keep == keep)&&(identical(other.path, path) || other.path == path)&&(identical(other.visible, visible) || other.visible == visible)&&(identical(other.isMore, isMore) || other.isMore == isMore));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is NavigationItem&&(identical(other.icon, icon) || other.icon == icon)&&(identical(other.label, label) || other.label == label)&&(identical(other.builder, builder) || other.builder == builder)&&(identical(other.keep, keep) || other.keep == keep)&&(identical(other.path, path) || other.path == path)&&(identical(other.visible, visible) || other.visible == visible));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,icon,label,builder,keep,path,visible,isMore);
+int get hashCode => Object.hash(runtimeType,icon,label,builder,keep,path,visible);
 
 @override
 String toString() {
-  return 'NavigationItem(icon: $icon, label: $label, builder: $builder, keep: $keep, path: $path, visible: $visible, isMore: $isMore)';
+  return 'NavigationItem(icon: $icon, label: $label, builder: $builder, keep: $keep, path: $path, visible: $visible)';
 }
 
 
@@ -45,7 +45,7 @@ abstract mixin class $NavigationItemCopyWith<$Res>  {
   factory $NavigationItemCopyWith(NavigationItem value, $Res Function(NavigationItem) _then) = _$NavigationItemCopyWithImpl;
 @useResult
 $Res call({
- Icon icon, PageLabel label, WidgetBuilder builder, bool keep, String? path, bool visible, bool isMore
+ Icon icon, PageLabel label, WidgetBuilder builder, bool keep, String? path, bool visible
 });
 
 
@@ -62,7 +62,7 @@ class _$NavigationItemCopyWithImpl<$Res>
 
 /// Create a copy of NavigationItem
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? icon = null,Object? label = null,Object? builder = null,Object? keep = null,Object? path = freezed,Object? visible = null,Object? isMore = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? icon = null,Object? label = null,Object? builder = null,Object? keep = null,Object? path = freezed,Object? visible = null,}) {
   return _then(_self.copyWith(
 icon: null == icon ? _self.icon : icon // ignore: cast_nullable_to_non_nullable
 as Icon,label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
@@ -70,7 +70,6 @@ as PageLabel,builder: null == builder ? _self.builder : builder // ignore: cast_
 as WidgetBuilder,keep: null == keep ? _self.keep : keep // ignore: cast_nullable_to_non_nullable
 as bool,path: freezed == path ? _self.path : path // ignore: cast_nullable_to_non_nullable
 as String?,visible: null == visible ? _self.visible : visible // ignore: cast_nullable_to_non_nullable
-as bool,isMore: null == isMore ? _self.isMore : isMore // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -156,10 +155,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( Icon icon,  PageLabel label,  WidgetBuilder builder,  bool keep,  String? path,  bool visible,  bool isMore)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( Icon icon,  PageLabel label,  WidgetBuilder builder,  bool keep,  String? path,  bool visible)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _NavigationItem() when $default != null:
-return $default(_that.icon,_that.label,_that.builder,_that.keep,_that.path,_that.visible,_that.isMore);case _:
+return $default(_that.icon,_that.label,_that.builder,_that.keep,_that.path,_that.visible);case _:
   return orElse();
 
 }
@@ -177,10 +176,10 @@ return $default(_that.icon,_that.label,_that.builder,_that.keep,_that.path,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( Icon icon,  PageLabel label,  WidgetBuilder builder,  bool keep,  String? path,  bool visible,  bool isMore)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( Icon icon,  PageLabel label,  WidgetBuilder builder,  bool keep,  String? path,  bool visible)  $default,) {final _that = this;
 switch (_that) {
 case _NavigationItem():
-return $default(_that.icon,_that.label,_that.builder,_that.keep,_that.path,_that.visible,_that.isMore);case _:
+return $default(_that.icon,_that.label,_that.builder,_that.keep,_that.path,_that.visible);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -197,10 +196,10 @@ return $default(_that.icon,_that.label,_that.builder,_that.keep,_that.path,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( Icon icon,  PageLabel label,  WidgetBuilder builder,  bool keep,  String? path,  bool visible,  bool isMore)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( Icon icon,  PageLabel label,  WidgetBuilder builder,  bool keep,  String? path,  bool visible)?  $default,) {final _that = this;
 switch (_that) {
 case _NavigationItem() when $default != null:
-return $default(_that.icon,_that.label,_that.builder,_that.keep,_that.path,_that.visible,_that.isMore);case _:
+return $default(_that.icon,_that.label,_that.builder,_that.keep,_that.path,_that.visible);case _:
   return null;
 
 }
@@ -212,7 +211,7 @@ return $default(_that.icon,_that.label,_that.builder,_that.keep,_that.path,_that
 
 
 class _NavigationItem implements NavigationItem {
-  const _NavigationItem({required this.icon, required this.label, required this.builder, this.keep = true, this.path, this.visible = true, this.isMore = false});
+  const _NavigationItem({required this.icon, required this.label, required this.builder, this.keep = true, this.path, this.visible = true});
   
 
 @override final  Icon icon;
@@ -221,7 +220,6 @@ class _NavigationItem implements NavigationItem {
 @override@JsonKey() final  bool keep;
 @override final  String? path;
 @override@JsonKey() final  bool visible;
-@override@JsonKey() final  bool isMore;
 
 /// Create a copy of NavigationItem
 /// with the given fields replaced by the non-null parameter values.
@@ -233,16 +231,16 @@ _$NavigationItemCopyWith<_NavigationItem> get copyWith => __$NavigationItemCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _NavigationItem&&(identical(other.icon, icon) || other.icon == icon)&&(identical(other.label, label) || other.label == label)&&(identical(other.builder, builder) || other.builder == builder)&&(identical(other.keep, keep) || other.keep == keep)&&(identical(other.path, path) || other.path == path)&&(identical(other.visible, visible) || other.visible == visible)&&(identical(other.isMore, isMore) || other.isMore == isMore));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _NavigationItem&&(identical(other.icon, icon) || other.icon == icon)&&(identical(other.label, label) || other.label == label)&&(identical(other.builder, builder) || other.builder == builder)&&(identical(other.keep, keep) || other.keep == keep)&&(identical(other.path, path) || other.path == path)&&(identical(other.visible, visible) || other.visible == visible));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,icon,label,builder,keep,path,visible,isMore);
+int get hashCode => Object.hash(runtimeType,icon,label,builder,keep,path,visible);
 
 @override
 String toString() {
-  return 'NavigationItem(icon: $icon, label: $label, builder: $builder, keep: $keep, path: $path, visible: $visible, isMore: $isMore)';
+  return 'NavigationItem(icon: $icon, label: $label, builder: $builder, keep: $keep, path: $path, visible: $visible)';
 }
 
 
@@ -253,7 +251,7 @@ abstract mixin class _$NavigationItemCopyWith<$Res> implements $NavigationItemCo
   factory _$NavigationItemCopyWith(_NavigationItem value, $Res Function(_NavigationItem) _then) = __$NavigationItemCopyWithImpl;
 @override @useResult
 $Res call({
- Icon icon, PageLabel label, WidgetBuilder builder, bool keep, String? path, bool visible, bool isMore
+ Icon icon, PageLabel label, WidgetBuilder builder, bool keep, String? path, bool visible
 });
 
 
@@ -270,7 +268,7 @@ class __$NavigationItemCopyWithImpl<$Res>
 
 /// Create a copy of NavigationItem
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? icon = null,Object? label = null,Object? builder = null,Object? keep = null,Object? path = freezed,Object? visible = null,Object? isMore = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? icon = null,Object? label = null,Object? builder = null,Object? keep = null,Object? path = freezed,Object? visible = null,}) {
   return _then(_NavigationItem(
 icon: null == icon ? _self.icon : icon // ignore: cast_nullable_to_non_nullable
 as Icon,label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
@@ -278,7 +276,6 @@ as PageLabel,builder: null == builder ? _self.builder : builder // ignore: cast_
 as WidgetBuilder,keep: null == keep ? _self.keep : keep // ignore: cast_nullable_to_non_nullable
 as bool,path: freezed == path ? _self.path : path // ignore: cast_nullable_to_non_nullable
 as String?,visible: null == visible ? _self.visible : visible // ignore: cast_nullable_to_non_nullable
-as bool,isMore: null == isMore ? _self.isMore : isMore // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -1748,284 +1745,6 @@ logLevel: null == logLevel ? _self.logLevel : logLevel // ignore: cast_nullable_
 as LogLevel,payload: null == payload ? _self.payload : payload // ignore: cast_nullable_to_non_nullable
 as String,dateTime: null == dateTime ? _self.dateTime : dateTime // ignore: cast_nullable_to_non_nullable
 as String,
-  ));
-}
-
-
-}
-
-/// @nodoc
-mixin _$LogsState {
-
- List<Log> get logs; List<String> get keywords; String get query; bool get autoScrollToEnd;
-/// Create a copy of LogsState
-/// with the given fields replaced by the non-null parameter values.
-@JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-$LogsStateCopyWith<LogsState> get copyWith => _$LogsStateCopyWithImpl<LogsState>(this as LogsState, _$identity);
-
-
-
-@override
-bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LogsState&&const DeepCollectionEquality().equals(other.logs, logs)&&const DeepCollectionEquality().equals(other.keywords, keywords)&&(identical(other.query, query) || other.query == query)&&(identical(other.autoScrollToEnd, autoScrollToEnd) || other.autoScrollToEnd == autoScrollToEnd));
-}
-
-
-@override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(logs),const DeepCollectionEquality().hash(keywords),query,autoScrollToEnd);
-
-@override
-String toString() {
-  return 'LogsState(logs: $logs, keywords: $keywords, query: $query, autoScrollToEnd: $autoScrollToEnd)';
-}
-
-
-}
-
-/// @nodoc
-abstract mixin class $LogsStateCopyWith<$Res>  {
-  factory $LogsStateCopyWith(LogsState value, $Res Function(LogsState) _then) = _$LogsStateCopyWithImpl;
-@useResult
-$Res call({
- List<Log> logs, List<String> keywords, String query, bool autoScrollToEnd
-});
-
-
-
-
-}
-/// @nodoc
-class _$LogsStateCopyWithImpl<$Res>
-    implements $LogsStateCopyWith<$Res> {
-  _$LogsStateCopyWithImpl(this._self, this._then);
-
-  final LogsState _self;
-  final $Res Function(LogsState) _then;
-
-/// Create a copy of LogsState
-/// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? logs = null,Object? keywords = null,Object? query = null,Object? autoScrollToEnd = null,}) {
-  return _then(_self.copyWith(
-logs: null == logs ? _self.logs : logs // ignore: cast_nullable_to_non_nullable
-as List<Log>,keywords: null == keywords ? _self.keywords : keywords // ignore: cast_nullable_to_non_nullable
-as List<String>,query: null == query ? _self.query : query // ignore: cast_nullable_to_non_nullable
-as String,autoScrollToEnd: null == autoScrollToEnd ? _self.autoScrollToEnd : autoScrollToEnd // ignore: cast_nullable_to_non_nullable
-as bool,
-  ));
-}
-
-}
-
-
-/// Adds pattern-matching-related methods to [LogsState].
-extension LogsStatePatterns on LogsState {
-/// A variant of `map` that fallback to returning `orElse`.
-///
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case final Subclass value:
-///     return ...;
-///   case _:
-///     return orElse();
-/// }
-/// ```
-
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _LogsState value)?  $default,{required TResult orElse(),}){
-final _that = this;
-switch (_that) {
-case _LogsState() when $default != null:
-return $default(_that);case _:
-  return orElse();
-
-}
-}
-/// A `switch`-like method, using callbacks.
-///
-/// Callbacks receives the raw object, upcasted.
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case final Subclass value:
-///     return ...;
-///   case final Subclass2 value:
-///     return ...;
-/// }
-/// ```
-
-@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _LogsState value)  $default,){
-final _that = this;
-switch (_that) {
-case _LogsState():
-return $default(_that);case _:
-  throw StateError('Unexpected subclass');
-
-}
-}
-/// A variant of `map` that fallback to returning `null`.
-///
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case final Subclass value:
-///     return ...;
-///   case _:
-///     return null;
-/// }
-/// ```
-
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _LogsState value)?  $default,){
-final _that = this;
-switch (_that) {
-case _LogsState() when $default != null:
-return $default(_that);case _:
-  return null;
-
-}
-}
-/// A variant of `when` that fallback to an `orElse` callback.
-///
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case Subclass(:final field):
-///     return ...;
-///   case _:
-///     return orElse();
-/// }
-/// ```
-
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<Log> logs,  List<String> keywords,  String query,  bool autoScrollToEnd)?  $default,{required TResult orElse(),}) {final _that = this;
-switch (_that) {
-case _LogsState() when $default != null:
-return $default(_that.logs,_that.keywords,_that.query,_that.autoScrollToEnd);case _:
-  return orElse();
-
-}
-}
-/// A `switch`-like method, using callbacks.
-///
-/// As opposed to `map`, this offers destructuring.
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case Subclass(:final field):
-///     return ...;
-///   case Subclass2(:final field2):
-///     return ...;
-/// }
-/// ```
-
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<Log> logs,  List<String> keywords,  String query,  bool autoScrollToEnd)  $default,) {final _that = this;
-switch (_that) {
-case _LogsState():
-return $default(_that.logs,_that.keywords,_that.query,_that.autoScrollToEnd);case _:
-  throw StateError('Unexpected subclass');
-
-}
-}
-/// A variant of `when` that fallback to returning `null`
-///
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case Subclass(:final field):
-///     return ...;
-///   case _:
-///     return null;
-/// }
-/// ```
-
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<Log> logs,  List<String> keywords,  String query,  bool autoScrollToEnd)?  $default,) {final _that = this;
-switch (_that) {
-case _LogsState() when $default != null:
-return $default(_that.logs,_that.keywords,_that.query,_that.autoScrollToEnd);case _:
-  return null;
-
-}
-}
-
-}
-
-/// @nodoc
-
-
-class _LogsState implements LogsState {
-  const _LogsState({final  List<Log> logs = const [], final  List<String> keywords = const [], this.query = '', this.autoScrollToEnd = true}): _logs = logs,_keywords = keywords;
-  
-
- final  List<Log> _logs;
-@override@JsonKey() List<Log> get logs {
-  if (_logs is EqualUnmodifiableListView) return _logs;
-  // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_logs);
-}
-
- final  List<String> _keywords;
-@override@JsonKey() List<String> get keywords {
-  if (_keywords is EqualUnmodifiableListView) return _keywords;
-  // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_keywords);
-}
-
-@override@JsonKey() final  String query;
-@override@JsonKey() final  bool autoScrollToEnd;
-
-/// Create a copy of LogsState
-/// with the given fields replaced by the non-null parameter values.
-@override @JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-_$LogsStateCopyWith<_LogsState> get copyWith => __$LogsStateCopyWithImpl<_LogsState>(this, _$identity);
-
-
-
-@override
-bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _LogsState&&const DeepCollectionEquality().equals(other._logs, _logs)&&const DeepCollectionEquality().equals(other._keywords, _keywords)&&(identical(other.query, query) || other.query == query)&&(identical(other.autoScrollToEnd, autoScrollToEnd) || other.autoScrollToEnd == autoScrollToEnd));
-}
-
-
-@override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_logs),const DeepCollectionEquality().hash(_keywords),query,autoScrollToEnd);
-
-@override
-String toString() {
-  return 'LogsState(logs: $logs, keywords: $keywords, query: $query, autoScrollToEnd: $autoScrollToEnd)';
-}
-
-
-}
-
-/// @nodoc
-abstract mixin class _$LogsStateCopyWith<$Res> implements $LogsStateCopyWith<$Res> {
-  factory _$LogsStateCopyWith(_LogsState value, $Res Function(_LogsState) _then) = __$LogsStateCopyWithImpl;
-@override @useResult
-$Res call({
- List<Log> logs, List<String> keywords, String query, bool autoScrollToEnd
-});
-
-
-
-
-}
-/// @nodoc
-class __$LogsStateCopyWithImpl<$Res>
-    implements _$LogsStateCopyWith<$Res> {
-  __$LogsStateCopyWithImpl(this._self, this._then);
-
-  final _LogsState _self;
-  final $Res Function(_LogsState) _then;
-
-/// Create a copy of LogsState
-/// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? logs = null,Object? keywords = null,Object? query = null,Object? autoScrollToEnd = null,}) {
-  return _then(_LogsState(
-logs: null == logs ? _self._logs : logs // ignore: cast_nullable_to_non_nullable
-as List<Log>,keywords: null == keywords ? _self._keywords : keywords // ignore: cast_nullable_to_non_nullable
-as List<String>,query: null == query ? _self.query : query // ignore: cast_nullable_to_non_nullable
-as String,autoScrollToEnd: null == autoScrollToEnd ? _self.autoScrollToEnd : autoScrollToEnd // ignore: cast_nullable_to_non_nullable
-as bool,
   ));
 }
 

@@ -1,0 +1,228 @@
+import 'package:flint/enum/enum.dart';
+import 'package:flint/models/models.dart';
+import 'package:flint/providers/providers.dart';
+import 'package:flint/services/routing_model.dart';
+import 'package:flint/ui/screens/diag/conn_detail.dart';
+import 'package:flint/ui/screens/diag/diag_source.dart';
+import 'package:flint/ui/screens/diag/resources_view.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'diag_fakes.dart';
+
+const _profile = Profile(
+  id: 1,
+  label: 'Mobile.yaml',
+  autoUpdateDuration: Duration.zero,
+);
+
+void main() {
+  late FakeDiagSource source;
+
+  setUp(() => source = FakeDiagSource());
+
+  Future<void> pumpDetail(
+    WidgetTester tester,
+    TrackerInfo info, {
+    bool active = true,
+    Profile? profile = _profile,
+  }) async {
+    tester.view.physicalSize = const Size(390 * 3, 1200 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final container = ProviderContainer(
+      overrides: [
+        diagSourceProvider.overrideWithValue(source),
+        currentProfileProvider.overrideWithValue(profile),
+        currentProfileIdProvider.overrideWithBuild((_, _) => profile?.id),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      diagHost(
+        Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        DiagConnectionView(info: info, active: active),
+                  ),
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+        container,
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('the title is the address, not «Детали {}»', (tester) async {
+    await pumpDetail(tester, tracker('a', upload: 1638, download: 5018));
+
+    expect(find.text('178.217.98.148:853'), findsOneWidget);
+    expect(find.textContaining('Детали'), findsNothing);
+    expect(find.textContaining('{'), findsNothing);
+    expect(find.textContaining('tcp · начато сегодня в '), findsOneWidget);
+    expect(find.text('Куда идёт'), findsOneWidget);
+    expect(find.text('Цепочка'), findsOneWidget);
+    expect(find.text('DIRECT'), findsOneWidget);
+    expect(find.text('не определено'), findsOneWidget);
+    expect(find.text('↑ 1.6 KB · ↓ 4.9 KB'), findsOneWidget);
+    expect(find.text('ЭТОТ АДРЕС'), findsOneWidget);
+    expect(
+      find.text(
+        'Добавит правило «178.217.98.148/32» в Mobile.yaml '
+        'и применит сразу. Можно отменить.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Закрыть соединение'), findsOneWidget);
+  });
+
+  testWidgets('a route for the address goes first and can be undone', (
+    tester,
+  ) async {
+    source = FakeDiagSource(
+      routing: const RoutingModel(
+        exitGroup: 'Proxy',
+        lists: [],
+        scenarios: [],
+        apps: [],
+        globalRules: [
+          MatchRule(action: RuleAction.GEOIP, value: 'RU', dest: toBypass),
+        ],
+      ),
+    );
+    await pumpDetail(tester, tracker('a'));
+
+    await tester.tap(find.text('Через VPN'));
+    await tester.pumpAndSettle();
+    expect(source.writes, hasLength(1));
+    final added = source.routing.globalRules.first as MatchRule;
+    expect(added.action, RuleAction.IP_CIDR);
+    expect(added.value, '178.217.98.148/32');
+    expect(added.dest, toVpn);
+    expect(find.text('Правило добавлено: 178.217.98.148/32'), findsOneWidget);
+
+    await tester.tap(find.text('Отменить'));
+    await tester.pumpAndSettle();
+    expect(source.writes, hasLength(2));
+    expect(source.routing.globalRules, hasLength(1));
+    expect((source.routing.globalRules.single as MatchRule).value, 'RU');
+  });
+
+  testWidgets('a rule the core refuses is reported and not kept', (
+    tester,
+  ) async {
+    source = FakeDiagSource(writeError: 'bad rule');
+    await pumpDetail(tester, tracker('a', host: 'example.com'));
+
+    await tester.tap(find.text('Блок'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ядро не приняло правило: bad rule'), findsOneWidget);
+    expect(source.writes, isEmpty);
+  });
+
+  testWidgets('without an active profile it says why no rule is added', (
+    tester,
+  ) async {
+    await pumpDetail(tester, tracker('a'), profile: null);
+
+    expect(
+      find.text('Нет активного профиля: правило некуда добавить.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Мимо VPN').last);
+    await tester.pumpAndSettle();
+    expect(source.writes, isEmpty);
+  });
+
+  testWidgets('an unknown app explains why its route is unavailable', (
+    tester,
+  ) async {
+    await pumpDetail(tester, tracker('a'));
+    expect(find.text('Маршрут приложения'), findsOneWidget);
+    expect(
+      find.text(
+        'Приложение не определено: поиск процесса включён, '
+        'только когда его требуют правила',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a known app names it under its route', (tester) async {
+    await pumpDetail(tester, tracker('a', process: 'org.telegram.messenger'));
+    expect(find.text('org.telegram.messenger'), findsNWidgets(2));
+    expect(find.text('не определено'), findsNothing);
+  });
+
+  testWidgets('closing the connection closes it in the core and goes back', (
+    tester,
+  ) async {
+    await pumpDetail(tester, tracker('a'));
+    await tester.tap(find.text('Закрыть соединение'));
+    await tester.pumpAndSettle();
+    expect(source.closed, ['a']);
+    expect(find.byType(DiagConnectionView), findsNothing);
+    expect(find.text('Соединение закрыто'), findsOneWidget);
+  });
+
+  testWidgets('a connection from History cannot be closed', (tester) async {
+    await pumpDetail(tester, tracker('a'), active: false);
+    expect(find.text('Закрыть соединение'), findsNothing);
+  });
+
+  group('resources', () {
+    Future<void> pumpResources(WidgetTester tester) async {
+      final container = ProviderContainer(
+        overrides: [diagSourceProvider.overrideWithValue(source)],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(diagHost(const DiagResourcesView(), container));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('shows the counters in Russian units', (tester) async {
+      source = FakeDiagSource(
+        stats: const HealthStats(
+          cpuUserMs: (27 * 60 + 23) * 1000,
+          cpuSystemMs: (10 * 60 + 56) * 1000,
+          realtimeBatteryMs: (15 * 60 + 58) * 60 * 1000,
+          wifiRxBytes: 8 * 1024 * 1024 * 1024,
+          wifiTxBytes: 5 * 1024 * 1024 * 1024,
+        ),
+      );
+      await pumpResources(tester);
+
+      expect(find.text('Расход ресурсов'), findsOneWidget);
+      expect(find.text('С ЗАГРУЗКИ УСТРОЙСТВА'), findsOneWidget);
+      expect(find.text('Время процессора'), findsOneWidget);
+      // Each duration stays on one line; only « + » may wrap.
+      expect(
+        find.text('27\u00a0мин\u00a023\u00a0с + 10\u00a0мин\u00a056\u00a0с'),
+        findsOneWidget,
+      );
+      expect(find.text('38 мин 19 с'), findsOneWidget);
+      expect(find.text('0 с'), findsOneWidget);
+      expect(find.text('↓ 8 GB\n↑ 5 GB'), findsOneWidget);
+      expect(find.text('15 ч 58 мин'), findsOneWidget);
+      expect(find.text('Почему VPN почти не виден в батарее'), findsOneWidget);
+    });
+
+    testWidgets('says so when the system gives no numbers', (tester) async {
+      await pumpResources(tester);
+      expect(
+        find.text('Система не вернула данные о расходе для этого приложения.'),
+        findsOneWidget,
+      );
+    });
+  });
+}

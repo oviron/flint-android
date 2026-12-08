@@ -31,14 +31,6 @@ void main() {
     }
   });
 
-  test('more-pages carry a description, primary pages do not', () {
-    expect(PageLabel.requests.moreDescription, isNotEmpty);
-    expect(PageLabel.connections.moreDescription, isNotEmpty);
-    expect(PageLabel.logs.moreDescription, isNotEmpty);
-    expect(PageLabel.resources.moreDescription, isNotEmpty);
-    expect(PageLabel.dashboard.moreDescription, isNull);
-  });
-
   test('an unknown locale code falls back to itself', () {
     expect(localeDisplayName('xx_YY'), 'xx_YY');
   });

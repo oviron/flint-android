@@ -1,0 +1,305 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
+import 'package:flint/common/common.dart';
+import 'package:flint/models/models.dart';
+import 'package:flint/providers/ip_quality.dart';
+import 'package:flint/providers/providers.dart';
+import 'package:flint/ui/iskra/iskra.dart';
+import 'package:flint/ui/screens/diag/diag_logic.dart';
+import 'package:flint/ui/screens/diag/diag_source.dart';
+import 'package:flint/ui/screens/diag/diagnostics_view.dart';
+import 'package:flint/ui/screens/diag/ip_quality_sheet.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'diag_fakes.dart';
+
+void main() {
+  late FakeDiagSource source;
+
+  Future<ProviderContainer> pump(
+    WidgetTester tester, {
+    bool isStart = true,
+    List<TrackerInfo> history = const [],
+    List<Log> logs = const [],
+    DiagSegment segment = DiagSegment.connections,
+    List<CancelToken?>? qualityTokens,
+  }) async {
+    tester.view.physicalSize = const Size(390 * 3, 2400 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final container = ProviderContainer(
+      overrides: [
+        diagSourceProvider.overrideWithValue(source),
+        isStartProvider.overrideWithValue(isStart),
+        localIpProvider.overrideWithBuild((_, _) => '192.168.1.114'),
+        requestsProvider.overrideWithBuild(
+          (_, _) => FixedList(maxLength, list: [...history]),
+        ),
+        logsProvider.overrideWithBuild(
+          (_, _) => FixedList(maxLength, list: [...logs]),
+        ),
+        if (qualityTokens != null)
+          ipQualityLookupProvider.overrideWithValue((
+            ip, {
+            CancelToken? cancelToken,
+          }) {
+            qualityTokens.add(cancelToken);
+            return Completer<IpQualityReport>().future;
+          }),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      diagHost(DiagnosticsView(initialSegment: segment), container),
+    );
+    await tester.pumpAndSettle();
+    return container;
+  }
+
+  Finder segment(String label) => find.descendant(
+    of: find.byType(IskraSegmented<DiagSegment>),
+    matching: find.text(label),
+  );
+
+  setUp(() {
+    source = FakeDiagSource(
+      active: [
+        tracker('a'),
+        tracker('b', ip: '94.140.14.14', port: '443'),
+        tracker('c', ip: '9.9.9.9', port: '443'),
+      ],
+    );
+  });
+
+  testWidgets('the check and the open connections, as on the design', (
+    tester,
+  ) async {
+    await pump(tester);
+
+    expect(find.text('Проверка'), findsOneWidget);
+    expect(find.text('только что'), findsOneWidget);
+    expect(find.text('Интернет через VPN'), findsOneWidget);
+    expect(find.text('🇳🇱 45.142.164.71'), findsOneWidget);
+    expect(find.text('отвечает'), findsOneWidget);
+    expect(find.text('Качество IP'), findsOneWidget);
+    expect(find.text('открыть'), findsOneWidget);
+    for (final label in ['Соединения', 'История', 'DNS', 'Логи']) {
+      expect(segment(label), findsOneWidget);
+    }
+    expect(find.text('3 АКТИВНЫХ'), findsOneWidget);
+    expect(find.text('178.217.98.148:853'), findsOneWidget);
+    expect(find.text('Мимо VPN'), findsNWidgets(3));
+    expect(find.text('Перезапустить ядро'), findsOneWidget);
+    expect(find.text('Расход ресурсов'), findsOneWidget);
+    expect(
+      find.text('Память 497.9 MB · Локальный IP 192.168.1.114'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Закрыть все'));
+    await tester.pumpAndSettle();
+    expect(source.closedAll, 1);
+    expect(find.text('Активных соединений нет'), findsOneWidget);
+  });
+
+  testWidgets('with the VPN off nothing is checked and History is offered', (
+    tester,
+  ) async {
+    source = FakeDiagSource();
+    await pump(tester, isStart: false);
+
+    expect(find.text('VPN выключен'), findsOneWidget);
+    expect(find.text('—'), findsNWidgets(2));
+    expect(find.text('Качество IP'), findsNothing);
+    expect(find.text('Активных соединений нет'), findsOneWidget);
+    expect(
+      find.text('VPN выключен. Закрытые соединения хранятся в Истории.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Открыть историю'));
+    await tester.pumpAndSettle();
+    expect(find.text('История пуста'), findsOneWidget);
+  });
+
+  testWidgets('restarting the core asks first', (tester) async {
+    await pump(tester);
+
+    await tester.tap(find.text('Перезапустить ядро'));
+    await tester.pumpAndSettle();
+    expect(find.text('Перезапустить ядро?'), findsOneWidget);
+    expect(
+      find.text('Соединения оборвутся, Flint подключится снова.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Отмена'));
+    await tester.pumpAndSettle();
+    expect(source.restarts, 0);
+
+    await tester.tap(find.text('Перезапустить ядро'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Перезапустить'));
+    await tester.pumpAndSettle();
+    expect(source.restarts, 1);
+  });
+
+  testWidgets('the app filter shows only once an app is known', (tester) async {
+    await pump(tester);
+    expect(find.byTooltip('Фильтр: приложение'), findsNothing);
+
+    source.active = [...source.active, tracker('d', process: 'com.example')];
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Фильтр: приложение'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Фильтр: приложение'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('com.example').last);
+    await tester.pumpAndSettle();
+    expect(find.text('1 АКТИВНОЕ'), findsOneWidget);
+  });
+
+  testWidgets('History lists what the core handled and clears it', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      history: [
+        tracker('h1'),
+        tracker('h2', host: 'example.com'),
+      ],
+      segment: DiagSegment.history,
+    );
+
+    expect(find.text('2 В ИСТОРИИ'), findsOneWidget);
+    expect(find.text('example.com:853'), findsOneWidget);
+
+    await tester.tap(find.text('Очистить'));
+    await tester.pumpAndSettle();
+    expect(find.text('История пуста'), findsOneWidget);
+  });
+
+  testWidgets('DNS marks fake-ip answers and clears the log', (tester) async {
+    final time = DateTime(2026, 12, 8, 2, 21, 18);
+    source.dns = [
+      DnsQuery(
+        domain: 'j.sni.global.fastly.net',
+        type: 'A',
+        answers: const ['198.18.0.14'],
+        rcode: 'NOERROR',
+        time: time,
+      ),
+      DnsQuery(
+        domain: 'j.sni.global.fastly.net',
+        type: 'AAAA',
+        rcode: 'NOERROR',
+        time: time,
+      ),
+    ];
+    await pump(tester);
+    await tester.tap(segment('DNS'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('j.sni.global.fastly.net'), findsNWidgets(2));
+    expect(find.text('198.18.0.14 · fake-ip'), findsOneWidget);
+    expect(find.text('адреса нет (NOERROR)'), findsOneWidget);
+    expect(find.text('AAAA'), findsOneWidget);
+    expect(
+      find.text(
+        '198.18.x.x — подставные адреса режима fake-ip, '
+        'настоящий адрес узнаёт сервер.',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byTooltip('Очистить журнал DNS'));
+    await tester.pumpAndSettle();
+    expect(source.dnsCleared, 1);
+    expect(find.text('DNS-запросов нет'), findsOneWidget);
+  });
+
+  testWidgets('logs off explains why and turns logging on', (tester) async {
+    final container = await pump(
+      tester,
+      segment: DiagSegment.logs,
+      logs: [Log.app('dns: resolved example.com')],
+    );
+
+    expect(find.text('Запись логов выключена'), findsOneWidget);
+    expect(find.text('Логирование'), findsOneWidget);
+    await tester.tap(find.text('Включить'));
+    await tester.pumpAndSettle();
+    expect(container.read(appSettingProvider).inAppLogsEnabled, isTrue);
+    expect(find.text('dns: resolved example.com'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Экспорт debug.log'));
+    await tester.pumpAndSettle();
+    expect(source.exports, 1);
+    expect(find.text('Экспорт успешен'), findsOneWidget);
+  });
+
+  testWidgets('new log lines show up without reopening the screen', (
+    tester,
+  ) async {
+    final container = await pump(tester, segment: DiagSegment.logs);
+    container
+        .read(appSettingProvider.notifier)
+        .update((s) => s.copyWith(inAppLogsEnabled: true));
+    await tester.pumpAndSettle();
+    expect(find.text('Записей пока нет'), findsOneWidget);
+
+    container.read(logsProvider.notifier).value = FixedList(
+      maxLength,
+      list: [Log.app('tcp: dial example.com')],
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.text('tcp: dial example.com'), findsOneWidget);
+  });
+
+  testWidgets('exporting without a debug.log says why', (tester) async {
+    source = FakeDiagSource(exportResult: null);
+    final container = await pump(tester, segment: DiagSegment.logs);
+    container
+        .read(appSettingProvider.notifier)
+        .update((s) => s.copyWith(inAppLogsEnabled: true));
+    await tester.pumpAndSettle();
+    expect(find.text('Записей пока нет'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Экспорт debug.log'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Файла debug.log нет: запись в файл выключена в Логировании.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('IP quality sends nothing until asked and stops when closed', (
+    tester,
+  ) async {
+    final tokens = <CancelToken?>[];
+    await pump(tester, qualityTokens: tokens);
+
+    await tester.tap(find.text('Качество IP'));
+    await tester.pumpAndSettle();
+    expect(find.text('Проверка качества IP'), findsOneWidget);
+    expect(tokens, isEmpty);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(DiagIpQualityBody),
+        matching: find.text('Проверить'),
+      ),
+    );
+    await tester.pump();
+    expect(tokens, hasLength(1));
+    expect(tokens.single!.isCancelled, isFalse);
+
+    Navigator.of(tester.element(find.byType(DiagIpQualityBody))).pop();
+    await tester.pumpAndSettle();
+    expect(tokens.single!.isCancelled, isTrue);
+  });
+}

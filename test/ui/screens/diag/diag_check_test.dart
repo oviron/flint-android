@@ -1,0 +1,77 @@
+import 'dart:async';
+
+import 'package:flint/models/models.dart';
+import 'package:flint/ui/screens/diag/diag_check.dart';
+import 'package:flint/ui/screens/diag/diag_source.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'diag_fakes.dart';
+
+class _SlowSource extends FakeDiagSource {
+  final probes = <Completer<Result<IpInfo?>>>[];
+
+  @override
+  Future<Result<IpInfo?>> probeIp() {
+    final c = Completer<Result<IpInfo?>>();
+    probes.add(c);
+    return c.future;
+  }
+}
+
+void main() {
+  ProviderContainer containerFor(DiagSource source) {
+    final container = ProviderContainer(
+      overrides: [diagSourceProvider.overrideWithValue(source)],
+    );
+    addTearDown(container.dispose);
+    container.listen(diagCheckProvider, (_, _) {});
+    return container;
+  }
+
+  test('a reached exit reports its time, IP and DNS', () async {
+    final container = containerFor(FakeDiagSource());
+    await container.read(diagCheckProvider.notifier).run();
+    final state = container.read(diagCheckProvider);
+    expect(state.running, isFalse);
+    expect(state.checked, isTrue);
+    expect(state.internetMs, isNotNull);
+    expect(state.ip?.ip, '45.142.164.71');
+    expect(state.dnsOk, isTrue);
+  });
+
+  test('a blocked default route is not reported as reached', () async {
+    final container = containerFor(
+      FakeDiagSource(probe: Result.success(IpInfo.rejected()), dnsOk: false),
+    );
+    await container.read(diagCheckProvider.notifier).run();
+    final state = container.read(diagCheckProvider);
+    expect(state.internetMs, isNull);
+    expect(state.ip!.isRejected, isTrue);
+    expect(state.dnsOk, isFalse);
+  });
+
+  test('a probe that fails leaves no IP and no time', () async {
+    final container = containerFor(
+      FakeDiagSource(probe: Result.error('timeout')),
+    );
+    await container.read(diagCheckProvider.notifier).run();
+    final state = container.read(diagCheckProvider);
+    expect(state.internetMs, isNull);
+    expect(state.ip, isNull);
+  });
+
+  test('a result that lands after the tunnel went down is dropped', () async {
+    final source = _SlowSource();
+    final container = containerFor(source);
+    final notifier = container.read(diagCheckProvider.notifier);
+    final run = notifier.run();
+    expect(container.read(diagCheckProvider).running, isTrue);
+    notifier.reset();
+    source.probes.single.complete(
+      Result.success(const IpInfo(ip: '203.0.113.7', countryCode: 'NL')),
+    );
+    await run;
+    expect(container.read(diagCheckProvider).checked, isFalse);
+  });
+}

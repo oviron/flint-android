@@ -267,10 +267,6 @@ class Utils {
     return '${appName}_backup_${DateTime.now().show}.zip';
   }
 
-  String get logFile {
-    return '${appName}_${DateTime.now().show}.log';
-  }
-
   Future<String?> getLocalIpAddress() async {
     final List<NetworkInterface> interfaces =
         await NetworkInterface.list(includeLoopback: false)

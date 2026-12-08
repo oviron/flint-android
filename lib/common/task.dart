@@ -391,13 +391,3 @@ Future<List<String>> _shakingProfileTask(
   scanDirectory(scriptsDir, scriptIds);
   return targets;
 }
-
-Future<String> encodeLogsTask(List<Log> data) async {
-  return await compute<List<Log>, String>(_encodeLogsTask, data);
-}
-
-Future<String> _encodeLogsTask(List<Log> data) async {
-  final logsRaw = data.map((item) => item.toString());
-  final logsRawString = logsRaw.join('\n');
-  return logsRawString;
-}

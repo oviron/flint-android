@@ -7,8 +7,6 @@ import 'package:flint/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'ip_quality_sheet.dart';
-
 class NetworkDetection extends ConsumerStatefulWidget {
   const NetworkDetection({super.key});
 
@@ -32,9 +30,7 @@ class _NetworkDetectionState extends ConsumerState<NetworkDetection> {
     return SizedBox(
       height: getWidgetHeight(1),
       child: CommonCard(
-        onPressed: ipInfo == null || ipInfo.isRejected
-            ? null
-            : () => showIpQualitySheet(context, ip: ipInfo.ip),
+        onPressed: null,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
