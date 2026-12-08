@@ -682,7 +682,12 @@ switchTunnelMode({
           AppAssignment(packageName: p, dest: toBypass),
       ];
     case TunnelMode.all:
-      apps = current.apps;
+      // «All apps, no exceptions»: a bypass would be written as an in-tunnel
+      // DIRECT rule, so it is left in the stash, not carried over.
+      apps = [
+        for (final a in current.apps)
+          if (a.dest is! ToBypass) a,
+      ];
   }
 
   return (
@@ -1067,6 +1072,10 @@ bool _isReservedOrHostCidr(String cidr) {
       b.every((x) => x == 0);
 }
 
+// A bypassed app leaves the tunnel at the OS level in whitelist and blacklist
+// mode (tun include/exclude-package), so it needs no rule there. All mode has no
+// per-app OS exception, so the bypass is an in-tunnel PROCESS-NAME,DIRECT rule;
+// without it the route was dropped on every save.
 RoutingRule? _appRule(RoutingModel m, AppAssignment a) => switch (a.dest) {
   ToScenario(:final name) => AppToSubRuleRoute(
     packageName: a.packageName,
@@ -1081,6 +1090,11 @@ RoutingRule? _appRule(RoutingModel m, AppAssignment a) => switch (a.dest) {
     action: RuleAction.PROCESS_NAME,
     value: a.packageName,
     target: 'REJECT',
+  ),
+  ToBypass() when m.tunnelMode == TunnelMode.all => TypedRule(
+    action: RuleAction.PROCESS_NAME,
+    value: a.packageName,
+    target: 'DIRECT',
   ),
   ToBypass() => null,
 };
