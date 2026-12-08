@@ -8,16 +8,26 @@ import 'package:flutter/services.dart';
 
 class NetworkRuleStatus {
   final NetworkSnapshot snapshot;
+
+  /// What the rules want on this network, whether or not it is applied.
   final NetworkDecision decision;
   final String reason;
-  final bool overridden;
+
+  /// The id of the rule that matched; null when the default action applies.
+  final int? ruleId;
+
+  /// Set while a manual change holds until the network changes.
+  final NetworkManualOverride? manualOverride;
 
   const NetworkRuleStatus({
     required this.snapshot,
     required this.decision,
     required this.reason,
-    required this.overridden,
+    this.ruleId,
+    this.manualOverride,
   });
+
+  bool get overridden => manualOverride != null;
 }
 
 class NetworkRulesPlugin {
@@ -30,6 +40,11 @@ class NetworkRulesPlugin {
 
   Future<void> reevaluate() =>
       _channel.invokeMethod(NetworkRulesMethod.reevaluate);
+
+  /// Drops the manual override on the current network and applies the rules
+  /// again; the service then pushes the new status.
+  Future<void> resumeAutomation() =>
+      _channel.invokeMethod(NetworkRulesMethod.resumeAutomation);
 
   Future<NetworkRuleStatus?> getStatus() async {
     final raw = await _channel.invokeMapMethod<String, dynamic>(
@@ -64,8 +79,22 @@ class NetworkRulesPlugin {
       snapshot: _snapshot(map['type'] as String?, map['ssid'] as String?),
       decision: _decision(map['decision'] as String?),
       reason: (map['reason'] as String?) ?? '',
-      overridden: (map['overridden'] as bool?) ?? false,
+      ruleId: map['ruleId'] as int?,
+      manualOverride: _override(map['override'] as String?),
     );
+  }
+
+  NetworkManualOverride? _override(String? value) {
+    switch (value) {
+      case 'VPN_ON':
+        return NetworkManualOverride.vpnOn;
+      case 'VPN_OFF':
+        return NetworkManualOverride.vpnOff;
+      case 'PROFILE':
+        return NetworkManualOverride.profile;
+      default:
+        return null;
+    }
   }
 
   NetworkSnapshot _snapshot(String? type, String? ssid) {

@@ -2,7 +2,6 @@ import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/network_rules/engine.dart';
 import 'package:flint/views/setting/location_permission_gate.dart';
-import 'package:flint/providers/config.dart';
 import 'package:flint/providers/location_permission.dart';
 import 'package:flint/providers/network_rules.dart';
 import 'package:flint/providers/network_rules_settings.dart';
@@ -233,32 +232,13 @@ class _StatusLine extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(networkRulesSettingsProvider);
-    if (!settings.enabled) return const SizedBox.shrink();
+    final now = ref.watch(networkRulesNowProvider);
+    if (!now.enabled) return const SizedBox.shrink();
     final theme = context.textTheme;
     final scheme = Theme.of(context).colorScheme;
-    final status = ref.watch(lastNetworkRuleStatusProvider);
-
-    final NetworkSnapshot snapshot;
-    final NetworkDecision decision;
-    final bool overridden;
-    if (status != null) {
-      snapshot = status.snapshot;
-      decision = status.decision;
-      overridden = status.overridden;
-    } else {
-      // The resident service hasn't reported yet (just enabled / cold start):
-      // show a local preview from the same engine so the line isn't blank.
-      final rules = ref.watch(networkRulesStreamProvider).value ?? const [];
-      snapshot = ref.watch(currentNetworkSnapshotProvider);
-      decision = resolveNetworkDecision(
-        rules: rules,
-        snapshot: snapshot,
-        defaultAction: settings.defaultAction,
-        activeProfileId: ref.watch(currentProfileIdProvider),
-      );
-      overridden = false;
-    }
+    final snapshot = now.snapshot;
+    final decision = now.decision;
+    final overridden = now.isManual;
     final text = '${_networkLabel(snapshot)} → ${_decisionLabel(decision)}';
 
     return Padding(

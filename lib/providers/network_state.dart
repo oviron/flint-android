@@ -1,10 +1,14 @@
 // Holds the latest NetworkSnapshot. Fed by the resident service's status push
 // (NetworkRulesPlugin), surfaced for the editor and the SSID suggestions.
 
-import 'package:flint/network_rules/model.dart';
+import 'package:flint/network_rules/now.dart';
 import 'package:flint/network_rules/plugin.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import 'config.dart';
+import 'location_permission.dart';
+import 'network_rules.dart';
+import 'network_rules_settings.dart';
 import 'recent_ssids.dart';
 
 part 'generated/network_state.g.dart';
@@ -34,4 +38,26 @@ class LastNetworkRuleStatus extends _$LastNetworkRuleStatus {
   NetworkRuleStatus? build() => null;
 
   void update(NetworkRuleStatus status) => state = status;
+
+  /// "Resume automation": drop the manual override on this network and apply
+  /// the rules again. The service pushes the new status back through [update].
+  Future<void> resumeAutomation() =>
+      const NetworkRulesPlugin().resumeAutomation();
+}
+
+/// What network rules are doing now, for Home and the rules page.
+@riverpod
+NetworkRulesNow networkRulesNow(Ref ref) {
+  final settings = ref.watch(networkRulesSettingsProvider);
+  return describeNetworkRulesNow(
+    enabled: settings.enabled,
+    defaultAction: settings.defaultAction,
+    rules: ref.watch(networkRulesStreamProvider).value ?? const [],
+    snapshot: ref.watch(currentNetworkSnapshotProvider),
+    reported: ref.watch(lastNetworkRuleStatusProvider),
+    activeProfileId: ref.watch(currentProfileIdProvider),
+    locationGranted:
+        ref.watch(locationPermissionProvider) ==
+        LocationPermissionState.granted,
+  );
 }

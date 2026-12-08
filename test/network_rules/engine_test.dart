@@ -508,11 +508,11 @@ void main() {
   });
 }
 
-// Mirror-enabled no-op is normalized to leaveAsIs, matching the Kotlin
+// The master switch goes through the engine, as in the Kotlin
 // resolve(mirror, snapshot) entry point.
 NetworkDecision _resolveGoldenCase(Map<String, dynamic> c) {
-  if (c['enabled'] == false) return NetworkDecision.leaveAsIs;
   return resolveNetworkDecision(
+    enabled: c['enabled'] as bool? ?? false,
     rules: (c['rules'] as List)
         .cast<Map<String, dynamic>>()
         .map(_goldenRule)

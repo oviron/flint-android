@@ -32,6 +32,12 @@ class NetworkAction {
 
 enum NetworkType { wifi, cellular, ethernet, none }
 
+/// What the person did by hand on the current network, which the rules stop
+/// acting on until the network changes: turned the VPN on against a rule that
+/// turns it off, turned it off against one that turns it on, or picked another
+/// profile.
+enum NetworkManualOverride { vpnOn, vpnOff, profile }
+
 class NetworkSnapshot {
   final NetworkType type;
 

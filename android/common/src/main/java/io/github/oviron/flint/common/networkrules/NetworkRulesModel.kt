@@ -88,13 +88,19 @@ data class NetworkRule(
 )
 
 // What the runtime should actuate: the VPN decision plus, when a rule targets a
-// profile, that profile's id / pre-baked selectedMap / display name.
+// profile, that profile's id / pre-baked selectedMap / display name. [ruleId]
+// is the matched rule, null when the default action applies.
 data class NetworkResolution(
     val decision: NetworkDecision,
     val profileId: Long?,
     val selectedMap: Map<String, String>,
     val profileName: String?,
+    val ruleId: Int? = null,
 )
+
+// What the person did by hand on the current network, which the engine stops
+// acting on until the network changes. Mirrors the Dart NetworkManualOverride.
+enum class ManualOverride { VPN_ON, VPN_OFF, PROFILE }
 
 data class RulesMirror(
     val enabled: Boolean,
