@@ -137,4 +137,36 @@ void main() {
     expect(mine.group(1), contains('path: ./ruleset/mine.txt'));
     expect(mine.group(1), isNot(contains('url')));
   });
+
+  for (final rule in const [
+    'RULE-SET, ads, REJECT',
+    'AND,((RULE-SET,ads),(NETWORK,TCP)),REJECT',
+  ]) {
+    testWidgets('a list named by «$rule» is not deleted', (tester) async {
+      final repo = FakeProfileEditRepo(
+        sampleProfile
+            .replaceFirst(
+              'rule-providers:\n',
+              'rule-providers:\n  ads: {type: http, behavior: domain, '
+                  'url: https://lists.example.com/ads.txt}\n',
+            )
+            .replaceFirst('  - MATCH,VPN', '  - $rule\n  - MATCH,VPN'),
+      );
+      final before = repo.yaml;
+      await pumpEditorScreen(
+        tester,
+        const ListFormScreen(profileId: sampleProfileId, listId: 'ads'),
+        repo: repo,
+      );
+      await tester.tap(find.byTooltip('Ещё'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Удалить'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Нельзя удалить: список используется в правиле 3'),
+        findsOneWidget,
+      );
+      expect(repo.yaml, before);
+    });
+  }
 }

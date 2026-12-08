@@ -19,21 +19,20 @@ const _eq = DeepCollectionEquality();
 /// (`proxy-groups`) and lists (`rule-providers`) are taken from [after].
 /// Rules are never rewritten from the model: a renamed node, group
 /// ([renamed]) or list ([renamedLists]) is renamed in the rule lines that
-/// name it, and the lines that use a deleted list ([removedLists]) go.
+/// name it.
 String patchProfile(
   String yaml, {
   required String before,
   required String after,
   Map<String, String> renamed = const {},
   Map<String, String> renamedLists = const {},
-  Set<String> removedLists = const {},
 }) {
   final was = _root(before);
   final now = _root(after);
   if (_root(yaml) == null || was == null || now == null) return after;
-  final text = renamed.isEmpty && renamedLists.isEmpty && removedLists.isEmpty
+  final text = renamed.isEmpty && renamedLists.isEmpty
       ? yaml
-      : _patchRules(yaml, renamed, renamedLists, removedLists);
+      : _patchRules(yaml, renamed, renamedLists);
   final file = _root(text)!;
   final editor = YamlEditor(text);
   for (final section in const ['proxies', 'proxy-groups']) {
@@ -170,8 +169,8 @@ void _syncMap(
   }
 }
 
-// Renames what the edit renamed in the rule lines that name it, and drops
-// the lines that use a deleted list. Works on the text: in a block list a
+// Renames what the edit renamed in the rule lines that name it. Works on
+// the text: in a block list a
 // line at a time, changing only the renamed name inside it; a flow list
 // that changes is written again from its own items. Other lines, comments
 // and quoting stay byte for byte.
@@ -179,15 +178,13 @@ String _patchRules(
   String yaml,
   Map<String, String> renamed,
   Map<String, String> renamedLists,
-  Set<String> removedLists,
 ) {
   final root = _root(yaml)!;
   final edits = <({int start, int end, String text})>[];
 
-  // The item's new text (null: unchanged, '': removed).
+  // The item's new text, or null when it is unchanged.
   String? change(YamlScalar node) {
     final line = '${node.value}';
-    if (_usesList(RoutingRule.parse(line), removedLists)) return '';
     final next = _renameLine(line, renamed, renamedLists);
     if (next == null) return null;
     final raw = yaml.substring(node.span.start.offset, node.span.end.offset);
@@ -204,37 +201,29 @@ String _patchRules(
     final changes = [for (final n in items) n is YamlScalar ? change(n) : null];
     if (changes.every((c) => c == null)) return;
     if (lines.style == CollectionStyle.FLOW) {
-      final kept = [
+      final all = [
         for (var k = 0; k < items.length; k++)
-          if (changes[k] != '')
-            changes[k] ??
-                yaml.substring(
-                  items[k].span.start.offset,
-                  items[k].span.end.offset,
-                ),
+          changes[k] ??
+              yaml.substring(
+                items[k].span.start.offset,
+                items[k].span.end.offset,
+              ),
       ];
       edits.add((
         start: lines.span.start.offset,
         end: lines.span.end.offset,
-        text: '[${kept.join(', ')}]',
+        text: '[${all.join(', ')}]',
       ));
       return;
     }
     for (var k = 0; k < items.length; k++) {
       final text = changes[k];
       if (text == null) continue;
-      final from = items[k].span.start.offset;
-      final to = items[k].span.end.offset;
-      if (text.isEmpty) {
-        final newline = yaml.indexOf('\n', to);
-        edits.add((
-          start: yaml.lastIndexOf('\n', from) + 1,
-          end: newline == -1 ? yaml.length : newline + 1,
-          text: '',
-        ));
-      } else {
-        edits.add((start: from, end: to, text: text));
-      }
+      edits.add((
+        start: items[k].span.start.offset,
+        end: items[k].span.end.offset,
+        text: text,
+      ));
     }
   }
 
@@ -293,16 +282,6 @@ String? _renameLine(
   }
   return changed ? fields.join(',') : null;
 }
-
-bool _usesList(RoutingRule rule, Set<String> lists) => switch (rule) {
-  _ when lists.isEmpty => false,
-  TypedRule(:final action, :final value) =>
-    action == RuleAction.RULE_SET && lists.contains(value),
-  SubRuleRoute(:final action, :final params) =>
-    action == RuleAction.RULE_SET &&
-        lists.contains(params.split(',').first.trim()),
-  _ => false,
-};
 
 // The rule with renamed targets and lists, or null when nothing in it was
 // renamed.

@@ -3,6 +3,7 @@ import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/profile_routing/profile_patch.dart';
+import 'package:flint/profile_routing/profile_references.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
@@ -194,13 +195,29 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
 
   Future<void> _delete() async {
     final l10n = AppLocalizations.of(context);
-    final m = _model;
     final original = _original;
-    if (m == null || original == null) return;
+    if (original == null) return;
+    final id = original.id;
+    // A list a rule still names (plain, composite or sub-rule) is not
+    // deleted: the rule would point to nothing.
+    final use = listUseIn(await _repo.readYaml(widget.profileId), id);
+    if (!mounted) return;
+    if (use != null) {
+      showIskraActionToast(
+        context,
+        switch (use) {
+          ScenarioUse(:final scenario) => l10n.edBListUsedByScenario(scenario),
+          RuleUse(:final number) => l10n.edBListUsedByRule(number),
+          _ => l10n.routingDeleteInUse,
+        },
+        actionLabel: l10n.edBShow,
+        onAction: () => showBlockingUse(context, widget.profileId, use),
+      );
+      return;
+    }
     final ok = await showIskraDialog(
       context: context,
       title: l10n.edBDeleteConfirm(original.name),
-      text: listUses(m, original.id).isEmpty ? null : l10n.edBDeleteListText,
       icon: IskraIcons.trash,
       confirmLabel: l10n.edBDelete,
       cancelLabel: l10n.actionCancel,
@@ -211,14 +228,16 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
       context,
       _repo,
       widget.profileId,
-      change: (current) => patchProfile(
-        current,
-        before: RoutingModel.fromYaml(current).toYaml(current),
-        after: RoutingModel.fromYaml(
+      change: (current) {
+        if (listUseIn(current, id) != null) {
+          throw EditRefused(l10n.routingDeleteInUse);
+        }
+        return patchProfile(
           current,
-        ).removeList(original.id).toYaml(current),
-        removedLists: {original.id},
-      ),
+          before: RoutingModel.fromYaml(current).toYaml(current),
+          after: RoutingModel.fromYaml(current).removeList(id).toYaml(current),
+        );
+      },
       message: () => l10n.edBDeleted(original.name),
     );
     if (deleted && mounted) Navigator.of(context).pop();

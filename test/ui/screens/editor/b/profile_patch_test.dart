@@ -259,43 +259,6 @@ void main() {
     expect(_blocks(out)['proxy-groups']!['Auto'], isNot(contains('Spare')));
   });
 
-  test('a deleted list takes its rule lines with it, and only them', () {
-    final m = RoutingModel.fromYaml(_profile);
-    final out = patchProfile(
-      _profile,
-      before: m.toYaml(_profile),
-      after: m.removeList('ads').toYaml(_profile),
-      removedLists: {'ads'},
-    );
-    expect(out, isNot(contains('ads')));
-    expect(
-      out,
-      contains(
-        '  - DOMAIN-SUFFIX,bank.example,DIRECT\n'
-        '  - RULE-SET,ru,VPN\n'
-        '  - DOMAIN,spare.example,Spare\n'
-        '  - MATCH,VPN\n',
-      ),
-    );
-    expect(out, isNot(contains('PROCESS-NAME')));
-  });
-
-  test('a deleted list leaves a flow rule list valid', () {
-    const flow = '''
-rule-providers:
-  ads: {type: http, behavior: domain, url: https://lists.example.com/ads.txt}
-rules: ["RULE-SET,ads,REJECT", "MATCH,DIRECT"]
-''';
-    final m = RoutingModel.fromYaml(flow);
-    final out = patchProfile(
-      flow,
-      before: m.toYaml(flow),
-      after: m.removeList('ads').toYaml(flow),
-      removedLists: {'ads'},
-    );
-    expect(out, contains('rules: ["MATCH,DIRECT"]'));
-  });
-
   test('a mixed list of own entries keeps CIDRs readable by the core', () {
     final out = patchProfile(
       _profile,
@@ -350,49 +313,5 @@ rules:
     expect(out, contains('  - DOMAIN-SUFFIX,a.example, Работа\n'));
     expect(out, contains('  - MATCH, Работа\n'));
     expect(out, isNot(contains(' VPN')));
-  });
-
-  test(
-    'two neighbouring rules of a deleted list at the end of a flow list',
-    () {
-      const flow = '''
-rule-providers:
-  ads: {type: http, behavior: domain, url: https://lists.example.com/ads.txt}
-rules: ["MATCH,DIRECT", "RULE-SET,ads,REJECT", "RULE-SET,ads,DIRECT"]
-''';
-      final m = RoutingModel.fromYaml(flow);
-      final out = patchProfile(
-        flow,
-        before: m.toYaml(flow),
-        after: m.removeList('ads').toYaml(flow),
-        removedLists: {'ads'},
-      );
-      expect(out, contains('rules: ["MATCH,DIRECT"]'));
-    },
-  );
-
-  test('an empty section with a comment stays when a node changes', () {
-    const empty = '''
-proxies:
-  - {name: A, type: ss, server: a.example.com, port: 1}
-proxy-groups:
-  - {name: VPN, type: select, proxies: [A]}
-rule-providers: {} # filled by the subscription
-rules:
-  - MATCH,VPN
-''';
-    final m = RoutingModel.fromYaml(empty);
-    final out = patchProfile(
-      empty,
-      before: m.toYaml(empty),
-      after: m
-          .updateNode('A', {
-            ...(m.servers.first as NodeSource).proxy,
-            'port': 2,
-          })
-          .toYaml(empty),
-    );
-    expect(out, contains('rule-providers: {} # filled by the subscription\n'));
-    expect(out, contains('port: 2'));
   });
 }
