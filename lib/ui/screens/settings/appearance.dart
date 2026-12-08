@@ -72,30 +72,27 @@ class AppearanceView extends ConsumerWidget {
     await showIskraSheet<void>(
       context: context,
       title: l.setLanguage,
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: IskraSpace.pageX),
-        child: IskraCardList(
-          children: [
-            for (final locale in [
-              null,
-              ...AppLocalizations.delegate.supportedLocales.map(
-                (e) => e.toString(),
-              ),
-            ])
-              IskraRow(
-                title: locale == null
-                    ? l.setLanguageSystem
-                    : localeDisplayName(locale),
-                trailing: IskraTrailing.radio(locale == current),
-                onTap: () {
-                  ref
-                      .read(appSettingProvider.notifier)
-                      .update((s) => s.copyWith(locale: locale));
-                  Navigator.of(ctx).pop();
-                },
-              ),
-          ],
-        ),
+      builder: (ctx) => IskraCardList(
+        children: [
+          for (final locale in [
+            null,
+            ...AppLocalizations.delegate.supportedLocales.map(
+              (e) => e.toString(),
+            ),
+          ])
+            IskraRow(
+              title: locale == null
+                  ? l.setLanguageSystem
+                  : localeDisplayName(locale),
+              trailing: IskraTrailing.radio(locale == current),
+              onTap: () {
+                ref
+                    .read(appSettingProvider.notifier)
+                    .update((s) => s.copyWith(locale: locale));
+                Navigator.of(ctx).pop();
+              },
+            ),
+        ],
       ),
     );
   }

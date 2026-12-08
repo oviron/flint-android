@@ -1,11 +1,14 @@
 import 'package:flint/enum/enum.dart';
 import 'package:flint/network_rules/now.dart';
+import 'package:flint/providers/location_permission.dart';
 import 'package:flint/providers/network_rules.dart';
 import 'package:flint/providers/network_rules_settings.dart';
 import 'package:flint/providers/network_state.dart';
 import 'package:flint/ui/screens/settings/net_rules.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/material.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'settings_host.dart';
@@ -51,6 +54,15 @@ NetworkRulesNow _now({NetworkManualOverride? manual, bool location = false}) =>
       needsLocationPermission: location,
     );
 
+// Location granted and on, as permission_handler reports it.
+void _grantLocation() {
+  const channel = MethodChannel('flutter.baseflow.com/permissions/methods');
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  messenger.setMockMethodCallHandler(channel, (_) async => 1);
+  addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+}
+
 void main() {
   late _FakeRepo repo;
 
@@ -60,10 +72,12 @@ void main() {
     WidgetTester tester, {
     NetworkRulesNow? now,
     bool enabled = true,
+    Map<Object, Override> overrides = const {},
   }) async {
     final container = await pumpSettings(
       tester,
       const NetRulesView(),
+      profile: testProfile,
       rules: const [_home],
       overrides: {
         networkRulesNowProvider: networkRulesNowProvider.overrideWithValue(
@@ -72,6 +86,7 @@ void main() {
         networkRulesRepoProvider: networkRulesRepoProvider.overrideWith(
           () => repo,
         ),
+        ...overrides,
       },
     );
     if (enabled) {
@@ -216,6 +231,63 @@ void main() {
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
       expect(repo.added.single.conditions, [const AnyWifi()]);
+    });
+  });
+
+  testWidgets('without location access «Resume automation» stays in reach', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      now: _now(manual: NetworkManualOverride.vpnOff),
+      overrides: {
+        locationPermissionProvider: locationPermissionProvider
+            .overrideWithBuild((_, _) => LocationPermissionState.denied),
+      },
+    );
+    expect(
+      find.text('Location access is needed to see the Wi-Fi name'),
+      findsOneWidget,
+    );
+    expect(find.text('Resume automation'), findsOneWidget);
+  });
+
+  group('condition pages', () {
+    testWidgets('a Wi-Fi by name is added through its page', (tester) async {
+      _grantLocation();
+      await pump(tester);
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Condition'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Inverted'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Wi-Fi by name'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'OFFICE');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(repo.added.single.conditions, [const Not(WifiNamed('OFFICE'))]);
+    });
+
+    testWidgets('the active profile is added through its page', (tester) async {
+      await pump(tester);
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Condition'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Active profile'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mobile.yaml'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(repo.added.single.conditions, [const ProfileIs(1)]);
     });
   });
 }

@@ -58,25 +58,22 @@ class _BackupViewState extends ConsumerState<BackupView> {
     return showIskraSheet<RestoreOption>(
       context: context,
       title: _l.setRestoreWhatTitle,
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: IskraSpace.pageX),
-        child: Column(
-          spacing: IskraSpace.s3,
-          children: [
-            IskraOption(
-              title: _l.setRestoreAll,
-              subtitle: _l.setRestoreAllDesc,
-              selected: false,
-              onTap: () => Navigator.of(ctx).pop(RestoreOption.all),
-            ),
-            IskraOption(
-              title: _l.setRestoreProfiles,
-              subtitle: _l.setRestoreProfilesDesc,
-              selected: false,
-              onTap: () => Navigator.of(ctx).pop(RestoreOption.onlyProfiles),
-            ),
-          ],
-        ),
+      builder: (ctx) => Column(
+        spacing: IskraSpace.s3,
+        children: [
+          IskraOption(
+            title: _l.setRestoreAll,
+            subtitle: _l.setRestoreAllDesc,
+            selected: false,
+            onTap: () => Navigator.of(ctx).pop(RestoreOption.all),
+          ),
+          IskraOption(
+            title: _l.setRestoreProfiles,
+            subtitle: _l.setRestoreProfilesDesc,
+            selected: false,
+            onTap: () => Navigator.of(ctx).pop(RestoreOption.onlyProfiles),
+          ),
+        ],
       ),
     );
   }
@@ -495,55 +492,52 @@ class _WebDavFormState extends ConsumerState<_WebDavForm> {
   @override
   Widget build(BuildContext context) {
     final l = context.l;
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: IskraSpace.pageX),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: IskraSpace.s3,
-        children: [
-          IskraTextField(
-            label: l.setWebdavAddress,
-            controller: _uri,
-            hint: 'https://',
-            helper: l.setWebdavAddressHelp,
-            error: _uriError,
-            keyboardType: TextInputType.url,
-            autofocus: widget.dav == null,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: IskraSpace.s3,
+      children: [
+        IskraTextField(
+          label: l.setWebdavAddress,
+          controller: _uri,
+          hint: 'https://',
+          helper: l.setWebdavAddressHelp,
+          error: _uriError,
+          keyboardType: TextInputType.url,
+          autofocus: widget.dav == null,
+        ),
+        IskraTextField(
+          label: l.setWebdavUser,
+          controller: _user,
+          error: _emptyError(_user),
+        ),
+        IskraTextField(
+          label: l.setWebdavPassword,
+          controller: _password,
+          obscure: _obscure,
+          error: _emptyError(_password),
+          trailing: IskraIconButton(
+            icon: _obscure ? IskraIcons.eye : IskraIcons.eyeOff,
+            tooltip: _obscure ? l.setShow : l.setHide,
+            variant: IskraIconButtonVariant.muted,
+            onPressed: () => setState(() => _obscure = !_obscure),
           ),
-          IskraTextField(
-            label: l.setWebdavUser,
-            controller: _user,
-            error: _emptyError(_user),
-          ),
-          IskraTextField(
-            label: l.setWebdavPassword,
-            controller: _password,
-            obscure: _obscure,
-            error: _emptyError(_password),
-            trailing: IskraIconButton(
-              icon: _obscure ? IskraIcons.eye : IskraIcons.eyeOff,
-              tooltip: _obscure ? l.setShow : l.setHide,
-              variant: IskraIconButtonVariant.muted,
-              onPressed: () => setState(() => _obscure = !_obscure),
+        ),
+        IskraTextField(label: l.setWebdavFile, controller: _file, mono: true),
+        Wrap(
+          alignment: WrapAlignment.end,
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            if (widget.dav != null)
+              IskraButton.text(label: l.setWebdavUnbind, onPressed: _unbind),
+            IskraButton.text(
+              label: l.actionCancel,
+              onPressed: () => Navigator.of(context).pop(),
             ),
-          ),
-          IskraTextField(label: l.setWebdavFile, controller: _file, mono: true),
-          Wrap(
-            alignment: WrapAlignment.end,
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              if (widget.dav != null)
-                IskraButton.text(label: l.setWebdavUnbind, onPressed: _unbind),
-              IskraButton.text(
-                label: l.actionCancel,
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-              IskraButton.primary(label: l.actionSave, onPressed: _save),
-            ],
-          ),
-        ],
-      ),
+            IskraButton.primary(label: l.actionSave, onPressed: _save),
+          ],
+        ),
+      ],
     );
   }
 }

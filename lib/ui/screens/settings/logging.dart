@@ -179,31 +179,28 @@ class _SinkLevels extends ConsumerWidget {
       for (final level in _levels)
         IskraSegment(value: level, label: logLevelLabel(l, level)),
     ];
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: IskraSpace.pageX),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SectionHeader('logcat', first: true),
-          IskraSegmented<LogLevel>(
-            segments: segments(),
-            value: app.logcatLevel,
-            onChanged: (v) => update((s) => s.copyWith(logcatLevel: v)),
-          ),
-          SectionHeader(l.setLogFile),
-          IskraSegmented<LogLevel>(
-            segments: segments(),
-            value: app.fileLogLevel,
-            onChanged: (v) => update((s) => s.copyWith(fileLogLevel: v)),
-            hint: dir == null ? l.setLogCap : '${l.setLogCap}\n$dir/debug.log',
-          ),
-          if (dir != null) const SizedBox(height: 4),
-          Text(
-            l.setLogRotation,
-            style: IskraType.caption.copyWith(color: t.text3),
-          ),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader('logcat', first: true),
+        IskraSegmented<LogLevel>(
+          segments: segments(),
+          value: app.logcatLevel,
+          onChanged: (v) => update((s) => s.copyWith(logcatLevel: v)),
+        ),
+        SectionHeader(l.setLogFile),
+        IskraSegmented<LogLevel>(
+          segments: segments(),
+          value: app.fileLogLevel,
+          onChanged: (v) => update((s) => s.copyWith(fileLogLevel: v)),
+          hint: dir == null ? l.setLogCap : '${l.setLogCap}\n$dir/debug.log',
+        ),
+        if (dir != null) const SizedBox(height: 4),
+        Text(
+          l.setLogRotation,
+          style: IskraType.caption.copyWith(color: t.text3),
+        ),
+      ],
     );
   }
 }

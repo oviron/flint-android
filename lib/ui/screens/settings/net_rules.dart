@@ -168,43 +168,48 @@ class _NowCard extends ConsumerWidget {
       (r) =>
           r.enabled &&
           r.conditions.any((c) {
+            // Only a Wi-Fi name needs location access.
             final inner = c is Not ? c.inner : c;
-            return inner is WifiNamed || inner is AnyWifi;
+            return inner is WifiNamed;
           }),
     );
     final blocked =
         permission == LocationPermissionState.denied ||
         permission == LocationPermissionState.permanentlyDenied ||
         permission == LocationPermissionState.serviceDisabled;
-    if (now.needsLocationPermission || (blocked && wifiRules)) {
-      final serviceOff = permission == LocationPermissionState.serviceDisabled;
-      return IskraCard(
-        borderColor: t.warnLine,
-        padding: const EdgeInsets.all(IskraSpace.card),
-        child: Row(
-          spacing: IskraSpace.s3,
-          children: [
-            const IskraIconPlate(icon: IskraIcons.wifi, tone: IskraTone.warn),
-            Expanded(
-              child: Text(
-                serviceOff ? l.setNetLocationOff : l.setNetLocationNeeded,
-                style: IskraType.bodyS.copyWith(color: t.text),
-              ),
+    final serviceOff = permission == LocationPermissionState.serviceDisabled;
+    // Shown over the status, so «Вернуть автоматику» stays in reach.
+    final warning = now.needsLocationPermission || (blocked && wifiRules)
+        ? IskraCard(
+            borderColor: t.warnLine,
+            padding: const EdgeInsets.all(IskraSpace.card),
+            child: Row(
+              spacing: IskraSpace.s3,
+              children: [
+                const IskraIconPlate(
+                  icon: IskraIcons.wifi,
+                  tone: IskraTone.warn,
+                ),
+                Expanded(
+                  child: Text(
+                    serviceOff ? l.setNetLocationOff : l.setNetLocationNeeded,
+                    style: IskraType.bodyS.copyWith(color: t.text),
+                  ),
+                ),
+                IskraButton.text(
+                  label: l.permissionAllow,
+                  accent: true,
+                  onPressed: () => ensureLocationForSsid(context, ref),
+                ),
+              ],
             ),
-            IskraButton.text(
-              label: l.permissionAllow,
-              accent: true,
-              onPressed: () => ensureLocationForSsid(context, ref),
-            ),
-          ],
-        ),
-      );
-    }
+          )
+        : null;
     final rule = now.rule;
     final detail = rule == null
         ? l.setNetNowDefault(decisionPhrase(l, now.decision))
         : l.setNetNowRule(now.ruleNumber ?? 0, decisionPhrase(l, now.decision));
-    return IskraCard(
+    final status = IskraCard(
       padding: const EdgeInsets.all(IskraSpace.card),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -240,6 +245,12 @@ class _NowCard extends ConsumerWidget {
           ],
         ],
       ),
+    );
+    if (warning == null) return status;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: IskraSpace.s3,
+      children: [warning, status],
     );
   }
 }

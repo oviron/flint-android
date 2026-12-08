@@ -31,12 +31,17 @@ class NetRuleDraft {
     this.profileId,
   });
 
-  factory NetRuleDraft.of(NetworkRule rule) => NetRuleDraft(
+  /// A draft of a stored [rule]. A profile that no longer exists is dropped
+  /// here, so the draft is judged by what would be saved.
+  factory NetRuleDraft.of(
+    NetworkRule rule, {
+    required List<Profile> profiles,
+  }) => NetRuleDraft(
     name: rule.name ?? '',
     conditions: [...rule.conditions],
     matchMode: rule.matchMode,
     vpn: rule.action.vpn,
-    profileId: rule.action.profileId,
+    profileId: validProfileId(rule.action.profileId, profiles),
   );
 
   NetRuleDraft copyWith({

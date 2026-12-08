@@ -273,6 +273,29 @@ void main() {
       expect(rule.action, const NetworkAction(vpn: NetworkVpnMode.turnOff));
     });
 
+    test('a stored rule that points at a gone profile opens as no-op', () {
+      const rule = NetworkRule(
+        conditions: [AnyCellular()],
+        action: NetworkAction(vpn: NetworkVpnMode.leave, profileId: 99),
+        priority: 0,
+      );
+      final draft = NetRuleDraft.of(rule, profiles: profiles);
+      expect(draft.profileId, isNull);
+      expect(draft.problem, NetRuleProblem.noop);
+      expect(
+        NetRuleDraft.of(
+          rule.copyWith(
+            action: const NetworkAction(
+              vpn: NetworkVpnMode.leave,
+              profileId: 7,
+            ),
+          ),
+          profiles: profiles,
+        ).problem,
+        isNull,
+      );
+    });
+
     test('«this network» names the current one', () {
       expect(
         conditionForNetwork(const NetworkSnapshot.wifi(ssid: '"HOME"')),
