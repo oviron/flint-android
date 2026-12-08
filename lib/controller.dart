@@ -19,6 +19,7 @@ import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/quickstart_verification.dart';
 import 'package:flint/providers/vpn_reestablish_signal.dart';
 import 'package:flint/services/profile_setup_service.dart';
+import 'package:flint/services/profile_write.dart';
 import 'package:flint/services/quickstart_config_service.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/state.dart';

@@ -64,26 +64,72 @@ extension RoutingConstructorController on AppController {
     return null;
   }
 
-  // Validate the candidate config, persist it, and hot-apply when it targets the
-  // active profile. Returns a validation error (file untouched) or null.
+  // Replaces the profile's whole file. Returns the core's refusal (file
+  // untouched) or null.
+  Future<String?> replaceProfileYaml(int profileId, String yaml) async =>
+      _writeValidatedApply(
+        File(await appPath.getProfilePath(profileId.toString())),
+        profileId,
+        yaml,
+      );
+
+  // Validates the candidate profile, persists it, and hot-applies when it is
+  // the active one. Returns why it was refused (the file and what runs are as
+  // before) or null.
   Future<String?> _writeValidatedApply(
     File file,
     int profileId,
     String next,
   ) async {
-    final error = await coreController.validateConfigWithData(next);
-    if (error.isNotEmpty) return error;
-    await file.safeWriteAsString(next);
-    // Like a raw-editor save, so everything keyed on the file (Network Rules bake) sees the edit.
+    final running = _ref.read(isStartProvider);
+    return writeProfileFile(
+      file: file,
+      next: next,
+      active: profileId == _ref.read(currentProfileIdProvider),
+      validate: coreController.validateConfigWithData,
+      checkBuilt: () => _checkBuiltConfig(profileId),
+      apply: () => _applyWritten(profileId),
+      restore: () async {
+        await _applyWritten(profileId);
+        // A refused config turned the VPN off; it was on before the edit.
+        if (running && !_ref.read(isStartProvider)) await updateStatus(true);
+      },
+      onWritten: () => _touchProfile(profileId),
+    );
+  }
+
+  // Like a raw-editor save, so everything keyed on the file (Network Rules
+  // bake) sees the edit.
+  void _touchProfile(int profileId) {
     final profile = _ref.read(profilesProvider).getProfile(profileId);
     if (profile != null) {
       putProfile(profile.copyWith(lastUpdateDate: DateTime.now()));
     }
-    if (profileId == _ref.read(currentProfileIdProvider)) {
-      // The apply compares the tunnel's app list with this off-graph YAML read.
-      _ref.invalidate(effectiveAccessControlProvider);
-      await applyProfile(force: true);
-    }
-    return null;
+  }
+
+  // What the core says about the config the profile on disk builds, with the
+  // override and the app's own settings in it; null when it takes it. Only a
+  // geo database problem is let through, as setup does.
+  Future<String?> _checkBuiltConfig(int profileId) async {
+    final config = await getProfile(
+      setupState: await _ref.read(setupStateProvider(profileId).future),
+      patchConfig: _ref.read(patchClashConfigProvider),
+    );
+    final message = await coreController.validateConfigWithData(
+      await encodeYamlTask(config),
+    );
+    return message.isEmpty || isGeoDataWarning(message) ? null : message;
+  }
+
+  // Applies the active profile; false when the core did not take the config.
+  Future<bool> _applyWritten(int profileId) async {
+    // The apply compares the tunnel's app list with this off-graph YAML read.
+    _ref.invalidate(effectiveAccessControlProvider);
+    var accepted = false;
+    await applyProfile(
+      force: true,
+      onConfigApplied: () async => accepted = true,
+    );
+    return accepted;
   }
 }
