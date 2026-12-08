@@ -7386,6 +7386,46 @@ class AppLocalizations {
   String get homeMoveDown {
     return Intl.message('Move down', name: 'homeMoveDown', desc: '', args: []);
   }
+
+  /// `Waiting for Android's permission`
+  String get homeWaitingConsent {
+    return Intl.message(
+      'Waiting for Android\'s permission',
+      name: 'homeWaitingConsent',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Confirm the VPN connection in the Android window`
+  String get homeWaitingConsentHint {
+    return Intl.message(
+      'Confirm the VPN connection in the Android window',
+      name: 'homeWaitingConsentHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Restoring…`
+  String get homeRestoring {
+    return Intl.message(
+      'Restoring…',
+      name: 'homeRestoring',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The tunnel dropped; bringing it back`
+  String get homeRestoringHint {
+    return Intl.message(
+      'The tunnel dropped; bringing it back',
+      name: 'homeRestoringHint',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

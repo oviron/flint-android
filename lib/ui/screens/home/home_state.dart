@@ -5,6 +5,7 @@
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/network_rules/now.dart';
+import 'package:flint/plugins/service.dart';
 import 'package:flint/views/proxies/group_chain.dart';
 
 /// The tunnel as Home names it.
@@ -14,6 +15,12 @@ enum HomeTunnel {
 
   /// A start was asked for and the tunnel is not up yet.
   connecting,
+
+  /// Android's VPN consent dialog is open.
+  waitingConsent,
+
+  /// The tunnel died and the service brings it back.
+  restoring,
 
   /// The VPN is up.
   on,
@@ -29,7 +36,15 @@ HomeTunnel homeTunnel({
   required bool isStart,
   required bool starting,
   required bool vpnEnabled,
+  TunnelPhase phase = TunnelPhase.none,
 }) {
+  switch (phase) {
+    case TunnelPhase.consent:
+      return HomeTunnel.waitingConsent;
+    case TunnelPhase.restoring:
+      return HomeTunnel.restoring;
+    case TunnelPhase.none:
+  }
   // The app marks the tunnel started before Android answers; until the
   // service confirms, it is still connecting.
   if (starting) return HomeTunnel.connecting;

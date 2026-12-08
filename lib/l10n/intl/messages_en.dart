@@ -634,6 +634,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeQrHint": MessageLookupByLibrary.simpleMessage("Scan with the camera"),
     "homeQuota": m26,
     "homeQuotaUntil": m27,
+    "homeRestoring": MessageLookupByLibrary.simpleMessage("Restoring…"),
+    "homeRestoringHint": MessageLookupByLibrary.simpleMessage(
+      "The tunnel dropped; bringing it back",
+    ),
     "homeResumeAutomation": MessageLookupByLibrary.simpleMessage(
       "Resume automation",
     ),
@@ -671,6 +675,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeUpdatedAgoTitle": m31,
     "homeVerified": MessageLookupByLibrary.simpleMessage(
       "Verified through VPN",
+    ),
+    "homeWaitingConsent": MessageLookupByLibrary.simpleMessage(
+      "Waiting for Android\'s permission",
+    ),
+    "homeWaitingConsentHint": MessageLookupByLibrary.simpleMessage(
+      "Confirm the VPN connection in the Android window",
     ),
     "homeYaml": MessageLookupByLibrary.simpleMessage("YAML"),
     "host": MessageLookupByLibrary.simpleMessage("Host"),

@@ -2,6 +2,7 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/network_rules/now.dart';
+import 'package:flint/plugins/service.dart';
 import 'package:flint/providers/app.dart';
 import 'package:flint/ui/screens/home/home_state.dart';
 import 'package:flint/ui/screens/home/home_text.dart';
@@ -49,6 +50,27 @@ void main() {
       expect(
         homeTunnel(isStart: true, starting: false, vpnEnabled: false),
         HomeTunnel.portOnly,
+      );
+    });
+
+    test('the service says it waits for consent or restores the tunnel', () {
+      expect(
+        homeTunnel(
+          isStart: true,
+          starting: true,
+          vpnEnabled: true,
+          phase: TunnelPhase.consent,
+        ),
+        HomeTunnel.waitingConsent,
+      );
+      expect(
+        homeTunnel(
+          isStart: false,
+          starting: false,
+          vpnEnabled: true,
+          phase: TunnelPhase.restoring,
+        ),
+        HomeTunnel.restoring,
       );
     });
 

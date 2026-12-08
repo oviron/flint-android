@@ -536,6 +536,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeQrHint": MessageLookupByLibrary.simpleMessage("カメラでスキャン"),
     "homeQuota": m26,
     "homeQuotaUntil": m27,
+    "homeRestoring": MessageLookupByLibrary.simpleMessage("復元中…"),
+    "homeRestoringHint": MessageLookupByLibrary.simpleMessage(
+      "トンネルが切れたため再接続しています",
+    ),
     "homeResumeAutomation": MessageLookupByLibrary.simpleMessage("自動に戻す"),
     "homeRetry": MessageLookupByLibrary.simpleMessage("再試行"),
     "homeRouteSection": MessageLookupByLibrary.simpleMessage("ルート"),
@@ -562,6 +566,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeUpdatedAgo": m30,
     "homeUpdatedAgoTitle": m31,
     "homeVerified": MessageLookupByLibrary.simpleMessage("VPN経由で確認済み"),
+    "homeWaitingConsent": MessageLookupByLibrary.simpleMessage(
+      "Androidの許可を待っています",
+    ),
+    "homeWaitingConsentHint": MessageLookupByLibrary.simpleMessage(
+      "AndroidのウィンドウでVPN接続を許可してください",
+    ),
     "homeYaml": MessageLookupByLibrary.simpleMessage("YAML"),
     "host": MessageLookupByLibrary.simpleMessage("ホスト"),
     "hosts": MessageLookupByLibrary.simpleMessage("ホスト"),

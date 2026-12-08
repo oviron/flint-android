@@ -1035,5 +1035,9 @@
   "homeApplyTimeout": "Профиль не применился вовремя",
   "homeOtherLink": "Другая ссылка",
   "homeMoveUp": "Переместить выше",
-  "homeMoveDown": "Переместить ниже"
+  "homeMoveDown": "Переместить ниже",
+  "homeWaitingConsent": "Ждём разрешения Android",
+  "homeWaitingConsentHint": "Подтвердите VPN-подключение в окне Android",
+  "homeRestoring": "Восстанавливаем…",
+  "homeRestoringHint": "Туннель упал, поднимаем его снова"
 }

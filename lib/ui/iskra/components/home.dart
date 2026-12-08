@@ -259,7 +259,15 @@ class StatusBlock extends StatelessWidget {
             children: [
               if (dot != null)
                 IskraDot(tone: dot!, large: true, pulse: dotPulse),
-              Text(word, style: IskraType.title.copyWith(color: t.text)),
+              // A long word («Ждём разрешения Android») wraps instead of
+              // overflowing.
+              Flexible(
+                child: Text(
+                  word,
+                  textAlign: TextAlign.center,
+                  style: IskraType.title.copyWith(color: t.text),
+                ),
+              ),
             ],
           ),
           if (timer != null)

@@ -1035,5 +1035,9 @@
   "homeApplyTimeout": "The profile didn't apply in time",
   "homeOtherLink": "Another link",
   "homeMoveUp": "Move up",
-  "homeMoveDown": "Move down"
+  "homeMoveDown": "Move down",
+  "homeWaitingConsent": "Waiting for Android's permission",
+  "homeWaitingConsentHint": "Confirm the VPN connection in the Android window",
+  "homeRestoring": "Restoring…",
+  "homeRestoringHint": "The tunnel dropped; bringing it back"
 }

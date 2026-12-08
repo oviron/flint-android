@@ -2,7 +2,9 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/library/providers.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/network_rules/now.dart';
+import 'package:flint/plugins/service.dart';
 import 'package:flint/providers/core_failure.dart';
+import 'package:flint/providers/tunnel_phase.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/home/home_view.dart';
 import 'package:flint/ui/screens/home/onboarding_controller.dart';
@@ -169,6 +171,28 @@ void main() {
     expect(find.byType(ServerCard), findsNothing);
     expect(text('Mobile.yaml'), findsOneWidget);
   });
+
+  for (final (phase, word) in [
+    (TunnelPhase.consent, 'Ждём разрешения Android'),
+    (TunnelPhase.restoring, 'Восстанавливаем…'),
+  ]) {
+    testWidgets('${phase.name}: Home says what the tunnel waits for', (
+      tester,
+    ) async {
+      await pumpHome(
+        tester,
+        const HomeView(),
+        overrides: [
+          ...homeOverrides(),
+          tunnelPhaseProvider.overrideWithBuild((_, _) => phase),
+        ],
+      );
+      expect(find.text(word), findsOneWidget);
+      expect(find.text('Отключено'), findsNothing);
+      expect(_power(tester).state, PowerState.connecting);
+      expect(_power(tester).semanticLabel, 'Отменить подключение');
+    });
+  }
 
   testWidgets('port only: never «Подключено», the port and the mode chip', (
     tester,

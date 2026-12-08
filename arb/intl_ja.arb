@@ -1035,5 +1035,9 @@
   "homeApplyTimeout": "プロファイルが時間内に適用されませんでした",
   "homeOtherLink": "別のリンク",
   "homeMoveUp": "上へ移動",
-  "homeMoveDown": "下へ移動"
+  "homeMoveDown": "下へ移動",
+  "homeWaitingConsent": "Androidの許可を待っています",
+  "homeWaitingConsentHint": "AndroidのウィンドウでVPN接続を許可してください",
+  "homeRestoring": "復元中…",
+  "homeRestoringHint": "トンネルが切れたため再接続しています"
 }

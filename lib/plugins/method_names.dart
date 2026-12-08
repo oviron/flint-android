@@ -14,6 +14,7 @@ abstract final class ServiceMethod {
   static const event = 'event';
   static const crash = 'crash';
   static const runState = 'runState';
+  static const tunnelPhase = 'tunnelPhase';
 }
 
 abstract final class LibraryMethod {

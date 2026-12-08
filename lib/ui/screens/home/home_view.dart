@@ -12,6 +12,7 @@ import 'package:flint/providers/core_failure.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/providers/network_state.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flint/providers/tunnel_phase.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
 import 'package:flint/update/model.dart';
@@ -122,6 +123,7 @@ class _Facts {
       isStart: isStart,
       starting: ref.watch(homeStartingProvider),
       vpnEnabled: ref.watch(vpnSettingProvider.select((s) => s.enable)),
+      phase: ref.watch(tunnelPhaseProvider),
     );
     return _Facts(
       tunnel,
@@ -149,7 +151,9 @@ class _PowerAndStatus extends ConsumerWidget {
         PowerState.off,
         ruleOff ? l10n.homeConnectManual : l10n.powerConnect,
       ),
-      HomeTunnel.connecting => (PowerState.connecting, l10n.homeCancelConnect),
+      HomeTunnel.connecting ||
+      HomeTunnel.waitingConsent ||
+      HomeTunnel.restoring => (PowerState.connecting, l10n.homeCancelConnect),
       HomeTunnel.on => (PowerState.on, l10n.powerDisconnect),
       HomeTunnel.portOnly => (PowerState.on, l10n.homeStopPort),
     };
@@ -199,6 +203,22 @@ class _Status extends ConsumerWidget {
           word: l10n.homeConnecting,
           dot: IskraTone.accent,
           dotPulse: true,
+          footer: modeBadge,
+        );
+      case HomeTunnel.waitingConsent:
+        return StatusBlock(
+          word: l10n.homeWaitingConsent,
+          dot: IskraTone.accent,
+          dotPulse: true,
+          hint: l10n.homeWaitingConsentHint,
+          footer: modeBadge,
+        );
+      case HomeTunnel.restoring:
+        return StatusBlock(
+          word: l10n.homeRestoring,
+          dot: IskraTone.warn,
+          dotPulse: true,
+          hint: l10n.homeRestoringHint,
           footer: modeBadge,
         );
       case HomeTunnel.portOnly:

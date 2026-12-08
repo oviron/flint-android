@@ -1035,5 +1035,9 @@
   "homeApplyTimeout": "配置未能及时应用",
   "homeOtherLink": "换一个链接",
   "homeMoveUp": "上移",
-  "homeMoveDown": "下移"
+  "homeMoveDown": "下移",
+  "homeWaitingConsent": "等待 Android 授权",
+  "homeWaitingConsentHint": "请在 Android 窗口中确认 VPN 连接",
+  "homeRestoring": "正在恢复…",
+  "homeRestoringHint": "隧道已断开，正在重新连接"
 }
