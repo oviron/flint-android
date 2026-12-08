@@ -1,3 +1,5 @@
+import 'package:flint/profile_routing/profile_problem.dart';
+
 /// Writes a profile file only if the core takes the file, the config built
 /// from it (the file plus overrides, script and app settings) and, for the
 /// active profile, actually starts it. A file the core takes can still build
@@ -10,15 +12,19 @@
 /// A rollback puts [previous] back only while the file is still [next];
 /// otherwise the newer file stays and [keptNewer] says so.
 /// [validate] and [validateBuilt] return '' when the core accepts and may
-/// throw; [validateBuilt] builds from the file as written. [apply] is null
-/// for a profile that is not running and returns whether the start worked.
+/// throw, as may [build], which builds from the file as written. The core
+/// only finds a [ProfileProblem] on a start, so the built config is searched
+/// for one first, whether the profile runs or not. [apply] is null for a
+/// profile that is not running and returns whether the start worked.
 Future<String?> checkedProfileWrite({
   required String previous,
   required String next,
   required Future<String> Function() read,
   required Future<String> Function(String text) validate,
   required Future<void> Function(String text) write,
-  required Future<String> Function() validateBuilt,
+  required Future<Map<dynamic, dynamic>> Function() build,
+  required String Function(ProfileProblem problem) describe,
+  required Future<String> Function(Map<dynamic, dynamic> config) validateBuilt,
   Future<bool> Function()? apply,
   required String changedMeanwhile,
   required String applyRefused,
@@ -35,7 +41,9 @@ Future<String?> checkedProfileWrite({
   await write(next);
   String built;
   try {
-    built = await validateBuilt();
+    final config = await build();
+    final problem = firstProfileProblem(config);
+    built = problem == null ? await validateBuilt(config) : describe(problem);
   } catch (e) {
     built = '$e';
   }

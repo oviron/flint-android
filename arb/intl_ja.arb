@@ -1272,5 +1272,22 @@
     }
   },
   "edBErrUnsupported": "コアはこの値を知りません",
-  "edBErrSsKey": "この暗号方式に合わない鍵です"
+  "edBErrSsKey": "この暗号方式に合わない鍵です",
+  "edBBadNode": "ノード「{name}」の {key}: {reason}",
+  "@edBBadNode": {
+    "placeholders": {
+      "key": {},
+      "name": {},
+      "reason": {}
+    }
+  },
+  "edBBadListKind": "リスト「{name}」の種類は {section} 設定では使えません",
+  "@edBBadListKind": {
+    "placeholders": {
+      "name": {},
+      "section": {}
+    }
+  },
+  "edBErrRealityKey": "Reality の鍵は base64url の 43 文字です",
+  "edBErrShortId": "short-id は 16 桁までの偶数個の 16 進数です"
 }

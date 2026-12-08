@@ -69,7 +69,10 @@ void main() {
     final node = _node(repo, 'qde-xhttp');
     expect(node['port'], 8443);
     expect(node['smux'], {'enabled': true});
-    expect(node['reality-opts'], {'public-key': 'FAKEKEY', 'short-id': 'abcd'});
+    expect(node['reality-opts'], {
+      'public-key': 'A-made_up-Reality-key-of-43-characters-0000',
+      'short-id': 'abcd',
+    });
     expect(node['xhttp-opts'], {'path': '/qde', 'mode': 'auto'});
   });
 
@@ -242,5 +245,29 @@ void main() {
     await tester.tap(find.text('Сохранить'));
     await tester.pumpAndSettle();
     expect(_node(repo, 'shadow')['cipher'], 'aes-128-gcm');
+  });
+
+  testWidgets('a malformed Reality key is not saved', (tester) async {
+    final repo = FakeProfileEditRepo();
+    await pumpEditorScreen(
+      tester,
+      const NodeFormScreen(profileId: sampleProfileId, nodeName: 'qde-xhttp'),
+      repo: repo,
+    );
+    VoidCallback? save() => tester
+        .widget<IskraButton>(find.widgetWithText(IskraButton, 'Сохранить'))
+        .onPressed;
+    expect(save(), isNotNull);
+    await tester.tap(find.text('Reality'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'made-up');
+    await tester.tap(find.text('Готово'));
+    await tester.pumpAndSettle();
+    // The short id, left as it is.
+    await tester.tap(find.text('Готово'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ключ Reality — 43 символа base64url'), findsOneWidget);
+    expect(save(), isNull);
+    expect(repo.yaml, sampleProfile);
   });
 }

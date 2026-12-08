@@ -1272,5 +1272,22 @@
     }
   },
   "edBErrUnsupported": "Ядро не знает такого значения",
-  "edBErrSsKey": "Ключ не подходит к этому шифру"
+  "edBErrSsKey": "Ключ не подходит к этому шифру",
+  "edBBadNode": "узел «{name}», {key}: {reason}",
+  "@edBBadNode": {
+    "placeholders": {
+      "key": {},
+      "name": {},
+      "reason": {}
+    }
+  },
+  "edBBadListKind": "список «{name}» такого типа не подходит для настроек {section}",
+  "@edBBadListKind": {
+    "placeholders": {
+      "name": {},
+      "section": {}
+    }
+  },
+  "edBErrRealityKey": "Ключ Reality — 43 символа base64url",
+  "edBErrShortId": "short-id — чётное число шестнадцатеричных цифр, до 16"
 }

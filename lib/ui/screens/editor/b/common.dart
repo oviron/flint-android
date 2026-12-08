@@ -3,6 +3,7 @@ import 'package:flint/l10n/l10n.dart';
 import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/profile_routing/override_targets.dart';
 import 'package:flint/profile_routing/profile_patch.dart';
+import 'package:flint/profile_routing/profile_problem.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
@@ -81,9 +82,6 @@ String blockedMessage(
   SectionUse(:final section) => l10n.edBBlockedSection(sectionLabel(section)),
   OtherUse() => l10n.routingDeleteInUse,
 };
-
-/// A top-level profile section as people know it: «DNS», «sniffer».
-String sectionLabel(String section) => section == 'dns' ? 'DNS' : section;
 
 /// A sheet with one text field and «Готово»; returns the text or null.
 Future<String?> showTextSheet(

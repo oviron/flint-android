@@ -1,6 +1,7 @@
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/profile_routing/node_draft.dart';
+import 'package:flint/profile_routing/profile_problem.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/editor/b/common.dart';
@@ -414,6 +415,7 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
     NodeDraft d,
     List<NodeField> tls,
   ) {
+    final problems = nodeProblems(d);
     final rows = <Widget>[];
     for (final f in tls) {
       if (f.id == 'realityShortId') continue;
@@ -424,7 +426,12 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
         rows.add(
           IskraRow(
             title: 'Reality',
-            subtitle: on ? l10n.edBRealitySubtitle(secretMask) : l10n.edBNotSet,
+            subtitle:
+                _problemText(
+                  l10n,
+                  problems['realityKey'] ?? problems['realityShortId'],
+                ) ??
+                (on ? l10n.edBRealitySubtitle(secretMask) : l10n.edBNotSet),
             trailing: IskraTrailing.widget(
               IskraIcon(IskraIcons.lock, size: 16, color: context.iskra.text2),
             ),
@@ -489,12 +496,7 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
   }
 
   String? _problemText(AppLocalizations l10n, NodeProblem? problem) =>
-      switch (problem) {
-        NodeProblem.required => l10n.edBErrRequired,
-        NodeProblem.unsupported => l10n.edBErrUnsupported,
-        NodeProblem.key => l10n.edBErrSsKey,
-        null => null,
-      };
+      problem == null ? null : nodeProblemText(l10n, problem);
 
   Future<void> _pickChoice(
     AppLocalizations l10n,

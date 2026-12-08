@@ -20,7 +20,7 @@ final _nodes = <String, Map<String, dynamic>>{
     'servername': 'cdn.example.com',
     'client-fingerprint': 'firefox',
     'reality-opts': {
-      'public-key': 'FAKEPUBLICKEYFAKEPUBLICKEYFAKEPUBLICKEY000',
+      'public-key': 'A-made_up-Reality-key-of-43-characters-0000',
       'short-id': 'abcd1234',
       'support-x25519mlkem768': true,
     },
@@ -70,7 +70,7 @@ final _nodes = <String, Map<String, dynamic>>{
     'server': 'ss.example.com',
     'port': 8388,
     'cipher': '2022-blake3-aes-256-gcm',
-    'password': 'fake-ss-password',
+    'password': 'bWFkZS11cC1zaGFkb3dzb2Nrcy0yMDIyLWtleS0zMmI=',
     'udp': true,
     'udp-over-tcp': true,
     'udp-over-tcp-version': 2,
@@ -287,6 +287,68 @@ void main() {
         expect(nodeProblems(NodeDraft.fromProxy(proxy)), problems);
       });
     }
+
+    for (final (opts, problems) in [
+      (
+        {
+          'public-key': 'A-made_up-Reality-key-of-43-characters-0000',
+          'short-id': 'ab12',
+        },
+        <String, Object>{},
+      ),
+      (
+        {
+          'public-key': 'A-made_up-Reality-key-of-43-characters-0000',
+          'short-id': 12,
+        },
+        <String, Object>{},
+      ),
+      (
+        {'public-key': 'A-made_up-Reality-key-of-43-characters-0000='},
+        {'realityKey': NodeProblem.realityKey},
+      ),
+      ({'public-key': '+' * 43}, {'realityKey': NodeProblem.realityKey}),
+      (
+        {
+          'public-key': 'A-made_up-Reality-key-of-43-characters-0000',
+          'short-id': 'abc',
+        },
+        {'realityShortId': NodeProblem.shortId},
+      ),
+      ({'short-id': 'ab'}, {'realityKey': missing}),
+      ({'public-key': '', 'short-id': ''}, <String, Object>{}),
+    ]) {
+      test('Reality $opts', () {
+        for (final (type, secret) in [
+          ('vless', 'uuid'),
+          ('vmess', 'uuid'),
+          ('trojan', 'password'),
+        ]) {
+          final proxy = {'type': type, secret: 's', 'reality-opts': opts};
+          expect(nodeProblems(NodeDraft.fromProxy(proxy)), problems);
+        }
+      });
+    }
+
+    test('nodes as files have them', () {
+      for (final node in _nodes.entries) {
+        expect(storedNodeProblem(node.value), isNull, reason: node.key);
+      }
+      expect(storedNodeProblem({..._nodes['VMess WS']!}..remove('alterId')), (
+        key: 'alterId',
+        problem: missing,
+      ));
+      // Ports instead of a port, and no password, as Hysteria2 allows.
+      expect(
+        storedNodeProblem({
+          'name': 'hy2',
+          'type': 'hysteria2',
+          'server': 'h.example.com',
+          'ports': '2000-3000',
+        }),
+        isNull,
+      );
+    });
 
     test('a new VMess node gets the keys the core insists on', () {
       final draft = NodeDraft.blank(type: 'vmess')..['uuid'] = 'u';

@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:collection/collection.dart';
 
 /// Where a node field sits in the structured node form.
@@ -107,14 +105,14 @@ const nodeFields = <NodeField>[
     ['reality-opts', 'public-key'],
     kind: NodeFieldKind.secret,
     section: NodeSection.tls,
-    types: {'vless'},
+    types: _transportTypes,
   ),
   NodeField(
     'realityShortId',
     ['reality-opts', 'short-id'],
     kind: NodeFieldKind.secret,
     section: NodeSection.tls,
-    types: {'vless'},
+    types: _transportTypes,
   ),
   NodeField(
     'fingerprint',
@@ -575,8 +573,9 @@ const _vmessCiphers = {
 };
 
 /// Why a field keeps a node from working: it is empty, the core does not
-/// know its value, or the key does not fit the Shadowsocks 2022 cipher.
-enum NodeProblem { required, unsupported, key }
+/// know its value, the key does not fit the Shadowsocks 2022 cipher, or a
+/// Reality key or short id is malformed.
+enum NodeProblem { required, unsupported, key, realityKey, shortId }
 
 /// What keeps a node of the form's protocols from loading in the core or
 /// from ever connecting, by field id, as the core's adapters read it: a
@@ -633,7 +632,54 @@ Map<String, NodeProblem> nodeProblems(NodeDraft d) {
         need('password');
       }
   }
+  if (_transportTypes.contains(d.type)) _realityProblems(d, out);
   return out;
+}
+
+// The public key is 32 bytes in unpadded base64url; the short id, up to 8
+// bytes in hex. An empty key turns Reality off, a missing one is refused.
+void _realityProblems(NodeDraft d, Map<String, NodeProblem> out) {
+  final reality = d.toProxy()['reality-opts'];
+  if (reality is! Map) return;
+  if (!reality.containsKey('public-key')) {
+    out['realityKey'] = NodeProblem.required;
+    return;
+  }
+  final key = '${reality['public-key'] ?? ''}';
+  if (key.isEmpty) return;
+  if (!RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(key)) {
+    out['realityKey'] = NodeProblem.realityKey;
+  }
+  // One YAML reads as a number (`0012`) has lost its digits here.
+  final shortId = reality['short-id'];
+  if (shortId is String &&
+      !RegExp(r'^([0-9A-Fa-f]{2}){0,8}$').hasMatch(shortId)) {
+    out['realityShortId'] = NodeProblem.shortId;
+  }
+}
+
+/// The first problem of a node as a profile file has it, by its key there,
+/// or null: [nodeProblems] plus the keys the core insists on and the form
+/// fills in. A Hysteria2 server may take no password, so a file may have
+/// none.
+({String key, NodeProblem problem})? storedNodeProblem(
+  Map<String, dynamic> proxy,
+) {
+  final type = proxy['type'];
+  if (!nodeFormTypes.contains(type)) return null;
+  bool blank(String key) => '${proxy[key] ?? ''}'.trim().isEmpty;
+  for (final key in [
+    'server',
+    if (type != 'hysteria2' || blank('ports')) 'port',
+    if (type == 'vmess') ...['alterId', 'cipher'],
+  ]) {
+    if (blank(key)) return (key: key, problem: NodeProblem.required);
+  }
+  for (final e in nodeProblems(NodeDraft.fromProxy(proxy)).entries) {
+    if (type == 'hysteria2' && e.key == 'password') continue;
+    return (key: nodeField(e.key).path.join('.'), problem: e.value);
+  }
+  return null;
 }
 
 // A 2022 cipher takes base64 keys of its exact length, several (`:`) only
@@ -644,12 +690,9 @@ bool _fits2022(String cipher, String password) {
   }
   final keys = password.split(':');
   if (keys.length > 1 && cipher.contains('chacha')) return false;
-  final length = cipher.contains('aes-128') ? 16 : 32;
-  return keys.every((key) {
-    try {
-      return base64.decode(key).length == length;
-    } on FormatException {
-      return false;
-    }
-  });
+  // 16 or 32 bytes.
+  final key = cipher.contains('aes-128')
+      ? RegExp(r'^[A-Za-z0-9+/]{22}==$')
+      : RegExp(r'^[A-Za-z0-9+/]{43}=$');
+  return keys.every(key.hasMatch);
 }

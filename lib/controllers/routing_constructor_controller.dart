@@ -89,7 +89,10 @@ extension RoutingConstructorController on AppController {
       read: read,
       validate: coreController.validateConfigWithData,
       write: file.safeWriteAsString,
-      validateBuilt: () => _validateBuiltConfig(profileId),
+      build: () => _buildConfig(profileId),
+      describe: (problem) => profileProblemText(appLocalizations, problem),
+      validateBuilt: (config) async =>
+          coreController.validateConfigWithData(await encodeYamlTask(config)),
       apply: active
           ? () {
               // Stamped before the apply, so the setup it records already has
@@ -118,22 +121,9 @@ extension RoutingConstructorController on AppController {
     }
   }
 
-  // The config the core would run for [profileId], checked by the core; a
-  // failure to build it (a script error) is a refusal too.
-  Future<String> _validateBuiltConfig(int profileId) async {
-    final setupState = await _ref.read(setupStateProvider(profileId).future);
-    final config = await getProfile(
-      setupState: setupState,
-      patchConfig: _ref.read(patchClashConfigProvider),
-    );
-    // The core's check of a config skips references; a profile that is not
-    // running would only fail on its next start.
-    final bad = firstBadRule(config);
-    if (bad != null) return appLocalizations.edBBadRule(bad);
-    final missing = missingReferences(config);
-    if (missing.isNotEmpty) {
-      return appLocalizations.edBMissingReference(missing.first);
-    }
-    return coreController.validateConfigWithData(await encodeYamlTask(config));
-  }
+  // The config the core would run for [profileId].
+  Future<Map<String, dynamic>> _buildConfig(int profileId) async => getProfile(
+    setupState: await _ref.read(setupStateProvider(profileId).future),
+    patchConfig: _ref.read(patchClashConfigProvider),
+  );
 }

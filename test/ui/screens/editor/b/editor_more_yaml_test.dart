@@ -125,5 +125,93 @@ void main() {
       expect(find.text('Нужен YAML-словарь'), findsOneWidget);
       expect(repo.writes, 0);
     });
+
+    for (final (name, from, to, reason) in [
+      (
+        'a VLESS node without its UUID',
+        '    uuid: 00000000-0000-4000-8000-000000000001\n',
+        '',
+        'узел «qde-xhttp», uuid: Нужно для этого протокола',
+      ),
+      (
+        'a malformed Reality key',
+        'A-made_up-Reality-key-of-43-characters-0000',
+        'short',
+        'узел «qde-xhttp», reality-opts.public-key: '
+            'Ключ Reality — 43 символа base64url',
+      ),
+      (
+        'a Shadowsocks cipher the core does not know',
+        'type: trojan, server',
+        'type: ss, cipher: rot13, server',
+        'узел «ru-up», cipher: Ядро не знает такого значения',
+      ),
+      (
+        'a list of the wrong type for DNS',
+        'mode: rule\n',
+        'mode: rule\n'
+            'dns: {fake-ip-filter: ["rule-set:ru-blocked"]}\n',
+        'список «ru-blocked» такого типа не подходит для настроек DNS',
+      ),
+      (
+        'a mistyped target',
+        'MATCH,VPN',
+        'MATCH,VNP',
+        'в профиле нет ничего с именем «VNP»',
+      ),
+      (
+        'a rule without a target',
+        'MATCH,VPN',
+        'MATCH,',
+        'у правила «MATCH,» нет цели',
+      ),
+    ]) {
+      testWidgets('$name is not saved', (tester) async {
+        final repo = FakeProfileEditRepo();
+        await pumpEditorScreen(
+          tester,
+          const ProfileYamlScreen(profileId: sampleProfileId),
+          repo: repo,
+        );
+        var text = sampleProfile.replaceFirst(from, to);
+        if (name.contains('list')) {
+          text = text.replaceFirst('behavior: domain', 'behavior: ipcidr');
+        }
+        expect(text, isNot(sampleProfile));
+        _code(tester).text = text;
+        await tester.pump();
+        await tester.tap(find.text('Сохранить'));
+        await tester.pumpAndSettle();
+        expect(find.text('Ядро не приняло: $reason'), findsOneWidget);
+        expect(_code(tester).text, text);
+        expect(repo.yaml, sampleProfile);
+        expect(repo.writes, 0);
+      });
+    }
+
+    testWidgets('a node YAML the core would not load is not saved', (
+      tester,
+    ) async {
+      final repo = FakeProfileEditRepo();
+      await pumpEditorScreen(
+        tester,
+        const NodeYamlScreen(
+          profileId: sampleProfileId,
+          nodeName: 'ru-up',
+          proxy: {'name': 'ru-up', 'type': 'trojan'},
+        ),
+        repo: repo,
+      );
+      _code(tester).text =
+          'name: ru-up\ntype: trojan\nserver: ru.example.com\nport: 443\n';
+      await tester.pump();
+      await tester.tap(find.text('Сохранить'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('узел «ru-up», password: Нужно'),
+        findsOneWidget,
+      );
+      expect(repo.yaml, sampleProfile);
+    });
   });
 }

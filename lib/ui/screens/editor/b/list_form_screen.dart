@@ -3,6 +3,7 @@ import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/profile_routing/profile_patch.dart';
+import 'package:flint/profile_routing/profile_problem.dart';
 import 'package:flint/profile_routing/profile_references.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/services/routing_model.dart';

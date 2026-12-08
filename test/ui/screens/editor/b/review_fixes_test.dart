@@ -198,7 +198,8 @@ void main() {
   test('undo waits for a write in progress and then keeps it', () async {
     final repo = FakeProfileEditRepo();
     final dup = await editModel(repo, sampleProfileId, (m) {
-      return m.copyWith(servers: [...m.servers.take(1)], groups: m.groups);
+      final node = m.servers.whereType<NodeSource>().last;
+      return m.updateNode(node.name, {...node.proxy, 'port': 444});
     });
     expect(dup.written, isTrue);
     // Another edit is being written when undo comes in.
@@ -636,11 +637,15 @@ proxies:
     type: ss
     server: a.example.com
     port: 1
+    cipher: aes-128-gcm
+    password: p
   # a comment the editor leaves alone
   - name: B
     type: ss
     server: b.example.com
     port: 1
+    cipher: aes-128-gcm
+    password: p
 proxy-groups:
   - {name: VPN, type: select, proxies: [A, B]}
 rules:

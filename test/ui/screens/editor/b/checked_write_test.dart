@@ -14,6 +14,7 @@ void main() {
 
   Future<String?> run({
     Future<String> Function(String text)? validate,
+    Map<dynamic, dynamic> built = const {},
     Future<String> Function()? validateBuilt,
     List<bool>? applyResults,
     Future<String> Function()? read,
@@ -26,7 +27,9 @@ void main() {
       writes.add(text);
       file = text;
     },
-    validateBuilt: validateBuilt ?? () async => '',
+    build: () async => built,
+    describe: (problem) => '${problem.runtimeType}',
+    validateBuilt: (_) async => validateBuilt?.call() ?? '',
     apply: applyResults == null ? null : () async => applyResults[applies++],
     changedMeanwhile: 'changed',
     applyRefused: 'refused to start',
@@ -106,7 +109,9 @@ void main() {
         writes.add(text);
         file = text;
       },
-      validateBuilt: () async => '',
+      build: () async => {},
+      describe: (problem) => '$problem',
+      validateBuilt: (_) async => '',
       apply: () async {
         applies++;
         // A subscription update lands while the core starts the save.
@@ -122,4 +127,53 @@ void main() {
     expect(writes, ['new']);
     expect(applies, 1);
   });
+
+  for (final (name, built, refused) in [
+    (
+      'a rule with no target',
+      {
+        'rules': ['MATCH,'],
+      },
+      'BadRule',
+    ),
+    (
+      'a target nothing is called',
+      {
+        'rules': ['MATCH,VNP'],
+      },
+      'MissingName',
+    ),
+    (
+      'a node the core refuses',
+      {
+        'proxies': [
+          {'name': 'n', 'type': 'ss', 'server': 's.example', 'port': 1},
+        ],
+      },
+      'BadNode',
+    ),
+    (
+      'an IP list DNS uses',
+      {
+        'dns': {
+          'fake-ip-filter': ['rule-set:nets'],
+        },
+        'rule-providers': {
+          'nets': {'behavior': 'ipcidr'},
+        },
+      },
+      'BadListKind',
+    ),
+  ]) {
+    test('$name puts the file of a profile not running back', () async {
+      expect(await run(built: built), refused);
+      expect(writes, ['new', 'old']);
+    });
+
+    test('$name is not started on the running profile', () async {
+      expect(await run(built: built, applyResults: [true]), refused);
+      expect(applies, 0);
+      expect(file, 'old');
+    });
+  }
 }

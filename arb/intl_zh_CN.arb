@@ -1272,5 +1272,22 @@
     }
   },
   "edBErrUnsupported": "核心不支持此值",
-  "edBErrSsKey": "密钥与此加密方式不匹配"
+  "edBErrSsKey": "密钥与此加密方式不匹配",
+  "edBBadNode": "节点“{name}”的 {key}：{reason}",
+  "@edBBadNode": {
+    "placeholders": {
+      "key": {},
+      "name": {},
+      "reason": {}
+    }
+  },
+  "edBBadListKind": "列表“{name}”的类型不适用于 {section} 设置",
+  "@edBBadListKind": {
+    "placeholders": {
+      "name": {},
+      "section": {}
+    }
+  },
+  "edBErrRealityKey": "Reality 密钥应为 43 个 base64url 字符",
+  "edBErrShortId": "short-id 应为最多 16 位、偶数个十六进制数字"
 }

@@ -7987,6 +7987,46 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `node «{name}», {key}: {reason}`
+  String edBBadNode(Object key, Object name, Object reason) {
+    return Intl.message(
+      'node «$name», $key: $reason',
+      name: 'edBBadNode',
+      desc: '',
+      args: [key, name, reason],
+    );
+  }
+
+  /// `the list «{name}» has a type the {section} settings do not take`
+  String edBBadListKind(Object name, Object section) {
+    return Intl.message(
+      'the list «$name» has a type the $section settings do not take',
+      name: 'edBBadListKind',
+      desc: '',
+      args: [name, section],
+    );
+  }
+
+  /// `A Reality key is 43 base64url characters`
+  String get edBErrRealityKey {
+    return Intl.message(
+      'A Reality key is 43 base64url characters',
+      name: 'edBErrRealityKey',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A short-id is up to 16 hex digits, an even number`
+  String get edBErrShortId {
+    return Intl.message(
+      'A short-id is up to 16 hex digits, an even number',
+      name: 'edBErrShortId',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

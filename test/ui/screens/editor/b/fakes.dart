@@ -4,6 +4,8 @@ import 'package:flint/ingest/normalize.dart';
 import 'package:flint/ingest/pipeline.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/profile_routing/checked_write.dart';
+import 'package:flint/profile_routing/profile_problem.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/theme.dart';
@@ -13,6 +15,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yaml/yaml.dart';
 
 /// Made-up profile with a VLESS Reality node carrying keys the form does
 /// not know, a subscription, and groups referenced by rules.
@@ -28,7 +31,7 @@ proxies:
     servername: cdn.example.com
     client-fingerprint: firefox
     network: xhttp
-    reality-opts: {public-key: FAKEKEY, short-id: abcd}
+    reality-opts: {public-key: A-made_up-Reality-key-of-43-characters-0000, short-id: abcd}
     xhttp-opts: {path: /qde, mode: auto}
     smux: {enabled: true}
   - {name: ru-up, type: trojan, server: ru.example.com, port: 443, password: fake}
@@ -56,7 +59,8 @@ rules:
 ''';
 
 /// An in-memory profile file behind the real edit and restore logic of
-/// [ProfileEditRepo]. A set [refusal] plays a core that refuses writes;
+/// [ProfileEditRepo], with the real checks before a write, for a profile
+/// that is not running. A set [refusal] plays a core that refuses writes;
 /// [gate], when set, holds a write until it completes. Override rules live
 /// in [overrideRules] and stream to [watchOverrideRules].
 class FakeProfileEditRepo extends ProfileEditRepo {
@@ -81,11 +85,25 @@ class FakeProfileEditRepo extends ProfileEditRepo {
   @override
   Future<String?> writeChecked(int profileId, String text) async {
     await gate?.future;
-    final error = refusal;
-    if (error != null) return error;
-    yaml = text;
-    writes++;
-    return null;
+    // The file only changes here once every check passed.
+    var file = yaml;
+    final error = await checkedProfileWrite(
+      previous: yaml,
+      next: text,
+      read: () async => file,
+      validate: (_) async => refusal ?? '',
+      write: (next) async => file = next,
+      build: () async => loadYaml(file) as YamlMap,
+      describe: (problem) =>
+          profileProblemText(AppLocalizations.current, problem),
+      validateBuilt: (_) async => '',
+      changedMeanwhile: 'changed meanwhile',
+      applyRefused: 'refused to start',
+      keptNewer: 'kept the newer file',
+    );
+    if (file != yaml) writes++;
+    yaml = file;
+    return error;
   }
 
   @override

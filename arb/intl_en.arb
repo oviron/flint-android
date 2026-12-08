@@ -1272,5 +1272,22 @@
     }
   },
   "edBErrUnsupported": "The core does not know this value",
-  "edBErrSsKey": "The key does not fit this cipher"
+  "edBErrSsKey": "The key does not fit this cipher",
+  "edBBadNode": "node «{name}», {key}: {reason}",
+  "@edBBadNode": {
+    "placeholders": {
+      "key": {},
+      "name": {},
+      "reason": {}
+    }
+  },
+  "edBBadListKind": "the list «{name}» has a type the {section} settings do not take",
+  "@edBBadListKind": {
+    "placeholders": {
+      "name": {},
+      "section": {}
+    }
+  },
+  "edBErrRealityKey": "A Reality key is 43 base64url characters",
+  "edBErrShortId": "A short-id is up to 16 hex digits, an even number"
 }
