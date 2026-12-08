@@ -569,7 +569,14 @@ class _ServerCard extends ConsumerWidget {
       );
     }
     final server = ref.watch(homeServerProvider);
-    if (server == null) return const SizedBox.shrink();
+    // No group to pick from: the card still opens the routing mode.
+    if (server == null) {
+      return ServerCard(
+        name: modeLabel(l10n, mode),
+        route: [l10n.homeNoGroupsToPick],
+        onTap: open,
+      );
+    }
     final info = ref.watch(networkDetectionProvider.select((s) => s.ipInfo));
     final checked =
         ref.watch(isStartProvider) && info != null && !info.isRejected;

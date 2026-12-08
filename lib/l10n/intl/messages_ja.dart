@@ -514,6 +514,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeNoGroups": MessageLookupByLibrary.simpleMessage(
       "プロファイルが読み込まれるとグループが表示されます",
     ),
+    "homeNoGroupsToPick": MessageLookupByLibrary.simpleMessage("選べるグループがありません"),
     "homeNoInternet": MessageLookupByLibrary.simpleMessage("インターネットなし"),
     "homeNodes": m22,
     "homeOff": MessageLookupByLibrary.simpleMessage("切断中"),

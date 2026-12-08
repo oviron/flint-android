@@ -460,6 +460,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeNetworkWifi": m21,
     "homeNetworkWifiUnnamed": MessageLookupByLibrary.simpleMessage("Wi‑Fi"),
     "homeNoGroups": MessageLookupByLibrary.simpleMessage("配置加载后将显示分组"),
+    "homeNoGroupsToPick": MessageLookupByLibrary.simpleMessage("没有可选的分组"),
     "homeNoInternet": MessageLookupByLibrary.simpleMessage("无网络"),
     "homeNodes": m22,
     "homeOff": MessageLookupByLibrary.simpleMessage("已断开"),

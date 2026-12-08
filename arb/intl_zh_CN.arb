@@ -1048,5 +1048,6 @@
   "homeStepWaiting": "等待中",
   "homeStepRunning": "进行中",
   "homeStepDone": "完成",
-  "homeStepFailed": "失败"
+  "homeStepFailed": "失败",
+  "homeNoGroupsToPick": "没有可选的分组"
 }

@@ -1048,5 +1048,6 @@
   "homeStepWaiting": "待機中",
   "homeStepRunning": "実行中",
   "homeStepDone": "完了",
-  "homeStepFailed": "失敗"
+  "homeStepFailed": "失敗",
+  "homeNoGroupsToPick": "選べるグループがありません"
 }

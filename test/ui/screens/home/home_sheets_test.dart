@@ -47,6 +47,22 @@ void main() {
     });
   });
 
+  testWidgets('without groups the mode switch is still reachable', (
+    tester,
+  ) async {
+    await pumpHome(
+      tester,
+      const HomeView(),
+      overrides: homeOverrides(groupList: const []),
+    );
+    expect(find.text('По правилам'), findsOneWidget);
+    expect(text('нет групп для выбора'), findsOneWidget);
+    await tester.tap(find.text('По правилам'));
+    await tester.pumpAndSettle();
+    expect(find.text('МАРШРУТ'), findsOneWidget);
+    expect(find.text('Без прокси'), findsOneWidget);
+  });
+
   group('server sheet groups', () {
     testWidgets('an auto group pins with a visible button and shows the pin', (
       tester,

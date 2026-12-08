@@ -7501,6 +7501,16 @@ class AppLocalizations {
   String get homeStepFailed {
     return Intl.message('failed', name: 'homeStepFailed', desc: '', args: []);
   }
+
+  /// `no groups to pick from`
+  String get homeNoGroupsToPick {
+    return Intl.message(
+      'no groups to pick from',
+      name: 'homeNoGroupsToPick',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

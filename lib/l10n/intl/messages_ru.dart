@@ -618,6 +618,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeNoGroups": MessageLookupByLibrary.simpleMessage(
       "Группы появятся, когда профиль загрузится",
     ),
+    "homeNoGroupsToPick": MessageLookupByLibrary.simpleMessage(
+      "нет групп для выбора",
+    ),
     "homeNoInternet": MessageLookupByLibrary.simpleMessage("Нет интернета"),
     "homeNodes": m22,
     "homeOff": MessageLookupByLibrary.simpleMessage("Отключено"),
