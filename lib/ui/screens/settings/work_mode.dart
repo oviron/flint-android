@@ -1,6 +1,7 @@
 import 'package:flint/common/common.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/providers/applied_port_auth.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flutter/material.dart';
@@ -8,7 +9,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'logic.dart';
-import 'providers.dart';
 import 'widgets.dart';
 
 /// Back to the defaults of «Режим работы».
@@ -148,7 +148,7 @@ class WorkModeView extends ConsumerWidget {
       networkSettingProvider.select((s) => s.bypassDomain),
     );
     final ip = ref.watch(localIpProvider);
-    final applied = ref.watch(appliedAuthenticationProvider).value;
+    final applied = ref.watch(appliedPortAuthProvider);
     final port = config.mixedPort;
     String portValue(int p) => p == 0 ? l.setOff : '$p';
     return SettingsPage(

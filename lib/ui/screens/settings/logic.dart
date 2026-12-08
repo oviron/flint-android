@@ -211,20 +211,6 @@ class TapStreak {
   }
 }
 
-/// The logins the core takes on its local port, read from the config it
-/// was last given (after the override script and Flint's own password).
-/// Empty when the port asks for none.
-List<String> appliedAuthenticationOf(String yaml) {
-  try {
-    final doc = loadYaml(yaml);
-    final auth = doc is YamlMap ? doc['authentication'] : null;
-    if (auth is! YamlList) return const [];
-    return [for (final entry in auth) '$entry'];
-  } on YamlException {
-    return const [];
-  }
-}
-
 /// Whether [auth] is only the login Flint makes for itself.
 bool isFlintAuthentication(List<String> auth, String flintUser) =>
     auth.isNotEmpty && auth.every((e) => e.startsWith('$flintUser:'));

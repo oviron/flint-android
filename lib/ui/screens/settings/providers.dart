@@ -126,21 +126,3 @@ final logDirectoryProvider = FutureProvider.autoDispose<String?>(
 final appVersionProvider = Provider<String>(
   (ref) => globalState.packageInfo.version,
 );
-
-/// The logins the core takes on its port, from the config it last ran;
-/// null before the first connection. Refreshed when the port settings or
-/// the profile change.
-final appliedAuthenticationProvider = FutureProvider.autoDispose<List<String>?>(
-  (ref) async {
-    ref.watch(currentProfileProvider);
-    ref.watch(vpnSettingProvider.select((s) => s.systemProxy));
-    ref.watch(patchClashConfigProvider.select((s) => s.mixedPort));
-    try {
-      final file = File(await appPath.configFilePath);
-      if (!await file.exists()) return null;
-      return appliedAuthenticationOf(await file.readAsString());
-    } catch (_) {
-      return null;
-    }
-  },
-);

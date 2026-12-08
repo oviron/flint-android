@@ -343,6 +343,9 @@ extension SetupControllerExt on AppController {
         params: SetupParams(selectedMap: selectedMap, testUrl: testUrl),
       );
       applied = message.isEmpty;
+      _ref
+          .read(appliedPortAuthProvider.notifier)
+          .publish(config, accepted: applied);
       // Read after the reply, as a background switch may have landed meanwhile.
       // Any error leaves the core on its default config.
       final previousProfileId = await preferences.getAppliedProfileId();

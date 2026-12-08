@@ -48,9 +48,6 @@ Map<Object, Override> settingsBaseOverrides({
   profileSnifferProvider: profileSnifferProvider.overrideWith(
     (_) async => ProfileSniffer.none,
   ),
-  appliedAuthenticationProvider: appliedAuthenticationProvider.overrideWith(
-    (_) async => null,
-  ),
   dnsSourceProvider: dnsSourceProvider.overrideWith(
     (_) async => DnsSource.profile,
   ),

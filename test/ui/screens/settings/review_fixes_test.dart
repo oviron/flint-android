@@ -4,6 +4,7 @@ import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/library/model.dart';
 import 'package:flint/library/providers.dart';
+import 'package:flint/providers/applied_port_auth.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/screens/settings/appearance.dart';
 import 'package:flint/ui/screens/settings/core_version.dart';
@@ -11,7 +12,6 @@ import 'package:flint/ui/screens/settings/geodata.dart';
 import 'package:flint/ui/screens/settings/logging.dart';
 import 'package:flint/ui/screens/settings/logic.dart';
 import 'package:flint/ui/screens/settings/widgets.dart';
-import 'package:flint/ui/screens/settings/providers.dart';
 import 'package:flint/ui/screens/settings/settings_view.dart';
 import 'package:flint/ui/screens/settings/work_mode.dart';
 import 'package:flint/views/logs.dart';
@@ -97,8 +97,9 @@ void main() {
         tester,
         const WorkModeView(),
         overrides: {
-          appliedAuthenticationProvider: appliedAuthenticationProvider
-              .overrideWith((_) async => ['alice:s3cret']),
+          appliedPortAuthProvider: appliedPortAuthProvider.overrideWithBuild(
+            (_, _) => ['alice:s3cret'],
+          ),
         },
       );
       expect(find.text('From the profile'), findsOneWidget);
@@ -190,16 +191,39 @@ void main() {
   });
 
   group('round 2', () {
-    test('the port logins are read from the config the core ran', () {
-      expect(appliedAuthenticationOf('authentication:\n  - "alice:s3cret"\n'), [
-        'alice:s3cret',
-      ]);
-      expect(appliedAuthenticationOf('mixed-port: 7890\n'), isEmpty);
+    test('the port logins are those the core accepted', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final auth = container.read(appliedPortAuthProvider.notifier);
+      expect(container.read(appliedPortAuthProvider), isNull);
+      auth.publish(const {
+        'authentication': ['alice:a'],
+      }, accepted: true);
+      expect(container.read(appliedPortAuthProvider), ['alice:a']);
+      // A refused config is not shown, and the last one is gone with it.
+      auth.publish(const {
+        'authentication': ['bob:b'],
+      }, accepted: false);
+      expect(container.read(appliedPortAuthProvider), isNull);
+      auth.publish(const {'mixed-port': 7890}, accepted: true);
+      expect(container.read(appliedPortAuthProvider), isEmpty);
       expect(isFlintAuthentication(['fl-clash:x'], 'fl-clash'), isTrue);
       expect(
         isFlintAuthentication(['fl-clash:x', 'bob:y'], 'fl-clash'),
         isFalse,
       );
+    });
+
+    testWidgets('the page follows a config the core accepts later', (
+      tester,
+    ) async {
+      final container = await pumpSettings(tester, const WorkModeView());
+      expect(find.text('After connecting'), findsOneWidget);
+      container.read(appliedPortAuthProvider.notifier).publish(const {
+        'authentication': ['alice:a'],
+      }, accepted: true);
+      await tester.pumpAndSettle();
+      expect(find.text('From the profile'), findsOneWidget);
     });
 
     testWidgets('before the first connection the logins are not guessed', (
@@ -214,8 +238,9 @@ void main() {
         tester,
         const WorkModeView(),
         overrides: {
-          appliedAuthenticationProvider: appliedAuthenticationProvider
-              .overrideWith((_) async => ['fl-clash:abc']),
+          appliedPortAuthProvider: appliedPortAuthProvider.overrideWithBuild(
+            (_, _) => ['fl-clash:abc'],
+          ),
         },
       );
       expect(find.text('Set'), findsOneWidget);
