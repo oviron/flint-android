@@ -9247,7 +9247,7 @@ $DnsCopyWith<$Res> get dns {
 @override
 @pragma('vm:prefer-inline')
 $SnifferSettingsCopyWith<$Res> get sniffer {
-
+  
   return $SnifferSettingsCopyWith<$Res>(_self.sniffer, (value) {
     return _then(_self.copyWith(sniffer: value));
   });
@@ -9502,7 +9502,7 @@ $DnsCopyWith<$Res> get dns {
 @override
 @pragma('vm:prefer-inline')
 $SnifferSettingsCopyWith<$Res> get sniffer {
-
+  
   return $SnifferSettingsCopyWith<$Res>(_self.sniffer, (value) {
     return _then(_self.copyWith(sniffer: value));
   });
