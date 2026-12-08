@@ -745,7 +745,7 @@ List<String> _replaceName(List<String> xs, String from, String to) => [
         if (g is SmartGroup &&
             g.members.isEmpty &&
             g.use.isEmpty &&
-            !_includesAll(g))
+            !groupIncludesAll(g))
           g.name,
     };
     if (empties.isEmpty) break;
@@ -766,7 +766,7 @@ List<String> _replaceName(List<String> xs, String from, String to) => [
 
 // A group that takes every proxy or provider by itself (`include-all*`,
 // usually with a `filter`) is never empty for lack of listed members.
-bool _includesAll(SmartGroup g) => const [
+bool groupIncludesAll(SmartGroup g) => const [
   'include-all',
   'include-all-proxies',
   'include-all-providers',
@@ -915,7 +915,10 @@ GroupSpec _smartToSpec(SmartGroup g, GroupSpec? base) {
             type: _groupType(g.behavior),
             // A pure provider-backed group drops `proxies` below rather than
             // gaining an empty key.
-            proxies: g.use.isNotEmpty && g.members.isEmpty ? null : g.members,
+            proxies:
+                (g.use.isNotEmpty || groupIncludesAll(g)) && g.members.isEmpty
+                ? null
+                : g.members,
             use: g.use,
             filter: g.filter,
             interval: g.interval,

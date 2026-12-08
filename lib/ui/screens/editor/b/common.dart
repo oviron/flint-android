@@ -233,13 +233,28 @@ Future<bool> writeUndoable(
   required RoutingModel? Function(RoutingModel model, String yaml) change,
   required String Function() message,
   VoidCallback? onUndone,
+}) => writeUndoableYaml(
+  context,
+  repo,
+  profileId,
+  change: (yaml) => change(RoutingModel.fromYaml(yaml), yaml)?.toYaml(yaml),
+  message: message,
+  onUndone: onUndone,
+);
+
+/// [writeUndoable] for a change made to the file text itself, for edits
+/// that must leave the rest of the file exactly as it is.
+Future<bool> writeUndoableYaml(
+  BuildContext context,
+  ProfileEditRepo repo,
+  int profileId, {
+  required String? Function(String yaml) change,
+  required String Function() message,
+  VoidCallback? onUndone,
 }) async {
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
-  final result = await repo.edit(
-    profileId,
-    (yaml) => change(RoutingModel.fromYaml(yaml), yaml)?.toYaml(yaml),
-  );
+  final result = await repo.edit(profileId, change);
   if (result.error != null) {
     if (context.mounted) showEditRefusal(context, result);
     return false;

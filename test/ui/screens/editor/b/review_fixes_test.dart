@@ -613,4 +613,79 @@ rules:
     expect(repo.yaml, isNot(contains('PROCESS-NAME,com.android.chrome,VPN')));
     expect(repo.yaml, contains('com.android.chrome'));
   });
+
+  testWidgets('Дублировать changes only the node list of the file', (
+    tester,
+  ) async {
+    const yaml = '''
+tun:
+  include-package:
+    - com.android.chrome
+proxies:
+  - name: A
+    type: ss
+    server: a.example.com
+    port: 1
+  # a comment the editor leaves alone
+  - name: B
+    type: ss
+    server: b.example.com
+    port: 1
+proxy-groups:
+  - {name: VPN, type: select, proxies: [A, B]}
+rules:
+  - MATCH,VPN
+''';
+    final repo = FakeProfileEditRepo(yaml);
+    await pumpEditorScreen(
+      tester,
+      const NodesScreen(profileId: sampleProfileId),
+      repo: repo,
+    );
+    await tester.tap(find.byTooltip('Дублировать A'));
+    await tester.pumpAndSettle();
+    final names = [
+      for (final s in repo.model.servers.whereType<NodeSource>()) s.name,
+    ];
+    expect(names, ['A', 'A-2', 'B']);
+    // Take the new entry out and the file is what it was, byte for byte.
+    final lines = repo.yaml.split('\n');
+    final start = lines.indexWhere((l) => l.contains('name: A-2'));
+    var end = start + 1;
+    while (end < lines.length && lines[end].startsWith('    ')) {
+      end++;
+    }
+    expect([...lines.take(start), ...lines.skip(end)].join('\n'), yaml);
+    expect(repo.yaml, isNot(contains('PROCESS-NAME')));
+  });
+
+  testWidgets('a group that takes all proxies saves without listed nodes', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo(
+      sampleProfile.replaceFirst(
+        '{name: video, type: fallback, proxies: [qde-xhttp, ru-up]}',
+        '{name: video, type: url-test, include-all-proxies: true, '
+            "filter: '^ru'}",
+      ),
+    );
+    await pumpEditorScreen(
+      tester,
+      const GroupFormScreen(profileId: sampleProfileId, groupName: 'video'),
+      repo: repo,
+    );
+    await tester.tap(find.text('Резерв'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(find.text('Добавьте хотя бы один узел'), findsNothing);
+    final video = repo.model.groups.whereType<SmartGroup>().singleWhere(
+      (g) => g.name == 'video',
+    );
+    expect(video.behavior, GroupBehavior.failover);
+    expect(video.members, isEmpty);
+    expect(video.extra['include-all-proxies'], isTrue);
+    expect(video.filter, '^ru');
+    expect(repo.yaml, isNot(contains('proxies: []')));
+  });
 }

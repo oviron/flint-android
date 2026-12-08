@@ -115,6 +115,10 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
 
   bool get _switched => _fromSub != _initialFromSub;
 
+  /// A group that takes every proxy by itself (`include-all*`, usually with
+  /// a filter): it needs no listed nodes and keeps its filter.
+  bool get _takesAll => _initial != null && groupIncludesAll(_initial!);
+
   SmartGroup _build(String name) {
     final filter = _filter.text.trim();
     final url = _url.text.trim();
@@ -124,7 +128,7 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
       behavior: _behavior,
       members: _fromSub && _switched ? const [] : List.of(_members),
       use: !_fromSub && _switched ? const [] : List.of(_use),
-      filter: _fromSub && filter.isNotEmpty ? filter : null,
+      filter: (_fromSub || _takesAll) && filter.isNotEmpty ? filter : null,
       interval: int.tryParse(_interval.text.trim()),
       lazy: _lazy,
       url: healthCheck && url.isNotEmpty ? url : null,
@@ -150,7 +154,9 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
     }
     setState(() => _nameError = nameError);
     if (nameError != null) return false;
-    if (_fromSub ? _use.isEmpty : _members.isEmpty) {
+    // A group that takes every proxy by itself (`include-all*`) needs no
+    // listed nodes or subscription.
+    if (!_takesAll && (_fromSub ? _use.isEmpty : _members.isEmpty)) {
       showIskraToast(
         context,
         _fromSub ? l10n.edBErrNoSubscription : l10n.edBErrNoMembers,
@@ -417,8 +423,18 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
                 onTap: () => _addMember(l10n, m),
               ),
             ],
-          )
-        else ...[
+          ),
+        if (!_fromSub && _takesAll) ...[
+          const SizedBox(height: IskraSpace.s3),
+          IskraTextField(
+            label: l10n.routingGroupFilter,
+            hint: l10n.routingGroupFilterHint,
+            controller: _filter,
+            mono: true,
+            onChanged: (_) => _touch(() {}),
+          ),
+        ],
+        if (_fromSub) ...[
           IskraCardList(
             children: [
               for (final name in _use)

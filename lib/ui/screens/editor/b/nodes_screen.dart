@@ -65,14 +65,16 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
   Future<void> _duplicate(NodeSource node) async {
     final l10n = AppLocalizations.of(context);
     String? copyName;
-    final done = await writeUndoable(
+    // A patch of the node list alone: app routes, groups and the rest of
+    // the file stay exactly as they are.
+    final done = await writeUndoableYaml(
       context,
       _repo,
       widget.profileId,
-      change: (m, _) {
-        final result = duplicateNode(m, node.name);
+      change: (yaml) {
+        final result = duplicateNodeYaml(yaml, node.name);
         copyName = result?.name;
-        return result?.model;
+        return result?.yaml;
       },
       message: () => l10n.edBDuplicated(copyName ?? node.name),
       onUndone: _reload,

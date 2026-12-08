@@ -1,9 +1,12 @@
 import 'package:collection/collection.dart';
+import 'package:flint/common/yaml.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/ingest/normalize.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/services/routing_model.dart';
+import 'package:yaml/yaml.dart';
+import 'package:yaml_edit/yaml_edit.dart';
 
 /// The health-check URL a new subscription group starts with.
 const defaultGroupTestUrl = 'http://www.gstatic.com/generate_204';
@@ -39,26 +42,6 @@ RoutingModel addNodes(RoutingModel m, List<Map<String, dynamic>> proxies) {
     added.add(ServerSource.node(name: name, proxy: {...p, 'name': name}));
   }
   return m.copyWith(servers: [...m.servers, ...added]);
-}
-
-/// Adds a copy of node [name] right after it; returns the model and the
-/// copy's name, or null when there is no such node.
-({RoutingModel model, String name})? duplicateNode(
-  RoutingModel m,
-  String name,
-) {
-  final i = m.servers.indexWhere((s) => s is NodeSource && s.name == name);
-  if (i == -1) return null;
-  final source = m.servers[i] as NodeSource;
-  final copyName = uniqueName(name, takenNames(m));
-  final copy = ServerSource.node(
-    name: copyName,
-    proxy: {...source.proxy, 'name': copyName},
-  );
-  return (
-    model: m.copyWith(servers: List.of(m.servers)..insert(i + 1, copy)),
-    name: copyName,
-  );
 }
 
 /// Adds a subscription as a provider with an auto group over it, so it is
@@ -417,3 +400,35 @@ Map<String, dynamic>? listEntry(String yaml, String id) =>
 /// Whether [entry] (read when a form opened) is still what the file has.
 bool sameEntry(Map<String, dynamic>? entry, Map<String, dynamic>? now) =>
     const DeepCollectionEquality().equals(entry, now);
+
+/// A copy of node [name] right after it, with a free name, as a patch of
+/// the `proxies` list alone: every other part of the file stays as it is.
+/// Null when the file has no such node.
+({String yaml, String name})? duplicateNodeYaml(String yaml, String name) {
+  final Object? doc;
+  try {
+    doc = loadYaml(yaml);
+  } on YamlException {
+    return null;
+  }
+  if (doc is! YamlMap) return null;
+  final proxies = doc['proxies'];
+  if (proxies is! YamlList) return null;
+  final at = proxies.indexWhere((p) => p is YamlMap && p['name'] == name);
+  if (at == -1) return null;
+  final taken = <String>{
+    for (final p in proxies)
+      if (p is YamlMap && p['name'] != null) '${p['name']}',
+    for (final key in const ['proxy-groups'])
+      if (doc[key] is YamlList)
+        for (final g in doc[key] as YamlList)
+          if (g is YamlMap && g['name'] != null) '${g['name']}',
+    if (doc['proxy-providers'] is YamlMap)
+      for (final k in (doc['proxy-providers'] as YamlMap).keys) '$k',
+  };
+  final copyName = uniqueName(name, taken);
+  final copy = (yamlToDart(proxies[at]) as Map).cast<String, dynamic>()
+    ..['name'] = copyName;
+  final editor = YamlEditor(yaml)..insertIntoList(['proxies'], at + 1, copy);
+  return (yaml: editor.toString(), name: copyName);
+}

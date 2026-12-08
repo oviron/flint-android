@@ -87,10 +87,11 @@ rules:
   });
 
   test('a duplicate sits right after its node with a free name', () {
-    final result = duplicateNode(model, 'a')!;
+    final result = duplicateNodeYaml(_profile, 'a')!;
     expect(result.name, 'a-2');
-    expect(result.model.servers.map((s) => s.name), ['a', 'a-2', 'b', 'c']);
-    final copy = result.model.servers[1] as NodeSource;
+    final m = RoutingModel.fromYaml(result.yaml);
+    expect(m.servers.map((s) => s.name), ['a', 'a-2', 'b', 'c']);
+    final copy = m.servers[1] as NodeSource;
     expect(copy.proxy['server'], 'a.example');
     expect(copy.proxy['name'], 'a-2');
   });
@@ -364,7 +365,7 @@ rules:
 ''';
     final m = RoutingModel.fromYaml(yaml);
     expect(m.exitGroup, 'VPN');
-    final out = duplicateNode(m, 'A')!.model.toYaml(yaml);
+    final out = duplicateNodeYaml(yaml, 'A')!.yaml;
     expect(out, contains('PROCESS-NAME,com.android.chrome,VPN'));
     expect(out, contains('MATCH,VPN'));
     // Hiding the exit does not move it while MATCH points to it.
