@@ -674,6 +674,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBScriptHint": MessageLookupByLibrary.simpleMessage(
       "スクリプトは組み立てられた設定を受け取り、変更できます。プロファイル自体は変わりません。",
     ),
+    "edBScriptPickAnother": MessageLookupByLibrary.simpleMessage(
+      "選択中のスクリプトが動かないため、このモードはまだ有効ではありません。別のスクリプトを選んでください",
+    ),
     "edBScripts": MessageLookupByLibrary.simpleMessage("スクリプト"),
     "edBScriptsEmpty": MessageLookupByLibrary.simpleMessage("スクリプトはまだありません"),
     "edBScriptsManage": MessageLookupByLibrary.simpleMessage("スクリプトを管理"),

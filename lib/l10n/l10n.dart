@@ -8037,6 +8037,16 @@ class AppLocalizations {
       args: [names],
     );
   }
+
+  /// `The chosen script does not work, so the mode is not on yet. Pick another one`
+  String get edBScriptPickAnother {
+    return Intl.message(
+      'The chosen script does not work, so the mode is not on yet. Pick another one',
+      name: 'edBScriptPickAnother',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

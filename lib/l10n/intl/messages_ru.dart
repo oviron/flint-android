@@ -800,6 +800,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBScriptHint": MessageLookupByLibrary.simpleMessage(
       "Скрипт получает собранный конфиг и может его изменить. Сам профиль не меняется.",
     ),
+    "edBScriptPickAnother": MessageLookupByLibrary.simpleMessage(
+      "Выбранный скрипт не работает, поэтому режим ещё не включён. Выберите другой",
+    ),
     "edBScripts": MessageLookupByLibrary.simpleMessage("Скрипты"),
     "edBScriptsEmpty": MessageLookupByLibrary.simpleMessage(
       "Скриптов пока нет",

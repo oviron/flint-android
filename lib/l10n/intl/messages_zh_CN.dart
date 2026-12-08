@@ -619,6 +619,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBScriptHint": MessageLookupByLibrary.simpleMessage(
       "脚本会收到组装好的配置并可以修改它。配置本身不会改变。",
     ),
+    "edBScriptPickAnother": MessageLookupByLibrary.simpleMessage(
+      "所选脚本无法使用，此模式尚未启用。请选择其他脚本",
+    ),
     "edBScripts": MessageLookupByLibrary.simpleMessage("脚本"),
     "edBScriptsEmpty": MessageLookupByLibrary.simpleMessage("还没有脚本"),
     "edBScriptsManage": MessageLookupByLibrary.simpleMessage("管理脚本"),

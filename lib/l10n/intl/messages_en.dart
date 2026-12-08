@@ -785,6 +785,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBScriptHint": MessageLookupByLibrary.simpleMessage(
       "The script gets the assembled config and can change it. The profile itself doesn\'t change.",
     ),
+    "edBScriptPickAnother": MessageLookupByLibrary.simpleMessage(
+      "The chosen script does not work, so the mode is not on yet. Pick another one",
+    ),
     "edBScripts": MessageLookupByLibrary.simpleMessage("Scripts"),
     "edBScriptsEmpty": MessageLookupByLibrary.simpleMessage("No scripts yet"),
     "edBScriptsManage": MessageLookupByLibrary.simpleMessage("Manage scripts"),

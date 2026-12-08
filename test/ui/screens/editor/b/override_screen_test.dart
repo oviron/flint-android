@@ -453,6 +453,60 @@ void main() {
       expect(repo.applies, 0);
     });
 
+    for (final mode in OverwriteType.values) {
+      testWidgets('but a broken script gives way to one that works '
+          '(${mode.name})', (tester) async {
+        final repo = FakeProfileEditRepo()
+          ..overwriteType = mode
+          ..script = bad
+          ..scriptResults[2] = loseGroup;
+        final container = await _pump(
+          tester,
+          repo: repo,
+          profile: _fileProfile.copyWith(overwriteType: mode, scriptId: 2),
+          scripts: [good, bad],
+        );
+        if (mode == OverwriteType.standard) {
+          await tester.tap(find.text('Скрипт'));
+          await tester.pumpAndSettle();
+          expect(find.textContaining('режим ещё не включён'), findsOneWidget);
+        }
+        await tester.tap(find.text('good'));
+        await tester.pumpAndSettle();
+        final profile = container.read(profilesProvider).single;
+        expect(profile.overwriteType, OverwriteType.script);
+        expect(profile.scriptId, 1);
+        expect(repo.applies, 1);
+        expect(find.textContaining('режим ещё не включён'), findsNothing);
+      });
+
+      testWidgets('but «Стандартный» works over a broken script '
+          '(${mode.name})', (tester) async {
+        final repo = FakeProfileEditRepo()
+          ..overwriteType = mode
+          ..script = bad
+          ..scriptResults[2] = loseGroup;
+        final container = await _pump(
+          tester,
+          repo: repo,
+          profile: _fileProfile.copyWith(overwriteType: mode, scriptId: 2),
+          scripts: [good, bad],
+        );
+        if (mode == OverwriteType.standard) {
+          await tester.tap(find.text('Скрипт'));
+          await tester.pumpAndSettle();
+        }
+        expect(find.text('good'), findsOneWidget);
+        await tester.tap(find.text('Стандартный'));
+        await tester.pumpAndSettle();
+        expect(find.text('good'), findsNothing);
+        expect(
+          container.read(profilesProvider).single.overwriteType,
+          OverwriteType.standard,
+        );
+      });
+    }
+
     testWidgets('a rule', (tester) async {
       const rule = Rule(id: 7, value: 'DOMAIN,a.example,Gone');
       final repo = FakeProfileEditRepo();

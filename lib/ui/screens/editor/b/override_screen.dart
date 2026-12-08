@@ -32,6 +32,10 @@ class _OverrideScreenState extends ConsumerState<OverrideScreen> {
   bool? _hasGroups;
   final _selected = <int>{};
   bool _selecting = false;
+
+  /// «Скрипт» was picked but the script chosen earlier does not work: the
+  /// scripts are shown to pick another, which turns the mode on.
+  bool _pickingScript = false;
   late final ProfileEditRepo _repo;
 
   @override
@@ -52,7 +56,7 @@ class _OverrideScreenState extends ConsumerState<OverrideScreen> {
 
   /// Changes the override setting through the core: checked first, kept
   /// and applied, and put back if the core cannot run it.
-  Future<void> _change({
+  Future<bool> _change({
     required SetupState Function(SetupState current) candidate,
     required Profile Function(Profile profile) apply,
     required Profile Function(Profile profile) undo,
@@ -66,27 +70,36 @@ class _OverrideScreenState extends ConsumerState<OverrideScreen> {
       revert: () async => profiles.updateProfile(profileId, undo),
     );
     if (error != null && mounted) showCoreRefusal(context, error);
+    return error == null;
   }
 
   Future<void> _setMode(OverwriteType type) async {
     final previous =
         ref.read(profileProvider(widget.profileId))?.overwriteType ??
         OverwriteType.standard;
-    await _change(
+    if (type == previous) return setState(() => _pickingScript = false);
+    final kept = await _change(
       candidate: (s) => s.copyWith(overwriteType: type),
       apply: (p) => p.copyWith(overwriteType: type),
       undo: (p) => p.copyWith(overwriteType: previous),
     );
+    if (!mounted) return;
+    setState(() => _pickingScript = !kept && type == OverwriteType.script);
   }
 
   Future<void> _setScript(Script script) async {
-    final previous = ref.read(profileProvider(widget.profileId))?.scriptId;
+    final profile = ref.read(profileProvider(widget.profileId));
+    final previous = profile?.scriptId;
+    final mode = profile?.overwriteType ?? OverwriteType.standard;
     final next = previous == script.id ? null : script;
-    await _change(
-      candidate: (s) => s.copyWith(script: next),
-      apply: (p) => p.copyWith(scriptId: next?.id),
-      undo: (p) => p.copyWith(scriptId: previous),
+    final kept = await _change(
+      candidate: (s) =>
+          s.copyWith(overwriteType: OverwriteType.script, script: next),
+      apply: (p) =>
+          p.copyWith(overwriteType: OverwriteType.script, scriptId: next?.id),
+      undo: (p) => p.copyWith(overwriteType: mode, scriptId: previous),
     );
+    if (kept && mounted) setState(() => _pickingScript = false);
   }
 
   Future<void> _editRule([Rule? rule]) async {
@@ -156,7 +169,9 @@ class _OverrideScreenState extends ConsumerState<OverrideScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final profile = ref.watch(profileProvider(widget.profileId));
-    final mode = profile?.overwriteType ?? OverwriteType.standard;
+    final mode = _pickingScript
+        ? OverwriteType.script
+        : profile?.overwriteType ?? OverwriteType.standard;
     final scaffold = IskraScaffold(
       appBar: IskraAppBar(
         title: l10n.edBOverride,
@@ -199,6 +214,8 @@ class _OverrideScreenState extends ConsumerState<OverrideScreen> {
             child: Text(
               mode == OverwriteType.standard
                   ? l10n.edBStandardHint
+                  : _pickingScript
+                  ? l10n.edBScriptPickAnother
                   : l10n.edBScriptHint,
               style: IskraType.bodyS.copyWith(color: context.iskra.text2),
             ),

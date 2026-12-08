@@ -1295,5 +1295,6 @@
     "placeholders": {
       "names": {}
     }
-  }
+  },
+  "edBScriptPickAnother": "所选脚本无法使用，此模式尚未启用。请选择其他脚本"
 }
