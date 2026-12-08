@@ -1,5 +1,7 @@
 import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/profile_routing/profile_patch.dart';
+import 'package:flint/profile_routing/rule_codec.dart';
+import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -292,5 +294,105 @@ rules: ["RULE-SET,ads,REJECT", "MATCH,DIRECT"]
       removedLists: {'ads'},
     );
     expect(out, contains('rules: ["MATCH,DIRECT"]'));
+  });
+
+  test('a mixed list of own entries keeps CIDRs readable by the core', () {
+    final out = patchProfile(
+      _profile,
+      before: RoutingModel.fromYaml(_profile).toYaml(_profile),
+      after: saveListYaml(
+        _profile,
+        const RoutingList(
+          id: 'ru',
+          name: 'ru',
+          kind: ListKind.paste,
+          behavior: 'classical',
+          payload: ['IP-CIDR,10.0.0.0/8,no-resolve', 'DOMAIN,a.example'],
+        ),
+        originalId: 'ru',
+      ),
+    );
+    expect(out, isNot(contains(r'\/')));
+    expect(out, contains('IP-CIDR,10.0.0.0/8,no-resolve'));
+    final payload =
+        ProfileRulesDocument(out).ruleProviders['ru']!.raw['payload'] as List;
+    expect(payload.first, 'IP-CIDR,10.0.0.0/8,no-resolve');
+    // As a rule: the entry with a target before its option.
+    final rule = RoutingRule.parse(
+      '${payload.first}'.replaceFirst(',no-resolve', ',DIRECT,no-resolve'),
+    );
+    expect(rule, isA<TypedRule>());
+    expect((rule as TypedRule).value, '10.0.0.0/8');
+  });
+
+  test('a renamed group follows into rules written with spaces', () {
+    const spaced = '''
+proxies:
+  - {name: A, type: ss, server: a.example.com, port: 1}
+proxy-groups:
+  - {name: VPN, type: select, proxies: [A]}
+  - {name: Other, type: select, proxies: [A]}
+rules:
+  - DOMAIN-SUFFIX,a.example, VPN
+  - MATCH, VPN
+''';
+    final m = RoutingModel.fromYaml(spaced);
+    final out = patchProfile(
+      spaced,
+      before: m.toYaml(spaced),
+      after: saveGroup(
+        m,
+        (m.groups.first as SmartGroup).copyWith(name: 'Работа'),
+        original: 'VPN',
+      ).toYaml(spaced),
+      renamed: {'VPN': 'Работа'},
+    );
+    expect(out, contains('  - DOMAIN-SUFFIX,a.example, Работа\n'));
+    expect(out, contains('  - MATCH, Работа\n'));
+    expect(out, isNot(contains(' VPN')));
+  });
+
+  test(
+    'two neighbouring rules of a deleted list at the end of a flow list',
+    () {
+      const flow = '''
+rule-providers:
+  ads: {type: http, behavior: domain, url: https://lists.example.com/ads.txt}
+rules: ["MATCH,DIRECT", "RULE-SET,ads,REJECT", "RULE-SET,ads,DIRECT"]
+''';
+      final m = RoutingModel.fromYaml(flow);
+      final out = patchProfile(
+        flow,
+        before: m.toYaml(flow),
+        after: m.removeList('ads').toYaml(flow),
+        removedLists: {'ads'},
+      );
+      expect(out, contains('rules: ["MATCH,DIRECT"]'));
+    },
+  );
+
+  test('an empty section with a comment stays when a node changes', () {
+    const empty = '''
+proxies:
+  - {name: A, type: ss, server: a.example.com, port: 1}
+proxy-groups:
+  - {name: VPN, type: select, proxies: [A]}
+rule-providers: {} # filled by the subscription
+rules:
+  - MATCH,VPN
+''';
+    final m = RoutingModel.fromYaml(empty);
+    final out = patchProfile(
+      empty,
+      before: m.toYaml(empty),
+      after: m
+          .updateNode('A', {
+            ...(m.servers.first as NodeSource).proxy,
+            'port': 2,
+          })
+          .toYaml(empty),
+    );
+    expect(out, contains('rule-providers: {} # filled by the subscription\n'));
+    expect(out, contains('port: 2'));
   });
 }

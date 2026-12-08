@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:flint/common/yaml.dart';
 import 'package:flint/enum/enum.dart';
+import 'package:flint/models/clash_config.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:yaml/yaml.dart';
 import 'package:yaml_edit/yaml_edit.dart';
@@ -40,7 +41,19 @@ String patchProfile(
   }
   _syncMap(editor, file, 'proxy-providers', was, now, renamed);
   _syncMap(editor, file, 'rule-providers', was, now, renamedLists);
-  return editor.toString();
+  return _unescapeSlashes(text, editor.toString());
+}
+
+// yaml_edit writes `/` in double quotes as `\/`, which the core's YAML
+// parser refuses. Lines the patch wrote get a plain `/`; lines the file
+// already had are left exactly as they were.
+String _unescapeSlashes(String original, String patched) {
+  if (!patched.contains(r'\/')) return patched;
+  final had = original.split('\n').toSet();
+  return [
+    for (final line in patched.split('\n'))
+      had.contains(line) ? line : line.replaceAll(r'\/', '/'),
+  ].join('\n');
 }
 
 YamlMap? _root(String text) {
@@ -134,12 +147,17 @@ void _syncMap(
     return;
   }
   final present = {for (final k in (file[section] as YamlMap).keys) '$k'};
+  var removed = false;
   for (final e in before.entries) {
     final from = e.value.from;
     if (after.containsKey(e.key) && from == e.key) continue;
-    if (present.remove(from)) editor.remove([section, from]);
+    if (present.remove(from)) {
+      editor.remove([section, from]);
+      removed = true;
+    }
   }
-  if (present.isEmpty && after.isEmpty) {
+  // A section goes only when this edit removed its last entry.
+  if (removed && present.isEmpty && after.isEmpty) {
     editor.remove([section]);
     return;
   }
@@ -153,8 +171,10 @@ void _syncMap(
 }
 
 // Renames what the edit renamed in the rule lines that name it, and drops
-// the lines that use a deleted list. Works on the text, a line at a time:
-// other lines, comments and quoting stay byte for byte.
+// the lines that use a deleted list. Works on the text: in a block list a
+// line at a time, changing only the renamed name inside it; a flow list
+// that changes is written again from its own items. Other lines, comments
+// and quoting stay byte for byte.
 String _patchRules(
   String yaml,
   Map<String, String> renamed,
@@ -163,31 +183,58 @@ String _patchRules(
 ) {
   final root = _root(yaml)!;
   final edits = <({int start, int end, String text})>[];
+
+  // The item's new text (null: unchanged, '': removed).
+  String? change(YamlScalar node) {
+    final line = '${node.value}';
+    if (_usesList(RoutingRule.parse(line), removedLists)) return '';
+    final next = _renameLine(line, renamed, renamedLists);
+    if (next == null) return null;
+    final raw = yaml.substring(node.span.start.offset, node.span.end.offset);
+    final quote = raw.startsWith('"')
+        ? '"'
+        : raw.startsWith("'")
+        ? "'"
+        : '';
+    return '$quote$next$quote';
+  }
+
   void patch(YamlList lines) {
-    for (final node in lines.nodes) {
-      if (node is! YamlScalar) continue;
-      final rule = RoutingRule.parse('${node.value}');
-      if (_usesList(rule, removedLists)) {
-        edits.add(
-          _removal(yaml, node, block: lines.style != CollectionStyle.FLOW),
-        );
-        continue;
-      }
-      final next = _rename(rule, renamed, renamedLists);
-      if (next == null) continue;
-      final start = node.span.start.offset;
-      final end = node.span.end.offset;
-      // Keeps the line's quoting (a flow list needs it for the commas).
-      final quote = switch (yaml[start]) {
-        '"' => '"',
-        "'" => "'",
-        _ => '',
-      };
+    final items = [for (final n in lines.nodes) n];
+    final changes = [for (final n in items) n is YamlScalar ? change(n) : null];
+    if (changes.every((c) => c == null)) return;
+    if (lines.style == CollectionStyle.FLOW) {
+      final kept = [
+        for (var k = 0; k < items.length; k++)
+          if (changes[k] != '')
+            changes[k] ??
+                yaml.substring(
+                  items[k].span.start.offset,
+                  items[k].span.end.offset,
+                ),
+      ];
       edits.add((
-        start: start,
-        end: end,
-        text: '$quote${next.serialize()}$quote',
+        start: lines.span.start.offset,
+        end: lines.span.end.offset,
+        text: '[${kept.join(', ')}]',
       ));
+      return;
+    }
+    for (var k = 0; k < items.length; k++) {
+      final text = changes[k];
+      if (text == null) continue;
+      final from = items[k].span.start.offset;
+      final to = items[k].span.end.offset;
+      if (text.isEmpty) {
+        final newline = yaml.indexOf('\n', to);
+        edits.add((
+          start: yaml.lastIndexOf('\n', from) + 1,
+          end: newline == -1 ? yaml.length : newline + 1,
+          text: '',
+        ));
+      } else {
+        edits.add((start: from, end: to, text: text));
+      }
     }
   }
 
@@ -205,27 +252,46 @@ String _patchRules(
   return out;
 }
 
-// The text to cut for a list item: its whole line in a block list, the
-// item and one neighbouring comma in a flow list.
-({int start, int end, String text}) _removal(
-  String yaml,
-  YamlScalar node, {
-  required bool block,
-}) {
-  final from = node.span.start.offset;
-  final to = node.span.end.offset;
-  if (block) {
-    final newline = yaml.indexOf('\n', to);
-    return (
-      start: yaml.lastIndexOf('\n', from) + 1,
-      end: newline == -1 ? yaml.length : newline + 1,
-      text: '',
-    );
+// [line] with the renamed target or list changed in place (spacing around
+// commas kept, as the core trims it), or null when nothing in it is renamed.
+// Fields are found with the shared rule parser; a list inside a composite
+// or a sub-rule condition is renamed through the rule codec.
+String? _renameLine(
+  String line,
+  Map<String, String> renamed,
+  Map<String, String> lists,
+) {
+  final parsed = ParsedRule.parseString(line);
+  final fields = line.split(',');
+  var changed = false;
+
+  // The last field equal to [from], options aside, takes [to].
+  bool replace(String from, String to, {bool last = true}) {
+    final range = [for (var k = 0; k < fields.length; k++) k];
+    for (final k in last ? range.reversed : range) {
+      if (k == 0) continue;
+      final field = fields[k].trim();
+      if (field != from) continue;
+      fields[k] = fields[k].replaceFirst(from, to);
+      return true;
+    }
+    return false;
   }
-  final after = RegExp(r'^\s*,\s*').firstMatch(yaml.substring(to));
-  if (after != null) return (start: from, end: to + after.end, text: '');
-  final before = RegExp(r',\s*$').firstMatch(yaml.substring(0, from));
-  return (start: before?.start ?? from, end: to, text: '');
+
+  if (renamed[parsed.ruleTarget] case final to?) {
+    changed = replace(parsed.ruleTarget!, to) || changed;
+  }
+  if (parsed.ruleAction == RuleAction.RULE_SET) {
+    if (lists[parsed.ruleProvider] case final to?) {
+      changed = replace(parsed.ruleProvider!, to, last: false) || changed;
+    }
+  } else if (lists.isNotEmpty) {
+    final rule = RoutingRule.parse(fields.join(','));
+    if (_rename(rule, const {}, lists) case final next?) {
+      return next.serialize();
+    }
+  }
+  return changed ? fields.join(',') : null;
 }
 
 bool _usesList(RoutingRule rule, Set<String> lists) => switch (rule) {
