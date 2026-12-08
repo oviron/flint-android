@@ -1509,7 +1509,7 @@ class _GlobalRulesViewState extends State<_GlobalRulesView>
         title: Text(appLocalizations.routingEverythingElse),
         trailing: _destChip(context, m.defaultRoute ?? toVpn, () async {
           final d = await _pickTarget(context, allowBypass: false);
-          if (d != null) await _write(m.copyWith(defaultRoute: d));
+          if (d != null) await _write(m.withFallback(d));
         }),
       ),
     ],
