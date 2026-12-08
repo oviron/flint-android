@@ -665,19 +665,28 @@ class MessageLookup extends MessageLookupByLibrary {
       "Выключен правилом по сети: ",
     ),
     "homeServer": MessageLookupByLibrary.simpleMessage("Сервер"),
+    "homeStepDone": MessageLookupByLibrary.simpleMessage("готово"),
+    "homeStepFailed": MessageLookupByLibrary.simpleMessage("ошибка"),
     "homeStepGranted": MessageLookupByLibrary.simpleMessage("выдано"),
     "homeStepInternet": MessageLookupByLibrary.simpleMessage(
       "Интернет через VPN",
+    ),
+    "homeStepInternetProxy": MessageLookupByLibrary.simpleMessage(
+      "Интернет через прокси",
     ),
     "homeStepLink": MessageLookupByLibrary.simpleMessage("Ссылка распознана"),
     "homeStepLinkFailed": MessageLookupByLibrary.simpleMessage("не распознана"),
     "homeStepNoAnswer": MessageLookupByLibrary.simpleMessage("нет ответа"),
     "homeStepNotGranted": MessageLookupByLibrary.simpleMessage("не выдано"),
+    "homeStepNotNeeded": MessageLookupByLibrary.simpleMessage("не нужно"),
     "homeStepPermission": MessageLookupByLibrary.simpleMessage(
       "Разрешение Android",
     ),
+    "homeStepPortOnly": MessageLookupByLibrary.simpleMessage("только порт"),
+    "homeStepRunning": MessageLookupByLibrary.simpleMessage("выполняется"),
     "homeStepTunnel": MessageLookupByLibrary.simpleMessage("Туннель"),
     "homeStepTunnelUp": MessageLookupByLibrary.simpleMessage("поднят"),
+    "homeStepWaiting": MessageLookupByLibrary.simpleMessage("ожидает"),
     "homeStopPort": MessageLookupByLibrary.simpleMessage(
       "Остановить прокси-порт",
     ),

@@ -407,6 +407,43 @@ void main() {
       expect(find.text('выдано'), findsOneWidget);
       expect(find.text('Интернет через VPN'), findsOneWidget);
       expect(find.text('Отменить'), findsOneWidget);
+      // TalkBack hears whether a step waits, runs or is done.
+      expect(
+        find.bySemanticsLabel('Интернет через VPN, выполняется'),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel(RegExp('^Туннель, готово')), findsOneWidget);
+    });
+
+    testWidgets('a port-only start claims no VPN and no permission', (
+      tester,
+    ) async {
+      await pumpHome(
+        tester,
+        const HomeView(),
+        overrides: [
+          ...homeOverrides(profiles: const []),
+          onboardingProvider.overrideWith(
+            () => _FixedOnboarding(
+              const OnboardingState(
+                active: true,
+                portOnly: true,
+                serverName: 'qde-xhttp',
+                steps: {
+                  OnboardingStep.link: OnboardingStepState.ok,
+                  OnboardingStep.permission: OnboardingStepState.ok,
+                  OnboardingStep.tunnel: OnboardingStepState.ok,
+                  OnboardingStep.internet: OnboardingStepState.running,
+                },
+              ),
+            ),
+          ),
+        ],
+      );
+      expect(find.text('не нужно'), findsOneWidget);
+      expect(find.text('только порт'), findsOneWidget);
+      expect(find.text('Интернет через прокси'), findsOneWidget);
+      expect(find.text('Интернет через VPN'), findsNothing);
     });
 
     for (final (error, title, action) in [

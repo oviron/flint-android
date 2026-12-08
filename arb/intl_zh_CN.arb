@@ -1041,5 +1041,12 @@
   "homeRestoring": "正在恢复…",
   "homeRestoringHint": "隧道已断开，正在重新连接",
   "homeOpenDiagnostics": "打开诊断",
-  "homeOpenIpCheck": "检查 IP"
+  "homeOpenIpCheck": "检查 IP",
+  "homeStepNotNeeded": "无需",
+  "homeStepPortOnly": "仅端口",
+  "homeStepInternetProxy": "通过代理上网",
+  "homeStepWaiting": "等待中",
+  "homeStepRunning": "进行中",
+  "homeStepDone": "完成",
+  "homeStepFailed": "失败"
 }

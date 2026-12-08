@@ -1041,5 +1041,12 @@
   "homeRestoring": "Restoring…",
   "homeRestoringHint": "The tunnel dropped; bringing it back",
   "homeOpenDiagnostics": "Open diagnostics",
-  "homeOpenIpCheck": "Check the IP"
+  "homeOpenIpCheck": "Check the IP",
+  "homeStepNotNeeded": "not needed",
+  "homeStepPortOnly": "port only",
+  "homeStepInternetProxy": "Internet through the proxy",
+  "homeStepWaiting": "waiting",
+  "homeStepRunning": "in progress",
+  "homeStepDone": "done",
+  "homeStepFailed": "failed"
 }

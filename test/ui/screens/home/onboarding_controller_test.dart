@@ -21,6 +21,9 @@ class _FakeTunnel implements TunnelControl {
   bool isStart = false;
 
   @override
+  bool vpnEnabled = true;
+
+  @override
   Future<bool> start() async {
     starts++;
     final ok = hold != null ? await hold!.future : up;
@@ -210,6 +213,62 @@ void main() {
     expect(state().text, 'hello');
     await flow().cancel();
     expect(state().editing, isFalse);
+  });
+
+  test(
+    'a port-only start never claims the VPN or Android permission',
+    () async {
+      port.tunnel.vpnEnabled = false;
+      port.verdicts.add(false);
+      await flow().submit(_link);
+      expect(state().portOnly, isTrue);
+      expect(state().step(OnboardingStep.permission), OnboardingStepState.ok);
+    },
+  );
+
+  test('cancelling an import keeps a VPN that was already running', () async {
+    port.tunnel.isStart = true;
+    final applied = Completer<String?>();
+    final slow = _SlowPort(applied)..tunnel.isStart = true;
+    container = ProviderContainer(
+      overrides: [onboardingPortProvider.overrideWithValue(slow)],
+    );
+    addTearDown(container.dispose);
+    final run = flow().submit(_link);
+    await Future<void>.delayed(Duration.zero);
+    expect(state().busy, isTrue);
+    await flow().cancel();
+    applied.complete(null);
+    await run;
+    expect(slow.tunnel.stops, 0);
+  });
+
+  group('waiting for the apply', () {
+    test('a refusal removes the imported profile', () async {
+      var discarded = 0;
+      final failure = await settleImported(
+        applied: Future.value('bad key'),
+        wait: const Duration(seconds: 1),
+        discard: () async => discarded++,
+        timeoutReason: 'late',
+      );
+      expect(failure, 'bad key');
+      expect(discarded, 1);
+    });
+
+    test('a timeout keeps the profile the core is still applying', () async {
+      var discarded = 0;
+      final applied = Completer<String?>();
+      final failure = await settleImported(
+        applied: applied.future,
+        wait: const Duration(milliseconds: 10),
+        discard: () async => discarded++,
+        timeoutReason: 'late',
+      );
+      applied.complete(null);
+      expect(failure, 'late');
+      expect(discarded, 0);
+    });
   });
 
   test('describes a subscription by its host', () {

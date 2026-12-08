@@ -1041,5 +1041,12 @@
   "homeRestoring": "復元中…",
   "homeRestoringHint": "トンネルが切れたため再接続しています",
   "homeOpenDiagnostics": "診断を開く",
-  "homeOpenIpCheck": "IPを確認"
+  "homeOpenIpCheck": "IPを確認",
+  "homeStepNotNeeded": "不要",
+  "homeStepPortOnly": "ポートのみ",
+  "homeStepInternetProxy": "プロキシ経由のインターネット",
+  "homeStepWaiting": "待機中",
+  "homeStepRunning": "実行中",
+  "homeStepDone": "完了",
+  "homeStepFailed": "失敗"
 }

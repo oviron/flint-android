@@ -651,9 +651,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "Turned off by a network rule: ",
     ),
     "homeServer": MessageLookupByLibrary.simpleMessage("Server"),
+    "homeStepDone": MessageLookupByLibrary.simpleMessage("done"),
+    "homeStepFailed": MessageLookupByLibrary.simpleMessage("failed"),
     "homeStepGranted": MessageLookupByLibrary.simpleMessage("granted"),
     "homeStepInternet": MessageLookupByLibrary.simpleMessage(
       "Internet through VPN",
+    ),
+    "homeStepInternetProxy": MessageLookupByLibrary.simpleMessage(
+      "Internet through the proxy",
     ),
     "homeStepLink": MessageLookupByLibrary.simpleMessage("Link recognised"),
     "homeStepLinkFailed": MessageLookupByLibrary.simpleMessage(
@@ -661,11 +666,15 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "homeStepNoAnswer": MessageLookupByLibrary.simpleMessage("no answer"),
     "homeStepNotGranted": MessageLookupByLibrary.simpleMessage("not granted"),
+    "homeStepNotNeeded": MessageLookupByLibrary.simpleMessage("not needed"),
     "homeStepPermission": MessageLookupByLibrary.simpleMessage(
       "Android permission",
     ),
+    "homeStepPortOnly": MessageLookupByLibrary.simpleMessage("port only"),
+    "homeStepRunning": MessageLookupByLibrary.simpleMessage("in progress"),
     "homeStepTunnel": MessageLookupByLibrary.simpleMessage("Tunnel"),
     "homeStepTunnelUp": MessageLookupByLibrary.simpleMessage("up"),
+    "homeStepWaiting": MessageLookupByLibrary.simpleMessage("waiting"),
     "homeStopPort": MessageLookupByLibrary.simpleMessage("Stop the proxy port"),
     "homeTapManual": MessageLookupByLibrary.simpleMessage(
       "Tap to turn it on until the network changes",

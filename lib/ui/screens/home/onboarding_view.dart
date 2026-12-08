@@ -391,11 +391,11 @@ class OnboardingSteps extends StatelessWidget {
         (OnboardingStep.link, OnboardingStepState.failed) =>
           l10n.homeStepLinkFailed,
         (OnboardingStep.permission, OnboardingStepState.ok) =>
-          l10n.homeStepGranted,
+          state.portOnly ? l10n.homeStepNotNeeded : l10n.homeStepGranted,
         (OnboardingStep.permission, OnboardingStepState.failed) =>
           l10n.homeStepNotGranted,
         (OnboardingStep.tunnel, OnboardingStepState.ok) =>
-          l10n.homeStepTunnelUp,
+          state.portOnly ? l10n.homeStepPortOnly : l10n.homeStepTunnelUp,
         (OnboardingStep.internet, OnboardingStepState.failed) =>
           l10n.homeStepNoAnswer,
         _ => null,
@@ -406,7 +406,9 @@ class OnboardingSteps extends StatelessWidget {
       OnboardingStep.link: l10n.homeStepLink,
       OnboardingStep.permission: l10n.homeStepPermission,
       OnboardingStep.tunnel: l10n.homeStepTunnel,
-      OnboardingStep.internet: l10n.homeStepInternet,
+      OnboardingStep.internet: state.portOnly
+          ? l10n.homeStepInternetProxy
+          : l10n.homeStepInternet,
     };
     return IskraCard(
       child: Column(
@@ -458,49 +460,62 @@ class _StepRow extends StatelessWidget {
       OnboardingStepState.running => const IskraSpinner(small: true),
       OnboardingStepState.waiting => null,
     };
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: IskraSize.row),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        child: Row(
-          spacing: IskraSpace.s3,
-          children: [
-            Container(
-              width: 28,
-              height: 28,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
-              child: mark,
-            ),
-            Expanded(
-              child: Text(
-                title,
-                style: IskraType.body
-                    .weight(FontWeight.w500)
-                    .copyWith(
-                      color: state == OnboardingStepState.waiting
-                          ? t.text2
-                          : t.text,
-                    ),
+    final l10n = AppLocalizations.of(context);
+    final said = switch (state) {
+      OnboardingStepState.waiting => l10n.homeStepWaiting,
+      OnboardingStepState.running => l10n.homeStepRunning,
+      OnboardingStepState.ok => l10n.homeStepDone,
+      OnboardingStepState.failed => l10n.homeStepFailed,
+    };
+    // TalkBack hears the step's state, which the screen shows as a mark.
+    return Semantics(
+      container: true,
+      label: [title, said, ?value].join(', '),
+      excludeSemantics: true,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: IskraSize.row),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Row(
+            spacing: IskraSpace.s3,
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+                child: mark,
               ),
-            ),
-            if (value != null)
-              Flexible(
+              Expanded(
                 child: Text(
-                  value!,
-                  textAlign: TextAlign.right,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: IskraType.bodyS
+                  title,
+                  style: IskraType.body
                       .weight(FontWeight.w500)
                       .copyWith(
-                        color: state == OnboardingStepState.failed
-                            ? t.danger
-                            : t.text2,
+                        color: state == OnboardingStepState.waiting
+                            ? t.text2
+                            : t.text,
                       ),
                 ),
               ),
-          ],
+              if (value != null)
+                Flexible(
+                  child: Text(
+                    value!,
+                    textAlign: TextAlign.right,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: IskraType.bodyS
+                        .weight(FontWeight.w500)
+                        .copyWith(
+                          color: state == OnboardingStepState.failed
+                              ? t.danger
+                              : t.text2,
+                        ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

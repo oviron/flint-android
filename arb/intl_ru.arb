@@ -1041,5 +1041,12 @@
   "homeRestoring": "Восстанавливаем…",
   "homeRestoringHint": "Туннель упал, поднимаем его снова",
   "homeOpenDiagnostics": "Открыть диагностику",
-  "homeOpenIpCheck": "Проверить IP"
+  "homeOpenIpCheck": "Проверить IP",
+  "homeStepNotNeeded": "не нужно",
+  "homeStepPortOnly": "только порт",
+  "homeStepInternetProxy": "Интернет через прокси",
+  "homeStepWaiting": "ожидает",
+  "homeStepRunning": "выполняется",
+  "homeStepDone": "готово",
+  "homeStepFailed": "ошибка"
 }

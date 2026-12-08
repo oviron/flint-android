@@ -55,11 +55,16 @@ class OnboardingState {
   /// Why the link did not import.
   final String? reason;
 
+  /// The start brought up only the proxy port («Только порт»): no VPN and
+  /// no Android permission to claim.
+  final bool portOnly;
+
   const OnboardingState({
     this.active = false,
     this.text = '',
     this.editing = false,
     this.label,
+    this.portOnly = false,
     this.steps = const {},
     this.linkValue,
     this.serverName,
@@ -81,10 +86,12 @@ class OnboardingState {
     String? serverName,
     OnboardingError? error,
     String? reason,
+    bool? portOnly,
   }) => OnboardingState(
     active: active,
     text: text,
     label: label,
+    portOnly: portOnly ?? this.portOnly,
     steps: {...this.steps, ...?steps},
     linkValue: linkValue ?? this.linkValue,
     serverName: serverName ?? this.serverName,
@@ -142,12 +149,12 @@ class _AppOnboardingPort implements OnboardingPort {
     try {
       appController.putProfile(profile);
       _ref.read(currentProfileIdProvider.notifier).value = profile.id;
-      final failure = await applied.future.timeout(
-        _applyWait,
-        onTimeout: () => appLocalizations.homeApplyTimeout,
+      return await settleImported(
+        applied: applied.future,
+        wait: _applyWait,
+        discard: () => appController.deleteProfile(profile.id),
+        timeoutReason: appLocalizations.homeApplyTimeout,
       );
-      if (failure != null) await appController.deleteProfile(profile.id);
-      return failure;
     } finally {
       sub.close();
     }
@@ -163,6 +170,27 @@ class _AppOnboardingPort implements OnboardingPort {
         .run();
     return verdict == QuickStartVerifyStatus.verified;
   }
+}
+
+/// Waits for the core's verdict on an imported profile. A refusal removes
+/// it; a wait that runs out only says so, since the apply may still finish
+/// and the profile must not be deleted under it.
+Future<String?> settleImported({
+  required Future<String?> applied,
+  required Duration wait,
+  required Future<void> Function() discard,
+  required String timeoutReason,
+}) async {
+  var timedOut = false;
+  final failure = await applied.timeout(
+    wait,
+    onTimeout: () {
+      timedOut = true;
+      return timeoutReason;
+    },
+  );
+  if (failure != null && !timedOut) await discard();
+  return failure;
 }
 
 /// «vless · qde-xhttp» for a share link, «https · host» for a subscription.
@@ -185,6 +213,7 @@ class Onboarding extends Notifier<OnboardingState> {
   // Each run gets a number; a step that finishes after a newer run started
   // (or a cancel) is dropped instead of overwriting it.
   int _run = 0;
+  bool _ownsStart = false;
 
   @override
   OnboardingState build() => const OnboardingState();
@@ -262,6 +291,8 @@ class Onboarding extends Notifier<OnboardingState> {
   }
 
   Future<void> _connect(int run) async {
+    // Only a tunnel this attempt starts is this attempt's to stop.
+    _ownsStart = !_port.tunnel.isStart;
     state = state.copyWith(
       steps: {
         OnboardingStep.permission: OnboardingStepState.running,
@@ -278,6 +309,7 @@ class Onboarding extends Notifier<OnboardingState> {
       );
       return;
     }
+    state = state.copyWith(portOnly: !_port.tunnel.vpnEnabled);
     await _verify(run);
   }
 
@@ -320,12 +352,14 @@ class Onboarding extends Notifier<OnboardingState> {
     state = OnboardingState(text: state.text, editing: true);
   }
 
-  /// «Отменить» and «Позже»: stops the start; a saved profile stays.
+  /// «Отменить» and «Позже»: stops a start this attempt made; a VPN that
+  /// was already running stays, and a saved profile stays.
   Future<void> cancel() async {
-    final wasBusy = state.busy;
+    final stop = state.busy && _ownsStart;
     _run++;
+    _ownsStart = false;
     state = const OnboardingState();
-    if (wasBusy) await _port.tunnel.stop();
+    if (stop) await _port.tunnel.stop();
   }
 }
 

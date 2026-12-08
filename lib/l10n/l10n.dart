@@ -7446,6 +7446,61 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `not needed`
+  String get homeStepNotNeeded {
+    return Intl.message(
+      'not needed',
+      name: 'homeStepNotNeeded',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `port only`
+  String get homeStepPortOnly {
+    return Intl.message(
+      'port only',
+      name: 'homeStepPortOnly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Internet through the proxy`
+  String get homeStepInternetProxy {
+    return Intl.message(
+      'Internet through the proxy',
+      name: 'homeStepInternetProxy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `waiting`
+  String get homeStepWaiting {
+    return Intl.message('waiting', name: 'homeStepWaiting', desc: '', args: []);
+  }
+
+  /// `in progress`
+  String get homeStepRunning {
+    return Intl.message(
+      'in progress',
+      name: 'homeStepRunning',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `done`
+  String get homeStepDone {
+    return Intl.message('done', name: 'homeStepDone', desc: '', args: []);
+  }
+
+  /// `failed`
+  String get homeStepFailed {
+    return Intl.message('failed', name: 'homeStepFailed', desc: '', args: []);
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {
