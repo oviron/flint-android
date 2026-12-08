@@ -1104,16 +1104,6 @@ class AppLocalizations {
     return Intl.message('Auto', name: 'auto', desc: '', args: []);
   }
 
-  /// `Pinned`
-  String get pinned {
-    return Intl.message('Pinned', name: 'pinned', desc: '', args: []);
-  }
-
-  /// `In use`
-  String get inUse {
-    return Intl.message('In use', name: 'inUse', desc: '', args: []);
-  }
-
   /// `Light`
   String get light {
     return Intl.message('Light', name: 'light', desc: '', args: []);
@@ -1604,11 +1594,6 @@ class AppLocalizations {
     );
   }
 
-  /// ` entries`
-  String get entries {
-    return Intl.message(' entries', name: 'entries', desc: '', args: []);
-  }
-
   /// `Local`
   String get local {
     return Intl.message('Local', name: 'local', desc: '', args: []);
@@ -1649,19 +1634,9 @@ class AppLocalizations {
     return Intl.message('Layout', name: 'layout', desc: '', args: []);
   }
 
-  /// `Tight`
-  String get tight {
-    return Intl.message('Tight', name: 'tight', desc: '', args: []);
-  }
-
   /// `Standard`
   String get standard {
     return Intl.message('Standard', name: 'standard', desc: '', args: []);
-  }
-
-  /// `Loose`
-  String get loose {
-    return Intl.message('Loose', name: 'loose', desc: '', args: []);
   }
 
   /// `Profiles sort`
@@ -1717,31 +1692,6 @@ class AppLocalizations {
   /// `Options`
   String get options {
     return Intl.message('Options', name: 'options', desc: '', args: []);
-  }
-
-  /// `Providers`
-  String get providers {
-    return Intl.message('Providers', name: 'providers', desc: '', args: []);
-  }
-
-  /// `Proxy providers`
-  String get proxyProviders {
-    return Intl.message(
-      'Proxy providers',
-      name: 'proxyProviders',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Rule providers`
-  String get ruleProviders {
-    return Intl.message(
-      'Rule providers',
-      name: 'ruleProviders',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Override Dns`
@@ -2057,16 +2007,6 @@ class AppLocalizations {
       desc: '',
       args: [],
     );
-  }
-
-  /// `Icon style`
-  String get iconStyle {
-    return Intl.message('Icon style', name: 'iconStyle', desc: '', args: []);
-  }
-
-  /// `Icon`
-  String get onlyIcon {
-    return Intl.message('Icon', name: 'onlyIcon', desc: '', args: []);
   }
 
   /// `Stack mode`
@@ -3092,11 +3032,6 @@ class AppLocalizations {
   /// `Add Profile`
   String get addProfile {
     return Intl.message('Add Profile', name: 'addProfile', desc: '', args: []);
-  }
-
-  /// `Delay Test`
-  String get delayTest {
-    return Intl.message('Delay Test', name: 'delayTest', desc: '', args: []);
   }
 
   /// `Location permission`
@@ -5423,16 +5358,6 @@ class AppLocalizations {
     return Intl.message('List', name: 'list', desc: '', args: []);
   }
 
-  /// `Standard`
-  String get expand {
-    return Intl.message('Standard', name: 'expand', desc: '', args: []);
-  }
-
-  /// `Shrink`
-  String get shrink {
-    return Intl.message('Shrink', name: 'shrink', desc: '', args: []);
-  }
-
   /// `Min`
   String get min {
     return Intl.message('Min', name: 'min', desc: '', args: []);
@@ -6343,6 +6268,419 @@ class AppLocalizations {
     return Intl.message(
       'Reset to defaults?',
       name: 'resetConfirmTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `By rules`
+  String get srvModeRule {
+    return Intl.message('By rules', name: 'srvModeRule', desc: '', args: []);
+  }
+
+  /// `Everything via proxy`
+  String get srvModeGlobal {
+    return Intl.message(
+      'Everything via proxy',
+      name: 'srvModeGlobal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No proxy`
+  String get srvModeDirect {
+    return Intl.message('No proxy', name: 'srvModeDirect', desc: '', args: []);
+  }
+
+  /// `Routing mode: {mode}`
+  String srvModeChip(Object mode) {
+    return Intl.message(
+      'Routing mode: $mode',
+      name: 'srvModeChip',
+      desc: '',
+      args: [mode],
+    );
+  }
+
+  /// `Groups`
+  String get srvGroupsJump {
+    return Intl.message('Groups', name: 'srvGroupsJump', desc: '', args: []);
+  }
+
+  /// `Collapse all groups`
+  String get srvCollapseAll {
+    return Intl.message(
+      'Collapse all groups',
+      name: 'srvCollapseAll',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Current route`
+  String get srvRoute {
+    return Intl.message('Current route', name: 'srvRoute', desc: '', args: []);
+  }
+
+  /// `Search`
+  String get srvSearch {
+    return Intl.message('Search', name: 'srvSearch', desc: '', args: []);
+  }
+
+  /// `Node name`
+  String get srvSearchHint {
+    return Intl.message('Node name', name: 'srvSearchHint', desc: '', args: []);
+  }
+
+  /// `Close search`
+  String get srvSearchClose {
+    return Intl.message(
+      'Close search',
+      name: 'srvSearchClose',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =1{in 1 group} other{in {count} groups}}`
+  String srvSearchInGroups(num count) {
+    return Intl.plural(
+      count,
+      one: 'in 1 group',
+      other: 'in $count groups',
+      name: 'srvSearchInGroups',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Nothing found`
+  String get srvSearchEmpty {
+    return Intl.message(
+      'Nothing found',
+      name: 'srvSearchEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Search looks through node names in every group.`
+  String get srvSearchEmptyText {
+    return Intl.message(
+      'Search looks through node names in every group.',
+      name: 'srvSearchEmptyText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Sort: {order}`
+  String srvSort(Object order) {
+    return Intl.message(
+      'Sort: $order',
+      name: 'srvSort',
+      desc: '',
+      args: [order],
+    );
+  }
+
+  /// `As in profile`
+  String get srvSortProfile {
+    return Intl.message(
+      'As in profile',
+      name: 'srvSortProfile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Latency`
+  String get srvSortDelay {
+    return Intl.message('Latency', name: 'srvSortDelay', desc: '', args: []);
+  }
+
+  /// `Name`
+  String get srvSortName {
+    return Intl.message('Name', name: 'srvSortName', desc: '', args: []);
+  }
+
+  /// `Providers`
+  String get srvProviders {
+    return Intl.message('Providers', name: 'srvProviders', desc: '', args: []);
+  }
+
+  /// `Manual`
+  String get srvTypeSelect {
+    return Intl.message('Manual', name: 'srvTypeSelect', desc: '', args: []);
+  }
+
+  /// `Auto`
+  String get srvTypeUrlTest {
+    return Intl.message('Auto', name: 'srvTypeUrlTest', desc: '', args: []);
+  }
+
+  /// `Fallback`
+  String get srvTypeFallback {
+    return Intl.message(
+      'Fallback',
+      name: 'srvTypeFallback',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Load balance`
+  String get srvTypeLoadBalance {
+    return Intl.message(
+      'Load balance',
+      name: 'srvTypeLoadBalance',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Relay`
+  String get srvTypeRelay {
+    return Intl.message('Relay', name: 'srvTypeRelay', desc: '', args: []);
+  }
+
+  /// `{count, plural, =1{1 node} other{{count} nodes}}`
+  String srvNodeCount(num count) {
+    return Intl.plural(
+      count,
+      one: '1 node',
+      other: '$count nodes',
+      name: 'srvNodeCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `pinned {pin}`
+  String srvPinnedLine(Object pin) {
+    return Intl.message(
+      'pinned $pin',
+      name: 'srvPinnedLine',
+      desc: '',
+      args: [pin],
+    );
+  }
+
+  /// `pinned {pin} · going via {now}`
+  String srvPinnedVia(Object pin, Object now) {
+    return Intl.message(
+      'pinned $pin · going via $now',
+      name: 'srvPinnedVia',
+      desc: '',
+      args: [pin, now],
+    );
+  }
+
+  /// `All groups`
+  String get srvTestAll {
+    return Intl.message('All groups', name: 'srvTestAll', desc: '', args: []);
+  }
+
+  /// `Test all groups`
+  String get srvTestAllTooltip {
+    return Intl.message(
+      'Test all groups',
+      name: 'srvTestAllTooltip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No servers yet`
+  String get srvEmptyTitle {
+    return Intl.message(
+      'No servers yet',
+      name: 'srvEmptyTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add a profile on Home, and its groups and nodes will show up here.`
+  String get srvEmptyText {
+    return Intl.message(
+      'Add a profile on Home, and its groups and nodes will show up here.',
+      name: 'srvEmptyText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Traffic goes direct while the tunnel stays on. Groups are not used until the mode changes.`
+  String get srvDirectText {
+    return Intl.message(
+      'Traffic goes direct while the tunnel stays on. Groups are not used until the mode changes.',
+      name: 'srvDirectText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Nodes`
+  String get srvProvidersNodes {
+    return Intl.message('Nodes', name: 'srvProvidersNodes', desc: '', args: []);
+  }
+
+  /// `Rules`
+  String get srvProvidersRules {
+    return Intl.message('Rules', name: 'srvProvidersRules', desc: '', args: []);
+  }
+
+  /// `{count, plural, =1{1 node} other{{n} nodes}}`
+  String srvProviderNodeCount(num count, Object n) {
+    return Intl.plural(
+      count,
+      one: '1 node',
+      other: '$n nodes',
+      name: 'srvProviderNodeCount',
+      desc: '',
+      args: [count, n],
+    );
+  }
+
+  /// `{count, plural, =1{1 rule} other{{n} rules}}`
+  String srvProviderRuleCount(num count, Object n) {
+    return Intl.plural(
+      count,
+      one: '1 rule',
+      other: '$n rules',
+      name: 'srvProviderRuleCount',
+      desc: '',
+      args: [count, n],
+    );
+  }
+
+  /// `updated {ago}`
+  String srvProviderUpdated(Object ago) {
+    return Intl.message(
+      'updated $ago',
+      name: 'srvProviderUpdated',
+      desc: '',
+      args: [ago],
+    );
+  }
+
+  /// `Update`
+  String get srvProviderUpdate {
+    return Intl.message(
+      'Update',
+      name: 'srvProviderUpdate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `From file`
+  String get srvProviderFromFile {
+    return Intl.message(
+      'From file',
+      name: 'srvProviderFromFile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Update all`
+  String get srvProvidersUpdateAll {
+    return Intl.message(
+      'Update all',
+      name: 'srvProvidersUpdateAll',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Providers come from the profile. Remaining traffic shows when a provider reports it.`
+  String get srvProvidersHint {
+    return Intl.message(
+      'Providers come from the profile. Remaining traffic shows when a provider reports it.',
+      name: 'srvProvidersHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This profile has no providers`
+  String get srvProvidersEmpty {
+    return Intl.message(
+      'This profile has no providers',
+      name: 'srvProvidersEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Node subscriptions and rule lists show up here when the profile sets them.`
+  String get srvProvidersEmptyText {
+    return Intl.message(
+      'Node subscriptions and rule lists show up here when the profile sets them.',
+      name: 'srvProvidersEmptyText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{used} of {total} · {left} left`
+  String srvProviderQuota(Object used, Object total, Object left) {
+    return Intl.message(
+      '$used of $total · $left left',
+      name: 'srvProviderQuota',
+      desc: '',
+      args: [used, total, left],
+    );
+  }
+
+  /// `{name} updated`
+  String srvProviderDone(Object name) {
+    return Intl.message(
+      '$name updated',
+      name: 'srvProviderDone',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `{name} loaded from file`
+  String srvProviderLoaded(Object name) {
+    return Intl.message(
+      '$name loaded from file',
+      name: 'srvProviderLoaded',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Providers updated`
+  String get srvProvidersDone {
+    return Intl.message(
+      'Providers updated',
+      name: 'srvProvidersDone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Some providers did not update`
+  String get srvProvidersFailed {
+    return Intl.message(
+      'Some providers did not update',
+      name: 'srvProvidersFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All servers`
+  String get srvAllServers {
+    return Intl.message(
+      'All servers',
+      name: 'srvAllServers',
       desc: '',
       args: [],
     );

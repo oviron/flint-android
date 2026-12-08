@@ -139,39 +139,6 @@ abstract class NavigationItemsState with _$NavigationItemsState {
 }
 
 @freezed
-abstract class ProxiesListState with _$ProxiesListState {
-  const factory ProxiesListState({
-    required List<Group> groups,
-    required Set<String> currentUnfoldSet,
-    required ProxyCardType proxyCardType,
-    required int columns,
-  }) = _ProxiesListState;
-}
-
-@freezed
-abstract class ProxiesTabState with _$ProxiesTabState {
-  const factory ProxiesTabState({
-    required List<Group> groups,
-    required String? currentGroupName,
-    required ProxyCardType proxyCardType,
-    required int columns,
-  }) = _ProxiesTabState;
-}
-
-@freezed
-abstract class ProxyGroupSelectorState with _$ProxyGroupSelectorState {
-  const factory ProxyGroupSelectorState({
-    required String? testUrl,
-    required ProxiesSortType proxiesSortType,
-    required ProxyCardType proxyCardType,
-    required num sortNum,
-    required GroupType groupType,
-    required List<Proxy> proxies,
-    required int columns,
-  }) = _ProxyGroupSelectorState;
-}
-
-@freezed
 abstract class MoreToolsSelectorState with _$MoreToolsSelectorState {
   const factory MoreToolsSelectorState({
     required List<NavigationItem> navigationItems,
@@ -216,24 +183,6 @@ extension PackageListSelectorStateExt on PackageListSelectorState {
       };
     });
   }
-}
-
-@freezed
-abstract class ProxiesListHeaderSelectorState
-    with _$ProxiesListHeaderSelectorState {
-  const factory ProxiesListHeaderSelectorState({
-    required double offset,
-    required int currentIndex,
-  }) = _ProxiesListHeaderSelectorState;
-}
-
-@freezed
-abstract class ProxiesActionsState with _$ProxiesActionsState {
-  const factory ProxiesActionsState({
-    required PageLabel pageLabel,
-    required ProxiesType type,
-    required bool hasProviders,
-  }) = _ProxiesActionsState;
 }
 
 @freezed

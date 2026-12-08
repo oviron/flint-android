@@ -16,8 +16,6 @@ void main() {
     final labels = <String>[
       for (final v in Mode.values) v.label,
       for (final v in PageLabel.values) v.title,
-      for (final v in ProxiesType.values) v.label,
-      for (final v in ProxyCardType.values) v.label,
       for (final v in RouteMode.values) v.label,
       for (final v in RestoreStrategy.values) v.label,
       for (final v in FindProcessMode.values) v.label,

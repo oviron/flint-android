@@ -1,5 +1,6 @@
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/ui/screens/servers/servers_view.dart';
 import 'package:flutter/material.dart';
 
 import 'connection/connections.dart';
@@ -8,7 +9,6 @@ import 'dashboard/dashboard.dart';
 import 'dns_queries.dart';
 import 'logs.dart';
 import 'profiles/profiles.dart';
-import 'proxies/proxies.dart';
 import 'tools.dart';
 
 /// The tabs of the bottom bar, in order: Home, Servers, Settings. Every other
@@ -38,7 +38,7 @@ class Navigation {
         icon: const Icon(Icons.article),
         label: PageLabel.proxies,
         builder: (_) =>
-            const ProxiesView(key: GlobalObjectKey(PageLabel.proxies)),
+            const ServersView(key: GlobalObjectKey(PageLabel.proxies)),
       ),
       NavigationItem(
         icon: const Icon(Icons.folder),

@@ -96,26 +96,54 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m32(code) => "Server responded with HTTP ${code}";
 
-  static String m33(count) =>
-      "${Intl.plural(count, one: '1 day left', other: '${count} days left')}";
+  static String m33(mode) => "Routing mode: ${mode}";
 
   static String m34(count) =>
+      "${Intl.plural(count, one: '1 node', other: '${count} nodes')}";
+
+  static String m35(pin) => "pinned ${pin}";
+
+  static String m36(pin, now) => "pinned ${pin} · going via ${now}";
+
+  static String m37(name) => "${name} updated";
+
+  static String m38(name) => "${name} loaded from file";
+
+  static String m39(count, n) =>
+      "${Intl.plural(count, one: '1 node', other: '${n} nodes')}";
+
+  static String m40(used, total, left) => "${used} of ${total} · ${left} left";
+
+  static String m41(count, n) =>
+      "${Intl.plural(count, one: '1 rule', other: '${n} rules')}";
+
+  static String m42(ago) => "updated ${ago}";
+
+  static String m43(count) =>
+      "${Intl.plural(count, one: 'in 1 group', other: 'in ${count} groups')}";
+
+  static String m44(order) => "Sort: ${order}";
+
+  static String m45(count) =>
+      "${Intl.plural(count, one: '1 day left', other: '${count} days left')}";
+
+  static String m46(count) =>
       "${Intl.plural(count, one: '1 hour left', other: '${count} hours left')}";
 
-  static String m35(value) => "${value} left";
+  static String m47(value) => "${value} left";
 
-  static String m36(app) =>
+  static String m48(app) =>
       "Replace all data here with the data from ${app}? Android permissions are granted per app and will be asked again.";
 
-  static String m37(app) => "Transfer from ${app}";
+  static String m49(app) => "Transfer from ${app}";
 
-  static String m38(version) => "Flint ${version} available";
+  static String m50(version) => "Flint ${version} available";
 
-  static String m39(version) => "Update to ${version}";
+  static String m51(version) => "Update to ${version}";
 
-  static String m40(label) => "${label} must be a url";
+  static String m52(label) => "${label} must be a url";
 
-  static String m41(count) =>
+  static String m53(count) =>
       "${Intl.plural(count, one: '1 year ago', other: '${count} years ago')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -271,7 +299,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "defaultText": MessageLookupByLibrary.simpleMessage("Default"),
     "delay": MessageLookupByLibrary.simpleMessage("Delay"),
-    "delayTest": MessageLookupByLibrary.simpleMessage("Delay Test"),
     "delete": MessageLookupByLibrary.simpleMessage("Delete"),
     "deleteMultipTip": m3,
     "deleteTip": m4,
@@ -350,10 +377,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "emptyTip": m6,
     "en": MessageLookupByLibrary.simpleMessage("English"),
     "engine": MessageLookupByLibrary.simpleMessage("Engine"),
-    "entries": MessageLookupByLibrary.simpleMessage(" entries"),
     "existsTip": m7,
     "exit": MessageLookupByLibrary.simpleMessage("Exit"),
-    "expand": MessageLookupByLibrary.simpleMessage("Standard"),
     "exportFile": MessageLookupByLibrary.simpleMessage("Export file"),
     "exportLogs": MessageLookupByLibrary.simpleMessage("Export logs"),
     "exportSuccess": MessageLookupByLibrary.simpleMessage("Export Success"),
@@ -420,7 +445,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "hosts": MessageLookupByLibrary.simpleMessage("Hosts"),
     "hostsDesc": MessageLookupByLibrary.simpleMessage("Add Hosts"),
     "hoursAgo": m10,
-    "iconStyle": MessageLookupByLibrary.simpleMessage("Icon style"),
     "import": MessageLookupByLibrary.simpleMessage("Import"),
     "importFile": MessageLookupByLibrary.simpleMessage("Import from file"),
     "importFromURL": MessageLookupByLibrary.simpleMessage("Import from URL"),
@@ -429,7 +453,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "inAppLogBufferDesc": MessageLookupByLibrary.simpleMessage(
       "Keep recent events in the Logs view (internal buffer, separate from adb logcat)",
     ),
-    "inUse": MessageLookupByLibrary.simpleMessage("In use"),
     "includeDavCredsInBackup": MessageLookupByLibrary.simpleMessage(
       "Include WebDAV credentials in backup",
     ),
@@ -593,7 +616,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "logs": MessageLookupByLibrary.simpleMessage("Logs"),
     "logsDesc": MessageLookupByLibrary.simpleMessage("Log capture records"),
     "logsTest": MessageLookupByLibrary.simpleMessage("Logs test"),
-    "loose": MessageLookupByLibrary.simpleMessage("Loose"),
     "memoryInfo": MessageLookupByLibrary.simpleMessage("Memory info"),
     "messageTest": MessageLookupByLibrary.simpleMessage("Message test"),
     "messageTestTip": MessageLookupByLibrary.simpleMessage(
@@ -743,7 +765,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "nullTip": m18,
     "numberTip": m19,
-    "onlyIcon": MessageLookupByLibrary.simpleMessage("Icon"),
     "openSettings": MessageLookupByLibrary.simpleMessage("Open settings"),
     "options": MessageLookupByLibrary.simpleMessage("Options"),
     "otherBuild": MessageLookupByLibrary.simpleMessage("Other build"),
@@ -767,7 +788,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "pinAction": MessageLookupByLibrary.simpleMessage("Pin"),
     "pinNowVia": m20,
     "pinUnpin": MessageLookupByLibrary.simpleMessage("Back to auto"),
-    "pinned": MessageLookupByLibrary.simpleMessage("Pinned"),
     "pinnedNode": m21,
     "pirateIcon": MessageLookupByLibrary.simpleMessage("Captain Flint icon"),
     "pirateIconDesc": MessageLookupByLibrary.simpleMessage(
@@ -821,7 +841,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "profiles": MessageLookupByLibrary.simpleMessage("Profiles"),
     "profilesSort": MessageLookupByLibrary.simpleMessage("Profiles sort"),
     "project": MessageLookupByLibrary.simpleMessage("Project"),
-    "providers": MessageLookupByLibrary.simpleMessage("Providers"),
     "proxies": MessageLookupByLibrary.simpleMessage("Proxies"),
     "proxyChains": MessageLookupByLibrary.simpleMessage("Proxy chains"),
     "proxyGroup": MessageLookupByLibrary.simpleMessage("Proxy group"),
@@ -835,7 +854,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "proxyNameserverPolicyDesc": MessageLookupByLibrary.simpleMessage(
       "Nameservers per domain for resolving proxy servers; separate several with commas",
     ),
-    "proxyProviders": MessageLookupByLibrary.simpleMessage("Proxy providers"),
     "pruneCache": MessageLookupByLibrary.simpleMessage("Prune cache"),
     "pureBlackMode": MessageLookupByLibrary.simpleMessage("Pure black mode"),
     "qrNotImportable": MessageLookupByLibrary.simpleMessage(
@@ -1289,7 +1307,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "rule": MessageLookupByLibrary.simpleMessage("Rule"),
     "ruleName": MessageLookupByLibrary.simpleMessage("Rule name"),
     "ruleNameOptional": MessageLookupByLibrary.simpleMessage("Name (optional)"),
-    "ruleProviders": MessageLookupByLibrary.simpleMessage("Rule providers"),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("Rule target"),
     "save": MessageLookupByLibrary.simpleMessage("Save"),
     "saveChanges": MessageLookupByLibrary.simpleMessage(
@@ -1306,7 +1323,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "selectedCountTitle": m31,
     "serverHttpError": m32,
     "settings": MessageLookupByLibrary.simpleMessage("Settings"),
-    "shrink": MessageLookupByLibrary.simpleMessage("Shrink"),
     "size": MessageLookupByLibrary.simpleMessage("Size"),
     "socksPort": MessageLookupByLibrary.simpleMessage("Socks Port"),
     "sort": MessageLookupByLibrary.simpleMessage("Sort"),
@@ -1315,6 +1331,76 @@ class MessageLookup extends MessageLookupByLibrary {
     "specialProxy": MessageLookupByLibrary.simpleMessage("Special proxy"),
     "specialRules": MessageLookupByLibrary.simpleMessage("special rules"),
     "speed": MessageLookupByLibrary.simpleMessage("Speed"),
+    "srvAllServers": MessageLookupByLibrary.simpleMessage("All servers"),
+    "srvCollapseAll": MessageLookupByLibrary.simpleMessage(
+      "Collapse all groups",
+    ),
+    "srvDirectText": MessageLookupByLibrary.simpleMessage(
+      "Traffic goes direct while the tunnel stays on. Groups are not used until the mode changes.",
+    ),
+    "srvEmptyText": MessageLookupByLibrary.simpleMessage(
+      "Add a profile on Home, and its groups and nodes will show up here.",
+    ),
+    "srvEmptyTitle": MessageLookupByLibrary.simpleMessage("No servers yet"),
+    "srvGroupsJump": MessageLookupByLibrary.simpleMessage("Groups"),
+    "srvModeChip": m33,
+    "srvModeDirect": MessageLookupByLibrary.simpleMessage("No proxy"),
+    "srvModeGlobal": MessageLookupByLibrary.simpleMessage(
+      "Everything via proxy",
+    ),
+    "srvModeRule": MessageLookupByLibrary.simpleMessage("By rules"),
+    "srvNodeCount": m34,
+    "srvPinnedLine": m35,
+    "srvPinnedVia": m36,
+    "srvProviderDone": m37,
+    "srvProviderFromFile": MessageLookupByLibrary.simpleMessage("From file"),
+    "srvProviderLoaded": m38,
+    "srvProviderNodeCount": m39,
+    "srvProviderQuota": m40,
+    "srvProviderRuleCount": m41,
+    "srvProviderUpdate": MessageLookupByLibrary.simpleMessage("Update"),
+    "srvProviderUpdated": m42,
+    "srvProviders": MessageLookupByLibrary.simpleMessage("Providers"),
+    "srvProvidersDone": MessageLookupByLibrary.simpleMessage(
+      "Providers updated",
+    ),
+    "srvProvidersEmpty": MessageLookupByLibrary.simpleMessage(
+      "This profile has no providers",
+    ),
+    "srvProvidersEmptyText": MessageLookupByLibrary.simpleMessage(
+      "Node subscriptions and rule lists show up here when the profile sets them.",
+    ),
+    "srvProvidersFailed": MessageLookupByLibrary.simpleMessage(
+      "Some providers did not update",
+    ),
+    "srvProvidersHint": MessageLookupByLibrary.simpleMessage(
+      "Providers come from the profile. Remaining traffic shows when a provider reports it.",
+    ),
+    "srvProvidersNodes": MessageLookupByLibrary.simpleMessage("Nodes"),
+    "srvProvidersRules": MessageLookupByLibrary.simpleMessage("Rules"),
+    "srvProvidersUpdateAll": MessageLookupByLibrary.simpleMessage("Update all"),
+    "srvRoute": MessageLookupByLibrary.simpleMessage("Current route"),
+    "srvSearch": MessageLookupByLibrary.simpleMessage("Search"),
+    "srvSearchClose": MessageLookupByLibrary.simpleMessage("Close search"),
+    "srvSearchEmpty": MessageLookupByLibrary.simpleMessage("Nothing found"),
+    "srvSearchEmptyText": MessageLookupByLibrary.simpleMessage(
+      "Search looks through node names in every group.",
+    ),
+    "srvSearchHint": MessageLookupByLibrary.simpleMessage("Node name"),
+    "srvSearchInGroups": m43,
+    "srvSort": m44,
+    "srvSortDelay": MessageLookupByLibrary.simpleMessage("Latency"),
+    "srvSortName": MessageLookupByLibrary.simpleMessage("Name"),
+    "srvSortProfile": MessageLookupByLibrary.simpleMessage("As in profile"),
+    "srvTestAll": MessageLookupByLibrary.simpleMessage("All groups"),
+    "srvTestAllTooltip": MessageLookupByLibrary.simpleMessage(
+      "Test all groups",
+    ),
+    "srvTypeFallback": MessageLookupByLibrary.simpleMessage("Fallback"),
+    "srvTypeLoadBalance": MessageLookupByLibrary.simpleMessage("Load balance"),
+    "srvTypeRelay": MessageLookupByLibrary.simpleMessage("Relay"),
+    "srvTypeSelect": MessageLookupByLibrary.simpleMessage("Manual"),
+    "srvTypeUrlTest": MessageLookupByLibrary.simpleMessage("Auto"),
     "stackMode": MessageLookupByLibrary.simpleMessage("Stack mode"),
     "standard": MessageLookupByLibrary.simpleMessage("Standard"),
     "standardModeDesc": MessageLookupByLibrary.simpleMessage(
@@ -1328,10 +1414,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "stop": MessageLookupByLibrary.simpleMessage("Stop"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("Stopping VPN..."),
     "style": MessageLookupByLibrary.simpleMessage("Style"),
-    "subDaysLeft": m33,
+    "subDaysLeft": m45,
     "subExpired": MessageLookupByLibrary.simpleMessage("Expired"),
-    "subHoursLeft": m34,
-    "subRemaining": m35,
+    "subHoursLeft": m46,
+    "subRemaining": m47,
     "submit": MessageLookupByLibrary.simpleMessage("Submit"),
     "sync": MessageLookupByLibrary.simpleMessage("Sync"),
     "systemProxy": MessageLookupByLibrary.simpleMessage("System proxy"),
@@ -1358,7 +1444,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "Set dark mode,adjust the color",
     ),
     "themeMode": MessageLookupByLibrary.simpleMessage("Theme mode"),
-    "tight": MessageLookupByLibrary.simpleMessage("Tight"),
     "tip": MessageLookupByLibrary.simpleMessage("tip"),
     "toggle": MessageLookupByLibrary.simpleMessage("Toggle"),
     "tonalSpotScheme": MessageLookupByLibrary.simpleMessage("TonalSpot"),
@@ -1366,8 +1451,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "tproxyPort": MessageLookupByLibrary.simpleMessage("Tproxy Port"),
     "traffic": MessageLookupByLibrary.simpleMessage("Traffic"),
     "trafficUsage": MessageLookupByLibrary.simpleMessage("Traffic usage"),
-    "transferConfirm": m36,
-    "transferFrom": m37,
+    "transferConfirm": m48,
+    "transferFrom": m49,
     "transferFromDesc": MessageLookupByLibrary.simpleMessage(
       "All profiles and settings here are replaced with the ones from there",
     ),
@@ -1378,7 +1463,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "unnamed": MessageLookupByLibrary.simpleMessage("Unnamed"),
     "upToDate": MessageLookupByLibrary.simpleMessage("Up to date"),
-    "updateAvailable": m38,
+    "updateAvailable": m50,
     "updateCheckFailed": MessageLookupByLibrary.simpleMessage(
       "Could not check for updates",
     ),
@@ -1406,14 +1491,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateTapToInstall": MessageLookupByLibrary.simpleMessage(
       "Tap to view and install",
     ),
-    "updateToVersion": m39,
+    "updateToVersion": m51,
     "updates": MessageLookupByLibrary.simpleMessage("Updates"),
     "upload": MessageLookupByLibrary.simpleMessage("Upload"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage(
       "Obtain profile through URL",
     ),
-    "urlTip": m40,
+    "urlTip": m52,
     "useHosts": MessageLookupByLibrary.simpleMessage("Use hosts"),
     "useSystemHosts": MessageLookupByLibrary.simpleMessage("Use system hosts"),
     "userAgent": MessageLookupByLibrary.simpleMessage("User-Agent"),
@@ -1438,7 +1523,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "webDAVConfiguration": MessageLookupByLibrary.simpleMessage(
       "WebDAV configuration",
     ),
-    "yearsAgo": m41,
+    "yearsAgo": m53,
     "zh_CN": MessageLookupByLibrary.simpleMessage("Simplified Chinese"),
   };
 }

@@ -46,21 +46,6 @@ extension DnsSourceLabel on DnsSource {
   };
 }
 
-extension ProxiesTypeLabel on ProxiesType {
-  String get label => switch (this) {
-    ProxiesType.tab => appLocalizations.tab,
-    ProxiesType.list => appLocalizations.list,
-  };
-}
-
-extension ProxyCardTypeLabel on ProxyCardType {
-  String get label => switch (this) {
-    ProxyCardType.expand => appLocalizations.expand,
-    ProxyCardType.shrink => appLocalizations.shrink,
-    ProxyCardType.min => appLocalizations.min,
-  };
-}
-
 extension RouteModeLabel on RouteMode {
   String get label => switch (this) {
     RouteMode.bypassPrivate => appLocalizations.routeMode_bypassPrivate,

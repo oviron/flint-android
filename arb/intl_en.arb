@@ -129,8 +129,6 @@
   "themeColor": "Theme color",
   "preview": "Preview",
   "auto": "Auto",
-  "pinned": "Pinned",
-  "inUse": "In use",
   "light": "Light",
   "dark": "Dark",
   "importFromURL": "Import from URL",
@@ -197,16 +195,13 @@
   "autoCloseConnections": "Drop connections on node switch",
   "autoCloseConnectionsDesc": "When the proxy node changes, active connections are closed so new ones use the new node",
   "pureBlackMode": "Pure black mode",
-  "entries": " entries",
   "local": "Local",
   "remote": "Remote",
   "remoteBackupDesc": "Backup local data to WebDAV",
   "localBackupDesc": "Backup local data to local",
   "source": "Source",
   "layout": "Layout",
-  "tight": "Tight",
   "standard": "Standard",
-  "loose": "Loose",
   "profilesSort": "Profiles sort",
   "stop": "Stop",
   "dnsDesc": "Update DNS related settings",
@@ -215,9 +210,6 @@
   "hostsDesc": "Add Hosts",
   "vpnEnableDesc": "Auto routes all system traffic through VpnService",
   "options": "Options",
-  "providers": "Providers",
-  "proxyProviders": "Proxy providers",
-  "ruleProviders": "Rule providers",
   "overrideDns": "Override Dns",
   "overrideDnsDesc": "Controls whose DNS the core uses: the profile's or the app's",
   "dnsSourceAppOverride": "The DNS keys picked below override the profile's",
@@ -254,8 +246,6 @@
   "noNetwork": "No network",
   "exportLogs": "Export logs",
   "exportSuccess": "Export Success",
-  "iconStyle": "Icon style",
-  "onlyIcon": "Icon",
   "stackMode": "Stack mode",
   "mtu": "MTU",
   "networkDesc": "Modify network-related settings",
@@ -385,7 +375,6 @@
   "restoreOnlyProfiles": "Restore profiles only",
   "restoreAllData": "Restore all data",
   "addProfile": "Add Profile",
-  "delayTest": "Delay Test",
   "locationPermissionTitle": "Location permission",
   "locationPermissionExplanation": "To detect the name of your Wi-Fi network, Android requires location permission. We use it only to read the SSID and do not store any coordinates.",
   "permissionAllow": "Allow",
@@ -641,8 +630,6 @@
   "subRemaining": "{value} left",
   "tab": "Tab",
   "list": "List",
-  "expand": "Standard",
-  "shrink": "Shrink",
   "min": "Min",
   "global": "Global",
   "direct": "Direct",
@@ -802,5 +789,118 @@
   "powerDisconnect": "Disconnect",
   "saveChangesTitle": "Save changes?",
   "actionDiscard": "Don't save",
-  "resetConfirmTitle": "Reset to defaults?"
+  "resetConfirmTitle": "Reset to defaults?",
+  "srvModeRule": "By rules",
+  "srvModeGlobal": "Everything via proxy",
+  "srvModeDirect": "No proxy",
+  "srvModeChip": "Routing mode: {mode}",
+  "@srvModeChip": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
+  "srvGroupsJump": "Groups",
+  "srvCollapseAll": "Collapse all groups",
+  "srvRoute": "Current route",
+  "srvSearch": "Search",
+  "srvSearchHint": "Node name",
+  "srvSearchClose": "Close search",
+  "srvSearchInGroups": "{count, plural, =1{in 1 group} other{in {count} groups}}",
+  "@srvSearchInGroups": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "srvSearchEmpty": "Nothing found",
+  "srvSearchEmptyText": "Search looks through node names in every group.",
+  "srvSort": "Sort: {order}",
+  "@srvSort": {
+    "placeholders": {
+      "order": {}
+    }
+  },
+  "srvSortProfile": "As in profile",
+  "srvSortDelay": "Latency",
+  "srvSortName": "Name",
+  "srvProviders": "Providers",
+  "srvTypeSelect": "Manual",
+  "srvTypeUrlTest": "Auto",
+  "srvTypeFallback": "Fallback",
+  "srvTypeLoadBalance": "Load balance",
+  "srvTypeRelay": "Relay",
+  "srvNodeCount": "{count, plural, =1{1 node} other{{count} nodes}}",
+  "@srvNodeCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "srvPinnedLine": "pinned {pin}",
+  "@srvPinnedLine": {
+    "placeholders": {
+      "pin": {}
+    }
+  },
+  "srvPinnedVia": "pinned {pin} · going via {now}",
+  "@srvPinnedVia": {
+    "placeholders": {
+      "pin": {},
+      "now": {}
+    }
+  },
+  "srvTestAll": "All groups",
+  "srvTestAllTooltip": "Test all groups",
+  "srvEmptyTitle": "No servers yet",
+  "srvEmptyText": "Add a profile on Home, and its groups and nodes will show up here.",
+  "srvDirectText": "Traffic goes direct while the tunnel stays on. Groups are not used until the mode changes.",
+  "srvProvidersNodes": "Nodes",
+  "srvProvidersRules": "Rules",
+  "srvProviderNodeCount": "{count, plural, =1{1 node} other{{n} nodes}}",
+  "@srvProviderNodeCount": {
+    "placeholders": {
+      "count": {},
+      "n": {}
+    }
+  },
+  "srvProviderRuleCount": "{count, plural, =1{1 rule} other{{n} rules}}",
+  "@srvProviderRuleCount": {
+    "placeholders": {
+      "count": {},
+      "n": {}
+    }
+  },
+  "srvProviderUpdated": "updated {ago}",
+  "@srvProviderUpdated": {
+    "placeholders": {
+      "ago": {}
+    }
+  },
+  "srvProviderUpdate": "Update",
+  "srvProviderFromFile": "From file",
+  "srvProvidersUpdateAll": "Update all",
+  "srvProvidersHint": "Providers come from the profile. Remaining traffic shows when a provider reports it.",
+  "srvProvidersEmpty": "This profile has no providers",
+  "srvProvidersEmptyText": "Node subscriptions and rule lists show up here when the profile sets them.",
+  "srvProviderQuota": "{used} of {total} · {left} left",
+  "@srvProviderQuota": {
+    "placeholders": {
+      "used": {},
+      "total": {},
+      "left": {}
+    }
+  },
+  "srvProviderDone": "{name} updated",
+  "@srvProviderDone": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "srvProviderLoaded": "{name} loaded from file",
+  "@srvProviderLoaded": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "srvProvidersDone": "Providers updated",
+  "srvProvidersFailed": "Some providers did not update",
+  "srvAllServers": "All servers"
 }

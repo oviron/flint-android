@@ -129,8 +129,6 @@
   "themeColor": "テーマカラー",
   "preview": "プレビュー",
   "auto": "自動",
-  "pinned": "固定中",
-  "inUse": "使用中",
   "light": "ライト",
   "dark": "ダーク",
   "importFromURL": "URLからインポート",
@@ -197,16 +195,13 @@
   "autoCloseConnections": "ノード切替時に接続を切断",
   "autoCloseConnectionsDesc": "プロキシノードの変更時に既存の接続を切断し、新しい接続が新しいノードを使うようにします",
   "pureBlackMode": "純黒モード",
-  "entries": " エントリ",
   "local": "ローカル",
   "remote": "リモート",
   "remoteBackupDesc": "WebDAVにデータをバックアップ",
   "localBackupDesc": "ローカルにデータをバックアップ",
   "source": "ソース",
   "layout": "レイアウト",
-  "tight": "密",
   "standard": "標準",
-  "loose": "疎",
   "profilesSort": "プロファイルの並び替え",
   "stop": "停止",
   "dnsDesc": "DNS関連設定の更新",
@@ -215,9 +210,6 @@
   "hostsDesc": "ホストを追加",
   "vpnEnableDesc": "VpnService経由で全システムトラフィックをルーティング",
   "options": "オプション",
-  "providers": "プロバイダー",
-  "proxyProviders": "プロキシプロバイダー",
-  "ruleProviders": "ルールプロバイダー",
   "overrideDns": "DNS上書き",
   "overrideDnsDesc": "コアが使う DNS をプロファイルとアプリのどちらにするかを決めます",
   "dnsSourceAppOverride": "下で選んだ DNS キーがプロファイルを上書きします",
@@ -254,8 +246,6 @@
   "noNetwork": "ネットワークなし",
   "exportLogs": "ログをエクスポート",
   "exportSuccess": "エクスポート成功",
-  "iconStyle": "アイコンスタイル",
-  "onlyIcon": "アイコンのみ",
   "stackMode": "スタックモード",
   "mtu": "MTU",
   "networkDesc": "ネットワーク関連設定の変更",
@@ -385,7 +375,6 @@
   "restoreOnlyProfiles": "プロファイルのみを復元する",
   "restoreAllData": "すべてのデータを復元する",
   "addProfile": "プロファイルを追加",
-  "delayTest": "遅延テスト",
   "locationPermissionTitle": "位置情報の権限",
   "locationPermissionExplanation": "Wi-Fiネットワーク名を取得するため、Androidは位置情報の権限を必要とします。SSIDの読み取りにのみ使用し、座標は保存しません。",
   "permissionAllow": "許可",
@@ -641,8 +630,6 @@
   "subRemaining": "残り{value}",
   "tab": "タブ",
   "list": "リスト",
-  "expand": "標準",
-  "shrink": "縮小",
   "min": "最小化",
   "global": "グローバル",
   "direct": "ダイレクト",
@@ -802,5 +789,118 @@
   "powerDisconnect": "切断",
   "saveChangesTitle": "変更を保存しますか？",
   "actionDiscard": "保存しない",
-  "resetConfirmTitle": "デフォルトに戻しますか？"
+  "resetConfirmTitle": "デフォルトに戻しますか？",
+  "srvModeRule": "ルールに従う",
+  "srvModeGlobal": "すべてプロキシ経由",
+  "srvModeDirect": "プロキシなし",
+  "srvModeChip": "ルーティングモード: {mode}",
+  "@srvModeChip": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
+  "srvGroupsJump": "グループ",
+  "srvCollapseAll": "すべてのグループを折りたたむ",
+  "srvRoute": "現在の経路",
+  "srvSearch": "検索",
+  "srvSearchHint": "ノード名",
+  "srvSearchClose": "検索を閉じる",
+  "srvSearchInGroups": "{count, plural, other{{count} グループ内}}",
+  "@srvSearchInGroups": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "srvSearchEmpty": "見つかりませんでした",
+  "srvSearchEmptyText": "すべてのグループのノード名から検索します。",
+  "srvSort": "並べ替え: {order}",
+  "@srvSort": {
+    "placeholders": {
+      "order": {}
+    }
+  },
+  "srvSortProfile": "プロファイルの順",
+  "srvSortDelay": "遅延",
+  "srvSortName": "名前",
+  "srvProviders": "プロバイダー",
+  "srvTypeSelect": "手動",
+  "srvTypeUrlTest": "自動",
+  "srvTypeFallback": "フォールバック",
+  "srvTypeLoadBalance": "負荷分散",
+  "srvTypeRelay": "リレー",
+  "srvNodeCount": "{count, plural, other{{count} ノード}}",
+  "@srvNodeCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "srvPinnedLine": "{pin} を固定",
+  "@srvPinnedLine": {
+    "placeholders": {
+      "pin": {}
+    }
+  },
+  "srvPinnedVia": "{pin} を固定 · 現在 {now} 経由",
+  "@srvPinnedVia": {
+    "placeholders": {
+      "pin": {},
+      "now": {}
+    }
+  },
+  "srvTestAll": "すべてのグループ",
+  "srvTestAllTooltip": "すべてのグループをテスト",
+  "srvEmptyTitle": "サーバーはまだありません",
+  "srvEmptyText": "ホームでプロファイルを追加すると、そのグループとノードがここに表示されます。",
+  "srvDirectText": "トンネルを維持したまま直接通信します。モードを変えるまでグループは使われません。",
+  "srvProvidersNodes": "ノード",
+  "srvProvidersRules": "ルール",
+  "srvProviderNodeCount": "{count, plural, other{{n} ノード}}",
+  "@srvProviderNodeCount": {
+    "placeholders": {
+      "count": {},
+      "n": {}
+    }
+  },
+  "srvProviderRuleCount": "{count, plural, other{{n} ルール}}",
+  "@srvProviderRuleCount": {
+    "placeholders": {
+      "count": {},
+      "n": {}
+    }
+  },
+  "srvProviderUpdated": "{ago}に更新",
+  "@srvProviderUpdated": {
+    "placeholders": {
+      "ago": {}
+    }
+  },
+  "srvProviderUpdate": "更新",
+  "srvProviderFromFile": "ファイルから",
+  "srvProvidersUpdateAll": "すべて更新",
+  "srvProvidersHint": "プロバイダーはプロファイルから取得されます。残りの通信量はプロバイダーが報告する場合に表示されます。",
+  "srvProvidersEmpty": "このプロファイルにはプロバイダーがありません",
+  "srvProvidersEmptyText": "プロファイルで設定されている場合、ノードのサブスクリプションとルールリストがここに表示されます。",
+  "srvProviderQuota": "{total} 中 {used} · 残り {left}",
+  "@srvProviderQuota": {
+    "placeholders": {
+      "used": {},
+      "total": {},
+      "left": {}
+    }
+  },
+  "srvProviderDone": "{name} を更新しました",
+  "@srvProviderDone": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "srvProviderLoaded": "{name} をファイルから読み込みました",
+  "@srvProviderLoaded": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "srvProvidersDone": "プロバイダーを更新しました",
+  "srvProvidersFailed": "一部のプロバイダーを更新できませんでした",
+  "srvAllServers": "すべてのサーバー"
 }

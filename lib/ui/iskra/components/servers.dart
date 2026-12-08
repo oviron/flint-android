@@ -379,6 +379,9 @@ class MemberRow extends StatelessWidget {
   /// Opens the nested group.
   final VoidCallback? onOpen;
 
+  /// Lights every case-insensitive match of this text in [name] (search).
+  final String? highlight;
+
   const MemberRow({
     super.key,
     required this.name,
@@ -393,7 +396,30 @@ class MemberRow extends StatelessWidget {
     this.onPin,
     this.pinned = false,
     this.onOpen,
+    this.highlight,
   });
+
+  List<TextSpan> _nameSpans(Color lit) {
+    final needle = highlight?.trim().toLowerCase() ?? '';
+    if (needle.isEmpty) return [TextSpan(text: name)];
+    final hay = name.toLowerCase();
+    final spans = <TextSpan>[];
+    var start = 0;
+    while (true) {
+      final at = hay.indexOf(needle, start);
+      if (at < 0) break;
+      if (at > start) spans.add(TextSpan(text: name.substring(start, at)));
+      spans.add(
+        TextSpan(
+          text: name.substring(at, at + needle.length),
+          style: TextStyle(color: lit),
+        ),
+      );
+      start = at + needle.length;
+    }
+    if (start < name.length) spans.add(TextSpan(text: name.substring(start)));
+    return spans;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -428,8 +454,8 @@ class MemberRow extends StatelessWidget {
                 spacing: 8,
                 children: [
                   Flexible(
-                    child: Text(
-                      name,
+                    child: Text.rich(
+                      TextSpan(children: _nameSpans(t.accentText)),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: nameStyle,

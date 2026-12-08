@@ -129,8 +129,6 @@
   "themeColor": "Цвет темы",
   "preview": "Предпросмотр",
   "auto": "Авто",
-  "pinned": "Закреплён",
-  "inUse": "Сейчас",
   "light": "Светлый",
   "dark": "Темный",
   "importFromURL": "Импорт из URL",
@@ -197,16 +195,13 @@
   "autoCloseConnections": "Закрывать соединения при смене узла",
   "autoCloseConnectionsDesc": "После переключения прокси-узла активные соединения обрываются, чтобы новые шли через новый узел",
   "pureBlackMode": "Чисто черный режим",
-  "entries": " записей",
   "local": "Локальный",
   "remote": "Удаленный",
   "remoteBackupDesc": "Резервное копирование локальных данных на WebDAV",
   "localBackupDesc": "Резервное копирование локальных данных на локальный диск",
   "source": "Источник",
   "layout": "Макет",
-  "tight": "Плотный",
   "standard": "Стандартный",
-  "loose": "Свободный",
   "profilesSort": "Сортировка профилей",
   "stop": "Стоп",
   "dnsDesc": "Обновление настроек, связанных с DNS",
@@ -215,9 +210,6 @@
   "hostsDesc": "Добавить Hosts",
   "vpnEnableDesc": "Автоматически направляет весь системный трафик через VpnService",
   "options": "Опции",
-  "providers": "Провайдеры",
-  "proxyProviders": "Провайдеры прокси",
-  "ruleProviders": "Провайдеры правил",
   "overrideDns": "Переопределить DNS",
   "overrideDnsDesc": "Определяет, чей DNS использует ядро: профиля или приложения",
   "dnsSourceAppOverride": "Отмеченные ниже ключи DNS перекрывают профиль",
@@ -254,8 +246,6 @@
   "noNetwork": "Нет сети",
   "exportLogs": "Экспорт логов",
   "exportSuccess": "Экспорт успешен",
-  "iconStyle": "Стиль иконки",
-  "onlyIcon": "Только иконка",
   "stackMode": "Режим стека",
   "mtu": "MTU",
   "networkDesc": "Изменение настроек, связанных с сетью",
@@ -385,7 +375,6 @@
   "restoreOnlyProfiles": "Восстановить только профили",
   "restoreAllData": "Восстановить все данные",
   "addProfile": "Добавить профиль",
-  "delayTest": "Тест задержки",
   "locationPermissionTitle": "Разрешение на геолокацию",
   "locationPermissionExplanation": "Чтобы определять имя Wi-Fi сети, Android требует разрешение на местоположение. Мы используем его только для чтения имени точки и не сохраняем координаты.",
   "permissionAllow": "Разрешить",
@@ -641,8 +630,6 @@
   "subRemaining": "осталось {value}",
   "tab": "Вкладка",
   "list": "Список",
-  "expand": "Стандартный",
-  "shrink": "Сжать",
   "min": "Мин",
   "global": "Глобальный",
   "direct": "Прямой",
@@ -802,5 +789,118 @@
   "powerDisconnect": "Отключить",
   "saveChangesTitle": "Сохранить изменения?",
   "actionDiscard": "Не сохранять",
-  "resetConfirmTitle": "Сбросить к значениям по умолчанию?"
+  "resetConfirmTitle": "Сбросить к значениям по умолчанию?",
+  "srvModeRule": "По правилам",
+  "srvModeGlobal": "Всё через прокси",
+  "srvModeDirect": "Без прокси",
+  "srvModeChip": "Режим маршрута: {mode}",
+  "@srvModeChip": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
+  "srvGroupsJump": "Группы",
+  "srvCollapseAll": "Свернуть все группы",
+  "srvRoute": "Текущий маршрут",
+  "srvSearch": "Поиск",
+  "srvSearchHint": "Имя узла",
+  "srvSearchClose": "Закрыть поиск",
+  "srvSearchInGroups": "{count, plural, one{в {count} группе} few{в {count} группах} many{в {count} группах} other{в {count} группах}}",
+  "@srvSearchInGroups": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "srvSearchEmpty": "Ничего не нашлось",
+  "srvSearchEmptyText": "Поиск идёт по именам узлов во всех группах.",
+  "srvSort": "Сортировка: {order}",
+  "@srvSort": {
+    "placeholders": {
+      "order": {}
+    }
+  },
+  "srvSortProfile": "Как в профиле",
+  "srvSortDelay": "Задержка",
+  "srvSortName": "Имя",
+  "srvProviders": "Провайдеры",
+  "srvTypeSelect": "Вручную",
+  "srvTypeUrlTest": "Авто",
+  "srvTypeFallback": "Резерв",
+  "srvTypeLoadBalance": "Балансировка",
+  "srvTypeRelay": "Цепочка",
+  "srvNodeCount": "{count, plural, one{{count} узел} few{{count} узла} many{{count} узлов} other{{count} узла}}",
+  "@srvNodeCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "srvPinnedLine": "закреплён {pin}",
+  "@srvPinnedLine": {
+    "placeholders": {
+      "pin": {}
+    }
+  },
+  "srvPinnedVia": "закреплён {pin} · идёт через {now}",
+  "@srvPinnedVia": {
+    "placeholders": {
+      "pin": {},
+      "now": {}
+    }
+  },
+  "srvTestAll": "Все группы",
+  "srvTestAllTooltip": "Проверить все группы",
+  "srvEmptyTitle": "Серверов пока нет",
+  "srvEmptyText": "Добавьте профиль на главной — его группы и узлы появятся здесь.",
+  "srvDirectText": "Трафик идёт напрямую, туннель остаётся включённым. Группы не используются, пока режим не сменится.",
+  "srvProvidersNodes": "Узлы",
+  "srvProvidersRules": "Правила",
+  "srvProviderNodeCount": "{count, plural, one{{n} узел} few{{n} узла} many{{n} узлов} other{{n} узла}}",
+  "@srvProviderNodeCount": {
+    "placeholders": {
+      "count": {},
+      "n": {}
+    }
+  },
+  "srvProviderRuleCount": "{count, plural, one{{n} правило} few{{n} правила} many{{n} правил} other{{n} правила}}",
+  "@srvProviderRuleCount": {
+    "placeholders": {
+      "count": {},
+      "n": {}
+    }
+  },
+  "srvProviderUpdated": "обновлён {ago}",
+  "@srvProviderUpdated": {
+    "placeholders": {
+      "ago": {}
+    }
+  },
+  "srvProviderUpdate": "Обновить",
+  "srvProviderFromFile": "Из файла",
+  "srvProvidersUpdateAll": "Обновить все",
+  "srvProvidersHint": "Провайдеры приходят из профиля. Остаток трафика показывается, если провайдер его сообщает.",
+  "srvProvidersEmpty": "В профиле нет провайдеров",
+  "srvProvidersEmptyText": "Подписки с узлами и списки правил появятся здесь, если профиль их задаёт.",
+  "srvProviderQuota": "{used} из {total} · осталось {left}",
+  "@srvProviderQuota": {
+    "placeholders": {
+      "used": {},
+      "total": {},
+      "left": {}
+    }
+  },
+  "srvProviderDone": "{name} обновлён",
+  "@srvProviderDone": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "srvProviderLoaded": "{name} загружен из файла",
+  "@srvProviderLoaded": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "srvProvidersDone": "Провайдеры обновлены",
+  "srvProvidersFailed": "Не все провайдеры обновились",
+  "srvAllServers": "Все серверы"
 }

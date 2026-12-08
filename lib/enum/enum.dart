@@ -137,12 +137,6 @@ enum ChipType { action, delete, tonal }
 
 enum CommonCardType { plain, filled }
 
-enum ProxiesType { tab, list }
-
-enum ProxiesLayout { loose, standard, tight }
-
-enum ProxyCardType { expand, shrink, min }
-
 enum DnsMode {
   normal,
   @JsonValue('fake-ip')
@@ -170,8 +164,6 @@ enum KeyboardModifier {
 }
 
 enum HotAction { start, view, mode, proxy, tun }
-
-enum ProxiesIconStyle { none, standard, icon }
 
 enum FontFamily {
   twEmoji('Twemoji'),
@@ -383,8 +375,6 @@ enum RuleTarget { DIRECT, REJECT, MATCH }
 enum RestoreStrategy { compatible, override }
 
 enum Language { yaml, javaScript, json }
-
-enum ScrollPositionCacheKey { tools, profiles, proxiesList, proxiesTabList }
 
 enum QueryTag { proxies, access }
 

@@ -2,6 +2,7 @@ import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/models/common.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flint/ui/routes.dart';
 import 'package:flint/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,6 +25,13 @@ class NodeSelectorSheet extends ConsumerWidget {
     return AdaptiveSheetScaffold(
       type: type,
       title: group?.name ?? appLocalizations.proxyGroup,
+      actions: [
+        IconButton(
+          tooltip: appLocalizations.srvAllServers,
+          onPressed: () => IskraRoutes.openServers(context),
+          icon: const Icon(Icons.dns_outlined),
+        ),
+      ],
       body: group == null
           ? NullStatus(
               label: appLocalizations.nullTip(appLocalizations.proxies),

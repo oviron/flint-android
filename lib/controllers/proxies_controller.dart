@@ -78,16 +78,6 @@ extension ProxiesControllerExt on AppController {
     }
   }
 
-  void updateCurrentUnfoldSet(Set<String> value) {
-    final currentProfile = _ref.read(currentProfileProvider);
-    if (currentProfile == null) {
-      return;
-    }
-    _ref
-        .read(profilesProvider.notifier)
-        .put(currentProfile.copyWith(unfoldSet: value));
-  }
-
   void setDelay(Delay delay) {
     _ref.read(delayDataSourceProvider.notifier).setDelay(delay);
   }
@@ -178,5 +168,77 @@ extension ProxiesControllerExt on AppController {
 
   int addSortNum() {
     return _ref.read(sortNumProvider.notifier).add();
+  }
+
+  /// Measures one node, or the node a group leads to, under the url of the
+  /// group that picked it.
+  Future<void> testProxyDelay(String proxyName, [String? testUrl]) async {
+    final state = computeRealSelectedProxyState(
+      proxyName,
+      groups: groups,
+      selectedMap: _ref.read(selectedMapProvider),
+    );
+    if (state.proxyName.isEmpty) return;
+    final url = getDelayTestUrl(
+      proxyName: state.proxyName,
+      testUrl: state.testUrl.takeFirstValid([getRealTestUrl(testUrl)]),
+    );
+    setDelay(Delay(url: url, name: state.proxyName, value: 0));
+    globalState.delayTests++;
+    try {
+      setDelay(await coreController.getDelay(url, state.proxyName));
+    } finally {
+      globalState.delayTests--;
+    }
+  }
+
+  /// Tests [testedGroups] the way the core picks: one round for the whole
+  /// tree, after which an unpinned url-test group already sits on its fastest
+  /// member. A node the core leaves unanswered settles as a timeout.
+  Future<void> testGroupsDelay(List<Group> testedGroups) async {
+    if (testedGroups.isEmpty) return;
+    final allGroups = groups;
+    final selectedMap = _ref.read(selectedMapProvider);
+    final pending = <Delay>{};
+    for (final group in testedGroups) {
+      for (final proxy in group.all) {
+        final state = computeRealSelectedProxyState(
+          proxy.name,
+          groups: allGroups,
+          selectedMap: selectedMap,
+        );
+        if (state.proxyName.isEmpty) continue;
+        final url = state.testUrl.takeFirstValid([
+          getRealTestUrl(group.testUrl),
+        ]);
+        pending.add(
+          Delay(
+            name: state.proxyName,
+            url: getDelayTestUrl(proxyName: state.proxyName, testUrl: url),
+            value: 0,
+          ),
+        );
+      }
+    }
+    setDelays(pending);
+    globalState.delayTests++;
+    try {
+      final results = await coreController
+          .testGroups(
+            testedGroups.map((group) => group.name).toList(),
+            getRealTestUrl(null),
+          )
+          .catchError((e) {
+            commonPrint.log(
+              'testGroups failed: $e',
+              logLevel: LogLevel.warning,
+            );
+            return const <Delay>[];
+          });
+      setDelays(settleDelays(pending: pending, results: results));
+      await updateGroups();
+    } finally {
+      globalState.delayTests--;
+    }
   }
 }

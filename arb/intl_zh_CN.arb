@@ -129,8 +129,6 @@
   "themeColor": "主题色彩",
   "preview": "预览",
   "auto": "自动",
-  "pinned": "已固定",
-  "inUse": "正在使用",
   "light": "浅色",
   "dark": "深色",
   "importFromURL": "从URL导入",
@@ -197,16 +195,13 @@
   "autoCloseConnections": "切换节点时断开连接",
   "autoCloseConnectionsDesc": "更换代理节点时关闭现有连接，使新连接使用新节点",
   "pureBlackMode": "纯黑模式",
-  "entries": "个条目",
   "local": "本地",
   "remote": "远程",
   "remoteBackupDesc": "备份数据到WebDAV",
   "localBackupDesc": "备份数据到本地",
   "source": "来源",
   "layout": "布局",
-  "tight": "紧凑",
   "standard": "标准",
-  "loose": "宽松",
   "profilesSort": "配置排序",
   "stop": "暂停",
   "dnsDesc": "更新DNS相关设置",
@@ -215,9 +210,6 @@
   "hostsDesc": "追加Hosts",
   "vpnEnableDesc": "通过VpnService自动路由系统所有流量",
   "options": "选项",
-  "providers": "提供者",
-  "proxyProviders": "代理提供者",
-  "ruleProviders": "规则提供者",
   "overrideDns": "覆写DNS",
   "overrideDnsDesc": "决定内核使用哪份 DNS：配置文件的还是应用的",
   "dnsSourceAppOverride": "下方选中的 DNS 键将覆盖配置文件",
@@ -254,8 +246,6 @@
   "noNetwork": "无网络",
   "exportLogs": "导出日志",
   "exportSuccess": "导出成功",
-  "iconStyle": "图标样式",
-  "onlyIcon": "仅图标",
   "stackMode": "栈模式",
   "mtu": "MTU",
   "networkDesc": "修改网络相关设置",
@@ -385,7 +375,6 @@
   "restoreOnlyProfiles": "仅恢复订阅",
   "restoreAllData": "恢复所有数据",
   "addProfile": "添加配置",
-  "delayTest": "延迟测试",
   "locationPermissionTitle": "位置权限",
   "locationPermissionExplanation": "为了识别您的Wi-Fi网络名称，Android需要位置权限。我们仅用于读取SSID，不会保存坐标。",
   "permissionAllow": "允许",
@@ -641,8 +630,6 @@
   "subRemaining": "剩余{value}",
   "tab": "标签页",
   "list": "列表",
-  "expand": "标准",
-  "shrink": "紧凑",
   "min": "最小",
   "global": "全局",
   "direct": "直连",
@@ -802,5 +789,118 @@
   "powerDisconnect": "断开连接",
   "saveChangesTitle": "保存更改？",
   "actionDiscard": "不保存",
-  "resetConfirmTitle": "恢复默认设置？"
+  "resetConfirmTitle": "恢复默认设置？",
+  "srvModeRule": "按规则",
+  "srvModeGlobal": "全部走代理",
+  "srvModeDirect": "不走代理",
+  "srvModeChip": "路由模式：{mode}",
+  "@srvModeChip": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
+  "srvGroupsJump": "分组",
+  "srvCollapseAll": "折叠所有分组",
+  "srvRoute": "当前路由",
+  "srvSearch": "搜索",
+  "srvSearchHint": "节点名称",
+  "srvSearchClose": "关闭搜索",
+  "srvSearchInGroups": "{count, plural, other{位于 {count} 个分组}}",
+  "@srvSearchInGroups": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "srvSearchEmpty": "没有找到",
+  "srvSearchEmptyText": "在所有分组的节点名称中搜索。",
+  "srvSort": "排序：{order}",
+  "@srvSort": {
+    "placeholders": {
+      "order": {}
+    }
+  },
+  "srvSortProfile": "按配置顺序",
+  "srvSortDelay": "延迟",
+  "srvSortName": "名称",
+  "srvProviders": "提供者",
+  "srvTypeSelect": "手动",
+  "srvTypeUrlTest": "自动",
+  "srvTypeFallback": "备用",
+  "srvTypeLoadBalance": "负载均衡",
+  "srvTypeRelay": "链式",
+  "srvNodeCount": "{count, plural, other{{count} 个节点}}",
+  "@srvNodeCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "srvPinnedLine": "已固定 {pin}",
+  "@srvPinnedLine": {
+    "placeholders": {
+      "pin": {}
+    }
+  },
+  "srvPinnedVia": "已固定 {pin} · 当前经由 {now}",
+  "@srvPinnedVia": {
+    "placeholders": {
+      "pin": {},
+      "now": {}
+    }
+  },
+  "srvTestAll": "所有分组",
+  "srvTestAllTooltip": "测试所有分组",
+  "srvEmptyTitle": "还没有服务器",
+  "srvEmptyText": "在主页添加配置后，其分组和节点会显示在这里。",
+  "srvDirectText": "流量直接连接，隧道保持开启。在切换模式之前不会使用分组。",
+  "srvProvidersNodes": "节点",
+  "srvProvidersRules": "规则",
+  "srvProviderNodeCount": "{count, plural, other{{n} 个节点}}",
+  "@srvProviderNodeCount": {
+    "placeholders": {
+      "count": {},
+      "n": {}
+    }
+  },
+  "srvProviderRuleCount": "{count, plural, other{{n} 条规则}}",
+  "@srvProviderRuleCount": {
+    "placeholders": {
+      "count": {},
+      "n": {}
+    }
+  },
+  "srvProviderUpdated": "{ago}更新",
+  "@srvProviderUpdated": {
+    "placeholders": {
+      "ago": {}
+    }
+  },
+  "srvProviderUpdate": "更新",
+  "srvProviderFromFile": "从文件",
+  "srvProvidersUpdateAll": "全部更新",
+  "srvProvidersHint": "提供者来自配置。提供者报告剩余流量时才会显示。",
+  "srvProvidersEmpty": "此配置没有提供者",
+  "srvProvidersEmptyText": "配置中设置的节点订阅和规则列表会显示在这里。",
+  "srvProviderQuota": "已用 {used} / 共 {total} · 剩余 {left}",
+  "@srvProviderQuota": {
+    "placeholders": {
+      "used": {},
+      "total": {},
+      "left": {}
+    }
+  },
+  "srvProviderDone": "{name} 已更新",
+  "@srvProviderDone": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "srvProviderLoaded": "{name} 已从文件加载",
+  "@srvProviderLoaded": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "srvProvidersDone": "提供者已更新",
+  "srvProvidersFailed": "部分提供者未能更新",
+  "srvAllServers": "所有服务器"
 }

@@ -88,24 +88,48 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m32(code) => "サーバーが HTTP ${code} を返しました";
 
-  static String m33(count) => "${Intl.plural(count, other: '残り${count}日')}";
+  static String m33(mode) => "ルーティングモード: ${mode}";
 
-  static String m34(count) => "${Intl.plural(count, other: '残り${count}時間')}";
+  static String m34(count) => "${Intl.plural(count, other: '${count} ノード')}";
 
-  static String m35(value) => "残り${value}";
+  static String m35(pin) => "${pin} を固定";
 
-  static String m36(app) =>
+  static String m36(pin, now) => "${pin} を固定 · 現在 ${now} 経由";
+
+  static String m37(name) => "${name} を更新しました";
+
+  static String m38(name) => "${name} をファイルから読み込みました";
+
+  static String m39(count, n) => "${Intl.plural(count, other: '${n} ノード')}";
+
+  static String m40(used, total, left) => "${total} 中 ${used} · 残り ${left}";
+
+  static String m41(count, n) => "${Intl.plural(count, other: '${n} ルール')}";
+
+  static String m42(ago) => "${ago}に更新";
+
+  static String m43(count) => "${Intl.plural(count, other: '${count} グループ内')}";
+
+  static String m44(order) => "並べ替え: ${order}";
+
+  static String m45(count) => "${Intl.plural(count, other: '残り${count}日')}";
+
+  static String m46(count) => "${Intl.plural(count, other: '残り${count}時間')}";
+
+  static String m47(value) => "残り${value}";
+
+  static String m48(app) =>
       "ここのすべてのデータを ${app} のデータで置き換えますか？Android の権限はアプリごとに付与されるため、改めて確認されます。";
 
-  static String m37(app) => "${app} から移行";
+  static String m49(app) => "${app} から移行";
 
-  static String m38(version) => "Flint ${version} が利用可能です";
+  static String m50(version) => "Flint ${version} が利用可能です";
 
-  static String m39(version) => "バージョン ${version} に更新";
+  static String m51(version) => "バージョン ${version} に更新";
 
-  static String m40(label) => "${label}はURLである必要があります";
+  static String m52(label) => "${label}はURLである必要があります";
 
-  static String m41(count) => "${count}年前";
+  static String m53(count) => "${count}年前";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -232,7 +256,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "defaultText": MessageLookupByLibrary.simpleMessage("デフォルト"),
     "delay": MessageLookupByLibrary.simpleMessage("遅延"),
-    "delayTest": MessageLookupByLibrary.simpleMessage("遅延テスト"),
     "delete": MessageLookupByLibrary.simpleMessage("削除"),
     "deleteMultipTip": m3,
     "deleteTip": m4,
@@ -299,10 +322,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "emptyTip": m6,
     "en": MessageLookupByLibrary.simpleMessage("英語"),
     "engine": MessageLookupByLibrary.simpleMessage("エンジン"),
-    "entries": MessageLookupByLibrary.simpleMessage(" エントリ"),
     "existsTip": m7,
     "exit": MessageLookupByLibrary.simpleMessage("終了"),
-    "expand": MessageLookupByLibrary.simpleMessage("標準"),
     "exportFile": MessageLookupByLibrary.simpleMessage("ファイルをエクスポート"),
     "exportLogs": MessageLookupByLibrary.simpleMessage("ログをエクスポート"),
     "exportSuccess": MessageLookupByLibrary.simpleMessage("エクスポート成功"),
@@ -359,7 +380,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "hosts": MessageLookupByLibrary.simpleMessage("ホスト"),
     "hostsDesc": MessageLookupByLibrary.simpleMessage("ホストを追加"),
     "hoursAgo": m10,
-    "iconStyle": MessageLookupByLibrary.simpleMessage("アイコンスタイル"),
     "import": MessageLookupByLibrary.simpleMessage("インポート"),
     "importFile": MessageLookupByLibrary.simpleMessage("ファイルからインポート"),
     "importFromURL": MessageLookupByLibrary.simpleMessage("URLからインポート"),
@@ -368,7 +388,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "inAppLogBufferDesc": MessageLookupByLibrary.simpleMessage(
       "最近のイベントをログ画面に保持します（内部バッファ、adb logcat とは別）",
     ),
-    "inUse": MessageLookupByLibrary.simpleMessage("使用中"),
     "includeDavCredsInBackup": MessageLookupByLibrary.simpleMessage(
       "バックアップにWebDAVの認証情報を含める",
     ),
@@ -500,7 +519,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "logs": MessageLookupByLibrary.simpleMessage("ログ"),
     "logsDesc": MessageLookupByLibrary.simpleMessage("ログキャプチャ記録"),
     "logsTest": MessageLookupByLibrary.simpleMessage("ログテスト"),
-    "loose": MessageLookupByLibrary.simpleMessage("疎"),
     "memoryInfo": MessageLookupByLibrary.simpleMessage("メモリ情報"),
     "messageTest": MessageLookupByLibrary.simpleMessage("メッセージテスト"),
     "messageTestTip": MessageLookupByLibrary.simpleMessage("これはメッセージです。"),
@@ -620,7 +638,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "nullTip": m18,
     "numberTip": m19,
-    "onlyIcon": MessageLookupByLibrary.simpleMessage("アイコンのみ"),
     "openSettings": MessageLookupByLibrary.simpleMessage("設定を開く"),
     "options": MessageLookupByLibrary.simpleMessage("オプション"),
     "otherBuild": MessageLookupByLibrary.simpleMessage("別のビルド"),
@@ -642,7 +659,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "pinAction": MessageLookupByLibrary.simpleMessage("固定"),
     "pinNowVia": m20,
     "pinUnpin": MessageLookupByLibrary.simpleMessage("自動に戻す"),
-    "pinned": MessageLookupByLibrary.simpleMessage("固定中"),
     "pinnedNode": m21,
     "pirateIcon": MessageLookupByLibrary.simpleMessage("キャプテン・フリントのアイコン"),
     "pirateIconDesc": MessageLookupByLibrary.simpleMessage(
@@ -686,7 +702,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "profiles": MessageLookupByLibrary.simpleMessage("プロファイル一覧"),
     "profilesSort": MessageLookupByLibrary.simpleMessage("プロファイルの並び替え"),
     "project": MessageLookupByLibrary.simpleMessage("プロジェクト"),
-    "providers": MessageLookupByLibrary.simpleMessage("プロバイダー"),
     "proxies": MessageLookupByLibrary.simpleMessage("プロキシ"),
     "proxyChains": MessageLookupByLibrary.simpleMessage("プロキシチェーン"),
     "proxyGroup": MessageLookupByLibrary.simpleMessage("プロキシグループ"),
@@ -700,7 +715,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "proxyNameserverPolicyDesc": MessageLookupByLibrary.simpleMessage(
       "プロキシサーバーの名前解決に使うドメインごとのネームサーバー。複数はカンマで区切ります",
     ),
-    "proxyProviders": MessageLookupByLibrary.simpleMessage("プロキシプロバイダー"),
     "pruneCache": MessageLookupByLibrary.simpleMessage("キャッシュの削除"),
     "pureBlackMode": MessageLookupByLibrary.simpleMessage("純黒モード"),
     "qrNotImportable": MessageLookupByLibrary.simpleMessage(
@@ -1056,7 +1070,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "rule": MessageLookupByLibrary.simpleMessage("ルール"),
     "ruleName": MessageLookupByLibrary.simpleMessage("ルール名"),
     "ruleNameOptional": MessageLookupByLibrary.simpleMessage("名前（任意）"),
-    "ruleProviders": MessageLookupByLibrary.simpleMessage("ルールプロバイダー"),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("ルール対象"),
     "save": MessageLookupByLibrary.simpleMessage("保存"),
     "saveChanges": MessageLookupByLibrary.simpleMessage("変更を保存しますか？"),
@@ -1071,7 +1084,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "selectedCountTitle": m31,
     "serverHttpError": m32,
     "settings": MessageLookupByLibrary.simpleMessage("設定"),
-    "shrink": MessageLookupByLibrary.simpleMessage("縮小"),
     "size": MessageLookupByLibrary.simpleMessage("サイズ"),
     "socksPort": MessageLookupByLibrary.simpleMessage("Socksポート"),
     "sort": MessageLookupByLibrary.simpleMessage("並び替え"),
@@ -1080,6 +1092,68 @@ class MessageLookup extends MessageLookupByLibrary {
     "specialProxy": MessageLookupByLibrary.simpleMessage("特殊プロキシ"),
     "specialRules": MessageLookupByLibrary.simpleMessage("特殊ルール"),
     "speed": MessageLookupByLibrary.simpleMessage("速度"),
+    "srvAllServers": MessageLookupByLibrary.simpleMessage("すべてのサーバー"),
+    "srvCollapseAll": MessageLookupByLibrary.simpleMessage("すべてのグループを折りたたむ"),
+    "srvDirectText": MessageLookupByLibrary.simpleMessage(
+      "トンネルを維持したまま直接通信します。モードを変えるまでグループは使われません。",
+    ),
+    "srvEmptyText": MessageLookupByLibrary.simpleMessage(
+      "ホームでプロファイルを追加すると、そのグループとノードがここに表示されます。",
+    ),
+    "srvEmptyTitle": MessageLookupByLibrary.simpleMessage("サーバーはまだありません"),
+    "srvGroupsJump": MessageLookupByLibrary.simpleMessage("グループ"),
+    "srvModeChip": m33,
+    "srvModeDirect": MessageLookupByLibrary.simpleMessage("プロキシなし"),
+    "srvModeGlobal": MessageLookupByLibrary.simpleMessage("すべてプロキシ経由"),
+    "srvModeRule": MessageLookupByLibrary.simpleMessage("ルールに従う"),
+    "srvNodeCount": m34,
+    "srvPinnedLine": m35,
+    "srvPinnedVia": m36,
+    "srvProviderDone": m37,
+    "srvProviderFromFile": MessageLookupByLibrary.simpleMessage("ファイルから"),
+    "srvProviderLoaded": m38,
+    "srvProviderNodeCount": m39,
+    "srvProviderQuota": m40,
+    "srvProviderRuleCount": m41,
+    "srvProviderUpdate": MessageLookupByLibrary.simpleMessage("更新"),
+    "srvProviderUpdated": m42,
+    "srvProviders": MessageLookupByLibrary.simpleMessage("プロバイダー"),
+    "srvProvidersDone": MessageLookupByLibrary.simpleMessage("プロバイダーを更新しました"),
+    "srvProvidersEmpty": MessageLookupByLibrary.simpleMessage(
+      "このプロファイルにはプロバイダーがありません",
+    ),
+    "srvProvidersEmptyText": MessageLookupByLibrary.simpleMessage(
+      "プロファイルで設定されている場合、ノードのサブスクリプションとルールリストがここに表示されます。",
+    ),
+    "srvProvidersFailed": MessageLookupByLibrary.simpleMessage(
+      "一部のプロバイダーを更新できませんでした",
+    ),
+    "srvProvidersHint": MessageLookupByLibrary.simpleMessage(
+      "プロバイダーはプロファイルから取得されます。残りの通信量はプロバイダーが報告する場合に表示されます。",
+    ),
+    "srvProvidersNodes": MessageLookupByLibrary.simpleMessage("ノード"),
+    "srvProvidersRules": MessageLookupByLibrary.simpleMessage("ルール"),
+    "srvProvidersUpdateAll": MessageLookupByLibrary.simpleMessage("すべて更新"),
+    "srvRoute": MessageLookupByLibrary.simpleMessage("現在の経路"),
+    "srvSearch": MessageLookupByLibrary.simpleMessage("検索"),
+    "srvSearchClose": MessageLookupByLibrary.simpleMessage("検索を閉じる"),
+    "srvSearchEmpty": MessageLookupByLibrary.simpleMessage("見つかりませんでした"),
+    "srvSearchEmptyText": MessageLookupByLibrary.simpleMessage(
+      "すべてのグループのノード名から検索します。",
+    ),
+    "srvSearchHint": MessageLookupByLibrary.simpleMessage("ノード名"),
+    "srvSearchInGroups": m43,
+    "srvSort": m44,
+    "srvSortDelay": MessageLookupByLibrary.simpleMessage("遅延"),
+    "srvSortName": MessageLookupByLibrary.simpleMessage("名前"),
+    "srvSortProfile": MessageLookupByLibrary.simpleMessage("プロファイルの順"),
+    "srvTestAll": MessageLookupByLibrary.simpleMessage("すべてのグループ"),
+    "srvTestAllTooltip": MessageLookupByLibrary.simpleMessage("すべてのグループをテスト"),
+    "srvTypeFallback": MessageLookupByLibrary.simpleMessage("フォールバック"),
+    "srvTypeLoadBalance": MessageLookupByLibrary.simpleMessage("負荷分散"),
+    "srvTypeRelay": MessageLookupByLibrary.simpleMessage("リレー"),
+    "srvTypeSelect": MessageLookupByLibrary.simpleMessage("手動"),
+    "srvTypeUrlTest": MessageLookupByLibrary.simpleMessage("自動"),
     "stackMode": MessageLookupByLibrary.simpleMessage("スタックモード"),
     "standard": MessageLookupByLibrary.simpleMessage("標準"),
     "standardModeDesc": MessageLookupByLibrary.simpleMessage(
@@ -1091,10 +1165,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "stop": MessageLookupByLibrary.simpleMessage("停止"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("VPNを停止中..."),
     "style": MessageLookupByLibrary.simpleMessage("スタイル"),
-    "subDaysLeft": m33,
+    "subDaysLeft": m45,
     "subExpired": MessageLookupByLibrary.simpleMessage("期限切れ"),
-    "subHoursLeft": m34,
-    "subRemaining": m35,
+    "subHoursLeft": m46,
+    "subRemaining": m47,
     "submit": MessageLookupByLibrary.simpleMessage("送信"),
     "sync": MessageLookupByLibrary.simpleMessage("同期"),
     "systemProxy": MessageLookupByLibrary.simpleMessage("システムプロキシ"),
@@ -1117,7 +1191,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "themeColor": MessageLookupByLibrary.simpleMessage("テーマカラー"),
     "themeDesc": MessageLookupByLibrary.simpleMessage("ダークモードの設定、色の調整"),
     "themeMode": MessageLookupByLibrary.simpleMessage("テーマモード"),
-    "tight": MessageLookupByLibrary.simpleMessage("密"),
     "tip": MessageLookupByLibrary.simpleMessage("ヒント"),
     "toggle": MessageLookupByLibrary.simpleMessage("トグル"),
     "tonalSpotScheme": MessageLookupByLibrary.simpleMessage("トーンスポット"),
@@ -1125,8 +1198,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "tproxyPort": MessageLookupByLibrary.simpleMessage("Tproxyポート"),
     "traffic": MessageLookupByLibrary.simpleMessage("通信量"),
     "trafficUsage": MessageLookupByLibrary.simpleMessage("トラフィック使用量"),
-    "transferConfirm": m36,
-    "transferFrom": m37,
+    "transferConfirm": m48,
+    "transferFrom": m49,
     "transferFromDesc": MessageLookupByLibrary.simpleMessage(
       "ここのすべてのプロファイルと設定が、あちらのデータに置き換わります",
     ),
@@ -1135,7 +1208,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "unknownNetworkError": MessageLookupByLibrary.simpleMessage("不明なネットワークエラー"),
     "unnamed": MessageLookupByLibrary.simpleMessage("無題"),
     "upToDate": MessageLookupByLibrary.simpleMessage("最新バージョンです"),
-    "updateAvailable": m38,
+    "updateAvailable": m50,
     "updateCheckFailed": MessageLookupByLibrary.simpleMessage(
       "アップデートの確認に失敗しました",
     ),
@@ -1161,12 +1234,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateTapToInstall": MessageLookupByLibrary.simpleMessage(
       "タップして詳細を表示・インストール",
     ),
-    "updateToVersion": m39,
+    "updateToVersion": m51,
     "updates": MessageLookupByLibrary.simpleMessage("アップデート"),
     "upload": MessageLookupByLibrary.simpleMessage("アップロード"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("URL経由でプロファイルを取得"),
-    "urlTip": m40,
+    "urlTip": m52,
     "useHosts": MessageLookupByLibrary.simpleMessage("ホストを使用"),
     "useSystemHosts": MessageLookupByLibrary.simpleMessage("システムホストを使用"),
     "userAgent": MessageLookupByLibrary.simpleMessage("User-Agent"),
@@ -1189,7 +1262,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "vpnSettings": MessageLookupByLibrary.simpleMessage("VPN設定"),
     "webDAVConfiguration": MessageLookupByLibrary.simpleMessage("WebDAV設定"),
-    "yearsAgo": m41,
+    "yearsAgo": m53,
     "zh_CN": MessageLookupByLibrary.simpleMessage("簡体字中国語"),
   };
 }
