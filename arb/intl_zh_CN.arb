@@ -906,5 +906,20 @@
   "srvLatencyHint": "点按延迟即可单独测试该节点。",
   "srvShowSelected": "显示所选节点",
   "srvProviderBusy": "提供者正在更新",
-  "srvProviderProfileChanged": "配置已切换，文件未加载"
+  "srvProviderProfileChanged": "配置已切换，文件未加载",
+  "srvRuleFileUnsupported": "无法检查“{format}”格式的文件，未加载",
+  "@srvRuleFileUnsupported": {
+    "placeholders": {
+      "format": {}
+    }
+  },
+  "srvRuleFileEmpty": "文件中没有适用于此列表的规则",
+  "srvRuleFileBadEntry": "第 {line} 行不符合：{entry}",
+  "@srvRuleFileBadEntry": {
+    "placeholders": {
+      "line": {},
+      "entry": {}
+    }
+  },
+  "srvRuleFileRefused": "内核未接受该文件，已恢复原文件"
 }

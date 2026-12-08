@@ -906,5 +906,20 @@
   "srvLatencyHint": "Tap a latency to test that node alone.",
   "srvShowSelected": "Show the selected node",
   "srvProviderBusy": "The provider is already updating",
-  "srvProviderProfileChanged": "The profile changed, so the file was not loaded"
+  "srvProviderProfileChanged": "The profile changed, so the file was not loaded",
+  "srvRuleFileUnsupported": "A «{format}» file cannot be checked, so it was not loaded",
+  "@srvRuleFileUnsupported": {
+    "placeholders": {
+      "format": {}
+    }
+  },
+  "srvRuleFileEmpty": "The file has no rules for this list",
+  "srvRuleFileBadEntry": "Line {line} does not fit: {entry}",
+  "@srvRuleFileBadEntry": {
+    "placeholders": {
+      "line": {},
+      "entry": {}
+    }
+  },
+  "srvRuleFileRefused": "The core did not take the file; the previous one is back"
 }

@@ -119,31 +119,36 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m42(ago) => "обновлён ${ago}";
 
-  static String m43(count) =>
-      "${Intl.plural(count, one: 'в ${count} группе', few: 'в ${count} группах', many: 'в ${count} группах', other: 'в ${count} группах')}";
+  static String m43(line, entry) => "Строка ${line} не подходит: ${entry}";
 
-  static String m44(order) => "Сортировка: ${order}";
+  static String m44(format) =>
+      "Формат «${format}» из файла не проверить, файл не загружен";
 
   static String m45(count) =>
+      "${Intl.plural(count, one: 'в ${count} группе', few: 'в ${count} группах', many: 'в ${count} группах', other: 'в ${count} группах')}";
+
+  static String m46(order) => "Сортировка: ${order}";
+
+  static String m47(count) =>
       "${Intl.plural(count, one: 'остался ${count} день', few: 'осталось ${count} дня', many: 'осталось ${count} дней', other: 'осталось ${count} дня')}";
 
-  static String m46(count) =>
+  static String m48(count) =>
       "${Intl.plural(count, one: 'остался ${count} час', few: 'осталось ${count} часа', many: 'осталось ${count} часов', other: 'осталось ${count} часа')}";
 
-  static String m47(value) => "осталось ${value}";
+  static String m49(value) => "осталось ${value}";
 
-  static String m48(app) =>
+  static String m50(app) =>
       "Заменить все данные здесь данными из ${app}? Разрешения Android выдаются каждому приложению отдельно, их спросят заново.";
 
-  static String m49(app) => "Перенести из ${app}";
+  static String m51(app) => "Перенести из ${app}";
 
-  static String m50(version) => "Доступен Flint ${version}";
+  static String m52(version) => "Доступен Flint ${version}";
 
-  static String m51(version) => "Обновить до ${version}";
+  static String m53(version) => "Обновить до ${version}";
 
-  static String m52(label) => "${label} должен быть URL";
+  static String m54(label) => "${label} должен быть URL";
 
-  static String m53(count) =>
+  static String m55(count) =>
       "${Intl.plural(count, one: '${count} год назад', few: '${count} года назад', many: '${count} лет назад', other: '${count} года назад')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -1469,6 +1474,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "Обновить все",
     ),
     "srvRoute": MessageLookupByLibrary.simpleMessage("Текущий маршрут"),
+    "srvRuleFileBadEntry": m43,
+    "srvRuleFileEmpty": MessageLookupByLibrary.simpleMessage(
+      "В файле нет правил для этого списка",
+    ),
+    "srvRuleFileRefused": MessageLookupByLibrary.simpleMessage(
+      "Ядро не приняло файл, вернули прежний",
+    ),
+    "srvRuleFileUnsupported": m44,
     "srvSearch": MessageLookupByLibrary.simpleMessage("Поиск"),
     "srvSearchClose": MessageLookupByLibrary.simpleMessage("Закрыть поиск"),
     "srvSearchEmpty": MessageLookupByLibrary.simpleMessage("Ничего не нашлось"),
@@ -1476,11 +1489,11 @@ class MessageLookup extends MessageLookupByLibrary {
       "Поиск идёт по именам узлов во всех группах.",
     ),
     "srvSearchHint": MessageLookupByLibrary.simpleMessage("Имя узла"),
-    "srvSearchInGroups": m43,
+    "srvSearchInGroups": m45,
     "srvShowSelected": MessageLookupByLibrary.simpleMessage(
       "Показать выбранный узел",
     ),
-    "srvSort": m44,
+    "srvSort": m46,
     "srvSortDelay": MessageLookupByLibrary.simpleMessage("Задержка"),
     "srvSortName": MessageLookupByLibrary.simpleMessage("Имя"),
     "srvSortProfile": MessageLookupByLibrary.simpleMessage("Как в профиле"),
@@ -1506,10 +1519,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "stop": MessageLookupByLibrary.simpleMessage("Стоп"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("Остановка VPN..."),
     "style": MessageLookupByLibrary.simpleMessage("Стиль"),
-    "subDaysLeft": m45,
+    "subDaysLeft": m47,
     "subExpired": MessageLookupByLibrary.simpleMessage("Истекла"),
-    "subHoursLeft": m46,
-    "subRemaining": m47,
+    "subHoursLeft": m48,
+    "subRemaining": m49,
     "submit": MessageLookupByLibrary.simpleMessage("Отправить"),
     "sync": MessageLookupByLibrary.simpleMessage("Синхронизация"),
     "systemProxy": MessageLookupByLibrary.simpleMessage("Системный прокси"),
@@ -1545,8 +1558,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "trafficUsage": MessageLookupByLibrary.simpleMessage(
       "Использование трафика",
     ),
-    "transferConfirm": m48,
-    "transferFrom": m49,
+    "transferConfirm": m50,
+    "transferFrom": m51,
     "transferFromDesc": MessageLookupByLibrary.simpleMessage(
       "Все профили и настройки здесь заменятся данными оттуда",
     ),
@@ -1561,7 +1574,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "upToDate": MessageLookupByLibrary.simpleMessage(
       "Установлена последняя версия",
     ),
-    "updateAvailable": m50,
+    "updateAvailable": m52,
     "updateCheckFailed": MessageLookupByLibrary.simpleMessage(
       "Не удалось проверить обновления",
     ),
@@ -1591,14 +1604,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateTapToInstall": MessageLookupByLibrary.simpleMessage(
       "Нажмите, чтобы посмотреть и установить",
     ),
-    "updateToVersion": m51,
+    "updateToVersion": m53,
     "updates": MessageLookupByLibrary.simpleMessage("Обновления"),
     "upload": MessageLookupByLibrary.simpleMessage("Загрузка"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage(
       "Получить профиль через URL",
     ),
-    "urlTip": m52,
+    "urlTip": m54,
     "useHosts": MessageLookupByLibrary.simpleMessage("Использовать hosts"),
     "useSystemHosts": MessageLookupByLibrary.simpleMessage(
       "Использовать системные hosts",
@@ -1625,7 +1638,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "webDAVConfiguration": MessageLookupByLibrary.simpleMessage(
       "Конфигурация WebDAV",
     ),
-    "yearsAgo": m53,
+    "yearsAgo": m55,
     "zh_CN": MessageLookupByLibrary.simpleMessage("Упрощенный китайский"),
   };
 }

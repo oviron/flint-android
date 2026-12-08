@@ -1,8 +1,7 @@
-import 'dart:typed_data';
-
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/providers/database.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/iskra/theme.dart';
 import 'package:flint/ui/screens/servers/servers_actions.dart';
@@ -77,9 +76,10 @@ const fixtureGroups = [
 class FakeServersActions extends ServersActions {
   final calls = <String>[];
   final updateResults = <String, String>{};
-  Uint8List? picked;
-  Object? pickError;
-  String sideLoadResult = '';
+
+  /// What an import returns; null as if the pick was cancelled.
+  String? importResult = '';
+  Object? importError;
 
   @override
   bool select(Group group, String proxyName) {
@@ -125,20 +125,10 @@ class FakeServersActions extends ServersActions {
   }
 
   @override
-  Future<Uint8List?> pickFile() async {
-    calls.add('pick');
-    if (pickError != null) throw pickError!;
-    return picked;
-  }
-
-  @override
-  Future<String> sideLoadProvider(
-    ExternalProvider provider,
-    Uint8List bytes, {
-    required int? profileId,
-  }) async {
-    calls.add('sideLoad ${provider.name} ${bytes.length} profile $profileId');
-    return sideLoadResult;
+  Future<String?> importProviderFile(ExternalProvider provider) async {
+    calls.add('import ${provider.type} ${provider.name}');
+    if (importError != null) throw importError!;
+    return importResult;
   }
 }
 
@@ -152,6 +142,7 @@ Future<void> pumpServers(
   DelayMap delays = const {},
   Mode mode = Mode.rule,
   Profile? profile,
+  Profile? applied,
   List<ExternalProvider> providers = const [],
   double textScale = 1,
 }) async {
@@ -169,6 +160,10 @@ Future<void> pumpServers(
           (_, _) => ClashConfig(mode: mode),
         ),
         currentProfileProvider.overrideWithValue(profile),
+        profilesProvider.overrideWithBuild((_, _) => [?profile, ?applied]),
+        appliedProfileIdProvider.overrideWith(
+          (_) async => (applied ?? profile)?.id,
+        ),
         providersProvider.overrideWithBuild((_, _) => providers),
       ],
       child: MaterialApp(

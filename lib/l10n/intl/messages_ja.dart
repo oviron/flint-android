@@ -108,28 +108,32 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m42(ago) => "${ago}に更新";
 
-  static String m43(count) => "${Intl.plural(count, other: '${count} グループ内')}";
+  static String m43(line, entry) => "${line} 行目が合いません: ${entry}";
 
-  static String m44(order) => "並べ替え: ${order}";
+  static String m44(format) => "「${format}」形式のファイルは確認できないため、読み込みませんでした";
 
-  static String m45(count) => "${Intl.plural(count, other: '残り${count}日')}";
+  static String m45(count) => "${Intl.plural(count, other: '${count} グループ内')}";
 
-  static String m46(count) => "${Intl.plural(count, other: '残り${count}時間')}";
+  static String m46(order) => "並べ替え: ${order}";
 
-  static String m47(value) => "残り${value}";
+  static String m47(count) => "${Intl.plural(count, other: '残り${count}日')}";
 
-  static String m48(app) =>
+  static String m48(count) => "${Intl.plural(count, other: '残り${count}時間')}";
+
+  static String m49(value) => "残り${value}";
+
+  static String m50(app) =>
       "ここのすべてのデータを ${app} のデータで置き換えますか？Android の権限はアプリごとに付与されるため、改めて確認されます。";
 
-  static String m49(app) => "${app} から移行";
+  static String m51(app) => "${app} から移行";
 
-  static String m50(version) => "Flint ${version} が利用可能です";
+  static String m52(version) => "Flint ${version} が利用可能です";
 
-  static String m51(version) => "バージョン ${version} に更新";
+  static String m53(version) => "バージョン ${version} に更新";
 
-  static String m52(label) => "${label}はURLである必要があります";
+  static String m54(label) => "${label}はURLである必要があります";
 
-  static String m53(count) => "${count}年前";
+  static String m55(count) => "${count}年前";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -1142,6 +1146,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvProvidersRules": MessageLookupByLibrary.simpleMessage("ルール"),
     "srvProvidersUpdateAll": MessageLookupByLibrary.simpleMessage("すべて更新"),
     "srvRoute": MessageLookupByLibrary.simpleMessage("現在の経路"),
+    "srvRuleFileBadEntry": m43,
+    "srvRuleFileEmpty": MessageLookupByLibrary.simpleMessage(
+      "このリストに使えるルールがファイルにありません",
+    ),
+    "srvRuleFileRefused": MessageLookupByLibrary.simpleMessage(
+      "コアがファイルを受け付けなかったため、元のファイルに戻しました",
+    ),
+    "srvRuleFileUnsupported": m44,
     "srvSearch": MessageLookupByLibrary.simpleMessage("検索"),
     "srvSearchClose": MessageLookupByLibrary.simpleMessage("検索を閉じる"),
     "srvSearchEmpty": MessageLookupByLibrary.simpleMessage("見つかりませんでした"),
@@ -1149,9 +1161,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "すべてのグループのノード名から検索します。",
     ),
     "srvSearchHint": MessageLookupByLibrary.simpleMessage("ノード名"),
-    "srvSearchInGroups": m43,
+    "srvSearchInGroups": m45,
     "srvShowSelected": MessageLookupByLibrary.simpleMessage("選択中のノードを表示"),
-    "srvSort": m44,
+    "srvSort": m46,
     "srvSortDelay": MessageLookupByLibrary.simpleMessage("遅延"),
     "srvSortName": MessageLookupByLibrary.simpleMessage("名前"),
     "srvSortProfile": MessageLookupByLibrary.simpleMessage("プロファイルの順"),
@@ -1173,10 +1185,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "stop": MessageLookupByLibrary.simpleMessage("停止"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("VPNを停止中..."),
     "style": MessageLookupByLibrary.simpleMessage("スタイル"),
-    "subDaysLeft": m45,
+    "subDaysLeft": m47,
     "subExpired": MessageLookupByLibrary.simpleMessage("期限切れ"),
-    "subHoursLeft": m46,
-    "subRemaining": m47,
+    "subHoursLeft": m48,
+    "subRemaining": m49,
     "submit": MessageLookupByLibrary.simpleMessage("送信"),
     "sync": MessageLookupByLibrary.simpleMessage("同期"),
     "systemProxy": MessageLookupByLibrary.simpleMessage("システムプロキシ"),
@@ -1206,8 +1218,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "tproxyPort": MessageLookupByLibrary.simpleMessage("Tproxyポート"),
     "traffic": MessageLookupByLibrary.simpleMessage("通信量"),
     "trafficUsage": MessageLookupByLibrary.simpleMessage("トラフィック使用量"),
-    "transferConfirm": m48,
-    "transferFrom": m49,
+    "transferConfirm": m50,
+    "transferFrom": m51,
     "transferFromDesc": MessageLookupByLibrary.simpleMessage(
       "ここのすべてのプロファイルと設定が、あちらのデータに置き換わります",
     ),
@@ -1216,7 +1228,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "unknownNetworkError": MessageLookupByLibrary.simpleMessage("不明なネットワークエラー"),
     "unnamed": MessageLookupByLibrary.simpleMessage("無題"),
     "upToDate": MessageLookupByLibrary.simpleMessage("最新バージョンです"),
-    "updateAvailable": m50,
+    "updateAvailable": m52,
     "updateCheckFailed": MessageLookupByLibrary.simpleMessage(
       "アップデートの確認に失敗しました",
     ),
@@ -1242,12 +1254,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateTapToInstall": MessageLookupByLibrary.simpleMessage(
       "タップして詳細を表示・インストール",
     ),
-    "updateToVersion": m51,
+    "updateToVersion": m53,
     "updates": MessageLookupByLibrary.simpleMessage("アップデート"),
     "upload": MessageLookupByLibrary.simpleMessage("アップロード"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("URL経由でプロファイルを取得"),
-    "urlTip": m52,
+    "urlTip": m54,
     "useHosts": MessageLookupByLibrary.simpleMessage("ホストを使用"),
     "useSystemHosts": MessageLookupByLibrary.simpleMessage("システムホストを使用"),
     "userAgent": MessageLookupByLibrary.simpleMessage("User-Agent"),
@@ -1270,7 +1282,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "vpnSettings": MessageLookupByLibrary.simpleMessage("VPN設定"),
     "webDAVConfiguration": MessageLookupByLibrary.simpleMessage("WebDAV設定"),
-    "yearsAgo": m53,
+    "yearsAgo": m55,
     "zh_CN": MessageLookupByLibrary.simpleMessage("簡体字中国語"),
   };
 }

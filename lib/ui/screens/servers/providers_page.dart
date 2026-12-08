@@ -1,6 +1,7 @@
 import 'package:flint/common/common.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/providers/database.dart';
 import 'package:flint/providers/provider_quota.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/iskra/iskra.dart';
@@ -86,7 +87,12 @@ class _ProvidersPageState extends ConsumerState<ProvidersPage> {
     final l10n = AppLocalizations.of(context);
     final t = context.iskra;
     final providers = ref.watch(providersProvider);
-    final profile = ref.watch(currentProfileProvider);
+    // The cards are the core's providers, so they belong to the profile the
+    // core runs, which a network rule may not have applied yet.
+    final appliedId = ref.watch(appliedProfileIdProvider).value;
+    final profile = appliedId == null
+        ? null
+        : ref.watch(profilesProvider).getProfile(appliedId);
     final proxies = providers.where((p) => p.type == 'Proxy').toList();
     final rules = providers.where((p) => p.type == 'Rule').toList();
     return IskraScaffold(
@@ -199,15 +205,9 @@ class ProviderCard extends ConsumerWidget {
     final actions = ref.read(serversActionsProvider);
     String message;
     try {
-      // The file is for the profile in use now; the import checks it still is.
-      final profileId = ref.read(currentProfileProvider)?.id;
-      final bytes = await actions.pickFile();
-      if (bytes == null) return;
-      message = await actions.sideLoadProvider(
-        provider,
-        bytes,
-        profileId: profileId,
-      );
+      final result = await actions.importProviderFile(provider);
+      if (result == null) return;
+      message = result;
     } catch (e) {
       message = '$e';
     }

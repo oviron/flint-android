@@ -6725,6 +6725,46 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `A «{format}» file cannot be checked, so it was not loaded`
+  String srvRuleFileUnsupported(Object format) {
+    return Intl.message(
+      'A «$format» file cannot be checked, so it was not loaded',
+      name: 'srvRuleFileUnsupported',
+      desc: '',
+      args: [format],
+    );
+  }
+
+  /// `The file has no rules for this list`
+  String get srvRuleFileEmpty {
+    return Intl.message(
+      'The file has no rules for this list',
+      name: 'srvRuleFileEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Line {line} does not fit: {entry}`
+  String srvRuleFileBadEntry(Object line, Object entry) {
+    return Intl.message(
+      'Line $line does not fit: $entry',
+      name: 'srvRuleFileBadEntry',
+      desc: '',
+      args: [line, entry],
+    );
+  }
+
+  /// `The core did not take the file; the previous one is back`
+  String get srvRuleFileRefused {
+    return Intl.message(
+      'The core did not take the file; the previous one is back',
+      name: 'srvRuleFileRefused',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

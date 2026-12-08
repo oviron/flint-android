@@ -4,9 +4,11 @@ import 'dart:typed_data';
 
 import 'package:flint/common/future.dart';
 import 'package:flint/enum/enum.dart';
+import 'package:flint/providers/providers.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/ui/iskra/tokens.dart';
 import 'package:flint/ui/screens/servers/servers_logic.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'servers_fixtures.dart';
@@ -191,7 +193,7 @@ void main() {
     });
   });
 
-  test('only a node provider with a file loads from a file', () {
+  test('a provider with a file loads from a file', () {
     ExternalProvider p(String type, String? path) => ExternalProvider(
       name: 'p',
       type: type,
@@ -201,8 +203,9 @@ void main() {
       updateAt: DateTime(2026),
     );
     expect(canSideLoad(p('Proxy', '/data/p')), isTrue);
-    // The core side-loads node providers only.
-    expect(canSideLoad(p('Rule', '/data/p')), isFalse);
+    // A rule set is checked and written by the app, then reloaded.
+    expect(canSideLoad(p('Rule', '/data/p')), isTrue);
+    expect(canSideLoad(p('Rule', null)), isFalse);
     expect(canSideLoad(p('Proxy', null)), isFalse);
     expect(canSideLoad(p('Proxy', '')), isFalse);
   });
@@ -241,106 +244,294 @@ void main() {
     });
   });
 
-  group('a file import is pinned to its profile', () {
-    final blanc = ExternalProvider(
-      name: 'blanc',
-      type: 'Proxy',
-      count: 1,
-      path: '/data/a/blanc',
-      vehicleType: 'HTTP',
-      updateAt: DateTime(2026),
-    );
-    // Profile B has a node provider of the same name, in its own file.
-    final blancOfB = blanc.copyWith(path: '/data/b/blanc');
+  group('a file import is pinned to the applied profile', () {
+    final bytes = Uint8List.fromList(utf8.encode('proxies: []'));
 
-    test('the target holds only in the same profile with that provider', () {
-      bool target({
-        int? pinned = 1,
-        int? now = 1,
-        List<ExternalProvider>? in_,
-      }) => isSideLoadTarget(
-        profileId: pinned,
-        provider: blanc,
-        currentProfileId: now,
-        providers: in_ ?? [blanc],
+    test('picking starts while B is selected but A still applied', () async {
+      // A network rule selected B; its apply is still waiting. The cards and
+      // the core are A's, so the file is for A.
+      const selected = 2;
+      const applied = 1;
+      final loads = <(String, int)>[];
+      final message = await importPinned(
+        appliedProfileId: () async => applied,
+        pick: () async => bytes,
+        serialize: SerialQueue().run,
+        stillTarget: (pinned) async => applied == pinned,
+        load: (data, pinned) async {
+          loads.add((utf8.decode(data), pinned));
+          return '';
+        },
+        changed: 'profile changed',
       );
-      expect(target(), isTrue);
-      expect(target(now: 2, in_: [blancOfB]), isFalse);
-      expect(target(now: 2), isFalse);
-      expect(target(in_: [blancOfB]), isFalse);
-      expect(target(in_: const []), isFalse);
-      expect(target(pinned: null), isFalse);
+      expect(message, isEmpty);
+      expect(loads, [('proxies: []', 1)]);
+      expect(selected, isNot(applied));
     });
 
-    test('a profile switch while the picker is open loads nothing', () async {
-      final queue = SerialQueue();
-      var profile = 1;
-      var providers = [blanc];
-      const pinned = 1;
-      // The picker is open; a network rule switches to profile B.
-      profile = 2;
-      providers = [blancOfB];
-      final loads = <String>[];
-      final message = await sideLoadPinned(
-        bytes: Uint8List.fromList(utf8.encode('proxies: []')),
-        stillTarget: () => isSideLoadTarget(
-          profileId: pinned,
-          provider: blanc,
-          currentProfileId: profile,
-          providers: providers,
-        ),
-        serialize: queue.run,
-        load: (data) async {
-          loads.add(data);
+    test('an apply that lands while the picker is open stops it', () async {
+      var applied = 1;
+      var loads = 0;
+      final message = await importPinned(
+        appliedProfileId: () async => applied,
+        pick: () async {
+          applied = 2; // B got applied meanwhile.
+          return bytes;
+        },
+        serialize: SerialQueue().run,
+        stillTarget: (pinned) async => applied == pinned,
+        load: (_, _) async {
+          loads++;
           return '';
         },
         changed: 'profile changed',
       );
       expect(message, 'profile changed');
-      expect(loads, isEmpty);
+      expect(loads, 0);
     });
 
-    test('the check waits for a profile apply already running', () async {
+    test('the check waits for an apply already running', () async {
       final queue = SerialQueue();
-      var profile = 1;
+      var applied = 1;
       final apply = Completer<void>();
-      // A switch to B is being applied when the file comes back.
       final applying = queue.run(() async {
         await apply.future;
-        profile = 2;
+        applied = 2;
       });
-      final loads = <String>[];
-      final result = sideLoadPinned(
-        bytes: Uint8List.fromList(utf8.encode('proxies: []')),
-        stillTarget: () => profile == 1,
+      var loads = 0;
+      final result = importPinned(
+        appliedProfileId: () async => 1,
+        pick: () async => bytes,
         serialize: queue.run,
-        load: (data) async {
-          loads.add(data);
+        stillTarget: (pinned) async => applied == pinned,
+        load: (_, _) async {
+          loads++;
           return '';
         },
         changed: 'profile changed',
       );
       await pumpEventQueue();
-      expect(loads, isEmpty, reason: 'nothing runs beside the apply');
+      expect(loads, 0, reason: 'nothing runs beside the apply');
       apply.complete();
       await applying;
       expect(await result, 'profile changed');
-      expect(loads, isEmpty);
+      expect(loads, 0);
     });
 
-    test('the same profile loads the file', () async {
-      final message = await sideLoadPinned(
-        bytes: Uint8List.fromList(utf8.encode('proxies: []')),
-        stillTarget: () => true,
+    test('a cancelled pick or no applied profile loads nothing', () async {
+      Future<String?> run({int? applied, Uint8List? picked}) => importPinned(
+        appliedProfileId: () async => applied,
+        pick: () async => picked,
         serialize: SerialQueue().run,
-        load: (_) async => '',
+        stillTarget: (_) async => true,
+        load: (_, _) async => fail('no load'),
         changed: 'profile changed',
       );
-      expect(message, isEmpty);
+      expect(await run(applied: 1), isNull);
+      expect(await run(picked: bytes), 'profile changed');
     });
   });
 
+  group('rule sets', () {
+    test('the spec comes from the rule-providers entry', () {
+      final config = {
+        'rule-providers': {
+          'ru': {'behavior': 'domain', 'format': 'text'},
+          'ads': {'behavior': 'classical'},
+        },
+      };
+      expect(ruleSetSpec(config, 'ru'), (behavior: 'domain', format: 'text'));
+      expect(ruleSetSpec(config, 'ads'), (
+        behavior: 'classical',
+        format: 'yaml',
+      ));
+      expect(ruleSetSpec(config, 'none'), isNull);
+      expect(ruleSetSpec(null, 'ru'), isNull);
+    });
+
+    test('a domain list fits as YAML or text', () {
+      const domain = (behavior: 'domain', format: 'yaml');
+      expect(
+        checkRuleSet("payload:\n  - '+.example.test'\n  - b.test\n", domain),
+        isNull,
+      );
+      expect(
+        checkRuleSet('# list\nexample.test\n+.b.test\n', (
+          behavior: 'domain',
+          format: 'text',
+        )),
+        isNull,
+      );
+      expect(
+        checkRuleSet('payload:\n  - a b.test\n', domain),
+        isA<RuleSetBadEntry>().having((p) => p.entry, 'entry', 'a b.test'),
+      );
+    });
+
+    test('an IP list takes addresses and CIDRs only', () {
+      const ip = (behavior: 'ipcidr', format: 'text');
+      expect(
+        checkRuleSet('10.0.0.0/8\n2001:db8::/32\n192.0.2.1\n', ip),
+        isNull,
+      );
+      expect(
+        checkRuleSet('10.0.0.0/8\n10.0.0.0/40\n', ip),
+        isA<RuleSetBadEntry>().having((p) => p.line, 'line', 2),
+      );
+      expect(checkRuleSet('example.test\n', ip), isA<RuleSetBadEntry>());
+    });
+
+    test('a classical list takes typed rules', () {
+      const classical = (behavior: 'classical', format: 'yaml');
+      expect(
+        checkRuleSet(
+          'payload:\n  - DOMAIN-SUFFIX,example.test\n  - IP-CIDR,10.0.0.0/8,no-resolve\n',
+          classical,
+        ),
+        isNull,
+      );
+      expect(
+        checkRuleSet('payload:\n  - example.test\n', classical),
+        isA<RuleSetBadEntry>(),
+      );
+    });
+
+    test('empty, not a rule set, or binary is refused', () {
+      const domain = (behavior: 'domain', format: 'yaml');
+      expect(checkRuleSet('payload: []\n', domain), isA<RuleSetEmpty>());
+      expect(checkRuleSet('proxies: []\n', domain), isA<RuleSetEmpty>());
+      expect(checkRuleSet(': : :\n', domain), isA<RuleSetEmpty>());
+      expect(
+        checkRuleSet('x', (behavior: 'domain', format: 'mrs')),
+        isA<RuleSetUnsupported>(),
+      );
+    });
+  });
+
+  group('importRuleFile', () {
+    const spec = (behavior: 'domain', format: 'text');
+    final good = Uint8List.fromList(utf8.encode('example.test\n'));
+    final old = Uint8List.fromList(utf8.encode('old.test\n'));
+
+    Future<(String, List<String>)> run({
+      Uint8List? bytes,
+      RuleSetSpec? withSpec = spec,
+      Uint8List? current,
+      bool accepted = true,
+    }) async {
+      final steps = <String>[];
+      final message = await importRuleFile(
+        bytes: bytes ?? good,
+        spec: withSpec,
+        describe: (problem) => problem.runtimeType.toString(),
+        readCurrent: () async => current,
+        write: (b) async => steps.add('write ${utf8.decode(b).trim()}'),
+        removeFile: () async => steps.add('remove'),
+        reapply: () async => steps.add('reapply'),
+        accepted: () async => accepted,
+        refused: 'refused',
+      );
+      return (message, steps);
+    }
+
+    test('a fitting file is written, then the profile applied', () async {
+      final (message, steps) = await run(current: old);
+      expect(message, '');
+      expect(steps, ['write example.test', 'reapply']);
+    });
+
+    test('a file that does not fit never touches the disk', () async {
+      final (message, steps) = await run(
+        bytes: Uint8List.fromList(utf8.encode('a b\n')),
+      );
+      expect(message, 'RuleSetBadEntry');
+      expect(steps, isEmpty);
+      expect((await run(withSpec: null)).$2, isEmpty);
+      expect(
+        (await run(bytes: Uint8List.fromList([0xff, 0xfe]))).$1,
+        'RuleSetEmpty',
+      );
+    });
+
+    test('a refusal by the core puts the previous file back', () async {
+      final (message, steps) = await run(current: old, accepted: false);
+      expect(message, 'refused');
+      expect(steps, [
+        'write example.test',
+        'reapply',
+        'write old.test',
+        'reapply',
+      ]);
+    });
+
+    test('a refused first file is removed again', () async {
+      final (message, steps) = await run(accepted: false);
+      expect(message, 'refused');
+      expect(steps, ['write example.test', 'reapply', 'remove', 'reapply']);
+    });
+  });
+
+  test('a node and a rule provider of one name stay two cards', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final proxy = ExternalProvider(
+      name: 'shared',
+      type: 'Proxy',
+      count: 1,
+      vehicleType: 'HTTP',
+      updateAt: DateTime(2026),
+    );
+    final rules = proxy.copyWith(type: 'Rule');
+    container.read(providersProvider.notifier).value = [proxy, rules];
+    container
+        .read(providersProvider.notifier)
+        .setProvider(rules.copyWith(count: 9));
+    expect(container.read(providersProvider), [
+      proxy,
+      rules.copyWith(count: 9),
+    ]);
+  });
+
   group('ProviderLocks', () {
+    test(
+      'providers of one name and two types do not block each other',
+      () async {
+        final locks = ProviderLocks();
+        final hold = Completer<String>();
+        final proxyKey = ExternalProvider(
+          name: 'shared',
+          type: 'Proxy',
+          count: 1,
+          vehicleType: 'HTTP',
+          updateAt: DateTime(2026),
+        ).updatingKey;
+        final ruleKey = ExternalProvider(
+          name: 'shared',
+          type: 'Rule',
+          count: 1,
+          vehicleType: 'HTTP',
+          updateAt: DateTime(2026),
+        ).updatingKey;
+        final first = locks.run(
+          proxyKey,
+          () => hold.future,
+          busy: 'busy',
+          onBusy: (_) {},
+        );
+        expect(
+          await locks.run(
+            ruleKey,
+            () async => 'ran',
+            busy: 'busy',
+            onBusy: (_) {},
+          ),
+          'ran',
+        );
+        hold.complete('');
+        await first;
+      },
+    );
+
     test('a second operation on a busy provider waits its turn out', () async {
       final locks = ProviderLocks();
       final flags = <bool>[];

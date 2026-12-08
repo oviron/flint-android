@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flint/common/common.dart';
@@ -8,6 +9,7 @@ import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:yaml/yaml.dart';
 
 import 'servers_logic.dart';
 
@@ -38,17 +40,18 @@ abstract class ServersActions {
     List<ExternalProvider> providers,
   );
 
-  /// Asks for a file; null when the user cancels.
-  Future<Uint8List?> pickFile();
-
-  /// Loads [provider] from [bytes] if [profileId], the profile in use when
-  /// the file was asked for, is still in use; returns the refusal, or ''.
-  Future<String> sideLoadProvider(
-    ExternalProvider provider,
-    Uint8List bytes, {
-    required int? profileId,
-  });
+  /// Asks for a file and loads it into [provider] of the profile the core
+  /// runs; null when the pick is cancelled, otherwise the refusal or ''.
+  Future<String?> importProviderFile(ExternalProvider provider);
 }
+
+/// The profile the core runs, which the provider cards show: a network rule
+/// can select another profile a while before it is applied. Read again each
+/// time the core's providers change, which an apply does.
+final appliedProfileIdProvider = FutureProvider<int?>((ref) {
+  ref.watch(providersProvider);
+  return preferences.getAppliedProfileId();
+});
 
 final serversActionsProvider = Provider<ServersActions>(
   (ref) => _AppServersActions(ref),
@@ -132,43 +135,103 @@ class _AppServersActions extends ServersActions {
   }
 
   @override
-  Future<Uint8List?> pickFile() async => (await picker.pickerFile())?.bytes;
-
-  @override
-  Future<String> sideLoadProvider(
-    ExternalProvider provider,
-    Uint8List bytes, {
-    required int? profileId,
-  }) async {
-    final message = await _locked(provider, () async {
-      final refused = await sideLoadPinned(
-        bytes: bytes,
-        stillTarget: () => isSideLoadTarget(
-          profileId: profileId,
-          provider: provider,
-          currentProfileId: _ref.read(currentProfileIdProvider),
-          providers: _ref.read(providersProvider),
-        ),
-        // Profile applies run in this queue, so the core cannot be switching
-        // configs between the check and the load.
-        serialize: globalState.setupQueue.run,
-        load: (data) => coreController.sideLoadExternalProvider(
-          providerName: provider.name,
-          data: data,
-        ),
-        changed: appLocalizations.srvProviderProfileChanged,
-      );
-      if (refused.isEmpty) {
-        appController.setProvider(
-          await coreController.getExternalProvider(
-            provider.name,
-            provider.type,
-          ),
+  Future<String?> importProviderFile(ExternalProvider provider) async {
+    final rules = provider.type == 'Rule';
+    final message = await importPinned(
+      appliedProfileId: preferences.getAppliedProfileId,
+      pick: () async => (await picker.pickerFile())?.bytes,
+      // Profile applies run in this queue, so none lands between the check
+      // and the load; the lock keeps the provider's other buttons out.
+      serialize: (task) =>
+          _locked(provider, () => globalState.setupQueue.run(task)),
+      stillTarget: (pinned) async {
+        if (await preferences.getAppliedProfileId() != pinned) return false;
+        // A rule set is reloaded by applying the selected profile again.
+        if (rules && _ref.read(currentProfileIdProvider) != pinned) {
+          return false;
+        }
+        final held = await coreController.getExternalProvider(
+          provider.name,
+          provider.type,
         );
-      }
-      return refused;
-    });
+        return held != null && held.path == provider.path;
+      },
+      load: (bytes, pinned) => rules
+          ? _importRules(provider, bytes, pinned: pinned)
+          : sideLoadProviderData(
+              bytes: bytes,
+              load: (data) => coreController.sideLoadExternalProvider(
+                providerName: provider.name,
+                data: data,
+              ),
+            ),
+      changed: appLocalizations.srvProviderProfileChanged,
+    );
+    if (message == null) return null;
+    if (message.isEmpty) {
+      appController.setProvider(
+        await coreController.getExternalProvider(provider.name, provider.type),
+      );
+    }
     appController.updateGroupsDebounce();
     return message;
+  }
+
+  Future<String> _importRules(
+    ExternalProvider provider,
+    Uint8List bytes, {
+    required int pinned,
+  }) async {
+    final file = File(provider.path!);
+    final l10n = appLocalizations;
+    Object? config;
+    try {
+      config = loadYaml(
+        await File(await appPath.configFilePath).readAsString(),
+      );
+    } catch (_) {
+      config = null;
+    }
+    return importRuleFile(
+      bytes: bytes,
+      spec: ruleSetSpec(config, provider.name),
+      describe: (problem) => switch (problem) {
+        RuleSetUnsupported(:final format) => l10n.srvRuleFileUnsupported(
+          format,
+        ),
+        RuleSetEmpty() => l10n.srvRuleFileEmpty,
+        RuleSetBadEntry(:final line, :final entry) => l10n.srvRuleFileBadEntry(
+          line,
+          entry,
+        ),
+      },
+      readCurrent: () async =>
+          await file.exists() ? await file.readAsBytes() : null,
+      write: (bytes) => _writeAtomic(file, bytes),
+      removeFile: file.safeDelete,
+      reapply: () => appController.applyProfile(force: true, silence: true),
+      accepted: () async {
+        if (await preferences.getAppliedProfileId() != pinned) return false;
+        final held = await coreController.getExternalProvider(
+          provider.name,
+          provider.type,
+        );
+        return held != null && held.count > 0;
+      },
+      refused: l10n.srvRuleFileRefused,
+    );
+  }
+
+  // A reader never sees half a file: write beside it, then rename over it.
+  static Future<void> _writeAtomic(File file, Uint8List bytes) async {
+    await file.parent.create(recursive: true);
+    final tmp = File('${file.path}.import.tmp');
+    try {
+      await tmp.writeAsBytes(bytes, flush: true);
+      await tmp.rename(file.path);
+    } catch (_) {
+      await tmp.safeDelete();
+      rethrow;
+    }
   }
 }

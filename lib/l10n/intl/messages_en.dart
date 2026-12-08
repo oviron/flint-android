@@ -119,31 +119,36 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m42(ago) => "updated ${ago}";
 
-  static String m43(count) =>
-      "${Intl.plural(count, one: 'in 1 group', other: 'in ${count} groups')}";
+  static String m43(line, entry) => "Line ${line} does not fit: ${entry}";
 
-  static String m44(order) => "Sort: ${order}";
+  static String m44(format) =>
+      "A «${format}» file cannot be checked, so it was not loaded";
 
   static String m45(count) =>
+      "${Intl.plural(count, one: 'in 1 group', other: 'in ${count} groups')}";
+
+  static String m46(order) => "Sort: ${order}";
+
+  static String m47(count) =>
       "${Intl.plural(count, one: '1 day left', other: '${count} days left')}";
 
-  static String m46(count) =>
+  static String m48(count) =>
       "${Intl.plural(count, one: '1 hour left', other: '${count} hours left')}";
 
-  static String m47(value) => "${value} left";
+  static String m49(value) => "${value} left";
 
-  static String m48(app) =>
+  static String m50(app) =>
       "Replace all data here with the data from ${app}? Android permissions are granted per app and will be asked again.";
 
-  static String m49(app) => "Transfer from ${app}";
+  static String m51(app) => "Transfer from ${app}";
 
-  static String m50(version) => "Flint ${version} available";
+  static String m52(version) => "Flint ${version} available";
 
-  static String m51(version) => "Update to ${version}";
+  static String m53(version) => "Update to ${version}";
 
-  static String m52(label) => "${label} must be a url";
+  static String m54(label) => "${label} must be a url";
 
-  static String m53(count) =>
+  static String m55(count) =>
       "${Intl.plural(count, one: '1 year ago', other: '${count} years ago')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -1389,6 +1394,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvProvidersRules": MessageLookupByLibrary.simpleMessage("Rules"),
     "srvProvidersUpdateAll": MessageLookupByLibrary.simpleMessage("Update all"),
     "srvRoute": MessageLookupByLibrary.simpleMessage("Current route"),
+    "srvRuleFileBadEntry": m43,
+    "srvRuleFileEmpty": MessageLookupByLibrary.simpleMessage(
+      "The file has no rules for this list",
+    ),
+    "srvRuleFileRefused": MessageLookupByLibrary.simpleMessage(
+      "The core did not take the file; the previous one is back",
+    ),
+    "srvRuleFileUnsupported": m44,
     "srvSearch": MessageLookupByLibrary.simpleMessage("Search"),
     "srvSearchClose": MessageLookupByLibrary.simpleMessage("Close search"),
     "srvSearchEmpty": MessageLookupByLibrary.simpleMessage("Nothing found"),
@@ -1396,11 +1409,11 @@ class MessageLookup extends MessageLookupByLibrary {
       "Search looks through node names in every group.",
     ),
     "srvSearchHint": MessageLookupByLibrary.simpleMessage("Node name"),
-    "srvSearchInGroups": m43,
+    "srvSearchInGroups": m45,
     "srvShowSelected": MessageLookupByLibrary.simpleMessage(
       "Show the selected node",
     ),
-    "srvSort": m44,
+    "srvSort": m46,
     "srvSortDelay": MessageLookupByLibrary.simpleMessage("Latency"),
     "srvSortName": MessageLookupByLibrary.simpleMessage("Name"),
     "srvSortProfile": MessageLookupByLibrary.simpleMessage("As in profile"),
@@ -1426,10 +1439,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "stop": MessageLookupByLibrary.simpleMessage("Stop"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("Stopping VPN..."),
     "style": MessageLookupByLibrary.simpleMessage("Style"),
-    "subDaysLeft": m45,
+    "subDaysLeft": m47,
     "subExpired": MessageLookupByLibrary.simpleMessage("Expired"),
-    "subHoursLeft": m46,
-    "subRemaining": m47,
+    "subHoursLeft": m48,
+    "subRemaining": m49,
     "submit": MessageLookupByLibrary.simpleMessage("Submit"),
     "sync": MessageLookupByLibrary.simpleMessage("Sync"),
     "systemProxy": MessageLookupByLibrary.simpleMessage("System proxy"),
@@ -1463,8 +1476,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "tproxyPort": MessageLookupByLibrary.simpleMessage("Tproxy Port"),
     "traffic": MessageLookupByLibrary.simpleMessage("Traffic"),
     "trafficUsage": MessageLookupByLibrary.simpleMessage("Traffic usage"),
-    "transferConfirm": m48,
-    "transferFrom": m49,
+    "transferConfirm": m50,
+    "transferFrom": m51,
     "transferFromDesc": MessageLookupByLibrary.simpleMessage(
       "All profiles and settings here are replaced with the ones from there",
     ),
@@ -1475,7 +1488,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "unnamed": MessageLookupByLibrary.simpleMessage("Unnamed"),
     "upToDate": MessageLookupByLibrary.simpleMessage("Up to date"),
-    "updateAvailable": m50,
+    "updateAvailable": m52,
     "updateCheckFailed": MessageLookupByLibrary.simpleMessage(
       "Could not check for updates",
     ),
@@ -1503,14 +1516,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateTapToInstall": MessageLookupByLibrary.simpleMessage(
       "Tap to view and install",
     ),
-    "updateToVersion": m51,
+    "updateToVersion": m53,
     "updates": MessageLookupByLibrary.simpleMessage("Updates"),
     "upload": MessageLookupByLibrary.simpleMessage("Upload"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage(
       "Obtain profile through URL",
     ),
-    "urlTip": m52,
+    "urlTip": m54,
     "useHosts": MessageLookupByLibrary.simpleMessage("Use hosts"),
     "useSystemHosts": MessageLookupByLibrary.simpleMessage("Use system hosts"),
     "userAgent": MessageLookupByLibrary.simpleMessage("User-Agent"),
@@ -1535,7 +1548,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "webDAVConfiguration": MessageLookupByLibrary.simpleMessage(
       "WebDAV configuration",
     ),
-    "yearsAgo": m53,
+    "yearsAgo": m55,
     "zh_CN": MessageLookupByLibrary.simpleMessage("Simplified Chinese"),
   };
 }

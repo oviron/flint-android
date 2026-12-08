@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flint/common/color.dart';
@@ -8,6 +9,7 @@ import 'package:flint/models/models.dart';
 import 'package:flint/views/proxies/group_chain.dart';
 import 'package:flint/ui/iskra/tokens.dart';
 import 'package:flutter/widgets.dart';
+import 'package:yaml/yaml.dart';
 
 /// The group type in the user's words.
 String groupTypeLabel(AppLocalizations l10n, GroupType type) => switch (type) {
@@ -155,12 +157,13 @@ Color quotaTone(IskraTokens t, double used) {
   return t.accent;
 }
 
-/// Whether a provider can be loaded from a file. The core takes a file for a
-/// node provider only, and writes it to the provider's own path itself, so
-/// the app never writes it: a refused file stays off the disk, and an update
-/// racing the load cannot leave the disk and the core apart.
+/// Whether a provider can be loaded from a file: it has a file. A node
+/// provider is handed to the core, which writes the file itself; a rule
+/// provider is checked, written and reloaded by the app (see
+/// [importRuleFile]).
 bool canSideLoad(ExternalProvider provider) =>
-    provider.type == 'Proxy' && (provider.path ?? '').isNotEmpty;
+    (provider.type == 'Proxy' || provider.type == 'Rule') &&
+    (provider.path ?? '').isNotEmpty;
 
 /// Hands a picked file to the core; returns the refusal, or ''.
 Future<String> sideLoadProviderData({
@@ -176,39 +179,172 @@ Future<String> sideLoadProviderData({
   return load(data);
 }
 
-/// Whether a file picked for [provider] while [profileId] was in use may
-/// still go to it: the same profile is in use and it has that provider. A
-/// network rule can switch the profile while the picker is open, and the
-/// other profile may hold a node provider of the same name.
-bool isSideLoadTarget({
-  required int? profileId,
-  required ExternalProvider provider,
-  required int? currentProfileId,
-  required List<ExternalProvider> providers,
-}) =>
-    profileId != null &&
-    profileId == currentProfileId &&
-    providers.any(
-      (p) =>
-          p.name == provider.name &&
-          p.type == provider.type &&
-          p.path == provider.path,
-    );
-
-/// Hands a picked file to the core if [stillTarget] holds. The check and the
-/// load run as one task in [serialize], the queue profile applies take.
-/// Returns the refusal, [changed] when the target moved, or ''.
-Future<String> sideLoadPinned({
-  required Uint8List bytes,
-  required bool Function() stillTarget,
+/// Asks for a file and loads it into the provider of the profile the core
+/// runs. That profile is pinned before the picker opens: the cards show what
+/// the core runs, while a network rule may already have selected another
+/// profile that is not applied yet. After the pick, [stillTarget] checks the
+/// pinned profile is still the applied one and the core still has this
+/// provider at this path; the check and [load] are one task in [serialize],
+/// the queue profile applies take, so no apply lands between them.
+/// Returns null when the pick is cancelled, [changed] when the target moved,
+/// otherwise what [load] returns.
+Future<String?> importPinned({
+  required Future<int?> Function() appliedProfileId,
+  required Future<Uint8List?> Function() pick,
   required Future<String> Function(Future<String> Function() task) serialize,
-  required Future<String> Function(String data) load,
+  required Future<bool> Function(int pinned) stillTarget,
+  required Future<String> Function(Uint8List bytes, int pinned) load,
   required String changed,
-}) => serialize(
-  () async => stillTarget()
-      ? await sideLoadProviderData(bytes: bytes, load: load)
-      : changed,
-);
+}) async {
+  final pinned = await appliedProfileId();
+  final bytes = await pick();
+  if (bytes == null) return null;
+  if (pinned == null) return changed;
+  return serialize(
+    () async => await stillTarget(pinned) ? await load(bytes, pinned) : changed,
+  );
+}
+
+/// How the core reads a rule provider: `behavior` and `format` from the
+/// `rule-providers` entry of the config it runs.
+typedef RuleSetSpec = ({String behavior, String format});
+
+RuleSetSpec? ruleSetSpec(Object? config, String name) {
+  if (config is! Map) return null;
+  final providers = config['rule-providers'];
+  if (providers is! Map) return null;
+  final entry = providers[name];
+  if (entry is! Map) return null;
+  final behavior = '${entry['behavior'] ?? ''}'.toLowerCase();
+  final format = '${entry['format'] ?? 'yaml'}'.toLowerCase();
+  return (behavior: behavior, format: format);
+}
+
+/// Why a picked file cannot be a rule set.
+sealed class RuleSetProblem {
+  const RuleSetProblem();
+}
+
+/// A format the app cannot check (`mrs` is binary) or a behavior it does not
+/// know.
+final class RuleSetUnsupported extends RuleSetProblem {
+  final String format;
+  const RuleSetUnsupported(this.format);
+}
+
+/// No rules in the file, or not text, or not the YAML of a rule set.
+final class RuleSetEmpty extends RuleSetProblem {
+  const RuleSetEmpty();
+}
+
+/// The first entry that does not fit the behavior.
+final class RuleSetBadEntry extends RuleSetProblem {
+  final int line;
+  final String entry;
+  const RuleSetBadEntry(this.line, this.entry);
+}
+
+final _ruleType = RegExp(r'^[A-Z][A-Z0-9-]*$');
+
+/// Checks [text] the way the core will read it for [spec]: `yaml` is a map
+/// with a `payload` list, `text` one entry per line with `#` comments; each
+/// entry fits the behavior (`domain`, `ipcidr`, `classical`). Null when it
+/// fits.
+RuleSetProblem? checkRuleSet(String text, RuleSetSpec spec) {
+  final List<String> entries;
+  switch (spec.format) {
+    case 'yaml':
+      final Object? doc;
+      try {
+        doc = loadYaml(text);
+      } on Exception {
+        return const RuleSetEmpty();
+      }
+      final payload = doc is Map ? doc['payload'] : null;
+      if (payload is! List) return const RuleSetEmpty();
+      entries = [for (final e in payload) '${e ?? ''}'.trim()];
+    case 'text':
+      entries = [
+        for (final line in const LineSplitter().convert(text))
+          if (!line.trimLeft().startsWith('#')) line.trim(),
+      ];
+    default:
+      return RuleSetUnsupported(spec.format);
+  }
+  if (!const {'domain', 'ipcidr', 'classical'}.contains(spec.behavior)) {
+    return RuleSetUnsupported(spec.behavior);
+  }
+  var count = 0;
+  for (var i = 0; i < entries.length; i++) {
+    final entry = entries[i];
+    if (entry.isEmpty) continue;
+    count++;
+    if (!_fitsBehavior(entry, spec.behavior)) {
+      return RuleSetBadEntry(i + 1, entry);
+    }
+  }
+  return count == 0 ? const RuleSetEmpty() : null;
+}
+
+bool _fitsBehavior(String entry, String behavior) {
+  switch (behavior) {
+    case 'domain':
+      return !entry.contains(RegExp(r'[\s,/]'));
+    case 'ipcidr':
+      final parts = entry.split('/');
+      if (parts.length > 2) return false;
+      final address = InternetAddress.tryParse(parts.first);
+      if (address == null) return false;
+      if (parts.length == 1) return true;
+      final prefix = int.tryParse(parts[1]);
+      final max = address.type == InternetAddressType.IPv6 ? 128 : 32;
+      return prefix != null && prefix >= 0 && prefix <= max;
+    default:
+      final fields = entry.split(',');
+      return fields.length >= 2 &&
+          _ruleType.hasMatch(fields.first.trim()) &&
+          fields[1].trim().isNotEmpty;
+  }
+}
+
+/// Replaces a rule provider's file and makes the core read it. The core has
+/// no side-load for rule sets, so the app checks the file itself, writes it
+/// over the provider file only once it fits, and applies the profile again
+/// through the usual queue. If the core then does not hold the rules
+/// ([accepted] is false), the previous file comes back and the profile is
+/// applied once more. Returns [problem] text, [refused], or ''.
+Future<String> importRuleFile({
+  required Uint8List bytes,
+  required RuleSetSpec? spec,
+  required String Function(RuleSetProblem problem) describe,
+  required Future<Uint8List?> Function() readCurrent,
+  required Future<void> Function(Uint8List bytes) write,
+  required Future<void> Function() removeFile,
+  required Future<void> Function() reapply,
+  required Future<bool> Function() accepted,
+  required String refused,
+}) async {
+  if (spec == null) return describe(const RuleSetUnsupported(''));
+  final String text;
+  try {
+    text = utf8.decode(bytes);
+  } on FormatException {
+    return describe(const RuleSetEmpty());
+  }
+  final problem = checkRuleSet(text, spec);
+  if (problem != null) return describe(problem);
+  final previous = await readCurrent();
+  await write(bytes);
+  await reapply();
+  if (await accepted()) return '';
+  if (previous == null) {
+    await removeFile();
+  } else {
+    await write(previous);
+  }
+  await reapply();
+  return refused;
+}
 
 /// One operation per provider at a time, whichever button started it: a
 /// single update, «Обновить все» or a load from a file.

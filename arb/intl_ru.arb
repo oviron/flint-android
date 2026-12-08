@@ -906,5 +906,20 @@
   "srvLatencyHint": "Нажмите на задержку, чтобы проверить один узел.",
   "srvShowSelected": "Показать выбранный узел",
   "srvProviderBusy": "Провайдер уже обновляется",
-  "srvProviderProfileChanged": "Профиль сменился, файл не загружен"
+  "srvProviderProfileChanged": "Профиль сменился, файл не загружен",
+  "srvRuleFileUnsupported": "Формат «{format}» из файла не проверить, файл не загружен",
+  "@srvRuleFileUnsupported": {
+    "placeholders": {
+      "format": {}
+    }
+  },
+  "srvRuleFileEmpty": "В файле нет правил для этого списка",
+  "srvRuleFileBadEntry": "Строка {line} не подходит: {entry}",
+  "@srvRuleFileBadEntry": {
+    "placeholders": {
+      "line": {},
+      "entry": {}
+    }
+  },
+  "srvRuleFileRefused": "Ядро не приняло файл, вернули прежний"
 }

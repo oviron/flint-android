@@ -906,5 +906,20 @@
   "srvLatencyHint": "遅延をタップすると、そのノードだけをテストします。",
   "srvShowSelected": "選択中のノードを表示",
   "srvProviderBusy": "プロバイダーは更新中です",
-  "srvProviderProfileChanged": "プロファイルが切り替わったため、ファイルは読み込まれませんでした"
+  "srvProviderProfileChanged": "プロファイルが切り替わったため、ファイルは読み込まれませんでした",
+  "srvRuleFileUnsupported": "「{format}」形式のファイルは確認できないため、読み込みませんでした",
+  "@srvRuleFileUnsupported": {
+    "placeholders": {
+      "format": {}
+    }
+  },
+  "srvRuleFileEmpty": "このリストに使えるルールがファイルにありません",
+  "srvRuleFileBadEntry": "{line} 行目が合いません: {entry}",
+  "@srvRuleFileBadEntry": {
+    "placeholders": {
+      "line": {},
+      "entry": {}
+    }
+  },
+  "srvRuleFileRefused": "コアがファイルを受け付けなかったため、元のファイルに戻しました"
 }

@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flint/models/models.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/servers/providers_page.dart';
@@ -83,19 +81,41 @@ void main() {
     expect(actions.calls, ['update blanc']);
     expect(find.text('blanc updated'), findsOneWidget);
 
-    actions.picked = Uint8List.fromList([1, 2, 3]);
-    actions.sideLoadResult = 'bad yaml';
+    actions.importResult = 'bad yaml';
     await tester.tap(find.text('From file'));
     await tester.pumpAndSettle();
-    expect(actions.calls.skip(1), ['pick', 'sideLoad blanc 3 profile 7']);
+    expect(actions.calls.skip(1), ['import Proxy blanc']);
     expect(find.text('blanc: bad yaml'), findsOneWidget);
   });
 
-  testWidgets('a cancelled file pick loads nothing', (tester) async {
+  testWidgets('a cancelled file pick says nothing', (tester) async {
+    actions.importResult = null;
     await pump(tester, [_buzz]);
     await tester.tap(find.text('From file'));
     await tester.pumpAndSettle();
-    expect(actions.calls, ['pick']);
+    expect(actions.calls, ['import Proxy buzz']);
+    expect(find.textContaining('loaded from file'), findsNothing);
+  });
+
+  testWidgets('a rule list with a file loads from a file too', (tester) async {
+    await pump(tester, [_rules.copyWith(path: '/data/rules/ru')]);
+    await tester.tap(find.text('From file'));
+    await tester.pumpAndSettle();
+    expect(actions.calls, ['import Rule ru-blocked-domains']);
+    expect(find.text('ru-blocked-domains loaded from file'), findsOneWidget);
+  });
+
+  testWidgets('a node and a rule provider of one name are two cards', (
+    tester,
+  ) async {
+    final proxy = _blanc.copyWith(name: 'shared');
+    final rules = _rules.copyWith(name: 'shared', path: '/data/rules/shared');
+    await pump(tester, [proxy, rules]);
+    expect(find.text('shared'), findsNWidgets(2));
+    await tester.tap(find.text('Update all'));
+    await tester.pumpAndSettle();
+    expect(actions.calls, ['updateAll shared,shared']);
+    expect(proxy.updatingKey, isNot(rules.updatingKey));
   });
 
   testWidgets('update all names every provider that failed', (tester) async {
@@ -128,7 +148,7 @@ void main() {
   testWidgets('a file picker failure is reported, not swallowed', (
     tester,
   ) async {
-    actions.pickError = StateError('no storage');
+    actions.importError = StateError('no storage');
     await pump(tester, [_buzz]);
     await tester.tap(find.text('From file'));
     await tester.pumpAndSettle();
@@ -148,5 +168,28 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Close'), findsOneWidget);
     expect(tester.getRect(find.text('Close')).bottom, lessThan(844));
+  });
+
+  testWidgets('the cards name the profile the core runs', (tester) async {
+    // A network rule selected Home.yaml; Mobile.yaml is still applied, and
+    // the providers on screen are its.
+    await pumpServers(
+      tester,
+      const ProvidersPage(),
+      actions: actions,
+      providers: [_blanc],
+      profile: const Profile(
+        id: 8,
+        label: 'Home.yaml',
+        autoUpdateDuration: Duration(hours: 1),
+      ),
+      applied: const Profile(
+        id: 7,
+        label: 'Mobile.yaml',
+        autoUpdateDuration: Duration(hours: 1),
+      ),
+    );
+    expect(find.text('Mobile.yaml'), findsOneWidget);
+    expect(find.text('Home.yaml'), findsNothing);
   });
 }
