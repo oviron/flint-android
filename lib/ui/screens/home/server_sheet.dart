@@ -107,11 +107,17 @@ class ServerSheetBody extends ConsumerWidget {
   }
 }
 
-/// The members of [groupName]: tap picks; a member that is a group opens.
+/// The members of [groupName]. In a manual group a tap picks; in an auto
+/// or fallback group the pin is its own button, with «Вернуть авто» on the
+/// plate above. A member that is a group opens one page deeper.
 class GroupMembers extends ConsumerWidget {
   final String groupName;
 
   const GroupMembers({super.key, required this.groupName});
+
+  // Longer lists scroll inside the sheet and build only what shows.
+  static const _shortList = 20;
+  static const _rowHeight = 64.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -119,19 +125,47 @@ class GroupMembers extends ConsumerWidget {
     final all = ref.watch(groupsProvider);
     final group = all.getGroup(groupName);
     if (group == null) return EmptyState(title: l10n.homeNoGroups);
-    final selected = ref.watch(getSelectedProxyNameProvider(groupName));
-    final pickable =
-        group.type == GroupType.Selector || group.type.isComputedSelected;
-    return IskraCardList(
+    final pin = group.type.isComputedSelected
+        ? ref.watch(getProxyNameProvider(groupName))
+        : null;
+    Widget row(int i) => _MemberRow(
+      group: group,
+      proxy: group.all[i],
+      nested: all.getGroup(group.all[i].name),
+      pin: pin,
+    );
+    final members = group.all.length <= _shortList
+        ? IskraCardList(
+            children: [for (var i = 0; i < group.all.length; i++) row(i)],
+          )
+        : IskraCard(
+            child: SizedBox(
+              height: _rowHeight * 8,
+              child: ListView.separated(
+                itemCount: group.all.length,
+                itemBuilder: (_, i) => row(i),
+                separatorBuilder: (_, _) =>
+                    Divider(height: 1, thickness: 1, color: context.iskra.line),
+              ),
+            ),
+          );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        for (final proxy in group.all)
-          _MemberRow(
-            group: group,
-            proxy: proxy,
-            nested: all.getGroup(proxy.name),
-            selected: proxy.name == selected,
-            pickable: pickable,
+        if (pin != null && pin.isNotEmpty)
+          PinnedPlate(
+            node: pin,
+            now: group.realNow.isEmpty || group.realNow == pin
+                ? null
+                : group.realNow,
+            onUnpin: () => appController.selectGroupMember(
+              groupName: group.name,
+              proxyName: pin,
+              groupType: group.type,
+            ),
           ),
+        members,
       ],
     );
   }
@@ -141,65 +175,58 @@ class _MemberRow extends ConsumerWidget {
   final Group group;
   final Proxy proxy;
   final Group? nested;
-  final bool selected;
-  final bool pickable;
+
+  /// The pinned member of an auto or fallback group.
+  final String? pin;
 
   const _MemberRow({
     required this.group,
     required this.proxy,
     required this.nested,
-    required this.selected,
-    required this.pickable,
+    required this.pin,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final nested = this.nested;
-    final latency = IskraLatency.fromDelay(
-      ref.watch(
-        getDelayProvider(proxyName: proxy.name, testUrl: group.testUrl),
-      ),
+    final manual = group.type == GroupType.Selector;
+    final auto = group.type.isComputedSelected;
+    final selected = manual
+        ? ref.watch(getSelectedProxyNameProvider(group.name)) == proxy.name
+        : group.realNow == proxy.name;
+    void pick() => appController.selectGroupMember(
+      groupName: group.name,
+      proxyName: proxy.name,
+      groupType: group.type,
     );
-    return IskraRow(
-      title: proxy.name,
-      wrapTitle: false,
-      selected: selected,
-      subtitle: nested == null
+    return MemberRow(
+      name: proxy.name,
+      note: nested == null
           ? proxy.type
           : [
               groupTypeLabel(l10n, nested.type),
               if (nested.realNow.isNotEmpty) nested.realNow,
             ].join(' · '),
-      leading: pickable ? IskraRadio(selected: selected) : null,
-      onTap: pickable
-          ? () => appController.selectGroupMember(
-              groupName: group.name,
-              proxyName: proxy.name,
-              groupType: group.type,
-            )
-          : null,
-      trailing: IskraTrailing.widget(
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            LatencyText(latency),
-            if (nested != null)
-              IskraIconButton(
-                icon: IskraIcons.chevronRight,
-                variant: IskraIconButtonVariant.muted,
-                tooltip: l10n.groupOpen(nested.name),
-                onPressed: () => IskraSheet.of(context).push(
-                  IskraSheetPage(
-                    title: nested.name,
-                    crumb: group.name,
-                    builder: (_) => GroupMembers(groupName: nested.name),
-                  ),
-                ),
-              ),
-          ],
+      selected: selected,
+      radio: manual,
+      latency: IskraLatency.fromDelay(
+        ref.watch(
+          getDelayProvider(proxyName: proxy.name, testUrl: group.testUrl),
         ),
       ),
+      onTap: manual ? pick : null,
+      onPin: auto ? pick : null,
+      pinned: auto && pin == proxy.name,
+      onOpen: nested == null
+          ? null
+          : () => IskraSheet.of(context).push(
+              IskraSheetPage(
+                title: nested.name,
+                crumb: group.name,
+                builder: (_) => GroupMembers(groupName: nested.name),
+              ),
+            ),
     );
   }
 }

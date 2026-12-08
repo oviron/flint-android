@@ -1,5 +1,6 @@
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/home/home_view.dart';
 import 'package:flint/ui/screens/home/profile_actions.dart';
 import 'package:flutter/widgets.dart';
@@ -46,6 +47,54 @@ void main() {
     });
   });
 
+  group('server sheet groups', () {
+    testWidgets('an auto group pins with a visible button and shows the pin', (
+      tester,
+    ) async {
+      final pinned = mobile.copyWith(selectedMap: {'auto': 'backup'});
+      await pumpHome(
+        tester,
+        const HomeView(),
+        overrides: homeOverrides(profiles: [pinned, blacklist]),
+      );
+      await tester.tap(find.text('qde-xhttp-2053'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Открыть группу auto'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Закрепить'), findsWidgets);
+      expect(find.byTooltip('Вернуть авто'), findsWidgets);
+      expect(text('Закреплён backup'), findsOneWidget);
+    });
+
+    testWidgets('a group of hundreds of nodes builds only what shows', (
+      tester,
+    ) async {
+      final big = [
+        for (final g in groups)
+          g.name == 'udp'
+              ? g.copyWith(
+                  all: [
+                    for (var i = 0; i < 300; i++)
+                      Proxy(name: 'node-$i', type: 'vless'),
+                  ],
+                )
+              : g,
+      ];
+      await pumpHome(
+        tester,
+        const HomeView(),
+        overrides: homeOverrides(groupList: big),
+      );
+      await tester.tap(find.text('qde-xhttp-2053'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Открыть группу udp'));
+      await tester.pumpAndSettle();
+      expect(find.text('node-0'), findsOneWidget);
+      expect(find.text('node-299'), findsNothing);
+      expect(find.byType(MemberRow).evaluate().length, lessThan(40));
+    });
+  });
+
   group('profiles sheet', () {
     Future<ProviderContainer> open(WidgetTester tester) async {
       final container = await pumpHome(
@@ -74,6 +123,25 @@ void main() {
       expect(find.bySemanticsLabel('Активный'), findsOneWidget);
       expect(find.bySemanticsLabel('Перетащить'), findsWidgets);
       expect(find.text('Добавить профиль'), findsOneWidget);
+    });
+
+    testWidgets('reordering works without the drag gesture too', (
+      tester,
+    ) async {
+      await open(tester);
+      bool hasAction(String label) => find
+          .byWidgetPredicate(
+            (w) =>
+                w is Semantics &&
+                (w.properties.customSemanticsActions?.keys.any(
+                      (a) => a.label == label,
+                    ) ??
+                    false),
+          )
+          .evaluate()
+          .isNotEmpty;
+      expect(hasAction('Переместить ниже'), isTrue);
+      expect(hasAction('Переместить выше'), isTrue);
     });
 
     testWidgets('the row menu is flat and deleting the active one asks', (

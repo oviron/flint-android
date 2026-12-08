@@ -1033,5 +1033,7 @@
   },
   "homeApplyingTitle": "Применяем…",
   "homeApplyTimeout": "Профиль не применился вовремя",
-  "homeOtherLink": "Другая ссылка"
+  "homeOtherLink": "Другая ссылка",
+  "homeMoveUp": "Переместить выше",
+  "homeMoveDown": "Переместить ниже"
 }

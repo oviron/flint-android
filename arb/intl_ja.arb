@@ -1033,5 +1033,7 @@
   },
   "homeApplyingTitle": "適用中…",
   "homeApplyTimeout": "プロファイルが時間内に適用されませんでした",
-  "homeOtherLink": "別のリンク"
+  "homeOtherLink": "別のリンク",
+  "homeMoveUp": "上へ移動",
+  "homeMoveDown": "下へ移動"
 }

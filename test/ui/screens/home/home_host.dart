@@ -98,6 +98,7 @@ List<Override> homeOverrides({
   Mode mode = Mode.rule,
   FakeUpdate? update,
   FakeRuleStatus? ruleStatus,
+  List<Group>? groupList,
 }) => [
   profilesStreamProvider.overrideWithValue(
     AsyncData(profiles ?? [mobile, blacklist]),
@@ -105,7 +106,7 @@ List<Override> homeOverrides({
   currentProfileIdProvider.overrideWithBuild(
     (_, _) => (profiles ?? [mobile]).isEmpty ? null : mobile.id,
   ),
-  groupsProvider.overrideWithBuild((_, _) => groups),
+  groupsProvider.overrideWithBuild((_, _) => groupList ?? groups),
   runTimeProvider.overrideWithBuild((_, _) => runTime),
   networkDetectionProvider.overrideWithBuild(
     (_, _) =>

@@ -504,6 +504,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeModeGlobalHint": MessageLookupByLibrary.simpleMessage("選んだノード経由"),
     "homeModeRule": MessageLookupByLibrary.simpleMessage("ルールに従う"),
     "homeModeRuleHint": MessageLookupByLibrary.simpleMessage("プロファイルの設定どおり"),
+    "homeMoveDown": MessageLookupByLibrary.simpleMessage("下へ移動"),
+    "homeMoveUp": MessageLookupByLibrary.simpleMessage("上へ移動"),
     "homeNetworkCellular": MessageLookupByLibrary.simpleMessage("モバイルデータ"),
     "homeNetworkEthernet": MessageLookupByLibrary.simpleMessage("イーサネット"),
     "homeNetworkNone": MessageLookupByLibrary.simpleMessage("ネットワークなし"),

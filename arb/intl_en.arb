@@ -1033,5 +1033,7 @@
   },
   "homeApplyingTitle": "Applying…",
   "homeApplyTimeout": "The profile didn't apply in time",
-  "homeOtherLink": "Another link"
+  "homeOtherLink": "Another link",
+  "homeMoveUp": "Move up",
+  "homeMoveDown": "Move down"
 }

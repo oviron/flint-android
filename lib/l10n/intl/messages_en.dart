@@ -598,6 +598,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeModeRuleHint": MessageLookupByLibrary.simpleMessage(
       "As the profile says",
     ),
+    "homeMoveDown": MessageLookupByLibrary.simpleMessage("Move down"),
+    "homeMoveUp": MessageLookupByLibrary.simpleMessage("Move up"),
     "homeNetworkCellular": MessageLookupByLibrary.simpleMessage("mobile data"),
     "homeNetworkEthernet": MessageLookupByLibrary.simpleMessage("Ethernet"),
     "homeNetworkNone": MessageLookupByLibrary.simpleMessage("no network"),

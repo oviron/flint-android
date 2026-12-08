@@ -11,6 +11,7 @@ import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -100,11 +101,12 @@ class _ProfilesSheetBodyState extends ConsumerState<ProfilesSheetBody> {
     final t = context.iskra;
     final stored = ref.watch(profilesProvider);
     final order = _order;
+    final byId = {for (final p in stored) p.id: p};
     final profiles =
         order != null &&
-            order.length == stored.length &&
-            order.every((p) => stored.any((s) => s.id == p.id))
-        ? [for (final p in order) stored.firstWhere((s) => s.id == p.id)]
+            order.length == byId.length &&
+            order.every((p) => byId.containsKey(p.id))
+        ? [for (final p in order) byId[p.id]!]
         : stored;
     final currentId = ref.watch(currentProfileIdProvider);
     final refusal = ref.watch(profileRefusalProvider);
@@ -143,6 +145,12 @@ class _ProfilesSheetBodyState extends ConsumerState<ProfilesSheetBody> {
                     index: i,
                     profile: profiles[i],
                     active: profiles[i].id == currentId,
+                    onMoveUp: i == 0
+                        ? null
+                        : () => _reorder(profiles, i, i - 1),
+                    onMoveDown: i == profiles.length - 1
+                        ? null
+                        : () => _reorder(profiles, i, i + 2),
                   ),
                 ],
               ),
@@ -170,11 +178,17 @@ class ProfileTile extends ConsumerWidget {
   final Profile profile;
   final bool active;
 
+  /// The same moves as the drag, for TalkBack.
+  final VoidCallback? onMoveUp;
+  final VoidCallback? onMoveDown;
+
   const ProfileTile({
     super.key,
     required this.index,
     required this.profile,
     required this.active,
+    this.onMoveUp,
+    this.onMoveDown,
   });
 
   @override
@@ -213,13 +227,23 @@ class ProfileTile extends ConsumerWidget {
               children: [
                 ReorderableDragStartListener(
                   index: index,
-                  child: SizedBox.square(
-                    dimension: IskraSize.touch,
-                    child: Center(
-                      child: IskraIcon(
-                        IskraIcons.drag,
-                        color: t.text3,
-                        semanticLabel: l10n.homeDrag,
+                  child: Semantics(
+                    customSemanticsActions: {
+                      if (onMoveUp != null)
+                        CustomSemanticsAction(label: l10n.homeMoveUp):
+                            onMoveUp!,
+                      if (onMoveDown != null)
+                        CustomSemanticsAction(label: l10n.homeMoveDown):
+                            onMoveDown!,
+                    },
+                    child: SizedBox.square(
+                      dimension: IskraSize.touch,
+                      child: Center(
+                        child: IskraIcon(
+                          IskraIcons.drag,
+                          color: t.text3,
+                          semanticLabel: l10n.homeDrag,
+                        ),
                       ),
                     ),
                   ),

@@ -606,6 +606,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeModeRuleHint": MessageLookupByLibrary.simpleMessage(
       "Как задано в профиле",
     ),
+    "homeMoveDown": MessageLookupByLibrary.simpleMessage("Переместить ниже"),
+    "homeMoveUp": MessageLookupByLibrary.simpleMessage("Переместить выше"),
     "homeNetworkCellular": MessageLookupByLibrary.simpleMessage(
       "мобильная сеть",
     ),

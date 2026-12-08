@@ -7376,6 +7376,16 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `Move up`
+  String get homeMoveUp {
+    return Intl.message('Move up', name: 'homeMoveUp', desc: '', args: []);
+  }
+
+  /// `Move down`
+  String get homeMoveDown {
+    return Intl.message('Move down', name: 'homeMoveDown', desc: '', args: []);
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

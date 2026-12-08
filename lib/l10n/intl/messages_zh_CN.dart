@@ -452,6 +452,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeModeGlobalHint": MessageLookupByLibrary.simpleMessage("经由所选节点"),
     "homeModeRule": MessageLookupByLibrary.simpleMessage("按规则"),
     "homeModeRuleHint": MessageLookupByLibrary.simpleMessage("按配置文件设定"),
+    "homeMoveDown": MessageLookupByLibrary.simpleMessage("下移"),
+    "homeMoveUp": MessageLookupByLibrary.simpleMessage("上移"),
     "homeNetworkCellular": MessageLookupByLibrary.simpleMessage("移动数据"),
     "homeNetworkEthernet": MessageLookupByLibrary.simpleMessage("以太网"),
     "homeNetworkNone": MessageLookupByLibrary.simpleMessage("无网络"),
