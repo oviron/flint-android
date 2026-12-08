@@ -371,6 +371,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBAddNode": MessageLookupByLibrary.simpleMessage("添加节点"),
     "edBAddSubscription": MessageLookupByLibrary.simpleMessage("添加订阅"),
     "edBAddToGroup": MessageLookupByLibrary.simpleMessage("添加到分组"),
+    "edBApplyRefused": MessageLookupByLibrary.simpleMessage(
+      "核心无法以此修改启动配置；仍在运行之前的配置",
+    ),
     "edBBlockedGroupChain": m6,
     "edBBlockedGroupFallback": MessageLookupByLibrary.simpleMessage(
       "无法删除：“其余全部”引用了该组",
@@ -539,6 +542,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBOverrideSubtitle": m40,
     "edBOwnRules": MessageLookupByLibrary.simpleMessage("自定义规则"),
     "edBPathValue": m41,
+    "edBProfileChangedMeanwhile": MessageLookupByLibrary.simpleMessage(
+      "保存期间配置已更改。请重新打开并重做修改",
+    ),
     "edBRealitySubtitle": m42,
     "edBRefreshList": MessageLookupByLibrary.simpleMessage("更新列表"),
     "edBRemoveFromGroup": m43,

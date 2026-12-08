@@ -72,20 +72,33 @@ extension RoutingConstructorController on AppController {
   }
 
   // Validate the candidate file and the config built from it, persist it,
-  // and hot-apply when it targets the active profile. Returns the core's
-  // refusal (previous file kept) or null.
+  // and hot-apply when it targets the active profile. Returns the reason it
+  // was not saved (previous file kept and running) or null.
   Future<String?> _writeValidatedApply(
     File file,
     int profileId,
     String next,
   ) async {
-    final previous = await file.exists() ? await file.readAsString() : '';
+    Future<String> read() async =>
+        await file.exists() ? await file.readAsString() : '';
+    final previous = await read();
+    final active = profileId == _ref.read(currentProfileIdProvider);
     final error = await checkedProfileWrite(
       previous: previous,
       next: next,
+      read: read,
       validate: coreController.validateConfigWithData,
       write: file.safeWriteAsString,
       validateBuilt: () => _validateBuiltConfig(profileId),
+      apply: active
+          ? () {
+              // The apply compares the tunnel's app list with this off-graph YAML read.
+              _ref.invalidate(effectiveAccessControlProvider);
+              return applyProfile(force: true, keepRunningOnFailure: true);
+            }
+          : null,
+      changedMeanwhile: appLocalizations.edBProfileChangedMeanwhile,
+      applyRefused: appLocalizations.edBApplyRefused,
     );
     if (error != null) return error;
     // Like a raw-editor save, so everything keyed on the file (Network Rules bake) sees the edit.
@@ -93,19 +106,17 @@ extension RoutingConstructorController on AppController {
     if (profile != null) {
       putProfile(profile.copyWith(lastUpdateDate: DateTime.now()));
     }
-    if (profileId == _ref.read(currentProfileIdProvider)) {
-      // The apply compares the tunnel's app list with this off-graph YAML read.
-      _ref.invalidate(effectiveAccessControlProvider);
-      await applyProfile(force: true);
-    }
     return null;
   }
 
-  // The config the core would run for [profileId], checked by the core.
-  // A profile that cannot be built at all is left to the apply to report.
+  // The config the core would run for [profileId], checked by the core; a
+  // failure to build it (a script error) is a refusal too.
   Future<String> _validateBuiltConfig(int profileId) async {
-    final config = await getProfileWithId(profileId);
-    if (config.isEmpty) return '';
+    final setupState = await _ref.read(setupStateProvider(profileId).future);
+    final config = await getProfile(
+      setupState: setupState,
+      patchConfig: _ref.read(patchClashConfigProvider),
+    );
     return coreController.validateConfigWithData(await encodeYamlTask(config));
   }
 }

@@ -149,13 +149,16 @@ extension SetupControllerExt on AppController {
     });
   }
 
-  Future<void> applyProfile({
+  // Returns whether the profile runs. [keepRunningOnFailure] leaves the VPN
+  // on after a failed start, for a caller that puts the previous config back.
+  Future<bool> applyProfile({
     bool silence = false,
     bool force = false,
     Future<void> Function()? onConfigApplied,
+    bool keepRunningOnFailure = false,
   }) async {
     if (!force && !await needSetup()) {
-      return;
+      return true;
     }
     final res = await loadingRun<bool>(
       () async {
@@ -187,9 +190,10 @@ extension SetupControllerExt on AppController {
       silence: true,
       tag: !silence ? LoadingTag.proxies : null,
     );
-    if (res != true && _ref.read(isStartProvider)) {
+    if (res != true && !keepRunningOnFailure && _ref.read(isStartProvider)) {
       await updateStatus(false);
     }
+    return res == true;
   }
 
   Future<Map<String, dynamic>> getProfile({

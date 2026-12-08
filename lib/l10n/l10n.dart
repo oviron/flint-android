@@ -7797,6 +7797,26 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `The profile changed while saving. Open it again and repeat the edit`
+  String get edBProfileChangedMeanwhile {
+    return Intl.message(
+      'The profile changed while saving. Open it again and repeat the edit',
+      name: 'edBProfileChangedMeanwhile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The core could not start the profile with this change; the previous one keeps running`
+  String get edBApplyRefused {
+    return Intl.message(
+      'The core could not start the profile with this change; the previous one keeps running',
+      name: 'edBApplyRefused',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

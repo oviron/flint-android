@@ -1206,5 +1206,7 @@
     }
   },
   "edBListLocalFile": "配置旁的文件",
-  "edBListLocalFileHint": "条目保存在文件中；此处只能更改内容类型"
+  "edBListLocalFileHint": "条目保存在文件中；此处只能更改内容类型",
+  "edBProfileChangedMeanwhile": "保存期间配置已更改。请重新打开并重做修改",
+  "edBApplyRefused": "核心无法以此修改启动配置；仍在运行之前的配置"
 }

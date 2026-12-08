@@ -471,6 +471,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Добавить подписку",
     ),
     "edBAddToGroup": MessageLookupByLibrary.simpleMessage("Добавить в группу"),
+    "edBApplyRefused": MessageLookupByLibrary.simpleMessage(
+      "Ядро не смогло запустить профиль с этой правкой; работает прежний",
+    ),
     "edBBlockedGroupChain": m6,
     "edBBlockedGroupFallback": MessageLookupByLibrary.simpleMessage(
       "Нельзя удалить: на группу ссылается «Всё остальное»",
@@ -707,6 +710,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBOverrideSubtitle": m40,
     "edBOwnRules": MessageLookupByLibrary.simpleMessage("Свои правила"),
     "edBPathValue": m41,
+    "edBProfileChangedMeanwhile": MessageLookupByLibrary.simpleMessage(
+      "Профиль изменился, пока шло сохранение. Откройте его заново и повторите правку",
+    ),
     "edBRealitySubtitle": m42,
     "edBRefreshList": MessageLookupByLibrary.simpleMessage("Обновить список"),
     "edBRemoveFromGroup": m43,

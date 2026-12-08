@@ -398,6 +398,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBAddNode": MessageLookupByLibrary.simpleMessage("ノードを追加"),
     "edBAddSubscription": MessageLookupByLibrary.simpleMessage("サブスクリプションを追加"),
     "edBAddToGroup": MessageLookupByLibrary.simpleMessage("グループに追加"),
+    "edBApplyRefused": MessageLookupByLibrary.simpleMessage(
+      "この変更ではコアがプロファイルを起動できませんでした。以前のものが動作を続けます",
+    ),
     "edBBlockedGroupChain": m6,
     "edBBlockedGroupFallback": MessageLookupByLibrary.simpleMessage(
       "削除できません:「その他すべて」がこのグループを参照しています",
@@ -596,6 +599,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBOverrideSubtitle": m40,
     "edBOwnRules": MessageLookupByLibrary.simpleMessage("独自のルール"),
     "edBPathValue": m41,
+    "edBProfileChangedMeanwhile": MessageLookupByLibrary.simpleMessage(
+      "保存中にプロファイルが変更されました。開き直して編集をやり直してください",
+    ),
     "edBRealitySubtitle": m42,
     "edBRefreshList": MessageLookupByLibrary.simpleMessage("リストを更新"),
     "edBRemoveFromGroup": m43,

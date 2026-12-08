@@ -465,6 +465,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Add subscription",
     ),
     "edBAddToGroup": MessageLookupByLibrary.simpleMessage("Add to the group"),
+    "edBApplyRefused": MessageLookupByLibrary.simpleMessage(
+      "The core could not start the profile with this change; the previous one keeps running",
+    ),
     "edBBlockedGroupChain": m6,
     "edBBlockedGroupFallback": MessageLookupByLibrary.simpleMessage(
       "Can\'t delete: «Everything else» points to the group",
@@ -693,6 +696,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBOverrideSubtitle": m40,
     "edBOwnRules": MessageLookupByLibrary.simpleMessage("Your rules"),
     "edBPathValue": m41,
+    "edBProfileChangedMeanwhile": MessageLookupByLibrary.simpleMessage(
+      "The profile changed while saving. Open it again and repeat the edit",
+    ),
     "edBRealitySubtitle": m42,
     "edBRefreshList": MessageLookupByLibrary.simpleMessage("Update list"),
     "edBRemoveFromGroup": m43,

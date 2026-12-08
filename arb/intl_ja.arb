@@ -1206,5 +1206,7 @@
     }
   },
   "edBListLocalFile": "プロファイル横のファイル",
-  "edBListLocalFileHint": "エントリはファイルにあります。ここでは中身の種類だけ変更できます"
+  "edBListLocalFileHint": "エントリはファイルにあります。ここでは中身の種類だけ変更できます",
+  "edBProfileChangedMeanwhile": "保存中にプロファイルが変更されました。開き直して編集をやり直してください",
+  "edBApplyRefused": "この変更ではコアがプロファイルを起動できませんでした。以前のものが動作を続けます"
 }
