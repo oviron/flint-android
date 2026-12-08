@@ -1039,5 +1039,7 @@
   "homeWaitingConsent": "等待 Android 授权",
   "homeWaitingConsentHint": "请在 Android 窗口中确认 VPN 连接",
   "homeRestoring": "正在恢复…",
-  "homeRestoringHint": "隧道已断开，正在重新连接"
+  "homeRestoringHint": "隧道已断开，正在重新连接",
+  "homeOpenDiagnostics": "打开诊断",
+  "homeOpenIpCheck": "检查 IP"
 }

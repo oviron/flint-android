@@ -2,6 +2,7 @@
 // page loads through it. Each step is shown, and a failure names its step.
 
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
@@ -94,7 +95,10 @@ class OnboardingState {
 
 /// What onboarding needs from the app; tests pass a fake.
 abstract class OnboardingPort {
-  Future<Profile> importText(String text, {String? label});
+  Future<Profile> importText(String text);
+
+  /// A file goes to the core as it is: the text recognisers are for links.
+  Future<Profile> importFile(Uint8List bytes, String name);
 
   /// Makes [profile] the current one and waits for the core to apply it.
   /// Returns why it did not, after removing the refused profile; null when
@@ -118,8 +122,12 @@ class _AppOnboardingPort implements OnboardingPort {
   static const _applyWait = Duration(minutes: 2);
 
   @override
-  Future<Profile> importText(String text, {String? label}) =>
-      appController.importProfileText(text, label: label);
+  Future<Profile> importText(String text) =>
+      appController.importProfileText(text);
+
+  @override
+  Future<Profile> importFile(Uint8List bytes, String name) =>
+      appController.importProfileFile(bytes, name);
 
   @override
   Future<String?> activate(Profile profile) async {
@@ -150,10 +158,10 @@ class _AppOnboardingPort implements OnboardingPort {
 
   @override
   Future<bool> verify() async {
-    final check = _ref.read(quickStartVerificationProvider.notifier);
-    await check.run();
-    return _ref.read(quickStartVerificationProvider) ==
-        QuickStartVerifyStatus.verified;
+    final verdict = await _ref
+        .read(quickStartVerificationProvider.notifier)
+        .run();
+    return verdict == QuickStartVerifyStatus.verified;
   }
 }
 
@@ -183,21 +191,42 @@ class Onboarding extends Notifier<OnboardingState> {
 
   OnboardingPort get _port => ref.read(onboardingPortProvider);
 
-  /// Imports [text] (a link, or a file's content named [label]) and checks
-  /// the first connection step by step.
-  Future<void> submit(String text, {String? label}) async {
+  /// Imports [text] (a link or pasted profile) and checks the first
+  /// connection step by step.
+  Future<void> submit(String text) {
     final t = text.trim();
-    if (t.isEmpty || state.busy) return;
+    if (t.isEmpty) return Future.value();
+    return _start(
+      text: t,
+      import: () => _port.importText(t),
+      describe: (profile) => describeImported(t, profile),
+    );
+  }
+
+  /// The same steps for a file, named after it.
+  Future<void> submitFile(Uint8List bytes, String name) => _start(
+    label: name,
+    import: () => _port.importFile(bytes, name),
+    describe: (profile) => (value: name, name: profile.realLabel),
+  );
+
+  Future<void> _start({
+    String text = '',
+    String? label,
+    required Future<Profile> Function() import,
+    required ({String value, String name}) Function(Profile) describe,
+  }) async {
+    if (state.busy) return;
     final run = ++_run;
     state = OnboardingState(
       active: true,
-      text: label == null ? t : '',
+      text: text,
       label: label,
       steps: const {OnboardingStep.link: OnboardingStepState.running},
     );
     final Profile profile;
     try {
-      profile = await _port.importText(t, label: label);
+      profile = await import();
     } on ProfileImportError catch (e) {
       if (run != _run) return;
       state = state.copyWith(
@@ -208,7 +237,7 @@ class Onboarding extends Notifier<OnboardingState> {
       return;
     }
     if (run != _run) return;
-    final described = describeImported(t, profile);
+    final described = describe(profile);
     state = state.copyWith(
       steps: {OnboardingStep.link: OnboardingStepState.running},
       linkValue: described.value,

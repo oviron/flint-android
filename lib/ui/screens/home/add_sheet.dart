@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
+import 'package:flint/enum/enum.dart';
 import 'package:flint/ingest/normalize.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/pages/scan.dart';
@@ -48,6 +49,9 @@ Future<String?> scanCode(BuildContext context) =>
 /// A pasted or scanned key goes through the same checked first connection
 /// as onboarding; a subscription address is only added, as before.
 void importText(WidgetRef ref, String text) {
+  // The steps show on Home: close the sheets over it first.
+  globalState.navigatorKey.currentState?.popUntil((route) => route.isFirst);
+  appController.toPage(PageLabel.dashboard);
   if (isSubscriptionUrl(text)) {
     unawaited(appController.addProfileFromText(text));
   } else {

@@ -7426,6 +7426,26 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `Open diagnostics`
+  String get homeOpenDiagnostics {
+    return Intl.message(
+      'Open diagnostics',
+      name: 'homeOpenDiagnostics',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Check the IP`
+  String get homeOpenIpCheck {
+    return Intl.message(
+      'Check the IP',
+      name: 'homeOpenIpCheck',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

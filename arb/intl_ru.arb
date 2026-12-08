@@ -1039,5 +1039,7 @@
   "homeWaitingConsent": "Ждём разрешения Android",
   "homeWaitingConsentHint": "Подтвердите VPN-подключение в окне Android",
   "homeRestoring": "Восстанавливаем…",
-  "homeRestoringHint": "Туннель упал, поднимаем его снова"
+  "homeRestoringHint": "Туннель упал, поднимаем его снова",
+  "homeOpenDiagnostics": "Открыть диагностику",
+  "homeOpenIpCheck": "Проверить IP"
 }

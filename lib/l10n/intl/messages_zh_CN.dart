@@ -467,6 +467,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "订阅或服务器链接。Flint 会自动识别格式。",
     ),
     "homeOnboardTitle": MessageLookupByLibrary.simpleMessage("添加配置"),
+    "homeOpenDiagnostics": MessageLookupByLibrary.simpleMessage("打开诊断"),
+    "homeOpenIpCheck": MessageLookupByLibrary.simpleMessage("检查 IP"),
     "homeOtherLink": MessageLookupByLibrary.simpleMessage("换一个链接"),
     "homeOtherWays": MessageLookupByLibrary.simpleMessage("或使用其他方式"),
     "homePasteAndConnect": MessageLookupByLibrary.simpleMessage("粘贴并连接"),

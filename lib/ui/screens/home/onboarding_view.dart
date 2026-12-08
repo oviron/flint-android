@@ -1,8 +1,8 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
+import 'package:flint/providers/core_failure.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/ui/iskra/iskra.dart';
@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'add_sheet.dart';
+import 'home_view.dart';
 import 'onboarding_controller.dart';
 
 /// Home without a profile: add one, then watch the first connection get
@@ -71,9 +72,7 @@ class _OnboardingInputState extends ConsumerState<OnboardingInput> {
     final bytes = file?.bytes;
     if (file == null || bytes == null) return;
     unawaited(
-      ref
-          .read(onboardingProvider.notifier)
-          .submit(utf8.decode(bytes, allowMalformed: true), label: file.name),
+      ref.read(onboardingProvider.notifier).submitFile(bytes, file.name),
     );
   }
 
@@ -91,6 +90,11 @@ class _OnboardingInputState extends ConsumerState<OnboardingInput> {
         IskraSpace.s6,
       ),
       children: [
+        // The core can fail before any profile exists; restart from here.
+        if (ref.watch(coreFailureProvider) != null) ...[
+          const CoreFailedCard(),
+          const SizedBox(height: IskraSpace.s6),
+        ],
         Semantics(
           header: true,
           child: Text(
@@ -256,6 +260,7 @@ class _Failed extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final t = context.iskra;
     final flow = ref.read(onboardingProvider.notifier);
+    final hasProfiles = ref.watch(profilesProvider.select((p) => p.isNotEmpty));
     final name = state.serverName ?? '';
     final (title, text) = switch (state.error!) {
       OnboardingError.link => (l10n.homeErrLinkTitle, state.reason),
@@ -282,6 +287,12 @@ class _Failed extends ConsumerWidget {
           expand: true,
           onPressed: flow.edit,
         ),
+        if (hasProfiles)
+          IskraButton.text(
+            label: l10n.actionCancel,
+            expand: true,
+            onPressed: () => unawaited(flow.cancel()),
+          ),
       ],
       OnboardingError.permission => [
         IskraButton.primary(

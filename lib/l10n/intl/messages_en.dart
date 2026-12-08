@@ -615,6 +615,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "A subscription or server link. Flint works out the format.",
     ),
     "homeOnboardTitle": MessageLookupByLibrary.simpleMessage("Add a profile"),
+    "homeOpenDiagnostics": MessageLookupByLibrary.simpleMessage(
+      "Open diagnostics",
+    ),
+    "homeOpenIpCheck": MessageLookupByLibrary.simpleMessage("Check the IP"),
     "homeOtherLink": MessageLookupByLibrary.simpleMessage("Another link"),
     "homeOtherWays": MessageLookupByLibrary.simpleMessage("Or another way"),
     "homePasteAndConnect": MessageLookupByLibrary.simpleMessage(

@@ -1,7 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flint/controller.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/plugins/service.dart';
+import 'package:flint/providers/tunnel_phase.dart';
 import 'package:flint/ui/screens/home/onboarding_controller.dart';
 import 'package:flint/ui/screens/home/tunnel_control.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,10 +46,15 @@ class _FakePort implements OnboardingPort {
   String? importedLabel;
 
   @override
-  Future<Profile> importText(String text, {String? label}) async {
+  Future<Profile> importText(String text) async {
     if (importError != null) throw importError!;
-    importedLabel = label;
-    return Profile.normal(label: label ?? 'Imported');
+    return Profile.normal(label: 'Imported');
+  }
+
+  @override
+  Future<Profile> importFile(Uint8List bytes, String name) async {
+    importedLabel = name;
+    return Profile.normal(label: name);
   }
 
   @override
@@ -181,9 +190,15 @@ void main() {
     expect(state().active, isFalse);
   });
 
+  // A file goes to the core as it is: `"proxies":` with quotes is valid
+  // YAML that the link recognisers do not take.
   test('a file goes through the same steps under its own name', () async {
-    await flow().submit('proxies: []', label: 'home.yaml');
+    await flow().submitFile(
+      Uint8List.fromList(utf8.encode('"proxies":\n  - {name: a}\n')),
+      'home.yaml',
+    );
     expect(port.importedLabel, 'home.yaml');
+    expect(state().active, isFalse);
     expect(port.tunnel.starts, 1);
   });
 
@@ -223,6 +238,15 @@ void main() {
       tunnel.hold!.complete(true);
       await starting;
       expect(container.read(homeStartingProvider), isFalse);
+    });
+
+    test('a tap while restoring or waiting for consent stops', () async {
+      for (final phase in [TunnelPhase.restoring, TunnelPhase.consent]) {
+        container.read(tunnelPhaseProvider.notifier).set(phase);
+        await container.read(homeStartingProvider.notifier).toggle();
+      }
+      expect(tunnel.stops, 2);
+      expect(tunnel.starts, 0);
     });
 
     test(

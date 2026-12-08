@@ -521,6 +521,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "サブスクリプションまたはサーバーのリンク。形式はFlintが判断します。",
     ),
     "homeOnboardTitle": MessageLookupByLibrary.simpleMessage("プロファイルを追加"),
+    "homeOpenDiagnostics": MessageLookupByLibrary.simpleMessage("診断を開く"),
+    "homeOpenIpCheck": MessageLookupByLibrary.simpleMessage("IPを確認"),
     "homeOtherLink": MessageLookupByLibrary.simpleMessage("別のリンク"),
     "homeOtherWays": MessageLookupByLibrary.simpleMessage("または別の方法で"),
     "homePasteAndConnect": MessageLookupByLibrary.simpleMessage("貼り付けて接続"),

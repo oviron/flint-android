@@ -182,7 +182,7 @@ extension ProfilesControllerExt on AppController {
   /// Turns pasted or scanned [raw] text into a saved profile, without moving
   /// the screen or connecting. Throws [ProfileImportError] when it does not
   /// import, so onboarding can say which step failed.
-  Future<Profile> importProfileText(String raw, {String? label}) async {
+  Future<Profile> importProfileText(String raw) async {
     final text = raw.trim();
     try {
       if (isSubscriptionUrl(text)) {
@@ -196,10 +196,20 @@ extension ProfilesControllerExt on AppController {
         throw ProfileImportError(appLocalizations.quickStartNoServers);
       }
       return await Profile.normal(
-        label: label ?? _quickStartLabel(text),
+        label: _quickStartLabel(text),
       ).saveFile(bytes);
     } on ProfileImportError {
       rethrow;
+    } catch (e) {
+      throw ProfileImportError(e.toString());
+    }
+  }
+
+  /// Saves a picked file as a profile; the core checks it. Throws
+  /// [ProfileImportError] with the core's reason.
+  Future<Profile> importProfileFile(Uint8List bytes, String name) async {
+    try {
+      return await Profile.normal(label: name).saveFile(bytes);
     } catch (e) {
       throw ProfileImportError(e.toString());
     }
@@ -261,12 +271,6 @@ extension ProfilesControllerExt on AppController {
     if (profile != null) {
       putProfile(profile);
     }
-  }
-
-  Future<void> addProfileFormQrCode() async {
-    final text = await safeRun(picker.pickerConfigQRCode);
-    if (text == null) return;
-    unawaited(addProfileFromText(text));
   }
 
   void reorder(List<Profile> profiles) {

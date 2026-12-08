@@ -284,7 +284,57 @@ void main() {
     expect(later.onPressed, isNull);
   });
 
+  testWidgets('the IP line names where it leads', (tester) async {
+    await pumpHome(
+      tester,
+      const HomeView(),
+      overrides: homeOverrides(runTime: 14000, detection: _verified),
+    );
+    expect(find.bySemanticsLabel(RegExp('Проверить IP')), findsOneWidget);
+    // The node's last latency is not the check's: no number by the check.
+    expect(text('Проверено через VPN ·'), findsNothing);
+  });
+
   group('onboarding', () {
+    testWidgets('a core that failed shows its card before any profile', (
+      tester,
+    ) async {
+      final container = await pumpHome(
+        tester,
+        const HomeView(),
+        overrides: homeOverrides(profiles: const []),
+      );
+      container.read(coreFailureProvider.notifier).report('bad core');
+      await tester.pump();
+      expect(find.text('Ядро не запустилось'), findsOneWidget);
+      expect(find.text('Перезапустить'), findsOneWidget);
+      expect(find.text('Добавьте профиль'), findsOneWidget);
+    });
+
+    testWidgets('a refused link with profiles can go back to Home', (
+      tester,
+    ) async {
+      await pumpHome(
+        tester,
+        const HomeView(),
+        overrides: [
+          ...homeOverrides(),
+          onboardingProvider.overrideWith(
+            () => _FixedOnboarding(
+              const OnboardingState(
+                active: true,
+                error: OnboardingError.link,
+                reason: 'No servers found',
+                steps: {OnboardingStep.link: OnboardingStepState.failed},
+              ),
+            ),
+          ),
+        ],
+      );
+      expect(find.text('Изменить'), findsOneWidget);
+      expect(find.text('Отменить'), findsOneWidget);
+    });
+
     testWidgets('without a profile Home offers the clipboard and the input', (
       tester,
     ) async {

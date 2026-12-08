@@ -89,7 +89,7 @@ class _HomeBody extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const _ReasonLine(),
-                    const _CoreFailedCard(),
+                    const CoreFailedCard(),
                     const _CheckFailedCard(),
                     const _CoreProblemCard(),
                     const _UpdateCard(),
@@ -256,7 +256,8 @@ class _Status extends ConsumerWidget {
           word: l10n.homeConnected,
           dot: IskraTone.ok,
           timer: time,
-          hint: ok ? _verifiedText(l10n, ref) : l10n.homeCheckingInternet,
+          // No latency here: the node's last measurement is not this check.
+          hint: ok ? l10n.homeVerified : l10n.homeCheckingInternet,
           hintIcon: ok ? IskraIcons.shieldCheck : null,
           footer: Column(
             mainAxisSize: MainAxisSize.min,
@@ -265,15 +266,6 @@ class _Status extends ConsumerWidget {
           ),
         );
     }
-  }
-
-  String _verifiedText(AppLocalizations l10n, WidgetRef ref) {
-    final latency = ref.watch(homeServerLatencyProvider);
-    return switch (latency) {
-      LatencyMs(:final value) =>
-        '${l10n.homeVerified} · $value ${l10n.latencyUnit}',
-      _ => l10n.homeVerified,
-    };
   }
 }
 
@@ -289,13 +281,17 @@ class _TrafficLine extends ConsumerWidget {
     );
     final speed = speedText(last ?? const Traffic());
     final ip = info == null || info.isRejected ? null : info.ip;
-    return StatusTraffic(
-      flag: ip == null ? null : countryCodeToEmoji(info!.countryCode),
-      primary: ip ?? speed,
-      secondary: ip == null ? null : speed,
-      onTap: () => ip == null
-          ? IskraRoutes.openDiagnostics(context)
-          : unawaited(IskraRoutes.openIpCheck(context, ip)),
+    final l10n = AppLocalizations.of(context);
+    return Semantics(
+      label: ip == null ? l10n.homeOpenDiagnostics : l10n.homeOpenIpCheck,
+      child: StatusTraffic(
+        flag: ip == null ? null : countryCodeToEmoji(info!.countryCode),
+        primary: ip ?? speed,
+        secondary: ip == null ? null : speed,
+        onTap: () => ip == null
+            ? IskraRoutes.openDiagnostics(context)
+            : unawaited(IskraRoutes.openIpCheck(context, ip)),
+      ),
     );
   }
 }
@@ -394,8 +390,10 @@ class _ReasonLine extends ConsumerWidget {
   }
 }
 
-class _CoreFailedCard extends ConsumerWidget {
-  const _CoreFailedCard();
+/// «Ядро не запустилось» with Restart; also on the first run, before any
+/// profile exists.
+class CoreFailedCard extends ConsumerWidget {
+  const CoreFailedCard({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

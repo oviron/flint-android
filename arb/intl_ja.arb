@@ -1039,5 +1039,7 @@
   "homeWaitingConsent": "Androidの許可を待っています",
   "homeWaitingConsentHint": "AndroidのウィンドウでVPN接続を許可してください",
   "homeRestoring": "復元中…",
-  "homeRestoringHint": "トンネルが切れたため再接続しています"
+  "homeRestoringHint": "トンネルが切れたため再接続しています",
+  "homeOpenDiagnostics": "診断を開く",
+  "homeOpenIpCheck": "IPを確認"
 }

@@ -627,6 +627,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeOnboardTitle": MessageLookupByLibrary.simpleMessage(
       "Добавьте профиль",
     ),
+    "homeOpenDiagnostics": MessageLookupByLibrary.simpleMessage(
+      "Открыть диагностику",
+    ),
+    "homeOpenIpCheck": MessageLookupByLibrary.simpleMessage("Проверить IP"),
     "homeOtherLink": MessageLookupByLibrary.simpleMessage("Другая ссылка"),
     "homeOtherWays": MessageLookupByLibrary.simpleMessage(
       "Или другим способом",

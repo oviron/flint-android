@@ -1039,5 +1039,7 @@
   "homeWaitingConsent": "Waiting for Android's permission",
   "homeWaitingConsentHint": "Confirm the VPN connection in the Android window",
   "homeRestoring": "Restoring…",
-  "homeRestoringHint": "The tunnel dropped; bringing it back"
+  "homeRestoringHint": "The tunnel dropped; bringing it back",
+  "homeOpenDiagnostics": "Open diagnostics",
+  "homeOpenIpCheck": "Check the IP"
 }
