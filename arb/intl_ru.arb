@@ -1023,5 +1023,13 @@
     "placeholders": {
       "date": {}
     }
-  }
+  },
+  "homeProfileRefused": "Ядро не приняло профиль: {reason} · остался {kept}",
+  "@homeProfileRefused": {
+    "placeholders": {
+      "reason": {},
+      "kept": {}
+    }
+  },
+  "homeApplyingTitle": "Применяем…"
 }

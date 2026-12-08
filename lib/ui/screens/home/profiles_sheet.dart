@@ -6,6 +6,7 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/database.dart';
+import 'package:flint/providers/profile_refusal.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
@@ -106,10 +107,19 @@ class _ProfilesSheetBodyState extends ConsumerState<ProfilesSheetBody> {
         ? [for (final p in order) stored.firstWhere((s) => s.id == p.id)]
         : stored;
     final currentId = ref.watch(currentProfileIdProvider);
+    final refusal = ref.watch(profileRefusalProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (refusal != null) ...[
+          ReasonLine(
+            icon: IskraIcons.error,
+            tone: IskraTone.danger,
+            text: l10n.homeProfileRefused(refusal.reason, refusal.kept),
+          ),
+          const SizedBox(height: IskraSpace.s3),
+        ],
         if (profiles.isNotEmpty)
           IskraCard(
             child: ReorderableListView.builder(
@@ -178,7 +188,11 @@ class ProfileTile extends ConsumerWidget {
       profileUpdateErrorsProvider.select((e) => e[profile.id]),
     );
     final updating = ref.watch(isUpdatingProvider(profile.updatingKey));
-    final details = profileDetails(l10n, profile, stats: stats);
+    final applying = active && ref.watch(loadingProvider(LoadingTag.proxies));
+    final details = [
+      if (applying) l10n.homeApplyingTitle,
+      ...profileDetails(l10n, profile, stats: stats),
+    ];
     final subStyle = IskraType.caption.copyWith(color: t.text2);
     return Semantics(
       selected: active,
@@ -186,8 +200,10 @@ class ProfileTile extends ConsumerWidget {
       child: InkWell(
         onTap: active
             ? null
-            : () => ref.read(currentProfileIdProvider.notifier).value =
-                  profile.id,
+            : () {
+                ref.read(profileRefusalProvider.notifier).clear();
+                ref.read(currentProfileIdProvider.notifier).value = profile.id;
+              },
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: IskraSize.row),
           child: Padding(

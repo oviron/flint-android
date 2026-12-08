@@ -157,38 +157,72 @@ extension SetupControllerExt on AppController {
     if (!force && !await needSetup()) {
       return;
     }
+    final target = _ref.read(currentProfileIdProvider);
+    // The profile the core last accepted: the one to keep if it refuses this.
+    final accepted = await preferences.getAppliedProfileId();
+    Object? failure;
     final res = await loadingRun<bool>(
       () async {
-        await _setupConfig(onConfigApplied);
-        await updateGroups();
-        await updateProviders();
-        final groups = _ref.read(groupsProvider);
-        if (groups.isEmpty) {
-          throw appLocalizations.noProxy;
+        try {
+          await _setupConfig(onConfigApplied);
+          await updateGroups();
+          await updateProviders();
+          _checkHasProxy(_ref.read(groupsProvider));
+          return true;
+        } catch (e) {
+          failure = e;
+          return false;
         }
-        final hasProxy = groups.any(
-          (g) => g.all.any(
-            (p) => ![
-              'Selector',
-              'URLTest',
-              'Fallback',
-              'LoadBalance',
-              'Direct',
-              'Reject',
-              'Pass',
-            ].contains(p.type),
-          ),
-        );
-        if (!hasProxy) {
-          throw appLocalizations.noProxy;
-        }
-        return true;
       },
       silence: true,
       tag: !silence ? LoadingTag.proxies : null,
     );
-    if (res != true && _ref.read(isStartProvider)) {
+    if (res == true) return;
+    final reason = failure?.toString() ?? '';
+    final keep = profileToKeep(
+      target: target,
+      current: _ref.read(currentProfileIdProvider),
+      accepted: accepted,
+      profileIds: _ref.read(profilesProvider).map((p) => p.id),
+    );
+    if (keep != null) {
+      // A switch the core refused: stay on the profile that worked, and keep
+      // the tunnel up; selecting it again applies it through fullSetup.
+      final kept = _ref.read(profilesProvider).getProfile(keep)!.realLabel;
+      _ref
+          .read(profileRefusalProvider.notifier)
+          .report(ProfileRefusal(reason: reason, kept: kept));
+      globalState.showNotifier(
+        appLocalizations.homeProfileRefused(reason, kept),
+      );
+      _ref.read(currentProfileIdProvider.notifier).value = keep;
+      return;
+    }
+    if (reason.isNotEmpty) globalState.showNotifier(reason);
+    if (_ref.read(isStartProvider)) {
       await updateStatus(false);
+    }
+  }
+
+  void _checkHasProxy(List<Group> groups) {
+    if (groups.isEmpty) {
+      throw appLocalizations.noProxy;
+    }
+    final hasProxy = groups.any(
+      (g) => g.all.any(
+        (p) => ![
+          'Selector',
+          'URLTest',
+          'Fallback',
+          'LoadBalance',
+          'Direct',
+          'Reject',
+          'Pass',
+        ].contains(p.type),
+      ),
+    );
+    if (!hasProxy) {
+      throw appLocalizations.noProxy;
     }
   }
 
@@ -559,4 +593,18 @@ extension SetupControllerExt on AppController {
       return const [];
     }
   }
+}
+
+/// After [target] failed to apply: the profile to go back to, or null when
+/// there is none. That is the one the core last [accepted], if it still
+/// exists and no newer switch ([current]) has happened meanwhile.
+int? profileToKeep({
+  required int? target,
+  required int? current,
+  required int? accepted,
+  required Iterable<int> profileIds,
+}) {
+  if (target == null || current != target) return null;
+  if (accepted == null || accepted == target) return null;
+  return profileIds.contains(accepted) ? accepted : null;
 }

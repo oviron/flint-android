@@ -1023,5 +1023,13 @@
     "placeholders": {
       "date": {}
     }
-  }
+  },
+  "homeProfileRefused": "The core didn't accept the profile: {reason} · {kept} stays",
+  "@homeProfileRefused": {
+    "placeholders": {
+      "reason": {},
+      "kept": {}
+    }
+  },
+  "homeApplyingTitle": "Applying…"
 }

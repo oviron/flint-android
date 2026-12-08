@@ -1023,5 +1023,13 @@
     "placeholders": {
       "date": {}
     }
-  }
+  },
+  "homeProfileRefused": "内核未接受该配置：{reason} · 仍使用 {kept}",
+  "@homeProfileRefused": {
+    "placeholders": {
+      "reason": {},
+      "kept": {}
+    }
+  },
+  "homeApplyingTitle": "正在应用…"
 }

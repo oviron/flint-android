@@ -1023,5 +1023,13 @@
     "placeholders": {
       "date": {}
     }
-  }
+  },
+  "homeProfileRefused": "コアがプロファイルを受け付けませんでした: {reason} · {kept} のまま",
+  "@homeProfileRefused": {
+    "placeholders": {
+      "reason": {},
+      "kept": {}
+    }
+  },
+  "homeApplyingTitle": "適用中…"
 }

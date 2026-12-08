@@ -7336,6 +7336,26 @@ class AppLocalizations {
       args: [date],
     );
   }
+
+  /// `The core didn't accept the profile: {reason} · {kept} stays`
+  String homeProfileRefused(Object reason, Object kept) {
+    return Intl.message(
+      'The core didn\'t accept the profile: $reason · $kept stays',
+      name: 'homeProfileRefused',
+      desc: '',
+      args: [reason, kept],
+    );
+  }
+
+  /// `Applying…`
+  String get homeApplyingTitle {
+    return Intl.message(
+      'Applying…',
+      name: 'homeApplyingTitle',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {
