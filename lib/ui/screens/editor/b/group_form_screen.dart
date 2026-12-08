@@ -44,6 +44,7 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
   bool _saving = false;
   bool _dirty = false;
   String? _nameError;
+  String? _saveError;
 
   ProfileEditRepo get _repo => ref.read(profileEditRepoProvider);
 
@@ -145,18 +146,25 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
       );
       return false;
     }
-    // Saved onto the profile as it is now, not as it was when the form
-    // opened, so changes made elsewhere meanwhile are kept.
-    final current = await _repo.readModel(widget.profileId);
-    final next = saveGroup(current, _build(name), original: original);
-    setState(() => _saving = true);
-    final error = await _repo.writeModel(widget.profileId, next);
+    setState(() {
+      _saving = true;
+      _saveError = null;
+    });
+    final group = _build(name);
+    // Saved onto the profile as it is at write time, so changes made
+    // elsewhere meanwhile are kept; the name is checked against it again.
+    final result = await editModel(_repo, widget.profileId, (current) {
+      if (takenNames(current, except: original).contains(name)) {
+        throw EditRefused(l10n.edBErrNameTaken);
+      }
+      return saveGroup(current, group, original: original);
+    });
     if (!mounted) return false;
-    setState(() => _saving = false);
-    if (error != null) {
-      showCoreRefusal(context, error);
-      return false;
-    }
+    setState(() {
+      _saving = false;
+      _saveError = editRefusalText(l10n, result);
+    });
+    if (result.error != null) return false;
     showIskraToast(context, l10n.edBSaved);
     Navigator.of(context).pop();
     return true;
@@ -169,17 +177,17 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
     final repo = _repo;
     switch (item) {
       case _GroupMenu.duplicate:
-        final copy = duplicateGroup(
-          await repo.readModel(widget.profileId),
-          name,
-        );
-        if (copy == null || !mounted) return;
+        String? copyName;
         await writeUndoable(
           context,
           repo,
           widget.profileId,
-          copy.model,
-          message: l10n.edBDuplicated(copy.name),
+          change: (m) {
+            final copy = duplicateGroup(m, name);
+            copyName = copy?.name;
+            return copy?.model;
+          },
+          message: () => l10n.edBDuplicated(copyName ?? name),
         );
       case _GroupMenu.delete:
         final deleted = await deleteFromProfile(
@@ -324,6 +332,7 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
         IskraSpace.s6,
       ),
       children: [
+        SaveErrorCard(_saveError),
         IskraTextField(
           label: l10n.edBFieldName,
           controller: _name,

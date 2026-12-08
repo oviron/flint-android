@@ -503,9 +503,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBCopied": MessageLookupByLibrary.simpleMessage("Copied"),
     "edBCopy": MessageLookupByLibrary.simpleMessage("Copy"),
     "edBCoreRefused": m15,
-    "edBCoreRefusedTitle": MessageLookupByLibrary.simpleMessage(
-      "The core did not accept the changes",
-    ),
     "edBCreateGroup": MessageLookupByLibrary.simpleMessage("Create group"),
     "edBDelete": MessageLookupByLibrary.simpleMessage("Delete"),
     "edBDeleteActiveProfileText": m16,
@@ -671,6 +668,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBNodesSearchHint": MessageLookupByLibrary.simpleMessage("Search nodes"),
     "edBNodesTitle": MessageLookupByLibrary.simpleMessage("Nodes"),
     "edBNoneYet": MessageLookupByLibrary.simpleMessage("none yet"),
+    "edBNotSavedTitle": MessageLookupByLibrary.simpleMessage("Not saved"),
     "edBNotSet": MessageLookupByLibrary.simpleMessage("not set"),
     "edBNotUsed": MessageLookupByLibrary.simpleMessage("Not used yet"),
     "edBNothingFound": MessageLookupByLibrary.simpleMessage("Nothing found"),

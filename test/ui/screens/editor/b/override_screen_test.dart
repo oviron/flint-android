@@ -8,21 +8,14 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'fakes.dart';
 
-/// The profile's own rules without the database.
+/// The profile's own rules, as the fake repo stores them.
 class _Rules extends ProfileAddedRules {
-  final List<Rule> initial;
+  final FakeProfileEditRepo repo;
 
-  _Rules(this.initial);
-
-  @override
-  Stream<List<Rule>> build(int profileId) => Stream.value(initial);
+  _Rules(this.repo);
 
   @override
-  void put(Rule rule) => value = value.copyAndPut(rule);
-
-  @override
-  void delAll(Iterable<int> ruleIds) =>
-      value = [...value.where((r) => !ruleIds.contains(r.id))];
+  Stream<List<Rule>> build(int profileId) => repo.watchOverrideRules();
 }
 
 class _Scripts extends Scripts {
@@ -42,32 +35,53 @@ class _GlobalRules extends GlobalRules {
 class _Disabled extends ProfileDisabledRuleIds {
   @override
   Stream<List<int>> build(int profileId) => Stream.value(const []);
-
-  @override
-  void put(int ruleId) => value = [...value, ruleId];
-
-  @override
-  void del(int ruleId) => value = [...value.where((id) => id != ruleId)];
 }
+
+const _fileProfile = Profile(
+  id: sampleProfileId,
+  label: 'Mobile.yaml',
+  autoUpdateDuration: Duration(days: 1),
+);
 
 Future<ProviderContainer> _pump(
   WidgetTester tester, {
   required FakeProfileEditRepo repo,
   List<Rule> rules = const [],
-  Profile? profile,
+  Profile profile = sampleProfileRow,
+  bool host = false,
 }) async {
+  repo.overrideRules = List.of(rules);
+  const screen = OverrideScreen(profileId: sampleProfileId);
   await pumpEditorScreen(
     tester,
-    const OverrideScreen(profileId: sampleProfileId),
+    host ? const HostPage(screen) : screen,
     repo: repo,
-    profiles: [profile ?? sampleProfileRow],
+    profiles: [profile],
     overrides: [
-      profileAddedRulesProvider.overrideWith(() => _Rules(rules)),
+      profileAddedRulesProvider.overrideWith(() => _Rules(repo)),
       scriptsProvider.overrideWith(_Scripts.new),
       globalRulesProvider.overrideWith(_GlobalRules.new),
     ],
   );
+  if (host) {
+    await tester.tap(find.text('host'));
+    await tester.pumpAndSettle();
+  }
   return ProviderScope.containerOf(tester.element(find.byType(OverrideScreen)));
+}
+
+List<String> _values(FakeProfileEditRepo repo) => [
+  for (final r in repo.overrideRules) r.value,
+];
+
+Future<void> _addRule(WidgetTester tester, String value, {String? to}) async {
+  await tester.tap(find.text('Добавить правило'));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byType(TextField), value);
+  await tester.pumpAndSettle();
+  if (to != null) await tester.tap(find.text(to));
+  await tester.tap(find.text('Сохранить'));
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -94,18 +108,13 @@ void main() {
   });
 
   testWidgets('a file profile has no update card', (tester) async {
-    await _pump(
-      tester,
-      repo: FakeProfileEditRepo(),
-      profile: sampleProfileRow.copyWith(url: ''),
-    );
+    await _pump(tester, repo: FakeProfileEditRepo(), profile: _fileProfile);
     expect(find.text('При обновлении по ссылке'), findsNothing);
   });
 
-  testWidgets('a new rule takes its type from the value and goes via VPN', (
-    tester,
-  ) async {
-    final container = await _pump(tester, repo: FakeProfileEditRepo());
+  testWidgets('a new rule takes its type from the value', (tester) async {
+    final repo = FakeProfileEditRepo();
+    await _pump(tester, repo: repo, profile: _fileProfile);
     await tester.tap(find.text('Добавить правило'));
     await tester.pumpAndSettle();
     expect(find.text('Новое правило'), findsOneWidget);
@@ -113,14 +122,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Суффикс домена'), findsOneWidget);
     await tester.tap(find.text('Мимо VPN'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Сохранить'));
     await tester.pumpAndSettle();
-
-    final rules = container
-        .read(profileAddedRulesProvider(sampleProfileId))
-        .value!;
-    expect(rules.single.value, 'DOMAIN-SUFFIX,example.org,DIRECT');
+    expect(_values(repo), ['DOMAIN-SUFFIX,example.org,DIRECT']);
+    expect(repo.applies, 1);
     expect(find.text('example.org'), findsOneWidget);
     expect(find.text('Суффикс домена → Мимо VPN'), findsOneWidget);
   });
@@ -128,147 +133,161 @@ void main() {
   testWidgets('«Через VPN» is stored as a target resolved at build time', (
     tester,
   ) async {
-    final container = await _pump(tester, repo: FakeProfileEditRepo());
-    await tester.tap(find.text('Добавить правило'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), '10.0.0.0/8');
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Сохранить'));
-    await tester.pumpAndSettle();
-    final rules = container
-        .read(profileAddedRulesProvider(sampleProfileId))
-        .value!;
-    expect(rules.single.value, 'IP-CIDR,10.0.0.0/8,@VPN');
-  });
-
-  testWidgets('deleting a rule applies at once with undo', (tester) async {
-    final container = await _pump(
-      tester,
-      repo: FakeProfileEditRepo(),
-      rules: [const Rule(id: 1, value: 'DOMAIN,ads.example,REJECT')],
-    );
-    expect(find.text('ads.example'), findsOneWidget);
-    await tester.tap(find.byTooltip('Ещё: ads.example'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Удалить'));
-    await tester.pumpAndSettle();
-    expect(
-      container.read(profileAddedRulesProvider(sampleProfileId)).value,
-      isEmpty,
-    );
-    await tester.tap(find.text('Отменить'));
-    await tester.pumpAndSettle();
-    expect(find.text('ads.example'), findsOneWidget);
-  });
-
-  testWidgets('the mode switch is stored on the profile', (tester) async {
-    final container = await _pump(tester, repo: FakeProfileEditRepo());
-    await tester.tap(find.text('Скрипт'));
-    await tester.pumpAndSettle();
-    expect(
-      container.read(profilesProvider).single.overwriteType,
-      OverwriteType.script,
-    );
-    expect(find.text('Скриптов пока нет'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Управлять скриптами'), 200);
-    expect(find.text('Управлять скриптами'), findsOneWidget);
-  });
-
-  testWidgets('a change applies at once, not on leaving', (tester) async {
     final repo = FakeProfileEditRepo();
-    await _pump(tester, repo: repo);
-    await tester.tap(find.text('Скрипт'));
-    await tester.pumpAndSettle();
-    expect(repo.reapplies, 1);
-    await tester.pumpWidget(const SizedBox());
-    expect(repo.reapplies, 1);
+    await _pump(tester, repo: repo, profile: _fileProfile);
+    await _addRule(tester, '10.0.0.0/8');
+    expect(_values(repo), ['IP-CIDR,10.0.0.0/8,@VPN']);
   });
 
-  testWidgets('a pasted URL becomes its host; a bad value is refused', (
+  testWidgets('a rule the core refuses is not stored; the sheet says why', (
     tester,
   ) async {
-    final container = await _pump(
-      tester,
-      repo: FakeProfileEditRepo(),
-      profile: sampleProfileRow.copyWith(url: ''),
+    final repo = FakeProfileEditRepo()
+      ..overrideRefusal = 'rule-set not found: nope';
+    await _pump(tester, repo: repo, profile: _fileProfile);
+    await _addRule(tester, 'example.org');
+    expect(repo.overrideRules, isEmpty);
+    expect(repo.applies, 0);
+    expect(
+      find.text('Ядро не приняло: rule-set not found: nope'),
+      findsOneWidget,
     );
+    expect(find.text('Новое правило'), findsOneWidget);
+  });
+
+  testWidgets('a pasted URL becomes its host, also after a type change', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo();
+    await _pump(tester, repo: repo, profile: _fileProfile);
     await tester.tap(find.text('Добавить правило'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'https://Example.org/path');
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Суффикс домена'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Домен'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Мимо VPN'));
     await tester.tap(find.text('Сохранить'));
     await tester.pumpAndSettle();
-    expect(
-      container
-          .read(profileAddedRulesProvider(sampleProfileId))
-          .value!
-          .single
-          .value,
-      'DOMAIN-SUFFIX,example.org,DIRECT',
-    );
+    expect(_values(repo), ['DOMAIN,example.org,DIRECT']);
+  });
 
-    await tester.tap(find.text('Добавить правило'));
+  testWidgets('a value that does not fit its type is refused', (tester) async {
+    final repo = FakeProfileEditRepo();
+    await _pump(tester, repo: repo, profile: _fileProfile);
+    await _addRule(tester, '999.1.1.1/8');
+    expect(find.text('Не подходит для этого типа'), findsOneWidget);
+    expect(repo.overrideRules, isEmpty);
+  });
+
+  testWidgets('a composite rule is edited and kept whole', (tester) async {
+    final repo = FakeProfileEditRepo();
+    await _pump(
+      tester,
+      repo: repo,
+      profile: _fileProfile,
+      rules: const [
+        Rule(id: 5, value: 'AND,((NETWORK,UDP),(DST-PORT,443)),REJECT'),
+      ],
+    );
+    await tester.tap(find.text('((NETWORK,UDP),(DST-PORT,443))'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), '999.1.1.1/8');
-    await tester.pumpAndSettle();
+    await tester.tap(find.text('Мимо VPN'));
     await tester.tap(find.text('Сохранить'));
     await tester.pumpAndSettle();
-    expect(find.text('Не подходит для этого типа'), findsOneWidget);
+    expect(_values(repo), ['AND,((NETWORK,UDP),(DST-PORT,443)),DIRECT']);
   });
 
   testWidgets('editing a SUB-RULE keeps its scenario', (tester) async {
-    final container = await _pump(
+    final repo = FakeProfileEditRepo();
+    await _pump(
       tester,
-      repo: FakeProfileEditRepo(),
-      profile: sampleProfileRow.copyWith(url: ''),
-      rules: [const Rule(id: 4, value: 'SUB-RULE,(NETWORK,udp),games')],
+      repo: repo,
+      profile: _fileProfile,
+      rules: const [Rule(id: 4, value: 'SUB-RULE,(NETWORK,udp),games')],
     );
     await tester.tap(find.text('(NETWORK,udp)'));
     await tester.pumpAndSettle();
     expect(find.text('Куда'), findsNothing);
     await tester.tap(find.text('Сохранить'));
     await tester.pumpAndSettle();
-    expect(
-      container
-          .read(profileAddedRulesProvider(sampleProfileId))
-          .value!
-          .single
-          .value,
-      'SUB-RULE,(NETWORK,udp),games',
-    );
+    expect(_values(repo), ['SUB-RULE,(NETWORK,udp),games']);
   });
 
-  testWidgets('several rules are deleted at once and come back on undo', (
+  testWidgets('deleted rules come back at their places on undo', (
     tester,
   ) async {
-    final container = await _pump(
+    final repo = FakeProfileEditRepo();
+    await _pump(
       tester,
-      repo: FakeProfileEditRepo(),
-      profile: sampleProfileRow.copyWith(url: ''),
+      repo: repo,
+      profile: _fileProfile,
       rules: const [
         Rule(id: 1, value: 'DOMAIN,a.example,REJECT'),
-        Rule(id: 2, value: 'DOMAIN,b.example,REJECT'),
-        Rule(id: 3, value: 'DOMAIN,c.example,DIRECT'),
+        Rule(id: 2, value: 'DOMAIN,b.example,DIRECT'),
+        Rule(id: 3, value: 'DOMAIN,c.example,REJECT'),
       ],
     );
     await tester.tap(find.text('Выбрать'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('a.example'));
-    await tester.tap(find.text('b.example'));
+    await tester.tap(find.text('c.example'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Удалить (2)'));
     await tester.pumpAndSettle();
-    List<String> values() => [
-      for (final r
-          in container.read(profileAddedRulesProvider(sampleProfileId)).value!)
-        r.value,
-    ];
-    expect(values(), ['DOMAIN,c.example,DIRECT']);
+    expect(_values(repo), ['DOMAIN,b.example,DIRECT']);
     expect(find.text('Удалено 2 правила'), findsOneWidget);
     await tester.tap(find.text('Отменить'));
     await tester.pumpAndSettle();
-    expect(values(), hasLength(3));
+    expect(_values(repo), [
+      'DOMAIN,a.example,REJECT',
+      'DOMAIN,b.example,DIRECT',
+      'DOMAIN,c.example,REJECT',
+    ]);
+  });
+
+  testWidgets('undoing a move after leaving puts the rule back', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo();
+    await _pump(
+      tester,
+      repo: repo,
+      profile: _fileProfile,
+      host: true,
+      rules: const [
+        Rule(id: 1, value: 'DOMAIN,a.example,DIRECT'),
+        Rule(id: 2, value: 'DOMAIN,a.example,REJECT'),
+      ],
+    );
+    await tester.tap(find.byTooltip('Ещё: a.example').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Выше'));
+    await tester.pumpAndSettle();
+    expect(_values(repo).first, 'DOMAIN,a.example,REJECT');
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Отменить'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(_values(repo).first, 'DOMAIN,a.example,DIRECT');
+  });
+
+  testWidgets('the mode switch is stored and applied', (tester) async {
+    final repo = FakeProfileEditRepo();
+    final container = await _pump(tester, repo: repo);
+    await tester.tap(find.text('Скрипт'));
+    await tester.pumpAndSettle();
+    expect(
+      container.read(profilesProvider).single.overwriteType,
+      OverwriteType.script,
+    );
+    expect(repo.applies, 1);
+    expect(find.text('Скриптов пока нет'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Управлять скриптами'), 200);
+    expect(find.text('Управлять скриптами'), findsOneWidget);
   });
 
   testWidgets('rules for all profiles can be turned off for this profile', (
@@ -289,13 +308,7 @@ void main() {
     expect(find.text('Mobile.yaml · для этого профиля'), findsOneWidget);
     await tester.tap(find.text('GEOIP,LAN,DIRECT'));
     await tester.pumpAndSettle();
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(GlobalRulesForProfileScreen)),
-    );
-    expect(
-      container.read(profileDisabledRuleIdsProvider(sampleProfileId)).value,
-      [3],
-    );
-    expect(repo.reapplies, 1);
+    expect(repo.disabledRules, {3});
+    expect(repo.applies, 1);
   });
 }

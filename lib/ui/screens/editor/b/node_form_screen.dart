@@ -39,6 +39,7 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
   bool _transportOpen = false;
   bool _extraOpen = false;
   bool _saving = false;
+  String? _saveError;
 
   ProfileEditRepo get _repo => ref.read(profileEditRepoProvider);
 
@@ -115,25 +116,31 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
     final proxy = d.toProxy();
     final name = proxy['name'].toString();
     final original = _original;
-    // Saved onto the profile as it is now, not as it was when the form
-    // opened, so changes made elsewhere meanwhile are kept.
-    final current = await _repo.readModel(widget.profileId);
-    final next = original == null
-        ? current.copyWith(
-            servers: [
-              ...current.servers,
-              ServerSource.node(name: name, proxy: proxy),
-            ],
-          )
-        : current.updateNode(original, proxy);
-    setState(() => _saving = true);
-    final error = await _repo.writeModel(widget.profileId, next);
+    setState(() {
+      _saving = true;
+      _saveError = null;
+    });
+    // Saved onto the profile as it is at write time, so changes made
+    // elsewhere meanwhile are kept; the name is checked against it again.
+    final result = await editModel(_repo, widget.profileId, (current) {
+      if (takenNames(current, except: original).contains(name)) {
+        throw EditRefused(l10n.edBErrNameTaken);
+      }
+      return original == null
+          ? current.copyWith(
+              servers: [
+                ...current.servers,
+                ServerSource.node(name: name, proxy: proxy),
+              ],
+            )
+          : current.updateNode(original, proxy);
+    });
     if (!mounted) return false;
-    setState(() => _saving = false);
-    if (error != null) {
-      showCoreRefusal(context, error);
-      return false;
-    }
+    setState(() {
+      _saving = false;
+      _saveError = editRefusalText(l10n, result);
+    });
+    if (result.error != null) return false;
     showIskraToast(context, l10n.edBSaved);
     Navigator.of(context).pop();
     return true;
@@ -261,6 +268,7 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
         IskraSpace.s6,
       ),
       children: [
+        SaveErrorCard(_saveError),
         _textField(l10n, d, 'name'),
         const SizedBox(height: IskraSpace.s3),
         _textField(l10n, d, 'server', mono: true),

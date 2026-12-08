@@ -43,92 +43,80 @@ class _OverrideScreenState extends ConsumerState<OverrideScreen> {
     });
   }
 
-  ProfileAddedRules get _rules =>
-      ref.read(profileAddedRulesProvider(widget.profileId).notifier);
-
-  /// Applies a change of the override at once; [undo] reverses it from the
-  /// toast, also after the screen is gone.
-  void _changed({String? message, void Function(ProviderContainer)? undo}) {
-    _repo.reapply();
-    if (message == null || undo == null) return;
-    final container = ProviderScope.containerOf(context, listen: false);
+  /// Shows [message] with «Отменить», which runs [undo] through the repo,
+  /// so it works after the screen is gone.
+  void _offerUndo(String message, Future<void> Function(ProfileEditRepo) undo) {
     final repo = _repo;
-    showUndoSnackBar(
-      context,
-      message: message,
-      onUndo: () {
-        undo(container);
-        repo.reapply();
-      },
-    );
+    showUndoSnackBar(context, message: message, onUndo: () => undo(repo));
   }
 
-  void _setMode(OverwriteType type) {
+  Future<void> _setMode(OverwriteType type) async {
     ref
         .read(profilesProvider.notifier)
         .updateProfile(
           widget.profileId,
           (p) => p.copyWith(overwriteType: type),
         );
-    _changed();
+    await _repo.applyOverride(widget.profileId);
   }
 
-  void _setScript(int scriptId) {
+  Future<void> _setScript(int scriptId) async {
     ref
         .read(profilesProvider.notifier)
         .updateProfile(
           widget.profileId,
           (p) => p.copyWith(scriptId: p.scriptId == scriptId ? null : scriptId),
         );
-    _changed();
+    await _repo.applyOverride(widget.profileId);
   }
 
   Future<void> _editRule([Rule? rule]) async {
     final hasGroups = _hasGroups;
     if (hasGroups == null) return;
-    final saved = await showOverrideRuleSheet(
+    final repo = _repo;
+    final profileId = widget.profileId;
+    // The sheet stays open with the core's refusal; nothing is stored then.
+    await showOverrideRuleSheet(
       context,
       rule: rule,
       hasGroups: hasGroups,
+      onSave: (saved) => repo.saveOverrideRule(profileId, saved),
     );
-    if (saved == null || !mounted) return;
-    _rules.put(saved);
-    _changed();
   }
 
-  void _delete(List<Rule> removed) {
+  Future<void> _delete(List<Rule> rules, Set<int> ids) async {
+    final removed = [
+      for (var i = 0; i < rules.length; i++)
+        if (ids.contains(rules[i].id)) (rule: rules[i], index: i),
+    ];
     if (removed.isEmpty) return;
+    final l10n = AppLocalizations.of(context);
     final profileId = widget.profileId;
-    _rules.delAll([for (final r in removed) r.id]);
     setState(() {
       _selected.clear();
       _selecting = false;
     });
-    final l10n = AppLocalizations.of(context);
-    _changed(
-      message: removed.length == 1
+    await _repo.deleteOverrideRules(profileId, [
+      for (final r in removed) r.rule.id,
+    ]);
+    if (!mounted) return;
+    _offerUndo(
+      removed.length == 1
           ? l10n.edBRuleDeleted
           : l10n.edBRulesDeleted(removed.length),
-      undo: (container) {
-        final notifier = container.read(
-          profileAddedRulesProvider(profileId).notifier,
-        );
-        for (final r in removed) {
-          notifier.put(r);
-        }
-      },
+      (repo) => repo.restoreOverrideRules(profileId, removed),
     );
   }
 
-  void _move(int from, int to) {
+  Future<void> _move(List<Rule> rules, int from, int to) async {
     final profileId = widget.profileId;
-    // `order` takes a drop slot: moving down lands one past the target.
-    _rules.order(from, to > from ? to + 1 : to);
-    _changed(
-      message: AppLocalizations.of(context).edBRuleMoved,
-      undo: (container) => container
-          .read(profileAddedRulesProvider(profileId).notifier)
-          .order(to, from > to ? from + 1 : from),
+    final ruleId = rules[from].id;
+    await _repo.placeOverrideRule(profileId, ruleId, to);
+    if (!mounted) return;
+    // Undo moves the same rule (by id) back to where it was.
+    _offerUndo(
+      AppLocalizations.of(context).edBRuleMoved,
+      (repo) => repo.placeOverrideRule(profileId, ruleId, from),
     );
   }
 
@@ -137,11 +125,11 @@ class _OverrideScreenState extends ConsumerState<OverrideScreen> {
       case _RuleMenu.edit:
         _editRule(rules[index]);
       case _RuleMenu.up:
-        _move(index, index - 1);
+        _move(rules, index, index - 1);
       case _RuleMenu.down:
-        _move(index, index + 1);
+        _move(rules, index, index + 1);
       case _RuleMenu.delete:
-        _delete([rules[index]]);
+        _delete(rules, {rules[index].id});
     }
   }
 
@@ -259,10 +247,7 @@ class _OverrideScreenState extends ConsumerState<OverrideScreen> {
                       label: l10n.edBDeleteSelected(_selected.length),
                       onPressed: _selected.isEmpty
                           ? null
-                          : () => _delete([
-                              for (final r in rules)
-                                if (_selected.contains(r.id)) r,
-                            ]),
+                          : () => _delete(rules, {..._selected}),
                     ),
                   IskraButton.text(
                     label: _selecting ? l10n.actionDone : l10n.edBSelect,
@@ -424,9 +409,6 @@ class _GlobalRulesForProfileScreenState
     final disabled =
         ref.watch(profileDisabledRuleIdsProvider(widget.profileId)).value ??
         const <int>[];
-    final notifier = ref.read(
-      profileDisabledRuleIdsProvider(widget.profileId).notifier,
-    );
     return IskraScaffold(
       appBar: IskraAppBar(
         title: l10n.edBGlobalRules,
@@ -449,10 +431,11 @@ class _GlobalRulesForProfileScreenState
                         title: r.value,
                         trailing: IskraTrailing.switcher(
                           value: !disabled.contains(r.id),
-                          onChanged: (on) {
-                            on ? notifier.del(r.id) : notifier.put(r.id);
-                            _repo.reapply();
-                          },
+                          onChanged: (on) => _repo.setGlobalRuleEnabled(
+                            widget.profileId,
+                            r.id,
+                            on,
+                          ),
                         ),
                       ),
                   ],

@@ -6337,16 +6337,6 @@ class AppLocalizations {
     );
   }
 
-  /// `The core did not accept the changes`
-  String get edBCoreRefusedTitle {
-    return Intl.message(
-      'The core did not accept the changes',
-      name: 'edBCoreRefusedTitle',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Saved`
   String get edBSaved {
     return Intl.message('Saved', name: 'edBSaved', desc: '', args: []);
@@ -7813,6 +7803,16 @@ class AppLocalizations {
     return Intl.message(
       'The core could not start the profile with this change; the previous one keeps running',
       name: 'edBApplyRefused',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not saved`
+  String get edBNotSavedTitle {
+    return Intl.message(
+      'Not saved',
+      name: 'edBNotSavedTitle',
       desc: '',
       args: [],
     );

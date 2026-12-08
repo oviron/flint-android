@@ -81,8 +81,8 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('Сохранить'));
       await tester.pumpAndSettle();
-      expect(find.text('Ядро не приняло изменения'), findsOneWidget);
-      expect(find.text('yaml: line 3: bad'), findsOneWidget);
+      expect(find.text('Не сохранено'), findsOneWidget);
+      expect(find.text('Ядро не приняло: yaml: line 3: bad'), findsOneWidget);
       expect(_code(tester).text, 'mode: direct\n');
       expect(repo.yaml, sampleProfile);
 
@@ -90,7 +90,7 @@ void main() {
       await tester.tap(find.text('Сохранить'));
       await tester.pumpAndSettle();
       expect(repo.yaml, 'mode: direct\n');
-      expect(find.text('Ядро не приняло изменения'), findsNothing);
+      expect(find.text('Не сохранено'), findsNothing);
     });
 
     testWidgets('Отменить brings back what is saved', (tester) async {

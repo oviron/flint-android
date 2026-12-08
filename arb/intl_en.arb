@@ -851,7 +851,6 @@
       "error": {}
     }
   },
-  "edBCoreRefusedTitle": "The core did not accept the changes",
   "edBSaved": "Saved",
   "edBDestScenario": "scenario {name}",
   "@edBDestScenario": {
@@ -1208,5 +1207,6 @@
   "edBListLocalFile": "File next to the profile",
   "edBListLocalFileHint": "Its entries live in the file; here only what is inside can change",
   "edBProfileChangedMeanwhile": "The profile changed while saving. Open it again and repeat the edit",
-  "edBApplyRefused": "The core could not start the profile with this change; the previous one keeps running"
+  "edBApplyRefused": "The core could not start the profile with this change; the previous one keeps running",
+  "edBNotSavedTitle": "Not saved"
 }

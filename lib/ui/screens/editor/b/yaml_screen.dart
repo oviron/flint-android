@@ -44,7 +44,8 @@ class YamlEditorScreen extends StatefulWidget {
 
   /// Saves the text. Null makes the screen read-only. The screen closes
   /// itself when the result asks to, so it is popped exactly once.
-  final Future<YamlSave> Function(String text)? save;
+  /// [base] is the text as last loaded or saved here.
+  final Future<YamlSave> Function(String text, String base)? save;
 
   /// Shown over the code, e.g. the update warning.
   final Widget? banner;
@@ -126,7 +127,7 @@ class _YamlEditorScreenState extends State<YamlEditorScreen> {
       _error = null;
     });
     final text = controller.text;
-    final outcome = await save(text);
+    final outcome = await save(text, _saved);
     if (!mounted) return _Outcome.failed;
     final error = outcome.error;
     setState(() {
@@ -263,7 +264,7 @@ class _YamlEditorScreenState extends State<YamlEditorScreen> {
                       ),
                       child: EventCard(
                         kind: EventKind.error,
-                        title: l10n.edBCoreRefusedTitle,
+                        title: l10n.edBNotSavedTitle,
                         text: _error,
                       ),
                     ),
@@ -372,8 +373,16 @@ class ProfileYamlScreen extends ConsumerWidget {
       title: l10n.edBYaml,
       subtitle: l10n.edBYamlEditing(profile?.realLabel ?? ''),
       load: () => repo.readYaml(profileId),
-      save: (text) async {
-        final error = await repo.writeYaml(profileId, text);
+      save: (text, base) async {
+        // Replaces the file only if it is still what the editor opened, so
+        // a subscription update meanwhile is not lost.
+        final result = await repo.edit(profileId, (current) {
+          if (current != base) {
+            throw EditRefused(l10n.edBProfileChangedMeanwhile);
+          }
+          return text;
+        });
+        final error = editRefusalText(l10n, result);
         return error == null ? const YamlSave.saved() : YamlSave.failed(error);
       },
       onExport: () async {
@@ -453,24 +462,25 @@ class NodeYamlScreen extends ConsumerWidget {
       title: nodeName ?? l10n.edBNewNode,
       subtitle: l10n.edBNodeYamlSubtitle,
       load: () async => yaml.encode(proxy),
-      save: (text) async {
+      save: (text, _) async {
         final parsed = parseYamlMap(text, l10n);
         final map = parsed.map;
         if (map == null) return YamlSave.failed(parsed.error!);
         final name = map['name'] as String;
-        final model = await repo.readModel(profileId);
-        if (takenNames(model, except: nodeName).contains(name)) {
-          return YamlSave.failed(l10n.edBErrNameTaken);
-        }
-        final next = nodeName == null
-            ? model.copyWith(
-                servers: [
-                  ...model.servers,
-                  ServerSource.node(name: name, proxy: map),
-                ],
-              )
-            : model.updateNode(nodeName!, map);
-        final error = await repo.writeModel(profileId, next);
+        final result = await editModel(repo, profileId, (model) {
+          if (takenNames(model, except: nodeName).contains(name)) {
+            throw EditRefused(l10n.edBErrNameTaken);
+          }
+          return nodeName == null
+              ? model.copyWith(
+                  servers: [
+                    ...model.servers,
+                    ServerSource.node(name: name, proxy: map),
+                  ],
+                )
+              : model.updateNode(nodeName!, map);
+        });
+        final error = editRefusalText(l10n, result);
         return error == null
             ? YamlSave.saved(close: true, result: map)
             : YamlSave.failed(error);
@@ -501,21 +511,22 @@ class GroupYamlScreen extends ConsumerWidget {
       title: group.name,
       subtitle: l10n.edBGroupYamlSubtitle,
       load: () async => yaml.encode(raw),
-      save: (text) async {
+      save: (text, _) async {
         final parsed = parseYamlMap(text, l10n);
         final map = parsed.map;
         if (map == null) return YamlSave.failed(parsed.error!);
-        final model = await repo.readModel(profileId);
         final name = map['name'] as String;
-        if (takenNames(model, except: group.name).contains(name)) {
-          return YamlSave.failed(l10n.edBErrNameTaken);
-        }
-        final next = saveGroup(
-          model,
-          RawGroup(GroupSpec(map)),
-          original: group.name,
-        );
-        final error = await repo.writeModel(profileId, next);
+        final result = await editModel(repo, profileId, (model) {
+          if (takenNames(model, except: group.name).contains(name)) {
+            throw EditRefused(l10n.edBErrNameTaken);
+          }
+          return saveGroup(
+            model,
+            RawGroup(GroupSpec(map)),
+            original: group.name,
+          );
+        });
+        final error = editRefusalText(l10n, result);
         return error == null
             ? const YamlSave.saved(close: true)
             : YamlSave.failed(error);

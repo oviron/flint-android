@@ -851,7 +851,6 @@
       "error": {}
     }
   },
-  "edBCoreRefusedTitle": "Ядро не приняло изменения",
   "edBSaved": "Сохранено",
   "edBDestScenario": "сценарий {name}",
   "@edBDestScenario": {
@@ -1208,5 +1207,6 @@
   "edBListLocalFile": "Файл рядом с профилем",
   "edBListLocalFileHint": "Записи лежат в файле; здесь меняется только, что внутри",
   "edBProfileChangedMeanwhile": "Профиль изменился, пока шло сохранение. Откройте его заново и повторите правку",
-  "edBApplyRefused": "Ядро не смогло запустить профиль с этой правкой; работает прежний"
+  "edBApplyRefused": "Ядро не смогло запустить профиль с этой правкой; работает прежний",
+  "edBNotSavedTitle": "Не сохранено"
 }

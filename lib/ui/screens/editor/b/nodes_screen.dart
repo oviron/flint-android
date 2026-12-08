@@ -47,11 +47,15 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
     if (mounted) setState(() => _model = model);
   }
 
-  /// Writes [next]; returns the core's refusal, or null.
-  Future<String?> _write(RoutingModel next) async {
-    final error = await _repo.writeModel(widget.profileId, next);
-    if (error == null && mounted) setState(() => _model = next);
-    return error;
+  /// Applies [change] to the profile as it is now; the reason it was not
+  /// written, or null.
+  Future<String?> _edit(
+    RoutingModel? Function(RoutingModel model) change,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final result = await editModel(_repo, widget.profileId, change);
+    if (result.written) _reload();
+    return editRefusalText(l10n, result);
   }
 
   void _reload() {
@@ -59,16 +63,18 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
   }
 
   Future<void> _duplicate(NodeSource node) async {
-    final m = _model;
-    if (m == null) return;
-    final result = duplicateNode(m, node.name);
-    if (result == null) return;
+    final l10n = AppLocalizations.of(context);
+    String? copyName;
     final done = await writeUndoable(
       context,
       _repo,
       widget.profileId,
-      result.model,
-      message: AppLocalizations.of(context).edBDuplicated(result.name),
+      change: (m) {
+        final result = duplicateNode(m, node.name);
+        copyName = result?.name;
+        return result?.model;
+      },
+      message: () => l10n.edBDuplicated(copyName ?? node.name),
       onUndone: _reload,
     );
     if (done) _reload();
@@ -153,10 +159,8 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
   /// subscription URL. Returns an error to show, or null.
   Future<String?> _import(String raw) async {
     final l10n = AppLocalizations.of(context);
-    final m = _model;
-    if (m == null) return l10n.routingImportFailed;
     final input = resolveInput(raw.trim());
-    if (isSubscriptionUrl(input)) return _importSubscription(m, input);
+    if (isSubscriptionUrl(input)) return _importSubscription(input);
     final Normalized normalized;
     try {
       normalized = (await _repo.ingest(input)).normalized;
@@ -164,8 +168,8 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
       return l10n.routingImportFailed;
     }
     if (normalized.proxies.isEmpty) return l10n.routingImportFailed;
-    final error = await _write(addNodes(m, normalized.proxies));
-    if (error != null) return l10n.edBCoreRefused(error);
+    final error = await _edit((m) => addNodes(m, normalized.proxies));
+    if (error != null) return error;
     if (!mounted) return null;
     showIskraToast(
       context,
@@ -182,7 +186,7 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
 
   // Fetches once through the pipeline to name the subscription and pick its
   // materialize marker; a failed fetch still adds it, named by host.
-  Future<String?> _importSubscription(RoutingModel m, String url) async {
+  Future<String?> _importSubscription(String url) async {
     final l10n = AppLocalizations.of(context);
     String? title;
     String? disposition;
@@ -193,18 +197,15 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
       disposition = utils.getFileNameForDisposition(ingested.meta.disposition);
       marker = subscriptionMarker(ingested.normalized);
     } catch (_) {}
-    final added = addSubscription(
-      m,
-      name: deriveSubscriptionName(
-        profileTitle: title,
-        dispositionFilename: disposition,
-        url: url,
-      ),
+    final name = deriveSubscriptionName(
+      profileTitle: title,
+      dispositionFilename: disposition,
       url: url,
-      marker: marker,
     );
-    final error = await _write(added.model);
-    if (error != null) return l10n.edBCoreRefused(error);
+    final error = await _edit(
+      (m) => addSubscription(m, name: name, url: url, marker: marker).model,
+    );
+    if (error != null) return error;
     if (mounted) showIskraToast(context, l10n.routingSubscriptionAdded);
     return null;
   }
@@ -219,17 +220,23 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
       mono: true,
       keyboardType: TextInputType.url,
     );
-    final m = _model;
-    if (url == null || url.trim().isEmpty || m == null || !mounted) return;
+    if (url == null || url.trim().isEmpty || !mounted) return;
     final resolved = resolveInput(url.trim());
     Map<String, dynamic>? marker;
     try {
       marker = subscriptionMarker((await _repo.ingest(resolved)).normalized);
     } catch (_) {}
-    final error = await _write(
-      m.updateSubscription(sub.name, url: resolved, xray: marker),
+    final error = await _edit(
+      (m) => m.updateSubscription(sub.name, url: resolved, xray: marker),
     );
-    if (error != null && mounted) showCoreRefusal(context, error);
+    if (error != null && mounted) {
+      showIskraToast(
+        context,
+        error,
+        icon: IskraIcons.warning,
+        tone: IskraTone.warn,
+      );
+    }
   }
 
   bool _matches(String text) =>

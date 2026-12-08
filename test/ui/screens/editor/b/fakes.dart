@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flint/ingest/normalize.dart';
 import 'package:flint/ingest/pipeline.dart';
 import 'package:flint/l10n/l10n.dart';
@@ -53,14 +55,21 @@ rules:
   - MATCH,VPN
 ''';
 
-/// An in-memory profile file: writes go through the routing model, and a
-/// set [refusal] plays a core that refuses the next write.
-class FakeProfileEditRepo implements ProfileEditRepo {
+/// An in-memory profile file behind the real edit and restore logic of
+/// [ProfileEditRepo]. A set [refusal] plays a core that refuses writes;
+/// [gate], when set, holds a write until it completes. Override rules live
+/// in [overrideRules] and stream to [watchOverrideRules].
+class FakeProfileEditRepo extends ProfileEditRepo {
   String yaml;
   String? refusal;
+  Completer<void>? gate;
   int writes = 0;
   bool deleted = false;
-  int reapplies = 0;
+  int applies = 0;
+  List<Rule> overrideRules = [];
+  final disabledRules = <int>{};
+  String? overrideRefusal;
+  final _rules = StreamController<List<Rule>>.broadcast();
 
   FakeProfileEditRepo([this.yaml = sampleProfile]);
 
@@ -70,19 +79,8 @@ class FakeProfileEditRepo implements ProfileEditRepo {
   Future<String> readYaml(int profileId) async => yaml;
 
   @override
-  Future<RoutingModel> readModel(int profileId) async => model;
-
-  @override
-  Future<String?> writeModel(int profileId, RoutingModel model) async {
-    final error = refusal;
-    if (error != null) return error;
-    yaml = model.toYaml(yaml);
-    writes++;
-    return null;
-  }
-
-  @override
-  Future<String?> writeYaml(int profileId, String text) async {
+  Future<String?> writeChecked(int profileId, String text) async {
+    await gate?.future;
     final error = refusal;
     if (error != null) return error;
     yaml = text;
@@ -114,10 +112,76 @@ class FakeProfileEditRepo implements ProfileEditRepo {
   Future<String?> pickTextFile() async => 'one.example\ntwo.example';
 
   @override
-  void reapply() => reapplies++;
+  Future<String> updateRuleProvider(ExternalProvider provider) async => '';
+
+  Stream<List<Rule>> watchOverrideRules() async* {
+    yield List.of(overrideRules);
+    yield* _rules.stream;
+  }
+
+  void _changed() {
+    _rules.add(List.of(overrideRules));
+    applies++;
+  }
 
   @override
-  Future<String> updateRuleProvider(ExternalProvider provider) async => '';
+  Future<String?> saveOverrideRule(int profileId, Rule rule) async {
+    final error = overrideRefusal;
+    if (error != null) return error;
+    final at = overrideRules.indexWhere((r) => r.id == rule.id);
+    if (at == -1) {
+      overrideRules = [...overrideRules, rule];
+    } else {
+      overrideRules = List.of(overrideRules)..[at] = rule;
+    }
+    _changed();
+    return null;
+  }
+
+  @override
+  Future<void> deleteOverrideRules(int profileId, List<int> ruleIds) async {
+    overrideRules = [
+      for (final r in overrideRules)
+        if (!ruleIds.contains(r.id)) r,
+    ];
+    _changed();
+  }
+
+  @override
+  Future<void> restoreOverrideRules(
+    int profileId,
+    List<({Rule rule, int index})> rules,
+  ) async {
+    final next = List.of(overrideRules);
+    for (final r in List.of(rules)..sort((a, b) => a.index - b.index)) {
+      next.insert(r.index.clamp(0, next.length), r.rule);
+    }
+    overrideRules = next;
+    _changed();
+  }
+
+  @override
+  Future<void> placeOverrideRule(int profileId, int ruleId, int index) async {
+    final next = List.of(overrideRules);
+    final from = next.indexWhere((r) => r.id == ruleId);
+    if (from == -1) return;
+    next.insert(index.clamp(0, next.length - 1), next.removeAt(from));
+    overrideRules = next;
+    _changed();
+  }
+
+  @override
+  Future<void> setGlobalRuleEnabled(
+    int profileId,
+    int ruleId,
+    bool enabled,
+  ) async {
+    enabled ? disabledRules.remove(ruleId) : disabledRules.add(ruleId);
+    applies++;
+  }
+
+  @override
+  Future<void> applyOverride(int profileId) async => applies++;
 }
 
 const sampleProfileId = 7;

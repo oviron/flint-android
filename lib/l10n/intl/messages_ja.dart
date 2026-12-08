@@ -432,9 +432,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBCopied": MessageLookupByLibrary.simpleMessage("コピーしました"),
     "edBCopy": MessageLookupByLibrary.simpleMessage("コピー"),
     "edBCoreRefused": m15,
-    "edBCoreRefusedTitle": MessageLookupByLibrary.simpleMessage(
-      "コアが変更を受け付けませんでした",
-    ),
     "edBCreateGroup": MessageLookupByLibrary.simpleMessage("グループを作成"),
     "edBDelete": MessageLookupByLibrary.simpleMessage("削除"),
     "edBDeleteActiveProfileText": m16,
@@ -580,6 +577,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBNodesSearchHint": MessageLookupByLibrary.simpleMessage("ノードを検索"),
     "edBNodesTitle": MessageLookupByLibrary.simpleMessage("ノード"),
     "edBNoneYet": MessageLookupByLibrary.simpleMessage("まだありません"),
+    "edBNotSavedTitle": MessageLookupByLibrary.simpleMessage("保存されていません"),
     "edBNotSet": MessageLookupByLibrary.simpleMessage("未設定"),
     "edBNotUsed": MessageLookupByLibrary.simpleMessage("まだ使われていません"),
     "edBNothingFound": MessageLookupByLibrary.simpleMessage("見つかりません"),

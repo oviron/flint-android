@@ -509,9 +509,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBCopied": MessageLookupByLibrary.simpleMessage("Скопировано"),
     "edBCopy": MessageLookupByLibrary.simpleMessage("Копировать"),
     "edBCoreRefused": m15,
-    "edBCoreRefusedTitle": MessageLookupByLibrary.simpleMessage(
-      "Ядро не приняло изменения",
-    ),
     "edBCreateGroup": MessageLookupByLibrary.simpleMessage("Создать группу"),
     "edBDelete": MessageLookupByLibrary.simpleMessage("Удалить"),
     "edBDeleteActiveProfileText": m16,
@@ -683,6 +680,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBNodesSearchHint": MessageLookupByLibrary.simpleMessage("Поиск узлов"),
     "edBNodesTitle": MessageLookupByLibrary.simpleMessage("Узлы"),
     "edBNoneYet": MessageLookupByLibrary.simpleMessage("пока нет"),
+    "edBNotSavedTitle": MessageLookupByLibrary.simpleMessage("Не сохранено"),
     "edBNotSet": MessageLookupByLibrary.simpleMessage("не задано"),
     "edBNotUsed": MessageLookupByLibrary.simpleMessage("Пока не используется"),
     "edBNothingFound": MessageLookupByLibrary.simpleMessage(

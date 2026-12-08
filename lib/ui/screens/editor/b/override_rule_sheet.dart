@@ -2,8 +2,10 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/clash_config.dart';
 import 'package:flint/profile_routing/override_targets.dart';
+import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/rule_input.dart';
 import 'package:flint/ui/iskra/iskra.dart';
+import 'package:flint/ui/screens/editor/b/common.dart';
 import 'package:flutter/material.dart';
 
 /// A rule type in words («Суффикс домена»), or its mihomo name.
@@ -48,25 +50,32 @@ String overrideTargetLabel(AppLocalizations l10n, String target) =>
 
 /// «Новое правило» for the override: the value picks its type, which can
 /// be changed; «Куда» is a chip. «Через VPN» is offered when the profile
-/// has a group to resolve it to. Returns the saved rule or null.
+/// has a group to resolve it to. [onSave] stores the rule and returns the
+/// core's refusal, shown in the sheet, or null; returns the saved rule.
 Future<Rule?> showOverrideRuleSheet(
   BuildContext context, {
   Rule? rule,
   required bool hasGroups,
+  required Future<String?> Function(Rule rule) onSave,
 }) {
   final l10n = AppLocalizations.of(context);
   return showIskraSheet<Rule>(
     context: context,
     title: rule == null ? l10n.edBRuleNew : l10n.edBRuleEdit,
-    builder: (_) => _RuleForm(rule: rule, hasGroups: hasGroups),
+    builder: (_) => _RuleForm(rule: rule, hasGroups: hasGroups, onSave: onSave),
   );
 }
 
 class _RuleForm extends StatefulWidget {
   final Rule? rule;
   final bool hasGroups;
+  final Future<String?> Function(Rule rule) onSave;
 
-  const _RuleForm({required this.rule, required this.hasGroups});
+  const _RuleForm({
+    required this.rule,
+    required this.hasGroups,
+    required this.onSave,
+  });
 
   @override
   State<_RuleForm> createState() => _RuleFormState();
@@ -81,6 +90,7 @@ class _RuleFormState extends State<_RuleForm> {
   late String _target;
   bool _noResolve = false;
   bool _src = false;
+  bool _busy = false;
   String? _error;
 
   @override
@@ -120,51 +130,46 @@ class _RuleFormState extends State<_RuleForm> {
     });
   }
 
-  void _pickType(AppLocalizations l10n) {
+  // A sheet of its own: a page inside this sheet would rebuild the form
+  // and lose what was typed.
+  Future<void> _pickType(AppLocalizations l10n) async {
     final ordered = [
       ..._alternatives,
       for (final a in RuleAction.addedRuleActions)
         if (!_alternatives.contains(a)) a,
     ];
-    IskraSheet.of(context).push(
-      IskraSheetPage(
-        title: l10n.edBRuleType,
-        builder: (page) => IskraCardList(
-          children: [
-            for (final a in ordered)
-              IskraRow(
-                title: ruleTypeLabel(l10n, a),
-                subtitle: a.value,
-                selected: a == _type,
-                trailing: IskraTrailing.radio(a == _type),
-                onTap: () {
-                  setState(() {
-                    _type = a;
-                    _typePicked = true;
-                    _error = null;
-                  });
-                  IskraSheet.of(page).pop<void>();
-                },
-              ),
-          ],
-        ),
-      ),
+    final picked = await showChoiceSheet<RuleAction>(
+      context,
+      title: l10n.edBRuleType,
+      options: [for (final a in ordered) (a, ruleTypeLabel(l10n, a))],
+      selected: _type,
     );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _type = picked;
+      _typePicked = true;
+      _error = null;
+    });
   }
 
-  void _save(AppLocalizations l10n) {
+  Future<void> _save(AppLocalizations l10n) async {
     final type = _type;
     final raw = _value.text.trim();
     if (type == null || raw.isEmpty) {
       setState(() => _error = l10n.edBRuleBadValue);
       return;
     }
-    // A SUB-RULE condition carries commas of its own and is kept as typed;
-    // anything else must fit its type, a URL being read for its host.
+    // A SUB-RULE condition and a composite carry commas of their own and are
+    // kept as typed (a composite must parse); anything else must fit its
+    // type, a pasted URL being read for its host.
     final value = switch (type) {
       RuleAction.SUB_RULE => raw,
+      RuleAction.AND || RuleAction.OR || RuleAction.NOT =>
+        RoutingRule.parse('${type.value},$raw,DIRECT') is LogicalRule
+            ? raw
+            : null,
       _ when !_typePicked && _guess.type == type => _guess.value,
-      _ => normalizeRuleValue(type, raw),
+      _ => normalizeRuleValue(type, _hostOf(raw)),
     };
     if (value == null || value.isEmpty) {
       setState(() => _error = l10n.edBRuleBadValue);
@@ -183,11 +188,27 @@ class _RuleFormState extends State<_RuleForm> {
       src: _src,
     );
     final rule = widget.rule;
-    Navigator.of(context).pop(
-      rule == null
-          ? Rule.value(parsed.value)
-          : rule.copyWith(value: parsed.value),
-    );
+    final saved = rule == null
+        ? Rule.value(parsed.value)
+        : rule.copyWith(value: parsed.value);
+    setState(() => _busy = true);
+    final error = await widget.onSave(saved);
+    if (!mounted) return;
+    if (error == null) {
+      Navigator.of(context).pop(saved);
+    } else {
+      setState(() {
+        _busy = false;
+        _error = l10n.edBCoreRefused(error);
+      });
+    }
+  }
+
+  // A pasted URL stands for its host.
+  String _hostOf(String raw) {
+    if (!raw.contains('://')) return raw;
+    final guess = classifyRuleInput(raw);
+    return guess.isValid ? guess.value : raw;
   }
 
   @override
@@ -261,7 +282,8 @@ class _RuleFormState extends State<_RuleForm> {
           label: l10n.actionSave,
           expand: true,
           large: true,
-          onPressed: () => _save(l10n),
+          busy: _busy,
+          onPressed: _busy ? null : () => _save(l10n),
         ),
       ],
     );

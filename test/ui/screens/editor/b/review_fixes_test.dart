@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:flint/profile_routing/group_spec.dart';
+import 'package:flint/ui/screens/editor/b/profile_edit_repo.dart';
 import 'package:flint/services/routing_model.dart';
+import 'package:flint/ui/screens/editor/b/node_form_screen.dart';
 import 'package:flint/ui/screens/editor/b/nodes_screen.dart';
 import 'package:flint/ui/screens/editor/b/yaml_screen.dart';
 import 'package:flutter/material.dart';
@@ -164,5 +168,88 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Ядро не приняло: duplicate proxy'), findsOneWidget);
     expect(find.text(link), findsOneWidget);
+  });
+
+  testWidgets('Дублировать works on the profile as it is now', (tester) async {
+    final repo = FakeProfileEditRepo();
+    await pumpEditorScreen(
+      tester,
+      const NodesScreen(profileId: sampleProfileId),
+      repo: repo,
+    );
+    // A subscription update adds a node while the screen shows the old list.
+    repo.yaml = repo.yaml.replaceFirst(
+      'proxy-providers:',
+      '  - {name: fresh, type: ss, server: f.example.com, port: 1, '
+          'cipher: aes-128-gcm, password: p}\nproxy-providers:',
+    );
+    await tester.tap(find.byTooltip('Дублировать ru-up'));
+    await tester.pumpAndSettle();
+    expect(
+      repo.model.servers.map((s) => s.name),
+      containsAll(['fresh', 'ru-up-2']),
+    );
+  });
+
+  test('undo waits for a write in progress and then keeps it', () async {
+    final repo = FakeProfileEditRepo();
+    final dup = await editModel(repo, sampleProfileId, (m) {
+      return m.copyWith(servers: [...m.servers.take(1)], groups: m.groups);
+    });
+    expect(dup.written, isTrue);
+    // Another edit is being written when undo comes in.
+    repo.gate = Completer<void>();
+    final other = repo.edit(
+      sampleProfileId,
+      (yaml) => yaml.replaceFirst('mode: rule', 'mode: global'),
+    );
+    final undo = repo.restore(
+      sampleProfileId,
+      expected: dup.after,
+      previous: dup.before,
+    );
+    repo.gate!.complete();
+    await other;
+    expect((await undo).changed, isTrue);
+    expect(repo.yaml, contains('mode: global'));
+  });
+
+  testWidgets('the profile YAML is not saved over a file changed meanwhile', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo();
+    await pumpEditorScreen(
+      tester,
+      const ProfileYamlScreen(profileId: sampleProfileId),
+      repo: repo,
+    );
+    repo.yaml = 'mode: rule\nupdated: true\n';
+    tester.widget<CodeEditor>(find.byType(CodeEditor)).controller!.text =
+        'mode: direct\n';
+    await tester.pump();
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(repo.yaml, 'mode: rule\nupdated: true\n');
+    expect(
+      find.text(
+        'Профиль изменился, пока шло сохранение. Откройте его заново и '
+        'повторите правку',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a refused node save stays on the form', (tester) async {
+    final repo = FakeProfileEditRepo()..refusal = 'bad port';
+    await pumpEditorScreen(
+      tester,
+      const NodeFormScreen(profileId: sampleProfileId, nodeName: 'ru-up'),
+      repo: repo,
+    );
+    await tester.tap(find.text('Сохранить'));
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('Не сохранено'), findsOneWidget);
+    expect(find.text('Ядро не приняло: bad port'), findsWidgets);
   });
 }

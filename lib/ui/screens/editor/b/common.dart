@@ -26,6 +26,27 @@ void showCoreRefusal(BuildContext context, String error) {
   );
 }
 
+/// Tells why an edit was not written: the core's refusal or the reason the
+/// change itself gave.
+void showEditRefusal(BuildContext context, ProfileEdit edit) {
+  final error = edit.error;
+  if (error == null) return;
+  if (edit.byCore) return showCoreRefusal(context, error);
+  showIskraToast(
+    context,
+    error,
+    icon: IskraIcons.warning,
+    tone: IskraTone.warn,
+  );
+}
+
+/// The reason an edit was not written, for a form to keep on screen.
+String? editRefusalText(AppLocalizations l10n, ProfileEdit edit) {
+  final error = edit.error;
+  if (error == null) return null;
+  return edit.byCore ? l10n.edBCoreRefused(error) : error;
+}
+
 /// «Через VPN», «Мимо VPN», «Блок» or the scenario's name.
 String destinationLabel(AppLocalizations l10n, Destination d) => switch (d) {
   ToVpn() => l10n.routeViaVpn,
@@ -199,42 +220,48 @@ class EditorLoading extends StatelessWidget {
   }
 }
 
-/// Writes [next] and offers «Отменить». Undo puts the file back as it was
-/// before, but only while nothing else changed it since (a subscription
-/// update, another screen): otherwise it says so and keeps the newer file.
-/// [onUndone] runs after a successful undo. Works after the screen is gone.
+/// Applies [change] to the profile as it is now and offers «Отменить».
+/// Undo puts the file back as it was before, but only while nothing else
+/// changed it since (a subscription update, another screen): otherwise it
+/// says so and keeps the newer file. [onUndone] runs after a successful
+/// undo. Works after the screen is gone. True when something was written.
 Future<bool> writeUndoable(
   BuildContext context,
   ProfileEditRepo repo,
-  int profileId,
-  RoutingModel next, {
-  required String message,
+  int profileId, {
+  required RoutingModel? Function(RoutingModel model) change,
+  required String Function() message,
   VoidCallback? onUndone,
 }) async {
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
-  final before = await repo.readYaml(profileId);
-  final error = await repo.writeModel(profileId, next);
-  if (error != null) {
-    if (context.mounted) showCoreRefusal(context, error);
+  final result = await editModel(repo, profileId, change);
+  if (result.error != null) {
+    if (context.mounted) showEditRefusal(context, result);
     return false;
   }
-  final after = await repo.readYaml(profileId);
+  if (!result.written) return false;
   if (!context.mounted) return true;
   showUndoSnackBar(
     context,
-    message: message,
+    message: message(),
     onUndo: () async {
-      final now = await repo.readYaml(profileId);
-      final failure = now != after
+      final undone = await repo.restore(
+        profileId,
+        expected: result.after,
+        previous: result.before,
+      );
+      final failure = undone.changed
           ? l10n.edBUndoConflict
-          : await repo.writeYaml(profileId, before);
+          : undone.error == null
+          ? null
+          : l10n.edBCoreRefused(undone.error!);
       if (failure == null) {
         onUndone?.call();
       } else if (context.mounted) {
         showIskraToast(
           context,
-          now != after ? failure : l10n.edBCoreRefused(failure),
+          failure,
           icon: IskraIcons.warning,
           tone: IskraTone.warn,
         );
@@ -300,12 +327,47 @@ Future<bool> deleteFromProfile(
     );
     return false;
   }
+  // Checked again on the profile as it is at write time.
   return writeUndoable(
     context,
     repo,
     profileId,
-    next,
-    message: l10n.edBDeleted(name),
+    change: (current) {
+      if (current.isReferencedByRule(name) ||
+          current.isReferencedByProxyChain(name)) {
+        throw EditRefused(l10n.routingDeleteInUse);
+      }
+      final after = group
+          ? current.removeGroup(name)
+          : current.removeServer(name);
+      if (leavesProfileEmpty(current, after)) {
+        throw EditRefused(l10n.edBBlockedLast);
+      }
+      return after;
+    },
+    message: () => l10n.edBDeleted(name),
     onUndone: onUndone,
   );
+}
+
+/// Why the last save of a form was refused, kept over the form until the
+/// next save, so the reason does not leave with a toast.
+class SaveErrorCard extends StatelessWidget {
+  final String? error;
+
+  const SaveErrorCard(this.error, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = error;
+    if (text == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: IskraSpace.s3),
+      child: EventCard(
+        kind: EventKind.error,
+        title: AppLocalizations.of(context).edBNotSavedTitle,
+        text: text,
+      ),
+    );
+  }
 }

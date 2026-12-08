@@ -41,6 +41,7 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
   bool _dirty = false;
   bool _saving = false;
   bool _refreshing = false;
+  String? _saveError;
   final _errors = <String, String>{};
 
   ProfileEditRepo get _repo => ref.read(profileEditRepoProvider);
@@ -139,17 +140,30 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
           : null,
       payload: link ? const [] : _payload,
     );
-    setState(() => _saving = true);
-    final error = await _repo.writeYaml(
-      widget.profileId,
-      saveListYaml(yaml, list, originalId: original?.id),
-    );
+    setState(() {
+      _saving = true;
+      _saveError = null;
+    });
+    final originalId = original?.id;
+    // Saved onto the profile as it is at write time; a rename is checked
+    // against it again.
+    final result = await _repo.edit(widget.profileId, (current) {
+      if (originalId != null && id != originalId) {
+        if (RoutingModel.fromYaml(current).lists.any((l) => l.id == id)) {
+          throw EditRefused(l10n.edBErrNameTaken);
+        }
+        if (listRenameBlocker(current, originalId) != null) {
+          throw EditRefused(l10n.routingDeleteInUse);
+        }
+      }
+      return saveListYaml(current, list, originalId: originalId);
+    });
     if (!mounted) return false;
-    setState(() => _saving = false);
-    if (error != null) {
-      showCoreRefusal(context, error);
-      return false;
-    }
+    setState(() {
+      _saving = false;
+      _saveError = editRefusalText(l10n, result);
+    });
+    if (result.error != null) return false;
     showIskraToast(context, l10n.edBSaved);
     Navigator.of(context).pop();
     return true;
@@ -170,14 +184,12 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
       danger: true,
     );
     if (!ok || !mounted) return;
-    final current = await _repo.readModel(widget.profileId);
-    if (!mounted) return;
     final deleted = await writeUndoable(
       context,
       _repo,
       widget.profileId,
-      current.removeList(original.id),
-      message: l10n.edBDeleted(original.name),
+      change: (current) => current.removeList(original.id),
+      message: () => l10n.edBDeleted(original.name),
     );
     if (deleted && mounted) Navigator.of(context).pop();
   }
@@ -278,6 +290,7 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
         IskraSpace.s6,
       ),
       children: [
+        SaveErrorCard(_saveError),
         IskraTextField(
           label: l10n.edBFieldName,
           controller: _name,
