@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:flint/common/future.dart';
+import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/providers/profile_refusal.dart';
 import 'package:flint/providers/providers.dart';
@@ -77,6 +81,54 @@ void main() {
       expect((back as ApplyRollback).keep, 1);
     });
   });
+
+  // Before: the group check ran after the queue, so an overlapping apply
+  // could feed it its groups and B could be recorded as the last good one.
+  test(
+    'two overlapping applies run config, check and verdict in turn',
+    () async {
+      final queue = SerialQueue();
+      final steps = <String>[];
+      final checkA = Completer<void>();
+      ApplyOutcome done(int? id, String? failure) {
+        steps.add('finish $id ${failure ?? 'ok'}');
+        return const ApplyDone();
+      }
+
+      final a = applyInTurn(
+        queue,
+        setup: (onProfile) async {
+          onProfile(2);
+          steps.add('setup 2');
+        },
+        check: () async {
+          await checkA.future;
+          throw 'no proxy';
+        },
+        finish: done,
+      );
+      final b = applyInTurn(
+        queue,
+        setup: (onProfile) async {
+          onProfile(3);
+          steps.add('setup 3');
+        },
+        check: () async => steps.add('check 3'),
+        finish: done,
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(steps, ['setup 2']);
+      checkA.complete();
+      await Future.wait([a, b]);
+      expect(steps, [
+        'setup 2',
+        'finish 2 no proxy',
+        'setup 3',
+        'check 3',
+        'finish 3 ok',
+      ]);
+    },
+  );
 
   testWidgets('the sheet says «Применяем…» while the switch applies', (
     tester,

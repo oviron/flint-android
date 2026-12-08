@@ -159,44 +159,40 @@ extension SetupControllerExt on AppController {
     if (!force && !await needSetup()) {
       return true;
     }
-    // The setup queue reads the profile when its turn comes; that one is
-    // the attempt, not the one selected when the apply was asked for.
-    int? attempted = _ref.read(currentProfileIdProvider);
-    Object? failure;
-    final res = await loadingRun<bool>(
-      () async {
-        try {
-          await _setupConfig(onConfigApplied, (id) => attempted = id);
+    final outcome = await loadingRun<ApplyOutcome>(
+      () => applyInTurn(
+        globalState.setupQueue,
+        setup: (onProfile) => _setupConfig(onConfigApplied, onProfile),
+        check: () async {
           await updateGroups();
           await updateProviders();
           _checkHasProxy(_ref.read(groupsProvider));
-          return true;
-        } catch (e) {
-          failure = e;
-          return false;
-        }
-      },
+        },
+        finish: (attempted, failure) {
+          _ref.read(profileApplyResultProvider.notifier).put((
+            profileId: attempted,
+            failure: failure,
+          ));
+          return _ref
+              .read(profileSwitchGuardProvider)
+              .finish(
+                attempted: attempted,
+                current: _ref.read(currentProfileIdProvider),
+                failure: failure,
+                profileIds: _ref.read(profilesProvider).map((p) => p.id),
+              );
+        },
+      ),
       silence: true,
       tag: !silence ? LoadingTag.proxies : null,
     );
-    final reason = res == true ? null : failure?.toString() ?? '';
-    _ref.read(profileApplyResultProvider.notifier).put((
-      profileId: attempted,
-      failure: reason,
-    ));
-    final profiles = _ref.read(profilesProvider);
-    final outcome = _ref
-        .read(profileSwitchGuardProvider)
-        .finish(
-          attempted: attempted,
-          current: _ref.read(currentProfileIdProvider),
-          failure: reason,
-          profileIds: profiles.map((p) => p.id),
-        );
+    if (outcome == null) return false;
     switch (outcome) {
       case ApplyDone(:final refusal):
         if (refusal != null) {
-          final kept = profiles.getProfile(refusal.kept)?.realLabel ?? '';
+          final kept =
+              _ref.read(profilesProvider).getProfile(refusal.kept)?.realLabel ??
+              '';
           _ref
               .read(profileRefusalProvider.notifier)
               .report(ProfileRefusal(reason: refusal.reason, kept: kept));
@@ -614,3 +610,25 @@ extension SetupControllerExt on AppController {
     }
   }
 }
+
+/// One apply in its turn: the config, the check of the groups it produced
+/// and the verdict on it run as one step of [queue]. An overlapping apply
+/// can neither see this one's groups nor record its result first. [setup]
+/// reports the profile it applies through its callback, also when it then
+/// fails.
+Future<ApplyOutcome> applyInTurn(
+  SerialQueue queue, {
+  required Future<void> Function(void Function(int? profileId) onProfile) setup,
+  required Future<void> Function() check,
+  required ApplyOutcome Function(int? attempted, String? failure) finish,
+}) => queue.run(() async {
+  int? attempted;
+  String? failure;
+  try {
+    await setup((id) => attempted = id);
+    await check();
+  } catch (e) {
+    failure = e.toString();
+  }
+  return finish(attempted, failure);
+});
