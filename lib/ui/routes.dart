@@ -33,7 +33,8 @@ abstract final class IskraRoutes {
   static void openDiagnostics(BuildContext context) =>
       appController.toPage(PageLabel.connections);
 
-  /// The external IP and its quality. Owned by group 6.
+  /// The external IP and its quality. Owned by group 6: its Diagnostics
+  /// check card replaces this destination.
   static Future<void> openIpCheck(BuildContext context, String ip) =>
       showIpQualitySheet(context, ip: ip);
 
