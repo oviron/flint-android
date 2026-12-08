@@ -99,18 +99,36 @@ String sniffPortsLabel(List<String> ports) =>
 /// The protocols the sniffer screen lists, in order.
 const sniffProtocols = ['HTTP', 'TLS', 'QUIC'];
 
-/// Turns one protocol of the sniffer on (with its default ports) or off.
-Sniffer toggleSniffProtocol(Sniffer sniffer, String protocol, bool on) {
-  final sniff = {...sniffer.sniff};
-  if (on) {
-    sniff[protocol] =
-        sniffer.sniff[protocol] ??
-        defaultSniff[protocol] ??
-        const SnifferConfig();
-  } else {
-    sniff.remove(protocol);
+/// Whether a protocol of the sniffer is switched on.
+bool sniffProtocolOn(SnifferSettings settings, String protocol) =>
+    settings.config.sniff.containsKey(protocol) &&
+    !settings.offProtocols.contains(protocol);
+
+/// Switches one protocol of the sniffer on or off. Off keeps its ports, so
+/// switching it back on brings them back; a protocol never set gets its
+/// defaults.
+SnifferSettings toggleSniffProtocol(
+  SnifferSettings settings,
+  String protocol,
+  bool on,
+) {
+  final sniff = settings.config.sniff;
+  if (!on) {
+    return settings.copyWith(
+      offProtocols: {...settings.offProtocols, protocol},
+    );
   }
-  return sniffer.copyWith(sniff: sniff);
+  return settings.copyWith(
+    config: sniff.containsKey(protocol)
+        ? settings.config
+        : settings.config.copyWith(
+            sniff: {
+              ...sniff,
+              protocol: defaultSniff[protocol] ?? const SnifferConfig(),
+            },
+          ),
+    offProtocols: {...settings.offProtocols}..remove(protocol),
+  );
 }
 
 /// The `sniffer:` block of a profile YAML: absent, on, or written but off.

@@ -333,10 +333,9 @@ void main() {
       expect(find.text('Ports 80, 8080–8880 · rewrite the address'), findsOne);
       await tester.tap(find.byType(IskraSwitch).at(3));
       await tester.pumpAndSettle();
-      expect(
-        container.read(patchClashConfigProvider).sniffer.config.sniff.keys,
-        ['HTTP', 'TLS'],
-      );
+      expect(container.read(patchClashConfigProvider).sniffer.offProtocols, {
+        'QUIC',
+      });
 
       await tester.tap(find.text('TLS'));
       await tester.pumpAndSettle();

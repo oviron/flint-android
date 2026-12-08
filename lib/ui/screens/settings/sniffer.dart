@@ -132,6 +132,7 @@ class SnifferView extends ConsumerWidget {
               _ProtocolRow(
                 protocol: protocol,
                 config: sniffer.sniff[protocol],
+                on: sniffProtocolOn(settings, protocol),
                 onEdit: () => _editPorts(
                   context,
                   ref,
@@ -140,10 +141,8 @@ class SnifferView extends ConsumerWidget {
                       defaultSniff[protocol] ??
                       const SnifferConfig(),
                 ),
-                onToggle: (v) => _updateConfig(
-                  ref,
-                  (s) => toggleSniffProtocol(s, protocol, v),
-                ),
+                onToggle: (v) =>
+                    _update(ref, (s) => toggleSniffProtocol(s, protocol, v)),
               ),
           ],
         ),
@@ -193,12 +192,16 @@ String snifferMoreSummary(AppLocalizations l, Sniffer s) {
 class _ProtocolRow extends StatelessWidget {
   final String protocol;
   final SnifferConfig? config;
+
+  /// Switched on; when off, [config] keeps its ports for later.
+  final bool on;
   final VoidCallback onEdit;
   final ValueChanged<bool> onToggle;
 
   const _ProtocolRow({
     required this.protocol,
     required this.config,
+    required this.on,
     required this.onEdit,
     required this.onToggle,
   });
@@ -218,10 +221,10 @@ class _ProtocolRow extends StatelessWidget {
         Expanded(
           child: Semantics(
             button: true,
-            enabled: config != null,
+            enabled: on,
             label: l.setSnifferPortsEdit(protocol),
             child: InkWell(
-              onTap: config == null ? null : onEdit,
+              onTap: on ? onEdit : null,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: IskraSize.row),
                 child: Padding(
@@ -257,14 +260,14 @@ class _ProtocolRow extends StatelessWidget {
         // A 48 dp target around the 32 dp switch.
         GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () => onToggle(config == null),
+          onTap: () => onToggle(!on),
           child: Padding(
             padding: const EdgeInsets.only(right: 16),
             child: SizedBox(
               height: IskraSize.touch,
               child: Center(
                 child: IskraSwitch(
-                  value: config != null,
+                  value: on,
                   onChanged: onToggle,
                   semanticLabel: protocol,
                 ),

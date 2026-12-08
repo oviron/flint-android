@@ -194,6 +194,20 @@ tun:
       },
     );
 
+    test('a protocol switched off does not reach the core', () async {
+      final config = await _build(
+        {'mode': 'rule'},
+        realPatchConfig: ClashConfig.fromJson({
+          'sniffer': {
+            'policy': 'replace',
+            'off-protocols': ['QUIC'],
+          },
+        }),
+      );
+      final sniff = (config['sniffer'] as Map<String, dynamic>)['sniff'] as Map;
+      expect(sniff.keys, unorderedEquals(['HTTP', 'TLS']));
+    });
+
     test('disabled leaves a present or absent profile sniffer alone', () async {
       final disabled = ClashConfig.fromJson({
         'sniffer': {

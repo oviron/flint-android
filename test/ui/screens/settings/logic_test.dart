@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
@@ -95,12 +97,34 @@ void main() {
       expect(sniffPortsLabel(['80', '8080-8880']), '80, 8080–8880');
     });
 
-    test('a protocol is switched off and back on with its defaults', () {
-      const sniffer = Sniffer();
-      final off = toggleSniffProtocol(sniffer, 'QUIC', false);
-      expect(off.sniff.keys, ['HTTP', 'TLS']);
-      final on = toggleSniffProtocol(off, 'QUIC', true);
-      expect(on.sniff['QUIC'], defaultSniff['QUIC']);
+    test('a protocol switched off keeps its ports for later', () {
+      final custom = const SnifferSettings().copyWith.config(
+        sniff: {
+          ...defaultSniff,
+          'TLS': const SnifferConfig(ports: ['9443']),
+        },
+      );
+      final off = toggleSniffProtocol(custom, 'TLS', false);
+      expect(sniffProtocolOn(off, 'TLS'), isFalse);
+      expect(off.toCoreJson()['sniff'], isNot(contains('TLS')));
+      final on = toggleSniffProtocol(off, 'TLS', true);
+      expect(sniffProtocolOn(on, 'TLS'), isTrue);
+      expect(on.config.sniff['TLS']!.ports, ['9443']);
+      expect(on.toCoreJson()['sniff'], contains('TLS'));
+    });
+
+    test('a protocol never set comes on with its defaults', () {
+      final settings = const SnifferSettings().copyWith.config(sniff: {});
+      final on = toggleSniffProtocol(settings, 'QUIC', true);
+      expect(on.config.sniff['QUIC'], defaultSniff['QUIC']);
+    });
+
+    test('switched-off protocols survive a save', () {
+      final off = toggleSniffProtocol(const SnifferSettings(), 'QUIC', false);
+      final saved = SnifferSettings.fromJson(
+        jsonDecode(jsonEncode(off.toJson())) as Map<String, dynamic>,
+      );
+      expect(saved.offProtocols, {'QUIC'});
     });
   });
 

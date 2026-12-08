@@ -1206,7 +1206,9 @@ as bool?,
 /// @nodoc
 mixin _$SnifferSettings {
 
-@JsonKey(unknownEnumValue: SnifferPolicy.keepProfile) SnifferPolicy get policy; Sniffer get config;
+@JsonKey(unknownEnumValue: SnifferPolicy.keepProfile) SnifferPolicy get policy; Sniffer get config;// Protocols switched off on the sniffer screen. Their ports stay in
+// [config] so switching one back on restores them.
+@JsonKey(name: 'off-protocols') Set<String> get offProtocols;
 /// Create a copy of SnifferSettings
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1219,16 +1221,16 @@ $SnifferSettingsCopyWith<SnifferSettings> get copyWith => _$SnifferSettingsCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SnifferSettings&&(identical(other.policy, policy) || other.policy == policy)&&(identical(other.config, config) || other.config == config));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SnifferSettings&&(identical(other.policy, policy) || other.policy == policy)&&(identical(other.config, config) || other.config == config)&&const DeepCollectionEquality().equals(other.offProtocols, offProtocols));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,policy,config);
+int get hashCode => Object.hash(runtimeType,policy,config,const DeepCollectionEquality().hash(offProtocols));
 
 @override
 String toString() {
-  return 'SnifferSettings(policy: $policy, config: $config)';
+  return 'SnifferSettings(policy: $policy, config: $config, offProtocols: $offProtocols)';
 }
 
 
@@ -1239,7 +1241,7 @@ abstract mixin class $SnifferSettingsCopyWith<$Res>  {
   factory $SnifferSettingsCopyWith(SnifferSettings value, $Res Function(SnifferSettings) _then) = _$SnifferSettingsCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(unknownEnumValue: SnifferPolicy.keepProfile) SnifferPolicy policy, Sniffer config
+@JsonKey(unknownEnumValue: SnifferPolicy.keepProfile) SnifferPolicy policy, Sniffer config,@JsonKey(name: 'off-protocols') Set<String> offProtocols
 });
 
 
@@ -1256,11 +1258,12 @@ class _$SnifferSettingsCopyWithImpl<$Res>
 
 /// Create a copy of SnifferSettings
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? policy = null,Object? config = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? policy = null,Object? config = null,Object? offProtocols = null,}) {
   return _then(_self.copyWith(
 policy: null == policy ? _self.policy : policy // ignore: cast_nullable_to_non_nullable
 as SnifferPolicy,config: null == config ? _self.config : config // ignore: cast_nullable_to_non_nullable
-as Sniffer,
+as Sniffer,offProtocols: null == offProtocols ? _self.offProtocols : offProtocols // ignore: cast_nullable_to_non_nullable
+as Set<String>,
   ));
 }
 /// Create a copy of SnifferSettings
@@ -1354,10 +1357,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(unknownEnumValue: SnifferPolicy.keepProfile)  SnifferPolicy policy,  Sniffer config)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(unknownEnumValue: SnifferPolicy.keepProfile)  SnifferPolicy policy,  Sniffer config, @JsonKey(name: 'off-protocols')  Set<String> offProtocols)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SnifferSettings() when $default != null:
-return $default(_that.policy,_that.config);case _:
+return $default(_that.policy,_that.config,_that.offProtocols);case _:
   return orElse();
 
 }
@@ -1375,10 +1378,10 @@ return $default(_that.policy,_that.config);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(unknownEnumValue: SnifferPolicy.keepProfile)  SnifferPolicy policy,  Sniffer config)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(unknownEnumValue: SnifferPolicy.keepProfile)  SnifferPolicy policy,  Sniffer config, @JsonKey(name: 'off-protocols')  Set<String> offProtocols)  $default,) {final _that = this;
 switch (_that) {
 case _SnifferSettings():
-return $default(_that.policy,_that.config);case _:
+return $default(_that.policy,_that.config,_that.offProtocols);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1395,10 +1398,10 @@ return $default(_that.policy,_that.config);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(unknownEnumValue: SnifferPolicy.keepProfile)  SnifferPolicy policy,  Sniffer config)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(unknownEnumValue: SnifferPolicy.keepProfile)  SnifferPolicy policy,  Sniffer config, @JsonKey(name: 'off-protocols')  Set<String> offProtocols)?  $default,) {final _that = this;
 switch (_that) {
 case _SnifferSettings() when $default != null:
-return $default(_that.policy,_that.config);case _:
+return $default(_that.policy,_that.config,_that.offProtocols);case _:
   return null;
 
 }
@@ -1410,11 +1413,22 @@ return $default(_that.policy,_that.config);case _:
 @JsonSerializable()
 
 class _SnifferSettings implements SnifferSettings {
-  const _SnifferSettings({@JsonKey(unknownEnumValue: SnifferPolicy.keepProfile) this.policy = SnifferPolicy.keepProfile, this.config = const Sniffer()});
+  const _SnifferSettings({@JsonKey(unknownEnumValue: SnifferPolicy.keepProfile) this.policy = SnifferPolicy.keepProfile, this.config = const Sniffer(), @JsonKey(name: 'off-protocols') final  Set<String> offProtocols = const {}}): _offProtocols = offProtocols;
   factory _SnifferSettings.fromJson(Map<String, dynamic> json) => _$SnifferSettingsFromJson(json);
 
 @override@JsonKey(unknownEnumValue: SnifferPolicy.keepProfile) final  SnifferPolicy policy;
 @override@JsonKey() final  Sniffer config;
+// Protocols switched off on the sniffer screen. Their ports stay in
+// [config] so switching one back on restores them.
+ final  Set<String> _offProtocols;
+// Protocols switched off on the sniffer screen. Their ports stay in
+// [config] so switching one back on restores them.
+@override@JsonKey(name: 'off-protocols') Set<String> get offProtocols {
+  if (_offProtocols is EqualUnmodifiableSetView) return _offProtocols;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableSetView(_offProtocols);
+}
+
 
 /// Create a copy of SnifferSettings
 /// with the given fields replaced by the non-null parameter values.
@@ -1429,16 +1443,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SnifferSettings&&(identical(other.policy, policy) || other.policy == policy)&&(identical(other.config, config) || other.config == config));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SnifferSettings&&(identical(other.policy, policy) || other.policy == policy)&&(identical(other.config, config) || other.config == config)&&const DeepCollectionEquality().equals(other._offProtocols, _offProtocols));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,policy,config);
+int get hashCode => Object.hash(runtimeType,policy,config,const DeepCollectionEquality().hash(_offProtocols));
 
 @override
 String toString() {
-  return 'SnifferSettings(policy: $policy, config: $config)';
+  return 'SnifferSettings(policy: $policy, config: $config, offProtocols: $offProtocols)';
 }
 
 
@@ -1449,7 +1463,7 @@ abstract mixin class _$SnifferSettingsCopyWith<$Res> implements $SnifferSettings
   factory _$SnifferSettingsCopyWith(_SnifferSettings value, $Res Function(_SnifferSettings) _then) = __$SnifferSettingsCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(unknownEnumValue: SnifferPolicy.keepProfile) SnifferPolicy policy, Sniffer config
+@JsonKey(unknownEnumValue: SnifferPolicy.keepProfile) SnifferPolicy policy, Sniffer config,@JsonKey(name: 'off-protocols') Set<String> offProtocols
 });
 
 
@@ -1466,11 +1480,12 @@ class __$SnifferSettingsCopyWithImpl<$Res>
 
 /// Create a copy of SnifferSettings
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? policy = null,Object? config = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? policy = null,Object? config = null,Object? offProtocols = null,}) {
   return _then(_SnifferSettings(
 policy: null == policy ? _self.policy : policy // ignore: cast_nullable_to_non_nullable
 as SnifferPolicy,config: null == config ? _self.config : config // ignore: cast_nullable_to_non_nullable
-as Sniffer,
+as Sniffer,offProtocols: null == offProtocols ? _self._offProtocols : offProtocols // ignore: cast_nullable_to_non_nullable
+as Set<String>,
   ));
 }
 

@@ -155,7 +155,7 @@ Future<Map<String, dynamic>> _makeRealProfileTask(
   if (snifferSettings.config.enable &&
       (snifferSettings.policy == SnifferPolicy.replace ||
           !rawConfig.containsKey('sniffer'))) {
-    rawConfig['sniffer'] = snifferSettings.config.toJson();
+    rawConfig['sniffer'] = snifferSettings.toCoreJson();
   }
   final sniffer = rawConfig['sniffer'];
   final sniff = sniffer is Map ? sniffer['sniff'] : null;

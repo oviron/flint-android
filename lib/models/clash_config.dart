@@ -186,10 +186,29 @@ abstract class SnifferSettings with _$SnifferSettings {
     @JsonKey(unknownEnumValue: SnifferPolicy.keepProfile)
     SnifferPolicy policy,
     @Default(Sniffer()) Sniffer config,
+    // Protocols switched off on the sniffer screen. Their ports stay in
+    // [config] so switching one back on restores them.
+    @Default({}) @JsonKey(name: 'off-protocols') Set<String> offProtocols,
   }) = _SnifferSettings;
 
   factory SnifferSettings.fromJson(Map<String, Object?> json) =>
       _$SnifferSettingsFromJson(json);
+}
+
+extension SnifferSettingsCore on SnifferSettings {
+  /// The `sniffer:` block for the core: [SnifferSettings.config] without the
+  /// protocols switched off.
+  Map<String, dynamic> toCoreJson() {
+    final json = config.toJson();
+    final sniff = json['sniff'];
+    if (sniff is Map && offProtocols.isNotEmpty) {
+      json['sniff'] = {
+        for (final e in sniff.entries)
+          if (!offProtocols.contains(e.key)) e.key: e.value,
+      };
+    }
+    return json;
+  }
 }
 
 @freezed
