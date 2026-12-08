@@ -1289,5 +1289,11 @@
     }
   },
   "edBErrRealityKey": "Reality の鍵は base64url の 43 文字です",
-  "edBErrShortId": "short-id は 16 桁までの偶数個の 16 進数です"
+  "edBErrShortId": "short-id は 16 桁までの偶数個の 16 進数です",
+  "edBCycle": "互いに循環して参照しています: {names}",
+  "@edBCycle": {
+    "placeholders": {
+      "names": {}
+    }
+  }
 }

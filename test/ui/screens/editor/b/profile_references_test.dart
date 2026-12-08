@@ -146,4 +146,70 @@ void main() {
     expect(listKindBlocker(config, 'nets', 'ipcidr'), isNull);
     expect(listKindBlocker({'dns': null}, 'sites', 'ipcidr'), isNull);
   });
+
+  group('circles', () {
+    Map<String, dynamic> groups(Map<String, List<String>> members) => {
+      'proxy-groups': [
+        for (final g in members.entries)
+          {'name': g.key, 'type': 'select', 'proxies': g.value},
+      ],
+    };
+
+    test('of groups are found at any depth', () {
+      expect(
+        firstCycle(
+          groups({
+            'A': ['B'],
+            'B': ['A'],
+          }),
+        ),
+        ['A', 'B', 'A'],
+      );
+      expect(
+        firstCycle(
+          groups({
+            'top': ['node', 'A'],
+            'A': ['node', 'B'],
+            'B': ['C'],
+            'C': ['DIRECT', 'A'],
+          }),
+        ),
+        ['A', 'B', 'C', 'A'],
+      );
+      expect(
+        firstCycle(
+          groups({
+            'A': ['A'],
+          }),
+        ),
+        ['A', 'A'],
+      );
+    });
+
+    test('are not groups that share a member', () {
+      expect(
+        firstCycle(
+          groups({
+            'top': ['A', 'B', 'C'],
+            'A': ['C'],
+            'B': ['C'],
+            'C': ['node'],
+          }),
+        ),
+        isNull,
+      );
+      expect(firstCycle({}), isNull);
+    });
+
+    test('of nodes dialing through each other are found', () {
+      Map<String, dynamic> nodes(String second) => {
+        'proxies': [
+          {'name': 'A', 'dialer-proxy': 'B'},
+          {'name': 'B', 'dialer-proxy': second},
+        ],
+      };
+      expect(firstCycle(nodes('A')), ['A', 'B', 'A']);
+      expect(firstCycle(nodes('DIRECT')), isNull);
+    });
+  });
 }

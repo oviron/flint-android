@@ -160,6 +160,12 @@ void main() {
         'в профиле нет ничего с именем «VNP»',
       ),
       (
+        'a circle of groups',
+        'proxies: [qde-xhttp], url',
+        'proxies: [qde-xhttp, VPN], url',
+        'ссылаются друг на друга по кругу: VPN → qde → VPN',
+      ),
+      (
         'a rule without a target',
         'MATCH,VPN',
         'MATCH,',

@@ -180,6 +180,45 @@ List<String> missingReferences(Map<dynamic, dynamic> config) {
   return out;
 }
 
+/// The first circle of names in [config], ending with the name it starts
+/// with, or null: groups that contain each other, at any depth, or nodes
+/// that dial through each other. The core refuses both on a start.
+List<String>? firstCycle(Map<dynamic, dynamic> config) {
+  Iterable<Map<dynamic, dynamic>> entries(String section) =>
+      (config[section] as List<Object?>? ?? const []).whereType();
+  return _cycleIn({
+        for (final g in entries('proxy-groups'))
+          '${g['name']}': [for (final m in g['proxies'] as List? ?? []) '$m'],
+      }) ??
+      _cycleIn({
+        for (final p in entries('proxies'))
+          if (p['dialer-proxy'] != null)
+            '${p['name']}': ['${p['dialer-proxy']}'],
+      });
+}
+
+List<String>? _cycleIn(Map<String, List<String>> links) {
+  final done = <String>{};
+  final path = <String>[];
+  List<String>? visit(String name) {
+    final at = path.indexOf(name);
+    if (at != -1) return [...path.skip(at), name];
+    if (done.contains(name)) return null;
+    path.add(name);
+    for (final next in links[name] ?? const <String>[]) {
+      if (visit(next) case final cycle?) return cycle;
+    }
+    path.removeLast();
+    done.add(name);
+    return null;
+  }
+
+  for (final name in links.keys) {
+    if (visit(name) case final cycle?) return cycle;
+  }
+  return null;
+}
+
 /// The first rule of the profile that names list [id] (in any form, see
 /// [ruleSetsIn]), else the DNS or sniffer setting that does, or null.
 BlockingUse? listUseIn(String yaml, String id) {

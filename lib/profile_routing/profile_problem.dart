@@ -37,6 +37,13 @@ class BadListKind extends ProfileProblem {
   const BadListKind(this.list, this.section);
 }
 
+class Cycle extends ProfileProblem {
+  /// The names around the circle, the first one again at the end.
+  final List<String> names;
+
+  const Cycle(this.names);
+}
+
 /// The first thing that keeps [config] from starting, or null.
 ProfileProblem? firstProfileProblem(Map<dynamic, dynamic> config) {
   if (firstBadRule(config) case final line?) return BadRule(line);
@@ -57,7 +64,9 @@ ProfileProblem? firstProfileProblem(Map<dynamic, dynamic> config) {
     }
   }
   final missing = missingReferences(config);
-  return missing.isEmpty ? null : MissingName(missing.first);
+  if (missing.isNotEmpty) return MissingName(missing.first);
+  final cycle = firstCycle(config);
+  return cycle == null ? null : Cycle(cycle);
 }
 
 String profileProblemText(AppLocalizations l10n, ProfileProblem problem) =>
@@ -73,6 +82,7 @@ String profileProblemText(AppLocalizations l10n, ProfileProblem problem) =>
         list,
         sectionLabel(section),
       ),
+      Cycle(:final names) => l10n.edBCycle(names.join(' → ')),
     };
 
 String nodeProblemText(AppLocalizations l10n, NodeProblem problem) =>

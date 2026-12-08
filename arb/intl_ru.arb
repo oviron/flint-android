@@ -1289,5 +1289,11 @@
     }
   },
   "edBErrRealityKey": "Ключ Reality — 43 символа base64url",
-  "edBErrShortId": "short-id — чётное число шестнадцатеричных цифр, до 16"
+  "edBErrShortId": "short-id — чётное число шестнадцатеричных цифр, до 16",
+  "edBCycle": "ссылаются друг на друга по кругу: {names}",
+  "@edBCycle": {
+    "placeholders": {
+      "names": {}
+    }
+  }
 }

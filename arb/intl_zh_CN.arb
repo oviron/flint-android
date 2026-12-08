@@ -1289,5 +1289,11 @@
     }
   },
   "edBErrRealityKey": "Reality 密钥应为 43 个 base64url 字符",
-  "edBErrShortId": "short-id 应为最多 16 位、偶数个十六进制数字"
+  "edBErrShortId": "short-id 应为最多 16 位、偶数个十六进制数字",
+  "edBCycle": "循环引用：{names}",
+  "@edBCycle": {
+    "placeholders": {
+      "names": {}
+    }
+  }
 }

@@ -110,6 +110,24 @@ RoutingModel saveGroup(RoutingModel m, ServerGroup group, {String? original}) {
   return next.copyWith(groups: List.of(next.groups)..[at] = group);
 }
 
+/// The groups that contain group [name], directly or through other groups:
+/// made a member of it, any of them would close a circle.
+Set<String> groupsContaining(RoutingModel m, String name) {
+  final out = <String>{};
+  void add(String inner) {
+    for (final g in m.groups) {
+      final members = switch (g) {
+        SmartGroup(:final members) => members,
+        RawGroup(:final spec) => spec.proxies,
+      };
+      if (members.contains(inner) && out.add(g.name)) add(g.name);
+    }
+  }
+
+  add(name);
+  return out;
+}
+
 /// Adds a copy of group [name] right after it.
 ({RoutingModel model, String name})? duplicateGroup(
   RoutingModel m,

@@ -250,11 +250,16 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
 
   Future<void> _addMember(AppLocalizations l10n, RoutingModel m) async {
     final self = _initial?.name;
+    final circular = self == null
+        ? const <String>{}
+        : groupsContaining(m, self);
     final options = <(String, String)>[
       for (final s in m.servers)
         if (s is NodeSource && !_members.contains(s.name)) (s.name, s.name),
       for (final g in m.groups)
-        if (g.name != self && !_members.contains(g.name))
+        if (g.name != self &&
+            !circular.contains(g.name) &&
+            !_members.contains(g.name))
           (g.name, '${g.name} · ${l10n.edBGroupMember}'),
     ];
     if (options.isEmpty) {

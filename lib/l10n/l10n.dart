@@ -8027,6 +8027,16 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `these refer to each other in a circle: {names}`
+  String edBCycle(Object names) {
+    return Intl.message(
+      'these refer to each other in a circle: $names',
+      name: 'edBCycle',
+      desc: '',
+      args: [names],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

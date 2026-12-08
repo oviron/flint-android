@@ -140,4 +140,54 @@ void main() {
     expect(games.name, 'games');
     expect(games.members, ['qde-xhttp', 'ru-up']);
   });
+
+  testWidgets('a group is not offered the groups it is in', (tester) async {
+    // VPN holds qde, and «outer», which the form does not model, holds VPN.
+    final repo = FakeProfileEditRepo(
+      sampleProfile.replaceFirst(
+        '  - {name: Blanc',
+        '  - {name: outer, type: load-balance, proxies: [VPN]}\n'
+            '  - {name: Blanc',
+      ),
+    );
+    await pumpEditorScreen(
+      tester,
+      const GroupFormScreen(profileId: sampleProfileId, groupName: 'qde'),
+      repo: repo,
+    );
+    await tester.tap(find.text('Добавить узел'));
+    await tester.pumpAndSettle();
+    expect(find.text('video · группа'), findsOneWidget);
+    expect(find.text('VPN · группа'), findsNothing);
+    expect(find.text('outer · группа'), findsNothing);
+  });
+
+  testWidgets('a circle closed elsewhere meanwhile is not saved', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo();
+    await pumpEditorScreen(
+      tester,
+      const GroupFormScreen(profileId: sampleProfileId, groupName: 'qde'),
+      repo: repo,
+    );
+    await tester.tap(find.text('Добавить узел'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('video · группа'));
+    await tester.pumpAndSettle();
+    final before = repo.yaml = sampleProfile.replaceFirst(
+      'type: fallback, proxies: [qde-xhttp, ru-up]',
+      'type: fallback, proxies: [qde]',
+    );
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Ядро не приняло: ссылаются друг на друга по кругу: qde → video → qde',
+      ),
+      findsOneWidget,
+    );
+    expect(repo.yaml, before);
+    expect(repo.writes, 0);
+  });
 }

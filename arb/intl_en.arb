@@ -1289,5 +1289,11 @@
     }
   },
   "edBErrRealityKey": "A Reality key is 43 base64url characters",
-  "edBErrShortId": "A short-id is up to 16 hex digits, an even number"
+  "edBErrShortId": "A short-id is up to 16 hex digits, an even number",
+  "edBCycle": "these refer to each other in a circle: {names}",
+  "@edBCycle": {
+    "placeholders": {
+      "names": {}
+    }
+  }
 }
