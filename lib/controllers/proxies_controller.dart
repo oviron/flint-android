@@ -1,5 +1,7 @@
 part of '../controller.dart';
 
+final _groupsEpoch = ReadEpoch();
+
 extension ProxiesControllerExt on AppController {
   void updateGroupsDebounce([Duration? duration]) {
     debouncer.call(FunctionTag.updateGroups, updateGroups, duration: duration);
@@ -15,7 +17,10 @@ extension ProxiesControllerExt on AppController {
     }, args: [groupName, proxyName]);
   }
 
-  Future<void> updateGroups() async {
+  /// Reads the groups from the core and shows them; returns what it read.
+  /// A read that began before an apply replaced the config is not shown.
+  Future<List<Group>> updateGroups() async {
+    final read = _groupsEpoch.begin();
     try {
       final groups = await retry(
         task: () async {
@@ -38,8 +43,9 @@ extension ProxiesControllerExt on AppController {
         },
         retryIf: (res) => res.isEmpty,
       );
+      if (!_groupsEpoch.isCurrent(read)) return groups;
       // Polled every few seconds: an unchanged list must not rebuild the tiles.
-      if (listEquality.equals(groups, _ref.read(groupsProvider))) return;
+      if (listEquality.equals(groups, _ref.read(groupsProvider))) return groups;
       _ref.read(groupsProvider.notifier).value = groups;
       // Persist a cold-start snapshot for the active profile so the next launch
       // hydrates the Proxies screen before the core loads (see state.dart).
@@ -47,12 +53,15 @@ extension ProxiesControllerExt on AppController {
       if (profileId != null && groups.isNotEmpty) {
         unawaited(preferences.saveGroupsSnapshot(profileId, groups));
       }
+      return groups;
     } catch (e) {
       // A profile without groups lands here on every poll: report the change once.
-      if (_ref.read(groupsProvider).isNotEmpty) {
+      if (_groupsEpoch.isCurrent(read) &&
+          _ref.read(groupsProvider).isNotEmpty) {
         commonPrint.log('updateGroups error: $e');
         _ref.read(groupsProvider.notifier).value = [];
       }
+      return const [];
     }
   }
 

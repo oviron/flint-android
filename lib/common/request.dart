@@ -13,6 +13,10 @@ import 'package:flint/plugins/app.dart';
 import 'package:flint/state.dart';
 import 'package:flutter/cupertino.dart';
 
+/// [Request.checkIp]'s error while a config is being applied: try again
+/// once it is.
+const checkIpBusy = 'config is being applied';
+
 class Request {
   late final Dio dio;
   late final Dio _clashDio;
@@ -141,6 +145,9 @@ class Request {
       } catch (e) {
         commonPrint.log('probeCurrentProxyIp fallback: $e');
       }
+      // While a config is applied the fallback below goes direct, and its
+      // answer would pass for the tunnel's: say there is none yet.
+      if (globalState.bootstrappingConfig) return Result.error(checkIpBusy);
     }
 
     var failureCount = 0;

@@ -3,6 +3,7 @@ import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/network_rules/now.dart';
 import 'package:flint/plugins/service.dart';
+import 'package:flint/common/request.dart';
 import 'package:flint/providers/app.dart';
 import 'package:flint/ui/screens/home/home_state.dart';
 import 'package:flint/ui/screens/home/home_text.dart';
@@ -125,6 +126,12 @@ void main() {
     test('a failed or empty probe ends as a failed check', () {
       expect(homeCheck(checkedIp(Result.error('timeout'))), HomeCheck.failed);
       expect(homeCheck(checkedIp(Result.success(null))), HomeCheck.failed);
+      // While a config is applied the probe cannot go through the tunnel:
+      // no answer yet, not a direct one taken for the VPN's.
+      expect(
+        homeCheck(checkedIp(Result.error(checkIpBusy))),
+        HomeCheck.checking,
+      );
       expect(
         homeCheck(
           checkedIp(

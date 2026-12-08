@@ -375,7 +375,9 @@ class NetworkDetection extends _$NetworkDetection
 /// What a finished IP check leaves. No answer is a result too: the check
 /// failed, it is not still running.
 NetworkDetectionState checkedIp(Result<IpInfo?> res) => NetworkDetectionState(
-  isLoading: false,
+  // A probe that could not go through the tunnel yet has no answer: the
+  // apply that blocked it checks again when it is done.
+  isLoading: res.isError && res.message == checkIpBusy,
   ipInfo: res.isError ? null : res.data,
 );
 

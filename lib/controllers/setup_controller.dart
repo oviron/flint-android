@@ -162,11 +162,20 @@ extension SetupControllerExt on AppController {
     final outcome = await loadingRun<ApplyOutcome>(
       () => applyInTurn(
         globalState.setupQueue,
-        setup: (onProfile) => _setupConfig(onConfigApplied, onProfile),
+        setup: (onProfile) async {
+          // A group poll that began on the old config must not answer for
+          // this one, neither on screen nor in the check below.
+          _groupsEpoch.replace();
+          try {
+            await _setupConfig(onConfigApplied, onProfile);
+          } finally {
+            _groupsEpoch.replace();
+          }
+        },
         check: () async {
-          await updateGroups();
+          final groups = await updateGroups();
           await updateProviders();
-          _checkHasProxy(_ref.read(groupsProvider));
+          _checkHasProxy(groups);
         },
         finish: (attempted, failure) {
           _ref.read(profileApplyResultProvider.notifier).put((
