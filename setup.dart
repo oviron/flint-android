@@ -382,7 +382,9 @@ class BuildAndroidCommand extends Command<void> {
   BuildAndroidCommand() {
     argParser.addOption(
       'arch',
-      valueHelp: Build.androidItems.map((e) => e.arch.name).join(','),
+      valueHelp: Build.androidItems
+          .map((e) => '${e.arch.name}|${_archName(e.arch)}')
+          .join(','),
       help:
           'Limit final APK split to one Android arch (default: build all '
           'three).',
@@ -474,7 +476,9 @@ class BuildAndroidCommand extends Command<void> {
     Arch? arch;
     if (archName != null) {
       final match = Build.androidItems
-          .where((e) => e.arch.name == archName)
+          .where(
+            (e) => e.arch.name == archName || _archName(e.arch) == archName,
+          )
           .toList();
       if (match.isEmpty) throw 'Invalid arch: $archName';
       arch = match.first.arch;
