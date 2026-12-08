@@ -5,8 +5,12 @@ extension SetupControllerExt on AppController {
     if (!_ref.read(initProvider)) {
       return;
     }
-    _ref.read(delayDataSourceProvider.notifier).value = {};
+    _resetForSetup();
     applyProfile(force: true);
+  }
+
+  void _resetForSetup() {
+    _ref.read(delayDataSourceProvider.notifier).value = {};
     _ref.read(logsProvider.notifier).value = FixedList(500);
     _ref.read(requestsProvider.notifier).value = FixedList(500);
   }
@@ -139,18 +143,9 @@ extension SetupControllerExt on AppController {
     }
   }
 
-  /// [fallbackProfileId]: see [applyProfile].
-  void applyProfileDebounce({
-    bool silence = false,
-    bool force = false,
-    int? fallbackProfileId,
-  }) {
+  void applyProfileDebounce({bool silence = false, bool force = false}) {
     debouncer.call(FunctionTag.applyProfile, (silence, force) {
-      applyProfile(
-        silence: silence,
-        force: force,
-        fallbackProfileId: fallbackProfileId,
-      );
+      applyProfile(silence: silence, force: force);
     }, args: [silence, force]);
   }
 
@@ -185,73 +180,79 @@ extension SetupControllerExt on AppController {
     if (!force && !await needSetup()) {
       return true;
     }
-    int? builtProfileId;
-    final res = await loadingRun<bool>(
-      () async {
-        await _setupConfig(onConfigApplied, (id) => builtProfileId = id);
-        await updateGroups();
-        await updateProviders();
-        final groups = _ref.read(groupsProvider);
-        if (groups.isEmpty) {
-          throw appLocalizations.noProxy;
-        }
-        final hasProxy = groups.any(
-          (g) => g.all.any(
-            (p) => ![
-              'Selector',
-              'URLTest',
-              'Fallback',
-              'LoadBalance',
-              'Direct',
-              'Reject',
-              'Pass',
-            ].contains(p.type),
-          ),
+    var onApplied = onConfigApplied;
+    return applyUntilSettled(
+      attempt: () async {
+        int? built;
+        final res = await loadingRun<bool>(
+          () async {
+            await _setupConfig(onApplied, (id) => built = id);
+            onApplied = null;
+            await updateGroups();
+            await updateProviders();
+            final groups = _ref.read(groupsProvider);
+            if (groups.isEmpty) {
+              throw appLocalizations.noProxy;
+            }
+            final hasProxy = groups.any(
+              (g) => g.all.any(
+                (p) => ![
+                  'Selector',
+                  'URLTest',
+                  'Fallback',
+                  'LoadBalance',
+                  'Direct',
+                  'Reject',
+                  'Pass',
+                ].contains(p.type),
+              ),
+            );
+            if (!hasProxy) {
+              throw appLocalizations.noProxy;
+            }
+            return true;
+          },
+          silence: true,
+          tag: !silence ? LoadingTag.proxies : null,
         );
-        if (!hasProxy) {
-          throw appLocalizations.noProxy;
-        }
-        return true;
+        return (accepted: res == true, builtProfileId: built);
       },
-      silence: true,
-      tag: !silence ? LoadingTag.proxies : null,
-    );
-    // Settled for the profile this apply built, which is not always the one
-    // chosen now: another may have been picked meanwhile.
-    final next = await settleProfileApply(
-      _ref.read(scriptRollbacksProvider.notifier),
-      accepted: res == true,
-      builtProfileId: builtProfileId,
-      selectedProfileId: _ref.read(currentProfileIdProvider),
-      fallbackProfileId: fallbackProfileId,
-    );
-    switch (next) {
-      case ApplyFollowUp.done:
-        return true;
-      case ApplyFollowUp.superseded:
-        return false;
-      case ApplyFollowUp.retry:
-        // The scripts it ran before are back: the same profile again.
-        return applyProfile(
-          silence: silence,
-          force: true,
-          stopOnFailure: stopOnFailure,
-          fallbackProfileId: fallbackProfileId,
-        );
-      case ApplyFollowUp.fallBack:
-        // Not even those were taken: back to the profile that ran before.
-        _ref.read(currentProfileIdProvider.notifier).value = fallbackProfileId;
-        await applyProfile(
-          silence: silence,
-          force: true,
-          stopOnFailure: stopOnFailure,
-        );
-        return false;
-      case ApplyFollowUp.stop:
+      rollbacks: _ref.read(scriptRollbacksProvider.notifier),
+      // Read when settling: another profile may have been picked meanwhile,
+      // and only the one built is settled.
+      selected: () => _ref.read(currentProfileIdProvider),
+      select: (id) {
+        // The fallback is applied right here, not by the change it makes.
+        final switching = _ref.read(selfAppliedSwitchProvider.notifier);
+        if (switching.value != null) switching.value = id;
+        _ref.read(currentProfileIdProvider.notifier).value = id;
+      },
+      stop: () async {
         if (stopOnFailure && _ref.read(isStartProvider)) {
           await updateStatus(false);
         }
-        return false;
+      },
+      fallbackProfileId: fallbackProfileId,
+    );
+  }
+
+  /// Switches to [profileId] for the network rules: choosing it and
+  /// applying it are one step, and should the core refuse it,
+  /// [fallbackProfileId] is applied in the same step with the tunnel kept
+  /// up. True when [profileId] is what runs.
+  Future<bool> switchProfile(int profileId, {int? fallbackProfileId}) async {
+    final switching = _ref.read(selfAppliedSwitchProvider.notifier);
+    switching.value = profileId;
+    try {
+      _ref.read(currentProfileIdProvider.notifier).value = profileId;
+      if (!_ref.read(initProvider)) return false;
+      _resetForSetup();
+      return await applyProfile(
+        force: true,
+        fallbackProfileId: fallbackProfileId,
+      );
+    } finally {
+      switching.value = null;
     }
   }
 

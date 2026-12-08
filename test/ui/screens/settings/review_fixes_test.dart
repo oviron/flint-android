@@ -8,6 +8,7 @@ import 'package:flint/library/providers.dart';
 import 'package:flint/profile_routing/target_validation.dart';
 import 'package:flint/providers/applied_port_auth.dart';
 import 'package:flint/manager/effects/vpn_reestablish_effect.dart';
+import 'package:flint/manager/network_rules_bridge.dart';
 import 'package:flint/providers/cold_config.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/database.dart';
@@ -1600,6 +1601,106 @@ void main() {
         }),
         isEmpty,
       );
+    });
+  });
+
+  group('round 15', () {
+    // What a network-rule switch runs through: the bridge handler, then
+    // one apply that settles itself, with a core that refuses profile 2
+    // unless its old script is back.
+    Future<
+      ({List<int> attempts, int switches, int current, bool vpnOn, bool ok})
+    >
+    switchTo(int target, {bool withRecord = false}) async {
+      final c = ProviderContainer(
+        overrides: [
+          scriptRollbackStoreProvider.overrideWithValue(_MemoryRollbackStore()),
+          scriptRestorerProvider.overrideWithValue((_, _) async {}),
+        ],
+      );
+      addTearDown(c.dispose);
+      var restored = false;
+      final rollbacks = c.read(scriptRollbacksProvider.notifier);
+      if (withRecord) {
+        rollbacks.register(7, {2}, 'old');
+        c.listen(scriptRollbacksProvider, (_, next) {
+          if (next.isEmpty) restored = true;
+        });
+      }
+      var current = 1;
+      var vpnOn = true;
+      var switches = 0;
+      final attempts = <int>[];
+      var ok = false;
+      await switchForNetworkRule(
+        target,
+        current: current,
+        lastApplied: () async => 1,
+        switchProfile: (id, {fallbackProfileId}) async {
+          switches++;
+          current = id;
+          return ok = await applyUntilSettled(
+            attempt: () async {
+              attempts.add(current);
+              return (
+                accepted: current != 2 || restored,
+                builtProfileId: current,
+              );
+            },
+            rollbacks: rollbacks,
+            selected: () => current,
+            select: (id) => current = id,
+            stop: () async => vpnOn = false,
+            fallbackProfileId: fallbackProfileId,
+          );
+        },
+      );
+      return (
+        attempts: attempts,
+        switches: switches,
+        current: current,
+        vpnOn: vpnOn,
+        ok: ok,
+      );
+    }
+
+    test('a refused network-rule switch brings the profile before back '
+        'in the same apply, with the tunnel up', () async {
+      final r = await switchTo(2);
+      expect(r.switches, 1);
+      expect(r.attempts, [2, 1]);
+      expect(r.current, 1);
+      expect(r.vpnOn, isTrue);
+      expect(r.ok, isFalse);
+    });
+
+    test(
+      'a refused switch with a refreshed script tries the old one first',
+      () async {
+        final r = await switchTo(2, withRecord: true);
+        expect(r.switches, 1);
+        expect(r.attempts, [2, 2]);
+        expect(r.current, 2);
+        expect(r.vpnOn, isTrue);
+        expect(r.ok, isTrue);
+      },
+    );
+
+    test('a switch to the profile in use does nothing', () async {
+      final r = await switchTo(1);
+      expect(r.switches, 0);
+    });
+
+    test('the choice a switch makes is not applied a second time', () {
+      // No switch in flight: every change is applied.
+      expect(needsFullSetup(1, 2, null), isTrue);
+      expect(needsFullSetup(1, null, null), isTrue);
+      // Switching to 2, or back to 1 after a refusal: applied by the switch.
+      expect(needsFullSetup(1, 2, 2), isFalse);
+      expect(needsFullSetup(1, null, 2), isFalse);
+      expect(needsFullSetup(2, 1, 1), isFalse);
+      // Another profile picked by hand meanwhile still gets its apply.
+      expect(needsFullSetup(2, 3, 2), isTrue);
     });
   });
 }

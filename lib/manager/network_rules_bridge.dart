@@ -111,18 +111,14 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
   // Engine asked (Flutter alive) for a profile switch: route it through the
   // app's own machinery so currentProfile + config + UI stay coherent, rather
   // than the resident swapping config.yaml behind Dart's back.
-  // Should the core refuse it, the profile the core last took comes back
-  // rather than the tunnel going down.
-  Future<void> _onSwitchProfile(int profileId) async {
-    if (ref.read(currentProfileIdProvider) == profileId) return;
-    final previous = await preferences.getAppliedProfileId();
-    if (!mounted) return;
-    ref.read(currentProfileIdProvider.notifier).value = profileId;
-    appController.applyProfileDebounce(
-      force: true,
-      fallbackProfileId: previous,
-    );
-  }
+  void _onSwitchProfile(int profileId) => unawaited(
+    switchForNetworkRule(
+      profileId,
+      current: ref.read(currentProfileIdProvider),
+      lastApplied: preferences.getAppliedProfileId,
+      switchProfile: appController.switchProfile,
+    ),
+  );
 
   Future<void> _onRulesChanged() async {
     await _rebakeMirror();
@@ -151,4 +147,18 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
 
   @override
   Widget build(BuildContext context) => widget.child;
+}
+
+/// A network rule's switch to [profileId] with the app open: one apply that
+/// carries the profile the core last took, so a refused one brings that
+/// back in the same step instead of the tunnel going down.
+Future<void> switchForNetworkRule(
+  int profileId, {
+  required int? current,
+  required Future<int?> Function() lastApplied,
+  required Future<bool> Function(int profileId, {int? fallbackProfileId})
+  switchProfile,
+}) async {
+  if (current == profileId) return;
+  await switchProfile(profileId, fallbackProfileId: await lastApplied());
 }

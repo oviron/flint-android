@@ -296,6 +296,76 @@ Future<ApplyFollowUp> settleProfileApply(
   return ApplyFollowUp.stop;
 }
 
+/// One build and apply of the profile chosen now: whether the core took
+/// it, and which profile was built.
+typedef ProfileApplyAttempt = ({bool accepted, int? builtProfileId});
+
+/// Applies the chosen profile until it settles. A refused one whose
+/// refreshed scripts can go back is tried again with them; then, when
+/// [fallbackProfileId] is given, that profile is chosen and applied in the
+/// same step, with the tunnel kept up; only when nothing is left does
+/// [stop] run. True when the profile chosen at the start is what runs.
+Future<bool> applyUntilSettled({
+  required Future<ProfileApplyAttempt> Function() attempt,
+  required ScriptRollbacks rollbacks,
+  required int? Function() selected,
+  required void Function(int profileId) select,
+  required Future<void> Function() stop,
+  int? fallbackProfileId,
+}) async {
+  var fallback = fallbackProfileId;
+  var fellBack = false;
+  while (true) {
+    final result = await attempt();
+    final next = await settleProfileApply(
+      rollbacks,
+      accepted: result.accepted,
+      builtProfileId: result.builtProfileId,
+      selectedProfileId: selected(),
+      fallbackProfileId: fallback,
+    );
+    switch (next) {
+      case ApplyFollowUp.done:
+        return !fellBack;
+      case ApplyFollowUp.superseded:
+        return false;
+      case ApplyFollowUp.retry:
+        continue;
+      case ApplyFollowUp.fallBack:
+        select(fallback!);
+        fallback = null;
+        fellBack = true;
+      case ApplyFollowUp.stop:
+        await stop();
+        return false;
+    }
+  }
+}
+
+/// The profile a switch that applies itself is bringing in (its target,
+/// then its fallback), or null. A change of the chosen profile to it, or
+/// through null on the way, is not applied a second time.
+final selfAppliedSwitchProvider = NotifierProvider<SelfAppliedSwitch, int?>(
+  SelfAppliedSwitch.new,
+);
+
+class SelfAppliedSwitch extends Notifier<int?> {
+  @override
+  int? build() => null;
+
+  int? get value => state;
+
+  set value(int? next) => state = next;
+}
+
+/// Whether a change of the built profile from [prev] to [next] needs a
+/// full apply of its own, given the switch in flight ([switching]).
+bool needsFullSetup(int? prev, int? next, int? switching) {
+  if (prev == next) return false;
+  if (switching == null) return true;
+  return next != null && next != switching;
+}
+
 /// A profile baked for the network-rules service, and the same profile
 /// built with the scripts it ran before their refresh, which the service
 /// tries when the core refuses the first.

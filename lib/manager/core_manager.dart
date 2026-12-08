@@ -9,6 +9,7 @@ import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/providers/app.dart';
 import 'package:flint/providers/cold_config.dart';
+import 'package:flint/providers/script_rollbacks.dart';
 import 'package:flint/providers/config.dart';
 import 'package:flint/providers/state.dart';
 import 'package:flint/state.dart';
@@ -43,7 +44,10 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     ref.listenManual(
       currentSetupStateProvider.select((state) => state?.profileId),
       (prev, next) {
-        if (prev != next) appController.fullSetup();
+        // A network-rule switch applies itself, fallback included.
+        if (needsFullSetup(prev, next, ref.read(selfAppliedSwitchProvider))) {
+          appController.fullSetup();
+        }
       },
     );
     ref.listenManual(updateParamsProvider, (prev, next) {
