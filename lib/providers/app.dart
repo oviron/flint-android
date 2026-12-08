@@ -4,7 +4,9 @@ import 'package:dio/dio.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/plugins/service.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flint/providers/tunnel_phase.dart';
 import 'package:flutter/services.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -319,12 +321,27 @@ class NetworkDetection extends _$NetworkDetection
     // The tunnel went up or down: the last answer no longer says where
     // traffic goes, and a check still in flight answers for the old state.
     ref.listen(isStartProvider, (prev, next) {
-      if (prev == next) return;
-      _generation++;
-      _cancelToken?.cancel();
-      state = const NetworkDetectionState(isLoading: true, ipInfo: null);
+      if (prev != next) _drop();
+    });
+    // A check that ran while Android's dialog was open or a restore was
+    // under way went the direct way: check again once that wait is over.
+    ref.listen(tunnelPhaseProvider, (prev, next) {
+      if (prev != next && next == TunnelPhase.none) recheck();
     });
     return const NetworkDetectionState(isLoading: true, ipInfo: null);
+  }
+
+  void _drop() {
+    _generation++;
+    _cancelToken?.cancel();
+    state = const NetworkDetectionState(isLoading: true, ipInfo: null);
+  }
+
+  /// Drops the last answer and checks again: the tunnel's state changed in
+  /// a way the app did not see as a start or stop.
+  void recheck() {
+    _drop();
+    startCheck();
   }
 
   void startCheck() {

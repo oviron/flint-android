@@ -377,6 +377,8 @@ object State {
 
     fun handleStopService() {
         lifecycle.cancelStarts()
+        // A stop from Dart ends a restore too, even with nothing running yet.
+        tunnelPhase.cancelRestore()
         lifecycle.launch {
             runLock.withLock {
                 RecoveryJob.cancel()

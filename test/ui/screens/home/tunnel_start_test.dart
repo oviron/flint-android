@@ -1,6 +1,7 @@
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/service.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flint/providers/tunnel_phase.dart';
 import 'package:flint/ui/screens/home/tunnel_control.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +12,8 @@ class _Channel {
   final listeners = <ServiceListener>[];
   bool isStart = false;
   bool requested = false;
+  int requests = 0;
+  int confirmed = 0;
 
   void push(DateTime? startTime) {
     for (final l in [...listeners]) {
@@ -22,12 +25,14 @@ class _Channel {
     isStart: () => isStart,
     startRequested: () => requested,
     requestStart: () async {
+      requests++;
       requested = true;
       isStart = true;
     },
     requestStop: () async => isStart = false,
     listen: android ? listeners.add : null,
     unlisten: android ? listeners.remove : null,
+    onConfirmed: () => confirmed++,
   );
 }
 
@@ -71,10 +76,50 @@ void main() {
       );
     });
 
+    test('a tunnel that is already up is up at once', () async {
+      final channel = _Channel()..isStart = true;
+      expect(
+        await channel.control().start().timeout(const Duration(seconds: 1)),
+        isTrue,
+      );
+      expect(channel.requests, 0);
+    });
+
+    test('a cancel ends a start that will get no answer of its own', () async {
+      final channel = _Channel();
+      final control = channel.control();
+      final start = control.start();
+      await Future<void>.delayed(Duration.zero);
+      await control.stop();
+      expect(await start.timeout(const Duration(seconds: 1)), isFalse);
+    });
+
+    test('a confirmed start has the IP checked again', () async {
+      final channel = _Channel();
+      final start = channel.control().start();
+      await Future<void>.delayed(Duration.zero);
+      channel.push(DateTime.now());
+      await start;
+      expect(channel.confirmed, 1);
+    });
+
     test('without the service the app state is the answer', () async {
       final channel = _Channel();
       expect(await channel.control(android: false).start(), isTrue);
     });
+  });
+
+  test('the end of a wait for consent or a restore drops the IP', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final detection = container.read(networkDetectionProvider.notifier);
+    container.read(tunnelPhaseProvider.notifier).set(TunnelPhase.consent);
+    detection.value = const NetworkDetectionState(
+      isLoading: false,
+      ipInfo: IpInfo(ip: '203.0.113.5', countryCode: 'NL'),
+    );
+    container.read(tunnelPhaseProvider.notifier).set(TunnelPhase.none);
+    expect(container.read(networkDetectionProvider).ipInfo, isNull);
   });
 
   test('a tunnel change drops the IP of the last check at once', () {

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flint/controller.dart';
 import 'package:flint/plugins/service.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flint/providers/tunnel_phase.dart';
 import 'package:flint/state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -29,6 +30,8 @@ final tunnelControlProvider = Provider<TunnelControl>(
     requestStop: () => appController.updateStatus(false),
     listen: service?.addListener,
     unlisten: service?.removeListener,
+    // A check that ran while Android's dialog was open saw the direct IP.
+    onConfirmed: () => ref.read(networkDetectionProvider.notifier).recheck(),
   ),
 );
 
@@ -42,6 +45,11 @@ class AppTunnelControl implements TunnelControl {
   final void Function(ServiceListener)? _listen;
   final void Function(ServiceListener)? _unlisten;
 
+  /// Called once the service confirms a start.
+  final void Function()? _onConfirmed;
+
+  _RunStateWaiter? _waiting;
+
   AppTunnelControl.using({
     required bool Function() isStart,
     required bool Function() startRequested,
@@ -49,7 +57,9 @@ class AppTunnelControl implements TunnelControl {
     required Future<void> Function() requestStop,
     void Function(ServiceListener)? listen,
     void Function(ServiceListener)? unlisten,
+    void Function()? onConfirmed,
   }) : _isStart = isStart,
+       _onConfirmed = onConfirmed,
        _startRequested = startRequested,
        _requestStart = requestStart,
        _requestStop = requestStop,
@@ -64,12 +74,16 @@ class AppTunnelControl implements TunnelControl {
 
   @override
   Future<bool> start() async {
+    // Already up, e.g. a new profile added while connected: the service
+    // skips a second start and sends no new run state.
+    if (isStart) return true;
     final listen = _listen;
     if (listen == null) {
       await _requestStart();
       return isStart;
     }
     final waiter = _RunStateWaiter();
+    _waiting = waiter;
     listen(waiter);
     try {
       await _requestStart();
@@ -82,14 +96,21 @@ class AppTunnelControl implements TunnelControl {
         _consentWait,
         onTimeout: () => null,
       );
+      if (startTime != null) _onConfirmed?.call();
       return startTime != null;
     } finally {
       _unlisten?.call(waiter);
+      if (identical(_waiting, waiter)) _waiting = null;
     }
   }
 
+  // A cancelled start may never get a run state of its own (the stop finds
+  // nothing running), so the cancel itself ends the wait.
   @override
-  Future<void> stop() => _requestStop();
+  Future<void> stop() {
+    _waiting?.onRunStateChanged(null);
+    return _requestStop();
+  }
 }
 
 class _RunStateWaiter with ServiceListener {
@@ -109,10 +130,12 @@ class HomeStarting extends Notifier<bool> {
   @override
   bool build() => false;
 
-  /// The power button: connects, disconnects, or cancels a start.
+  /// The power button: connects, disconnects, or cancels a start, a wait
+  /// for Android's consent or a restore.
   Future<void> toggle() async {
     final control = ref.read(tunnelControlProvider);
-    if (state || control.isStart) {
+    final busy = ref.read(tunnelPhaseProvider) != TunnelPhase.none;
+    if (state || busy || control.isStart) {
       await control.stop();
       return;
     }
