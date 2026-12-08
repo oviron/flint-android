@@ -5,6 +5,7 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/library/model.dart';
 import 'package:flint/library/providers.dart';
 import 'package:flint/providers/applied_port_auth.dart';
+import 'package:flint/manager/effects/vpn_reestablish_effect.dart';
 import 'package:flint/providers/cold_config.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/database.dart';
@@ -627,6 +628,166 @@ void main() {
       expect(needsColdApply(before, other), isFalse);
       final none = containerWith(null).read(coldConfigInputsProvider);
       expect(needsColdApply(none, before), isFalse);
+    });
+  });
+
+  group('round 6', () {
+    const setup = SetupState(
+      profileId: 1,
+      profileLastUpdateDate: 0,
+      overwriteType: OverwriteType.standard,
+      addedRules: [],
+      script: null,
+      overrideDns: false,
+      dns: defaultDns,
+      dnsOverrideKeys: {},
+    );
+
+    ProviderContainer container() {
+      final c = ProviderContainer(
+        overrides: [currentSetupStateProvider.overrideWithValue(setup)],
+      );
+      addTearDown(c.dispose);
+      return c;
+    }
+
+    // Each setting is the tunnel's (re-established by VpnManager when the
+    // VpnState differs from the one the tunnel was made with), the core's
+    // (a full apply), or both.
+    final cases = <String, (void Function(ProviderContainer), bool, bool)>{
+      'system proxy': (
+        (c) => c
+            .read(vpnSettingProvider.notifier)
+            .update((s) => s.copyWith(systemProxy: true)),
+        true,
+        true,
+      ),
+      'IPv6 of the tunnel': (
+        (c) => c
+            .read(vpnSettingProvider.notifier)
+            .update((s) => s.copyWith(ipv6: true)),
+        true,
+        false,
+      ),
+      'MTU': (
+        (c) => c
+            .read(patchClashConfigProvider.notifier)
+            .update((s) => s.copyWith.tun(mtu: 1500)),
+        true,
+        false,
+      ),
+      'stack': (
+        (c) => c
+            .read(patchClashConfigProvider.notifier)
+            .update((s) => s.copyWith.tun(stack: TunStack.gvisor)),
+        true,
+        false,
+      ),
+      'routing': (
+        (c) => c
+            .read(networkSettingProvider.notifier)
+            .update((s) => s.copyWith(routeMode: RouteMode.bypassPrivate)),
+        true,
+        false,
+      ),
+      'DNS hijacking': (
+        (c) => c
+            .read(vpnSettingProvider.notifier)
+            .update((s) => s.copyWith(dnsHijacking: false)),
+        true,
+        false,
+      ),
+      'apps': (
+        (c) => c
+            .read(vpnSettingProvider.notifier)
+            .update(
+              (s) => s.copyWith(
+                accessControlProps: const AccessControlProps(enable: true),
+              ),
+            ),
+        true,
+        false,
+      ),
+      'a DNS server': (
+        (c) => c
+            .read(patchClashConfigProvider.notifier)
+            .update(
+              (s) => s.withDns(s.dns.copyWith(nameserver: ['tls://d.example'])),
+            ),
+        false,
+        true,
+      ),
+      'hosts': (
+        (c) => c
+            .read(patchClashConfigProvider.notifier)
+            .update((s) => s.copyWith(hosts: {'a.example': '1.1.1.1'})),
+        false,
+        true,
+      ),
+    };
+    for (final MapEntry(key: what, value: (change, tunnel, core))
+        in cases.entries) {
+      test('$what: tunnel $tunnel, core $core', () {
+        final c = container();
+        final vpn = c.read(vpnStateProvider);
+        final cold = c.read(coldConfigInputsProvider);
+        change(c);
+        expect(c.read(vpnStateProvider) != vpn, tunnel);
+        expect(needsColdApply(cold, c.read(coldConfigInputsProvider)), core);
+        // The tunnel is re-established against the state it was made with.
+        expect(
+          shouldRunVpnReestablish(
+            isStarted: true,
+            forceReestablish: false,
+            currentVpnState: c.read(vpnStateProvider),
+            lastVpnState: vpn,
+          ),
+          tunnel,
+        );
+      });
+    }
+
+    test('an emptied server list is not applied until it is filled', () async {
+      final c = container();
+      var applies = 0;
+      final sub = c.listen(
+        coldConfigInputsProvider,
+        (p, n) => reapplyOnColdChange(p, n, () => applies++),
+      );
+      addTearDown(sub.close);
+      c.read(overrideDnsProvider.notifier).value = true;
+      await c.pump();
+      expect(applies, 1);
+      void servers(List<String> list) => c
+          .read(patchClashConfigProvider.notifier)
+          .update((s) => s.withDns(s.dns.copyWith(defaultNameserver: list)));
+      servers([]);
+      await c.pump();
+      expect(applies, 1);
+      expect(c.read(coldConfigInputsProvider).complete, isFalse);
+      servers(['8.8.8.8']);
+      await c.pump();
+      expect(applies, 2);
+    });
+
+    test('the hot settings are left to updateConfig', () async {
+      final c = container();
+      var applies = 0;
+      final sub = c.listen(
+        coldConfigInputsProvider,
+        (p, n) => reapplyOnColdChange(p, n, () => applies++),
+      );
+      addTearDown(sub.close);
+      c
+          .read(patchClashConfigProvider.notifier)
+          .update((s) => s.copyWith(mode: Mode.global, allowLan: true));
+      await c.pump();
+      expect(applies, 0);
+      c
+          .read(patchClashConfigProvider.notifier)
+          .update((s) => s.copyWith(hosts: {'b.example': '2.2.2.2'}));
+      await c.pump();
+      expect(applies, 1);
     });
   });
 }

@@ -312,6 +312,9 @@ class SetStringList extends StatelessWidget {
   final String? Function(String value)? tagOf;
   final String? Function(String value)? validator;
 
+  /// Said under an empty list that must not stay empty.
+  final String? emptyHint;
+
   const SetStringList({
     super.key,
     required this.items,
@@ -322,6 +325,7 @@ class SetStringList extends StatelessWidget {
     this.keyboardType,
     this.tagOf,
     this.validator,
+    this.emptyHint,
   });
 
   Future<void> _edit(BuildContext context, [int? index]) async {
@@ -415,6 +419,14 @@ class SetStringList extends StatelessWidget {
             selected: true,
             onTap: () => _edit(context),
           ),
+          if (items.isEmpty && emptyHint != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Text(
+                emptyHint!,
+                style: IskraType.caption.copyWith(color: t.warn),
+              ),
+            ),
         ],
       ),
     );
@@ -436,6 +448,9 @@ class SetListEditorPage extends StatefulWidget {
   /// The default list; set, ⋮ «Сбросить» brings it back.
   final List<String>? resetTo;
 
+  /// Said under the list while it is empty and must not be.
+  final String? emptyHint;
+
   const SetListEditorPage({
     super.key,
     required this.title,
@@ -446,6 +461,7 @@ class SetListEditorPage extends StatefulWidget {
     required this.fieldLabel,
     this.tagOf,
     this.resetTo,
+    this.emptyHint,
   });
 
   @override
@@ -478,6 +494,7 @@ class _SetListEditorPageState extends State<SetListEditorPage> {
           addLabel: widget.addLabel,
           fieldLabel: widget.fieldLabel,
           tagOf: widget.tagOf,
+          emptyHint: widget.emptyHint,
         ),
       ],
     );

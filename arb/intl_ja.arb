@@ -77,7 +77,6 @@
   "profileUrlInvalidValidationDesc": "有効なプロファイルURLを入力してください",
   "autoUpdate": "自動更新",
   "noProxy": "利用可能なプロキシがありません",
-  "scriptUpdated": "スクリプトを更新しました",
   "autoUpdateInterval": "自動更新間隔（分）",
   "profileAutoUpdateIntervalNullValidationDesc": "自動更新間隔を入力してください",
   "profileAutoUpdateIntervalInvalidValidationDesc": "有効な間隔形式を入力してください",
@@ -202,7 +201,6 @@
   "ruleTarget": "ルール対象",
   "sourceIp": "送信元IP",
   "noResolve": "IPを解決しない",
-  "saveChanges": "変更を保存しますか？",
   "findProcessModeAlways": "すべての接続",
   "findProcessModeStrict": "ルールで必要な場合のみ",
   "findProcessModeOff": "オフ",
@@ -217,13 +215,11 @@
   "logsTest": "ログテスト",
   "emptyTip": "{label}は空欄にできません",
   "urlTip": "{label}はURLである必要があります",
-  "existsTip": "現在の{label}は既に存在しています",
   "deleteTip": "現在の{label}を削除してもよろしいですか？",
   "deleteMultipTip": "選択された{label}を削除してもよろしいですか？",
   "nullTip": "まだ{label}はありません",
   "script": "スクリプト",
   "unnamed": "無題",
-  "pleaseEnterScriptName": "スクリプト名を入力してください",
   "mixedPort": "混合ポート",
   "socksPort": "Socksポート",
   "redirPort": "Redirポート",
@@ -308,7 +304,6 @@
   "includeDavCredsInBackup": "バックアップにWebDAVの認証情報を含める",
   "detectionRejected": "REJECT",
   "detectionTimeout": "タイムアウト",
-  "resourcesUpToDate": "リソースは最新です",
   "appRoutingDanglingTargets": "更新後、{count} 個のルーティング先が存在しません",
   "appRoutingRulesReapplied": "アプリ別ルーティングを更新しました: {overlaid} 件を再追加、{conflicts} 件はユーザー設定を維持",
   "appRoutingSearchHint": "アプリを検索",
@@ -1397,5 +1392,6 @@
       "time": {}
     }
   },
-  "setSnifferScriptNote": "プロファイルの上書きスクリプトがこれを変更する場合があります。"
+  "setSnifferScriptNote": "プロファイルの上書きスクリプトがこれを変更する場合があります。",
+  "setDnsServersEmpty": "サーバーが 1 つ以上必要です。リストが空の間、Flint は DNS の変更を適用しません。"
 }

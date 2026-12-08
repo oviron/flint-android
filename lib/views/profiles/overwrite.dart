@@ -10,7 +10,7 @@ import 'package:flint/pages/editor.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/state.dart';
-import 'package:flint/views/config/scripts.dart';
+import 'package:flint/ui/screens/settings/scripts.dart';
 import 'package:flint/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -458,7 +458,7 @@ class _ScriptContent extends ConsumerWidget {
                 ),
               ),
               onPressed: () {
-                BaseNavigator.push(context, const ScriptsView());
+                BaseNavigator.push(context, const ScriptsSettingsView());
               },
             ),
           ),

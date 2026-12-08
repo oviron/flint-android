@@ -77,7 +77,6 @@
   "profileUrlInvalidValidationDesc": "Пожалуйста, введите действительный URL профиля",
   "autoUpdate": "Автообновление",
   "noProxy": "Нет доступных прокси",
-  "scriptUpdated": "Скрипт обновлён",
   "autoUpdateInterval": "Интервал автообновления (минуты)",
   "profileAutoUpdateIntervalNullValidationDesc": "Пожалуйста, введите интервал времени для автообновления",
   "profileAutoUpdateIntervalInvalidValidationDesc": "Пожалуйста, введите действительный формат интервала времени",
@@ -202,7 +201,6 @@
   "ruleTarget": "Цель правила",
   "sourceIp": "Исходный IP",
   "noResolve": "Не разрешать IP",
-  "saveChanges": "Сохранить изменения?",
   "findProcessModeAlways": "Для каждого соединения",
   "findProcessModeStrict": "Только когда нужно правилам",
   "findProcessModeOff": "Выключен",
@@ -217,13 +215,11 @@
   "logsTest": "Тест журналов",
   "emptyTip": "{label} не может быть пустым",
   "urlTip": "{label} должен быть URL",
-  "existsTip": "Текущий {label} уже существует",
   "deleteTip": "Вы уверены, что хотите удалить текущий {label}?",
   "deleteMultipTip": "Вы уверены, что хотите удалить выбранные {label}?",
   "nullTip": "{label} пока отсутствуют",
   "script": "Скрипт",
   "unnamed": "Без имени",
-  "pleaseEnterScriptName": "Пожалуйста, введите название скрипта",
   "mixedPort": "Смешанный порт",
   "socksPort": "Socks-порт",
   "redirPort": "Redir-порт",
@@ -308,7 +304,6 @@
   "includeDavCredsInBackup": "Включить учётные данные WebDAV в резервную копию",
   "detectionRejected": "REJECT",
   "detectionTimeout": "таймаут",
-  "resourcesUpToDate": "Ресурсы актуальны",
   "appRoutingDanglingTargets": "{count} целей маршрутизации больше не существует после обновления",
   "appRoutingRulesReapplied": "Маршрутизация приложений обновлена: {overlaid} восстановлено, {conflicts} оставлено ваших",
   "appRoutingSearchHint": "Поиск приложений",
@@ -1397,5 +1392,6 @@
       "time": {}
     }
   },
-  "setSnifferScriptNote": "Скрипт переопределения профиля может это изменить."
+  "setSnifferScriptNote": "Скрипт переопределения профиля может это изменить.",
+  "setDnsServersEmpty": "Нужен хотя бы один сервер: пока список пуст, Flint не применяет изменения DNS."
 }

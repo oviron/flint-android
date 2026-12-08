@@ -77,7 +77,6 @@
   "profileUrlInvalidValidationDesc": "Please input a valid profile URL",
   "autoUpdate": "Auto update",
   "noProxy": "No available proxies",
-  "scriptUpdated": "Script updated",
   "autoUpdateInterval": "Auto update interval (minutes)",
   "profileAutoUpdateIntervalNullValidationDesc": "Please enter the auto update interval time",
   "profileAutoUpdateIntervalInvalidValidationDesc": "Please input a valid interval time format",
@@ -202,7 +201,6 @@
   "ruleTarget": "Rule target",
   "sourceIp": "Source IP",
   "noResolve": "No resolve IP",
-  "saveChanges": "Do you want to save the changes?",
   "findProcessModeAlways": "Every connection",
   "findProcessModeStrict": "Only when rules need it",
   "findProcessModeOff": "Off",
@@ -217,13 +215,11 @@
   "logsTest": "Logs test",
   "emptyTip": "{label} cannot be empty",
   "urlTip": "{label} must be a url",
-  "existsTip": "Current {label} already exists",
   "deleteTip": "Are you sure you want to delete the current {label}?",
   "deleteMultipTip": "Are you sure you want to delete the selected {label}?",
   "nullTip": "No {label} yet",
   "script": "Script",
   "unnamed": "Unnamed",
-  "pleaseEnterScriptName": "Please enter a script name",
   "mixedPort": "Mixed Port",
   "socksPort": "Socks Port",
   "redirPort": "Redir Port",
@@ -308,7 +304,6 @@
   "includeDavCredsInBackup": "Include WebDAV credentials in backup",
   "detectionRejected": "REJECT",
   "detectionTimeout": "timeout",
-  "resourcesUpToDate": "Resources up to date",
   "appRoutingRulesReapplied": "Per-app routing updated: {overlaid} re-added, {conflicts} kept yours",
   "appRoutingDanglingTargets": "{count} routing target(s) no longer exist after the update",
   "appRoutingSearchHint": "Search apps",
@@ -1397,5 +1392,6 @@
       "time": {}
     }
   },
-  "setSnifferScriptNote": "The profile's override script may change this."
+  "setSnifferScriptNote": "The profile's override script may change this.",
+  "setDnsServersEmpty": "At least one server is needed: while the list is empty, Flint does not apply DNS changes."
 }

@@ -120,6 +120,7 @@ class DnsView extends ConsumerWidget {
             fieldHint: 'https://…/dns-query',
             keyboardType: TextInputType.url,
             tagOf: (v) => dnsServerTag(l, v),
+            emptyHint: l.setDnsServersEmpty,
           ),
           const SizedBox(height: IskraSpace.s4),
           IskraCardList(
@@ -311,8 +312,9 @@ class DnsMoreView extends ConsumerWidget {
       String subtitle,
       List<String> items,
       List<String> reset,
-      Dns Function(Dns, List<String>) apply,
-    ) => IskraRow(
+      Dns Function(Dns, List<String>) apply, {
+      bool required = false,
+    }) => IskraRow(
       title: title,
       subtitle: subtitle,
       trailing: IskraTrailing.value('${items.length}'),
@@ -326,6 +328,7 @@ class DnsMoreView extends ConsumerWidget {
           fieldLabel: l.setDnsServerField,
           tagOf: (v) => dnsServerTag(l, v),
           resetTo: reset,
+          emptyHint: required ? l.setDnsServersEmpty : null,
           onChanged: (v) => _updateDns(ref, (d) => apply(d, v)),
         ),
       ),
@@ -399,6 +402,7 @@ class DnsMoreView extends ConsumerWidget {
               dns.defaultNameserver,
               defaultDns.defaultNameserver,
               (d, v) => d.copyWith(defaultNameserver: v),
+              required: true,
             ),
             servers(
               l.setDnsProxyNameserver,

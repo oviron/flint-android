@@ -77,7 +77,6 @@
   "profileUrlInvalidValidationDesc": "请输入有效配置URL",
   "autoUpdate": "自动更新",
   "noProxy": "没有可用的代理",
-  "scriptUpdated": "脚本已更新",
   "autoUpdateInterval": "自动更新间隔（分钟）",
   "profileAutoUpdateIntervalNullValidationDesc": "请输入自动更新间隔时间",
   "profileAutoUpdateIntervalInvalidValidationDesc": "请输入有效间隔时间格式",
@@ -202,7 +201,6 @@
   "ruleTarget": "规则目标",
   "sourceIp": "源IP",
   "noResolve": "不解析IP",
-  "saveChanges": "是否保存更改？",
   "findProcessModeAlways": "所有连接",
   "findProcessModeStrict": "仅在规则需要时",
   "findProcessModeOff": "关闭",
@@ -217,13 +215,11 @@
   "logsTest": "日志测试",
   "emptyTip": "{label}不能为空",
   "urlTip": "{label}必须为URL",
-  "existsTip": "{label}当前已存在",
   "deleteTip": "确定删除当前{label}吗？",
   "deleteMultipTip": "确定删除选中的{label}吗？",
   "nullTip": "暂无{label}",
   "script": "脚本",
   "unnamed": "未命名",
-  "pleaseEnterScriptName": "请输入脚本名称",
   "mixedPort": "混合端口",
   "socksPort": "Socks端口",
   "redirPort": "Redir端口",
@@ -308,7 +304,6 @@
   "includeDavCredsInBackup": "备份中包含 WebDAV 凭据",
   "detectionRejected": "REJECT",
   "detectionTimeout": "超时",
-  "resourcesUpToDate": "资源已是最新",
   "appRoutingDanglingTargets": "更新后有 {count} 个路由目标已不存在",
   "appRoutingRulesReapplied": "按应用路由已更新：重新添加 {overlaid} 条，保留你的 {conflicts} 条",
   "appRoutingSearchHint": "搜索应用",
@@ -1397,5 +1392,6 @@
       "time": {}
     }
   },
-  "setSnifferScriptNote": "配置的覆写脚本可能会改变这一点。"
+  "setSnifferScriptNote": "配置的覆写脚本可能会改变这一点。",
+  "setDnsServersEmpty": "至少需要一个服务器：列表为空时，Flint 不会应用 DNS 更改。"
 }

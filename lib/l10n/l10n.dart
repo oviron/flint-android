@@ -629,16 +629,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Script updated`
-  String get scriptUpdated {
-    return Intl.message(
-      'Script updated',
-      name: 'scriptUpdated',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Auto update interval (minutes)`
   String get autoUpdateInterval {
     return Intl.message(
@@ -1484,16 +1474,6 @@ class AppLocalizations {
     return Intl.message('No resolve IP', name: 'noResolve', desc: '', args: []);
   }
 
-  /// `Do you want to save the changes?`
-  String get saveChanges {
-    return Intl.message(
-      'Do you want to save the changes?',
-      name: 'saveChanges',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Every connection`
   String get findProcessModeAlways {
     return Intl.message(
@@ -1609,16 +1589,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Current {label} already exists`
-  String existsTip(Object label) {
-    return Intl.message(
-      'Current $label already exists',
-      name: 'existsTip',
-      desc: '',
-      args: [label],
-    );
-  }
-
   /// `Are you sure you want to delete the current {label}?`
   String deleteTip(Object label) {
     return Intl.message(
@@ -1657,16 +1627,6 @@ class AppLocalizations {
   /// `Unnamed`
   String get unnamed {
     return Intl.message('Unnamed', name: 'unnamed', desc: '', args: []);
-  }
-
-  /// `Please enter a script name`
-  String get pleaseEnterScriptName {
-    return Intl.message(
-      'Please enter a script name',
-      name: 'pleaseEnterScriptName',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Mixed Port`
@@ -2309,16 +2269,6 @@ class AppLocalizations {
     return Intl.message(
       'timeout',
       name: 'detectionTimeout',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Resources up to date`
-  String get resourcesUpToDate {
-    return Intl.message(
-      'Resources up to date',
-      name: 'resourcesUpToDate',
       desc: '',
       args: [],
     );
@@ -9470,6 +9420,16 @@ class AppLocalizations {
     return Intl.message(
       'The profile\'s override script may change this.',
       name: 'setSnifferScriptNote',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `At least one server is needed: while the list is empty, Flint does not apply DNS changes.`
+  String get setDnsServersEmpty {
+    return Intl.message(
+      'At least one server is needed: while the list is empty, Flint does not apply DNS changes.',
+      name: 'setDnsServersEmpty',
       desc: '',
       args: [],
     );

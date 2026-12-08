@@ -42,14 +42,17 @@ extension SetupControllerExt on AppController {
         if (!_ref.read(initProvider)) {
           return;
         }
+        _markTunnelState();
         await globalState.handleStart([updateRunTime, updateTraffic]);
         applyProfileDebounce(force: true, silence: true);
       } else {
         globalState.needInitStatus = false;
         await applyProfile(
           force: true,
-          onConfigApplied: () =>
-              globalState.handleStart([updateRunTime, updateTraffic]),
+          onConfigApplied: () {
+            _markTunnelState();
+            return globalState.handleStart([updateRunTime, updateTraffic]);
+          },
         );
       }
     } else {
@@ -125,6 +128,15 @@ extension SetupControllerExt on AppController {
       return;
     }
     _ref.read(checkIpNumProvider.notifier).add();
+  }
+
+  // The tunnel takes its VpnOptions when it is established, not when a config
+  // is applied; noting them only here lets VpnManager see a later change of
+  // the system proxy, IPv6, MTU and the like and re-establish for it.
+  void _markTunnelState() {
+    if (system.isAndroid) {
+      globalState.lastVpnState = _ref.read(vpnStateProvider);
+    }
   }
 
   void applyProfileDebounce({bool silence = false, bool force = false}) {
@@ -313,7 +325,6 @@ extension SetupControllerExt on AppController {
       // it before snapshotting sharedState, or a just-edited (invalidated) set
       // reads a stale `.value` and the tunnel re-establishes with the old list.
       accessControl = await _ref.read(effectiveAccessControlProvider.future);
-      globalState.lastVpnState = _ref.read(vpnStateProvider);
       unawaited(preferences.saveShareState(this.sharedState));
     }
     final config = await getProfile(

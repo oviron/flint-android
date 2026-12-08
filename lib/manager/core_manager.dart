@@ -50,11 +50,14 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     });
     // DNS, rules for all profiles, scripts, site detection, hosts, ports and
     // the rest the core only takes with a full apply.
-    ref.listenManual(coldConfigInputsProvider, (prev, next) {
-      if (needsColdApply(prev, next)) {
-        appController.applyProfileDebounce(force: true, silence: true);
-      }
-    });
+    ref.listenManual(
+      coldConfigInputsProvider,
+      (prev, next) => reapplyOnColdChange(
+        prev,
+        next,
+        () => appController.applyProfileDebounce(force: true, silence: true),
+      ),
+    );
     ref.listenManual(
       appSettingProvider.select((state) => state.inAppLogsEnabled),
       (prev, next) {
