@@ -862,7 +862,7 @@
   "diagDurationSeconds": "{seconds} s",
   "diagBatteryTitle": "Why the VPN barely shows in battery use",
   "diagBatteryText": "The system bills tunnelled traffic to the app it came from, and Flint releases its wake lock as soon as the screen goes off. The numbers here come from the system's own counters.",
-  "diagApplyFailed": "The core did not apply the profile with this rule; the profile is back as it was.",
+  "diagApplyFailed": "The core did not apply the profile with this rule; the profile is back as it was. Open connections may have dropped.",
   "diagUndoFailed": "Could not undo: {error}",
   "diagExportShown": "Export the lines shown",
   "diagRuleShadowed": "It would not take effect: «{rule}» comes first. Change or remove that rule in the profile or in Override.",
@@ -872,5 +872,8 @@
   "diagModeDirect": "In «No proxy» mode the profile's rules do not apply. Add a rule for this address in «By rules» mode.",
   "diagRuleMaybe": "Rule saved, but «{rule}» comes first and may catch this address.",
   "diagInternetDirect": "Internet without proxy",
-  "diagToNewest": "To new entries"
+  "diagToNewest": "To new entries",
+  "diagInternetUnknown": "Internet, route unknown",
+  "diagRuleMissing": "The rule did not reach the core's config: the profile's override script leaves it out.",
+  "diagAddRuleHintOverride": "Adds the rule «{rule}» to the Override of {profile}, so it survives subscription updates, and applies it at once. You can undo it."
 }

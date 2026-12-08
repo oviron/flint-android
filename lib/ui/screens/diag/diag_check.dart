@@ -9,6 +9,7 @@ import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'diag_logic.dart';
 import 'diag_source.dart';
 import 'ip_quality_sheet.dart';
 
@@ -26,9 +27,9 @@ class DiagCheckState {
   final IpInfo? ip;
   final bool? dnsOk;
 
-  /// Checked in «Без прокси»: the probe went out directly, not through the
-  /// tunnel's servers.
-  final bool direct;
+  /// Where the probe actually went, read from the core's record of its
+  /// connection; null when that could not be seen.
+  final RouteKind? route;
 
   const DiagCheckState({
     this.running = false,
@@ -36,7 +37,7 @@ class DiagCheckState {
     this.internetMs,
     this.ip,
     this.dnsOk,
-    this.direct = false,
+    this.route,
   });
 
   bool get checked => checkedAt != null;
@@ -58,9 +59,9 @@ class DiagCheck extends Notifier<DiagCheckState> {
       internetMs: state.internetMs,
       ip: state.ip,
       dnsOk: state.dnsOk,
-      direct: state.direct,
+      route: state.route,
     );
-    final direct = ref.read(patchClashConfigProvider).mode == Mode.direct;
+    final directMode = ref.read(patchClashConfigProvider).mode == Mode.direct;
     final source = ref.read(diagSourceProvider);
     final testUrl = ref.read(appSettingProvider).testUrl;
     final host = Uri.tryParse(testUrl)?.host ?? '';
@@ -70,7 +71,7 @@ class DiagCheck extends Notifier<DiagCheckState> {
       return result;
     });
     final dns = source.dnsResponds(host.isEmpty ? 'www.gstatic.com' : host);
-    final result = await probe;
+    final (:result, :chains) = await probe;
     final dnsOk = await dns;
     if (!ref.mounted || gen != _generation) return;
     final info = result.isError ? null : result.data;
@@ -80,7 +81,7 @@ class DiagCheck extends Notifier<DiagCheckState> {
       internetMs: reached ? watch.elapsedMilliseconds : null,
       ip: info,
       dnsOk: dnsOk,
-      direct: direct,
+      route: probeRoute(chains, directMode: directMode),
     );
   }
 
@@ -140,10 +141,14 @@ class DiagCheckCard extends ConsumerWidget {
       items: [
         _item(
           check,
-          title: check.direct ? l10n.diagInternetDirect : l10n.diagInternet,
+          title: switch (check.route) {
+            RouteKind.direct => l10n.diagInternetDirect,
+            null => l10n.diagInternetUnknown,
+            _ => l10n.diagInternet,
+          },
           ok: check.internetMs != null,
           // Reached, but not through the VPN: said so, never shown green.
-          warn: check.direct,
+          warn: check.route != RouteKind.vpn,
           value: check.internetMs != null
               ? '${check.internetMs} ${l10n.latencyUnit}'
               : ip != null && ip.isRejected

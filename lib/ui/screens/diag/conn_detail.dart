@@ -5,7 +5,6 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
-import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flutter/material.dart';
@@ -63,6 +62,7 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
 
   Future<void> _addRule(AddressRule rule, Destination dest) async {
     final profileId = ref.read(currentProfileIdProvider);
+    final profile = ref.read(currentProfileProvider);
     if (profileId == null || _busy) return;
     final l10n = AppLocalizations.of(context);
     // The undo lives on the app's messenger and may outlast this page, so it
@@ -71,11 +71,12 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
     final host = Navigator.of(context, rootNavigator: true).context;
     final source = ref.read(diagSourceProvider);
     final meta = _info.metadata;
+    // A subscription update replaces the file, so a subscription keeps the
+    // rule in its Override, which updates leave alone.
+    final viaOverride = profile?.type == ProfileType.url;
     setState(() => _busy = true);
-    TypedRule? line;
-    AddressPlacement? placement;
-    String? shadow;
-    String? maybe;
+    Future<String?> Function()? undo;
+    RuleVerdict? verdict;
     // What went wrong, as the person reads it; null when the rule holds.
     String? notice;
     try {
@@ -84,27 +85,59 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
           routes.servers.contains(rule.input.toLowerCase())) {
         notice = l10n.diagServerAddress;
       } else {
-        final added = line = addressRoutingRule(rule, dest, routes.exitGroup);
-        final error = await source.editRules(
-          profileId,
-          (rules) => (placement = placeAddressRule(rules, added)).rules,
-          // The rules as the core will read them, Override or script
-          // included: the new one must come first for this connection.
-          check: (coreRules) {
-            final verdict = judgeRule(
-              coreRules,
-              added,
-              host: meta.host,
-              ip: meta.destinationIP,
-              port: meta.destinationPort,
-              process: meta.process,
+        final line = addressRoutingRule(rule, dest, routes.exitGroup);
+        // The rules as the core will read them, Override or script
+        // included: the new one must come first for this connection.
+        String? check(List<String> coreRules) {
+          final v = verdict = judgeRule(
+            coreRules,
+            line,
+            host: meta.host,
+            ip: meta.destinationIP,
+            port: meta.destinationPort,
+            process: meta.process,
+            inbound: meta.type,
+          );
+          return v.shadow ?? (v.missing ? '' : null);
+        }
+
+        final String? error;
+        if (viaOverride) {
+          final replaces = overrideFor(
+            await source.ownOverrideRules(profileId),
+            line,
+          );
+          final put = Rule.value(line.serialize());
+          error = await source.putOverrideRule(
+            profileId,
+            put,
+            replaces: replaces,
+            check: check,
+          );
+          final added = replaces == null ? put : put.copyWith(id: replaces.id);
+          undo = () =>
+              source.takeBackOverrideRule(profileId, added, replaced: replaces);
+        } else {
+          AddressPlacement? placed;
+          error = await source.editRules(
+            profileId,
+            (rules) => (placed = placeAddressRule(rules, line)).rules,
+            check: check,
+          );
+          final at = placed;
+          if (at != null) {
+            undo = () => source.editRules(
+              profileId,
+              (rules) => unplaceAddressRule(rules, line, at.replaced, at.index),
             );
-            maybe = verdict.maybe;
-            return shadow = verdict.shadow;
-          },
-        );
-        notice = switch ((shadow, error)) {
-          (final String rule, _) => l10n.diagRuleShadowed(rule),
+          }
+        }
+        final v = verdict;
+        notice = switch ((v, error)) {
+          (RuleVerdict(:final String shadow), _) => l10n.diagRuleShadowed(
+            shadow,
+          ),
+          (RuleVerdict(missing: true), _) => l10n.diagRuleMissing,
           (_, final String e) when e == l10n.diagApplyFailed => e,
           (_, final String e) => l10n.diagRuleFailed(e),
           _ => null,
@@ -127,16 +160,15 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
       );
       return;
     }
-    final added = line!;
-    final placed = placement!;
-    final caution = maybe;
+    final caution = verdict?.maybe;
+    final takeBack = undo;
     showUndoSnackBar(
       host,
       message: caution == null
           ? l10n.diagRuleAdded(rule.value)
           : l10n.diagRuleMaybe(caution),
       onUndo: () => unawaited(
-        _undo(source, host, l10n, profileId, added, placed).then((undone) {
+        _undo(host, l10n, takeBack).then((undone) {
           if (!undone || !mounted) return;
           setState(() => _added = null);
         }),
@@ -145,20 +177,14 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
   }
 
   static Future<bool> _undo(
-    DiagSource source,
     BuildContext host,
     AppLocalizations l10n,
-    int profileId,
-    TypedRule line,
-    AddressPlacement placed,
+    Future<String?> Function()? takeBack,
   ) async {
+    if (takeBack == null) return false;
     String? error;
     try {
-      error = await source.editRules(
-        profileId,
-        (rules) =>
-            unplaceAddressRule(rules, line, placed.replaced, placed.index),
-      );
+      error = await takeBack();
     } catch (e) {
       error = '$e';
     }
@@ -297,7 +323,15 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
                   profile == null
                       ? l10n.diagNoProfile
                       : modeNote ??
-                            l10n.diagAddRuleHint(rule.value, profile.realLabel),
+                            (profile.type == ProfileType.url
+                                ? l10n.diagAddRuleHintOverride(
+                                    rule.value,
+                                    profile.realLabel,
+                                  )
+                                : l10n.diagAddRuleHint(
+                                    rule.value,
+                                    profile.realLabel,
+                                  )),
                   style: IskraType.caption.copyWith(color: t.text2),
                 ),
               ),

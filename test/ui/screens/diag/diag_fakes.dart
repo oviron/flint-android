@@ -46,10 +46,14 @@ class FakeDiagSource extends DiagSource {
     this.dnsOk = true,
     this.rules = const [],
     this.servers = const {},
-    this.overrides = const [],
+    List<String> overrides = const [],
+    this.probeChains = const ['nl-1', 'Proxy'],
     this.exportResult = true,
     this.writeError,
-  });
+  }) : overrideRules = [
+         for (var i = 0; i < overrides.length; i++)
+           Rule(id: 1000 + i, value: overrides[i]),
+       ];
 
   List<TrackerInfo> active;
   List<DnsQuery> dns;
@@ -60,7 +64,12 @@ class FakeDiagSource extends DiagSource {
   /// The active profile's `rules:`.
   List<RoutingRule> rules;
   final Set<String> servers;
-  final List<String> overrides;
+
+  /// The chain the core recorded for the probe's connection.
+  final List<String>? probeChains;
+
+  /// The profile's own «Переопределение» rules, first first.
+  List<Rule> overrideRules;
   final bool? exportResult;
   final String? writeError;
 
@@ -116,9 +125,12 @@ class FakeDiagSource extends DiagSource {
   Future<IpInfo?> country(String ip) async => null;
 
   @override
-  Future<Result<IpInfo?>> probeIp() async =>
-      probe ??
-      Result.success(const IpInfo(ip: '45.142.164.71', countryCode: 'NL'));
+  Future<({Result<IpInfo?> result, List<String>? chains})> probeIp() async => (
+    result:
+        probe ??
+        Result.success(const IpInfo(ip: '45.142.164.71', countryCode: 'NL')),
+    chains: probeChains,
+  );
 
   @override
   Future<bool> dnsResponds(String host) async => dnsOk;
@@ -154,6 +166,47 @@ class FakeDiagSource extends DiagSource {
     int profileId,
   ) async => (exitGroup: 'Proxy', servers: servers);
 
+  @override
+  Future<List<Rule>> ownOverrideRules(int profileId) async => overrideRules;
+
+  var overrideWrites = 0;
+
+  @override
+  Future<String?> putOverrideRule(
+    int profileId,
+    Rule rule, {
+    Rule? replaces,
+    String? Function(List<String> coreRules)? check,
+  }) async {
+    final put = replaces == null ? rule : rule.copyWith(id: replaces.id);
+    final next = replaces == null
+        ? [put, ...overrideRules]
+        : [for (final r in overrideRules) r.id == replaces.id ? put : r];
+    final refusal = check?.call([
+      for (final r in next) r.value,
+      for (final r in rules) r.serialize(),
+    ]);
+    if (refusal != null) return refusal;
+    if (writeError != null) return writeError;
+    overrideWrites++;
+    overrideRules = next;
+    return null;
+  }
+
+  @override
+  Future<String?> takeBackOverrideRule(
+    int profileId,
+    Rule added, {
+    Rule? replaced,
+  }) async {
+    overrideWrites++;
+    overrideRules = [
+      for (final r in overrideRules)
+        if (r.id != added.id) r else if (replaced != null) replaced,
+    ];
+    return null;
+  }
+
   /// Stands for the core config builder: [overrides] come first, as the
   /// builder puts the Override rules before the profile's.
   @override
@@ -165,7 +218,7 @@ class FakeDiagSource extends DiagSource {
     final next = edit(rules);
     if (next == null) return null;
     final refusal = check?.call([
-      ...overrides,
+      for (final r in overrideRules) r.value,
       for (final r in next) r.serialize(),
     ]);
     if (refusal != null) return refusal;

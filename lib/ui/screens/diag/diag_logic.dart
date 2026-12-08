@@ -13,12 +13,44 @@ enum DiagSegment { connections, history, dns, logs }
 
 /// Where a connection went, read from its outbound: the first chain link is
 /// the node the core finally used.
-RouteKind? routeKindOf(TrackerInfo info) {
-  if (info.chains.isEmpty) return null;
-  final outbound = info.chains.first.toUpperCase();
+RouteKind? routeKindOf(TrackerInfo info) => _chainRoute(info.chains);
+
+RouteKind? _chainRoute(List<String> chains) {
+  if (chains.isEmpty) return null;
+  final outbound = chains.first.toUpperCase();
   if (outbound == 'DIRECT') return RouteKind.direct;
   if (outbound.startsWith('REJECT')) return RouteKind.block;
   return RouteKind.vpn;
+}
+
+/// The hosts the exit-IP probe asks: the core's own probe, then the app's
+/// fallbacks.
+const _probeHosts = {
+  'ipinfo.io',
+  'ipwho.is',
+  'api.myip.com',
+  'ipapi.co',
+  'ident.me',
+  'api.ip.sb',
+};
+
+/// The chain of the probe's own connection among [connections], or null.
+List<String>? probeChains(List<TrackerInfo> connections) {
+  for (final c in connections) {
+    if (_probeHosts.contains(c.metadata.host.toLowerCase()) &&
+        c.chains.isNotEmpty) {
+      return c.chains;
+    }
+  }
+  return null;
+}
+
+/// Where the probe went: from its connection's chain when the core showed
+/// it, else DIRECT in «Без прокси» (the probe always goes out directly
+/// there), else unknown.
+RouteKind? probeRoute(List<String>? chains, {required bool directMode}) {
+  final route = chains == null ? null : _chainRoute(chains);
+  return route ?? (directMode ? RouteKind.direct : null);
 }
 
 /// «host:port», or the IP when the core saw no host name.
@@ -160,15 +192,31 @@ List<RoutingRule> unplaceAddressRule(
   return next;
 }
 
+/// The Override rule for the same address as [line], to replace; null when
+/// there is none.
+Rule? overrideFor(List<Rule> rules, TypedRule line) {
+  for (final r in rules) {
+    final parsed = RoutingRule.parse(r.value);
+    if (parsed is TypedRule &&
+        !parsed.src &&
+        parsed.action == line.action &&
+        parsed.value.toLowerCase() == line.value.toLowerCase()) {
+      return r;
+    }
+  }
+  return null;
+}
+
 /// What the rules before [line] mean for a connection: one that surely
 /// matches it first with another target ([shadow]), or one that may and
 /// cannot be judged here ([maybe]: GEOIP by country, RULE-SET, logical
-/// rules and the like).
-typedef RuleVerdict = ({String? shadow, String? maybe});
+/// rules and the like); [missing] when [line] is not in the config at all
+/// (a script took it out).
+typedef RuleVerdict = ({String? shadow, String? maybe, bool missing});
 
 /// Reads [lines], the rules of the config the core runs, in its order up to
 /// [line] (the first copy) for a connection to [host] or [ip] on [port]
-/// from [process].
+/// from [process], taken in through [inbound] («Tun», «HTTP», …).
 RuleVerdict judgeRule(
   List<String> lines,
   TypedRule line, {
@@ -176,18 +224,27 @@ RuleVerdict judgeRule(
   required String ip,
   required String port,
   required String process,
+  required String inbound,
 }) {
   final own = line.serialize();
+  if (!lines.contains(own)) return (shadow: null, maybe: null, missing: true);
   String? maybe;
   for (final text in lines) {
     if (text == own) break;
     final r = RoutingRule.parse(text);
     if (r is TypedRule && r.target == line.target) continue;
-    final hit = _matches(r, host: host, ip: ip, port: port, process: process);
-    if (hit == true) return (shadow: text, maybe: null);
+    final hit = _matches(
+      r,
+      host: host,
+      ip: ip,
+      port: port,
+      process: process,
+      inbound: inbound,
+    );
+    if (hit == true) return (shadow: text, maybe: null, missing: false);
     if (hit == null) maybe ??= text;
   }
-  return (shadow: null, maybe: maybe);
+  return (shadow: null, maybe: maybe, missing: false);
 }
 
 // True when [r] matches the connection, false when it surely does not, null
@@ -198,6 +255,7 @@ bool? _matches(
   required String ip,
   required String port,
   required String process,
+  required String inbound,
 }) {
   if (r is! TypedRule) return null;
   if (r.src) return false;
@@ -212,14 +270,22 @@ bool? _matches(
     RuleAction.IP_CIDR || RuleAction.IP_CIDR6 => _inCidr(address, v),
     RuleAction.PROCESS_NAME => process.isNotEmpty && process == r.value,
     RuleAction.DST_PORT => _inPorts(port, v),
-    // Traffic of the core's own (rule providers, DoH), never an app's.
-    RuleAction.IN_TYPE => false,
+    RuleAction.IN_TYPE => _inTypes(inbound, v),
     RuleAction.GEOIP when v == 'private' || v == 'lan' =>
       InternetAddress.tryParse(address) == null
           ? null
           : !shouldLookUpCountryCode(address),
     _ => null,
   };
+}
+
+// INNER is the core's own traffic (rule providers, DoH), never an app's;
+// other inbounds match when the connection's is known.
+bool? _inTypes(String inbound, String spec) {
+  final types = spec.split('/').map((t) => t.trim());
+  if (types.every((t) => t == 'inner')) return false;
+  if (inbound.isEmpty) return null;
+  return types.contains(inbound.toLowerCase());
 }
 
 bool? _inPorts(String port, String spec) {

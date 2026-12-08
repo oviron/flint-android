@@ -6850,10 +6850,10 @@ class AppLocalizations {
     );
   }
 
-  /// `The core did not apply the profile with this rule; the profile is back as it was.`
+  /// `The core did not apply the profile with this rule; the profile is back as it was. Open connections may have dropped.`
   String get diagApplyFailed {
     return Intl.message(
-      'The core did not apply the profile with this rule; the profile is back as it was.',
+      'The core did not apply the profile with this rule; the profile is back as it was. Open connections may have dropped.',
       name: 'diagApplyFailed',
       desc: '',
       args: [],
@@ -6957,6 +6957,36 @@ class AppLocalizations {
       name: 'diagToNewest',
       desc: '',
       args: [],
+    );
+  }
+
+  /// `Internet, route unknown`
+  String get diagInternetUnknown {
+    return Intl.message(
+      'Internet, route unknown',
+      name: 'diagInternetUnknown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The rule did not reach the core's config: the profile's override script leaves it out.`
+  String get diagRuleMissing {
+    return Intl.message(
+      'The rule did not reach the core\'s config: the profile\'s override script leaves it out.',
+      name: 'diagRuleMissing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Adds the rule «{rule}» to the Override of {profile}, so it survives subscription updates, and applies it at once. You can undo it.`
+  String diagAddRuleHintOverride(Object rule, Object profile) {
+    return Intl.message(
+      'Adds the rule «$rule» to the Override of $profile, so it survives subscription updates, and applies it at once. You can undo it.',
+      name: 'diagAddRuleHintOverride',
+      desc: '',
+      args: [rule, profile],
     );
   }
 }

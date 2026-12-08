@@ -196,4 +196,45 @@ void main() {
       expect(events, ['write v1+rule', 'apply', 'write v1', 'apply', 'touch']);
     });
   });
+
+  group('profile queue', () {
+    test('a reentrant task asked for by a running one runs at once', () async {
+      final tasks = SerialTasks();
+      final order = <String>[];
+      await tasks.run(() async {
+        order.add('edit');
+        await tasks.run(
+          () async => order.add('subscription save'),
+          reentrant: true,
+        );
+        order.add('edit ends');
+      });
+      expect(order, ['edit', 'subscription save', 'edit ends']);
+    });
+
+    test('a bake asked for during an edit reads the file once the edit is '
+        'settled, not the refused candidate', () async {
+      final tasks = SerialTasks();
+      var file = 'v1';
+      Future<String>? bake;
+      final result = await tasks.run(
+        () => editProfileFile(
+          read: () async => file,
+          write: (text) async => file = text,
+          edit: (raw) => '$raw+rule',
+          validate: (_) async => '',
+          apply: ({required bool stopOnFailure}) async {
+            // Network rules change while the core loads the candidate.
+            bake ??= tasks.run(() async => file);
+            return file != 'v1+rule';
+          },
+          touch: () {},
+          changedMeanwhile: 'changed',
+          refused: 'refused',
+        ),
+      );
+      expect(result, 'refused');
+      expect(await bake, 'v1');
+    });
+  });
 }

@@ -6,12 +6,15 @@ import 'package:flint/controller.dart';
 import 'package:flint/core/controller.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
+import 'package:flint/database/database.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/state.dart';
 import 'package:flint/ui/routes.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'diag_logic.dart';
 
 /// Everything Diagnostics reads from, or does to, the core, the system and
 /// the active profile. Widget tests replace it through [diagSourceProvider].
@@ -51,8 +54,26 @@ class DiagSource {
   IpInfo? peekCountry(String ip) =>
       shouldLookUpCountryCode(ip) ? countryCodeCache.peek(ip) : null;
 
-  /// The exit IP through the tunnel (the core's probe while it is on).
-  Future<Result<IpInfo?>> probeIp() => request.checkIp();
+  /// The exit IP through the tunnel (the core's probe while it is on), and
+  /// the chain of the probe's connection as the core recorded it, looked up
+  /// while the probe runs; null when it closed unseen.
+  Future<({Result<IpInfo?> result, List<String>? chains})> probeIp() async {
+    final probe = request.checkIp();
+    var done = false;
+    unawaited(probe.whenComplete(() => done = true));
+    List<String>? chains;
+    while (!done && chains == null) {
+      try {
+        chains = probeChains(await coreController.getConnections());
+      } catch (_) {
+        break;
+      }
+      if (!done && chains == null) {
+        await Future<void>.delayed(const Duration(milliseconds: 40));
+      }
+    }
+    return (result: await probe, chains: chains);
+  }
 
   /// Whether the resolver the device uses now answers for [host].
   Future<bool> dnsResponds(String host) async {
@@ -92,6 +113,32 @@ class DiagSource {
       },
     );
   }
+
+  /// The «Переопределение» rules [profileId] owns, first first.
+  Future<List<Rule>> ownOverrideRules(int profileId) =>
+      database.rulesDao.allProfileAddedRules(profileId).get();
+
+  /// Puts [rule] first in [profileId]'s Override, or where [replaces] is;
+  /// [check] as in [editRules]. The refusal, or null.
+  Future<String?> putOverrideRule(
+    int profileId,
+    Rule rule, {
+    Rule? replaces,
+    String? Function(List<String> coreRules)? check,
+  }) => appController.putOverrideRule(
+    profileId,
+    rule,
+    replaces: replaces,
+    check: check,
+  );
+
+  /// Undoes [putOverrideRule].
+  Future<String?> takeBackOverrideRule(
+    int profileId,
+    Rule added, {
+    Rule? replaced,
+  }) =>
+      appController.takeBackOverrideRule(profileId, added, replaced: replaced);
 
   /// Edits the `rules:` of [profileId] in place, then validates, saves and
   /// applies it; null from [edit] leaves the file alone, and [check] reads

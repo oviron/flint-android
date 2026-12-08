@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/diag/diag_check.dart';
 import 'package:flint/ui/screens/diag/diag_source.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,10 +15,10 @@ class _SlowSource extends FakeDiagSource {
   final probes = <Completer<Result<IpInfo?>>>[];
 
   @override
-  Future<Result<IpInfo?>> probeIp() {
+  Future<({Result<IpInfo?> result, List<String>? chains})> probeIp() async {
     final c = Completer<Result<IpInfo?>>();
     probes.add(c);
-    return c.future;
+    return (result: await c.future, chains: null);
   }
 }
 
@@ -45,7 +46,8 @@ void main() {
   test('a check in «Без прокси» is marked as direct', () async {
     final container = ProviderContainer(
       overrides: [
-        diagSourceProvider.overrideWithValue(FakeDiagSource()),
+        // The probe's connection closed unseen: the mode still tells.
+        diagSourceProvider.overrideWithValue(FakeDiagSource(probeChains: null)),
         patchClashConfigProvider.overrideWithBuild(
           (_, _) => const ClashConfig(mode: Mode.direct),
         ),
@@ -54,7 +56,25 @@ void main() {
     addTearDown(container.dispose);
     container.listen(diagCheckProvider, (_, _) {});
     await container.read(diagCheckProvider.notifier).run();
-    expect(container.read(diagCheckProvider).direct, isTrue);
+    expect(container.read(diagCheckProvider).route, RouteKind.direct);
+  });
+
+  test('«By rules» with MATCH,DIRECT: the probe went out directly', () async {
+    final container = containerFor(FakeDiagSource(probeChains: ['DIRECT']));
+    await container.read(diagCheckProvider.notifier).run();
+    expect(container.read(diagCheckProvider).route, RouteKind.direct);
+  });
+
+  test('a probe through a node is via the VPN; unseen is unknown', () async {
+    final via = containerFor(
+      FakeDiagSource(probeChains: ['nl-1', 'auto', 'Proxy']),
+    );
+    await via.read(diagCheckProvider.notifier).run();
+    expect(via.read(diagCheckProvider).route, RouteKind.vpn);
+
+    final unseen = containerFor(FakeDiagSource(probeChains: null));
+    await unseen.read(diagCheckProvider.notifier).run();
+    expect(unseen.read(diagCheckProvider).route, isNull);
   });
 
   test('a blocked default route is not reported as reached', () async {

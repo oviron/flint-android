@@ -862,7 +862,7 @@
   "diagDurationSeconds": "{seconds} 秒",
   "diagBatteryTitle": "为什么电池用量里几乎看不到 VPN",
   "diagBatteryText": "系统把隧道流量计入发起它的应用，而 Flint 在屏幕熄灭后立即释放唤醒锁。这里的数字来自系统自身的计数器。",
-  "diagApplyFailed": "核心未应用含此规则的配置，配置已恢复原样。",
+  "diagApplyFailed": "核心未应用含此规则的配置，配置已恢复原样。已打开的连接可能已中断。",
   "diagUndoFailed": "无法撤销：{error}",
   "diagExportShown": "导出显示的日志",
   "diagRuleShadowed": "不会生效：「{rule}」会先匹配。请在配置或覆写中修改或删除该规则。",
@@ -872,5 +872,8 @@
   "diagModeDirect": "在“不走代理”模式下配置规则不生效。请在“按规则”模式下为此地址添加规则。",
   "diagRuleMaybe": "规则已保存，但「{rule}」在前，可能会先匹配此地址。",
   "diagInternetDirect": "不经代理的互联网",
-  "diagToNewest": "回到最新记录"
+  "diagToNewest": "回到最新记录",
+  "diagInternetUnknown": "互联网（路由未知）",
+  "diagRuleMissing": "规则未进入核心配置：配置的覆写脚本将其移除了。",
+  "diagAddRuleHintOverride": "将规则「{rule}」添加到 {profile} 的覆写中，订阅更新后仍保留，并立即应用。可以撤销。"
 }

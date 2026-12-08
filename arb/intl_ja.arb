@@ -862,7 +862,7 @@
   "diagDurationSeconds": "{seconds} 秒",
   "diagBatteryTitle": "VPN がバッテリー使用量にほとんど表示されない理由",
   "diagBatteryText": "システムはトンネル経由のトラフィックを発信元のアプリに計上し、Flint は画面が消えるとすぐにウェイクロックを解放します。ここの数値はシステム自身のカウンターによるものです。",
-  "diagApplyFailed": "コアはこのルールを含むプロファイルを適用しませんでした。プロファイルは元に戻されました。",
+  "diagApplyFailed": "コアはこのルールを含むプロファイルを適用しませんでした。プロファイルは元に戻されました。開いていた接続は切断された可能性があります。",
   "diagUndoFailed": "元に戻せませんでした: {error}",
   "diagExportShown": "表示中の行をエクスポート",
   "diagRuleShadowed": "有効になりません: 先に「{rule}」が適用されます。プロファイルまたは上書きでそのルールを変更または削除してください。",
@@ -872,5 +872,8 @@
   "diagModeDirect": "「プロキシなし」モードではプロファイルのルールは適用されません。このアドレスのルールは「ルールに従う」モードで追加できます。",
   "diagRuleMaybe": "ルールを保存しましたが、先に「{rule}」があり、このアドレスに一致する可能性があります。",
   "diagInternetDirect": "プロキシなしのインターネット",
-  "diagToNewest": "新しい記録へ"
+  "diagToNewest": "新しい記録へ",
+  "diagInternetUnknown": "インターネット (経路不明)",
+  "diagRuleMissing": "ルールがコアの設定に入りませんでした。プロファイルの上書きスクリプトが除外しています。",
+  "diagAddRuleHintOverride": "ルール「{rule}」を {profile} の上書きに追加します。サブスクリプションの更新後も残り、すぐに適用されます。元に戻せます。"
 }

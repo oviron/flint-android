@@ -153,8 +153,9 @@ rules:
           ip: '178.217.98.148',
           port: '853',
           process: '',
+          inbound: 'Tun',
         ),
-        (shadow: null, maybe: null),
+        (shadow: null, maybe: null, missing: false),
       );
       expect(
         unplaceAddressRule(placed.rules, block, placed.replaced, placed.index),
@@ -219,6 +220,7 @@ rules:
       List<String> lines, {
       String ip = '',
       String port = '443',
+      String inbound = 'Tun',
     }) => judgeRule(
       [...lines, block.serialize(), 'MATCH,Proxy'],
       block,
@@ -226,6 +228,7 @@ rules:
       ip: ip,
       port: port,
       process: 'com.app',
+      inbound: inbound,
     );
 
     test('a rule that surely matches first with another target shadows', () {
@@ -257,7 +260,39 @@ rules:
           'IN-TYPE,INNER,DIRECT',
           'GEOIP,private,DIRECT',
         ], ip: '93.184.216.34'),
-        (shadow: null, maybe: null),
+        (shadow: null, maybe: null, missing: false),
+      );
+    });
+
+    test('IN-TYPE is judged by the connection\'s inbound', () {
+      const tun = 'IN-TYPE,TUN,DIRECT';
+      expect(judge([tun]).shadow, tun);
+      expect(judge([tun], inbound: 'HTTP'), (
+        shadow: null,
+        maybe: null,
+        missing: false,
+      ));
+      expect(judge([tun], inbound: '').maybe, tun);
+      // The builder's own INNER line never takes an app's connection.
+      expect(judge(['IN-TYPE,INNER,DIRECT'], inbound: ''), (
+        shadow: null,
+        maybe: null,
+        missing: false,
+      ));
+    });
+
+    test('a rule that never reached the config is missing', () {
+      expect(
+        judgeRule(
+          ['MATCH,Proxy'],
+          block,
+          host: 'example.com',
+          ip: '',
+          port: '443',
+          process: '',
+          inbound: 'Tun',
+        ).missing,
+        isTrue,
       );
     });
 
@@ -321,6 +356,7 @@ rules:
       ip: '',
       port: '443',
       process: '',
+      inbound: 'Tun',
     );
 
     test('the standard Override comes first and hides the rule', () async {
@@ -335,14 +371,55 @@ rules:
         state(OverwriteType.script, script: script),
         script: (rules) => rules,
       );
-      expect(judge(untouched), (shadow: null, maybe: null));
+      expect(judge(untouched), (shadow: null, maybe: null, missing: false));
 
       final reordered = await build(
         state(OverwriteType.script, script: script),
         script: (rules) => ['DOMAIN-KEYWORD,example,DIRECT', ...rules],
       );
       expect(judge(reordered).shadow, 'DOMAIN-KEYWORD,example,DIRECT');
+
+      // A script that puts the TUN inbound first: the connection comes in
+      // through the tunnel, so that line wins.
+      final inType = await build(
+        state(OverwriteType.script, script: script),
+        script: (rules) => ['IN-TYPE,TUN,DIRECT', ...rules],
+      );
+      expect(inType.first, 'IN-TYPE,INNER,DIRECT');
+      expect(judge(inType).shadow, 'IN-TYPE,TUN,DIRECT');
     });
+  });
+
+  group('probe route', () {
+    test('comes from the probe connection\'s chain', () {
+      final probe = tracker('p', host: 'ipinfo.io', chains: ['DIRECT']);
+      expect(probeChains([tracker('a'), probe]), ['DIRECT']);
+      expect(probeRoute(['DIRECT'], directMode: false), RouteKind.direct);
+      expect(probeRoute(['nl-1', 'Proxy'], directMode: false), RouteKind.vpn);
+    });
+
+    test('unseen, it is DIRECT only in «Без прокси», else unknown', () {
+      expect(probeChains([tracker('a')]), isNull);
+      expect(probeRoute(null, directMode: true), RouteKind.direct);
+      expect(probeRoute(null, directMode: false), isNull);
+    });
+  });
+
+  test('the Override rule for the same address is found to replace', () {
+    final line = addressRoutingRule(
+      const AddressRule(RuleAction.DOMAIN, 'example.com'),
+      toBlock,
+      'Proxy',
+    );
+    const own = Rule(id: 7, value: 'DOMAIN,Example.com,DIRECT');
+    expect(
+      overrideFor(const [Rule(id: 6, value: 'GEOIP,RU,DIRECT'), own], line),
+      own,
+    );
+    expect(
+      overrideFor(const [Rule(id: 6, value: 'GEOIP,RU,DIRECT')], line),
+      isNull,
+    );
   });
 
   test('198.18.0.0/15 is fake-ip, nothing else is', () {

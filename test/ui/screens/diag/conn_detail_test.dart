@@ -209,14 +209,14 @@ void main() {
   ) async {
     source = FakeDiagSource(
       writeError:
-          'Ядро не применило профиль с этим правилом, профиль возвращён как был.',
+          'Ядро не применило профиль с этим правилом, профиль возвращён как был. Открытые соединения могли оборваться.',
     );
     await pumpDetail(tester, tracker('a'));
     await tester.tap(find.text('Блок'));
     await tester.pumpAndSettle();
     expect(
       find.text(
-        'Ядро не применило профиль с этим правилом, профиль возвращён как был.',
+        'Ядро не применило профиль с этим правилом, профиль возвращён как был. Открытые соединения могли оборваться.',
       ),
       findsOneWidget,
     );
@@ -257,6 +257,55 @@ void main() {
       find.text(
         'Правило сохранено, но раньше стоит «GEOIP,NL,DIRECT»: '
         'оно может перехватить этот адрес.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a subscription keeps the rule in its Override, '
+      'not in the file an update replaces', (tester) async {
+    const sub = Profile(
+      id: 1,
+      label: 'Mobile.yaml',
+      url: 'https://sub.example/flint',
+      autoUpdateDuration: Duration.zero,
+    );
+    source = FakeDiagSource(overrides: const ['GEOIP,RU,DIRECT']);
+    await pumpDetail(tester, tracker('a', host: 'example.com'), profile: sub);
+    expect(
+      find.text(
+        'Добавит правило «example.com» в Переопределение профиля '
+        'Mobile.yaml: оно переживёт обновление подписки. '
+        'Применится сразу, можно отменить.',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Блок'));
+    await tester.pumpAndSettle();
+    expect(source.writes, 0);
+    expect(source.overrideRules.map((r) => r.value), [
+      'DOMAIN,example.com,REJECT',
+      'GEOIP,RU,DIRECT',
+    ]);
+
+    await tester.tap(find.text('Отменить'));
+    await tester.pumpAndSettle();
+    expect(source.overrideRules.map((r) => r.value), ['GEOIP,RU,DIRECT']);
+  });
+
+  testWidgets('a rule a script leaves out is reported, not confirmed', (
+    tester,
+  ) async {
+    source = _ScriptedSource();
+    await pumpDetail(tester, tracker('a'));
+    await tester.tap(find.text('Блок'));
+    await tester.pumpAndSettle();
+    expect(source.writes, 0);
+    expect(
+      find.text(
+        'Правило не попало в конфиг ядра: '
+        'скрипт переопределения профиля его убирает.',
       ),
       findsOneWidget,
     );
@@ -373,4 +422,22 @@ void main() {
       );
     });
   });
+}
+
+/// A profile whose override script drops every rule it did not write.
+class _ScriptedSource extends FakeDiagSource {
+  @override
+  Future<String?> editRules(
+    int profileId,
+    List<RoutingRule>? Function(List<RoutingRule> rules) edit, {
+    String? Function(List<String> coreRules)? check,
+  }) async {
+    final next = edit(rules);
+    if (next == null) return null;
+    final refusal = check?.call(['MATCH,Proxy']);
+    if (refusal != null) return refusal;
+    writes++;
+    rules = next;
+    return null;
+  }
 }

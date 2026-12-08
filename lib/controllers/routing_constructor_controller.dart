@@ -92,7 +92,7 @@ extension RoutingConstructorController on AppController {
       validate: coreController.validateConfigWithData,
       check: check == null
           ? null
-          : (next) async => check(await coreRulesFor(profileId, next)),
+          : (next) async => check(await coreRulesFor(profileId, yaml: next)),
       apply: profileId == _ref.read(currentProfileIdProvider)
           ? ({required bool stopOnFailure}) {
               _ref.invalidate(effectiveAccessControlProvider);
@@ -106,14 +106,111 @@ extension RoutingConstructorController on AppController {
   });
 
   // The rules of the config the core would run for [profileId] with [yaml]
-  // as its file: the builder the core's setup uses.
-  Future<List<String>> coreRulesFor(int profileId, String yaml) async {
+  // as its file and [addedRules] as its Override: the builder the core's
+  // setup uses.
+  Future<List<String>> coreRulesFor(
+    int profileId, {
+    String? yaml,
+    List<Rule>? addedRules,
+  }) async {
+    final setupState = await _ref.read(setupStateProvider(profileId).future);
     final config = await getProfile(
-      setupState: await _ref.read(setupStateProvider(profileId).future),
+      setupState: addedRules == null
+          ? setupState
+          : setupState.copyWith(addedRules: addedRules),
       patchConfig: _ref.read(patchClashConfigProvider),
       rawYaml: yaml,
     );
     return [for (final rule in config['rules'] as List? ?? const []) '$rule'];
+  }
+
+  // Puts [rule] first among the profile's own Override rules («Стандартный»),
+  // the layer a subscription update keeps, or in the place of [replaces]
+  // there. [check] sees the rules of the config the core would run and may
+  // refuse; a core that then refuses to run it gets the Override back as it
+  // was. Returns the refusal, or null.
+  Future<String?> putOverrideRule(
+    int profileId,
+    Rule rule, {
+    Rule? replaces,
+    String? Function(List<String> coreRules)? check,
+  }) => profileEdits.run(() async {
+    final dao = database.rulesDao;
+    final own = await dao.allProfileAddedRules(profileId).get();
+    final all = await dao.allAddedRules(profileId).get();
+    final ownIds = {for (final r in own) r.id};
+    final put = replaces == null
+        ? rule
+        : rule.copyWith(id: replaces.id, order: replaces.order);
+    final candidate = replaces == null
+        ? [
+            for (final r in all)
+              if (!ownIds.contains(r.id)) r,
+            put,
+            for (final r in all)
+              if (ownIds.contains(r.id)) r,
+          ]
+        : [for (final r in all) r.id == replaces.id ? put : r];
+    if (check != null) {
+      final refusal = check(
+        await coreRulesFor(profileId, addedRules: candidate),
+      );
+      if (refusal != null) return refusal;
+    }
+    final order =
+        put.order ?? indexing.generateKeyBetween(own.firstOrNull?.order, null)!;
+    await _putOverride(profileId, put, order);
+    return _applyOverride(
+      profileId,
+      restore: () => replaces == null
+          ? dao.delRules([put.id])
+          : _putOverride(profileId, replaces, replaces.order),
+    );
+  });
+
+  // Undoes [putOverrideRule]: [added] goes, [replaced] comes back.
+  Future<String?> takeBackOverrideRule(
+    int profileId,
+    Rule added, {
+    Rule? replaced,
+  }) => profileEdits.run(() async {
+    final dao = database.rulesDao;
+    if (replaced == null) {
+      await dao.delRules([added.id]);
+    } else {
+      await _putOverride(profileId, replaced, replaced.order);
+    }
+    return _applyOverride(profileId);
+  });
+
+  Future<void> _putOverride(int profileId, Rule rule, String? order) async {
+    final dao = database.rulesDao;
+    await dao.putProfileAddedRule(profileId, rule);
+    if (order != null) {
+      await dao.orderProfileAddedRule(profileId, ruleId: rule.id, order: order);
+    }
+  }
+
+  // Applies the profile once its setup state holds the Override just saved.
+  Future<String?> _applyOverride(
+    int profileId, {
+    Future<void> Function()? restore,
+  }) async {
+    _ref.invalidate(addedRuleStreamProvider(profileId));
+    await _ref.read(setupStateProvider(profileId).future);
+    if (profileId != _ref.read(currentProfileIdProvider)) return null;
+    return applyOrRestore(
+      apply: ({required bool stopOnFailure}) =>
+          applyProfile(force: true, stopOnFailure: stopOnFailure),
+      restore: restore == null
+          ? null
+          : () async {
+              await restore();
+              _ref.invalidate(addedRuleStreamProvider(profileId));
+              await _ref.read(setupStateProvider(profileId).future);
+            },
+      refusal: appLocalizations.diagApplyFailed,
+    );
   }
 
   // Marks the profile as changed, so everything keyed on its file (the

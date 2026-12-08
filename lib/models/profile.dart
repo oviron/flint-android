@@ -284,7 +284,8 @@ extension ProfileExtension on Profile {
         throw message;
       }
       final mFile = await file;
-      await profileEdits.run(() => tempFile.copy(mFile.path));
+      // Reentrant: applying an edit may itself update the subscription.
+      await profileEdits.run(() => tempFile.copy(mFile.path), reentrant: true);
       _logImportWarnings(bytes);
       return copyWith(lastUpdateDate: DateTime.now());
     } finally {

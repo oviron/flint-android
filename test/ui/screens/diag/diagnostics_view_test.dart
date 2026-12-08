@@ -153,8 +153,18 @@ void main() {
   testWidgets('in «Без прокси» the check does not claim the VPN', (
     tester,
   ) async {
+    source = FakeDiagSource(probeChains: ['DIRECT']);
     await pump(tester, mode: Mode.direct);
     expect(find.text('Интернет без прокси'), findsOneWidget);
+    expect(find.text('Интернет через VPN'), findsNothing);
+  });
+
+  testWidgets('a probe whose route was not seen is not called «через VPN»', (
+    tester,
+  ) async {
+    source = FakeDiagSource(probeChains: null);
+    await pump(tester);
+    expect(find.text('Интернет, маршрут не определён'), findsOneWidget);
     expect(find.text('Интернет через VPN'), findsNothing);
   });
 
