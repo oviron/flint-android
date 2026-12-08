@@ -5,6 +5,7 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/library/model.dart';
 import 'package:flint/library/providers.dart';
 import 'package:flint/providers/applied_port_auth.dart';
+import 'package:flint/providers/cold_config.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/providers/providers.dart';
@@ -18,7 +19,6 @@ import 'package:flint/ui/screens/settings/logging.dart';
 import 'package:flint/ui/screens/settings/logic.dart';
 import 'package:flint/ui/screens/settings/widgets.dart';
 import 'package:flint/ui/screens/settings/scripts.dart';
-import 'package:flint/ui/screens/settings/sniffer.dart';
 import 'package:flint/ui/screens/settings/settings_view.dart';
 import 'package:flint/ui/screens/settings/work_mode.dart';
 import 'package:flint/views/logs.dart';
@@ -508,38 +508,125 @@ void main() {
     await tester.pump(const Duration(minutes: 2));
   });
 
-  group('sniffer reaches the core', () {
-    testWidgets('a change asks for the profile to be applied again', (
-      tester,
-    ) async {
-      var applies = 0;
-      final container = await pumpSettings(
-        tester,
-        const SnifferView(),
-        overrides: {
-          reapplyProfileProvider: reapplyProfileProvider.overrideWithValue(
-            () => applies++,
-          ),
-        },
+  group('settings reach the running core', () {
+    const setup = SetupState(
+      profileId: 1,
+      profileLastUpdateDate: 0,
+      overwriteType: OverwriteType.standard,
+      addedRules: [],
+      script: null,
+      overrideDns: false,
+      dns: defaultDns,
+      dnsOverrideKeys: {},
+    );
+
+    ProviderContainer containerWith(SetupState? state) {
+      final container = ProviderContainer(
+        overrides: [currentSetupStateProvider.overrideWithValue(state)],
       );
-      await tester.tap(find.text('Replace with this'));
-      await tester.pumpAndSettle();
-      expect(applies, 1);
-      // What the apply then sends: the setup sees the change.
-      const before = SetupState(
-        profileId: 1,
-        profileLastUpdateDate: 0,
-        overwriteType: OverwriteType.standard,
-        addedRules: [],
-        script: null,
-        overrideDns: false,
-        dns: defaultDns,
-        dnsOverrideKeys: {},
-      );
-      final after = before.copyWith(
-        sniffer: container.read(patchClashConfigProvider).sniffer,
-      );
-      expect(after.needSetup(before), isTrue);
+      addTearDown(container.dispose);
+      return container;
+    }
+
+    void expectApply(
+      String what,
+      void Function(ProviderContainer c) change, {
+      bool apply = true,
+    }) {
+      test('$what ${apply ? 'is' : 'is not'} applied again', () {
+        final container = containerWith(setup);
+        final before = container.read(coldConfigInputsProvider);
+        change(container);
+        expect(
+          needsColdApply(before, container.read(coldConfigInputsProvider)),
+          apply,
+        );
+      });
+    }
+
+    void patch(ProviderContainer c, ClashConfig Function(ClashConfig) f) =>
+        c.read(patchClashConfigProvider.notifier).update(f);
+
+    expectApply(
+      'a DNS server',
+      (c) => patch(
+        c,
+        (s) => s.withDns(s.dns.copyWith(nameserver: ['tls://dns.example'])),
+      ),
+    );
+    expectApply(
+      'the own DNS switch',
+      (c) => c.read(overrideDnsProvider.notifier).value = true,
+    );
+    expectApply(
+      'the system DNS',
+      (c) => c
+          .read(networkSettingProvider.notifier)
+          .update((s) => s.copyWith(appendSystemDns: true)),
+    );
+    expectApply(
+      'a sniffer protocol',
+      (c) => patch(
+        c,
+        (s) =>
+            s.copyWith(sniffer: toggleSniffProtocol(s.sniffer, 'QUIC', false)),
+      ),
+    );
+    expectApply(
+      'hosts',
+      (c) => patch(c, (s) => s.copyWith(hosts: {'a.example': '1.1.1.1'})),
+    );
+    expectApply(
+      'the SOCKS port',
+      (c) => patch(c, (s) => s.copyWith(socksPort: 7891)),
+    );
+    expectApply(
+      'geo database addresses',
+      (c) => patch(
+        c,
+        (s) => s.copyWith(
+          geoXUrl: s.geoXUrl.copyWith(mmdb: 'https://geo.example/c.mmdb'),
+        ),
+      ),
+    );
+    expectApply(
+      'the subscription User-Agent',
+      (c) => c
+          .read(appSettingProvider.notifier)
+          .update((s) => s.copyWith(userAgent: 'MyClient/1.0')),
+    );
+    // Hot settings go through updateConfig, not a full apply.
+    expectApply(
+      'the routing mode',
+      (c) => patch(c, (s) => s.copyWith(mode: Mode.global)),
+      apply: false,
+    );
+    expectApply(
+      'the MTU',
+      (c) => patch(c, (s) => s.copyWith.tun(mtu: 1500)),
+      apply: false,
+    );
+
+    test('rules for all profiles and scripts are applied again', () {
+      final before = containerWith(setup).read(coldConfigInputsProvider);
+      final rules = containerWith(
+        setup.copyWith(addedRules: [const Rule(id: 1, value: 'MATCH,DIRECT')]),
+      ).read(coldConfigInputsProvider);
+      expect(needsColdApply(before, rules), isTrue);
+      final script = containerWith(
+        setup.copyWith(overwriteType: OverwriteType.script),
+      ).read(coldConfigInputsProvider);
+      expect(needsColdApply(before, script), isTrue);
+    });
+
+    test('a new profile is left to its own switch', () {
+      final before = containerWith(setup).read(coldConfigInputsProvider);
+      final other = containerWith(
+        setup.copyWith(profileId: 2),
+      ).read(coldConfigInputsProvider);
+      expect(needsColdApply(before, other), isFalse);
+      final none = containerWith(null).read(coldConfigInputsProvider);
+      expect(needsColdApply(none, before), isFalse);
     });
   });
 }

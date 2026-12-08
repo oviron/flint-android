@@ -8,6 +8,7 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/providers/app.dart';
+import 'package:flint/providers/cold_config.dart';
 import 'package:flint/providers/config.dart';
 import 'package:flint/providers/state.dart';
 import 'package:flint/state.dart';
@@ -46,6 +47,13 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     );
     ref.listenManual(updateParamsProvider, (prev, next) {
       if (prev != next) appController.updateConfigDebounce();
+    });
+    // DNS, rules for all profiles, scripts, site detection, hosts, ports and
+    // the rest the core only takes with a full apply.
+    ref.listenManual(coldConfigInputsProvider, (prev, next) {
+      if (needsColdApply(prev, next)) {
+        appController.applyProfileDebounce(force: true, silence: true);
+      }
     });
     ref.listenManual(
       appSettingProvider.select((state) => state.inAppLogsEnabled),
