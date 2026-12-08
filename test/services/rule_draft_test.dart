@@ -272,4 +272,34 @@ void main() {
     );
     expect(ruleClause('tcp')!.serialize(), 'NETWORK,TCP');
   });
+
+  test('every IP type has the choice of no-resolve', () {
+    for (final (type, input) in [
+      (RuleAction.IP_CIDR, '10.0.0.0/8'),
+      (RuleAction.IP_CIDR6, '2001:db8::/32'),
+      (RuleAction.IP_SUFFIX, '8.8.8.8/24'),
+      (RuleAction.IP_ASN, '13335'),
+      (RuleAction.GEOIP, 'RU'),
+    ]) {
+      expect(ipMatchTypes, contains(type));
+      for (final noResolve in [true, false]) {
+        final yaml = withRuleDraft(
+          _empty,
+          RuleDraft(
+            source: RuleSource.ip,
+            type: type,
+            input: input,
+            noResolve: noResolve,
+            dest: toBlock,
+          ),
+        )!.toYaml('rules: []\n');
+        expect(
+          yaml,
+          contains(
+            '${type.value},$input,REJECT${noResolve ? ',no-resolve' : ''}"',
+          ),
+        );
+      }
+    }
+  });
 }

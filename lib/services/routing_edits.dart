@@ -68,10 +68,8 @@ extension RoutingEdits on RoutingModel {
   // Adds [rule] at [spot], or last of its tier when its neighbours are gone.
   RoutingModel withRuleAt(String? scenario, RuleSpot spot, ScenarioRule rule) {
     final rules = List.of(rulesIn(scenario));
-    final at =
-        _resolve(spot, rules) ??
-        (scenario == null ? _tierEnd(rules, ruleTier(rule)) : rules.length);
-    return withRulesIn(scenario, rules..insert(at, rule));
+    rules.insert(_placeIn(rules, spot, rule, chain: scenario == null), rule);
+    return withRulesIn(scenario, rules);
   }
 
   RoutingModel withRuleAdded(String? scenario, ScenarioRule rule) =>
@@ -83,9 +81,43 @@ extension RoutingEdits on RoutingModel {
     RuleRef ref,
     RuleSpot spot,
     ScenarioRule rule,
+  ) => _moved(scenario, ref, spot, rule)?.model ?? this;
+
+  ({RoutingModel model, int index})? _moved(
+    String? scenario,
+    RuleRef ref,
+    RuleSpot spot,
+    ScenarioRule rule,
   ) {
-    final rest = withoutRule(scenario, ref);
-    return identical(rest, this) ? this : rest.withRuleAt(scenario, spot, rule);
+    final rules = List.of(rulesIn(scenario));
+    final from = _find(rules, ref);
+    if (from == -1) return null;
+    rules.removeAt(from);
+    final to = _placeIn(rules, spot, rule, chain: scenario == null);
+    rules.insert(to, rule);
+    return (model: withRulesIn(scenario, rules), index: to);
+  }
+
+  // Drags the rule at [from] to [to]: the change and what takes it back. It
+  // lands as near as its tier lets it; null when that is where it was.
+  ({RuleChange change, RuleChange undo})? ruleDrag(
+    String? scenario,
+    int from,
+    int to,
+  ) {
+    final ref = ruleRef(scenario, from);
+    final rule = ruleMovedTo(scenario, from, to);
+    final there = ruleSpot(scenario, from, to: to);
+    final back = ruleSpot(scenario, from);
+    final moved = _moved(scenario, ref, there, rule)!;
+    if (moved.index == from && ruleTier(rule) == ruleTier(ref.rule)) {
+      return null;
+    }
+    final landed = moved.model.ruleRef(scenario, moved.index);
+    return (
+      change: (m) => m.withRuleMoved(scenario, ref, there, rule),
+      undo: (m) => m.withRuleMoved(scenario, landed, back, ref.rule),
+    );
   }
 
   // Sends the rule [ref] names to [dest].
@@ -151,6 +183,30 @@ extension RoutingEdits on RoutingModel {
       ...apps,
     ],
   );
+
+  // Takes a tunnel mode switch from [before] to [after] back: the mode, its
+  // app routes and «everything else», except what was changed since.
+  RoutingModel withModeUndone({
+    required RoutingModel before,
+    required RoutingModel after,
+  }) {
+    bool changed(String packageName) =>
+        appAssignment(packageName)?.dest !=
+        after.appAssignment(packageName)?.dest;
+    final undone = copyWith(
+      tunnelMode: before.tunnelMode,
+      degenerateBoth: before.degenerateBoth,
+      apps: [
+        for (final a in before.apps)
+          if (!changed(a.packageName)) a,
+        for (final a in apps)
+          if (changed(a.packageName)) a,
+      ],
+    );
+    return fallbackTarget == after.fallbackTarget
+        ? undone.withFallbackOf(before)
+        : undone;
+  }
 
   // Collapses the both-lists state to the whitelist that actually runs
   // (include minus exclude): keeps the apps that enter the VPN.
@@ -268,6 +324,8 @@ extension RoutingEdits on RoutingModel {
 // can be told from the other: what stands between them may conflict.
 typedef RuleRef = ({ScenarioRule rule, int nth});
 
+typedef RuleChange = RoutingModel Function(RoutingModel);
+
 // A place between rules, by the rule before it and the rule after it. Only
 // neighbours the file keeps in this order count: it writes the chain's rules
 // by [RuleTier], whatever stands around them on the screen.
@@ -303,6 +361,16 @@ RuleSpot _spotIn(
   }
   return (after: after, before: before);
 }
+
+// The index in [rules] a new [rule] at [spot] gets.
+int _placeIn(
+  List<ScenarioRule> rules,
+  RuleSpot spot,
+  ScenarioRule rule, {
+  required bool chain,
+}) =>
+    _resolve(spot, rules) ??
+    (chain ? _tierEnd(rules, ruleTier(rule)) : rules.length);
 
 int? _resolve(RuleSpot spot, List<ScenarioRule> rules) {
   if (spot.after case final ref?) {

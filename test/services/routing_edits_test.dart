@@ -395,4 +395,97 @@ void main() {
       ]);
     });
   });
+
+  group('drags across tiers', () {
+    const file =
+        'proxy-groups:\n'
+        '  - {name: PROXY, type: select, proxies: [DIRECT]}\n'
+        'rules:\n'
+        '  - IP-CIDR,192.168.0.0/16,DIRECT\n'
+        '  - IP-CIDR,10.0.0.0/8,DIRECT\n'
+        '  - DOMAIN,first.example,REJECT\n'
+        '  - DOMAIN-SUFFIX,a.example,DIRECT\n'
+        '  - DOMAIN-SUFFIX,b.example,DIRECT\n'
+        '  - MATCH,PROXY\n';
+    List<String> rules(RoutingModel m) =>
+        serializeRoutingRules(ProfileRulesDocument(m.toYaml(file)).rules);
+
+    test('undo brings back the dragged rule and no other', () {
+      final m = RoutingModel.fromYaml(file);
+      for (var from = 0; from < 5; from++) {
+        for (var to = 0; to < 5; to++) {
+          if (from == to) continue;
+          final drag = m.ruleDrag(null, from, to);
+          if (drag == null) continue;
+          // Through the file, as the editor goes.
+          final moved = RoutingModel.fromYaml(drag.change(m).toYaml(file));
+          expect(rules(moved).toSet(), rules(m).toSet());
+          expect(
+            rules(drag.undo(moved)),
+            rules(m),
+            reason: 'drag $from to $to',
+          );
+        }
+      }
+    });
+
+    test('a rule dragged above the safety rules lands below them', () {
+      final m = RoutingModel.fromYaml(file);
+      expect(rules(m.ruleDrag(null, 4, 0)!.change(m)), [
+        'IP-CIDR,192.168.0.0/16,DIRECT',
+        'IP-CIDR,10.0.0.0/8,DIRECT',
+        'DOMAIN,first.example,REJECT',
+        'DOMAIN-SUFFIX,b.example,DIRECT',
+        'DOMAIN-SUFFIX,a.example,DIRECT',
+        'MATCH,PROXY',
+      ]);
+    });
+
+    test('a drag that goes nowhere is none', () {
+      final m = RoutingModel.fromYaml(file);
+      expect(m.ruleDrag(null, 3, 0), isNull);
+      expect(m.ruleDrag(null, 1, 4), isNull);
+    });
+  });
+
+  group('undo of a mode switch', () {
+    final before = _model(
+      apps: const [
+        AppAssignment(packageName: 'org.web', dest: ToScenario('browser')),
+        AppAssignment(packageName: 'org.work', dest: ToGroup('Work')),
+      ],
+    ).withFallback(toBlock);
+    RoutingModel switchTo(TunnelMode mode) => switchTunnelMode(
+      current: before,
+      stashInclude: const [],
+      stashExclude: const ['org.bank'],
+      newMode: mode,
+    ).model;
+
+    test('brings back the mode, the routes and everything else', () {
+      for (final mode in [TunnelMode.all, TunnelMode.blacklist]) {
+        final after = switchTo(mode);
+        final undone = after.withModeUndone(before: before, after: after);
+        expect(undone.tunnelMode, TunnelMode.whitelist);
+        expect(undone.fallback, toBlock);
+        expect(
+          {for (final a in undone.apps) a.packageName: a.dest},
+          {for (final a in before.apps) a.packageName: a.dest},
+        );
+      }
+    });
+
+    test('keeps what was changed since', () {
+      final after = switchTo(TunnelMode.all);
+      final later = after
+          .withAppRoute('org.new', toBlock)
+          .withAppRoute('org.web', toBlock)
+          .withFallback(toBypass);
+      final undone = later.withModeUndone(before: before, after: after);
+      expect(undone.appRoute('org.new'), toBlock);
+      expect(undone.appRoute('org.web'), toBlock);
+      expect(undone.appRoute('org.work'), const ToGroup('Work'));
+      expect(undone.fallback, toBypass);
+    });
+  });
 }

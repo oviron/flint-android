@@ -6,6 +6,7 @@ import 'package:flint/profile_routing/group_spec.dart';
 import 'package:flint/profile_routing/provider_spec.dart';
 import 'package:flint/profile_routing/rule_input.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
+import 'package:flint/profile_routing/rule_source.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 
 const _unset = Object();
@@ -1505,15 +1506,6 @@ String _detectExit(ProfileRulesDocument doc, Set<String> groupNames) {
   return 'PROXY';
 }
 
-// Matchers on an IP that may skip resolving the domain first (`no-resolve`).
-const _ipTypes = {
-  RuleAction.IP_CIDR,
-  RuleAction.IP_CIDR6,
-  RuleAction.IP_SUFFIX,
-  RuleAction.IP_ASN,
-  RuleAction.GEOIP,
-};
-
 // The routing-model row for a rule of [type] on [input] to [dest], with the
 // value normalized as [normalizeRuleValue] does; null when the input does not
 // fit the type. IP matchers default to `no-resolve`, as country rows do, so a
@@ -1526,7 +1518,7 @@ ScenarioRule? buildRuleRow(
 }) {
   final value = normalizeRuleValue(type, input);
   if (value == null) return null;
-  final skipDns = _ipTypes.contains(type) ? (noResolve ?? true) : false;
+  final skipDns = ipMatchTypes.contains(type) ? (noResolve ?? true) : false;
   return switch (type) {
     RuleAction.GEOIP => CountryRule(
       countryCode: value,

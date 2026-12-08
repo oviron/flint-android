@@ -77,6 +77,7 @@ const domainMatchTypes = [
 const ipMatchTypes = {
   RuleAction.IP_CIDR,
   RuleAction.IP_CIDR6,
+  RuleAction.IP_SUFFIX,
   RuleAction.GEOIP,
   RuleAction.IP_ASN,
 };
