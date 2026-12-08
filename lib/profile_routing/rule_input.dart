@@ -76,6 +76,12 @@ RuleInputGuess classifyRuleInput(
       RuleAction.DOMAIN_REGEX,
     ]);
   }
+  if (_networkName.hasMatch(text)) {
+    return _guess(text, RuleAction.NETWORK, const [
+      RuleAction.NETWORK,
+      RuleAction.DOMAIN_KEYWORD,
+    ]);
+  }
   if (!text.contains('.')) {
     final word = text.toLowerCase();
     if (word.startsWith('category-') || word.contains('@')) {
@@ -112,7 +118,8 @@ RuleInputGuess classifyRuleInput(
 // core's `/` separator, a country code is upper-cased. Used again when the user
 // switches the type chip, so the field keeps what they typed.
 String? normalizeRuleValue(RuleAction type, String input) {
-  final text = input.trim();
+  // A pasted link stands for its host, whatever type it is switched to.
+  final text = _urlHost(input.trim()) ?? input.trim();
   if (text.isEmpty || text.contains(RegExp(r'\s'))) return null;
   final unprefixed = _stripPrefix(type, text);
   if (unprefixed.isEmpty) return null;
@@ -132,7 +139,14 @@ String? normalizeRuleValue(RuleAction type, String input) {
     RuleAction.DST_PORT ||
     RuleAction.SRC_PORT ||
     RuleAction.IN_PORT => _ports(unprefixed),
+    RuleAction.IP_SUFFIX || RuleAction.SRC_IP_SUFFIX =>
+      _cidr(unprefixed, v6: false) ?? _cidr(unprefixed, v6: true),
+    RuleAction.NETWORK =>
+      _networkName.hasMatch(unprefixed) ? unprefixed.toUpperCase() : null,
+    RuleAction.UID => int.tryParse(unprefixed)?.toString(),
     RuleAction.PROCESS_NAME => _processName(unprefixed),
+    RuleAction.PROCESS_NAME_REGEX ||
+    RuleAction.PROCESS_PATH_REGEX => _regex(unprefixed),
     RuleAction.MATCH ||
     RuleAction.AND ||
     RuleAction.OR ||
@@ -166,6 +180,7 @@ final _ipv4 = RegExp(r'^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$');
 final _wildcardShape = RegExp(r'^[a-zA-Z0-9.*?-]+$');
 final _regexChars = RegExp(r'[\^$\\()\[\]{}|+]');
 final _suffixMark = RegExp(r'^\+\.[^\^$\\()\[\]{}|+]+$');
+final _networkName = RegExp(r'^(tcp|udp)$', caseSensitive: false);
 final _countryCode = RegExp(r'^[a-zA-Z]{2}$');
 final _label = RegExp(r'^[a-z0-9]([a-z0-9-]*[a-z0-9])?$');
 final _unicodeLabel = RegExp(
