@@ -111,7 +111,7 @@ Map<String, dynamic> _$SnifferToJson(_Sniffer instance) => <String, dynamic>{
   'port-whitelist': instance.port,
   'force-dns-mapping': instance.forceDnsMapping,
   'parse-pure-ip': instance.parsePureIp,
-  'sniff': instance.sniff,
+  'sniff': instance.sniff.map((k, e) => MapEntry(k, e.toJson())),
 };
 
 _SnifferConfig _$SnifferConfigFromJson(Map<String, dynamic> json) =>
@@ -127,6 +127,31 @@ Map<String, dynamic> _$SnifferConfigToJson(_SnifferConfig instance) =>
       'ports': instance.ports,
       'override-destination': ?instance.overrideDest,
     };
+
+_SnifferSettings _$SnifferSettingsFromJson(Map<String, dynamic> json) =>
+    _SnifferSettings(
+      policy:
+          $enumDecodeNullable(
+            _$SnifferPolicyEnumMap,
+            json['policy'],
+            unknownValue: SnifferPolicy.keepProfile,
+          ) ??
+          SnifferPolicy.keepProfile,
+      config: json['config'] == null
+          ? const Sniffer()
+          : Sniffer.fromJson(json['config'] as Map<String, dynamic>),
+    );
+
+Map<String, dynamic> _$SnifferSettingsToJson(_SnifferSettings instance) =>
+    <String, dynamic>{
+      'policy': _$SnifferPolicyEnumMap[instance.policy]!,
+      'config': instance.config,
+    };
+
+const _$SnifferPolicyEnumMap = {
+  SnifferPolicy.keepProfile: 'keepProfile',
+  SnifferPolicy.replace: 'replace',
+};
 
 _Tun _$TunFromJson(Map<String, dynamic> json) => _Tun(
   enable: json['enable'] as bool? ?? false,
@@ -345,6 +370,9 @@ _ClashConfig _$ClashConfigFromJson(Map<String, dynamic> json) => _ClashConfig(
           ?.map((e) => e as String)
           .toSet() ??
       const {},
+  sniffer: json['sniffer'] == null
+      ? const SnifferSettings()
+      : SnifferSettings.fromJson(json['sniffer'] as Map<String, dynamic>),
   geoXUrl: json['geox-url'] == null
       ? defaultGeoXUrl
       : GeoXUrl.safeFormJson(json['geox-url'] as Map<String, Object?>?),
@@ -383,6 +411,7 @@ Map<String, dynamic> _$ClashConfigToJson(_ClashConfig instance) =>
       'tun': instance.tun,
       'dns': instance.dns,
       'dns-override-keys': instance.dnsOverrideKeys.toList(),
+      'sniffer': instance.sniffer,
       'geox-url': instance.geoXUrl,
       'geodata-loader': _$GeodataLoaderEnumMap[instance.geodataLoader]!,
       'proxy-groups': instance.proxyGroups,

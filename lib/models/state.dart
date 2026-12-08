@@ -358,6 +358,7 @@ abstract class SetupState with _$SetupState {
     required bool overrideDns,
     required Dns dns,
     required Set<String> dnsOverrideKeys,
+    @Default(SnifferSettings()) SnifferSettings sniffer,
   }) = _SetupState;
 }
 
@@ -397,6 +398,9 @@ extension SetupStateExt on SetupState {
     // block when the profile leaves dns.enable off, so an edit rebuilds either
     // way.
     if (dns != lastSetupState.dns) {
+      return true;
+    }
+    if (sniffer != lastSetupState.sniffer) {
       return true;
     }
     if (!const SetEquality<String>().equals(

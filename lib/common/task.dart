@@ -8,6 +8,7 @@ import 'package:flint/models/models.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart';
+import 'package:yaml/yaml.dart' show YamlException, YamlMap, loadYaml;
 
 Future<T> decodeJSONTask<T>(String data) async {
   return await compute<String, T>(_decodeJSON, data);
@@ -87,11 +88,22 @@ Map<String, dynamic> dropCoreDefaults(
     'geo-auto-update',
     'geo-update-interval',
   ];
-  return {
+  final config = {
     for (final entry in rawConfig.entries)
       if (!keys.contains(entry.key) || profileSetsKey(profileYaml, entry.key))
         entry.key: entry.value,
   };
+  if (config.containsKey('sniffer')) {
+    try {
+      final source = loadYaml(profileYaml);
+      if (source is! YamlMap || !source.containsKey('sniffer')) {
+        config.remove('sniffer');
+      }
+    } on YamlException {
+      // Keep the block if only the core could parse the profile.
+    }
+  }
+  return config;
 }
 
 Future<Map<String, dynamic>> makeRealProfileTask(
@@ -139,6 +151,12 @@ Future<Map<String, dynamic>> _makeRealProfileTask(
   tun['route-address'] = realPatchConfig.tun.routeAddress;
   tun['auto-route'] = realPatchConfig.tun.autoRoute;
   rawConfig['geodata-loader'] = realPatchConfig.geodataLoader.name;
+  final snifferSettings = realPatchConfig.sniffer;
+  if (snifferSettings.config.enable &&
+      (snifferSettings.policy == SnifferPolicy.replace ||
+          !rawConfig.containsKey('sniffer'))) {
+    rawConfig['sniffer'] = snifferSettings.config.toJson();
+  }
   final sniffer = rawConfig['sniffer'];
   final sniff = sniffer is Map ? sniffer['sniff'] : null;
   if (sniff is Map) {

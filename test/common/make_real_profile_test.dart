@@ -94,6 +94,134 @@ tun:
     });
   });
 
+  group('sniffer patch', () {
+    final replace = ClashConfig.fromJson({
+      'sniffer': {
+        'policy': 'replace',
+        'config': {
+          'override-destination': false,
+          'parse-pure-ip': false,
+          'force-dns-mapping': false,
+          'skip-domain': ['+.example'],
+          'skip-dst-address': ['192.0.2.0/24'],
+          'sniff': {
+            'HTTP': {
+              'ports': [81, '8000-8100'],
+              'override-destination': true,
+            },
+          },
+        },
+      },
+    });
+
+    test('injects defaults when the source YAML omits sniffer', () async {
+      final config = await _build(
+        dropCoreDefaults({
+          'sniffer': {'enable': false},
+        }, '# sniffer: {}\nmode: rule\n'),
+      );
+
+      final sniffer = config['sniffer'] as Map<String, dynamic>;
+      expect(sniffer['enable'], isTrue);
+      expect(sniffer['sniff'], {
+        'HTTP': {
+          'ports': ['80', '8080-8880'],
+          'override-destination': true,
+        },
+        'TLS': {
+          'ports': ['443', '8443'],
+        },
+        'QUIC': {
+          'ports': ['443', '8443'],
+        },
+      });
+    });
+
+    test(
+      'keepProfile preserves an explicit sniffer and normalizes ports',
+      () async {
+        final config = await _build(
+          dropCoreDefaults(
+            {
+              'sniffer': {
+                'enable': false,
+                'sniff': {
+                  'TLS': {
+                    'ports': [443, '8443'],
+                  },
+                },
+              },
+            },
+            '{"sniffer": {enable: false, sniff: {TLS: {ports: [443, 8443]}}}}',
+          ),
+        );
+
+        expect(config['sniffer'], {
+          'enable': false,
+          'sniff': {
+            'TLS': {
+              'ports': ['443', '8443'],
+            },
+          },
+        });
+      },
+    );
+
+    test(
+      'replace sends the saved sniffer settings in place of the profile',
+      () async {
+        final config = await _build({
+          'sniffer': {
+            'enable': false,
+            'skip-domain': ['+.profile.example'],
+          },
+        }, realPatchConfig: replace);
+
+        final sniffer = config['sniffer'] as Map<String, dynamic>;
+        expect(sniffer['enable'], isTrue);
+        expect(sniffer['override-destination'], isFalse);
+        expect(sniffer['parse-pure-ip'], isFalse);
+        expect(sniffer['force-dns-mapping'], isFalse);
+        expect(sniffer['skip-domain'], ['+.example']);
+        expect(sniffer['skip-dst-address'], ['192.0.2.0/24']);
+        expect(sniffer['sniff'], {
+          'HTTP': {
+            'ports': ['81', '8000-8100'],
+            'override-destination': true,
+          },
+        });
+        expect(sniffer, isNot(contains('policy')));
+      },
+    );
+
+    test('disabled leaves a present or absent profile sniffer alone', () async {
+      final disabled = ClashConfig.fromJson({
+        'sniffer': {
+          'policy': 'replace',
+          'config': {'enable': false},
+        },
+      });
+      final config = await _build(
+        dropCoreDefaults({
+          'sniffer': {'enable': false},
+        }, 'mode: rule\n'),
+        realPatchConfig: disabled,
+      );
+      expect(config, isNot(contains('sniffer')));
+
+      final present = await _build({
+        'sniffer': {
+          'enable': true,
+          'skip-domain': ['+.profile.example'],
+        },
+      }, realPatchConfig: disabled);
+      expect(present['sniffer'], {
+        'enable': true,
+        'skip-domain': ['+.profile.example'],
+      });
+    });
+  });
+
   group('a mistyped field from a subscription or script', () {
     test('tun that is not a map is replaced', () async {
       final config = await _build({'tun': true});
