@@ -339,6 +339,71 @@ void main() {
     });
   });
 
+  test('looking at a refused edit leaves the cached servers alone', () async {
+    final nodes = File('${dir.path}/nodes')..writeAsStringSync('Paris nodes');
+    final groups = File('${dir.path}/nodes.remarks.json')
+      ..writeAsStringSync('Paris');
+    late String used;
+    final refusal = await writeProfileFile(
+      file: file,
+      cache: null,
+      write: () async {
+        file.writeAsStringSync('new');
+        return null;
+      },
+      active: () => true,
+      checkBuilt: () => missingInConfig(
+        {
+          'proxy-providers': {
+            'sub': <String, dynamic>{'type': 'http', 'path': nodes.path},
+          },
+          'rules': [
+            if (file.readAsStringSync() == 'new') 'RULE-SET,missing,DIRECT',
+          ],
+        },
+        encode: (c) async => jsonEncode(c),
+        splits: true,
+        // The subscription has lost Paris since.
+        convert: (c) async {
+          final providers = c['proxy-providers'] as Map<String, dynamic>;
+          used = (providers['sub'] as Map<String, dynamic>)['path'] as String;
+          // What is cached is there to fall back on.
+          expect(File(used).readAsStringSync(), 'Paris nodes');
+          expect(File('$used.remarks.json').readAsStringSync(), 'Paris');
+          File(used).writeAsStringSync('Oslo nodes');
+          File('$used.remarks.json').writeAsStringSync('Oslo');
+        },
+      ),
+      apply: () => fail('refused before'),
+      restore: () => fail('refused before'),
+      onWritten: () => fail('refused before'),
+      onPutBack: () {},
+    );
+    expect(refusal, 'rule set [missing] not found');
+    expect(nodes.readAsStringSync(), 'Paris nodes');
+    expect(groups.readAsStringSync(), 'Paris');
+    expect(File(used).parent.existsSync(), isFalse);
+  });
+
+  test('a conversion that fails cleans up after itself too', () async {
+    final provider = <String, dynamic>{'path': '${dir.path}/nodes'};
+    late String used;
+    await expectLater(
+      withScratchProviders<void>(
+        {
+          'proxy-providers': {'sub': provider},
+        },
+        () async {
+          used = provider['path'] as String;
+          throw 'offline';
+        },
+      ),
+      throwsA('offline'),
+    );
+    expect(File(used).parent.existsSync(), isFalse);
+    expect(provider['path'], '${dir.path}/nodes');
+  });
+
   group('what the core says', () {
     Future<String?> run({Object? error, int? applied = 1, int? current = 1}) =>
         runOnCore(

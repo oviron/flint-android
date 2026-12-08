@@ -92,7 +92,8 @@ Future<String?> writeProfileFile({
 //
 // A subscription split by its remarks brings groups of its own when it is
 // converted: with one in the profile ([splits]) what seems missing is looked
-// for again after [convert].
+// for again after [convert], which works on copies of the cached files: the
+// config may yet be refused.
 Future<List<String>> missingInConfig(
   Map<String, dynamic> config, {
   required Future<String> Function(Map<String, dynamic>) encode,
@@ -101,7 +102,7 @@ Future<List<String>> missingInConfig(
 }) async {
   final missing = _missingIn(await encode(config));
   if (missing.isEmpty || !splits) return missing;
-  await convert(config);
+  await withScratchProviders(config, () => convert(config));
   return _missingIn(await encode(config));
 }
 

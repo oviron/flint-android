@@ -180,6 +180,40 @@ Future<ProviderCacheHold> holdProviderCache(
   return ProviderCacheHold._(providersPath, profileId, paths, nodes);
 });
 
+/// Runs [task] with the proxy providers of [config] on copies of their files,
+/// so a config that is only being looked at does not touch the cache of one
+/// that runs. The copies, and the paths to them, are gone afterwards.
+Future<T> withScratchProviders<T>(
+  Map<String, dynamic> config,
+  Future<T> Function() task,
+) async {
+  final scratch = await Directory.systemTemp.createTemp('providers');
+  final paths = Map<Map<Object?, Object?>, String>.identity();
+  try {
+    if (config['proxy-providers'] case final Map<Object?, Object?> providers) {
+      for (final provider in providers.values) {
+        if (provider case final Map<Object?, Object?> provider
+            when provider['path'] is String) {
+          final path = provider['path'] as String;
+          final copy = join(scratch.path, '${paths.length}');
+          for (final suffix in ['', _sidecar]) {
+            final file = File('$path$suffix');
+            if (await file.exists()) await file.copy('$copy$suffix');
+          }
+          paths[provider] = path;
+          provider['path'] = copy;
+        }
+      }
+    }
+    return await task();
+  } finally {
+    for (final MapEntry(key: provider, value: path) in paths.entries) {
+      provider['path'] = path;
+    }
+    await scratch.delete(recursive: true);
+  }
+}
+
 /// Forgets a deleted profile's cache files, keeping those another uses.
 Future<void> releaseProviderCache(
   String providersPath,
