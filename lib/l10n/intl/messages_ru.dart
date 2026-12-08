@@ -1162,6 +1162,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "setAccentColor": m30,
     "setAccentCustom": MessageLookupByLibrary.simpleMessage("Свой цвет"),
+    "setAccentRemove": MessageLookupByLibrary.simpleMessage("Убрать этот цвет"),
     "setAccentWallpaper": MessageLookupByLibrary.simpleMessage("Из обоев"),
     "setAccentWallpaperDesc": MessageLookupByLibrary.simpleMessage(
       "Material You: цвет берётся из обоев",

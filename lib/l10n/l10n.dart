@@ -9325,6 +9325,16 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `Remove this colour`
+  String get setAccentRemove {
+    return Intl.message(
+      'Remove this colour',
+      name: 'setAccentRemove',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

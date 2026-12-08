@@ -1357,5 +1357,6 @@
   "setCoreNoReleases": "Других версий для этого телефона пока нет.",
   "setPasswordProfile": "Из профиля",
   "setPasswordProfileText": "Профиль задаёт свои логины и пароли для порта, и ядро берёт их, а не пароль Flint.",
-  "setAutoStartDesc": "И после обновления Flint"
+  "setAutoStartDesc": "И после обновления Flint",
+  "setAccentRemove": "Убрать этот цвет"
 }

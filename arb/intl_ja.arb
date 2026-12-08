@@ -1357,5 +1357,6 @@
   "setCoreNoReleases": "この端末向けの他のバージョンはまだありません。",
   "setPasswordProfile": "プロファイルから",
   "setPasswordProfileText": "プロファイルがポートのログインを独自に設定しており、コアは Flint のパスワードではなくそれを使います。",
-  "setAutoStartDesc": "Flint の更新後も"
+  "setAutoStartDesc": "Flint の更新後も",
+  "setAccentRemove": "この色を削除"
 }

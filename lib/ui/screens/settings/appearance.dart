@@ -18,6 +18,10 @@ void resetAppearance(WidgetRef ref) {
   ref.read(appSettingProvider.notifier).update((s) => s.copyWith(locale: null));
 }
 
+/// A colour the person added; the shipped ones stay.
+bool removable(int? color) =>
+    color != null && !defaultPrimaryColors.contains(color);
+
 /// Theme, accent, screen and language on one page.
 class AppearanceView extends ConsumerWidget {
   const AppearanceView({super.key});
@@ -171,6 +175,27 @@ class AppearanceView extends ConsumerWidget {
                   ],
                 ),
               ),
+              if (removable(theme.primaryColor))
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: IskraButton.text(
+                      label: l.setAccentRemove,
+                      icon: IskraIcons.trash,
+                      onPressed: () => _theme(
+                        ref,
+                        (s) => s.copyWith(
+                          primaryColor: defaultPrimaryColor,
+                          primaryColors: [
+                            for (final c in s.primaryColors)
+                              if (c != s.primaryColor) c,
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),

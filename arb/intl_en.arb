@@ -1357,5 +1357,6 @@
   "setCoreNoReleases": "No other versions for this phone yet.",
   "setPasswordProfile": "From the profile",
   "setPasswordProfileText": "The profile sets its own logins for the port, and the core uses them instead of Flint's password.",
-  "setAutoStartDesc": "And after Flint updates"
+  "setAutoStartDesc": "And after Flint updates",
+  "setAccentRemove": "Remove this colour"
 }

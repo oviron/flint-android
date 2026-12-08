@@ -163,4 +163,24 @@ void main() {
     expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
     handle.dispose();
   });
+
+  testWidgets('an added colour can be removed alone', (tester) async {
+    final container = await pumpSettings(tester, const AppearanceView());
+    const custom = 0xFF123456;
+    container
+        .read(themeSettingProvider.notifier)
+        .update(
+          (s) => s.copyWith(
+            primaryColor: custom,
+            primaryColors: [...defaultPrimaryColors, custom],
+          ),
+        );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove this colour'));
+    await tester.pumpAndSettle();
+    final theme = container.read(themeSettingProvider);
+    expect(theme.primaryColors, defaultPrimaryColors);
+    expect(theme.primaryColor, defaultPrimaryColor);
+    expect(find.text('Remove this colour'), findsNothing);
+  });
 }

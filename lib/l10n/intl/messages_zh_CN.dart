@@ -839,6 +839,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "setAccentColor": m30,
     "setAccentCustom": MessageLookupByLibrary.simpleMessage("自定义颜色"),
+    "setAccentRemove": MessageLookupByLibrary.simpleMessage("移除此颜色"),
     "setAccentWallpaper": MessageLookupByLibrary.simpleMessage("取自壁纸"),
     "setAccentWallpaperDesc": MessageLookupByLibrary.simpleMessage(
       "Material You：颜色取自壁纸",

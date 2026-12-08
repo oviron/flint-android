@@ -913,6 +913,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "setAccentColor": m30,
     "setAccentCustom": MessageLookupByLibrary.simpleMessage("カスタムカラー"),
+    "setAccentRemove": MessageLookupByLibrary.simpleMessage("この色を削除"),
     "setAccentWallpaper": MessageLookupByLibrary.simpleMessage("壁紙から"),
     "setAccentWallpaperDesc": MessageLookupByLibrary.simpleMessage(
       "Material You: 壁紙から色を取得します",

@@ -1094,6 +1094,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "setAccentColor": m30,
     "setAccentCustom": MessageLookupByLibrary.simpleMessage("Custom colour"),
+    "setAccentRemove": MessageLookupByLibrary.simpleMessage(
+      "Remove this colour",
+    ),
     "setAccentWallpaper": MessageLookupByLibrary.simpleMessage(
       "From wallpaper",
     ),
