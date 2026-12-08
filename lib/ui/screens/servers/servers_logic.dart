@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -181,19 +182,20 @@ bool canSideLoad(ExternalProvider provider, {RuleSetSpec? spec}) {
 bool mrsVerifiable(ExternalProvider provider, RuleSetSpec spec) =>
     provider.vehicleType == 'File' && spec.fallback == 0;
 
-/// Hands a picked file to a node provider and confirms the core took it:
-/// the core answers '' both when it loaded the file and when no answer came
-/// (a service that went away), so success also needs the provider's load
-/// time ([loadedAt]) to move, which the core's side-load does even for an
-/// identical file. Returns the refusal, [noAnswer], or ''.
-Future<String> sideLoadConfirmed({
-  required Uint8List bytes,
+/// The one rule every provider action reports by: success is the core's
+/// empty answer **and** the provider's load time ([loadedAt]) moving. The
+/// core answers '' both when it did the work and when no answer came (a
+/// service that went away); mihomo stamps the load time on every update and
+/// side-load that succeeds, even with identical data. Returns the refusal
+/// from [act], [noAnswer], or ''. A rule-list import confirms the same way
+/// and more ([importRuleFile]).
+Future<String> confirmedProviderAction({
   required Future<DateTime?> Function() loadedAt,
-  required Future<String> Function(String data) load,
+  required Future<String> Function() act,
   required String noAnswer,
 }) async {
   final before = await loadedAt();
-  final refused = await sideLoadProviderData(bytes: bytes, load: load);
+  final refused = await act();
   if (refused.isNotEmpty) return refused;
   final after = await loadedAt();
   if (after == null || before != null && !after.isAfter(before)) {
@@ -201,6 +203,18 @@ Future<String> sideLoadConfirmed({
   }
   return '';
 }
+
+/// «Обновить все»: every provider ends in the result. One already busy
+/// (its own «Обновить» or «Из файла») is waited for and its answer counts;
+/// the rest are started with [start]. Returns the refusals by name.
+Future<List<UpdatingMessage>> updateAll(
+  Iterable<ExternalProvider> providers,
+  ProviderLocks locks,
+  Future<String> Function(ExternalProvider provider) start,
+) => updateEveryProvider(
+  providers,
+  (provider) => locks.running(provider.updatingKey) ?? start(provider),
+);
 
 /// Hands a picked file to the core; returns the refusal, or ''.
 Future<String> sideLoadProviderData({
@@ -401,9 +415,12 @@ Future<String> importRuleFile({
 /// One operation per provider at a time, whichever button started it: a
 /// single update, «Обновить все» or a load from a file.
 class ProviderLocks {
-  final _busy = <String>{};
+  final _running = <String, Future<String>>{};
 
-  bool isBusy(String key) => _busy.contains(key);
+  bool isBusy(String key) => _running.containsKey(key);
+
+  /// The answer of the operation holding [key], to wait for; null if none.
+  Future<String>? running(String key) => _running[key];
 
   /// Runs [task] while holding [key]; [onBusy] mirrors the hold for the UI.
   /// Returns [busy] without running when another operation holds the key,
@@ -414,15 +431,18 @@ class ProviderLocks {
     required String busy,
     required void Function(bool busy) onBusy,
   }) async {
-    if (!_busy.add(key)) return busy;
+    if (isBusy(key)) return busy;
+    final done = Completer<String>();
+    _running[key] = done.future;
     onBusy(true);
     try {
-      return await task();
+      done.complete(await task());
     } catch (e) {
-      return '$e';
+      done.complete('$e');
     } finally {
       onBusy(false);
-      _busy.remove(key);
+      _running.removeWhere((held, _) => held == key);
     }
+    return done.future;
   }
 }

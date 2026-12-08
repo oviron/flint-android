@@ -1134,6 +1134,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvProviderQuota": m41,
     "srvProviderRuleCount": m42,
     "srvProviderUpdate": MessageLookupByLibrary.simpleMessage("更新"),
+    "srvProviderUpdateNoAnswer": MessageLookupByLibrary.simpleMessage(
+      "コアが更新を確認しませんでした",
+    ),
     "srvProviderUpdated": m43,
     "srvProviders": MessageLookupByLibrary.simpleMessage("プロバイダー"),
     "srvProvidersDone": MessageLookupByLibrary.simpleMessage("プロバイダーを更新しました"),

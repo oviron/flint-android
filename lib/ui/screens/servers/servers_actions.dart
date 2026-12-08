@@ -125,12 +125,25 @@ class _AppServersActions extends ServersActions {
     );
   }
 
+  Future<DateTime?> _loadedAt(ExternalProvider provider) async =>
+      (await coreController.getExternalProvider(
+        provider.name,
+        provider.type,
+      ))?.updateAt;
+
+  // Every update goes through the lock and the confirmation rule.
+  Future<String> _update(ExternalProvider provider) => _locked(
+    provider,
+    () => confirmedProviderAction(
+      loadedAt: () => _loadedAt(provider),
+      act: () => appController.updateProvider(provider),
+      noAnswer: appLocalizations.srvProviderUpdateNoAnswer,
+    ),
+  );
+
   @override
   Future<String> updateProvider(ExternalProvider provider) async {
-    final message = await _locked(
-      provider,
-      () => appController.updateProvider(provider),
-    );
+    final message = await _update(provider);
     appController.updateGroupsDebounce();
     return message;
   }
@@ -139,12 +152,7 @@ class _AppServersActions extends ServersActions {
   Future<List<UpdatingMessage>> updateAllProviders(
     List<ExternalProvider> providers,
   ) async {
-    // A provider already busy is left to the operation that holds it.
-    final messages = await updateEveryProvider(
-      providers.where((p) => !_locks.isBusy(p.updatingKey)),
-      (provider) =>
-          _locked(provider, () => appController.updateProvider(provider)),
-    );
+    final messages = await updateAll(providers, _locks, _update);
     appController.updateGroupsDebounce();
     return messages;
   }
@@ -176,15 +184,14 @@ class _AppServersActions extends ServersActions {
       },
       load: (bytes, pinned) => rules
           ? _importRules(provider, bytes, pinned: pinned)
-          : sideLoadConfirmed(
-              bytes: bytes,
-              loadedAt: () async => (await coreController.getExternalProvider(
-                provider.name,
-                provider.type,
-              ))?.updateAt,
-              load: (data) => coreController.sideLoadExternalProvider(
-                providerName: provider.name,
-                data: data,
+          : confirmedProviderAction(
+              loadedAt: () => _loadedAt(provider),
+              act: () => sideLoadProviderData(
+                bytes: bytes,
+                load: (data) => coreController.sideLoadExternalProvider(
+                  providerName: provider.name,
+                  data: data,
+                ),
               ),
               noAnswer: appLocalizations.srvProviderNoAnswer,
             ),

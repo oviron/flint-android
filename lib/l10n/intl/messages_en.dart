@@ -1379,6 +1379,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvProviderQuota": m41,
     "srvProviderRuleCount": m42,
     "srvProviderUpdate": MessageLookupByLibrary.simpleMessage("Update"),
+    "srvProviderUpdateNoAnswer": MessageLookupByLibrary.simpleMessage(
+      "The core did not confirm the update",
+    ),
     "srvProviderUpdated": m43,
     "srvProviders": MessageLookupByLibrary.simpleMessage("Providers"),
     "srvProvidersDone": MessageLookupByLibrary.simpleMessage(

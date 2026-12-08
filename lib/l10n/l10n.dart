@@ -6815,6 +6815,16 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `The core did not confirm the update`
+  String get srvProviderUpdateNoAnswer {
+    return Intl.message(
+      'The core did not confirm the update',
+      name: 'srvProviderUpdateNoAnswer',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

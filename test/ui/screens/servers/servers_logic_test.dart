@@ -742,8 +742,7 @@ void main() {
     });
   });
 
-  group('sideLoadConfirmed', () {
-    final bytes = Uint8List.fromList(utf8.encode('proxies: []'));
+  group('confirmedProviderAction', () {
     final before = DateTime(2026, 1, 1);
     final loaded = DateTime(2026, 1, 2);
 
@@ -753,30 +752,95 @@ void main() {
       bool afterNull = false,
     }) {
       var reads = 0;
-      return sideLoadConfirmed(
-        bytes: bytes,
+      return confirmedProviderAction(
         loadedAt: () async {
           if (reads++ == 0) return before;
           return afterNull ? null : after ?? loaded;
         },
-        load: (_) async => answer,
+        act: () async => answer,
         noAnswer: 'no answer',
       );
     }
 
-    test('a load the core made is confirmed by its load time', () async {
+    test('an update or load the core made is confirmed by its time', () async {
       expect(await run(), isEmpty);
     });
 
     test('an empty answer with nothing loaded is no success', () async {
       // The core service went away: the call came back empty and the
-      // provider kept its old load time.
+      // provider kept its old load time, or is gone.
       expect(await run(after: before), 'no answer');
       expect(await run(afterNull: true), 'no answer');
     });
 
     test('a refusal is passed on', () async {
       expect(await run(answer: 'bad yaml'), 'bad yaml');
+    });
+
+    test('a node file goes to the core as text', () async {
+      final loaded = <String>[];
+      var reads = 0;
+      final message = await confirmedProviderAction(
+        loadedAt: () async => reads++ == 0 ? before : DateTime(2026, 2),
+        act: () => sideLoadProviderData(
+          bytes: Uint8List.fromList(utf8.encode('proxies: []')),
+          load: (data) async {
+            loaded.add(data);
+            return '';
+          },
+        ),
+        noAnswer: 'no answer',
+      );
+      expect(message, isEmpty);
+      expect(loaded, ['proxies: []']);
+    });
+  });
+
+  group('updateAll', () {
+    ExternalProvider p(String name) => ExternalProvider(
+      name: name,
+      type: 'Proxy',
+      count: 1,
+      vehicleType: 'HTTP',
+      updateAt: DateTime(2026),
+    );
+
+    test('a provider already updating is waited for and counts', () async {
+      final locks = ProviderLocks();
+      final single = Completer<String>();
+      // Its own «Обновить» is running when «Обновить все» starts.
+      final running = locks.run(
+        p('a').updatingKey,
+        () => single.future,
+        busy: 'busy',
+        onBusy: (_) {},
+      );
+      final started = <String>[];
+      var finished = false;
+      final all =
+          updateAll([p('a'), p('b')], locks, (provider) async {
+            started.add(provider.name);
+            return '';
+          }).then((messages) {
+            finished = true;
+            return messages;
+          });
+      await pumpEventQueue();
+      expect(started, ['b'], reason: 'a is not started twice');
+      expect(finished, isFalse, reason: 'it waits for a');
+      single.complete('timeout');
+      await running;
+      final messages = await all;
+      expect({for (final m in messages) m.label: m.message}, {'a': 'timeout'});
+    });
+
+    test('all done only when every provider is', () async {
+      final messages = await updateAll(
+        [p('a'), p('b')],
+        ProviderLocks(),
+        (_) async => '',
+      );
+      expect(messages, isEmpty);
     });
   });
 }
