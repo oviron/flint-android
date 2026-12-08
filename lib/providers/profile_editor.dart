@@ -1,10 +1,12 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/services/routing_model.dart';
+import 'package:flint/services/rule_place.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 // How replacing a profile's file went; neither when nothing was picked.
@@ -15,6 +17,9 @@ typedef FileReplacement = ({bool replaced, String? error});
 // phone.
 abstract interface class ProfileEditorIo {
   Future<RoutingModel> readRouting(int profileId);
+
+  // Where the editor shows rule [number] of the profile's file.
+  Future<RulePlace?> rulePlace(int profileId, int number);
 
   // Writes [model] into the profile once the core accepts it, and applies it
   // when the profile is in use. Returns the core's refusal, or null.
@@ -57,6 +62,13 @@ class _AppProfileEditorIo implements ProfileEditorIo {
   @override
   Future<RoutingModel> readRouting(int profileId) =>
       appController.readRoutingModel(profileId);
+
+  @override
+  Future<RulePlace?> rulePlace(int profileId, int number) async {
+    final file = File(await appPath.getProfilePath(profileId.toString()));
+    if (!await file.exists()) return null;
+    return rulePlaceOf(await file.readAsString(), number);
+  }
 
   @override
   Future<String?> writeRouting(int profileId, RoutingModel model) =>

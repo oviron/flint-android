@@ -4,6 +4,7 @@ import 'package:flint/models/models.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/services/routing_model.dart';
+import 'package:flint/services/rule_place.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -47,6 +48,10 @@ class FakeEditorIo implements ProfileEditorIo {
 
   @override
   Future<RoutingModel> readRouting(int id) async => model;
+
+  @override
+  Future<RulePlace?> rulePlace(int id, int number) async =>
+      rulePlaceOf(yaml ?? '', number);
 
   @override
   Future<List<String>> geoCategories() async => categories;

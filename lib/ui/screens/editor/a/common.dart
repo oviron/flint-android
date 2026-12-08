@@ -189,6 +189,25 @@ class CardSlice extends StatelessWidget {
   }
 }
 
+// Tints [child] while it is what someone came to the page to see.
+class Spotlight extends StatelessWidget {
+  final bool on;
+  final Widget child;
+
+  const Spotlight({super.key, required this.on, required this.child});
+
+  static const duration = Duration(seconds: 2);
+
+  @override
+  Widget build(BuildContext context) => AnimatedContainer(
+    duration: IskraMotion.reduced(context) ? Duration.zero : IskraMotion.std,
+    color: context.iskra.accentSoft.withValues(
+      alpha: on ? context.iskra.accentSoft.a : 0,
+    ),
+    child: child,
+  );
+}
+
 // The hint line under a segmented control.
 class EditorHint extends StatelessWidget {
   final String text;

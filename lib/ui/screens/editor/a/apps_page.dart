@@ -19,7 +19,10 @@ enum _AppsMenu { system, reset }
 class AppsRoutingPage extends ConsumerStatefulWidget {
   final int profileId;
 
-  const AppsRoutingPage({super.key, required this.profileId});
+  // What the search starts with.
+  final String query;
+
+  const AppsRoutingPage({super.key, required this.profileId, this.query = ''});
 
   @override
   ConsumerState<AppsRoutingPage> createState() => _AppsRoutingPageState();
@@ -27,7 +30,7 @@ class AppsRoutingPage extends ConsumerStatefulWidget {
 
 class _AppsRoutingPageState extends ConsumerState<AppsRoutingPage>
     with WidgetsBindingObserver {
-  final _search = TextEditingController();
+  late final _search = TextEditingController(text: widget.query);
   bool _showSystem = false;
 
   ProfileRouting get _routing =>

@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flint/common/common.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/services/routing_edits.dart';
 import 'package:flint/services/routing_model.dart';
+import 'package:flint/services/rule_place.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
 import 'package:flint/ui/screens/editor/a/common.dart';
@@ -22,10 +25,17 @@ class RulesPage extends ConsumerStatefulWidget {
   final int profileId;
   final RulesSegment initial;
 
+  // What to bring into view and point out: a rule or «Всё остальное», or a
+  // scenario.
+  final RulePlace? focus;
+  final String? focusScenario;
+
   const RulesPage({
     super.key,
     required this.profileId,
     this.initial = RulesSegment.rules,
+    this.focus,
+    this.focusScenario,
   });
 
   @override
@@ -36,9 +46,21 @@ class _RulesPageState extends ConsumerState<RulesPage> {
   late RulesSegment _segment = widget.initial;
   bool _searching = false;
   final _search = TextEditingController();
+  late RulePlace? _focus = widget.focus;
+  late String? _focusScenario = widget.focusScenario;
+  final _focusKey = GlobalKey();
+  Timer? _focusTimer;
+
+  // Once the target is on the screen, shows it for a while.
+  void _focusShown() {
+    _focusTimer ??= Timer(Spotlight.duration, () {
+      setState(() => _focus = _focusScenario = null);
+    });
+  }
 
   @override
   void dispose() {
+    _focusTimer?.cancel();
     _search.dispose();
     super.dispose();
   }
@@ -74,6 +96,12 @@ class _RulesPageState extends ConsumerState<RulesPage> {
     await IskraRoutes.openListForm(context, widget.profileId, listId: id);
     if (!mounted) return;
     await ref.read(profileRoutingProvider(widget.profileId).notifier).reload();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (_focus is FallbackPlace) _focusShown();
   }
 
   @override
@@ -130,7 +158,11 @@ class _RulesPageState extends ConsumerState<RulesPage> {
               ),
             },
       bottom: m != null && onRules
-          ? FallbackDock(profileId: widget.profileId, model: m)
+          ? FallbackDock(
+              profileId: widget.profileId,
+              model: m,
+              focused: _focus is FallbackPlace,
+            )
           : null,
       body: routingBody(context, routing, (m) => _body(l10n, m)),
     );
@@ -160,6 +192,7 @@ class _RulesPageState extends ConsumerState<RulesPage> {
             value: _segment,
             onChanged: (s) => setState(() {
               _segment = s;
+              _focus = _focusScenario = null;
               _searching = false;
               _search.clear();
             }),
@@ -185,6 +218,11 @@ class _RulesPageState extends ConsumerState<RulesPage> {
         scenario: null,
         model: m,
         query: _search.text,
+        focus: switch (_focus) {
+          ChainPlace(:final index) => index,
+          _ => null,
+        },
+        onFocusShown: _focusShown,
         header: header,
       ),
       RulesSegment.scenarios => _scenarios(l10n, m, header),
@@ -193,6 +231,14 @@ class _RulesPageState extends ConsumerState<RulesPage> {
   }
 
   Widget _scenarios(AppLocalizations l10n, RoutingModel m, Widget header) {
+    if (_focusScenario != null && _focusTimer == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final target = _focusKey.currentContext;
+        if (!mounted || target == null) return;
+        _focusShown();
+        Scrollable.ensureVisible(target, alignment: 0.4);
+      });
+    }
     final labels = appLabels(ref);
     return ListView(
       padding: const EdgeInsets.only(bottom: 120),
@@ -206,12 +252,16 @@ class _RulesPageState extends ConsumerState<RulesPage> {
             child: IskraCardList(
               children: [
                 for (final s in m.scenarios)
-                  IskraRow(
-                    icon: IskraIcons.route,
-                    title: s.name,
-                    subtitle: _scenarioLine(l10n, m, s.name, labels),
-                    trailing: const IskraTrailing.chevron(),
-                    onTap: () => _openScenario(s.name),
+                  Spotlight(
+                    key: s.name == widget.focusScenario ? _focusKey : null,
+                    on: s.name == _focusScenario,
+                    child: IskraRow(
+                      icon: IskraIcons.route,
+                      title: s.name,
+                      subtitle: _scenarioLine(l10n, m, s.name, labels),
+                      trailing: const IskraTrailing.chevron(),
+                      onTap: () => _openScenario(s.name),
+                    ),
                   ),
               ],
             ),

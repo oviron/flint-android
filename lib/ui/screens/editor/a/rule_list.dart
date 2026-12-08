@@ -17,6 +17,10 @@ class RuleList extends StatefulWidget {
   final RoutingModel model;
   final String query;
 
+  // The rule to scroll to and point out; [onFocusShown] once it is there.
+  final int? focus;
+  final VoidCallback? onFocusShown;
+
   // Scrolls with the rules, above them.
   final Widget header;
 
@@ -27,6 +31,8 @@ class RuleList extends StatefulWidget {
     required this.model,
     required this.header,
     this.query = '',
+    this.focus,
+    this.onFocusShown,
   });
 
   @override
@@ -37,6 +43,39 @@ class _RuleListState extends State<RuleList> {
   // Goes into the rows' keys: after a swipe the next row may hold an equal
   // rule in the same place, and it must not pass for the swiped one.
   int _swiped = 0;
+
+  final _scroll = ScrollController();
+  final _focusKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.focus != null) _showFocus();
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  // Rows are built only near the screen, so goes down a screen at a time
+  // until the one to show is there.
+  Future<void> _showFocus() async {
+    while (true) {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+      if (_focusKey.currentContext case final target? when target.mounted) {
+        await Scrollable.ensureVisible(target, alignment: 0.4);
+        return widget.onFocusShown?.call();
+      }
+      final at = _scroll.position;
+      if (at.pixels >= at.maxScrollExtent) return;
+      _scroll.jumpTo(
+        (at.pixels + at.viewportDimension).clamp(0, at.maxScrollExtent),
+      );
+    }
+  }
 
   void _move(int from, int to) {
     final m = widget.model;
@@ -74,6 +113,7 @@ class _RuleListState extends State<RuleList> {
     // One kind of list whatever is in it, so the header keeps its state: the
     // search field lives there.
     return ReorderableListView.builder(
+      scrollController: _scroll,
       padding: const EdgeInsets.only(bottom: 120),
       header: widget.header,
       footer: rules.isEmpty
@@ -102,6 +142,7 @@ class _RuleListState extends State<RuleList> {
           first: n == 0,
           last: n == shown.length - 1,
           draggable: q.isEmpty,
+          focusKey: i == widget.focus ? _focusKey : null,
           onSwiped: () => setState(() => _swiped++),
         );
       },
@@ -125,6 +166,9 @@ class _RuleRow extends StatelessWidget {
   final bool first;
   final bool last;
   final bool draggable;
+
+  // Set on the row to point out.
+  final GlobalKey? focusKey;
   final VoidCallback onSwiped;
 
   const _RuleRow({
@@ -136,6 +180,7 @@ class _RuleRow extends StatelessWidget {
     required this.first,
     required this.last,
     required this.draggable,
+    required this.focusKey,
     required this.onSwiped,
   });
 
@@ -237,37 +282,44 @@ class _RuleRow extends StatelessWidget {
       child: CardSlice(
         first: first,
         last: last,
-        child: !draggable
-            ? row
-            : Stack(
-                children: [
-                  Padding(padding: const EdgeInsets.only(left: 32), child: row),
-                  // Over the row's own padding, to be wide enough to hit.
-                  Positioned(
-                    left: 0,
-                    top: 0,
-                    bottom: 0,
-                    width: IskraSize.touch,
-                    child: ReorderableDragStartListener(
-                      index: index,
-                      // For a screen reader the list gives the row itself
-                      // the actions to move it.
-                      child: ExcludeSemantics(
-                        child: ColoredBox(
-                          color: Colors.transparent,
-                          child: Center(
-                            child: IskraIcon(
-                              IskraIcons.drag,
-                              size: 24,
-                              color: t.text3,
+        child: Spotlight(
+          key: focusKey,
+          on: focusKey != null,
+          child: !draggable
+              ? row
+              : Stack(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(left: 32),
+                      child: row,
+                    ),
+                    // Over the row's own padding, to be wide enough to hit.
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: IskraSize.touch,
+                      child: ReorderableDragStartListener(
+                        index: index,
+                        // For a screen reader the list gives the row itself
+                        // the actions to move it.
+                        child: ExcludeSemantics(
+                          child: ColoredBox(
+                            color: Colors.transparent,
+                            child: Center(
+                              child: IskraIcon(
+                                IskraIcons.drag,
+                                size: 24,
+                                color: t.text3,
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
+        ),
       ),
     );
   }
@@ -347,11 +399,15 @@ class FallbackDock extends StatelessWidget {
   final RoutingModel model;
   final String? scenario;
 
+  // Points the row out.
+  final bool focused;
+
   const FallbackDock({
     super.key,
     required this.profileId,
     required this.model,
     this.scenario,
+    this.focused = false,
   });
 
   Destination? get _current {
@@ -423,7 +479,7 @@ class FallbackDock extends StatelessWidget {
     return IskraDock(
       children: [
         IskraCardList(
-          borderColor: t.lineStrong,
+          borderColor: focused ? t.accent : t.lineStrong,
           children: [
             IskraRow(
               title: l10n.edAEverythingElse,
