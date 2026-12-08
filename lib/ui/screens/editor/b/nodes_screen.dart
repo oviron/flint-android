@@ -107,6 +107,7 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
         profileId: widget.profileId,
         nodeName: node.name,
         proxy: node.proxy,
+        stored: node.proxy,
       ),
     );
     await _load();

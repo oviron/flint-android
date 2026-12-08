@@ -148,10 +148,11 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
     // Saved onto the profile as it is at write time; a rename is checked
     // against it again.
     final result = await _repo.edit(widget.profileId, (current) {
+      if (id != originalId &&
+          RoutingModel.fromYaml(current).lists.any((l) => l.id == id)) {
+        throw EditRefused(l10n.edBErrNameTaken);
+      }
       if (originalId != null && id != originalId) {
-        if (RoutingModel.fromYaml(current).lists.any((l) => l.id == id)) {
-          throw EditRefused(l10n.edBErrNameTaken);
-        }
         if (listRenameBlocker(current, originalId) != null) {
           throw EditRefused(l10n.routingDeleteInUse);
         }

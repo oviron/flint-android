@@ -372,7 +372,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBAddSubscription": MessageLookupByLibrary.simpleMessage("添加订阅"),
     "edBAddToGroup": MessageLookupByLibrary.simpleMessage("添加到分组"),
     "edBApplyRefused": MessageLookupByLibrary.simpleMessage(
-      "核心无法以此修改启动配置；仍在运行之前的配置",
+      "此修改后配置未能启动，仍在运行之前的配置",
     ),
     "edBBlockedGroupChain": m6,
     "edBBlockedGroupFallback": MessageLookupByLibrary.simpleMessage(
@@ -462,6 +462,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBGlobalRules": MessageLookupByLibrary.simpleMessage("适用于所有配置的规则"),
     "edBGlobalRulesEmpty": MessageLookupByLibrary.simpleMessage("还没有通用规则"),
     "edBGlobalRulesSubtitle": MessageLookupByLibrary.simpleMessage("设置 › 高级"),
+    "edBGroupChangedMeanwhile": MessageLookupByLibrary.simpleMessage(
+      "打开期间分组已更改（订阅已更新？）。请重新打开",
+    ),
     "edBGroupCount": m28,
     "edBGroupMember": MessageLookupByLibrary.simpleMessage("分组"),
     "edBGroupMenu": MessageLookupByLibrary.simpleMessage("更多：复制、删除"),
@@ -513,6 +516,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBNewNode": MessageLookupByLibrary.simpleMessage("新节点"),
     "edBNoSubscriptions": MessageLookupByLibrary.simpleMessage("此配置没有订阅"),
     "edBNodeAddCrumb": m36,
+    "edBNodeChangedMeanwhile": MessageLookupByLibrary.simpleMessage(
+      "打开期间节点已更改（订阅已更新？）。请重新打开",
+    ),
     "edBNodeCount": m37,
     "edBNodeSubtitle": m38,
     "edBNodeYamlSubtitle": MessageLookupByLibrary.simpleMessage("节点 · YAML"),
@@ -567,6 +573,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBScriptsManage": MessageLookupByLibrary.simpleMessage("管理脚本"),
     "edBSectionTls": MessageLookupByLibrary.simpleMessage("加密"),
     "edBSelect": MessageLookupByLibrary.simpleMessage("选择"),
+    "edBSelectAll": MessageLookupByLibrary.simpleMessage("全选"),
     "edBShow": MessageLookupByLibrary.simpleMessage("显示"),
     "edBShowField": m45,
     "edBSourcePick": MessageLookupByLibrary.simpleMessage("选择节点"),

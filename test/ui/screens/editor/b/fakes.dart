@@ -181,7 +181,18 @@ class FakeProfileEditRepo extends ProfileEditRepo {
   }
 
   @override
-  Future<void> applyOverride(int profileId) async => applies++;
+  Future<String?> changeOverride(
+    int profileId, {
+    required SetupState Function(SetupState current) candidate,
+    required Future<void> Function() store,
+    required Future<void> Function() revert,
+  }) async {
+    final error = overrideRefusal;
+    if (error != null) return error;
+    await store();
+    applies++;
+    return null;
+  }
 }
 
 const sampleProfileId = 7;

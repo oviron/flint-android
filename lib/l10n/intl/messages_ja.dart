@@ -399,7 +399,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBAddSubscription": MessageLookupByLibrary.simpleMessage("サブスクリプションを追加"),
     "edBAddToGroup": MessageLookupByLibrary.simpleMessage("グループに追加"),
     "edBApplyRefused": MessageLookupByLibrary.simpleMessage(
-      "この変更ではコアがプロファイルを起動できませんでした。以前のものが動作を続けます",
+      "この変更ではプロファイルが起動しませんでした。以前のものが動作を続けます",
     ),
     "edBBlockedGroupChain": m6,
     "edBBlockedGroupFallback": MessageLookupByLibrary.simpleMessage(
@@ -507,6 +507,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "共通ルールはまだありません",
     ),
     "edBGlobalRulesSubtitle": MessageLookupByLibrary.simpleMessage("設定 › 詳細"),
+    "edBGroupChangedMeanwhile": MessageLookupByLibrary.simpleMessage(
+      "開いている間にグループが変更されました（サブスクリプションの更新？）。開き直してください",
+    ),
     "edBGroupCount": m28,
     "edBGroupMember": MessageLookupByLibrary.simpleMessage("グループ"),
     "edBGroupMenu": MessageLookupByLibrary.simpleMessage("その他: 複製、削除"),
@@ -566,6 +569,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "このプロファイルにはサブスクリプションがありません",
     ),
     "edBNodeAddCrumb": m36,
+    "edBNodeChangedMeanwhile": MessageLookupByLibrary.simpleMessage(
+      "開いている間にノードが変更されました（サブスクリプションの更新？）。開き直してください",
+    ),
     "edBNodeCount": m37,
     "edBNodeSubtitle": m38,
     "edBNodeYamlSubtitle": MessageLookupByLibrary.simpleMessage("ノード · YAML"),
@@ -622,6 +628,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBScriptsManage": MessageLookupByLibrary.simpleMessage("スクリプトを管理"),
     "edBSectionTls": MessageLookupByLibrary.simpleMessage("暗号化"),
     "edBSelect": MessageLookupByLibrary.simpleMessage("選択"),
+    "edBSelectAll": MessageLookupByLibrary.simpleMessage("すべて"),
     "edBShow": MessageLookupByLibrary.simpleMessage("表示"),
     "edBShowField": m45,
     "edBSourcePick": MessageLookupByLibrary.simpleMessage("ノードを選ぶ"),

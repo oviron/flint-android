@@ -1,26 +1,75 @@
-import 'package:flint/common/indexing.dart';
-import 'package:flint/models/clash_config.dart';
+import 'package:drift/native.dart';
+import 'package:flint/database/database.dart';
+import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/override_order.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-void main() {
-  final low = indexing.generateKeyBetween(null, null)!;
-  final mid = indexing.generateKeyBetween(low, null)!;
-  final high = indexing.generateKeyBetween(mid, null)!;
-  // Stored highest key first.
-  final rules = [
-    Rule(id: 1, value: 'a', order: high),
-    Rule(id: 2, value: 'b', order: mid),
-    Rule(id: 3, value: 'c', order: low),
-  ];
+Rule _rule(int id) => Rule(id: id, value: 'r$id');
 
-  test('a rule moved to the top gets a key above the top one', () {
-    expect(orderKeyFor(rules, 2, 0)!.compareTo(high), greaterThan(0));
+void main() {
+  late Database db;
+
+  setUp(() async {
+    db = Database(NativeDatabase.memory());
+    await db.profiles.put(
+      const Profile(
+        id: 1,
+        label: 'p',
+        autoUpdateDuration: Duration(hours: 1),
+      ).toCompanion(),
+    );
   });
 
-  test('a rule moved down lands between its new neighbours', () {
-    final key = orderKeyFor(rules, 0, 1)!;
-    expect(key.compareTo(low), greaterThan(0));
-    expect(key.compareTo(mid), lessThan(0));
+  tearDown(() => db.close());
+
+  Future<List<int>> stored() async => [
+    for (final r in await db.rulesDao.allProfileAddedRules(1).get()) r.id,
+  ];
+
+  // Rules written without a key, as the old editor and imports leave them.
+  Future<void> putUnkeyed(List<int> ids) async {
+    for (final id in ids) {
+      await db.rulesDao.putProfileAddedRule(1, _rule(id));
+    }
+  }
+
+  test('rules without keys move down to where they were sent', () async {
+    await putUnkeyed([1, 2, 3]);
+    expect(await stored(), [3, 2, 1]);
+    await moveProfileRule(db.rulesDao, 1, 2, 2);
+    expect(await stored(), [3, 1, 2]);
+    await moveProfileRule(db.rulesDao, 1, 3, 1);
+    expect(await stored(), [1, 3, 2]);
+  });
+
+  test('moving a rule up and back restores the order', () async {
+    await putUnkeyed([1, 2]);
+    expect(await stored(), [2, 1]);
+    await moveProfileRule(db.rulesDao, 1, 1, 0);
+    expect(await stored(), [1, 2]);
+    await moveProfileRule(db.rulesDao, 1, 1, 1);
+    expect(await stored(), [2, 1]);
+  });
+
+  test('deleted rules come back at their places', () async {
+    await putUnkeyed([1, 2, 3]);
+    await moveProfileRule(db.rulesDao, 1, 1, 0);
+    final before = await db.rulesDao.allProfileAddedRules(1).get();
+    expect([for (final r in before) r.id], [1, 3, 2]);
+    await db.rulesDao.delRules([3, 2]);
+    // Restored in index order, as the undo does.
+    await putProfileRuleAt(db.rulesDao, 1, before[1], 1);
+    await putProfileRuleAt(db.rulesDao, 1, before[2], 2);
+    expect(await stored(), [1, 3, 2]);
+  });
+
+  test('a new rule goes first; an edited one keeps its place', () async {
+    await putUnkeyed([1, 2]);
+    await putProfileRuleAt(db.rulesDao, 1, _rule(9), 0);
+    expect(await stored(), [9, 2, 1]);
+    final edited = (await db.rulesDao.allProfileAddedRules(1).get())[1]
+        .copyWith(value: 'changed');
+    await putProfileRuleAt(db.rulesDao, 1, edited, 1);
+    expect(await stored(), [9, 2, 1]);
   });
 }

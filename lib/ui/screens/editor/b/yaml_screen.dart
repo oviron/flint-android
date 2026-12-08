@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:flint/common/yaml.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
@@ -447,11 +448,16 @@ class NodeYamlScreen extends ConsumerWidget {
   final String? nodeName;
   final Map<String, dynamic> proxy;
 
+  /// The node as the file had it when it was opened; saving is refused if
+  /// it changed since, so a subscription update is not written over.
+  final Map<String, dynamic>? stored;
+
   const NodeYamlScreen({
     super.key,
     required this.profileId,
     required this.nodeName,
     required this.proxy,
+    this.stored,
   });
 
   @override
@@ -470,6 +476,16 @@ class NodeYamlScreen extends ConsumerWidget {
         final result = await editModel(repo, profileId, (model) {
           if (takenNames(model, except: nodeName).contains(name)) {
             throw EditRefused(l10n.edBErrNameTaken);
+          }
+          final was = stored;
+          if (nodeName != null && was != null) {
+            final now = model.servers.whereType<NodeSource>().where(
+              (s) => s.name == nodeName,
+            );
+            if (now.isEmpty ||
+                !const DeepCollectionEquality().equals(now.first.proxy, was)) {
+              throw EditRefused(l10n.edBNodeChangedMeanwhile);
+            }
           }
           return nodeName == null
               ? model.copyWith(
@@ -519,6 +535,13 @@ class GroupYamlScreen extends ConsumerWidget {
         final result = await editModel(repo, profileId, (model) {
           if (takenNames(model, except: group.name).contains(name)) {
             throw EditRefused(l10n.edBErrNameTaken);
+          }
+          final now = model.groups.whereType<RawGroup>().where(
+            (g) => g.name == group.name,
+          );
+          if (now.isEmpty ||
+              !const DeepCollectionEquality().equals(now.first.spec.raw, raw)) {
+            throw EditRefused(l10n.edBGroupChangedMeanwhile);
           }
           return saveGroup(
             model,

@@ -7798,10 +7798,10 @@ class AppLocalizations {
     );
   }
 
-  /// `The core could not start the profile with this change; the previous one keeps running`
+  /// `the profile did not start with this change; the previous one keeps running`
   String get edBApplyRefused {
     return Intl.message(
-      'The core could not start the profile with this change; the previous one keeps running',
+      'the profile did not start with this change; the previous one keeps running',
       name: 'edBApplyRefused',
       desc: '',
       args: [],
@@ -7816,6 +7816,31 @@ class AppLocalizations {
       desc: '',
       args: [],
     );
+  }
+
+  /// `The node changed since it was opened (a subscription update?). Open it again`
+  String get edBNodeChangedMeanwhile {
+    return Intl.message(
+      'The node changed since it was opened (a subscription update?). Open it again',
+      name: 'edBNodeChangedMeanwhile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The group changed since it was opened (a subscription update?). Open it again`
+  String get edBGroupChangedMeanwhile {
+    return Intl.message(
+      'The group changed since it was opened (a subscription update?). Open it again',
+      name: 'edBGroupChangedMeanwhile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All`
+  String get edBSelectAll {
+    return Intl.message('All', name: 'edBSelectAll', desc: '', args: []);
   }
 }
 

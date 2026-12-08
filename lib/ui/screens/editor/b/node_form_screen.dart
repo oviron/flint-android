@@ -113,27 +113,31 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
     final d = _draft;
     final m = _model;
     if (d == null || m == null || !_validate(l10n, d)) return false;
-    final proxy = d.toProxy();
-    final name = proxy['name'].toString();
+    final name = d.text('name').trim();
     final original = _original;
     setState(() {
       _saving = true;
       _saveError = null;
     });
-    // Saved onto the profile as it is at write time, so changes made
-    // elsewhere meanwhile are kept; the name is checked against it again.
+    // Saved onto the profile as it is at write time: the edited fields go
+    // onto the node as it is now, so whatever changed meanwhile (a
+    // subscription update) is kept; the name is checked against it again.
     final result = await editModel(_repo, widget.profileId, (current) {
       if (takenNames(current, except: original).contains(name)) {
         throw EditRefused(l10n.edBErrNameTaken);
       }
-      return original == null
-          ? current.copyWith(
-              servers: [
-                ...current.servers,
-                ServerSource.node(name: name, proxy: proxy),
-              ],
-            )
-          : current.updateNode(original, proxy);
+      final now = current.servers.whereType<NodeSource>().where(
+        (s) => s.name == original,
+      );
+      if (original == null || now.isEmpty) {
+        return current.copyWith(
+          servers: [
+            ...current.servers,
+            ServerSource.node(name: name, proxy: d.toProxy()),
+          ],
+        );
+      }
+      return current.updateNode(original, d.applyTo(now.first.proxy));
     });
     if (!mounted) return false;
     setState(() {
@@ -155,6 +159,7 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
         profileId: widget.profileId,
         nodeName: _original,
         proxy: d.toProxy(),
+        stored: d.original,
       ),
     );
     if (saved == null || !mounted) return;

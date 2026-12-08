@@ -19,8 +19,12 @@ class _Rules extends ProfileAddedRules {
 }
 
 class _Scripts extends Scripts {
+  final List<Script> initial;
+
+  _Scripts([this.initial = const []]);
+
   @override
-  Stream<List<Script>> build() => Stream.value(const []);
+  Stream<List<Script>> build() => Stream.value(initial);
 }
 
 class _GlobalRules extends GlobalRules {
@@ -49,6 +53,7 @@ Future<ProviderContainer> _pump(
   List<Rule> rules = const [],
   Profile profile = sampleProfileRow,
   bool host = false,
+  List<Script> scripts = const [],
 }) async {
   repo.overrideRules = List.of(rules);
   const screen = OverrideScreen(profileId: sampleProfileId);
@@ -59,7 +64,7 @@ Future<ProviderContainer> _pump(
     profiles: [profile],
     overrides: [
       profileAddedRulesProvider.overrideWith(() => _Rules(repo)),
-      scriptsProvider.overrideWith(_Scripts.new),
+      scriptsProvider.overrideWith(() => _Scripts(scripts)),
       globalRulesProvider.overrideWith(_GlobalRules.new),
     ],
   );
@@ -310,5 +315,45 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.disabledRules, {3});
     expect(repo.applies, 1);
+  });
+
+  testWidgets('a script the core refuses is not kept', (tester) async {
+    final repo = FakeProfileEditRepo()..overrideRefusal = 'main: TypeError';
+    final container = await _pump(
+      tester,
+      repo: repo,
+      profile: _fileProfile.copyWith(overwriteType: OverwriteType.script),
+      scripts: [Script(id: 8, label: 'broken', lastUpdateTime: DateTime(2026))],
+    );
+    await tester.tap(find.text('broken'));
+    await tester.pumpAndSettle();
+    expect(container.read(profilesProvider).single.scriptId, isNull);
+    expect(find.text('Ядро не приняло: main: TypeError'), findsOneWidget);
+
+    repo.overrideRefusal = null;
+    await tester.tap(find.text('broken'));
+    await tester.pumpAndSettle();
+    expect(container.read(profilesProvider).single.scriptId, 8);
+    expect(repo.applies, 1);
+  });
+
+  testWidgets('«Все» selects every rule for deletion', (tester) async {
+    final repo = FakeProfileEditRepo();
+    await _pump(
+      tester,
+      repo: repo,
+      profile: _fileProfile,
+      rules: const [
+        Rule(id: 1, value: 'DOMAIN,a.example,REJECT'),
+        Rule(id: 2, value: 'DOMAIN,b.example,DIRECT'),
+      ],
+    );
+    await tester.tap(find.text('Выбрать'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Все'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Удалить (2)'));
+    await tester.pumpAndSettle();
+    expect(repo.overrideRules, isEmpty);
   });
 }

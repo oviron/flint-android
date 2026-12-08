@@ -50,24 +50,43 @@ class _OverrideScreenState extends ConsumerState<OverrideScreen> {
     showUndoSnackBar(context, message: message, onUndo: () => undo(repo));
   }
 
-  Future<void> _setMode(OverwriteType type) async {
-    ref
-        .read(profilesProvider.notifier)
-        .updateProfile(
-          widget.profileId,
-          (p) => p.copyWith(overwriteType: type),
-        );
-    await _repo.applyOverride(widget.profileId);
+  /// Changes the override setting through the core: checked first, kept
+  /// and applied, and put back if the core cannot run it.
+  Future<void> _change({
+    required SetupState Function(SetupState current) candidate,
+    required Profile Function(Profile profile) apply,
+    required Profile Function(Profile profile) undo,
+  }) async {
+    final profiles = ref.read(profilesProvider.notifier);
+    final profileId = widget.profileId;
+    final error = await _repo.changeOverride(
+      profileId,
+      candidate: candidate,
+      store: () async => profiles.updateProfile(profileId, apply),
+      revert: () async => profiles.updateProfile(profileId, undo),
+    );
+    if (error != null && mounted) showCoreRefusal(context, error);
   }
 
-  Future<void> _setScript(int scriptId) async {
-    ref
-        .read(profilesProvider.notifier)
-        .updateProfile(
-          widget.profileId,
-          (p) => p.copyWith(scriptId: p.scriptId == scriptId ? null : scriptId),
-        );
-    await _repo.applyOverride(widget.profileId);
+  Future<void> _setMode(OverwriteType type) async {
+    final previous =
+        ref.read(profileProvider(widget.profileId))?.overwriteType ??
+        OverwriteType.standard;
+    await _change(
+      candidate: (s) => s.copyWith(overwriteType: type),
+      apply: (p) => p.copyWith(overwriteType: type),
+      undo: (p) => p.copyWith(overwriteType: previous),
+    );
+  }
+
+  Future<void> _setScript(Script script) async {
+    final previous = ref.read(profileProvider(widget.profileId))?.scriptId;
+    final next = previous == script.id ? null : script;
+    await _change(
+      candidate: (s) => s.copyWith(script: next),
+      apply: (p) => p.copyWith(scriptId: next?.id),
+      undo: (p) => p.copyWith(scriptId: previous),
+    );
   }
 
   Future<void> _editRule([Rule? rule]) async {
@@ -239,27 +258,37 @@ class _OverrideScreenState extends ConsumerState<OverrideScreen> {
                   style: IskraType.caption.copyWith(color: t.text3),
                 ),
               )
-            : Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (_selecting)
-                    IskraButton.text(
-                      label: l10n.edBDeleteSelected(_selected.length),
-                      onPressed: _selected.isEmpty
-                          ? null
-                          : () => _delete(rules, {..._selected}),
-                    ),
-                  IskraButton.text(
-                    label: _selecting ? l10n.actionDone : l10n.edBSelect,
-                    accent: true,
-                    onPressed: () => setState(() {
-                      _selecting = !_selecting;
-                      _selected.clear();
-                    }),
-                  ),
-                ],
+            : IskraButton.text(
+                label: _selecting ? l10n.actionDone : l10n.edBSelect,
+                accent: true,
+                onPressed: () => setState(() {
+                  _selecting = !_selecting;
+                  _selected.clear();
+                }),
               ),
       ),
+      // What to do with the selection, on a line of its own so long labels
+      // fit next to each other.
+      if (_selecting)
+        Wrap(
+          spacing: IskraSpace.s2,
+          children: [
+            IskraButton.text(
+              label: l10n.edBSelectAll,
+              onPressed: () => setState(
+                () => _selected.length == rules.length
+                    ? _selected.clear()
+                    : _selected.addAll([for (final r in rules) r.id]),
+              ),
+            ),
+            IskraButton.text(
+              label: l10n.edBDeleteSelected(_selected.length),
+              onPressed: _selected.isEmpty
+                  ? null
+                  : () => _delete(rules, {..._selected}),
+            ),
+          ],
+        ),
       if (rules.isNotEmpty) ...[
         IskraCardList(
           children: [
@@ -361,7 +390,7 @@ class _OverrideScreenState extends ConsumerState<OverrideScreen> {
                 title: s.label,
                 selected: s.id == scriptId,
                 trailing: IskraTrailing.radio(s.id == scriptId),
-                onTap: () => _setScript(s.id),
+                onTap: () => _setScript(s),
               ),
           ],
         ),

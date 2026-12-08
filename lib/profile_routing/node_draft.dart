@@ -372,8 +372,13 @@ class NodeDraft {
 
   /// The edited proxy: the original map with every changed field of the
   /// current type written or, when emptied, removed.
-  Map<String, dynamic> toProxy() {
-    final out = deepCopyMap(original);
+  Map<String, dynamic> toProxy() => applyTo(original);
+
+  /// [base] with only the fields changed here written onto it: a node that
+  /// changed since the form opened (a subscription update) keeps its new
+  /// keys and credentials, and gets just what the person edited.
+  Map<String, dynamic> applyTo(Map<String, dynamic> base) {
+    final out = deepCopyMap(base);
     for (final f in nodeFields) {
       if (f.id != 'type' && !f.appliesTo(type, network)) continue;
       if (!isChanged(f.id)) continue;

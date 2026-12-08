@@ -1207,6 +1207,9 @@
   "edBListLocalFile": "File next to the profile",
   "edBListLocalFileHint": "Its entries live in the file; here only what is inside can change",
   "edBProfileChangedMeanwhile": "The profile changed while saving. Open it again and repeat the edit",
-  "edBApplyRefused": "The core could not start the profile with this change; the previous one keeps running",
-  "edBNotSavedTitle": "Not saved"
+  "edBApplyRefused": "the profile did not start with this change; the previous one keeps running",
+  "edBNotSavedTitle": "Not saved",
+  "edBNodeChangedMeanwhile": "The node changed since it was opened (a subscription update?). Open it again",
+  "edBGroupChangedMeanwhile": "The group changed since it was opened (a subscription update?). Open it again",
+  "edBSelectAll": "All"
 }

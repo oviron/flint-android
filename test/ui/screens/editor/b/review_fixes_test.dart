@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flint/profile_routing/group_spec.dart';
 import 'package:flint/ui/screens/editor/b/profile_edit_repo.dart';
 import 'package:flint/services/routing_model.dart';
+import 'package:flint/ui/iskra/iskra.dart';
+import 'package:flint/ui/screens/editor/b/list_form_screen.dart';
 import 'package:flint/ui/screens/editor/b/node_form_screen.dart';
 import 'package:flint/ui/screens/editor/b/nodes_screen.dart';
 import 'package:flint/ui/screens/editor/b/yaml_screen.dart';
@@ -251,5 +253,107 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Не сохранено'), findsOneWidget);
     expect(find.text('Ядро не приняло: bad port'), findsWidgets);
+  });
+
+  testWidgets('a node form saves only its edits onto a node updated since', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo();
+    await pumpEditorScreen(
+      tester,
+      const NodeFormScreen(profileId: sampleProfileId, nodeName: 'qde-xhttp'),
+      repo: repo,
+    );
+    // The subscription rotates the node's key while the form is open.
+    repo.yaml = repo.yaml.replaceFirst(
+      '00000000-0000-4000-8000-000000000001',
+      '00000000-0000-4000-8000-0000000000ff',
+    );
+    final port = find.descendant(
+      of: find.ancestor(
+        of: find.text('Порт'),
+        matching: find.byType(IskraTextField),
+      ),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(port, '8443');
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    final node = repo.model.servers.whereType<NodeSource>().singleWhere(
+      (s) => s.name == 'qde-xhttp',
+    );
+    expect(node.proxy['port'], 8443);
+    expect(node.proxy['uuid'], '00000000-0000-4000-8000-0000000000ff');
+  });
+
+  testWidgets('a node YAML is not saved over a node changed since', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo();
+    final stored = repo.model.servers
+        .whereType<NodeSource>()
+        .singleWhere((s) => s.name == 'ru-up')
+        .proxy;
+    await pumpEditorScreen(
+      tester,
+      NodeYamlScreen(
+        profileId: sampleProfileId,
+        nodeName: 'ru-up',
+        proxy: stored,
+        stored: stored,
+      ),
+      repo: repo,
+    );
+    repo.yaml = repo.yaml.replaceFirst('password: fake}', 'password: new}');
+    tester.widget<CodeEditor>(find.byType(CodeEditor)).controller!.text =
+        'name: ru-up\ntype: trojan\nserver: ru.example.com\nport: 1\n'
+        'password: fake\n';
+    await tester.pump();
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Узел изменился, пока был открыт (обновилась подписка?). '
+        'Откройте его заново',
+      ),
+      findsOneWidget,
+    );
+    expect(repo.yaml, contains('password: new}'));
+  });
+
+  testWidgets('a new list does not take a name added meanwhile', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo();
+    await pumpEditorScreen(
+      tester,
+      const ListFormScreen(profileId: sampleProfileId),
+      repo: repo,
+    );
+    repo.yaml = repo.yaml.replaceFirst(
+      'rule-providers:\n',
+      'rule-providers:\n  mine: {type: http, behavior: domain, '
+          'url: https://lists.example.com/mine.txt}\n',
+    );
+    final field = find.descendant(
+      of: find.ancestor(
+        of: find.text('Название'),
+        matching: find.byType(IskraTextField),
+      ),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(field, 'mine');
+    final link = find.descendant(
+      of: find.ancestor(
+        of: find.text('Ссылка'),
+        matching: find.byType(IskraTextField),
+      ),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(link, 'https://other.example.com/x.txt');
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(find.text('Такое имя уже есть'), findsOneWidget);
+    expect(repo.yaml, contains('lists.example.com/mine.txt'));
   });
 }

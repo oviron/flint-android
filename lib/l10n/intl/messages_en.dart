@@ -466,7 +466,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "edBAddToGroup": MessageLookupByLibrary.simpleMessage("Add to the group"),
     "edBApplyRefused": MessageLookupByLibrary.simpleMessage(
-      "The core could not start the profile with this change; the previous one keeps running",
+      "the profile did not start with this change; the previous one keeps running",
     ),
     "edBBlockedGroupChain": m6,
     "edBBlockedGroupFallback": MessageLookupByLibrary.simpleMessage(
@@ -592,6 +592,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBGlobalRulesSubtitle": MessageLookupByLibrary.simpleMessage(
       "Settings › Advanced",
     ),
+    "edBGroupChangedMeanwhile": MessageLookupByLibrary.simpleMessage(
+      "The group changed since it was opened (a subscription update?). Open it again",
+    ),
     "edBGroupCount": m28,
     "edBGroupMember": MessageLookupByLibrary.simpleMessage("group"),
     "edBGroupMenu": MessageLookupByLibrary.simpleMessage(
@@ -657,6 +660,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "This profile has no subscriptions",
     ),
     "edBNodeAddCrumb": m36,
+    "edBNodeChangedMeanwhile": MessageLookupByLibrary.simpleMessage(
+      "The node changed since it was opened (a subscription update?). Open it again",
+    ),
     "edBNodeCount": m37,
     "edBNodeSubtitle": m38,
     "edBNodeYamlSubtitle": MessageLookupByLibrary.simpleMessage("Node · YAML"),
@@ -723,6 +729,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBScriptsManage": MessageLookupByLibrary.simpleMessage("Manage scripts"),
     "edBSectionTls": MessageLookupByLibrary.simpleMessage("Encryption"),
     "edBSelect": MessageLookupByLibrary.simpleMessage("Select"),
+    "edBSelectAll": MessageLookupByLibrary.simpleMessage("All"),
     "edBShow": MessageLookupByLibrary.simpleMessage("Show"),
     "edBShowField": m45,
     "edBSourcePick": MessageLookupByLibrary.simpleMessage("Pick nodes"),

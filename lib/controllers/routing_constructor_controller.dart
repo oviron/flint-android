@@ -92,6 +92,9 @@ extension RoutingConstructorController on AppController {
       validateBuilt: () => _validateBuiltConfig(profileId),
       apply: active
           ? () {
+              // Stamped before the apply, so the setup it records already has
+              // the new date and the next apply does not run it again.
+              _touchProfile(profileId);
               // The apply compares the tunnel's app list with this off-graph YAML read.
               _ref.invalidate(effectiveAccessControlProvider);
               return applyProfile(force: true, keepRunningOnFailure: true);
@@ -101,12 +104,17 @@ extension RoutingConstructorController on AppController {
       applyRefused: appLocalizations.edBApplyRefused,
     );
     if (error != null) return error;
-    // Like a raw-editor save, so everything keyed on the file (Network Rules bake) sees the edit.
+    if (!active) _touchProfile(profileId);
+    return null;
+  }
+
+  // Like a raw-editor save, so everything keyed on the file (Network Rules
+  // bake) sees the edit.
+  void _touchProfile(int profileId) {
     final profile = _ref.read(profilesProvider).getProfile(profileId);
     if (profile != null) {
       putProfile(profile.copyWith(lastUpdateDate: DateTime.now()));
     }
-    return null;
   }
 
   // The config the core would run for [profileId], checked by the core; a

@@ -472,7 +472,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "edBAddToGroup": MessageLookupByLibrary.simpleMessage("Добавить в группу"),
     "edBApplyRefused": MessageLookupByLibrary.simpleMessage(
-      "Ядро не смогло запустить профиль с этой правкой; работает прежний",
+      "профиль с этой правкой не запустился, работает прежний",
     ),
     "edBBlockedGroupChain": m6,
     "edBBlockedGroupFallback": MessageLookupByLibrary.simpleMessage(
@@ -600,6 +600,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBGlobalRulesSubtitle": MessageLookupByLibrary.simpleMessage(
       "Настройки › Расширенные",
     ),
+    "edBGroupChangedMeanwhile": MessageLookupByLibrary.simpleMessage(
+      "Группа изменилась, пока была открыта (обновилась подписка?). Откройте её заново",
+    ),
     "edBGroupCount": m28,
     "edBGroupMember": MessageLookupByLibrary.simpleMessage("группа"),
     "edBGroupMenu": MessageLookupByLibrary.simpleMessage(
@@ -669,6 +672,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "В профиле нет подписок",
     ),
     "edBNodeAddCrumb": m36,
+    "edBNodeChangedMeanwhile": MessageLookupByLibrary.simpleMessage(
+      "Узел изменился, пока был открыт (обновилась подписка?). Откройте его заново",
+    ),
     "edBNodeCount": m37,
     "edBNodeSubtitle": m38,
     "edBNodeYamlSubtitle": MessageLookupByLibrary.simpleMessage("Узел · YAML"),
@@ -741,6 +747,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "edBSectionTls": MessageLookupByLibrary.simpleMessage("Шифрование"),
     "edBSelect": MessageLookupByLibrary.simpleMessage("Выбрать"),
+    "edBSelectAll": MessageLookupByLibrary.simpleMessage("Все"),
     "edBShow": MessageLookupByLibrary.simpleMessage("Показать"),
     "edBShowField": m45,
     "edBSourcePick": MessageLookupByLibrary.simpleMessage("Выбрать узлы"),
