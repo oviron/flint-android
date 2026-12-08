@@ -68,7 +68,7 @@ Looking for macOS, Windows, or Linux? See the companion desktop client: **[oviro
 - **Subscriptions & quotas:** Xray/V2Ray subscription ingest with per-group organization and traffic/expiry quota display (`Subscription-Userinfo`).
 - **Built-in diagnostics:** live history of resolved DNS queries, on-demand IP quality & exit check via `WithSpecialProxy` over HTTPS-only sources (works even on strict `MATCH,REJECT` profiles), configurable tunnel MTU (default `1400`), and Android 17 (`API 37`) `ACCESS_LOCAL_NETWORK` support.
 - **Encrypted backups & transport hardening:** WebDAV backups are encrypted client-side with `AES-256-GCM` + `Argon2id` (with full backward compatibility for legacy plaintext `backup.zip` archives), provider cache filenames use SHA-256, release builds trust system CAs only, VLESS REALITY enables `support-x25519mlkem768` for PQ-capable fingerprints (`firefox`, `chrome155`), and WireGuard profiles without `pre-shared-key` emit a non-blocking warning recommending a 256-bit PSK.
-- **In-app auto-updates:** signed release builds check GitHub Releases daily (or manually in *General Settings*), download directly over the physical network with automatic local-proxy fallback when the VPN is active, and verify the GitHub SHA-256 digest, matching ABI, monotonic version code, and signing certificate before installing via Android `PackageInstaller`.
+- **In-app auto-updates:** stable builds check GitHub Releases daily and canary builds hourly, each only within its own channel (or manually in *General Settings*). Updates download directly over the physical network with automatic local-proxy fallback when the VPN is active, and are checked against the GitHub SHA-256 digest, matching ABI, monotonic version code, package and signing certificate before installing via Android `PackageInstaller`.
 - **Material You & Captain Flint icon:** adaptive light/dark/AMOLED themes, dynamic colors, multi-language localization (`en`, `ru`, `ja`, `zh_CN`), and an optional **Captain Flint** pirate icon in *Theme* settings applied across the launcher (including Material You monochrome), splash screen, Quick Settings tile, widget, shortcut, Recents, and notifications where supported by the OS.
 
 ## Install
@@ -87,16 +87,17 @@ Or install via ADB:
 adb install -r Flint-<version>-android-arm64-v8a.apk
 ```
 
-Release package ID is `io.github.oviron.flint` (local debug/dev builds use `io.github.oviron.flint.dev` so both can coexist side-by-side).
+### Release channels
 
-### Canary builds
+| Channel | App | Package ID | Where it comes from | Updates |
+| :--- | :--- | :--- | :--- | :--- |
+| **Stable** | Flint | `io.github.oviron.flint` | [Latest release](https://github.com/oviron/flint-android/releases/latest) (`vX.Y.Z`) | in-app, to newer stable releases only |
+| **Canary** | Flint Canary | `io.github.oviron.flint.canary` | prereleases `canary-<N>` on the [Releases](https://github.com/oviron/flint-android/releases) page | in-app, to newer canary builds only |
+| **Dev** | Flint Dev | `io.github.oviron.flint.dev` | local builds from source | none |
 
-Canary builds carry the newest work, often several times a day, and may break. They are a separate app, **Flint Canary** (`io.github.oviron.flint.canary`), installed beside the stable one with its own profiles and settings:
+The channels are separate apps: they install side by side, each with its own profiles and settings. Android runs one VPN at a time, so turning one on turns the other off.
 
-- Get one from the [Releases](https://github.com/oviron/flint-android/releases) page: prereleases tagged `canary-<N>`, APKs named `Flint-<X.Y.Z>-canary.<N>-android-<abi>.apk`.
-- Flint Canary updates itself only to newer canary builds; stable Flint never offers a canary. Leaving the canary channel means uninstalling Flint Canary.
-- Android runs one VPN at a time: turning on one app turns off the other.
-- Only the last 50 canary builds are kept.
+Canary builds carry the newest work, often several times a day, and may break. Their APKs are named `Flint-<X.Y.Z>-canary.<N>-android-<abi>.apk`, and only the last 50 are kept. Stable Flint never offers a canary; to leave the canary channel, uninstall Flint Canary.
 
 ## Building from Source
 
@@ -111,7 +112,7 @@ cd flint-android
 dart setup.dart android          # all 3 ABIs; add --arch arm64 for a single ABI
 ```
 
-The script downloads the pinned `libmihomo-android-<version>.aar` into `android/core/libs/`, verifies its SHA-256 checksum and GPG signature (`scripts/oviron-signing.pub.asc`), and builds split APKs into `dist/`.
+The script downloads the pinned `libmihomo-android-<version>.aar` into `android/core/libs/`, verifies its SHA-256 checksum, OpenPGP signature (`scripts/oviron-signing.pub.asc`) and hybrid Ed25519 + ML-DSA-65 signature (`scripts/oviron-signing-hybrid.pub`), and builds split APKs into `dist/`. Without the release signing key these are **Flint Dev** (`io.github.oviron.flint.dev`) builds.
 
 **Pre-commit hook** (runs `dart format` and `flutter analyze --fatal-infos` on staged Dart files):
 
@@ -119,7 +120,7 @@ The script downloads the pinned `libmihomo-android-<version>.aar` into `android/
 ln -s ../../scripts/pre-commit.sh .git/hooks/pre-commit
 ```
 
-CI runs formatting, static analysis, unit & widget tests, DCM dead-code checks, Kotlin `detekt`, locale key parity, `shellcheck`, `gitleaks`, 16-KB native library page-size verification, and an Android emulator boot/launch smoke test on release tags.
+CI (`build.yaml`) runs formatting, static analysis, unit & widget tests, DCM dead-code checks, Kotlin `detekt`, locale key parity, `shellcheck`, `gitleaks`, 16-KB native library page-size verification, and an Android emulator boot/launch smoke test on release tags. Canary builds come from `canary.yaml` on each push to the `canary` branch: analysis and tests, then package, version, signature, alignment and size checks of every APK before the prerelease is published.
 
 </details>
 

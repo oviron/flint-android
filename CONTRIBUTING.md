@@ -40,15 +40,19 @@ ln -s ../../scripts/pre-commit.sh .git/hooks/pre-commit
 
 ## CI Pipeline
 
-Every PR runs `.github/workflows/build.yaml`:
+`.github/workflows/build.yaml` runs on every pull request and push to `main`:
 
-1. `format-and-analyze` — `dart format` check and `flutter analyze --fatal-infos`
-2. `test` — `flutter test`
-3. `dcm` — dead-code and lint checks via `dart_code_linter`
-4. `kotlin-detekt` — static analysis for Android Kotlin sources
-5. `l10n-and-scripts` — locale key parity across `arb/` and `shellcheck` on `scripts/`
-6. `gitleaks` — secret scanning across repository history
-7. `build-android` — split-ABI APK build, 16-KB ELF page-size alignment check, and emulator smoke test on release tags
+1. `format` — `dart format` check
+2. `analyze` — `flutter analyze --fatal-infos`
+3. `dead-code` — unused code, files and l10n keys via `dart_code_linter`
+4. `test` — `flutter test`
+5. `detekt` — static analysis of the Android Kotlin sources
+6. `locale-parity` — matching key sets across `arb/`
+7. `shellcheck` — `scripts/*.sh`
+8. `secrets-scan` — `gitleaks` across the repository history
+9. `build` (push to `main` and tags) — split-ABI APKs, 16-KB native page-size alignment and the APK size budget; on `v*` tags also an emulator smoke test, signed APKs and the GitHub Release
+
+`.github/workflows/canary.yaml` publishes a canary build (prerelease `canary-<N>`, package `io.github.oviron.flint.canary`) on each push to the `canary` branch. It runs analysis and tests, checks the package, version, signing certificate, alignment and size of every APK, keeps the last 50 canaries, and is reserved for the maintainer. See [Release channels](README.md#release-channels).
 
 ## Pull Request Checklist
 
