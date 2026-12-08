@@ -56,6 +56,9 @@ class RulesDao extends DatabaseAccessor<Database> with _$RulesDaoMixin {
         ),
       ),
       OrderingTerm.desc(profileRuleLinks.order),
+      // The same tie-break as the editor's list, so rules without a key run
+      // in the order the editor shows them.
+      OrderingTerm.desc(profileRuleLinks.id),
     ]);
 
     return query.map((row) {

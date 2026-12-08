@@ -1,4 +1,5 @@
 import 'package:drift/native.dart';
+import 'package:flint/common/task.dart';
 import 'package:flint/database/database.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/override_order.dart';
@@ -72,4 +73,38 @@ void main() {
     await putProfileRuleAt(db.rulesDao, 1, edited, 1);
     expect(await stored(), [9, 2, 1]);
   });
+
+  test(
+    'the config takes unkeyed rules in the order the editor shows',
+    () async {
+      // Two rules for one domain, written by an older editor without keys.
+      await db.rulesDao.putProfileAddedRule(
+        1,
+        const Rule(id: 1, value: 'DOMAIN,x.example,DIRECT'),
+      );
+      await db.rulesDao.putProfileAddedRule(
+        1,
+        const Rule(id: 2, value: 'DOMAIN,x.example,REJECT'),
+      );
+      final shown = [
+        for (final r in await db.rulesDao.allProfileAddedRules(1).get())
+          r.value,
+      ];
+      final built = await makeRealProfileTask(
+        MakeRealProfileState(
+          profilesPath: '/profiles',
+          rawConfig: const {
+            'rules': ['MATCH,DIRECT'],
+          },
+          realPatchConfig: defaultClashConfig,
+          overrideDns: false,
+          appendSystemDns: false,
+          addedRules: await db.rulesDao.allAddedRules(1).get(),
+          defaultUA: 'ua',
+        ),
+      );
+      expect(shown, ['DOMAIN,x.example,REJECT', 'DOMAIN,x.example,DIRECT']);
+      expect((built['rules'] as List).take(2), shown);
+    },
+  );
 }
