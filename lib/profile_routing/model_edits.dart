@@ -306,15 +306,77 @@ List<LogicalClause> _renameClauses(
 ];
 
 /// Where a list is used: in the top-level rules (scenario null) or in a
-/// scenario, and where that rule sends traffic.
-typedef ListUse = ({String? scenario, Destination dest});
+/// scenario, and where that rule sends traffic: a modeled [dest], or the
+/// [policy] name of a rule the model keeps raw (another group, a composite).
+typedef ListUse = ({String? scenario, Destination? dest, String? policy});
 
-List<ListUse> listUses(RoutingModel m, String id) => [
-  for (final r in m.globalRules)
-    if (r case ListRule(:final listId, :final dest) when listId == id)
-      (scenario: null, dest: dest),
-  for (final s in m.scenarios)
-    for (final r in s.rules)
-      if (r case ListRule(:final listId, :final dest) when listId == id)
-        (scenario: s.name, dest: dest),
-];
+List<ListUse> listUses(RoutingModel m, String id) {
+  ListUse? use(ScenarioRule r, String? scenario) => switch (r) {
+    ListRule(:final listId, :final dest) when listId == id => (
+      scenario: scenario,
+      dest: dest,
+      policy: null,
+    ),
+    LogicRule(:final clauses, :final dest) when _clausesUse(clauses, id) => (
+      scenario: scenario,
+      dest: dest,
+      policy: null,
+    ),
+    RawScenarioRule(:final raw) when _rawUses(raw, id) => (
+      scenario: scenario,
+      dest: null,
+      policy: policyTargetOf(raw),
+    ),
+    _ => null,
+  };
+  return [
+    for (final r in m.globalRules) ?use(r, null),
+    for (final s in m.scenarios)
+      for (final r in s.rules) ?use(r, s.name),
+  ];
+}
+
+bool _clausesUse(List<LogicalClause> clauses, String id) => clauses.any(
+  (c) =>
+      c.action == RuleAction.RULE_SET && c.params.split(',').first.trim() == id,
+);
+
+bool _rawUses(RoutingRule r, String id) => switch (r) {
+  TypedRule(:final action, :final value) =>
+    action == RuleAction.RULE_SET && value == id,
+  LogicalRule(:final clauses) => _clausesUse(clauses, id),
+  _ => false,
+};
+
+/// A rule the model cannot rewrite (kept verbatim, e.g. a nested composite)
+/// that names list [id]: renaming the list would leave it pointing nowhere.
+BlockingUse? listRenameBlocker(String yaml, String id) {
+  final mention = RegExp('RULE-SET,\\s*${RegExp.escape(id)}\\s*[,)]');
+  bool hit(RoutingRule r) => r is PassthroughRule && mention.hasMatch(r.raw);
+  final doc = ProfileRulesDocument(yaml);
+  final rules = doc.rules;
+  for (var i = 0; i < rules.length; i++) {
+    if (hit(rules[i])) return RuleUse(i + 1);
+  }
+  for (final e in doc.subRules.entries) {
+    if (e.value.any(hit)) return ScenarioUse(e.key);
+  }
+  return null;
+}
+
+/// The profile file with [list] saved in place of [originalId] (or added).
+/// A renamed list keeps its provider settings (headers, path, interval)
+/// under the new key, and the rules that use it follow.
+String saveListYaml(String yaml, RoutingList list, {String? originalId}) {
+  final from = originalId;
+  final model = saveList(RoutingModel.fromYaml(yaml), list, originalId: from);
+  var base = yaml;
+  if (from != null && from != list.id) {
+    final doc = ProfileRulesDocument(yaml);
+    base = doc.withRuleProviders({
+      for (final e in doc.ruleProviders.entries)
+        e.key == from ? list.id : e.key: e.value,
+    });
+  }
+  return model.toYaml(base);
+}

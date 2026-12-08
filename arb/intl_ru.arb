@@ -1192,5 +1192,19 @@
     "placeholders": {
       "count": {}
     }
-  }
+  },
+  "edBListRenameBlockedRule": "Нельзя переименовать: правило {number} ссылается на список так, что поправить его можно только в YAML",
+  "@edBListRenameBlockedRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBListRenameBlockedScenario": "Нельзя переименовать: сценарий {scenario} ссылается на список так, что поправить его можно только в YAML",
+  "@edBListRenameBlockedScenario": {
+    "placeholders": {
+      "scenario": {}
+    }
+  },
+  "edBListLocalFile": "Файл рядом с профилем",
+  "edBListLocalFileHint": "Записи лежат в файле; здесь меняется только, что внутри"
 }

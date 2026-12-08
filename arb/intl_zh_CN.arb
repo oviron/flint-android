@@ -1192,5 +1192,19 @@
     "placeholders": {
       "count": {}
     }
-  }
+  },
+  "edBListRenameBlockedRule": "无法重命名：规则 {number} 以只能在 YAML 中修改的方式引用了该列表",
+  "@edBListRenameBlockedRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBListRenameBlockedScenario": "无法重命名：场景 {scenario} 以只能在 YAML 中修改的方式引用了该列表",
+  "@edBListRenameBlockedScenario": {
+    "placeholders": {
+      "scenario": {}
+    }
+  },
+  "edBListLocalFile": "配置旁的文件",
+  "edBListLocalFileHint": "条目保存在文件中；此处只能更改内容类型"
 }

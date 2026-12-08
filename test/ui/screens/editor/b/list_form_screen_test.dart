@@ -105,4 +105,36 @@ void main() {
     expect(find.text('Введите ссылку'), findsOneWidget);
     expect(repo.writes, 0);
   });
+
+  testWidgets('a list kept in a file changes its type and stays a file', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo(
+      sampleProfile.replaceFirst(
+        'rule-providers:\n',
+        'rule-providers:\n'
+            '  mine:\n'
+            '    type: file\n'
+            '    behavior: domain\n'
+            '    path: ./ruleset/mine.txt\n',
+      ),
+    );
+    await pumpEditorScreen(
+      tester,
+      const ListFormScreen(profileId: sampleProfileId, listId: 'mine'),
+      repo: repo,
+    );
+    expect(find.text('Файл рядом с профилем'), findsOneWidget);
+    expect(find.text('Ссылка'), findsNothing);
+    await tester.tap(find.text('IP'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(repo.writes, 1);
+    final mine = RegExp(r'  mine:\n((?:    .*\n)+)').firstMatch(repo.yaml)!;
+    expect(mine.group(1), contains('type: file'));
+    expect(mine.group(1), contains('behavior: ipcidr'));
+    expect(mine.group(1), contains('path: ./ruleset/mine.txt'));
+    expect(mine.group(1), isNot(contains('url')));
+  });
 }

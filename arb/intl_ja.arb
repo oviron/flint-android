@@ -1192,5 +1192,19 @@
     "placeholders": {
       "count": {}
     }
-  }
+  },
+  "edBListRenameBlockedRule": "名前を変更できません: ルール {number} は YAML でしか変更できない形でこのリストを参照しています",
+  "@edBListRenameBlockedRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBListRenameBlockedScenario": "名前を変更できません: シナリオ {scenario} は YAML でしか変更できない形でこのリストを参照しています",
+  "@edBListRenameBlockedScenario": {
+    "placeholders": {
+      "scenario": {}
+    }
+  },
+  "edBListLocalFile": "プロファイル横のファイル",
+  "edBListLocalFileHint": "エントリはファイルにあります。ここでは中身の種類だけ変更できます"
 }

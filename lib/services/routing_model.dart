@@ -940,10 +940,14 @@ RoutingRule _ruleFor(
 ProviderSpec _listToProvider(RoutingList l, ProviderSpec? existing) {
   final base = existing ?? ProviderSpec.create(type: 'http');
   if (l.kind == ListKind.paste) {
+    // An inline list has no file or download: drop what a link list had.
     final m = Map<String, dynamic>.of(base.raw)
       ..['type'] = 'inline'
       ..['payload'] = List<String>.of(l.payload)
-      ..remove('url');
+      ..remove('url')
+      ..remove('path')
+      ..remove('interval')
+      ..remove('format');
     if (l.behavior != null) m['behavior'] = l.behavior;
     return ProviderSpec(m);
   }
@@ -951,12 +955,10 @@ ProviderSpec _listToProvider(RoutingList l, ProviderSpec? existing) {
   if (l.url == null && existing != null) {
     return existing.copyWith(behavior: l.behavior, format: l.format);
   }
-  return base.copyWith(
-    type: 'http',
-    url: l.url,
-    behavior: l.behavior,
-    format: l.format,
-  );
+  // A link list downloads its entries: drop the ones an inline list had.
+  return ProviderSpec(
+    Map.of(base.raw)..remove('payload'),
+  ).copyWith(type: 'http', url: l.url, behavior: l.behavior, format: l.format);
 }
 
 List<RoutingRule> _rowsToRules(RoutingModel m, List<ScenarioRule> rows) => [

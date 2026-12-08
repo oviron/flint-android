@@ -205,4 +205,100 @@ rules:
       expect(listIdFromName('!!!'), 'list');
     });
   });
+
+  group('list files', () {
+    const withHeaders = """
+proxy-groups:
+  - {name: VPN, type: select, proxies: [DIRECT]}
+rule-providers:
+  ru:
+    type: http
+    behavior: domain
+    format: text
+    url: https://lists.example/ru.txt
+    path: ./ruleset/ru.txt
+    interval: 3600
+    header: {Authorization: [Bearer fake]}
+rules:
+  - RULE-SET,ru,VPN
+  - AND,((RULE-SET,ru),(NETWORK,udp)),REJECT
+  - MATCH,VPN
+""";
+
+    test('a renamed list keeps its provider settings', () {
+      final ru = RoutingModel.fromYaml(withHeaders).lists.single;
+      final yaml = saveListYaml(
+        withHeaders,
+        RoutingList(
+          id: 'blocked',
+          name: 'blocked',
+          kind: ListKind.url,
+          url: ru.url,
+          behavior: 'domain',
+          format: ru.format,
+        ),
+        originalId: 'ru',
+      );
+      expect(yaml, contains('blocked:'));
+      expect(yaml, contains('interval: 3600'));
+      expect(yaml, contains('Bearer fake'));
+      expect(yaml, contains('path: ./ruleset/ru.txt'));
+      expect(yaml, isNot(contains('RULE-SET,ru,')));
+      expect(yaml, contains('(RULE-SET,blocked)'));
+    });
+
+    test('a list used in a composite rule is counted as used', () {
+      final uses = listUses(RoutingModel.fromYaml(withHeaders), 'ru');
+      expect(uses, hasLength(2));
+      expect(uses.last.dest, isA<ToBlock>());
+    });
+
+    test('a rule the model keeps verbatim blocks a rename', () {
+      const nested = """
+rule-providers:
+  ru: {type: http, behavior: domain, url: https://lists.example/ru.txt}
+rules:
+  - SUB-RULE,(OR,((RULE-SET,ru),(NOT,((NETWORK,udp))))),games
+  - MATCH,DIRECT
+sub-rules:
+  games:
+    - MATCH,DIRECT
+""";
+      expect(listRenameBlocker(nested, 'ru'), isA<RuleUse>());
+      expect(listRenameBlocker(withHeaders, 'ru'), isNull);
+    });
+
+    test('switching a list between link and entries drops the other keys', () {
+      final ru = RoutingModel.fromYaml(withHeaders).lists.single;
+      final inline = saveListYaml(
+        withHeaders,
+        const RoutingList(
+          id: 'ru',
+          name: 'ru',
+          kind: ListKind.paste,
+          behavior: 'domain',
+          payload: ['a.example'],
+        ),
+        originalId: 'ru',
+      );
+      expect(inline, contains('type: inline'));
+      expect(inline, isNot(contains('path:')));
+      expect(inline, isNot(contains('interval:')));
+      expect(inline, isNot(contains('format:')));
+      final link = saveListYaml(
+        inline,
+        RoutingList(
+          id: 'ru',
+          name: 'ru',
+          kind: ListKind.url,
+          url: ru.url,
+          behavior: 'domain',
+          format: 'text',
+        ),
+        originalId: 'ru',
+      );
+      expect(link, contains('type: http'));
+      expect(link, isNot(contains('payload')));
+    });
+  });
 }

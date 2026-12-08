@@ -87,6 +87,13 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
       if (line.trim().isNotEmpty) line.trim(),
   ];
 
+  /// A list kept in a file of the profile (`type: file`): it has no link
+  /// and no entries of its own here; only what is inside can change.
+  bool get _isFile =>
+      _original != null &&
+      _original!.kind == ListKind.url &&
+      _original!.url == null;
+
   Future<bool> _save() async {
     final l10n = AppLocalizations.of(context);
     final m = _model;
@@ -95,33 +102,47 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
     final name = _name.text.trim();
     final id = name == original?.name ? original!.id : listIdFromName(name);
     final url = _url.text.trim();
+    final link = _fromLink || _isFile;
+    final yaml = await _repo.readYaml(widget.profileId);
+    if (!mounted) return false;
     _errors.clear();
     if (name.isEmpty) {
       _errors['name'] = l10n.edBErrName;
     } else if (m.lists.any((l) => l.id == id && l.id != original?.id)) {
       _errors['name'] = l10n.edBErrNameTaken;
+    } else if (original != null && id != original.id) {
+      final blocker = listRenameBlocker(yaml, original.id);
+      if (blocker != null) {
+        _errors['name'] = switch (blocker) {
+          ScenarioUse(:final scenario) => l10n.edBListRenameBlockedScenario(
+            scenario,
+          ),
+          RuleUse(:final number) => l10n.edBListRenameBlockedRule(number),
+          _ => l10n.routingDeleteInUse,
+        };
+      }
     }
-    if (_fromLink && url.isEmpty) _errors['url'] = l10n.edBErrLink;
-    if (!_fromLink && _payload.isEmpty) _errors['entries'] = l10n.edBErrEntries;
+    if (_fromLink && !_isFile && url.isEmpty) _errors['url'] = l10n.edBErrLink;
+    if (!link && _payload.isEmpty) _errors['entries'] = l10n.edBErrEntries;
     setState(() {});
     if (_errors.isNotEmpty) return false;
     final list = RoutingList(
       id: id,
       name: id,
-      kind: _fromLink ? ListKind.url : ListKind.paste,
-      url: _fromLink ? url : null,
+      kind: link ? ListKind.url : ListKind.paste,
+      url: _isFile ? null : (_fromLink ? url : null),
       behavior: _behavior,
-      format: !_fromLink
-          ? null
-          : url == original?.url && original?.format != null
-          ? original!.format
-          : listFormatFromUrl(url),
-      payload: _fromLink ? const [] : _payload,
+      format: _isFile || (url == original?.url && original?.format != null)
+          ? original?.format
+          : link
+          ? listFormatFromUrl(url)
+          : null,
+      payload: link ? const [] : _payload,
     );
     setState(() => _saving = true);
-    final error = await _repo.writeModel(
+    final error = await _repo.writeYaml(
       widget.profileId,
-      saveList(m, list, originalId: original?.id),
+      saveListYaml(yaml, list, originalId: original?.id),
     );
     if (!mounted) return false;
     setState(() => _saving = false);
@@ -189,7 +210,9 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
   String _usage(AppLocalizations l10n, List<ListUse> uses) {
     if (uses.isEmpty) return l10n.edBNotUsed;
     final first = uses.first;
-    final dest = destinationLabel(l10n, first.dest);
+    final dest = first.dest == null
+        ? first.policy ?? ''
+        : destinationLabel(l10n, first.dest!);
     final text = first.scenario == null
         ? l10n.edBUsedInRules(dest)
         : l10n.edBUsedInScenario(first.scenario!, dest);
@@ -263,16 +286,37 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
           onChanged: (_) => _touch(() => _errors.remove('name')),
         ),
         SectionHeader(l10n.edBListSource),
-        IskraSegmented<bool>(
-          segments: [
-            IskraSegment(value: true, label: l10n.edBListByLink),
-            IskraSegment(value: false, label: l10n.edBListFromFile),
-          ],
-          value: _fromLink,
-          onChanged: (v) => _touch(() => _fromLink = v),
-        ),
+        if (_isFile)
+          IskraCardList(
+            children: [
+              IskraRow(
+                icon: IskraIcons.file,
+                title: l10n.edBListLocalFile,
+                subtitle: l10n.edBListLocalFileHint,
+              ),
+            ],
+          )
+        else
+          IskraSegmented<bool>(
+            segments: [
+              IskraSegment(
+                value: true,
+                label: l10n.edBListByLink,
+                icon: IskraIcons.link,
+              ),
+              IskraSegment(
+                value: false,
+                label: l10n.edBListFromFile,
+                icon: IskraIcons.file,
+              ),
+            ],
+            value: _fromLink,
+            onChanged: (v) => _touch(() => _fromLink = v),
+          ),
         const SizedBox(height: IskraSpace.s3),
-        if (_fromLink)
+        if (_isFile)
+          const SizedBox.shrink()
+        else if (_fromLink)
           IskraTextField(
             label: l10n.edBListLink,
             controller: _url,
@@ -321,6 +365,7 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
                 icon: IskraIcons.route,
                 title: l10n.edBUsed,
                 subtitle: _usage(l10n, listUses(m, original.id)),
+                trailing: const IskraTrailing.chevron(),
                 onTap: () =>
                     IskraRoutes.openRulesEditor(context, widget.profileId),
               ),

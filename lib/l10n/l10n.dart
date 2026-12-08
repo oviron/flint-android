@@ -7757,6 +7757,46 @@ class AppLocalizations {
       args: [count],
     );
   }
+
+  /// `Can't rename: rule {number} names the list in a way only YAML can change`
+  String edBListRenameBlockedRule(Object number) {
+    return Intl.message(
+      'Can\'t rename: rule $number names the list in a way only YAML can change',
+      name: 'edBListRenameBlockedRule',
+      desc: '',
+      args: [number],
+    );
+  }
+
+  /// `Can't rename: scenario {scenario} names the list in a way only YAML can change`
+  String edBListRenameBlockedScenario(Object scenario) {
+    return Intl.message(
+      'Can\'t rename: scenario $scenario names the list in a way only YAML can change',
+      name: 'edBListRenameBlockedScenario',
+      desc: '',
+      args: [scenario],
+    );
+  }
+
+  /// `File next to the profile`
+  String get edBListLocalFile {
+    return Intl.message(
+      'File next to the profile',
+      name: 'edBListLocalFile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Its entries live in the file; here only what is inside can change`
+  String get edBListLocalFileHint {
+    return Intl.message(
+      'Its entries live in the file; here only what is inside can change',
+      name: 'edBListLocalFileHint',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

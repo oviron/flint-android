@@ -1192,5 +1192,19 @@
     "placeholders": {
       "count": {}
     }
-  }
+  },
+  "edBListRenameBlockedRule": "Can't rename: rule {number} names the list in a way only YAML can change",
+  "@edBListRenameBlockedRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBListRenameBlockedScenario": "Can't rename: scenario {scenario} names the list in a way only YAML can change",
+  "@edBListRenameBlockedScenario": {
+    "placeholders": {
+      "scenario": {}
+    }
+  },
+  "edBListLocalFile": "File next to the profile",
+  "edBListLocalFileHint": "Its entries live in the file; here only what is inside can change"
 }
