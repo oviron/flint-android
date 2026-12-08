@@ -260,6 +260,45 @@ void main() {
     expect(find.text('tcp: dial example.com'), findsOneWidget);
   });
 
+  testWidgets('two Diagnostics in the stack both follow new log lines', (
+    tester,
+  ) async {
+    final container = await pump(tester, segment: DiagSegment.logs);
+    container
+        .read(appSettingProvider.notifier)
+        .update((s) => s.copyWith(inAppLogsEnabled: true));
+    await tester.pumpAndSettle();
+    final navigator = Navigator.of(
+      tester.element(find.byType(DiagnosticsView)),
+    );
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              const DiagnosticsView(initialSegment: DiagSegment.logs),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    void log(List<String> lines) =>
+        container.read(logsProvider.notifier).value = FixedList(
+          maxLength,
+          list: [for (final line in lines) Log.app(line)],
+        );
+    log(['first']);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.text('first', skipOffstage: false), findsNWidgets(2));
+
+    navigator.pop();
+    await tester.pumpAndSettle();
+    log(['first', 'second']);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.text('second'), findsOneWidget);
+  });
+
   testWidgets('exporting without a debug.log says why', (tester) async {
     source = FakeDiagSource(exportResult: null);
     final container = await pump(tester, segment: DiagSegment.logs);

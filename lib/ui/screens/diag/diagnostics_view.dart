@@ -53,8 +53,9 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView>
 
   // The core adds a request per connection and a line per log event; the
   // screen follows them through throttled copies, not on every event.
-  late final ValueNotifier<List<TrackerInfo>> _requests;
-  late final ValueNotifier<List<Log>> _logs;
+  late List<TrackerInfo> _requests;
+  late List<Log> _logs;
+  Timer? _followTimer;
 
   List<DnsQuery> _dns = const [];
   bool _dnsLoaded = false;
@@ -80,60 +81,37 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView>
       final check = ref.read(diagCheckProvider.notifier);
       next ? unawaited(check.run()) : check.reset();
     });
-    _requests = ValueNotifier(ref.read(requestsProvider).list)
-      ..addListener(_rebuild);
-    _logs = ValueNotifier(ref.read(logsProvider).list)..addListener(_onLogs);
-    ref.listenManual(requestsProvider, (_, _) {
-      _mirror(
-        FunctionTag.requests,
-        _requests,
-        () => ref.read(requestsProvider).list,
-        trackerInfoListEquality.equals,
-      );
+    _requests = ref.read(requestsProvider).list;
+    _logs = ref.read(logsProvider).list;
+    ref.listenManual(requestsProvider, (_, _) => _follow());
+    ref.listenManual(logsProvider, (_, _) => _follow());
+  }
+
+  // At most one refresh per [commonDuration], with this screen's own timer:
+  // two Diagnostics in the stack never hold back each other's updates.
+  void _follow() {
+    _followTimer ??= Timer(commonDuration, () {
+      _followTimer = null;
+      if (!mounted) return;
+      final requests = ref.read(requestsProvider).list;
+      final logs = ref.read(logsProvider).list;
+      final newLogs = !logListEquality.equals(logs, _logs);
+      if (!newLogs && trackerInfoListEquality.equals(requests, _requests)) {
+        return;
+      }
+      setState(() {
+        _requests = requests;
+        _logs = logs;
+      });
+      if (newLogs && _segment == DiagSegment.logs && _autoScroll) {
+        _scrollToEnd();
+      }
     });
-    ref.listenManual(logsProvider, (_, _) {
-      _mirror(
-        FunctionTag.logs,
-        _logs,
-        () => ref.read(logsProvider).list,
-        logListEquality.equals,
-      );
-    });
-  }
-
-  void _mirror<T>(
-    FunctionTag tag,
-    ValueNotifier<List<T>> notifier,
-    List<T> Function() source,
-    bool Function(List<T>, List<T>) equals,
-  ) {
-    scheduleThrottledListMirrorUpdate<List<T>, List<T>>(
-      tag: tag,
-      mounted: () => mounted,
-      source: source,
-      notifier: notifier,
-      currentList: (list) => list,
-      updateList: (_, list) => list,
-      equals: equals,
-    );
-  }
-
-  void _rebuild() {
-    if (mounted) setState(() {});
-  }
-
-  void _onLogs() {
-    _rebuild();
-    if (_segment == DiagSegment.logs && _autoScroll) _scrollToEnd();
   }
 
   @override
   void dispose() {
-    throttler
-      ..cancel(FunctionTag.requests)
-      ..cancel(FunctionTag.logs);
-    _requests.dispose();
-    _logs.dispose();
+    _followTimer?.cancel();
     _scroll.dispose();
     for (final controller in _search.values) {
       controller.dispose();
@@ -525,7 +503,7 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView>
   }
 
   List<Widget> _historySlivers(AppLocalizations l10n) {
-    final requests = _requests.value;
+    final requests = _requests;
     final state = _history.copyWith(trackerInfos: requests);
     final shown = sortedConnections(state);
     if (requests.isEmpty) {
@@ -555,7 +533,7 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView>
             l10n.diagHistoryCount(shown.length),
             aside: _headerAction(l10n.actionClear, () {
               ref.read(requestsProvider.notifier).clear();
-              _requests.value = const [];
+              setState(() => _requests = const []);
             }),
           ),
         ),
@@ -656,7 +634,7 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView>
         ),
       ];
     }
-    final logs = _logs.value;
+    final logs = _logs;
     final query = _search[DiagSegment.logs]!.text.trim().toLowerCase();
     final shown = logs
         .where(
