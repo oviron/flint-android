@@ -78,6 +78,7 @@ class FakeServersActions extends ServersActions {
   final calls = <String>[];
   final updateResults = <String, String>{};
   Uint8List? picked;
+  Object? pickError;
   String sideLoadResult = '';
 
   @override
@@ -126,6 +127,7 @@ class FakeServersActions extends ServersActions {
   @override
   Future<Uint8List?> pickFile() async {
     calls.add('pick');
+    if (pickError != null) throw pickError!;
     return picked;
   }
 

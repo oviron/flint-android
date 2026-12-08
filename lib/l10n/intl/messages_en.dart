@@ -1336,13 +1336,16 @@ class MessageLookup extends MessageLookupByLibrary {
       "Collapse all groups",
     ),
     "srvDirectText": MessageLookupByLibrary.simpleMessage(
-      "Traffic goes direct while the tunnel stays on. Groups are not used until the mode changes.",
+      "Traffic goes direct, without servers. Groups are not used until the mode changes.",
     ),
     "srvEmptyText": MessageLookupByLibrary.simpleMessage(
       "Add a profile on Home, and its groups and nodes will show up here.",
     ),
     "srvEmptyTitle": MessageLookupByLibrary.simpleMessage("No servers yet"),
     "srvGroupsJump": MessageLookupByLibrary.simpleMessage("Groups"),
+    "srvLatencyHint": MessageLookupByLibrary.simpleMessage(
+      "Tap a latency to test that node alone.",
+    ),
     "srvModeChip": m33,
     "srvModeDirect": MessageLookupByLibrary.simpleMessage("No proxy"),
     "srvModeGlobal": MessageLookupByLibrary.simpleMessage(

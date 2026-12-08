@@ -851,7 +851,7 @@
   "srvTestAllTooltip": "Test all groups",
   "srvEmptyTitle": "No servers yet",
   "srvEmptyText": "Add a profile on Home, and its groups and nodes will show up here.",
-  "srvDirectText": "Traffic goes direct while the tunnel stays on. Groups are not used until the mode changes.",
+  "srvDirectText": "Traffic goes direct, without servers. Groups are not used until the mode changes.",
   "srvProvidersNodes": "Nodes",
   "srvProvidersRules": "Rules",
   "srvProviderNodeCount": "{count, plural, =1{1 node} other{{n} nodes}}",
@@ -902,5 +902,6 @@
   },
   "srvProvidersDone": "Providers updated",
   "srvProvidersFailed": "Some providers did not update",
-  "srvAllServers": "All servers"
+  "srvAllServers": "All servers",
+  "srvLatencyHint": "Tap a latency to test that node alone."
 }

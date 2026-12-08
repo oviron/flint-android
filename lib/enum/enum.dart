@@ -376,8 +376,6 @@ enum RestoreStrategy { compatible, override }
 
 enum Language { yaml, javaScript, json }
 
-enum QueryTag { proxies, access }
-
 enum LoadingTag { profiles, backup_restore, access, proxies }
 
 enum CoreStatus { connecting, connected, disconnected }

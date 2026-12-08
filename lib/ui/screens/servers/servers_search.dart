@@ -102,53 +102,80 @@ class ServersSearchResults extends StatelessWidget {
     final nodes = hits.fold<int>(0, (sum, group) => sum + group.all.length);
     final names = {for (final group in visible) group.name};
     final hint = IskraType.caption.copyWith(color: t.text2);
-    return ListView(
+    final media = MediaQuery.of(context);
+    // Built lazily: one letter can match thousands of nodes. The keyboard
+    // covers the page, so the end of the list clears it.
+    return CustomScrollView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: EdgeInsets.fromLTRB(
-        IskraSpace.pageX,
-        IskraSpace.s1,
-        IskraSpace.pageX,
-        IskraSpace.s6 + MediaQuery.paddingOf(context).bottom,
-      ),
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: IskraSpace.s1),
-          child: Text(
-            '${l10n.srvNodeCount(nodes)} ${l10n.srvSearchInGroups(hits.length)}',
-            style: hint,
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(
+            IskraSpace.pageX + IskraSpace.s1,
+            IskraSpace.s1,
+            IskraSpace.pageX + IskraSpace.s1,
+            0,
+          ),
+          sliver: SliverToBoxAdapter(
+            child: Text(
+              '${l10n.srvNodeCount(nodes)} ${l10n.srvSearchInGroups(hits.length)}',
+              style: hint,
+            ),
           ),
         ),
-        for (final group in hits) ...[
-          _groupLine(context, group, hint),
-          IskraCardList(
-            children: [
-              for (final proxy in group.all)
-                MemberTile(
-                  group: group,
-                  proxy: proxy,
-                  route: routeOf(group, all: all, selectedMap: selectedMap),
-                  all: all,
-                  highlight: text,
-                  onOpen: names.contains(proxy.name) && proxy.name != group.name
-                      ? () => onOpen(proxy.name)
-                      : null,
-                ),
-            ],
+        for (final group in hits) ..._groupSlivers(context, group, names, text),
+        SliverToBoxAdapter(
+          child: SizedBox(
+            height:
+                IskraSpace.s6 + media.padding.bottom + media.viewInsets.bottom,
           ),
-        ],
+        ),
       ],
     );
   }
 
-  Widget _groupLine(BuildContext context, Group group, TextStyle hint) {
+  List<Widget> _groupSlivers(
+    BuildContext context,
+    Group group,
+    Set<String> names,
+    String text,
+  ) {
+    final route = routeOf(group, all: all, selectedMap: selectedMap);
+    final members = group.all;
+    return [
+      SliverToBoxAdapter(child: _groupLine(context, group, route.choice)),
+      SliverList.builder(
+        itemCount: members.length,
+        itemBuilder: (_, j) {
+          final proxy = members[j];
+          return CardSlice(
+            top: j == 0,
+            bottom: j == members.length - 1,
+            divider: j > 0,
+            child: MemberTile(
+              group: group,
+              proxy: proxy,
+              route: route,
+              all: all,
+              highlight: text,
+              onOpen: names.contains(proxy.name) && proxy.name != group.name
+                  ? () => onOpen(proxy.name)
+                  : null,
+            ),
+          );
+        },
+      ),
+    ];
+  }
+
+  Widget _groupLine(BuildContext context, Group group, String now) {
     final t = context.iskra;
     final l10n = AppLocalizations.of(context);
-    final now = routeOf(group, all: all, selectedMap: selectedMap).choice;
+    final hint = IskraType.caption.copyWith(color: t.text2);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        IskraSpace.s1,
+        IskraSpace.pageX + IskraSpace.s1,
         IskraSpace.s5,
-        IskraSpace.s1,
+        IskraSpace.pageX + IskraSpace.s1,
         IskraSpace.s2,
       ),
       child: Row(

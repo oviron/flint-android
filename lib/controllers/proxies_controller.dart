@@ -166,10 +166,6 @@ extension ProxiesControllerExt on AppController {
     }
   }
 
-  int addSortNum() {
-    return _ref.read(sortNumProvider.notifier).add();
-  }
-
   /// Measures one node, or the node a group leads to, under the url of the
   /// group that picked it.
   Future<void> testProxyDelay(String proxyName, [String? testUrl]) async {

@@ -990,13 +990,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvAllServers": MessageLookupByLibrary.simpleMessage("所有服务器"),
     "srvCollapseAll": MessageLookupByLibrary.simpleMessage("折叠所有分组"),
     "srvDirectText": MessageLookupByLibrary.simpleMessage(
-      "流量直接连接，隧道保持开启。在切换模式之前不会使用分组。",
+      "流量直接连接，不经过服务器。在切换模式之前不会使用分组。",
     ),
     "srvEmptyText": MessageLookupByLibrary.simpleMessage(
       "在主页添加配置后，其分组和节点会显示在这里。",
     ),
     "srvEmptyTitle": MessageLookupByLibrary.simpleMessage("还没有服务器"),
     "srvGroupsJump": MessageLookupByLibrary.simpleMessage("分组"),
+    "srvLatencyHint": MessageLookupByLibrary.simpleMessage("点按延迟即可单独测试该节点。"),
     "srvModeChip": m33,
     "srvModeDirect": MessageLookupByLibrary.simpleMessage("不走代理"),
     "srvModeGlobal": MessageLookupByLibrary.simpleMessage("全部走代理"),

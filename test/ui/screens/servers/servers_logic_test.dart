@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/ui/iskra/tokens.dart';
 import 'package:flint/ui/screens/servers/servers_logic.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -148,49 +149,93 @@ void main() {
     });
   });
 
-  group('sideLoadProviderFile', () {
+  group('sideLoadProviderData', () {
     final bytes = Uint8List.fromList(utf8.encode('proxies: []'));
 
-    test('a refused file leaves the stored one alone', () async {
-      final written = <String>[];
-      final message = await sideLoadProviderFile(
-        path: '/p',
-        bytes: bytes,
-        load: (_) async => 'bad yaml',
-        write: (path, _) async => written.add(path),
-      );
-      expect(message, 'bad yaml');
-      expect(written, isEmpty);
-    });
-
-    test('an accepted file is written after the core took it', () async {
-      final steps = <String>[];
-      final message = await sideLoadProviderFile(
-        path: '/p',
+    test('the core gets the text and its refusal comes back', () async {
+      final loaded = <String>[];
+      final message = await sideLoadProviderData(
         bytes: bytes,
         load: (data) async {
-          steps.add('load $data');
-          return '';
+          loaded.add(data);
+          return 'bad yaml';
         },
-        write: (path, _) async => steps.add('write $path'),
       );
-      expect(message, isEmpty);
-      expect(steps, ['load proxies: []', 'write /p']);
+      expect(message, 'bad yaml');
+      expect(loaded, ['proxies: []']);
     });
 
-    test('a file that is not text reaches neither the core nor disk', () async {
-      final steps = <String>[];
-      final message = await sideLoadProviderFile(
-        path: '/p',
+    test('an accepted file is left for the core to write', () async {
+      // The core's SideUpdate writes the provider file itself; a second write
+      // by the app could race an update and leave the disk behind.
+      final message = await sideLoadProviderData(
+        bytes: bytes,
+        load: (_) async => '',
+      );
+      expect(message, isEmpty);
+    });
+
+    test('a file that is not text never reaches the core', () async {
+      var loads = 0;
+      final message = await sideLoadProviderData(
         bytes: Uint8List.fromList([0xff, 0xfe, 0xfd]),
         load: (_) async {
-          steps.add('load');
+          loads++;
           return '';
         },
-        write: (_, _) async => steps.add('write'),
       );
       expect(message, isNotEmpty);
-      expect(steps, isEmpty);
+      expect(loads, 0);
+    });
+  });
+
+  test('only a node provider with a file loads from a file', () {
+    ExternalProvider p(String type, String? path) => ExternalProvider(
+      name: 'p',
+      type: type,
+      count: 1,
+      path: path,
+      vehicleType: 'HTTP',
+      updateAt: DateTime(2026),
+    );
+    expect(canSideLoad(p('Proxy', '/data/p')), isTrue);
+    // The core side-loads node providers only.
+    expect(canSideLoad(p('Rule', '/data/p')), isFalse);
+    expect(canSideLoad(p('Proxy', null)), isFalse);
+    expect(canSideLoad(p('Proxy', '')), isFalse);
+  });
+
+  test('the quota bar warns early and turns red when spent', () {
+    final t = IskraTokens.dark();
+    expect(quotaTone(t, 0.2), t.accent);
+    expect(quotaTone(t, 0.6), t.warn);
+    expect(quotaTone(t, 1), t.danger);
+  });
+
+  group('routeChain', () {
+    const global = Group(
+      name: 'GLOBAL',
+      type: GroupType.Selector,
+      now: 'ru',
+      hidden: false,
+      all: [
+        Proxy(name: 'VPN', type: 'Selector'),
+        Proxy(name: 'ru', type: 'URLTest'),
+      ],
+    );
+    final all = [...fixtureGroups, global];
+
+    test('everything via proxy follows GLOBAL, not the first group', () {
+      expect(routeChain(Mode.global, all, all), ['GLOBAL', 'ru', 'ru-xhttp']);
+    });
+
+    test('by rules follows the first group', () {
+      expect(routeChain(Mode.rule, fixtureGroups, all), [
+        'VPN',
+        'auto',
+        'qde',
+        'qde-xhttp-2053',
+      ]);
     });
   });
 }

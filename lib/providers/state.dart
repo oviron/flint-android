@@ -286,20 +286,6 @@ String? getSelectedProxyName(Ref ref, String groupName) {
 }
 
 @riverpod
-String getProxyDesc(Ref ref, Proxy proxy) {
-  // A node's type never names a group, so plain nodes keep out of the groups
-  // list and are spared a rebuild on every delay result.
-  if (!GroupType.values.any((e) => e.name == proxy.type)) {
-    return proxy.type;
-  }
-  return computeProxyDesc(
-    proxy,
-    groups: ref.watch(groupsProvider),
-    selectedMap: ref.watch(selectedMapProvider),
-  );
-}
-
-@riverpod
 VM3<bool, int, bool> checkIp(Ref ref) {
   final isInit = ref.watch(initProvider);
   final checkIpNum = ref.watch(checkIpNumProvider);
@@ -372,15 +358,14 @@ VM2<bool, bool> autoSetSystemDnsState(Ref ref) {
 }
 
 @riverpod
-VM3<bool, int, ProxiesSortType> needUpdateGroups(Ref ref) {
+VM2<bool, ProxiesSortType> needUpdateGroups(Ref ref) {
   final isProxies = ref.watch(
     currentPageLabelProvider.select((state) => state == PageLabel.proxies),
   );
-  final sortNum = ref.watch(sortNumProvider);
   final sortType = ref.watch(
     proxiesStyleSettingProvider.select((state) => state.sortType),
   );
-  return VM3(isProxies, sortNum, sortType);
+  return VM2(isProxies, sortType);
 }
 
 @riverpod

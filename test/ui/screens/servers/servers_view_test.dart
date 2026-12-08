@@ -3,7 +3,11 @@ import 'package:flint/models/models.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/servers/providers_page.dart';
 import 'package:flint/ui/screens/servers/servers_view.dart';
+import 'package:flint/providers/providers.dart';
+import 'package:flint/ui/screens/servers/servers_search.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'servers_fixtures.dart';
@@ -327,6 +331,8 @@ void main() {
       mode: Mode.direct,
     );
     expect(find.text('No proxy'), findsWidgets);
+    // Said by the mode alone, so it claims nothing about the tunnel.
+    expect(find.textContaining('without servers'), findsOneWidget);
     expect(find.byType(AccordionGroup), findsNothing);
     expect(find.text('Groups'), findsNothing);
   });
@@ -347,5 +353,167 @@ void main() {
     await tester.tap(find.byTooltip('Providers'));
     await tester.pumpAndSettle();
     expect(find.byType(ProvidersPage), findsOneWidget);
+  });
+
+  testWidgets('back closes the search and holds the app open meanwhile', (
+    tester,
+  ) async {
+    await pumpServers(tester, const ServersView(), actions: actions);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ServersView)),
+    );
+    await tester.tap(find.byTooltip('Search'));
+    await tester.pumpAndSettle();
+    // The home screen hears the same back press; handleBackOrExit leaves the
+    // app alone while this block is up.
+    expect(container.read(backBlockProvider), isTrue);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(ServersSearchBar), findsNothing);
+    expect(find.text('Servers'), findsOneWidget);
+    expect(container.read(backBlockProvider), isFalse);
+  });
+
+  testWidgets('TalkBack can press the controls', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpServers(tester, const ServersView(), actions: actions);
+
+    bool tappable(Finder finder) => tester
+        .getSemantics(finder)
+        .getSemanticsData()
+        .hasAction(SemanticsAction.tap);
+    expect(tappable(find.bySemanticsLabel('Search')), isTrue);
+    expect(tappable(find.bySemanticsLabel('Test all groups')), isTrue);
+    expect(
+      tappable(find.bySemanticsLabel('Latency not measured').first),
+      isTrue,
+    );
+
+    final mode = find.bySemanticsLabel('Routing mode: By rules');
+    expect(tappable(mode), isTrue);
+    tester.semantics.tap(find.semantics.byLabel('Routing mode: By rules'));
+    await tester.pumpAndSettle();
+    expect(find.text('Everything via proxy'), findsOneWidget);
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('→ qde-xhttp-2053'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Pin'), findsWidgets);
+    expect(tappable(find.bySemanticsLabel(RegExp('Pin')).first), isTrue);
+    semantics.dispose();
+  });
+
+  testWidgets('everything via proxy routes from GLOBAL', (tester) async {
+    await pumpServers(
+      tester,
+      const ServersView(),
+      actions: actions,
+      mode: Mode.global,
+      groups: [
+        ...fixtureGroups,
+        const Group(
+          name: 'GLOBAL',
+          type: GroupType.Selector,
+          now: 'ru',
+          hidden: false,
+          all: [Proxy(name: 'ru', type: 'URLTest')],
+        ),
+      ],
+    );
+    final strip = tester.widget<RouteStrip>(find.byType(RouteStrip));
+    expect(strip.links.map((l) => l.label), ['GLOBAL', 'ru', 'ru-xhttp']);
+  });
+
+  testWidgets('the node in the strip opens its group scrolled to it', (
+    tester,
+  ) async {
+    await pumpServers(
+      tester,
+      const ServersView(),
+      actions: actions,
+      groups: [
+        const Group(
+          name: 'VPN',
+          type: GroupType.Selector,
+          now: 'big',
+          hidden: false,
+          all: [Proxy(name: 'big', type: 'URLTest')],
+        ),
+        Group(
+          name: 'big',
+          type: GroupType.URLTest,
+          now: 'n50',
+          hidden: false,
+          all: [for (var i = 0; i < 60; i++) Proxy(name: 'n$i', type: 'Vless')],
+        ),
+      ],
+    );
+    await tester.tap(
+      find.descendant(of: find.byType(RouteStrip), matching: find.text('n50')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<AccordionGroup>(
+            find.byWidgetPredicate(
+              (w) => w is AccordionGroup && w.name == 'big',
+              skipOffstage: false,
+            ),
+          )
+          .expanded,
+      isTrue,
+    );
+    final row = tester.getRect(_memberFinder('n50'));
+    expect(row.top, greaterThanOrEqualTo(0));
+    expect(row.bottom, lessThanOrEqualTo(844));
+  });
+
+  testWidgets('a group at the end of the strip opens itself', (tester) async {
+    await pumpServers(
+      tester,
+      const ServersView(),
+      actions: actions,
+      groups: [
+        fixtureGroups.first.copyWith(now: 'own'),
+        ...fixtureGroups.skip(1),
+      ],
+    );
+    await tester.tap(
+      find.descendant(of: find.byType(RouteStrip), matching: find.text('own')),
+    );
+    await tester.pumpAndSettle();
+    expect(_head(tester, 'own').expanded, isTrue);
+  });
+
+  testWidgets('search builds only the rows on screen', (tester) async {
+    await pumpServers(
+      tester,
+      const ServersView(),
+      actions: actions,
+      groups: [
+        Group(
+          name: 'huge',
+          type: GroupType.URLTest,
+          hidden: false,
+          all: [
+            for (var i = 0; i < 2000; i++)
+              Proxy(name: 'node-$i', type: 'Vless'),
+          ],
+        ),
+      ],
+    );
+    await tester.tap(find.byTooltip('Search'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), 'node');
+    await tester.pumpAndSettle();
+    expect(find.text('2000 nodes in 1 group'), findsOneWidget);
+    expect(find.byType(MemberRow).evaluate().length, lessThan(100));
+  });
+
+  testWidgets('the open group says how to test one node', (tester) async {
+    await pumpServers(tester, const ServersView(), actions: actions);
+    expect(find.text('Tap a latency to test that node alone.'), findsOneWidget);
   });
 }

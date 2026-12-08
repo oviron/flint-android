@@ -851,7 +851,7 @@
   "srvTestAllTooltip": "Проверить все группы",
   "srvEmptyTitle": "Серверов пока нет",
   "srvEmptyText": "Добавьте профиль на главной — его группы и узлы появятся здесь.",
-  "srvDirectText": "Трафик идёт напрямую, туннель остаётся включённым. Группы не используются, пока режим не сменится.",
+  "srvDirectText": "Трафик идёт напрямую, без серверов. Группы не используются, пока режим не сменится.",
   "srvProvidersNodes": "Узлы",
   "srvProvidersRules": "Правила",
   "srvProviderNodeCount": "{count, plural, one{{n} узел} few{{n} узла} many{{n} узлов} other{{n} узла}}",
@@ -902,5 +902,6 @@
   },
   "srvProvidersDone": "Провайдеры обновлены",
   "srvProvidersFailed": "Не все провайдеры обновились",
-  "srvAllServers": "Все серверы"
+  "srvAllServers": "Все серверы",
+  "srvLatencyHint": "Нажмите на задержку, чтобы проверить один узел."
 }

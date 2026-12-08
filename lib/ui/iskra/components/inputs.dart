@@ -368,6 +368,7 @@ class _IskraSearchFieldState extends State<IskraSearchField> {
             Semantics(
               button: true,
               label: AppLocalizations.of(context).actionClear,
+              onTap: _clear,
               excludeSemantics: true,
               child: InkResponse(
                 onTap: _clear,

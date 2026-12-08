@@ -104,6 +104,7 @@ class _SegmentButton<T> extends StatelessWidget {
       inMutuallyExclusiveGroup: true,
       button: true,
       label: segment.label,
+      onTap: onTap,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -266,18 +267,23 @@ class IskraChip extends StatelessWidget {
         spacing: 6,
         children: [
           if (icon != null) IskraIcon(icon!, size: 18, color: iconColor),
-          Text(
-            label,
-            maxLines: 1,
-            style: IskraType.bodyS
-                .weight(FontWeight.w600)
-                .copyWith(color: fg, height: 1.2),
+          // A long label in a narrow row (large text) shortens, not overflows.
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: IskraType.bodyS
+                  .weight(FontWeight.w600)
+                  .copyWith(color: fg, height: 1.2),
+            ),
           ),
           if (caret) IskraIcon(IskraIcons.chevronDown, size: 18, color: fg),
           if (kind == IskraChipKind.input)
             Semantics(
               button: true,
               label: AppLocalizations.of(context).delete,
+              onTap: onRemove,
               excludeSemantics: true,
               child: InkResponse(
                 onTap: onRemove,

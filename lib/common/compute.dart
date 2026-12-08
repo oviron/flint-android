@@ -143,8 +143,6 @@ SelectedProxyState computeRealSelectedProxyState(
   );
 }
 
-// A tile's second line: a node shows its protocol, a group the node it leads
-// to. Naming the group's own type there repeats what the tile already is.
 // The core measures DIRECT under the group's url; the app keys it under its own.
 Delay displayDelay(Delay delay) => delay.copyWith(
   url: getDelayTestUrl(proxyName: delay.name, testUrl: delay.url),
@@ -162,20 +160,6 @@ List<Delay> settleDelays({
       if (!answered.contains((delay.url, delay.name)))
         delay.copyWith(value: -1),
   ];
-}
-
-String computeProxyDesc(
-  Proxy proxy, {
-  required List<Group> groups,
-  required Map<String, String> selectedMap,
-}) {
-  final state = computeRealSelectedProxyState(
-    proxy.name,
-    groups: groups,
-    selectedMap: selectedMap,
-  );
-  if (!state.group) return proxy.type;
-  return state.proxyName == proxy.name ? '—' : '→ ${state.proxyName}';
 }
 
 DelayState computeProxyDelayState({

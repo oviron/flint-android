@@ -6512,10 +6512,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Traffic goes direct while the tunnel stays on. Groups are not used until the mode changes.`
+  /// `Traffic goes direct, without servers. Groups are not used until the mode changes.`
   String get srvDirectText {
     return Intl.message(
-      'Traffic goes direct while the tunnel stays on. Groups are not used until the mode changes.',
+      'Traffic goes direct, without servers. Groups are not used until the mode changes.',
       name: 'srvDirectText',
       desc: '',
       args: [],
@@ -6681,6 +6681,16 @@ class AppLocalizations {
     return Intl.message(
       'All servers',
       name: 'srvAllServers',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tap a latency to test that node alone.`
+  String get srvLatencyHint {
+    return Intl.message(
+      'Tap a latency to test that node alone.',
+      name: 'srvLatencyHint',
       desc: '',
       args: [],
     );

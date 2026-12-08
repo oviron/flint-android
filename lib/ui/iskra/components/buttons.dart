@@ -187,6 +187,7 @@ class IskraButton extends StatelessWidget {
       button: true,
       enabled: enabled,
       label: label,
+      onTap: enabled ? onPressed : null,
       excludeSemantics: true,
       child: SizedBox(
         height: height,
@@ -247,6 +248,8 @@ class IskraIconButton extends StatelessWidget {
         enabled: enabled,
         selected: selected,
         label: tooltip,
+        // The label replaces the inner semantics, so the tap is kept here.
+        onTap: onPressed,
         excludeSemantics: true,
         child: SizedBox.square(
           dimension: IskraSize.touch,
@@ -342,6 +345,7 @@ class IskraFab extends StatelessWidget {
                 Semantics(
                   button: true,
                   label: menuTooltip,
+                  onTap: onMenu,
                   excludeSemantics: true,
                   child: InkWell(
                     onTap: onMenu,

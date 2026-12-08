@@ -153,16 +153,6 @@ class CurrentPageLabel extends _$CurrentPageLabel
 }
 
 @Riverpod(keepAlive: true)
-class SortNum extends _$SortNum with AutoDisposeNotifierMixin {
-  @override
-  int build() {
-    return 0;
-  }
-
-  int add() => state++;
-}
-
-@Riverpod(keepAlive: true)
 class CheckIpNum extends _$CheckIpNum with AutoDisposeNotifierMixin {
   @override
   int build() {
@@ -177,6 +167,11 @@ class BackBlock extends _$BackBlock with AutoDisposeNotifierMixin {
   @override
   bool build() {
     return false;
+  }
+
+  /// Lifts the block, unless the app went away first.
+  void release() {
+    if (ref.mounted) value = false;
   }
 }
 
@@ -231,14 +226,6 @@ class _CoreStatus extends _$CoreStatus with AutoDisposeNotifierMixin {
   @override
   CoreStatus build() {
     return CoreStatus.disconnected;
-  }
-}
-
-@riverpod
-class Query extends _$Query with AutoDisposeNotifierMixin {
-  @override
-  String build(QueryTag tag) {
-    return '';
   }
 }
 
@@ -359,7 +346,6 @@ List<Override> buildAppStateOverrides(AppState appState) {
     backBlockProvider.overrideWithBuild((_, _) => appState.backBlock),
     currentPageLabelProvider.overrideWithBuild((_, _) => appState.pageLabel),
     packagesProvider.overrideWithBuild((_, _) => appState.packages),
-    sortNumProvider.overrideWithBuild((_, _) => appState.sortNum),
     viewSizeProvider.overrideWithBuild((_, _) => appState.viewSize),
     delayDataSourceProvider.overrideWithBuild((_, _) => appState.delayMap),
     groupsProvider.overrideWithBuild((_, _) => appState.groups),

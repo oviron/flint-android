@@ -851,7 +851,7 @@
   "srvTestAllTooltip": "测试所有分组",
   "srvEmptyTitle": "还没有服务器",
   "srvEmptyText": "在主页添加配置后，其分组和节点会显示在这里。",
-  "srvDirectText": "流量直接连接，隧道保持开启。在切换模式之前不会使用分组。",
+  "srvDirectText": "流量直接连接，不经过服务器。在切换模式之前不会使用分组。",
   "srvProvidersNodes": "节点",
   "srvProvidersRules": "规则",
   "srvProviderNodeCount": "{count, plural, other{{n} 个节点}}",
@@ -902,5 +902,6 @@
   },
   "srvProvidersDone": "提供者已更新",
   "srvProvidersFailed": "部分提供者未能更新",
-  "srvAllServers": "所有服务器"
+  "srvAllServers": "所有服务器",
+  "srvLatencyHint": "点按延迟即可单独测试该节点。"
 }

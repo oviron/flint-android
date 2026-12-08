@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import 'servers_actions.dart';
+import 'servers_logic.dart';
 
 /// The proxy and rule providers of the profile in use: update one, load one
 /// from a file, update all, and the traffic a subscription reports.
@@ -41,25 +42,34 @@ class _ProvidersPageState extends ConsumerState<ProvidersPage> {
         icon: IskraIcons.warning,
         danger: true,
         title: l10n.srvProvidersFailed,
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: IskraSpace.s2,
-          children: [
-            for (final m in messages)
-              Text.rich(
-                TextSpan(
-                  children: [
+        // Many refusals or long ones scroll inside the dialog, so the
+        // close button stays on screen.
+        content: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.4,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: IskraSpace.s2,
+              children: [
+                for (final m in messages)
+                  Text.rich(
                     TextSpan(
-                      text: '${m.label}: ',
-                      style: TextStyle(color: t.text),
+                      children: [
+                        TextSpan(
+                          text: '${m.label}: ',
+                          style: TextStyle(color: t.text),
+                        ),
+                        TextSpan(text: m.message),
+                      ],
                     ),
-                    TextSpan(text: m.message),
-                  ],
-                ),
-                style: IskraType.bodyS.copyWith(color: t.text2),
-              ),
-          ],
+                    style: IskraType.bodyS.copyWith(color: t.text2),
+                  ),
+              ],
+            ),
+          ),
         ),
         actions: [
           IskraButton.text(
@@ -90,6 +100,7 @@ class _ProvidersPageState extends ConsumerState<ProvidersPage> {
               children: [
                 IskraButton.primary(
                   label: l10n.srvProvidersUpdateAll,
+                  icon: IskraIcons.refresh,
                   large: true,
                   expand: true,
                   busy: _updatingAll,
@@ -186,9 +197,14 @@ class ProviderCard extends ConsumerWidget {
   Future<void> _fromFile(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context);
     final actions = ref.read(serversActionsProvider);
-    final bytes = await actions.pickFile();
-    if (bytes == null) return;
-    final message = await actions.sideLoadProvider(provider, bytes);
+    String message;
+    try {
+      final bytes = await actions.pickFile();
+      if (bytes == null) return;
+      message = await actions.sideLoadProvider(provider, bytes);
+    } catch (e) {
+      message = '$e';
+    }
     if (!context.mounted) return;
     _report(context, message, l10n.srvProviderLoaded(provider.name));
   }
@@ -266,13 +282,16 @@ class ProviderCard extends ConsumerWidget {
                 if (provider.vehicleType == 'HTTP')
                   IskraButton.secondary(
                     label: l10n.srvProviderUpdate,
+                    icon: IskraIcons.refresh,
                     busy: updating,
                     onPressed: updating ? null : () => _update(context, ref),
                   ),
-                IskraButton.text(
-                  label: l10n.srvProviderFromFile,
-                  onPressed: updating ? null : () => _fromFile(context, ref),
-                ),
+                if (canSideLoad(provider))
+                  IskraButton.text(
+                    label: l10n.srvProviderFromFile,
+                    icon: IskraIcons.file,
+                    onPressed: updating ? null : () => _fromFile(context, ref),
+                  ),
               ],
             ),
           ),
@@ -317,7 +336,7 @@ class _Quota extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: (info.used / info.total).clamp(0.0, 1.0),
                 minHeight: 4,
-                color: t.accent,
+                color: quotaTone(t, info.used / info.total),
                 backgroundColor: t.raised,
               ),
             ),

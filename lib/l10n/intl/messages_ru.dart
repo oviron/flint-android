@@ -1416,13 +1416,16 @@ class MessageLookup extends MessageLookupByLibrary {
       "Свернуть все группы",
     ),
     "srvDirectText": MessageLookupByLibrary.simpleMessage(
-      "Трафик идёт напрямую, туннель остаётся включённым. Группы не используются, пока режим не сменится.",
+      "Трафик идёт напрямую, без серверов. Группы не используются, пока режим не сменится.",
     ),
     "srvEmptyText": MessageLookupByLibrary.simpleMessage(
       "Добавьте профиль на главной — его группы и узлы появятся здесь.",
     ),
     "srvEmptyTitle": MessageLookupByLibrary.simpleMessage("Серверов пока нет"),
     "srvGroupsJump": MessageLookupByLibrary.simpleMessage("Группы"),
+    "srvLatencyHint": MessageLookupByLibrary.simpleMessage(
+      "Нажмите на задержку, чтобы проверить один узел.",
+    ),
     "srvModeChip": m33,
     "srvModeDirect": MessageLookupByLibrary.simpleMessage("Без прокси"),
     "srvModeGlobal": MessageLookupByLibrary.simpleMessage("Всё через прокси"),

@@ -851,7 +851,7 @@
   "srvTestAllTooltip": "すべてのグループをテスト",
   "srvEmptyTitle": "サーバーはまだありません",
   "srvEmptyText": "ホームでプロファイルを追加すると、そのグループとノードがここに表示されます。",
-  "srvDirectText": "トンネルを維持したまま直接通信します。モードを変えるまでグループは使われません。",
+  "srvDirectText": "サーバーを経由せず直接通信します。モードを変えるまでグループは使われません。",
   "srvProvidersNodes": "ノード",
   "srvProvidersRules": "ルール",
   "srvProviderNodeCount": "{count, plural, other{{n} ノード}}",
@@ -902,5 +902,6 @@
   },
   "srvProvidersDone": "プロバイダーを更新しました",
   "srvProvidersFailed": "一部のプロバイダーを更新できませんでした",
-  "srvAllServers": "すべてのサーバー"
+  "srvAllServers": "すべてのサーバー",
+  "srvLatencyHint": "遅延をタップすると、そのノードだけをテストします。"
 }

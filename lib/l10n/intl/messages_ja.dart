@@ -1095,13 +1095,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvAllServers": MessageLookupByLibrary.simpleMessage("すべてのサーバー"),
     "srvCollapseAll": MessageLookupByLibrary.simpleMessage("すべてのグループを折りたたむ"),
     "srvDirectText": MessageLookupByLibrary.simpleMessage(
-      "トンネルを維持したまま直接通信します。モードを変えるまでグループは使われません。",
+      "サーバーを経由せず直接通信します。モードを変えるまでグループは使われません。",
     ),
     "srvEmptyText": MessageLookupByLibrary.simpleMessage(
       "ホームでプロファイルを追加すると、そのグループとノードがここに表示されます。",
     ),
     "srvEmptyTitle": MessageLookupByLibrary.simpleMessage("サーバーはまだありません"),
     "srvGroupsJump": MessageLookupByLibrary.simpleMessage("グループ"),
+    "srvLatencyHint": MessageLookupByLibrary.simpleMessage(
+      "遅延をタップすると、そのノードだけをテストします。",
+    ),
     "srvModeChip": m33,
     "srvModeDirect": MessageLookupByLibrary.simpleMessage("プロキシなし"),
     "srvModeGlobal": MessageLookupByLibrary.simpleMessage("すべてプロキシ経由"),

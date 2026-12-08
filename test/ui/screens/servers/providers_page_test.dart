@@ -68,9 +68,10 @@ void main() {
     expect(find.text('56 nodes · updated 1 hour ago'), findsOneWidget);
     expect(find.text('72,946 rules · updated 5 hours ago'), findsOneWidget);
     expect(find.text('4GB of 100GB · 96GB left'), findsOneWidget);
-    // A file provider has nothing to download.
+    // A file provider has nothing to download; the core loads a file into a
+    // node provider only.
     expect(find.text('Update'), findsNWidgets(2));
-    expect(find.text('From file'), findsNWidgets(3));
+    expect(find.text('From file'), findsNWidgets(2));
   });
 
   testWidgets('update and load from a file report back', (tester) async {
@@ -121,5 +122,30 @@ void main() {
     await pump(tester, const []);
     expect(find.text('This profile has no providers'), findsOneWidget);
     expect(find.text('Update all'), findsNothing);
+  });
+
+  testWidgets('a file picker failure is reported, not swallowed', (
+    tester,
+  ) async {
+    actions.pickError = StateError('no storage');
+    await pump(tester, [_buzz]);
+    await tester.tap(find.text('From file'));
+    await tester.pumpAndSettle();
+    expect(find.text('buzz: Bad state: no storage'), findsOneWidget);
+  });
+
+  testWidgets('many refusals scroll inside the dialog', (tester) async {
+    final many = [
+      for (var i = 0; i < 40; i++) _blanc.copyWith(name: 'provider-$i'),
+    ];
+    for (final p in many) {
+      actions.updateResults[p.name] = 'a long refusal from the server ' * 3;
+    }
+    await pump(tester, many);
+    await tester.tap(find.text('Update all'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Close'), findsOneWidget);
+    expect(tester.getRect(find.text('Close')).bottom, lessThan(844));
   });
 }

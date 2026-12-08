@@ -1,10 +1,13 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
+import 'package:flint/common/color.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/views/proxies/group_chain.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flint/ui/iskra/tokens.dart';
+import 'package:flutter/widgets.dart';
 
 /// The group type in the user's words.
 String groupTypeLabel(AppLocalizations l10n, GroupType type) => switch (type) {
@@ -28,6 +31,16 @@ String sortLabel(AppLocalizations l10n, ProxiesSortType type) => switch (type) {
   ProxiesSortType.delay => l10n.srvSortDelay,
   ProxiesSortType.name => l10n.srvSortName,
 };
+
+/// The route the strip shows. In «Всё через прокси» traffic goes through
+/// GLOBAL whatever group comes first in the profile.
+List<String> routeChain(Mode mode, List<Group> visible, List<Group> all) {
+  final global = GroupName.GLOBAL.name;
+  if (mode == Mode.global && visible.any((group) => group.name == global)) {
+    return resolveChain(all, global);
+  }
+  return activeChain(visible, all);
+}
 
 /// The group that is open. [stored] is the last one the user opened: an empty
 /// string means they collapsed every group, null that they never chose, and a
@@ -134,14 +147,25 @@ Future<List<UpdatingMessage>> updateEveryProvider(
   return messages;
 }
 
-/// Loads a provider from a picked file. The core gets the data first and the
-/// file at [path] is replaced only once the core took it: a refused file must
-/// not be what the core reads at its next start. Returns the refusal, or ''.
-Future<String> sideLoadProviderFile({
-  required String path,
+/// The quota bar colour: accent, warning from [kQuotaWarnAt] used, danger
+/// when the traffic is spent.
+Color quotaTone(IskraTokens t, double used) {
+  if (used >= 1) return t.danger;
+  if (used >= kQuotaWarnAt) return t.warn;
+  return t.accent;
+}
+
+/// Whether a provider can be loaded from a file. The core takes a file for a
+/// node provider only, and writes it to the provider's own path itself, so
+/// the app never writes it: a refused file stays off the disk, and an update
+/// racing the load cannot leave the disk and the core apart.
+bool canSideLoad(ExternalProvider provider) =>
+    provider.type == 'Proxy' && (provider.path ?? '').isNotEmpty;
+
+/// Hands a picked file to the core; returns the refusal, or ''.
+Future<String> sideLoadProviderData({
   required Uint8List bytes,
   required Future<String> Function(String data) load,
-  required Future<void> Function(String path, Uint8List bytes) write,
 }) async {
   final String data;
   try {
@@ -149,8 +173,5 @@ Future<String> sideLoadProviderFile({
   } on FormatException catch (e) {
     return e.message;
   }
-  final message = await load(data);
-  if (message.isNotEmpty) return message;
-  await write(path, bytes);
-  return '';
+  return load(data);
 }

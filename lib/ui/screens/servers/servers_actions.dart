@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flint/common/common.dart';
@@ -113,18 +112,18 @@ class _AppServersActions extends ServersActions {
     ExternalProvider provider,
     Uint8List bytes,
   ) async {
-    final path = provider.path;
-    if (path == null) return '';
+    final updating = _ref.read(
+      isUpdatingProvider(provider.updatingKey).notifier,
+    );
     final String message;
+    updating.value = true;
     try {
-      message = await sideLoadProviderFile(
-        path: path,
+      message = await sideLoadProviderData(
         bytes: bytes,
         load: (data) => coreController.sideLoadExternalProvider(
           providerName: provider.name,
           data: data,
         ),
-        write: (path, bytes) => File(path).safeWriteAsBytes(bytes),
       );
       if (message.isEmpty) {
         appController.setProvider(
@@ -136,6 +135,8 @@ class _AppServersActions extends ServersActions {
       }
     } catch (e) {
       return '$e';
+    } finally {
+      updating.value = false;
     }
     appController.updateGroupsDebounce();
     return message;

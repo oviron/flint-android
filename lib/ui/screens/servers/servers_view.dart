@@ -6,7 +6,6 @@ import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/iskra/iskra.dart';
-import 'package:flint/views/proxies/group_chain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -33,6 +32,10 @@ class _ServersViewState extends ConsumerState<ServersView> {
   final _scroll = ScrollController();
   final _heads = <String, GlobalKey>{};
   final _testing = <String>{};
+
+  // The node a jump should bring into view inside the opened group.
+  String? _focusNode;
+  final _focusKey = GlobalKey();
   static const _everyGroup = '';
 
   ServersActions get _actions => ref.read(serversActionsProvider);
@@ -57,6 +60,9 @@ class _ServersViewState extends ConsumerState<ServersView> {
 
   @override
   void dispose() {
+    final block = _backBlock;
+    // Providers cannot change while the tree is torn down.
+    if (block != null) scheduleMicrotask(block.release);
     _query.dispose();
     _scroll.dispose();
     super.dispose();
@@ -76,29 +82,58 @@ class _ServersViewState extends ConsumerState<ServersView> {
     _reveal(name, jump: false);
   }
 
-  void _jump(String name) {
+  void _jump(String name, {String? node}) {
     _closeSearch();
+    _focusNode = node;
     _setOpen(name);
-    _reveal(name, jump: true);
+    _reveal(name, jump: true, node: node);
   }
 
-  void _reveal(String name, {required bool jump}) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final target = _heads[name]?.currentContext;
-      if (target == null || !target.mounted) return;
-      unawaited(
-        Scrollable.ensureVisible(
-          target,
-          duration: IskraMotion.reduced(context)
-              ? Duration.zero
-              : IskraMotion.std,
-          curve: IskraMotion.ease,
-          alignmentPolicy: jump
-              ? ScrollPositionAlignmentPolicy.explicit
-              : ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+  Duration get _motion =>
+      IskraMotion.reduced(context) ? Duration.zero : IskraMotion.std;
+
+  void _reveal(String name, {required bool jump, String? node}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final head = _heads[name]?.currentContext;
+      if (head == null || !head.mounted) return;
+      await Scrollable.ensureVisible(
+        head,
+        duration: _motion,
+        curve: IskraMotion.ease,
+        alignmentPolicy: jump
+            ? ScrollPositionAlignmentPolicy.explicit
+            : ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      );
+      if (node != null && mounted) await _revealNode(name, node);
+    });
+  }
+
+  // Members are built lazily: a node far down the group is not there yet, so
+  // move close to it first, then bring its row into view.
+  Future<void> _revealNode(String group, String node) async {
+    if (_focusKey.currentContext == null && _scroll.hasClients) {
+      final members =
+          ref.read(currentGroupsStateProvider).value.getGroup(group)?.all ??
+          const <Proxy>[];
+      final index = members.indexWhere((proxy) => proxy.name == node);
+      if (index < 0) return;
+      final position = _scroll.position;
+      _scroll.jumpTo(
+        (position.pixels + index * IskraSize.row).clamp(
+          position.minScrollExtent,
+          position.maxScrollExtent,
         ),
       );
-    });
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    final row = _focusKey.currentContext;
+    if (row == null || !row.mounted) return;
+    await Scrollable.ensureVisible(
+      row,
+      alignment: 0.3,
+      duration: _motion,
+      curve: IskraMotion.ease,
+    );
   }
 
   Future<void> _test(List<Group> groups, String key) async {
@@ -111,12 +146,28 @@ class _ServersViewState extends ConsumerState<ServersView> {
     }
   }
 
-  void _openSearch() => setState(() => _searching = true);
+  // The home screen hears the same back press that closes the search and
+  // would leave the app; the block keeps it in until that press is handled.
+  BackBlock? _backBlock;
+
+  void _openSearch() {
+    final block = ref.read(backBlockProvider.notifier);
+    block.value = true;
+    _backBlock = block;
+    setState(() => _searching = true);
+  }
 
   void _closeSearch() {
     if (!_searching) return;
     _query.clear();
     setState(() => _searching = false);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _releaseBack());
+  }
+
+  void _releaseBack() {
+    if (_searching) return;
+    _backBlock?.release();
+    _backBlock = null;
   }
 
   @override
@@ -195,7 +246,7 @@ class _ServersViewState extends ConsumerState<ServersView> {
   ) {
     final l10n = AppLocalizations.of(context);
     final mode = ref.watch(patchClashConfigProvider.select((s) => s.mode));
-    final chain = activeChain(visible, all);
+    final chain = routeChain(mode, visible, all);
     final slivers = <Widget>[
       SliverPadding(
         padding: const EdgeInsets.fromLTRB(
@@ -290,12 +341,31 @@ class _ServersViewState extends ConsumerState<ServersView> {
         if (members.isEmpty) continue;
         slivers.add(
           SliverList.builder(
-            itemCount: members.length,
+            itemCount: members.length + 1,
             itemBuilder: (_, j) {
+              if (j == members.length) {
+                return CardSlice(
+                  bottom: last,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      IskraSpace.pageX,
+                      IskraSpace.s1,
+                      IskraSpace.pageX,
+                      IskraSpace.s3,
+                    ),
+                    child: Text(
+                      l10n.srvLatencyHint,
+                      style: IskraType.caption.copyWith(
+                        color: context.iskra.text2,
+                      ),
+                    ),
+                  ),
+                );
+              }
               final proxy = members[j];
               return CardSlice(
-                bottom: last && j == members.length - 1,
                 child: MemberTile(
+                  key: proxy.name == _focusNode ? _focusKey : null,
                   group: group,
                   proxy: proxy,
                   route: route,
@@ -318,14 +388,20 @@ class _ServersViewState extends ConsumerState<ServersView> {
     return CustomScrollView(controller: _scroll, slivers: slivers);
   }
 
-  // A group link opens that group; the node at the end opens the group that
-  // picked it.
+  // A group link opens that group; a node opens the group that picked it,
+  // scrolled to the node.
   RouteStripLink _stripLink(List<String> chain, int i, List<Group> visible) {
-    final target = i == chain.length - 1 && i > 0 ? chain[i - 1] : chain[i];
-    final onScreen = visible.any((group) => group.name == target);
+    bool onScreen(String name) => visible.any((group) => group.name == name);
+    final link = chain[i];
+    if (onScreen(link)) {
+      return RouteStripLink(link, onTap: () => _jump(link));
+    }
+    final picker = i > 0 ? chain[i - 1] : null;
     return RouteStripLink(
-      chain[i],
-      onTap: onScreen ? () => _jump(target) : null,
+      link,
+      onTap: picker != null && onScreen(picker)
+          ? () => _jump(picker, node: link)
+          : null,
     );
   }
 
@@ -436,29 +512,36 @@ class _Toolbar extends ConsumerWidget {
             runSpacing: IskraSpace.s2,
             children: [
               Builder(
-                builder: (anchor) => Semantics(
-                  label: l10n.srvModeChip(modeLabel(l10n, mode)),
-                  excludeSemantics: true,
-                  button: true,
-                  child: IskraChip(
-                    label: modeLabel(l10n, mode),
-                    icon: IskraIcons.route,
-                    caret: true,
-                    onTap: () async {
-                      final next = await showMenuBelow<Mode>(anchor, [
-                        for (final m in Mode.values)
-                          IskraMenuItem(
-                            value: m,
-                            label: modeLabel(l10n, m),
-                            selected: m == mode,
-                          ),
-                      ]);
-                      if (next != null && next != mode) {
-                        ref.read(serversActionsProvider).changeMode(next);
-                      }
-                    },
-                  ),
-                ),
+                builder: (anchor) {
+                  Future<void> pick() async {
+                    final next = await showMenuBelow<Mode>(anchor, [
+                      for (final m in Mode.values)
+                        IskraMenuItem(
+                          value: m,
+                          label: modeLabel(l10n, m),
+                          selected: m == mode,
+                        ),
+                    ]);
+                    if (next != null && next != mode) {
+                      ref.read(serversActionsProvider).changeMode(next);
+                    }
+                  }
+
+                  // The label replaces the chip's semantics, so the tap is
+                  // kept here for TalkBack.
+                  return Semantics(
+                    label: l10n.srvModeChip(modeLabel(l10n, mode)),
+                    excludeSemantics: true,
+                    button: true,
+                    onTap: pick,
+                    child: IskraChip(
+                      label: modeLabel(l10n, mode),
+                      icon: IskraIcons.route,
+                      caret: true,
+                      onTap: pick,
+                    ),
+                  );
+                },
               ),
               if (groups.isNotEmpty)
                 Builder(
