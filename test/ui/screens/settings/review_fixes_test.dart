@@ -11,6 +11,7 @@ import 'package:flint/providers/cold_config.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flint/providers/script_rollbacks.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/settings/appearance.dart';
 import 'package:flint/ui/screens/settings/backup.dart';
@@ -1108,6 +1109,7 @@ void main() {
     test('a refreshed script the core then refuses comes back', () async {
       final container = ProviderContainer(
         overrides: [
+          profilesProvider.overrideWithBuild((_, _) => const []),
           scriptsProvider.overrideWith(
             () => _FakeScripts([
               Script(id: 1, label: 'a', lastUpdateTime: DateTime(2026)),
@@ -1215,5 +1217,92 @@ void main() {
       await tester.pumpAndSettle();
       expect(writes.last, {'a.example': '9.9.9.9'});
     });
+  });
+
+  group('round 12', () {
+    test(
+      'a profile not in use keeps the way back until it is applied',
+      () async {
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        final rollbacks = container.read(scriptRollbacksProvider.notifier);
+        var restored = 0;
+        rollbacks.register(7, {1, 2}, () async => restored++);
+        // Profile 1 is in use and the core takes it with the new version.
+        rollbacks.applied(1);
+        expect(container.read(scriptRollbacksProvider)[7]!.profileIds, {2});
+        // Another profile is refused for its own reasons: nothing to put back.
+        expect(await rollbacks.restoreFor(3), isFalse);
+        // Profile 2 is switched to later and refused: the old version returns.
+        expect(await rollbacks.restoreFor(2), isTrue);
+        expect(restored, 1);
+        expect(container.read(scriptRollbacksProvider), isEmpty);
+      },
+    );
+
+    test(
+      'a refresh keeps a way back for each profile using the script',
+      () async {
+        final active = testProfile.copyWith(
+          overwriteType: OverwriteType.script,
+          scriptId: 1,
+        );
+        const idle = Profile(
+          id: 2,
+          autoUpdateDuration: Duration.zero,
+          overwriteType: OverwriteType.script,
+          scriptId: 1,
+        );
+        final container = ProviderContainer(
+          overrides: [
+            profilesProvider.overrideWithBuild((_, _) => [active, idle]),
+            scriptsProvider.overrideWith(
+              () => _FakeScripts([
+                Script(id: 1, label: 'a', lastUpdateTime: DateTime(2026)),
+              ], []),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+        final keep = container.listen(scriptsProvider, (_, _) {});
+        addTearDown(keep.close);
+        await container.read(scriptsProvider.future);
+        final written = <String>[];
+        final checked = <int>[];
+        await refreshScript(
+          container,
+          container.read(scriptsProvider).value!.single,
+          urlOf: (_) async => 'https://scripts.example/a.js',
+          download: (_) async => 'new',
+          contentOf: (_) async => 'old',
+          // The pre-check builds every user, active or not.
+          check: (s, c) => checkScriptForProfiles(
+            container,
+            s,
+            c,
+            loadConfig: (id) async {
+              checked.add(id);
+              return {
+                'rules': ['MATCH,DIRECT'],
+              };
+            },
+            evaluate: (_, config) async => config,
+            validate: (_) async => '',
+          ),
+          save: (s, c) async {
+            written.add(c);
+            return s;
+          },
+        );
+        expect(checked, [1, 2]);
+        expect(container.read(scriptRollbacksProvider)[1]!.profileIds, {1, 2});
+        container.read(scriptRollbacksProvider.notifier).applied(1);
+        expect(
+          await container.read(scriptRollbacksProvider.notifier).restoreFor(2),
+          isTrue,
+        );
+        expect(written, ['new', 'old']);
+      },
+    );
   });
 }

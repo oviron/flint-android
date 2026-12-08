@@ -203,6 +203,21 @@ extension SetupControllerExt on AppController {
       silence: true,
       tag: !silence ? LoadingTag.proxies : null,
     );
+    // A script refreshed by link while this profile was not in use may be
+    // what the core refuses now: its old version comes back and the profile
+    // is applied again, with the tunnel kept up.
+    final profileId = _ref.read(currentProfileIdProvider);
+    if (res != true &&
+        profileId != null &&
+        await _ref
+            .read(scriptRollbacksProvider.notifier)
+            .restoreFor(profileId)) {
+      return applyProfile(
+        silence: silence,
+        force: true,
+        stopOnFailure: stopOnFailure,
+      );
+    }
     if (res != true && stopOnFailure && _ref.read(isStartProvider)) {
       await updateStatus(false);
     }
@@ -362,6 +377,9 @@ extension SetupControllerExt on AppController {
       _ref
           .read(appliedPortAuthProvider.notifier)
           .publish(config, accepted: applied);
+      if (applied && profile != null) {
+        _ref.read(scriptRollbacksProvider.notifier).applied(profile.id);
+      }
       // Read after the reply, as a background switch may have landed meanwhile.
       // Any error leaves the core on its default config.
       final previousProfileId = await preferences.getAppliedProfileId();

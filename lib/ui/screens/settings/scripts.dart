@@ -11,6 +11,7 @@ import 'package:flint/pages/editor.dart';
 import 'package:flint/profile_routing/target_validation.dart';
 import 'package:flint/providers/cold_config.dart';
 import 'package:flint/providers/database.dart';
+import 'package:flint/providers/script_rollbacks.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flutter/material.dart';
@@ -56,6 +57,8 @@ final scriptGenerationsProvider = Provider<Map<int, int>>((ref) => {});
 /// Records that script [id] was deleted or saved by hand, so a refresh by
 /// link that began earlier drops what it fetched.
 void markScriptChanged(ProviderContainer container, int id) {
+  // Settled now: no later switch should put an older version back.
+  container.read(scriptRollbacksProvider.notifier).clear(id);
   final generations = container.read(scriptGenerationsProvider);
   generations[id] = (generations[id] ?? 0) + 1;
 }
@@ -65,6 +68,12 @@ enum ScriptRefresh { noUrl, empty, upToDate, updated, gone, busy, refused }
 
 /// The outcome of [refreshScript], with the check's error when refused.
 typedef ScriptRefreshResult = ({ScriptRefresh outcome, String? error});
+
+/// The profiles whose override runs script [scriptId], active or not.
+Set<int> scriptUsers(ProviderContainer container, int scriptId) => {
+  for (final p in container.read(profilesProvider))
+    if (p.overwriteType == OverwriteType.script && p.scriptId == scriptId) p.id,
+};
 
 /// Runs [content] the way a profile using [script] would and checks the
 /// result: every rule target and group member must exist (the core's own
@@ -83,15 +92,9 @@ Future<String?> checkScriptForProfiles(
   evaluate,
   Future<String> Function(Map<String, dynamic> config)? validate,
 }) async {
-  final users = container
-      .read(profilesProvider)
-      .where(
-        (p) =>
-            p.overwriteType == OverwriteType.script && p.scriptId == script.id,
-      );
-  for (final profile in users) {
+  for (final profileId in scriptUsers(container, script.id)) {
     try {
-      final raw = await (loadConfig ?? coreController.getConfig)(profile.id);
+      final raw = await (loadConfig ?? coreController.getConfig)(profileId);
       final built = await (evaluate ?? globalState.handleEvaluate)(
         content,
         raw,
@@ -164,13 +167,16 @@ Future<ScriptRefreshResult> refreshScript(
     // Kept until the core takes the new version: if it refuses the full
     // apply, the old one comes back and the tunnel stays up.
     final previous = await (contentOf ?? (s) => s.content)(current);
+    Future<void> restore() async {
+      markScriptChanged(container, script.id);
+      container
+          .read(scriptsProvider.notifier)
+          .put(await (save ?? (s, c) => s.save(c))(current, previous!));
+    }
+
     if (previous != null) {
-      container.read(settingsUndoJournalProvider).record(() async {
-        markScriptChanged(container, script.id);
-        container
-            .read(scriptsProvider.notifier)
-            .put(await (save ?? (s, c) => s.save(c))(current, previous));
-      });
+      // For the profile in use, through the settings apply that follows.
+      container.read(settingsUndoJournalProvider).record(restore);
     }
     final saved = await (save ?? (s, c) => s.save(c))(current, content);
     if (gone()) {
@@ -186,6 +192,13 @@ Future<ScriptRefreshResult> refreshScript(
       return (outcome: ScriptRefresh.gone, error: null);
     }
     container.read(scriptsProvider.notifier).put(saved);
+    if (previous != null) {
+      // For every profile that uses it, until each is applied with it: one
+      // not in use now meets the new version only when switched to.
+      container
+          .read(scriptRollbacksProvider.notifier)
+          .register(script.id, scriptUsers(container, script.id), restore);
+    }
     return (outcome: ScriptRefresh.updated, error: null);
   } finally {
     container.read(busy.notifier).value = false;
