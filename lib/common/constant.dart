@@ -104,7 +104,10 @@ const proxiesListStoreKey = PageStorageKey<String>('proxies_list');
 const toolsStoreKey = PageStorageKey<String>('tools');
 const profilesStoreKey = PageStorageKey<String>('profiles');
 
-const defaultPrimaryColor = 0XFFD8C0C3;
+// The Iskra coral. The accent shipped before it is moved here on upgrade
+// (`migrateLegacyAccent`).
+const defaultPrimaryColor = 0xFFFF9A69;
+const legacyDefaultPrimaryColor = 0XFFD8C0C3;
 
 double getWidgetHeight(num lines) {
   final space = 14.mAp;
