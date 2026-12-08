@@ -6,7 +6,9 @@ import 'package:flint/controller.dart';
 import 'package:flint/core/controller.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
+import 'package:flint/database/database.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
+import 'package:flint/services/routing_model.dart';
 import 'package:flint/state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -70,15 +72,35 @@ class DiagSource {
   /// Saves the log lines shown; false when the picker was dismissed.
   Future<bool> exportLogs(List<Log> logs) => appController.exportLogs(logs);
 
-  /// The group «через VPN» means in [profileId].
-  Future<String> exitGroup(int profileId) async =>
-      (await appController.readRoutingModel(profileId)).exitGroup;
+  /// The group «через VPN» means in [profileId], and the addresses of its
+  /// own servers, which must stay outside the tunnel.
+  Future<({String exitGroup, Set<String> servers})> profileRoutes(
+    int profileId,
+  ) async {
+    final model = await appController.readRoutingModel(profileId);
+    return (
+      exitGroup: model.exitGroup,
+      servers: {
+        for (final server in model.servers)
+          if (server is NodeSource && server.proxy['server'] != null)
+            '${server.proxy['server']}'.toLowerCase(),
+      },
+    );
+  }
+
+  /// The «Переопределение» rules of [profileId]: the core reads them before
+  /// the profile's own.
+  Future<List<String>> overrideRules(int profileId) async => [
+    for (final rule in await database.rulesDao.allAddedRules(profileId).get())
+      rule.value,
+  ];
 
   /// Edits the `rules:` of [profileId] in place, then validates, saves and
-  /// applies it; the core's refusal (the file restored), or null.
+  /// applies it; null from [edit] leaves the file alone. The core's refusal
+  /// (the file restored), or null.
   Future<String?> editRules(
     int profileId,
-    List<RoutingRule> Function(List<RoutingRule> rules) edit,
+    List<RoutingRule>? Function(List<RoutingRule> rules) edit,
   ) => appController.editProfileRules(profileId, edit);
 }
 

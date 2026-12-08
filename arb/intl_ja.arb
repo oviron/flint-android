@@ -851,7 +851,6 @@
   "diagNoProfile": "ルールを追加するアクティブなプロファイルがありません。",
   "diagRuleAdded": "ルールを追加しました: {rule}",
   "diagRuleFailed": "コアがルールを受け付けませんでした: {error}",
-  "diagRuleInvalid": "このアドレスはルールにできません",
   "diagAppRoute": "アプリの経路",
   "diagAppUnknownStrict": "アプリ不明: プロセス検索はルールが必要とする場合のみ有効です",
   "diagAppUnknownOff": "アプリ不明: プロセス検索はオフです",
@@ -865,5 +864,7 @@
   "diagBatteryText": "システムはトンネル経由のトラフィックを発信元のアプリに計上し、Flint は画面が消えるとすぐにウェイクロックを解放します。ここの数値はシステム自身のカウンターによるものです。",
   "diagApplyFailed": "コアはこのルールを含むプロファイルを適用しませんでした。プロファイルは元に戻されました。",
   "diagUndoFailed": "元に戻せませんでした: {error}",
-  "diagExportShown": "表示中の行をエクスポート"
+  "diagExportShown": "表示中の行をエクスポート",
+  "diagRuleShadowed": "有効になりません: 先に「{rule}」が適用されます。プロファイルまたは上書きでそのルールを変更または削除してください。",
+  "diagServerAddress": "これは VPN サーバーのアドレスです。このルールは接続を切断します。"
 }

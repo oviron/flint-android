@@ -27,6 +27,7 @@ void main() {
     List<Log> logs = const [],
     DiagSegment segment = DiagSegment.connections,
     List<CancelToken?>? qualityTokens,
+    bool logsOn = false,
   }) async {
     tester.view.physicalSize = const Size(390 * 3, 2400 * 3);
     tester.view.devicePixelRatio = 3;
@@ -53,6 +54,11 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
+    if (logsOn) {
+      container
+          .read(appSettingProvider.notifier)
+          .update((s) => s.copyWith(inAppLogsEnabled: true));
+    }
     await tester.pumpWidget(
       diagHost(DiagnosticsView(initialSegment: segment), container),
     );
@@ -271,6 +277,9 @@ void main() {
     await tester.longPress(find.text('198.18.0.14 · fake-ip'));
     await tester.pumpAndSettle();
     expect(copied, 'j.sni.global.fastly.net 198.18.0.14');
+    await tester.longPress(find.text('адреса нет (NOERROR) · 12 мс'));
+    await tester.pumpAndSettle();
+    expect(copied, 'j.sni.global.fastly.net адреса нет (NOERROR)');
     expect(find.text('Копирование успешно'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Очистить журнал DNS'));
@@ -382,6 +391,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(source.exportedLogs.single.map((l) => l.payload), ['dns: timeout']);
     expect(find.text('Экспорт успешен'), findsOneWidget);
+  });
+
+  testWidgets('opened on Logs, it shows the latest lines', (tester) async {
+    await pump(
+      tester,
+      segment: DiagSegment.logs,
+      logsOn: true,
+      logs: [for (var i = 0; i < 80; i++) Log.app('line $i')],
+    );
+    expect(find.text('line 79'), findsOneWidget);
+    expect(find.text('line 0'), findsNothing);
   });
 
   testWidgets('exporting without a debug.log says why', (tester) async {

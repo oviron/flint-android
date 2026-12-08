@@ -249,9 +249,6 @@ enum FunctionTag {
   updatePageIndex,
   pageChange,
   proxiesTabChange,
-  logs,
-  requests,
-  autoScrollToEnd,
   loadedProvider,
   saveSharedFile,
 }

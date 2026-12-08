@@ -36,7 +36,6 @@ class DiagConnectionView extends ConsumerStatefulWidget {
 
 class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
   Destination? _added;
-  TypedRule? _addedLine;
   bool _busy = false;
 
   TrackerInfo get _info => widget.info;
@@ -72,52 +71,70 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     final host = Navigator.of(context, rootNavigator: true).context;
     final source = ref.read(diagSourceProvider);
-    final previous = _addedLine;
+    final meta = _info.metadata;
     setState(() => _busy = true);
     TypedRule? line;
-    String? error;
+    RoutingRule? replaced;
+    String? shadow;
+    // What went wrong, as the person reads it; null when the rule holds.
+    String? notice;
     try {
-      line = addressRoutingRule(rule, dest, await source.exitGroup(profileId));
-      final added = line;
-      error = await source.editRules(
-        profileId,
-        (rules) => withRuleAfterSafety(
-          previous == null ? rules : withoutRule(rules, previous),
-          added,
-        ),
-      );
+      final routes = await source.profileRoutes(profileId);
+      final overrides = await source.overrideRules(profileId);
+      if (dest is! ToBypass &&
+          routes.servers.contains(rule.input.toLowerCase())) {
+        notice = l10n.diagServerAddress;
+      } else {
+        final added = line = addressRoutingRule(rule, dest, routes.exitGroup);
+        final error = await source.editRules(profileId, (rules) {
+          final placed = placeAddressRule(rules, added);
+          final first = firstMatchingRule(
+            [...overrides, for (final r in placed.rules) r.serialize()],
+            host: meta.host,
+            ip: meta.destinationIP,
+            process: meta.process,
+          );
+          final firstRule = first == null ? null : RoutingRule.parse(first);
+          if (firstRule is TypedRule && firstRule.target != added.target) {
+            shadow = first;
+            return null;
+          }
+          replaced = placed.replaced;
+          return placed.rules;
+        });
+        notice = switch ((shadow, error)) {
+          (final String rule, _) => l10n.diagRuleShadowed(rule),
+          (_, final String e) when e == l10n.diagApplyFailed => e,
+          (_, final String e) => l10n.diagRuleFailed(e),
+          _ => null,
+        };
+      }
     } catch (e) {
-      error = '$e';
+      notice = l10n.diagRuleFailed('$e');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
-    if (error == null && mounted) {
-      setState(() {
-        _added = dest;
-        _addedLine = line;
-      });
-    }
+    final failure = notice;
+    if (failure == null && mounted) setState(() => _added = dest);
     if (!host.mounted) return;
-    if (error != null) {
+    if (failure != null) {
       showIskraToast(
         host,
-        l10n.diagRuleFailed(error),
+        failure,
         icon: IskraIcons.error,
         tone: IskraTone.danger,
       );
       return;
     }
     final added = line!;
+    final previous = replaced;
     showUndoSnackBar(
       host,
       message: l10n.diagRuleAdded(rule.value),
       onUndo: () => unawaited(
-        _undo(source, host, l10n, profileId, added).then((undone) {
-          if (!undone || !mounted || _addedLine != added) return;
-          setState(() {
-            _added = null;
-            _addedLine = null;
-          });
+        _undo(source, host, l10n, profileId, added, previous).then((undone) {
+          if (!undone || !mounted) return;
+          setState(() => _added = null);
         }),
       ),
     );
@@ -129,12 +146,13 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
     AppLocalizations l10n,
     int profileId,
     TypedRule line,
+    RoutingRule? replaced,
   ) async {
     String? error;
     try {
       error = await source.editRules(
         profileId,
-        (rules) => withoutRule(rules, line),
+        (rules) => unplaceAddressRule(rules, line, replaced),
       );
     } catch (e) {
       error = '$e';

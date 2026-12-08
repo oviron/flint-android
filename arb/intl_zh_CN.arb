@@ -851,7 +851,6 @@
   "diagNoProfile": "没有可添加规则的活动配置。",
   "diagRuleAdded": "已添加规则：{rule}",
   "diagRuleFailed": "核心未接受该规则：{error}",
-  "diagRuleInvalid": "此地址无法生成规则",
   "diagAppRoute": "应用路由",
   "diagAppUnknownStrict": "应用未知：仅在规则需要时才查找进程",
   "diagAppUnknownOff": "应用未知：进程查找已关闭",
@@ -865,5 +864,7 @@
   "diagBatteryText": "系统把隧道流量计入发起它的应用，而 Flint 在屏幕熄灭后立即释放唤醒锁。这里的数字来自系统自身的计数器。",
   "diagApplyFailed": "核心未应用含此规则的配置，配置已恢复原样。",
   "diagUndoFailed": "无法撤销：{error}",
-  "diagExportShown": "导出显示的日志"
+  "diagExportShown": "导出显示的日志",
+  "diagRuleShadowed": "不会生效：「{rule}」会先匹配。请在配置或覆写中修改或删除该规则。",
+  "diagServerAddress": "这是 VPN 服务器的地址：这样的规则会切断连接。"
 }

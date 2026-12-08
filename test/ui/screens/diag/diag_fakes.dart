@@ -45,6 +45,8 @@ class FakeDiagSource extends DiagSource {
     this.probe,
     this.dnsOk = true,
     this.rules = const [],
+    this.servers = const {},
+    this.overrides = const [],
     this.exportResult = true,
     this.writeError,
   });
@@ -57,6 +59,8 @@ class FakeDiagSource extends DiagSource {
 
   /// The active profile's `rules:`.
   List<RoutingRule> rules;
+  final Set<String> servers;
+  final List<String> overrides;
   final bool? exportResult;
   final String? writeError;
 
@@ -137,16 +141,23 @@ class FakeDiagSource extends DiagSource {
   }
 
   @override
-  Future<String> exitGroup(int profileId) async => 'Proxy';
+  Future<({String exitGroup, Set<String> servers})> profileRoutes(
+    int profileId,
+  ) async => (exitGroup: 'Proxy', servers: servers);
+
+  @override
+  Future<List<String>> overrideRules(int profileId) async => overrides;
 
   @override
   Future<String?> editRules(
     int profileId,
-    List<RoutingRule> Function(List<RoutingRule> rules) edit,
+    List<RoutingRule>? Function(List<RoutingRule> rules) edit,
   ) async {
+    final next = edit(rules);
+    if (next == null) return null;
     if (writeError != null) return writeError;
     writes++;
-    rules = edit(rules);
+    rules = next;
     return null;
   }
 }

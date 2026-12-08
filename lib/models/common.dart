@@ -171,7 +171,6 @@ abstract class TrackerInfosState with _$TrackerInfosState {
     @Default([]) List<TrackerInfo> trackerInfos,
     @Default([]) List<String> keywords,
     @Default('') String query,
-    @Default(true) bool autoScrollToEnd,
     @Default(ConnectionsSortType.none) ConnectionsSortType sortType,
     @Default('') String processFilter,
   }) = _TrackerInfosState;

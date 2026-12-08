@@ -163,7 +163,9 @@ class DiagDnsRow extends StatelessWidget {
       onLongPress: () {
         Clipboard.setData(
           ClipboardData(
-            text: '${query.domain} ${query.answers.join(' ')}'.trim(),
+            text:
+                '${query.domain} '
+                '${query.answers.isNotEmpty ? query.answers.join(' ') : result}',
           ),
         );
         showIskraToast(context, l10n.copySuccess);

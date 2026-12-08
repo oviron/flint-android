@@ -85,6 +85,8 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView>
     });
     _requests = ref.read(requestsProvider).list;
     _logs = ref.read(logsProvider).list;
+    // Opened on Logs (from Logging): show the latest lines, not the oldest.
+    if (_segment == DiagSegment.logs) _scrollToEnd();
     ref.listenManual(requestsProvider, (_, _) => _follow());
     ref.listenManual(logsProvider, (_, _) => _follow());
   }

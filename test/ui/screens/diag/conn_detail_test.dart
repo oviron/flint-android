@@ -139,6 +139,85 @@ void main() {
     expect(source.rules, isEmpty);
   });
 
+  testWidgets('a block after a bypass from an earlier visit replaces it, '
+      'and undo brings the bypass back', (tester) async {
+    const bypass = TypedRule(
+      action: RuleAction.IP_CIDR,
+      value: '178.217.98.148/32',
+      target: 'DIRECT',
+      noResolve: true,
+    );
+    source = FakeDiagSource(rules: const [bypass]);
+    await pumpDetail(tester, tracker('a'));
+
+    await tester.tap(find.text('Блок'));
+    await tester.pumpAndSettle();
+    expect(source.rules.map((r) => r.serialize()), [
+      'IP-CIDR,178.217.98.148/32,REJECT,no-resolve',
+    ]);
+
+    await tester.tap(find.text('Отменить'));
+    await tester.pumpAndSettle();
+    expect(source.rules, const [bypass]);
+  });
+
+  testWidgets('a rule an Override rule would hide is not added', (
+    tester,
+  ) async {
+    source = FakeDiagSource(
+      overrides: const ['DOMAIN-SUFFIX,example.com,DIRECT'],
+    );
+    await pumpDetail(tester, tracker('a', host: 'example.com'));
+
+    await tester.tap(find.text('Блок'));
+    await tester.pumpAndSettle();
+    expect(source.writes, 0);
+    expect(
+      find.text(
+        'Не сработает: раньше стоит правило «DOMAIN-SUFFIX,example.com,DIRECT». '
+        'Измените или уберите его в профиле или в Переопределении.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the VPN server itself is never sent into the VPN or blocked', (
+    tester,
+  ) async {
+    source = FakeDiagSource(servers: const {'178.217.98.148'});
+    await pumpDetail(tester, tracker('a'));
+
+    await tester.tap(find.text('Через VPN'));
+    await tester.pumpAndSettle();
+    expect(source.writes, 0);
+    expect(
+      find.text('Это адрес сервера VPN: такое правило оборвёт подключение.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Мимо VPN').last);
+    await tester.pumpAndSettle();
+    expect(source.writes, 1);
+  });
+
+  testWidgets('a profile the core would not run is reported once', (
+    tester,
+  ) async {
+    source = FakeDiagSource(
+      writeError:
+          'Ядро не применило профиль с этим правилом, профиль возвращён как был.',
+    );
+    await pumpDetail(tester, tracker('a'));
+    await tester.tap(find.text('Блок'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Ядро не применило профиль с этим правилом, профиль возвращён как был.',
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('a rule the core refuses is reported and not kept', (
     tester,
   ) async {

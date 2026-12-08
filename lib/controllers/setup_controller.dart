@@ -149,11 +149,14 @@ extension SetupControllerExt on AppController {
     });
   }
 
-  // True when the core runs the profile (or nothing needed applying).
+  // True when the core runs the profile (or nothing needed applying). A
+  // failure stops the tunnel unless [stopOnFailure] is false, for a caller
+  // that puts the previous profile back itself.
   Future<bool> applyProfile({
     bool silence = false,
     bool force = false,
     Future<void> Function()? onConfigApplied,
+    bool stopOnFailure = true,
   }) async {
     if (!force && !await needSetup()) {
       return true;
@@ -188,7 +191,7 @@ extension SetupControllerExt on AppController {
       silence: true,
       tag: !silence ? LoadingTag.proxies : null,
     );
-    if (res != true && _ref.read(isStartProvider)) {
+    if (res != true && stopOnFailure && _ref.read(isStartProvider)) {
       await updateStatus(false);
     }
     return res == true;

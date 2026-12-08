@@ -1,3 +1,4 @@
+import 'package:flint/common/task.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
@@ -106,11 +107,13 @@ rules:
       );
     });
 
-    test('goes below the safety rules and above app routes, '
+    test('goes into the run above app routes, '
         'and undo gives back the profile as it was', () {
       final doc = ProfileRulesDocument(profile);
       final line = addressRoutingRule(rule, toBlock, 'Proxy');
-      final added = doc.withRules(withRuleAfterSafety(doc.rules, line));
+      final placed = placeAddressRule(doc.rules, line);
+      expect(placed.replaced, isNull);
+      final added = doc.withRules(placed.rules);
       expect(lines(added), [
         'IP-CIDR,192.168.0.0/16,DIRECT,no-resolve',
         'IP-CIDR,178.217.98.148/32,REJECT,no-resolve',
@@ -120,27 +123,112 @@ rules:
       ]);
 
       final after = ProfileRulesDocument(added);
-      final undone = after.withRules(withoutRule(after.rules, line));
+      final undone = after.withRules(
+        unplaceAddressRule(after.rules, line, placed.replaced),
+      );
       expect(lines(undone), lines(profile));
       // Byte for byte what the same writer makes of the untouched profile.
       expect(undone, doc.withRules(doc.rules));
     });
 
-    test('undo keeps a rule added after it', () {
-      final line = addressRoutingRule(rule, toVpn, 'Proxy');
-      const later = TypedRule(
+    test('a block replaces a bypass set for the address in an earlier visit, '
+        'and undo brings the bypass back', () {
+      // A user's DIRECT /32 has the shape of a safety rule; it is still
+      // the rule for this address, not one to stay above the block.
+      final bypass = addressRoutingRule(rule, toBypass, 'Proxy');
+      final rules = placeAddressRule(
+        ProfileRulesDocument(profile).rules,
+        bypass,
+      ).rules;
+      final block = addressRoutingRule(rule, toBlock, 'Proxy');
+      final placed = placeAddressRule(rules, block);
+      expect(placed.replaced, bypass);
+      expect(placed.rules, isNot(contains(bypass)));
+      expect(placed.rules.indexOf(block), 1);
+      expect(
+        firstMatchingRule(
+          [for (final r in placed.rules) r.serialize()],
+          host: '',
+          ip: '178.217.98.148',
+          process: '',
+        ),
+        block.serialize(),
+      );
+      expect(unplaceAddressRule(placed.rules, block, placed.replaced), rules);
+    });
+
+    test('the run keeps other addresses and stops at the first app route', () {
+      const other = TypedRule(
         action: RuleAction.DOMAIN,
-        value: 'later.example',
-        target: 'DIRECT',
+        value: 'other.example',
+        target: 'REJECT',
       );
       final rules = [
-        ...withRuleAfterSafety(ProfileRulesDocument(profile).rules, line),
-        later,
+        ...ProfileRulesDocument(profile).rules.take(1),
+        other,
+        ...ProfileRulesDocument(profile).rules.skip(1),
       ];
-      final undone = withoutRule(rules, line);
-      expect(undone, isNot(contains(line)));
-      expect(undone.last, later);
-      expect(withoutRule(undone, line), same(undone));
+      final line = addressRoutingRule(rule, toVpn, 'Proxy');
+      final placed = placeAddressRule(rules, line).rules;
+      expect(placed.indexOf(line), 2);
+      expect(placed[3], isA<TypedRule>());
+      expect((placed[3] as TypedRule).action, RuleAction.PROCESS_NAME);
+      expect(placed.every(isAboveAppRoutes), isFalse);
+      expect(placed.take(3).every(isAboveAppRoutes), isTrue);
+    });
+  });
+
+  group('firstMatchingRule', () {
+    test('reads rules in order and passes over what it cannot judge', () {
+      expect(
+        firstMatchingRule(
+          [
+            'GEOIP,RU,DIRECT',
+            'IP-CIDR,192.168.0.0/16,DIRECT,no-resolve',
+            'MATCH,Proxy',
+          ],
+          host: '',
+          ip: '192.168.1.5',
+          process: '',
+        ),
+        'IP-CIDR,192.168.0.0/16,DIRECT,no-resolve',
+      );
+      expect(
+        firstMatchingRule(
+          ['PROCESS-NAME,com.app,Work', 'DOMAIN-SUFFIX,example.com,REJECT'],
+          host: 'cdn.example.com',
+          ip: '',
+          process: 'com.other',
+        ),
+        'DOMAIN-SUFFIX,example.com,REJECT',
+      );
+    });
+
+    test('an Override rule comes before the profile in the built config, '
+        'so it can hide a new rule for the same address', () async {
+      final config = await makeRealProfileTask(
+        const MakeRealProfileState(
+          profilesPath: '/profiles',
+          rawConfig: {
+            'rules': ['DOMAIN,example.com,REJECT', 'MATCH,Proxy'],
+          },
+          realPatchConfig: defaultClashConfig,
+          overrideDns: false,
+          appendSystemDns: false,
+          addedRules: [Rule(id: 1, value: 'DOMAIN-SUFFIX,example.com,DIRECT')],
+          defaultUA: 'ua',
+          geoUpdateInterval: GeoUpdateInterval.off,
+        ),
+      );
+      expect(
+        firstMatchingRule(
+          (config['rules'] as List).cast<String>(),
+          host: 'example.com',
+          ip: '',
+          process: '',
+        ),
+        'DOMAIN-SUFFIX,example.com,DIRECT',
+      );
     });
   });
 

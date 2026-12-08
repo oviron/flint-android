@@ -91,24 +91,107 @@ TypedRule addressRoutingRule(
   noResolve: rule.type != RuleAction.DOMAIN,
 );
 
-/// [rule] right below the leading safety carve-outs (LAN, loopback, the
-/// server's own address), above app routes and every broader rule, so the
-/// core, matching the first line that fits, takes it for this address.
-List<RoutingRule> withRuleAfterSafety(
-  List<RoutingRule> rules,
-  RoutingRule rule,
-) {
-  var at = 0;
-  while (at < rules.length && isSafetyRoutingRule(rules[at])) {
-    at++;
+/// A rule for one address: an exact domain, a single IPv4 or IPv6 host.
+bool isAddressRoutingRule(RoutingRule rule) =>
+    rule is TypedRule &&
+    !rule.src &&
+    switch (rule.action) {
+      RuleAction.DOMAIN => true,
+      RuleAction.IP_CIDR => rule.value.endsWith('/32'),
+      RuleAction.IP_CIDR6 => rule.value.endsWith('/128'),
+      _ => false,
+    };
+
+/// «User rules above app routes»: the run at the top of `rules:` of safety
+/// carve-outs and rules for one address. It outranks every app route and
+/// broader rule below it; the profile editor's reader keeps the address
+/// rules of this run there (`RuleTier.priority`), so an edit elsewhere in
+/// the profile does not move them under the app routes.
+bool isAboveAppRoutes(RoutingRule rule) =>
+    isSafetyRoutingRule(rule) || isAddressRoutingRule(rule);
+
+/// What [placeAddressRule] did: the new rules and the line it replaced.
+typedef AddressPlacement = ({List<RoutingRule> rules, RoutingRule? replaced});
+
+/// [line] in the run above app routes: in place of the rule there for the
+/// same address (what the person changes, even one written in an earlier
+/// visit), else at the end of the run.
+AddressPlacement placeAddressRule(List<RoutingRule> rules, TypedRule line) {
+  var end = 0;
+  while (end < rules.length && isAboveAppRoutes(rules[end])) {
+    end++;
   }
-  return List.of(rules)..insert(at, rule);
+  for (var i = 0; i < end; i++) {
+    final r = rules[i];
+    if (r is TypedRule &&
+        !r.src &&
+        r.action == line.action &&
+        r.value.toLowerCase() == line.value.toLowerCase()) {
+      return (rules: List.of(rules)..[i] = line, replaced: r);
+    }
+  }
+  return (rules: List.of(rules)..insert(end, line), replaced: null);
 }
 
-/// Undoes [withRuleAfterSafety]: drops that one line, every other stays.
-List<RoutingRule> withoutRule(List<RoutingRule> rules, RoutingRule rule) {
-  final i = rules.indexOf(rule);
-  return i == -1 ? rules : (List.of(rules)..removeAt(i));
+/// Undoes [placeAddressRule]: [line] goes and what it [replaced] comes back.
+List<RoutingRule> unplaceAddressRule(
+  List<RoutingRule> rules,
+  TypedRule line,
+  RoutingRule? replaced,
+) {
+  final i = rules.indexOf(line);
+  if (i == -1) return rules;
+  final next = List.of(rules)..removeAt(i);
+  if (replaced != null && !next.contains(replaced)) next.insert(i, replaced);
+  return next;
+}
+
+/// The first of [lines], in the order the core reads them, that a
+/// connection to [host] or [ip] from [process] matches. Matchers this cannot
+/// judge here (GEOIP, RULE-SET, ports, logical rules) are passed over.
+String? firstMatchingRule(
+  Iterable<String> lines, {
+  required String host,
+  required String ip,
+  required String process,
+}) {
+  final h = host.toLowerCase();
+  final address = ip.isNotEmpty ? ip : host;
+  for (final line in lines) {
+    final r = RoutingRule.parse(line);
+    if (r is! TypedRule || r.src) continue;
+    final v = r.value.toLowerCase();
+    final hit = switch (r.action) {
+      RuleAction.MATCH => true,
+      RuleAction.DOMAIN => h.isNotEmpty && h == v,
+      RuleAction.DOMAIN_SUFFIX => h.isNotEmpty && (h == v || h.endsWith('.$v')),
+      RuleAction.DOMAIN_KEYWORD => h.isNotEmpty && h.contains(v),
+      RuleAction.IP_CIDR || RuleAction.IP_CIDR6 => _inCidr(address, v),
+      RuleAction.PROCESS_NAME => process.isNotEmpty && process == r.value,
+      _ => false,
+    };
+    if (hit) return line;
+  }
+  return null;
+}
+
+bool _inCidr(String address, String cidr) {
+  final ip = InternetAddress.tryParse(address);
+  final slash = cidr.indexOf('/');
+  final net = InternetAddress.tryParse(
+    slash == -1 ? cidr : cidr.substring(0, slash),
+  );
+  if (ip == null || net == null || ip.type != net.type) return false;
+  final a = ip.rawAddress, b = net.rawAddress;
+  final bits = slash == -1
+      ? a.length * 8
+      : int.tryParse(cidr.substring(slash + 1)) ?? -1;
+  if (bits < 0 || bits > a.length * 8) return false;
+  for (var i = 0; i < bits; i++) {
+    final mask = 0x80 >> (i % 8);
+    if ((a[i ~/ 8] & mask) != (b[i ~/ 8] & mask)) return false;
+  }
+  return true;
 }
 
 /// 198.18.0.0/15: the stand-in addresses mihomo hands out in fake-ip mode.

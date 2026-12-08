@@ -6745,16 +6745,6 @@ class AppLocalizations {
     );
   }
 
-  /// `This address cannot be a rule`
-  String get diagRuleInvalid {
-    return Intl.message(
-      'This address cannot be a rule',
-      name: 'diagRuleInvalid',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `App route`
   String get diagAppRoute {
     return Intl.message('App route', name: 'diagAppRoute', desc: '', args: []);
@@ -6885,6 +6875,26 @@ class AppLocalizations {
     return Intl.message(
       'Export the lines shown',
       name: 'diagExportShown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `It would not take effect: «{rule}» comes first. Change or remove that rule in the profile or in Override.`
+  String diagRuleShadowed(Object rule) {
+    return Intl.message(
+      'It would not take effect: «$rule» comes first. Change or remove that rule in the profile or in Override.',
+      name: 'diagRuleShadowed',
+      desc: '',
+      args: [rule],
+    );
+  }
+
+  /// `This is the address of a VPN server: such a rule would cut the connection.`
+  String get diagServerAddress {
+    return Intl.message(
+      'This is the address of a VPN server: such a rule would cut the connection.',
+      name: 'diagServerAddress',
       desc: '',
       args: [],
     );

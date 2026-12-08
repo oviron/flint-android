@@ -851,7 +851,6 @@
   "diagNoProfile": "No active profile to add a rule to.",
   "diagRuleAdded": "Rule added: {rule}",
   "diagRuleFailed": "The core did not accept the rule: {error}",
-  "diagRuleInvalid": "This address cannot be a rule",
   "diagAppRoute": "App route",
   "diagAppUnknownStrict": "App unknown: process lookup is on only when rules need it",
   "diagAppUnknownOff": "App unknown: process lookup is off",
@@ -865,5 +864,7 @@
   "diagBatteryText": "The system bills tunnelled traffic to the app it came from, and Flint releases its wake lock as soon as the screen goes off. The numbers here come from the system's own counters.",
   "diagApplyFailed": "The core did not apply the profile with this rule; the profile is back as it was.",
   "diagUndoFailed": "Could not undo: {error}",
-  "diagExportShown": "Export the lines shown"
+  "diagExportShown": "Export the lines shown",
+  "diagRuleShadowed": "It would not take effect: «{rule}» comes first. Change or remove that rule in the profile or in Override.",
+  "diagServerAddress": "This is the address of a VPN server: such a rule would cut the connection."
 }
