@@ -1178,5 +1178,19 @@
   "edBErrLink": "リンクを入力してください",
   "edBErrEntries": "エントリを 1 つ以上追加してください",
   "edBUndoConflict": "元に戻せません: その後プロファイルが変更されました",
-  "edBBlockedLast": "削除できません: プロファイルにノードかグループがなくなります"
+  "edBBlockedLast": "削除できません: プロファイルにノードかグループがなくなります",
+  "edBRulesDeleted": "{count} 件のルールを削除しました",
+  "@edBRulesDeleted": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBRuleMoved": "ルールを移動しました",
+  "edBSelect": "選択",
+  "edBDeleteSelected": "削除 ({count})",
+  "@edBDeleteSelected": {
+    "placeholders": {
+      "count": {}
+    }
+  }
 }

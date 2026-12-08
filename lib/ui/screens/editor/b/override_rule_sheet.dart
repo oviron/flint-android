@@ -1,6 +1,7 @@
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/clash_config.dart';
+import 'package:flint/profile_routing/override_targets.dart';
 import 'package:flint/profile_routing/rule_input.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flutter/material.dart';
@@ -35,39 +36,37 @@ String ruleTypeLabel(AppLocalizations l10n, RuleAction a) => switch (a) {
   _ => a.value,
 };
 
-/// Where an override rule sends traffic, in words: the profile's exit is
+/// Where an override rule sends traffic, in words: [overrideVpnTarget] is
 /// «Через VPN»; any other policy keeps its name.
-String overrideTargetLabel(
-  AppLocalizations l10n,
-  String target,
-  String exitGroup,
-) => switch (target) {
-  _ when target == exitGroup => l10n.routeViaVpn,
-  'DIRECT' => l10n.routeDirect,
-  'REJECT' => l10n.routeBlock,
-  _ => target,
-};
+String overrideTargetLabel(AppLocalizations l10n, String target) =>
+    switch (target) {
+      overrideVpnTarget => l10n.routeViaVpn,
+      'DIRECT' => l10n.routeDirect,
+      'REJECT' => l10n.routeBlock,
+      _ => target,
+    };
 
 /// «Новое правило» for the override: the value picks its type, which can
-/// be changed; «Куда» is a chip. Returns the saved rule or null.
+/// be changed; «Куда» is a chip. «Через VPN» is offered when the profile
+/// has a group to resolve it to. Returns the saved rule or null.
 Future<Rule?> showOverrideRuleSheet(
   BuildContext context, {
   Rule? rule,
-  required String exitGroup,
+  required bool hasGroups,
 }) {
   final l10n = AppLocalizations.of(context);
   return showIskraSheet<Rule>(
     context: context,
     title: rule == null ? l10n.edBRuleNew : l10n.edBRuleEdit,
-    builder: (_) => _RuleForm(rule: rule, exitGroup: exitGroup),
+    builder: (_) => _RuleForm(rule: rule, hasGroups: hasGroups),
   );
 }
 
 class _RuleForm extends StatefulWidget {
   final Rule? rule;
-  final String exitGroup;
+  final bool hasGroups;
 
-  const _RuleForm({required this.rule, required this.exitGroup});
+  const _RuleForm({required this.rule, required this.hasGroups});
 
   @override
   State<_RuleForm> createState() => _RuleFormState();
@@ -76,6 +75,7 @@ class _RuleForm extends StatefulWidget {
 class _RuleFormState extends State<_RuleForm> {
   final _value = TextEditingController();
   RuleAction? _type;
+  RuleInputGuess _guess = RuleInputGuess.invalid;
   List<RuleAction> _alternatives = const [];
   bool _typePicked = false;
   late String _target;
@@ -88,14 +88,18 @@ class _RuleFormState extends State<_RuleForm> {
     super.initState();
     final rule = widget.rule;
     if (rule == null) {
-      _target = widget.exitGroup;
+      _target = widget.hasGroups ? overrideVpnTarget : 'DIRECT';
       return;
     }
     final parsed = ParsedRule.parseString(rule.value);
     _type = parsed.ruleAction;
     _typePicked = true;
-    _value.text = parsed.content ?? '';
-    _target = parsed.ruleTarget ?? widget.exitGroup;
+    _value.text =
+        (parsed.ruleAction == RuleAction.RULE_SET
+            ? parsed.ruleProvider
+            : parsed.content) ??
+        '';
+    _target = parsed.ruleTarget ?? 'DIRECT';
     _noResolve = parsed.noResolve;
     _src = parsed.src;
   }
@@ -109,6 +113,7 @@ class _RuleFormState extends State<_RuleForm> {
   void _onValue(String text) {
     final guess = classifyRuleInput(text);
     setState(() {
+      _guess = guess;
       _error = null;
       _alternatives = guess.alternatives;
       if (!_typePicked) _type = guess.type;
@@ -154,11 +159,26 @@ class _RuleFormState extends State<_RuleForm> {
       setState(() => _error = l10n.edBRuleBadValue);
       return;
     }
-    final value = normalizeRuleValue(type, raw) ?? raw;
+    // A SUB-RULE condition carries commas of its own and is kept as typed;
+    // anything else must fit its type, a URL being read for its host.
+    final value = switch (type) {
+      RuleAction.SUB_RULE => raw,
+      _ when !_typePicked && _guess.type == type => _guess.value,
+      _ => normalizeRuleValue(type, raw),
+    };
+    if (value == null || value.isEmpty) {
+      setState(() => _error = l10n.edBRuleBadValue);
+      return;
+    }
+    final original = widget.rule == null
+        ? null
+        : ParsedRule.parseString(widget.rule!.value);
     final parsed = ParsedRule(
       ruleAction: type,
-      content: value,
-      ruleTarget: _target,
+      content: type == RuleAction.RULE_SET ? null : value,
+      ruleProvider: type == RuleAction.RULE_SET ? value : null,
+      ruleTarget: type == RuleAction.SUB_RULE ? null : _target,
+      subRule: type == RuleAction.SUB_RULE ? original?.subRule : null,
       noResolve: _noResolve,
       src: _src,
     );
@@ -174,12 +194,12 @@ class _RuleFormState extends State<_RuleForm> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final type = _type;
-    final targets = <String>[
-      widget.exitGroup,
+    final targets = <String>{
+      if (widget.hasGroups) overrideVpnTarget,
       'DIRECT',
       'REJECT',
-      if (!{widget.exitGroup, 'DIRECT', 'REJECT'}.contains(_target)) _target,
-    ];
+      _target,
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -202,19 +222,21 @@ class _RuleFormState extends State<_RuleForm> {
               onPressed: () => _pickType(l10n),
             ),
           ),
-        SectionHeader(l10n.edBRuleWhere),
-        Wrap(
-          spacing: IskraSpace.s2,
-          runSpacing: IskraSpace.s2,
-          children: [
-            for (final target in targets)
-              IskraChip.choice(
-                label: overrideTargetLabel(l10n, target, widget.exitGroup),
-                selected: target == _target,
-                onTap: () => setState(() => _target = target),
-              ),
-          ],
-        ),
+        if (type != RuleAction.SUB_RULE) ...[
+          SectionHeader(l10n.edBRuleWhere),
+          Wrap(
+            spacing: IskraSpace.s2,
+            runSpacing: IskraSpace.s2,
+            children: [
+              for (final target in targets)
+                IskraChip.choice(
+                  label: overrideTargetLabel(l10n, target),
+                  selected: target == _target,
+                  onTap: () => setState(() => _target = target),
+                ),
+            ],
+          ),
+        ],
         if (type != null && type.hasParams) ...[
           SectionHeader(l10n.edBFineTune),
           Wrap(

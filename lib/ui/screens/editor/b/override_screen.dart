@@ -28,7 +28,10 @@ class OverrideScreen extends ConsumerStatefulWidget {
 }
 
 class _OverrideScreenState extends ConsumerState<OverrideScreen> {
-  String _exitGroup = '';
+  /// Whether the profile has a group for «Через VPN»; null until read.
+  bool? _hasGroups;
+  final _selected = <int>{};
+  bool _selecting = false;
   late final ProfileEditRepo _repo;
 
   @override
@@ -36,15 +39,28 @@ class _OverrideScreenState extends ConsumerState<OverrideScreen> {
     super.initState();
     _repo = ref.read(profileEditRepoProvider);
     _repo.readModel(widget.profileId).then((m) {
-      if (mounted) setState(() => _exitGroup = m.exitGroup);
+      if (mounted) setState(() => _hasGroups = m.groups.isNotEmpty);
     });
   }
 
-  @override
-  void dispose() {
-    // The override is applied when the config is built: rebuild on leave.
+  ProfileAddedRules get _rules =>
+      ref.read(profileAddedRulesProvider(widget.profileId).notifier);
+
+  /// Applies a change of the override at once; [undo] reverses it from the
+  /// toast, also after the screen is gone.
+  void _changed({String? message, void Function(ProviderContainer)? undo}) {
     _repo.reapply();
-    super.dispose();
+    if (message == null || undo == null) return;
+    final container = ProviderScope.containerOf(context, listen: false);
+    final repo = _repo;
+    showUndoSnackBar(
+      context,
+      message: message,
+      onUndo: () {
+        undo(container);
+        repo.reapply();
+      },
+    );
   }
 
   void _setMode(OverwriteType type) {
@@ -54,37 +70,78 @@ class _OverrideScreenState extends ConsumerState<OverrideScreen> {
           widget.profileId,
           (p) => p.copyWith(overwriteType: type),
         );
+    _changed();
+  }
+
+  void _setScript(int scriptId) {
+    ref
+        .read(profilesProvider.notifier)
+        .updateProfile(
+          widget.profileId,
+          (p) => p.copyWith(scriptId: p.scriptId == scriptId ? null : scriptId),
+        );
+    _changed();
   }
 
   Future<void> _editRule([Rule? rule]) async {
+    final hasGroups = _hasGroups;
+    if (hasGroups == null) return;
     final saved = await showOverrideRuleSheet(
       context,
       rule: rule,
-      exitGroup: _exitGroup,
+      hasGroups: hasGroups,
     );
-    if (saved == null) return;
-    ref.read(profileAddedRulesProvider(widget.profileId).notifier).put(saved);
+    if (saved == null || !mounted) return;
+    _rules.put(saved);
+    _changed();
+  }
+
+  void _delete(List<Rule> removed) {
+    if (removed.isEmpty) return;
+    final profileId = widget.profileId;
+    _rules.delAll([for (final r in removed) r.id]);
+    setState(() {
+      _selected.clear();
+      _selecting = false;
+    });
+    final l10n = AppLocalizations.of(context);
+    _changed(
+      message: removed.length == 1
+          ? l10n.edBRuleDeleted
+          : l10n.edBRulesDeleted(removed.length),
+      undo: (container) {
+        final notifier = container.read(
+          profileAddedRulesProvider(profileId).notifier,
+        );
+        for (final r in removed) {
+          notifier.put(r);
+        }
+      },
+    );
+  }
+
+  void _move(int from, int to) {
+    final profileId = widget.profileId;
+    // `order` takes a drop slot: moving down lands one past the target.
+    _rules.order(from, to > from ? to + 1 : to);
+    _changed(
+      message: AppLocalizations.of(context).edBRuleMoved,
+      undo: (container) => container
+          .read(profileAddedRulesProvider(profileId).notifier)
+          .order(to, from > to ? from + 1 : from),
+    );
   }
 
   void _onRuleMenu(List<Rule> rules, int index, _RuleMenu item) {
-    final notifier = ref.read(
-      profileAddedRulesProvider(widget.profileId).notifier,
-    );
-    final rule = rules[index];
     switch (item) {
       case _RuleMenu.edit:
-        _editRule(rule);
+        _editRule(rules[index]);
       case _RuleMenu.up:
-        notifier.order(index, index - 1);
+        _move(index, index - 1);
       case _RuleMenu.down:
-        notifier.order(index, index + 2);
+        _move(index, index + 1);
       case _RuleMenu.delete:
-        notifier.delAll([rule.id]);
-        showUndoSnackBar(
-          context,
-          message: AppLocalizations.of(context).edBRuleDeleted,
-          onUndo: () => notifier.put(rule),
-        );
+        _delete([rules[index]]);
     }
   }
 
@@ -93,7 +150,7 @@ class _OverrideScreenState extends ConsumerState<OverrideScreen> {
     final l10n = AppLocalizations.of(context);
     final profile = ref.watch(profileProvider(widget.profileId));
     final mode = profile?.overwriteType ?? OverwriteType.standard;
-    return IskraScaffold(
+    final scaffold = IskraScaffold(
       appBar: IskraAppBar(
         title: l10n.edBOverride,
         subtitle: profile?.realLabel ?? '',
@@ -168,6 +225,13 @@ class _OverrideScreenState extends ConsumerState<OverrideScreen> {
         ],
       ),
     );
+    return PopScope(
+      canPop: !_selecting,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(() => _selecting = false);
+      },
+      child: scaffold,
+    );
   }
 
   List<Widget> _standard(AppLocalizations l10n) {
@@ -178,13 +242,37 @@ class _OverrideScreenState extends ConsumerState<OverrideScreen> {
     return [
       SectionHeader(
         l10n.edBOwnRules,
-        aside: Padding(
-          padding: const EdgeInsets.only(right: 12),
-          child: Text(
-            rules.isEmpty ? l10n.edBNoneYet : '${rules.length}',
-            style: IskraType.caption.copyWith(color: t.text3),
-          ),
-        ),
+        aside: rules.length < 2
+            ? Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: Text(
+                  rules.isEmpty ? l10n.edBNoneYet : '${rules.length}',
+                  style: IskraType.caption.copyWith(color: t.text3),
+                ),
+              )
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_selecting)
+                    IskraButton.text(
+                      label: l10n.edBDeleteSelected(_selected.length),
+                      onPressed: _selected.isEmpty
+                          ? null
+                          : () => _delete([
+                              for (final r in rules)
+                                if (_selected.contains(r.id)) r,
+                            ]),
+                    ),
+                  IskraButton.text(
+                    label: _selecting ? l10n.actionDone : l10n.edBSelect,
+                    accent: true,
+                    onPressed: () => setState(() {
+                      _selecting = !_selecting;
+                      _selected.clear();
+                    }),
+                  ),
+                ],
+              ),
       ),
       if (rules.isNotEmpty) ...[
         IskraCardList(
@@ -199,7 +287,7 @@ class _OverrideScreenState extends ConsumerState<OverrideScreen> {
         icon: IskraIcons.plus,
         variant: IskraButtonVariant.dashed,
         expand: true,
-        onPressed: _editRule,
+        onPressed: _hasGroups == null ? null : _editRule,
       ),
       const SizedBox(height: IskraSpace.s3),
       IskraCardList(
@@ -228,40 +316,48 @@ class _OverrideScreenState extends ConsumerState<OverrideScreen> {
       title: content?.isNotEmpty == true ? content! : rules[i].value,
       subtitle:
           '${ruleTypeLabel(l10n, parsed.ruleAction)} → '
-          '${overrideTargetLabel(l10n, parsed.ruleTarget ?? parsed.subRule ?? '', _exitGroup)}',
+          '${overrideTargetLabel(l10n, parsed.ruleTarget ?? parsed.subRule ?? '')}',
       wrapTitle: false,
-      onTap: () => _editRule(rules[i]),
-      trailing: IskraTrailing.widget(
-        IskraMenuButton<_RuleMenu>(
-          tooltip: l10n.edBMoreFor(content ?? ''),
-          items: [
-            IskraMenuItem(
-              value: _RuleMenu.edit,
-              label: l10n.edBEdit,
-              icon: IskraIcons.edit,
+      onTap: _selecting
+          ? () => setState(
+              () => _selected.contains(rules[i].id)
+                  ? _selected.remove(rules[i].id)
+                  : _selected.add(rules[i].id),
+            )
+          : () => _editRule(rules[i]),
+      trailing: _selecting
+          ? IskraTrailing.checkbox(_selected.contains(rules[i].id))
+          : IskraTrailing.widget(
+              IskraMenuButton<_RuleMenu>(
+                tooltip: l10n.edBMoreFor(content ?? ''),
+                items: [
+                  IskraMenuItem(
+                    value: _RuleMenu.edit,
+                    label: l10n.edBEdit,
+                    icon: IskraIcons.edit,
+                  ),
+                  IskraMenuItem(
+                    value: _RuleMenu.up,
+                    label: l10n.edBMoveUp,
+                    icon: IskraIcons.arrowUp,
+                    enabled: i > 0,
+                  ),
+                  IskraMenuItem(
+                    value: _RuleMenu.down,
+                    label: l10n.edBMoveDown,
+                    icon: IskraIcons.arrowDown,
+                    enabled: i < rules.length - 1,
+                  ),
+                  IskraMenuItem(
+                    value: _RuleMenu.delete,
+                    label: l10n.edBDelete,
+                    icon: IskraIcons.trash,
+                    danger: true,
+                  ),
+                ],
+                onSelected: (item) => _onRuleMenu(rules, i, item),
+              ),
             ),
-            IskraMenuItem(
-              value: _RuleMenu.up,
-              label: l10n.edBMoveUp,
-              icon: IskraIcons.arrowUp,
-              enabled: i > 0,
-            ),
-            IskraMenuItem(
-              value: _RuleMenu.down,
-              label: l10n.edBMoveDown,
-              icon: IskraIcons.arrowDown,
-              enabled: i < rules.length - 1,
-            ),
-            IskraMenuItem(
-              value: _RuleMenu.delete,
-              label: l10n.edBDelete,
-              icon: IskraIcons.trash,
-              danger: true,
-            ),
-          ],
-          onSelected: (item) => _onRuleMenu(rules, i, item),
-        ),
-      ),
     );
   }
 
@@ -279,14 +375,7 @@ class _OverrideScreenState extends ConsumerState<OverrideScreen> {
                 title: s.label,
                 selected: s.id == scriptId,
                 trailing: IskraTrailing.radio(s.id == scriptId),
-                onTap: () => ref
-                    .read(profilesProvider.notifier)
-                    .updateProfile(
-                      widget.profileId,
-                      (p) => p.copyWith(
-                        scriptId: p.scriptId == s.id ? null : s.id,
-                      ),
-                    ),
+                onTap: () => _setScript(s.id),
               ),
           ],
         ),
@@ -328,12 +417,6 @@ class _GlobalRulesForProfileScreenState
   }
 
   @override
-  void dispose() {
-    _repo.reapply();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final rules = ref.watch(globalRulesProvider).value ?? const <Rule>[];
@@ -365,8 +448,10 @@ class _GlobalRulesForProfileScreenState
                         title: r.value,
                         trailing: IskraTrailing.switcher(
                           value: !disabled.contains(r.id),
-                          onChanged: (on) =>
-                              on ? notifier.del(r.id) : notifier.put(r.id),
+                          onChanged: (on) {
+                            on ? notifier.del(r.id) : notifier.put(r.id);
+                            _repo.reapply();
+                          },
                         ),
                       ),
                   ],

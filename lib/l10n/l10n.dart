@@ -7725,6 +7725,38 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `{count, plural, =1{1 rule deleted} other{{count} rules deleted}}`
+  String edBRulesDeleted(num count) {
+    return Intl.plural(
+      count,
+      one: '1 rule deleted',
+      other: '$count rules deleted',
+      name: 'edBRulesDeleted',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Rule moved`
+  String get edBRuleMoved {
+    return Intl.message('Rule moved', name: 'edBRuleMoved', desc: '', args: []);
+  }
+
+  /// `Select`
+  String get edBSelect {
+    return Intl.message('Select', name: 'edBSelect', desc: '', args: []);
+  }
+
+  /// `Delete ({count})`
+  String edBDeleteSelected(Object count) {
+    return Intl.message(
+      'Delete ($count)',
+      name: 'edBDeleteSelected',
+      desc: '',
+      args: [count],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

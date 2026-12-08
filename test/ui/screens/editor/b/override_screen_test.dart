@@ -125,7 +125,9 @@ void main() {
     expect(find.text('Суффикс домена → Мимо VPN'), findsOneWidget);
   });
 
-  testWidgets('«Через VPN» is the profile exit group', (tester) async {
+  testWidgets('«Через VPN» is stored as a target resolved at build time', (
+    tester,
+  ) async {
     final container = await _pump(tester, repo: FakeProfileEditRepo());
     await tester.tap(find.text('Добавить правило'));
     await tester.pumpAndSettle();
@@ -136,7 +138,7 @@ void main() {
     final rules = container
         .read(profileAddedRulesProvider(sampleProfileId))
         .value!;
-    expect(rules.single.value, 'IP-CIDR,10.0.0.0/8,VPN');
+    expect(rules.single.value, 'IP-CIDR,10.0.0.0/8,@VPN');
   });
 
   testWidgets('deleting a rule applies at once with undo', (tester) async {
@@ -172,11 +174,101 @@ void main() {
     expect(find.text('Управлять скриптами'), findsOneWidget);
   });
 
-  testWidgets('leaving rebuilds the active config', (tester) async {
+  testWidgets('a change applies at once, not on leaving', (tester) async {
     final repo = FakeProfileEditRepo();
     await _pump(tester, repo: repo);
+    await tester.tap(find.text('Скрипт'));
+    await tester.pumpAndSettle();
+    expect(repo.reapplies, 1);
     await tester.pumpWidget(const SizedBox());
     expect(repo.reapplies, 1);
+  });
+
+  testWidgets('a pasted URL becomes its host; a bad value is refused', (
+    tester,
+  ) async {
+    final container = await _pump(
+      tester,
+      repo: FakeProfileEditRepo(),
+      profile: sampleProfileRow.copyWith(url: ''),
+    );
+    await tester.tap(find.text('Добавить правило'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'https://Example.org/path');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Мимо VPN'));
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(
+      container
+          .read(profileAddedRulesProvider(sampleProfileId))
+          .value!
+          .single
+          .value,
+      'DOMAIN-SUFFIX,example.org,DIRECT',
+    );
+
+    await tester.tap(find.text('Добавить правило'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '999.1.1.1/8');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(find.text('Не подходит для этого типа'), findsOneWidget);
+  });
+
+  testWidgets('editing a SUB-RULE keeps its scenario', (tester) async {
+    final container = await _pump(
+      tester,
+      repo: FakeProfileEditRepo(),
+      profile: sampleProfileRow.copyWith(url: ''),
+      rules: [const Rule(id: 4, value: 'SUB-RULE,(NETWORK,udp),games')],
+    );
+    await tester.tap(find.text('(NETWORK,udp)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Куда'), findsNothing);
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(
+      container
+          .read(profileAddedRulesProvider(sampleProfileId))
+          .value!
+          .single
+          .value,
+      'SUB-RULE,(NETWORK,udp),games',
+    );
+  });
+
+  testWidgets('several rules are deleted at once and come back on undo', (
+    tester,
+  ) async {
+    final container = await _pump(
+      tester,
+      repo: FakeProfileEditRepo(),
+      profile: sampleProfileRow.copyWith(url: ''),
+      rules: const [
+        Rule(id: 1, value: 'DOMAIN,a.example,REJECT'),
+        Rule(id: 2, value: 'DOMAIN,b.example,REJECT'),
+        Rule(id: 3, value: 'DOMAIN,c.example,DIRECT'),
+      ],
+    );
+    await tester.tap(find.text('Выбрать'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('a.example'));
+    await tester.tap(find.text('b.example'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Удалить (2)'));
+    await tester.pumpAndSettle();
+    List<String> values() => [
+      for (final r
+          in container.read(profileAddedRulesProvider(sampleProfileId)).value!)
+        r.value,
+    ];
+    expect(values(), ['DOMAIN,c.example,DIRECT']);
+    expect(find.text('Удалено 2 правила'), findsOneWidget);
+    await tester.tap(find.text('Отменить'));
+    await tester.pumpAndSettle();
+    expect(values(), hasLength(3));
   });
 
   testWidgets('rules for all profiles can be turned off for this profile', (
@@ -204,7 +296,6 @@ void main() {
       container.read(profileDisabledRuleIdsProvider(sampleProfileId)).value,
       [3],
     );
-    await tester.pumpWidget(const SizedBox());
     expect(repo.reapplies, 1);
   });
 }

@@ -1178,5 +1178,19 @@
   "edBErrLink": "请输入链接",
   "edBErrEntries": "请至少添加一个条目",
   "edBUndoConflict": "无法撤销：配置之后已被更改",
-  "edBBlockedLast": "无法删除：配置将没有节点或分组"
+  "edBBlockedLast": "无法删除：配置将没有节点或分组",
+  "edBRulesDeleted": "已删除 {count} 条规则",
+  "@edBRulesDeleted": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBRuleMoved": "规则已移动",
+  "edBSelect": "选择",
+  "edBDeleteSelected": "删除 ({count})",
+  "@edBDeleteSelected": {
+    "placeholders": {
+      "count": {}
+    }
+  }
 }

@@ -1178,5 +1178,19 @@
   "edBErrLink": "Enter a link",
   "edBErrEntries": "Add at least one entry",
   "edBUndoConflict": "Can't undo: the profile changed since",
-  "edBBlockedLast": "Can't delete: the profile would be left without nodes or groups"
+  "edBBlockedLast": "Can't delete: the profile would be left without nodes or groups",
+  "edBRulesDeleted": "{count, plural, =1{1 rule deleted} other{{count} rules deleted}}",
+  "@edBRulesDeleted": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBRuleMoved": "Rule moved",
+  "edBSelect": "Select",
+  "edBDeleteSelected": "Delete ({count})",
+  "@edBDeleteSelected": {
+    "placeholders": {
+      "count": {}
+    }
+  }
 }
