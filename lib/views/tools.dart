@@ -17,8 +17,8 @@ import 'package:flint/views/profiles/profiles.dart';
 import 'package:flint/views/resources.dart';
 import 'package:flint/views/setting/library_version.dart';
 import 'package:flint/views/setting/logging.dart';
-import 'package:flint/views/setting/resource_usage.dart';
 import 'package:flint/views/setting/network_rules.dart';
+import 'package:flint/ui/routes.dart';
 import 'package:flint/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,30 +34,6 @@ class ToolsView extends ConsumerStatefulWidget {
 }
 
 class _ToolViewState extends ConsumerState<ToolsView> {
-  Widget _buildNavigationMenuItem(NavigationItem navigationItem) {
-    return ListItem.open(
-      leading: navigationItem.icon,
-      title: Text(navigationItem.label.title),
-      subtitle: navigationItem.label.moreDescription != null
-          ? Text(navigationItem.label.moreDescription!)
-          : null,
-      delegate: OpenDelegate(widget: navigationItem.builder(context)),
-    );
-  }
-
-  Widget _buildNavigationMenu(List<NavigationItem> navigationItems) {
-    return Column(
-      children: [
-        for (final navigationItem in navigationItems) ...[
-          _buildNavigationMenuItem(navigationItem),
-          navigationItems.last != navigationItem
-              ? const Divider(height: 0)
-              : Container(),
-        ],
-      ],
-    );
-  }
-
   List<Widget> _appearanceSection() {
     return generateSection(
       title: appLocalizations.appearance,
@@ -92,7 +68,6 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       items: const [
         _SettingItem(),
         _LoggingItem(),
-        _ResourceUsageItem(),
         _QuickTileItem(),
         _QuickTileCollapsePanelItem(),
       ],
@@ -120,20 +95,8 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       if (vm2.b) const _DeveloperItem(),
       if (vm2.b) const Divider(height: 0),
       const _InfoItem(),
-      Consumer(
-        builder: (_, ref, _) {
-          final state = ref.watch(moreToolsSelectorStateProvider);
-          if (state.navigationItems.isEmpty) {
-            return const SizedBox.shrink();
-          }
-          return Column(
-            children: [
-              ListHeader(title: appLocalizations.diagnostics),
-              _buildNavigationMenu(state.navigationItems),
-            ],
-          );
-        },
-      ),
+      const Divider(height: 0),
+      const _DiagnosticsItem(),
     ];
     return CommonScaffold(
       title: context.appLocalizations.tools,
@@ -419,16 +382,15 @@ class _QuickTileCollapsePanelItem extends ConsumerWidget {
   }
 }
 
-class _ResourceUsageItem extends StatelessWidget {
-  const _ResourceUsageItem();
+class _DiagnosticsItem extends StatelessWidget {
+  const _DiagnosticsItem();
 
   @override
   Widget build(BuildContext context) {
-    return ListItem.open(
-      leading: const Icon(Icons.battery_charging_full_outlined),
-      title: Text(context.appLocalizations.resourceUsageTitle),
-      subtitle: Text(context.appLocalizations.resourceUsageDesc),
-      delegate: const OpenDelegate(widget: ResourceUsageView()),
+    return ListItem(
+      leading: const Icon(Icons.monitor_heart_outlined),
+      title: Text(context.appLocalizations.diagnostics),
+      onTap: () => IskraRoutes.openDiagnostics(context),
     );
   }
 }

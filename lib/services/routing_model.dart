@@ -1044,6 +1044,21 @@ bool _isSafetyRule(ScenarioRule r) {
   };
 }
 
+/// [_isSafetyRule] for a `rules:` line as written in the profile: a DIRECT
+/// carve-out for a private country or a reserved or single-host CIDR.
+bool isSafetyRoutingRule(RoutingRule rule) {
+  if (rule is! TypedRule || rule.target != 'DIRECT') return false;
+  return switch (rule.action) {
+    RuleAction.GEOIP => const {
+      'private',
+      'lan',
+    }.contains(rule.value.toLowerCase()),
+    RuleAction.IP_CIDR ||
+    RuleAction.IP_CIDR6 => _isReservedOrHostCidr(rule.value),
+    _ => false,
+  };
+}
+
 // True for a single-host route (/32, /128 — the anti-leak shape) or a CIDR whose
 // base is reserved/private/loopback/link-local/CGNAT/multicast.
 bool _isReservedOrHostCidr(String cidr) {

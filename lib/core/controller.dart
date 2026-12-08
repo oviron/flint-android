@@ -233,8 +233,22 @@ class CoreController {
         .toList();
   }
 
-  Future<Map<String, dynamic>> getConfig(int id) async {
-    final profilePath = await appPath.getProfilePath(id.toString());
+  Future<Map<String, dynamic>> getConfig(int id) async =>
+      _readConfig(await appPath.getProfilePath(id.toString()));
+
+  /// [getConfig] for profile text not saved yet.
+  Future<Map<String, dynamic>> getConfigWithData(String data) async {
+    final path = await appPath.tempFilePath;
+    final file = File(path);
+    await file.safeWriteAsString(data);
+    try {
+      return await _readConfig(path);
+    } finally {
+      await file.safeDelete();
+    }
+  }
+
+  Future<Map<String, dynamic>> _readConfig(String profilePath) async {
     final res = await _interface.getConfig(profilePath);
     if (res.isSuccess) {
       final data = Map<String, dynamic>.from(res.data);

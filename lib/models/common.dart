@@ -19,7 +19,6 @@ abstract class NavigationItem with _$NavigationItem {
     @Default(true) bool keep,
     String? path,
     @Default(true) bool visible,
-    @Default(false) bool isMore,
   }) = _NavigationItem;
 }
 
@@ -69,6 +68,8 @@ abstract class Metadata with _$Metadata {
   const factory Metadata({
     @Default(0) int uid,
     @Default('') String network,
+    // The inbound the core took the connection from: «Tun», «HTTP», …
+    @Default('') String type,
     @Default('') String sourceIP,
     @Default('') String sourcePort,
     @Default('') String destinationIP,
@@ -167,34 +168,11 @@ abstract class Log with _$Log {
 }
 
 @freezed
-abstract class LogsState with _$LogsState {
-  const factory LogsState({
-    @Default([]) List<Log> logs,
-    @Default([]) List<String> keywords,
-    @Default('') String query,
-    @Default(true) bool autoScrollToEnd,
-  }) = _LogsState;
-}
-
-extension LogsStateExt on LogsState {
-  List<Log> get list {
-    final lowQuery = query.toLowerCase();
-    return logs.where((log) {
-      final logLevelName = log.logLevel.name;
-      return {logLevelName}.containsAll(keywords) &&
-          ((log.payload.toLowerCase().contains(lowQuery)) ||
-              logLevelName.contains(lowQuery));
-    }).toList();
-  }
-}
-
-@freezed
 abstract class TrackerInfosState with _$TrackerInfosState {
   const factory TrackerInfosState({
     @Default([]) List<TrackerInfo> trackerInfos,
     @Default([]) List<String> keywords,
     @Default('') String query,
-    @Default(true) bool autoScrollToEnd,
     @Default(ConnectionsSortType.none) ConnectionsSortType sortType,
     @Default('') String processFilter,
   }) = _TrackerInfosState;

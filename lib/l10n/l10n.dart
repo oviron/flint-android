@@ -549,16 +549,6 @@ class AppLocalizations {
     );
   }
 
-  /// `CPU, wake lock and traffic this app actually used`
-  String get resourceUsageDesc {
-    return Intl.message(
-      'CPU, wake lock and traffic this app actually used',
-      name: 'resourceUsageDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Since this connection`
   String get resourceUsageSinceConnect {
     return Intl.message(
@@ -654,16 +644,6 @@ class AppLocalizations {
     return Intl.message(
       'Time on battery this report covers',
       name: 'resourceUsageWindowDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Android's battery screen shows little for a VPN: tunnelled traffic is billed to the app that originated it, not to the tunnel, and this app releases its wake lock once the screen goes off. The numbers here come from the system's own per-app counters.`
-  String get resourceUsageExplainer {
-    return Intl.message(
-      'Android\'s battery screen shows little for a VPN: tunnelled traffic is billed to the app that originated it, not to the tunnel, and this app releases its wake lock once the screen goes off. The numbers here come from the system\'s own per-app counters.',
-      name: 'resourceUsageExplainer',
       desc: '',
       args: [],
     );
@@ -1424,11 +1404,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Requests`
-  String get requests {
-    return Intl.message('Requests', name: 'requests', desc: '', args: []);
-  }
-
   /// `Find process`
   String get findProcessMode {
     return Intl.message(
@@ -1527,11 +1502,6 @@ class AppLocalizations {
   /// `Traffic`
   String get traffic {
     return Intl.message('Traffic', name: 'traffic', desc: '', args: []);
-  }
-
-  /// `Speed`
-  String get speed {
-    return Intl.message('Speed', name: 'speed', desc: '', args: []);
   }
 
   /// `All applications`
@@ -1992,11 +1962,6 @@ class AppLocalizations {
   /// `No network`
   String get noNetwork {
     return Intl.message('No network', name: 'noNetwork', desc: '', args: []);
-  }
-
-  /// `Export logs`
-  String get exportLogs {
-    return Intl.message('Export logs', name: 'exportLogs', desc: '', args: []);
   }
 
   /// `Export Success`
@@ -2519,119 +2484,14 @@ class AppLocalizations {
     );
   }
 
-  /// `{label} details`
-  String details(Object label) {
-    return Intl.message(
-      '$label details',
-      name: 'details',
-      desc: '',
-      args: [label],
-    );
-  }
-
-  /// `Creation time`
-  String get creationTime {
-    return Intl.message(
-      'Creation time',
-      name: 'creationTime',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Process`
-  String get process {
-    return Intl.message('Process', name: 'process', desc: '', args: []);
-  }
-
   /// `Host`
   String get host {
     return Intl.message('Host', name: 'host', desc: '', args: []);
   }
 
-  /// `Destination`
-  String get destination {
-    return Intl.message('Destination', name: 'destination', desc: '', args: []);
-  }
-
-  /// `Destination GeoIP`
-  String get destinationGeoIP {
-    return Intl.message(
-      'Destination GeoIP',
-      name: 'destinationGeoIP',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Destination IPASN`
-  String get destinationIPASN {
-    return Intl.message(
-      'Destination IPASN',
-      name: 'destinationIPASN',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Special proxy`
-  String get specialProxy {
-    return Intl.message(
-      'Special proxy',
-      name: 'specialProxy',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `special rules`
-  String get specialRules {
-    return Intl.message(
-      'special rules',
-      name: 'specialRules',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Remote destination`
-  String get remoteDestination {
-    return Intl.message(
-      'Remote destination',
-      name: 'remoteDestination',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Network type`
-  String get networkType {
-    return Intl.message(
-      'Network type',
-      name: 'networkType',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Proxy chains`
-  String get proxyChains {
-    return Intl.message(
-      'Proxy chains',
-      name: 'proxyChains',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Connection`
   String get connection {
     return Intl.message('Connection', name: 'connection', desc: '', args: []);
-  }
-
-  /// `Request`
-  String get request {
-    return Intl.message('Request', name: 'request', desc: '', args: []);
   }
 
   /// `Connected`
@@ -5478,61 +5338,6 @@ class AppLocalizations {
     );
   }
 
-  /// `View recently request records`
-  String get requestsDesc {
-    return Intl.message(
-      'View recently request records',
-      name: 'requestsDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `View current connections data`
-  String get connectionsDesc {
-    return Intl.message(
-      'View current connections data',
-      name: 'connectionsDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `DNS queries`
-  String get dnsQueries {
-    return Intl.message('DNS queries', name: 'dnsQueries', desc: '', args: []);
-  }
-
-  /// `Recent DNS lookups handled by the core`
-  String get dnsQueriesDesc {
-    return Intl.message(
-      'Recent DNS lookups handled by the core',
-      name: 'dnsQueriesDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Log capture records`
-  String get logsDesc {
-    return Intl.message(
-      'Log capture records',
-      name: 'logsDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `External resource related info`
-  String get resourcesDesc {
-    return Intl.message(
-      'External resource related info',
-      name: 'resourcesDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `IP quality check`
   String get ipQualityCheck {
     return Intl.message(
@@ -6843,6 +6648,863 @@ class AppLocalizations {
       name: 'srvProviderLocal',
       desc: '',
       args: [],
+    );
+  }
+
+  /// `Check`
+  String get diagCheckTitle {
+    return Intl.message('Check', name: 'diagCheckTitle', desc: '', args: []);
+  }
+
+  /// `Check`
+  String get diagCheckRun {
+    return Intl.message('Check', name: 'diagCheckRun', desc: '', args: []);
+  }
+
+  /// `VPN is off`
+  String get diagVpnOff {
+    return Intl.message('VPN is off', name: 'diagVpnOff', desc: '', args: []);
+  }
+
+  /// `checking…`
+  String get diagChecking {
+    return Intl.message('checking…', name: 'diagChecking', desc: '', args: []);
+  }
+
+  /// `not checked yet`
+  String get diagNotChecked {
+    return Intl.message(
+      'not checked yet',
+      name: 'diagNotChecked',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `just now`
+  String get diagJustNow {
+    return Intl.message('just now', name: 'diagJustNow', desc: '', args: []);
+  }
+
+  /// `Internet through VPN`
+  String get diagInternet {
+    return Intl.message(
+      'Internet through VPN',
+      name: 'diagInternet',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `External IP`
+  String get diagExternalIp {
+    return Intl.message(
+      'External IP',
+      name: 'diagExternalIp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `DNS`
+  String get diagDnsTitle {
+    return Intl.message('DNS', name: 'diagDnsTitle', desc: '', args: []);
+  }
+
+  /// `responds`
+  String get diagDnsOk {
+    return Intl.message('responds', name: 'diagDnsOk', desc: '', args: []);
+  }
+
+  /// `no response`
+  String get diagDnsFail {
+    return Intl.message('no response', name: 'diagDnsFail', desc: '', args: []);
+  }
+
+  /// `no answer`
+  String get diagNoAnswer {
+    return Intl.message('no answer', name: 'diagNoAnswer', desc: '', args: []);
+  }
+
+  /// `blocked (REJECT)`
+  String get diagBlocked {
+    return Intl.message(
+      'blocked (REJECT)',
+      name: 'diagBlocked',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `IP quality`
+  String get diagIpQuality {
+    return Intl.message(
+      'IP quality',
+      name: 'diagIpQuality',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `open`
+  String get diagIpQualityOpen {
+    return Intl.message('open', name: 'diagIpQualityOpen', desc: '', args: []);
+  }
+
+  /// `History`
+  String get diagHistory {
+    return Intl.message('History', name: 'diagHistory', desc: '', args: []);
+  }
+
+  /// `Address or app`
+  String get diagSearchConnections {
+    return Intl.message(
+      'Address or app',
+      name: 'diagSearchConnections',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Filter: app`
+  String get diagFilterApp {
+    return Intl.message(
+      'Filter: app',
+      name: 'diagFilterApp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Sort: {order}`
+  String diagSortTooltip(Object order) {
+    return Intl.message(
+      'Sort: $order',
+      name: 'diagSortTooltip',
+      desc: '',
+      args: [order],
+    );
+  }
+
+  /// `By time`
+  String get diagSortTime {
+    return Intl.message('By time', name: 'diagSortTime', desc: '', args: []);
+  }
+
+  /// `By traffic`
+  String get diagSortTraffic {
+    return Intl.message(
+      'By traffic',
+      name: 'diagSortTraffic',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `By speed`
+  String get diagSortSpeed {
+    return Intl.message('By speed', name: 'diagSortSpeed', desc: '', args: []);
+  }
+
+  /// `{count, plural, =1{1 active} other{{count} active}}`
+  String diagActiveCount(num count) {
+    return Intl.plural(
+      count,
+      one: '1 active',
+      other: '$count active',
+      name: 'diagActiveCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Close all`
+  String get diagCloseAll {
+    return Intl.message('Close all', name: 'diagCloseAll', desc: '', args: []);
+  }
+
+  /// `No active connections`
+  String get diagNoActiveTitle {
+    return Intl.message(
+      'No active connections',
+      name: 'diagNoActiveTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `VPN is off. Closed connections are kept in History.`
+  String get diagNoActiveOffText {
+    return Intl.message(
+      'VPN is off. Closed connections are kept in History.',
+      name: 'diagNoActiveOffText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Closed connections are kept in History.`
+  String get diagNoActiveOnText {
+    return Intl.message(
+      'Closed connections are kept in History.',
+      name: 'diagNoActiveOnText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Open history`
+  String get diagOpenHistory {
+    return Intl.message(
+      'Open history',
+      name: 'diagOpenHistory',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Nothing found`
+  String get diagNothingFound {
+    return Intl.message(
+      'Nothing found',
+      name: 'diagNothingFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count} in history`
+  String diagHistoryCount(Object count) {
+    return Intl.message(
+      '$count in history',
+      name: 'diagHistoryCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `History is empty`
+  String get diagHistoryEmptyTitle {
+    return Intl.message(
+      'History is empty',
+      name: 'diagHistoryEmptyTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connections the core handles while it runs show up here.`
+  String get diagHistoryEmptyText {
+    return Intl.message(
+      'Connections the core handles while it runs show up here.',
+      name: 'diagHistoryEmptyText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Domain`
+  String get diagSearchDns {
+    return Intl.message('Domain', name: 'diagSearchDns', desc: '', args: []);
+  }
+
+  /// `Clear the DNS log`
+  String get diagDnsClear {
+    return Intl.message(
+      'Clear the DNS log',
+      name: 'diagDnsClear',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No DNS queries`
+  String get diagDnsEmptyTitle {
+    return Intl.message(
+      'No DNS queries',
+      name: 'diagDnsEmptyTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Queries show up once the core resolves names.`
+  String get diagDnsEmptyText {
+    return Intl.message(
+      'Queries show up once the core resolves names.',
+      name: 'diagDnsEmptyText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `no address ({rcode})`
+  String diagDnsNoAddress(Object rcode) {
+    return Intl.message(
+      'no address ($rcode)',
+      name: 'diagDnsNoAddress',
+      desc: '',
+      args: [rcode],
+    );
+  }
+
+  /// `fake-ip`
+  String get diagFakeIp {
+    return Intl.message('fake-ip', name: 'diagFakeIp', desc: '', args: []);
+  }
+
+  /// `198.18.x.x are stand-in addresses of fake-ip mode; the server learns the real address.`
+  String get diagFakeIpHint {
+    return Intl.message(
+      '198.18.x.x are stand-in addresses of fake-ip mode; the server learns the real address.',
+      name: 'diagFakeIpHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Logging is off`
+  String get diagLogsOffTitle {
+    return Intl.message(
+      'Logging is off',
+      name: 'diagLogsOffTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Turn it on to see what the core is doing. The level of detail and writing to a file are in Logging.`
+  String get diagLogsOffText {
+    return Intl.message(
+      'Turn it on to see what the core is doing. The level of detail and writing to a file are in Logging.',
+      name: 'diagLogsOffText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Turn on`
+  String get diagLogsEnable {
+    return Intl.message('Turn on', name: 'diagLogsEnable', desc: '', args: []);
+  }
+
+  /// `No log lines yet`
+  String get diagLogsEmpty {
+    return Intl.message(
+      'No log lines yet',
+      name: 'diagLogsEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Text in the log`
+  String get diagSearchLogs {
+    return Intl.message(
+      'Text in the log',
+      name: 'diagSearchLogs',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Level: {level}`
+  String diagLogLevel(Object level) {
+    return Intl.message(
+      'Level: $level',
+      name: 'diagLogLevel',
+      desc: '',
+      args: [level],
+    );
+  }
+
+  /// `all levels`
+  String get diagAllLevels {
+    return Intl.message(
+      'all levels',
+      name: 'diagAllLevels',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Auto-scroll`
+  String get diagAutoScroll {
+    return Intl.message(
+      'Auto-scroll',
+      name: 'diagAutoScroll',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Export debug.log`
+  String get diagExportDebugLog {
+    return Intl.message(
+      'Export debug.log',
+      name: 'diagExportDebugLog',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `There is no debug.log: writing to a file is off in Logging.`
+  String get diagExportMissing {
+    return Intl.message(
+      'There is no debug.log: writing to a file is off in Logging.',
+      name: 'diagExportMissing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Restart core`
+  String get diagRestartCore {
+    return Intl.message(
+      'Restart core',
+      name: 'diagRestartCore',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connections drop, Flint connects again`
+  String get diagRestartCoreSub {
+    return Intl.message(
+      'Connections drop, Flint connects again',
+      name: 'diagRestartCoreSub',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `CPU, wake lock, traffic`
+  String get diagResourcesSub {
+    return Intl.message(
+      'CPU, wake lock, traffic',
+      name: 'diagResourcesSub',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Memory {memory} · Local IP {ip}`
+  String diagMemoryAndIp(Object memory, Object ip) {
+    return Intl.message(
+      'Memory $memory · Local IP $ip',
+      name: 'diagMemoryAndIp',
+      desc: '',
+      args: [memory, ip],
+    );
+  }
+
+  /// `Restart the core?`
+  String get diagRestartTitle {
+    return Intl.message(
+      'Restart the core?',
+      name: 'diagRestartTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connections drop, Flint connects again.`
+  String get diagRestartText {
+    return Intl.message(
+      'Connections drop, Flint connects again.',
+      name: 'diagRestartText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Restart`
+  String get diagRestartConfirm {
+    return Intl.message(
+      'Restart',
+      name: 'diagRestartConfirm',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `started today at {time}`
+  String diagStartedToday(Object time) {
+    return Intl.message(
+      'started today at $time',
+      name: 'diagStartedToday',
+      desc: '',
+      args: [time],
+    );
+  }
+
+  /// `started {date}`
+  String diagStartedOn(Object date) {
+    return Intl.message(
+      'started $date',
+      name: 'diagStartedOn',
+      desc: '',
+      args: [date],
+    );
+  }
+
+  /// `Goes`
+  String get diagRoute {
+    return Intl.message('Goes', name: 'diagRoute', desc: '', args: []);
+  }
+
+  /// `Rule`
+  String get diagRule {
+    return Intl.message('Rule', name: 'diagRule', desc: '', args: []);
+  }
+
+  /// `Chain`
+  String get diagChain {
+    return Intl.message('Chain', name: 'diagChain', desc: '', args: []);
+  }
+
+  /// `App`
+  String get diagApp {
+    return Intl.message('App', name: 'diagApp', desc: '', args: []);
+  }
+
+  /// `unknown`
+  String get diagAppUnknown {
+    return Intl.message('unknown', name: 'diagAppUnknown', desc: '', args: []);
+  }
+
+  /// `Traffic`
+  String get diagTraffic {
+    return Intl.message('Traffic', name: 'diagTraffic', desc: '', args: []);
+  }
+
+  /// `DNS mode`
+  String get diagDnsMode {
+    return Intl.message('DNS mode', name: 'diagDnsMode', desc: '', args: []);
+  }
+
+  /// `This address`
+  String get diagThisAddress {
+    return Intl.message(
+      'This address',
+      name: 'diagThisAddress',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rule for {address}`
+  String diagRuleFor(Object address) {
+    return Intl.message(
+      'Rule for $address',
+      name: 'diagRuleFor',
+      desc: '',
+      args: [address],
+    );
+  }
+
+  /// `Adds the rule «{rule}» to {profile} and applies it at once. You can undo it.`
+  String diagAddRuleHint(Object rule, Object profile) {
+    return Intl.message(
+      'Adds the rule «$rule» to $profile and applies it at once. You can undo it.',
+      name: 'diagAddRuleHint',
+      desc: '',
+      args: [rule, profile],
+    );
+  }
+
+  /// `No active profile to add a rule to.`
+  String get diagNoProfile {
+    return Intl.message(
+      'No active profile to add a rule to.',
+      name: 'diagNoProfile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rule added: {rule}`
+  String diagRuleAdded(Object rule) {
+    return Intl.message(
+      'Rule added: $rule',
+      name: 'diagRuleAdded',
+      desc: '',
+      args: [rule],
+    );
+  }
+
+  /// `The core did not accept the rule: {error}`
+  String diagRuleFailed(Object error) {
+    return Intl.message(
+      'The core did not accept the rule: $error',
+      name: 'diagRuleFailed',
+      desc: '',
+      args: [error],
+    );
+  }
+
+  /// `App route`
+  String get diagAppRoute {
+    return Intl.message('App route', name: 'diagAppRoute', desc: '', args: []);
+  }
+
+  /// `App unknown: process lookup is on only when rules need it`
+  String get diagAppUnknownStrict {
+    return Intl.message(
+      'App unknown: process lookup is on only when rules need it',
+      name: 'diagAppUnknownStrict',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `App unknown: process lookup is off`
+  String get diagAppUnknownOff {
+    return Intl.message(
+      'App unknown: process lookup is off',
+      name: 'diagAppUnknownOff',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `App unknown: the core found no process`
+  String get diagAppUnknownAlways {
+    return Intl.message(
+      'App unknown: the core found no process',
+      name: 'diagAppUnknownAlways',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Close connection`
+  String get diagCloseConnection {
+    return Intl.message(
+      'Close connection',
+      name: 'diagCloseConnection',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connection closed`
+  String get diagConnectionClosed {
+    return Intl.message(
+      'Connection closed',
+      name: 'diagConnectionClosed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{hours} h {minutes} min`
+  String diagDurationHours(Object hours, Object minutes) {
+    return Intl.message(
+      '$hours h $minutes min',
+      name: 'diagDurationHours',
+      desc: '',
+      args: [hours, minutes],
+    );
+  }
+
+  /// `{minutes} min {seconds} s`
+  String diagDurationMinutes(Object minutes, Object seconds) {
+    return Intl.message(
+      '$minutes min $seconds s',
+      name: 'diagDurationMinutes',
+      desc: '',
+      args: [minutes, seconds],
+    );
+  }
+
+  /// `{seconds} s`
+  String diagDurationSeconds(Object seconds) {
+    return Intl.message(
+      '$seconds s',
+      name: 'diagDurationSeconds',
+      desc: '',
+      args: [seconds],
+    );
+  }
+
+  /// `Why the VPN barely shows in battery use`
+  String get diagBatteryTitle {
+    return Intl.message(
+      'Why the VPN barely shows in battery use',
+      name: 'diagBatteryTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The system bills tunnelled traffic to the app it came from, and Flint releases its wake lock as soon as the screen goes off. The numbers here come from the system's own counters.`
+  String get diagBatteryText {
+    return Intl.message(
+      'The system bills tunnelled traffic to the app it came from, and Flint releases its wake lock as soon as the screen goes off. The numbers here come from the system\'s own counters.',
+      name: 'diagBatteryText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The core did not apply the profile with this rule; the profile is back as it was. Open connections may have dropped.`
+  String get diagApplyFailed {
+    return Intl.message(
+      'The core did not apply the profile with this rule; the profile is back as it was. Open connections may have dropped.',
+      name: 'diagApplyFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not undo: {error}`
+  String diagUndoFailed(Object error) {
+    return Intl.message(
+      'Could not undo: $error',
+      name: 'diagUndoFailed',
+      desc: '',
+      args: [error],
+    );
+  }
+
+  /// `Export the lines shown`
+  String get diagExportShown {
+    return Intl.message(
+      'Export the lines shown',
+      name: 'diagExportShown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `It would not take effect: «{rule}» comes first. Change or remove that rule in the profile or in Override.`
+  String diagRuleShadowed(Object rule) {
+    return Intl.message(
+      'It would not take effect: «$rule» comes first. Change or remove that rule in the profile or in Override.',
+      name: 'diagRuleShadowed',
+      desc: '',
+      args: [rule],
+    );
+  }
+
+  /// `This is the address of a VPN server: such a rule would cut the connection.`
+  String get diagServerAddress {
+    return Intl.message(
+      'This is the address of a VPN server: such a rule would cut the connection.',
+      name: 'diagServerAddress',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The profile changed while the rule was being checked; nothing was saved. Try again.`
+  String get diagProfileChanged {
+    return Intl.message(
+      'The profile changed while the rule was being checked; nothing was saved. Try again.',
+      name: 'diagProfileChanged',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `In «All through proxy» mode the profile's rules do not apply. Add a rule for this address in «By rules» mode.`
+  String get diagModeGlobal {
+    return Intl.message(
+      'In «All through proxy» mode the profile\'s rules do not apply. Add a rule for this address in «By rules» mode.',
+      name: 'diagModeGlobal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `In «No proxy» mode the profile's rules do not apply. Add a rule for this address in «By rules» mode.`
+  String get diagModeDirect {
+    return Intl.message(
+      'In «No proxy» mode the profile\'s rules do not apply. Add a rule for this address in «By rules» mode.',
+      name: 'diagModeDirect',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rule saved, but «{rule}» comes first and may catch this address.`
+  String diagRuleMaybe(Object rule) {
+    return Intl.message(
+      'Rule saved, but «$rule» comes first and may catch this address.',
+      name: 'diagRuleMaybe',
+      desc: '',
+      args: [rule],
+    );
+  }
+
+  /// `Internet without proxy`
+  String get diagInternetDirect {
+    return Intl.message(
+      'Internet without proxy',
+      name: 'diagInternetDirect',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `To new entries`
+  String get diagToNewest {
+    return Intl.message(
+      'To new entries',
+      name: 'diagToNewest',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Internet, route unknown`
+  String get diagInternetUnknown {
+    return Intl.message(
+      'Internet, route unknown',
+      name: 'diagInternetUnknown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The rule did not reach the core's config: the profile's override script leaves it out.`
+  String get diagRuleMissing {
+    return Intl.message(
+      'The rule did not reach the core\'s config: the profile\'s override script leaves it out.',
+      name: 'diagRuleMissing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Adds the rule «{rule}» to the Override of {profile}, so it survives subscription updates, and applies it at once. You can undo it.`
+  String diagAddRuleHintOverride(Object rule, Object profile) {
+    return Intl.message(
+      'Adds the rule «$rule» to the Override of $profile, so it survives subscription updates, and applies it at once. You can undo it.',
+      name: 'diagAddRuleHintOverride',
+      desc: '',
+      args: [rule, profile],
+    );
+  }
+
+  /// `Adds the rule «{rule}» to the file of {profile} and applies it at once. Its override script builds the config, so the rule lasts until the next subscription update. You can undo it.`
+  String diagAddRuleHintUntilUpdate(Object rule, Object profile) {
+    return Intl.message(
+      'Adds the rule «$rule» to the file of $profile and applies it at once. Its override script builds the config, so the rule lasts until the next subscription update. You can undo it.',
+      name: 'diagAddRuleHintUntilUpdate',
+      desc: '',
+      args: [rule, profile],
+    );
+  }
+
+  /// `Rule added until the next subscription update: {rule}`
+  String diagRuleAddedUntilUpdate(Object rule) {
+    return Intl.message(
+      'Rule added until the next subscription update: $rule',
+      name: 'diagRuleAddedUntilUpdate',
+      desc: '',
+      args: [rule],
     );
   }
 }

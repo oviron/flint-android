@@ -8,8 +8,14 @@ extension NetworkRulesCacheControllerExt on AppController {
   // mirror. A profile that fails to build (e.g. deleted) is skipped; stale
   // cache files are pruned so the resident never reads an orphan. Reuses the
   // exact foreground generation path (getProfileWithId + ensureInboundAuth),
-  // so a cached profile is byte-identical to one applied live.
+  // so a cached profile is byte-identical to one applied live. Runs in the
+  // profile-edit queue: it never reads a file an edit has saved but the core
+  // has not yet accepted.
   Future<Map<int, ProfileCacheEntry>> rebuildNetworkRulesCache(
+    Set<int> profileIds,
+  ) => profileEdits.run(() => _rebuildNetworkRulesCache(profileIds));
+
+  Future<Map<int, ProfileCacheEntry>> _rebuildNetworkRulesCache(
     Set<int> profileIds,
   ) async {
     final dir = Directory(await appPath.networkRulesCacheDirPath);

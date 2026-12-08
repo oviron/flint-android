@@ -149,13 +149,17 @@ extension SetupControllerExt on AppController {
     });
   }
 
-  Future<void> applyProfile({
+  // True when the core runs the profile (or nothing needed applying). A
+  // failure stops the tunnel unless [stopOnFailure] is false, for a caller
+  // that puts the previous profile back itself.
+  Future<bool> applyProfile({
     bool silence = false,
     bool force = false,
     Future<void> Function()? onConfigApplied,
+    bool stopOnFailure = true,
   }) async {
     if (!force && !await needSetup()) {
-      return;
+      return true;
     }
     final res = await loadingRun<bool>(
       () async {
@@ -187,14 +191,18 @@ extension SetupControllerExt on AppController {
       silence: true,
       tag: !silence ? LoadingTag.proxies : null,
     );
-    if (res != true && _ref.read(isStartProvider)) {
+    if (res != true && stopOnFailure && _ref.read(isStartProvider)) {
       await updateStatus(false);
     }
+    return res == true;
   }
 
+  // The config the core runs for a profile; with [rawYaml], for that text
+  // in place of the saved file.
   Future<Map<String, dynamic>> getProfile({
     required SetupState setupState,
     required ClashConfig patchConfig,
+    String? rawYaml,
   }) async {
     if (setupState.profileId == null) {
       return {};
@@ -208,10 +216,15 @@ extension SetupControllerExt on AppController {
     final appendSystemDns = networkVM2.a;
     final routeMode = networkVM2.b;
     final service = ProfileSetupService(
-      loadRawProfile: (id) async => dropCoreDefaults(
-        await coreController.getConfig(id),
-        await File(await appPath.getProfilePath('$id')).readAsString(),
-      ),
+      loadRawProfile: (id) async => rawYaml != null
+          ? dropCoreDefaults(
+              await coreController.getConfigWithData(rawYaml),
+              rawYaml,
+            )
+          : dropCoreDefaults(
+              await coreController.getConfig(id),
+              await File(await appPath.getProfilePath('$id')).readAsString(),
+            ),
       evaluateScript: globalState.handleEvaluate,
       loadScriptContent: (script) => script.content,
     );

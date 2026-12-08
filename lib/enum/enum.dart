@@ -241,9 +241,6 @@ enum FunctionTag {
   updatePageIndex,
   pageChange,
   proxiesTabChange,
-  logs,
-  requests,
-  autoScrollToEnd,
   loadedProvider,
   saveSharedFile,
 }
@@ -289,17 +286,7 @@ enum IpQualitySource {
 
 enum IpQualitySourceStatus { noType, timeout, rateLimited, failed, ipMismatch }
 
-enum PageLabel {
-  dashboard,
-  proxies,
-  profiles,
-  tools,
-  logs,
-  requests,
-  resources,
-  connections,
-  dnsQueries,
-}
+enum PageLabel { dashboard, proxies, profiles, tools, resources }
 
 enum RuleAction {
   DOMAIN('DOMAIN'),

@@ -45,10 +45,7 @@ GroupsState currentGroupsState(Ref ref) {
 
 @riverpod
 NavigationItemsState navigationItemsState(Ref ref) {
-  final inAppLogsEnabled = ref.watch(appSettingProvider).inAppLogsEnabled;
-  return NavigationItemsState(
-    value: navigation.getItems(inAppLogsEnabled: inAppLogsEnabled),
-  );
+  return NavigationItemsState(value: navigation.getItems());
 }
 
 @riverpod
@@ -192,19 +189,6 @@ PackageListSelectorState packageListSelectorState(Ref ref) {
     packages: packages,
     accessControlProps: accessControlProps,
   );
-}
-
-@riverpod
-MoreToolsSelectorState moreToolsSelectorState(Ref ref) {
-  final navigationItems = ref.watch(
-    navigationItemsStateProvider.select((state) {
-      return state.value
-          .where((element) => element.visible && element.isMore)
-          .toList();
-    }),
-  );
-
-  return MoreToolsSelectorState(navigationItems: navigationItems);
 }
 
 @riverpod

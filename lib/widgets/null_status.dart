@@ -37,27 +37,6 @@ class NullStatus extends StatelessWidget {
   }
 }
 
-class LogEmptyIllustration extends StatelessWidget {
-  const LogEmptyIllustration({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: ShapeDecoration(
-        color: context.colorScheme.primaryContainer,
-        shape: const StarBorder(
-          points: 5,
-          innerRadiusRatio: 0.8,
-          pointRounding: 0.7,
-          valleyRounding: 0.1,
-          squash: 0.5,
-        ),
-      ),
-      child: const _ThemeAwareSvg('assets/images/empty/log.svg'),
-    );
-  }
-}
-
 class ProxyEmptyIllustration extends StatelessWidget {
   const ProxyEmptyIllustration({super.key});
 
@@ -159,28 +138,6 @@ class RuleEmptyIllustration extends StatelessWidget {
         ),
       ),
       child: const _ThemeAwareSvg('assets/images/empty/rule.svg'),
-    );
-  }
-}
-
-class ConnectionEmptyIllustration extends StatelessWidget {
-  const ConnectionEmptyIllustration({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: ShapeDecoration(
-        color: context.colorScheme.secondaryContainer,
-        shape: const StarBorder(
-          points: 4,
-          innerRadiusRatio: 0.1,
-          pointRounding: 1,
-          valleyRounding: 0,
-          squash: 1,
-          rotation: 45,
-        ),
-      ),
-      child: const _ThemeAwareSvg('assets/images/empty/connection.svg'),
     );
   }
 }

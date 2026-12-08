@@ -17,12 +17,6 @@ List<NavigationItem> _allPages() => [
       icon: const Icon(Icons.circle),
       label: label,
       builder: (_) => Center(child: Text('page:${label.name}')),
-      isMore: const {
-        PageLabel.requests,
-        PageLabel.connections,
-        PageLabel.dnsQueries,
-        PageLabel.logs,
-      }.contains(label),
     ),
 ];
 
@@ -85,13 +79,14 @@ void main() {
   test('pages off the bar are pushed, tabs and hidden pages are not', () {
     final items = navigation.getItems();
     expect(pushedPageFor(items, PageLabel.profiles)?.label, PageLabel.profiles);
-    expect(pushedPageFor(items, PageLabel.requests)?.label, PageLabel.requests);
     for (final tab in homeTabs) {
       expect(pushedPageFor(items, tab), isNull, reason: tab.name);
     }
-    expect(pushedPageFor(items, PageLabel.logs), isNull);
-    final withLogs = navigation.getItems(inAppLogsEnabled: true);
-    expect(pushedPageFor(withLogs, PageLabel.logs)?.label, PageLabel.logs);
+    final hidden = [
+      for (final item in items)
+        if (item.label == PageLabel.profiles) item.copyWith(visible: false),
+    ];
+    expect(pushedPageFor(hidden, PageLabel.profiles), isNull);
   });
 
   testWidgets('the bottom bar shows three tabs and switches between them', (
