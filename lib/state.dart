@@ -12,7 +12,6 @@ import 'package:flint/plugins/service.dart';
 import 'package:flint/providers/app.dart';
 import 'package:flint/providers/config.dart';
 import 'package:flint/providers/database.dart';
-import 'package:flint/services/routing_model.dart';
 import 'package:flint/widgets/dialog.dart';
 import 'package:flint/widgets/list.dart';
 import 'package:flutter/material.dart';
@@ -106,7 +105,7 @@ class GlobalState {
     );
     final appStateOverrides = buildAppStateOverrides(appState);
     packageInfo = await PackageInfo.fromPlatform();
-    routingOwnPackageSentinel = packageInfo.packageName;
+    runningPackageName = packageInfo.packageName;
     final configMap = await preferences.getConfigMap();
     final config = await migration.migrationIfNeeded(
       configMap,

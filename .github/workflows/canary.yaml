@@ -180,33 +180,45 @@ jobs:
           path: apks
 
       - name: Publish prerelease
+        shell: bash
         run: |
-          canaries() {
-            gh release list --limit 1000 --json tagName,isPrerelease \
-              --jq '.[] | select(.isPrerelease) | .tagName | select(test("^canary-[0-9]+$")) | ltrimstr("canary-")' \
-              | sort -n
-          }
-          newest=$(canaries | tail -n1)
+          # Every canary release, draft or not: "<N> <isDraft>", by N.
+          list=$(gh release list --limit 1000 --json tagName,isPrerelease,isDraft \
+            --jq '.[] | select(.isPrerelease or .isDraft) | select(.tagName | test("^canary-[0-9]+$")) | "\(.tagName | ltrimstr("canary-")) \(.isDraft)"')
+          list=$(sort -n <<< "$list")
+          newest=$(awk '$2 == "false" { n = $1 } END { print n }' <<< "$list")
           if [ -n "$newest" ] && [ "$newest" -ge "$N" ]; then
             # A rerun of this build, or an older run finishing late: the
             # updater only moves forward, so do not publish behind it.
             echo "canary-$newest is already published; skipping canary-$N"
             exit 0
           fi
+          if grep -q "^$N true$" <<< "$list"; then
+            # A draft left by an interrupted run of this build.
+            gh release delete "canary-$N" --cleanup-tag --yes
+          fi
           notes=$(printf "Canary build %s from \`%s\` at %s.\n\nInstalls as **Flint Canary** (\`%s\`) beside the stable app and updates itself only to newer canary builds. Expect breakage.\n" \
             "$N" "$GITHUB_REF_NAME" "$GITHUB_SHA" "$CANARY_PACKAGE")
-          gh release create "canary-$N" apks/*.apk \
-            --target "$GITHUB_SHA" \
-            --prerelease \
-            --title "Flint Canary $VERSION" \
-            --notes "$notes"
+          create() {
+            gh release create "canary-$N" apks/*.apk --target "$1" --prerelease \
+              --title "Flint Canary $VERSION" --notes "$notes"
+          }
+          # GITHUB_TOKEN may not tag a commit whose workflow files differ from
+          # the default branch; such a canary is tagged on that branch instead,
+          # and the notes still name the commit it was built from.
+          if ! create "$GITHUB_SHA"; then
+            echo "::warning::could not tag $GITHUB_SHA; tagging the default branch"
+            gh release delete "canary-$N" --cleanup-tag --yes 2>/dev/null || true
+            create "${{ github.event.repository.default_branch }}"
+          fi
 
       - name: Prune old canaries
+        shell: bash
         run: |
-          gh release list --limit 1000 --json tagName,isPrerelease \
-            --jq '.[] | select(.isPrerelease) | .tagName | select(test("^canary-[0-9]+$")) | ltrimstr("canary-")' \
-            | sort -n | head -n "-$CANARY_KEEP" \
-            | while read -r old; do
-                echo "deleting canary-$old"
-                gh release delete "canary-$old" --cleanup-tag --yes
-              done
+          list=$(gh release list --limit 1000 --json tagName,isPrerelease,isDraft \
+            --jq '.[] | select(.isPrerelease and (.isDraft | not)) | .tagName | select(test("^canary-[0-9]+$")) | ltrimstr("canary-")')
+          sort -n <<< "$list" | head -n "-$CANARY_KEEP" | while read -r old; do
+            [ -n "$old" ] || continue
+            echo "deleting canary-$old"
+            gh release delete "canary-$old" --cleanup-tag --yes
+          done

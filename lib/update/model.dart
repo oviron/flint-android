@@ -334,7 +334,8 @@ final _canaryAssetRe = RegExp(
 bool isNewerOnChannel(UpdateChannel channel, String candidate, String current) {
   switch (channel) {
     case UpdateChannel.stable:
-      return isNewerVersion(candidate, current);
+      return canaryBuildNumber(candidate) == null &&
+          isNewerVersion(candidate, current);
     case UpdateChannel.canary:
       final a = canaryBuildNumber(candidate);
       final b = canaryBuildNumber(current);

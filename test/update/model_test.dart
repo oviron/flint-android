@@ -404,6 +404,10 @@ void main() {
       );
       expect(isNewerOnChannel(UpdateChannel.stable, '0.2.8', '0.2.7'), isTrue);
       expect(
+        isNewerOnChannel(UpdateChannel.stable, '0.2.8-canary.9', '0.2.7'),
+        isFalse,
+      );
+      expect(
         isNewerOnChannel(UpdateChannel.stable, '0.2.7-canary.9', '0.2.7'),
         isFalse,
       );

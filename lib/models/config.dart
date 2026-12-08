@@ -164,8 +164,11 @@ AccessControlProps? aclFromTunYaml(
     final seen = <String>{};
     final result = <String>[];
     for (final item in raw.whereType<String>()) {
-      final trimmed = item.trim();
+      var trimmed = item.trim();
       if (trimmed.isEmpty) continue;
+      // Another Flint build's sentinel (a profile carried over from stable)
+      // stands for this build, which the VPN service handles itself.
+      if (flintPackageNames.contains(trimmed)) trimmed = runningPackageName;
       if (seen.add(trimmed)) result.add(trimmed);
     }
     return List.unmodifiable(result);

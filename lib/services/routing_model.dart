@@ -721,14 +721,14 @@ String _write(RoutingModel m, String base) {
 
 // Whitelist fail-closed sentinel: kept in `include-package` when no app is routed
 // via VPN, because an absent key makes Android VpnService capture ALL apps. It is
-// the running app's own package (force-added natively anyway), set at startup, so
-// a canary or dev build never routes or excludes the stable app beside it.
-String routingOwnPackageSentinel = packageName;
+// the running app's own package (force-added natively anyway), so a canary or dev
+// build never routes or excludes the stable app beside it.
+String get routingOwnPackageSentinel => runningPackageName;
 
 // On read every Flint package is a sentinel, so a profile written by another
 // Flint build (stable, canary, dev) never shows that build as a user app.
 bool _isFlintSentinel(String pkg) =>
-    pkg == routingOwnPackageSentinel || flintPackageNames.contains(pkg);
+    pkg == runningPackageName || flintPackageNames.contains(pkg);
 
 // Each branch clears the unused package key, so a mode switch never leaves a stale list.
 String _writeTunnelPackages(RoutingModel m, String base) {

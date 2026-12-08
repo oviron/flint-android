@@ -18,6 +18,8 @@ const packageName = 'io.github.oviron.flint';
 const canaryPackageName = '$packageName.canary';
 // Every Flint build that can run on one device: stable, canary, local dev.
 const flintPackageNames = {packageName, canaryPackageName, '$packageName.dev'};
+// The package of this running build, set at startup from PackageInfo.
+String runningPackageName = packageName;
 final unixSocketPath = '/tmp/FlintSocket_${Random().nextInt(10000)}.sock';
 const helperPort = 47890;
 const maxTextScale = 1.4;

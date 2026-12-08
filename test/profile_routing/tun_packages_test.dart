@@ -1,3 +1,4 @@
+import 'package:flint/common/constant.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/config.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
@@ -34,6 +35,15 @@ void main() {
     expect(acl, isNotNull);
     expect(acl!.mode, AccessControlMode.rejectSelected);
     expect(acl.rejectList, contains('com.y'));
+  });
+
+  test("another Flint build's sentinel stands for the running build", () {
+    runningPackageName = 'io.github.oviron.flint.canary';
+    addTearDown(() => runningPackageName = 'io.github.oviron.flint');
+    const doc =
+        'tun:\n  enable: true\n  exclude-package:\n    - io.github.oviron.flint\n';
+    final acl = aclFromTunYaml(_asMap(doc));
+    expect(acl!.rejectList, ['io.github.oviron.flint.canary']);
   });
 
   test('empty list removes the exclude-package key', () {
