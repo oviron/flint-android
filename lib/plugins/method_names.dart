@@ -34,6 +34,7 @@ abstract final class NetworkRulesMethod {
   static const setEnabled = 'setEnabled';
   static const getStatus = 'getStatus';
   static const reevaluate = 'reevaluate';
+  static const resumeAutomation = 'resumeAutomation';
   // Inbound (Kotlin → Dart)
   static const statusChanged = 'statusChanged';
   static const switchProfile = 'switchProfile';

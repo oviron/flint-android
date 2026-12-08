@@ -103,7 +103,7 @@ final class LastNetworkRuleStatusProvider
 }
 
 String _$lastNetworkRuleStatusHash() =>
-    r'8abc2ae6497d999c1911a9f7fd8ef1a731c153dd';
+    r'591427f658bf1b3e30c84701e69664ec40a82d15';
 
 /// Latest decision + reason pushed by the resident service, for the editor's
 /// "current network -> decision" status line.
@@ -126,3 +126,50 @@ abstract class _$LastNetworkRuleStatus extends $Notifier<NetworkRuleStatus?> {
     element.handleValue(ref, created);
   }
 }
+
+/// What network rules are doing now, for Home and the rules page.
+
+@ProviderFor(networkRulesNow)
+const networkRulesNowProvider = NetworkRulesNowProvider._();
+
+/// What network rules are doing now, for Home and the rules page.
+
+final class NetworkRulesNowProvider
+    extends
+        $FunctionalProvider<NetworkRulesNow, NetworkRulesNow, NetworkRulesNow>
+    with $Provider<NetworkRulesNow> {
+  /// What network rules are doing now, for Home and the rules page.
+  const NetworkRulesNowProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'networkRulesNowProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$networkRulesNowHash();
+
+  @$internal
+  @override
+  $ProviderElement<NetworkRulesNow> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  NetworkRulesNow create(Ref ref) {
+    return networkRulesNow(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(NetworkRulesNow value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<NetworkRulesNow>(value),
+    );
+  }
+}
+
+String _$networkRulesNowHash() => r'97bab87365ef0d54455477cd4908aa7a0a4e5d4f';

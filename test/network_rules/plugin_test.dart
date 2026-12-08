@@ -1,22 +1,36 @@
 import 'package:flint/network_rules/engine.dart';
 import 'package:flint/network_rules/plugin.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('NetworkRulesPlugin.parseStatus', () {
-    test('wifi + start carries ssid, reason, overridden', () {
+    test('wifi + start carries ssid, reason, rule and override', () {
       final s = NetworkRulesPlugin.parseStatus(const {
         'type': 'WIFI',
         'ssid': 'Home',
         'decision': 'START',
         'reason': 'matched',
-        'overridden': true,
+        'ruleId': 4,
+        'override': 'VPN_OFF',
       });
       expect(s.snapshot.type.name, 'wifi');
       expect(s.snapshot.ssid, 'Home');
       expect(s.decision, NetworkDecision.start);
       expect(s.reason, 'matched');
+      expect(s.ruleId, 4);
+      expect(s.manualOverride, NetworkManualOverride.vpnOff);
       expect(s.overridden, true);
+    });
+
+    test('override direction maps each wire value', () {
+      NetworkManualOverride? parse(String? value) =>
+          NetworkRulesPlugin.parseStatus({'override': value}).manualOverride;
+      expect(parse('VPN_ON'), NetworkManualOverride.vpnOn);
+      expect(parse('VPN_OFF'), NetworkManualOverride.vpnOff);
+      expect(parse('PROFILE'), NetworkManualOverride.profile);
+      expect(parse(null), isNull);
+      expect(parse('FUTURE'), isNull);
     });
 
     test('cellular + stop', () {
@@ -44,6 +58,29 @@ void main() {
       expect(s.decision, NetworkDecision.leaveAsIs);
       expect(s.reason, '');
       expect(s.overridden, false);
+      expect(s.ruleId, isNull);
+      expect(s.manualOverride, isNull);
+    });
+  });
+
+  group('NetworkRulesPlugin.resumeAutomation', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    const channel = MethodChannel('io.github.oviron.flint/network_rules');
+
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+    });
+
+    test('asks the resident service to resume automation', () async {
+      final calls = <String>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            calls.add(call.method);
+            return true;
+          });
+      await const NetworkRulesPlugin().resumeAutomation();
+      expect(calls, ['resumeAutomation']);
     });
   });
 }

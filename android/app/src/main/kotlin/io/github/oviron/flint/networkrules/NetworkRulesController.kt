@@ -8,6 +8,7 @@ import io.github.oviron.flint.State
 import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.appliedProfileId
 import io.github.oviron.flint.saveAppliedProfileId
+import io.github.oviron.flint.common.networkrules.ManualOverride
 import io.github.oviron.flint.common.networkrules.NetworkDecision
 import io.github.oviron.flint.common.networkrules.NetworkResolution
 import io.github.oviron.flint.common.networkrules.NetworkRulesCodec
@@ -15,6 +16,8 @@ import io.github.oviron.flint.common.networkrules.NetworkRulesEngine
 import io.github.oviron.flint.common.networkrules.NetworkRuleType
 import io.github.oviron.flint.common.networkrules.actuation
 import io.github.oviron.flint.common.networkrules.decideManualSwitch
+import io.github.oviron.flint.common.networkrules.engineDesire
+import io.github.oviron.flint.common.networkrules.overrideAfterManualToggle
 import io.github.oviron.flint.common.networkrules.rebaseOnNetworkChange
 import io.github.oviron.flint.common.networkrules.NetworkSnapshot
 import io.github.oviron.flint.common.networkrules.RulesMirror
@@ -31,18 +34,23 @@ import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
 
+// [decision] is what the rules want, applied unless [override] is set; [ruleId]
+// is the matched rule, null when the default action applies.
 data class NetworkRulesStatus(
     val type: NetworkRuleType,
     val ssid: String?,
     val decision: NetworkDecision,
     val reason: String,
-    val overridden: Boolean,
+    val ruleId: Int?,
+    val override: ManualOverride?,
 )
 
 // The brain: reads the rules mirror, computes the decision for the current
 // network and actuates the VPN through the same headless seam the boot path
 // uses (State.handleStart/StopServiceAction, serialised by State.runLock).
-// Manual toggles win until the network actually changes (keyed by networkKey).
+// A manual toggle against the rules, either way, or a manual profile pick wins
+// until the network actually changes (keyed by networkKey) or the person
+// resumes automation.
 object NetworkRulesController {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -55,8 +63,10 @@ object NetworkRulesController {
     private var runStateJob: Job? = null
 
     private var currentKey: Long = NO_NETWORK
-    private var overriddenKey: Long? = null
-    private var lastEngineDesired: Boolean? = null
+    // Belongs to currentKey; cleared when the network changes.
+    private var manualOverride: ManualOverride? = null
+    // What the engine wants on the current network; null = leave as is.
+    private var engineDesired: Boolean? = null
     // The profile the engine last applied via the FOREGROUND path; null after a
     // headless apply (Dart's activeProfileId is then stale and unattributable).
     // Manual-switch detection only arms while this is non-null.
@@ -101,8 +111,8 @@ object NetworkRulesController {
     }
 
     private fun mutexReset() {
-        overriddenKey = null
-        lastEngineDesired = null
+        manualOverride = null
+        engineDesired = null
         lastEngineProfileId = null
         currentKey = NO_NETWORK
     }
@@ -114,16 +124,30 @@ object NetworkRulesController {
         scope.launch { onSnapshot(snapshot, lastSnapshotKey) }
     }
 
+    // "Resume automation": drop the manual override on this network and apply
+    // the rules again.
+    fun resumeAutomation() {
+        scope.launch {
+            mutex.withLock {
+                manualOverride = null
+                // Forget the manual profile pick too, or detection would pin it
+                // again at once; the next foreground apply re-arms it.
+                lastEngineProfileId = null
+            }
+            val snapshot = lastSnapshot ?: return@launch
+            onSnapshot(snapshot, lastSnapshotKey)
+        }
+    }
+
     private suspend fun onSnapshot(snapshot: NetworkSnapshot, key: Long) {
         lastSnapshot = snapshot
         lastSnapshotKey = key
         val resolution: NetworkResolution
-        val reason: String
-        val overridden: Boolean
+        val override: ManualOverride?
         mutex.withLock {
             val mirror = readMirror()
             if (key != currentKey) {
-                overriddenKey = null
+                manualOverride = null
                 currentKey = key
                 lastEngineProfileId = rebaseOnNetworkChange(
                     lastEngineProfileId,
@@ -133,6 +157,7 @@ object NetworkRulesController {
                 )
             }
             resolution = NetworkRulesEngine.resolveFull(mirror, snapshot)
+            engineDesired = engineDesire(resolution.decision)
             // A foreground-applied profile is echoed back as activeProfileId; a
             // divergence (outside the guard window) is the user switching by
             // hand -> pin this network so the engine stops fighting on it.
@@ -142,19 +167,25 @@ object NetworkRulesController {
                 engineGuardUntil,
                 SystemClock.elapsedRealtime(),
             )
-            if (manualProfile != null) {
-                overriddenKey = key
+            if (manualProfile != null && manualOverride == null) {
+                manualOverride = ManualOverride.PROFILE
             }
-            reason = buildReason(mirror, snapshot, resolution.decision)
-            overridden = overriddenKey == key
+            override = manualOverride
         }
         publish(
-            NetworkRulesStatus(snapshot.type, snapshot.ssid, resolution.decision, reason, overridden),
+            NetworkRulesStatus(
+                snapshot.type,
+                snapshot.ssid,
+                resolution.decision,
+                buildReason(snapshot, resolution),
+                resolution.ruleId,
+                override,
+            ),
         )
-        if (!overridden) actuate(resolution)
+        if (override == null) actuate(resolution)
     }
 
-    // Sets lastEngineDesired + the guard window atomically under the mutex, then
+    // Sets the guard window atomically under the mutex, then
     // performs the (suspending) State call OUTSIDE the lock so we never hold our
     // mutex across State.runLock. The emission that results lands inside the
     // guard window and is classified as engine-initiated, not a manual toggle.
@@ -167,11 +198,6 @@ object NetworkRulesController {
             ?.takeIf { running || resolution.decision == NetworkDecision.START }
         var startAction: (suspend () -> Unit)? = null
         mutex.withLock {
-            when (resolution.decision) {
-                NetworkDecision.START -> lastEngineDesired = true
-                NetworkDecision.STOP -> lastEngineDesired = false
-                NetworkDecision.LEAVE_AS_IS -> Unit
-            }
             startAction = when (actuation(resolution.decision, running, runState == RunState.PENDING)) {
                 NetworkDecision.START -> State::handleStartServiceAction
                 NetworkDecision.STOP -> State::handleStopServiceAction
@@ -307,19 +333,21 @@ object NetworkRulesController {
         }
     }
 
-    // A run-state flip outside the engine's own guard window AND differing from
-    // what the engine last asked for is a manual toggle; record it so the engine
-    // stops fighting the user on this network. Guard read + override write are
-    // under the mutex so they are atomic w.r.t. actuate().
+    // A run-state flip outside the engine's own guard window is manual: against
+    // what the engine wants it overrides the rules on this network, back to it
+    // it hands the tunnel back (overrideAfterManualToggle). Guard read +
+    // override write are under the mutex so they are atomic w.r.t. actuate().
     private suspend fun onRunStateChanged(state: RunState) {
         if (state == RunState.PENDING) return
         val running = state == RunState.START
-        mutex.withLock {
-            if (SystemClock.elapsedRealtime() < engineGuardUntil) return@withLock
-            if (running != lastEngineDesired) {
-                overriddenKey = currentKey
-            }
+        val changed = mutex.withLock {
+            if (SystemClock.elapsedRealtime() < engineGuardUntil) return@withLock null
+            val next = overrideAfterManualToggle(manualOverride, running, engineDesired)
+            if (next == manualOverride) return@withLock null
+            manualOverride = next
+            status?.copy(override = next)
         }
+        changed?.let { publish(it) }
     }
 
     private fun readMirror(): RulesMirror {
@@ -333,17 +361,13 @@ object NetworkRulesController {
         }
     }
 
-    private fun buildReason(
-        mirror: RulesMirror,
-        snapshot: NetworkSnapshot,
-        decision: NetworkDecision,
-    ): String {
-        val matched = NetworkRulesEngine.evaluate(mirror.rules, snapshot, mirror.activeProfileId)
+    private fun buildReason(snapshot: NetworkSnapshot, resolution: NetworkResolution): String {
         val where = describe(snapshot)
-        return if (matched != null) {
-            "rule matched on $where -> ${decision.name}"
+        val decision = resolution.decision.name
+        return if (resolution.ruleId != null) {
+            "rule ${resolution.ruleId} matched on $where -> $decision"
         } else {
-            "no rule on $where -> default ${decision.name}"
+            "no rule on $where -> default $decision"
         }
     }
 
