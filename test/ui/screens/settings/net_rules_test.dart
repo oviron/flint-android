@@ -188,7 +188,7 @@ void main() {
       tester,
     ) async {
       await pump(tester);
-      await tester.tap(find.textContaining('Rule 1', findRichText: true).first);
+      await tester.tap(find.textContaining('Rule 1 · ', findRichText: true));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Leave as is').last);
       await tester.pumpAndSettle();
