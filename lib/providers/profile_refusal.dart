@@ -96,7 +96,13 @@ final profileSwitchGuardProvider = Provider<ProfileSwitchGuard>(
 
 /// The last apply's result, for a screen that waits on a profile it
 /// selected.
-typedef ProfileApplyResult = ({int? profileId, String? failure});
+/// [unanswered]: the core did not reply, which says nothing about the
+/// profile.
+typedef ProfileApplyResult = ({
+  int? profileId,
+  String? failure,
+  bool unanswered,
+});
 
 class ProfileApplyResults extends Notifier<ProfileApplyResult?> {
   @override

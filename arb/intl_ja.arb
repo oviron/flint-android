@@ -1049,5 +1049,14 @@
   "homeStepRunning": "実行中",
   "homeStepDone": "完了",
   "homeStepFailed": "失敗",
-  "homeNoGroupsToPick": "選べるグループがありません"
+  "homeNoGroupsToPick": "選べるグループがありません",
+  "homeErrNoReplyTitle": "コアが応答しません — プロファイルは保存済み",
+  "homeErrNoReplyText": "コアが再び応答したら再試行してください。",
+  "homeStepNotApplied": "未適用",
+  "homeErrCheckTextPort": "プロキシポートは稼働していますが、{name} が応答しませんでした。プロファイルは保存済みなので、後で再試行できます。",
+  "@homeErrCheckTextPort": {
+    "placeholders": {
+      "name": {}
+    }
+  }
 }

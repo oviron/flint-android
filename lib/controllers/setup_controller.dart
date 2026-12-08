@@ -181,6 +181,7 @@ extension SetupControllerExt on AppController {
           _ref.read(profileApplyResultProvider.notifier).put((
             profileId: attempted,
             failure: failure,
+            unanswered: failure == coreNoReply,
           ));
           return _ref
               .read(profileSwitchGuardProvider)

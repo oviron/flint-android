@@ -138,6 +138,8 @@ void main() {
     expect(find.text('Туннель включён · 00:00:41'), findsOneWidget);
     expect(find.text('Интернет через VPN не работает'), findsOneWidget);
     expect(find.text('Сервер qde-xhttp-2053 не ответил.'), findsOneWidget);
+    // The card speaks of this check, not of an older latency.
+    expect(find.text('таймаут'), findsOneWidget);
     expect(find.text('Повторить'), findsOneWidget);
     expect(find.text('Диагностика'), findsOneWidget);
   });
@@ -444,6 +446,52 @@ void main() {
       expect(find.text('только порт'), findsOneWidget);
       expect(find.text('Интернет через прокси'), findsOneWidget);
       expect(find.text('Интернет через VPN'), findsNothing);
+    });
+
+    testWidgets('a core that did not answer keeps the profile', (tester) async {
+      await pumpHome(
+        tester,
+        const HomeView(),
+        overrides: [
+          ...homeOverrides(profiles: const []),
+          onboardingProvider.overrideWith(
+            () => _FixedOnboarding(
+              const OnboardingState(
+                active: true,
+                error: OnboardingError.noReply,
+                steps: {OnboardingStep.link: OnboardingStepState.failed},
+              ),
+            ),
+          ),
+        ],
+      );
+      expect(find.text('Ядро не ответило — профиль сохранён'), findsOneWidget);
+      expect(find.text('Повторить'), findsOneWidget);
+      expect(find.text('Позже'), findsOneWidget);
+    });
+
+    testWidgets('a failed port-only check does not speak of a tunnel', (
+      tester,
+    ) async {
+      await pumpHome(
+        tester,
+        const HomeView(),
+        overrides: [
+          ...homeOverrides(profiles: const []),
+          onboardingProvider.overrideWith(
+            () => _FixedOnboarding(
+              const OnboardingState(
+                active: true,
+                portOnly: true,
+                serverName: 'qde-xhttp',
+                error: OnboardingError.check,
+              ),
+            ),
+          ),
+        ],
+      );
+      expect(text('Туннель поднялся'), findsNothing);
+      expect(text('Прокси-порт работает'), findsOneWidget);
     });
 
     for (final (error, title, action) in [

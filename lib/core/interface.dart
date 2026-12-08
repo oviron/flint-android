@@ -6,6 +6,9 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flutter/foundation.dart';
 
+/// setupConfig's answer when the core did not reply at all.
+const coreNoReply = 'No reply from the core';
+
 mixin CoreInterface {
   Future<bool> init(InitParams params);
 
@@ -198,14 +201,15 @@ abstract class CoreHandlerInterface with CoreInterface {
     return res ?? Result.success({});
   }
 
-  // No reply leaves it unknown which config the core is on, so it is not a success.
+  // No reply leaves it unknown which config the core is on, so it is not a
+  // success; [coreNoReply] tells it from a refusal of the config.
   @override
   Future<String> setupConfig(SetupParams setupParams) async {
     return await _invoke<String>(
           method: ActionMethod.setupConfig,
           data: json.encode(setupParams),
         ) ??
-        'No reply from the core';
+        coreNoReply;
   }
 
   @override

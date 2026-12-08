@@ -1049,5 +1049,14 @@
   "homeStepRunning": "in progress",
   "homeStepDone": "done",
   "homeStepFailed": "failed",
-  "homeNoGroupsToPick": "no groups to pick from"
+  "homeNoGroupsToPick": "no groups to pick from",
+  "homeErrNoReplyTitle": "The core didn't answer — the profile is saved",
+  "homeErrNoReplyText": "Retry once the core answers again.",
+  "homeStepNotApplied": "not applied",
+  "homeErrCheckTextPort": "The proxy port is working, but {name} didn't answer. The profile is saved; you can retry later.",
+  "@homeErrCheckTextPort": {
+    "placeholders": {
+      "name": {}
+    }
+  }
 }

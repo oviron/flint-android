@@ -270,7 +270,13 @@ class _Failed extends ConsumerWidget {
       ),
       OnboardingError.check => (
         l10n.homeErrCheckTitle,
-        l10n.homeErrCheckText(name),
+        state.portOnly
+            ? l10n.homeErrCheckTextPort(name)
+            : l10n.homeErrCheckText(name),
+      ),
+      OnboardingError.noReply => (
+        l10n.homeErrNoReplyTitle,
+        l10n.homeErrNoReplyText,
       ),
     };
     final later = IskraButton.text(
@@ -298,6 +304,16 @@ class _Failed extends ConsumerWidget {
         IskraButton.primary(
           label: l10n.homeAllow,
           icon: IskraIcons.shield,
+          large: true,
+          expand: true,
+          onPressed: () => unawaited(flow.retry()),
+        ),
+        later,
+      ],
+      OnboardingError.noReply => [
+        IskraButton.primary(
+          label: l10n.homeRetry,
+          icon: IskraIcons.refresh,
           large: true,
           expand: true,
           onPressed: () => unawaited(flow.retry()),
@@ -389,7 +405,9 @@ class OnboardingSteps extends StatelessWidget {
       return switch ((step, s)) {
         (OnboardingStep.link, OnboardingStepState.ok) => state.linkValue,
         (OnboardingStep.link, OnboardingStepState.failed) =>
-          l10n.homeStepLinkFailed,
+          state.error == OnboardingError.noReply
+              ? l10n.homeStepNotApplied
+              : l10n.homeStepLinkFailed,
         (OnboardingStep.permission, OnboardingStepState.ok) =>
           state.portOnly ? l10n.homeStepNotNeeded : l10n.homeStepGranted,
         (OnboardingStep.permission, OnboardingStepState.failed) =>

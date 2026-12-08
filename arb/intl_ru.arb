@@ -1049,5 +1049,14 @@
   "homeStepRunning": "выполняется",
   "homeStepDone": "готово",
   "homeStepFailed": "ошибка",
-  "homeNoGroupsToPick": "нет групп для выбора"
+  "homeNoGroupsToPick": "нет групп для выбора",
+  "homeErrNoReplyTitle": "Ядро не ответило — профиль сохранён",
+  "homeErrNoReplyText": "Повторите, когда ядро снова ответит.",
+  "homeStepNotApplied": "не применён",
+  "homeErrCheckTextPort": "Прокси-порт работает, но {name} не ответил. Профиль сохранён, повторить можно и позже.",
+  "@homeErrCheckTextPort": {
+    "placeholders": {
+      "name": {}
+    }
+  }
 }

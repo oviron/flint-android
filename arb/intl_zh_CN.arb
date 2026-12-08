@@ -1049,5 +1049,14 @@
   "homeStepRunning": "进行中",
   "homeStepDone": "完成",
   "homeStepFailed": "失败",
-  "homeNoGroupsToPick": "没有可选的分组"
+  "homeNoGroupsToPick": "没有可选的分组",
+  "homeErrNoReplyTitle": "内核未响应 — 配置已保存",
+  "homeErrNoReplyText": "内核恢复响应后请重试。",
+  "homeStepNotApplied": "未应用",
+  "homeErrCheckTextPort": "代理端口在运行，但 {name} 没有响应。配置已保存，可以稍后重试。",
+  "@homeErrCheckTextPort": {
+    "placeholders": {
+      "name": {}
+    }
+  }
 }

@@ -29,6 +29,10 @@ enum OnboardingError {
 
   /// The tunnel is up but no page loads → «Повторить», «Диагностика».
   check,
+
+  /// The core did not answer while applying; the profile is kept →
+  /// «Повторить».
+  noReply,
 }
 
 class OnboardingState {
@@ -107,10 +111,10 @@ abstract class OnboardingPort {
   /// A file goes to the core as it is: the text recognisers are for links.
   Future<Profile> importFile(Uint8List bytes, String name);
 
-  /// Makes [profile] the current one and waits for the core to apply it.
-  /// Returns why it did not, after removing the refused profile; null when
-  /// it applied.
-  Future<String?> activate(Profile profile);
+  /// Makes [profile] the current one (or applies it again) and waits for
+  /// the core. A refused profile is removed; one the core did not answer for
+  /// is kept.
+  Future<Activation> activate(Profile profile);
 
   TunnelControl get tunnel;
 
@@ -137,18 +141,28 @@ class _AppOnboardingPort implements OnboardingPort {
       appController.importProfileFile(bytes, name);
 
   @override
-  Future<String?> activate(Profile profile) async {
+  Future<Activation> activate(Profile profile) async {
     // Selecting the profile applies it (fullSetup); wait for that apply
-    // instead of running a second one.
-    final applied = Completer<String?>();
+    // instead of running a second one. Already selected (a retry), it is
+    // applied again directly.
+    final applied = Completer<({String? failure, bool unanswered})>();
     final sub = _ref.listen(profileApplyResultProvider, (_, next) {
       if (next != null && next.profileId == profile.id) {
-        if (!applied.isCompleted) applied.complete(next.failure);
+        if (!applied.isCompleted) {
+          applied.complete((
+            failure: next.failure,
+            unanswered: next.unanswered,
+          ));
+        }
       }
     });
     try {
-      appController.putProfile(profile);
-      _ref.read(currentProfileIdProvider.notifier).value = profile.id;
+      if (_ref.read(currentProfileIdProvider) == profile.id) {
+        unawaited(appController.applyProfile(force: true));
+      } else {
+        appController.putProfile(profile);
+        _ref.read(currentProfileIdProvider.notifier).value = profile.id;
+      }
       return await settleImported(
         applied: applied.future,
         wait: _applyWait,
@@ -172,25 +186,33 @@ class _AppOnboardingPort implements OnboardingPort {
   }
 }
 
-/// Waits for the core's verdict on an imported profile. A refusal removes
-/// it; a wait that runs out only says so, since the apply may still finish
-/// and the profile must not be deleted under it.
-Future<String?> settleImported({
-  required Future<String?> applied,
+/// How an imported profile's apply ended: [failure] null when the core
+/// took it; [kept] when it failed without the profile being at fault.
+class Activation {
+  final String? failure;
+  final bool kept;
+
+  const Activation(this.failure, {this.kept = false});
+}
+
+/// Waits for the core's verdict on an imported profile. Only a refusal
+/// removes it. A wait that runs out, or a core that did not reply, keeps
+/// the saved and validated profile, to be applied again.
+Future<Activation> settleImported({
+  required Future<({String? failure, bool unanswered})> applied,
   required Duration wait,
   required Future<void> Function() discard,
   required String timeoutReason,
 }) async {
-  var timedOut = false;
-  final failure = await applied.timeout(
+  final result = await applied.timeout(
     wait,
-    onTimeout: () {
-      timedOut = true;
-      return timeoutReason;
-    },
+    onTimeout: () => (failure: timeoutReason, unanswered: true),
   );
-  if (failure != null && !timedOut) await discard();
-  return failure;
+  final failure = result.failure;
+  if (failure == null) return const Activation(null);
+  if (result.unanswered) return Activation(failure, kept: true);
+  await discard();
+  return Activation(failure);
 }
 
 /// «vless · qde-xhttp» for a share link, «https · host» for a subscription.
@@ -214,6 +236,9 @@ class Onboarding extends Notifier<OnboardingState> {
   // (or a cancel) is dropped instead of overwriting it.
   int _run = 0;
   bool _ownsStart = false;
+
+  // The imported profile, to apply again after the core did not answer.
+  Profile? _kept;
 
   @override
   OnboardingState build() => const OnboardingState();
@@ -276,13 +301,19 @@ class Onboarding extends Notifier<OnboardingState> {
     );
     // The step stays running until the core has taken the profile: a
     // config it refuses is the link's failure, not the tunnel's.
-    final refused = await _port.activate(profile);
+    _kept = profile;
+    await _apply(run, profile);
+  }
+
+  Future<void> _apply(int run, Profile profile) async {
+    final activation = await _port.activate(profile);
     if (run != _run) return;
-    if (refused != null) {
+    final failure = activation.failure;
+    if (failure != null) {
       state = state.copyWith(
         steps: {OnboardingStep.link: OnboardingStepState.failed},
-        error: OnboardingError.link,
-        reason: refused,
+        error: activation.kept ? OnboardingError.noReply : OnboardingError.link,
+        reason: failure,
       );
       return;
     }
@@ -343,7 +374,13 @@ class Onboarding extends Notifier<OnboardingState> {
   Future<void> retry() async {
     if (!state.active || state.busy) return;
     final run = ++_run;
-    if (state.error == OnboardingError.check && _port.tunnel.isStart) {
+    final kept = _kept;
+    if (state.error == OnboardingError.noReply && kept != null) {
+      state = state.copyWith(
+        steps: {OnboardingStep.link: OnboardingStepState.running},
+      );
+      await _apply(run, kept);
+    } else if (state.error == OnboardingError.check && _port.tunnel.isStart) {
       await _verify(run);
     } else {
       await _connect(run);

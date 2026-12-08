@@ -60,10 +60,16 @@ class _FakePort implements OnboardingPort {
     return Profile.normal(label: name);
   }
 
+  bool activateKept = false;
+  int activations = 0;
+
   @override
-  Future<String?> activate(Profile profile) async {
+  Future<Activation> activate(Profile profile) async {
     activated = profile;
-    return activateFailure;
+    activations++;
+    final failure = activateFailure;
+    activateFailure = null;
+    return Activation(failure, kept: activateKept);
   }
 
   @override
@@ -267,30 +273,61 @@ void main() {
   group('waiting for the apply', () {
     test('a refusal removes the imported profile', () async {
       var discarded = 0;
-      final failure = await settleImported(
-        applied: Future.value('bad key'),
+      final result = await settleImported(
+        applied: Future.value((failure: 'bad key', unanswered: false)),
         wait: const Duration(seconds: 1),
         discard: () async => discarded++,
         timeoutReason: 'late',
       );
-      expect(failure, 'bad key');
+      expect(result.failure, 'bad key');
+      expect(result.kept, isFalse);
       expect(discarded, 1);
     });
 
     test('a timeout keeps the profile the core is still applying', () async {
       var discarded = 0;
-      final applied = Completer<String?>();
-      final failure = await settleImported(
+      final applied = Completer<({String? failure, bool unanswered})>();
+      final result = await settleImported(
         applied: applied.future,
         wait: const Duration(milliseconds: 10),
         discard: () async => discarded++,
         timeoutReason: 'late',
       );
-      applied.complete(null);
-      expect(failure, 'late');
+      applied.complete((failure: null, unanswered: false));
+      expect(result.failure, 'late');
+      expect(result.kept, isTrue);
+      expect(discarded, 0);
+    });
+
+    // The core stopping answering is not the profile's fault: it was saved
+    // and validated, and is applied again once the core answers.
+    test('no reply from the core keeps the saved profile', () async {
+      var discarded = 0;
+      final result = await settleImported(
+        applied: Future.value((failure: 'No reply', unanswered: true)),
+        wait: const Duration(seconds: 1),
+        discard: () async => discarded++,
+        timeoutReason: 'late',
+      );
+      expect(result.kept, isTrue);
       expect(discarded, 0);
     });
   });
+
+  test(
+    'a core that did not answer offers to apply the kept profile again',
+    () async {
+      port
+        ..activateFailure = 'No reply from the core'
+        ..activateKept = true;
+      await flow().submit(_link);
+      expect(state().error, OnboardingError.noReply);
+      expect(port.tunnel.starts, 0);
+      await flow().retry();
+      expect(port.activations, 2);
+      expect(state().active, isFalse);
+    },
+  );
 
   test('describes a subscription by its host', () {
     final d = describeImported(
@@ -356,7 +393,8 @@ class _SlowPort extends _FakePort {
   _SlowPort(this.applied);
 
   @override
-  Future<String?> activate(Profile profile) => applied.future;
+  Future<Activation> activate(Profile profile) =>
+      applied.future.then(Activation.new);
 }
 
 /// Applies at once until [gate] is set, then waits for it.
@@ -364,6 +402,6 @@ class _GatedPort extends _FakePort {
   Completer<String?>? gate;
 
   @override
-  Future<String?> activate(Profile profile) =>
-      gate?.future ?? Future.value(null);
+  Future<Activation> activate(Profile profile) =>
+      (gate?.future ?? Future.value(null)).then(Activation.new);
 }

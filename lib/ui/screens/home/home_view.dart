@@ -117,6 +117,8 @@ class _Facts {
 
   const _Facts(this.tunnel, this.check, this.coreFailed, this.reason);
 
+  bool get checkFailed => tunnel == HomeTunnel.on && check == HomeCheck.failed;
+
   static _Facts watch(WidgetRef ref) {
     final isStart = ref.watch(isStartProvider);
     final tunnel = homeTunnel(
@@ -586,7 +588,10 @@ class _ServerCard extends ConsumerWidget {
           leadingFlag(server.name) ??
           (checked ? countryCodeToEmoji(info.countryCode) : null),
       route: server.route,
-      latency: ref.watch(homeServerLatencyProvider),
+      // A failed check through the tunnel is this server's latest word.
+      latency: _Facts.watch(ref).checkFailed
+          ? const IskraLatency.timeout()
+          : ref.watch(homeServerLatencyProvider),
       onTap: open,
     );
   }

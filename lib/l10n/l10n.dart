@@ -7511,6 +7511,46 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `The core didn't answer — the profile is saved`
+  String get homeErrNoReplyTitle {
+    return Intl.message(
+      'The core didn\'t answer — the profile is saved',
+      name: 'homeErrNoReplyTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Retry once the core answers again.`
+  String get homeErrNoReplyText {
+    return Intl.message(
+      'Retry once the core answers again.',
+      name: 'homeErrNoReplyText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `not applied`
+  String get homeStepNotApplied {
+    return Intl.message(
+      'not applied',
+      name: 'homeStepNotApplied',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The proxy port is working, but {name} didn't answer. The profile is saved; you can retry later.`
+  String homeErrCheckTextPort(Object name) {
+    return Intl.message(
+      'The proxy port is working, but $name didn\'t answer. The profile is saved; you can retry later.',
+      name: 'homeErrCheckTextPort',
+      desc: '',
+      args: [name],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {
