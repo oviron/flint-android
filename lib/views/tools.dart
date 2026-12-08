@@ -13,6 +13,7 @@ import 'package:flint/views/config/network.dart';
 import 'package:flint/views/config/rules.dart';
 import 'package:flint/views/config/scripts.dart';
 import 'package:flint/views/privacy.dart';
+import 'package:flint/views/profiles/profiles.dart';
 import 'package:flint/views/resources.dart';
 import 'package:flint/views/setting/library_version.dart';
 import 'package:flint/views/setting/logging.dart';
@@ -106,6 +107,8 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       ),
     );
     final items = [
+      const _ProfilesItem(),
+      const Divider(height: 0),
       ..._appearanceSection(),
       ..._connectionSection(),
       ..._engineSection(),
@@ -140,6 +143,20 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         itemBuilder: (_, index) => items[index],
         padding: const EdgeInsets.only(bottom: 20),
       ),
+    );
+  }
+}
+
+// Profiles left the bottom bar; until Settings is rebuilt they open here.
+class _ProfilesItem extends StatelessWidget {
+  const _ProfilesItem();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListItem.open(
+      leading: const Icon(Icons.folder),
+      title: Text(context.appLocalizations.profiles),
+      delegate: const OpenDelegate(widget: ProfilesView()),
     );
   }
 }

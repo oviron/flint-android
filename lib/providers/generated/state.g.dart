@@ -97,7 +97,7 @@ final class NavigationItemsStateProvider
 }
 
 String _$navigationItemsStateHash() =>
-    r'd7041d75d5440fa61d60e5e27aeb4eaa3e91f557';
+    r'2787cffdc7b057fcc3f57945c3bd02a607879061';
 
 @ProviderFor(currentNavigationItemsState)
 const currentNavigationItemsStateProvider =
@@ -146,7 +146,7 @@ final class CurrentNavigationItemsStateProvider
 }
 
 String _$currentNavigationItemsStateHash() =>
-    r'76b1dca8b7b1c893c386db336b2895e0e3f72737';
+    r'953873ab13c1d11ff3c9b17ab548a580fdb184cb';
 
 @ProviderFor(updateParams)
 const updateParamsProvider = UpdateParamsProvider._();

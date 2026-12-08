@@ -11,13 +11,21 @@ import 'profiles/profiles.dart';
 import 'proxies/proxies.dart';
 import 'tools.dart';
 
+/// The tabs of the bottom bar, in order: Home, Servers, Settings. Every other
+/// page is pushed over them.
+const homeTabs = [PageLabel.dashboard, PageLabel.proxies, PageLabel.tools];
+
+/// The page to push for [label]; null for a tab, which switches in place,
+/// and for a page that is hidden.
+NavigationItem? pushedPageFor(List<NavigationItem> items, PageLabel label) {
+  if (homeTabs.contains(label)) return null;
+  return items.where((item) => item.label == label && item.visible).firstOrNull;
+}
+
 class Navigation {
   static Navigation? _instance;
 
-  List<NavigationItem> getItems({
-    bool inAppLogsEnabled = false,
-    bool hasProxies = false,
-  }) {
+  List<NavigationItem> getItems({bool inAppLogsEnabled = false}) {
     return [
       NavigationItem(
         keep: false,
@@ -31,7 +39,6 @@ class Navigation {
         label: PageLabel.proxies,
         builder: (_) =>
             const ProxiesView(key: GlobalObjectKey(PageLabel.proxies)),
-        visible: hasProxies,
       ),
       NavigationItem(
         icon: const Icon(Icons.folder),
