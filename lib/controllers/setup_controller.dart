@@ -424,8 +424,7 @@ extension SetupControllerExt on AppController {
     final path = (entry['path'] ?? spec.path)?.toString();
     if (path == null) return null;
 
-    final xray = spec.raw['xray'];
-    final grouped = xray is Map && '${xray['groups'] ?? ''}' == 'by-remark';
+    final grouped = splitsByRemark(spec);
 
     final base = <String, String>{};
     final rawHeader = spec.raw['header'];

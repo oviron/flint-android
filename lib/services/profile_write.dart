@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flint/common/file.dart';
 import 'package:flint/common/provider_cache.dart';
+import 'package:flint/enum/enum.dart';
+import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/target_validation.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 
@@ -84,15 +86,68 @@ Future<String?> writeProfileFile({
   }
 }
 
-// The rule targets the config does not define, as the core would report
-// them. The core itself looks only once it has let go of the config it runs.
-List<String> danglingTargetsIn(String config) {
+// What the rules of [config] refer to and it does not define, as the core
+// would report it. The core itself looks only once it has let go of the
+// config it runs.
+//
+// A subscription split by its remarks brings groups of its own when it is
+// converted: with one in the profile ([splits]) what seems missing is looked
+// for again after [convert].
+Future<List<String>> missingInConfig(
+  Map<String, dynamic> config, {
+  required Future<String> Function(Map<String, dynamic>) encode,
+  required bool splits,
+  required Future<void> Function(Map<String, dynamic>) convert,
+}) async {
+  final missing = _missingIn(await encode(config));
+  if (missing.isEmpty || !splits) return missing;
+  await convert(config);
+  return _missingIn(await encode(config));
+}
+
+List<String> _missingIn(String config) {
   final doc = ProfileRulesDocument(config);
-  return [
-    for (final target in danglingTargets([
-      ...doc.rules,
-      for (final rules in doc.subRules.values) ...rules,
-    ], configTargets(config)))
-      'proxy [$target] not found',
+  final rules = [
+    ...doc.rules,
+    for (final rules in doc.subRules.values) ...rules,
   ];
+  final lists = doc.ruleProviders.keys.toSet();
+  return [
+    for (final target in danglingTargets(rules, configTargets(config)))
+      'proxy [$target] not found',
+    for (final list in {...rules.expand(_listsOf)}.difference(lists))
+      'rule set [$list] not found',
+  ];
+}
+
+Iterable<String> _listsOf(RoutingRule r) => switch (r) {
+  TypedRule(action: RuleAction.RULE_SET, :final value) => [value],
+  SubRuleRoute(action: RuleAction.RULE_SET, :final params) => [
+    params.split(',').first,
+  ],
+  LogicalRule(:final clauses) => [
+    for (final c in clauses)
+      if (c.action == RuleAction.RULE_SET) c.params.split(',').first,
+  ],
+  _ => const [],
+};
+
+// Has the core run a profile with [setup] and returns why it does not, or
+// null. Whether it ran before makes no difference.
+Future<String?> runOnCore(
+  int profileId, {
+  required Future<void> Function() setup,
+  required int? Function() currentId,
+  required Future<int?> Function() appliedId,
+  required String geoRefusal,
+}) async {
+  try {
+    await setup();
+  } catch (e) {
+    return '$e';
+  }
+  // Another profile was picked meanwhile; that one is not this edit's.
+  if (currentId() != profileId) return null;
+  // Setup passes over a geo database error, with the core on its defaults.
+  return await appliedId() == profileId ? null : geoRefusal;
 }

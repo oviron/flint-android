@@ -1,6 +1,9 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flint/common/provider_cache.dart';
+import 'package:flint/ingest/xray.dart';
+import 'package:flint/profile_routing/provider_spec.dart';
 import 'package:flint/services/profile_write.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -195,39 +198,176 @@ void main() {
     expect(legacy.existsSync(), isFalse);
   });
 
-  group('rule targets', () {
-    String config(String rules, [String rest = '']) =>
-        'proxies: [{name: 7, type: direct}]\n'
-        'proxy-groups: [{name: PROXY, type: select, proxies: [DIRECT]}]\n'
-        '$rest'
-        'rules:\n$rules';
+  group('what the rules refer to', () {
+    Map<String, dynamic> config(
+      List<String> rules, [
+      Map<String, List<String>> scenarios = const {},
+    ]) => {
+      'proxies': [
+        {'name': 7, 'type': 'direct'},
+      ],
+      'proxy-groups': [
+        {
+          'name': 'PROXY',
+          'type': 'url-test',
+          'use': ['sub'],
+        },
+      ],
+      'rule-providers': {
+        'list': {'type': 'http', 'behavior': 'domain'},
+      },
+      'sub-rules': scenarios,
+      'rules': rules,
+    };
 
-    test('a rule to a group that is not there is found', () {
-      expect(danglingTargetsIn(config('  - DOMAIN,a.example,Gone\n')), [
-        'proxy [Gone] not found',
-      ]);
-      expect(
-        danglingTargetsIn(
-          config('  - MATCH,PROXY\n', 'sub-rules: {s: ["MATCH,Gone"]}\n'),
-        ),
-        ['proxy [Gone] not found'],
-      );
-    });
+    Future<List<String>> missing(
+      Map<String, dynamic> config, {
+      List<RemarkGroup>? remarks,
+    }) => missingInConfig(
+      config,
+      encode: (c) async => jsonEncode(c),
+      splits: remarks != null,
+      convert: (c) async => injectRemarkGroups(c, 'sub', remarks!),
+    );
 
-    test('groups, nodes, policies and scenarios are there', () {
+    test(
+      'a group, a list or a scenario rule that leads nowhere is named',
+      () async {
+        expect(await missing(config(['DOMAIN,a.example,Gone'])), [
+          'proxy [Gone] not found',
+        ]);
+        expect(
+          await missing(
+            config(
+              ['MATCH,PROXY'],
+              {
+                's': ['MATCH,Gone'],
+              },
+            ),
+          ),
+          ['proxy [Gone] not found'],
+        );
+        expect(
+          await missing(
+            config([
+              'RULE-SET,missing,PROXY',
+              'AND,((RULE-SET,lost),(NETWORK,UDP)),PROXY',
+              'MATCH,PROXY',
+            ]),
+          ),
+          ['rule set [missing] not found', 'rule set [lost] not found'],
+        );
+      },
+    );
+
+    test('groups, nodes, policies, lists and scenarios are there', () async {
       expect(
-        danglingTargetsIn(
+        await missing(
           config(
-            '  - DOMAIN,a.example,PROXY\n'
-                '  - DOMAIN,b.example,7\n'
-                '  - DOMAIN,c.example,PASS-RULE\n'
-                '  - SUB-RULE,(DOMAIN,d.example),s\n'
-                '  - MATCH,REJECT-DROP\n',
-            'sub-rules: {s: ["MATCH,DIRECT"]}\n',
+            [
+              'DOMAIN,a.example,PROXY',
+              'DOMAIN,b.example,7',
+              'DOMAIN,c.example,PASS-RULE',
+              'RULE-SET,list,DIRECT',
+              'SUB-RULE,(DOMAIN,d.example),s',
+              'MATCH,REJECT-DROP',
+            ],
+            {
+              's': ['MATCH,DIRECT'],
+            },
           ),
         ),
         isEmpty,
       );
+    });
+
+    test('groups a subscription is split into count, others do not', () async {
+      const remarks = [(label: 'Paris', slug: 'sub-r00', count: 2)];
+      final rules = [
+        'DOMAIN,a.example,Paris',
+        'DOMAIN,b.example,Work',
+        'MATCH,PROXY',
+      ];
+      expect(await missing(config(rules), remarks: remarks), [
+        'proxy [Work] not found',
+      ]);
+      expect(
+        await missing(
+          config(['DOMAIN,a.example,Paris', 'MATCH,PROXY']),
+          remarks: remarks,
+        ),
+        isEmpty,
+      );
+      // A converted subscription that is not split makes no groups.
+      expect(await missing(config(rules)), [
+        'proxy [Paris] not found',
+        'proxy [Work] not found',
+      ]);
+    });
+
+    test('only a subscription by remark is split', () {
+      ProviderSpec spec(Object? xray) =>
+          ProviderSpec({'type': 'http', 'xray': xray});
+      expect(splitsByRemark(spec({'groups': 'by-remark'})), isTrue);
+      expect(splitsByRemark(spec({'groups': 'flat'})), isFalse);
+      expect(splitsByRemark(spec(null)), isFalse);
+    });
+
+    test('a profile not in use is refused for a group it lost', () async {
+      final refusal = await writeProfileFile(
+        file: file,
+        cache: null,
+        write: () async {
+          file.writeAsStringSync('new');
+          return null;
+        },
+        active: () => false,
+        checkBuilt: () => missing(
+          config([
+            if (file.readAsStringSync() == 'new') 'DOMAIN,a.example,Work',
+            'MATCH,PROXY',
+          ]),
+          remarks: const [(label: 'Paris', slug: 'sub-r00', count: 2)],
+        ),
+        apply: () => fail('not in use'),
+        restore: () => fail('not in use'),
+        onWritten: () => fail('not kept'),
+        onPutBack: () {},
+      );
+      expect(refusal, 'proxy [Work] not found');
+      expect(file.readAsStringSync(), 'old');
+    });
+  });
+
+  group('what the core says', () {
+    Future<String?> run({Object? error, int? applied = 1, int? current = 1}) =>
+        runOnCore(
+          1,
+          setup: () async {
+            if (error != null) throw error;
+          },
+          currentId: () => current,
+          appliedId: () async => applied,
+          geoRefusal: 'geo',
+        );
+
+    test('a profile it runs is accepted', () async {
+      expect(await run(), isNull);
+    });
+
+    test(
+      'its refusal is the answer, though it never ran the profile',
+      () async {
+        expect(
+          await run(error: 'rule set [missing] not found', applied: null),
+          'rule set [missing] not found',
+        );
+        expect(await run(applied: null), 'geo');
+      },
+    );
+
+    test('a profile picked meanwhile is not the edit to blame', () async {
+      expect(await run(applied: 2, current: 2), isNull);
     });
   });
 }

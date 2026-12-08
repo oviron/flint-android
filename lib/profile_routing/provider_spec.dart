@@ -74,3 +74,9 @@ class ProviderSpec {
     value == null ? m.remove(key) : m[key] = value;
   }
 }
+
+// Whether a subscription the app converts becomes a group per remark.
+bool splitsByRemark(ProviderSpec spec) => switch (spec.raw['xray']) {
+  {'groups': 'by-remark'} => true,
+  _ => false,
+};

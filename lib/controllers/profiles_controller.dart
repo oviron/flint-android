@@ -40,16 +40,17 @@ extension ProfilesControllerExt on AppController {
     }
   }
 
-  Future<bool> _profileHasXrayProviders(int id) async {
+  Future<bool> _profileHasXrayProviders(int id) async =>
+      (await _proxyProviders(id)).any((p) => p.raw['xray'] != null);
+
+  Future<Iterable<ProviderSpec>> _proxyProviders(int id) async {
     try {
       final raw = await File(
         await appPath.getProfilePath(id.toString()),
       ).readAsString();
-      return ProfileRulesDocument(
-        raw,
-      ).proxyProviders.values.any((p) => p.raw['xray'] != null);
+      return ProfileRulesDocument(raw).proxyProviders.values;
     } catch (_) {
-      return false;
+      return const [];
     }
   }
 

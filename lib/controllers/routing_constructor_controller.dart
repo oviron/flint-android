@@ -138,23 +138,19 @@ extension RoutingConstructorController on AppController {
     required void Function() onWritten,
     required void Function() onPutBack,
   }) async {
-    // What the edit could break: a profile that did not run before it is not
-    // held to running after.
-    final ran = await preferences.getAppliedProfileId() == profileId;
-    final hadProxy = ran && _ref.read(groupsProvider).hasProxy;
+    // A profile without servers is let be one; an edit does not make it one.
+    final hadProxy =
+        await preferences.getAppliedProfileId() == profileId &&
+        _ref.read(groupsProvider).hasProxy;
     return writeProfileFile(
       cache: await _holdProviderFiles(profileId),
       file: File(await appPath.getProfilePath(profileId.toString())),
       write: write,
       active: () => profileId == _ref.read(currentProfileIdProvider),
       checkBuilt: () => _checkBuiltConfig(profileId),
-      apply: () => _applyWritten(profileId, ran: ran, hadProxy: hadProxy),
+      apply: () => _applyWritten(profileId, hadProxy: hadProxy),
       restore: () async {
-        final refusal = await _applyWritten(
-          profileId,
-          ran: ran,
-          hadProxy: hadProxy,
-        );
+        final refusal = await _applyWritten(profileId, hadProxy: hadProxy);
         // Not even the old file runs now: the usual handling of that.
         if (refusal != null) await applyProfile(force: true);
       },
@@ -189,50 +185,49 @@ extension RoutingConstructorController on AppController {
   // override and the app's own settings in it. Only a geo database problem is
   // let through, as setup does.
   Future<List<String>> _checkBuiltConfig(int profileId) async {
-    final config = await encodeYamlTask(
-      await getProfile(
-        setupState: await _ref.read(setupStateProvider(profileId).future),
-        patchConfig: _ref.read(patchClashConfigProvider),
+    final config = await getProfile(
+      setupState: await _ref.read(setupStateProvider(profileId).future),
+      patchConfig: _ref.read(patchClashConfigProvider),
+    );
+    final message = await coreController.validateConfigWithData(
+      await encodeYamlTask(config),
+    );
+    if (message.isNotEmpty && !isGeoDataWarning(message)) return [message];
+    return missingInConfig(
+      config,
+      encode: encodeYamlTask,
+      splits: (await _proxyProviders(profileId)).any(splitsByRemark),
+      convert: (config) => _materializeSubscriptions(
+        config,
+        _ref.read(profilesProvider).getProfile(profileId),
       ),
     );
-    final message = await coreController.validateConfigWithData(config);
-    if (message.isNotEmpty && !isGeoDataWarning(message)) return [message];
-    // Subscriptions the app materializes bring groups of their own on setup.
-    return await _profileHasXrayProviders(profileId)
-        ? const []
-        : danglingTargetsIn(config);
   }
 
   // Has the core run the active profile and returns why it does not, or null.
   // Unlike [applyProfile] it leaves the VPN on, for the caller to put a
   // working file back.
-  Future<String?> _applyWritten(
-    int profileId, {
-    required bool ran,
-    required bool hadProxy,
-  }) async {
+  Future<String?> _applyWritten(int profileId, {required bool hadProxy}) async {
     final loading = _ref.read(loadingProvider(LoadingTag.proxies).notifier);
     // The apply compares the tunnel's app list with this off-graph YAML read.
     _ref.invalidate(effectiveAccessControlProvider);
     loading.start();
     try {
-      await _setupConfig();
-      await updateGroups();
-      await updateProviders();
-      // Another profile was picked meanwhile; that one is not this edit's.
-      if (profileId != _ref.read(currentProfileIdProvider)) return null;
-      // Setup passes over a geo database error, with the core on its defaults.
-      if (ran && await preferences.getAppliedProfileId() != profileId) {
-        return appLocalizations.edAGeoRefused;
-      }
+      final refusal = await runOnCore(
+        profileId,
+        setup: () async {
+          await _setupConfig();
+          await updateGroups();
+          await updateProviders();
+        },
+        currentId: () => _ref.read(currentProfileIdProvider),
+        appliedId: preferences.getAppliedProfileId,
+        geoRefusal: appLocalizations.edAGeoRefused,
+      );
+      if (refusal != null) return refusal;
       return hadProxy && !_ref.read(groupsProvider).hasProxy
           ? appLocalizations.noProxy
           : null;
-    } catch (e) {
-      if (ran) return '$e';
-      // It did not run before either; keep what was mended so far.
-      globalState.showNotifier('$e');
-      return null;
     } finally {
       unawaited(loading.stop());
     }
