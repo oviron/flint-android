@@ -492,7 +492,14 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
               children: [
                 for (final d in dests)
                   IskraChip.choice(
-                    label: routeLabel(l10n, d),
+                    // An app's rule in the chain is saved as its route.
+                    label:
+                        widget.scenario == null &&
+                            source == RuleSource.app &&
+                            (_pinnedType ?? RuleAction.PROCESS_NAME) ==
+                                RuleAction.PROCESS_NAME
+                        ? appRouteLabel(l10n, model, d)
+                        : routeLabel(l10n, d),
                     selected: d == draft.dest,
                     onTap: () => setState(() => _dest = d),
                   ),

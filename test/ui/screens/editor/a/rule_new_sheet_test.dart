@@ -531,4 +531,18 @@ void main() {
       'org.example.claude',
     );
   });
+
+  testWidgets('an app rule names the routes as the apps page does', (
+    tester,
+  ) async {
+    await _openSheet(
+      tester,
+      model: sampleModel.copyWith(tunnelMode: TunnelMode.all),
+    );
+    expect(_chip('Мимо VPN'), findsOneWidget);
+    await _tap(tester, _chip('Приложение'));
+    await tester.pumpAndSettle();
+    expect(_chip('Мимо VPN'), findsNothing);
+    expect(_chip('Напрямую'), findsOneWidget);
+  });
 }

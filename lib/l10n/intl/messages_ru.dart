@@ -483,7 +483,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edAFileChanged": m10,
     "edAFix": MessageLookupByLibrary.simpleMessage("Исправить"),
     "edAGeoRefused": MessageLookupByLibrary.simpleMessage(
-      "нет такой гео-категории или страны",
+      "гео-база не знает категорию или страну из правил",
     ),
     "edAGotIt": MessageLookupByLibrary.simpleMessage("Понятно"),
     "edAGroups": MessageLookupByLibrary.simpleMessage("Группы"),
@@ -606,6 +606,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "edARouteBlock": MessageLookupByLibrary.simpleMessage("Блокировать"),
     "edARouteBlockHint": MessageLookupByLibrary.simpleMessage(
       "Приложение не выйдет в сеть",
+    ),
+    "edARouteByRules": MessageLookupByLibrary.simpleMessage("По правилам"),
+    "edARouteByRulesHint": MessageLookupByLibrary.simpleMessage(
+      "Как решат правила и «Всё остальное»",
     ),
     "edARouteDirectHint": MessageLookupByLibrary.simpleMessage(
       "Напрямую, без туннеля",

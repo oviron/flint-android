@@ -370,6 +370,10 @@ class RoutingModel {
   // terminal shadows every per-app rule).
   final RoutingRule? terminalRaw;
 
+  // Lines below the MATCH, which nothing ever reaches: kept there, out of the
+  // way, so that no save brings them to life. Further MATCH lines are dropped.
+  final List<RoutingRule> deadRules;
+
   final List<ServerSource> servers;
   final List<ServerGroup> groups;
 
@@ -385,6 +389,7 @@ class RoutingModel {
     this.globalRules = const [],
     this.defaultRoute,
     this.terminalRaw,
+    this.deadRules = const [],
     this.servers = const [],
     this.groups = const [],
     this.tunnelMode = TunnelMode.whitelist,
@@ -417,6 +422,7 @@ class RoutingModel {
     globalRules: globalRules ?? this.globalRules,
     defaultRoute: defaultRoute ?? this.defaultRoute,
     terminalRaw: terminalRaw ?? this.terminalRaw,
+    deadRules: deadRules,
     servers: servers ?? this.servers,
     groups: groups ?? this.groups,
     tunnelMode: tunnelMode ?? this.tunnelMode,
@@ -447,6 +453,7 @@ class RoutingModel {
       apps: apps,
       globalRules: globalRules,
       defaultRoute: dest,
+      deadRules: deadRules,
       servers: servers,
       groups: groups,
       tunnelMode: tunnelMode,
@@ -458,6 +465,12 @@ class RoutingModel {
   // selected apps enter the tunnel in whitelist mode, every app otherwise.
   Destination get appDefault =>
       tunnelMode == TunnelMode.whitelist ? toBypass : toVpn;
+
+  // Whether an app sent to [dest] needs no route of its own: one outside the
+  // VPN in whitelist mode, where the file has no way to write it. «Via VPN»
+  // elsewhere is a route, as it overrides the rules for that app.
+  bool isPlainAppRoute(Destination dest) =>
+      dest is ToBypass && appDefault is ToBypass;
 
   // Adds what the «new rule» sheet saves. An app goes to the app list, where
   // it replaces the package's earlier route (the model keeps one route per
@@ -474,10 +487,7 @@ class RoutingModel {
     if (type == RuleAction.PROCESS_NAME) {
       final pkg = normalizeRuleValue(type, input);
       if (pkg == null) return null;
-      // An app outside the VPN needs no route in whitelist mode: the file has
-      // no way to write one. «Via VPN» elsewhere is a rule of its own, as it
-      // overrides the global rules for that app.
-      final plain = dest is ToBypass && appDefault is ToBypass;
+      final plain = isPlainAppRoute(dest);
       final route = AppAssignment(packageName: pkg, dest: dest);
       return copyWith(
         apps: [
@@ -614,6 +624,8 @@ class RoutingModel {
         r is RawScenarioRule && policyTargetOf(r.raw) == name;
     if (globalRules.any(hit)) return true;
     if (apps.any((a) => a.dest == ToGroup(name))) return true;
+    // The core wants the target of a rule it never reaches to exist too.
+    if (deadRules.any((r) => policyTargetOf(r) == name)) return true;
     if (scenarios.any((s) => s.rules.any(hit))) return true;
     final t = terminalRaw;
     return t != null && policyTargetOf(t) == name;
@@ -1094,9 +1106,13 @@ String _writeRulesBlock(RoutingModel m, String yaml) {
     if (m.defaultRoute case final def?)
       TypedRule(action: RuleAction.MATCH, value: '', target: _targetOf(m, def)),
     if (m.terminalRaw case final t?) t,
+    ...m.deadRules,
   ];
   return ProfileRulesDocument(yaml).withRules(next);
 }
+
+bool isMatchRule(RoutingRule r) =>
+    r is TypedRule && r.action == RuleAction.MATCH;
 
 // The order the file keeps the chain's rules in; app routes come between
 // priority and policy.
@@ -1256,13 +1272,17 @@ RoutingModel _read(String raw) {
   ];
   final groups = [for (final g in doc.proxyGroups) _readGroup(g)];
 
-  final topRules = doc.rules;
-  final terminal =
-      topRules.isNotEmpty &&
-          topRules.last is TypedRule &&
-          (topRules.last as TypedRule).action == RuleAction.MATCH
-      ? topRules.last as TypedRule
-      : null;
+  // The first MATCH takes all that reaches it: that one is the terminal, also
+  // in a file an older version ended with two.
+  final allRules = doc.rules;
+  final match = allRules.indexWhere(isMatchRule);
+  final terminal = match == -1 ? null : allRules[match] as TypedRule;
+  final topRules = match == -1 ? allRules : allRules.sublist(0, match);
+  final deadRules = [
+    if (match != -1)
+      for (final r in allRules.skip(match + 1))
+        if (!isMatchRule(r)) r,
+  ];
   // Only a terminal MATCH to a base policy (exit/DIRECT/REJECT) is the modeled
   // default route; a non-policy MATCH,<group> is kept verbatim (terminalRaw) and
   // re-emitted last, so it is not folded into globalRules and hoisted above the
@@ -1279,10 +1299,6 @@ RoutingModel _read(String raw) {
   // rules and the single addresses right below them.
   var top = true;
   for (var i = 0; i < topRules.length; i++) {
-    if ((defaultRoute != null || terminalRaw != null) &&
-        i == topRules.length - 1) {
-      continue;
-    }
     final r = topRules[i];
     if (r is AppToSubRuleRoute) {
       top = false;
@@ -1340,6 +1356,7 @@ RoutingModel _read(String raw) {
     globalRules: globalRules,
     defaultRoute: defaultRoute,
     terminalRaw: terminalRaw,
+    deadRules: deadRules,
     servers: servers,
     groups: groups,
     tunnelMode: tunnelMode,

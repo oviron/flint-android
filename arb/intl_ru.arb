@@ -896,8 +896,10 @@
   "edARouteGroupHint": "Через эту группу профиля",
   "edAModeSwitched": "Режим: {mode}",
   "edADropConditions": "Убрать порт и сеть",
-  "edAGeoRefused": "нет такой гео-категории или страны",
+  "edAGeoRefused": "гео-база не знает категорию или страну из правил",
   "edARouteDirectly": "Напрямую",
   "edARouteDirectlyHint": "Мимо сервера, но внутри VPN-туннеля. Вывести из туннеля можно в режиме «{mode}».",
-  "edAPickApp": "Выбрать приложение"
+  "edAPickApp": "Выбрать приложение",
+  "edARouteByRules": "По правилам",
+  "edARouteByRulesHint": "Как решат правила и «Всё остальное»"
 }

@@ -1,6 +1,7 @@
 import 'package:flint/enum/enum.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
+import 'package:flint/services/routing_model.dart';
 
 // Where the editor shows a line of the profile's `rules:`.
 sealed class RulePlace {
@@ -45,12 +46,11 @@ RulePlace? rulePlaceOf(String yaml, int number) {
   final rules = ProfileRulesDocument(yaml).rules;
   if (number < 1 || number > rules.length) return null;
   final rule = rules[number - 1];
+  final match = rules.indexWhere(isMatchRule);
+  if (isMatchRule(rule)) return const FallbackPlace();
+  // Below the MATCH nothing is shown, as nothing gets there.
+  if (match != -1 && number - 1 > match) return null;
   if (_appOf(rule) case final app?) return AppPlace(app);
-  if (number == rules.length &&
-      rule is TypedRule &&
-      rule.action == RuleAction.MATCH) {
-    return const FallbackPlace();
-  }
   return ChainPlace(
     rules.take(number - 1).where((r) => _appOf(r) == null).length,
   );

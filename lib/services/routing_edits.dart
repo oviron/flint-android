@@ -155,13 +155,12 @@ extension RoutingEdits on RoutingModel {
   Destination appRoute(String packageName) =>
       appAssignment(packageName)?.dest ?? appDefault;
 
-  // Sets where an app goes. Only routes that differ from the mode's default
-  // are kept, so the list holds just what the person changed.
+  // Sets where an app goes.
   RoutingModel withAppRoute(String packageName, Destination dest) => copyWith(
     apps: [
       for (final a in apps)
         if (a.packageName != packageName) a,
-      if (dest != appDefault)
+      if (!isPlainAppRoute(dest))
         AppAssignment(packageName: packageName, dest: dest),
     ],
   );
@@ -286,6 +285,7 @@ extension RoutingEdits on RoutingModel {
     globalRules: globalRules,
     defaultRoute: other.defaultRoute,
     terminalRaw: other.terminalRaw,
+    deadRules: deadRules,
     servers: servers,
     groups: groups,
     tunnelMode: tunnelMode,

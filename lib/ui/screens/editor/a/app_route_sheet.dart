@@ -8,17 +8,28 @@ import 'package:flint/ui/screens/editor/a/common.dart';
 import 'package:flint/ui/screens/editor/a/labels.dart';
 import 'package:flutter/material.dart';
 
+// A picked route; null leaves the app to the rules.
+typedef AppRoutePick = ({Destination? dest});
+
+// The route an app has or, where only the selected apps use the VPN, the way
+// the others go; null when it is up to the rules.
+Destination? shownAppRoute(RoutingModel model, Destination? route) =>
+    route ?? (model.tunnelMode == TunnelMode.whitelist ? toBypass : null);
+
 // Where an app's traffic goes. Picking a route closes the sheet with it; the
 // page applies it at once and offers to undo.
-Future<Destination?> showAppRouteSheet(
+Future<AppRoutePick?> showAppRouteSheet(
   BuildContext context, {
   required RoutingModel model,
   required Package app,
   required Map<String, String> labels,
 }) {
   final l10n = AppLocalizations.of(context);
-  final route = model.appRoute(app.packageName);
-  return showIskraSheet<Destination>(
+  final route = shownAppRoute(
+    model,
+    model.appAssignment(app.packageName)?.dest,
+  );
+  return showIskraSheet<AppRoutePick>(
     context: context,
     title: app.label,
     crumb: l10n.edARouteSheetCrumb,
@@ -26,6 +37,14 @@ Future<Destination?> showAppRouteSheet(
     builder: (sheetContext) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (model.tunnelMode != TunnelMode.whitelist)
+          IskraRow(
+            title: l10n.edARouteByRules,
+            subtitle: l10n.edARouteByRulesHint,
+            leading: IskraRadio(selected: route == null),
+            selected: route == null,
+            onTap: () => Navigator.of(sheetContext).pop((dest: null)),
+          ),
         DestinationOptions(
           options: [
             toVpn,
@@ -38,7 +57,7 @@ Future<Destination?> showAppRouteSheet(
           selected: route,
           label: (d) => appRouteLabel(l10n, model, d),
           subtitle: (d) => routeHint(l10n, model, d, labels),
-          onSelected: (d) => Navigator.of(sheetContext).pop(d),
+          onSelected: (d) => Navigator.of(sheetContext).pop((dest: d)),
         ),
         const SizedBox(height: IskraSpace.s3),
         EditorHint(l10n.edAAppliesAtOnce),

@@ -7034,10 +7034,10 @@ class AppLocalizations {
     );
   }
 
-  /// `no such geo category or country`
+  /// `the geo database does not know a category or country of the rules`
   String get edAGeoRefused {
     return Intl.message(
-      'no such geo category or country',
+      'the geo database does not know a category or country of the rules',
       name: 'edAGeoRefused',
       desc: '',
       args: [],
@@ -7069,6 +7069,26 @@ class AppLocalizations {
     return Intl.message(
       'Choose an app',
       name: 'edAPickApp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `By the rules`
+  String get edARouteByRules {
+    return Intl.message(
+      'By the rules',
+      name: 'edARouteByRules',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `As the rules and «Everything else» decide`
+  String get edARouteByRulesHint {
+    return Intl.message(
+      'As the rules and «Everything else» decide',
+      name: 'edARouteByRulesHint',
       desc: '',
       args: [],
     );

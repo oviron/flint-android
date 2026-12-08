@@ -82,26 +82,24 @@ class _AppsRoutingPageState extends ConsumerState<AppsRoutingPage>
 
   Future<void> _route(RoutingModel m, Package p) async {
     final l10n = AppLocalizations.of(context);
-    final before = m.appRoute(p.packageName);
-    final dest = await showAppRouteSheet(
+    final own = m.appAssignment(p.packageName);
+    final picked = await showAppRouteSheet(
       context,
       model: m,
       app: p,
       labels: appLabels(ref, listen: false),
     );
-    if (dest == null || !mounted) return;
-    final own = m.appAssignment(p.packageName) != null;
-    // Picking the mode's own route again drops a route set by hand.
-    if (dest == before && !(own && dest == m.appDefault)) return;
+    if (picked == null || !mounted) return;
+    final dest = picked.dest;
+    if (dest == shownAppRoute(m, own?.dest)) return;
     await applyWithUndo(
       context,
       widget.profileId,
-      change: (m) => m.withAppRoute(p.packageName, dest),
-      undo: (m) => own
-          ? m.withoutAppRoute(p.packageName).withAppRoutesRestored([
-              AppAssignment(packageName: p.packageName, dest: before),
-            ])
-          : m.withoutAppRoute(p.packageName),
+      change: (m) => dest == null
+          ? m.withoutAppRoute(p.packageName)
+          : m.withAppRoute(p.packageName, dest),
+      undo: (m) =>
+          m.withoutAppRoute(p.packageName).withAppRoutesRestored([?own]),
       message: l10n.edAAppRouted(p.label, appRouteLabel(l10n, m, dest)),
     );
   }
@@ -239,7 +237,7 @@ class _AppsRoutingPageState extends ConsumerState<AppsRoutingPage>
     Widget row(List<Package> section, int i) => _appRow(
       m,
       section[i],
-      routes[section[i].packageName] ?? m.appDefault,
+      shownAppRoute(m, routes[section[i].packageName]),
       first: i == 0,
       last: i == section.length - 1,
     );
@@ -306,7 +304,7 @@ class _AppsRoutingPageState extends ConsumerState<AppsRoutingPage>
   Widget _appRow(
     RoutingModel m,
     Package p,
-    Destination dest, {
+    Destination? dest, {
     required bool first,
     required bool last,
   }) {
@@ -321,11 +319,12 @@ class _AppsRoutingPageState extends ConsumerState<AppsRoutingPage>
         enabled: !locked,
         onTap: locked ? null : () => _route(m, p),
         trailing: IskraTrailing.widget(
-          routePill(
-            dest,
-            label: dest is ToBypass
-                ? appRouteLabel(AppLocalizations.of(context), m, dest)
-                : null,
+          RoutePill(
+            // Up to the rules looks like a scenario: rules of its own.
+            kind: dest == null ? RouteKind.scenario : routeKindOf(dest),
+            label: dest is ToVpn && dest is! ToGroup
+                ? null
+                : appRouteLabel(AppLocalizations.of(context), m, dest),
             onTap: locked ? null : () => _route(m, p),
           ),
         ),

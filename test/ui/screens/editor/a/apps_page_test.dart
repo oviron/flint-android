@@ -1,3 +1,6 @@
+import 'package:flint/profile_routing/rule_codec.dart';
+import 'package:flint/profile_routing/yaml_rules_io.dart';
+import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/services/routing_edits.dart';
 import 'package:flint/services/routing_model.dart';
@@ -125,17 +128,58 @@ void main() {
     expect(find.text('Claude'), findsNothing);
   });
 
-  testWidgets('a route set by hand is dropped by picking the default', (
+  testWidgets('«Через VPN» sends an app there where the rest goes directly', (
     tester,
   ) async {
+    const file =
+        'proxy-groups:\n'
+        '  - {name: PROXY, type: select, proxies: [DIRECT]}\n'
+        'rules:\n'
+        '  - PROCESS-NAME,org.example.chrome,DIRECT\n'
+        '  - MATCH,DIRECT\n';
+    List<String> rules(FakeEditorIo io) =>
+        serializeRoutingRules(ProfileRulesDocument(io.yaml!).rules);
+    final io = FakeEditorIo(RoutingModel.fromYaml(file), apps: sampleApps)
+      ..yaml = file;
+    await pumpEditor(
+      tester,
+      const AppsRoutingPage(profileId: profileId),
+      io: io,
+    );
+    expect(io.model.tunnelMode, TunnelMode.all);
+    Future<void> pick(String name, String route) async {
+      await tester.tap(find.text(name));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(IskraRow, route).last);
+      await tester.pumpAndSettle();
+    }
+
+    await pick('Chrome', 'Через VPN');
+    expect(rules(io), [
+      'PROCESS-NAME,org.example.chrome,PROXY',
+      'MATCH,DIRECT',
+    ]);
+    expect(find.text('Chrome → Через VPN'), findsOneWidget);
+
+    // An app with no route of its own is up to the rules, and says so.
+    expect(find.text('По правилам'), findsNWidgets(2));
+    await pick('Claude', 'Через VPN');
+    expect(rules(io), contains('PROCESS-NAME,org.example.claude,PROXY'));
+    await tester.tap(find.text('Отменить'));
+    await tester.pumpAndSettle();
+    expect(rules(io), isNot(contains('PROCESS-NAME,org.example.claude,PROXY')));
+  });
+
+  testWidgets('«По правилам» drops an app route', (tester) async {
     final io = await pumpEditor(
       tester,
       const AppsRoutingPage(profileId: profileId),
-      model: sampleModel.copyWith(tunnelMode: TunnelMode.all),
+      model: sampleModel.copyWith(tunnelMode: TunnelMode.blacklist),
     );
     await tester.tap(find.text('ChatGPT'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Через VPN').last);
+    expect(find.text('Как решат правила и «Всё остальное»'), findsOneWidget);
+    await tester.tap(find.text('По правилам').last);
     await tester.pumpAndSettle();
     expect(io.model.appAssignment('org.example.chat'), isNull);
     await tester.tap(find.text('Отменить'));

@@ -476,7 +476,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edAFileChanged": m10,
     "edAFix": MessageLookupByLibrary.simpleMessage("Fix"),
     "edAGeoRefused": MessageLookupByLibrary.simpleMessage(
-      "no such geo category or country",
+      "the geo database does not know a category or country of the rules",
     ),
     "edAGotIt": MessageLookupByLibrary.simpleMessage("Got it"),
     "edAGroups": MessageLookupByLibrary.simpleMessage("Groups"),
@@ -589,6 +589,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "edARouteBlock": MessageLookupByLibrary.simpleMessage("Block"),
     "edARouteBlockHint": MessageLookupByLibrary.simpleMessage(
       "The app won\'t reach the network",
+    ),
+    "edARouteByRules": MessageLookupByLibrary.simpleMessage("By the rules"),
+    "edARouteByRulesHint": MessageLookupByLibrary.simpleMessage(
+      "As the rules and «Everything else» decide",
     ),
     "edARouteDirectHint": MessageLookupByLibrary.simpleMessage(
       "Directly, without the tunnel",

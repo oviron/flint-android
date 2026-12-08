@@ -401,7 +401,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edAFileChanged": m10,
     "edAFix": MessageLookupByLibrary.simpleMessage("修正"),
     "edAGeoRefused": MessageLookupByLibrary.simpleMessage(
-      "該当するジオカテゴリまたは国がありません",
+      "ルールのカテゴリまたは国がジオデータベースにありません",
     ),
     "edAGotIt": MessageLookupByLibrary.simpleMessage("OK"),
     "edAGroups": MessageLookupByLibrary.simpleMessage("グループ"),
@@ -500,6 +500,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "edARouteBlock": MessageLookupByLibrary.simpleMessage("ブロック"),
     "edARouteBlockHint": MessageLookupByLibrary.simpleMessage(
       "アプリはネットワークに接続できません",
+    ),
+    "edARouteByRules": MessageLookupByLibrary.simpleMessage("ルールに従う"),
+    "edARouteByRulesHint": MessageLookupByLibrary.simpleMessage(
+      "ルールと「その他すべて」に従います",
     ),
     "edARouteDirectHint": MessageLookupByLibrary.simpleMessage("トンネルを使わず直接"),
     "edARouteDirectly": MessageLookupByLibrary.simpleMessage("直接"),
