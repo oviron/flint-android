@@ -1043,7 +1043,6 @@
   "setDnsModeFakeIp": "fakeIp — 最快：应用立即获得一个占位地址，由服务器解析域名。",
   "setDnsModeNormal": "normal — 普通 DNS 应答，不替换地址。",
   "setDnsModeRedirHost": "redirHost — 返回真实地址，并按规则匹配域名。",
-  "setDnsModeHosts": "hosts — 按内核的地址表应答。",
   "setSectionNameservers": "域名服务器",
   "setDnsAddServer": "添加服务器",
   "setDnsServerField": "服务器地址",
@@ -1394,5 +1393,12 @@
   },
   "setSnifferScriptNote": "配置的覆写脚本可能会改变这一点。",
   "setDnsServersEmpty": "至少需要一个服务器：列表为空时，使用配置中的或默认的服务器。",
-  "setDnsServersEmptyWarning": "服务器列表为空，正在改用配置中的或默认的服务器。请在此处或“更多”中添加服务器。"
+  "setDnsServersEmptyWarning": "服务器列表为空，正在改用配置中的或默认的服务器。请在此处或“更多”中添加服务器。",
+  "setChangeRefused": "内核未接受该设置更改，已恢复为之前的值",
+  "setDnsModeUnsupported": "内核不支持“{mode}”模式，当前以 fakeIp 运行。请选择一种模式。",
+  "@setDnsModeUnsupported": {
+    "placeholders": {
+      "mode": {}
+    }
+  }
 }

@@ -139,10 +139,14 @@ extension SetupControllerExt on AppController {
     }
   }
 
-  void applyProfileDebounce({bool silence = false, bool force = false}) {
-    debouncer.call(FunctionTag.applyProfile, (silence, force) {
-      applyProfile(silence: silence, force: force);
-    }, args: [silence, force]);
+  void applyProfileDebounce({
+    bool silence = false,
+    bool force = false,
+    ApplyGuard? guard,
+  }) {
+    debouncer.call(FunctionTag.applyProfile, (silence, force, guard) {
+      applyProfile(silence: silence, force: force, guard: guard);
+    }, args: [silence, force, guard]);
   }
 
   void changeMode(Mode mode) {
@@ -165,6 +169,7 @@ extension SetupControllerExt on AppController {
     bool silence = false,
     bool force = false,
     Future<void> Function()? onConfigApplied,
+    ApplyGuard? guard,
   }) async {
     if (!force && !await needSetup()) {
       return;
@@ -199,6 +204,13 @@ extension SetupControllerExt on AppController {
       silence: true,
       tag: !silence ? LoadingTag.proxies : null,
     );
+    guard?.onResult(res == true);
+    // A refused settings change is taken back and the last good config put
+    // back, instead of leaving the tunnel off.
+    if (res != true && (guard?.rollBack() ?? false)) {
+      await applyProfile(silence: silence, force: true);
+      return;
+    }
     if (res != true && _ref.read(isStartProvider)) {
       await updateStatus(false);
     }

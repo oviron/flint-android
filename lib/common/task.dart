@@ -234,7 +234,7 @@ Future<Map<String, dynamic>> _makeRealProfileTask(
       true => filled.copyWith(nameserver: [...filled.nameserver, systemDns]),
       false => filled,
     };
-    final appDns = dns.toJson()
+    final appDns = dns.supportedByCore().toJson()
       ..['nameserver-policy'] = {
         for (final entry in dns.nameserverPolicy.entries)
           entry.key: entry.value.splitByMultipleSeparators,

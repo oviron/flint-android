@@ -820,4 +820,78 @@ void main() {
       defaultDns.nameserver,
     );
   });
+
+  group('round 8', () {
+    testWidgets('only the DNS modes the core takes are offered', (
+      tester,
+    ) async {
+      final container = await pumpSettings(tester, const DnsView());
+      container.read(overrideDnsProvider.notifier).value = true;
+      container
+          .read(patchClashConfigProvider.notifier)
+          .update(
+            (s) => s.copyWith(dns: s.dns.copyWith(enhancedMode: DnsMode.hosts)),
+          );
+      await tester.pumpAndSettle();
+      expect(find.text('hosts'), findsNothing);
+      expect(
+        find.text(
+          'The core does not support the «hosts» mode, so fakeIp runs. Pick a mode.',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('normal'));
+      await tester.pumpAndSettle();
+      expect(
+        container.read(patchClashConfigProvider).dns.enhancedMode,
+        DnsMode.normal,
+      );
+    });
+
+    test('a refused change is put back to what the core last took', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      var good = ColdSettings.read(container.read);
+      var rolledBack = 0;
+      final guard = coldApplyGuard(
+        read: container.read,
+        good: () => good,
+        setGood: (s) => good = s,
+        onRolledBack: () => rolledBack++,
+      );
+      container
+          .read(patchClashConfigProvider.notifier)
+          .update((s) => s.withDns(s.dns.copyWith(listen: 'bad')));
+      // A hot setting changed meanwhile stays.
+      container
+          .read(patchClashConfigProvider.notifier)
+          .update((s) => s.copyWith(mode: Mode.global));
+      guard.onResult(false);
+      expect(guard.rollBack(), isTrue);
+      expect(rolledBack, 1);
+      final patch = container.read(patchClashConfigProvider);
+      expect(patch.dns.listen, defaultDns.listen);
+      expect(patch.mode, Mode.global);
+      // Nothing left to take back: the tunnel is stopped as before.
+      expect(guard.rollBack(), isFalse);
+    });
+
+    test('an accepted change becomes the one to go back to', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      var good = ColdSettings.read(container.read);
+      final guard = coldApplyGuard(
+        read: container.read,
+        good: () => good,
+        setGood: (s) => good = s,
+        onRolledBack: () {},
+      );
+      container
+          .read(patchClashConfigProvider.notifier)
+          .update((s) => s.copyWith(hosts: {'a.example': '1.1.1.1'}));
+      guard.onResult(true);
+      expect(good.patch.hosts, {'a.example': '1.1.1.1'});
+      expect(guard.rollBack(), isFalse);
+    });
+  });
 }

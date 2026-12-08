@@ -7192,16 +7192,6 @@ class AppLocalizations {
     );
   }
 
-  /// `hosts — answers from the core's address table.`
-  String get setDnsModeHosts {
-    return Intl.message(
-      'hosts — answers from the core\'s address table.',
-      name: 'setDnsModeHosts',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Name servers`
   String get setSectionNameservers {
     return Intl.message(
@@ -9442,6 +9432,26 @@ class AppLocalizations {
       name: 'setDnsServersEmptyWarning',
       desc: '',
       args: [],
+    );
+  }
+
+  /// `The core refused the settings change, so the previous value is back`
+  String get setChangeRefused {
+    return Intl.message(
+      'The core refused the settings change, so the previous value is back',
+      name: 'setChangeRefused',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The core does not support the «{mode}» mode, so fakeIp runs. Pick a mode.`
+  String setDnsModeUnsupported(Object mode) {
+    return Intl.message(
+      'The core does not support the «$mode» mode, so fakeIp runs. Pick a mode.',
+      name: 'setDnsModeUnsupported',
+      desc: '',
+      args: [mode],
     );
   }
 }

@@ -333,6 +333,12 @@ Set<String> emptyDnsServerKeys(Dns dns) => {
 };
 
 extension DnsServersExt on Dns {
+  /// This DNS with a mode the core does not take (`hosts`, offered by older
+  /// builds) put back to the default fake-ip.
+  Dns supportedByCore() => enhancedMode == DnsMode.hosts
+      ? copyWith(enhancedMode: DnsMode.fakeIp)
+      : this;
+
   /// This DNS with an emptied server list put back to the default one.
   Dns withServersFilled() => copyWith(
     nameserver: nameserver.isEmpty ? defaultDns.nameserver : nameserver,

@@ -1043,7 +1043,6 @@
   "setDnsModeFakeIp": "fakeIp — 最速: アプリはすぐに仮のアドレスを受け取り、名前はサーバーが解決します。",
   "setDnsModeNormal": "normal — 通常の DNS 応答。アドレスの置き換えなし。",
   "setDnsModeRedirHost": "redirHost — 実アドレスを返し、名前はルールで照合します。",
-  "setDnsModeHosts": "hosts — コアのアドレス表から応答します。",
   "setSectionNameservers": "ネームサーバー",
   "setDnsAddServer": "サーバーを追加",
   "setDnsServerField": "サーバーアドレス",
@@ -1394,5 +1393,12 @@
   },
   "setSnifferScriptNote": "プロファイルの上書きスクリプトがこれを変更する場合があります。",
   "setDnsServersEmpty": "サーバーが 1 つ以上必要です。リストが空の間は、プロファイルまたは既定のサーバーを使います。",
-  "setDnsServersEmptyWarning": "サーバーリストが空のため、代わりにプロファイルまたは既定のサーバーを使っています。ここか「その他」でサーバーを追加してください。"
+  "setDnsServersEmptyWarning": "サーバーリストが空のため、代わりにプロファイルまたは既定のサーバーを使っています。ここか「その他」でサーバーを追加してください。",
+  "setChangeRefused": "コアが設定の変更を受け付けなかったため、以前の値に戻しました",
+  "setDnsModeUnsupported": "コアは「{mode}」モードに対応していないため、fakeIp で動作しています。モードを選んでください。",
+  "@setDnsModeUnsupported": {
+    "placeholders": {
+      "mode": {}
+    }
+  }
 }

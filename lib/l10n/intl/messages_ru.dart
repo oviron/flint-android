@@ -104,136 +104,139 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m36(count, total) => "${count} из ${total}";
 
-  static String m37(mode) => "Свой · ${mode}";
+  static String m37(mode) =>
+      "Режим «${mode}» ядро не поддерживает — работает fakeIp. Выберите режим.";
 
-  static String m38(source) =>
+  static String m38(mode) => "Свой · ${mode}";
+
+  static String m39(source) =>
       "Источник: ${source}. Нажмите на базу, чтобы сменить адрес.";
 
-  static String m39(name) => "Обновить ${name}";
+  static String m40(name) => "Обновить ${name}";
 
-  static String m40(count) =>
+  static String m41(count) =>
       "${Intl.plural(count, one: '${count} адрес', few: '${count} адреса', many: '${count} адресов', other: '${count} адреса')}";
 
-  static String m41(address) =>
+  static String m42(address) =>
       "Другие устройства смогут подключаться к ${address}";
 
-  static String m42(level) => "${level}, но не больше, чем выбрано сверху";
+  static String m43(level) => "${level}, но не больше, чем выбрано сверху";
 
-  static String m43(level) => "Ядро: ${level}";
+  static String m44(level) => "Ядро: ${level}";
 
-  static String m44(mtu) => "Своё · ${mtu}";
+  static String m45(mtu) => "Своё · ${mtu}";
 
-  static String m45(min, max) => "От ${min} до ${max}";
+  static String m46(min, max) => "От ${min} до ${max}";
 
-  static String m46(condition) => "не ${condition}";
+  static String m47(condition) => "не ${condition}";
 
-  static String m47(network) => "Сейчас: ${network}";
+  static String m48(network) => "Сейчас: ${network}";
 
-  static String m48(action) => "Ничего не совпало: ${action}";
+  static String m49(action) => "Ничего не совпало: ${action}";
 
-  static String m49(number, action) => "Правило ${number}: ${action}";
+  static String m50(number, action) => "Правило ${number}: ${action}";
 
-  static String m50(name) => "Профиль ${name}";
+  static String m51(name) => "Профиль ${name}";
 
-  static String m51(number) => "Изменить правило ${number}";
+  static String m52(number) => "Изменить правило ${number}";
 
-  static String m52(number) => "Правило ${number}";
+  static String m53(number) => "Правило ${number}";
 
-  static String m53(state) => "Вкл · сейчас: ${state}";
+  static String m54(state) => "Вкл · сейчас: ${state}";
 
-  static String m54(network) => "Эта сеть: ${network}";
-
-  static String m55(number) =>
-      "Та же точность, что у правила ${number}: оно выше и проверяется раньше";
+  static String m55(network) => "Эта сеть: ${network}";
 
   static String m56(number) =>
+      "Та же точность, что у правила ${number}: оно выше и проверяется раньше";
+
+  static String m57(number) =>
       "Та же точность, что у правила ${number}: это правило выше и проверяется раньше";
 
-  static String m57(ssid) => "Wi-Fi ${ssid}";
+  static String m58(ssid) => "Wi-Fi ${ssid}";
 
-  static String m58(port) =>
+  static String m59(port) =>
       "Flint сам задаёт пароль, чтобы другие приложения не пользовались портом без спроса. Введите эти данные в приложении, которое настраиваете на 127.0.0.1:${port}.";
 
-  static String m59(count) => "Выбрано: ${count}";
+  static String m60(count) => "Выбрано: ${count}";
 
-  static String m60(time) => "Обновлён ${time}";
-
-  static String m61(count) =>
-      "${Intl.plural(count, one: '${count} правило', few: '${count} правила', many: '${count} правил', other: '${count} правила')}";
+  static String m61(time) => "Обновлён ${time}";
 
   static String m62(count) =>
-      "${Intl.plural(count, one: 'Удалить ${count} правило?', few: 'Удалить ${count} правила?', many: 'Удалить ${count} правил?', other: 'Удалить ${count} правила?')}";
+      "${Intl.plural(count, one: '${count} правило', few: '${count} правила', many: '${count} правил', other: '${count} правила')}";
 
   static String m63(count) =>
+      "${Intl.plural(count, one: 'Удалить ${count} правило?', few: 'Удалить ${count} правила?', many: 'Удалить ${count} правил?', other: 'Удалить ${count} правила?')}";
+
+  static String m64(count) =>
       "${Intl.plural(count, one: 'Удалено ${count} правило', few: 'Удалено ${count} правила', many: 'Удалено ${count} правил', other: 'Удалено ${count} правила')}";
 
-  static String m64(name) => "Удалить скрипт «${name}»?";
+  static String m65(name) => "Удалить скрипт «${name}»?";
 
-  static String m65(count) =>
+  static String m66(count) =>
       "${Intl.plural(count, one: '${count} скрипт', few: '${count} скрипта', many: '${count} скриптов', other: '${count} скрипта')}";
 
-  static String m66(profile) =>
+  static String m67(profile) =>
       "В YAML ${profile} распознавание не задано — работает настройка Flint";
 
-  static String m67(profile) =>
+  static String m68(profile) =>
       "В YAML ${profile} задано своё распознавание — работает оно";
 
-  static String m68(count) => "исключений: ${count}";
-
-  static String m69(profile) =>
-      "Распознавание выключено: в YAML ${profile} его тоже нет";
+  static String m69(count) => "исключений: ${count}";
 
   static String m70(profile) =>
+      "Распознавание выключено: в YAML ${profile} его тоже нет";
+
+  static String m71(profile) =>
       "В YAML ${profile} задано своё распознавание — Flint заменяет его";
 
-  static String m71(ports) => "Порты ${ports}";
+  static String m72(ports) => "Порты ${ports}";
 
-  static String m72(protocol) => "${protocol}: изменить порты";
+  static String m73(protocol) => "${protocol}: изменить порты";
 
-  static String m73(protocol) => "Порты ${protocol}";
+  static String m74(protocol) => "Порты ${protocol}";
 
-  static String m74(profile) =>
+  static String m75(profile) =>
       "В YAML ${profile} распознавание выключено — Flint его не включает";
 
-  static String m75(percent) => "Сейчас ${percent} %";
+  static String m76(percent) => "Сейчас ${percent} %";
 
-  static String m76(app) => "Из ${app} на этом телефоне";
+  static String m77(app) => "Из ${app} на этом телефоне";
 
-  static String m77(stack, mtu) => "Стек ${stack} · MTU ${mtu}";
+  static String m78(stack, mtu) => "Стек ${stack} · MTU ${mtu}";
 
-  static String m78(value) => "Свой: ${value}";
+  static String m79(value) => "Свой: ${value}";
 
-  static String m79(verge, cfw) =>
+  static String m80(verge, cfw) =>
       "При обновлении подписок и провайдеров. Verge — ${verge}, CFW — ${cfw}.";
 
-  static String m80(time) => "Последняя копия: ${time}";
-
-  static String m81(port) =>
-      "Через Flint идут лишь приложения, настроенные на 127.0.0.1:${port}. Остальной трафик идёт напрямую.";
+  static String m81(time) => "Последняя копия: ${time}";
 
   static String m82(port) =>
+      "Через Flint идут лишь приложения, настроенные на 127.0.0.1:${port}. Остальной трафик идёт напрямую.";
+
+  static String m83(port) =>
       "Весь трафик телефона идёт через Flint. В режиме «Только порт» через Flint идут лишь приложения, настроенные на 127.0.0.1:${port}.";
 
-  static String m83(count) =>
+  static String m84(count) =>
       "${Intl.plural(count, one: 'остался ${count} день', few: 'осталось ${count} дня', many: 'осталось ${count} дней', other: 'осталось ${count} дня')}";
 
-  static String m84(count) =>
+  static String m85(count) =>
       "${Intl.plural(count, one: 'остался ${count} час', few: 'осталось ${count} часа', many: 'осталось ${count} часов', other: 'осталось ${count} часа')}";
 
-  static String m85(value) => "осталось ${value}";
+  static String m86(value) => "осталось ${value}";
 
-  static String m86(app) =>
+  static String m87(app) =>
       "Заменить все данные здесь данными из ${app}? Разрешения Android выдаются каждому приложению отдельно, их спросят заново.";
 
-  static String m87(app) => "Перенести из ${app}";
+  static String m88(app) => "Перенести из ${app}";
 
-  static String m88(version) => "Доступен Flint ${version}";
+  static String m89(version) => "Доступен Flint ${version}";
 
-  static String m89(version) => "Обновить до ${version}";
+  static String m90(version) => "Обновить до ${version}";
 
-  static String m90(label) => "${label} должен быть URL";
+  static String m91(label) => "${label} должен быть URL";
 
-  static String m91(count) =>
+  static String m92(count) =>
       "${Intl.plural(count, one: '${count} год назад', few: '${count} года назад', many: '${count} лет назад', other: '${count} года назад')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -1245,6 +1248,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "setBypassHint": MessageLookupByLibrary.simpleMessage(
       "Работает, пока включён системный прокси.",
     ),
+    "setChangeRefused": MessageLookupByLibrary.simpleMessage(
+      "Ядро не приняло изменение настроек — вернули прежнее значение",
+    ),
     "setClearData": MessageLookupByLibrary.simpleMessage("Сбросить все данные"),
     "setClearDataConfirm": MessageLookupByLibrary.simpleMessage(
       "Сбросить все данные?",
@@ -1383,15 +1389,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "setDnsModeFakeIp": MessageLookupByLibrary.simpleMessage(
       "fakeIp — быстрее всего: приложение сразу получает условный адрес, имя разрешает сервер.",
     ),
-    "setDnsModeHosts": MessageLookupByLibrary.simpleMessage(
-      "hosts — ответы по таблице адресов ядра.",
-    ),
     "setDnsModeNormal": MessageLookupByLibrary.simpleMessage(
       "normal — обычные ответы DNS, без подмены адресов.",
     ),
     "setDnsModeRedirHost": MessageLookupByLibrary.simpleMessage(
       "redirHost — настоящие адреса, а имя сверяется по правилам.",
     ),
+    "setDnsModeUnsupported": m37,
     "setDnsMore": MessageLookupByLibrary.simpleMessage("Дополнительно"),
     "setDnsMoreDesc": MessageLookupByLibrary.simpleMessage(
       "Серверы по умолчанию и для прокси, политики, фильтр fake-ip, правила, системный DNS",
@@ -1402,7 +1406,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setDnsOverrideDesc": MessageLookupByLibrary.simpleMessage(
       "Выключите — будет использоваться DNS профиля",
     ),
-    "setDnsOwn": m37,
+    "setDnsOwn": m38,
     "setDnsPlain": MessageLookupByLibrary.simpleMessage("Обычный DNS"),
     "setDnsPolicy": MessageLookupByLibrary.simpleMessage(
       "Политика серверов имён",
@@ -1496,7 +1500,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Меньше памяти, загрузка медленнее",
     ),
     "setGeoMissing": MessageLookupByLibrary.simpleMessage("Ещё не загружена"),
-    "setGeoSource": m38,
+    "setGeoSource": m39,
     "setGeoSourceMixed": MessageLookupByLibrary.simpleMessage(
       "У каждой базы свой источник. Нажмите на базу, чтобы сменить адрес.",
     ),
@@ -1512,7 +1516,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setGeoSummaryWeekly": MessageLookupByLibrary.simpleMessage(
       "Обновляются раз в неделю",
     ),
-    "setGeoUpdate": m39,
+    "setGeoUpdate": m40,
     "setGeoUpdateAll": MessageLookupByLibrary.simpleMessage("Обновить все"),
     "setGeoUpdated": MessageLookupByLibrary.simpleMessage("Базы обновлены"),
     "setGeoUrl": MessageLookupByLibrary.simpleMessage("Адрес базы"),
@@ -1553,7 +1557,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "setHosts": MessageLookupByLibrary.simpleMessage("Свои адреса (hosts)"),
     "setHostsAdd": MessageLookupByLibrary.simpleMessage("Добавить адрес"),
-    "setHostsCount": m40,
+    "setHostsCount": m41,
     "setHostsHint": MessageLookupByLibrary.simpleMessage(
       "Домен → адрес. Работает, когда в DNS включены «Свои hosts».",
     ),
@@ -1573,7 +1577,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Пропускать IPv6-трафик через туннель",
     ),
     "setLan": MessageLookupByLibrary.simpleMessage("Доступ из локальной сети"),
-    "setLanDesc": m41,
+    "setLanDesc": m42,
     "setLanguage": MessageLookupByLibrary.simpleMessage("Язык"),
     "setLanguageSystem": MessageLookupByLibrary.simpleMessage("Как в системе"),
     "setLogCap": MessageLookupByLibrary.simpleMessage(
@@ -1614,7 +1618,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setLogSinks": MessageLookupByLibrary.simpleMessage(
       "Уровень файла и logcat",
     ),
-    "setLogSinksDesc": m42,
+    "setLogSinksDesc": m43,
     "setLogWarning": MessageLookupByLibrary.simpleMessage("Важное"),
     "setLogWarningDesc": MessageLookupByLibrary.simpleMessage(
       "ещё и предупреждения",
@@ -1623,7 +1627,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setLoggingResetText": MessageLookupByLibrary.simpleMessage(
       "Уровни логов и места записи вернутся к значениям по умолчанию.",
     ),
-    "setLoggingSummary": m43,
+    "setLoggingSummary": m44,
     "setLogin": MessageLookupByLibrary.simpleMessage("Логин"),
     "setMinimizeOnBack": MessageLookupByLibrary.simpleMessage(
       "«Назад» сворачивает Flint",
@@ -1639,12 +1643,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Страна по IP, формат MaxMind",
     ),
     "setMtuCustom": MessageLookupByLibrary.simpleMessage("Своё"),
-    "setMtuCustomValue": m44,
+    "setMtuCustomValue": m45,
     "setMtuEdit": MessageLookupByLibrary.simpleMessage("Изменить своё MTU"),
     "setMtuHint": MessageLookupByLibrary.simpleMessage(
       "Меньше — надёжнее в мобильных сетях и туннелях, больше — быстрее дома.",
     ),
-    "setMtuRange": m45,
+    "setMtuRange": m46,
     "setMtuTitle": MessageLookupByLibrary.simpleMessage("Своё MTU"),
     "setNetActionLeave": MessageLookupByLibrary.simpleMessage("не трогать VPN"),
     "setNetActionOff": MessageLookupByLibrary.simpleMessage("выключить VPN"),
@@ -1698,10 +1702,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Срабатывает, когда условие не выполнено",
     ),
     "setNetNone": MessageLookupByLibrary.simpleMessage("Нет сети"),
-    "setNetNot": m46,
-    "setNetNow": m47,
-    "setNetNowDefault": m48,
-    "setNetNowRule": m49,
+    "setNetNot": m47,
+    "setNetNow": m48,
+    "setNetNowDefault": m49,
+    "setNetNowRule": m50,
     "setNetOr": MessageLookupByLibrary.simpleMessage("ИЛИ"),
     "setNetOrderHint": MessageLookupByLibrary.simpleMessage(
       "Точная сеть важнее; при равной — порядок сверху вниз.",
@@ -1713,15 +1717,15 @@ class MessageLookup extends MessageLookupByLibrary {
       "Правило ничего не меняет: выберите действие VPN или профиль.",
     ),
     "setNetProfile": MessageLookupByLibrary.simpleMessage("Профиль"),
-    "setNetProfileIs": m50,
+    "setNetProfileIs": m51,
     "setNetProfileKeep": MessageLookupByLibrary.simpleMessage("Не переключать"),
     "setNetResume": MessageLookupByLibrary.simpleMessage("Вернуть автоматику"),
-    "setNetRuleEdit": m51,
+    "setNetRuleEdit": m52,
     "setNetRuleInvalid": MessageLookupByLibrary.simpleMessage(
       "Правило не распознано",
     ),
     "setNetRuleMatched": MessageLookupByLibrary.simpleMessage("сработало"),
-    "setNetRuleN": m52,
+    "setNetRuleN": m53,
     "setNetRuleName": MessageLookupByLibrary.simpleMessage("Название"),
     "setNetRuleNameHint": MessageLookupByLibrary.simpleMessage("Необязательно"),
     "setNetRuleNew": MessageLookupByLibrary.simpleMessage("Новое правило"),
@@ -1732,7 +1736,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setNetRulesManualSummary": MessageLookupByLibrary.simpleMessage(
       "Вкл · вручную до смены сети",
     ),
-    "setNetRulesOnSummary": m53,
+    "setNetRulesOnSummary": m54,
     "setNetRulesResetText": MessageLookupByLibrary.simpleMessage(
       "Правила останутся. Общий выключатель и «Если ничего не совпало» вернутся к значениям по умолчанию.",
     ),
@@ -1742,9 +1746,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "setNetRulesWantOff": MessageLookupByLibrary.simpleMessage("VPN выключен"),
     "setNetRulesWantOn": MessageLookupByLibrary.simpleMessage("VPN включён"),
     "setNetSsid": MessageLookupByLibrary.simpleMessage("Имя сети (SSID)"),
-    "setNetThisNetwork": m54,
-    "setNetTieAfter": m55,
-    "setNetTieBefore": m56,
+    "setNetThisNetwork": m55,
+    "setNetTieAfter": m56,
+    "setNetTieBefore": m57,
     "setNetTurnOff": MessageLookupByLibrary.simpleMessage("Выключить"),
     "setNetTurnOn": MessageLookupByLibrary.simpleMessage("Включить"),
     "setNetVpn": MessageLookupByLibrary.simpleMessage("VPN"),
@@ -1752,7 +1756,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setNetVpnOff": MessageLookupByLibrary.simpleMessage("VPN выкл"),
     "setNetVpnOn": MessageLookupByLibrary.simpleMessage("VPN вкл"),
     "setNetWifi": MessageLookupByLibrary.simpleMessage("Wi-Fi"),
-    "setNetWifiNamed": m57,
+    "setNetWifiNamed": m58,
     "setOff": MessageLookupByLibrary.simpleMessage("Выкл"),
     "setOn": MessageLookupByLibrary.simpleMessage("Вкл"),
     "setPassphrase": MessageLookupByLibrary.simpleMessage("Пароль"),
@@ -1784,7 +1788,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setPasswordProfileText": MessageLookupByLibrary.simpleMessage(
       "Профиль или его скрипт задаёт свои логины для порта, и ядро берёт их, а не пароль Flint.",
     ),
-    "setPasswordText": m58,
+    "setPasswordText": m59,
     "setPasswordTitle": MessageLookupByLibrary.simpleMessage(
       "Логин и пароль порта",
     ),
@@ -1795,7 +1799,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Логин и пароль порта станут известны после первого подключения: их задаёт профиль, его скрипт или сам Flint.",
     ),
     "setPick": MessageLookupByLibrary.simpleMessage("Выбрать"),
-    "setPicked": m59,
+    "setPicked": m60,
     "setPirateIcon": MessageLookupByLibrary.simpleMessage("Пиратская иконка"),
     "setPirateIconDesc": MessageLookupByLibrary.simpleMessage(
       "Капитан Флинт на рабочем столе",
@@ -1805,7 +1809,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "setProfileAdd": MessageLookupByLibrary.simpleMessage("Добавить профиль"),
     "setProfileNone": MessageLookupByLibrary.simpleMessage("Профиль не выбран"),
-    "setProfileUpdated": m60,
+    "setProfileUpdated": m61,
     "setPureBlack": MessageLookupByLibrary.simpleMessage("Чёрный фон"),
     "setPureBlackDesc": MessageLookupByLibrary.simpleMessage(
       "Для OLED-экранов",
@@ -1863,11 +1867,11 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "setRuleDeleted": MessageLookupByLibrary.simpleMessage("Правило удалено"),
     "setRules": MessageLookupByLibrary.simpleMessage("Правила"),
-    "setRulesCount": m61,
-    "setRulesDeleteConfirm": m62,
-    "setRulesDeleted": m63,
+    "setRulesCount": m62,
+    "setRulesDeleteConfirm": m63,
+    "setRulesDeleted": m64,
     "setRulesNone": MessageLookupByLibrary.simpleMessage("Нет правил"),
-    "setScriptDeleteConfirm": m64,
+    "setScriptDeleteConfirm": m65,
     "setScriptEmptyDownload": MessageLookupByLibrary.simpleMessage(
       "По ссылке ничего не пришло",
     ),
@@ -1885,7 +1889,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setScriptUpdated": MessageLookupByLibrary.simpleMessage("Скрипт обновлён"),
     "setScripts": MessageLookupByLibrary.simpleMessage("Скрипты"),
     "setScriptsAdd": MessageLookupByLibrary.simpleMessage("Добавить скрипт"),
-    "setScriptsCount": m65,
+    "setScriptsCount": m66,
     "setScriptsEmpty": MessageLookupByLibrary.simpleMessage("Скриптов нет"),
     "setScriptsEmptyText": MessageLookupByLibrary.simpleMessage(
       "Скрипт меняет профиль при каждой загрузке: добавляет правила, группы или узлы. Берётся из файла или по ссылке, а включается в редакторе профиля, раздел «Переопределение».",
@@ -1976,8 +1980,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "setSnifferEnableDesc": MessageLookupByLibrary.simpleMessage(
       "Правила по доменам срабатывают, даже когда приложение подключается по IP: свой DNS в Chrome, QUIC, HTTP/3",
     ),
-    "setSnifferFromFlint": m66,
-    "setSnifferFromProfile": m67,
+    "setSnifferFromFlint": m67,
+    "setSnifferFromProfile": m68,
     "setSnifferKeep": MessageLookupByLibrary.simpleMessage(
       "Оставить из профиля",
     ),
@@ -1992,9 +1996,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "подставлять адрес",
     ),
     "setSnifferMorePureIp": MessageLookupByLibrary.simpleMessage("чистый IP"),
-    "setSnifferMoreSkips": m68,
-    "setSnifferNone": m69,
-    "setSnifferOverProfile": m70,
+    "setSnifferMoreSkips": m69,
+    "setSnifferNone": m70,
+    "setSnifferOverProfile": m71,
     "setSnifferOverrideDest": MessageLookupByLibrary.simpleMessage(
       "переписывать адрес",
     ),
@@ -2007,8 +2011,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "setSnifferPolicyHint": MessageLookupByLibrary.simpleMessage(
       "Flint не трогает настройки из YAML, пока вы не выберете замену.",
     ),
-    "setSnifferPorts": m71,
-    "setSnifferPortsEdit": m72,
+    "setSnifferPorts": m72,
+    "setSnifferPortsEdit": m73,
     "setSnifferPortsError": MessageLookupByLibrary.simpleMessage(
       "Нужны порты от 1 до 65535 или диапазоны вида 8080-8880",
     ),
@@ -2018,8 +2022,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "setSnifferPortsHelp": MessageLookupByLibrary.simpleMessage(
       "Через запятую, например 80, 8080-8880",
     ),
-    "setSnifferPortsTitle": m73,
-    "setSnifferProfileOff": m74,
+    "setSnifferPortsTitle": m74,
+    "setSnifferProfileOff": m75,
     "setSnifferPureIp": MessageLookupByLibrary.simpleMessage(
       "Распознавать при чистом IP",
     ),
@@ -2079,7 +2083,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setTextScaleSystem": MessageLookupByLibrary.simpleMessage(
       "Сейчас как в системе",
     ),
-    "setTextScaleValue": m75,
+    "setTextScaleValue": m76,
     "setThemeDark": MessageLookupByLibrary.simpleMessage("Тёмная"),
     "setThemeLight": MessageLookupByLibrary.simpleMessage("Светлая"),
     "setThemeSystem": MessageLookupByLibrary.simpleMessage("Как в системе"),
@@ -2092,18 +2096,18 @@ class MessageLookup extends MessageLookupByLibrary {
       "Перенести из другой сборки Flint",
     ),
     "setTransferAction": MessageLookupByLibrary.simpleMessage("Перенести"),
-    "setTransferDesc": m76,
+    "setTransferDesc": m77,
     "setTunnel": MessageLookupByLibrary.simpleMessage("Туннель"),
     "setTunnelResetText": MessageLookupByLibrary.simpleMessage(
       "IPv6, перехват DNS, обход VPN, стек, MTU и маршрутизация вернутся к значениям по умолчанию.",
     ),
-    "setTunnelSummary": m77,
-    "setUaCustomHint": m78,
+    "setTunnelSummary": m78,
+    "setUaCustomHint": m79,
     "setUaCustomTitle": MessageLookupByLibrary.simpleMessage("Свой User-Agent"),
     "setUaEdit": MessageLookupByLibrary.simpleMessage(
       "Изменить свой User-Agent",
     ),
-    "setUaHint": m79,
+    "setUaHint": m80,
     "setUaStandard": MessageLookupByLibrary.simpleMessage("Стандарт"),
     "setUpdatesNeverChecked": MessageLookupByLibrary.simpleMessage(
       "Ещё не проверялось",
@@ -2122,7 +2126,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setWebdavHint": MessageLookupByLibrary.simpleMessage(
       "Копия хранится на вашем сервере WebDAV: адрес, логин, пароль",
     ),
-    "setWebdavLastBackup": m80,
+    "setWebdavLastBackup": m81,
     "setWebdavNotBound": MessageLookupByLibrary.simpleMessage("Не привязан"),
     "setWebdavOffline": MessageLookupByLibrary.simpleMessage("Нет связи"),
     "setWebdavOnline": MessageLookupByLibrary.simpleMessage("Связь есть"),
@@ -2141,7 +2145,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setWebdavUser": MessageLookupByLibrary.simpleMessage("Логин"),
     "setWorkMode": MessageLookupByLibrary.simpleMessage("Режим работы"),
     "setWorkModePort": MessageLookupByLibrary.simpleMessage("Только порт"),
-    "setWorkModePortHint": m81,
+    "setWorkModePortHint": m82,
     "setWorkModePortShort": MessageLookupByLibrary.simpleMessage("Только порт"),
     "setWorkModeResetText": MessageLookupByLibrary.simpleMessage(
       "Режим, порты, доступ из LAN и системный прокси вернутся к значениям по умолчанию.",
@@ -2149,7 +2153,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setWorkModeVpn": MessageLookupByLibrary.simpleMessage(
       "VPN — весь телефон",
     ),
-    "setWorkModeVpnHint": m82,
+    "setWorkModeVpnHint": m83,
     "setWorkModeVpnShort": MessageLookupByLibrary.simpleMessage("VPN"),
     "settings": MessageLookupByLibrary.simpleMessage("Настройки"),
     "shrink": MessageLookupByLibrary.simpleMessage("Сжать"),
@@ -2171,10 +2175,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "stop": MessageLookupByLibrary.simpleMessage("Стоп"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("Остановка VPN..."),
     "style": MessageLookupByLibrary.simpleMessage("Стиль"),
-    "subDaysLeft": m83,
+    "subDaysLeft": m84,
     "subExpired": MessageLookupByLibrary.simpleMessage("Истекла"),
-    "subHoursLeft": m84,
-    "subRemaining": m85,
+    "subHoursLeft": m85,
+    "subRemaining": m86,
     "submit": MessageLookupByLibrary.simpleMessage("Отправить"),
     "sync": MessageLookupByLibrary.simpleMessage("Синхронизация"),
     "systemProxy": MessageLookupByLibrary.simpleMessage("Системный прокси"),
@@ -2200,8 +2204,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "trafficUsage": MessageLookupByLibrary.simpleMessage(
       "Использование трафика",
     ),
-    "transferConfirm": m86,
-    "transferFrom": m87,
+    "transferConfirm": m87,
+    "transferFrom": m88,
     "transferSuccess": MessageLookupByLibrary.simpleMessage(
       "Данные перенесены",
     ),
@@ -2213,7 +2217,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "upToDate": MessageLookupByLibrary.simpleMessage(
       "Установлена последняя версия",
     ),
-    "updateAvailable": m88,
+    "updateAvailable": m89,
     "updateCheckFailed": MessageLookupByLibrary.simpleMessage(
       "Не удалось проверить обновления",
     ),
@@ -2243,14 +2247,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateTapToInstall": MessageLookupByLibrary.simpleMessage(
       "Нажмите, чтобы посмотреть и установить",
     ),
-    "updateToVersion": m89,
+    "updateToVersion": m90,
     "updates": MessageLookupByLibrary.simpleMessage("Обновления"),
     "upload": MessageLookupByLibrary.simpleMessage("Загрузка"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage(
       "Получить профиль через URL",
     ),
-    "urlTip": m90,
+    "urlTip": m91,
     "useHosts": MessageLookupByLibrary.simpleMessage("Использовать hosts"),
     "useSystemHosts": MessageLookupByLibrary.simpleMessage(
       "Использовать системные hosts",
@@ -2269,7 +2273,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "vpnReestablishing": MessageLookupByLibrary.simpleMessage(
       "Переподключение для применения изменения. Активные соединения ненадолго прервутся.",
     ),
-    "yearsAgo": m91,
+    "yearsAgo": m92,
     "zh_CN": MessageLookupByLibrary.simpleMessage("Упрощенный китайский"),
   };
 }

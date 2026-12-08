@@ -36,6 +36,10 @@ String dnsServerTag(AppLocalizations l, String server) =>
       DnsServerKind.plain => l.setDnsPlain,
     };
 
+/// The modes mihomo takes for `enhanced-mode` (`constant/dns.go`,
+/// `DNSModeMapping`): `hosts` is not among them and stops the core.
+const supportedDnsModes = [DnsMode.fakeIp, DnsMode.normal, DnsMode.redirHost];
+
 /// «Все 15 ключей», «3 из 15», «Ничего».
 String dnsKeysSummary(AppLocalizations l, Set<String> keys) {
   final count = allDnsKeys.where(keys.contains).length;
@@ -102,12 +106,7 @@ class DnsView extends ConsumerWidget {
           SectionHeader(l.setSectionDnsMode),
           IskraSegmented<DnsMode>(
             segments: [
-              for (final mode in [
-                DnsMode.fakeIp,
-                DnsMode.normal,
-                DnsMode.redirHost,
-                DnsMode.hosts,
-              ])
+              for (final mode in supportedDnsModes)
                 IskraSegment(value: mode, label: mode.name),
             ],
             value: dns.enhancedMode,
@@ -117,7 +116,8 @@ class DnsView extends ConsumerWidget {
               DnsMode.fakeIp => l.setDnsModeFakeIp,
               DnsMode.normal => l.setDnsModeNormal,
               DnsMode.redirHost => l.setDnsModeRedirHost,
-              DnsMode.hosts => l.setDnsModeHosts,
+              // Saved by an older build; the core gets fake-ip instead.
+              DnsMode.hosts => l.setDnsModeUnsupported(DnsMode.hosts.name),
             },
           ),
           SectionHeader(l.setSectionNameservers),

@@ -29,6 +29,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     with CoreEventListener {
   static const _seenIdsCapacity = 10000;
   final LinkedHashSet<String> _seenIds = LinkedHashSet<String>();
+  ColdSettings? _goodColdSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -50,12 +51,24 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     });
     // DNS, rules for all profiles, scripts, site detection, hosts, ports and
     // the rest the core only takes with a full apply.
+    // A change the core refuses is put back to the last one it took.
+    _goodColdSettings = ColdSettings.read(ref.read);
     ref.listenManual(
       coldConfigInputsProvider,
       (prev, next) => reapplyOnColdChange(
         prev,
         next,
-        () => appController.applyProfileDebounce(force: true, silence: true),
+        () => appController.applyProfileDebounce(
+          force: true,
+          silence: true,
+          guard: coldApplyGuard(
+            read: ref.read,
+            good: () => _goodColdSettings,
+            setGood: (s) => _goodColdSettings = s,
+            onRolledBack: () =>
+                globalState.showNotifier(appLocalizations.setChangeRefused),
+          ),
+        ),
       ),
     );
     ref.listenManual(

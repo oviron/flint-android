@@ -95,6 +95,16 @@ tun:
     });
   });
 
+  test('a DNS mode the core does not take is sent as fake-ip', () async {
+    final config = await _build(
+      {'mode': 'rule'},
+      realPatchConfig: defaultClashConfig.copyWith(
+        dns: defaultDns.copyWith(enhancedMode: DnsMode.hosts),
+      ),
+    );
+    expect((config['dns'] as Map)['enhanced-mode'], 'fake-ip');
+  });
+
   group('an emptied DNS server list', () {
     final profileDns = {
       'dns': {

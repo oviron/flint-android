@@ -1043,7 +1043,6 @@
   "setDnsModeFakeIp": "fakeIp — fastest: the app gets a stand-in address at once, and the server resolves the name.",
   "setDnsModeNormal": "normal — plain DNS answers, no stand-in addresses.",
   "setDnsModeRedirHost": "redirHost — real addresses, with the name checked against the rules.",
-  "setDnsModeHosts": "hosts — answers from the core's address table.",
   "setSectionNameservers": "Name servers",
   "setDnsAddServer": "Add a server",
   "setDnsServerField": "Server address",
@@ -1394,5 +1393,12 @@
   },
   "setSnifferScriptNote": "The profile's override script may change this.",
   "setDnsServersEmpty": "At least one server is needed: while the list is empty, the profile's or the default servers are used.",
-  "setDnsServersEmptyWarning": "A server list is empty, so the profile's or the default servers are used instead. Add a server here or under «More»."
+  "setDnsServersEmptyWarning": "A server list is empty, so the profile's or the default servers are used instead. Add a server here or under «More».",
+  "setChangeRefused": "The core refused the settings change, so the previous value is back",
+  "setDnsModeUnsupported": "The core does not support the «{mode}» mode, so fakeIp runs. Pick a mode.",
+  "@setDnsModeUnsupported": {
+    "placeholders": {
+      "mode": {}
+    }
+  }
 }
