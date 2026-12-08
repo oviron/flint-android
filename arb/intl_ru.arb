@@ -323,7 +323,7 @@
   "import": "Импорт",
   "importFile": "Импорт из файла",
   "importUrl": "Импорт по URL",
-  "details": "Детали {}",
+  "details": "{label}: подробности",
   "creationTime": "Время создания",
   "process": "процесс",
   "host": "Хост",
