@@ -63,6 +63,9 @@ class DiagSource {
 
   Future<bool?> exportDebugLog() => appController.exportDebugLog();
 
+  /// Saves the log lines shown; false when the picker was dismissed.
+  Future<bool> exportLogs(List<Log> logs) => appController.exportLogs(logs);
+
   /// The group «через VPN» means in [profileId].
   Future<String> exitGroup(int profileId) async =>
       (await appController.readRoutingModel(profileId)).exitGroup;

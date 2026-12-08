@@ -117,6 +117,14 @@ class FakeDiagSource extends DiagSource {
     return exportResult;
   }
 
+  final exportedLogs = <List<Log>>[];
+
+  @override
+  Future<bool> exportLogs(List<Log> logs) async {
+    exportedLogs.add(logs);
+    return true;
+  }
+
   @override
   Future<String> exitGroup(int profileId) async => 'Proxy';
 

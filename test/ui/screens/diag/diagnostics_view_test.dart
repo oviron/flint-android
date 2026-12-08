@@ -235,7 +235,9 @@ void main() {
     expect(container.read(appSettingProvider).inAppLogsEnabled, isTrue);
     expect(find.text('dns: resolved example.com'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Экспорт debug.log'));
+    await tester.tap(find.byTooltip('Ещё'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Экспорт debug.log'));
     await tester.pumpAndSettle();
     expect(source.exports, 1);
     expect(find.text('Экспорт успешен'), findsOneWidget);
@@ -299,6 +301,31 @@ void main() {
     expect(find.text('second'), findsOneWidget);
   });
 
+  testWidgets('the lines shown can be saved, the filter applied', (
+    tester,
+  ) async {
+    final container = await pump(
+      tester,
+      segment: DiagSegment.logs,
+      logs: [Log.app('dial example.com'), Log.app('dns: timeout')],
+    );
+    container
+        .read(appSettingProvider.notifier)
+        .update((s) => s.copyWith(inAppLogsEnabled: true));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'dns');
+    await tester.pumpAndSettle();
+    expect(find.text('dial example.com'), findsNothing);
+
+    await tester.tap(find.byTooltip('Ещё'));
+    await tester.pumpAndSettle();
+    expect(find.text('Логирование'), findsOneWidget);
+    await tester.tap(find.text('Экспорт показанных строк'));
+    await tester.pumpAndSettle();
+    expect(source.exportedLogs.single.map((l) => l.payload), ['dns: timeout']);
+    expect(find.text('Экспорт успешен'), findsOneWidget);
+  });
+
   testWidgets('exporting without a debug.log says why', (tester) async {
     source = FakeDiagSource(exportResult: null);
     final container = await pump(tester, segment: DiagSegment.logs);
@@ -308,7 +335,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Записей пока нет'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Экспорт debug.log'));
+    await tester.tap(find.byTooltip('Ещё'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Экспорт debug.log'));
     await tester.pumpAndSettle();
     expect(
       find.text('Файла debug.log нет: запись в файл выключена в Логировании.'),

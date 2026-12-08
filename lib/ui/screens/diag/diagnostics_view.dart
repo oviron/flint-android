@@ -19,6 +19,8 @@ import 'diag_rows.dart';
 import 'diag_source.dart';
 import 'resources_view.dart';
 
+enum _LogAction { debugLog, shown, logging }
+
 /// Diagnostics: the check on top, then open connections, their history, DNS
 /// answers and the core's log, and the core's own controls. Works with the
 /// VPN off too.
@@ -218,12 +220,17 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView>
     await _source.restartCore();
   }
 
-  Future<void> _exportDebugLog() async {
+  Future<void> _logAction(_LogAction action, List<Log> shown) async {
+    if (action == _LogAction.logging) {
+      return IskraRoutes.openLogging(context);
+    }
     final l10n = AppLocalizations.of(context);
     bool? saved;
     Object? failure;
     try {
-      saved = await _source.exportDebugLog();
+      saved = action == _LogAction.debugLog
+          ? await _source.exportDebugLog()
+          : await _source.exportLogs(shown);
     } catch (e) {
       failure = e;
     }
@@ -683,10 +690,27 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView>
                 if (_autoScroll) _scrollToEnd();
               },
             ),
-            IskraIconButton(
-              icon: IskraIcons.download,
-              tooltip: l10n.diagExportDebugLog,
-              onPressed: () => unawaited(_exportDebugLog()),
+            IskraMenuButton<_LogAction>(
+              items: [
+                IskraMenuItem(
+                  value: _LogAction.debugLog,
+                  label: l10n.diagExportDebugLog,
+                  icon: IskraIcons.download,
+                ),
+                IskraMenuItem(
+                  value: _LogAction.shown,
+                  label: l10n.diagExportShown,
+                  icon: IskraIcons.download,
+                  enabled: shown.isNotEmpty,
+                ),
+                const IskraMenuItem.separator(),
+                IskraMenuItem(
+                  value: _LogAction.logging,
+                  label: l10n.loggingTitle,
+                  icon: IskraIcons.settings,
+                ),
+              ],
+              onSelected: (action) => unawaited(_logAction(action, shown)),
             ),
           ],
         ),

@@ -5,6 +5,17 @@ extension LogsControllerExt on AppController {
     _ref.read(logsProvider).add(log);
   }
 
+  // Saves [logs], the lines on screen, one per line: time, level, text.
+  Future<bool> exportLogs(List<Log> logs) async {
+    final tempFilePath = await appPath.tempFilePath;
+    await File(tempFilePath).safeWriteAsString(
+      logs
+          .map((l) => '${l.dateTime} [${l.logLevel.name}] ${l.payload}')
+          .join('\n'),
+    );
+    return await picker.saveFileWithPath(utils.logFile, tempFilePath) != null;
+  }
+
   // Saves the core's debug.log, which exists only while logging to a file is
   // on. Null when there is no file to save; false when the picker was
   // dismissed.
