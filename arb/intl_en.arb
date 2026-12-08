@@ -870,5 +870,7 @@
   "diagProfileChanged": "The profile changed while the rule was being checked; nothing was saved. Try again.",
   "diagModeGlobal": "In «All through proxy» mode the profile's rules do not apply. Add a rule for this address in «By rules» mode.",
   "diagModeDirect": "In «No proxy» mode the profile's rules do not apply. Add a rule for this address in «By rules» mode.",
-  "diagRuleMaybe": "Rule saved, but «{rule}» comes first and may catch this address."
+  "diagRuleMaybe": "Rule saved, but «{rule}» comes first and may catch this address.",
+  "diagInternetDirect": "Internet without proxy",
+  "diagToNewest": "To new entries"
 }

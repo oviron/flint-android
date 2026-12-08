@@ -6939,6 +6939,26 @@ class AppLocalizations {
       args: [rule],
     );
   }
+
+  /// `Internet without proxy`
+  String get diagInternetDirect {
+    return Intl.message(
+      'Internet without proxy',
+      name: 'diagInternetDirect',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `To new entries`
+  String get diagToNewest {
+    return Intl.message(
+      'To new entries',
+      name: 'diagToNewest',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

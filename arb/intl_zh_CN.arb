@@ -870,5 +870,7 @@
   "diagProfileChanged": "检查规则期间配置已更改，未保存任何内容。请重试。",
   "diagModeGlobal": "在“全部走代理”模式下配置规则不生效。请在“按规则”模式下为此地址添加规则。",
   "diagModeDirect": "在“不走代理”模式下配置规则不生效。请在“按规则”模式下为此地址添加规则。",
-  "diagRuleMaybe": "规则已保存，但「{rule}」在前，可能会先匹配此地址。"
+  "diagRuleMaybe": "规则已保存，但「{rule}」在前，可能会先匹配此地址。",
+  "diagInternetDirect": "不经代理的互联网",
+  "diagToNewest": "回到最新记录"
 }

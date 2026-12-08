@@ -68,6 +68,9 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView>
   int? _memory;
   int _ticks = 0;
 
+  // History scrolled well past its newest entries.
+  bool _awayFromNewest = false;
+
   DiagSource get _source => ref.read(diagSourceProvider);
 
   @override
@@ -78,11 +81,21 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView>
         unawaited(ref.read(diagCheckProvider.notifier).run());
       }
     });
+    // What the check reached depends on the mode; a new mode, a new check.
+    ref.listenManual(patchClashConfigProvider.select((c) => c.mode), (
+      prev,
+      next,
+    ) {
+      if (prev != next && ref.read(isStartProvider)) {
+        unawaited(ref.read(diagCheckProvider.notifier).run());
+      }
+    });
     ref.listenManual(isStartProvider, (prev, next) {
       if (prev == next) return;
       final check = ref.read(diagCheckProvider.notifier);
       next ? unawaited(check.run()) : check.reset();
     });
+    _scroll.addListener(_onScroll);
     _requests = ref.read(requestsProvider).list;
     _logs = ref.read(logsProvider).list;
     // Opened on Logs (from Logging): show the latest lines, not the oldest.
@@ -176,9 +189,20 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView>
     });
   }
 
+  void _onScroll() {
+    final away =
+        _segment == DiagSegment.history &&
+        _history.sortType == ConnectionsSortType.none &&
+        _scroll.offset > 600;
+    if (away != _awayFromNewest) setState(() => _awayFromNewest = away);
+  }
+
   void _select(DiagSegment segment) {
     if (segment == _segment) return;
-    setState(() => _segment = segment);
+    setState(() {
+      _segment = segment;
+      _awayFromNewest = false;
+    });
     if (segment == DiagSegment.logs && _autoScroll) _scrollToEnd();
     unawaited(_refresh());
   }
@@ -272,6 +296,17 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView>
     final t = context.iskra;
     return IskraScaffold(
       appBar: IskraAppBar(title: l10n.diagnostics),
+      fab: _awayFromNewest
+          ? IskraFab(
+              label: l10n.diagToNewest,
+              icon: IskraIcons.arrowUp,
+              onPressed: () => _scroll.animateTo(
+                0,
+                duration: IskraMotion.std,
+                curve: IskraMotion.ease,
+              ),
+            )
+          : null,
       body: NotificationListener<UserScrollNotification>(
         onNotification: (n) {
           if (_segment == DiagSegment.logs &&

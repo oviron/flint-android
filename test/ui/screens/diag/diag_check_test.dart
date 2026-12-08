@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/screens/diag/diag_check.dart';
 import 'package:flint/ui/screens/diag/diag_source.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -38,6 +40,21 @@ void main() {
     expect(state.internetMs, isNotNull);
     expect(state.ip?.ip, '45.142.164.71');
     expect(state.dnsOk, isTrue);
+  });
+
+  test('a check in «Без прокси» is marked as direct', () async {
+    final container = ProviderContainer(
+      overrides: [
+        diagSourceProvider.overrideWithValue(FakeDiagSource()),
+        patchClashConfigProvider.overrideWithBuild(
+          (_, _) => const ClashConfig(mode: Mode.direct),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.listen(diagCheckProvider, (_, _) {});
+    await container.read(diagCheckProvider.notifier).run();
+    expect(container.read(diagCheckProvider).direct, isTrue);
   });
 
   test('a blocked default route is not reported as reached', () async {

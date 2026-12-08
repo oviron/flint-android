@@ -8,7 +8,6 @@ import 'package:flint/providers/providers.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
-import 'package:flint/ui/routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -318,7 +317,9 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
                   trailing: const IskraTrailing.chevron(),
                   onTap: profile == null
                       ? null
-                      : () => IskraRoutes.openAppsRouting(context, profile.id),
+                      : () => ref
+                            .read(diagSourceProvider)
+                            .openAppRoute(context, profile.id, process),
                 ),
               ],
             ),

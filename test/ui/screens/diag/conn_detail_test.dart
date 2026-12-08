@@ -306,6 +306,10 @@ void main() {
     await pumpDetail(tester, tracker('a', process: 'org.telegram.messenger'));
     expect(find.text('org.telegram.messenger'), findsNWidgets(2));
     expect(find.text('не определено'), findsNothing);
+
+    await tester.tap(find.text('Маршрут приложения'));
+    await tester.pumpAndSettle();
+    expect(source.openedApps, [(1, 'org.telegram.messenger')]);
   });
 
   testWidgets('closing the connection closes it in the core and goes back', (

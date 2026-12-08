@@ -350,6 +350,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "diagHistoryEmptyTitle": MessageLookupByLibrary.simpleMessage("履歴は空です"),
     "diagInternet": MessageLookupByLibrary.simpleMessage("VPN 経由のインターネット"),
+    "diagInternetDirect": MessageLookupByLibrary.simpleMessage(
+      "プロキシなしのインターネット",
+    ),
     "diagIpQuality": MessageLookupByLibrary.simpleMessage("IP の品質"),
     "diagIpQualityOpen": MessageLookupByLibrary.simpleMessage("開く"),
     "diagJustNow": MessageLookupByLibrary.simpleMessage("たった今"),
@@ -416,6 +419,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "diagStartedOn": m20,
     "diagStartedToday": m21,
     "diagThisAddress": MessageLookupByLibrary.simpleMessage("このアドレス"),
+    "diagToNewest": MessageLookupByLibrary.simpleMessage("新しい記録へ"),
     "diagTraffic": MessageLookupByLibrary.simpleMessage("トラフィック"),
     "diagUndoFailed": m22,
     "diagVpnOff": MessageLookupByLibrary.simpleMessage("VPN はオフです"),

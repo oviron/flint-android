@@ -20,8 +20,12 @@ abstract final class IskraRoutes {
     DiagnosticsView(initialSegment: segment),
   );
 
-  /// Owned by group 3.
-  static Future<void> openAppsRouting(BuildContext context, int profileId) {
+  /// Owned by group 3. [app], a package name, is the app to bring into view.
+  static Future<void> openAppsRouting(
+    BuildContext context,
+    int profileId, {
+    String? app,
+  }) {
     final profile = ProviderScope.containerOf(
       context,
       listen: false,

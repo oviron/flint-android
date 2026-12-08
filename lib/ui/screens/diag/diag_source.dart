@@ -9,6 +9,8 @@ import 'package:flint/plugins/app.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/state.dart';
+import 'package:flint/ui/routes.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Everything Diagnostics reads from, or does to, the core, the system and
@@ -65,6 +67,10 @@ class DiagSource {
   }
 
   Future<void> restartCore() => appController.restartCore();
+
+  /// The route of [app] in [profileId]'s apps.
+  Future<void> openAppRoute(BuildContext context, int profileId, String app) =>
+      IskraRoutes.openAppsRouting(context, profileId, app: app);
 
   Future<bool?> exportDebugLog() => appController.exportDebugLog();
 

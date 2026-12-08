@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flint/common/common.dart';
+import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/ip_quality.dart';
 import 'package:flint/providers/providers.dart';
@@ -28,6 +29,7 @@ void main() {
     DiagSegment segment = DiagSegment.connections,
     List<CancelToken?>? qualityTokens,
     bool logsOn = false,
+    Mode mode = Mode.rule,
   }) async {
     tester.view.physicalSize = const Size(390 * 3, 2400 * 3);
     tester.view.devicePixelRatio = 3;
@@ -36,6 +38,9 @@ void main() {
       overrides: [
         diagSourceProvider.overrideWithValue(source),
         isStartProvider.overrideWithValue(isStart),
+        patchClashConfigProvider.overrideWithBuild(
+          (_, _) => ClashConfig(mode: mode),
+        ),
         localIpProvider.overrideWithBuild((_, _) => '192.168.1.114'),
         requestsProvider.overrideWithBuild(
           (_, _) => FixedList(maxLength, list: [...history]),
@@ -143,6 +148,37 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 1));
     expect(source.memoryReads, greaterThan(0));
+  });
+
+  testWidgets('in «Без прокси» the check does not claim the VPN', (
+    tester,
+  ) async {
+    await pump(tester, mode: Mode.direct);
+    expect(find.text('Интернет без прокси'), findsOneWidget);
+    expect(find.text('Интернет через VPN'), findsNothing);
+  });
+
+  testWidgets('History offers a way back to its newest entries', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      segment: DiagSegment.history,
+      history: [
+        for (var i = 0; i < 80; i++)
+          tracker('h$i', start: DateTime(2026, 12, 9, 10, 0, i)),
+      ],
+    );
+    expect(find.text('К новым записям'), findsNothing);
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -1500));
+    await tester.pumpAndSettle();
+    expect(find.text('К новым записям'), findsOneWidget);
+
+    await tester.tap(find.text('К новым записям'));
+    await tester.pumpAndSettle();
+    expect(find.text('К новым записям'), findsNothing);
+    expect(find.text('Проверка'), findsOneWidget);
   });
 
   testWidgets('with the VPN off nothing is checked and History is offered', (

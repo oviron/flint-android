@@ -401,6 +401,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "diagInternet": MessageLookupByLibrary.simpleMessage(
       "Internet through VPN",
     ),
+    "diagInternetDirect": MessageLookupByLibrary.simpleMessage(
+      "Internet without proxy",
+    ),
     "diagIpQuality": MessageLookupByLibrary.simpleMessage("IP quality"),
     "diagIpQualityOpen": MessageLookupByLibrary.simpleMessage("open"),
     "diagJustNow": MessageLookupByLibrary.simpleMessage("just now"),
@@ -473,6 +476,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "diagStartedOn": m20,
     "diagStartedToday": m21,
     "diagThisAddress": MessageLookupByLibrary.simpleMessage("This address"),
+    "diagToNewest": MessageLookupByLibrary.simpleMessage("To new entries"),
     "diagTraffic": MessageLookupByLibrary.simpleMessage("Traffic"),
     "diagUndoFailed": m22,
     "diagVpnOff": MessageLookupByLibrary.simpleMessage("VPN is off"),

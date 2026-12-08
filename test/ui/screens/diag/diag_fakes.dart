@@ -126,6 +126,15 @@ class FakeDiagSource extends DiagSource {
   @override
   Future<void> restartCore() async => restarts++;
 
+  final openedApps = <(int, String)>[];
+
+  @override
+  Future<void> openAppRoute(
+    BuildContext context,
+    int profileId,
+    String app,
+  ) async => openedApps.add((profileId, app));
+
   @override
   Future<bool?> exportDebugLog() async {
     exports++;

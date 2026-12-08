@@ -404,6 +404,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "История пуста",
     ),
     "diagInternet": MessageLookupByLibrary.simpleMessage("Интернет через VPN"),
+    "diagInternetDirect": MessageLookupByLibrary.simpleMessage(
+      "Интернет без прокси",
+    ),
     "diagIpQuality": MessageLookupByLibrary.simpleMessage("Качество IP"),
     "diagIpQualityOpen": MessageLookupByLibrary.simpleMessage("открыть"),
     "diagJustNow": MessageLookupByLibrary.simpleMessage("только что"),
@@ -482,6 +485,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "diagStartedOn": m20,
     "diagStartedToday": m21,
     "diagThisAddress": MessageLookupByLibrary.simpleMessage("Этот адрес"),
+    "diagToNewest": MessageLookupByLibrary.simpleMessage("К новым записям"),
     "diagTraffic": MessageLookupByLibrary.simpleMessage("Трафик"),
     "diagUndoFailed": m22,
     "diagVpnOff": MessageLookupByLibrary.simpleMessage("VPN выключен"),

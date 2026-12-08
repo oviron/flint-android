@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flint/common/common.dart';
+import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
@@ -25,12 +26,17 @@ class DiagCheckState {
   final IpInfo? ip;
   final bool? dnsOk;
 
+  /// Checked in «Без прокси»: the probe went out directly, not through the
+  /// tunnel's servers.
+  final bool direct;
+
   const DiagCheckState({
     this.running = false,
     this.checkedAt,
     this.internetMs,
     this.ip,
     this.dnsOk,
+    this.direct = false,
   });
 
   bool get checked => checkedAt != null;
@@ -52,7 +58,9 @@ class DiagCheck extends Notifier<DiagCheckState> {
       internetMs: state.internetMs,
       ip: state.ip,
       dnsOk: state.dnsOk,
+      direct: state.direct,
     );
+    final direct = ref.read(patchClashConfigProvider).mode == Mode.direct;
     final source = ref.read(diagSourceProvider);
     final testUrl = ref.read(appSettingProvider).testUrl;
     final host = Uri.tryParse(testUrl)?.host ?? '';
@@ -72,6 +80,7 @@ class DiagCheck extends Notifier<DiagCheckState> {
       internetMs: reached ? watch.elapsedMilliseconds : null,
       ip: info,
       dnsOk: dnsOk,
+      direct: direct,
     );
   }
 
@@ -131,8 +140,10 @@ class DiagCheckCard extends ConsumerWidget {
       items: [
         _item(
           check,
-          title: l10n.diagInternet,
+          title: check.direct ? l10n.diagInternetDirect : l10n.diagInternet,
           ok: check.internetMs != null,
+          // Reached, but not through the VPN: said so, never shown green.
+          warn: check.direct,
           value: check.internetMs != null
               ? '${check.internetMs} ${l10n.latencyUnit}'
               : ip != null && ip.isRejected
@@ -178,6 +189,7 @@ class DiagCheckCard extends ConsumerWidget {
     required String title,
     required bool ok,
     required String value,
+    bool warn = false,
   }) {
     if (!check.checked) {
       return CheckItem(
@@ -193,7 +205,11 @@ class DiagCheckCard extends ConsumerWidget {
     return CheckItem(
       title: title,
       value: value,
-      state: ok ? CheckState.ok : CheckState.fail,
+      state: !ok
+          ? CheckState.fail
+          : warn
+          ? CheckState.warn
+          : CheckState.ok,
     );
   }
 
