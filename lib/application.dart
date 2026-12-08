@@ -9,7 +9,9 @@ import 'package:flint/plugins/app.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/state.dart';
+import 'package:flint/ui/iskra/gallery.dart';
 import 'package:flint/ui/iskra/theme.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -143,6 +145,9 @@ class ApplicationState extends ConsumerState<Application> {
           themeMode: themeProps.themeMode,
           theme: _theme(Brightness.light, themeProps),
           darkTheme: _theme(Brightness.dark, themeProps),
+          routes: kDebugMode
+              ? {IskraGalleryPage.route: (_) => const IskraGalleryPage()}
+              : const {},
           home: child!,
         );
       },

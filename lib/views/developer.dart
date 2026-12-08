@@ -6,7 +6,9 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/models/common.dart';
 import 'package:flint/providers/config.dart';
 import 'package:flint/state.dart';
+import 'package:flint/ui/iskra/gallery.dart';
 import 'package:flint/widgets/widgets.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -58,6 +60,16 @@ class DeveloperView extends ConsumerWidget {
             appController.shakingStore();
           },
         ),
+        // A tool for building screens: debug builds only, so release never
+        // carries it.
+        if (kDebugMode)
+          ListItem(
+            title: const Text('Iskra gallery'),
+            minVerticalPadding: 12,
+            onTap: () {
+              Navigator.of(context).pushNamed(IskraGalleryPage.route);
+            },
+          ),
       ],
     );
   }
