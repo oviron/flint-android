@@ -1,0 +1,357 @@
+import 'package:flint/ui/iskra/gallery.dart';
+import 'package:flint/ui/iskra/iskra.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'iskra_host.dart';
+
+void main() {
+  group('IskraSegmented', () {
+    testWidgets('reports the tapped option and ignores the current one', (
+      tester,
+    ) async {
+      final picked = <String>[];
+      await tester.pumpWidget(
+        iskraHost(
+          IskraSegmented<String>(
+            value: 'rule',
+            onChanged: picked.add,
+            hint: 'Traffic follows the profile rules.',
+            segments: const [
+              IskraSegment(value: 'rule', label: 'Rules'),
+              IskraSegment(value: 'global', label: 'Global'),
+              IskraSegment(value: 'direct', label: 'Direct'),
+            ],
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Global'));
+      await tester.tap(find.text('Rules'));
+      await tester.tap(find.text('Direct'));
+      await tester.pump();
+
+      expect(picked, ['global', 'direct']);
+      expect(find.text('Traffic follows the profile rules.'), findsOneWidget);
+    });
+
+    testWidgets('marks the selected option for screen readers', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        iskraHost(
+          IskraSegmented<int>(
+            value: 2,
+            onChanged: (_) {},
+            segments: const [
+              IskraSegment(value: 1, label: 'One'),
+              IskraSegment(value: 2, label: 'Two'),
+            ],
+          ),
+        ),
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Two')),
+        containsSemantics(
+          label: 'Two',
+          isSelected: true,
+          isButton: true,
+          isInMutuallyExclusiveGroup: true,
+        ),
+      );
+      handle.dispose();
+    });
+  });
+
+  group('PowerButton', () {
+    Future<void> pump(WidgetTester tester, PowerState state, VoidCallback f) =>
+        tester.pumpWidget(iskraHost(PowerButton(state: state, onPressed: f)));
+
+    Finder ring() => find.descendant(
+      of: find.byType(PowerButton),
+      matching: find.byType(RotationTransition),
+    );
+
+    Color fill(WidgetTester tester) {
+      final box = tester.widget<AnimatedContainer>(
+        find.descendant(
+          of: find.byType(PowerButton),
+          matching: find.byType(AnimatedContainer),
+        ),
+      );
+      return (box.decoration! as BoxDecoration).color!;
+    }
+
+    testWidgets('off is a surface button named Connect', (tester) async {
+      var taps = 0;
+      await pump(tester, PowerState.off, () => taps++);
+      final t = IskraTokens.dark();
+      expect(fill(tester), t.surface);
+      expect(ring(), findsNothing);
+      expect(find.bySemanticsLabel('Connect'), findsOneWidget);
+      await tester.tap(find.byType(PowerButton));
+      expect(taps, 1);
+    });
+
+    testWidgets('connecting spins a ring', (tester) async {
+      await pump(tester, PowerState.connecting, () {});
+      expect(ring(), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.bySemanticsLabel('Disconnect'), findsOneWidget);
+    });
+
+    testWidgets('on fills with the accent and stops the ring', (tester) async {
+      await pump(tester, PowerState.connecting, () {});
+      await pump(tester, PowerState.on, () {});
+      await tester.pumpAndSettle();
+      expect(fill(tester), IskraTokens.dark().accent);
+      expect(ring(), findsNothing);
+      expect(find.bySemanticsLabel('Disconnect'), findsOneWidget);
+    });
+
+    testWidgets('no ring when animations are cut', (tester) async {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: iskraHost(
+            PowerButton(state: PowerState.connecting, onPressed: () {}),
+          ),
+        ),
+      );
+      // The ring still shows the state, but nothing keeps the frame busy.
+      expect(ring(), findsOneWidget);
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+  });
+
+  group('MemberRow latency', () {
+    Future<void> pump(WidgetTester tester, IskraLatency latency) => tester
+        .pumpWidget(iskraHost(MemberRow(name: 'node-1', latency: latency)));
+
+    testWidgets('untested shows a dash', (tester) async {
+      await pump(tester, const IskraLatency.untested());
+      expect(find.text('—'), findsOneWidget);
+      expect(find.bySemanticsLabel('Latency not measured'), findsOneWidget);
+    });
+
+    testWidgets('measuring shows the word and a spinner', (tester) async {
+      await pump(tester, const IskraLatency.measuring());
+      expect(find.text('measuring'), findsOneWidget);
+      expect(find.byType(IskraSpinner), findsOneWidget);
+    });
+
+    testWidgets('timeout shows the word in the danger colour', (tester) async {
+      await pump(tester, const IskraLatency.timeout());
+      final text = tester.widget<Text>(find.text('timeout'));
+      expect(text.style!.color, IskraTokens.dark().danger);
+    });
+
+    testWidgets('a value shows the number, the unit and its tier colour', (
+      tester,
+    ) async {
+      for (final (ms, color) in [
+        (142, IskraTokens.dark().ok),
+        (450, IskraTokens.dark().warn),
+        (1300, IskraTokens.dark().danger),
+      ]) {
+        await pump(tester, IskraLatency.ms(ms));
+        final rich = tester.widget<RichText>(
+          find.descendant(
+            of: find.byType(LatencyText),
+            matching: find.byType(RichText),
+          ),
+        );
+        expect(rich.text.toPlainText(), '$ms￼ms');
+        expect(rich.text.style!.color, color, reason: '$ms ms');
+        expect(find.bySemanticsLabel('$ms ms'), findsOneWidget);
+      }
+    });
+
+    testWidgets('tapping the latency tests only that member', (tester) async {
+      var tests = 0;
+      var taps = 0;
+      await tester.pumpWidget(
+        iskraHost(
+          MemberRow(
+            name: 'node-1',
+            onTap: () => taps++,
+            onLatencyTap: () => tests++,
+          ),
+        ),
+      );
+      await tester.tap(find.text('—'));
+      expect((tests, taps), (1, 0));
+    });
+
+    test('fromDelay maps the app delay sentinels', () {
+      expect(IskraLatency.fromDelay(null), const IskraLatency.untested());
+      expect(IskraLatency.fromDelay(0), const IskraLatency.measuring());
+      expect(IskraLatency.fromDelay(-1), const IskraLatency.timeout());
+      expect(IskraLatency.fromDelay(87), const IskraLatency.ms(87));
+    });
+  });
+
+  group('showUndoSnackBar', () {
+    Future<BuildContext> pumpHost(WidgetTester tester) async {
+      late BuildContext captured;
+      await tester.pumpWidget(
+        iskraHost(
+          Builder(
+            builder: (context) {
+              captured = context;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      return captured;
+    }
+
+    testWidgets('Undo runs the callback once and hides the toast', (
+      tester,
+    ) async {
+      final context = await pumpHost(tester);
+      var undone = 0;
+      showUndoSnackBar(
+        context,
+        message: 'Rule deleted',
+        onUndo: () => undone++,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Rule deleted'), findsOneWidget);
+
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(undone, 1);
+      expect(find.text('Rule deleted'), findsNothing);
+    });
+
+    testWidgets('letting it time out does not undo', (tester) async {
+      final context = await pumpHost(tester);
+      var undone = 0;
+      showUndoSnackBar(
+        context,
+        message: 'Rule deleted',
+        onUndo: () => undone++,
+        duration: const Duration(seconds: 1),
+      );
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(find.text('Rule deleted'), findsNothing);
+      expect(undone, 0);
+    });
+  });
+
+  group('IskraSheet', () {
+    testWidgets('back goes to the previous page before closing', (
+      tester,
+    ) async {
+      late BuildContext captured;
+      await tester.pumpWidget(
+        iskraHost(
+          Builder(
+            builder: (context) {
+              captured = context;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      final closed = showIskraSheet<void>(
+        context: captured,
+        title: 'New rule',
+        builder: (ctx) => TextButton(
+          onPressed: () => IskraSheet.of(ctx).push(
+            IskraSheetPage(
+              title: 'More',
+              crumb: 'New rule',
+              builder: (_) => const Text('Port'),
+            ),
+          ),
+          child: const Text('Open more'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open more'));
+      await tester.pumpAndSettle();
+      expect(find.text('Port'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(find.text('Open more'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      await closed;
+      expect(find.text('New rule'), findsNothing);
+    });
+  });
+
+  group('IskraRow', () {
+    testWidgets('a switch row toggles when the row is tapped', (tester) async {
+      bool? value;
+      await tester.pumpWidget(
+        iskraHost(
+          IskraRow(
+            title: 'Connect on open',
+            trailing: IskraTrailing.switcher(
+              value: false,
+              onChanged: (v) => value = v,
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Connect on open'));
+      expect(value, isTrue);
+    });
+  });
+
+  testWidgets('showIskraDialog returns true only on confirm', (tester) async {
+    late BuildContext captured;
+    await tester.pumpWidget(
+      iskraHost(
+        Builder(
+          builder: (context) {
+            captured = context;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    final first = showIskraDialog(
+      context: captured,
+      title: 'Restart the core?',
+      confirmLabel: 'Restart',
+      danger: true,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(await first, isFalse);
+
+    final second = showIskraDialog(
+      context: captured,
+      title: 'Restart the core?',
+      confirmLabel: 'Restart',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Restart'));
+    await tester.pumpAndSettle();
+    expect(await second, isTrue);
+  });
+
+  testWidgets('the gallery builds every component', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(iskraHost(const IskraGalleryPage()));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    await tester.scrollUntilVisible(
+      find.text('Проверка'),
+      600,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(tester.takeException(), isNull);
+  });
+}

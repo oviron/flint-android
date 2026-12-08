@@ -754,5 +754,53 @@
   "updatePermissionTitle": "アプリのインストールを許可",
   "updatePermissionBody": "Flint からアップデートをインストールするには Android の権限が必要です。設定で許可してから戻ってください。",
   "updateOpenSettings": "設定を開く",
-  "updateTapToInstall": "タップして詳細を表示・インストール"
+  "updateTapToInstall": "タップして詳細を表示・インストール",
+  "tabHome": "ホーム",
+  "tabServers": "サーバー",
+  "tabSettings": "設定",
+  "actionSave": "保存",
+  "actionCancel": "キャンセル",
+  "actionReset": "リセット",
+  "actionDone": "完了",
+  "actionBack": "戻る",
+  "actionClose": "閉じる",
+  "actionUndo": "元に戻す",
+  "actionApply": "適用",
+  "actionMore": "その他",
+  "actionClear": "クリア",
+  "pendingChanges": "未適用の変更があります",
+  "latencyUntested": "遅延は未測定",
+  "latencyMeasuring": "測定中",
+  "latencyTimeout": "タイムアウト",
+  "latencyUnit": "ms",
+  "latencyTest": "遅延をテスト",
+  "pinAction": "固定",
+  "pinUnpin": "自動に戻す",
+  "pinnedNode": "{name} を固定中",
+  "@pinnedNode": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "pinNowVia": "現在は {name} 経由",
+  "@pinNowVia": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "groupNow": "現在",
+  "groupOpen": "グループ {name} を開く",
+  "@groupOpen": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "routeViaVpn": "VPN 経由",
+  "routeDirect": "VPN を経由しない",
+  "routeBlock": "ブロック",
+  "powerConnect": "接続",
+  "powerDisconnect": "切断",
+  "saveChangesTitle": "変更を保存しますか？",
+  "actionDiscard": "保存しない",
+  "resetConfirmTitle": "デフォルトに戻しますか？"
 }

@@ -754,5 +754,53 @@
   "updatePermissionTitle": "Разрешить установку приложений",
   "updatePermissionBody": "Android требует разрешение на установку обновлений из Flint. Включите его в настройках и вернитесь сюда.",
   "updateOpenSettings": "Открыть настройки",
-  "updateTapToInstall": "Нажмите, чтобы посмотреть и установить"
+  "updateTapToInstall": "Нажмите, чтобы посмотреть и установить",
+  "tabHome": "Главная",
+  "tabServers": "Серверы",
+  "tabSettings": "Настройки",
+  "actionSave": "Сохранить",
+  "actionCancel": "Отменить",
+  "actionReset": "Сбросить",
+  "actionDone": "Готово",
+  "actionBack": "Назад",
+  "actionClose": "Закрыть",
+  "actionUndo": "Отменить",
+  "actionApply": "Применить",
+  "actionMore": "Ещё",
+  "actionClear": "Очистить",
+  "pendingChanges": "Есть изменения",
+  "latencyUntested": "Задержка не измерялась",
+  "latencyMeasuring": "измеряем",
+  "latencyTimeout": "таймаут",
+  "latencyUnit": "мс",
+  "latencyTest": "Проверить задержку",
+  "pinAction": "Закрепить",
+  "pinUnpin": "Вернуть авто",
+  "pinnedNode": "Закреплён {name}",
+  "@pinnedNode": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "pinNowVia": "сейчас идёт через {name}",
+  "@pinNowVia": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "groupNow": "сейчас",
+  "groupOpen": "Открыть группу {name}",
+  "@groupOpen": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "routeViaVpn": "Через VPN",
+  "routeDirect": "Мимо VPN",
+  "routeBlock": "Блок",
+  "powerConnect": "Подключить",
+  "powerDisconnect": "Отключить",
+  "saveChangesTitle": "Сохранить изменения?",
+  "actionDiscard": "Не сохранять",
+  "resetConfirmTitle": "Сбросить к значениям по умолчанию?"
 }

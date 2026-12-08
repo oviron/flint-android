@@ -754,5 +754,53 @@
   "updatePermissionTitle": "允许安装应用",
   "updatePermissionBody": "Android 需要授予 Flint 安装未知应用的权限。请在设置中允许后返回。",
   "updateOpenSettings": "打开设置",
-  "updateTapToInstall": "点击查看并安装"
+  "updateTapToInstall": "点击查看并安装",
+  "tabHome": "主页",
+  "tabServers": "服务器",
+  "tabSettings": "设置",
+  "actionSave": "保存",
+  "actionCancel": "取消",
+  "actionReset": "重置",
+  "actionDone": "完成",
+  "actionBack": "返回",
+  "actionClose": "关闭",
+  "actionUndo": "撤销",
+  "actionApply": "应用",
+  "actionMore": "更多",
+  "actionClear": "清除",
+  "pendingChanges": "有未应用的更改",
+  "latencyUntested": "未测延迟",
+  "latencyMeasuring": "测量中",
+  "latencyTimeout": "超时",
+  "latencyUnit": "ms",
+  "latencyTest": "测试延迟",
+  "pinAction": "固定",
+  "pinUnpin": "恢复自动",
+  "pinnedNode": "已固定 {name}",
+  "@pinnedNode": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "pinNowVia": "当前经由 {name}",
+  "@pinNowVia": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "groupNow": "当前",
+  "groupOpen": "打开分组 {name}",
+  "@groupOpen": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "routeViaVpn": "走 VPN",
+  "routeDirect": "绕过 VPN",
+  "routeBlock": "拦截",
+  "powerConnect": "连接",
+  "powerDisconnect": "断开连接",
+  "saveChangesTitle": "保存更改？",
+  "actionDiscard": "不保存",
+  "resetConfirmTitle": "恢复默认设置？"
 }

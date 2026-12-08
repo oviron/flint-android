@@ -754,5 +754,53 @@
   "updatePermissionTitle": "Allow app installs",
   "updatePermissionBody": "Android requires permission to install updates from Flint. Allow it in Settings, then return here.",
   "updateOpenSettings": "Open settings",
-  "updateTapToInstall": "Tap to view and install"
+  "updateTapToInstall": "Tap to view and install",
+  "tabHome": "Home",
+  "tabServers": "Servers",
+  "tabSettings": "Settings",
+  "actionSave": "Save",
+  "actionCancel": "Cancel",
+  "actionReset": "Reset",
+  "actionDone": "Done",
+  "actionBack": "Back",
+  "actionClose": "Close",
+  "actionUndo": "Undo",
+  "actionApply": "Apply",
+  "actionMore": "More",
+  "actionClear": "Clear",
+  "pendingChanges": "Unsaved changes",
+  "latencyUntested": "Latency not measured",
+  "latencyMeasuring": "measuring",
+  "latencyTimeout": "timeout",
+  "latencyUnit": "ms",
+  "latencyTest": "Test latency",
+  "pinAction": "Pin",
+  "pinUnpin": "Back to auto",
+  "pinnedNode": "Pinned {name}",
+  "@pinnedNode": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "pinNowVia": "now via {name}",
+  "@pinNowVia": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "groupNow": "now",
+  "groupOpen": "Open group {name}",
+  "@groupOpen": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "routeViaVpn": "Via VPN",
+  "routeDirect": "Bypass VPN",
+  "routeBlock": "Block",
+  "powerConnect": "Connect",
+  "powerDisconnect": "Disconnect",
+  "saveChangesTitle": "Save changes?",
+  "actionDiscard": "Don't save",
+  "resetConfirmTitle": "Reset to defaults?"
 }

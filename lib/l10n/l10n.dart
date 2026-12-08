@@ -6127,6 +6127,226 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `Home`
+  String get tabHome {
+    return Intl.message('Home', name: 'tabHome', desc: '', args: []);
+  }
+
+  /// `Servers`
+  String get tabServers {
+    return Intl.message('Servers', name: 'tabServers', desc: '', args: []);
+  }
+
+  /// `Settings`
+  String get tabSettings {
+    return Intl.message('Settings', name: 'tabSettings', desc: '', args: []);
+  }
+
+  /// `Save`
+  String get actionSave {
+    return Intl.message('Save', name: 'actionSave', desc: '', args: []);
+  }
+
+  /// `Cancel`
+  String get actionCancel {
+    return Intl.message('Cancel', name: 'actionCancel', desc: '', args: []);
+  }
+
+  /// `Reset`
+  String get actionReset {
+    return Intl.message('Reset', name: 'actionReset', desc: '', args: []);
+  }
+
+  /// `Done`
+  String get actionDone {
+    return Intl.message('Done', name: 'actionDone', desc: '', args: []);
+  }
+
+  /// `Back`
+  String get actionBack {
+    return Intl.message('Back', name: 'actionBack', desc: '', args: []);
+  }
+
+  /// `Close`
+  String get actionClose {
+    return Intl.message('Close', name: 'actionClose', desc: '', args: []);
+  }
+
+  /// `Undo`
+  String get actionUndo {
+    return Intl.message('Undo', name: 'actionUndo', desc: '', args: []);
+  }
+
+  /// `Apply`
+  String get actionApply {
+    return Intl.message('Apply', name: 'actionApply', desc: '', args: []);
+  }
+
+  /// `More`
+  String get actionMore {
+    return Intl.message('More', name: 'actionMore', desc: '', args: []);
+  }
+
+  /// `Clear`
+  String get actionClear {
+    return Intl.message('Clear', name: 'actionClear', desc: '', args: []);
+  }
+
+  /// `Unsaved changes`
+  String get pendingChanges {
+    return Intl.message(
+      'Unsaved changes',
+      name: 'pendingChanges',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Latency not measured`
+  String get latencyUntested {
+    return Intl.message(
+      'Latency not measured',
+      name: 'latencyUntested',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `measuring`
+  String get latencyMeasuring {
+    return Intl.message(
+      'measuring',
+      name: 'latencyMeasuring',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `timeout`
+  String get latencyTimeout {
+    return Intl.message('timeout', name: 'latencyTimeout', desc: '', args: []);
+  }
+
+  /// `ms`
+  String get latencyUnit {
+    return Intl.message('ms', name: 'latencyUnit', desc: '', args: []);
+  }
+
+  /// `Test latency`
+  String get latencyTest {
+    return Intl.message(
+      'Test latency',
+      name: 'latencyTest',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Pin`
+  String get pinAction {
+    return Intl.message('Pin', name: 'pinAction', desc: '', args: []);
+  }
+
+  /// `Back to auto`
+  String get pinUnpin {
+    return Intl.message('Back to auto', name: 'pinUnpin', desc: '', args: []);
+  }
+
+  /// `Pinned {name}`
+  String pinnedNode(Object name) {
+    return Intl.message(
+      'Pinned $name',
+      name: 'pinnedNode',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `now via {name}`
+  String pinNowVia(Object name) {
+    return Intl.message(
+      'now via $name',
+      name: 'pinNowVia',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `now`
+  String get groupNow {
+    return Intl.message('now', name: 'groupNow', desc: '', args: []);
+  }
+
+  /// `Open group {name}`
+  String groupOpen(Object name) {
+    return Intl.message(
+      'Open group $name',
+      name: 'groupOpen',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Via VPN`
+  String get routeViaVpn {
+    return Intl.message('Via VPN', name: 'routeViaVpn', desc: '', args: []);
+  }
+
+  /// `Bypass VPN`
+  String get routeDirect {
+    return Intl.message('Bypass VPN', name: 'routeDirect', desc: '', args: []);
+  }
+
+  /// `Block`
+  String get routeBlock {
+    return Intl.message('Block', name: 'routeBlock', desc: '', args: []);
+  }
+
+  /// `Connect`
+  String get powerConnect {
+    return Intl.message('Connect', name: 'powerConnect', desc: '', args: []);
+  }
+
+  /// `Disconnect`
+  String get powerDisconnect {
+    return Intl.message(
+      'Disconnect',
+      name: 'powerDisconnect',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Save changes?`
+  String get saveChangesTitle {
+    return Intl.message(
+      'Save changes?',
+      name: 'saveChangesTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Don't save`
+  String get actionDiscard {
+    return Intl.message(
+      'Don\'t save',
+      name: 'actionDiscard',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reset to defaults?`
+  String get resetConfirmTitle {
+    return Intl.message(
+      'Reset to defaults?',
+      name: 'resetConfirmTitle',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {
