@@ -1,4 +1,3 @@
-import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/providers/profile_refusal.dart';
 import 'package:flint/providers/providers.dart';
@@ -8,47 +7,74 @@ import 'package:flutter_test/flutter_test.dart';
 import 'home_host.dart';
 
 void main() {
-  group('the profile kept when a switch is refused', () {
-    test('goes back to the profile the core last accepted', () {
+  group('a profile switch the core refuses', () {
+    const ids = [1, 2, 3];
+    late ProfileSwitchGuard guard;
+
+    setUp(() {
+      guard = ProfileSwitchGuard();
       expect(
-        profileToKeep(target: 2, current: 2, accepted: 1, profileIds: [1, 2]),
-        1,
+        guard.finish(attempted: 1, current: 1, profileIds: ids),
+        isA<ApplyDone>(),
       );
     });
 
-    test('no way back: nothing accepted before, or it is gone', () {
+    test('goes back to the last good profile and says so once it is back', () {
+      final back = guard.finish(
+        attempted: 2,
+        current: 2,
+        failure: 'bad key',
+        profileIds: ids,
+      );
+      expect((back as ApplyRollback).keep, 1);
+      final done =
+          guard.finish(attempted: 1, current: 1, profileIds: ids) as ApplyDone;
+      expect(done.refusal, (reason: 'bad key', kept: 1));
+    });
+
+    test('a failed way back stops instead of claiming the old one stayed', () {
+      guard.finish(attempted: 2, current: 2, failure: 'bad', profileIds: ids);
+      final stop = guard.finish(
+        attempted: 1,
+        current: 1,
+        failure: 'network',
+        profileIds: ids,
+      );
+      expect((stop as ApplyStop).reason, 'network');
+    });
+
+    test('a refusal overtaken by a newer switch changes nothing', () {
       expect(
-        profileToKeep(
-          target: 2,
-          current: 2,
-          accepted: null,
-          profileIds: [1, 2],
-        ),
-        isNull,
+        guard.finish(attempted: 2, current: 3, failure: 'bad', profileIds: ids),
+        isA<ApplyStale>(),
+      );
+      final done =
+          guard.finish(attempted: 3, current: 3, profileIds: ids) as ApplyDone;
+      expect(done.refusal, isNull);
+    });
+
+    test('nothing good to go back to stops', () {
+      final fresh = ProfileSwitchGuard();
+      expect(
+        fresh.finish(attempted: 2, current: 2, failure: 'x', profileIds: ids),
+        isA<ApplyStop>(),
       );
       expect(
-        profileToKeep(target: 2, current: 2, accepted: 3, profileIds: [1, 2]),
-        isNull,
+        guard.finish(attempted: 2, current: 2, failure: 'x', profileIds: [2]),
+        isA<ApplyStop>(),
       );
     });
 
-    test('a re-apply of the accepted profile has nothing to go back to', () {
-      expect(
-        profileToKeep(target: 1, current: 1, accepted: 1, profileIds: [1, 2]),
-        isNull,
+    // An empty profile passes the core and fails the proxy check after it;
+    // the way back is still the profile that fully worked.
+    test('a profile the core took but that has no proxy still goes back', () {
+      final back = guard.finish(
+        attempted: 2,
+        current: 2,
+        failure: 'no proxy',
+        profileIds: ids,
       );
-    });
-
-    test('a newer switch wins over the rollback', () {
-      expect(
-        profileToKeep(
-          target: 2,
-          current: 3,
-          accepted: 1,
-          profileIds: [1, 2, 3],
-        ),
-        isNull,
-      );
+      expect((back as ApplyRollback).keep, 1);
     });
   });
 

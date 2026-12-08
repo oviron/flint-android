@@ -149,22 +149,24 @@ extension SetupControllerExt on AppController {
     });
   }
 
-  Future<void> applyProfile({
+  /// Applies the current profile; true when the core took it. A switch the
+  /// core refuses goes back to the last profile that worked.
+  Future<bool> applyProfile({
     bool silence = false,
     bool force = false,
     Future<void> Function()? onConfigApplied,
   }) async {
     if (!force && !await needSetup()) {
-      return;
+      return true;
     }
-    final target = _ref.read(currentProfileIdProvider);
-    // The profile the core last accepted: the one to keep if it refuses this.
-    final accepted = await preferences.getAppliedProfileId();
+    // The setup queue reads the profile when its turn comes; that one is
+    // the attempt, not the one selected when the apply was asked for.
+    int? attempted = _ref.read(currentProfileIdProvider);
     Object? failure;
     final res = await loadingRun<bool>(
       () async {
         try {
-          await _setupConfig(onConfigApplied);
+          await _setupConfig(onConfigApplied, (id) => attempted = id);
           await updateGroups();
           await updateProviders();
           _checkHasProxy(_ref.read(groupsProvider));
@@ -177,30 +179,44 @@ extension SetupControllerExt on AppController {
       silence: true,
       tag: !silence ? LoadingTag.proxies : null,
     );
-    if (res == true) return;
-    final reason = failure?.toString() ?? '';
-    final keep = profileToKeep(
-      target: target,
-      current: _ref.read(currentProfileIdProvider),
-      accepted: accepted,
-      profileIds: _ref.read(profilesProvider).map((p) => p.id),
-    );
-    if (keep != null) {
-      // A switch the core refused: stay on the profile that worked, and keep
-      // the tunnel up; selecting it again applies it through fullSetup.
-      final kept = _ref.read(profilesProvider).getProfile(keep)!.realLabel;
-      _ref
-          .read(profileRefusalProvider.notifier)
-          .report(ProfileRefusal(reason: reason, kept: kept));
-      globalState.showNotifier(
-        appLocalizations.homeProfileRefused(reason, kept),
-      );
-      _ref.read(currentProfileIdProvider.notifier).value = keep;
-      return;
-    }
-    if (reason.isNotEmpty) globalState.showNotifier(reason);
-    if (_ref.read(isStartProvider)) {
-      await updateStatus(false);
+    final reason = res == true ? null : failure?.toString() ?? '';
+    _ref.read(profileApplyResultProvider.notifier).put((
+      profileId: attempted,
+      failure: reason,
+    ));
+    final profiles = _ref.read(profilesProvider);
+    final outcome = _ref
+        .read(profileSwitchGuardProvider)
+        .finish(
+          attempted: attempted,
+          current: _ref.read(currentProfileIdProvider),
+          failure: reason,
+          profileIds: profiles.map((p) => p.id),
+        );
+    switch (outcome) {
+      case ApplyDone(:final refusal):
+        if (refusal != null) {
+          final kept = profiles.getProfile(refusal.kept)?.realLabel ?? '';
+          _ref
+              .read(profileRefusalProvider.notifier)
+              .report(ProfileRefusal(reason: refusal.reason, kept: kept));
+          globalState.showNotifier(
+            appLocalizations.homeProfileRefused(refusal.reason, kept),
+          );
+        }
+        return true;
+      case ApplyStale():
+        return false;
+      case ApplyRollback(:final keep):
+        // Selecting it again applies it through fullSetup; the tunnel stays.
+        _ref.read(currentProfileIdProvider.notifier).value = keep;
+        return false;
+      case ApplyStop(:final reason):
+        if (reason.isNotEmpty) globalState.showNotifier(reason);
+        if (_ref.read(isStartProvider)) {
+          await updateStatus(false);
+        }
+        return false;
     }
   }
 
@@ -312,21 +328,25 @@ extension SetupControllerExt on AppController {
     }
   }
 
-  Future<void> _setupConfig([Future<void> Function()? onConfigApplied]) =>
-      globalState.setupQueue.run(() async {
-        globalState.bootstrappingConfig = true;
-        try {
-          await _setupConfigInner(onConfigApplied);
-        } finally {
-          globalState.bootstrappingConfig = false;
-        }
-      });
+  Future<void> _setupConfig([
+    Future<void> Function()? onConfigApplied,
+    void Function(int? profileId)? onProfile,
+  ]) => globalState.setupQueue.run(() async {
+    globalState.bootstrappingConfig = true;
+    try {
+      await _setupConfigInner(onConfigApplied, onProfile);
+    } finally {
+      globalState.bootstrappingConfig = false;
+    }
+  });
 
   Future<void> _setupConfigInner([
     Future<void> Function()? onConfigApplied,
+    void Function(int? profileId)? onProfile,
   ]) async {
     commonPrint.log('setup ===>');
     var profile = _ref.read(currentProfileProvider);
+    onProfile?.call(profile?.id);
     final nextProfile = await profile?.checkAndUpdateAndCopy();
     if (nextProfile != null) {
       profile = nextProfile;
@@ -593,18 +613,4 @@ extension SetupControllerExt on AppController {
       return const [];
     }
   }
-}
-
-/// After [target] failed to apply: the profile to go back to, or null when
-/// there is none. That is the one the core last [accepted], if it still
-/// exists and no newer switch ([current]) has happened meanwhile.
-int? profileToKeep({
-  required int? target,
-  required int? current,
-  required int? accepted,
-  required Iterable<int> profileIds,
-}) {
-  if (target == null || current != target) return null;
-  if (accepted == null || accepted == target) return null;
-  return profileIds.contains(accepted) ? accepted : null;
 }
