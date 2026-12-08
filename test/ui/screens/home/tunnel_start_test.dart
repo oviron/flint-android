@@ -12,6 +12,8 @@ class _Channel {
   final listeners = <ServiceListener>[];
   bool isStart = false;
   bool requested = false;
+  bool consent = false;
+  int stops = 0;
   int requests = 0;
   int confirmed = 0;
 
@@ -29,10 +31,15 @@ class _Channel {
       requested = true;
       isStart = true;
     },
-    requestStop: () async => isStart = false,
+    requestStop: () async {
+      stops++;
+      isStart = false;
+    },
     listen: android ? listeners.add : null,
     unlisten: android ? listeners.remove : null,
     onConfirmed: () => confirmed++,
+    waitingForConsent: () => consent,
+    answerWait: const Duration(milliseconds: 20),
   );
 }
 
@@ -75,6 +82,24 @@ void main() {
         isFalse,
       );
     });
+
+    test('an open consent dialog is waited for past the limit', () async {
+      final channel = _Channel()..consent = true;
+      final start = channel.control().start();
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      channel.push(DateTime.now());
+      expect(await start, isTrue);
+      expect(channel.stops, 0);
+    });
+
+    test(
+      'no answer and no dialog: the attempt is cancelled, not left',
+      () async {
+        final channel = _Channel();
+        expect(await channel.control().start(), isFalse);
+        expect(channel.stops, 1);
+      },
+    );
 
     test('a tunnel that is already up is up at once', () async {
       final channel = _Channel()..isStart = true;

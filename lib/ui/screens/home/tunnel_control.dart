@@ -12,6 +12,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 abstract class TunnelControl {
   bool get isStart;
 
+  /// False in «Только порт»: a start brings up the proxy port, not a VPN.
+  bool get vpnEnabled;
+
   /// Asks for the tunnel and waits until the service says whether it came
   /// up. False when it stopped instead: Android refused the VPN, or the
   /// start failed.
@@ -23,6 +26,9 @@ abstract class TunnelControl {
 final tunnelControlProvider = Provider<TunnelControl>(
   (ref) => AppTunnelControl.using(
     isStart: () => ref.read(isStartProvider),
+    vpnEnabled: () => ref.read(vpnSettingProvider).enable,
+    waitingForConsent: () =>
+        ref.read(tunnelPhaseProvider) == TunnelPhase.consent,
     // handleStart marks the start before it asks the service.
     startRequested: () => globalState.startTime != null,
     requestStart: () =>
@@ -37,6 +43,9 @@ final tunnelControlProvider = Provider<TunnelControl>(
 
 class AppTunnelControl implements TunnelControl {
   final bool Function() _isStart;
+  final bool Function() _vpnEnabled;
+  final bool Function() _waitingForConsent;
+  final Duration _answerWait;
   final bool Function() _startRequested;
   final Future<void> Function() _requestStart;
   final Future<void> Function() _requestStop;
@@ -52,6 +61,9 @@ class AppTunnelControl implements TunnelControl {
 
   AppTunnelControl.using({
     required bool Function() isStart,
+    bool Function()? vpnEnabled,
+    bool Function()? waitingForConsent,
+    Duration answerWait = const Duration(minutes: 2),
     required bool Function() startRequested,
     required Future<void> Function() requestStart,
     required Future<void> Function() requestStop,
@@ -59,6 +71,9 @@ class AppTunnelControl implements TunnelControl {
     void Function(ServiceListener)? unlisten,
     void Function()? onConfirmed,
   }) : _isStart = isStart,
+       _vpnEnabled = vpnEnabled ?? _yes,
+       _waitingForConsent = waitingForConsent ?? _no,
+       _answerWait = answerWait,
        _onConfirmed = onConfirmed,
        _startRequested = startRequested,
        _requestStart = requestStart,
@@ -66,11 +81,14 @@ class AppTunnelControl implements TunnelControl {
        _listen = listen,
        _unlisten = unlisten;
 
-  // The Android consent dialog stays open as long as the person leaves it.
-  static const _consentWait = Duration(minutes: 2);
+  static bool _yes() => true;
+  static bool _no() => false;
 
   @override
   bool get isStart => _isStart();
+
+  @override
+  bool get vpnEnabled => _vpnEnabled();
 
   @override
   Future<bool> start() async {
@@ -92,15 +110,27 @@ class AppTunnelControl implements TunnelControl {
       // tunnel is up, null when it stopped again. A start that never
       // reached the service gets no answer at all.
       if (!_startRequested()) return false;
-      final startTime = await waiter.next.timeout(
-        _consentWait,
-        onTimeout: () => null,
-      );
+      final startTime = await _answer(waiter);
       if (startTime != null) _onConfirmed?.call();
       return startTime != null;
     } finally {
       _unlisten?.call(waiter);
       if (identical(_waiting, waiter)) _waiting = null;
+    }
+  }
+
+  // Android's dialog stays open as long as the person leaves it, and a late
+  // «Allow» still brings the tunnel up: while it is open, keep waiting. With
+  // no answer and no dialog, cancel the attempt rather than leave it behind.
+  Future<DateTime?> _answer(_RunStateWaiter waiter) async {
+    while (true) {
+      final answer = await waiter.next
+          .then<_Answer?>(_Answer.new)
+          .timeout(_answerWait, onTimeout: () => null);
+      if (answer != null) return answer.startTime;
+      if (_waitingForConsent()) continue;
+      await _requestStop();
+      return null;
     }
   }
 
@@ -111,6 +141,12 @@ class AppTunnelControl implements TunnelControl {
     _waiting?.onRunStateChanged(null);
     return _requestStop();
   }
+}
+
+class _Answer {
+  final DateTime? startTime;
+
+  const _Answer(this.startTime);
 }
 
 class _RunStateWaiter with ServiceListener {
