@@ -171,7 +171,7 @@ void main() {
       expect(m.fallbackTarget, 'PROXY');
     });
 
-    test('a MATCH to another group reads as its target only', () {
+    test('a MATCH to a group makes that group the exit', () {
       const profile = '''
 proxies: []
 proxy-groups:
@@ -181,7 +181,8 @@ rules:
   - MATCH,Final
 ''';
       final m = RoutingModel.fromYaml(profile);
-      expect(m.fallback, isNull);
+      expect(m.exitGroup, 'Final');
+      expect(m.fallback, toVpn);
       expect(m.fallbackTarget, 'Final');
     });
 

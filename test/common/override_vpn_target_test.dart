@@ -58,29 +58,49 @@ void main() {
     expect(rules.join('\n'), isNot(contains('a.example')));
   });
 
-  test('the exit group follows the all-via-VPN scenario, then file order', () {
+  test('the exit group: MATCH target, scenario, visible selector, first', () {
+    // A hidden auto group listed first, and the profile's MATCH to VPN.
     expect(
       exitGroupOfConfig({
         'proxy-groups': [
-          {'name': 'hidden', 'hidden': true},
-          {'name': 'shown'},
-          {'name': 'main'},
+          {'name': 'Auto', 'type': 'url-test', 'hidden': true},
+          {'name': 'VPN', 'type': 'select'},
+          {'name': 'Other', 'type': 'select'},
+        ],
+        'rules': ['DOMAIN,a.example,DIRECT', 'MATCH,VPN'],
+      }),
+      'VPN',
+    );
+    expect(
+      exitGroupOfConfig({
+        'proxy-groups': [
+          {'name': 'shown', 'type': 'select'},
+          {'name': 'main', 'type': 'select'},
         ],
         'sub-rules': {
           'all': ['MATCH,main'],
         },
+        'rules': ['MATCH,DIRECT'],
       }),
       'main',
     );
-    // Hiding a group does not move «Через VPN».
     expect(
       exitGroupOfConfig({
         'proxy-groups': [
-          {'name': 'VPN', 'hidden': true},
-          {'name': 'Other'},
+          {'name': 'Auto', 'type': 'url-test'},
+          {'name': 'hidden', 'type': 'select', 'hidden': true},
+          {'name': 'VPN', 'type': 'select'},
         ],
       }),
       'VPN',
+    );
+    expect(
+      exitGroupOfConfig({
+        'proxy-groups': [
+          {'name': 'Auto', 'type': 'url-test', 'hidden': true},
+        ],
+      }),
+      'Auto',
     );
     expect(exitGroupOfConfig({}), isNull);
   });

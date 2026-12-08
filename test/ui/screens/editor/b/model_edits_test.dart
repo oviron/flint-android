@@ -350,27 +350,30 @@ sub-rules:
     );
   });
 
-  test('hiding the exit group does not move «Через VPN»', () {
+  test('a profile with a hidden auto group first keeps VPN as its exit', () {
     const yaml = '''
 proxies:
   - {name: A, type: ss, server: a.example, port: 1}
-  - {name: B, type: ss, server: b.example, port: 1}
 proxy-groups:
-  - {name: VPN, type: select, proxies: [A]}
-  - {name: Other, type: select, proxies: [B]}
+  - {name: Auto, type: url-test, hidden: true, proxies: [A]}
+  - {name: VPN, type: select, proxies: [Auto, A]}
+  - {name: Other, type: select, proxies: [A]}
 rules:
-  - MATCH,DIRECT
+  - PROCESS-NAME,com.android.chrome,VPN
+  - MATCH,VPN
 ''';
     final m = RoutingModel.fromYaml(yaml);
     expect(m.exitGroup, 'VPN');
-    final vpn = m.groups.first as SmartGroup;
+    final out = duplicateNode(m, 'A')!.model.toYaml(yaml);
+    expect(out, contains('PROCESS-NAME,com.android.chrome,VPN'));
+    expect(out, contains('MATCH,VPN'));
+    // Hiding the exit does not move it while MATCH points to it.
     final hidden = saveGroup(
       m,
-      vpn.copyWith(hidden: true),
+      (m.groups[1] as SmartGroup).copyWith(hidden: true),
       original: 'VPN',
-    ).toYaml(yaml);
-    expect(hidden, contains('hidden: true'));
-    expect(RoutingModel.fromYaml(hidden).exitGroup, 'VPN');
+    );
+    expect(RoutingModel.fromYaml(hidden.toYaml(yaml)).exitGroup, 'VPN');
   });
 
   test('deleting a node leaves a group that takes all proxies by filter', () {

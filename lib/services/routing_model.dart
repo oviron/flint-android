@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flint/common/constant.dart';
 import 'package:flint/enum/enum.dart';
+import 'package:flint/profile_routing/exit_group.dart';
 import 'package:flint/profile_routing/group_spec.dart';
 import 'package:flint/profile_routing/provider_spec.dart';
 import 'package:flint/profile_routing/rule_input.dart';
@@ -1406,22 +1407,28 @@ ScenarioRule _renameDestScenario(ScenarioRule r, String from, String to) {
   return r;
 }
 
-// The exit group is the target of the "all via VPN" scenario (a single
-// MATCH,<group>); else the first group; else 'PROXY' (Part I default). Hiding a
-// group is about the group list, not routing, so it does not move the exit.
+// The exit group, read the one way the config builder reads it too
+// ([exitGroupOf]); 'PROXY' (Part I default) without groups.
 String _detectExit(ProfileRulesDocument doc, Set<String> groupNames) {
-  for (final body in doc.subRules.values) {
-    if (body.length != 1) continue;
-    final only = body.first;
-    if (only is TypedRule &&
-        only.action == RuleAction.MATCH &&
-        groupNames.contains(only.target)) {
-      return only.target;
-    }
-  }
-  final groups = doc.proxyGroups;
-  if (groups.isNotEmpty) return groups.first.name;
-  return 'PROXY';
+  final rules = doc.rules;
+  final last = rules.isEmpty ? null : rules.last;
+  return exitGroupOf(
+        groups: [
+          for (final g in doc.proxyGroups)
+            (name: g.name, type: g.type, hidden: g.hidden),
+        ],
+        matchTarget: last is TypedRule && last.action == RuleAction.MATCH
+            ? last.target
+            : null,
+        scenarioTargets: [
+          for (final body in doc.subRules.values)
+            if (body.length == 1 &&
+                body.first is TypedRule &&
+                (body.first as TypedRule).action == RuleAction.MATCH)
+              (body.first as TypedRule).target,
+        ],
+      ) ??
+      'PROXY';
 }
 
 // Matchers on an IP that may skip resolving the domain first (`no-resolve`).
