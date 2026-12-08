@@ -1,0 +1,289 @@
+import 'package:flint/common/common.dart';
+import 'package:flint/l10n/l10n.dart';
+import 'package:flint/providers/profile_editor.dart';
+import 'package:flint/providers/providers.dart';
+import 'package:flint/services/routing_edits.dart';
+import 'package:flint/services/routing_model.dart';
+import 'package:flint/ui/iskra/iskra.dart';
+import 'package:flint/ui/routes.dart';
+import 'package:flint/ui/screens/editor/a/common.dart';
+import 'package:flint/ui/screens/editor/a/labels.dart';
+import 'package:flint/ui/screens/editor/a/rule_list.dart';
+import 'package:flint/ui/screens/editor/a/rule_new_sheet.dart';
+import 'package:flint/ui/screens/editor/a/scenario_page.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+enum RulesSegment { rules, scenarios, lists }
+
+// The profile's rules, its scenarios and its lists, as three segments of one
+// screen. «Всё остальное» stays pinned under the rules.
+class RulesPage extends ConsumerStatefulWidget {
+  final int profileId;
+  final RulesSegment initial;
+
+  const RulesPage({
+    super.key,
+    required this.profileId,
+    this.initial = RulesSegment.rules,
+  });
+
+  @override
+  ConsumerState<RulesPage> createState() => _RulesPageState();
+}
+
+class _RulesPageState extends ConsumerState<RulesPage> {
+  late RulesSegment _segment = widget.initial;
+  bool _searching = false;
+  String _query = '';
+
+  Future<void> _newScenario() async {
+    final l10n = AppLocalizations.of(context);
+    final name = await showTextInputDialog(
+      context,
+      title: l10n.edANewScenario,
+      label: l10n.edAScenarioName,
+      confirmLabel: l10n.edACreate,
+    );
+    if (name == null || !mounted) return;
+    var created = '';
+    final error = await ref
+        .read(profileRoutingProvider(widget.profileId).notifier)
+        .apply((m) {
+          final r = m.withNewScenario(name);
+          created = r.name;
+          return r.model;
+        });
+    if (!mounted) return;
+    if (error != null) return showRoutingError(context, error);
+    await _openScenario(created);
+  }
+
+  Future<void> _openScenario(String name) => BaseNavigator.push<void>(
+    context,
+    ScenarioPage(profileId: widget.profileId, name: name),
+  );
+
+  Future<void> _openList([String? id]) async {
+    await IskraRoutes.openListForm(context, widget.profileId, listId: id);
+    await ref.read(profileRoutingProvider(widget.profileId).notifier).reload();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final routing = ref.watch(profileRoutingProvider(widget.profileId));
+    final m = routing.value;
+    final label = profileLabel(ref, widget.profileId);
+    final count = m == null
+        ? null
+        : switch (_segment) {
+            RulesSegment.rules => l10n.edARulesCount(m.globalRules.length),
+            RulesSegment.scenarios => l10n.edAScenariosCount(
+              m.scenarios.length,
+            ),
+            RulesSegment.lists => l10n.edAListsCount(m.lists.length),
+          };
+    final onRules = _segment == RulesSegment.rules;
+    return IskraScaffold(
+      appBar: IskraAppBar(
+        title: l10n.edARules,
+        subtitle: count == null ? label : '$label · $count',
+        actions: [
+          if (onRules)
+            IskraIconButton(
+              icon: _searching ? IskraIcons.close : IskraIcons.search,
+              tooltip: _searching ? l10n.actionClose : l10n.edASearch,
+              selected: _searching,
+              onPressed: () => setState(() {
+                _searching = !_searching;
+                _query = '';
+              }),
+            ),
+        ],
+      ),
+      fab: m == null
+          ? null
+          : switch (_segment) {
+              RulesSegment.rules => IskraFab(
+                label: l10n.edANewRule,
+                icon: IskraIcons.plus,
+                onPressed: () =>
+                    showNewRuleSheet(context, profileId: widget.profileId),
+              ),
+              RulesSegment.scenarios => IskraFab(
+                label: l10n.edANewScenario,
+                icon: IskraIcons.plus,
+                onPressed: _newScenario,
+              ),
+              RulesSegment.lists => IskraFab(
+                label: l10n.edANewList,
+                icon: IskraIcons.plus,
+                onPressed: _openList,
+              ),
+            },
+      bottom: m != null && onRules
+          ? FallbackDock(profileId: widget.profileId, model: m)
+          : null,
+      body: routingBody(context, routing, (m) => _body(l10n, m)),
+    );
+  }
+
+  Widget _body(AppLocalizations l10n, RoutingModel m) {
+    final header = Padding(
+      padding: const EdgeInsets.fromLTRB(
+        IskraSpace.pageX,
+        4,
+        IskraSpace.pageX,
+        IskraSpace.s4,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: IskraSpace.s4,
+        children: [
+          IskraSegmented<RulesSegment>(
+            segments: [
+              IskraSegment(value: RulesSegment.rules, label: l10n.edARules),
+              IskraSegment(
+                value: RulesSegment.scenarios,
+                label: l10n.edASegScenarios,
+              ),
+              IskraSegment(value: RulesSegment.lists, label: l10n.edASegLists),
+            ],
+            value: _segment,
+            onChanged: (s) => setState(() {
+              _segment = s;
+              _searching = false;
+              _query = '';
+            }),
+          ),
+          EditorHint(switch (_segment) {
+            RulesSegment.rules => l10n.edARulesHint,
+            RulesSegment.scenarios => l10n.edAScenariosHint,
+            RulesSegment.lists => l10n.edAListsHint,
+          }),
+          if (_searching)
+            IskraSearchField(
+              hint: l10n.edASearchRules,
+              autofocus: true,
+              onChanged: (v) => setState(() => _query = v),
+            ),
+        ],
+      ),
+    );
+    return switch (_segment) {
+      RulesSegment.rules => RuleList(
+        profileId: widget.profileId,
+        scenario: null,
+        model: m,
+        query: _query,
+        header: header,
+      ),
+      RulesSegment.scenarios => _scenarios(l10n, m, header),
+      RulesSegment.lists => _lists(l10n, m, header),
+    };
+  }
+
+  Widget _scenarios(AppLocalizations l10n, RoutingModel m, Widget header) {
+    final labels = appLabels(ref);
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 120),
+      children: [
+        header,
+        if (m.scenarios.isEmpty)
+          EmptyState(icon: IskraIcons.route, title: l10n.edANoScenarios)
+        else
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: IskraSpace.pageX),
+            child: IskraCardList(
+              children: [
+                for (final s in m.scenarios)
+                  IskraRow(
+                    icon: IskraIcons.route,
+                    title: s.name,
+                    subtitle: _scenarioLine(l10n, m, s.name, labels),
+                    onTap: () => _openScenario(s.name),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _lists(AppLocalizations l10n, RoutingModel m, Widget header) {
+    final counts = _ruleCounts();
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 120),
+      children: [
+        header,
+        if (m.lists.isEmpty)
+          EmptyState(icon: IskraIcons.list, title: l10n.edANoLists2)
+        else
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: IskraSpace.pageX),
+            child: IskraCardList(
+              children: [
+                for (final l in m.lists)
+                  IskraRow(
+                    icon: l.kind == ListKind.paste
+                        ? IskraIcons.clipboard
+                        : IskraIcons.link,
+                    title: l.name,
+                    subtitle: listLines(l10n, m, l, counts[l.id]),
+                    onTap: () => _openList(l.id),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  // Rules the core loaded for each list; known only for the running profile.
+  Map<String, int> _ruleCounts() {
+    final current = ref.watch(currentProfileIdProvider);
+    if (current != widget.profileId) return const {};
+    return {for (final p in ref.watch(providersProvider)) p.name: p.count};
+  }
+}
+
+// «19 правил · используют Chrome, Edge».
+String _scenarioLine(
+  AppLocalizations l10n,
+  RoutingModel m,
+  String name,
+  Map<String, String> labels,
+) {
+  final users = [for (final p in m.appsUsing(name)) appTitle(labels, p)];
+  return [
+    l10n.edARulesCount(m.rulesIn(name).length),
+    if (users.isEmpty) l10n.edANotUsed else l10n.edAUsedBy(users.join(', ')),
+  ].join(' · ');
+}
+
+// «Домены · 72946 правил» and «Своя ссылка · используется в browser-route».
+String listLines(
+  AppLocalizations l10n,
+  RoutingModel m,
+  RoutingList l,
+  int? count,
+) {
+  final kind = switch (l.behavior) {
+    'ipcidr' => l10n.edAListIps,
+    'classical' => l10n.edAListMixed,
+    _ => l10n.edAListDomains,
+  };
+  final users = m.listUsers(l.id);
+  final where = [if (users.chain) l10n.edAListInRules, ...users.scenarios];
+  return [
+    [kind, if (count != null) l10n.edARulesCount(count)].join(' · '),
+    [
+      l.kind == ListKind.paste ? l10n.edAListPasted : l10n.edAListOwnLink,
+      if (where.isEmpty)
+        l10n.edANotUsed
+      else
+        l10n.edAListUsedIn(where.join(', ')),
+    ].join(' · '),
+  ].join('\n');
+}

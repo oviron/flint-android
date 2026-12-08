@@ -1,0 +1,207 @@
+import 'package:flint/l10n/l10n.dart';
+import 'package:flint/models/models.dart';
+import 'package:flint/providers/profile_editor.dart';
+import 'package:flint/providers/database.dart';
+import 'package:flint/services/routing_model.dart';
+import 'package:flint/ui/iskra/iskra.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+// Pieces the editor screens share.
+
+// The profile's name for app bar subtitles, or nothing once it is gone.
+String profileLabel(WidgetRef ref, int profileId) =>
+    ref.watch(
+      profilesProvider.select((p) => p.getProfile(profileId)?.realLabel),
+    ) ??
+    '';
+
+// Draws [routing] once it has loaded; a spinner before, the reason after a
+// failure.
+Widget routingBody(
+  BuildContext context,
+  AsyncValue<RoutingModel> routing,
+  Widget Function(RoutingModel model) builder,
+) => switch (routing) {
+  AsyncValue(:final value?) => builder(value),
+  AsyncError(:final error) => EmptyState(
+    icon: IskraIcons.error,
+    title: AppLocalizations.of(context).edALoadFailed('$error'),
+  ),
+  _ => const Center(child: IskraSpinner()),
+};
+
+// Applies a quick action and offers to undo it. [undo] is applied to the
+// profile as it is when the person taps «Отменить».
+Future<void> applyWithUndo(
+  BuildContext context,
+  ProfileRouting routing, {
+  required RoutingModel? Function(RoutingModel) change,
+  required RoutingModel? Function(RoutingModel) undo,
+  required String message,
+}) async {
+  final error = await routing.apply(change);
+  if (!context.mounted) return;
+  if (error != null) {
+    showRoutingError(context, error);
+    return;
+  }
+  showUndoSnackBar(
+    context,
+    message: message,
+    onUndo: () async {
+      final error = await routing.apply(undo);
+      if (error != null && context.mounted) showRoutingError(context, error);
+    },
+  );
+}
+
+void showRoutingError(BuildContext context, String error) => showIskraToast(
+  context,
+  AppLocalizations.of(context).edASaveFailed(error),
+  icon: IskraIcons.error,
+  tone: IskraTone.danger,
+);
+
+// Asks for one line of text; null when cancelled or left empty.
+Future<String?> showTextInputDialog(
+  BuildContext context, {
+  required String title,
+  required String label,
+  required String confirmLabel,
+  String initial = '',
+}) async {
+  final result = await showDialog<String>(
+    context: context,
+    barrierColor: context.iskra.scrim,
+    builder: (_) => _TextInputDialog(
+      title: title,
+      label: label,
+      confirmLabel: confirmLabel,
+      initial: initial,
+    ),
+  );
+  final text = result?.trim() ?? '';
+  return text.isEmpty ? null : text;
+}
+
+class _TextInputDialog extends StatefulWidget {
+  final String title;
+  final String label;
+  final String confirmLabel;
+  final String initial;
+
+  const _TextInputDialog({
+    required this.title,
+    required this.label,
+    required this.confirmLabel,
+    required this.initial,
+  });
+
+  @override
+  State<_TextInputDialog> createState() => _TextInputDialogState();
+}
+
+class _TextInputDialogState extends State<_TextInputDialog> {
+  late final _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return IskraDialog(
+      title: widget.title,
+      content: IskraTextField(
+        label: widget.label,
+        controller: _controller,
+        autofocus: true,
+        textInputAction: TextInputAction.done,
+        onSubmitted: (v) => Navigator.of(context).pop(v),
+      ),
+      actions: [
+        IskraButton.text(
+          label: l10n.actionCancel,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        IskraButton.primary(
+          label: widget.confirmLabel,
+          onPressed: () => Navigator.of(context).pop(_controller.text),
+        ),
+      ],
+    );
+  }
+}
+
+// A row of a long lazy list drawn as part of one card: the first and last
+// rows round its corners, the rest are joined by a line.
+class CardSlice extends StatelessWidget {
+  final bool first;
+  final bool last;
+  final Widget child;
+
+  const CardSlice({
+    super.key,
+    required this.first,
+    required this.last,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.iskra;
+    const r = Radius.circular(IskraRadius.l);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: IskraSpace.pageX),
+      child: Container(
+        decoration: BoxDecoration(
+          color: t.surface,
+          borderRadius: BorderRadius.vertical(
+            top: first ? r : Radius.zero,
+            bottom: last ? r : Radius.zero,
+          ),
+          border: Border(
+            left: BorderSide(color: t.line),
+            right: BorderSide(color: t.line),
+            top: first ? BorderSide(color: t.line) : BorderSide.none,
+            bottom: BorderSide(color: t.line),
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Material(type: MaterialType.transparency, child: child),
+      ),
+    );
+  }
+}
+
+// The hint line under a segmented control.
+class EditorHint extends StatelessWidget {
+  final String text;
+
+  const EditorHint(this.text, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 4),
+    child: Text(
+      text,
+      style: IskraType.bodyS.copyWith(color: context.iskra.text2),
+    ),
+  );
+}
+
+// The installed apps by package, for naming apps in routes and scenarios.
+// [listen] is false outside build, in a tap handler.
+Map<String, String> appLabels(WidgetRef ref, {bool listen = true}) {
+  final installed = listen
+      ? ref.watch(installedAppsProvider)
+      : ref.read(installedAppsProvider);
+  return {
+    for (final p in installed.value?.apps ?? const <Package>[])
+      p.packageName: p.label,
+  };
+}

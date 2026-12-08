@@ -16,10 +16,14 @@ class IskraSheetPage {
   final String? crumb;
   final WidgetBuilder builder;
 
+  /// Sits before the title, e.g. the plate of the app the sheet is about.
+  final Widget? leading;
+
   const IskraSheetPage({
     required this.title,
     this.crumb,
     required this.builder,
+    this.leading,
   });
 }
 
@@ -46,6 +50,7 @@ Future<T?> showIskraSheet<T>({
   required WidgetBuilder builder,
   IskraSheetDismiss dismiss = IskraSheetDismiss.close,
   bool isScrollControlled = true,
+  Widget? leading,
 }) {
   final t = context.iskra;
   return showModalBottomSheet<T>(
@@ -57,7 +62,12 @@ Future<T?> showIskraSheet<T>({
     barrierColor: t.scrim,
     elevation: 0,
     builder: (_) => IskraSheet(
-      root: IskraSheetPage(title: title, crumb: crumb, builder: builder),
+      root: IskraSheetPage(
+        title: title,
+        crumb: crumb,
+        builder: builder,
+        leading: leading,
+      ),
       dismiss: dismiss,
     ),
   );
@@ -163,6 +173,11 @@ class IskraSheetState extends State<IskraSheet> {
                             tooltip: l10n.actionBack,
                             onPressed: pop<void>,
                           ),
+                        if (page.leading != null)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: page.leading,
+                          ),
                         Expanded(
                           child: Semantics(
                             header: true,
@@ -191,7 +206,11 @@ class IskraSheetState extends State<IskraSheet> {
                           IskraIconButton(
                             icon: IskraIcons.close,
                             tooltip: l10n.actionClose,
-                            onPressed: () => Navigator.of(context).pop(),
+                            // On the first page × goes through PopScope, so
+                            // a form inside can ask about unsaved changes.
+                            onPressed: () => nested
+                                ? Navigator.of(context).pop()
+                                : Navigator.of(context).maybePop(),
                           ),
                         if (widget.dismiss == IskraSheetDismiss.done)
                           IskraButton.text(

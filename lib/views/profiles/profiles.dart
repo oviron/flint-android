@@ -6,6 +6,7 @@ import 'package:flint/models/models.dart';
 import 'package:flint/pages/editor.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/state.dart';
+import 'package:flint/ui/routes.dart';
 import 'package:flint/views/profiles/overwrite.dart';
 import 'package:flint/widgets/widgets.dart';
 import 'package:flutter/material.dart';
@@ -13,7 +14,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'add.dart';
-import 'edit.dart';
 import 'reorderable_profiles_sheet.dart';
 
 class ProfilesView extends StatefulWidget {
@@ -206,16 +206,7 @@ class ProfileItem extends StatelessWidget {
   }
 
   void _handleShowEditExtendPage(BuildContext context) {
-    showExtend(
-      context,
-      builder: (_, type) {
-        return AdaptiveSheetScaffold(
-          type: type,
-          body: EditProfileView(profile: profile, context: context),
-          title: '${appLocalizations.edit} ${appLocalizations.profile}',
-        );
-      },
-    );
+    IskraRoutes.openProfileEditor(context, profile.id);
   }
 
   List<Widget> _buildUrlProfileInfo(BuildContext context) {

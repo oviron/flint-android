@@ -1,0 +1,129 @@
+import 'package:flint/enum/enum.dart';
+import 'package:flint/l10n/l10n.dart';
+import 'package:flint/profile_routing/rule_codec.dart';
+import 'package:flint/services/country_codes.dart';
+import 'package:flint/services/routing_model.dart';
+import 'package:flint/ui/iskra/iskra.dart';
+import 'package:flutter/widgets.dart';
+
+// How the editor names routes, rule types and rules.
+
+RouteKind routeKindOf(Destination d) => switch (d) {
+  ToVpn() => RouteKind.vpn,
+  ToBypass() => RouteKind.direct,
+  ToBlock() => RouteKind.block,
+  ToScenario() => RouteKind.scenario,
+};
+
+// The pill for [d]; a scenario is named, the rest use the pill's own words.
+RoutePill routePill(Destination d, {VoidCallback? onTap, Key? key}) =>
+    RoutePill(
+      key: key,
+      kind: routeKindOf(d),
+      label: d is ToScenario ? d.name : null,
+      onTap: onTap,
+    );
+
+String routeLabel(AppLocalizations l10n, Destination d) => switch (d) {
+  ToVpn() => l10n.routeViaVpn,
+  ToBypass() => l10n.routeDirect,
+  ToBlock() => l10n.edARouteBlock,
+  ToScenario(:final name) => name,
+};
+
+String ruleTypeLabel(AppLocalizations l10n, RuleAction type) => switch (type) {
+  RuleAction.DOMAIN => l10n.edATypeDomain,
+  RuleAction.DOMAIN_SUFFIX => l10n.edATypeSuffix,
+  RuleAction.DOMAIN_KEYWORD => l10n.edATypeKeyword,
+  RuleAction.DOMAIN_WILDCARD => l10n.edATypeWildcard,
+  RuleAction.DOMAIN_REGEX => l10n.edATypeRegex,
+  RuleAction.GEOSITE => l10n.edATypeGeosite,
+  RuleAction.IP_CIDR || RuleAction.IP_CIDR6 => l10n.edATypeIp,
+  RuleAction.SRC_IP_CIDR => l10n.edATypeSrcIp,
+  RuleAction.GEOIP => l10n.edATypeCountry,
+  RuleAction.IP_ASN => l10n.edATypeAsn,
+  RuleAction.DST_PORT => l10n.edATypePort,
+  RuleAction.SRC_PORT => l10n.edATypeSrcPort,
+  RuleAction.PROCESS_NAME => l10n.edATypeApp,
+  RuleAction.RULE_SET => l10n.edATypeList,
+  RuleAction.NETWORK => l10n.edATypeNetwork,
+  RuleAction.AND || RuleAction.OR || RuleAction.NOT => l10n.edATypeComposite,
+  _ => type.value,
+};
+
+String logicOpLabel(AppLocalizations l10n, RuleAction op) => switch (op) {
+  RuleAction.OR => l10n.edAOpOr,
+  RuleAction.NOT => l10n.edAOpNot,
+  _ => l10n.edAOpAnd,
+};
+
+// Lets a long domain wrap at its dots instead of mid-label.
+String breakAtDots(String value) => value.replaceAll('.', '.​');
+
+String localeCode(BuildContext context) {
+  final l = Localizations.localeOf(context);
+  final country = l.countryCode;
+  return country != null && country.isNotEmpty
+      ? '${l.languageCode}_$country'
+      : l.languageCode;
+}
+
+String countryLabel(String code, String locale) =>
+    switch (countryEntry(code.toUpperCase())) {
+      final e? => '${e.flag} ${localeLabel(e.labels, locale)}',
+      null => code,
+    };
+
+String clauseLabel(AppLocalizations l10n, LogicalClause c) =>
+    '${ruleTypeLabel(l10n, c.action)}: ${c.params}';
+
+// What a rule matches, as its row title.
+String ruleTitle(
+  AppLocalizations l10n,
+  ScenarioRule r,
+  RoutingModel model,
+  String locale,
+) => switch (r) {
+  ListRule(:final listId) => _listName(model, listId),
+  CountryRule(:final countryCode) => countryLabel(countryCode, locale),
+  MatchRule(:final value) => breakAtDots(value),
+  LogicRule(:final clauses) =>
+    clauses.map((c) => breakAtDots(c.params)).join(' · '),
+  RawScenarioRule(:final raw) => raw.serialize(),
+};
+
+// The rule's type in words, as its row subtitle.
+String ruleSubtitle(AppLocalizations l10n, ScenarioRule r) => switch (r) {
+  ListRule() => l10n.edATypeList,
+  CountryRule() => l10n.edATypeCountry,
+  MatchRule(:final action) => ruleTypeLabel(l10n, action),
+  LogicRule(:final op) =>
+    '${l10n.edATypeComposite} · ${logicOpLabel(l10n, op)}',
+  RawScenarioRule() => l10n.edATypeOther,
+};
+
+String _listName(RoutingModel model, String id) {
+  for (final l in model.lists) {
+    if (l.id == id) return l.name;
+  }
+  return id;
+}
+
+// «A и B», or «A, B и ещё 3» past [max] names.
+String namesSummary(AppLocalizations l10n, List<String> names, {int max = 2}) {
+  if (names.length <= 1) return names.join();
+  if (names.length == 2) {
+    return l10n.edANamesTwo(names[0], names[1]);
+  }
+  if (names.length <= max) {
+    return l10n.edANamesTwo(
+      names.sublist(0, names.length - 1).join(', '),
+      names.last,
+    );
+  }
+  return l10n.edANamesMore(names.take(max).join(', '), names.length - max);
+}
+
+// An app's name, or its package when the phone does not list it.
+String appTitle(Map<String, String> labels, String packageName) =>
+    labels[packageName] ?? packageName;

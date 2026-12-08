@@ -266,12 +266,15 @@ class IskraChip extends StatelessWidget {
         spacing: 6,
         children: [
           if (icon != null) IskraIcon(icon!, size: 18, color: iconColor),
-          Text(
-            label,
-            maxLines: 1,
-            style: IskraType.bodyS
-                .weight(FontWeight.w600)
-                .copyWith(color: fg, height: 1.2),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: IskraType.bodyS
+                  .weight(FontWeight.w600)
+                  .copyWith(color: fg, height: 1.2),
+            ),
           ),
           if (caret) IskraIcon(IskraIcons.chevronDown, size: 18, color: fg),
           if (kind == IskraChipKind.input)

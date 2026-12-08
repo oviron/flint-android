@@ -1,0 +1,405 @@
+import 'package:flint/common/common.dart';
+import 'package:flint/enum/enum.dart';
+import 'package:flint/l10n/l10n.dart';
+import 'package:flint/models/models.dart';
+import 'package:flint/providers/profile_editor.dart';
+import 'package:flint/providers/database.dart';
+import 'package:flint/providers/providers.dart';
+import 'package:flint/services/routing_model.dart';
+import 'package:flint/ui/iskra/iskra.dart';
+import 'package:flint/ui/routes.dart';
+import 'package:flint/ui/screens/editor/a/common.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+// The profile editor: where the profile comes from, then its five parts.
+// There is no save button here: quick actions apply at once and each form
+// saves itself.
+class ProfileEditorPage extends ConsumerStatefulWidget {
+  final int profileId;
+
+  const ProfileEditorPage({super.key, required this.profileId});
+
+  @override
+  ConsumerState<ProfileEditorPage> createState() => _ProfileEditorPageState();
+}
+
+class _ProfileEditorPageState extends ConsumerState<ProfileEditorPage> {
+  bool _warningSeen = true;
+
+  ProfileEditorIo get _io => ref.read(profileEditorIoProvider);
+
+  @override
+  void initState() {
+    super.initState();
+    _io.urlWarningSeen().then((seen) {
+      if (mounted && !seen) setState(() => _warningSeen = false);
+    });
+  }
+
+  Future<void> _dismissWarning() async {
+    setState(() => _warningSeen = true);
+    await _io.markUrlWarningSeen();
+  }
+
+  Future<void> _open(
+    Future<void> Function(BuildContext, int) destination,
+  ) async {
+    await destination(context, widget.profileId);
+    // The node, group and more pages write the profile on their own.
+    await ref.read(profileRoutingProvider(widget.profileId).notifier).reload();
+  }
+
+  Future<void> _rename(Profile profile) async {
+    final l10n = AppLocalizations.of(context);
+    final name = await showTextInputDialog(
+      context,
+      title: l10n.edARename,
+      label: l10n.edAProfileName,
+      confirmLabel: l10n.actionSave,
+      initial: profile.label,
+    );
+    if (name == null || name == profile.label) return;
+    _io.putProfile(profile.copyWith(label: name));
+  }
+
+  Future<void> _updateNow(Profile profile) async {
+    try {
+      await _io.updateProfile(profile);
+    } catch (e) {
+      if (mounted) {
+        showIskraToast(
+          context,
+          AppLocalizations.of(context).edAUpdateFailed('$e'),
+          icon: IskraIcons.error,
+          tone: IskraTone.danger,
+        );
+      }
+    }
+  }
+
+  Future<void> _replaceFile(Profile profile) async {
+    await _io.replaceProfileFile(profile);
+    await ref.read(profileRoutingProvider(widget.profileId).notifier).reload();
+  }
+
+  Future<void> _editUrl(Profile profile) => showIskraSheet<void>(
+    context: context,
+    title: AppLocalizations.of(context).edASubscriptionUrl,
+    builder: (_) => _UrlForm(profile: profile, io: _io),
+  );
+
+  Future<void> _pickInterval(Profile profile) => showIskraSheet<void>(
+    context: context,
+    title: AppLocalizations.of(context).edAAutoUpdate,
+    builder: (sheetContext) {
+      final current = profile.autoUpdate
+          ? profile.autoUpdateDuration.inMinutes
+          : null;
+      final choices = <int?>[
+        null,
+        ...autoUpdateChoices,
+        if (current != null && !autoUpdateChoices.contains(current)) current,
+      ];
+      return Column(
+        children: [
+          for (final minutes in choices)
+            IskraRow(
+              title: autoUpdateLabel(
+                AppLocalizations.of(sheetContext),
+                minutes,
+              ),
+              leading: IskraRadio(selected: minutes == current),
+              selected: minutes == current,
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                _io.putProfile(
+                  minutes == null
+                      ? profile.copyWith(autoUpdate: false)
+                      : profile.copyWith(
+                          autoUpdate: true,
+                          autoUpdateDuration: Duration(minutes: minutes),
+                        ),
+                );
+              },
+            ),
+        ],
+      );
+    },
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final profile = ref.watch(
+      profilesProvider.select((p) => p.getProfile(widget.profileId)),
+    );
+    if (profile == null) {
+      return IskraScaffold(
+        appBar: IskraAppBar(title: l10n.profile),
+        body: EmptyState(icon: IskraIcons.info, title: l10n.edANotFound),
+      );
+    }
+    final isUrl = profile.type == ProfileType.url;
+    final routing = ref.watch(profileRoutingProvider(widget.profileId)).value;
+    return IskraScaffold(
+      appBar: IskraAppBar(
+        title: profile.realLabel,
+        subtitle: isUrl
+            ? l10n.edAEditorSubtitleUrl
+            : l10n.edAEditorSubtitleFile,
+        actions: [
+          IskraIconButton(
+            icon: IskraIcons.edit,
+            tooltip: l10n.edARename,
+            onPressed: () => _rename(profile),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(
+          IskraSpace.pageX,
+          4,
+          IskraSpace.pageX,
+          IskraSpace.s8,
+        ),
+        children: [
+          IskraCardList(
+            children: isUrl
+                ? [_subscriptionRow(l10n, profile), _intervalRow(l10n, profile)]
+                : [_fileRow(l10n, profile)],
+          ),
+          if (isUrl && !_warningSeen) ...[
+            const SizedBox(height: IskraSpace.s4),
+            EventCard(
+              kind: EventKind.info,
+              title: l10n.edAUrlWarnTitle,
+              text: l10n.edAUrlWarnText,
+              actions: [
+                EventAction(label: l10n.edAGotIt, onPressed: _dismissWarning),
+                EventAction(
+                  label: l10n.edAOverride,
+                  variant: IskraButtonVariant.textAccent,
+                  onPressed: () => _open(IskraRoutes.openOverride),
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: IskraSpace.s4),
+          IskraCardList(children: _sections(l10n, routing)),
+        ],
+      ),
+    );
+  }
+
+  Widget _subscriptionRow(AppLocalizations l10n, Profile profile) {
+    final updating = ref.watch(isUpdatingProvider(profile.updatingKey));
+    final updated = profile.lastUpdateDate;
+    return IskraRow(
+      icon: IskraIcons.link,
+      title: l10n.edASubscription,
+      subtitle: updated == null
+          ? l10n.edANeverUpdated
+          : l10n.edAUpdatedAgo(updated.lastUpdateTimeDesc),
+      onTap: () => _editUrl(profile),
+      trailing: IskraTrailing.widget(
+        updating
+            ? const SizedBox.square(
+                dimension: 48,
+                child: Center(child: IskraSpinner(small: true)),
+              )
+            : IskraIconButton(
+                icon: IskraIcons.refresh,
+                tooltip: l10n.edAUpdateNow,
+                onPressed: () => _updateNow(profile),
+              ),
+      ),
+    );
+  }
+
+  Widget _intervalRow(AppLocalizations l10n, Profile profile) => IskraRow(
+    icon: IskraIcons.clock,
+    title: l10n.edAAutoUpdate,
+    trailing: IskraTrailing.value(
+      autoUpdateLabel(
+        l10n,
+        profile.autoUpdate ? profile.autoUpdateDuration.inMinutes : null,
+      ),
+    ),
+    onTap: () => _pickInterval(profile),
+  );
+
+  Widget _fileRow(AppLocalizations l10n, Profile profile) {
+    final updated = profile.lastUpdateDate;
+    return IskraRow(
+      icon: IskraIcons.file,
+      title: l10n.edAFile,
+      subtitle: updated == null
+          ? null
+          : l10n.edAFileChanged(updated.lastUpdateTimeDesc),
+      trailing: IskraTrailing.widget(
+        IskraIconButton(
+          icon: IskraIcons.upload,
+          tooltip: l10n.edAReplaceFile,
+          onPressed: () => _replaceFile(profile),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _sections(AppLocalizations l10n, RoutingModel? m) => [
+    IskraRow(
+      icon: IskraIcons.apps,
+      title: l10n.edAApps,
+      subtitle: m == null
+          ? null
+          : l10n.edAAppsSummary(
+              tunnelModeLabel(l10n, m.tunnelMode),
+              m.apps.length,
+            ),
+      trailing: const IskraTrailing.chevron(),
+      onTap: () => _open(IskraRoutes.openAppsRouting),
+    ),
+    IskraRow(
+      icon: IskraIcons.rules,
+      title: l10n.edARules,
+      subtitle: m == null
+          ? null
+          : [
+              l10n.edARulesCount(m.globalRules.length),
+              l10n.edAScenariosCount(m.scenarios.length),
+              l10n.edAListsCount(m.lists.length),
+            ].join(' · '),
+      trailing: const IskraTrailing.chevron(),
+      onTap: () => _open(IskraRoutes.openRulesEditor),
+    ),
+    IskraRow(
+      icon: IskraIcons.server,
+      title: l10n.edANodes,
+      subtitle: m == null ? null : _nodesSummary(l10n, m),
+      trailing: const IskraTrailing.chevron(),
+      onTap: () => _open(IskraRoutes.openNodes),
+    ),
+    IskraRow(
+      icon: IskraIcons.route,
+      title: l10n.edAGroups,
+      subtitle: m == null ? null : l10n.edAGroupsCount(m.groups.length),
+      trailing: const IskraTrailing.chevron(),
+      onTap: () => _open(IskraRoutes.openGroups),
+    ),
+    IskraRow(
+      icon: IskraIcons.layers,
+      title: l10n.edAMore,
+      subtitle: l10n.edAMoreSubtitle,
+      trailing: const IskraTrailing.chevron(),
+      onTap: () => _open(IskraRoutes.openEditorMore),
+    ),
+  ];
+
+  String _nodesSummary(AppLocalizations l10n, RoutingModel m) {
+    final nodes = m.servers.whereType<NodeSource>().length;
+    final subs = m.servers.whereType<SubscriptionSource>().length;
+    return [
+      l10n.edANodesCount(nodes),
+      if (subs > 0) l10n.edASubscriptionsCount(subs),
+    ].join(' · ');
+  }
+}
+
+// The auto-update intervals offered, in minutes.
+const autoUpdateChoices = [60, 360, 1440, 10080];
+
+String autoUpdateLabel(AppLocalizations l10n, int? minutes) =>
+    switch (minutes) {
+      null => l10n.edAAutoUpdateOff,
+      60 => l10n.edAEveryHour,
+      360 => l10n.edAEvery6Hours,
+      1440 => l10n.edAEveryDay,
+      10080 => l10n.edAEveryWeek,
+      _ => l10n.edAEveryMinutes(minutes),
+    };
+
+String tunnelModeLabel(AppLocalizations l10n, TunnelMode mode) =>
+    switch (mode) {
+      TunnelMode.all => l10n.edAModeAll,
+      TunnelMode.whitelist => l10n.edAModeSelected,
+      TunnelMode.blacklist => l10n.edAModeExcept,
+    };
+
+// Changes the subscription link. The profile is downloaded from the new link
+// first; when that fails nothing changes and the typed link stays.
+class _UrlForm extends StatefulWidget {
+  final Profile profile;
+  final ProfileEditorIo io;
+
+  const _UrlForm({required this.profile, required this.io});
+
+  @override
+  State<_UrlForm> createState() => _UrlFormState();
+}
+
+class _UrlFormState extends State<_UrlForm> {
+  late final _controller = TextEditingController(text: widget.profile.url);
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final l10n = AppLocalizations.of(context);
+    final url = _controller.text.trim();
+    if (!url.isUrl) {
+      setState(() => _error = l10n.edAUrlInvalid);
+      return;
+    }
+    if (url == widget.profile.url) {
+      Navigator.of(context).pop();
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.io.updateProfile(widget.profile.copyWith(url: url));
+      if (mounted) Navigator.of(context).pop();
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = l10n.edAUpdateFailed('$e');
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: IskraSpace.s4,
+      children: [
+        IskraTextField(
+          label: l10n.edASubscriptionUrl,
+          controller: _controller,
+          error: _error,
+          mono: true,
+          keyboardType: TextInputType.url,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _save(),
+        ),
+        IskraButton.primary(
+          label: l10n.actionSave,
+          expand: true,
+          busy: _busy,
+          onPressed: _busy ? null : _save,
+        ),
+      ],
+    );
+  }
+}

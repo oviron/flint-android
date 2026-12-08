@@ -1,0 +1,98 @@
+import 'package:flint/l10n/l10n.dart';
+import 'package:flint/models/models.dart';
+import 'package:flint/services/routing_edits.dart';
+import 'package:flint/services/routing_model.dart';
+import 'package:flint/ui/iskra/iskra.dart';
+import 'package:flint/ui/screens/editor/a/apps_page.dart';
+import 'package:flint/ui/screens/editor/a/common.dart';
+import 'package:flint/ui/screens/editor/a/labels.dart';
+import 'package:flutter/material.dart';
+
+// Where an app's traffic goes. Picking a route closes the sheet with it; the
+// page applies it at once and offers to undo.
+Future<Destination?> showAppRouteSheet(
+  BuildContext context, {
+  required RoutingModel model,
+  required Package app,
+  required Map<String, String> labels,
+}) {
+  final l10n = AppLocalizations.of(context);
+  return showIskraSheet<Destination>(
+    context: context,
+    title: app.label,
+    crumb: l10n.edARouteSheetCrumb,
+    leading: AppIcon(package: app),
+    builder: (sheetContext) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DestinationOptions(
+          options: [
+            toVpn,
+            toBypass,
+            for (final s in model.scenarios) ToScenario(s.name),
+            toBlock,
+          ],
+          selected: model.appRoute(app.packageName),
+          subtitle: (d) => routeHint(l10n, model, d, labels),
+          onSelected: (d) => Navigator.of(sheetContext).pop(d),
+        ),
+        const SizedBox(height: IskraSpace.s3),
+        EditorHint(l10n.edAAppliesAtOnce),
+      ],
+    ),
+  );
+}
+
+// One line on what a route does: for a scenario, how many rules it has and
+// which apps use it.
+String routeHint(
+  AppLocalizations l10n,
+  RoutingModel model,
+  Destination d,
+  Map<String, String> labels,
+) => switch (d) {
+  ToVpn() => l10n.edARouteVpnHint,
+  ToBypass() => l10n.edARouteDirectHint,
+  ToBlock() => l10n.edARouteBlockHint,
+  ToScenario(:final name) => () {
+    final rules = l10n.edAScenarioRulesHint(model.rulesIn(name).length);
+    final users = [for (final p in model.appsUsing(name)) appTitle(labels, p)];
+    return users.isEmpty
+        ? rules
+        : '$rules, ${l10n.edAScenarioGoes(namesSummary(l10n, users))}';
+  }(),
+};
+
+// Routes as radio rows; tapping one picks it.
+class DestinationOptions extends StatelessWidget {
+  final List<Destination> options;
+  final Destination? selected;
+  final String? Function(Destination)? subtitle;
+  final ValueChanged<Destination> onSelected;
+
+  const DestinationOptions({
+    super.key,
+    required this.options,
+    required this.selected,
+    required this.onSelected,
+    this.subtitle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final d in options)
+          IskraRow(
+            title: routeLabel(l10n, d),
+            subtitle: subtitle?.call(d),
+            leading: IskraRadio(selected: d == selected),
+            selected: d == selected,
+            onTap: () => onSelected(d),
+          ),
+      ],
+    );
+  }
+}
