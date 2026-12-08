@@ -847,51 +847,111 @@ void main() {
         DnsMode.normal,
       );
     });
+  });
 
-    test('a refused change is put back to what the core last took', () {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      var good = ColdSettings.read(container.read);
-      var rolledBack = 0;
-      final guard = coldApplyGuard(
-        read: container.read,
-        good: () => good,
-        setGood: (s) => good = s,
-        onRolledBack: () => rolledBack++,
-      );
-      container
-          .read(patchClashConfigProvider.notifier)
-          .update((s) => s.withDns(s.dns.copyWith(listen: 'bad')));
-      // A hot setting changed meanwhile stays.
-      container
-          .read(patchClashConfigProvider.notifier)
-          .update((s) => s.copyWith(mode: Mode.global));
-      guard.onResult(false);
-      expect(guard.rollBack(), isTrue);
-      expect(rolledBack, 1);
-      final patch = container.read(patchClashConfigProvider);
-      expect(patch.dns.listen, defaultDns.listen);
-      expect(patch.mode, Mode.global);
-      // Nothing left to take back: the tunnel is stopped as before.
-      expect(guard.rollBack(), isFalse);
+  group('round 9', () {
+    test('a rule the core would refuse is caught before saving', () {
+      expect(ruleValueValid('IP-CIDR,10.0.0.0/33,DIRECT'), isFalse);
+      expect(ruleValueValid('IP-CIDR,10.0.0.0/8,DIRECT'), isTrue);
+      expect(ruleValueValid('DOMAIN-SUFFIX,bank.example,DIRECT'), isTrue);
+      expect(ruleValueValid('MATCH,DIRECT'), isTrue);
+      expect(ruleContentValid(RuleAction.IP_CIDR, '10.0.0.0/33'), isFalse);
     });
 
-    test('an accepted change becomes the one to go back to', () {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      var good = ColdSettings.read(container.read);
-      final guard = coldApplyGuard(
-        read: container.read,
-        good: () => good,
-        setGood: (s) => good = s,
-        onRolledBack: () {},
+    ColdApplyQueue queue(
+      ProviderContainer c,
+      List<Future<bool> Function()> applies, {
+      void Function()? rolledBack,
+      List<String>? log,
+    }) {
+      var n = 0;
+      final q = ColdApplyQueue(
+        read: c.read,
+        apply: () {
+          log?.add('apply');
+          return applies[n++]();
+        },
+        applyFinal: () async {
+          log?.add('final');
+          return true;
+        },
+        onRolledBack: rolledBack ?? () {},
+        delay: const Duration(days: 1),
       );
-      container
-          .read(patchClashConfigProvider.notifier)
-          .update((s) => s.copyWith(hosts: {'a.example': '1.1.1.1'}));
-      guard.onResult(true);
-      expect(good.patch.hosts, {'a.example': '1.1.1.1'});
-      expect(guard.rollBack(), isFalse);
+      addTearDown(q.dispose);
+      return q;
+    }
+
+    void dnsListen(ProviderContainer c, String v) => c
+        .read(patchClashConfigProvider.notifier)
+        .update((s) => s.withDns(s.dns.copyWith(listen: v)));
+    void hosts(ProviderContainer c) => c
+        .read(patchClashConfigProvider.notifier)
+        .update((s) => s.copyWith(hosts: {'a.example': '1.1.1.1'}));
+
+    test('only the refused change is taken back', () async {
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      var rolled = 0;
+      final log = <String>[];
+      final q = queue(
+        c,
+        [() async => false, () async => true],
+        rolledBack: () => rolled++,
+        log: log,
+      );
+      dnsListen(c, 'bad');
+      q.changed();
+      hosts(c);
+      q.changed();
+      await q.run();
+      final patch = c.read(patchClashConfigProvider);
+      expect(patch.dns.listen, defaultDns.listen);
+      expect(patch.hosts, {'a.example': '1.1.1.1'});
+      expect(rolled, 1);
+      expect(log, ['apply', 'apply']);
+    });
+
+    test('an edit made while the first apply runs keeps its own', () async {
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      final first = Completer<bool>();
+      final q = queue(c, [() => first.future, () async => true]);
+      dnsListen(c, 'bad');
+      q.changed();
+      final running = q.run();
+      // The second edit lands while the core is still answering the first.
+      hosts(c);
+      q.changed();
+      first.complete(false);
+      await running;
+      final patch = c.read(patchClashConfigProvider);
+      expect(patch.dns.listen, defaultDns.listen);
+      expect(patch.hosts, {'a.example': '1.1.1.1'});
+    });
+
+    test('a refused rule or script change is undone', () async {
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      var undone = 0;
+      final log = <String>[];
+      final q = queue(c, [() async => false], log: log);
+      c.read(settingsUndoJournalProvider).record(() async => undone++);
+      q.changed();
+      await q.run();
+      expect(undone, 1);
+      // The rule's take-back is applied as its own last step.
+      expect(log, ['apply', 'final']);
+    });
+
+    test('an old record does not ride along with a later change', () {
+      var now = DateTime(2026);
+      final journal = SettingsUndoJournal(now: () => now);
+      journal.record(() async {});
+      now = now.add(const Duration(seconds: 6));
+      expect(journal.take(), isEmpty);
+      journal.record(() async {});
+      expect(journal.take(), hasLength(1));
     });
   });
 }

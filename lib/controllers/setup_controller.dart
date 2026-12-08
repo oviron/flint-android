@@ -139,14 +139,10 @@ extension SetupControllerExt on AppController {
     }
   }
 
-  void applyProfileDebounce({
-    bool silence = false,
-    bool force = false,
-    ApplyGuard? guard,
-  }) {
-    debouncer.call(FunctionTag.applyProfile, (silence, force, guard) {
-      applyProfile(silence: silence, force: force, guard: guard);
-    }, args: [silence, force, guard]);
+  void applyProfileDebounce({bool silence = false, bool force = false}) {
+    debouncer.call(FunctionTag.applyProfile, (silence, force) {
+      applyProfile(silence: silence, force: force);
+    }, args: [silence, force]);
   }
 
   void changeMode(Mode mode) {
@@ -165,14 +161,17 @@ extension SetupControllerExt on AppController {
     });
   }
 
-  Future<void> applyProfile({
+  /// Builds and applies the profile; true when the core took it. A refusal
+  /// stops the tunnel unless [stopOnFailure] is off: a settings change that
+  /// can be taken back is put back instead (`ColdApplyQueue`).
+  Future<bool> applyProfile({
     bool silence = false,
     bool force = false,
     Future<void> Function()? onConfigApplied,
-    ApplyGuard? guard,
+    bool stopOnFailure = true,
   }) async {
     if (!force && !await needSetup()) {
-      return;
+      return true;
     }
     final res = await loadingRun<bool>(
       () async {
@@ -204,16 +203,10 @@ extension SetupControllerExt on AppController {
       silence: true,
       tag: !silence ? LoadingTag.proxies : null,
     );
-    guard?.onResult(res == true);
-    // A refused settings change is taken back and the last good config put
-    // back, instead of leaving the tunnel off.
-    if (res != true && (guard?.rollBack() ?? false)) {
-      await applyProfile(silence: silence, force: true);
-      return;
-    }
-    if (res != true && _ref.read(isStartProvider)) {
+    if (res != true && stopOnFailure && _ref.read(isStartProvider)) {
       await updateStatus(false);
     }
+    return res == true;
   }
 
   Future<Map<String, dynamic>> getProfile({

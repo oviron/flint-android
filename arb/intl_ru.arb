@@ -1400,5 +1400,6 @@
     "placeholders": {
       "mode": {}
     }
-  }
+  },
+  "setRuleContentInvalid": "Это значение не подходит для такого правила"
 }

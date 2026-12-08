@@ -1400,5 +1400,6 @@
     "placeholders": {
       "mode": {}
     }
-  }
+  },
+  "setRuleContentInvalid": "この値はこの種類のルールに合いません"
 }

@@ -1400,5 +1400,6 @@
     "placeholders": {
       "mode": {}
     }
-  }
+  },
+  "setRuleContentInvalid": "该值不适用于此类规则"
 }

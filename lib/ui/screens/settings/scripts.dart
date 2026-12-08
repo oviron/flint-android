@@ -6,6 +6,7 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/pages/editor.dart';
+import 'package:flint/providers/cold_config.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/iskra/iskra.dart';
@@ -232,7 +233,21 @@ class _ScriptsSettingsViewState extends ConsumerState<ScriptsSettingsView> {
       return;
     }
     if (script != null) markScriptChanged(container, script.id);
+    // Should the core refuse the config this script makes, the script goes
+    // back to what it was (or away, if it is new).
+    final oldContent = await script?.content;
     var next = script?.copyWith(label: name) ?? Script.create(label: name);
+    final saved = next;
+    container.read(settingsUndoJournalProvider).record(() async {
+      if (script == null || oldContent == null) {
+        await deleteScripts(container, [saved]);
+      } else {
+        markScriptChanged(container, script.id);
+        container
+            .read(scriptsProvider.notifier)
+            .put(await script.save(oldContent));
+      }
+    });
     next = await next.save(content);
     final url = _editingUrl;
     if (url != null) {

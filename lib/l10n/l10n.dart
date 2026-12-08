@@ -9454,6 +9454,16 @@ class AppLocalizations {
       args: [mode],
     );
   }
+
+  /// `This value does not fit this kind of rule`
+  String get setRuleContentInvalid {
+    return Intl.message(
+      'This value does not fit this kind of rule',
+      name: 'setRuleContentInvalid',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

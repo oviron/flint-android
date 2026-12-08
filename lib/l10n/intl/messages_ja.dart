@@ -1481,6 +1481,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "setRouteConfigHint": MessageLookupByLibrary.simpleMessage(
       "下のリストのアドレスがトンネルに入ります。空なら全通信。",
     ),
+    "setRuleContentInvalid": MessageLookupByLibrary.simpleMessage(
+      "この値はこの種類のルールに合いません",
+    ),
     "setRuleDeleted": MessageLookupByLibrary.simpleMessage("ルールを削除しました"),
     "setRules": MessageLookupByLibrary.simpleMessage("ルール"),
     "setRulesCount": m62,

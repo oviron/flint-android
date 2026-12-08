@@ -1789,6 +1789,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "setRouteConfigHint": MessageLookupByLibrary.simpleMessage(
       "The addresses in the list below go into the tunnel; an empty list sends all traffic.",
     ),
+    "setRuleContentInvalid": MessageLookupByLibrary.simpleMessage(
+      "This value does not fit this kind of rule",
+    ),
     "setRuleDeleted": MessageLookupByLibrary.simpleMessage("Rule deleted"),
     "setRules": MessageLookupByLibrary.simpleMessage("Rules"),
     "setRulesCount": m62,

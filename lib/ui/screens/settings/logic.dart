@@ -2,7 +2,9 @@
 // without widgets.
 
 import 'package:flint/common/task.dart';
+import 'package:flint/enum/enum.dart';
 import 'package:flint/models/clash_config.dart';
+import 'package:flint/profile_routing/rule_input.dart';
 import 'package:yaml/yaml.dart';
 
 /// mihomo keeps several values of a map entry in one comma-separated
@@ -232,3 +234,27 @@ class TapStreak {
 /// Whether [auth] is only the login Flint makes for itself.
 bool isFlintAuthentication(List<String> auth, String flintUser) =>
     auth.isNotEmpty && auth.every((e) => e.startsWith('$flintUser:'));
+
+/// Whether [content] fits a rule of [action], by the same check the rule
+/// editor uses (`normalizeRuleValue`): an `IP-CIDR` with a /33 prefix or a
+/// domain with spaces is refused before it reaches the core. Rules without
+/// such content (MATCH, logic and rule sets) are not judged here.
+bool ruleContentValid(RuleAction action, String content) {
+  switch (action) {
+    case RuleAction.MATCH ||
+        RuleAction.AND ||
+        RuleAction.OR ||
+        RuleAction.NOT ||
+        RuleAction.SUB_RULE ||
+        RuleAction.RULE_SET:
+      return true;
+    default:
+      return normalizeRuleValue(action, content) != null;
+  }
+}
+
+/// [ruleContentValid] for a whole stored rule line.
+bool ruleValueValid(String value) {
+  final parsed = ParsedRule.parseString(value);
+  return ruleContentValid(parsed.ruleAction, parsed.content ?? '');
+}

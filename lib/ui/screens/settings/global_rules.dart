@@ -1,5 +1,6 @@
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/providers/cold_config.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/state.dart';
 import 'package:flint/ui/iskra/iskra.dart';
@@ -7,6 +8,7 @@ import 'package:flint/views/profiles/overwrite_rule.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'logic.dart';
 import 'widgets.dart';
 
 /// Rules for all profiles deleted on screen and kept in the database until
@@ -25,6 +27,39 @@ class PendingRuleDeletes extends Notifier<Set<int>> {
   void remove(Iterable<int> ids) => state = {...state}..removeAll(ids);
 }
 
+/// Saves [rule] and records how to take it back should the core refuse the
+/// config it makes.
+void putGlobalRule(ProviderContainer container, Rule rule) {
+  final notifier = container.read(globalRulesProvider.notifier);
+  final before = (container.read(globalRulesProvider).value ?? const <Rule>[])
+      .where((r) => r.id == rule.id)
+      .firstOrNull;
+  container.read(settingsUndoJournalProvider).record(() async {
+    if (before == null) {
+      notifier.delAll([rule.id]);
+    } else {
+      notifier.put(before);
+    }
+  });
+  notifier.put(rule);
+}
+
+/// Deletes [ids] and records how to put them back after a refusal. Their
+/// exclusions in profiles go with them, as with any delete.
+void deleteGlobalRules(ProviderContainer container, Set<int> ids) {
+  final notifier = container.read(globalRulesProvider.notifier);
+  final removed = [
+    for (final r in container.read(globalRulesProvider).value ?? const <Rule>[])
+      if (ids.contains(r.id)) r,
+  ];
+  container.read(settingsUndoJournalProvider).record(() async {
+    for (final rule in removed) {
+      notifier.put(rule);
+    }
+  });
+  notifier.delAll(ids);
+}
+
 /// Rules added over every profile; they survive subscription updates.
 class GlobalRulesView extends ConsumerStatefulWidget {
   const GlobalRulesView({super.key});
@@ -38,10 +73,24 @@ class _GlobalRulesViewState extends ConsumerState<GlobalRulesView> {
   Set<int>? _picked;
 
   Future<void> _edit([Rule? rule]) async {
+    final l = AppLocalizations.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
     final res = await globalState.showCommonDialog<Rule>(
       child: AddOrEditRuleDialog(rule: rule),
     );
-    if (res != null) ref.read(globalRulesProvider.notifier).put(res);
+    if (res == null) return;
+    if (!ruleValueValid(res.value)) {
+      if (mounted) {
+        showIskraToast(
+          context,
+          l.setRuleContentInvalid,
+          icon: IskraIcons.error,
+          tone: IskraTone.danger,
+        );
+      }
+      return;
+    }
+    putGlobalRule(container, res);
   }
 
   void _delete(Set<int> ids) {
@@ -58,7 +107,7 @@ class _GlobalRulesViewState extends ConsumerState<GlobalRulesView> {
     );
     toast.closed.then((reason) {
       if (reason != SnackBarClosedReason.action) {
-        container.read(globalRulesProvider.notifier).delAll(ids);
+        deleteGlobalRules(container, ids);
       }
       container.read(pendingRuleDeletesProvider.notifier).remove(ids);
     });
@@ -128,7 +177,10 @@ class _GlobalRulesViewState extends ConsumerState<GlobalRulesView> {
                 ),
               IskraResetMenuButton(
                 confirmText: l.setGlobalRulesResetText,
-                onReset: () => notifier.delAll(rules.map((r) => r.id)),
+                onReset: () => deleteGlobalRules(
+                  ProviderScope.containerOf(context, listen: false),
+                  {for (final r in rules) r.id},
+                ),
               ),
             ],
           ],

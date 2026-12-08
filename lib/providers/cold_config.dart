@@ -4,6 +4,8 @@
 // everything else that shapes the built config is gathered here, so one
 // listener can re-apply the profile when any of it changes.
 
+import 'dart:async';
+
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
@@ -72,23 +74,93 @@ void reapplyOnColdChange(
   if (needsColdApply(previous, next)) apply();
 }
 
-/// How an apply started for a settings change reports back.
-class ApplyGuard {
-  /// Called with whether the core took the config.
-  final void Function(bool applied) onResult;
-
-  /// Takes the change back after a refusal; false when there is nothing to
-  /// take back, so the usual handling (stopping the tunnel) runs.
-  final bool Function() rollBack;
-
-  const ApplyGuard({required this.onResult, required this.rollBack});
-}
-
 typedef ProviderReader = T Function<T>(ProviderListenable<T> provider);
 
-/// The cold settings as they are, to put back after the core refuses a
-/// change of them. Rules and scripts live in the database and are not
-/// taken back here.
+/// One cold setting: how to read it and how to put a value back.
+class _Field {
+  final Object? Function(ColdSettings s) get;
+  final void Function(ProviderReader read, Object? value) put;
+
+  const _Field(this.get, this.put);
+}
+
+void _patch(ProviderReader read, ClashConfig Function(ClashConfig) f) =>
+    read(patchClashConfigProvider.notifier).update(f);
+
+final _fields = <_Field>[
+  _Field(
+    (s) => s.patch.dns,
+    (r, v) => _patch(r, (p) => p.copyWith(dns: v as Dns)),
+  ),
+  _Field(
+    (s) => s.patch.dnsOverrideKeys,
+    (r, v) => _patch(r, (p) => p.copyWith(dnsOverrideKeys: v as Set<String>)),
+  ),
+  _Field(
+    (s) => s.patch.sniffer,
+    (r, v) => _patch(r, (p) => p.copyWith(sniffer: v as SnifferSettings)),
+  ),
+  _Field(
+    (s) => s.patch.hosts,
+    (r, v) => _patch(r, (p) => p.copyWith(hosts: v as Map<String, String>)),
+  ),
+  _Field(
+    (s) => s.patch.geoXUrl,
+    (r, v) => _patch(r, (p) => p.copyWith(geoXUrl: v as GeoXUrl)),
+  ),
+  _Field(
+    (s) => s.patch.geodataLoader,
+    (r, v) => _patch(r, (p) => p.copyWith(geodataLoader: v as GeodataLoader)),
+  ),
+  _Field(
+    (s) => s.patch.port,
+    (r, v) => _patch(r, (p) => p.copyWith(port: v as int)),
+  ),
+  _Field(
+    (s) => s.patch.socksPort,
+    (r, v) => _patch(r, (p) => p.copyWith(socksPort: v as int)),
+  ),
+  _Field(
+    (s) => s.patch.redirPort,
+    (r, v) => _patch(r, (p) => p.copyWith(redirPort: v as int)),
+  ),
+  _Field(
+    (s) => s.patch.tproxyPort,
+    (r, v) => _patch(r, (p) => p.copyWith(tproxyPort: v as int)),
+  ),
+  _Field(
+    (s) => s.overrideDns,
+    (r, v) => r(overrideDnsProvider.notifier).value = v as bool,
+  ),
+  _Field(
+    (s) => s.appendSystemDns,
+    (r, v) => r(
+      networkSettingProvider.notifier,
+    ).update((n) => n.copyWith(appendSystemDns: v as bool)),
+  ),
+  _Field(
+    (s) => s.systemProxy,
+    (r, v) => r(
+      vpnSettingProvider.notifier,
+    ).update((n) => n.copyWith(systemProxy: v as bool)),
+  ),
+  _Field(
+    (s) => s.userAgent,
+    (r, v) => r(
+      appSettingProvider.notifier,
+    ).update((n) => n.copyWith(userAgent: v as String)),
+  ),
+  _Field(
+    (s) => s.geoUpdateInterval,
+    (r, v) => r(
+      appSettingProvider.notifier,
+    ).update((n) => n.copyWith(geoUpdateInterval: v as GeoUpdateInterval)),
+  ),
+];
+
+/// The cold settings kept in providers, to put a refused change back.
+/// Rules and scripts live in the database; their screens record how to
+/// undo a change in [SettingsUndoJournal].
 class ColdSettings {
   final ClashConfig patch;
   final bool overrideDns;
@@ -114,45 +186,141 @@ class ColdSettings {
     userAgent: read(appSettingProvider).userAgent,
     geoUpdateInterval: read(appSettingProvider).geoUpdateInterval,
   );
+}
 
-  /// Whether the cold parts equal [other]'s; the hot ones may differ.
-  bool sameAs(ColdSettings other) =>
-      _cold(patch) == _cold(other.patch) &&
-      overrideDns == other.overrideDns &&
-      appendSystemDns == other.appendSystemDns &&
-      systemProxy == other.systemProxy &&
-      userAgent == other.userAgent &&
-      geoUpdateInterval == other.geoUpdateInterval;
+/// How to take back changes kept in the database (rules for all profiles,
+/// scripts). A screen records the undo of a change just before making it;
+/// the next settings apply takes the records as its own.
+class SettingsUndoJournal {
+  /// A change that touches no profile's config (a script nobody uses) makes
+  /// no apply; its record must not ride along with a later, unrelated one.
+  static const window = Duration(seconds: 5);
 
-  /// Puts these values back, keeping the hot settings as they are now.
-  void restore(ProviderReader read) {
-    read(patchClashConfigProvider.notifier).update(
-      (now) => patch.copyWith(
-        tun: now.tun,
-        allowLan: now.allowLan,
-        findProcessMode: now.findProcessMode,
-        mode: now.mode,
-        logLevel: now.logLevel,
-        ipv6: now.ipv6,
-        tcpConcurrent: now.tcpConcurrent,
-        mixedPort: now.mixedPort,
-      ),
-    );
-    read(overrideDnsProvider.notifier).value = overrideDns;
-    read(
-      networkSettingProvider.notifier,
-    ).update((s) => s.copyWith(appendSystemDns: appendSystemDns));
-    read(
-      vpnSettingProvider.notifier,
-    ).update((s) => s.copyWith(systemProxy: systemProxy));
-    read(appSettingProvider.notifier).update(
-      (s) => s.copyWith(
-        userAgent: userAgent,
-        geoUpdateInterval: geoUpdateInterval,
-      ),
-    );
+  final DateTime Function() now;
+  final _pending = <(DateTime, Future<void> Function())>[];
+
+  SettingsUndoJournal({DateTime Function()? now}) : now = now ?? DateTime.now;
+
+  void record(Future<void> Function() undo) => _pending.add((now(), undo));
+
+  /// The undos recorded within [window]; older ones are dropped.
+  List<Future<void> Function()> take() {
+    final since = now().subtract(window);
+    final taken = [
+      for (final (at, undo) in _pending)
+        if (!at.isBefore(since)) undo,
+    ];
+    _pending.clear();
+    return taken;
   }
 }
+
+final settingsUndoJournalProvider = Provider<SettingsUndoJournal>(
+  (ref) => SettingsUndoJournal(),
+);
+
+/// One settings change waiting to be applied: the state before and after
+/// it, and how to undo its database part.
+class ColdChange {
+  final ColdSettings before;
+  final ColdSettings after;
+  final List<Future<void> Function()> undos;
+
+  const ColdChange(this.before, this.after, this.undos);
+}
+
+/// Applies settings changes one at a time, each against its own snapshot.
+/// When the core refuses an apply, only the change behind it is taken back:
+/// the settings it touched return to their values before it (unless a later
+/// change has moved them again) and its database undos run; later changes
+/// keep theirs and are tried next.
+class ColdApplyQueue {
+  final ProviderReader read;
+
+  /// The full apply; true when the core took the config. It must not stop
+  /// the tunnel on a refusal.
+  final Future<bool> Function() apply;
+
+  /// The full apply that may stop the tunnel, after a take-back.
+  final Future<bool> Function() applyFinal;
+  final void Function() onRolledBack;
+  final Duration delay;
+
+  final _items = <ColdChange>[];
+  ColdSettings _last;
+  Timer? _timer;
+  bool _running = false;
+  bool _tookBack = false;
+
+  ColdApplyQueue({
+    required this.read,
+    required this.apply,
+    required this.applyFinal,
+    required this.onRolledBack,
+    this.delay = const Duration(milliseconds: 600),
+  }) : _last = ColdSettings.read(read);
+
+  /// Called when the cold inputs changed.
+  void changed() {
+    final now = ColdSettings.read(read);
+    final undos = read(settingsUndoJournalProvider).take();
+    // A take-back moving the settings is not a change of its own: [run]
+    // applies after it. A database change (rules, scripts) brings undos.
+    if (_tookBack && undos.isEmpty && _sameFields(now, _last)) {
+      _tookBack = false;
+      return;
+    }
+    _items.add(ColdChange(_last, now, undos));
+    _last = now;
+    _timer?.cancel();
+    _timer = Timer(delay, run);
+  }
+
+  /// Applies what is queued; also called by [changed] after [delay].
+  Future<void> run() async {
+    if (_running) return;
+    _running = true;
+    try {
+      var lastRolledBack = false;
+      while (_items.isNotEmpty) {
+        final item = _items.removeAt(0);
+        if (await apply()) {
+          lastRolledBack = false;
+          continue;
+        }
+        await _takeBack(item);
+        onRolledBack();
+        lastRolledBack = true;
+      }
+      // The config the core has now is the refused one's predecessor only
+      // after one more apply.
+      if (lastRolledBack) await applyFinal();
+    } finally {
+      _running = false;
+    }
+  }
+
+  Future<void> _takeBack(ColdChange item) async {
+    final now = ColdSettings.read(read);
+    for (final field in _fields) {
+      final before = field.get(item.before);
+      final after = field.get(item.after);
+      if (before != after && field.get(now) == after) {
+        field.put(read, before);
+      }
+    }
+    _last = ColdSettings.read(read);
+    _tookBack = true;
+    for (final undo in item.undos.reversed) {
+      await undo();
+    }
+  }
+
+  void dispose() => _timer?.cancel();
+}
+
+bool _sameFields(ColdSettings a, ColdSettings b) =>
+    _fields.every((f) => f.get(a) == f.get(b));
 
 ClashConfig _cold(ClashConfig patch) => patch.copyWith(
   tun: defaultTun,
@@ -163,25 +331,4 @@ ClashConfig _cold(ClashConfig patch) => patch.copyWith(
   ipv6: false,
   tcpConcurrent: defaultClashConfig.tcpConcurrent,
   mixedPort: defaultClashConfig.mixedPort,
-);
-
-/// The guard for a settings re-apply: [good] is the last state the core
-/// took. On success the current state becomes the good one; on a refusal
-/// the good one is put back.
-ApplyGuard coldApplyGuard({
-  required ProviderReader read,
-  required ColdSettings? Function() good,
-  required void Function(ColdSettings) setGood,
-  required void Function() onRolledBack,
-}) => ApplyGuard(
-  onResult: (applied) {
-    if (applied) setGood(ColdSettings.read(read));
-  },
-  rollBack: () {
-    final last = good();
-    if (last == null || last.sameAs(ColdSettings.read(read))) return false;
-    last.restore(read);
-    onRolledBack();
-    return true;
-  },
 );

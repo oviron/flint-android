@@ -1336,6 +1336,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setRouteConfigHint": MessageLookupByLibrary.simpleMessage(
       "下方列表中的地址进入隧道；列表为空则全部流量。",
     ),
+    "setRuleContentInvalid": MessageLookupByLibrary.simpleMessage("该值不适用于此类规则"),
     "setRuleDeleted": MessageLookupByLibrary.simpleMessage("规则已删除"),
     "setRules": MessageLookupByLibrary.simpleMessage("规则"),
     "setRulesCount": m62,
