@@ -133,19 +133,29 @@ ReapplyResult reapplyAppRouting({
   final index = <String, int>{
     for (final (i, r) in rules.indexed) ?_appKey(r): i,
   };
-  final prepend = <RoutingRule>[];
+  // The person's routes go where the editor keeps them, above the rules of
+  // the subscription they would otherwise lose to: a blocked app stays
+  // blocked for a domain the subscription sends elsewhere.
+  final placed = <RoutingRule>[];
+  var overlaid = 0;
   var conflicts = 0;
   for (final route in prior) {
     final intent = carry.appRoute(route);
     final at = index[_appKey(intent)!];
     if (at == null) {
-      prepend.add(intent);
+      overlaid++;
     } else if (rules[at] != intent) {
-      rules[at] = intent;
       conflicts++;
+    } else if (base == null || base.rules.contains(route)) {
+      continue;
     }
+    placed.add(intent);
   }
-  if (prepend.isNotEmpty || conflicts > 0) _placeApps(rules, prepend);
+  if (placed.isNotEmpty) {
+    final keys = _appKeys(placed);
+    rules.removeWhere((r) => keys.contains(_appKey(r)));
+    _placeApps(rules, placed);
+  }
 
   final apps = _tunnelApps(old, next, base);
   final toAll = apps.include.isEmpty && next.includedPackages.isNotEmpty;
@@ -155,7 +165,7 @@ ReapplyResult reapplyAppRouting({
 
   var content = fresh;
   ProfileRulesDocument doc() => ProfileRulesDocument(content);
-  if (prepend.isNotEmpty || conflicts > 0 || dropped || rematched) {
+  if (placed.isNotEmpty || dropped || rematched) {
     content = doc().withRules(rules);
   }
   if (carry.lists.isNotEmpty) {
@@ -172,7 +182,7 @@ ReapplyResult reapplyAppRouting({
   }
   return ReapplyResult(
     content: content,
-    overlaid: prepend.length,
+    overlaid: overlaid,
     conflicts: conflicts,
     rerouted: carry.rerouted,
     exit: carry.exit,

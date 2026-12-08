@@ -571,6 +571,38 @@ void main() {
         ]);
       });
 
+      test('keeps a blocked app above a domain the subscription sends '
+          'elsewhere', () {
+        const domain = 'DOMAIN-SUFFIX,example.org,DIRECT';
+        const chrome = 'com.android.chrome';
+        final fresh = sub(
+          rules: [domain, 'PROCESS-NAME,$chrome,DIRECT', 'MATCH,PROXY'],
+        );
+        final saved = RoutingModel.fromYaml(
+          fresh,
+        ).withAppRoute(chrome, toBlock).toYaml(fresh);
+        final blocked = ['PROCESS-NAME,$chrome,REJECT', domain, 'MATCH,PROXY'];
+        expect(ProfileRulesDocument(saved).ruleLines, blocked);
+        for (final original in [fresh, null]) {
+          final result = update(
+            original: original,
+            previous: saved,
+            fresh: fresh,
+          );
+          expect(ProfileRulesDocument(result.content).ruleLines, blocked);
+        }
+        // Also when the subscription blocks it too, but below the domain.
+        final alike = sub(
+          rules: [domain, 'PROCESS-NAME,$chrome,REJECT', 'MATCH,PROXY'],
+        );
+        expect(
+          ProfileRulesDocument(
+            update(original: fresh, previous: saved, fresh: alike).content,
+          ).ruleLines,
+          blocked,
+        );
+      });
+
       test('leaves what is below the MATCH there', () {
         final result = update(
           previous: sub(rules: ['PROCESS-NAME,org.web,PROXY', 'MATCH,PROXY']),
