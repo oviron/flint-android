@@ -4,6 +4,7 @@ import 'package:flint/common/constant.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/profile_routing/group_spec.dart';
 import 'package:flint/profile_routing/provider_spec.dart';
+import 'package:flint/profile_routing/rule_input.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 
@@ -391,6 +392,65 @@ class RoutingModel {
     tunnelMode: tunnelMode ?? this.tunnelMode,
     degenerateBoth: degenerateBoth ?? this.degenerateBoth,
   );
+
+  // «Everything else»: the terminal MATCH. [fallback] is its modeled
+  // destination, null when it targets another group or is absent;
+  // [fallbackTarget] is the policy name it routes to in either case.
+  Destination? get fallback => defaultRoute;
+
+  String? get fallbackTarget => switch ((defaultRoute, terminalRaw)) {
+    (final Destination d, _) => _targetOf(this, d),
+    (null, final RoutingRule t) => policyTargetOf(t),
+    _ => null,
+  };
+
+  // Sets the terminal MATCH and drops a raw MATCH,<group> it replaces, so the
+  // file never ends in two MATCH lines. A scenario cannot be the fallback.
+  RoutingModel withFallback(Destination dest) {
+    if (dest is ToScenario) {
+      throw ArgumentError.value(dest.name, 'dest', 'MATCH needs a policy');
+    }
+    return RoutingModel(
+      exitGroup: exitGroup,
+      lists: lists,
+      scenarios: scenarios,
+      apps: apps,
+      globalRules: globalRules,
+      defaultRoute: dest,
+      servers: servers,
+      groups: groups,
+      tunnelMode: tunnelMode,
+      degenerateBoth: degenerateBoth,
+    );
+  }
+
+  // Adds what the «new rule» sheet saves. An app goes to the app list, where
+  // it replaces the package's earlier route (the model keeps one route per
+  // package); anything else is inserted into the global rules at [at], or
+  // last, which is still above «everything else». Null when the input does
+  // not fit the type.
+  RoutingModel? withNewRule(
+    RuleAction type,
+    String input,
+    Destination dest, {
+    bool? noResolve,
+    int? at,
+  }) {
+    if (type == RuleAction.PROCESS_NAME) {
+      final pkg = normalizeRuleValue(type, input);
+      if (pkg == null) return null;
+      final route = AppAssignment(packageName: pkg, dest: dest);
+      final i = apps.indexWhere((a) => a.packageName == pkg);
+      return copyWith(
+        apps: i == -1 ? [...apps, route] : (List.of(apps)..[i] = route),
+      );
+    }
+    final row = buildRuleRow(type, input, dest, noResolve: noResolve);
+    if (row == null) return null;
+    final rules = List.of(globalRules)
+      ..insert((at ?? globalRules.length).clamp(0, globalRules.length), row);
+    return copyWith(globalRules: rules);
+  }
 
   RoutingModel renameGroup(String from, String to) {
     if (from == to || from.isEmpty) return this;
@@ -1298,4 +1358,37 @@ String _detectExit(ProfileRulesDocument doc, Set<String> groupNames) {
   if (nonHidden.isNotEmpty) return nonHidden.first.name;
   if (groups.isNotEmpty) return groups.first.name;
   return 'PROXY';
+}
+
+// Matchers on an IP that may skip resolving the domain first (`no-resolve`).
+const _ipTypes = {
+  RuleAction.IP_CIDR,
+  RuleAction.IP_CIDR6,
+  RuleAction.IP_SUFFIX,
+  RuleAction.IP_ASN,
+  RuleAction.GEOIP,
+};
+
+// The routing-model row for a rule of [type] on [input] to [dest], with the
+// value normalized as [normalizeRuleValue] does; null when the input does not
+// fit the type. IP matchers default to `no-resolve`, as country rows do, so a
+// new IP rule never triggers a DNS lookup of its own.
+ScenarioRule? buildRuleRow(
+  RuleAction type,
+  String input,
+  Destination dest, {
+  bool? noResolve,
+}) {
+  final value = normalizeRuleValue(type, input);
+  if (value == null) return null;
+  final skipDns = _ipTypes.contains(type) ? (noResolve ?? true) : false;
+  return switch (type) {
+    RuleAction.GEOIP => CountryRule(
+      countryCode: value,
+      dest: dest,
+      noResolve: skipDns,
+    ),
+    RuleAction.RULE_SET => ListRule(listId: value, dest: dest),
+    _ => MatchRule(action: type, value: value, dest: dest, noResolve: skipDns),
+  };
 }
