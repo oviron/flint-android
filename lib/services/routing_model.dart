@@ -728,8 +728,9 @@ List<String> _replaceName(List<String> xs, String from, String to) => [
   for (final x in xs) x == from ? to : x,
 ];
 
-// Removes SmartGroups left with no members and no `use:` (a select/url-test group
-// with neither is invalid); iterates because pruning one group can empty another.
+// Removes SmartGroups left with no members, no `use:` and no `include-all*` (a
+// select/url-test group with none is invalid); iterates because pruning one
+// group can empty another.
 // RawGroups are user-authored and never pruned. Repoints the exit off a pruned group.
 ({List<ServerGroup> groups, String exitGroup}) _pruneEmptyGroups(
   List<ServerGroup> groups,
@@ -740,7 +741,11 @@ List<String> _replaceName(List<String> xs, String from, String to) => [
   while (true) {
     final empties = {
       for (final g in current)
-        if (g is SmartGroup && g.members.isEmpty && g.use.isEmpty) g.name,
+        if (g is SmartGroup &&
+            g.members.isEmpty &&
+            g.use.isEmpty &&
+            !_includesAll(g))
+          g.name,
     };
     if (empties.isEmpty) break;
     var next = <ServerGroup>[
@@ -757,6 +762,14 @@ List<String> _replaceName(List<String> xs, String from, String to) => [
   }
   return (groups: current, exitGroup: exit);
 }
+
+// A group that takes every proxy or provider by itself (`include-all*`,
+// usually with a `filter`) is never empty for lack of listed members.
+bool _includesAll(SmartGroup g) => const [
+  'include-all',
+  'include-all-proxies',
+  'include-all-providers',
+].any((k) => g.extra[k] == true);
 
 // includeUse also strips the `use:` provider list (a removed server can back a
 // group); a removed group only ever appears in members/proxies, never in `use:`.
@@ -1394,7 +1407,8 @@ ScenarioRule _renameDestScenario(ScenarioRule r, String from, String to) {
 }
 
 // The exit group is the target of the "all via VPN" scenario (a single
-// MATCH,<group>); else the first non-hidden group; else 'PROXY' (Part I default).
+// MATCH,<group>); else the first group; else 'PROXY' (Part I default). Hiding a
+// group is about the group list, not routing, so it does not move the exit.
 String _detectExit(ProfileRulesDocument doc, Set<String> groupNames) {
   for (final body in doc.subRules.values) {
     if (body.length != 1) continue;
@@ -1406,8 +1420,6 @@ String _detectExit(ProfileRulesDocument doc, Set<String> groupNames) {
     }
   }
   final groups = doc.proxyGroups;
-  final nonHidden = groups.where((g) => g.raw['hidden'] != true).toList();
-  if (nonHidden.isNotEmpty) return nonHidden.first.name;
   if (groups.isNotEmpty) return groups.first.name;
   return 'PROXY';
 }

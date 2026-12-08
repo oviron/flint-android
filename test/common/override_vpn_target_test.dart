@@ -58,7 +58,7 @@ void main() {
     expect(rules.join('\n'), isNot(contains('a.example')));
   });
 
-  test('the exit group follows the all-via-VPN scenario, then visibility', () {
+  test('the exit group follows the all-via-VPN scenario, then file order', () {
     expect(
       exitGroupOfConfig({
         'proxy-groups': [
@@ -72,14 +72,15 @@ void main() {
       }),
       'main',
     );
+    // Hiding a group does not move «Через VPN».
     expect(
       exitGroupOfConfig({
         'proxy-groups': [
-          {'name': 'hidden', 'hidden': true},
-          {'name': 'shown'},
+          {'name': 'VPN', 'hidden': true},
+          {'name': 'Other'},
         ],
       }),
-      'shown',
+      'VPN',
     );
     expect(exitGroupOfConfig({}), isNull);
   });

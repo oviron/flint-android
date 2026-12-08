@@ -4,8 +4,9 @@
 const overrideVpnTarget = '@VPN';
 
 /// The exit group of a built config: the group a single-`MATCH` scenario
-/// sends everything to, else the first visible group, else the first group;
-/// null when the config has no groups. Mirrors the routing model's reading.
+/// sends everything to, else the first group; null when the config has no
+/// groups. Mirrors the routing model's reading; hiding a group does not
+/// move it.
 String? exitGroupOfConfig(Map<dynamic, dynamic> config) {
   final groups = [
     for (final g in config['proxy-groups'] as List? ?? const [])
@@ -25,6 +26,5 @@ String? exitGroupOfConfig(Map<dynamic, dynamic> config) {
       }
     }
   }
-  final visible = groups.where((g) => g['hidden'] != true);
-  return (visible.isNotEmpty ? visible.first : groups.first)['name'] as String;
+  return groups.first['name'] as String;
 }

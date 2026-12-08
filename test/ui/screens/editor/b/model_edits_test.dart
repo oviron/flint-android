@@ -349,4 +349,51 @@ sub-rules:
       isFalse,
     );
   });
+
+  test('hiding the exit group does not move «Через VPN»', () {
+    const yaml = '''
+proxies:
+  - {name: A, type: ss, server: a.example, port: 1}
+  - {name: B, type: ss, server: b.example, port: 1}
+proxy-groups:
+  - {name: VPN, type: select, proxies: [A]}
+  - {name: Other, type: select, proxies: [B]}
+rules:
+  - MATCH,DIRECT
+''';
+    final m = RoutingModel.fromYaml(yaml);
+    expect(m.exitGroup, 'VPN');
+    final vpn = m.groups.first as SmartGroup;
+    final hidden = saveGroup(
+      m,
+      vpn.copyWith(hidden: true),
+      original: 'VPN',
+    ).toYaml(yaml);
+    expect(hidden, contains('hidden: true'));
+    expect(RoutingModel.fromYaml(hidden).exitGroup, 'VPN');
+  });
+
+  test('deleting a node leaves a group that takes all proxies by filter', () {
+    const yaml = '''
+proxies:
+  - {name: Home, type: ss, server: h.example, port: 1}
+  - {name: Spare, type: ss, server: s.example, port: 1}
+  - {name: Work-1, type: ss, server: w.example, port: 1}
+proxy-groups:
+  - {name: VPN, type: select, proxies: [Home, Auto]}
+  - {name: Auto, type: url-test, include-all-proxies: true, filter: '^Work'}
+rules:
+  - MATCH,VPN
+''';
+    final m = RoutingModel.fromYaml(yaml);
+    final next = m.removeServer('Spare');
+    expect(next.groups.map((g) => g.name), ['VPN', 'Auto']);
+    expect((next.groups.first as SmartGroup).members, ['Home', 'Auto']);
+    expect(cascadeBlockingUse(m, next, yaml, 'Spare'), isNull);
+    final out = next.toYaml(yaml);
+    expect(out, contains('include-all-proxies: true'));
+    final read = RoutingModel.fromYaml(out);
+    expect((read.groups.first as SmartGroup).members, ['Home', 'Auto']);
+    expect(read.groups.map((g) => g.name), ['VPN', 'Auto']);
+  });
 }
