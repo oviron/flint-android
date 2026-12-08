@@ -76,7 +76,7 @@ extension RoutingConstructorController on AppController {
   Future<String?> editProfileRules(
     int profileId,
     List<RoutingRule>? Function(List<RoutingRule> rules) edit, {
-    String? Function(List<String> coreRules)? check,
+    CoreRulesCheck? check,
   }) => profileEdits.run(() async {
     final file = File(await appPath.getProfilePath(profileId.toString()));
     Future<String> read() async =>
@@ -92,7 +92,10 @@ extension RoutingConstructorController on AppController {
       validate: coreController.validateConfigWithData,
       check: check == null
           ? null
-          : (next) async => check(await coreRulesFor(profileId, yaml: next)),
+          : (next) async {
+              final built = await coreConfigFor(profileId, yaml: next);
+              return check(built.rules, built.exitGroup);
+            },
       apply: profileId == _ref.read(currentProfileIdProvider)
           ? ({required bool stopOnFailure}) {
               _ref.invalidate(effectiveAccessControlProvider);
@@ -105,10 +108,10 @@ extension RoutingConstructorController on AppController {
     );
   });
 
-  // The rules of the config the core would run for [profileId] with [yaml]
+  // The config the core would run for [profileId] with [yaml]
   // as its file and [addedRules] as its Override: the builder the core's
   // setup uses.
-  Future<List<String>> coreRulesFor(
+  Future<({List<String> rules, String? exitGroup})> coreConfigFor(
     int profileId, {
     String? yaml,
     List<Rule>? addedRules,
@@ -121,7 +124,11 @@ extension RoutingConstructorController on AppController {
       patchConfig: _ref.read(patchClashConfigProvider),
       rawYaml: yaml,
     );
-    return [for (final rule in config['rules'] as List? ?? const []) '$rule'];
+    return (
+      rules: [for (final rule in config['rules'] as List? ?? const []) '$rule'],
+      // Where an Override rule «через VPN» (`@VPN`) was sent.
+      exitGroup: exitGroupOfConfig(config),
+    );
   }
 
   // Puts [rule] first among the profile's own Override rules («Стандартный»),
@@ -133,7 +140,7 @@ extension RoutingConstructorController on AppController {
     int profileId,
     Rule rule, {
     Rule? replaces,
-    String? Function(List<String> coreRules)? check,
+    CoreRulesCheck? check,
   }) => profileEdits.run(() async {
     final dao = database.rulesDao;
     final own = await dao.allProfileAddedRules(profileId).get();
@@ -152,9 +159,8 @@ extension RoutingConstructorController on AppController {
           ]
         : [for (final r in all) r.id == replaces.id ? put : r];
     if (check != null) {
-      final refusal = check(
-        await coreRulesFor(profileId, addedRules: candidate),
-      );
+      final built = await coreConfigFor(profileId, addedRules: candidate);
+      final refusal = check(built.rules, built.exitGroup);
       if (refusal != null) return refusal;
     }
     final order =
@@ -320,3 +326,8 @@ Future<String?> editProfileFile({
   touch();
   return result;
 }
+
+/// Reads the rules of the config built for the core, and the exit group an
+/// Override rule «через VPN» went to there; a message refuses the edit.
+typedef CoreRulesCheck =
+    String? Function(List<String> coreRules, String? exitGroup);

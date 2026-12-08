@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flint/controller.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
@@ -16,6 +17,7 @@ TrackerInfo tracker(
   String port = '853',
   String process = '',
   List<String> chains = const ['DIRECT'],
+  String specialProxy = '',
   DateTime? start,
   int upload = 1600,
   int download = 5000,
@@ -30,6 +32,7 @@ TrackerInfo tracker(
     destinationIP: ip,
     destinationPort: port,
     process: process,
+    specialProxy: specialProxy,
   ),
   chains: chains,
   rule: '',
@@ -176,16 +179,16 @@ class FakeDiagSource extends DiagSource {
     int profileId,
     Rule rule, {
     Rule? replaces,
-    String? Function(List<String> coreRules)? check,
+    CoreRulesCheck? check,
   }) async {
     final put = replaces == null ? rule : rule.copyWith(id: replaces.id);
     final next = replaces == null
         ? [put, ...overrideRules]
         : [for (final r in overrideRules) r.id == replaces.id ? put : r];
     final refusal = check?.call([
-      for (final r in next) r.value,
+      for (final r in next) _built(r.value),
       for (final r in rules) r.serialize(),
-    ]);
+    ], 'Proxy');
     if (refusal != null) return refusal;
     if (writeError != null) return writeError;
     overrideWrites++;
@@ -213,14 +216,14 @@ class FakeDiagSource extends DiagSource {
   Future<String?> editRules(
     int profileId,
     List<RoutingRule>? Function(List<RoutingRule> rules) edit, {
-    String? Function(List<String> coreRules)? check,
+    CoreRulesCheck? check,
   }) async {
     final next = edit(rules);
     if (next == null) return null;
     final refusal = check?.call([
-      for (final r in overrideRules) r.value,
+      for (final r in overrideRules) _built(r.value),
       for (final r in next) r.serialize(),
-    ]);
+    ], 'Proxy');
     if (refusal != null) return refusal;
     if (writeError != null) return writeError;
     writes++;
@@ -247,3 +250,6 @@ Widget diagHost(Widget child, ProviderContainer container) {
     ),
   );
 }
+
+/// An Override line as the builder writes it: `@VPN` is the exit group.
+String _built(String rule) => rule.replaceAll(',@VPN', ',Proxy');

@@ -4,6 +4,7 @@ import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/profile_routing/override_targets.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
@@ -72,8 +73,10 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
     final source = ref.read(diagSourceProvider);
     final meta = _info.metadata;
     // A subscription update replaces the file, so a subscription keeps the
-    // rule in its Override, which updates leave alone.
-    final viaOverride = profile?.type == ProfileType.url;
+    // rule in its Override, which updates leave alone. A profile run through
+    // a script has no Override in its config: its rule goes to the file,
+    // where the script sees it.
+    final viaOverride = usesOverride(profile);
     setState(() => _busy = true);
     Future<String?> Function()? undo;
     RuleVerdict? verdict;
@@ -86,12 +89,21 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
         notice = l10n.diagServerAddress;
       } else {
         final line = addressRoutingRule(rule, dest, routes.exitGroup);
+        // «Через VPN» in the Override is stored as `@VPN` and goes to the
+        // exit group of each config built, so it follows a subscription that
+        // renames its groups.
+        final stored = viaOverride && dest is ToVpn
+            ? line.copyWith(target: overrideVpnTarget)
+            : line;
         // The rules as the core will read them, Override or script
         // included: the new one must come first for this connection.
-        String? check(List<String> coreRules) {
+        String? check(List<String> coreRules, String? exitGroup) {
+          final built = stored.target == overrideVpnTarget
+              ? stored.copyWith(target: exitGroup ?? overrideVpnTarget)
+              : stored;
           final v = verdict = judgeRule(
             coreRules,
-            line,
+            built,
             host: meta.host,
             ip: meta.destinationIP,
             port: meta.destinationPort,
@@ -107,7 +119,7 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
             await source.ownOverrideRules(profileId),
             line,
           );
-          final put = Rule.value(line.serialize());
+          final put = Rule.value(stored.serialize());
           error = await source.putOverrideRule(
             profileId,
             put,
@@ -323,7 +335,7 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
                   profile == null
                       ? l10n.diagNoProfile
                       : modeNote ??
-                            (profile.type == ProfileType.url
+                            (usesOverride(profile)
                                 ? l10n.diagAddRuleHintOverride(
                                     rule.value,
                                     profile.realLabel,

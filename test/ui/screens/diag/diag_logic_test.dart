@@ -1,5 +1,6 @@
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/profile_routing/override_targets.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/services/profile_setup_service.dart';
@@ -281,6 +282,17 @@ rules:
       ));
     });
 
+    test('SOCKS means both SOCKS inbounds, as the core reads it', () {
+      const socks = 'IN-TYPE,SOCKS,DIRECT';
+      expect(judge([socks], inbound: 'Socks5').shadow, socks);
+      expect(judge([socks], inbound: 'Socks4').shadow, socks);
+      expect(judge([socks], inbound: 'HTTP').shadow, isNull);
+      expect(
+        judge(['IN-TYPE,http/Socks5,DIRECT'], inbound: 'Socks5').shadow,
+        'IN-TYPE,http/Socks5,DIRECT',
+      );
+    });
+
     test('a rule that never reached the config is missing', () {
       expect(
         judgeRule(
@@ -359,6 +371,59 @@ rules:
       inbound: 'Tun',
     );
 
+    test('«Через VPN» stored as @VPN follows a renamed exit group', () async {
+      // The subscription renamed «Proxy A» to «Proxy B» since the rule.
+      final service = ProfileSetupService(
+        loadRawProfile: (_) async => {
+          'proxy-groups': [
+            {
+              'name': 'Proxy B',
+              'type': 'select',
+              'proxies': ['n'],
+            },
+          ],
+          'rules': ['MATCH,Proxy B'],
+        },
+        evaluateScript: (_, raw) async => raw,
+        loadScriptContent: (_) async => null,
+      );
+      final config = await service.buildConfig(
+        ProfileSetupRequest(
+          setupState: state(OverwriteType.standard).copyWith(
+            addedRules: const [Rule(id: 1, value: 'DOMAIN,example.com,@VPN')],
+          ),
+          patchConfig: defaultClashConfig,
+          routeMode: RouteMode.config,
+          overrideDns: false,
+          appendSystemDns: false,
+          profilesPath: '/profiles',
+          defaultUserAgent: 'ua',
+          geoUpdateInterval: GeoUpdateInterval.off,
+        ),
+      );
+      final rules = [for (final r in config['rules'] as List) '$r'];
+      final exit = exitGroupOfConfig(config);
+      expect(exit, 'Proxy B');
+      const vpn = TypedRule(
+        action: RuleAction.DOMAIN,
+        value: 'example.com',
+        target: 'Proxy B',
+      );
+      expect(rules, contains(vpn.serialize()));
+      expect(
+        judgeRule(
+          rules,
+          vpn,
+          host: 'example.com',
+          ip: '',
+          port: '443',
+          process: '',
+          inbound: 'Tun',
+        ),
+        (shadow: null, maybe: null, missing: false),
+      );
+    });
+
     test('the standard Override comes first and hides the rule', () async {
       final rules = await build(state(OverwriteType.standard));
       expect(judge(rules).shadow, 'DOMAIN,example.com,DIRECT');
@@ -391,11 +456,36 @@ rules:
   });
 
   group('probe route', () {
-    test('comes from the probe connection\'s chain', () {
-      final probe = tracker('p', host: 'ipinfo.io', chains: ['DIRECT']);
-      expect(probeChains([tracker('a'), probe]), ['DIRECT']);
+    test('comes from the probe\'s own connection, not an app\'s to the '
+        'same host', () {
+      final probe = tracker(
+        'p',
+        host: 'ipinfo.io',
+        chains: ['DIRECT'],
+        specialProxy: 'DIRECT',
+      );
+      // An app reaches the same host through the VPN at the same time.
+      final app = tracker('a', host: 'ipinfo.io', chains: ['nl-1', 'Proxy']);
+      expect(probeChains([app, probe]), ['DIRECT']);
+      expect(probeChains([app]), isNull);
       expect(probeRoute(['DIRECT'], directMode: false), RouteKind.direct);
       expect(probeRoute(['nl-1', 'Proxy'], directMode: false), RouteKind.vpn);
+    });
+
+    test('probes that disagree leave the route unknown', () {
+      final direct = tracker(
+        'p1',
+        host: 'ipinfo.io',
+        chains: ['DIRECT'],
+        specialProxy: 'DIRECT',
+      );
+      final vpn = tracker(
+        'p2',
+        host: 'ipwho.is',
+        chains: ['nl-1', 'Proxy'],
+        specialProxy: 'Proxy',
+      );
+      expect(probeChains([direct, vpn]), isNull);
     });
 
     test('unseen, it is DIRECT only in «Без прокси», else unknown', () {

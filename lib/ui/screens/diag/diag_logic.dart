@@ -35,14 +35,24 @@ const _probeHosts = {
 };
 
 /// The chain of the probe's own connection among [connections], or null.
+/// The probe is told apart from an app's request to the same host by its
+/// special proxy, which only Flint's probe sets (the native probe's URL is
+/// fixed, so it carries no marker of its own); when such connections
+/// disagree on the route, which one answered cannot be told: null.
 List<String>? probeChains(List<TrackerInfo> connections) {
+  List<String>? found;
   for (final c in connections) {
-    if (_probeHosts.contains(c.metadata.host.toLowerCase()) &&
-        c.chains.isNotEmpty) {
-      return c.chains;
+    if (!_probeHosts.contains(c.metadata.host.toLowerCase()) ||
+        c.metadata.specialProxy.isEmpty ||
+        c.chains.isEmpty) {
+      continue;
     }
+    if (found != null && _chainRoute(found) != _chainRoute(c.chains)) {
+      return null;
+    }
+    found ??= c.chains;
   }
-  return null;
+  return found;
 }
 
 /// Where the probe went: from its connection's chain when the core showed
@@ -192,6 +202,14 @@ List<RoutingRule> unplaceAddressRule(
   return next;
 }
 
+/// Whether an address rule for [profile] goes into its Override: a
+/// subscription (an update replaces its file) whose Override is the standard
+/// one (a script override leaves that layer out of the config).
+bool usesOverride(Profile? profile) =>
+    profile != null &&
+    profile.type == ProfileType.url &&
+    profile.overwriteType == OverwriteType.standard;
+
 /// The Override rule for the same address as [line], to replace; null when
 /// there is none.
 Rule? overrideFor(List<Rule> rules, TypedRule line) {
@@ -279,10 +297,16 @@ bool? _matches(
   };
 }
 
-// INNER is the core's own traffic (rule providers, DoH), never an app's;
-// other inbounds match when the connection's is known.
+// As the core reads IN-TYPE (rules/common/in_type.go): «/»-separated
+// types, case-insensitive, SOCKS meaning both SOCKS4 and SOCKS5 (a mixed
+// port hands its SOCKS clients to those). INNER is the core's own traffic
+// (rule providers, DoH), never an app's; other inbounds match when the
+// connection's is known.
 bool? _inTypes(String inbound, String spec) {
-  final types = spec.split('/').map((t) => t.trim());
+  final types = {
+    for (final t in spec.split('/'))
+      if (t.trim() == 'socks') ...['socks4', 'socks5'] else t.trim(),
+  };
   if (types.every((t) => t == 'inner')) return false;
   if (inbound.isEmpty) return null;
   return types.contains(inbound.toLowerCase());

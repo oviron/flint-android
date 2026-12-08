@@ -1,3 +1,4 @@
+import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
@@ -294,6 +295,44 @@ void main() {
     expect(source.overrideRules.map((r) => r.value), ['GEOIP,RU,DIRECT']);
   });
 
+  testWidgets('«Через VPN» in an Override is stored as @VPN', (tester) async {
+    const sub = Profile(
+      id: 1,
+      label: 'Mobile.yaml',
+      url: 'https://sub.example/flint',
+      autoUpdateDuration: Duration.zero,
+    );
+    await pumpDetail(tester, tracker('a', host: 'example.com'), profile: sub);
+    await tester.tap(find.text('Через VPN'));
+    await tester.pumpAndSettle();
+    expect(source.overrideRules.map((r) => r.value), [
+      'DOMAIN,example.com,@VPN',
+    ]);
+    expect(find.text('Правило добавлено: example.com'), findsOneWidget);
+  });
+
+  testWidgets('a subscription run through a script keeps the rule in its '
+      'file, where the script sees it', (tester) async {
+    const scripted = Profile(
+      id: 1,
+      label: 'Mobile.yaml',
+      url: 'https://sub.example/flint',
+      overwriteType: OverwriteType.script,
+      autoUpdateDuration: Duration.zero,
+    );
+    await pumpDetail(
+      tester,
+      tracker('a', host: 'example.com'),
+      profile: scripted,
+    );
+    await tester.tap(find.text('Блок'));
+    await tester.pumpAndSettle();
+    expect(source.overrideWrites, 0);
+    expect(source.rules.map((r) => r.serialize()), [
+      'DOMAIN,example.com,REJECT',
+    ]);
+  });
+
   testWidgets('a rule a script leaves out is reported, not confirmed', (
     tester,
   ) async {
@@ -430,11 +469,11 @@ class _ScriptedSource extends FakeDiagSource {
   Future<String?> editRules(
     int profileId,
     List<RoutingRule>? Function(List<RoutingRule> rules) edit, {
-    String? Function(List<String> coreRules)? check,
+    CoreRulesCheck? check,
   }) async {
     final next = edit(rules);
     if (next == null) return null;
-    final refusal = check?.call(['MATCH,Proxy']);
+    final refusal = check?.call(['MATCH,Proxy'], 'Proxy');
     if (refusal != null) return refusal;
     writes++;
     rules = next;

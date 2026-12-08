@@ -124,7 +124,7 @@ class DiagSource {
     int profileId,
     Rule rule, {
     Rule? replaces,
-    String? Function(List<String> coreRules)? check,
+    CoreRulesCheck? check,
   }) => appController.putOverrideRule(
     profileId,
     rule,
@@ -147,7 +147,7 @@ class DiagSource {
   Future<String?> editRules(
     int profileId,
     List<RoutingRule>? Function(List<RoutingRule> rules) edit, {
-    String? Function(List<String> coreRules)? check,
+    CoreRulesCheck? check,
   }) => appController.editProfileRules(profileId, edit, check: check);
 }
 
