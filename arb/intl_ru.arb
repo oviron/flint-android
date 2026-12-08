@@ -1173,7 +1173,6 @@
     }
   },
   "edBNotUsed": "Пока не используется",
-  "edBDeleteListText": "Правила с ним тоже удалятся.",
   "edBErrLink": "Введите ссылку",
   "edBErrEntries": "Добавьте хотя бы одну запись",
   "edBUndoConflict": "Отменить нельзя: профиль уже изменился",
@@ -1228,5 +1227,23 @@
       "group": {}
     }
   },
-  "edBApplyRefusedKeptNewer": "профиль с этой правкой не запустился, а файл тем временем обновился: оставлен новый"
+  "edBApplyRefusedKeptNewer": "профиль с этой правкой не запустился, а файл тем временем обновился: оставлен новый",
+  "edBMissingReference": "в профиле нет ничего с именем «{name}»",
+  "@edBMissingReference": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBListUsedByRule": "Нельзя удалить: список используется в правиле {number}",
+  "@edBListUsedByRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBListUsedByScenario": "Нельзя удалить: список используется в сценарии {scenario}",
+  "@edBListUsedByScenario": {
+    "placeholders": {
+      "scenario": {}
+    }
+  }
 }

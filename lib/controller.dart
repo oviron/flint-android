@@ -13,6 +13,7 @@ import 'package:flint/plugins/app.dart';
 import 'package:flint/plugins/transfer.dart';
 import 'package:flint/providers/network_rules_settings.dart';
 import 'package:flint/profile_routing/checked_write.dart';
+import 'package:flint/profile_routing/profile_references.dart';
 import 'package:flint/profile_routing/provider_spec.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/providers/provider_quota.dart';

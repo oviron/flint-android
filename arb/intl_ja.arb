@@ -1173,7 +1173,6 @@
     }
   },
   "edBNotUsed": "まだ使われていません",
-  "edBDeleteListText": "このリストを使うルールも削除されます。",
   "edBErrLink": "リンクを入力してください",
   "edBErrEntries": "エントリを 1 つ以上追加してください",
   "edBUndoConflict": "元に戻せません: その後プロファイルが変更されました",
@@ -1228,5 +1227,23 @@
       "group": {}
     }
   },
-  "edBApplyRefusedKeptNewer": "この変更ではプロファイルが起動せず、その間にファイルが更新されました。新しいファイルを残します"
+  "edBApplyRefusedKeptNewer": "この変更ではプロファイルが起動せず、その間にファイルが更新されました。新しいファイルを残します",
+  "edBMissingReference": "プロファイルに「{name}」という名前のものはありません",
+  "@edBMissingReference": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBListUsedByRule": "削除できません: ルール {number} がこのリストを使っています",
+  "@edBListUsedByRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBListUsedByScenario": "削除できません: シナリオ {scenario} がこのリストを使っています",
+  "@edBListUsedByScenario": {
+    "placeholders": {
+      "scenario": {}
+    }
+  }
 }

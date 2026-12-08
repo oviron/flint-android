@@ -126,6 +126,12 @@ extension RoutingConstructorController on AppController {
       setupState: setupState,
       patchConfig: _ref.read(patchClashConfigProvider),
     );
+    // The core's check of a config skips references; a profile that is not
+    // running would only fail on its next start.
+    final missing = missingReferences(config);
+    if (missing.isNotEmpty) {
+      return appLocalizations.edBMissingReference(missing.first);
+    }
     return coreController.validateConfigWithData(await encodeYamlTask(config));
   }
 }

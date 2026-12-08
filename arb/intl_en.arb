@@ -1173,7 +1173,6 @@
     }
   },
   "edBNotUsed": "Not used yet",
-  "edBDeleteListText": "Rules that use it are removed too.",
   "edBErrLink": "Enter a link",
   "edBErrEntries": "Add at least one entry",
   "edBUndoConflict": "Can't undo: the profile changed since",
@@ -1228,5 +1227,23 @@
       "group": {}
     }
   },
-  "edBApplyRefusedKeptNewer": "the profile did not start with this change, and the file was updated meanwhile: the newer file stays"
+  "edBApplyRefusedKeptNewer": "the profile did not start with this change, and the file was updated meanwhile: the newer file stays",
+  "edBMissingReference": "nothing in the profile is called «{name}»",
+  "@edBMissingReference": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBListUsedByRule": "Can't delete: rule {number} uses the list",
+  "@edBListUsedByRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBListUsedByScenario": "Can't delete: scenario {scenario} uses the list",
+  "@edBListUsedByScenario": {
+    "placeholders": {
+      "scenario": {}
+    }
+  }
 }

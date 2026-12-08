@@ -1173,7 +1173,6 @@
     }
   },
   "edBNotUsed": "尚未使用",
-  "edBDeleteListText": "使用它的规则也会被删除。",
   "edBErrLink": "请输入链接",
   "edBErrEntries": "请至少添加一个条目",
   "edBUndoConflict": "无法撤销：配置之后已被更改",
@@ -1228,5 +1227,23 @@
       "group": {}
     }
   },
-  "edBApplyRefusedKeptNewer": "此修改后配置未能启动，且文件在此期间已更新：保留新文件"
+  "edBApplyRefusedKeptNewer": "此修改后配置未能启动，且文件在此期间已更新：保留新文件",
+  "edBMissingReference": "配置中没有名为“{name}”的项",
+  "@edBMissingReference": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBListUsedByRule": "无法删除：规则 {number} 使用了该列表",
+  "@edBListUsedByRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBListUsedByScenario": "无法删除：场景 {scenario} 使用了该列表",
+  "@edBListUsedByScenario": {
+    "placeholders": {
+      "scenario": {}
+    }
+  }
 }

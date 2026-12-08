@@ -7671,16 +7671,6 @@ class AppLocalizations {
     return Intl.message('Not used yet', name: 'edBNotUsed', desc: '', args: []);
   }
 
-  /// `Rules that use it are removed too.`
-  String get edBDeleteListText {
-    return Intl.message(
-      'Rules that use it are removed too.',
-      name: 'edBDeleteListText',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Enter a link`
   String get edBErrLink {
     return Intl.message('Enter a link', name: 'edBErrLink', desc: '', args: []);
@@ -7895,6 +7885,36 @@ class AppLocalizations {
       name: 'edBApplyRefusedKeptNewer',
       desc: '',
       args: [],
+    );
+  }
+
+  /// `nothing in the profile is called «{name}»`
+  String edBMissingReference(Object name) {
+    return Intl.message(
+      'nothing in the profile is called «$name»',
+      name: 'edBMissingReference',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Can't delete: rule {number} uses the list`
+  String edBListUsedByRule(Object number) {
+    return Intl.message(
+      'Can\'t delete: rule $number uses the list',
+      name: 'edBListUsedByRule',
+      desc: '',
+      args: [number],
+    );
+  }
+
+  /// `Can't delete: scenario {scenario} uses the list`
+  String edBListUsedByScenario(Object scenario) {
+    return Intl.message(
+      'Can\'t delete: scenario $scenario uses the list',
+      name: 'edBListUsedByScenario',
+      desc: '',
+      args: [scenario],
     );
   }
 }
