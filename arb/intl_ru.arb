@@ -903,5 +903,6 @@
   "edARouteByRules": "По правилам",
   "edARouteByRulesHint": "Как решат правила и «Всё остальное»",
   "edASpareMatch": "есть запасной MATCH: {target}",
-  "edASpareMatchHint": "Запасной MATCH: {target}. Он берёт UDP, который не может передать основной; меняется в YAML."
+  "edASpareMatchHint": "Запасной MATCH: {target}. Он берёт UDP, который не может передать основной; меняется в YAML.",
+  "edAAppsRerouted": "{count, plural, one{{count} приложение теперь идёт} few{{count} приложения теперь идут} many{{count} приложений теперь идут} other{{count} приложения теперь идут}} через «{group}»: сценария или группы в подписке больше нет"
 }

@@ -1,14 +1,14 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flint/common/file.dart';
 import 'package:flint/common/provider_cache.dart';
-import 'package:flint/enum/enum.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/target_validation.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 
-// Changes a profile's file with [write]. Returns why it was refused, or null;
-// a refused file is put back as it was.
+// Changes a profile's [files] with [write]. Returns why it was refused, or
+// null; after a refusal they are put back as they were.
 //
 // [write] checks and writes the new text, and returns or throws its refusal.
 // Then [checkBuilt] names what is wrong with the config the app builds from
@@ -20,7 +20,7 @@ import 'package:flint/profile_routing/yaml_rules_io.dart';
 // [apply]. After its refusal the profile's servers come back from [cache]
 // too, and [restore] applies what was put back.
 Future<String?> writeProfileFile({
-  required File file,
+  required List<File> files,
   required ProviderCacheHold? cache,
   required Future<String?> Function() write,
   required bool Function() active,
@@ -30,15 +30,23 @@ Future<String?> writeProfileFile({
   required void Function() onWritten,
   required void Function() onPutBack,
 }) async {
-  final before = await file.exists() ? await file.readAsBytes() : null;
+  Future<List<Uint8List?>> read() async => [
+    for (final file in files)
+      await file.exists() ? await file.readAsBytes() : null,
+  ];
 
-  Future<void> putBack() async {
-    if (before == null) {
-      await file.safeDelete();
-    } else {
-      await file.safeWriteAsBytes(before);
+  Future<void> put(List<Uint8List?> contents) async {
+    for (final (i, bytes) in contents.indexed) {
+      if (bytes == null) {
+        await files[i].safeDelete();
+      } else {
+        await files[i].safeWriteAsBytes(bytes);
+      }
     }
   }
+
+  final before = await read();
+  Future<void> putBack() => put(before);
 
   Future<String?> refusalOf(Future<String?> Function() step) async {
     try {
@@ -64,13 +72,13 @@ Future<String?> writeProfileFile({
     }
     final wrong = await problems();
     if (wrong.isNotEmpty) {
-      final written = await file.readAsBytes();
+      final written = await read();
       await putBack();
-      final old = before == null ? const <String>[] : await problems();
+      final old = before.first == null ? const <String>[] : await problems();
       for (final problem in wrong) {
         if (!old.contains(problem)) return problem;
       }
-      await file.safeWriteAsBytes(written);
+      await put(written);
     }
     onWritten();
     if (!active()) return null;
@@ -116,22 +124,10 @@ List<String> _missingIn(String config) {
   return [
     for (final target in danglingTargets(rules, configTargets(config)))
       'proxy [$target] not found',
-    for (final list in {...rules.expand(_listsOf)}.difference(lists))
+    for (final list in {...rules.expand(listsOfRule)}.difference(lists))
       'rule set [$list] not found',
   ];
 }
-
-Iterable<String> _listsOf(RoutingRule r) => switch (r) {
-  TypedRule(action: RuleAction.RULE_SET, :final value) => [value],
-  SubRuleRoute(action: RuleAction.RULE_SET, :final params) => [
-    params.split(',').first,
-  ],
-  LogicalRule(:final clauses) => [
-    for (final c in clauses)
-      if (c.action == RuleAction.RULE_SET) c.params.split(',').first,
-  ],
-  _ => const [],
-};
 
 // Has the core run a profile with [setup] and returns why it does not, or
 // null. Whether it ran before makes no difference.

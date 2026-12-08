@@ -73,29 +73,32 @@ extension ProfilesControllerExt on AppController {
     }
   }
 
+  // Throws why the update was not kept: the download failed, or the core does
+  // not take it, in which case the profile goes on as it was.
   Future<void> updateProfile(
     Profile profile, {
     bool showLoading = false,
   }) async {
-    try {
-      if (showLoading) {
-        _ref.read(isUpdatingProvider(profile.updatingKey).notifier).value =
-            true;
-      }
-      final updated = await _ref
+    // After startup: the core has to be there to say what it thinks of it.
+    Future<String?> update() => _startup.after(
+      () => _ref
           .read(profileQueueProvider)
-          .refresh(
-            profile.id,
-            stored: () => _ref.read(profilesProvider).getProfile(profile.id),
-            download: (stored) => stored.update(),
-            put: _ref.read(profilesProvider.notifier).put,
-          );
-      if (updated != null &&
-          profile.id == _ref.read(currentProfileIdProvider)) {
-        applyProfileDebounce(silence: true);
-      }
+          .run(profile.id, () => updateProfileChecked(profile.id)),
+    );
+    final refusal = showLoading
+        ? await whileUpdating(profile.id, update)
+        : await update();
+    if (refusal != null) throw refusal;
+  }
+
+  // Shows the profile as updating while [task] runs.
+  Future<T> whileUpdating<T>(int profileId, Future<T> Function() task) async {
+    final updating = isUpdatingProvider(profileUpdatingKey(profileId));
+    _ref.read(updating.notifier).value = true;
+    try {
+      return await task();
     } finally {
-      _ref.read(isUpdatingProvider(profile.updatingKey).notifier).value = false;
+      _ref.read(updating.notifier).value = false;
     }
   }
 
@@ -259,5 +262,8 @@ extension ProfilesControllerExt on AppController {
     if (isExists) {
       await profileFile.safeDelete(recursive: true);
     }
+    await File(
+      await appPath.getOriginalPath(profileId.toString()),
+    ).safeDelete();
   }
 }

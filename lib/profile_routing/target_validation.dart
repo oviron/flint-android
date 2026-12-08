@@ -12,6 +12,8 @@ const _builtinTargets = {
   'COMPATIBLE',
 };
 
+bool isBuiltinTarget(String target) => _builtinTargets.contains(target);
+
 // Names a rule target may legitimately reference in [yaml]: every proxy-group
 // name plus every proxy name. Empty when the document fails to parse.
 Set<String> configTargets(String yaml) {
@@ -48,7 +50,7 @@ List<String> danglingTargets(List<RoutingRule> rules, Set<String> valid) {
   final out = <String>[];
   void check(String target) {
     if (target.isEmpty) return;
-    if (_builtinTargets.contains(target) || valid.contains(target)) return;
+    if (isBuiltinTarget(target) || valid.contains(target)) return;
     if (!out.contains(target)) out.add(target);
   }
 

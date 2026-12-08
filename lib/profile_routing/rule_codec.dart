@@ -341,6 +341,29 @@ String? policyTargetOf(RoutingRule r) => switch (r) {
   _ => null,
 };
 
+// The scenario a rule goes on to; null when it ends in a policy.
+String? subRuleOf(RoutingRule r) => switch (r) {
+  AppToSubRuleRoute(:final subRuleName) => subRuleName,
+  SubRuleRoute(:final subRuleName) => subRuleName,
+  PassthroughRule(:final raw) => () {
+    final fields = _splitTopLevel(raw);
+    return fields.length > 1 && _actionOf(fields.first) == RuleAction.SUB_RULE
+        ? fields.last
+        : null;
+  }(),
+  _ => null,
+};
+
+// The lists a rule looks into, also deep inside a condition.
+Iterable<String> listsOfRule(RoutingRule r) => [
+  for (final m in _ruleSet.allMatches(r.canonical)) m.group(1)!,
+];
+
+final _ruleSet = RegExp(
+  r'(?:^|\() *RULE-SET *, *([^,()]*[^,() ])',
+  caseSensitive: false,
+);
+
 // Where the core finds the target: last for types whose value may hold commas,
 // third otherwise.
 String? _passthroughTarget(String line) {

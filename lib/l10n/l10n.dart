@@ -7113,6 +7113,16 @@ class AppLocalizations {
       args: [target],
     );
   }
+
+  /// `{count, plural, =1{1 app now goes} other{{count} apps now go}} through «{group}»: the scenario or group is gone from the subscription`
+  String edAAppsRerouted(num count, Object group) {
+    return Intl.message(
+      '${Intl.plural(count, one: '1 app now goes', other: '$count apps now go')} through «$group»: the scenario or group is gone from the subscription',
+      name: 'edAAppsRerouted',
+      desc: '',
+      args: [count, group],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

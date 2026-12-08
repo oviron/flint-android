@@ -106,6 +106,11 @@ class AppPath {
     return join(await profilesPath, '$fileName.yaml');
   }
 
+  // What a subscription's last download was, before any edit.
+  Future<String> getOriginalPath(String fileName) async {
+    return join(await profilesPath, 'originals', '$fileName.yaml');
+  }
+
   Future<String> get scriptsDirPath async {
     final path = await homeDirPath;
     return join(path, 'scripts');

@@ -13,24 +13,6 @@ class ProfileQueue {
     _last[profileId] = result.then<void>((_) {}, onError: (_) {});
     return result;
   }
-
-  // Downloads a subscription again once nothing else changes the profile,
-  // from the link it has by then. Null when the profile is gone or has none.
-  Future<Profile?> refresh(
-    int profileId, {
-    required Profile? Function() stored,
-    required Future<Profile> Function(Profile) download,
-    required void Function(Profile) put,
-  }) => run(profileId, () async {
-    final asked = stored();
-    if (asked == null || asked.url.isEmpty) return null;
-    final updated = await download(asked);
-    final now = stored();
-    if (now == null) return null;
-    final merged = updatedProfile(asked: asked, updated: updated, now: now);
-    put(merged);
-    return merged;
-  });
 }
 
 final profileQueueProvider = Provider<ProfileQueue>((_) => ProfileQueue());
@@ -51,3 +33,50 @@ Profile updatedProfile({
       ? now.autoUpdateDuration
       : updated.autoUpdateDuration,
 );
+
+// How a download gets kept: it runs [write], and [onWritten] once that holds
+// or [onPutBack] once it was taken back. Returns why it was, or null.
+typedef SaveProfile =
+    Future<String?> Function({
+      required Future<String?> Function() write,
+      required void Function() onWritten,
+      required void Function() onPutBack,
+    });
+
+// Downloads a subscription again, from [url] when it is a new link, and keeps
+// it and the link once [save] does. Returns why it did not, or null. A
+// profile deleted meanwhile stays deleted.
+Future<String?> updateStoredProfile({
+  String? url,
+  required Profile? Function() stored,
+  required void Function(Profile) put,
+  required Future<Profile> Function(Profile) download,
+  required SaveProfile save,
+  required String gone,
+}) async {
+  final before = stored();
+  if (before == null) return gone;
+  final asked = before.copyWith(url: url ?? before.url);
+  late Profile updated;
+  void change(Profile Function(Profile now) to) {
+    if (stored() case final now?) put(to(now));
+  }
+
+  return save(
+    write: () async {
+      updated = await download(asked);
+      return stored() == null ? gone : null;
+    },
+    onWritten: () => change(
+      (now) => updatedProfile(asked: asked, updated: updated, now: now),
+    ),
+    onPutBack: () => change(
+      (now) => now.copyWith(
+        url: before.url,
+        lastUpdateDate: before.lastUpdateDate,
+        subscriptionInfo: before.subscriptionInfo,
+        autoUpdateDuration: before.autoUpdateDuration,
+      ),
+    ),
+  );
+}

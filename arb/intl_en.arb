@@ -903,5 +903,6 @@
   "edARouteByRules": "By the rules",
   "edARouteByRulesHint": "As the rules and «Everything else» decide",
   "edASpareMatch": "there is a spare MATCH: {target}",
-  "edASpareMatchHint": "Spare MATCH: {target}. It takes the UDP traffic the main one cannot carry; change it in the YAML."
+  "edASpareMatchHint": "Spare MATCH: {target}. It takes the UDP traffic the main one cannot carry; change it in the YAML.",
+  "edAAppsRerouted": "{count, plural, =1{1 app now goes} other{{count} apps now go}} through «{group}»: the scenario or group is gone from the subscription"
 }

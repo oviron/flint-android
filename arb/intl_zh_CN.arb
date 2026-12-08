@@ -903,5 +903,6 @@
   "edARouteByRules": "按规则",
   "edARouteByRulesHint": "由规则和「其他所有」决定",
   "edASpareMatch": "有备用 MATCH：{target}",
-  "edASpareMatchHint": "备用 MATCH：{target}。用于主目标无法承载的 UDP，可在 YAML 中修改。"
+  "edASpareMatchHint": "备用 MATCH：{target}。用于主目标无法承载的 UDP，可在 YAML 中修改。",
+  "edAAppsRerouted": "{count} 个应用现在经「{group}」：订阅中已没有对应的场景或分组"
 }

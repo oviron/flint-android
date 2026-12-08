@@ -76,45 +76,22 @@ extension RoutingConstructorController on AppController {
 
   // Downloads a subscription again, from [url] when it is a new link, and
   // keeps it and the link once the core takes it. Returns why it did not, or
-  // null. For the editor, whose edits wait in the profile's queue.
-  Future<String?> updateProfileChecked(int profileId, {String? url}) async {
-    Profile? stored() => _ref.read(profilesProvider).getProfile(profileId);
-    final before = stored();
-    if (before == null) return appLocalizations.edANotFound;
-    final asked = before.copyWith(url: url ?? before.url);
-    late Profile updated;
-    _ref.read(isUpdatingProvider(asked.updatingKey).notifier).value = true;
-    try {
-      return await _writeProfile(
-        profileId,
-        write: () async {
-          updated = await asked.update();
-          return null;
-        },
-        onWritten: () {
-          if (stored() case final now?) {
-            putProfile(
-              updatedProfile(asked: asked, updated: updated, now: now),
-            );
-          }
-        },
-        onPutBack: () {
-          if (stored() case final now?) {
-            putProfile(
-              now.copyWith(
-                url: before.url,
-                lastUpdateDate: before.lastUpdateDate,
-                subscriptionInfo: before.subscriptionInfo,
-                autoUpdateDuration: before.autoUpdateDuration,
-              ),
-            );
-          }
-        },
+  // null. Runs inside the profile's queue.
+  Future<String?> updateProfileChecked(int profileId, {String? url}) =>
+      updateStoredProfile(
+        url: url,
+        stored: () => _ref.read(profilesProvider).getProfile(profileId),
+        put: putProfile,
+        download: (profile) => profile.update(),
+        save: ({required write, required onWritten, required onPutBack}) =>
+            _writeProfile(
+              profileId,
+              write: write,
+              onWritten: onWritten,
+              onPutBack: onPutBack,
+            ),
+        gone: appLocalizations.edANotFound,
       );
-    } finally {
-      _ref.read(isUpdatingProvider(asked.updatingKey).notifier).value = false;
-    }
-  }
 
   // Validates the candidate profile, persists it, and hot-applies when it is
   // the active one. Returns why it was refused (the file and what runs are as
@@ -144,7 +121,10 @@ extension RoutingConstructorController on AppController {
         _ref.read(groupsProvider).hasProxy;
     return writeProfileFile(
       cache: await _holdProviderFiles(profileId),
-      file: File(await appPath.getProfilePath(profileId.toString())),
+      files: [
+        File(await appPath.getProfilePath(profileId.toString())),
+        File(await appPath.getOriginalPath(profileId.toString())),
+      ],
       write: write,
       active: () => profileId == _ref.read(currentProfileIdProvider),
       checkBuilt: () => _checkBuiltConfig(profileId),

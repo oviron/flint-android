@@ -106,7 +106,10 @@ class _AppProfileEditorIo implements ProfileEditorIo {
 
   @override
   Future<String?> updateProfile(int profileId, {String? url}) =>
-      appController.updateProfileChecked(profileId, url: url);
+      appController.whileUpdating(
+        profileId,
+        () => appController.updateProfileChecked(profileId, url: url),
+      );
 
   @override
   Future<FileReplacement> replaceProfileFile(Profile profile) async {

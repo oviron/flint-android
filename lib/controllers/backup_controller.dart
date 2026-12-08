@@ -88,6 +88,10 @@ extension BackupControllerExt on AppController {
         isOverride: isOverride,
         networkRules: migrationData.networkRules,
       );
+      // What was downloaded here says nothing about a profile from elsewhere.
+      for (final profile in migrationData.profiles) {
+        await (await profile.originalFile).safeDelete();
+      }
       if (fromSibling) {
         // The files of the profiles and scripts the transfer replaced.
         await _deleteStoreFilesExcept(

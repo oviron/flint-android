@@ -39,151 +39,154 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m6(app, route) => "${app} → ${route}";
 
-  static String m7(mode, count) => "${mode} · ${count} changed";
+  static String m7(count, group) =>
+      "${Intl.plural(count, one: '1 app now goes', other: '${count} apps now go')} through «${group}»: the scenario or group is gone from the subscription";
 
-  static String m8(name) => "«${name}» and its rules will be deleted.";
+  static String m8(mode, count) => "${mode} · ${count} changed";
 
-  static String m9(count) => "Every ${count} min";
+  static String m9(name) => "«${name}» and its rules will be deleted.";
 
-  static String m10(time) => "Changed ${time}";
+  static String m10(count) => "Every ${count} min";
 
-  static String m11(count) =>
+  static String m11(time) => "Changed ${time}";
+
+  static String m12(count) =>
       "${Intl.plural(count, one: '1 group', other: '${count} groups')}";
 
-  static String m12(word) => "Any address with «${word}»";
+  static String m13(word) => "Any address with «${word}»";
 
-  static String m13(names) => "With subdomains: ${names}";
+  static String m14(names) => "With subdomains: ${names}";
 
-  static String m14(names) => "used in ${names}";
+  static String m15(names) => "used in ${names}";
 
-  static String m15(count) =>
+  static String m16(count) =>
       "${Intl.plural(count, one: '1 list', other: '${count} lists')}";
 
-  static String m16(error) => "Couldn\'t read the profile: ${error}";
+  static String m17(error) => "Couldn\'t read the profile: ${error}";
 
-  static String m17(mode) => "Mode: ${mode}";
+  static String m18(mode) => "Mode: ${mode}";
 
-  static String m18(names, count) => "${names} and ${count} more";
+  static String m19(names, count) => "${names} and ${count} more";
 
-  static String m19(first, second) => "${first} and ${second}";
+  static String m20(first, second) => "${first} and ${second}";
 
-  static String m20(count) =>
+  static String m21(count) =>
       "${Intl.plural(count, one: '1 node', other: '${count} nodes')}";
 
-  static String m21(name) => "Added: ${name}";
+  static String m22(name) => "Added: ${name}";
 
-  static String m22(mode) =>
+  static String m23(mode) =>
       "Past the server, but still inside the VPN tunnel. The «${mode}» mode takes an app out of it.";
 
-  static String m23(rule, route) => "${rule} → ${route}";
+  static String m24(rule, route) => "${rule} → ${route}";
 
-  static String m24(count) =>
+  static String m25(count) =>
       "${Intl.plural(count, one: '1 rule', other: '${count} rules')}";
 
-  static String m25(error) => "The core didn\'t accept it: ${error}";
+  static String m26(error) => "The core didn\'t accept it: ${error}";
 
-  static String m26(names) => "used by ${names}";
+  static String m27(names) => "used by ${names}";
 
-  static String m27(names) => "Can\'t delete: it is used by ${names}";
-
-  static String m28(count) =>
-      "${Intl.plural(count, one: 'Scenario: 1 rule', other: 'Scenario: ${count} rules')}";
+  static String m28(names) => "Can\'t delete: it is used by ${names}";
 
   static String m29(count) =>
-      "${Intl.plural(count, one: 'Scenario · 1 rule', other: 'Scenario · ${count} rules')}";
+      "${Intl.plural(count, one: 'Scenario: 1 rule', other: 'Scenario: ${count} rules')}";
 
   static String m30(count) =>
+      "${Intl.plural(count, one: 'Scenario · 1 rule', other: 'Scenario · ${count} rules')}";
+
+  static String m31(count) =>
       "${Intl.plural(count, one: '1 scenario', other: '${count} scenarios')}";
 
-  static String m31(target) => "there is a spare MATCH: ${target}";
+  static String m32(target) => "there is a spare MATCH: ${target}";
 
-  static String m32(target) =>
+  static String m33(target) =>
       "Spare MATCH: ${target}. It takes the UDP traffic the main one cannot carry; change it in the YAML.";
 
-  static String m33(count) =>
+  static String m34(count) =>
       "${Intl.plural(count, one: '1 subscription', other: '${count} subscriptions')}";
 
-  static String m34(error) => "Couldn\'t update: ${error}";
+  static String m35(error) => "Couldn\'t update: ${error}";
 
-  static String m35(time) => "Updated ${time}";
+  static String m36(time) => "Updated ${time}";
 
-  static String m36(names) => "used by ${names}";
+  static String m37(names) => "used by ${names}";
 
-  static String m37(names) => "Used by: ${names}";
+  static String m38(names) => "Used by: ${names}";
 
-  static String m38(type) => "Doesn\'t fit «${type}»";
+  static String m39(type) => "Doesn\'t fit «${type}»";
 
-  static String m39(label) => "${label} cannot be empty";
+  static String m40(label) => "${label} cannot be empty";
 
-  static String m40(label) => "Current ${label} already exists";
+  static String m41(label) => "Current ${label} already exists";
 
-  static String m41(upstream) =>
+  static String m42(upstream) =>
       "Based on ${upstream} (GPL-3.0), modified since 2026 · No warranty";
 
-  static String m42(name) => "Open group ${name}";
+  static String m43(name) => "Open group ${name}";
 
-  static String m43(count) =>
+  static String m44(count) =>
       "${Intl.plural(count, one: '1 hour ago', other: '${count} hours ago')}";
 
-  static String m44(ip) =>
+  static String m45(ip) =>
       "Checking will send ${ip} to each service below over HTTPS, so it can look up its ownership, risk and network type.";
 
-  static String m45(version) => "Core ${version}";
+  static String m46(version) => "Core ${version}";
 
-  static String m46(version) => "Selected ${version} failed to load";
+  static String m47(version) => "Selected ${version} failed to load";
 
-  static String m47(version) => "Selected ${version} did not attach";
-
-  static String m48(count) =>
-      "${Intl.plural(count, one: '1 minute ago', other: '${count} minutes ago')}";
+  static String m48(version) => "Selected ${version} did not attach";
 
   static String m49(count) =>
+      "${Intl.plural(count, one: '1 minute ago', other: '${count} minutes ago')}";
+
+  static String m50(count) =>
       "${Intl.plural(count, one: '1 month ago', other: '${count} months ago')}";
 
-  static String m50(ssid) => "Wi-Fi «${ssid}»";
+  static String m51(ssid) => "Wi-Fi «${ssid}»";
 
-  static String m51(label) => "No ${label} yet";
+  static String m52(label) => "No ${label} yet";
 
-  static String m52(label) => "${label} must be a number";
+  static String m53(label) => "${label} must be a number";
 
-  static String m53(name) => "now via ${name}";
+  static String m54(name) => "now via ${name}";
 
-  static String m54(name) => "Pinned ${name}";
+  static String m55(name) => "Pinned ${name}";
 
-  static String m55(label) => "${label} must be between 1024 and 49151";
+  static String m56(label) => "${label} must be between 1024 and 49151";
 
-  static String m56(count) => "${count} groups";
+  static String m57(count) => "${count} groups";
 
-  static String m57(count) => "${count} nodes";
+  static String m58(count) => "${count} nodes";
 
-  static String m58(source) => "via ${source}";
+  static String m59(source) => "via ${source}";
 
-  static String m59(count) => "${count} servers";
+  static String m60(count) => "${count} servers";
 
-  static String m60(count) => "${count} items have been selected";
+  static String m61(count) => "${count} items have been selected";
 
-  static String m61(code) => "Server responded with HTTP ${code}";
-
-  static String m62(count) =>
-      "${Intl.plural(count, one: '1 day left', other: '${count} days left')}";
+  static String m62(code) => "Server responded with HTTP ${code}";
 
   static String m63(count) =>
+      "${Intl.plural(count, one: '1 day left', other: '${count} days left')}";
+
+  static String m64(count) =>
       "${Intl.plural(count, one: '1 hour left', other: '${count} hours left')}";
 
-  static String m64(value) => "${value} left";
+  static String m65(value) => "${value} left";
 
-  static String m65(app) =>
+  static String m66(app) =>
       "Replace all data here with the data from ${app}? Android permissions are granted per app and will be asked again.";
 
-  static String m66(app) => "Transfer from ${app}";
+  static String m67(app) => "Transfer from ${app}";
 
-  static String m67(version) => "Flint ${version} available";
+  static String m68(version) => "Flint ${version} available";
 
-  static String m68(version) => "Update to ${version}";
+  static String m69(version) => "Update to ${version}";
 
-  static String m69(label) => "${label} must be a url";
+  static String m70(label) => "${label} must be a url";
 
-  static String m70(count) =>
+  static String m71(count) =>
       "${Intl.plural(count, one: '1 year ago', other: '${count} years ago')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -424,7 +427,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "edAAppsMenu": MessageLookupByLibrary.simpleMessage(
       "More: system apps, reset",
     ),
-    "edAAppsSummary": m7,
+    "edAAppsRerouted": m7,
+    "edAAppsSummary": m8,
     "edAAutoUpdate": MessageLookupByLibrary.simpleMessage("Update by itself"),
     "edAAutoUpdateOff": MessageLookupByLibrary.simpleMessage("Off"),
     "edABothText": MessageLookupByLibrary.simpleMessage(
@@ -450,7 +454,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edADeleteScenario": MessageLookupByLibrary.simpleMessage(
       "Delete scenario",
     ),
-    "edADeleteScenarioText": m8,
+    "edADeleteScenarioText": m9,
     "edADiscardText": MessageLookupByLibrary.simpleMessage(
       "The rule is not complete, so it cannot be saved.",
     ),
@@ -469,7 +473,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edAEvery6Hours": MessageLookupByLibrary.simpleMessage("Every 6 hours"),
     "edAEveryDay": MessageLookupByLibrary.simpleMessage("Once a day"),
     "edAEveryHour": MessageLookupByLibrary.simpleMessage("Every hour"),
-    "edAEveryMinutes": m9,
+    "edAEveryMinutes": m10,
     "edAEveryWeek": MessageLookupByLibrary.simpleMessage("Once a week"),
     "edAEverythingElse": MessageLookupByLibrary.simpleMessage(
       "Everything else",
@@ -478,18 +482,18 @@ class MessageLookup extends MessageLookupByLibrary {
       "On to the main rules",
     ),
     "edAFile": MessageLookupByLibrary.simpleMessage("File"),
-    "edAFileChanged": m10,
+    "edAFileChanged": m11,
     "edAFix": MessageLookupByLibrary.simpleMessage("Fix"),
     "edAGeoRefused": MessageLookupByLibrary.simpleMessage(
       "the geo database does not know a category or country of the rules",
     ),
     "edAGotIt": MessageLookupByLibrary.simpleMessage("Got it"),
     "edAGroups": MessageLookupByLibrary.simpleMessage("Groups"),
-    "edAGroupsCount": m11,
+    "edAGroupsCount": m12,
     "edAHelpDomain": MessageLookupByLibrary.simpleMessage("Only this domain"),
-    "edAHelpKeyword": m12,
+    "edAHelpKeyword": m13,
     "edAHelpSuffix": MessageLookupByLibrary.simpleMessage("With subdomains"),
-    "edAHelpSuffixKnown": m13,
+    "edAHelpSuffixKnown": m14,
     "edAIfNothingMatched": MessageLookupByLibrary.simpleMessage(
       "If nothing matched",
     ),
@@ -505,12 +509,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "edAListMixed": MessageLookupByLibrary.simpleMessage("Mixed"),
     "edAListOwnLink": MessageLookupByLibrary.simpleMessage("Own link"),
     "edAListPasted": MessageLookupByLibrary.simpleMessage("Pasted"),
-    "edAListUsedIn": m14,
-    "edAListsCount": m15,
+    "edAListUsedIn": m15,
+    "edAListsCount": m16,
     "edAListsHint": MessageLookupByLibrary.simpleMessage(
       "A list is a set of domains or IPs from a link. Rules use it through «From a list».",
     ),
-    "edALoadFailed": m16,
+    "edALoadFailed": m17,
     "edAMatchWhen": MessageLookupByLibrary.simpleMessage("Match when"),
     "edAMinutes": MessageLookupByLibrary.simpleMessage("Minutes"),
     "edAModeAll": MessageLookupByLibrary.simpleMessage("All"),
@@ -525,7 +529,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edAModeSelectedHint": MessageLookupByLibrary.simpleMessage(
       "Only the selected apps go through the VPN, the rest bypass it.",
     ),
-    "edAModeSwitched": m17,
+    "edAModeSwitched": m18,
     "edAMore": MessageLookupByLibrary.simpleMessage("More"),
     "edAMoreExact": MessageLookupByLibrary.simpleMessage("More precisely"),
     "edAMoreExactHint": MessageLookupByLibrary.simpleMessage(
@@ -534,8 +538,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "edAMoreSubtitle": MessageLookupByLibrary.simpleMessage(
       "Override, YAML, export",
     ),
-    "edANamesMore": m18,
-    "edANamesTwo": m19,
+    "edANamesMore": m19,
+    "edANamesTwo": m20,
     "edANetAny": MessageLookupByLibrary.simpleMessage("Any"),
     "edANeverUpdated": MessageLookupByLibrary.simpleMessage("Not updated yet"),
     "edANewList": MessageLookupByLibrary.simpleMessage("New list"),
@@ -560,7 +564,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edANoScenarios": MessageLookupByLibrary.simpleMessage("No scenarios yet"),
     "edANobodyUses": MessageLookupByLibrary.simpleMessage("No app uses it"),
     "edANodes": MessageLookupByLibrary.simpleMessage("Nodes"),
-    "edANodesCount": m20,
+    "edANodesCount": m21,
     "edANotFound": MessageLookupByLibrary.simpleMessage(
       "This profile no longer exists",
     ),
@@ -578,7 +582,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edAPickCountry": MessageLookupByLibrary.simpleMessage("Choose a country"),
     "edAPortAny": MessageLookupByLibrary.simpleMessage("Any"),
     "edAPortInvalid": MessageLookupByLibrary.simpleMessage("1 to 65535"),
-    "edAPresetAdded": m21,
+    "edAPresetAdded": m22,
     "edAPresetLan": MessageLookupByLibrary.simpleMessage("Local network"),
     "edAPresetQuic": MessageLookupByLibrary.simpleMessage("QUIC, STUN, DoT"),
     "edAPresetSystem": MessageLookupByLibrary.simpleMessage("System services"),
@@ -603,7 +607,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Directly, without the tunnel",
     ),
     "edARouteDirectly": MessageLookupByLibrary.simpleMessage("Directly"),
-    "edARouteDirectlyHint": m22,
+    "edARouteDirectlyHint": m23,
     "edARouteGroupHint": MessageLookupByLibrary.simpleMessage(
       "Through this group of the profile",
     ),
@@ -616,22 +620,22 @@ class MessageLookup extends MessageLookupByLibrary {
     "edARuleAdded": MessageLookupByLibrary.simpleMessage("Rule added"),
     "edARuleDeleted": MessageLookupByLibrary.simpleMessage("Rule deleted"),
     "edARuleMoved": MessageLookupByLibrary.simpleMessage("Rule moved"),
-    "edARuleRouted": m23,
+    "edARuleRouted": m24,
     "edARules": MessageLookupByLibrary.simpleMessage("Rules"),
-    "edARulesCount": m24,
+    "edARulesCount": m25,
     "edARulesHint": MessageLookupByLibrary.simpleMessage(
       "Checked top to bottom until the first match.",
     ),
-    "edASaveFailed": m25,
-    "edAScenarioGoes": m26,
-    "edAScenarioInUse": m27,
+    "edASaveFailed": m26,
+    "edAScenarioGoes": m27,
+    "edAScenarioInUse": m28,
     "edAScenarioMenu": MessageLookupByLibrary.simpleMessage(
       "More: rename, delete",
     ),
     "edAScenarioName": MessageLookupByLibrary.simpleMessage("Scenario name"),
-    "edAScenarioRulesHint": m28,
-    "edAScenarioSubtitle": m29,
-    "edAScenariosCount": m30,
+    "edAScenarioRulesHint": m29,
+    "edAScenarioSubtitle": m30,
+    "edAScenariosCount": m31,
     "edAScenariosHint": MessageLookupByLibrary.simpleMessage(
       "A scenario is a set of rules of its own. It is given to an app or a rule as «Where to».",
     ),
@@ -641,15 +645,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "edASegLists": MessageLookupByLibrary.simpleMessage("Lists"),
     "edASegScenarios": MessageLookupByLibrary.simpleMessage("Scenarios"),
     "edAShowSystem": MessageLookupByLibrary.simpleMessage("Show system apps"),
-    "edASpareMatch": m31,
-    "edASpareMatchHint": m32,
+    "edASpareMatch": m32,
+    "edASpareMatchHint": m33,
     "edASrcAddress": MessageLookupByLibrary.simpleMessage("Address"),
     "edASrcList": MessageLookupByLibrary.simpleMessage("From a list"),
     "edASubscription": MessageLookupByLibrary.simpleMessage("Subscription"),
     "edASubscriptionUrl": MessageLookupByLibrary.simpleMessage(
       "Subscription link",
     ),
-    "edASubscriptionsCount": m33,
+    "edASubscriptionsCount": m34,
     "edASwitch": MessageLookupByLibrary.simpleMessage("Switch"),
     "edATurnOff": MessageLookupByLibrary.simpleMessage("Turn off"),
     "edATypeApp": MessageLookupByLibrary.simpleMessage("App"),
@@ -694,9 +698,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "edATypeUid": MessageLookupByLibrary.simpleMessage("App user ID (UID)"),
     "edATypeWildcard": MessageLookupByLibrary.simpleMessage("Domain by mask"),
-    "edAUpdateFailed": m34,
+    "edAUpdateFailed": m35,
     "edAUpdateNow": MessageLookupByLibrary.simpleMessage("Update now"),
-    "edAUpdatedAgo": m35,
+    "edAUpdatedAgo": m36,
     "edAUrlInvalid": MessageLookupByLibrary.simpleMessage("This isn\'t a link"),
     "edAUrlWarnText": MessageLookupByLibrary.simpleMessage(
       "When it updates, its scenarios, lists and groups are replaced; app routes stay. Add rules that must survive this in More → Override.",
@@ -704,15 +708,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "edAUrlWarnTitle": MessageLookupByLibrary.simpleMessage(
       "The subscription replaces some edits",
     ),
-    "edAUsedBy": m36,
-    "edAUsedByTitle": m37,
+    "edAUsedBy": m37,
+    "edAUsedByTitle": m38,
     "edAValueInvalid": MessageLookupByLibrary.simpleMessage(
       "Not an address, IP, country or app",
     ),
     "edAValueLabel": MessageLookupByLibrary.simpleMessage(
       "Address, IP, country or app",
     ),
-    "edAValueNotType": m38,
+    "edAValueNotType": m39,
     "edAWhat": MessageLookupByLibrary.simpleMessage("What"),
     "edAWhatHint": MessageLookupByLibrary.simpleMessage(
       " · understood from the input, can be changed",
@@ -723,11 +727,11 @@ class MessageLookup extends MessageLookupByLibrary {
       "Edit global rules",
     ),
     "editRule": MessageLookupByLibrary.simpleMessage("Edit rule"),
-    "emptyTip": m39,
+    "emptyTip": m40,
     "en": MessageLookupByLibrary.simpleMessage("English"),
     "engine": MessageLookupByLibrary.simpleMessage("Engine"),
     "entries": MessageLookupByLibrary.simpleMessage(" entries"),
-    "existsTip": m40,
+    "existsTip": m41,
     "exit": MessageLookupByLibrary.simpleMessage("Exit"),
     "expand": MessageLookupByLibrary.simpleMessage("Standard"),
     "exportFile": MessageLookupByLibrary.simpleMessage("Export file"),
@@ -755,7 +759,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "forceRestartCoreTip": MessageLookupByLibrary.simpleMessage(
       "Are you sure you want to force restart the core?",
     ),
-    "forkOf": m41,
+    "forkOf": m42,
     "fruitSaladScheme": MessageLookupByLibrary.simpleMessage("FruitSalad"),
     "generalSettings": MessageLookupByLibrary.simpleMessage("General settings"),
     "geoAutoUpdate": MessageLookupByLibrary.simpleMessage("Auto-update"),
@@ -779,7 +783,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Go to configure script",
     ),
     "groupNow": MessageLookupByLibrary.simpleMessage("now"),
-    "groupOpen": m42,
+    "groupOpen": m43,
     "hasCacheChange": MessageLookupByLibrary.simpleMessage(
       "Do you want to cache the changes?",
     ),
@@ -792,7 +796,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "host": MessageLookupByLibrary.simpleMessage("Host"),
     "hosts": MessageLookupByLibrary.simpleMessage("Hosts"),
     "hostsDesc": MessageLookupByLibrary.simpleMessage("Add Hosts"),
-    "hoursAgo": m43,
+    "hoursAgo": m44,
     "iconStyle": MessageLookupByLibrary.simpleMessage("Icon style"),
     "import": MessageLookupByLibrary.simpleMessage("Import"),
     "importFile": MessageLookupByLibrary.simpleMessage("Import from file"),
@@ -828,7 +832,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Every service failed to answer",
     ),
     "ipQualityGood": MessageLookupByLibrary.simpleMessage("Good"),
-    "ipQualityIntro": m44,
+    "ipQualityIntro": m45,
     "ipQualityLevel": MessageLookupByLibrary.simpleMessage("Quality"),
     "ipQualityNormal": MessageLookupByLibrary.simpleMessage("Normal"),
     "ipQualityResult": MessageLookupByLibrary.simpleMessage("Result"),
@@ -871,7 +875,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "libBundled": MessageLookupByLibrary.simpleMessage("Bundled (default)"),
     "libBundledShort": MessageLookupByLibrary.simpleMessage("Bundled"),
     "libBundledTag": MessageLookupByLibrary.simpleMessage("Bundled"),
-    "libCore": m45,
+    "libCore": m46,
     "libDelete": MessageLookupByLibrary.simpleMessage("Delete"),
     "libInUse": MessageLookupByLibrary.simpleMessage("In use"),
     "libIncompatibleOld": MessageLookupByLibrary.simpleMessage(
@@ -882,11 +886,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "libLoadError": MessageLookupByLibrary.simpleMessage(
       "Failed to load releases",
     ),
-    "libLoadFailed": m46,
+    "libLoadFailed": m47,
     "libNeedsUpdate": MessageLookupByLibrary.simpleMessage(
       "Requires app update",
     ),
-    "libNotAttached": m47,
+    "libNotAttached": m48,
     "libRefresh": MessageLookupByLibrary.simpleMessage("Refresh"),
     "libReset": MessageLookupByLibrary.simpleMessage("Reset to bundled"),
     "libRunning": MessageLookupByLibrary.simpleMessage("Running"),
@@ -979,10 +983,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "minimizeOnExitDesc": MessageLookupByLibrary.simpleMessage(
       "Back button sends the app to background instead of closing it",
     ),
-    "minutesAgo": m48,
+    "minutesAgo": m49,
     "mixedPort": MessageLookupByLibrary.simpleMessage("Mixed Port"),
     "monochromeScheme": MessageLookupByLibrary.simpleMessage("Monochrome"),
-    "monthsAgo": m49,
+    "monthsAgo": m50,
     "more": MessageLookupByLibrary.simpleMessage("More"),
     "mtu": MessageLookupByLibrary.simpleMessage("MTU"),
     "name": MessageLookupByLibrary.simpleMessage("Name"),
@@ -1078,7 +1082,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "networkRulesMatchAny": MessageLookupByLibrary.simpleMessage("Match any"),
     "networkRulesNetNone": MessageLookupByLibrary.simpleMessage("No network"),
     "networkRulesNetWifi": MessageLookupByLibrary.simpleMessage("Wi-Fi"),
-    "networkRulesNetWifiNamed": m50,
+    "networkRulesNetWifiNamed": m51,
     "networkRulesOverrideActive": MessageLookupByLibrary.simpleMessage(
       "Manual choice kept until the network changes",
     ),
@@ -1114,8 +1118,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "nullProfileDesc": MessageLookupByLibrary.simpleMessage(
       "No profile, Please add a profile",
     ),
-    "nullTip": m51,
-    "numberTip": m52,
+    "nullTip": m52,
+    "numberTip": m53,
     "onlyIcon": MessageLookupByLibrary.simpleMessage("Icon"),
     "openSettings": MessageLookupByLibrary.simpleMessage("Open settings"),
     "options": MessageLookupByLibrary.simpleMessage("Options"),
@@ -1138,10 +1142,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Permission required",
     ),
     "pinAction": MessageLookupByLibrary.simpleMessage("Pin"),
-    "pinNowVia": m53,
+    "pinNowVia": m54,
     "pinUnpin": MessageLookupByLibrary.simpleMessage("Back to auto"),
     "pinned": MessageLookupByLibrary.simpleMessage("Pinned"),
-    "pinnedNode": m54,
+    "pinnedNode": m55,
     "pirateIcon": MessageLookupByLibrary.simpleMessage("Captain Flint icon"),
     "pirateIconDesc": MessageLookupByLibrary.simpleMessage(
       "Use the pirate icon across launcher, splash, tile, and notifications where supported by the OS",
@@ -1156,7 +1160,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "portConflictTip": MessageLookupByLibrary.simpleMessage(
       "Please enter a different port",
     ),
-    "portTip": m55,
+    "portTip": m56,
     "powerConnect": MessageLookupByLibrary.simpleMessage("Connect"),
     "powerDisconnect": MessageLookupByLibrary.simpleMessage("Disconnect"),
     "preferH3": MessageLookupByLibrary.simpleMessage("Prefer H3"),
@@ -1169,11 +1173,11 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "process": MessageLookupByLibrary.simpleMessage("Process"),
     "profile": MessageLookupByLibrary.simpleMessage("Profile"),
-    "profileGroupCount": m56,
+    "profileGroupCount": m57,
     "profileHasUpdate": MessageLookupByLibrary.simpleMessage(
       "The profile has been modified. Do you want to disable auto update?",
     ),
-    "profileNodeCount": m57,
+    "profileNodeCount": m58,
     "profiles": MessageLookupByLibrary.simpleMessage("Profiles"),
     "profilesSort": MessageLookupByLibrary.simpleMessage("Profiles sort"),
     "project": MessageLookupByLibrary.simpleMessage("Project"),
@@ -1402,7 +1406,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "routingGroupTolerance": MessageLookupByLibrary.simpleMessage(
       "Tolerance (ms)",
     ),
-    "routingGroupVia": m58,
+    "routingGroupVia": m59,
     "routingGroups": MessageLookupByLibrary.simpleMessage("Groups"),
     "routingImportFailed": MessageLookupByLibrary.simpleMessage(
       "Couldn\'t read that link",
@@ -1422,7 +1426,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "routingRules": MessageLookupByLibrary.simpleMessage("Routing rules"),
     "routingServerAdded": MessageLookupByLibrary.simpleMessage("Server added"),
-    "routingServerCount": m59,
+    "routingServerCount": m60,
     "routingServerHint": MessageLookupByLibrary.simpleMessage(
       "Paste a link or subscription URL",
     ),
@@ -1466,8 +1470,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "scriptUpdated": MessageLookupByLibrary.simpleMessage("Script updated"),
     "search": MessageLookupByLibrary.simpleMessage("Search"),
     "selectAll": MessageLookupByLibrary.simpleMessage("Select all"),
-    "selectedCountTitle": m60,
-    "serverHttpError": m61,
+    "selectedCountTitle": m61,
+    "serverHttpError": m62,
     "settings": MessageLookupByLibrary.simpleMessage("Settings"),
     "shrink": MessageLookupByLibrary.simpleMessage("Shrink"),
     "size": MessageLookupByLibrary.simpleMessage("Size"),
@@ -1491,10 +1495,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "stop": MessageLookupByLibrary.simpleMessage("Stop"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("Stopping VPN..."),
     "style": MessageLookupByLibrary.simpleMessage("Style"),
-    "subDaysLeft": m62,
+    "subDaysLeft": m63,
     "subExpired": MessageLookupByLibrary.simpleMessage("Expired"),
-    "subHoursLeft": m63,
-    "subRemaining": m64,
+    "subHoursLeft": m64,
+    "subRemaining": m65,
     "submit": MessageLookupByLibrary.simpleMessage("Submit"),
     "sync": MessageLookupByLibrary.simpleMessage("Sync"),
     "systemProxy": MessageLookupByLibrary.simpleMessage("System proxy"),
@@ -1529,8 +1533,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "tproxyPort": MessageLookupByLibrary.simpleMessage("Tproxy Port"),
     "traffic": MessageLookupByLibrary.simpleMessage("Traffic"),
     "trafficUsage": MessageLookupByLibrary.simpleMessage("Traffic usage"),
-    "transferConfirm": m65,
-    "transferFrom": m66,
+    "transferConfirm": m66,
+    "transferFrom": m67,
     "transferFromDesc": MessageLookupByLibrary.simpleMessage(
       "All profiles and settings here are replaced with the ones from there",
     ),
@@ -1541,7 +1545,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "unnamed": MessageLookupByLibrary.simpleMessage("Unnamed"),
     "upToDate": MessageLookupByLibrary.simpleMessage("Up to date"),
-    "updateAvailable": m67,
+    "updateAvailable": m68,
     "updateCheckFailed": MessageLookupByLibrary.simpleMessage(
       "Could not check for updates",
     ),
@@ -1569,14 +1573,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateTapToInstall": MessageLookupByLibrary.simpleMessage(
       "Tap to view and install",
     ),
-    "updateToVersion": m68,
+    "updateToVersion": m69,
     "updates": MessageLookupByLibrary.simpleMessage("Updates"),
     "upload": MessageLookupByLibrary.simpleMessage("Upload"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage(
       "Obtain profile through URL",
     ),
-    "urlTip": m69,
+    "urlTip": m70,
     "useHosts": MessageLookupByLibrary.simpleMessage("Use hosts"),
     "useSystemHosts": MessageLookupByLibrary.simpleMessage("Use system hosts"),
     "userAgent": MessageLookupByLibrary.simpleMessage("User-Agent"),
@@ -1601,7 +1605,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "webDAVConfiguration": MessageLookupByLibrary.simpleMessage(
       "WebDAV configuration",
     ),
-    "yearsAgo": m70,
+    "yearsAgo": m71,
     "zh_CN": MessageLookupByLibrary.simpleMessage("Simplified Chinese"),
   };
 }

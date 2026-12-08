@@ -36,7 +36,7 @@ void main() {
     Future<List<String>> Function()? built,
     String? refusal,
   }) => writeProfileFile(
-    file: file,
+    files: [file],
     cache: null,
     write:
         write ??
@@ -126,6 +126,32 @@ void main() {
     },
   );
 
+  test('every file of the profile comes back', () async {
+    final other = File('${dir.path}/originals.yaml')
+      ..writeAsStringSync('old other');
+    final third = File('${dir.path}/none.yaml');
+    final refusal = await writeProfileFile(
+      files: [file, other, third],
+      cache: null,
+      write: () async {
+        for (final f in [file, other, third]) {
+          f.writeAsStringSync('new');
+        }
+        return null;
+      },
+      active: () => true,
+      checkBuilt: () async => const [],
+      apply: () async => 'no',
+      restore: () async {},
+      onWritten: () {},
+      onPutBack: () {},
+    );
+    expect(refusal, 'no');
+    expect(file.readAsStringSync(), 'old');
+    expect(other.readAsStringSync(), 'old other');
+    expect(third.existsSync(), isFalse);
+  });
+
   test('a refused first file leaves none behind', () async {
     file.deleteSync();
     expect(await write(built: () async => ['bad']), 'bad');
@@ -165,7 +191,7 @@ void main() {
     legacy.createSync(recursive: true);
 
     final refusal = await writeProfileFile(
-      file: file,
+      files: [file],
       cache: await holdProviderCache(providers, 1),
       write: () async {
         file.writeAsStringSync('new');
@@ -315,7 +341,7 @@ void main() {
 
     test('a profile not in use is refused for a group it lost', () async {
       final refusal = await writeProfileFile(
-        file: file,
+        files: [file],
         cache: null,
         write: () async {
           file.writeAsStringSync('new');
@@ -345,7 +371,7 @@ void main() {
       ..writeAsStringSync('Paris');
     late String used;
     final refusal = await writeProfileFile(
-      file: file,
+      files: [file],
       cache: null,
       write: () async {
         file.writeAsStringSync('new');
