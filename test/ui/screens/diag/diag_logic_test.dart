@@ -1,21 +1,13 @@
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/profile_routing/rule_codec.dart';
+import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/diag/diag_logic.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'diag_fakes.dart';
-
-const _model = RoutingModel(
-  exitGroup: 'Proxy',
-  lists: [],
-  scenarios: [],
-  apps: [],
-  globalRules: [
-    MatchRule(action: RuleAction.DOMAIN_SUFFIX, value: 'ru', dest: toBypass),
-  ],
-);
 
 void main() {
   group('routeKindOf', () {
@@ -80,41 +72,75 @@ void main() {
 
   group('address rule edits', () {
     const rule = AddressRule(RuleAction.IP_CIDR, '178.217.98.148');
+    // An imported profile: LAN first, an app routed to its own group, a
+    // country rule and the fallback.
+    const profile = '''
+proxy-groups: []
+rules:
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - PROCESS-NAME,com.example,Work
+  - GEOIP,RU,DIRECT
+  - MATCH,Proxy
+''';
 
-    test('goes first, above broader rules of the profile', () {
-      final next = withAddressRule(_model, rule, toVpn)!;
-      expect(next.globalRules.first, isA<MatchRule>());
-      final first = next.globalRules.first as MatchRule;
-      expect(first.value, '178.217.98.148/32');
-      expect(first.dest, toVpn);
-      expect(first.noResolve, isTrue);
-      expect(next.globalRules, hasLength(2));
-    });
+    List<String> lines(String yaml) => [
+      for (final r in ProfileRulesDocument(yaml).rules) r.serialize(),
+    ];
 
-    test('undo drops only that rule and keeps a later edit', () {
-      final added = withAddressRule(_model, rule, toBlock)!;
-      final edited = added.copyWith(
-        globalRules: [
-          ...added.globalRules,
-          const MatchRule(
-            action: RuleAction.DOMAIN,
-            value: 'later.example',
-            dest: toVpn,
-          ),
-        ],
+    test('the line targets the exit group, DIRECT or REJECT', () {
+      expect(
+        addressRoutingRule(rule, toVpn, 'Proxy').serialize(),
+        'IP-CIDR,178.217.98.148/32,Proxy,no-resolve',
       );
-      final undone = withoutAddressRule(edited, rule, toBlock);
-      expect(undone.globalRules.map((r) => (r as MatchRule).value), [
-        'ru',
-        'later.example',
-      ]);
-      expect(withoutAddressRule(_model, rule, toBlock), same(_model));
+      expect(
+        addressRoutingRule(rule, toBlock, 'Proxy').serialize(),
+        'IP-CIDR,178.217.98.148/32,REJECT,no-resolve',
+      );
+      expect(
+        addressRoutingRule(
+          const AddressRule(RuleAction.DOMAIN, 'example.com'),
+          toBypass,
+          'Proxy',
+        ).serialize(),
+        'DOMAIN,example.com,DIRECT',
+      );
     });
 
-    test('the rule survives a YAML round trip', () {
-      final next = withAddressRule(_model, rule, toBypass)!;
-      final yaml = next.toYaml('rules: []\n');
-      expect(yaml, contains('IP-CIDR,178.217.98.148/32,DIRECT,no-resolve'));
+    test('goes below the safety rules and above app routes, '
+        'and undo gives back the profile as it was', () {
+      final doc = ProfileRulesDocument(profile);
+      final line = addressRoutingRule(rule, toBlock, 'Proxy');
+      final added = doc.withRules(withRuleAfterSafety(doc.rules, line));
+      expect(lines(added), [
+        'IP-CIDR,192.168.0.0/16,DIRECT,no-resolve',
+        'IP-CIDR,178.217.98.148/32,REJECT,no-resolve',
+        'PROCESS-NAME,com.example,Work',
+        'GEOIP,RU,DIRECT',
+        'MATCH,Proxy',
+      ]);
+
+      final after = ProfileRulesDocument(added);
+      final undone = after.withRules(withoutRule(after.rules, line));
+      expect(lines(undone), lines(profile));
+      // Byte for byte what the same writer makes of the untouched profile.
+      expect(undone, doc.withRules(doc.rules));
+    });
+
+    test('undo keeps a rule added after it', () {
+      final line = addressRoutingRule(rule, toVpn, 'Proxy');
+      const later = TypedRule(
+        action: RuleAction.DOMAIN,
+        value: 'later.example',
+        target: 'DIRECT',
+      );
+      final rules = [
+        ...withRuleAfterSafety(ProfileRulesDocument(profile).rules, line),
+        later,
+      ];
+      final undone = withoutRule(rules, line);
+      expect(undone, isNot(contains(line)));
+      expect(undone.last, later);
+      expect(withoutRule(undone, line), same(undone));
     });
   });
 

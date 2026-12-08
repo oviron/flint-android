@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/diag/diag_source.dart';
 import 'package:flutter/material.dart';
@@ -44,24 +44,19 @@ class FakeDiagSource extends DiagSource {
     this.stats,
     this.probe,
     this.dnsOk = true,
-    RoutingModel? routing,
+    this.rules = const [],
     this.exportResult = true,
     this.writeError,
-  }) : routing =
-           routing ??
-           const RoutingModel(
-             exitGroup: 'Proxy',
-             lists: [],
-             scenarios: [],
-             apps: [],
-           );
+  });
 
   List<TrackerInfo> active;
   List<DnsQuery> dns;
   final HealthStats? stats;
   final Result<IpInfo?>? probe;
   final bool dnsOk;
-  RoutingModel routing;
+
+  /// The active profile's `rules:`.
+  List<RoutingRule> rules;
   final bool? exportResult;
   final String? writeError;
 
@@ -70,7 +65,7 @@ class FakeDiagSource extends DiagSource {
   var dnsCleared = 0;
   var restarts = 0;
   var exports = 0;
-  final writes = <RoutingModel>[];
+  var writes = 0;
 
   @override
   Future<List<TrackerInfo>> connections() async => active;
@@ -123,13 +118,16 @@ class FakeDiagSource extends DiagSource {
   }
 
   @override
-  Future<RoutingModel> readRouting(int profileId) async => routing;
+  Future<String> exitGroup(int profileId) async => 'Proxy';
 
   @override
-  Future<String?> writeRouting(int profileId, RoutingModel model) async {
+  Future<String?> editRules(
+    int profileId,
+    List<RoutingRule> Function(List<RoutingRule> rules) edit,
+  ) async {
     if (writeError != null) return writeError;
-    writes.add(model);
-    routing = model;
+    writes++;
+    rules = edit(rules);
     return null;
   }
 }

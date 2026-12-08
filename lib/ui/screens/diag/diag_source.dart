@@ -6,7 +6,7 @@ import 'package:flint/controller.dart';
 import 'package:flint/core/controller.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -63,12 +63,16 @@ class DiagSource {
 
   Future<bool?> exportDebugLog() => appController.exportDebugLog();
 
-  Future<RoutingModel> readRouting(int profileId) =>
-      appController.readRoutingModel(profileId);
+  /// The group «через VPN» means in [profileId].
+  Future<String> exitGroup(int profileId) async =>
+      (await appController.readRoutingModel(profileId)).exitGroup;
 
-  /// Writes and hot-applies [model]; the core's refusal, or null.
-  Future<String?> writeRouting(int profileId, RoutingModel model) =>
-      appController.writeRoutingModel(profileId, model);
+  /// Edits the `rules:` of [profileId] in place, then validates, saves and
+  /// applies it; the core's refusal (the file restored), or null.
+  Future<String?> editRules(
+    int profileId,
+    List<RoutingRule> Function(List<RoutingRule> rules) edit,
+  ) => appController.editProfileRules(profileId, edit);
 }
 
 final diagSourceProvider = Provider<DiagSource>((_) => const DiagSource());

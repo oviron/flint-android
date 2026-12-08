@@ -1,7 +1,7 @@
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/ui/screens/diag/conn_detail.dart';
 import 'package:flint/ui/screens/diag/diag_source.dart';
 import 'package:flint/ui/screens/diag/resources_view.dart';
@@ -89,33 +89,54 @@ void main() {
   testWidgets('a route for the address goes first and can be undone', (
     tester,
   ) async {
-    source = FakeDiagSource(
-      routing: const RoutingModel(
-        exitGroup: 'Proxy',
-        lists: [],
-        scenarios: [],
-        apps: [],
-        globalRules: [
-          MatchRule(action: RuleAction.GEOIP, value: 'RU', dest: toBypass),
-        ],
-      ),
+    const app = TypedRule(
+      action: RuleAction.PROCESS_NAME,
+      value: 'com.example',
+      target: 'Work',
     );
+    source = FakeDiagSource(rules: const [app]);
     await pumpDetail(tester, tracker('a'));
 
     await tester.tap(find.text('Через VPN'));
     await tester.pumpAndSettle();
-    expect(source.writes, hasLength(1));
-    final added = source.routing.globalRules.first as MatchRule;
-    expect(added.action, RuleAction.IP_CIDR);
-    expect(added.value, '178.217.98.148/32');
-    expect(added.dest, toVpn);
+    expect(source.writes, 1);
+    expect(source.rules.map((r) => r.serialize()), [
+      'IP-CIDR,178.217.98.148/32,Proxy,no-resolve',
+      'PROCESS-NAME,com.example,Work',
+    ]);
     expect(find.text('Правило добавлено: 178.217.98.148/32'), findsOneWidget);
 
     await tester.tap(find.text('Отменить'));
     await tester.pumpAndSettle();
-    expect(source.writes, hasLength(2));
-    expect(source.routing.globalRules, hasLength(1));
-    expect((source.routing.globalRules.single as MatchRule).value, 'RU');
+    expect(source.writes, 2);
+    expect(source.rules, const [app]);
+  });
+
+  testWidgets('another target replaces the line added before', (tester) async {
+    await pumpDetail(tester, tracker('a'));
+    await tester.tap(find.text('Через VPN'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Блок'));
+    await tester.pumpAndSettle();
+    expect(source.rules.map((r) => r.serialize()), [
+      'IP-CIDR,178.217.98.148/32,REJECT,no-resolve',
+    ]);
+  });
+
+  testWidgets('undo still works after leaving the connection', (tester) async {
+    await pumpDetail(tester, tracker('a'));
+    await tester.tap(find.text('Мимо VPN').last);
+    await tester.pumpAndSettle();
+    expect(source.rules, hasLength(1));
+
+    Navigator.of(tester.element(find.byType(DiagConnectionView))).pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(DiagConnectionView), findsNothing);
+
+    await tester.tap(find.text('Отменить'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(source.rules, isEmpty);
   });
 
   testWidgets('a rule the core refuses is reported and not kept', (
@@ -127,7 +148,7 @@ void main() {
     await tester.tap(find.text('Блок'));
     await tester.pumpAndSettle();
     expect(find.text('Ядро не приняло правило: bad rule'), findsOneWidget);
-    expect(source.writes, isEmpty);
+    expect(source.writes, 0);
   });
 
   testWidgets('without an active profile it says why no rule is added', (
@@ -141,7 +162,7 @@ void main() {
     );
     await tester.tap(find.text('Мимо VPN').last);
     await tester.pumpAndSettle();
-    expect(source.writes, isEmpty);
+    expect(source.writes, 0);
   });
 
   testWidgets('an unknown app explains why its route is unavailable', (

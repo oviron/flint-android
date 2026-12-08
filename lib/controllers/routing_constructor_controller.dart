@@ -64,13 +64,35 @@ extension RoutingConstructorController on AppController {
     return null;
   }
 
+  // Edits the profile's `rules:` list in place: the lines [edit] leaves alone
+  // stay as written, where a model rewrite would turn an app routed to a group
+  // into one routed to the exit group. When the running core then refuses the
+  // edit, the file goes back as it was. Returns the refusal, or null.
+  Future<String?> editProfileRules(
+    int profileId,
+    List<RoutingRule> Function(List<RoutingRule> rules) edit,
+  ) async {
+    final file = File(await appPath.getProfilePath(profileId.toString()));
+    final raw = await file.exists() ? await file.readAsString() : 'rules: []\n';
+    final doc = ProfileRulesDocument(raw);
+    final String next;
+    try {
+      next = doc.withRules(edit(doc.rules));
+    } on ProfileRulesWriteException catch (e) {
+      return e.message;
+    }
+    return _writeValidatedApply(file, profileId, next, restore: raw);
+  }
+
   // Validate the candidate config, persist it, and hot-apply when it targets the
-  // active profile. Returns a validation error (file untouched) or null.
+  // active profile. Returns a validation error (file untouched) or null. With
+  // [restore], a core that refuses to run the saved file gets [restore] back.
   Future<String?> _writeValidatedApply(
     File file,
     int profileId,
-    String next,
-  ) async {
+    String next, {
+    String? restore,
+  }) async {
     final error = await coreController.validateConfigWithData(next);
     if (error.isNotEmpty) return error;
     await file.safeWriteAsString(next);
@@ -81,9 +103,29 @@ extension RoutingConstructorController on AppController {
     }
     if (profileId == _ref.read(currentProfileIdProvider)) {
       // The apply compares the tunnel's app list with this off-graph YAML read.
-      _ref.invalidate(effectiveAccessControlProvider);
-      await applyProfile(force: true);
+      return applyOrRestore(
+        apply: () {
+          _ref.invalidate(effectiveAccessControlProvider);
+          return applyProfile(force: true);
+        },
+        restore: restore == null ? null : () => file.safeWriteAsString(restore),
+        refusal: appLocalizations.diagApplyFailed,
+      );
     }
     return null;
   }
+}
+
+// Hot-applies a saved edit. When the core refuses to run it and [restore] is
+// given, the file goes back and that is applied instead, and [refusal] is
+// returned; without [restore] a refusal is left to the apply's own notice.
+Future<String?> applyOrRestore({
+  required Future<bool> Function() apply,
+  Future<void> Function()? restore,
+  required String refusal,
+}) async {
+  if (await apply() || restore == null) return null;
+  await restore();
+  await apply();
+  return refusal;
 }

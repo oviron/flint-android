@@ -6859,6 +6859,36 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `The core did not apply the profile with this rule; the profile is back as it was.`
+  String get diagApplyFailed {
+    return Intl.message(
+      'The core did not apply the profile with this rule; the profile is back as it was.',
+      name: 'diagApplyFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not undo: {error}`
+  String diagUndoFailed(Object error) {
+    return Intl.message(
+      'Could not undo: $error',
+      name: 'diagUndoFailed',
+      desc: '',
+      args: [error],
+    );
+  }
+
+  /// `Export the lines shown`
+  String get diagExportShown {
+    return Intl.message(
+      'Export the lines shown',
+      name: 'diagExportShown',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

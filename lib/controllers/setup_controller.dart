@@ -149,13 +149,14 @@ extension SetupControllerExt on AppController {
     });
   }
 
-  Future<void> applyProfile({
+  // True when the core runs the profile (or nothing needed applying).
+  Future<bool> applyProfile({
     bool silence = false,
     bool force = false,
     Future<void> Function()? onConfigApplied,
   }) async {
     if (!force && !await needSetup()) {
-      return;
+      return true;
     }
     final res = await loadingRun<bool>(
       () async {
@@ -190,6 +191,7 @@ extension SetupControllerExt on AppController {
     if (res != true && _ref.read(isStartProvider)) {
       await updateStatus(false);
     }
+    return res == true;
   }
 
   Future<Map<String, dynamic>> getProfile({

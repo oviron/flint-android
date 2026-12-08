@@ -862,5 +862,8 @@
   "diagDurationMinutes": "{minutes} 分 {seconds} 秒",
   "diagDurationSeconds": "{seconds} 秒",
   "diagBatteryTitle": "VPN がバッテリー使用量にほとんど表示されない理由",
-  "diagBatteryText": "システムはトンネル経由のトラフィックを発信元のアプリに計上し、Flint は画面が消えるとすぐにウェイクロックを解放します。ここの数値はシステム自身のカウンターによるものです。"
+  "diagBatteryText": "システムはトンネル経由のトラフィックを発信元のアプリに計上し、Flint は画面が消えるとすぐにウェイクロックを解放します。ここの数値はシステム自身のカウンターによるものです。",
+  "diagApplyFailed": "コアはこのルールを含むプロファイルを適用しませんでした。プロファイルは元に戻されました。",
+  "diagUndoFailed": "元に戻せませんでした: {error}",
+  "diagExportShown": "表示中の行をエクスポート"
 }

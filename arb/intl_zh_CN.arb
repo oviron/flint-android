@@ -862,5 +862,8 @@
   "diagDurationMinutes": "{minutes} 分 {seconds} 秒",
   "diagDurationSeconds": "{seconds} 秒",
   "diagBatteryTitle": "为什么电池用量里几乎看不到 VPN",
-  "diagBatteryText": "系统把隧道流量计入发起它的应用，而 Flint 在屏幕熄灭后立即释放唤醒锁。这里的数字来自系统自身的计数器。"
+  "diagBatteryText": "系统把隧道流量计入发起它的应用，而 Flint 在屏幕熄灭后立即释放唤醒锁。这里的数字来自系统自身的计数器。",
+  "diagApplyFailed": "核心未应用含此规则的配置，配置已恢复原样。",
+  "diagUndoFailed": "无法撤销：{error}",
+  "diagExportShown": "导出显示的日志"
 }

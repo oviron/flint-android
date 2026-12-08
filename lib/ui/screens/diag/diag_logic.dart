@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/rule_input.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
@@ -73,24 +74,41 @@ AddressRule? addressRuleFor(TrackerInfo info) {
   return AddressRule(type!, ip);
 }
 
-/// [model] with the rule first among the profile's own rules, so nothing
-/// broader above it wins; null when the core would not read it.
-RoutingModel? withAddressRule(
-  RoutingModel model,
+/// The `rules:` line for [rule] to [dest]; «через VPN» is the profile's exit
+/// group, as the editors write it. IP rules skip DNS, as new rules do.
+TypedRule addressRoutingRule(
   AddressRule rule,
   Destination dest,
-) => model.withNewRule(rule.type, rule.input, dest, at: 0);
+  String exitGroup,
+) => TypedRule(
+  action: rule.type,
+  value: rule.value,
+  target: switch (dest) {
+    ToBypass() => 'DIRECT',
+    ToBlock() => 'REJECT',
+    ToVpn() || ToScenario() => exitGroup,
+  },
+  noResolve: rule.type != RuleAction.DOMAIN,
+);
 
-/// Undoes [withAddressRule]: drops that one row and keeps every later edit.
-RoutingModel withoutAddressRule(
-  RoutingModel model,
-  AddressRule rule,
-  Destination dest,
+/// [rule] right below the leading safety carve-outs (LAN, loopback, the
+/// server's own address), above app routes and every broader rule, so the
+/// core, matching the first line that fits, takes it for this address.
+List<RoutingRule> withRuleAfterSafety(
+  List<RoutingRule> rules,
+  RoutingRule rule,
 ) {
-  final row = buildRuleRow(rule.type, rule.input, dest);
-  final i = row == null ? -1 : model.globalRules.indexOf(row);
-  if (i == -1) return model;
-  return model.copyWith(globalRules: List.of(model.globalRules)..removeAt(i));
+  var at = 0;
+  while (at < rules.length && isSafetyRoutingRule(rules[at])) {
+    at++;
+  }
+  return List.of(rules)..insert(at, rule);
+}
+
+/// Undoes [withRuleAfterSafety]: drops that one line, every other stays.
+List<RoutingRule> withoutRule(List<RoutingRule> rules, RoutingRule rule) {
+  final i = rules.indexOf(rule);
+  return i == -1 ? rules : (List.of(rules)..removeAt(i));
 }
 
 /// 198.18.0.0/15: the stand-in addresses mihomo hands out in fake-ip mode.

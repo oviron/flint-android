@@ -5,6 +5,7 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
@@ -35,6 +36,7 @@ class DiagConnectionView extends ConsumerStatefulWidget {
 
 class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
   Destination? _added;
+  TypedRule? _addedLine;
   bool _busy = false;
 
   TrackerInfo get _info => widget.info;
@@ -62,50 +64,90 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
   }
 
   Future<void> _addRule(AddressRule rule, Destination dest) async {
-    final l10n = AppLocalizations.of(context);
     final profileId = ref.read(currentProfileIdProvider);
     if (profileId == null || _busy) return;
+    final l10n = AppLocalizations.of(context);
+    // The undo lives on the app's messenger and may outlast this page, so it
+    // keeps the source and the root navigator instead of this page's ref.
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    final host = Navigator.of(context, rootNavigator: true).context;
     final source = ref.read(diagSourceProvider);
+    final previous = _addedLine;
     setState(() => _busy = true);
-    var model = await source.readRouting(profileId);
-    final previous = _added;
-    if (previous != null) model = withoutAddressRule(model, rule, previous);
-    final next = withAddressRule(model, rule, dest);
-    final error = next == null
-        ? l10n.diagRuleInvalid
-        : await source.writeRouting(profileId, next);
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      if (error == null) _added = dest;
-    });
+    TypedRule? line;
+    String? error;
+    try {
+      line = addressRoutingRule(rule, dest, await source.exitGroup(profileId));
+      final added = line;
+      error = await source.editRules(
+        profileId,
+        (rules) => withRuleAfterSafety(
+          previous == null ? rules : withoutRule(rules, previous),
+          added,
+        ),
+      );
+    } catch (e) {
+      error = '$e';
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+    if (error == null && mounted) {
+      setState(() {
+        _added = dest;
+        _addedLine = line;
+      });
+    }
+    if (!host.mounted) return;
     if (error != null) {
       showIskraToast(
-        context,
+        host,
         l10n.diagRuleFailed(error),
         icon: IskraIcons.error,
         tone: IskraTone.danger,
       );
       return;
     }
+    final added = line!;
     showUndoSnackBar(
-      context,
+      host,
       message: l10n.diagRuleAdded(rule.value),
-      onUndo: () => unawaited(_undo(profileId, rule, dest)),
+      onUndo: () => unawaited(
+        _undo(source, host, l10n, profileId, added).then((undone) {
+          if (!undone || !mounted || _addedLine != added) return;
+          setState(() {
+            _added = null;
+            _addedLine = null;
+          });
+        }),
+      ),
     );
   }
 
-  Future<void> _undo(int profileId, AddressRule rule, Destination dest) async {
-    final source = ref.read(diagSourceProvider);
-    final model = await source.readRouting(profileId);
-    final error = await source.writeRouting(
-      profileId,
-      withoutAddressRule(model, rule, dest),
-    );
-    if (!mounted || error != null) return;
-    setState(() {
-      if (_added == dest) _added = null;
-    });
+  static Future<bool> _undo(
+    DiagSource source,
+    BuildContext host,
+    AppLocalizations l10n,
+    int profileId,
+    TypedRule line,
+  ) async {
+    String? error;
+    try {
+      error = await source.editRules(
+        profileId,
+        (rules) => withoutRule(rules, line),
+      );
+    } catch (e) {
+      error = '$e';
+    }
+    if (error != null && host.mounted) {
+      showIskraToast(
+        host,
+        l10n.diagUndoFailed(error),
+        icon: IskraIcons.error,
+        tone: IskraTone.danger,
+      );
+    }
+    return error == null;
   }
 
   void _close() {
