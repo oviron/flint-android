@@ -1031,7 +1031,7 @@ String _writeRulesBlock(RoutingModel m, String yaml) {
 // range or a single host: an app routed "via VPN" above it would pull LAN /
 // loopback / the proxy server into the tunnel (broken net or an anti-leak loop).
 bool _isSafetyRule(ScenarioRule r) {
-  if (_rowDest(r) is! ToBypass) return false;
+  if (ruleDestination(r) is! ToBypass) return false;
   return switch (r) {
     CountryRule(:final countryCode) => const {
       'private',
@@ -1314,7 +1314,9 @@ ScenarioRule _matcherRow(
   ),
 };
 
-Destination? _rowDest(ScenarioRule r) => switch (r) {
+// Where a rule row sends traffic; null for a raw rule, which names its own
+// policy.
+Destination? ruleDestination(ScenarioRule r) => switch (r) {
   ListRule(:final dest) => dest,
   CountryRule(:final dest) => dest,
   MatchRule(:final dest) => dest,
@@ -1322,35 +1324,37 @@ Destination? _rowDest(ScenarioRule r) => switch (r) {
   RawScenarioRule() => null,
 };
 
-ScenarioRule _withDest(ScenarioRule r, Destination dest) => switch (r) {
-  ListRule(:final listId) => ListRule(listId: listId, dest: dest),
-  CountryRule(:final countryCode, :final noResolve) => CountryRule(
-    countryCode: countryCode,
-    dest: dest,
-    noResolve: noResolve,
-  ),
-  MatchRule(:final action, :final value, :final noResolve, :final src) =>
-    MatchRule(
-      action: action,
-      value: value,
-      dest: dest,
-      noResolve: noResolve,
-      src: src,
-    ),
-  LogicRule(:final op, :final clauses, :final noResolve, :final src) =>
-    LogicRule(
-      op: op,
-      clauses: clauses,
-      dest: dest,
-      noResolve: noResolve,
-      src: src,
-    ),
-  RawScenarioRule() => r,
-};
+// [r] sent to [dest] instead; a raw rule comes back unchanged.
+ScenarioRule ruleWithDestination(ScenarioRule r, Destination dest) =>
+    switch (r) {
+      ListRule(:final listId) => ListRule(listId: listId, dest: dest),
+      CountryRule(:final countryCode, :final noResolve) => CountryRule(
+        countryCode: countryCode,
+        dest: dest,
+        noResolve: noResolve,
+      ),
+      MatchRule(:final action, :final value, :final noResolve, :final src) =>
+        MatchRule(
+          action: action,
+          value: value,
+          dest: dest,
+          noResolve: noResolve,
+          src: src,
+        ),
+      LogicRule(:final op, :final clauses, :final noResolve, :final src) =>
+        LogicRule(
+          op: op,
+          clauses: clauses,
+          dest: dest,
+          noResolve: noResolve,
+          src: src,
+        ),
+      RawScenarioRule() => r,
+    };
 
 ScenarioRule _renameDestScenario(ScenarioRule r, String from, String to) {
-  if (_rowDest(r) case ToScenario(:final name) when name == from) {
-    return _withDest(r, ToScenario(to));
+  if (ruleDestination(r) case ToScenario(:final name) when name == from) {
+    return ruleWithDestination(r, ToScenario(to));
   }
   return r;
 }
