@@ -243,31 +243,43 @@ class _TypeChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.iskra;
+    // A 32 px chip with a 48 px touch area around it.
     return Semantics(
       button: onTap != null,
-      child: Material(
-        color: t.raised,
-        shape: const StadiumBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Container(
-            height: 32,
-            padding: const EdgeInsets.fromLTRB(12, 0, 8, 0),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 4,
-              children: [
-                Text(
-                  label,
-                  style: IskraType.caption
-                      .weight(FontWeight.w600)
-                      .copyWith(color: t.text, height: 1.2),
-                ),
-                if (onTap != null)
-                  IskraIcon(IskraIcons.unfold, size: 16, color: t.text2),
-              ],
-            ),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+          child: Center(widthFactor: 1, child: _chip(t)),
+        ),
+      ),
+    );
+  }
+
+  Widget _chip(IskraTokens t) {
+    return Material(
+      color: t.raised,
+      shape: const StadiumBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          height: 32,
+          padding: const EdgeInsets.fromLTRB(12, 0, 8, 0),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 4,
+            children: [
+              Text(
+                label,
+                style: IskraType.caption
+                    .weight(FontWeight.w600)
+                    .copyWith(color: t.text, height: 1.2),
+              ),
+              if (onTap != null)
+                IskraIcon(IskraIcons.unfold, size: 16, color: t.text2),
+            ],
           ),
         ),
       ),
@@ -368,6 +380,7 @@ class _IskraSearchFieldState extends State<IskraSearchField> {
             Semantics(
               button: true,
               label: AppLocalizations.of(context).actionClear,
+              onTap: _clear,
               excludeSemantics: true,
               child: InkResponse(
                 onTap: _clear,

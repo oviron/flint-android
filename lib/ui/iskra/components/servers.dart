@@ -152,6 +152,7 @@ class LatencyText extends StatelessWidget {
       button: true,
       label: label,
       hint: l10n.latencyTest,
+      onTap: onTap,
       excludeSemantics: true,
       child: InkResponse(
         onTap: onTap,

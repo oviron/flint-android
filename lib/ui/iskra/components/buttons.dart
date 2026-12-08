@@ -183,10 +183,13 @@ class IskraButton extends StatelessWidget {
         child: button,
       );
     }
+    // The label replaces the child's semantics, so the tap is declared
+    // here; otherwise TalkBack reads the button but cannot press it.
     return Semantics(
       button: true,
       enabled: enabled,
       label: label,
+      onTap: enabled ? onPressed : null,
       excludeSemantics: true,
       child: SizedBox(
         height: height,
@@ -247,6 +250,7 @@ class IskraIconButton extends StatelessWidget {
         enabled: enabled,
         selected: selected,
         label: tooltip,
+        onTap: onPressed,
         excludeSemantics: true,
         child: SizedBox.square(
           dimension: IskraSize.touch,
@@ -342,6 +346,7 @@ class IskraFab extends StatelessWidget {
                 Semantics(
                   button: true,
                   label: menuTooltip,
+                  onTap: onMenu,
                   excludeSemantics: true,
                   child: InkWell(
                     onTap: onMenu,

@@ -40,7 +40,9 @@ class IskraSegmented<T> extends StatelessWidget {
         ? Duration.zero
         : IskraMotion.fast;
     final bar = Container(
-      padding: const EdgeInsets.all(4),
+      // 2 px of the bar's padding belong to each segment's touch area,
+      // which makes it 48 px tall while the pill stays 44.
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
       decoration: BoxDecoration(
         color: t.surface,
         borderRadius: IskraRadius.all(IskraRadius.pill),
@@ -104,36 +106,40 @@ class _SegmentButton<T> extends StatelessWidget {
       inMutuallyExclusiveGroup: true,
       button: true,
       label: segment.label,
+      onTap: onTap,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: AnimatedContainer(
-          duration: duration,
-          curve: IskraMotion.ease,
-          height: 44,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          decoration: BoxDecoration(
-            color: selected ? t.accent : Colors.transparent,
-            borderRadius: IskraRadius.all(IskraRadius.pill),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            spacing: 6,
-            children: [
-              if (segment.icon != null)
-                IskraIcon(segment.icon!, size: 18, color: fg),
-              Flexible(
-                child: Text(
-                  segment.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: IskraType.bodyS
-                      .weight(FontWeight.w600)
-                      .copyWith(color: fg, height: 1.2),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: AnimatedContainer(
+            duration: duration,
+            curve: IskraMotion.ease,
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: BoxDecoration(
+              color: selected ? t.accent : Colors.transparent,
+              borderRadius: IskraRadius.all(IskraRadius.pill),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: 6,
+              children: [
+                if (segment.icon != null)
+                  IskraIcon(segment.icon!, size: 18, color: fg),
+                Flexible(
+                  child: Text(
+                    segment.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: IskraType.bodyS
+                        .weight(FontWeight.w600)
+                        .copyWith(color: fg, height: 1.2),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -278,6 +284,7 @@ class IskraChip extends StatelessWidget {
             Semantics(
               button: true,
               label: AppLocalizations.of(context).delete,
+              onTap: onRemove,
               excludeSemantics: true,
               child: InkResponse(
                 onTap: onRemove,
