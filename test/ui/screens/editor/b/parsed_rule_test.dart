@@ -64,4 +64,26 @@ void main() {
       expect(r.value, line);
     });
   }
+
+  const spaced = <(String, String)>[
+    ('RULE-SET, private, DIRECT', 'RULE-SET,private,DIRECT'),
+    ('DOMAIN , src.example.com , @VPN', 'DOMAIN,src.example.com,@VPN'),
+    (
+      'IP-CIDR,10.0.0.0/8, DIRECT, no-resolve',
+      'IP-CIDR,10.0.0.0/8,DIRECT,no-resolve',
+    ),
+  ];
+  for (final (line, value) in spaced) {
+    test('reads «$line» as the core does', () {
+      final r = ParsedRule.parseString(line);
+      expect(r.value, value);
+    });
+  }
+
+  test('a spaced RULE-SET keeps its list and target', () {
+    final r = ParsedRule.parseString('RULE-SET, private, DIRECT');
+    expect(r.ruleAction, RuleAction.RULE_SET);
+    expect(r.ruleProvider, 'private');
+    expect(r.ruleTarget, 'DIRECT');
+  });
 }

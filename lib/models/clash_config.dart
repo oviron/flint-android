@@ -385,7 +385,8 @@ abstract class ParsedRule with _$ParsedRule {
   }) = _ParsedRule;
 
   factory ParsedRule.parseString(String value) {
-    final splits = value.split(',');
+    // The core trims every field, so `RULE-SET, private, DIRECT` is a rule.
+    final splits = [for (final f in value.split(',')) f.trim()];
     // Only trailing `src` / `no-resolve` tokens are options: a value or a
     // target that merely contains them (src.example.com) stays.
     final shortSplits = List.of(splits);
