@@ -1,6 +1,7 @@
 import 'package:flint/common/constant.dart';
 
 const autoUpdateCheckInterval = Duration(hours: 24);
+const canaryUpdateCheckInterval = Duration(hours: 1);
 const autoUpdateRetryCooldown = Duration(minutes: 15);
 const maxApkDownloadBytes = 200 * 1024 * 1024;
 
@@ -74,6 +75,28 @@ class AppRelease {
 }
 
 enum UpdateStage { idle, checking, downloading, installing }
+
+/// The release line an installed build follows. It is fixed by the package
+/// the build was installed as: stable updates only to stable releases and
+/// canary only to canary builds, so a channel never crosses into the other.
+enum UpdateChannel {
+  stable,
+  canary;
+
+  Duration get checkInterval => switch (this) {
+    UpdateChannel.stable => autoUpdateCheckInterval,
+    UpdateChannel.canary => canaryUpdateCheckInterval,
+  };
+}
+
+/// The channel of the installed package, or `null` for builds that do not
+/// update themselves (local `.dev` builds).
+UpdateChannel? updateChannelFor(String installedPackage) =>
+    switch (installedPackage) {
+      packageName => UpdateChannel.stable,
+      canaryPackageName => UpdateChannel.canary,
+      _ => null,
+    };
 
 class UpdateState {
   final bool enabled;
@@ -174,11 +197,18 @@ AppRelease? parseLatestRelease(
   if (json['draft'] == true || json['prerelease'] == true) return null;
   final tag = json['tag_name'];
   if (tag is! String || !tag.startsWith('v')) return null;
-  final version = tag.substring(1);
-  if (_parseSemVer(version) == null) return null;
+  return _releaseFor(
+    json,
+    tag: tag,
+    version: tag.substring(1),
+    supportedAbis: supportedAbis,
+    repo: repo,
+  );
+}
 
+Map<String, Map<String, dynamic>> _assetsByName(Map<String, dynamic> json) {
   final rawAssets = json['assets'];
-  if (rawAssets is! List) return null;
+  if (rawAssets is! List) return const {};
   final assetsByName = <String, Map<String, dynamic>>{};
   for (final item in rawAssets) {
     if (item is! Map) continue;
@@ -186,6 +216,21 @@ AppRelease? parseLatestRelease(
     final name = map['name'];
     if (name is String) assetsByName[name] = map;
   }
+  return assetsByName;
+}
+
+// The APK of [version] for the first ABI of [supportedAbis] that the release
+// carries, with every check the installer relies on: trusted URL, size cap
+// and GitHub's SHA-256 digest.
+AppRelease? _releaseFor(
+  Map<String, dynamic> json, {
+  required String tag,
+  required String version,
+  required List<String> supportedAbis,
+  required String repo,
+}) {
+  if (_parseSemVer(version) == null) return null;
+  final assetsByName = _assetsByName(json);
 
   Map<String, dynamic>? matched;
   String? matchedName;
@@ -228,6 +273,76 @@ AppRelease? parseLatestRelease(
   );
 }
 
+final _canaryTagRe = RegExp(r'^canary-([1-9][0-9]{0,8})$');
+final _canaryVersionRe = RegExp(r'^\d+\.\d+\.\d+-canary\.([1-9][0-9]{0,8})$');
+
+/// The canary build number `N` of a canary version name `X.Y.Z-canary.N`.
+int? canaryBuildNumber(String version) {
+  final match = _canaryVersionRe.firstMatch(version.split('+').first);
+  return match == null ? null : int.parse(match.group(1)!);
+}
+
+/// Picks the newest canary build from a GitHub `/releases` page: published
+/// prereleases tagged `canary-<N>` whose APK for one of [supportedAbis] is
+/// named `Flint-<X.Y.Z>-canary.<N>-android-<abi>.apk`. The highest `N` wins,
+/// whatever order the API lists the releases in.
+AppRelease? parseLatestCanaryRelease(
+  List<dynamic> releases, {
+  required List<String> supportedAbis,
+  String repo = repository,
+}) {
+  AppRelease? best;
+  var bestNumber = 0;
+  for (final item in releases) {
+    if (item is! Map) continue;
+    final json = item.cast<String, dynamic>();
+    if (json['draft'] == true || json['prerelease'] != true) continue;
+    final tag = json['tag_name'];
+    if (tag is! String) continue;
+    final tagMatch = _canaryTagRe.firstMatch(tag);
+    if (tagMatch == null) continue;
+    final number = int.parse(tagMatch.group(1)!);
+    if (number <= bestNumber) continue;
+    final assetVersions = _assetsByName(json).keys
+        .map((name) => _canaryAssetRe.firstMatch(name)?.group(1))
+        .whereType<String>()
+        .where((version) => canaryBuildNumber(version) == number)
+        .toSet();
+    // One build carries one version name; anything else is not ours.
+    if (assetVersions.length != 1) continue;
+    final release = _releaseFor(
+      json,
+      tag: tag,
+      version: assetVersions.single,
+      supportedAbis: supportedAbis,
+      repo: repo,
+    );
+    if (release == null) continue;
+    best = release;
+    bestNumber = number;
+  }
+  return best;
+}
+
+final _canaryAssetRe = RegExp(
+  r'^Flint-(\d+\.\d+\.\d+-canary\.[1-9][0-9]{0,8})-android-[a-z0-9_-]+\.apk$',
+);
+
+/// Reports whether [candidate] should replace the installed [current]
+/// version on [channel]. Canary builds are ordered by their build number
+/// alone, so a canary cut from an older branch still replaces a newer one.
+bool isNewerOnChannel(UpdateChannel channel, String candidate, String current) {
+  switch (channel) {
+    case UpdateChannel.stable:
+      return canaryBuildNumber(candidate) == null &&
+          isNewerVersion(candidate, current);
+    case UpdateChannel.canary:
+      final a = canaryBuildNumber(candidate);
+      final b = canaryBuildNumber(current);
+      return a != null && b != null && a > b;
+  }
+}
+
 /// Pure schedule check for automatic background update lookups.
 bool shouldAutoCheckUpdate({
   required bool enabled,
@@ -235,10 +350,10 @@ bool shouldAutoCheckUpdate({
   required DateTime? lastCheckedAt,
   required DateTime? lastAttemptAt,
   required DateTime now,
+  Duration interval = autoUpdateCheckInterval,
 }) {
   if (!enabled || !autoCheck) return false;
-  if (lastCheckedAt != null &&
-      now.difference(lastCheckedAt) < autoUpdateCheckInterval) {
+  if (lastCheckedAt != null && now.difference(lastCheckedAt) < interval) {
     return false;
   }
   if (lastAttemptAt != null &&

@@ -392,6 +392,13 @@ class BuildAndroidCommand extends Command<void> {
       valueHelp: 'pre,stable',
       help: 'APP_ENV value baked into env.json (default: pre)',
     );
+    argParser.addOption(
+      'canary',
+      valueHelp: 'N',
+      help:
+          'Build canary number N: package io.github.oviron.flint.canary, '
+          'version X.Y.Z-canary.N, APP_ENV canary. Needs the release keystore.',
+    );
   }
 
   @override
@@ -414,8 +421,7 @@ class BuildAndroidCommand extends Command<void> {
     return raw.split('+').first;
   }
 
-  Future<void> _copyApks(List<BuildItem> items) async {
-    final version = _readPubspecVersion();
+  Future<void> _copyApks(List<BuildItem> items, String version) async {
     final flutterApkDir = Directory(
       join(current, 'build', 'app', 'outputs', 'flutter-apk'),
     );
@@ -446,7 +452,24 @@ class BuildAndroidCommand extends Command<void> {
   @override
   Future<void> run() async {
     final archName = argResults?['arch'] as String?;
-    final env = (argResults?['env'] as String?) ?? 'pre';
+    final canaryArg = argResults?['canary'] as String?;
+    final canary = canaryArg == null ? null : int.tryParse(canaryArg);
+    if (canaryArg != null &&
+        (canary == null || canary < 1 || canary > 999999999)) {
+      throw 'Invalid canary number: $canaryArg';
+    }
+    if (canary != null && argResults?['env'] != null) {
+      throw '--canary sets APP_ENV itself; drop --env';
+    }
+    final env = canary != null
+        ? 'canary'
+        : (argResults?['env'] as String?) ?? 'pre';
+    // A canary is named after the release line it was cut from and ordered by
+    // its number alone; the number is also the base of its versionCode.
+    final pubspecVersion = _readPubspecVersion();
+    final version = canary == null
+        ? pubspecVersion
+        : '${pubspecVersion.split('-').first}-canary.$canary';
 
     Arch? arch;
     if (archName != null) {
@@ -465,18 +488,30 @@ class BuildAndroidCommand extends Command<void> {
         : Build.androidItems.where((e) => e.arch == arch).toList();
     final flutterTargets = items.map((e) => e.flutterTarget).join(',');
 
-    await Build.exec([
-      'flutter',
-      'build',
-      'apk',
-      '--release',
-      '--split-per-abi',
-      '--target-platform',
-      flutterTargets,
-      '--dart-define-from-file=env.json',
-    ], name: 'flutter build apk');
+    await Build.exec(
+      [
+        'flutter',
+        'build',
+        'apk',
+        '--release',
+        '--split-per-abi',
+        '--target-platform',
+        flutterTargets,
+        '--dart-define-from-file=env.json',
+        if (canary != null) ...[
+          '--build-name',
+          version,
+          '--build-number',
+          '$canary',
+        ],
+      ],
+      name: 'flutter build apk',
+      environment: canary == null
+          ? null
+          : const {'ORG_GRADLE_PROJECT_flintChannel': 'canary'},
+    );
 
-    await _copyApks(items);
+    await _copyApks(items, version);
   }
 }
 

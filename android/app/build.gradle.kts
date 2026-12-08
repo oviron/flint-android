@@ -21,6 +21,11 @@ val mKeyPassword: String? = localProperties.getProperty("keyPassword")
 val isRelease =
     mStoreFile.exists() && mStorePassword != null && mKeyAlias != null && mKeyPassword != null
 
+// `-PflintChannel=canary` (or ORG_GRADLE_PROJECT_flintChannel) makes the release
+// build the CI canary: its own package beside the stable app, signed with the
+// release key. Without that key it fails instead of falling back to `.dev`.
+val isCanary = providers.gradleProperty("flintChannel").orNull == "canary"
+
 // Bundled wrapper version read from the pinned .aar filename (the single source of
 // truth, per setup.dart). Surfaced to the in-app version picker so the user can tell
 // the bundled core from an available update. Empty string when no .aar is present.
@@ -93,7 +98,18 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            if (isRelease) {
+            if (isCanary) {
+                if (!isRelease) {
+                    throw GradleException("A canary build needs the release keystore")
+                }
+                signingConfig = signingConfigs.getByName("release")
+                applicationIdSuffix = ".canary"
+                manifestPlaceholders["appLabel"] = "Flint Canary"
+                manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher_canary"
+                manifestPlaceholders["appIconRound"] = "@mipmap/ic_launcher_canary_round"
+                manifestPlaceholders["appIconPirate"] = "@mipmap/ic_launcher_pirate_canary"
+                manifestPlaceholders["appIconPirateRound"] = "@mipmap/ic_launcher_pirate_canary_round"
+            } else if (isRelease) {
                 signingConfig = signingConfigs.getByName("release")
             } else {
                 signingConfig = signingConfigs.getByName("debug")

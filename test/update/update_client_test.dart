@@ -222,6 +222,51 @@ authentication:
       sha256: sampleHash,
     );
 
+    test('canary fetchLatest reads the release list, not latest', () async {
+      String? requested;
+      final listJson = jsonEncode([
+        jsonDecode(releaseJson),
+        {
+          'tag_name': 'canary-4',
+          'draft': false,
+          'prerelease': true,
+          'html_url':
+              'https://github.com/oviron/flint-android/releases/tag/canary-4',
+          'body': '',
+          'assets': [
+            {
+              'name': 'Flint-0.2.1-canary.4-android-arm64-v8a.apk',
+              'browser_download_url':
+                  'https://github.com/oviron/flint-android/releases/download/canary-4/Flint-0.2.1-canary.4-android-arm64-v8a.apk',
+              'size': samplePayload.length,
+              'digest': 'sha256:$sampleHash',
+            },
+          ],
+        },
+      ]);
+      final transport = _FakeDirectTransport(
+        onGet: (url, headers) async {
+          requested = url;
+          return DirectGetResponse(statusCode: 200, body: listJson);
+        },
+      );
+      final client = UpdateClient(
+        userAgent: 'Flint/0.2.1-canary.3',
+        directTransport: transport,
+      );
+
+      final release = await client.fetchLatest(
+        supportedAbis: ['arm64-v8a'],
+        channel: UpdateChannel.canary,
+      );
+      expect(
+        requested,
+        'https://api.github.com/repos/oviron/flint-android/releases?per_page=30',
+      );
+      expect(release?.version, '0.2.1-canary.4');
+      expect(release?.tagName, 'canary-4');
+    });
+
     test('fetchLatest uses direct transport without touching proxy', () async {
       var proxyCalls = 0;
       final transport = _FakeDirectTransport(

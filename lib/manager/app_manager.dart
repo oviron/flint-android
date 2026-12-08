@@ -139,6 +139,13 @@ class AppEnvManager extends StatelessWidget {
         );
       }
     }
+    if (globalState.isCanary) {
+      return Banner(
+        message: 'CANARY',
+        location: BannerLocation.topEnd,
+        child: child,
+      );
+    }
     if (globalState.isPre) {
       return Banner(
         message: 'PRE',

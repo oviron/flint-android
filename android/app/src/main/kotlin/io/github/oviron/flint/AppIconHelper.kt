@@ -33,10 +33,13 @@ object AppIconHelper {
 
     fun launcherIconRoundRes(context: Context, pirate: Boolean): Int {
         val isDev = context.packageName.endsWith(".dev")
+        val isCanary = context.packageName.endsWith(".canary")
         return when {
             pirate && isDev -> R.mipmap.ic_launcher_pirate_dev_round
+            pirate && isCanary -> R.mipmap.ic_launcher_pirate_canary_round
             pirate -> R.mipmap.ic_launcher_pirate_round
             isDev -> R.mipmap.ic_launcher_dev_round
+            isCanary -> R.mipmap.ic_launcher_canary_round
             else -> R.mipmap.ic_launcher_round
         }
     }

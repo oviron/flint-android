@@ -23,10 +23,14 @@ class AppUpdateNotifier extends Notifier<UpdateState> {
   Future<void>? _hydration;
   bool _preparingInstall = false;
 
+  // Fixed by the installed package: canary never sees stable and back.
+  late final UpdateChannel? _channel = system.isAndroid
+      ? updateChannelFor(globalState.packageInfo.packageName)
+      : null;
+
   @override
   UpdateState build() {
-    final enabled =
-        system.isAndroid && globalState.packageInfo.packageName == packageName;
+    final enabled = _channel != null;
     ref.onDispose(() {
       _downloadCancelToken?.cancel();
       _downloadCancelToken = null;
@@ -39,6 +43,12 @@ class AppUpdateNotifier extends Notifier<UpdateState> {
   }
 
   String get _currentVersion => globalState.packageInfo.version;
+
+  bool _isNewer(String candidate) {
+    final channel = _channel;
+    return channel != null &&
+        isNewerOnChannel(channel, candidate, _currentVersion);
+  }
 
   Future<void> _hydrateCache() async {
     try {
@@ -56,8 +66,7 @@ class AppUpdateNotifier extends Notifier<UpdateState> {
       final dismissed = rawDismissed is String ? rawDismissed : null;
 
       final isStillNewer =
-          cachedLatest != null &&
-          isNewerVersion(cachedLatest.version, _currentVersion);
+          cachedLatest != null && _isNewer(cachedLatest.version);
       state = state.copyWith(
         lastCheckedAt: lastCheckedAt,
         latest: isStillNewer ? cachedLatest : null,
@@ -126,6 +135,7 @@ class AppUpdateNotifier extends Notifier<UpdateState> {
       lastCheckedAt: state.lastCheckedAt,
       lastAttemptAt: _lastAttemptAt,
       now: now,
+      interval: _channel?.checkInterval ?? autoUpdateCheckInterval,
     )) {
       return;
     }
@@ -143,11 +153,13 @@ class AppUpdateNotifier extends Notifier<UpdateState> {
       final plugin = updatePlugin;
       final abis = await plugin?.supportedAbis() ?? const <String>[];
       final client = UpdateClient(userAgent: '$appName/$_currentVersion');
-      final release = await client.fetchLatest(supportedAbis: abis);
+      final release = await client.fetchLatest(
+        supportedAbis: abis,
+        channel: _channel ?? UpdateChannel.stable,
+      );
       if (!ref.mounted) return null;
 
-      final newer =
-          release != null && isNewerVersion(release.version, _currentVersion);
+      final newer = release != null && _isNewer(release.version);
       final clearDismiss = newer && release.version != state.dismissedVersion;
       final nextLatest = newer ? release : null;
       final nextState = state.copyWith(

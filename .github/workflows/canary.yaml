@@ -1,0 +1,224 @@
+name: canary
+
+# Canary builds: package io.github.oviron.flint.canary ("Flint Canary"),
+# installed beside the stable app and updated in-app only to newer canaries.
+# Publish one by pushing any commit to the `canary` branch
+#   git push --force origin HEAD:canary
+# or by running this workflow on a branch that has it
+#   gh workflow run canary.yaml -R oviron/flint-android --ref <branch>
+# Each run N becomes the prerelease `canary-N` (version X.Y.Z-canary.N), tagged
+# on the commit it was built from. Stable `v*` releases are untouched: they
+# stay the repo's Latest release and the stable updater never reads prereleases.
+
+on:
+  push:
+    branches:
+      - canary
+  workflow_dispatch:
+
+# One canary at a time, in order: a newer run waits for the one in progress.
+concurrency:
+  group: canary
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CANARY_PACKAGE: io.github.oviron.flint.canary
+  # SHA-256 of the release signing certificate (also in transfer/Siblings.kt).
+  RELEASE_CERT_SHA256: 305a0187eab5bed4b2e07aad7d1daa497a9c5234aec72d9c9d26ea9e8a2a1940
+  # How many canary prereleases (and their tags) are kept.
+  CANARY_KEEP: 50
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Setup Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.35.7
+          cache: true
+      - name: Flutter pub get
+        run: flutter pub get
+      - name: Flutter analyze
+        run: flutter analyze --no-pub
+      - name: Flutter test
+        run: flutter test --no-pub
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      number: ${{ steps.version.outputs.number }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: recursive
+
+      - name: Version
+        id: version
+        run: |
+          N="${{ github.run_number }}"
+          BASE="$(sed -n 's/^version:[[:space:]]*\([0-9]*\.[0-9]*\.[0-9]*\).*/\1/p' pubspec.yaml | head -n1)"
+          [ -n "$BASE" ] || { echo "::error::no X.Y.Z version in pubspec.yaml"; exit 1; }
+          echo "number=$N" >> "$GITHUB_OUTPUT"
+          echo "version=$BASE-canary.$N" >> "$GITHUB_OUTPUT"
+          echo "Canary $N: $BASE-canary.$N from ${GITHUB_REF_NAME} @ ${GITHUB_SHA}"
+
+      - name: Setup Android Signing
+        env:
+          KEYSTORE: ${{ secrets.KEYSTORE }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ]; then
+            echo "::error::KEYSTORE secret is required for canary builds"
+            exit 1
+          fi
+          echo "$KEYSTORE" | base64 --decode > android/app/keystore.jks
+          {
+            echo "keyAlias=$KEY_ALIAS"
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyPassword=$KEY_PASSWORD"
+          } >> android/local.properties
+
+      - name: Setup Java
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          cache-read-only: false
+          build-scan-publish: false
+          gradle-home-cache-cleanup: true
+
+      - name: Cache Android NDK
+        id: ndk-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: /usr/local/lib/android/sdk/ndk/28.0.13004108
+          key: ndk-28.0.13004108-${{ runner.os }}
+          restore-keys: |
+            ndk-28.0.13004108-
+
+      - name: Install Android NDK
+        if: steps.ndk-cache.outputs.cache-hit != 'true'
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.0.13004108"
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.35.7
+          cache: true
+
+      - name: Get Flutter Dependency
+        run: flutter pub get
+
+      - name: Build
+        run: dart setup.dart android --canary ${{ steps.version.outputs.number }}
+
+      - name: Verify APKs
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          N: ${{ steps.version.outputs.number }}
+        run: |
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)/"
+          declare -A ABI_CODE=([armeabi-v7a]=1 [arm64-v8a]=2 [x86_64]=4)
+          for abi in armeabi-v7a arm64-v8a x86_64; do
+            apk="dist/Flint-$VERSION-android-$abi.apk"
+            [ -f "$apk" ] || { echo "::error::missing $apk"; exit 1; }
+            badging=$("${BUILD_TOOLS}aapt2" dump badging "$apk" | head -n1)
+            echo "$badging"
+            expected="package: name='$CANARY_PACKAGE' versionCode='$(( ABI_CODE[$abi] * 1000 + N ))' versionName='$VERSION'"
+            [[ "$badging" == "$expected"* ]] || { echo "::error::$apk: expected $expected"; exit 1; }
+            certs=$("${BUILD_TOOLS}apksigner" verify --print-certs "$apk")
+            grep -q "certificate SHA-256 digest: $RELEASE_CERT_SHA256" <<< "$certs" \
+              || { echo "::error::$apk is not signed with the release key"; exit 1; }
+            "${BUILD_TOOLS}zipalign" -P 16 -c 4 "$apk" \
+              || { echo "::error::$apk native libs are not 16-KB aligned"; exit 1; }
+            kb=$(du -k "$apk" | cut -f1)
+            [ "$kb" -le 97280 ] || { echo "::error::$apk exceeds the 95 MB budget"; exit 1; }
+          done
+
+      - name: Upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: canary-apks
+          path: dist/*.apk
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    needs: [checks, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      N: ${{ needs.build.outputs.number }}
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - name: Download APKs
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: canary-apks
+          path: apks
+
+      - name: Publish prerelease
+        shell: bash
+        run: |
+          # Every canary release, draft or not: "<N> <isDraft>", by N.
+          list=$(gh release list --limit 1000 --json tagName,isPrerelease,isDraft \
+            --jq '.[] | select(.isPrerelease or .isDraft) | select(.tagName | test("^canary-[0-9]+$")) | "\(.tagName | ltrimstr("canary-")) \(.isDraft)"')
+          list=$(sort -n <<< "$list")
+          newest=$(awk '$2 == "false" { n = $1 } END { print n }' <<< "$list")
+          if [ -n "$newest" ] && [ "$newest" -ge "$N" ]; then
+            # A rerun of this build, or an older run finishing late: the
+            # updater only moves forward, so do not publish behind it.
+            echo "canary-$newest is already published; skipping canary-$N"
+            exit 0
+          fi
+          if grep -q "^$N true$" <<< "$list"; then
+            # A draft left by an interrupted run of this build.
+            gh release delete "canary-$N" --cleanup-tag --yes
+          fi
+          notes=$(printf "Canary build %s from \`%s\` at %s.\n\nInstalls as **Flint Canary** (\`%s\`) beside the stable app and updates itself only to newer canary builds. Expect breakage.\n" \
+            "$N" "$GITHUB_REF_NAME" "$GITHUB_SHA" "$CANARY_PACKAGE")
+          create() {
+            gh release create "canary-$N" apks/*.apk --target "$1" --prerelease \
+              --title "Flint Canary $VERSION" --notes "$notes"
+          }
+          # GITHUB_TOKEN may not tag a commit whose workflow files differ from
+          # the default branch; such a canary is tagged on that branch instead,
+          # and the notes still name the commit it was built from.
+          if ! create "$GITHUB_SHA"; then
+            echo "::warning::could not tag $GITHUB_SHA; tagging the default branch"
+            gh release delete "canary-$N" --cleanup-tag --yes 2>/dev/null || true
+            create "${{ github.event.repository.default_branch }}"
+          fi
+
+      - name: Prune old canaries
+        shell: bash
+        run: |
+          list=$(gh release list --limit 1000 --json tagName,isPrerelease,isDraft \
+            --jq '.[] | select(.isPrerelease and (.isDraft | not)) | .tagName | select(test("^canary-[0-9]+$")) | ltrimstr("canary-")')
+          sort -n <<< "$list" | head -n "-$CANARY_KEEP" | while read -r old; do
+            [ -n "$old" ] || continue
+            echo "deleting canary-$old"
+            gh release delete "canary-$old" --cleanup-tag --yes
+          done

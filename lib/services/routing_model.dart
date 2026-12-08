@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flint/common/constant.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/profile_routing/group_spec.dart';
 import 'package:flint/profile_routing/provider_spec.dart';
@@ -720,8 +721,14 @@ String _write(RoutingModel m, String base) {
 
 // Whitelist fail-closed sentinel: kept in `include-package` when no app is routed
 // via VPN, because an absent key makes Android VpnService capture ALL apps. It is
-// the app's own package (force-added natively anyway) and is filtered out on read.
-const routingOwnPackageSentinel = 'io.github.oviron.flint';
+// the running app's own package (force-added natively anyway), so a canary or dev
+// build never routes or excludes the stable app beside it.
+String get routingOwnPackageSentinel => runningPackageName;
+
+// On read every Flint package is a sentinel, so a profile written by another
+// Flint build (stable, canary, dev) never shows that build as a user app.
+bool _isFlintSentinel(String pkg) =>
+    pkg == runningPackageName || flintPackageNames.contains(pkg);
 
 // Each branch clears the unused package key, so a mode switch never leaves a stale list.
 String _writeTunnelPackages(RoutingModel m, String base) {
@@ -739,7 +746,7 @@ String _writeTunnelPackages(RoutingModel m, String base) {
     // durable: an absent key would read back as whitelist and flip the default.
     final out = ProfileRulesDocument(base).withIncludedPackages(const []);
     return ProfileRulesDocument(out).withExcludedPackages(
-      exclude.isEmpty ? const [routingOwnPackageSentinel] : exclude,
+      exclude.isEmpty ? [routingOwnPackageSentinel] : exclude,
     );
   }
   final include = [
@@ -748,7 +755,7 @@ String _writeTunnelPackages(RoutingModel m, String base) {
   ];
   final out = ProfileRulesDocument(base).withExcludedPackages(const []);
   return ProfileRulesDocument(out).withIncludedPackages(
-    include.isEmpty ? const [routingOwnPackageSentinel] : include,
+    include.isEmpty ? [routingOwnPackageSentinel] : include,
   );
 }
 
@@ -1133,14 +1140,14 @@ RoutingModel _read(String raw) {
   // rewrite never strips include-package and fails open. The sentinel is not a
   // user app.
   for (final pkg in doc.includedPackages) {
-    if (pkg == routingOwnPackageSentinel) continue;
+    if (_isFlintSentinel(pkg)) continue;
     appByPkg.putIfAbsent(pkg, () => toVpn);
   }
 
   // OS-level exclusion is authoritative: an excluded package bypasses the VPN
   // even if a stray rule targets it, so an OS-excluded app is never upgraded.
   for (final pkg in doc.excludedPackages) {
-    if (pkg == routingOwnPackageSentinel) continue;
+    if (_isFlintSentinel(pkg)) continue;
     appByPkg[pkg] = toBypass;
   }
 

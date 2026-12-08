@@ -88,6 +88,15 @@ adb install -r Flint-<version>-android-arm64-v8a.apk
 
 Идентификатор релизного пакета — `io.github.oviron.flint` (локальные dev-сборки используют `io.github.oviron.flint.dev`, их можно держать рядом).
 
+### Canary-сборки
+
+Canary-сборки несут самые свежие изменения, иногда по нескольку раз в день, и могут ломаться. Это отдельное приложение **Flint Canary** (`io.github.oviron.flint.canary`): оно ставится рядом со стабильным, со своими профилями и настройками.
+
+- Скачать можно на странице [релизов](https://github.com/oviron/flint-android/releases): pre-release с тегом `canary-<N>`, APK `Flint-<X.Y.Z>-canary.<N>-android-<abi>.apk`.
+- Flint Canary обновляется только до более новых canary-сборок, а стабильный Flint никогда не предлагает canary. Чтобы уйти с canary, удалите Flint Canary.
+- В Android одновременно работает только один VPN: включение одного приложения выключает другое.
+- Хранятся только последние 50 canary-сборок.
+
 ## Сборка из исходников
 
 <details>

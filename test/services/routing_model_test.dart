@@ -1,3 +1,4 @@
+import 'package:flint/common/constant.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/services/routing_model.dart';
@@ -629,6 +630,42 @@ rules:
         back.apps.map((a) => a.packageName),
         isNot(contains('io.github.oviron.flint')),
       );
+    });
+  });
+
+  group('own-package sentinel', () {
+    const y = '''
+tun:
+  exclude-package: [com.a]
+proxy-groups:
+  - {name: PROXY, type: select, proxies: [DIRECT]}
+rules:
+  - MATCH,PROXY
+''';
+
+    tearDown(() => runningPackageName = 'io.github.oviron.flint');
+
+    test('a canary build writes its own package, not the stable one', () {
+      runningPackageName = 'io.github.oviron.flint.canary';
+      final out = RoutingModel.fromYaml(y).copyWith(apps: const []).toYaml(y);
+      expect(ProfileRulesDocument(out).excludedPackages, [
+        'io.github.oviron.flint.canary',
+      ]);
+    });
+
+    test('no Flint build reads back as a user app', () {
+      runningPackageName = 'io.github.oviron.flint.canary';
+      const written = '''
+tun:
+  include-package: [io.github.oviron.flint, io.github.oviron.flint.dev, com.a]
+proxy-groups:
+  - {name: PROXY, type: select, proxies: [DIRECT]}
+rules:
+  - MATCH,PROXY
+''';
+      expect(RoutingModel.fromYaml(written).apps.map((a) => a.packageName), [
+        'com.a',
+      ]);
     });
   });
 
