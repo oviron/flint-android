@@ -1211,5 +1211,8 @@
   "edBNotSavedTitle": "Not saved",
   "edBNodeChangedMeanwhile": "The node changed since it was opened (a subscription update?). Open it again",
   "edBGroupChangedMeanwhile": "The group changed since it was opened (a subscription update?). Open it again",
-  "edBSelectAll": "All"
+  "edBSelectAll": "All",
+  "edBListChangedMeanwhile": "The list changed since it was opened (a subscription update?). Open it again",
+  "edBUndoStep": "Step back",
+  "edBRedoStep": "Redo"
 }

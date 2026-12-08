@@ -613,6 +613,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBHowToPick": MessageLookupByLibrary.simpleMessage("How to pick a node"),
     "edBLinkField": MessageLookupByLibrary.simpleMessage("Link or URL"),
     "edBListByLink": MessageLookupByLibrary.simpleMessage("By link"),
+    "edBListChangedMeanwhile": MessageLookupByLibrary.simpleMessage(
+      "The list changed since it was opened (a subscription update?). Open it again",
+    ),
     "edBListContents": MessageLookupByLibrary.simpleMessage("What\'s inside"),
     "edBListEntries": MessageLookupByLibrary.simpleMessage("Entries"),
     "edBListEntriesHint": MessageLookupByLibrary.simpleMessage("One per line"),
@@ -704,6 +707,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "The profile changed while saving. Open it again and repeat the edit",
     ),
     "edBRealitySubtitle": m42,
+    "edBRedoStep": MessageLookupByLibrary.simpleMessage("Redo"),
     "edBRefreshList": MessageLookupByLibrary.simpleMessage("Update list"),
     "edBRemoveFromGroup": m43,
     "edBResult": MessageLookupByLibrary.simpleMessage("Result"),
@@ -746,6 +750,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBUndoConflict": MessageLookupByLibrary.simpleMessage(
       "Can\'t undo: the profile changed since",
     ),
+    "edBUndoStep": MessageLookupByLibrary.simpleMessage("Step back"),
     "edBUnknownType": MessageLookupByLibrary.simpleMessage(
       "The form doesn\'t know this protocol: edit the rest of its fields in YAML",
     ),

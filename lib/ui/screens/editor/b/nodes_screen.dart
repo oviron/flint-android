@@ -69,7 +69,7 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
       context,
       _repo,
       widget.profileId,
-      change: (m) {
+      change: (m, _) {
         final result = duplicateNode(m, node.name);
         copyName = result?.name;
         return result?.model;

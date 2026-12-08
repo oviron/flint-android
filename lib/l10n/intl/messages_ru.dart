@@ -621,6 +621,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBHowToPick": MessageLookupByLibrary.simpleMessage("Как выбирать узел"),
     "edBLinkField": MessageLookupByLibrary.simpleMessage("Ссылка или URL"),
     "edBListByLink": MessageLookupByLibrary.simpleMessage("По ссылке"),
+    "edBListChangedMeanwhile": MessageLookupByLibrary.simpleMessage(
+      "Список изменился, пока был открыт (обновилась подписка?). Откройте его заново",
+    ),
     "edBListContents": MessageLookupByLibrary.simpleMessage("Что внутри"),
     "edBListEntries": MessageLookupByLibrary.simpleMessage("Записи"),
     "edBListEntriesHint": MessageLookupByLibrary.simpleMessage(
@@ -718,6 +721,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Профиль изменился, пока шло сохранение. Откройте его заново и повторите правку",
     ),
     "edBRealitySubtitle": m42,
+    "edBRedoStep": MessageLookupByLibrary.simpleMessage("Повторить"),
     "edBRefreshList": MessageLookupByLibrary.simpleMessage("Обновить список"),
     "edBRemoveFromGroup": m43,
     "edBResult": MessageLookupByLibrary.simpleMessage("Итог"),
@@ -764,6 +768,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBUndoConflict": MessageLookupByLibrary.simpleMessage(
       "Отменить нельзя: профиль уже изменился",
     ),
+    "edBUndoStep": MessageLookupByLibrary.simpleMessage("Шаг назад"),
     "edBUnknownType": MessageLookupByLibrary.simpleMessage(
       "Форма не знает этот протокол: остальные поля правьте в YAML",
     ),

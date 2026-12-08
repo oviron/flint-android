@@ -1211,5 +1211,8 @@
   "edBNotSavedTitle": "未保存",
   "edBNodeChangedMeanwhile": "打开期间节点已更改（订阅已更新？）。请重新打开",
   "edBGroupChangedMeanwhile": "打开期间分组已更改（订阅已更新？）。请重新打开",
-  "edBSelectAll": "全选"
+  "edBSelectAll": "全选",
+  "edBListChangedMeanwhile": "打开期间列表已更改（订阅已更新？）。请重新打开",
+  "edBUndoStep": "撤销一步",
+  "edBRedoStep": "重做"
 }

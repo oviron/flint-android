@@ -69,4 +69,29 @@ void main() {
     expect(writes, ['new']);
     expect(applies, 1);
   });
+
+  test('a setting the core cannot start is put back and run again', () async {
+    final log = <String>[];
+    final runs = await applyOrRevert(
+      apply: () async {
+        log.add('apply');
+        return false;
+      },
+      revert: () async => log.add('revert'),
+      applyAgain: () async => log.add('apply previous'),
+    );
+    expect(runs, isFalse);
+    expect(log, ['apply', 'revert', 'apply previous']);
+  });
+
+  test('a setting that starts is kept', () async {
+    var reverted = false;
+    final runs = await applyOrRevert(
+      apply: () async => true,
+      revert: () async => reverted = true,
+      applyAgain: () async {},
+    );
+    expect(runs, isTrue);
+    expect(reverted, isFalse);
+  });
 }

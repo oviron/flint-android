@@ -45,3 +45,17 @@ Future<String?> checkedProfileWrite({
   await apply();
   return applyRefused;
 }
+
+/// Applies a stored change; if [apply] reports the profile did not start,
+/// [revert] puts the previous state back and [applyAgain] runs it, so the
+/// VPN keeps going on what worked. True when the change runs.
+Future<bool> applyOrRevert({
+  required Future<bool> Function() apply,
+  required Future<void> Function() revert,
+  required Future<void> Function() applyAgain,
+}) async {
+  if (await apply()) return true;
+  await revert();
+  await applyAgain();
+  return false;
+}

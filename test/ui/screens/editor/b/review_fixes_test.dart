@@ -4,6 +4,7 @@ import 'package:flint/profile_routing/group_spec.dart';
 import 'package:flint/ui/screens/editor/b/profile_edit_repo.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
+import 'package:flint/ui/screens/editor/b/group_form_screen.dart';
 import 'package:flint/ui/screens/editor/b/list_form_screen.dart';
 import 'package:flint/ui/screens/editor/b/node_form_screen.dart';
 import 'package:flint/ui/screens/editor/b/nodes_screen.dart';
@@ -355,5 +356,97 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Такое имя уже есть'), findsOneWidget);
     expect(repo.yaml, contains('lists.example.com/mine.txt'));
+  });
+
+  testWidgets('a group form does not write over a group updated since', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo();
+    await pumpEditorScreen(
+      tester,
+      const GroupFormScreen(profileId: sampleProfileId, groupName: 'qde'),
+      repo: repo,
+    );
+    repo.yaml = repo.yaml.replaceFirst(
+      'proxies: [qde-xhttp], url',
+      'proxies: [qde-xhttp, ru-up], url',
+    );
+    await tester.tap(find.text('Резерв'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Группа изменилась, пока была открыта (обновилась подписка?). '
+        'Откройте её заново',
+      ),
+      findsOneWidget,
+    );
+    expect(repo.yaml, contains('proxies: [qde-xhttp, ru-up], url'));
+  });
+
+  testWidgets('a list form does not write over a list updated since', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo();
+    await pumpEditorScreen(
+      tester,
+      const ListFormScreen(profileId: sampleProfileId, listId: 'ru-blocked'),
+      repo: repo,
+    );
+    repo.yaml = repo.yaml.replaceFirst(
+      'ru-blocked.txt\n',
+      'ru-blocked-v2.txt\n',
+    );
+    await tester.tap(find.text('IP'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Список изменился, пока был открыт (обновилась подписка?). '
+        'Откройте его заново',
+      ),
+      findsOneWidget,
+    );
+    expect(repo.yaml, contains('ru-blocked-v2.txt'));
+  });
+
+  testWidgets(
+    'the exit group cannot be deleted while «Всё остальное» uses it',
+    (tester) async {
+      final repo = FakeProfileEditRepo();
+      await pumpEditorScreen(
+        tester,
+        const GroupFormScreen(profileId: sampleProfileId, groupName: 'VPN'),
+        repo: repo,
+      );
+      await tester.tap(find.byTooltip('Ещё: дублировать, удалить'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Удалить'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Нельзя удалить: на группу ссылается правило 1'),
+        findsOneWidget,
+      );
+      expect(repo.writes, 0);
+    },
+  );
+
+  testWidgets('the YAML menu steps back one edit', (tester) async {
+    final repo = FakeProfileEditRepo();
+    await pumpEditorScreen(
+      tester,
+      const ProfileYamlScreen(profileId: sampleProfileId),
+      repo: repo,
+    );
+    final code = tester.widget<CodeEditor>(find.byType(CodeEditor)).controller!;
+    code.text = 'mode: global\n';
+    await tester.pump();
+    await tester.tap(find.byTooltip('Ещё: копировать, экспорт'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Шаг назад'));
+    await tester.pumpAndSettle();
+    expect(code.text, sampleProfile);
   });
 }

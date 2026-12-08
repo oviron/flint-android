@@ -20,7 +20,7 @@ import 'package:re_editor/re_editor.dart';
 import 'package:re_highlight/languages/yaml.dart';
 import 'package:yaml/yaml.dart';
 
-enum _YamlMenu { copy, export, delete }
+enum _YamlMenu { undo, redo, copy, export, delete }
 
 /// What a YAML save ended with: an error to show over the code, or saved,
 /// and then whether the screen closes (with [result]).
@@ -102,13 +102,16 @@ class _YamlEditorScreenState extends State<YamlEditorScreen> {
     });
   }
 
-  bool _wasDirty = false;
+  (bool, bool, bool) _shown = (false, false, false);
+
+  (bool, bool, bool) get _now =>
+      (_dirty, _controller?.canUndo ?? false, _controller?.canRedo ?? false);
 
   // The editor also notifies selection moves, some while it builds; only a
-  // change of «edited or not» redraws the page.
+  // change of «edited or not» or of the undo history redraws the page.
   void _changed() {
-    if (_dirty == _wasDirty) return;
-    setState(() => _wasDirty = _dirty);
+    if (_now == _shown) return;
+    setState(() => _shown = _now);
   }
 
   @override
@@ -135,7 +138,7 @@ class _YamlEditorScreenState extends State<YamlEditorScreen> {
       _busy = false;
       _error = error;
       if (error == null) _saved = text;
-      _wasDirty = _dirty;
+      _shown = _now;
     });
     if (error != null) return _Outcome.failed;
     showIskraToast(context, AppLocalizations.of(context).edBSaved);
@@ -151,6 +154,10 @@ class _YamlEditorScreenState extends State<YamlEditorScreen> {
 
   Future<void> _onMenu(_YamlMenu item) async {
     switch (item) {
+      case _YamlMenu.undo:
+        _controller?.undo();
+      case _YamlMenu.redo:
+        _controller?.redo();
       case _YamlMenu.copy:
         await Clipboard.setData(ClipboardData(text: _controller?.text ?? ''));
         if (mounted) {
@@ -196,10 +203,24 @@ class _YamlEditorScreenState extends State<YamlEditorScreen> {
             IskraMenuButton<_YamlMenu>(
               tooltip: widget.onExport != null
                   ? l10n.edBYamlMenu
-                  : widget.onDelete != null
-                  ? l10n.actionMore
-                  : l10n.edBCopy,
+                  : _readOnly && widget.onDelete == null
+                  ? l10n.edBCopy
+                  : l10n.actionMore,
               items: [
+                if (!_readOnly) ...[
+                  IskraMenuItem(
+                    value: _YamlMenu.undo,
+                    label: l10n.edBUndoStep,
+                    icon: IskraIcons.undo,
+                    enabled: controller?.canUndo ?? false,
+                  ),
+                  IskraMenuItem(
+                    value: _YamlMenu.redo,
+                    label: l10n.edBRedoStep,
+                    icon: IskraIcons.refresh,
+                    enabled: controller?.canRedo ?? false,
+                  ),
+                ],
                 IskraMenuItem(
                   value: _YamlMenu.copy,
                   label: l10n.edBCopy,

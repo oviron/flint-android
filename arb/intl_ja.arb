@@ -1211,5 +1211,8 @@
   "edBNotSavedTitle": "保存されていません",
   "edBNodeChangedMeanwhile": "開いている間にノードが変更されました（サブスクリプションの更新？）。開き直してください",
   "edBGroupChangedMeanwhile": "開いている間にグループが変更されました（サブスクリプションの更新？）。開き直してください",
-  "edBSelectAll": "すべて"
+  "edBSelectAll": "すべて",
+  "edBListChangedMeanwhile": "開いている間にリストが変更されました（サブスクリプションの更新？）。開き直してください",
+  "edBUndoStep": "1 つ戻す",
+  "edBRedoStep": "やり直す"
 }

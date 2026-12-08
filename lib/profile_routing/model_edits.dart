@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/ingest/normalize.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
@@ -187,10 +188,10 @@ final class OtherUse extends BlockingUse {
   const OtherUse();
 }
 
-/// Why [name] cannot be deleted, or null when it can. The decision is the
-/// model's ([RoutingModel.isReferencedByRule] and
-/// [RoutingModel.isReferencedByProxyChain]); [yaml] only locates the
-/// reference so it can be named.
+/// Why [name] cannot be deleted, or null when it can: a raw rule, a chain
+/// ([RoutingModel.isReferencedByRule], [RoutingModel.isReferencedByProxyChain])
+/// or, for the exit group, any rule of the file that sends traffic to it.
+/// [yaml] locates the reference so it can be named.
 BlockingUse? blockingUse(RoutingModel m, String yaml, String name) {
   if (m.isReferencedByProxyChain(name)) {
     final node = m.servers.firstWhere(
@@ -199,7 +200,10 @@ BlockingUse? blockingUse(RoutingModel m, String yaml, String name) {
     );
     return ChainUse(node.name);
   }
-  if (!m.isReferencedByRule(name)) return null;
+  // Rules «via VPN» name the exit group too, but the model reads them as
+  // VPN, not as the group: for the exit, the file decides.
+  final raw = m.isReferencedByRule(name);
+  if (!raw && name != m.exitGroup) return null;
   final doc = ProfileRulesDocument(yaml);
   final rules = doc.rules;
   for (var i = 0; i < rules.length; i++) {
@@ -214,7 +218,7 @@ BlockingUse? blockingUse(RoutingModel m, String yaml, String name) {
       return ScenarioUse(e.key);
     }
   }
-  return const OtherUse();
+  return raw ? const OtherUse() : null;
 }
 
 /// «.mrs» and «.txt» lists say their format; anything else is YAML.
@@ -380,3 +384,19 @@ String saveListYaml(String yaml, RoutingList list, {String? originalId}) {
   }
   return model.toYaml(base);
 }
+
+/// The group [name] as the file has it, or null.
+Map<String, dynamic>? groupEntry(String yaml, String name) {
+  for (final g in ProfileRulesDocument(yaml).proxyGroups) {
+    if (g.name == name) return g.raw;
+  }
+  return null;
+}
+
+/// The rule list [id] as the file has it, or null.
+Map<String, dynamic>? listEntry(String yaml, String id) =>
+    ProfileRulesDocument(yaml).ruleProviders[id]?.raw;
+
+/// Whether [entry] (read when a form opened) is still what the file has.
+bool sameEntry(Map<String, dynamic>? entry, Map<String, dynamic>? now) =>
+    const DeepCollectionEquality().equals(entry, now);

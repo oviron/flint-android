@@ -524,6 +524,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBHowToPick": MessageLookupByLibrary.simpleMessage("ノードの選び方"),
     "edBLinkField": MessageLookupByLibrary.simpleMessage("リンクまたは URL"),
     "edBListByLink": MessageLookupByLibrary.simpleMessage("リンクから"),
+    "edBListChangedMeanwhile": MessageLookupByLibrary.simpleMessage(
+      "開いている間にリストが変更されました（サブスクリプションの更新？）。開き直してください",
+    ),
     "edBListContents": MessageLookupByLibrary.simpleMessage("中身"),
     "edBListEntries": MessageLookupByLibrary.simpleMessage("エントリ"),
     "edBListEntriesHint": MessageLookupByLibrary.simpleMessage("1 行に 1 つ"),
@@ -607,6 +610,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "保存中にプロファイルが変更されました。開き直して編集をやり直してください",
     ),
     "edBRealitySubtitle": m42,
+    "edBRedoStep": MessageLookupByLibrary.simpleMessage("やり直す"),
     "edBRefreshList": MessageLookupByLibrary.simpleMessage("リストを更新"),
     "edBRemoveFromGroup": m43,
     "edBResult": MessageLookupByLibrary.simpleMessage("結果"),
@@ -645,6 +649,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBUndoConflict": MessageLookupByLibrary.simpleMessage(
       "元に戻せません: その後プロファイルが変更されました",
     ),
+    "edBUndoStep": MessageLookupByLibrary.simpleMessage("1 つ戻す"),
     "edBUnknownType": MessageLookupByLibrary.simpleMessage(
       "フォームはこのプロトコルを扱えません。残りの項目は YAML で編集してください",
     ),

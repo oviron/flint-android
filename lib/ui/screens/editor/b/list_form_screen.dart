@@ -42,6 +42,9 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
   bool _saving = false;
   bool _refreshing = false;
   String? _saveError;
+
+  /// The list as the file had it when the form opened.
+  Map<String, dynamic>? _entry;
   final _errors = <String, String>{};
 
   ProfileEditRepo get _repo => ref.read(profileEditRepoProvider);
@@ -61,8 +64,11 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
   }
 
   Future<void> _load() async {
-    final model = await _repo.readModel(widget.profileId);
+    final yaml = await _repo.readYaml(widget.profileId);
+    final model = RoutingModel.fromYaml(yaml);
     if (!mounted) return;
+    final id = widget.listId;
+    _entry = id == null ? null : listEntry(yaml, id);
     final found = model.lists.where((l) => l.id == widget.listId);
     final list = found.isEmpty ? null : found.first;
     _name.text = list?.name ?? '';
@@ -147,7 +153,14 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
     final originalId = original?.id;
     // Saved onto the profile as it is at write time; a rename is checked
     // against it again.
+    final entry = _entry;
     final result = await _repo.edit(widget.profileId, (current) {
+      // The form holds the whole list: a list a subscription update changed
+      // since it opened is not written over.
+      if (originalId != null &&
+          !sameEntry(entry, listEntry(current, originalId))) {
+        throw EditRefused(l10n.edBListChangedMeanwhile);
+      }
       if (id != originalId &&
           RoutingModel.fromYaml(current).lists.any((l) => l.id == id)) {
         throw EditRefused(l10n.edBErrNameTaken);
@@ -189,7 +202,7 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
       context,
       _repo,
       widget.profileId,
-      change: (current) => current.removeList(original.id),
+      change: (current, _) => current.removeList(original.id),
       message: () => l10n.edBDeleted(original.name),
     );
     if (deleted && mounted) Navigator.of(context).pop();

@@ -7,6 +7,7 @@ import 'package:flint/core/controller.dart';
 import 'package:flint/ingest/pipeline.dart';
 import 'package:flint/database/database.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/profile_routing/checked_write.dart';
 import 'package:flint/profile_routing/override_order.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/providers/providers.dart';
@@ -151,14 +152,16 @@ abstract class ProfileEditRepo {
 }
 
 /// [ProfileEditRepo.edit] over the routing model of the profile.
+/// [check] sees the file first and may throw [EditRefused].
 Future<ProfileEdit> editModel(
   ProfileEditRepo repo,
   int profileId,
-  RoutingModel? Function(RoutingModel model) change,
-) => repo.edit(
-  profileId,
-  (yaml) => change(RoutingModel.fromYaml(yaml))?.toYaml(yaml),
-);
+  RoutingModel? Function(RoutingModel model) change, {
+  void Function(String yaml)? check,
+}) => repo.edit(profileId, (yaml) {
+  check?.call(yaml);
+  return change(RoutingModel.fromYaml(yaml))?.toYaml(yaml);
+});
 
 final profileEditRepoProvider = Provider<ProfileEditRepo>(
   AppProfileEditRepo.new,
@@ -241,14 +244,18 @@ class AppProfileEditRepo extends ProfileEditRepo {
     int profileId,
     Future<void> Function() revert,
   ) async {
-    _ref.invalidate(addedRuleStreamProvider(profileId));
-    if (await appController.applyProfile(keepRunningOnFailure: true)) {
-      return null;
-    }
-    await revert();
-    _ref.invalidate(addedRuleStreamProvider(profileId));
-    await appController.applyProfile(force: true);
-    return appLocalizations.edBApplyRefused;
+    final runs = await applyOrRevert(
+      apply: () {
+        _ref.invalidate(addedRuleStreamProvider(profileId));
+        return appController.applyProfile(keepRunningOnFailure: true);
+      },
+      revert: revert,
+      applyAgain: () {
+        _ref.invalidate(addedRuleStreamProvider(profileId));
+        return appController.applyProfile(force: true);
+      },
+    );
+    return runs ? null : appLocalizations.edBApplyRefused;
   }
 
   @override

@@ -46,6 +46,9 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
   String? _nameError;
   String? _saveError;
 
+  /// The group as the file had it when the form opened.
+  Map<String, dynamic>? _entry;
+
   ProfileEditRepo get _repo => ref.read(profileEditRepoProvider);
 
   @override
@@ -63,8 +66,11 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
   }
 
   Future<void> _load() async {
-    final model = await _repo.readModel(widget.profileId);
+    final yaml = await _repo.readYaml(widget.profileId);
+    final model = RoutingModel.fromYaml(yaml);
     if (!mounted) return;
+    final name = widget.groupName;
+    _entry = name == null ? null : groupEntry(yaml, name);
     final found = model.groups.whereType<SmartGroup>().where(
       (g) => g.name == widget.groupName,
     );
@@ -153,12 +159,24 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
     final group = _build(name);
     // Saved onto the profile as it is at write time, so changes made
     // elsewhere meanwhile are kept; the name is checked against it again.
-    final result = await editModel(_repo, widget.profileId, (current) {
-      if (takenNames(current, except: original).contains(name)) {
-        throw EditRefused(l10n.edBErrNameTaken);
-      }
-      return saveGroup(current, group, original: original);
-    });
+    final entry = _entry;
+    final result = await editModel(
+      _repo,
+      widget.profileId,
+      (current) {
+        if (takenNames(current, except: original).contains(name)) {
+          throw EditRefused(l10n.edBErrNameTaken);
+        }
+        return saveGroup(current, group, original: original);
+      },
+      check: (yaml) {
+        // The form holds the whole group: a group a subscription update
+        // changed since it opened is not written over.
+        if (original != null && !sameEntry(entry, groupEntry(yaml, original))) {
+          throw EditRefused(l10n.edBGroupChangedMeanwhile);
+        }
+      },
+    );
     if (!mounted) return false;
     setState(() {
       _saving = false;
@@ -182,7 +200,7 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
           context,
           repo,
           widget.profileId,
-          change: (m) {
+          change: (m, _) {
             final copy = duplicateGroup(m, name);
             copyName = copy?.name;
             return copy?.model;

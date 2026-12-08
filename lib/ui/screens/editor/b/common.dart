@@ -229,13 +229,16 @@ Future<bool> writeUndoable(
   BuildContext context,
   ProfileEditRepo repo,
   int profileId, {
-  required RoutingModel? Function(RoutingModel model) change,
+  required RoutingModel? Function(RoutingModel model, String yaml) change,
   required String Function() message,
   VoidCallback? onUndone,
 }) async {
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
-  final result = await editModel(repo, profileId, change);
+  final result = await repo.edit(
+    profileId,
+    (yaml) => change(RoutingModel.fromYaml(yaml), yaml)?.toYaml(yaml),
+  );
   if (result.error != null) {
     if (context.mounted) showEditRefusal(context, result);
     return false;
@@ -332,9 +335,8 @@ Future<bool> deleteFromProfile(
     context,
     repo,
     profileId,
-    change: (current) {
-      if (current.isReferencedByRule(name) ||
-          current.isReferencedByProxyChain(name)) {
+    change: (current, file) {
+      if (blockingUse(current, file, name) != null) {
         throw EditRefused(l10n.routingDeleteInUse);
       }
       final after = group

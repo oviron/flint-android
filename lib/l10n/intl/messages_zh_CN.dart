@@ -479,6 +479,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBHowToPick": MessageLookupByLibrary.simpleMessage("如何选择节点"),
     "edBLinkField": MessageLookupByLibrary.simpleMessage("链接或 URL"),
     "edBListByLink": MessageLookupByLibrary.simpleMessage("通过链接"),
+    "edBListChangedMeanwhile": MessageLookupByLibrary.simpleMessage(
+      "打开期间列表已更改（订阅已更新？）。请重新打开",
+    ),
     "edBListContents": MessageLookupByLibrary.simpleMessage("包含内容"),
     "edBListEntries": MessageLookupByLibrary.simpleMessage("条目"),
     "edBListEntriesHint": MessageLookupByLibrary.simpleMessage("每行一个"),
@@ -552,6 +555,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "保存期间配置已更改。请重新打开并重做修改",
     ),
     "edBRealitySubtitle": m42,
+    "edBRedoStep": MessageLookupByLibrary.simpleMessage("重做"),
     "edBRefreshList": MessageLookupByLibrary.simpleMessage("更新列表"),
     "edBRemoveFromGroup": m43,
     "edBResult": MessageLookupByLibrary.simpleMessage("结果"),
@@ -584,6 +588,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBSubscriptionsSection": MessageLookupByLibrary.simpleMessage("来自订阅"),
     "edBTransport": MessageLookupByLibrary.simpleMessage("传输"),
     "edBUndoConflict": MessageLookupByLibrary.simpleMessage("无法撤销：配置之后已被更改"),
+    "edBUndoStep": MessageLookupByLibrary.simpleMessage("撤销一步"),
     "edBUnknownType": MessageLookupByLibrary.simpleMessage(
       "表单不支持该协议：其余字段请在 YAML 中编辑",
     ),

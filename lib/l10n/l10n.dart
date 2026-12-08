@@ -7842,6 +7842,26 @@ class AppLocalizations {
   String get edBSelectAll {
     return Intl.message('All', name: 'edBSelectAll', desc: '', args: []);
   }
+
+  /// `The list changed since it was opened (a subscription update?). Open it again`
+  String get edBListChangedMeanwhile {
+    return Intl.message(
+      'The list changed since it was opened (a subscription update?). Open it again',
+      name: 'edBListChangedMeanwhile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Step back`
+  String get edBUndoStep {
+    return Intl.message('Step back', name: 'edBUndoStep', desc: '', args: []);
+  }
+
+  /// `Redo`
+  String get edBRedoStep {
+    return Intl.message('Redo', name: 'edBRedoStep', desc: '', args: []);
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -301,4 +301,52 @@ sub-rules:
       expect(link, isNot(contains('payload')));
     });
   });
+
+  test('a group switched to a subscription keeps no picked nodes', () {
+    final auto = model.groups[1] as SmartGroup;
+    final toSub = saveGroup(
+      model,
+      auto.copyWith(members: const [], use: ['blanc']),
+      original: 'auto',
+    ).toYaml(_profile);
+    final read = RoutingModel.fromYaml(toSub).groups[1] as SmartGroup;
+    expect(read.members, isEmpty);
+    expect(read.use, ['blanc']);
+    expect(toSub, isNot(contains('proxies: [a, c]')));
+
+    final back = saveGroup(
+      RoutingModel.fromYaml(toSub),
+      read.copyWith(members: const ['a'], use: const []),
+      original: 'auto',
+    ).toYaml(toSub);
+    final again = RoutingModel.fromYaml(back).groups[1] as SmartGroup;
+    expect(again.members, ['a']);
+    expect(again.use, isEmpty);
+  });
+
+  test('the exit group is not deleted while rules send traffic to it', () {
+    // RULE-SET,ru,VPN is read as «via VPN», yet it names the group.
+    expect(model.exitGroup, 'VPN');
+    final use = blockingUse(model, _profile, 'VPN');
+    expect(use, isA<RuleUse>());
+    expect((use! as RuleUse).number, 2);
+  });
+
+  test('a group or list read when a form opened is compared with the file', () {
+    final group = groupEntry(_profile, 'auto');
+    expect(sameEntry(group, groupEntry(_profile, 'auto')), isTrue);
+    final updated = _profile.replaceFirst(
+      'proxies: [a, c], url',
+      'proxies: [c], url',
+    );
+    expect(sameEntry(group, groupEntry(updated, 'auto')), isFalse);
+    final list = listEntry(_profile, 'ru');
+    expect(
+      sameEntry(
+        list,
+        listEntry(_profile.replaceFirst('ru.txt\n', 'ru2.txt\n'), 'ru'),
+      ),
+      isFalse,
+    );
+  });
 }
