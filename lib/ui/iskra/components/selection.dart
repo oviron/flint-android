@@ -284,13 +284,17 @@ class IskraChip extends StatelessWidget {
           if (kind == IskraChipKind.input)
             Semantics(
               button: true,
-              label: AppLocalizations.of(context).delete,
+              label: '${AppLocalizations.of(context).delete} $label',
               excludeSemantics: true,
+              // Excluding the child's semantics drops its tap; give it back.
+              onTap: onRemove,
               child: InkResponse(
                 onTap: onRemove,
-                radius: 20,
-                child: SizedBox.square(
-                  dimension: 40,
+                radius: 24,
+                // 48 dp wide; the chip itself is 40 dp tall.
+                child: SizedBox(
+                  width: IskraSize.touch,
+                  height: 40,
                   child: Center(
                     child: IskraIcon(
                       IskraIcons.close,

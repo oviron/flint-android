@@ -110,7 +110,7 @@ void main() {
         snifferSourceOf(
           enabled: true,
           policy: SnifferPolicy.keepProfile,
-          profileHasSniffer: false,
+          profile: ProfileSniffer.none,
         ),
         SnifferSource.flint,
       );
@@ -121,7 +121,7 @@ void main() {
         snifferSourceOf(
           enabled: true,
           policy: SnifferPolicy.keepProfile,
-          profileHasSniffer: true,
+          profile: ProfileSniffer.on,
         ),
         SnifferSource.profile,
       );
@@ -132,7 +132,7 @@ void main() {
         snifferSourceOf(
           enabled: true,
           policy: SnifferPolicy.replace,
-          profileHasSniffer: true,
+          profile: ProfileSniffer.on,
         ),
         SnifferSource.flintOverProfile,
       );
@@ -143,7 +143,7 @@ void main() {
         snifferSourceOf(
           enabled: false,
           policy: SnifferPolicy.replace,
-          profileHasSniffer: true,
+          profile: ProfileSniffer.on,
         ),
         SnifferSource.profile,
       );
@@ -151,9 +151,32 @@ void main() {
         snifferSourceOf(
           enabled: false,
           policy: SnifferPolicy.keepProfile,
-          profileHasSniffer: false,
+          profile: ProfileSniffer.none,
         ),
         SnifferSource.none,
+      );
+    });
+  });
+
+  group('a profile\'s own sniffer', () {
+    test('is read from its YAML block', () {
+      expect(profileSnifferOf('mode: rule\n'), ProfileSniffer.none);
+      expect(profileSnifferOf('sniffer:\n  enable: true\n'), ProfileSniffer.on);
+      expect(
+        profileSnifferOf('sniffer:\n  enable: false\n'),
+        ProfileSniffer.off,
+      );
+      expect(profileSnifferOf('sniffer:\n  sniff: {}\n'), ProfileSniffer.off);
+    });
+
+    test('switched off there, it is not said to run', () {
+      expect(
+        snifferSourceOf(
+          enabled: true,
+          policy: SnifferPolicy.keepProfile,
+          profile: ProfileSniffer.off,
+        ),
+        SnifferSource.profileOff,
       );
     });
   });

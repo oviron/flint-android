@@ -194,6 +194,7 @@ class TunnelView extends ConsumerWidget {
                   title: l.setRouteAddress,
                   hint: l.setRouteAddressHint,
                   items: tun.routeAddress,
+                  resetTo: defaultTun.routeAddress,
                   addLabel: l.setRouteAddressAdd,
                   fieldLabel: l.setRouteAddressField,
                   onChanged: (items) => ref

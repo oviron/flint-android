@@ -740,7 +740,7 @@
       "port": {}
     }
   },
-  "setPasswordOffText": "システムプロキシがオンの間、ポートはパスワードなしで全アプリに開放されます。",
+  "setPasswordOffText": "現在、コアはパスワードなしでポートへの接続を受け付けています。",
   "setPasswordPending": "最初の接続後に表示されます",
   "setLogin": "ログイン",
   "setCopy": "コピー",
@@ -1356,7 +1356,15 @@
   "setLogSilentDesc": "コアはエラーも記録しません",
   "setCoreNoReleases": "この端末向けの他のバージョンはまだありません。",
   "setPasswordProfile": "プロファイルから",
-  "setPasswordProfileText": "プロファイルがポートのログインを独自に設定しており、コアは Flint のパスワードではなくそれを使います。",
+  "setPasswordProfileText": "プロファイルまたはそのスクリプトがポートのログインを独自に設定しており、コアは Flint のパスワードではなくそれを使います。",
   "setAutoStartDesc": "Flint の更新後も",
-  "setAccentRemove": "この色を削除"
+  "setAccentRemove": "この色を削除",
+  "setSnifferProfileOff": "{profile} ではサイト判別がオフです。Flint はオンにしません",
+  "@setSnifferProfileOff": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "setPasswordUnknown": "接続後",
+  "setPasswordUnknownText": "ポートのログインとパスワードは最初の接続後にわかります。プロファイル、そのスクリプト、または Flint が設定します。"
 }

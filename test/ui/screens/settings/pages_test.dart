@@ -27,6 +27,7 @@ import 'settings_host.dart';
 
 class _FakeGlobalRules extends GlobalRules {
   final List<Rule> initial;
+  final deleted = <int>[];
 
   _FakeGlobalRules(this.initial);
 
@@ -35,6 +36,7 @@ class _FakeGlobalRules extends GlobalRules {
 
   @override
   void delAll(Iterable<int> ruleIds) {
+    deleted.addAll(ruleIds);
     value = [
       for (final r in value)
         if (!ruleIds.contains(r.id)) r,
@@ -283,8 +285,8 @@ void main() {
         const SnifferView(),
         profile: testProfile,
         overrides: {
-          profileHasSnifferProvider: profileHasSnifferProvider.overrideWith(
-            (_) async => true,
+          profileSnifferProvider: profileSnifferProvider.overrideWith(
+            (_) async => ProfileSniffer.on,
           ),
         },
       );
@@ -300,6 +302,25 @@ void main() {
       );
       expect(
         find.textContaining('Flint replaces it', findRichText: true),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a profile that switches it off is not said to run it', (
+      tester,
+    ) async {
+      await pumpSettings(
+        tester,
+        const SnifferView(),
+        profile: testProfile,
+        overrides: {
+          profileSnifferProvider: profileSnifferProvider.overrideWith(
+            (_) async => ProfileSniffer.off,
+          ),
+        },
+      );
+      expect(
+        find.textContaining('Flint leaves it off', findRichText: true),
         findsOneWidget,
       );
     });
@@ -366,24 +387,45 @@ void main() {
       expect(find.text('Add a rule'), findsOneWidget);
     });
 
-    testWidgets('a rule is deleted with undo', (tester) async {
+    testWidgets('undo brings a rule back before anything is deleted', (
+      tester,
+    ) async {
       const rule = Rule(id: 1, value: 'DOMAIN-SUFFIX,bank.example,DIRECT');
+      final fake = _FakeGlobalRules([rule]);
       await pumpSettings(
         tester,
         const GlobalRulesView(),
         overrides: {
-          globalRulesProvider: globalRulesProvider.overrideWith(
-            () => _FakeGlobalRules([rule]),
-          ),
+          globalRulesProvider: globalRulesProvider.overrideWith(() => fake),
         },
       );
       expect(find.text(rule.value), findsOneWidget);
       await tester.tap(find.byTooltip('Delete'));
       await tester.pumpAndSettle();
       expect(find.text(rule.value), findsNothing);
+      // Hidden only: the database keeps it and its profile links.
+      expect(fake.deleted, isEmpty);
       await tester.tap(find.text('Undo'));
       await tester.pumpAndSettle();
       expect(find.text(rule.value), findsOneWidget);
+      expect(fake.deleted, isEmpty);
+    });
+
+    testWidgets('a rule is deleted once undo runs out', (tester) async {
+      const rule = Rule(id: 1, value: 'DOMAIN-SUFFIX,bank.example,DIRECT');
+      final fake = _FakeGlobalRules([rule]);
+      await pumpSettings(
+        tester,
+        const GlobalRulesView(),
+        overrides: {
+          globalRulesProvider: globalRulesProvider.overrideWith(() => fake),
+        },
+      );
+      await tester.tap(find.byTooltip('Delete'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(fake.deleted, [1]);
     });
   });
 

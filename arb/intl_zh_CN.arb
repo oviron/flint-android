@@ -740,7 +740,7 @@
       "port": {}
     }
   },
-  "setPasswordOffText": "系统代理开启时，该端口无需密码即可供所有应用使用。",
+  "setPasswordOffText": "内核当前允许无需密码连接到该端口。",
   "setPasswordPending": "首次连接后显示",
   "setLogin": "用户名",
   "setCopy": "复制",
@@ -1356,7 +1356,15 @@
   "setLogSilentDesc": "内核不记录任何内容，包括错误",
   "setCoreNoReleases": "暂无适用于本机的其他版本。",
   "setPasswordProfile": "来自配置",
-  "setPasswordProfileText": "配置为端口设置了自己的登录信息，内核会使用它们而不是 Flint 的密码。",
+  "setPasswordProfileText": "配置或其脚本为端口设置了自己的登录信息，内核会使用它们而不是 Flint 的密码。",
   "setAutoStartDesc": "Flint 更新后也会连接",
-  "setAccentRemove": "移除此颜色"
+  "setAccentRemove": "移除此颜色",
+  "setSnifferProfileOff": "{profile} 关闭了网站识别，Flint 不会开启它",
+  "@setSnifferProfileOff": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "setPasswordUnknown": "连接后",
+  "setPasswordUnknownText": "端口的用户名和密码在首次连接后才能确定：由配置、其脚本或 Flint 设置。"
 }

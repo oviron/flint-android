@@ -192,6 +192,7 @@ class CoreView extends ConsumerWidget {
                   title: l.setHosts,
                   hint: l.setHostsHint,
                   map: config.hosts,
+                  resetTo: const {},
                   addLabel: l.setHostsAdd,
                   keyLabel: l.setDnsDomainField,
                   valueLabel: l.setHostsValue,

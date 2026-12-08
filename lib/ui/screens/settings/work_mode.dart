@@ -91,22 +91,27 @@ class WorkModeView extends ConsumerWidget {
   Future<void> _showPassword(
     BuildContext context,
     WidgetRef ref,
-    List<String>? profileAuth,
+    List<String>? applied,
   ) async {
     final l = AppLocalizations.of(context);
-    final systemProxy = ref.read(vpnSettingProvider).systemProxy;
     final port = ref.read(patchClashConfigProvider).mixedPort;
-    // What the core uses: the profile's own logins win over Flint's, and
-    // with the system proxy on Flint sets none.
+    // What the core really takes, from the config it last ran: the
+    // profile's or its script's logins, Flint's own, or none.
     final String text;
-    final Widget? content;
-    if (profileAuth != null) {
-      text = l.setPasswordProfileText;
+    Widget? content;
+    if (applied == null) {
+      text = l.setPasswordUnknownText;
+    } else if (applied.isEmpty) {
+      text = l.setPasswordOffText;
+    } else {
+      text = isFlintAuthentication(applied, inboundAuthUser)
+          ? l.setPasswordText(port)
+          : l.setPasswordProfileText;
       content = Column(
         mainAxisSize: MainAxisSize.min,
         spacing: IskraSpace.s2,
         children: [
-          for (final entry in profileAuth)
+          for (final entry in applied)
             _Credentials(
               user: entry.split(':').first,
               password: entry.contains(':')
@@ -115,12 +120,6 @@ class WorkModeView extends ConsumerWidget {
             ),
         ],
       );
-    } else if (systemProxy) {
-      text = l.setPasswordOffText;
-      content = null;
-    } else {
-      text = l.setPasswordText(port);
-      content = const _FlintCredentials();
     }
     await showDialog<void>(
       context: context,
@@ -149,7 +148,7 @@ class WorkModeView extends ConsumerWidget {
       networkSettingProvider.select((s) => s.bypassDomain),
     );
     final ip = ref.watch(localIpProvider);
-    final profileAuth = ref.watch(profileAuthenticationProvider).value;
+    final applied = ref.watch(appliedAuthenticationProvider).value;
     final port = config.mixedPort;
     String portValue(int p) => p == 0 ? l.setOff : '$p';
     return SettingsPage(
@@ -214,13 +213,15 @@ class WorkModeView extends ConsumerWidget {
               title: l.setPassword,
               subtitle: l.setPasswordDesc,
               trailing: IskraTrailing.value(
-                profileAuth != null
-                    ? l.setPasswordProfile
-                    : vpn.systemProxy
+                applied == null
+                    ? l.setPasswordUnknown
+                    : applied.isEmpty
                     ? l.setPasswordNone
-                    : l.setPasswordAuto,
+                    : isFlintAuthentication(applied, inboundAuthUser)
+                    ? l.setPasswordAuto
+                    : l.setPasswordProfile,
               ),
-              onTap: () => _showPassword(context, ref, profileAuth),
+              onTap: () => _showPassword(context, ref, applied),
             ),
             IskraRow(
               title: l.setLan,
@@ -260,6 +261,7 @@ class WorkModeView extends ConsumerWidget {
                   title: l.setBypass,
                   hint: l.setBypassHint,
                   items: bypass,
+                  resetTo: defaultBypassDomain,
                   addLabel: l.setBypassAdd,
                   fieldLabel: l.setBypassField,
                   onChanged: (items) => ref
@@ -272,17 +274,6 @@ class WorkModeView extends ConsumerWidget {
         ),
       ],
     );
-  }
-}
-
-/// Flint's own login for the port, once it has made the password.
-class _FlintCredentials extends ConsumerWidget {
-  const _FlintCredentials();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final password = ref.watch(inboundPasswordProvider).value;
-    return _Credentials(user: inboundAuthUser, password: password ?? '');
   }
 }
 

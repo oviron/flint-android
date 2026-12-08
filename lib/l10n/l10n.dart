@@ -5363,10 +5363,10 @@ class AppLocalizations {
     );
   }
 
-  /// `While the system proxy is on, the port is open to every app without a password.`
+  /// `The core lets anyone onto the port without a password now.`
   String get setPasswordOffText {
     return Intl.message(
-      'While the system proxy is on, the port is open to every app without a password.',
+      'The core lets anyone onto the port without a password now.',
       name: 'setPasswordOffText',
       desc: '',
       args: [],
@@ -9306,10 +9306,10 @@ class AppLocalizations {
     );
   }
 
-  /// `The profile sets its own logins for the port, and the core uses them instead of Flint's password.`
+  /// `The profile or its script sets its own logins for the port, and the core uses them instead of Flint's password.`
   String get setPasswordProfileText {
     return Intl.message(
-      'The profile sets its own logins for the port, and the core uses them instead of Flint\'s password.',
+      'The profile or its script sets its own logins for the port, and the core uses them instead of Flint\'s password.',
       name: 'setPasswordProfileText',
       desc: '',
       args: [],
@@ -9331,6 +9331,36 @@ class AppLocalizations {
     return Intl.message(
       'Remove this colour',
       name: 'setAccentRemove',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{profile} turns site detection off, and Flint leaves it off`
+  String setSnifferProfileOff(Object profile) {
+    return Intl.message(
+      '$profile turns site detection off, and Flint leaves it off',
+      name: 'setSnifferProfileOff',
+      desc: '',
+      args: [profile],
+    );
+  }
+
+  /// `After connecting`
+  String get setPasswordUnknown {
+    return Intl.message(
+      'After connecting',
+      name: 'setPasswordUnknown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The port's login and password are known after the first connection: the profile, its script or Flint sets them.`
+  String get setPasswordUnknownText {
+    return Intl.message(
+      'The port\'s login and password are known after the first connection: the profile, its script or Flint sets them.',
+      name: 'setPasswordUnknownText',
       desc: '',
       args: [],
     );

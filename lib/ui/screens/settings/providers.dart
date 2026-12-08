@@ -15,6 +15,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:permission_handler/permission_handler.dart';
 
+import 'logic.dart';
+
 /// Whether Android leaves Flint out of battery optimisation; null where it
 /// cannot be told (not Android, or not read yet).
 final batteryExemptionProvider = NotifierProvider<BatteryExemption, bool?>(
@@ -80,25 +82,20 @@ final profileRuleCountProvider = FutureProvider.autoDispose.family<int?, int>((
   }
 });
 
-/// Whether the active profile's YAML has its own `sniffer` block; null
-/// without a profile.
-final profileHasSnifferProvider = FutureProvider.autoDispose<bool?>((
+/// The `sniffer:` block of the active profile's YAML; null without a
+/// profile or when the file cannot be read.
+final profileSnifferProvider = FutureProvider.autoDispose<ProfileSniffer?>((
   ref,
 ) async {
   final profile = ref.watch(currentProfileProvider);
   if (profile == null) return null;
   try {
     final path = await appPath.getProfilePath(profile.id.toString());
-    return profileSetsKey(await File(path).readAsString(), 'sniffer');
+    return profileSnifferOf(await File(path).readAsString());
   } catch (_) {
     return null;
   }
 });
-
-/// The password Flint set on its local port, if one was made yet.
-final inboundPasswordProvider = FutureProvider.autoDispose<String?>(
-  (ref) => preferences.getInboundAuth(),
-);
 
 /// Size and age of a downloaded geo database; null when it is missing.
 final geoFileInfoProvider = FutureProvider.autoDispose
@@ -130,18 +127,18 @@ final appVersionProvider = Provider<String>(
   (ref) => globalState.packageInfo.version,
 );
 
-/// The `authentication` the active profile sets for the local port, which
-/// the core uses instead of Flint's; null when it sets none.
-final profileAuthenticationProvider = FutureProvider.autoDispose<List<String>?>(
+/// The logins the core takes on its port, from the config it last ran;
+/// null before the first connection. Refreshed when the port settings or
+/// the profile change.
+final appliedAuthenticationProvider = FutureProvider.autoDispose<List<String>?>(
   (ref) async {
-    final profile = ref.watch(currentProfileProvider);
-    if (profile == null) return null;
+    ref.watch(currentProfileProvider);
+    ref.watch(vpnSettingProvider.select((s) => s.systemProxy));
+    ref.watch(patchClashConfigProvider.select((s) => s.mixedPort));
     try {
-      final auth = (await coreController.getConfig(
-        profile.id,
-      ))['authentication'];
-      if (auth is! Iterable || auth.isEmpty) return null;
-      return [for (final entry in auth) '$entry'];
+      final file = File(await appPath.configFilePath);
+      if (!await file.exists()) return null;
+      return appliedAuthenticationOf(await file.readAsString());
     } catch (_) {
       return null;
     }

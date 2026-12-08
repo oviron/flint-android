@@ -10,6 +10,7 @@ import 'package:flint/providers/network_rules.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/state.dart';
 import 'package:flint/ui/iskra/theme.dart';
+import 'package:flint/ui/screens/settings/logic.dart';
 import 'package:flint/ui/screens/settings/providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -44,13 +45,10 @@ Map<Object, Override> settingsBaseOverrides({
     profileRuleCountProvider(profile.id): profileRuleCountProvider(
       profile.id,
     ).overrideWith((_) async => 36),
-  profileHasSnifferProvider: profileHasSnifferProvider.overrideWith(
-    (_) async => false,
+  profileSnifferProvider: profileSnifferProvider.overrideWith(
+    (_) async => ProfileSniffer.none,
   ),
-  inboundPasswordProvider: inboundPasswordProvider.overrideWith(
-    (_) async => null,
-  ),
-  profileAuthenticationProvider: profileAuthenticationProvider.overrideWith(
+  appliedAuthenticationProvider: appliedAuthenticationProvider.overrideWith(
     (_) async => null,
   ),
   dnsSourceProvider: dnsSourceProvider.overrideWith(

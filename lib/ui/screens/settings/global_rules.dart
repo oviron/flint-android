@@ -10,8 +10,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'widgets.dart';
 
 /// Rules added over every profile; they survive subscription updates.
-class GlobalRulesView extends ConsumerWidget {
+class GlobalRulesView extends ConsumerStatefulWidget {
   const GlobalRulesView({super.key});
+
+  @override
+  ConsumerState<GlobalRulesView> createState() => _GlobalRulesViewState();
+}
+
+class _GlobalRulesViewState extends ConsumerState<GlobalRulesView> {
+  /// Deleted on screen, kept in the database until «Отменить» runs out:
+  /// deleting there also drops the rule's profile exclusions and order,
+  /// which putting it back could not restore.
+  final _pending = <int>{};
 
   Future<void> _edit(WidgetRef ref, [Rule? rule]) async {
     final res = await globalState.showCommonDialog<Rule>(
@@ -21,18 +31,29 @@ class GlobalRulesView extends ConsumerWidget {
   }
 
   void _delete(BuildContext context, WidgetRef ref, Rule rule) {
-    final notifier = ref.read(globalRulesProvider.notifier)..delAll([rule.id]);
-    showUndoSnackBar(
+    final container = ProviderScope.containerOf(context, listen: false);
+    setState(() => _pending.add(rule.id));
+    final toast = showUndoSnackBar(
       context,
       message: AppLocalizations.of(context).setRuleDeleted,
-      onUndo: () => notifier.put(rule),
+      onUndo: () {},
     );
+    toast.closed.then((reason) {
+      if (reason != SnackBarClosedReason.action) {
+        container.read(globalRulesProvider.notifier).delAll([rule.id]);
+      }
+      if (mounted) setState(() => _pending.remove(rule.id));
+    });
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final rules = ref.watch(globalRulesProvider).value ?? const <Rule>[];
+    final all = ref.watch(globalRulesProvider).value ?? const <Rule>[];
+    final rules = [
+      for (final r in all)
+        if (!_pending.contains(r.id)) r,
+    ];
     final notifier = ref.read(globalRulesProvider.notifier);
     return IskraScaffold(
       appBar: IskraAppBar(
@@ -85,7 +106,11 @@ class GlobalRulesView extends ConsumerWidget {
               ),
               buildDefaultDragHandles: false,
               itemCount: rules.length,
-              onReorder: notifier.order,
+              // Indexes of what is shown, mapped onto the stored list.
+              onReorder: (from, to) => notifier.order(
+                all.indexOf(rules[from]),
+                to < rules.length ? all.indexOf(rules[to]) : all.length,
+              ),
               itemBuilder: (_, i) {
                 final rule = rules[i];
                 return Padding(

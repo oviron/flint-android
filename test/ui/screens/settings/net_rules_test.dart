@@ -8,6 +8,7 @@ import 'package:flint/ui/screens/settings/net_rules.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -289,5 +290,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(repo.added.single.conditions, [const ProfileIs(1)]);
     });
+  });
+
+  testWidgets('a condition can be removed by TalkBack', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pump(tester);
+    await tester.tap(find.textContaining('Rule 1 · ', findRichText: true));
+    await tester.pumpAndSettle();
+    final node = tester.getSemantics(find.bySemanticsLabel('Delete Cellular'));
+    expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+    handle.dispose();
   });
 }

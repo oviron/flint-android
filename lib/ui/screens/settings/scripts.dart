@@ -89,14 +89,18 @@ class _ScriptsSettingsViewState extends ConsumerState<ScriptsSettingsView> {
     // The download outlives the page if the person leaves; it works on the
     // container, not on this widget's ref.
     final container = ProviderScope.containerOf(context, listen: false);
-    final url = await script.remoteUrl;
-    if (url == null || url.isEmpty) {
-      _toast(l.setScriptNoUrl, error: true);
-      return;
-    }
     final busy = isUpdatingProvider(script.updatingKey);
+    if (container.read(busy)) return;
+    // Held until the download ends: coming back and tapping again must not
+    // start a second one writing the same file.
+    final hold = container.listen(busy, (_, _) {});
     container.read(busy.notifier).value = true;
     try {
+      final url = await script.remoteUrl;
+      if (url == null || url.isEmpty) {
+        _toast(l.setScriptNoUrl, error: true);
+        return;
+      }
       final content = (await request.getTextResponseForUrl(url)).data;
       if (content == null) {
         _toast(l.setScriptEmptyDownload, error: true);
@@ -117,6 +121,7 @@ class _ScriptsSettingsViewState extends ConsumerState<ScriptsSettingsView> {
       _toast('$e', error: true);
     } finally {
       container.read(busy.notifier).value = false;
+      hold.close();
     }
   }
 

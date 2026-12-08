@@ -384,7 +384,7 @@ enum RestoreStrategy { compatible, override }
 
 enum Language { yaml, javaScript, json }
 
-enum ScrollPositionCacheKey { tools, profiles, proxiesList, proxiesTabList }
+enum ScrollPositionCacheKey { profiles, proxiesList, proxiesTabList }
 
 enum QueryTag { proxies, access }
 

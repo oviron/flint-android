@@ -1,7 +1,9 @@
 // Pure rules behind the settings screens, kept apart so they are tested
 // without widgets.
 
+import 'package:flint/common/task.dart';
 import 'package:flint/models/clash_config.dart';
+import 'package:yaml/yaml.dart';
 
 /// mihomo keeps several values of a map entry in one comma-separated
 /// string; this trims them and drops the empty ones.
@@ -111,15 +113,36 @@ Sniffer toggleSniffProtocol(Sniffer sniffer, String protocol, bool on) {
   return sniffer.copyWith(sniff: sniff);
 }
 
+/// The `sniffer:` block of a profile YAML: absent, on, or written but off.
+enum ProfileSniffer { none, on, off }
+
+/// Reads [ProfileSniffer] from a profile. mihomo leaves the sniffer off
+/// unless the block says `enable: true`.
+ProfileSniffer profileSnifferOf(String yaml) {
+  if (!profileSetsKey(yaml, 'sniffer')) return ProfileSniffer.none;
+  try {
+    final doc = loadYaml(yaml);
+    final block = doc is YamlMap ? doc['sniffer'] : null;
+    return block is YamlMap && block['enable'] == true
+        ? ProfileSniffer.on
+        : ProfileSniffer.off;
+  } on YamlException {
+    // Only the core could read it; the block is there, assume it counts.
+    return ProfileSniffer.on;
+  }
+}
+
 /// What runs as the sniffer of the active profile, given Flint's setting
-/// and whether the profile YAML has a `sniffer` block. Mirrors the patch in
-/// `makeRealProfileTask`.
+/// and the profile's own block. Mirrors the patch in `makeRealProfileTask`.
 enum SnifferSource {
   /// The profile has none; Flint's setting runs.
   flint,
 
-  /// The profile has its own and keeps it.
+  /// The profile has its own, switched on, and keeps it.
   profile,
+
+  /// The profile has its own, switched off, and keeps it: none runs.
+  profileOff,
 
   /// The profile has its own and Flint replaces it.
   flintOverProfile,
@@ -131,15 +154,17 @@ enum SnifferSource {
 SnifferSource snifferSourceOf({
   required bool enabled,
   required SnifferPolicy policy,
-  required bool profileHasSniffer,
+  required ProfileSniffer profile,
 }) {
-  if (!profileHasSniffer) {
+  if (profile == ProfileSniffer.none) {
     return enabled ? SnifferSource.flint : SnifferSource.none;
   }
   if (enabled && policy == SnifferPolicy.replace) {
     return SnifferSource.flintOverProfile;
   }
-  return SnifferSource.profile;
+  return profile == ProfileSniffer.on
+      ? SnifferSource.profile
+      : SnifferSource.profileOff;
 }
 
 /// The part of geo database addresses they share, e.g.
@@ -185,3 +210,21 @@ class TapStreak {
     return true;
   }
 }
+
+/// The logins the core takes on its local port, read from the config it
+/// was last given (after the override script and Flint's own password).
+/// Empty when the port asks for none.
+List<String> appliedAuthenticationOf(String yaml) {
+  try {
+    final doc = loadYaml(yaml);
+    final auth = doc is YamlMap ? doc['authentication'] : null;
+    if (auth is! YamlList) return const [];
+    return [for (final entry in auth) '$entry'];
+  } on YamlException {
+    return const [];
+  }
+}
+
+/// Whether [auth] is only the login Flint makes for itself.
+bool isFlintAuthentication(List<String> auth, String flintUser) =>
+    auth.isNotEmpty && auth.every((e) => e.startsWith('$flintUser:'));

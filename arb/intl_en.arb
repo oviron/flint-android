@@ -740,7 +740,7 @@
       "port": {}
     }
   },
-  "setPasswordOffText": "While the system proxy is on, the port is open to every app without a password.",
+  "setPasswordOffText": "The core lets anyone onto the port without a password now.",
   "setPasswordPending": "Appears after the first connection",
   "setLogin": "Login",
   "setCopy": "Copy",
@@ -1356,7 +1356,15 @@
   "setLogSilentDesc": "The core stays silent, even about errors",
   "setCoreNoReleases": "No other versions for this phone yet.",
   "setPasswordProfile": "From the profile",
-  "setPasswordProfileText": "The profile sets its own logins for the port, and the core uses them instead of Flint's password.",
+  "setPasswordProfileText": "The profile or its script sets its own logins for the port, and the core uses them instead of Flint's password.",
   "setAutoStartDesc": "And after Flint updates",
-  "setAccentRemove": "Remove this colour"
+  "setAccentRemove": "Remove this colour",
+  "setSnifferProfileOff": "{profile} turns site detection off, and Flint leaves it off",
+  "@setSnifferProfileOff": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "setPasswordUnknown": "After connecting",
+  "setPasswordUnknownText": "The port's login and password are known after the first connection: the profile, its script or Flint sets them."
 }

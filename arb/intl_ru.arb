@@ -740,7 +740,7 @@
       "port": {}
     }
   },
-  "setPasswordOffText": "Пока включён системный прокси, порт открыт всем приложениям без пароля.",
+  "setPasswordOffText": "Ядро сейчас пускает на порт без пароля.",
   "setPasswordPending": "Появится после первого подключения",
   "setLogin": "Логин",
   "setCopy": "Скопировать",
@@ -1356,7 +1356,15 @@
   "setLogSilentDesc": "Ядро молчит, даже об ошибках",
   "setCoreNoReleases": "Других версий для этого телефона пока нет.",
   "setPasswordProfile": "Из профиля",
-  "setPasswordProfileText": "Профиль задаёт свои логины и пароли для порта, и ядро берёт их, а не пароль Flint.",
+  "setPasswordProfileText": "Профиль или его скрипт задаёт свои логины для порта, и ядро берёт их, а не пароль Flint.",
   "setAutoStartDesc": "И после обновления Flint",
-  "setAccentRemove": "Убрать этот цвет"
+  "setAccentRemove": "Убрать этот цвет",
+  "setSnifferProfileOff": "В {profile} распознавание выключено — Flint его не включает",
+  "@setSnifferProfileOff": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "setPasswordUnknown": "После подключения",
+  "setPasswordUnknownText": "Логин и пароль порта станут известны после первого подключения: их задаёт профиль, его скрипт или сам Flint."
 }

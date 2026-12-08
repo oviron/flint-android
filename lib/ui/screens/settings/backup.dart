@@ -110,6 +110,8 @@ class _BackupViewState extends ConsumerState<BackupView> {
   Future<String?> _passphraseIfEncrypted() async {
     final format = await detectBackupFormat(await appPath.backupFilePath);
     if (!format.encrypted) return '';
+    // The page may be gone by now: no context to ask on, so no restore.
+    if (!mounted) return null;
     return _passphrase(confirm: false);
   }
 
@@ -138,6 +140,8 @@ class _BackupViewState extends ConsumerState<BackupView> {
   }
 
   Future<void> _backupToDav(DAVClient client) async {
+    // Read before the first await: the page may be gone after it.
+    final l = _l;
     final passphrase = await _passphrase(confirm: true);
     if (passphrase == null || passphrase.isEmpty) return;
     final ok = await _run(() async {
@@ -150,28 +154,32 @@ class _BackupViewState extends ConsumerState<BackupView> {
       } finally {
         await File(encrypted).safeDelete();
       }
-    }, _l.setBackupMake);
-    if (ok == true) _done(_l.setBackupDone);
+    }, l.setBackupMake);
+    if (ok == true) _done(l.setBackupDone);
   }
 
   Future<void> _restoreFromDav(DAVClient client) async {
+    // Read before the first await: the page may be gone after it.
+    final l = _l;
     final option = await _askWhat();
     if (option == null) return;
     final downloaded = await _run(() async {
       await client.restore();
       return true;
-    }, _l.setWebdavRestore);
+    }, l.setWebdavRestore);
     if (downloaded != true) return;
     final passphrase = await _passphraseIfEncrypted();
     if (passphrase == null) return;
     final ok = await _run(() async {
       await _decryptAndRestore(option, passphrase);
       return true;
-    }, _l.setWebdavRestore);
-    if (ok == true) _done(_l.setRestoreDone);
+    }, l.setWebdavRestore);
+    if (ok == true) _done(l.setRestoreDone);
   }
 
   Future<void> _backupToFile() async {
+    // Read before the first await: the page may be gone after it.
+    final l = _l;
     final ok = await _run(() async {
       final path = await appController.backup();
       if (path.isEmpty) return false;
@@ -180,11 +188,13 @@ class _BackupViewState extends ConsumerState<BackupView> {
         path,
       );
       return saved != null;
-    }, _l.setBackupMake);
-    if (ok == true) _done(_l.setBackupDone);
+    }, l.setBackupMake);
+    if (ok == true) _done(l.setBackupDone);
   }
 
   Future<void> _restoreFromFile() async {
+    // Read before the first await: the page may be gone after it.
+    final l = _l;
     final option = await _askWhat();
     if (option == null) return;
     final file = await picker.pickerFile(withData: false);
@@ -196,8 +206,8 @@ class _BackupViewState extends ConsumerState<BackupView> {
     final ok = await _run(() async {
       await _decryptAndRestore(option, passphrase);
       return true;
-    }, _l.setBackupRestoreFile);
-    if (ok == true) _done(_l.setRestoreDone);
+    }, l.setBackupRestoreFile);
+    if (ok == true) _done(l.setRestoreDone);
   }
 
   Future<void> _transfer(String sibling) async {

@@ -57,6 +57,9 @@ Future<List<String>> updateGeoDatabases(
     items.map((item) async {
       final key = isUpdatingProvider(item.updatingKey);
       if (container.read(key)) return;
+      // Held until the download ends, so the busy mark outlives the page
+      // and a second tap after coming back does not start it again.
+      final hold = container.listen(key, (_, _) {});
       container.read(key.notifier).value = true;
       try {
         final message = await fetch(item);
@@ -69,6 +72,7 @@ Future<List<String>> updateGeoDatabases(
         errors.add('${item.label}: $e');
       } finally {
         container.read(key.notifier).value = false;
+        hold.close();
         container.invalidate(geoFileInfoProvider(item.fileName));
       }
     }),

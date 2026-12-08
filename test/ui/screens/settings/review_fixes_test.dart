@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/library/model.dart';
@@ -7,10 +9,13 @@ import 'package:flint/ui/screens/settings/appearance.dart';
 import 'package:flint/ui/screens/settings/core_version.dart';
 import 'package:flint/ui/screens/settings/geodata.dart';
 import 'package:flint/ui/screens/settings/logging.dart';
+import 'package:flint/ui/screens/settings/logic.dart';
+import 'package:flint/ui/screens/settings/widgets.dart';
 import 'package:flint/ui/screens/settings/providers.dart';
 import 'package:flint/ui/screens/settings/settings_view.dart';
 import 'package:flint/ui/screens/settings/work_mode.dart';
 import 'package:flint/views/logs.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -92,7 +97,7 @@ void main() {
         tester,
         const WorkModeView(),
         overrides: {
-          profileAuthenticationProvider: profileAuthenticationProvider
+          appliedAuthenticationProvider: appliedAuthenticationProvider
               .overrideWith((_) async => ['alice:s3cret']),
         },
       );
@@ -182,5 +187,117 @@ void main() {
     expect(theme.primaryColors, defaultPrimaryColors);
     expect(theme.primaryColor, defaultPrimaryColor);
     expect(find.text('Remove this colour'), findsNothing);
+  });
+
+  group('round 2', () {
+    test('the port logins are read from the config the core ran', () {
+      expect(appliedAuthenticationOf('authentication:\n  - "alice:s3cret"\n'), [
+        'alice:s3cret',
+      ]);
+      expect(appliedAuthenticationOf('mixed-port: 7890\n'), isEmpty);
+      expect(isFlintAuthentication(['fl-clash:x'], 'fl-clash'), isTrue);
+      expect(
+        isFlintAuthentication(['fl-clash:x', 'bob:y'], 'fl-clash'),
+        isFalse,
+      );
+    });
+
+    testWidgets('before the first connection the logins are not guessed', (
+      tester,
+    ) async {
+      await pumpSettings(tester, const WorkModeView());
+      expect(find.text('After connecting'), findsOneWidget);
+    });
+
+    testWidgets('Flint\'s own login reads as set', (tester) async {
+      await pumpSettings(
+        tester,
+        const WorkModeView(),
+        overrides: {
+          appliedAuthenticationProvider: appliedAuthenticationProvider
+              .overrideWith((_) async => ['fl-clash:abc']),
+        },
+      );
+      expect(find.text('Set'), findsOneWidget);
+    });
+
+    test('a download in flight is not started twice', () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final gate = Completer<String>();
+      var calls = 0;
+      Future<String> slow(GeoItem _) {
+        calls++;
+        return gate.future;
+      }
+
+      final first = updateGeoDatabases(container, [
+        geoItems.first,
+      ], fetch: slow);
+      // Time for an unwatched auto-dispose provider to go away.
+      await Future<void>.delayed(Duration.zero);
+      await container.pump();
+      await updateGeoDatabases(container, [geoItems.first], fetch: slow);
+      expect(calls, 1);
+      gate.complete('');
+      await first;
+      expect(
+        container.read(isUpdatingProvider(geoItems.first.updatingKey)),
+        isFalse,
+      );
+    });
+
+    testWidgets('a nested list brings back its default', (tester) async {
+      final writes = <List<String>>[];
+      await pumpSettings(
+        tester,
+        SetListEditorPage(
+          title: 'list',
+          items: const ['mine'],
+          onChanged: writes.add,
+          addLabel: 'Add',
+          fieldLabel: 'Value',
+          resetTo: const ['default'],
+        ),
+      );
+      await tester.tap(find.byTooltip('More'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reset').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reset').last);
+      await tester.pumpAndSettle();
+      expect(writes.last, ['default']);
+      expect(find.text('default'), findsOneWidget);
+    });
+
+    testWidgets('hosts keep several values and lose only the removed one', (
+      tester,
+    ) async {
+      final writes = <Map<String, String>>[];
+      await pumpSettings(
+        tester,
+        SetMapEditorPage(
+          title: 'hosts',
+          map: const {'a.example': '1.1.1.1'},
+          onChanged: writes.add,
+          addLabel: 'Add',
+          keyLabel: 'Key',
+          valueLabel: 'Value',
+        ),
+      );
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).at(0), 'b.example');
+      await tester.enterText(find.byType(TextField).at(1), '2.2.2.2, 3.3.3.3');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(writes.last, {
+        'a.example': '1.1.1.1',
+        'b.example': '2.2.2.2,3.3.3.3',
+      });
+      await tester.tap(find.byTooltip('Remove').first);
+      await tester.pumpAndSettle();
+      expect(writes.last, {'b.example': '2.2.2.2,3.3.3.3'});
+    });
   });
 }

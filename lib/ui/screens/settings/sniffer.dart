@@ -71,7 +71,7 @@ class SnifferView extends ConsumerWidget {
     );
     final sniffer = settings.config;
     final profile = ref.watch(currentProfileProvider);
-    final profileHas = ref.watch(profileHasSnifferProvider).value;
+    final profileSniffer = ref.watch(profileSnifferProvider).value;
     return SettingsPage(
       title: l.setSniffer,
       onReset: () => resetSniffer(ref),
@@ -90,7 +90,7 @@ class SnifferView extends ConsumerWidget {
             ),
           ],
         ),
-        if (profile != null && profileHas != null) ...[
+        if (profile != null && profileSniffer != null) ...[
           const SizedBox(height: IskraSpace.s3),
           ReasonLine(
             icon: IskraIcons.info,
@@ -99,7 +99,7 @@ class SnifferView extends ConsumerWidget {
               snifferSourceOf(
                 enabled: sniffer.enable,
                 policy: settings.policy,
-                profileHasSniffer: profileHas,
+                profile: profileSniffer,
               ),
               profile.realLabel,
             ),
@@ -166,6 +166,7 @@ String snifferSourceText(
 ) => switch (source) {
   SnifferSource.flint => l.setSnifferFromFlint(profile),
   SnifferSource.profile => l.setSnifferFromProfile(profile),
+  SnifferSource.profileOff => l.setSnifferProfileOff(profile),
   SnifferSource.flintOverProfile => l.setSnifferOverProfile(profile),
   SnifferSource.none => l.setSnifferNone(profile),
 };
@@ -249,12 +250,22 @@ class _ProtocolRow extends StatelessWidget {
           color: t.line,
           margin: const EdgeInsets.only(right: 12),
         ),
-        Padding(
-          padding: const EdgeInsets.only(right: 16),
-          child: IskraSwitch(
-            value: config != null,
-            onChanged: onToggle,
-            semanticLabel: protocol,
+        // A 48 dp target around the 32 dp switch.
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => onToggle(config == null),
+          child: Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: SizedBox(
+              height: IskraSize.touch,
+              child: Center(
+                child: IskraSwitch(
+                  value: config != null,
+                  onChanged: onToggle,
+                  semanticLabel: protocol,
+                ),
+              ),
+            ),
           ),
         ),
       ],
@@ -291,6 +302,7 @@ class SnifferMoreView extends ConsumerWidget {
       List<String> items,
       String addLabel,
       String fieldLabel,
+      List<String> reset,
       Sniffer Function(Sniffer current, List<String> value) apply,
     ) => IskraRow(
       title: title,
@@ -304,6 +316,7 @@ class SnifferMoreView extends ConsumerWidget {
           items: items,
           addLabel: addLabel,
           fieldLabel: fieldLabel,
+          resetTo: reset,
           // The current config, not the one this page was built with.
           onChanged: (v) => _updateConfig(ref, (cur) => apply(cur, v)),
         ),
@@ -345,6 +358,7 @@ class SnifferMoreView extends ConsumerWidget {
               s.skipDomain,
               l.setSnifferSkipDomainAdd,
               l.setDnsDomainField,
+              const Sniffer().skipDomain,
               (cur, v) => cur.copyWith(skipDomain: v),
             ),
             list(
@@ -353,6 +367,7 @@ class SnifferMoreView extends ConsumerWidget {
               s.skipDstAddress,
               l.setSnifferSkipDstAdd,
               l.setRouteAddressField,
+              const Sniffer().skipDstAddress,
               (cur, v) => cur.copyWith(skipDstAddress: v),
             ),
           ],

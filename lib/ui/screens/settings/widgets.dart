@@ -433,6 +433,9 @@ class SetListEditorPage extends StatefulWidget {
   /// A short type under a value, e.g. «DoH».
   final String? Function(String value)? tagOf;
 
+  /// The default list; set, ⋮ «Сбросить» brings it back.
+  final List<String>? resetTo;
+
   const SetListEditorPage({
     super.key,
     required this.title,
@@ -442,6 +445,7 @@ class SetListEditorPage extends StatefulWidget {
     required this.addLabel,
     required this.fieldLabel,
     this.tagOf,
+    this.resetTo,
   });
 
   @override
@@ -458,8 +462,10 @@ class _SetListEditorPageState extends State<SetListEditorPage> {
 
   @override
   Widget build(BuildContext context) {
+    final resetTo = widget.resetTo;
     return SettingsPage(
       title: widget.title,
+      onReset: resetTo == null ? null : () => _set([...resetTo]),
       children: [
         if (widget.hint != null)
           SetHint(
@@ -489,6 +495,9 @@ class SetMapEditorPage extends StatefulWidget {
   final String keyLabel;
   final String valueLabel;
 
+  /// The default map; set, ⋮ «Сбросить» brings it back.
+  final Map<String, String>? resetTo;
+
   const SetMapEditorPage({
     super.key,
     required this.title,
@@ -498,6 +507,7 @@ class SetMapEditorPage extends StatefulWidget {
     required this.addLabel,
     required this.keyLabel,
     required this.valueLabel,
+    this.resetTo,
   });
 
   @override
@@ -545,8 +555,10 @@ class _SetMapEditorPageState extends State<SetMapEditorPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final resetTo = widget.resetTo;
     return SettingsPage(
       title: widget.title,
+      onReset: resetTo == null ? null : () => _set({...resetTo}),
       children: [
         if (widget.hint != null)
           SetHint(
