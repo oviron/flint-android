@@ -225,11 +225,14 @@ Future<Map<String, dynamic>> _makeRealProfileTask(
   final isEnableDns = dnsConfig['enable'] == true;
   const systemDns = 'system://';
   if (overrideDns || !isEnableDns) {
+    // An emptied server list never reaches the core, which refuses it: a
+    // partial override keeps the profile's list, a full one Flint's default.
+    final ownDns = realPatchConfig.dns;
+    final emptyLists = emptyDnsServerKeys(ownDns);
+    final filled = ownDns.withServersFilled();
     final dns = switch (!isEnableDns) {
-      true => realPatchConfig.dns.copyWith(
-        nameserver: [...realPatchConfig.dns.nameserver, systemDns],
-      ),
-      false => realPatchConfig.dns,
+      true => filled.copyWith(nameserver: [...filled.nameserver, systemDns]),
+      false => filled,
     };
     final appDns = dns.toJson()
       ..['nameserver-policy'] = {
@@ -245,6 +248,7 @@ Future<Map<String, dynamic>> _makeRealProfileTask(
       dnsConfig = rawConfig['dns'] = appDns;
     } else {
       for (final key in keys) {
+        if (emptyLists.contains(key)) continue;
         if (appDns.containsKey(key)) dnsConfig[key] = appDns[key];
       }
     }

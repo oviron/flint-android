@@ -21,10 +21,7 @@ bool dnsComplete({
   required Set<String> keys,
 }) {
   if (!overrideDns || !dns.enable) return true;
-  bool filled(String key, List<String> list) =>
-      !keys.contains(key) || list.isNotEmpty;
-  return filled('nameserver', dns.nameserver) &&
-      filled('default-nameserver', dns.defaultNameserver);
+  return !emptyDnsServerKeys(dns).any(keys.contains);
 }
 
 final coldConfigInputsProvider = Provider<ColdConfigInputs>((ref) {

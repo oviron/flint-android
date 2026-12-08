@@ -326,6 +326,22 @@ abstract class Dns with _$Dns {
 
 final Set<String> allDnsKeys = Set.unmodifiable(defaultDns.toJson().keys);
 
+/// The server lists of [dns] the core cannot run with empty.
+Set<String> emptyDnsServerKeys(Dns dns) => {
+  if (dns.nameserver.isEmpty) 'nameserver',
+  if (dns.defaultNameserver.isEmpty) 'default-nameserver',
+};
+
+extension DnsServersExt on Dns {
+  /// This DNS with an emptied server list put back to the default one.
+  Dns withServersFilled() => copyWith(
+    nameserver: nameserver.isEmpty ? defaultDns.nameserver : nameserver,
+    defaultNameserver: defaultNameserver.isEmpty
+        ? defaultDns.defaultNameserver
+        : defaultNameserver,
+  );
+}
+
 const _dnsOverrideKeysJson = 'dns-override-keys';
 
 // Saved before the key set existed: the override then replaced the whole block.

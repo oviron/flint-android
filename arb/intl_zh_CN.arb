@@ -1393,5 +1393,6 @@
     }
   },
   "setSnifferScriptNote": "配置的覆写脚本可能会改变这一点。",
-  "setDnsServersEmpty": "至少需要一个服务器：列表为空时，Flint 不会应用 DNS 更改。"
+  "setDnsServersEmpty": "至少需要一个服务器：列表为空时，使用配置中的或默认的服务器。",
+  "setDnsServersEmptyWarning": "服务器列表为空，正在改用配置中的或默认的服务器。请在此处或“更多”中添加服务器。"
 }

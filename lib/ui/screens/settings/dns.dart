@@ -1,6 +1,7 @@
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/providers/cold_config.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flutter/material.dart';
@@ -90,6 +91,14 @@ class DnsView extends ConsumerWidget {
           // It applies to the profile's DNS too, so it is not folded away.
           IskraCardList(children: [_AppendSystemRow(value: appendSystem)]),
         ] else ...[
+          if (!dnsComplete(overrideDns: true, dns: dns, keys: keys)) ...[
+            const SizedBox(height: IskraSpace.s3),
+            ReasonLine(
+              icon: IskraIcons.warning,
+              tone: IskraTone.warn,
+              text: l.setDnsServersEmptyWarning,
+            ),
+          ],
           SectionHeader(l.setSectionDnsMode),
           IskraSegmented<DnsMode>(
             segments: [

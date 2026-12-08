@@ -1376,7 +1376,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "setDnsServerField": MessageLookupByLibrary.simpleMessage("Server address"),
     "setDnsServersEmpty": MessageLookupByLibrary.simpleMessage(
-      "At least one server is needed: while the list is empty, Flint does not apply DNS changes.",
+      "At least one server is needed: while the list is empty, the profile\'s or the default servers are used.",
+    ),
+    "setDnsServersEmptyWarning": MessageLookupByLibrary.simpleMessage(
+      "A server list is empty, so the profile\'s or the default servers are used instead. Add a server here or under «More».",
     ),
     "setDnsSystem": MessageLookupByLibrary.simpleMessage("System"),
     "setDnsUseHosts": MessageLookupByLibrary.simpleMessage("Own hosts"),

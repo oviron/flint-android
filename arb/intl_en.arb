@@ -1393,5 +1393,6 @@
     }
   },
   "setSnifferScriptNote": "The profile's override script may change this.",
-  "setDnsServersEmpty": "At least one server is needed: while the list is empty, Flint does not apply DNS changes."
+  "setDnsServersEmpty": "At least one server is needed: while the list is empty, the profile's or the default servers are used.",
+  "setDnsServersEmptyWarning": "A server list is empty, so the profile's or the default servers are used instead. Add a server here or under «More»."
 }

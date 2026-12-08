@@ -1442,7 +1442,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "setDnsServerField": MessageLookupByLibrary.simpleMessage("Адрес сервера"),
     "setDnsServersEmpty": MessageLookupByLibrary.simpleMessage(
-      "Нужен хотя бы один сервер: пока список пуст, Flint не применяет изменения DNS.",
+      "Нужен хотя бы один сервер: пока список пуст, работают серверы профиля или стандартные.",
+    ),
+    "setDnsServersEmptyWarning": MessageLookupByLibrary.simpleMessage(
+      "Список серверов пуст — вместо него работают серверы профиля или стандартные. Добавьте сервер в «Дополнительно» или здесь.",
     ),
     "setDnsSystem": MessageLookupByLibrary.simpleMessage("Системный"),
     "setDnsUseHosts": MessageLookupByLibrary.simpleMessage("Свои hosts"),

@@ -1032,7 +1032,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "setDnsServerField": MessageLookupByLibrary.simpleMessage("服务器地址"),
     "setDnsServersEmpty": MessageLookupByLibrary.simpleMessage(
-      "至少需要一个服务器：列表为空时，Flint 不会应用 DNS 更改。",
+      "至少需要一个服务器：列表为空时，使用配置中的或默认的服务器。",
+    ),
+    "setDnsServersEmptyWarning": MessageLookupByLibrary.simpleMessage(
+      "服务器列表为空，正在改用配置中的或默认的服务器。请在此处或“更多”中添加服务器。",
     ),
     "setDnsSystem": MessageLookupByLibrary.simpleMessage("系统"),
     "setDnsUseHosts": MessageLookupByLibrary.simpleMessage("自定义 hosts"),

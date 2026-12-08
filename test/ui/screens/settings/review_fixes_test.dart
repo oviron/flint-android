@@ -15,6 +15,7 @@ import 'package:flint/ui/screens/settings/appearance.dart';
 import 'package:flint/ui/screens/settings/backup.dart';
 import 'package:flint/ui/screens/settings/providers.dart';
 import 'package:flint/ui/screens/settings/core_version.dart';
+import 'package:flint/ui/screens/settings/dns.dart';
 import 'package:flint/ui/screens/settings/geodata.dart';
 import 'package:flint/ui/screens/settings/logging.dart';
 import 'package:flint/ui/screens/settings/logic.dart';
@@ -789,5 +790,34 @@ void main() {
       await c.pump();
       expect(applies, 1);
     });
+  });
+
+  testWidgets('an emptied server list is flagged on the DNS page', (
+    tester,
+  ) async {
+    final container = await pumpSettings(tester, const DnsView());
+    container.read(overrideDnsProvider.notifier).value = true;
+    container
+        .read(patchClashConfigProvider.notifier)
+        .update((s) => s.withDns(s.dns.copyWith(nameserver: const [])));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('A server list is empty', findRichText: true),
+      findsOneWidget,
+    );
+    // Toggling something else afterwards still builds with servers.
+    container
+        .read(patchClashConfigProvider.notifier)
+        .update((s) => s.withDns(s.dns.copyWith(preferH3: true)));
+    final keys = container.read(patchClashConfigProvider).dnsOverrideKeys;
+    expect(keys, containsAll(['nameserver', 'prefer-h3']));
+    expect(
+      container
+          .read(patchClashConfigProvider)
+          .dns
+          .withServersFilled()
+          .nameserver,
+      defaultDns.nameserver,
+    );
   });
 }

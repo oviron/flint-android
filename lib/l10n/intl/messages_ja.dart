@@ -1140,7 +1140,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "setDnsServerField": MessageLookupByLibrary.simpleMessage("サーバーアドレス"),
     "setDnsServersEmpty": MessageLookupByLibrary.simpleMessage(
-      "サーバーが 1 つ以上必要です。リストが空の間、Flint は DNS の変更を適用しません。",
+      "サーバーが 1 つ以上必要です。リストが空の間は、プロファイルまたは既定のサーバーを使います。",
+    ),
+    "setDnsServersEmptyWarning": MessageLookupByLibrary.simpleMessage(
+      "サーバーリストが空のため、代わりにプロファイルまたは既定のサーバーを使っています。ここか「その他」でサーバーを追加してください。",
     ),
     "setDnsSystem": MessageLookupByLibrary.simpleMessage("システム"),
     "setDnsUseHosts": MessageLookupByLibrary.simpleMessage("独自の hosts"),

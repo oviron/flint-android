@@ -9425,11 +9425,21 @@ class AppLocalizations {
     );
   }
 
-  /// `At least one server is needed: while the list is empty, Flint does not apply DNS changes.`
+  /// `At least one server is needed: while the list is empty, the profile's or the default servers are used.`
   String get setDnsServersEmpty {
     return Intl.message(
-      'At least one server is needed: while the list is empty, Flint does not apply DNS changes.',
+      'At least one server is needed: while the list is empty, the profile\'s or the default servers are used.',
       name: 'setDnsServersEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A server list is empty, so the profile's or the default servers are used instead. Add a server here or under «More».`
+  String get setDnsServersEmptyWarning {
+    return Intl.message(
+      'A server list is empty, so the profile\'s or the default servers are used instead. Add a server here or under «More».',
+      name: 'setDnsServersEmptyWarning',
       desc: '',
       args: [],
     );
