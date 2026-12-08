@@ -6695,6 +6695,36 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `Show the selected node`
+  String get srvShowSelected {
+    return Intl.message(
+      'Show the selected node',
+      name: 'srvShowSelected',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The provider is already updating`
+  String get srvProviderBusy {
+    return Intl.message(
+      'The provider is already updating',
+      name: 'srvProviderBusy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The profile changed, so the file was not loaded`
+  String get srvProviderProfileChanged {
+    return Intl.message(
+      'The profile changed, so the file was not loaded',
+      name: 'srvProviderProfileChanged',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -6,6 +6,7 @@ import 'package:flint/core/core.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flint/state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'servers_logic.dart';
@@ -40,8 +41,13 @@ abstract class ServersActions {
   /// Asks for a file; null when the user cancels.
   Future<Uint8List?> pickFile();
 
-  /// Loads [provider] from [bytes]; returns the refusal, or ''.
-  Future<String> sideLoadProvider(ExternalProvider provider, Uint8List bytes);
+  /// Loads [provider] from [bytes] if [profileId], the profile in use when
+  /// the file was asked for, is still in use; returns the refusal, or ''.
+  Future<String> sideLoadProvider(
+    ExternalProvider provider,
+    Uint8List bytes, {
+    required int? profileId,
+  });
 }
 
 final serversActionsProvider = Provider<ServersActions>(
@@ -51,7 +57,7 @@ final serversActionsProvider = Provider<ServersActions>(
 class _AppServersActions extends ServersActions {
   final Ref _ref;
 
-  const _AppServersActions(this._ref);
+  _AppServersActions(this._ref);
 
   @override
   bool select(Group group, String proxyName) => appController.selectGroupMember(
@@ -80,14 +86,33 @@ class _AppServersActions extends ServersActions {
   void rememberOpenGroup(String name) =>
       appController.updateCurrentGroupName(name);
 
+  final _locks = ProviderLocks();
+
+  Future<String> _locked(
+    ExternalProvider provider,
+    Future<String> Function() task,
+  ) {
+    final key = provider.updatingKey;
+    // Held so the flag outlives the page that shows it.
+    ProviderSubscription<bool>? hold;
+    return _locks.run(
+      key,
+      task,
+      busy: appLocalizations.srvProviderBusy,
+      onBusy: (busy) {
+        if (busy) hold = _ref.listen(isUpdatingProvider(key), (_, _) {});
+        _ref.read(isUpdatingProvider(key).notifier).value = busy;
+        if (!busy) hold?.close();
+      },
+    );
+  }
+
   @override
   Future<String> updateProvider(ExternalProvider provider) async {
-    final String message;
-    try {
-      message = await appController.updateProvider(provider, showLoading: true);
-    } catch (e) {
-      return '$e';
-    }
+    final message = await _locked(
+      provider,
+      () => appController.updateProvider(provider),
+    );
     appController.updateGroupsDebounce();
     return message;
   }
@@ -96,9 +121,11 @@ class _AppServersActions extends ServersActions {
   Future<List<UpdatingMessage>> updateAllProviders(
     List<ExternalProvider> providers,
   ) async {
+    // A provider already busy is left to the operation that holds it.
     final messages = await updateEveryProvider(
-      providers,
-      (provider) => appController.updateProvider(provider, showLoading: true),
+      providers.where((p) => !_locks.isBusy(p.updatingKey)),
+      (provider) =>
+          _locked(provider, () => appController.updateProvider(provider)),
     );
     appController.updateGroupsDebounce();
     return messages;
@@ -110,22 +137,28 @@ class _AppServersActions extends ServersActions {
   @override
   Future<String> sideLoadProvider(
     ExternalProvider provider,
-    Uint8List bytes,
-  ) async {
-    final updating = _ref.read(
-      isUpdatingProvider(provider.updatingKey).notifier,
-    );
-    final String message;
-    updating.value = true;
-    try {
-      message = await sideLoadProviderData(
+    Uint8List bytes, {
+    required int? profileId,
+  }) async {
+    final message = await _locked(provider, () async {
+      final refused = await sideLoadPinned(
         bytes: bytes,
+        stillTarget: () => isSideLoadTarget(
+          profileId: profileId,
+          provider: provider,
+          currentProfileId: _ref.read(currentProfileIdProvider),
+          providers: _ref.read(providersProvider),
+        ),
+        // Profile applies run in this queue, so the core cannot be switching
+        // configs between the check and the load.
+        serialize: globalState.setupQueue.run,
         load: (data) => coreController.sideLoadExternalProvider(
           providerName: provider.name,
           data: data,
         ),
+        changed: appLocalizations.srvProviderProfileChanged,
       );
-      if (message.isEmpty) {
+      if (refused.isEmpty) {
         appController.setProvider(
           await coreController.getExternalProvider(
             provider.name,
@@ -133,11 +166,8 @@ class _AppServersActions extends ServersActions {
           ),
         );
       }
-    } catch (e) {
-      return '$e';
-    } finally {
-      updating.value = false;
-    }
+      return refused;
+    });
     appController.updateGroupsDebounce();
     return message;
   }

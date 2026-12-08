@@ -67,7 +67,8 @@ void main() {
     expect(find.text('RULES'), findsOneWidget);
     expect(find.text('56 nodes · updated 1 hour ago'), findsOneWidget);
     expect(find.text('72,946 rules · updated 5 hours ago'), findsOneWidget);
-    expect(find.text('4GB of 100GB · 96GB left'), findsOneWidget);
+    expect(find.text('4GB of 100GB · 96GB left · 4 %'), findsOneWidget);
+    expect(find.text('↑ 1GB · ↓ 3GB · Long term effective'), findsOneWidget);
     // A file provider has nothing to download; the core loads a file into a
     // node provider only.
     expect(find.text('Update'), findsNWidgets(2));
@@ -86,7 +87,7 @@ void main() {
     actions.sideLoadResult = 'bad yaml';
     await tester.tap(find.text('From file'));
     await tester.pumpAndSettle();
-    expect(actions.calls.skip(1), ['pick', 'sideLoad blanc 3']);
+    expect(actions.calls.skip(1), ['pick', 'sideLoad blanc 3 profile 7']);
     expect(find.text('blanc: bad yaml'), findsOneWidget);
   });
 

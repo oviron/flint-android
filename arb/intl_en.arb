@@ -903,5 +903,8 @@
   "srvProvidersDone": "Providers updated",
   "srvProvidersFailed": "Some providers did not update",
   "srvAllServers": "All servers",
-  "srvLatencyHint": "Tap a latency to test that node alone."
+  "srvLatencyHint": "Tap a latency to test that node alone.",
+  "srvShowSelected": "Show the selected node",
+  "srvProviderBusy": "The provider is already updating",
+  "srvProviderProfileChanged": "The profile changed, so the file was not loaded"
 }

@@ -134,9 +134,10 @@ class FakeServersActions extends ServersActions {
   @override
   Future<String> sideLoadProvider(
     ExternalProvider provider,
-    Uint8List bytes,
-  ) async {
-    calls.add('sideLoad ${provider.name} ${bytes.length}');
+    Uint8List bytes, {
+    required int? profileId,
+  }) async {
+    calls.add('sideLoad ${provider.name} ${bytes.length} profile $profileId');
     return sideLoadResult;
   }
 }
@@ -152,6 +153,7 @@ Future<void> pumpServers(
   Mode mode = Mode.rule,
   Profile? profile,
   List<ExternalProvider> providers = const [],
+  double textScale = 1,
 }) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
@@ -179,6 +181,12 @@ Future<void> pumpServers(
         supportedLocales: AppLocalizations.delegate.supportedLocales,
         locale: const Locale('en'),
         theme: buildIskraTheme(brightness: Brightness.dark),
+        builder: (context, app) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          child: app!,
+        ),
         home: child,
       ),
     ),

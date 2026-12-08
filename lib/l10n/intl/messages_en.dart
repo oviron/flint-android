@@ -1355,10 +1355,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvNodeCount": m34,
     "srvPinnedLine": m35,
     "srvPinnedVia": m36,
+    "srvProviderBusy": MessageLookupByLibrary.simpleMessage(
+      "The provider is already updating",
+    ),
     "srvProviderDone": m37,
     "srvProviderFromFile": MessageLookupByLibrary.simpleMessage("From file"),
     "srvProviderLoaded": m38,
     "srvProviderNodeCount": m39,
+    "srvProviderProfileChanged": MessageLookupByLibrary.simpleMessage(
+      "The profile changed, so the file was not loaded",
+    ),
     "srvProviderQuota": m40,
     "srvProviderRuleCount": m41,
     "srvProviderUpdate": MessageLookupByLibrary.simpleMessage("Update"),
@@ -1391,6 +1397,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "srvSearchHint": MessageLookupByLibrary.simpleMessage("Node name"),
     "srvSearchInGroups": m43,
+    "srvShowSelected": MessageLookupByLibrary.simpleMessage(
+      "Show the selected node",
+    ),
     "srvSort": m44,
     "srvSortDelay": MessageLookupByLibrary.simpleMessage("Latency"),
     "srvSortName": MessageLookupByLibrary.simpleMessage("Name"),

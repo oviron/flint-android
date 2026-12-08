@@ -903,5 +903,8 @@
   "srvProvidersDone": "Провайдеры обновлены",
   "srvProvidersFailed": "Не все провайдеры обновились",
   "srvAllServers": "Все серверы",
-  "srvLatencyHint": "Нажмите на задержку, чтобы проверить один узел."
+  "srvLatencyHint": "Нажмите на задержку, чтобы проверить один узел.",
+  "srvShowSelected": "Показать выбранный узел",
+  "srvProviderBusy": "Провайдер уже обновляется",
+  "srvProviderProfileChanged": "Профиль сменился, файл не загружен"
 }

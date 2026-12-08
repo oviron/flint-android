@@ -426,32 +426,46 @@ void main() {
     expect(strip.links.map((l) => l.label), ['GLOBAL', 'ru', 'ru-xhttp']);
   });
 
-  testWidgets('the node in the strip opens its group scrolled to it', (
+  // Rows grow with the text, so a far node cannot be found by a fixed row
+  // height.
+  List<Group> farNode({required bool onRoute}) => [
+    Group(
+      name: 'VPN',
+      type: GroupType.Selector,
+      now: onRoute ? 'big' : 'DIRECT',
+      hidden: false,
+      all: const [
+        Proxy(name: 'big', type: 'URLTest'),
+        Proxy(name: 'DIRECT', type: 'Direct'),
+      ],
+    ),
+    Group(
+      name: 'big',
+      type: GroupType.URLTest,
+      now: 'n180',
+      hidden: false,
+      all: [for (var i = 0; i < 200; i++) Proxy(name: 'n$i', type: 'Vless')],
+    ),
+  ];
+
+  void expectOnScreen(WidgetTester tester, String node) {
+    final row = tester.getRect(_memberFinder(node));
+    expect(row.top, greaterThanOrEqualTo(0));
+    expect(row.bottom, lessThanOrEqualTo(844));
+  }
+
+  testWidgets('the node in the strip opens its group at that node', (
     tester,
   ) async {
     await pumpServers(
       tester,
       const ServersView(),
       actions: actions,
-      groups: [
-        const Group(
-          name: 'VPN',
-          type: GroupType.Selector,
-          now: 'big',
-          hidden: false,
-          all: [Proxy(name: 'big', type: 'URLTest')],
-        ),
-        Group(
-          name: 'big',
-          type: GroupType.URLTest,
-          now: 'n50',
-          hidden: false,
-          all: [for (var i = 0; i < 60; i++) Proxy(name: 'n$i', type: 'Vless')],
-        ),
-      ],
+      groups: farNode(onRoute: true),
+      textScale: 2,
     );
     await tester.tap(
-      find.descendant(of: find.byType(RouteStrip), matching: find.text('n50')),
+      find.descendant(of: find.byType(RouteStrip), matching: find.text('n180')),
     );
     await tester.pumpAndSettle();
     expect(
@@ -465,9 +479,49 @@ void main() {
           .expanded,
       isTrue,
     );
-    final row = tester.getRect(_memberFinder('n50'));
-    expect(row.top, greaterThanOrEqualTo(0));
-    expect(row.bottom, lessThanOrEqualTo(844));
+    expectOnScreen(tester, 'n180');
+  });
+
+  testWidgets('any open group shows its selected node on request', (
+    tester,
+  ) async {
+    await pumpServers(
+      tester,
+      const ServersView(),
+      actions: actions,
+      groups: farNode(onRoute: false),
+      textScale: 2,
+      profile: const Profile(
+        id: 1,
+        autoUpdateDuration: Duration(hours: 1),
+        currentGroupName: 'big',
+      ),
+    );
+    expect(_memberFinder('n180'), findsNothing);
+    await tester.tap(find.byTooltip('Show the selected node'));
+    await tester.pumpAndSettle();
+    expectOnScreen(tester, 'n180');
+  });
+
+  testWidgets('nothing to show when the open group picked nothing', (
+    tester,
+  ) async {
+    await pumpServers(
+      tester,
+      const ServersView(),
+      actions: actions,
+      profile: const Profile(
+        id: 1,
+        autoUpdateDuration: Duration(hours: 1),
+        currentGroupName: 'own',
+      ),
+    );
+    final button = tester.widget<IskraIconButton>(
+      find.byWidgetPredicate(
+        (w) => w is IskraIconButton && w.tooltip == 'Show the selected node',
+      ),
+    );
+    expect(button.onPressed, isNull);
   });
 
   testWidgets('a group at the end of the strip opens itself', (tester) async {

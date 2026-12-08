@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flint/common/future.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/ui/iskra/tokens.dart';
@@ -236,6 +238,151 @@ void main() {
         'qde',
         'qde-xhttp-2053',
       ]);
+    });
+  });
+
+  group('a file import is pinned to its profile', () {
+    final blanc = ExternalProvider(
+      name: 'blanc',
+      type: 'Proxy',
+      count: 1,
+      path: '/data/a/blanc',
+      vehicleType: 'HTTP',
+      updateAt: DateTime(2026),
+    );
+    // Profile B has a node provider of the same name, in its own file.
+    final blancOfB = blanc.copyWith(path: '/data/b/blanc');
+
+    test('the target holds only in the same profile with that provider', () {
+      bool target({
+        int? pinned = 1,
+        int? now = 1,
+        List<ExternalProvider>? in_,
+      }) => isSideLoadTarget(
+        profileId: pinned,
+        provider: blanc,
+        currentProfileId: now,
+        providers: in_ ?? [blanc],
+      );
+      expect(target(), isTrue);
+      expect(target(now: 2, in_: [blancOfB]), isFalse);
+      expect(target(now: 2), isFalse);
+      expect(target(in_: [blancOfB]), isFalse);
+      expect(target(in_: const []), isFalse);
+      expect(target(pinned: null), isFalse);
+    });
+
+    test('a profile switch while the picker is open loads nothing', () async {
+      final queue = SerialQueue();
+      var profile = 1;
+      var providers = [blanc];
+      const pinned = 1;
+      // The picker is open; a network rule switches to profile B.
+      profile = 2;
+      providers = [blancOfB];
+      final loads = <String>[];
+      final message = await sideLoadPinned(
+        bytes: Uint8List.fromList(utf8.encode('proxies: []')),
+        stillTarget: () => isSideLoadTarget(
+          profileId: pinned,
+          provider: blanc,
+          currentProfileId: profile,
+          providers: providers,
+        ),
+        serialize: queue.run,
+        load: (data) async {
+          loads.add(data);
+          return '';
+        },
+        changed: 'profile changed',
+      );
+      expect(message, 'profile changed');
+      expect(loads, isEmpty);
+    });
+
+    test('the check waits for a profile apply already running', () async {
+      final queue = SerialQueue();
+      var profile = 1;
+      final apply = Completer<void>();
+      // A switch to B is being applied when the file comes back.
+      final applying = queue.run(() async {
+        await apply.future;
+        profile = 2;
+      });
+      final loads = <String>[];
+      final result = sideLoadPinned(
+        bytes: Uint8List.fromList(utf8.encode('proxies: []')),
+        stillTarget: () => profile == 1,
+        serialize: queue.run,
+        load: (data) async {
+          loads.add(data);
+          return '';
+        },
+        changed: 'profile changed',
+      );
+      await pumpEventQueue();
+      expect(loads, isEmpty, reason: 'nothing runs beside the apply');
+      apply.complete();
+      await applying;
+      expect(await result, 'profile changed');
+      expect(loads, isEmpty);
+    });
+
+    test('the same profile loads the file', () async {
+      final message = await sideLoadPinned(
+        bytes: Uint8List.fromList(utf8.encode('proxies: []')),
+        stillTarget: () => true,
+        serialize: SerialQueue().run,
+        load: (_) async => '',
+        changed: 'profile changed',
+      );
+      expect(message, isEmpty);
+    });
+  });
+
+  group('ProviderLocks', () {
+    test('a second operation on a busy provider waits its turn out', () async {
+      final locks = ProviderLocks();
+      final flags = <bool>[];
+      final first = Completer<String>();
+      final running = locks.run(
+        'blanc',
+        () => first.future,
+        busy: 'busy',
+        onBusy: flags.add,
+      );
+      expect(locks.isBusy('blanc'), isTrue);
+      var ran = false;
+      final second = await locks.run(
+        'blanc',
+        () async {
+          ran = true;
+          return '';
+        },
+        busy: 'busy',
+        onBusy: flags.add,
+      );
+      expect(second, 'busy');
+      expect(ran, isFalse);
+      // The flag is not dropped by the refused second operation.
+      expect(flags, [true]);
+
+      first.complete('');
+      expect(await running, isEmpty);
+      expect(flags, [true, false]);
+      expect(locks.isBusy('blanc'), isFalse);
+    });
+
+    test('a failing operation reports and releases', () async {
+      final locks = ProviderLocks();
+      final message = await locks.run(
+        'blanc',
+        () async => throw StateError('core gone'),
+        busy: 'busy',
+        onBusy: (_) {},
+      );
+      expect(message, 'Bad state: core gone');
+      expect(locks.isBusy('blanc'), isFalse);
     });
   });
 }

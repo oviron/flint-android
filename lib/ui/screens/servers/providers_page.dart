@@ -199,9 +199,15 @@ class ProviderCard extends ConsumerWidget {
     final actions = ref.read(serversActionsProvider);
     String message;
     try {
+      // The file is for the profile in use now; the import checks it still is.
+      final profileId = ref.read(currentProfileProvider)?.id;
       final bytes = await actions.pickFile();
       if (bytes == null) return;
-      message = await actions.sideLoadProvider(provider, bytes);
+      message = await actions.sideLoadProvider(
+        provider,
+        bytes,
+        profileId: profileId,
+      );
     } catch (e) {
       message = '$e';
     }
@@ -314,15 +320,21 @@ class _Quota extends StatelessWidget {
     final hasQuota = info.total > 0;
     if (!hasQuota && info.expire == 0) return const SizedBox.shrink();
     final style = IskraType.caption.copyWith(color: t.text2);
+    final percent = hasQuota
+        ? (info.used / info.total * 100).clamp(0, 100).round()
+        : 0;
     final lines = <String>[
       if (hasQuota)
-        l10n.srvProviderQuota(
-          info.used.traffic.show,
-          info.total.traffic.show,
-          info.remaining.traffic.show,
-        ),
-      if (info.expire != 0)
-        DateTime.fromMillisecondsSinceEpoch(info.expire * 1000).expiresInDesc,
+        '${l10n.srvProviderQuota(info.used.traffic.show, info.total.traffic.show, info.remaining.traffic.show)} · $percent %',
+      // What was sent and received, and how long it lasts, as before.
+      [
+        '↑ ${info.upload.traffic.show}',
+        '↓ ${info.download.traffic.show}',
+        if (info.expire != 0)
+          DateTime.fromMillisecondsSinceEpoch(info.expire * 1000).expiresInDesc
+        else
+          l10n.infiniteTime,
+      ].join(' · '),
     ];
     return Padding(
       padding: const EdgeInsets.only(top: IskraSpace.s2),
@@ -340,7 +352,7 @@ class _Quota extends StatelessWidget {
                 backgroundColor: t.raised,
               ),
             ),
-          Text(lines.join(' · '), style: style),
+          for (final line in lines) Text(line, style: style),
         ],
       ),
     );

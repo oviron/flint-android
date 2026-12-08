@@ -175,3 +175,66 @@ Future<String> sideLoadProviderData({
   }
   return load(data);
 }
+
+/// Whether a file picked for [provider] while [profileId] was in use may
+/// still go to it: the same profile is in use and it has that provider. A
+/// network rule can switch the profile while the picker is open, and the
+/// other profile may hold a node provider of the same name.
+bool isSideLoadTarget({
+  required int? profileId,
+  required ExternalProvider provider,
+  required int? currentProfileId,
+  required List<ExternalProvider> providers,
+}) =>
+    profileId != null &&
+    profileId == currentProfileId &&
+    providers.any(
+      (p) =>
+          p.name == provider.name &&
+          p.type == provider.type &&
+          p.path == provider.path,
+    );
+
+/// Hands a picked file to the core if [stillTarget] holds. The check and the
+/// load run as one task in [serialize], the queue profile applies take.
+/// Returns the refusal, [changed] when the target moved, or ''.
+Future<String> sideLoadPinned({
+  required Uint8List bytes,
+  required bool Function() stillTarget,
+  required Future<String> Function(Future<String> Function() task) serialize,
+  required Future<String> Function(String data) load,
+  required String changed,
+}) => serialize(
+  () async => stillTarget()
+      ? await sideLoadProviderData(bytes: bytes, load: load)
+      : changed,
+);
+
+/// One operation per provider at a time, whichever button started it: a
+/// single update, «Обновить все» or a load from a file.
+class ProviderLocks {
+  final _busy = <String>{};
+
+  bool isBusy(String key) => _busy.contains(key);
+
+  /// Runs [task] while holding [key]; [onBusy] mirrors the hold for the UI.
+  /// Returns [busy] without running when another operation holds the key,
+  /// and the error text when [task] throws.
+  Future<String> run(
+    String key,
+    Future<String> Function() task, {
+    required String busy,
+    required void Function(bool busy) onBusy,
+  }) async {
+    if (!_busy.add(key)) return busy;
+    onBusy(true);
+    try {
+      return await task();
+    } catch (e) {
+      return '$e';
+    } finally {
+      onBusy(false);
+      _busy.remove(key);
+    }
+  }
+}

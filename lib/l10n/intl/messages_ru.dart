@@ -1433,10 +1433,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvNodeCount": m34,
     "srvPinnedLine": m35,
     "srvPinnedVia": m36,
+    "srvProviderBusy": MessageLookupByLibrary.simpleMessage(
+      "Провайдер уже обновляется",
+    ),
     "srvProviderDone": m37,
     "srvProviderFromFile": MessageLookupByLibrary.simpleMessage("Из файла"),
     "srvProviderLoaded": m38,
     "srvProviderNodeCount": m39,
+    "srvProviderProfileChanged": MessageLookupByLibrary.simpleMessage(
+      "Профиль сменился, файл не загружен",
+    ),
     "srvProviderQuota": m40,
     "srvProviderRuleCount": m41,
     "srvProviderUpdate": MessageLookupByLibrary.simpleMessage("Обновить"),
@@ -1471,6 +1477,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "srvSearchHint": MessageLookupByLibrary.simpleMessage("Имя узла"),
     "srvSearchInGroups": m43,
+    "srvShowSelected": MessageLookupByLibrary.simpleMessage(
+      "Показать выбранный узел",
+    ),
     "srvSort": m44,
     "srvSortDelay": MessageLookupByLibrary.simpleMessage("Задержка"),
     "srvSortName": MessageLookupByLibrary.simpleMessage("Имя"),
