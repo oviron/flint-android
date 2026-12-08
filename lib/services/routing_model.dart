@@ -879,8 +879,8 @@ GroupSpec _smartToSpec(SmartGroup g, GroupSpec? base) {
           .copyWith(
             name: g.name,
             type: _groupType(g.behavior),
-            // Leave proxies untouched for a pure provider-backed group so it
-            // never gains a spurious empty `proxies:` key.
+            // A pure provider-backed group drops `proxies` below rather than
+            // gaining an empty key.
             proxies: g.use.isNotEmpty && g.members.isEmpty ? null : g.members,
             use: g.use,
             filter: g.filter,
@@ -890,8 +890,12 @@ GroupSpec _smartToSpec(SmartGroup g, GroupSpec? base) {
             hidden: g.hidden,
             tolerance: g.tolerance,
           );
-  if (g.extra.isEmpty) return spec;
+  // A group fed by providers alone lists no proxies: drop any it had, e.g.
+  // after the form switched it from picked nodes to a subscription.
+  final providerOnly = g.use.isNotEmpty && g.members.isEmpty;
+  if (g.extra.isEmpty && !providerOnly) return spec;
   final m = Map<String, dynamic>.of(spec.raw);
+  if (providerOnly) m.remove('proxies');
   g.extra.forEach((k, v) => m[k] = v);
   return GroupSpec(m);
 }
