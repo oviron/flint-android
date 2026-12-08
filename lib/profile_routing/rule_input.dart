@@ -329,8 +329,10 @@ String? _wildcard(String text) {
   return text.toLowerCase();
 }
 
+// The core keeps commas in a regex (`a{1,3}`): only the last field of the
+// rule is its target.
 String? _regex(String text) {
-  if (!_isAscii(text) || text.contains(',')) return null;
+  if (!_isAscii(text)) return null;
   try {
     RegExp(text);
   } on FormatException {

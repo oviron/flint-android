@@ -376,4 +376,23 @@ void main() {
       expect(_values(repo), ['DOMAIN-SUFFIX,local,REJECT']);
     },
   );
+
+  testWidgets('a regex with a {m,n} quantifier keeps working', (tester) async {
+    final repo = FakeProfileEditRepo();
+    await _pump(
+      tester,
+      repo: repo,
+      profile: _fileProfile,
+      rules: const [
+        Rule(id: 9, value: r'DOMAIN-REGEX,^a{1,3}\.example$,DIRECT'),
+      ],
+    );
+    await tester.tap(find.text(r'^a{1,3}\.example$'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Блок'));
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(find.text('Не подходит для этого типа'), findsNothing);
+    expect(_values(repo), [r'DOMAIN-REGEX,^a{1,3}\.example$,REJECT']);
+  });
 }
