@@ -83,4 +83,24 @@ void main() {
     );
     expect(exitGroupOfConfig({}), isNull);
   });
+
+  test(
+    'a domain with «src» in it keeps its value through «Через VPN»',
+    () async {
+      final rules = await _rules(
+        {
+          'proxy-groups': [
+            {
+              'name': 'Proxy',
+              'type': 'select',
+              'proxies': ['n'],
+            },
+          ],
+          'rules': ['MATCH,Proxy'],
+        },
+        [const Rule(id: 2, value: 'DOMAIN,src.example.com,$overrideVpnTarget')],
+      );
+      expect(rules.first, 'DOMAIN,src.example.com,Proxy');
+    },
+  );
 }
