@@ -1410,5 +1410,13 @@
     "placeholders": {
       "error": {}
     }
-  }
+  },
+  "setScriptMissingTargets": "ルールが参照するグループまたはプロキシが設定にありません: {names}",
+  "@setScriptMissingTargets": {
+    "placeholders": {
+      "names": {}
+    }
+  },
+  "setRedirPort": "Redir ポート",
+  "setTproxyPort": "TProxy ポート"
 }

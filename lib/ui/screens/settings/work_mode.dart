@@ -209,6 +209,33 @@ class WorkModeView extends ConsumerWidget {
                 apply: (s, p) => s.copyWith(socksPort: p),
               ),
             ),
+            // Not offered on Android, but a restored backup may carry them;
+            // shown then, so they can be freed one by one.
+            for (final (title, value, apply) in [
+              (
+                l.setRedirPort,
+                config.redirPort,
+                (ClashConfig s, int p) => s.copyWith(redirPort: p),
+              ),
+              (
+                l.setTproxyPort,
+                config.tproxyPort,
+                (ClashConfig s, int p) => s.copyWith(tproxyPort: p),
+              ),
+            ])
+              if (value != 0)
+                IskraRow(
+                  title: title,
+                  trailing: IskraTrailing.value('$value'),
+                  onTap: () => _editPort(
+                    context,
+                    ref,
+                    title: title,
+                    value: value,
+                    allowZero: true,
+                    apply: apply,
+                  ),
+                ),
             IskraRow(
               title: l.setPassword,
               subtitle: l.setPasswordDesc,

@@ -1410,5 +1410,13 @@
     "placeholders": {
       "error": {}
     }
-  }
+  },
+  "setScriptMissingTargets": "配置中缺少规则引用的分组或节点：{names}",
+  "@setScriptMissingTargets": {
+    "placeholders": {
+      "names": {}
+    }
+  },
+  "setRedirPort": "Redir 端口",
+  "setTproxyPort": "TProxy 端口"
 }

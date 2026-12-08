@@ -1410,5 +1410,13 @@
     "placeholders": {
       "error": {}
     }
-  }
+  },
+  "setScriptMissingTargets": "В конфиге нет групп или узлов, на которые ссылаются правила: {names}",
+  "@setScriptMissingTargets": {
+    "placeholders": {
+      "names": {}
+    }
+  },
+  "setRedirPort": "Redir-порт",
+  "setTproxyPort": "TProxy-порт"
 }

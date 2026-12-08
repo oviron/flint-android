@@ -272,12 +272,13 @@ bool dnsServerValid(String value) {
   return _dnsSchemes.contains(uri.scheme);
 }
 
-/// A bootstrap server resolves the others, so it must be a bare IP (with
-/// an optional port or plain `udp`/`tcp` scheme), not a name.
+/// A bootstrap server resolves the others, so its host must be a bare IP;
+/// plain, TLS, HTTPS or QUIC to that IP are all fine (`https://1.1.1.1/…`).
 bool dnsBootstrapValid(String value) {
   final v = value.trim();
   final uri = Uri.tryParse(v.contains('://') ? v : 'udp://$v');
-  if (uri == null || !{'udp', 'tcp'}.contains(uri.scheme)) return false;
+  if (uri == null || !_dnsSchemes.contains(uri.scheme)) return false;
+  if (uri.scheme == 'dhcp') return false;
   final host = uri.host;
   return _ipv4.hasMatch(host) || (host.contains(':') && !host.contains('.'));
 }

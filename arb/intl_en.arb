@@ -1410,5 +1410,13 @@
     "placeholders": {
       "error": {}
     }
-  }
+  },
+  "setScriptMissingTargets": "The config lacks groups or proxies the rules point to: {names}",
+  "@setScriptMissingTargets": {
+    "placeholders": {
+      "names": {}
+    }
+  },
+  "setRedirPort": "Redir port",
+  "setTproxyPort": "TProxy port"
 }

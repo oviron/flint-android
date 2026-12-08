@@ -67,3 +67,41 @@ List<String> danglingTargets(List<RoutingRule> rules, Set<String> valid) {
   }
   return out;
 }
+
+// Names a built config refers to that nothing in it defines: rule targets
+// and group members that are neither a builtin policy, a proxy, a group nor
+// a sub-rule. The core only finds these on a full apply, so a script
+// renaming a group is caught here first.
+List<String> unresolvedReferences(Map<String, dynamic> config) {
+  final names = <String>{};
+  for (final key in const ['proxy-groups', 'proxies']) {
+    final list = config[key];
+    if (list is! List) continue;
+    for (final item in list) {
+      if (item is Map && item['name'] is String) names.add(item['name']);
+    }
+  }
+  final subRules = config['sub-rules'];
+  if (subRules is Map) names.addAll(subRules.keys.map((k) => '$k'));
+  final rules = config['rules'];
+  final out = danglingTargets(
+    parseRoutingRules([
+      if (rules is List)
+        for (final r in rules) '$r',
+    ]),
+    names,
+  );
+  final groups = config['proxy-groups'];
+  if (groups is List) {
+    for (final group in groups) {
+      final members = group is Map ? group['proxies'] : null;
+      if (members is! List) continue;
+      for (final m in members) {
+        final name = '$m';
+        if (_builtinTargets.contains(name) || names.contains(name)) continue;
+        if (!out.contains(name)) out.add(name);
+      }
+    }
+  }
+  return out;
+}

@@ -6,6 +6,7 @@
 
 import 'dart:async';
 
+import 'package:collection/collection.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
@@ -14,11 +15,10 @@ import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 
 /// What the built config depends on beyond the hot parameters, with the
 /// profile it was built for.
-typedef ColdConfigInputs = ({int? profileId, bool complete, Object inputs});
+typedef ColdConfigInputs = ({int? profileId, Object inputs});
 
-/// False while Flint's DNS would hand the core an empty server list, as in
-/// the middle of replacing the last server: the core refuses such a config
-/// and the tunnel would stop.
+/// False while Flint's DNS has an emptied server list in use; the config
+/// build then uses other servers, and the DNS page says so.
 bool dnsComplete({
   required bool overrideDns,
   required Dns dns,
@@ -34,11 +34,6 @@ final coldConfigInputsProvider = Provider<ColdConfigInputs>((ref) {
   final overrideDns = ref.watch(overrideDnsProvider);
   return (
     profileId: setup?.profileId,
-    complete: dnsComplete(
-      overrideDns: overrideDns,
-      dns: patch.dns,
-      keys: patch.dnsOverrideKeys,
-    ),
     inputs: (
       // The hot fields are set to their defaults, so changing them alone
       // does not count here.
@@ -54,14 +49,13 @@ final coldConfigInputsProvider = Provider<ColdConfigInputs>((ref) {
 });
 
 /// Whether a change of [coldConfigInputsProvider] calls for a re-apply: the
-/// same profile with other inputs that make a complete config. A new
-/// profile is applied by its own switch (`fullSetup`); an incomplete state
-/// waits for the edit that completes it.
+/// same profile with other inputs. A new profile is applied by its own
+/// switch (`fullSetup`). An emptied DNS server list does not hold anything
+/// back: the config build puts other servers in its place.
 bool needsColdApply(ColdConfigInputs? previous, ColdConfigInputs next) =>
     previous != null &&
     previous.profileId != null &&
     previous.profileId == next.profileId &&
-    next.complete &&
     previous.inputs != next.inputs;
 
 /// The listener `CoreManager` puts on [coldConfigInputsProvider]: runs
@@ -88,10 +82,15 @@ void _patch(ProviderReader read, ClashConfig Function(ClashConfig) f) =>
     read(patchClashConfigProvider.notifier).update(f);
 
 final _fields = <_Field>[
-  _Field(
-    (s) => s.patch.dns,
-    (r, v) => _patch(r, (p) => p.copyWith(dns: v as Dns)),
-  ),
+  // DNS key by key, so taking back one key keeps another changed with it.
+  for (final key in allDnsKeys)
+    _Field(
+      (s) => s.patch.dns.toJson()[key],
+      (r, v) => _patch(
+        r,
+        (p) => p.copyWith(dns: Dns.fromJson({...p.dns.toJson(), key: v})),
+      ),
+    ),
   _Field(
     (s) => s.patch.dnsOverrideKeys,
     (r, v) => _patch(r, (p) => p.copyWith(dnsOverrideKeys: v as Set<String>)),
@@ -336,9 +335,9 @@ class ColdApplyQueue {
     for (final field in _fields) {
       final before = field.get(item.before);
       final after = field.get(item.after);
-      if (before == after) continue;
+      if (_eq.equals(before, after)) continue;
       final from = back ? after : before;
-      if (field.get(now) != from) continue;
+      if (!_eq.equals(field.get(now), from)) continue;
       field.put(read, back ? before : after);
       moved = true;
     }
@@ -357,7 +356,9 @@ class ColdApplyQueue {
 }
 
 bool _sameFields(ColdSettings a, ColdSettings b) =>
-    _fields.every((f) => f.get(a) == f.get(b));
+    _fields.every((f) => _eq.equals(f.get(a), f.get(b)));
+
+const _eq = DeepCollectionEquality();
 
 ClashConfig _cold(ClashConfig patch) => patch.copyWith(
   tun: defaultTun,

@@ -8,6 +8,7 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/pages/editor.dart';
+import 'package:flint/profile_routing/target_validation.dart';
 import 'package:flint/providers/cold_config.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/providers/providers.dart';
@@ -65,14 +66,23 @@ enum ScriptRefresh { noUrl, empty, upToDate, updated, gone, busy, refused }
 /// The outcome of [refreshScript], with the check's error when refused.
 typedef ScriptRefreshResult = ({ScriptRefresh outcome, String? error});
 
-/// Runs [content] the way a profile using [script] would and asks the core
-/// whether it takes the result; the error, or null when every such profile
-/// builds. A script no profile uses cannot break the running config.
+/// Runs [content] the way a profile using [script] would and checks the
+/// result: every rule target and group member must exist (the core's own
+/// check only parses), then the core must parse it. The error, or null when
+/// every such profile builds. A script no profile uses cannot break the
+/// running config.
 Future<String?> checkScriptForProfiles(
   ProviderContainer container,
   Script script,
-  String content,
-) async {
+  String content, {
+  Future<Map<String, dynamic>> Function(int profileId)? loadConfig,
+  Future<Map<String, dynamic>> Function(
+    String content,
+    Map<String, dynamic> config,
+  )?
+  evaluate,
+  Future<String> Function(Map<String, dynamic> config)? validate,
+}) async {
   final users = container
       .read(profilesProvider)
       .where(
@@ -81,11 +91,20 @@ Future<String?> checkScriptForProfiles(
       );
   for (final profile in users) {
     try {
-      final raw = await coreController.getConfig(profile.id);
-      final built = await globalState.handleEvaluate(content, raw);
-      final message = await coreController.validateConfigWithData(
-        await encodeYamlTask(built),
+      final raw = await (loadConfig ?? coreController.getConfig)(profile.id);
+      final built = await (evaluate ?? globalState.handleEvaluate)(
+        content,
+        raw,
       );
+      final missing = unresolvedReferences(built);
+      if (missing.isNotEmpty) {
+        return appLocalizations.setScriptMissingTargets(missing.join(', '));
+      }
+      final message =
+          await (validate ??
+              (c) async => coreController.validateConfigWithData(
+                await encodeYamlTask(c),
+              ))(built);
       if (message.isNotEmpty) return message;
     } catch (e) {
       return '$e';
@@ -141,6 +160,17 @@ Future<ScriptRefreshResult> refreshScript(
         .get(script.id);
     if (current == null || gone()) {
       return (outcome: ScriptRefresh.gone, error: null);
+    }
+    // Kept until the core takes the new version: if it refuses the full
+    // apply, the old one comes back and the tunnel stays up.
+    final previous = await (contentOf ?? (s) => s.content)(current);
+    if (previous != null) {
+      container.read(settingsUndoJournalProvider).record(() async {
+        markScriptChanged(container, script.id);
+        container
+            .read(scriptsProvider.notifier)
+            .put(await (save ?? (s, c) => s.save(c))(current, previous));
+      });
     }
     final saved = await (save ?? (s, c) => s.save(c))(current, content);
     if (gone()) {

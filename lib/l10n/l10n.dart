@@ -9504,6 +9504,31 @@ class AppLocalizations {
       args: [error],
     );
   }
+
+  /// `The config lacks groups or proxies the rules point to: {names}`
+  String setScriptMissingTargets(Object names) {
+    return Intl.message(
+      'The config lacks groups or proxies the rules point to: $names',
+      name: 'setScriptMissingTargets',
+      desc: '',
+      args: [names],
+    );
+  }
+
+  /// `Redir port`
+  String get setRedirPort {
+    return Intl.message('Redir port', name: 'setRedirPort', desc: '', args: []);
+  }
+
+  /// `TProxy port`
+  String get setTproxyPort {
+    return Intl.message(
+      'TProxy port',
+      name: 'setTproxyPort',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {
