@@ -44,4 +44,3 @@ final commonPrint = CommonPrint();
 /// errors, not the app's own debugging.
 bool showsInAppLogs(LogLevel level) =>
     level == LogLevel.warning || level == LogLevel.error;
-

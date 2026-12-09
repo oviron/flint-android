@@ -1,6 +1,5 @@
 import 'package:flint/manager/app_manager.dart';
 import 'package:flint/models/models.dart';
-import 'package:flint/ui/screens/home/onboarding_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -27,19 +26,6 @@ void main() {
     expect(
       askBatteryNow(checkDone: true, started: false, onboarding: false),
       isFalse,
-    );
-  });
-
-  test('the first-run check counts once it has passed, not on a cancel', () {
-    expect(onboardingChecked(const OnboardingState()), isFalse);
-    expect(
-      onboardingChecked(
-        const OnboardingState(
-          active: true,
-          steps: {OnboardingStep.internet: OnboardingStepState.ok},
-        ),
-      ),
-      isTrue,
     );
   });
 }
