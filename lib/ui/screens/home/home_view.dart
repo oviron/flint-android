@@ -552,6 +552,9 @@ class _PortTakenReport extends ConsumerStatefulWidget {
 class _PortTakenReportState extends ConsumerState<_PortTakenReport>
     with WidgetsBindingObserver, ActivePollingMixin<_PortTakenReport> {
   @override
+  String get pollName => 'Port taken';
+
+  @override
   Duration get pollInterval => const Duration(seconds: 15);
 
   @override
