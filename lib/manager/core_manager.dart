@@ -185,9 +185,10 @@ class _CoreContainerState extends ConsumerState<CoreManager>
       return;
     }
     ref.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
-    ref.read(coreFailureProvider.notifier).report(message);
+    final reason = coreFailureText(message);
+    ref.read(coreFailureProvider.notifier).report(reason);
     if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
-      context.showNotifier(message);
+      context.showNotifier(reason);
     }
     unawaited(coreController.shutdown(false));
   }

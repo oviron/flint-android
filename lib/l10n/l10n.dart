@@ -13909,6 +13909,16 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `The core's process stopped`
+  String get coreServiceDisconnected {
+    return Intl.message(
+      'The core\'s process stopped',
+      name: 'coreServiceDisconnected',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

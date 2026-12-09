@@ -46,6 +46,11 @@ class GlobalState {
   // Start/stop requests run in call order: a stop's awaits overlapping the next
   // start's could otherwise reach the service after it.
   final statusQueue = SerialQueue();
+
+  // What the person last asked of the tunnel: on or off. A core that dies
+  // takes the tunnel down without asking; its restart brings back what was
+  // asked for.
+  bool tunnelWanted = false;
   UpdateTasks tasks = [];
   SetupState? lastSetupState;
   VpnState? lastVpnState;
