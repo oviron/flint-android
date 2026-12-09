@@ -245,7 +245,7 @@ class AppProfileEditRepo extends ProfileEditRepo {
     final profile = _ref.read(profilesProvider).getProfile(profileId);
     if (profile == null) return false;
     final file = await profile.file;
-    return picker.saveFile(profile.realLabel, await file.readAsBytes());
+    return picker.saveFileFrom(profile.realLabel, file.path);
   }
 
   @override

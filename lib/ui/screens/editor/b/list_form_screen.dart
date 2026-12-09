@@ -1,4 +1,5 @@
 import 'package:flint/common/datetime.dart';
+import 'package:flint/common/error_text.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/model_edits.dart';
@@ -291,7 +292,13 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
   }
 
   Future<void> _loadFile() async {
-    final text = await _repo.pickTextFile();
+    final String? text;
+    try {
+      text = await _repo.pickTextFile();
+    } catch (e) {
+      if (mounted) showIskraToast(context, errorText(e));
+      return;
+    }
     if (text == null || !mounted) return;
     _entries.text = text.trim();
     _touch(() => _errors.remove('entries'));

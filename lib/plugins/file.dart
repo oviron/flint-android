@@ -16,12 +16,17 @@ class Files {
 
   Files._();
 
+  static const tooLarge = 'tooLarge';
+
   static final Files instance = Files._();
 
   /// A file the user picks: its name and bytes; null if they went back.
-  Future<PickedFile?> open() async {
+  /// A file over [maxBytes] is refused with a [PlatformException] coded
+  /// [tooLarge], read no further than that.
+  Future<PickedFile?> open({required int maxBytes}) async {
     final picked = await _channel.invokeMapMethod<String, Object?>(
       FileMethod.open,
+      {'maxBytes': maxBytes},
     );
     if (picked == null) return null;
     return PickedFile(

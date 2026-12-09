@@ -1,6 +1,8 @@
 package io.github.oviron.flint.plugins
 
 import android.app.Activity
+import android.app.Application
+import android.content.ActivityNotFoundException
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
@@ -16,14 +18,18 @@ import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import io.github.oviron.flint.R
 import io.github.oviron.flint.common.Components
+import io.github.oviron.flint.showToast
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 
 // Method names mirrored in lib/plugins/method_names.dart.
@@ -32,6 +38,18 @@ private object FileMethod {
     const val PICK_IMAGE = "pickImage"
     const val SAVE = "save"
 }
+
+// What a picker on screen was opened for, kept on disk: Android may end the
+// app while the picker is open and deliver the answer to a new one.
+private object PendingKind {
+    const val OPEN = "open"
+    const val SAVE = "save"
+}
+
+private const val TOO_LARGE = "tooLarge"
+
+/** A file larger than the app asked to hold in memory. */
+private class TooLargeException(limit: Long) : IOException("larger than $limit bytes")
 
 /**
  * Opens and saves the user's files through the system's pickers: the
@@ -45,9 +63,16 @@ class FilePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var binding: ActivityPluginBinding? = null
 
-    // The one picker on screen: what to do with the picked uri, null when
-    // the user went back.
-    private var pending: ((Uri?) -> Unit)? = null
+    // The one picker on screen: what to do with the picked uri (null when
+    // the user went back), and how to answer if the activity goes first.
+    private var pending: Pending? = null
+
+    private class Pending(val then: (Uri?) -> Unit, val abandon: () -> Unit)
+
+    // The kind of the picker on screen, and for a save the file to write.
+    private val pendingDir get() = File(applicationContext.cacheDir, "file-picker")
+    private val pendingKind get() = File(pendingDir, "kind")
+    private val pendingSource get() = File(pendingDir, "source")
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         applicationContext = binding.applicationContext
@@ -62,8 +87,19 @@ class FilePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
-            FileMethod.OPEN -> open(call.argument<String>("copyTo"), result)
-            FileMethod.PICK_IMAGE -> pick(imageIntent(), result) { result.success(it?.toString()) }
+            FileMethod.OPEN -> open(
+                call.argument<String>("copyTo"),
+                call.argument<Number>("maxBytes")?.toLong(),
+                result,
+            )
+
+            FileMethod.PICK_IMAGE -> pick(
+                imageIntents(),
+                PendingKind.OPEN,
+                result,
+                Pending({ result.success(it?.toString()) }, { result.success(null) }),
+            )
+
             FileMethod.SAVE -> save(
                 call.argument<String>("name")!!,
                 call.argument<ByteArray>("bytes"),
@@ -75,51 +111,70 @@ class FilePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware
         }
     }
 
-    // Starts [intent]; [then] gets the picked uri, or null. A second picker
-    // while one is open is refused.
-    private fun pick(intent: Intent, result: MethodChannel.Result, then: (Uri?) -> Unit) {
+    // Starts the first of [intents] the system can open; [then] gets the
+    // picked uri, or null. A second picker while one is open is refused.
+    private fun pick(
+        intents: List<Intent>,
+        kind: String,
+        result: MethodChannel.Result,
+        then: Pending,
+    ) {
         val activity = binding?.activity
         if (activity == null || pending != null) {
             result.error("file", "a picker is already open", null)
             return
         }
-        pending = then
-        runCatching { activity.startActivityForResult(intent, REQUEST_CODE) }.onFailure {
-            pending = null
-            result.error("file", it.toString(), null)
+        for (intent in intents) {
+            try {
+                pendingDir.mkdirs()
+                pendingKind.writeText(kind)
+                pending = then
+                activity.startActivityForResult(intent, REQUEST_CODE)
+                return
+            } catch (_: ActivityNotFoundException) {
+                pending = null
+            } catch (e: IOException) {
+                pending = null
+                result.error("file", e.toString(), null)
+                return
+            }
         }
+        clearPending()
+        result.error("file", "no picker on this device", null)
     }
 
-    // The picked file's name and size, and either its bytes or, with
-    // [copyTo], nothing more: it is copied to that local path.
-    private fun open(copyTo: String?, result: MethodChannel.Result) {
+    // The picked file's name and size, and either its bytes, at most
+    // [maxBytes] of them, or, with [copyTo], nothing more: it is copied to
+    // that local path, which keeps what it held until the copy is whole.
+    private fun open(copyTo: String?, maxBytes: Long?, result: MethodChannel.Result) {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
             .addCategory(Intent.CATEGORY_OPENABLE)
             .setType("*/*")
-        pick(intent, result) { uri ->
+        val then: (Uri?) -> Unit = then@{ uri ->
             if (uri == null) {
                 result.success(null)
-                return@pick
+                return@then
             }
             io(result) {
                 val resolver = applicationContext.contentResolver
                 val (name, size) = resolver.describe(uri)
                 val bytes = resolver.read(uri) { input ->
                     if (copyTo == null) {
-                        input.readBytes()
+                        input.readAtMost(maxBytes ?: Long.MAX_VALUE)
                     } else {
-                        val target = File(copyTo).apply { parentFile?.mkdirs() }
-                        target.outputStream().use { input.copyTo(it) }
+                        copyWhole(input, File(copyTo))
                         null
                     }
                 }
                 mapOf("name" to name, "size" to size, "bytes" to bytes)
             }
         }
+        pick(listOf(intent), PendingKind.OPEN, result, Pending(then) { result.success(null) })
     }
 
     // Asks where to save [name] and writes [bytes] or the local file at
-    // [path] there; false when the user went back.
+    // [path] there; false when the user went back. What is saved is kept
+    // aside first, so a save survives Android ending the app meanwhile.
     private fun save(name: String, bytes: ByteArray?, path: String?, result: MethodChannel.Result) {
         val extension = name.substringAfterLast('.', "").lowercase()
         val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)
@@ -128,49 +183,78 @@ class FilePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware
             .addCategory(Intent.CATEGORY_OPENABLE)
             .setType(mime)
             .putExtra(Intent.EXTRA_TITLE, name)
-        pick(intent, result) { uri ->
-            if (uri == null) {
-                result.success(false)
-                return@pick
-            }
-            io(result) {
-                val resolver = applicationContext.contentResolver
-                runCatching {
-                    val output = resolver.openOutputStream(uri, "wt")
-                        ?: error("cannot write $uri")
-                    output.use { out ->
-                        if (bytes != null) out.write(bytes) else File(path!!).inputStream().use { it.copyTo(out) }
+        scope.launch {
+            val staged = runCatching {
+                withContext(Dispatchers.IO) {
+                    pendingDir.mkdirs()
+                    if (bytes != null) {
+                        pendingSource.writeBytes(bytes)
+                    } else {
+                        File(path!!).inputStream().use { copyWhole(it, pendingSource) }
                     }
-                }.onFailure {
-                    // An empty document left behind would look like a saved one.
-                    runCatching { DocumentsContract.deleteDocument(resolver, uri) }
-                    throw it
                 }
-                true
             }
+            staged.exceptionOrNull()?.let {
+                result.error("file", it.toString(), null)
+                return@launch
+            }
+            val then: (Uri?) -> Unit = then@{ uri ->
+                if (uri == null) {
+                    result.success(false)
+                    return@then
+                }
+                io(result) { writeStaged(uri) }
+            }
+            // Gone before the answer: the staged file stays for it.
+            pick(listOf(intent), PendingKind.SAVE, result, Pending(then) { result.success(false) })
         }
+    }
+
+    // Writes the staged file to [uri]; an empty document is not left
+    // behind on failure, as it would look like a saved one.
+    private fun writeStaged(uri: Uri): Boolean {
+        val resolver = applicationContext.contentResolver
+        try {
+            val output = resolver.openOutputStream(uri, "wt") ?: throw IOException("cannot write $uri")
+            output.use { out -> pendingSource.inputStream().use { it.copyTo(out) } }
+        } catch (e: IOException) {
+            runCatching { DocumentsContract.deleteDocument(resolver, uri) }
+            throw e
+        } finally {
+            clearPending()
+        }
+        return true
+    }
+
+    private fun clearPending() {
+        pendingKind.delete()
+        pendingSource.delete()
     }
 
     private fun io(result: MethodChannel.Result, block: () -> Any?) {
         scope.launch {
             runCatching { withContext(Dispatchers.IO) { block() } }.fold(
                 onSuccess = { result.success(it) },
-                onFailure = { result.error("file", it.toString(), null) },
+                onFailure = {
+                    val code = if (it is TooLargeException) TOO_LARGE else "file"
+                    result.error(code, it.toString(), null)
+                },
             )
         }
     }
 
-    private fun imageIntent(): Intent =
-        if (hasPhotoPicker()) {
-            Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*")
-        } else {
-            Intent(Intent.ACTION_OPEN_DOCUMENT)
-                .addCategory(Intent.CATEGORY_OPENABLE)
-                .setType("image/*")
-        }
+    // The photo picker where Android has one, the document picker otherwise
+    // or when the photo picker cannot be opened.
+    private fun imageIntents(): List<Intent> {
+        val document = Intent(Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("image/*")
+        if (!hasPhotoPicker()) return listOf(document)
+        return listOf(Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*"), document)
+    }
 
-    // Android 13 has the photo picker; Android 11 and 12 get it with a
-    // system update.
+    // As androidx's PickVisualMedia decides: Android 13 has the photo
+    // picker, Android 11 and 12 get it with a system update.
     private fun hasPhotoPicker(): Boolean = when {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> true
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ->
@@ -181,10 +265,39 @@ class FilePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware
 
     private fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
         if (requestCode != REQUEST_CODE) return false
-        val then = pending ?: return true
+        val uri = data?.data.takeIf { resultCode == Activity.RESULT_OK }
+        val current = pending
+        if (current == null) {
+            finishOrphan(uri)
+            return true
+        }
         pending = null
-        then(data?.data.takeIf { resultCode == Activity.RESULT_OK })
+        // A save clears what it kept once written.
+        if (uri == null || pendingKind.readTextOrNull() != PendingKind.SAVE) clearPending()
+        current.then(uri)
         return true
+    }
+
+    // The answer of a picker opened before Android ended the app: whoever
+    // asked is gone. A save is finished, since what to write was kept; a
+    // picked file has no one to take it, so the user is told to pick again.
+    private fun finishOrphan(uri: Uri?) {
+        val application = applicationContext as Application
+        val kind = pendingKind.readTextOrNull()
+        when {
+            uri == null || kind == null -> clearPending()
+            kind == PendingKind.SAVE -> scope.launch {
+                val saved = runCatching { withContext(Dispatchers.IO) { writeStaged(uri) } }.isSuccess
+                application.showToast(
+                    application.getString(if (saved) R.string.file_saved else R.string.file_save_failed),
+                )
+            }
+
+            else -> {
+                clearPending()
+                application.showToast(application.getString(R.string.file_pick_lost))
+            }
+        }
     }
 
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
@@ -202,7 +315,7 @@ class FilePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware
 
     override fun onDetachedFromActivity() {
         binding = null
-        pending?.invoke(null)
+        pending?.abandon?.invoke()
         pending = null
     }
 
@@ -210,6 +323,37 @@ class FilePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware
         const val REQUEST_CODE = 1102
     }
 }
+
+// Copies [input] to [target] through a file beside it, which replaces the
+// target only once whole; nothing is left behind on failure.
+private fun copyWhole(input: InputStream, target: File) {
+    target.parentFile?.mkdirs()
+    val part = File(target.path + ".part")
+    try {
+        part.outputStream().use { input.copyTo(it) }
+        if (!part.renameTo(target)) throw IOException("cannot replace $target")
+    } finally {
+        part.delete()
+    }
+}
+
+// All of [this], unless it holds more than [limit] bytes: then no more
+// than one byte past the limit is read.
+private fun InputStream.readAtMost(limit: Long): ByteArray {
+    val out = ByteArrayOutputStream()
+    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+    var read = 0L
+    while (true) {
+        val n = read(buffer)
+        if (n < 0) break
+        read += n
+        if (read > limit) throw TooLargeException(limit)
+        out.write(buffer, 0, n)
+    }
+    return out.toByteArray()
+}
+
+private fun File.readTextOrNull(): String? = runCatching { readText() }.getOrNull()
 
 // The display name and size the provider gives for [uri]; the last segment of
 // the uri when it gives no name.
@@ -225,4 +369,4 @@ private fun ContentResolver.describe(uri: Uri): Pair<String, Long?> {
 }
 
 private fun <T> ContentResolver.read(uri: Uri, block: (InputStream) -> T): T =
-    (openInputStream(uri) ?: error("cannot read $uri")).use(block)
+    (openInputStream(uri) ?: throw IOException("cannot read $uri")).use(block)

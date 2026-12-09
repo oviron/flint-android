@@ -539,6 +539,16 @@ class AppLocalizations {
     );
   }
 
+  /// `The file is too large to open (over {size})`
+  String fileTooLarge(Object size) {
+    return Intl.message(
+      'The file is too large to open (over $size)',
+      name: 'fileTooLarge',
+      desc: '',
+      args: [size],
+    );
+  }
+
   /// `Torch`
   String get scanTorch {
     return Intl.message('Torch', name: 'scanTorch', desc: '', args: []);

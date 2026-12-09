@@ -1,17 +1,30 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flint/common/common.dart';
 import 'package:flint/ingest/normalize.dart';
+import 'package:flint/models/common.dart';
 import 'package:flint/plugins/file.dart';
 import 'package:flint/plugins/qr_scanner.dart';
+import 'package:flutter/services.dart';
 
 export 'package:flint/plugins/file.dart' show PickedFile;
 
 class Picker {
+  /// The most a picked file may hold: it is read into memory whole.
+  static const maxPickedBytes = 32 << 20;
+
   /// A file the user picks; null if they went back.
-  Future<PickedFile?> pickFile() => Files.instance.open();
+  Future<PickedFile?> pickFile() async {
+    try {
+      return await Files.instance.open(maxBytes: maxPickedBytes);
+    } on PlatformException catch (e) {
+      if (e.code == Files.tooLarge) {
+        throw appLocalizations.fileTooLarge(maxPickedBytes.traffic.show);
+      }
+      rethrow;
+    }
+  }
 
   /// Copies a file the user picks to [path]; false if they went back.
   Future<bool> pickFileTo(String path) => Files.instance.openTo(path);
@@ -19,6 +32,11 @@ class Picker {
   /// Saves [bytes] where the user picks; false if they went back.
   Future<bool> saveFile(String fileName, Uint8List bytes) =>
       Files.instance.save(fileName, bytes: bytes);
+
+  /// Saves the local file at [path] where the user picks, without reading
+  /// it into memory; false if they went back.
+  Future<bool> saveFileFrom(String fileName, String path) =>
+      Files.instance.save(fileName, path: path);
 
   /// Saves the local file at [localPath] where the user picks, then deletes
   /// it; false if they went back.

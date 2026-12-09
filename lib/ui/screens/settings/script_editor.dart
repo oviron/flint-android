@@ -76,7 +76,13 @@ class _ScriptEditorScreenState extends State<ScriptEditorScreen> {
   }
 
   Future<void> _fromFile() async {
-    final file = await (widget.pickFile ?? picker.pickFile)();
+    final PickedFile? file;
+    try {
+      file = await (widget.pickFile ?? picker.pickFile)();
+    } catch (e) {
+      if (mounted) _fail(errorText(e));
+      return;
+    }
     if (file == null || !mounted) return;
     final String text;
     try {

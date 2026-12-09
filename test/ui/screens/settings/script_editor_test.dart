@@ -172,4 +172,17 @@ void main() {
       },
     );
   }
+
+  testWidgets('a file that cannot be picked is said, the script kept', (
+    tester,
+  ) async {
+    await pump(tester, pickFile: () async => throw 'too large');
+    await tester.tap(find.byTooltip('More'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Import from file'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(code(tester).text, 'const main = (config) => config;');
+    expect(find.byType(SnackBar), findsOneWidget);
+  });
 }

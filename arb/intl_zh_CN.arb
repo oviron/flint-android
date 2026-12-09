@@ -70,6 +70,7 @@
   "create": "创建",
   "qrNotRecognized": "未在图片中找到二维码",
   "qrNotImportable": "已识别二维码，但它不是订阅、链接或配置",
+  "fileTooLarge": "文件过大，无法打开（超过 {size}）",
   "scanTorch": "手电筒",
   "scanFromGallery": "从相册选择",
   "scanNoCamera": "无法访问相机",

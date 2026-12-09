@@ -70,6 +70,7 @@
   "create": "Create",
   "qrNotRecognized": "No QR code found in that image",
   "qrNotImportable": "QR code read, but it is not a subscription, link or config",
+  "fileTooLarge": "The file is too large to open (over {size})",
   "scanTorch": "Torch",
   "scanFromGallery": "From the gallery",
   "scanNoCamera": "No access to the camera",
