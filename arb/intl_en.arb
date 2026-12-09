@@ -1347,12 +1347,26 @@
   "setSectionAccent": "Accent",
   "setAccentWallpaper": "From wallpaper",
   "setAccentWallpaperDesc": "Material You: the colour comes from the wallpaper",
-  "setAccentColor": "Colour {hex}",
+  "setAccentColor": "Colour: {name}",
   "@setAccentColor": {
     "placeholders": {
-      "hex": {}
+      "name": {}
     }
   },
+  "setColorCoral": "coral",
+  "setColorRed": "red",
+  "setColorOrange": "orange",
+  "setColorBrown": "brown",
+  "setColorYellow": "yellow",
+  "setColorGreen": "green",
+  "setColorTeal": "teal",
+  "setColorLightBlue": "light blue",
+  "setColorBlue": "blue",
+  "setColorPurple": "purple",
+  "setColorPink": "pink",
+  "setColorGrey": "grey",
+  "setColorWhite": "white",
+  "setColorBlack": "black",
   "setAccentCustom": "Custom colour",
   "setSectionScreen": "Screen",
   "setPureBlack": "Black background",
@@ -1815,7 +1829,6 @@
   "setSectionLinks": "Links",
   "setSourceCode": "Source code",
   "setErrorDuplicate": "This value is already there",
-  "setReorder": "Drag to reorder",
   "setDnsUsingProfileWithSystem": "The profile's DNS is used, with the system DNS added at the end.",
   "setLogSilentSwitch": "Log nothing",
   "setLogSilentDesc": "The core stays silent, even about errors",

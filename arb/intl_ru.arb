@@ -1347,12 +1347,26 @@
   "setSectionAccent": "Акцент",
   "setAccentWallpaper": "Из обоев",
   "setAccentWallpaperDesc": "Material You: цвет берётся из обоев",
-  "setAccentColor": "Цвет {hex}",
+  "setAccentColor": "Цвет: {name}",
   "@setAccentColor": {
     "placeholders": {
-      "hex": {}
+      "name": {}
     }
   },
+  "setColorCoral": "коралловый",
+  "setColorRed": "красный",
+  "setColorOrange": "оранжевый",
+  "setColorBrown": "коричневый",
+  "setColorYellow": "жёлтый",
+  "setColorGreen": "зелёный",
+  "setColorTeal": "бирюзовый",
+  "setColorLightBlue": "голубой",
+  "setColorBlue": "синий",
+  "setColorPurple": "фиолетовый",
+  "setColorPink": "розовый",
+  "setColorGrey": "серый",
+  "setColorWhite": "белый",
+  "setColorBlack": "чёрный",
   "setAccentCustom": "Свой цвет",
   "setSectionScreen": "Экран",
   "setPureBlack": "Чёрный фон",
@@ -1815,7 +1829,6 @@
   "setSectionLinks": "Ссылки",
   "setSourceCode": "Исходный код",
   "setErrorDuplicate": "Такое значение уже есть",
-  "setReorder": "Перетащить",
   "setDnsUsingProfileWithSystem": "Используется DNS профиля, в конец добавлен системный DNS.",
   "setLogSilentSwitch": "Не записывать ничего",
   "setLogSilentDesc": "Ядро молчит, даже об ошибках",

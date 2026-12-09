@@ -1347,12 +1347,26 @@
   "setSectionAccent": "アクセント",
   "setAccentWallpaper": "壁紙から",
   "setAccentWallpaperDesc": "Material You: 壁紙から色を取得します",
-  "setAccentColor": "色 {hex}",
+  "setAccentColor": "色：{name}",
   "@setAccentColor": {
     "placeholders": {
-      "hex": {}
+      "name": {}
     }
   },
+  "setColorCoral": "コーラル",
+  "setColorRed": "赤",
+  "setColorOrange": "オレンジ",
+  "setColorBrown": "茶色",
+  "setColorYellow": "黄色",
+  "setColorGreen": "緑",
+  "setColorTeal": "ティール",
+  "setColorLightBlue": "水色",
+  "setColorBlue": "青",
+  "setColorPurple": "紫",
+  "setColorPink": "ピンク",
+  "setColorGrey": "グレー",
+  "setColorWhite": "白",
+  "setColorBlack": "黒",
   "setAccentCustom": "カスタムカラー",
   "setSectionScreen": "画面",
   "setPureBlack": "黒い背景",
@@ -1815,7 +1829,6 @@
   "setSectionLinks": "リンク",
   "setSourceCode": "ソースコード",
   "setErrorDuplicate": "この値はすでにあります",
-  "setReorder": "ドラッグして並べ替え",
   "setDnsUsingProfileWithSystem": "プロファイルの DNS を使用中です。末尾にシステム DNS を追加しています。",
   "setLogSilentSwitch": "何も記録しない",
   "setLogSilentDesc": "コアはエラーも記録しません",

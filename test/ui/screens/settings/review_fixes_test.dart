@@ -215,7 +215,7 @@ void main() {
     final handle = tester.ensureSemantics();
     await pumpSettings(tester, const AppearanceView());
     final node = tester.getSemantics(
-      find.bySemanticsLabel(RegExp(r'^Colour #')).first,
+      find.bySemanticsLabel(RegExp(r'^Colour: ')).first,
     );
     expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
     handle.dispose();

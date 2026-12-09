@@ -341,7 +341,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m150(code) => "サーバーが HTTP ${code} を返しました";
 
-  static String m151(hex) => "色 ${hex}";
+  static String m151(name) => "色：${name}";
 
   static String m152(version) => "バージョン ${version}";
 
@@ -1903,6 +1903,20 @@ class MessageLookup extends MessageLookupByLibrary {
     "setCloseConnectionsDesc": MessageLookupByLibrary.simpleMessage(
       "開いている接続を切断し、新しい接続がすぐ新しいノードを通るようにします",
     ),
+    "setColorBlack": MessageLookupByLibrary.simpleMessage("黒"),
+    "setColorBlue": MessageLookupByLibrary.simpleMessage("青"),
+    "setColorBrown": MessageLookupByLibrary.simpleMessage("茶色"),
+    "setColorCoral": MessageLookupByLibrary.simpleMessage("コーラル"),
+    "setColorGreen": MessageLookupByLibrary.simpleMessage("緑"),
+    "setColorGrey": MessageLookupByLibrary.simpleMessage("グレー"),
+    "setColorLightBlue": MessageLookupByLibrary.simpleMessage("水色"),
+    "setColorOrange": MessageLookupByLibrary.simpleMessage("オレンジ"),
+    "setColorPink": MessageLookupByLibrary.simpleMessage("ピンク"),
+    "setColorPurple": MessageLookupByLibrary.simpleMessage("紫"),
+    "setColorRed": MessageLookupByLibrary.simpleMessage("赤"),
+    "setColorTeal": MessageLookupByLibrary.simpleMessage("ティール"),
+    "setColorWhite": MessageLookupByLibrary.simpleMessage("白"),
+    "setColorYellow": MessageLookupByLibrary.simpleMessage("黄色"),
     "setCopied": MessageLookupByLibrary.simpleMessage("コピーしました"),
     "setCopy": MessageLookupByLibrary.simpleMessage("コピー"),
     "setCore": MessageLookupByLibrary.simpleMessage("コア"),
@@ -2363,7 +2377,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "setPureBlackDesc": MessageLookupByLibrary.simpleMessage("OLED 画面向け"),
     "setRedirPort": MessageLookupByLibrary.simpleMessage("Redir ポート"),
     "setRemove": MessageLookupByLibrary.simpleMessage("削除"),
-    "setReorder": MessageLookupByLibrary.simpleMessage("ドラッグして並べ替え"),
     "setRestoreAll": MessageLookupByLibrary.simpleMessage("すべて"),
     "setRestoreAllDesc": MessageLookupByLibrary.simpleMessage(
       "プロファイルとルール。設定はバックアップのものに置き換わります",

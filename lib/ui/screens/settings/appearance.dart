@@ -22,6 +22,37 @@ void resetAppearance(WidgetRef ref) {
 bool removable(int? color) =>
     color != null && !defaultPrimaryColors.contains(color);
 
+/// What to call an accent: «синий», or «синий #1A73E8» for a colour the
+/// person added, as there may be several blues.
+String accentName(AppLocalizations l, int argb) {
+  final name = _colorName(l, argb);
+  if (!removable(argb)) return name;
+  final hex = (argb & 0xFFFFFF).toRadixString(16).padLeft(6, '0');
+  return '$name #${hex.toUpperCase()}';
+}
+
+String _colorName(AppLocalizations l, int argb) {
+  if (argb == defaultPrimaryColor) return l.setColorCoral;
+  final color = HSLColor.fromColor(Color(argb));
+  if (color.lightness > 0.95) return l.setColorWhite;
+  if (color.lightness < 0.06) return l.setColorBlack;
+  if (color.saturation < 0.15) return l.setColorGrey;
+  return switch (color.hue) {
+    < 12 => l.setColorRed,
+    < 45 when color.lightness < 0.45 && color.saturation < 0.75 =>
+      l.setColorBrown,
+    < 45 => l.setColorOrange,
+    < 70 => l.setColorYellow,
+    < 160 => l.setColorGreen,
+    < 190 => l.setColorTeal,
+    < 212 => l.setColorLightBlue,
+    < 255 => l.setColorBlue,
+    < 295 => l.setColorPurple,
+    < 345 => l.setColorPink,
+    _ => l.setColorRed,
+  };
+}
+
 /// Theme, accent, screen and language on one page.
 class AppearanceView extends ConsumerWidget {
   const AppearanceView({super.key});
@@ -160,9 +191,7 @@ class AppearanceView extends ConsumerWidget {
                     for (final color in theme.primaryColors)
                       _Swatch(
                         color: Color(color),
-                        label: l.setAccentColor(
-                          '#${(color & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}',
-                        ),
+                        label: l.setAccentColor(accentName(l, color)),
                         selected: theme.primaryColor == color,
                         onTap: () =>
                             _theme(ref, (s) => s.copyWith(primaryColor: color)),

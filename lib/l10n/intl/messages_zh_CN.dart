@@ -326,7 +326,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m150(code) => "服务器返回 HTTP ${code}";
 
-  static String m151(hex) => "颜色 ${hex}";
+  static String m151(name) => "颜色：${name}";
 
   static String m152(version) => "版本 ${version}";
 
@@ -1720,6 +1720,20 @@ class MessageLookup extends MessageLookupByLibrary {
     "setCloseConnectionsDesc": MessageLookupByLibrary.simpleMessage(
       "断开已有连接，让新连接立即走新节点",
     ),
+    "setColorBlack": MessageLookupByLibrary.simpleMessage("黑色"),
+    "setColorBlue": MessageLookupByLibrary.simpleMessage("蓝色"),
+    "setColorBrown": MessageLookupByLibrary.simpleMessage("棕色"),
+    "setColorCoral": MessageLookupByLibrary.simpleMessage("珊瑚色"),
+    "setColorGreen": MessageLookupByLibrary.simpleMessage("绿色"),
+    "setColorGrey": MessageLookupByLibrary.simpleMessage("灰色"),
+    "setColorLightBlue": MessageLookupByLibrary.simpleMessage("浅蓝色"),
+    "setColorOrange": MessageLookupByLibrary.simpleMessage("橙色"),
+    "setColorPink": MessageLookupByLibrary.simpleMessage("粉色"),
+    "setColorPurple": MessageLookupByLibrary.simpleMessage("紫色"),
+    "setColorRed": MessageLookupByLibrary.simpleMessage("红色"),
+    "setColorTeal": MessageLookupByLibrary.simpleMessage("青绿色"),
+    "setColorWhite": MessageLookupByLibrary.simpleMessage("白色"),
+    "setColorYellow": MessageLookupByLibrary.simpleMessage("黄色"),
     "setCopied": MessageLookupByLibrary.simpleMessage("已复制"),
     "setCopy": MessageLookupByLibrary.simpleMessage("复制"),
     "setCore": MessageLookupByLibrary.simpleMessage("内核"),
@@ -2120,7 +2134,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "setPureBlackDesc": MessageLookupByLibrary.simpleMessage("适合 OLED 屏幕"),
     "setRedirPort": MessageLookupByLibrary.simpleMessage("Redir 端口"),
     "setRemove": MessageLookupByLibrary.simpleMessage("移除"),
-    "setReorder": MessageLookupByLibrary.simpleMessage("拖动排序"),
     "setRestoreAll": MessageLookupByLibrary.simpleMessage("全部"),
     "setRestoreAllDesc": MessageLookupByLibrary.simpleMessage(
       "配置和规则；设置将被备份中的设置替换",

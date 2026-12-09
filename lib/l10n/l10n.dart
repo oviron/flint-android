@@ -8433,14 +8433,89 @@ class AppLocalizations {
     );
   }
 
-  /// `Colour {hex}`
-  String setAccentColor(Object hex) {
+  /// `Colour: {name}`
+  String setAccentColor(Object name) {
     return Intl.message(
-      'Colour $hex',
+      'Colour: $name',
       name: 'setAccentColor',
       desc: '',
-      args: [hex],
+      args: [name],
     );
+  }
+
+  /// `coral`
+  String get setColorCoral {
+    return Intl.message('coral', name: 'setColorCoral', desc: '', args: []);
+  }
+
+  /// `red`
+  String get setColorRed {
+    return Intl.message('red', name: 'setColorRed', desc: '', args: []);
+  }
+
+  /// `orange`
+  String get setColorOrange {
+    return Intl.message('orange', name: 'setColorOrange', desc: '', args: []);
+  }
+
+  /// `brown`
+  String get setColorBrown {
+    return Intl.message('brown', name: 'setColorBrown', desc: '', args: []);
+  }
+
+  /// `yellow`
+  String get setColorYellow {
+    return Intl.message('yellow', name: 'setColorYellow', desc: '', args: []);
+  }
+
+  /// `green`
+  String get setColorGreen {
+    return Intl.message('green', name: 'setColorGreen', desc: '', args: []);
+  }
+
+  /// `teal`
+  String get setColorTeal {
+    return Intl.message('teal', name: 'setColorTeal', desc: '', args: []);
+  }
+
+  /// `light blue`
+  String get setColorLightBlue {
+    return Intl.message(
+      'light blue',
+      name: 'setColorLightBlue',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `blue`
+  String get setColorBlue {
+    return Intl.message('blue', name: 'setColorBlue', desc: '', args: []);
+  }
+
+  /// `purple`
+  String get setColorPurple {
+    return Intl.message('purple', name: 'setColorPurple', desc: '', args: []);
+  }
+
+  /// `pink`
+  String get setColorPink {
+    return Intl.message('pink', name: 'setColorPink', desc: '', args: []);
+  }
+
+  /// `grey`
+  String get setColorGrey {
+    return Intl.message('grey', name: 'setColorGrey', desc: '', args: []);
+  }
+
+  /// `white`
+  String get setColorWhite {
+    return Intl.message('white', name: 'setColorWhite', desc: '', args: []);
+  }
+
+  /// `black`
+  String get setColorBlack {
+    return Intl.message('black', name: 'setColorBlack', desc: '', args: []);
   }
 
   /// `Custom colour`
@@ -11551,16 +11626,6 @@ class AppLocalizations {
     return Intl.message(
       'This value is already there',
       name: 'setErrorDuplicate',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Drag to reorder`
-  String get setReorder {
-    return Intl.message(
-      'Drag to reorder',
-      name: 'setReorder',
       desc: '',
       args: [],
     );

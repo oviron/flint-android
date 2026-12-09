@@ -1347,12 +1347,26 @@
   "setSectionAccent": "强调色",
   "setAccentWallpaper": "取自壁纸",
   "setAccentWallpaperDesc": "Material You：颜色取自壁纸",
-  "setAccentColor": "颜色 {hex}",
+  "setAccentColor": "颜色：{name}",
   "@setAccentColor": {
     "placeholders": {
-      "hex": {}
+      "name": {}
     }
   },
+  "setColorCoral": "珊瑚色",
+  "setColorRed": "红色",
+  "setColorOrange": "橙色",
+  "setColorBrown": "棕色",
+  "setColorYellow": "黄色",
+  "setColorGreen": "绿色",
+  "setColorTeal": "青绿色",
+  "setColorLightBlue": "浅蓝色",
+  "setColorBlue": "蓝色",
+  "setColorPurple": "紫色",
+  "setColorPink": "粉色",
+  "setColorGrey": "灰色",
+  "setColorWhite": "白色",
+  "setColorBlack": "黑色",
   "setAccentCustom": "自定义颜色",
   "setSectionScreen": "屏幕",
   "setPureBlack": "纯黑背景",
@@ -1815,7 +1829,6 @@
   "setSectionLinks": "链接",
   "setSourceCode": "源代码",
   "setErrorDuplicate": "该值已存在",
-  "setReorder": "拖动排序",
   "setDnsUsingProfileWithSystem": "正在使用配置中的 DNS，并在末尾追加系统 DNS。",
   "setLogSilentSwitch": "不记录任何内容",
   "setLogSilentDesc": "内核不记录任何内容，包括错误",

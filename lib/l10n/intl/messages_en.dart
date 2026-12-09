@@ -377,7 +377,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m150(code) => "Server responded with HTTP ${code}";
 
-  static String m151(hex) => "Colour ${hex}";
+  static String m151(name) => "Colour: ${name}";
 
   static String m152(version) => "Version ${version}";
 
@@ -2229,6 +2229,20 @@ class MessageLookup extends MessageLookupByLibrary {
     "setCloseConnectionsDesc": MessageLookupByLibrary.simpleMessage(
       "Open connections drop so new ones go through the new node at once",
     ),
+    "setColorBlack": MessageLookupByLibrary.simpleMessage("black"),
+    "setColorBlue": MessageLookupByLibrary.simpleMessage("blue"),
+    "setColorBrown": MessageLookupByLibrary.simpleMessage("brown"),
+    "setColorCoral": MessageLookupByLibrary.simpleMessage("coral"),
+    "setColorGreen": MessageLookupByLibrary.simpleMessage("green"),
+    "setColorGrey": MessageLookupByLibrary.simpleMessage("grey"),
+    "setColorLightBlue": MessageLookupByLibrary.simpleMessage("light blue"),
+    "setColorOrange": MessageLookupByLibrary.simpleMessage("orange"),
+    "setColorPink": MessageLookupByLibrary.simpleMessage("pink"),
+    "setColorPurple": MessageLookupByLibrary.simpleMessage("purple"),
+    "setColorRed": MessageLookupByLibrary.simpleMessage("red"),
+    "setColorTeal": MessageLookupByLibrary.simpleMessage("teal"),
+    "setColorWhite": MessageLookupByLibrary.simpleMessage("white"),
+    "setColorYellow": MessageLookupByLibrary.simpleMessage("yellow"),
     "setCopied": MessageLookupByLibrary.simpleMessage("Copied"),
     "setCopy": MessageLookupByLibrary.simpleMessage("Copy"),
     "setCore": MessageLookupByLibrary.simpleMessage("Core"),
@@ -2785,7 +2799,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "setRedirPort": MessageLookupByLibrary.simpleMessage("Redir port"),
     "setRemove": MessageLookupByLibrary.simpleMessage("Remove"),
-    "setReorder": MessageLookupByLibrary.simpleMessage("Drag to reorder"),
     "setRestoreAll": MessageLookupByLibrary.simpleMessage("Everything"),
     "setRestoreAllDesc": MessageLookupByLibrary.simpleMessage(
       "Profiles and rules; settings are replaced by the backup\'s",

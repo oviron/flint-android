@@ -378,7 +378,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m150(code) => "Сервер ответил HTTP ${code}";
 
-  static String m151(hex) => "Цвет ${hex}";
+  static String m151(name) => "Цвет: ${name}";
 
   static String m152(version) => "Версия ${version}";
 
@@ -2294,6 +2294,20 @@ class MessageLookup extends MessageLookupByLibrary {
     "setCloseConnectionsDesc": MessageLookupByLibrary.simpleMessage(
       "Открытые соединения обрываются, чтобы новые сразу пошли через новый узел",
     ),
+    "setColorBlack": MessageLookupByLibrary.simpleMessage("чёрный"),
+    "setColorBlue": MessageLookupByLibrary.simpleMessage("синий"),
+    "setColorBrown": MessageLookupByLibrary.simpleMessage("коричневый"),
+    "setColorCoral": MessageLookupByLibrary.simpleMessage("коралловый"),
+    "setColorGreen": MessageLookupByLibrary.simpleMessage("зелёный"),
+    "setColorGrey": MessageLookupByLibrary.simpleMessage("серый"),
+    "setColorLightBlue": MessageLookupByLibrary.simpleMessage("голубой"),
+    "setColorOrange": MessageLookupByLibrary.simpleMessage("оранжевый"),
+    "setColorPink": MessageLookupByLibrary.simpleMessage("розовый"),
+    "setColorPurple": MessageLookupByLibrary.simpleMessage("фиолетовый"),
+    "setColorRed": MessageLookupByLibrary.simpleMessage("красный"),
+    "setColorTeal": MessageLookupByLibrary.simpleMessage("бирюзовый"),
+    "setColorWhite": MessageLookupByLibrary.simpleMessage("белый"),
+    "setColorYellow": MessageLookupByLibrary.simpleMessage("жёлтый"),
     "setCopied": MessageLookupByLibrary.simpleMessage("Скопировано"),
     "setCopy": MessageLookupByLibrary.simpleMessage("Скопировать"),
     "setCore": MessageLookupByLibrary.simpleMessage("Ядро"),
@@ -2856,7 +2870,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "setRedirPort": MessageLookupByLibrary.simpleMessage("Redir-порт"),
     "setRemove": MessageLookupByLibrary.simpleMessage("Убрать"),
-    "setReorder": MessageLookupByLibrary.simpleMessage("Перетащить"),
     "setRestoreAll": MessageLookupByLibrary.simpleMessage("Всё"),
     "setRestoreAllDesc": MessageLookupByLibrary.simpleMessage(
       "Профили и правила, а настройки заменятся настройками из копии",

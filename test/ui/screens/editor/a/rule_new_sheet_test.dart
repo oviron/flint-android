@@ -10,6 +10,7 @@ import 'package:flint/ui/screens/editor/a/rules_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../iskra/iskra_host.dart';
 import 'harness.dart';
 
 Future<FakeEditorIo> _openSheet(
@@ -149,6 +150,16 @@ void main() {
       expect(_chipOn(tester, 'browser-route'), isTrue);
     });
   }
+
+  testWidgets('a screen reader gets the sheet part by part', (tester) async {
+    await _openSheet(tester);
+    final titles = find.semantics
+        .byPredicate((n) => n.label.contains('Новое правило'))
+        .evaluate();
+    expect(titles.single.label, 'Новое правило');
+    expect(titles.single.rect.height, lessThan(64));
+    expect(pressables().keys, containsAll(['Закрыть', 'Адрес', 'Мимо VPN']));
+  });
 
   testWidgets('many groups are picked from a list', (tester) async {
     final yaml = _groupsYaml([for (var i = 1; i <= 8; i++) 'Group $i']);
