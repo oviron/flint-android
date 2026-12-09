@@ -25,9 +25,22 @@ class Request {
   Request() {
     dio = Dio(BaseOptions(headers: {'User-Agent': browserUa}));
     _clashDio = Dio();
-    _clashDio.httpClientAdapter = IOHttpClientAdapter(
-      createHttpClient: () => HttpClient()..userAgent = appController.ua,
+    // The setting as it is at each request, not when the client was made.
+    _clashDio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) =>
+            handler.next(withUserAgent(options, appController.ua)),
+      ),
     );
+  }
+
+  /// Drops the connections kept open: one made before the VPN came up, or
+  /// while it ran, would go on by the route it was made on.
+  void dropConnections() {
+    for (final client in [dio, _clashDio]) {
+      client.httpClientAdapter.close(force: true);
+      client.httpClientAdapter = IOHttpClientAdapter();
+    }
   }
 
   Never _throwProfileRequestError(String source, Object error) {
@@ -298,36 +311,36 @@ class NetworkFailure implements Exception {
 /// for a deliberate cancel, which callers handle by type — everything else
 /// (including connectionError, the everyday "no internet" case, which used to
 /// surface as a raw DioException dump) reads as a human sentence.
-String? describeNetworkError(Object error) {
-  final inner = error is DioException ? error.error : error;
-  // An answer of the core's port, not of the server it could not reach.
-  if (inner is LocalPortRefused && inner.unreachable) {
-    return appLocalizations.subscriptionUnreachable;
-  }
+String? describeNetworkError(Object error, {bool? throughVpn}) {
+  // Through the VPN the phone's network is the tunnel's, which the core
+  // answers for: a connection it could not take on to the server breaks off,
+  // and the server is what is out of reach, not the phone's network.
+  String lost() =>
+      (throughVpn ?? (appController.isAttach && appController.isStart))
+      ? appLocalizations.subscriptionUnreachable
+      : appLocalizations.networkException;
   if (error is TimeoutException ||
       error is SocketException ||
-      error is HttpException ||
-      error is TlsException) {
-    return appLocalizations.networkException;
+      error is HttpException) {
+    return lost();
   }
+  if (error is TlsException) return appLocalizations.networkException;
   if (error is! DioException) {
     return appLocalizations.unknownNetworkError;
   }
   return switch (error.type) {
     DioExceptionType.cancel => null,
-    DioExceptionType.unknown =>
-      error.error is SocketException ||
-              error.error is HttpException ||
-              error.error is TlsException ||
-              error.error is TimeoutException
-          ? appLocalizations.networkException
-          : appLocalizations.unknownNetworkError,
+    DioExceptionType.unknown => switch (error.error) {
+      SocketException() || HttpException() || TimeoutException() => lost(),
+      TlsException() => appLocalizations.networkException,
+      _ => appLocalizations.unknownNetworkError,
+    },
     DioExceptionType.badResponse => _describeBadResponse(error),
     DioExceptionType.connectionTimeout ||
     DioExceptionType.sendTimeout ||
     DioExceptionType.receiveTimeout ||
-    DioExceptionType.badCertificate ||
-    DioExceptionType.connectionError => appLocalizations.networkException,
+    DioExceptionType.connectionError => lost(),
+    DioExceptionType.badCertificate => appLocalizations.networkException,
   };
 }
 
@@ -416,4 +429,13 @@ String updateFailureText(String url, Object failure) {
     _ => 'failed',
   };
   return 'subscription ${host.isEmpty ? '' : '$host '}not updated: $what';
+}
+
+/// [options] with [userAgent], unless the request names one itself.
+RequestOptions withUserAgent(RequestOptions options, String userAgent) {
+  final named = options.headers.keys.any(
+    (k) => k.toLowerCase() == HttpHeaders.userAgentHeader,
+  );
+  if (!named) options.headers[HttpHeaders.userAgentHeader] = userAgent;
+  return options;
 }

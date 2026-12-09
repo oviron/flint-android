@@ -70,7 +70,8 @@ class GlobalState {
   // is gone with the old isolate, and we say so rather than invent one.
   HealthStats? healthBaseline;
 
-  // Set while a profile apply is rebuilding the core config; see handleFindProxy.
+  // Set while a profile apply is rebuilding the core config: the IP check and
+  // the updater's second try wait for it.
   bool bootstrappingConfig = false;
 
   // Delay tests in flight. The groups poll waits for them: a re-sort by delay

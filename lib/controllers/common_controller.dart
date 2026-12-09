@@ -45,6 +45,8 @@ extension CommonControllerExt on AppController {
   // can no longer drift from the tunnel the tile reports.
   Future<void> applyRunState(DateTime? startTime) async {
     final wasStart = _ref.read(isStartProvider);
+    // The app's own connections would go on by the route they were made on.
+    if (wasStart != (startTime != null)) request.dropConnections();
     globalState.startTime = startTime;
     updateRunTime();
     if (startTime != null) {

@@ -135,16 +135,10 @@ class _GlobalProxyWatchdogManagerState
   }
 
   Future<bool> _probeMixedPort({required int port, required String url}) async {
+    // The probe takes the app's route: the tunnel, which the core carries to
+    // GLOBAL. Without the VPN that route proves nothing of the core.
+    if (!ref.read(vpnSettingProvider).enable) return true;
     final client = HttpClient()..connectionTimeout = _probeTimeout;
-    // The login only to the port the core confirmed.
-    final confirmed = ConfirmedLocalPort.value;
-    connectThroughLocalPort(
-      client,
-      (_) => (
-        port: port,
-        login: confirmed?.port == port ? confirmed?.login : null,
-      ),
-    );
     try {
       final request = await client
           .getUrl(Uri.parse(url))

@@ -1,5 +1,6 @@
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/providers/database.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/home/home_view.dart';
 import 'package:flint/ui/screens/home/profile_actions.dart';
@@ -269,6 +270,30 @@ void main() {
       });
     });
 
+    test('an update that works anywhere clears the failure of its row', () {
+      final profiles = _Profiles([mobile, blacklist]);
+      final container = ProviderContainer(
+        overrides: [profilesProvider.overrideWith(() => profiles)],
+      );
+      addTearDown(container.dispose);
+      container.read(profilesProvider);
+      container.read(profileUpdateErrorsProvider.notifier)
+        ..put(mobile.id, 'Ошибка сети')
+        ..put(blacklist.id, 'HTTP 403');
+      // As the editor's update saves the profile it downloaded.
+      profiles.replace([
+        mobile.copyWith(
+          lastUpdateDate: mobile.lastUpdateDate!.add(
+            const Duration(minutes: 1),
+          ),
+        ),
+        blacklist,
+      ]);
+      expect(container.read(profileUpdateErrorsProvider), {
+        blacklist.id: 'HTTP 403',
+      });
+    });
+
     test('details: counts, quota, when updated', () {
       final now = DateTime(2026, 12, 8);
       final profile = mobile.copyWith(
@@ -289,4 +314,15 @@ void main() {
       expect(lines.last, 'Обновлён 2 дня назад');
     });
   });
+}
+
+class _Profiles extends Profiles {
+  final List<Profile> initial;
+
+  _Profiles(this.initial);
+
+  @override
+  List<Profile> build() => initial;
+
+  void replace(List<Profile> next) => state = next;
 }

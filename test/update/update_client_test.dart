@@ -176,21 +176,6 @@ void main() {
     expect(File('$destPath.part').existsSync(), isFalse);
   });
 
-  test('parseAppliedProxyConfig uses live mixed-port and applied auth', () {
-    final custom = parseAppliedProxyConfig('''
-mixed-port: 7890
-authentication:
-  - "alice:s:ecret"
-''', livePort: 9999);
-    expect(custom, (port: 9999, user: 'alice', password: 's:ecret'));
-
-    final open = parseAppliedProxyConfig('mixed-port: 7890\n', livePort: 7890);
-    expect(open, (port: 7890, user: null, password: null));
-
-    final disabled = parseAppliedProxyConfig('mixed-port: 7890\n', livePort: 0);
-    expect(disabled, isNull);
-  });
-
   group('DirectHttpTransport + proxy fallback', () {
     final samplePayload = Uint8List.fromList(utf8.encode('direct-apk-bytes'));
     final sampleHash = sha256.convert(samplePayload).toString();

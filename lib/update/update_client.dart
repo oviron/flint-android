@@ -5,13 +5,11 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
-import 'package:dio/io.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/state.dart';
 import 'package:flint/update/model.dart';
 import 'package:flint/update/update_plugin.dart';
-import 'package:yaml/yaml.dart';
 
 class UpdateException implements Exception {
   final String message;
@@ -62,38 +60,6 @@ abstract interface class DirectHttpTransport {
   });
 }
 
-typedef AppliedProxyConfig = ({int port, String? user, String? password});
-
-/// Parses the `authentication` block of the applied mihomo `config.yaml` and
-/// combines it with the live `mixed-port` (`0` means listener disabled, since
-/// hot `updateConfig` moves the listener without rewriting `config.yaml`).
-AppliedProxyConfig? parseAppliedProxyConfig(
-  String yamlText, {
-  required int livePort,
-}) {
-  if (livePort <= 0) return null;
-  try {
-    final doc = loadYaml(yamlText);
-    if (doc is! YamlMap) return null;
-    String? user;
-    String? password;
-    final auth = doc['authentication'];
-    if (auth is YamlList && auth.isNotEmpty) {
-      final first = auth.first;
-      if (first is String) {
-        final colon = first.indexOf(':');
-        if (colon > 0) {
-          user = first.substring(0, colon);
-          password = first.substring(colon + 1);
-        }
-      }
-    }
-    return (port: livePort, user: user, password: password);
-  } catch (_) {
-    return null;
-  }
-}
-
 class UpdateClient {
   final String repo;
   final String userAgent;
@@ -112,7 +78,7 @@ class UpdateClient {
            directTransport ?? (dio == null ? updatePlugin : null),
        _proxyDioFactory = proxyDioFactory;
 
-  Dio _buildDio({AppliedProxyConfig? proxy}) {
+  Dio _buildDio() {
     final dio = Dio(
       BaseOptions(
         connectTimeout: const Duration(seconds: 15),
@@ -120,54 +86,17 @@ class UpdateClient {
         headers: {'User-Agent': userAgent},
       ),
     );
-    final user = proxy?.user;
-    final pwd = proxy?.password;
-    final through = proxy == null || proxy.port <= 0
-        ? null
-        : (
-            port: proxy.port,
-            login: user != null && pwd != null
-                ? (user: user, password: pwd)
-                : null,
-          );
-    dio.httpClientAdapter = IOHttpClientAdapter(
-      createHttpClient: () {
-        final client = HttpClient();
-        connectThroughLocalPort(client, (_) => through);
-        return client;
-      },
-    );
     return dio;
-  }
-
-  Future<AppliedProxyConfig?> _resolveAppliedProxy() async {
-    final livePort = appController.config.patchClashConfig.mixedPort;
-    if (livePort <= 0) return null;
-    try {
-      final configFile = File(await appPath.configFilePath);
-      if (configFile.existsSync()) {
-        final parsed = parseAppliedProxyConfig(
-          await configFile.readAsString(),
-          livePort: livePort,
-        );
-        if (parsed != null) return parsed;
-      }
-    } catch (_) {}
-    final pwd = await preferences.getInboundAuth();
-    return (
-      port: livePort,
-      user: pwd != null && pwd.isNotEmpty ? inboundAuthUser : null,
-      password: pwd != null && pwd.isNotEmpty ? pwd : null,
-    );
   }
 
   Future<Dio?> _openProxyDio() async {
     final customFactory = _proxyDioFactory;
     if (customFactory != null) return customFactory();
+    // With the VPN on, the app's own route is the tunnel, which the core
+    // carries by the rules; off it, that route is the physical network the
+    // first try took already.
     if (!appController.isStart || globalState.bootstrappingConfig) return null;
-    final proxy = await _resolveAppliedProxy();
-    if (proxy == null) return null;
-    return _buildDio(proxy: proxy);
+    return _buildDio();
   }
 
   Future<T> _runWithProxyFallback<T>({
@@ -191,7 +120,7 @@ class UpdateClient {
     }
   }
 
-  // Retry through the local proxy on transport errors (including mid-stream
+  // Retry by the app's own route (the tunnel) on transport errors (including mid-stream
   // HttpException/SocketException from Dio's ResponseBody.stream or physical-
   // network failures on Android), while never swallowing cancellations, TLS
   // certificate failures, HTTP errors, or integrity checks.

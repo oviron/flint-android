@@ -1,25 +1,11 @@
 import 'dart:io';
 
-import 'package:flint/common/common.dart';
-import 'package:flint/controller.dart';
-import 'package:flint/state.dart';
-
+/// The app's own requests take the phone's route: with the VPN on, that is
+/// the tunnel, which takes Flint's own app in every mode (the service allows
+/// it in a whitelist and never leaves it out), so the core routes them by the
+/// rules as any app's. No local port, no login of it to keep from a site.
 class FlintHttpOverrides extends HttpOverrides {
-  /// The local port the app's own requests go through now; null for none.
-  static LocalPort? portFor(Uri url) {
-    if ([localhost].contains(url.host)) return null;
-    // A profile apply replaces the very config that would carry this request —
-    // fetching a subscription through the proxies it is still defining fails,
-    // and a failed fetch then writes an empty provider that kills routing.
-    final useProxy = appController.isStart && !globalState.bootstrappingConfig;
-    commonPrint.log('find ${url.host} proxy:$useProxy');
-    return useProxy ? ConfirmedLocalPort.value : null;
-  }
-
   @override
-  HttpClient createHttpClient(SecurityContext? context) {
-    final client = super.createHttpClient(context);
-    connectThroughLocalPort(client, portFor, context: context);
-    return client;
-  }
+  HttpClient createHttpClient(SecurityContext? context) =>
+      super.createHttpClient(context)..findProxy = (_) => 'DIRECT';
 }
