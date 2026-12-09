@@ -146,6 +146,45 @@ void main() {
     });
   }
 
+  testWidgets('a tunnel that passes nothing: the card, the dot by the word', (
+    tester,
+  ) async {
+    await pumpHome(
+      tester,
+      const HomeView(),
+      overrides: homeOverrides(
+        runTime: 41000,
+        detection: const NetworkDetectionState(
+          isLoading: false,
+          ipInfo: IpInfo(ip: '203.0.113.9', countryCode: 'RU'),
+          route: CheckRoute.tunnelBroken,
+        ),
+      ),
+    );
+    // As «Нет интернета»: what failed, with «Повторить» and «Диагностика».
+    expect(find.text('Интернет через VPN не работает'), findsOneWidget);
+    expect(
+      find.text(
+        'Ядро достучалось до qde-xhttp-2053, но трафик телефона не проходит '
+        'через туннель.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Повторить'), findsOneWidget);
+    expect(find.text('Диагностика'), findsOneWidget);
+    // The word wraps; the dot stays beside its first line.
+    final word = tester.getRect(find.text('Туннель не пропускает трафик'));
+    final dot = tester.getRect(
+      find.descendant(
+        of: find.byType(StatusBlock),
+        matching: find.byType(IskraDot),
+      ),
+    );
+    expect(word.height, greaterThan(40));
+    expect(dot.center.dy, closeTo(word.top + 13, 2));
+    expect(word.left - dot.right, closeTo(10, 1));
+  });
+
   testWidgets('a port another program holds is said, with a way to change it', (
     tester,
   ) async {

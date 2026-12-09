@@ -486,7 +486,9 @@ class _CheckFailedCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final facts = _Facts.watch(ref);
-    if (facts.tunnel != HomeTunnel.on || facts.check != HomeCheck.failed) {
+    final broken = facts.check == HomeCheck.broken;
+    if (facts.tunnel != HomeTunnel.on ||
+        !(broken || facts.check == HomeCheck.failed)) {
       return const SizedBox.shrink();
     }
     final l10n = AppLocalizations.of(context);
@@ -494,7 +496,11 @@ class _CheckFailedCard extends ConsumerWidget {
     return EventCard(
       kind: EventKind.warning,
       title: l10n.homeCheckFailedTitle,
-      text: server == null ? null : l10n.homeCheckFailedText(server.name),
+      text: switch (server) {
+        null => null,
+        final s when broken => l10n.homeErrTunnelText(s.name),
+        final s => l10n.homeCheckFailedText(s.name),
+      },
       actions: [
         EventAction(
           label: l10n.homeRetry,
