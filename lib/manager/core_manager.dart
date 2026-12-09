@@ -109,20 +109,23 @@ class _CoreContainerState extends ConsumerState<CoreManager>
   Future<void> _applyLogSettings() async {
     await _initLogFilePath();
     final s = ref.read(appSettingProvider);
-    coreController.setLogcatLevel(s.logcatLevel);
-    coreController.setFileLevel(s.fileLogLevel);
+    final core = ref.read(patchClashConfigProvider).logLevel;
+    coreController.setLogcatLevel(s.logcatLevel.cappedBy(core));
+    coreController.setFileLevel(s.fileLogLevel.cappedBy(core));
     coreController.setFileEnabled(s.fileLogEnabled);
   }
 
   Future<void> _bootLogging() async {
     await _applyLogSettings();
     if (!mounted) return;
+    // The sinks get no more than «Сколько писать» allows: the core hands
+    // them every event, whatever its own level.
     ref.listenManual(
-      appSettingProvider.select((state) => state.logcatLevel),
+      _logcatLevelProvider,
       (prev, next) => coreController.setLogcatLevel(next),
     );
     ref.listenManual(
-      appSettingProvider.select((state) => state.fileLogLevel),
+      _fileLogLevelProvider,
       (prev, next) => coreController.setFileLevel(next),
     );
     ref.listenManual(
@@ -245,3 +248,15 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     coreController.markLost();
   }
 }
+
+final _logcatLevelProvider = Provider.autoDispose<LogLevel>(
+  (ref) => ref
+      .watch(appSettingProvider.select((s) => s.logcatLevel))
+      .cappedBy(ref.watch(patchClashConfigProvider.select((c) => c.logLevel))),
+);
+
+final _fileLogLevelProvider = Provider.autoDispose<LogLevel>(
+  (ref) => ref
+      .watch(appSettingProvider.select((s) => s.fileLogLevel))
+      .cappedBy(ref.watch(patchClashConfigProvider.select((c) => c.logLevel))),
+);

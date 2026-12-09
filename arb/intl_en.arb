@@ -647,7 +647,7 @@
   "diagDnsMode": "DNS mode",
   "diagThisAddress": "This address",
   "diagRuleFor": "Rule for {address}",
-  "diagAddRuleHint": "Adds the rule «{rule}» to {profile} and applies it at once. You can undo it.",
+  "diagAddRuleHint": "Adds the rule “{rule}” to {profile} and applies it at once. You can undo it.",
   "diagNoProfile": "No active profile to add a rule to.",
   "diagRuleAdded": "Rule added: {rule}",
   "diagRuleFailed": "The core did not accept the rule: {error}",
@@ -665,17 +665,17 @@
   "diagApplyFailed": "The core did not apply the profile with this rule; the profile is back as it was. Open connections may have dropped.",
   "diagUndoFailed": "Could not undo: {error}",
   "diagExportShown": "Export the lines shown",
-  "diagRuleShadowed": "It would not take effect: «{rule}» comes first. Change or remove that rule in the profile or in Override.",
+  "diagRuleShadowed": "It would not take effect: “{rule}” comes first. Change or remove that rule in the profile or in Override.",
   "diagServerAddress": "This is the address of a VPN server: such a rule would cut the connection.",
-  "diagModeGlobal": "In «All through proxy» mode the profile's rules do not apply. Add a rule for this address in «By rules» mode.",
-  "diagModeDirect": "In «No proxy» mode the profile's rules do not apply. Add a rule for this address in «By rules» mode.",
-  "diagRuleMaybe": "Rule saved, but «{rule}» comes first and may catch this address.",
+  "diagModeGlobal": "In “All through proxy” mode the profile's rules do not apply. Add a rule for this address in “By rules” mode.",
+  "diagModeDirect": "In “No proxy” mode the profile's rules do not apply. Add a rule for this address in “By rules” mode.",
+  "diagRuleMaybe": "Rule saved, but “{rule}” comes first and may catch this address.",
   "diagInternetDirect": "Internet without proxy",
   "diagToNewest": "To new entries",
   "diagInternetUnknown": "Internet, route unknown",
   "diagRuleMissing": "The rule did not reach the core's config: the profile's override script leaves it out.",
-  "diagAddRuleHintOverride": "Adds the rule «{rule}» to the Override of {profile}, so it survives subscription updates, and applies it at once. You can undo it.",
-  "diagAddRuleHintUntilUpdate": "Adds the rule «{rule}» to the file of {profile} and applies it at once. Its override script builds the config, so the rule lasts until the next subscription update. You can undo it.",
+  "diagAddRuleHintOverride": "Adds the rule “{rule}” to the Override of {profile}, so it survives subscription updates, and applies it at once. You can undo it.",
+  "diagAddRuleHintUntilUpdate": "Adds the rule “{rule}” to the file of {profile} and applies it at once. Its override script builds the config, so the rule lasts until the next subscription update. You can undo it.",
   "diagRuleAddedUntilUpdate": "Rule added until the next subscription update: {rule}",
   "homeAppTitle": "Flint",
   "homeDiagnostics": "Diagnostics",
@@ -989,7 +989,7 @@
   "edAAppsHiddenText": "The phone hides some apps from Flint. Allow the list of installed apps to see them all.",
   "edAAllow": "Allow",
   "edABothTitle": "Both app lists are set",
-  "edABothText": "The profile has both «only these» and «except these» apps. It works as «only these» without the excluded ones. Fix it to edit.",
+  "edABothText": "The profile has both “only these” and “except these” apps. It works as “only these” without the excluded ones. Fix it to edit.",
   "edAFix": "Fix",
   "edAAppRouted": "{app} → {route}",
   "edARouteSheetCrumb": "Where the app's traffic goes",
@@ -1013,7 +1013,7 @@
   "edANewScenario": "New scenario",
   "edANewList": "New list",
   "edANoRules": "No rules yet",
-  "edANoRulesText": "Everything goes where «Everything else» says.",
+  "edANoRulesText": "Everything goes where “Everything else” says.",
   "edANothingFound": "Nothing found",
   "edARuleDeleted": "Rule deleted",
   "edARuleMoved": "Rule moved",
@@ -1051,11 +1051,11 @@
   "edASrcList": "From a list",
   "edAValueLabel": "Address, IP, country or app",
   "edAValueInvalid": "Not an address, IP, country or app",
-  "edAValueNotType": "Doesn't fit «{type}»",
+  "edAValueNotType": "Doesn't fit “{type}”",
   "edAHelpSuffix": "With subdomains",
   "edAHelpSuffixKnown": "With subdomains: {names}",
   "edAHelpDomain": "Only this domain",
-  "edAHelpKeyword": "Any address with «{word}»",
+  "edAHelpKeyword": "Any address with “{word}”",
   "edAWhere": "Where to",
   "edAMoreExact": "More precisely",
   "edAMoreExactHint": "Port, network, how to compare",
@@ -1083,7 +1083,7 @@
   "edBYamlUnreadable": "This YAML cannot be read: put values that begin with “!” in quotes",
   "edAOpenYaml": "Open YAML",
   "edARuleAdded": "Rule added",
-  "edAScenariosHint": "A scenario is a set of rules of its own. It is given to an app or a rule as «Where to».",
+  "edAScenariosHint": "A scenario is a set of rules of its own. It is given to an app or a rule as “Where to”.",
   "edAUsedBy": "used by {names}",
   "edANotUsed": "not used",
   "edANoScenarios": "No scenarios yet",
@@ -1093,12 +1093,12 @@
   "edAScenarioMenu": "More: rename, delete",
   "edAUsedByTitle": "Used by: {names}",
   "edANobodyUses": "No app uses it",
-  "edAChangeInApps": "Change in «Apps»",
+  "edAChangeInApps": "Change in “Apps”",
   "edADeleteScenario": "Delete scenario",
-  "edADeleteScenarioText": "«{name}» and its rules will be deleted.",
+  "edADeleteScenarioText": "“{name}” and its rules will be deleted.",
   "edAScenarioInUse": "Can't delete: it is used by {names}",
   "edAFallThrough": "On to the main rules",
-  "edAListsHint": "A list is a set of domains or IPs from a link. Rules use it through «From a list».",
+  "edAListsHint": "A list is a set of domains or IPs from a link. Rules use it through “From a list”.",
   "edAListDomains": "Domains",
   "edAListIps": "IPs",
   "edAListMixed": "Mixed",
@@ -1136,13 +1136,13 @@
   "edADropConditions": "Drop port and network",
   "edAGeoRefused": "the geo database does not know a category or country of the rules",
   "edARouteDirectly": "Directly",
-  "edARouteDirectlyHint": "Past the server, but still inside the VPN tunnel. The «{mode}» mode takes an app out of it.",
+  "edARouteDirectlyHint": "Past the server, but still inside the VPN tunnel. The “{mode}” mode takes an app out of it.",
   "edAPickApp": "Choose an app",
   "edARouteByRules": "By the rules",
-  "edARouteByRulesHint": "As the rules and «Everything else» decide",
+  "edARouteByRulesHint": "As the rules and “Everything else” decide",
   "edASpareMatch": "there is a spare MATCH: {target}",
   "edASpareMatchHint": "Spare MATCH: {target}. It takes the UDP traffic the main one cannot carry; change it in the YAML.",
-  "edAAppsRerouted": "{count, plural, =1{1 app now goes} other{{count} apps now go}} through «{group}»: the scenario or group is gone from the subscription",
+  "edAAppsRerouted": "{count, plural, =1{1 app now goes} other{{count} apps now go}} through “{group}”: the scenario or group is gone from the subscription",
   "setTitle": "Settings",
   "setProfileUpdated": "Updated {time}",
   "@setProfileUpdated": {
@@ -1209,7 +1209,7 @@
   "setOn": "On",
   "setWorkModeVpn": "VPN — whole phone",
   "setWorkModePort": "Port only",
-  "setWorkModeVpnHint": "All phone traffic goes through Flint. In «Port only» mode only apps set up to use 127.0.0.1:{port} do.",
+  "setWorkModeVpnHint": "All phone traffic goes through Flint. In “Port only” mode only apps set up to use 127.0.0.1:{port} do.",
   "@setWorkModeVpnHint": {
     "placeholders": {
       "port": {}
@@ -1271,7 +1271,7 @@
   "setShow": "Show",
   "setHide": "Hide",
   "setSelectAll": "Select all",
-  "setNetRulesResetText": "The rules stay. The master switch and «If nothing matches» go back to their defaults.",
+  "setNetRulesResetText": "The rules stay. The master switch and “If nothing matches” go back to their defaults.",
   "setNetWifi": "Wi-Fi",
   "setNetWifiNamed": "Wi-Fi {ssid}",
   "@setNetWifiNamed": {
@@ -1443,7 +1443,7 @@
   "setSectionRestore": "When restoring",
   "setRestoreMerge": "Merge",
   "setRestoreReplace": "Replace",
-  "setRestoreHint": "Merge adds the backup's profiles, scripts and rules to the current ones. Replace deletes the current ones. When restoring «Everything», settings come from the backup either way.",
+  "setRestoreHint": "Merge adds the backup's profiles, scripts and rules to the current ones. Replace deletes the current ones. When restoring “Everything”, settings come from the backup either way.",
   "setIncludeDav": "Include WebDAV details in backups",
   "setIncludeDavWarn": "The WebDAV password ends up in the backup file",
   "setTransfer": "Move over from another Flint build",
@@ -1498,7 +1498,7 @@
   "setScriptsCount": "{count, plural, =1{1 script} other{{count} scripts}}",
   "setSectionApp": "App",
   "setBehavior": "Behaviour",
-  "setBehaviorDesc": "Node switch, «Back»",
+  "setBehaviorDesc": "Node switch, “Back”",
   "setLogging": "Logging",
   "setLoggingSummary": "Core: {level}",
   "@setLoggingSummary": {
@@ -1507,7 +1507,7 @@
     }
   },
   "setDeveloper": "Developer",
-  "setDeveloperResetText": "Developer mode turns off and this row leaves «Advanced».",
+  "setDeveloperResetText": "Developer mode turns off and this row leaves “Advanced”.",
   "setSectionDevTools": "Checks",
   "setClearData": "Reset all data",
   "setClearDataConfirm": "Reset all data?",
@@ -1549,7 +1549,7 @@
   "setRouteBypassHint": "Local networks (192.168.*, 10.* and others) go around the tunnel.",
   "setRouteAddress": "Route addresses",
   "setRouteAddressDesc": "Which addresses to send into the tunnel",
-  "setRouteAddressOff": "Not used while «Bypass private networks» is chosen",
+  "setRouteAddressOff": "Not used while “Bypass private networks” is chosen",
   "setRouteAddressHint": "An empty list sends all traffic into the tunnel.",
   "setRouteAddressAdd": "Add a subnet",
   "setRouteAddressField": "Subnet (CIDR)",
@@ -1628,7 +1628,7 @@
   "setDnsAppendSystemDesc": "The system server goes to the end of the name servers",
   "setDnsPreferH3": "HTTP/3 for DoH",
   "setDnsUseHosts": "Own hosts",
-  "setDnsUseHostsDesc": "Answer from «Core › Own addresses»",
+  "setDnsUseHostsDesc": "Answer from “Core › Own addresses”",
   "setDnsUseSystemHosts": "System hosts",
   "setDnsEnable": "Core DNS",
   "setDnsEnableDesc": "mihomo's built-in name server",
@@ -1704,8 +1704,8 @@
   "setSnifferPureIpDesc": "Even when the app made no DNS query",
   "setOnDemandLists": "Lists on demand",
   "setOnDemandListsDesc": "Off: rules read the geo databases. On: before each of your plain GEOSITE and GEOIP rules goes a small list downloaded through the profile's exit group; the database rule stays behind it in case the list is empty. Rules of the profile and conditions inside AND, OR, NOT and SUB-RULE are left as they are",
-  "ruleListMissing": "There is no list «{list}» in the catalogue: the rule uses the built-in database",
-  "ruleListFailed": "The list «{list}» did not download ({error}): the rule uses the built-in database until it does",
+  "ruleListMissing": "There is no list “{list}” in the catalogue: the rule uses the built-in database",
+  "ruleListFailed": "The list “{list}” did not download ({error}): the rule uses the built-in database until it does",
   "setSnifferDnsMapping": "DNS matching",
   "setSnifferDnsMappingDesc": "Take domains from DNS answers",
   "setSectionSnifferSkips": "Exceptions",
@@ -1727,7 +1727,7 @@
   "setSectionFindProcess": "Find the app of a connection",
   "setFindStrict": "For rules",
   "setFindAlways": "Always",
-  "setFindHint": "«Always» costs battery. A mode set in the profile wins.",
+  "setFindHint": "“Always” costs battery. A mode set in the profile wins.",
   "setSectionUserAgent": "Subscription User-Agent",
   "setUaStandard": "Default",
   "setUaHint": "Sent when updating subscriptions and providers. Verge is {verge}, CFW is {cfw}.",
@@ -1752,7 +1752,7 @@
   "setHosts": "Own addresses (hosts)",
   "setHostsNone": "None set",
   "setHostsCount": "{count, plural, =1{1 address} other{{count} addresses}}",
-  "setHostsHint": "Domain → address. Works while «Own hosts» is on in DNS.",
+  "setHostsHint": "Domain → address. Works while “Own hosts” is on in DNS.",
   "setHostsAdd": "Add an address",
   "setHostsValue": "IP addresses, comma-separated",
   "setCoreCheckVersions": "Check available versions",
@@ -1829,11 +1829,11 @@
   "setRuleDeleted": "Rule deleted",
   "setScriptsResetText": "All scripts are deleted.",
   "setScriptsEmpty": "No scripts",
-  "setScriptsEmptyText": "A script changes a profile on every load: it adds rules, groups or nodes. It comes from a file or a link and is turned on in the profile editor, under «Override».",
+  "setScriptsEmptyText": "A script changes a profile on every load: it adds rules, groups or nodes. It comes from a file or a link and is turned on in the profile editor, under “Override”.",
   "setScriptsAdd": "Add a script",
-  "setScriptsHint": "Turned on in the profile editor, under «Override».",
+  "setScriptsHint": "Turned on in the profile editor, under “Override”.",
   "setScriptSync": "Update from the link",
-  "setScriptDeleteConfirm": "Delete the script «{name}»?",
+  "setScriptDeleteConfirm": "Delete the script “{name}”?",
   "@setScriptDeleteConfirm": {
     "placeholders": {
       "name": {}
@@ -1845,11 +1845,11 @@
   "setScriptUpdated": "Script updated",
   "setScriptName": "Script name",
   "setScriptNameTaken": "A script with this name exists",
-  "setBehaviorResetText": "Closing connections, «Back» and hiding from recents go back to their defaults.",
+  "setBehaviorResetText": "Closing connections, “Back” and hiding from recents go back to their defaults.",
   "setSectionConnections": "Connections",
   "setCloseConnections": "Close connections when the node changes",
   "setCloseConnectionsDesc": "Open connections drop so new ones go through the new node at once",
-  "setMinimizeOnBack": "«Back» minimises Flint",
+  "setMinimizeOnBack": "“Back” minimises Flint",
   "setMinimizeOnBackDesc": "The app goes to the background instead of closing",
   "setHideFromRecents": "Hide from recents",
   "setHideFromRecentsDesc": "Flint is not shown in recent apps while it runs in the background",
@@ -1866,7 +1866,7 @@
   "setLogDebugDesc": "in detail, for finding problems; costs battery",
   "setSectionLogSinks": "Where to log",
   "setLogInApp": "In-app log",
-  "setLogInAppDesc": "Recent events show in Diagnostics, the «Logs» tab",
+  "setLogInAppDesc": "Recent events show in Diagnostics, the “Logs” tab",
   "setLogFile": "The debug.log file",
   "setLogFileDesc": "Old entries are removed on their own. Export the file from Diagnostics",
   "setLogSinks": "File and logcat level",
@@ -1876,7 +1876,7 @@
       "level": {}
     }
   },
-  "setLogCap": "The core writes no more than «How much to log» allows.",
+  "setLogCap": "The core writes no more than “How much to log” allows.",
   "setLogRotation": "The file has a size cap: old entries are removed.",
   "setLogOpen": "Open the logs",
   "setLogOpenDesc": "Diagnostics › Logs",
@@ -1940,9 +1940,9 @@
   },
   "setSnifferScriptNote": "The profile's override script may change this.",
   "setDnsServersEmpty": "At least one server is needed: while the list is empty, the profile's or the default servers are used.",
-  "setDnsServersEmptyWarning": "A server list is empty, so the profile's or the default servers are used instead. Add a server here or under «More».",
+  "setDnsServersEmptyWarning": "A server list is empty, so the profile's or the default servers are used instead. Add a server here or under “More”.",
   "setChangeRefused": "The core refused the settings change, so the previous value is back",
-  "setDnsModeUnsupported": "The core does not support the «{mode}» mode, so fakeIp runs. Pick a mode.",
+  "setDnsModeUnsupported": "The core does not support the “{mode}” mode, so fakeIp runs. Pick a mode.",
   "@setDnsModeUnsupported": {
     "placeholders": {
       "mode": {}
@@ -2057,7 +2057,7 @@
       "scenario": {}
     }
   },
-  "edBBlockedGroupFallback": "Can't delete: «Everything else» points to the group",
+  "edBBlockedGroupFallback": "Can't delete: “Everything else” points to the group",
   "edBBlockedGroupChain": "Can't delete: node {node} connects through the group",
   "@edBBlockedGroupChain": {
     "placeholders": {
@@ -2078,7 +2078,7 @@
       "scenario": {}
     }
   },
-  "edBBlockedServerFallback": "Can't delete: {name} is used in «Everything else»",
+  "edBBlockedServerFallback": "Can't delete: {name} is used in “Everything else”",
   "@edBBlockedServerFallback": {
     "placeholders": {
       "name": {}
@@ -2408,13 +2408,13 @@
     }
   },
   "edBAlsoNodes": "Also nodes",
-  "edBBlockedVpnRules": "Can't delete: «Via VPN» rules in Override go through group {group}",
+  "edBBlockedVpnRules": "Can't delete: “Via VPN” rules in Override go through group {group}",
   "@edBBlockedVpnRules": {
     "placeholders": {
       "group": {}
     }
   },
-  "edBMissingReference": "nothing in the profile is called «{name}»",
+  "edBMissingReference": "nothing in the profile is called “{name}”",
   "@edBMissingReference": {
     "placeholders": {
       "name": {}
@@ -2432,7 +2432,7 @@
       "scenario": {}
     }
   },
-  "edBBadRule": "the rule «{line}» has no target",
+  "edBBadRule": "the rule “{line}” has no target",
   "@edBBadRule": {
     "placeholders": {
       "line": {}
@@ -2459,7 +2459,7 @@
   },
   "edBErrUnsupported": "The core does not know this value",
   "edBErrSsKey": "The key does not fit this cipher",
-  "edBBadNode": "node «{name}», {key}: {reason}",
+  "edBBadNode": "node “{name}”, {key}: {reason}",
   "@edBBadNode": {
     "placeholders": {
       "key": {},
@@ -2467,7 +2467,7 @@
       "reason": {}
     }
   },
-  "edBBadListKind": "the list «{name}» has a type the {section} settings do not take",
+  "edBBadListKind": "the list “{name}” has a type the {section} settings do not take",
   "@edBBadListKind": {
     "placeholders": {
       "name": {},
@@ -2483,7 +2483,7 @@
     }
   },
   "edBScriptPickAnother": "The chosen script does not work, so the mode is not on yet. Pick another one",
-  "edBBadFilter": "«{name}», {key}: the regular expression has an error",
+  "edBBadFilter": "“{name}”, {key}: the regular expression has an error",
   "@edBBadFilter": {
     "placeholders": {
       "key": {},
@@ -2492,7 +2492,7 @@
   },
   "edBErrFilter": "The regular expression has an error",
   "edBListMixedMrs": "An .mrs file holds only domains or only IPs. Pick which",
-  "setGlobalVpnNoGroups": "«Via VPN» has nowhere to go in profiles without groups: {names}. Pick «Bypass VPN» or «Block» for a rule of every profile.",
+  "setGlobalVpnNoGroups": "“Via VPN” has nowhere to go in profiles without groups: {names}. Pick “Bypass VPN” or “Block” for a rule of every profile.",
   "@setGlobalVpnNoGroups": {
     "placeholders": {
       "names": {
@@ -2501,7 +2501,7 @@
     }
   },
   "edATypeIp6": "IPv6 range",
-  "edBGroupInGroups": "«{name}» is in the groups {groups}. Delete it and take it out of them?",
+  "edBGroupInGroups": "“{name}” is in the groups {groups}. Delete it and take it out of them?",
   "@edBGroupInGroups": {
     "placeholders": {
       "name": {
