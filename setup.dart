@@ -14,8 +14,10 @@ import 'package:yaml/yaml.dart';
 // script's pre-fetch is the signature defense-in-depth layer Gradle alone cannot
 // provide.
 
-const _signerFpr = '1139C91B6525883E6783DCF04A94DA488A4C5033';
-// The app ships the same keys to check downloaded cores: one copy, in its assets.
+// The app ships the same keys to check downloaded cores: one copy, in its
+// assets, and the signer it pins in its installer.
+const _aarInstallerPath =
+    'android/app/src/main/kotlin/io/github/oviron/flint/AarInstaller.kt';
 const _signerPubKeyPath = 'android/app/src/main/assets/oviron-signing.pub.asc';
 const _hybridPubKeyPath =
     'android/app/src/main/assets/oviron-signing-hybrid.pub';
@@ -184,7 +186,18 @@ class Build {
     return sha256.convert(await f.readAsBytes()).toString();
   }
 
+  // The fingerprint AarInstaller.SIGNER_FPR pins.
+  static String _signerFpr() {
+    final installer = File(join(current, _aarInstallerPath));
+    final fpr = RegExp(
+      r'SIGNER_FPR = "([0-9A-F]{40})"',
+    ).firstMatch(installer.readAsStringSync())?.group(1);
+    if (fpr == null) throw 'no SIGNER_FPR in ${installer.path}';
+    return fpr;
+  }
+
   static Future<void> _verifyGpg(File aar, File asc) async {
+    final signer = _signerFpr();
     final pubKey = File(join(current, _signerPubKeyPath));
     if (!pubKey.existsSync()) {
       throw 'pinned signer pubkey missing: ${pubKey.path}';
@@ -214,10 +227,10 @@ class Build {
       final status = '${verify.stdout}\n${verify.stderr}';
       if (verify.exitCode != 0 ||
           !status.contains('GOODSIG') ||
-          !status.contains(_signerFpr)) {
+          !status.contains(signer)) {
         throw 'GPG verification failed for ${aar.path}:\n$status';
       }
-      print('  GPG signature verified by $_signerFpr');
+      print('  GPG signature verified by $signer');
     } finally {
       await gpgHome.delete(recursive: true);
     }

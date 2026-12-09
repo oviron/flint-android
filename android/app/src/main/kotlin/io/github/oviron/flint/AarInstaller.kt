@@ -7,6 +7,7 @@ import java.util.zip.ZipFile
 // Checks a downloaded wrapper .aar against the pinned signing keys ([AarVerifier]),
 // then extracts its per-ABI .so into app-internal storage.
 object AarInstaller {
+    // setup.dart reads this line to check the cores it fetches.
     internal const val SIGNER_FPR = "1139C91B6525883E6783DCF04A94DA488A4C5033"
     private const val PUBKEY_ASSET = "oviron-signing.pub.asc"
     private const val HYBRID_PUBKEY_ASSET = "oviron-signing-hybrid.pub"
