@@ -11271,30 +11271,20 @@ class AppLocalizations {
     );
   }
 
-  /// `Not downloaded yet`
+  /// `Not on the device; downloaded when a rule needs it`
   String get setGeoMissing {
     return Intl.message(
-      'Not downloaded yet',
+      'Not on the device; downloaded when a rule needs it',
       name: 'setGeoMissing',
       desc: '',
       args: [],
     );
   }
 
-  /// `Update {name}`
-  String setGeoUpdate(Object name) {
-    return Intl.message(
-      'Update $name',
-      name: 'setGeoUpdate',
-      desc: '',
-      args: [name],
-    );
-  }
-
-  /// `Update all`
+  /// `Update the ones in use`
   String get setGeoUpdateAll {
     return Intl.message(
-      'Update all',
+      'Update the ones in use',
       name: 'setGeoUpdateAll',
       desc: '',
       args: [],
@@ -11338,6 +11328,56 @@ class AppLocalizations {
       name: 'setGeoSourceMixed',
       desc: '',
       args: [],
+    );
+  }
+
+  /// `Import {name} from a file`
+  String setGeoImport(Object name) {
+    return Intl.message(
+      'Import $name from a file',
+      name: 'setGeoImport',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `This file is not a {name} database`
+  String setGeoImportWrong(Object name) {
+    return Intl.message(
+      'This file is not a $name database',
+      name: 'setGeoImportWrong',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `{name} imported`
+  String setGeoImported(Object name) {
+    return Intl.message(
+      '$name imported',
+      name: 'setGeoImported',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `The {names} database is not on the device and could not be downloaded. Connect to the internet or import it from a file in Settings → Geo databases`
+  String geoRefusedMissing(Object names) {
+    return Intl.message(
+      'The $names database is not on the device and could not be downloaded. Connect to the internet or import it from a file in Settings → Geo databases',
+      name: 'geoRefusedMissing',
+      desc: '',
+      args: [names],
+    );
+  }
+
+  /// `A geo database could not be read ({message}). Update the databases in Settings → Geo databases`
+  String geoRefusedUnreadable(Object message) {
+    return Intl.message(
+      'A geo database could not be read ($message). Update the databases in Settings → Geo databases',
+      name: 'geoRefusedUnreadable',
+      desc: '',
+      args: [message],
     );
   }
 

@@ -193,6 +193,7 @@ enum ActionMethod {
   resetTraffic,
   resetConnections,
   updateGeoData,
+  updateGeoDatabases,
   sideLoadExternalProvider,
   startLog,
   stopLog,

@@ -281,8 +281,8 @@ object NetworkRulesController {
 
     // Tries the profile as baked, then as built with the scripts it ran before
     // a refresh; if the core takes neither, the config that ran before goes
-    // back in the same step, so a refused switch never leaves the core on its
-    // defaults.
+    // back in the same step: config.yaml holds what runs, and a core before
+    // libmihomo v0.3.17, which falls to its defaults on a refusal, runs it again.
     private suspend fun switchHot(
         profileId: Long,
         selectedMap: Map<String, String>,
@@ -327,7 +327,7 @@ object NetworkRulesController {
         if (result.switchedTo == null) {
             GlobalState.log(
                 "network-rules: core did not take profile $profileId; " +
-                    if (applied == previous) "kept the previous config" else "core on its defaults",
+                    if (applied == previous) "kept the previous config" else "no previous config to put back",
             )
             return
         }

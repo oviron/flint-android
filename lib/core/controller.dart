@@ -8,8 +8,7 @@ import 'package:flint/core/core.dart';
 import 'package:flint/core/interface.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
-import 'package:flutter/services.dart';
-import 'package:path/path.dart';
+import 'package:flint/plugins/app.dart';
 
 class CoreController {
   static CoreController? _instance;
@@ -33,24 +32,10 @@ class CoreController {
     return _interface.preload();
   }
 
-  static Future<void> initGeo() async {
-    final homePath = await appPath.homeDirPath;
-    final homeDir = Directory(homePath);
-    final isExists = await homeDir.exists();
-    if (!isExists) {
-      await homeDir.create(recursive: true);
-    }
-    const geoFileNameList = [MMDB, GEOIP, GEOSITE, ASN];
-    for (final geoFileName in geoFileNameList) {
-      final geoFile = File(join(homePath, geoFileName));
-      if (await geoFile.exists()) continue;
-      final data = await rootBundle.load('assets/data/$geoFileName');
-      await geoFile.writeAsBytes(data.buffer.asUint8List(), flush: true);
-    }
-  }
-
   Future<bool> init(int version) async {
-    await initGeo();
+    // The core reads the databases while it applies a config.
+    final seeded = await app?.seedGeoDatabases() ?? const [];
+    if (seeded.isNotEmpty) commonPrint.log('geo seeded: ${seeded.join(', ')}');
     final homeDirPath = await appPath.homeDirPath;
     return await _interface.init(
       InitParams(homeDir: homeDirPath, version: version),
@@ -214,9 +199,20 @@ class CoreController {
     return ExternalProvider.fromJson(json.decode(raw));
   }
 
-  Future<String> updateGeoData(UpdateGeoDataParams params) {
-    return _interface.updateGeoData(params);
-  }
+  /// Brings the databases of the running config up to date; '' when done,
+  /// else why not. [inUse] and [onDevice] serve a core without its own
+  /// update of them ([updateGeoThroughCore]).
+  Future<String> updateGeoDatabases({
+    required Iterable<GeoItem> inUse,
+    required bool Function(GeoItem item) onDevice,
+  }) => updateGeoThroughCore(
+    updateAll: _interface.updateGeoDatabases,
+    updateOne: (item) => _interface.updateGeoData(
+      UpdateGeoDataParams(geoName: item.fileName, geoType: item.label),
+    ),
+    inUse: inUse,
+    onDevice: onDevice,
+  );
 
   Future<String> probeCurrentProxyIp({String mode = ''}) {
     return _interface.probeCurrentProxyIp(mode: mode);
@@ -392,3 +388,25 @@ class CoreController {
 // JNI bridge wrapper; promote after globalState/appController to avoid a
 // half-Riverpod state.
 final coreController = CoreController();
+
+/// [updateAll], the core's own update of the databases its config uses; ''
+/// when done, else why not. A core before libmihomo v0.3.17 has none and gets
+/// [updateOne] for each of [inUse] instead, but not for a missing MMDB or ASN:
+/// such a core ends its process when asked to update one it never loaded, and
+/// the next apply of a config that uses it downloads it.
+Future<String> updateGeoThroughCore({
+  required Future<String> Function() updateAll,
+  required Future<String> Function(GeoItem item) updateOne,
+  required Iterable<GeoItem> inUse,
+  required bool Function(GeoItem item) onDevice,
+}) async {
+  final message = await updateAll();
+  if (!isUnknownCoreMethod(message)) return message;
+  final errors = <String>[];
+  for (final item in inUse) {
+    if ((item == geoMmdb || item == geoAsn) && !onDevice(item)) continue;
+    final error = await updateOne(item);
+    if (error.isNotEmpty) errors.add('${item.label}: $error');
+  }
+  return errors.join('\n');
+}

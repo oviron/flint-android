@@ -83,4 +83,5 @@ abstract final class AppMethod {
   static const requestAddTile = 'requestAddTile';
   static const isPirateIconEnabled = 'isPirateIconEnabled';
   static const setPirateIconEnabled = 'setPirateIconEnabled';
+  static const seedGeoDatabases = 'seedGeoDatabases';
 }

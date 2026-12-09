@@ -1767,14 +1767,8 @@
   "setGeositeDesc": "Site categories",
   "setMmdbDesc": "Country by IP, MaxMind format",
   "setAsnDesc": "Provider networks",
-  "setGeoMissing": "Not downloaded yet",
-  "setGeoUpdate": "Update {name}",
-  "@setGeoUpdate": {
-    "placeholders": {
-      "name": {}
-    }
-  },
-  "setGeoUpdateAll": "Update all",
+  "setGeoMissing": "Not on the device; downloaded when a rule needs it",
+  "setGeoUpdateAll": "Update the ones in use",
   "setGeoUpdated": "Databases updated",
   "setGeoUrl": "Database address",
   "setGeoSource": "Source: {source}. Tap a database to change its address.",
@@ -1784,6 +1778,36 @@
     }
   },
   "setGeoSourceMixed": "Each database has its own source. Tap a database to change its address.",
+  "setGeoImport": "Import {name} from a file",
+  "@setGeoImport": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "setGeoImportWrong": "This file is not a {name} database",
+  "@setGeoImportWrong": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "setGeoImported": "{name} imported",
+  "@setGeoImported": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "geoRefusedMissing": "The {names} database is not on the device and could not be downloaded. Connect to the internet or import it from a file in Settings → Geo databases",
+  "@geoRefusedMissing": {
+    "placeholders": {
+      "names": {}
+    }
+  },
+  "geoRefusedUnreadable": "A geo database could not be read ({message}). Update the databases in Settings → Geo databases",
+  "@geoRefusedUnreadable": {
+    "placeholders": {
+      "message": {}
+    }
+  },
   "setGlobalRulesEmpty": "No rules of your own",
   "setGlobalRulesEmptyText": "These rules apply over any profile and survive subscription updates. For example: the bank's site goes around the VPN.",
   "setGlobalRulesAdd": "Add a rule",

@@ -1767,14 +1767,8 @@
   "setGeositeDesc": "网站分类",
   "setMmdbDesc": "按 IP 判断国家（MaxMind 格式）",
   "setAsnDesc": "运营商网络",
-  "setGeoMissing": "尚未下载",
-  "setGeoUpdate": "更新 {name}",
-  "@setGeoUpdate": {
-    "placeholders": {
-      "name": {}
-    }
-  },
-  "setGeoUpdateAll": "全部更新",
+  "setGeoMissing": "不在设备上，规则需要时会下载",
+  "setGeoUpdateAll": "更新正在使用的",
   "setGeoUpdated": "数据库已更新",
   "setGeoUrl": "数据库地址",
   "setGeoSource": "来源：{source}。点按数据库可更改地址。",
@@ -1784,6 +1778,11 @@
     }
   },
   "setGeoSourceMixed": "每个数据库来源不同。点按数据库可更改地址。",
+  "setGeoImport": "从文件导入 {name}",
+  "setGeoImportWrong": "此文件不是 {name} 数据库",
+  "setGeoImported": "已导入 {name}",
+  "geoRefusedMissing": "设备上没有 {names} 数据库，且无法下载。请连接网络，或在 设置 → 地理数据库 中从文件导入",
+  "geoRefusedUnreadable": "无法读取地理数据库（{message}）。请在 设置 → 地理数据库 中更新",
   "setGlobalRulesEmpty": "没有自定义规则",
   "setGlobalRulesEmptyText": "这些规则作用于任何配置之上，更新订阅后也不会丢失。例如：银行网站不走 VPN。",
   "setGlobalRulesAdd": "添加规则",

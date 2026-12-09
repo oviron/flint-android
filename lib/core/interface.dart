@@ -9,6 +9,11 @@ import 'package:flutter/foundation.dart';
 /// setupConfig's answer when the core did not reply at all.
 const coreNoReply = 'No reply from the core';
 
+/// Whether [message] is the core's answer to an action it does not have: one
+/// built before the action, kept by its bridge ABI (libmihomo's action.go).
+bool isUnknownCoreMethod(String message) =>
+    message.startsWith('unknown method');
+
 /// The core did not answer a read: unlike an empty answer, it says nothing
 /// about the profile.
 class CoreNoAnswer implements Exception {
@@ -63,6 +68,8 @@ mixin CoreInterface {
   Future<String> getExternalProvider(String name, String type);
 
   Future<String> updateGeoData(UpdateGeoDataParams params);
+
+  Future<String> updateGeoDatabases();
 
   Future<String> sideLoadExternalProvider({
     required String providerName,
@@ -166,7 +173,10 @@ abstract class CoreHandlerInterface with CoreInterface {
 
   Future<T> parseResult<T>(ActionResult result) async {
     return switch (result.method) {
-      ActionMethod.getConfig => result.toResult as T,
+      // Their data is an error message when the code says so.
+      ActionMethod.getConfig ||
+      ActionMethod.getCountryCode ||
+      ActionMethod.updateGeoDatabases => result.toResult as T,
       _ => result.data as T,
     };
   }
@@ -249,6 +259,17 @@ abstract class CoreHandlerInterface with CoreInterface {
         ) ??
         // No reply is no update.
         coreNoReply;
+  }
+
+  // Every database the running config uses, one at a time with the core's
+  // own schedule; '' when done. A core before libmihomo v0.3.17 does not
+  // have it ([isUnknownCoreMethod]).
+  @override
+  Future<String> updateGeoDatabases() async {
+    final result = await _invoke<Result<dynamic>>(
+      method: ActionMethod.updateGeoDatabases,
+    );
+    return result == null ? coreNoReply : geoUpdateAnswer(result);
   }
 
   @override
@@ -339,11 +360,22 @@ abstract class CoreHandlerInterface with CoreInterface {
 
   @override
   Future<String> getCountryCode(String ip) async {
-    return await _invoke<String>(
-          method: ActionMethod.getCountryCode,
-          data: ip,
-        ) ??
-        '';
+    final result = await _invoke<Result<dynamic>>(
+      method: ActionMethod.getCountryCode,
+      data: ip,
+    );
+    // A core without a readable MMDB says why instead of a code.
+    if (result == null || result.isError) {
+      if (result != null) {
+        commonPrint.log(
+          'getCountryCode: ${result.message}',
+          logLevel: LogLevel.warning,
+        );
+      }
+      return '';
+    }
+    final code = result.data;
+    return code is String ? code : '';
   }
 
   @override
@@ -411,4 +443,19 @@ abstract class CoreHandlerInterface with CoreInterface {
   Future<bool> clearDnsQueries() async {
     return await _invoke<bool>(method: ActionMethod.clearDnsQueries) ?? false;
   }
+}
+
+/// The core's answer to updateGeoDatabases as the app says it: '' when every
+/// database in use was checked, else what failed. The core answers a list of
+/// `{type, file, updated, error}`, one per database; an error code (an
+/// older core's `unknown method` too) carries its message.
+String geoUpdateAnswer(Result<dynamic> result) {
+  if (result.isError) return result.message;
+  final files = result.data;
+  if (files is! List) return '';
+  return [
+    for (final file in files)
+      if (file is Map && '${file['error'] ?? ''}'.isNotEmpty)
+        '${file['type']}: ${file['error']}',
+  ].join('\n');
 }

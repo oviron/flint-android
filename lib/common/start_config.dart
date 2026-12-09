@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:flint/common/file.dart';
 import 'package:flint/models/models.dart';
 
 /// The config a start without the app (the tile, a restore) loads, with the
@@ -23,3 +26,37 @@ UpdateParams sentUpdate(
 }) => profileSetsFindProcessMode
     ? params.copyWith(findProcessMode: null)
     : params;
+
+/// A config in place of config.yaml while the core decides on it. The file
+/// a start without the app loads holds the config the core last took, so a
+/// refused one goes, and the one before comes back.
+class PendingStartConfig {
+  final File _file;
+  final File _before;
+  final bool _hadBefore;
+
+  PendingStartConfig._(this._file, this._before, this._hadBefore);
+
+  /// Writes [yaml] to [path], the core's config.yaml, keeping a copy of what
+  /// was there.
+  static Future<PendingStartConfig> write(String path, String yaml) async {
+    final file = File(path);
+    final before = File('$path.before');
+    final hadBefore = await file.exists();
+    if (hadBefore) await file.copy(before.path);
+    await file.safeWriteAsStringAtomic(yaml);
+    return PendingStartConfig._(file, before, hadBefore);
+  }
+
+  /// The core took the config, or did not answer, which may be a yes.
+  Future<void> keep() => _before.safeDelete();
+
+  /// The core refused the config: the one before goes back, or none.
+  Future<void> takeBack() async {
+    if (_hadBefore) {
+      await _before.rename(_file.path);
+    } else {
+      await _file.safeDelete();
+    }
+  }
+}

@@ -191,6 +191,14 @@ class App {
     );
   }
 
+  /// Copies the geo databases the APK carries where the core reads them,
+  /// those missing only; the names copied.
+  Future<List<String>> seedGeoDatabases() async =>
+      await methodChannel.invokeListMethod<String>(
+        AppMethod.seedGeoDatabases,
+      ) ??
+      const [];
+
   /// Asks once for the exemption from battery optimization; the system's
   /// dialog, if Android shows one.
   Future<void> requestBatteryExemption() async {

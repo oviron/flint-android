@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flint/common/common.dart';
-import 'package:flint/core/core.dart';
+import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
@@ -42,77 +42,71 @@ class GeodataView extends ConsumerStatefulWidget {
   ConsumerState<GeodataView> createState() => _GeodataViewState();
 }
 
-/// Updates [items] with [fetch] (an error message, empty on success) and
-/// returns the errors by database. Works on [container], not on a widget, so
-/// leaving the page mid-download loses nothing. Only a full update moves the
-/// auto-update clock, and only when something was updated: one database is
-/// no reason to postpone the others, and a total failure (a blocked CDN)
-/// retries next launch.
-Future<List<String>> updateGeoDatabases(
-  ProviderContainer container,
-  List<GeoItem> items, {
-  required Future<String> Function(GeoItem item) fetch,
-  void Function(GeoItem item, DateTime at)? checked,
+/// The busy mark of a geo update, which outlives the page.
+const geoUpdatingKey = 'geodata';
+
+/// Runs [update], the core's update of the databases in use ('' when done,
+/// else why not), and returns its answer; null when one is running already.
+/// Works on [container], not on a widget, so leaving the page mid-download
+/// loses nothing.
+Future<String?> runGeoUpdate(
+  ProviderContainer container, {
+  required Future<String> Function() update,
 }) async {
-  final errors = <String>[];
-  var anyUpdated = false;
-  await Future.wait(
-    items.map((item) async {
-      final key = isUpdatingProvider(item.updatingKey);
-      if (container.read(key)) return;
-      // Held until the download ends, so the busy mark outlives the page
-      // and a second tap after coming back does not start it again.
-      final hold = container.listen(key, (_, _) {});
-      container.read(key.notifier).value = true;
-      try {
-        final message = await fetch(item);
-        if (message.isEmpty) {
-          anyUpdated = true;
-          (checked ?? markGeoChecked)(item, DateTime.now());
-        } else {
-          errors.add('${item.label}: $message');
-        }
-      } catch (e) {
-        errors.add('${item.label}: ${errorText(e)}');
-      } finally {
-        container.read(key.notifier).value = false;
-        hold.close();
-        container.invalidate(geoFileInfoProvider(item.fileName));
-      }
-    }),
-  );
-  final all = geoItems.every(items.contains);
-  if (all && anyUpdated) {
-    container
-        .read(appSettingProvider.notifier)
-        .update((s) => s.copyWith(lastGeoUpdate: DateTime.now()));
+  final key = isUpdatingProvider(geoUpdatingKey);
+  if (container.read(key)) return null;
+  // Held until the download ends, so the busy mark outlives the page and a
+  // second tap after coming back does not start it again.
+  final hold = container.listen(key, (_, _) {});
+  container.read(key.notifier).value = true;
+  try {
+    return await update();
+  } catch (e) {
+    return errorText(e);
+  } finally {
+    container.read(key.notifier).value = false;
+    hold.close();
+    for (final item in geoItems) {
+      container.invalidate(geoFileInfoProvider(item.fileName));
+    }
   }
-  return errors;
 }
 
-/// Keeps when [item] was found up to date, which its file does not show.
-void markGeoChecked(GeoItem item, DateTime at) =>
-    unawaited(preferences.setGeoChecked(item.fileName, at));
-
-Future<String> _fetchGeo(GeoItem item) => coreController.updateGeoData(
-  UpdateGeoDataParams(geoName: item.fileName, geoType: item.label),
-);
-
 class _GeodataViewState extends ConsumerState<GeodataView> {
-  Future<void> _run(List<GeoItem> items) async {
+  Future<void> _update() async {
     final l = AppLocalizations.of(context);
-    final errors = await updateGeoDatabases(
+    final error = await runGeoUpdate(
       ProviderScope.containerOf(context, listen: false),
-      items,
-      fetch: _fetchGeo,
+      update: appController.updateGeoDatabases,
     );
-    if (!mounted) return;
-    if (errors.isEmpty) {
+    if (!mounted || error == null) return;
+    if (error.isEmpty) {
       showIskraToast(context, l.setGeoUpdated);
     } else {
       showIskraToast(
         context,
-        errors.join('\n'),
+        error,
+        icon: IskraIcons.error,
+        tone: IskraTone.danger,
+      );
+    }
+  }
+
+  // The offline way to a database a profile needs: a file the person has.
+  Future<void> _import(GeoItem item) async {
+    final l = AppLocalizations.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final path = (await picker.pickerFile(withData: false))?.path;
+    if (path == null) return;
+    try {
+      await appController.importGeoDatabase(item, path);
+      container.invalidate(geoFileInfoProvider(item.fileName));
+      if (mounted) showIskraToast(context, l.setGeoImported(item.label));
+    } catch (e) {
+      if (!mounted) return;
+      showIskraToast(
+        context,
+        errorText(e),
         icon: IskraIcons.error,
         tone: IskraTone.danger,
       );
@@ -150,9 +144,7 @@ class _GeodataViewState extends ConsumerState<GeodataView> {
     final urls = ref.watch(
       patchClashConfigProvider.select((s) => s.geoXUrl.toJson()),
     );
-    final anyBusy = geoItems.any(
-      (item) => ref.watch(isUpdatingProvider(item.updatingKey)),
-    );
+    final busy = ref.watch(isUpdatingProvider(geoUpdatingKey));
     final source = geoSourceOf([
       for (final item in geoItems) '${urls[item.key] ?? ''}',
     ]);
@@ -166,8 +158,8 @@ class _GeodataViewState extends ConsumerState<GeodataView> {
             label: l.setGeoUpdateAll,
             icon: IskraIcons.refresh,
             large: true,
-            busy: anyBusy,
-            onPressed: () => _run(geoItems),
+            busy: busy,
+            onPressed: _update,
           ),
         ],
       ),
@@ -202,7 +194,7 @@ class _GeodataViewState extends ConsumerState<GeodataView> {
               _GeoRow(
                 item: item,
                 onTap: () => _editUrl(item, '${urls[item.key] ?? ''}'),
-                onUpdate: () => _run([item]),
+                onImport: () => _import(item),
               ),
           ],
         ),
@@ -218,19 +210,18 @@ class _GeodataViewState extends ConsumerState<GeodataView> {
 class _GeoRow extends ConsumerWidget {
   final GeoItem item;
   final VoidCallback onTap;
-  final VoidCallback onUpdate;
+  final VoidCallback onImport;
 
   const _GeoRow({
     required this.item,
     required this.onTap,
-    required this.onUpdate,
+    required this.onImport,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final info = ref.watch(geoFileInfoProvider(item.fileName)).value;
-    final busy = ref.watch(isUpdatingProvider(item.updatingKey));
     final detail = info == null
         ? l.setGeoMissing
         : '${info.size.traffic.show} · ${info.lastModified.lastUpdateTimeDesc}';
@@ -240,18 +231,12 @@ class _GeoRow extends ConsumerWidget {
       subtitle: '${geoItemDescription(l, item)}\n$detail',
       onTap: onTap,
       trailing: IskraTrailing.widget(
-        busy
-            ? const SizedBox(
-                width: 48,
-                height: 48,
-                child: Center(child: IskraSpinner(small: true)),
-              )
-            : IskraIconButton(
-                icon: IskraIcons.refresh,
-                tooltip: l.setGeoUpdate(item.label),
-                variant: IskraIconButtonVariant.muted,
-                onPressed: onUpdate,
-              ),
+        IskraIconButton(
+          icon: IskraIcons.upload,
+          tooltip: l.setGeoImport(item.label),
+          variant: IskraIconButtonVariant.muted,
+          onPressed: onImport,
+        ),
       ),
     );
   }

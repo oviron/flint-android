@@ -1,6 +1,7 @@
 package io.github.oviron.flint
 
 import android.app.Application
+import android.content.Context
 import android.content.Context.MODE_PRIVATE
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -11,6 +12,7 @@ import android.os.Looper
 import android.widget.Toast
 import androidx.core.content.edit
 import androidx.core.graphics.drawable.toBitmap
+import io.github.oviron.flint.common.GeoSeed
 import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.models.SharedState
 import io.github.oviron.flint.service.models.AccessControlProps
@@ -53,6 +55,13 @@ fun Application.saveTunnelAccessControl(props: AccessControlProps) {
         putString(TUNNEL_ACL_PREFS_KEY, Gson().toJson(props))
     }
 }
+
+// The geo databases the APK carries, copied where the core reads them when
+// missing; the core's init goes after it. Blocking: call it off the main thread.
+fun Context.seedGeoDatabases(): List<String> =
+    GeoSeed.seedMissing(filesDir, failed = { name, e -> GlobalState.log("geo seed $name: $e") }) {
+        assets.open("flutter_assets/assets/geo/$it")
+    }
 
 // The profile the core last took, shared with lib/state.dart.
 private const val APPLIED_PROFILE_PREFS_KEY = "flutter.appliedProfileId"

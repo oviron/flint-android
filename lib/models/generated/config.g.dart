@@ -37,9 +37,6 @@ _AppSettingProps _$AppSettingPropsFromJson(
         json['geoUpdateInterval'],
       ) ??
       GeoUpdateInterval.weekly,
-  lastGeoUpdate: json['lastGeoUpdate'] == null
-      ? null
-      : DateTime.parse(json['lastGeoUpdate'] as String),
   autoCheckUpdate: json['autoCheckUpdate'] as bool? ?? true,
 );
 
@@ -63,7 +60,6 @@ Map<String, dynamic> _$AppSettingPropsToJson(
   'restoreStrategy': _$RestoreStrategyEnumMap[instance.restoreStrategy]!,
   'includeDavCredsInBackup': instance.includeDavCredsInBackup,
   'geoUpdateInterval': _$GeoUpdateIntervalEnumMap[instance.geoUpdateInterval]!,
-  'lastGeoUpdate': instance.lastGeoUpdate?.toIso8601String(),
   'autoCheckUpdate': instance.autoCheckUpdate,
 };
 

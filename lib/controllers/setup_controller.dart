@@ -618,10 +618,16 @@ extension SetupControllerExt on AppController {
         : await reserveProviderFiles(profile.id, config);
     try {
       await _materializeSubscriptions(config, profile);
-      final configFilePath = await appPath.configFilePath;
-      final yamlString = await encodeYamlTask(config);
-      await File(configFilePath).safeWriteAsStringAtomic(yamlString);
-      globalState.startConfig = config;
+      // The core downloads a database the config needs and the device lacks
+      // while it parses; offline, that is what refuses the config.
+      final missingGeo = missingGeoItems(
+        geoItemsInUse(config),
+        await appPath.homeDirPath,
+      );
+      final pending = await PendingStartConfig.write(
+        await appPath.configFilePath,
+        await encodeYamlTask(config),
+      );
       final selectedMap = _ref.read(selectedMapProvider);
       final testUrl = _ref.read(
         appSettingProvider.select((state) => state.testUrl),
@@ -641,6 +647,14 @@ extension SetupControllerExt on AppController {
         _ref.read(portTakenProvider.notifier).set(taken ? port : null);
       }
       applied = message.isEmpty;
+      // No reply says nothing of the config: the core may run it.
+      final unanswered = message == coreNoReply;
+      if (applied || unanswered) {
+        await pending.keep();
+        globalState.startConfig = config;
+      } else {
+        await pending.takeBack();
+      }
       if (applied) {
         globalState.listenedPort = port;
         globalState.listenedLan = config['allow-lan'] == true;
@@ -649,9 +663,15 @@ extension SetupControllerExt on AppController {
           .read(appliedPortAuthProvider.notifier)
           .publish(config, accepted: applied);
       // Read after the reply, as a background switch may have landed meanwhile.
-      // Any error leaves the core on its default config.
+      // A refused config leaves the core on the one it ran, which config.yaml
+      // holds again. (A core before libmihomo v0.3.17 runs its defaults
+      // instead, until the rollback or the stop that follows the refusal.)
       final previousProfileId = await preferences.getAppliedProfileId();
-      final appliedProfileId = applied ? profile?.id : null;
+      final appliedProfileId = applied
+          ? profile?.id
+          : unanswered
+          ? null
+          : previousProfileId;
       if (appliedProfileId != previousProfileId) {
         await preferences.setAppliedProfileId(appliedProfileId);
       }
@@ -661,17 +681,8 @@ extension SetupControllerExt on AppController {
         coreController.closeAllConnections();
       }
       if (message.isNotEmpty) {
-        if (!isGeoDataWarning(message)) throw message;
-        // A GeoSite/GeoIP rule couldn't resolve (missing/stale/corrupt database)
-        // and the core fell back to its default; heal the geo data in the
-        // background instead of alarming the user with the raw core error.
-        commonPrint.log(
-          'geo data warning on setup: $message',
-          logLevel: LogLevel.warning,
-        );
-        unawaited(seedGeositeIfMissing().then((_) => updateGeoDatabases()));
+        throw refusalText(appLocalizations, message, missingGeo);
       }
-      // A Geo error leaves the core on a config other than this one.
       if (profile != null && applied) {
         await _claimProviderFiles(profile.id, config);
       }

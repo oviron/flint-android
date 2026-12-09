@@ -309,6 +309,7 @@ object State {
         if (shouldShowStartToast(fromTile, sharedState.quickTileCollapsePanel, restoring)) {
             GlobalState.application.showToast(sharedState.startTip)
         }
+        withContext(Dispatchers.IO) { GlobalState.application.seedGeoDatabases() }
         val initParams = mutableMapOf<String, Any>()
         initParams["home-dir"] = GlobalState.application.filesDir.path
         initParams["version"] = android.os.Build.VERSION.SDK_INT
@@ -330,7 +331,7 @@ object State {
                 if (it.isEmpty()) {
                     lifecycle.launch { startOnPort(claim, ticket) }
                 } else {
-                    // Refused, the core runs its default config, which opens no port.
+                    // Refused, the core opens no port and the tunnel does not start.
                     CorePort.record(emptySet())
                     GlobalState.application.showToast(it)
                 }

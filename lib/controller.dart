@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' show max;
 import 'dart:ui' show PlatformDispatcher;
 import 'dart:typed_data';
 
@@ -12,7 +13,6 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/ingest/normalize.dart';
 import 'package:flint/ingest/pipeline.dart';
 import 'package:flint/ingest/synthesize.dart';
-import 'package:flint/manager/effects/geo_refresh_effect.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/plugins/transfer.dart';
 import 'package:flint/providers/applied_port_auth.dart';

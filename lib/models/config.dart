@@ -56,7 +56,6 @@ abstract class AppSettingProps with _$AppSettingProps {
     @Default(RestoreStrategy.compatible) RestoreStrategy restoreStrategy,
     @Default(false) bool includeDavCredsInBackup,
     @Default(GeoUpdateInterval.weekly) GeoUpdateInterval geoUpdateInterval,
-    DateTime? lastGeoUpdate,
     @Default(true) bool autoCheckUpdate,
   }) = _AppSettingProps;
 

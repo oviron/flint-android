@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flint/common/start_config.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
@@ -71,5 +73,41 @@ void main() {
       )['find-process-mode'],
       'off',
     );
+  });
+
+  group('config.yaml while the core decides', () {
+    late Directory home;
+    late String path;
+    setUp(() {
+      home = Directory.systemTemp.createTempSync('start');
+      path = '${home.path}/config.yaml';
+    });
+    tearDown(() => home.deleteSync(recursive: true));
+
+    List<String> files() =>
+        home.listSync().map((e) => e.uri.pathSegments.last).toList()..sort();
+
+    test('a config the core took stays', () async {
+      File(path).writeAsStringSync('old');
+      final pending = await PendingStartConfig.write(path, 'new');
+      expect(File(path).readAsStringSync(), 'new');
+      await pending.keep();
+      expect(File(path).readAsStringSync(), 'new');
+      expect(files(), ['config.yaml']);
+    });
+
+    test('a refused one gives way to the one before', () async {
+      File(path).writeAsStringSync('old');
+      final pending = await PendingStartConfig.write(path, 'new');
+      await pending.takeBack();
+      expect(File(path).readAsStringSync(), 'old');
+      expect(files(), ['config.yaml']);
+    });
+
+    test('with none before, a refused one leaves none', () async {
+      final pending = await PendingStartConfig.write(path, 'new');
+      await pending.takeBack();
+      expect(files(), isEmpty);
+    });
   });
 }

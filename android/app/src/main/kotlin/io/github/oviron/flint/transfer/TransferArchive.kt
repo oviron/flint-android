@@ -15,6 +15,8 @@ object TransferArchive {
     private const val PREFIX = "flutter."
     private val extraKeys = setOf("happHwid", "inboundAuth")
     private const val SNAPSHOT_PREFIX = "groupsSnapshot."
+    // The bundled databases as updated, and those the core downloaded for a profile,
+    // so the other build runs the same rules offline.
     private val geoFiles = listOf("GEOIP.metadb", "ASN.mmdb", "GEOIP.dat", "GEOSITE.dat")
 
     fun write(context: Context, target: File) {

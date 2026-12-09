@@ -1767,14 +1767,8 @@
   "setGeositeDesc": "Категории сайтов",
   "setMmdbDesc": "Страна по IP, формат MaxMind",
   "setAsnDesc": "Сети провайдеров",
-  "setGeoMissing": "Ещё не загружена",
-  "setGeoUpdate": "Обновить {name}",
-  "@setGeoUpdate": {
-    "placeholders": {
-      "name": {}
-    }
-  },
-  "setGeoUpdateAll": "Обновить все",
+  "setGeoMissing": "Нет на устройстве, скачается, когда понадобится правилу",
+  "setGeoUpdateAll": "Обновить используемые",
   "setGeoUpdated": "Базы обновлены",
   "setGeoUrl": "Адрес базы",
   "setGeoSource": "Источник: {source}. Нажмите на базу, чтобы сменить адрес.",
@@ -1784,6 +1778,11 @@
     }
   },
   "setGeoSourceMixed": "У каждой базы свой источник. Нажмите на базу, чтобы сменить адрес.",
+  "setGeoImport": "Импортировать {name} из файла",
+  "setGeoImportWrong": "Это не база {name}",
+  "setGeoImported": "{name}: база импортирована",
+  "geoRefusedMissing": "Базы {names} нет на устройстве, и скачать её не удалось. Подключитесь к интернету или импортируйте её из файла: Настройки → Гео-базы",
+  "geoRefusedUnreadable": "Не удалось прочитать гео-базу ({message}). Обновите базы: Настройки → Гео-базы",
   "setGlobalRulesEmpty": "Своих правил нет",
   "setGlobalRulesEmptyText": "Эти правила действуют поверх любого профиля и не пропадают при обновлении подписки. Например: сайт банка — мимо VPN.",
   "setGlobalRulesAdd": "Добавить правило",
