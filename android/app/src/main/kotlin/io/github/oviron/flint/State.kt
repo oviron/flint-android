@@ -102,12 +102,15 @@ object State {
 
     // What a tunnel that is not up yet waits for: Android's consent, or a restore after a drop.
     val tunnelPhaseFlow: MutableStateFlow<TunnelPhase> = MutableStateFlow(TunnelPhase.NONE)
-    private val tunnelPhase = TunnelPhaseTracker { tunnelPhaseFlow.tryEmit(it) }
+    private val tunnelPhase = TunnelPhaseTracker(onRestoreFailed = RecoveryNotice::show) {
+        tunnelPhaseFlow.tryEmit(it)
+    }
 
     init {
         GlobalState.launch {
             runStateFlow.collect {
                 VpnWidget.refresh()
+                if (it == RunState.START) RecoveryNotice.cancel()
                 if (tileRefreshes(pending = it == RunState.PENDING)) TileService.refresh()
                 tunnelPhase.runStateChanged(
                     started = it == RunState.START,
@@ -177,11 +180,6 @@ object State {
             RemoteDeathStep.NOTHING -> Unit
         }
     }
-
-    // Answered from this process alone: when it already holds a live :remote with
-    // the tunnel up, there is nothing to recover and nothing worth binding for.
-    val isTunnelAlive: Boolean
-        get() = runStateFlow.value == RunState.START && Service.isConnected
 
     // True when a recovery start went out. A stop since the job fired has disarmed it.
     suspend fun handleRecoveryCheck(): Boolean {

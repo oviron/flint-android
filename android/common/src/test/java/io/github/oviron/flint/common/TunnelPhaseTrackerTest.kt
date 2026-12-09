@@ -5,7 +5,8 @@ import org.junit.Test
 
 class TunnelPhaseTrackerTest {
     private val seen = mutableListOf<TunnelPhase>()
-    private val tracker = TunnelPhaseTracker { seen += it }
+    private var failures = 0
+    private val tracker = TunnelPhaseTracker(onRestoreFailed = { failures++ }) { seen += it }
 
     @Test
     fun consentLastsUntilAndroidAnswers() {
@@ -23,6 +24,7 @@ class TunnelPhaseTrackerTest {
         assertEquals(TunnelPhase.RESTORING, tracker.phase)
         tracker.runStateChanged(started = true, pending = false)
         assertEquals(TunnelPhase.NONE, tracker.phase)
+        assertEquals(0, failures)
     }
 
     @Test
@@ -34,6 +36,7 @@ class TunnelPhaseTrackerTest {
         tracker.runStateChanged(started = false, pending = true)
         tracker.runStateChanged(started = false, pending = false)
         assertEquals(TunnelPhase.NONE, tracker.phase)
+        assertEquals(1, failures)
     }
 
     @Test
@@ -52,6 +55,7 @@ class TunnelPhaseTrackerTest {
         tracker.restoreStarted()
         tracker.cancelRestore()
         assertEquals(TunnelPhase.NONE, tracker.phase)
+        assertEquals(0, failures)
     }
 
     @Test

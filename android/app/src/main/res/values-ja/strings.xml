@@ -10,4 +10,6 @@
     <string name="transfer_message">すべてのプロファイルと設定を %1$s に渡しますか？そちらのデータは置き換えられます。</string>
     <string name="transfer_confirm">移行</string>
     <string name="transfer_progress">データをまとめています…</string>
+    <string name="recovery_failed_title">VPN が復帰しませんでした</string>
+    <string name="recovery_failed_text">タップして再接続します。</string>
 </resources>

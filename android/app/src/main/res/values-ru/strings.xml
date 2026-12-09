@@ -10,4 +10,6 @@
     <string name="transfer_message">Передать все профили и настройки в %1$s? Его данные будут заменены.</string>
     <string name="transfer_confirm">Передать</string>
     <string name="transfer_progress">Собираю данные…</string>
+    <string name="recovery_failed_title">VPN не восстановился</string>
+    <string name="recovery_failed_text">Нажмите, чтобы подключиться снова.</string>
 </resources>

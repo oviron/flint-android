@@ -20,6 +20,7 @@ import kotlin.coroutines.resumeWithException
 object Service {
     // Start loads the core and retries establish(), stop tears the tunnel down; 5 s is not enough on slow devices.
     private const val RUN_STATE_TIMEOUT_MS = 15_000L
+    private const val TUNNEL_QUERY_MS = 2_000L
 
     private val delegate by lazy {
         ServiceDelegate<IRemoteInterface>(
@@ -49,6 +50,10 @@ object Service {
     // A live binder to :remote in this process; no call, no bind.
     val isConnected: Boolean
         get() = delegate.serviceState.value?.first?.asBinder()?.isBinderAlive == true
+
+    // What :remote finds running (RemoteService.tunnelUp); false when it did not answer.
+    suspend fun isTunnelUp(): Boolean =
+        delegate.useService(TUNNEL_QUERY_MS) { it.isTunnelUp }.getOrNull() == true
 
     suspend fun invokeAction(data: String, cb: ((result: String) -> Unit)?): Result<Unit> {
         val res = mutableListOf<ByteArray>()

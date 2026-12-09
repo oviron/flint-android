@@ -6,7 +6,11 @@ enum class TunnelPhase { NONE, CONSENT, RESTORING }
 
 // A restore ends when the tunnel is up, when its start failed (PENDING then STOP), when the
 // person stops it, or on its own timeout. Consent shows over a restore and gives it back.
-class TunnelPhaseTracker(private val onChange: (TunnelPhase) -> Unit) {
+// [onRestoreFailed] hears only of a start that failed.
+class TunnelPhaseTracker(
+    private val onRestoreFailed: () -> Unit = {},
+    private val onChange: (TunnelPhase) -> Unit,
+) {
     private var consent = false
     private var restore = 0L
     private var restoring = false
@@ -50,7 +54,11 @@ class TunnelPhaseTracker(private val onChange: (TunnelPhase) -> Unit) {
         if (!restoring) return
         when {
             pending -> sawPending = true
-            started || sawPending -> endRestore()
+            started -> endRestore()
+            sawPending -> {
+                endRestore()
+                onRestoreFailed()
+            }
         }
     }
 
