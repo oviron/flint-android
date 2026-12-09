@@ -274,6 +274,7 @@ class AccordionGroup extends StatelessWidget {
             ],
           );
     final head = Semantics(
+      container: true,
       button: true,
       expanded: expanded,
       child: InkWell(
@@ -500,6 +501,7 @@ class MemberRow extends StatelessWidget {
       ],
     );
     return Semantics(
+      container: true,
       selected: selected,
       inMutuallyExclusiveGroup: radio,
       child: Material(
@@ -642,6 +644,7 @@ class _StripLink extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.iskra;
     return Semantics(
+      container: true,
       button: link.onTap != null,
       child: Material(
         type: MaterialType.transparency,

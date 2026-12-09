@@ -285,6 +285,8 @@ class _TrafficLine extends ConsumerWidget {
     final ip = info == null || info.isRejected ? null : info.ip;
     final l10n = AppLocalizations.of(context);
     return Semantics(
+      container: true,
+      button: true,
       label: l10n.homeOpenDiagnostics,
       child: StatusTraffic(
         flag: ip == null ? null : countryCodeToEmoji(info!.countryCode),
@@ -305,29 +307,33 @@ class _StatusLink extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.iskra;
-    return Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const StadiumBorder(),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: IskraSize.touch),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: IskraSpace.s3),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: IskraSpace.s2,
-              children: [
-                Flexible(
-                  child: Text(
-                    text,
-                    style: IskraType.bodyS
-                        .weight(FontWeight.w500)
-                        .copyWith(color: t.text2),
+    return Semantics(
+      container: true,
+      button: true,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const StadiumBorder(),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: IskraSize.touch),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: IskraSpace.s3),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: IskraSpace.s2,
+                children: [
+                  Flexible(
+                    child: Text(
+                      text,
+                      style: IskraType.bodyS
+                          .weight(FontWeight.w500)
+                          .copyWith(color: t.text2),
+                    ),
                   ),
-                ),
-                IskraIcon(IskraIcons.chevronRight, size: 16, color: t.text3),
-              ],
+                  IskraIcon(IskraIcons.chevronRight, size: 16, color: t.text3),
+                ],
+              ),
             ),
           ),
         ),

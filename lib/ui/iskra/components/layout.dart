@@ -113,6 +113,7 @@ class IskraAppBar extends StatelessWidget implements PreferredSizeWidget {
                       : 16,
                 ),
                 child: Semantics(
+                  container: true,
                   header: true,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -182,6 +183,7 @@ class IskraLargeTitle extends StatelessWidget {
         IskraSpace.s4,
       ),
       child: Semantics(
+        container: true,
         header: true,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

@@ -15,6 +15,7 @@ import 'package:flutter/rendering.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../iskra/iskra_host.dart';
 import 'settings_host.dart';
 
 const _home = NetworkRule(
@@ -172,6 +173,16 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Allow'), findsOneWidget);
+  });
+
+  testWidgets('a screen reader tells the banner from «Now»', (tester) async {
+    await pump(tester, now: _now(location: true));
+    expect(
+      find.bySemanticsLabel('Location access is needed to see the Wi-Fi name'),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel(RegExp('^Now: ')), findsOneWidget);
+    expect(pressables().keys, contains('Allow'));
   });
 
   testWidgets('«If nothing matches» is a segment', (tester) async {

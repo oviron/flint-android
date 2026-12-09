@@ -290,6 +290,7 @@ class SectionHeader extends StatelessWidget {
           children: [
             Expanded(
               child: Semantics(
+                container: true,
                 header: true,
                 child: Text(
                   IskraType.upper(title),
@@ -329,6 +330,7 @@ class IskraOption extends StatelessWidget {
     final t = context.iskra;
     final radius = IskraRadius.all(IskraRadius.l);
     return Semantics(
+      container: true,
       selected: selected,
       inMutuallyExclusiveGroup: true,
       button: true,

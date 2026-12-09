@@ -300,11 +300,15 @@ class _NowCard extends ConsumerWidget {
         ],
       ),
     );
-    if (warning == null) return status;
+    final nowCard = Semantics(container: true, child: status);
+    if (warning == null) return nowCard;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: IskraSpace.s3,
-      children: [warning, status],
+      children: [
+        Semantics(container: true, child: warning),
+        nowCard,
+      ],
     );
   }
 }
@@ -400,6 +404,7 @@ class NetRuleCard extends ConsumerWidget {
     return Opacity(
       opacity: rule.enabled ? 1 : 0.6,
       child: Semantics(
+        container: true,
         button: true,
         label: l.setNetRuleEdit(number),
         child: IskraCard(

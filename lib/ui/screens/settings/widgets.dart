@@ -412,12 +412,16 @@ class SetStringList extends StatelessWidget {
               ],
             ),
           ),
-          IskraRow(
-            title: addLabel,
-            icon: IskraIcons.plus,
-            iconStyle: IskraRowIcon.plain,
-            selected: true,
-            onTap: () => _edit(context),
+          // Its own node: otherwise it would be read as the whole list.
+          Semantics(
+            container: true,
+            child: IskraRow(
+              title: addLabel,
+              icon: IskraIcons.plus,
+              iconStyle: IskraRowIcon.plain,
+              selected: true,
+              onTap: () => _edit(context),
+            ),
           ),
           if (items.isEmpty && emptyHint != null)
             Padding(

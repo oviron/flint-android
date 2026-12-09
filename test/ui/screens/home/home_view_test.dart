@@ -13,6 +13,7 @@ import 'package:flint/update/model.dart';
 import 'package:flutter/material.dart' show Size;
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../iskra/iskra_host.dart';
 import 'home_host.dart';
 
 const _verified = NetworkDetectionState(
@@ -232,6 +233,33 @@ void main() {
     await tester.pump();
     expect(update.dismissed, isTrue);
     expect(text('50.0 MB'), findsNothing);
+  });
+
+  testWidgets('a screen reader gets the controls one by one', (tester) async {
+    await pumpHome(
+      tester,
+      const HomeView(),
+      overrides: homeOverrides(runTime: 14000, detection: _verified),
+    );
+    expect(
+      pressables().keys,
+      containsAll([
+        'Диагностика',
+        'Отключить',
+        startsWith('Открыть диагностику'),
+        contains('qde-xhttp-2053'),
+        startsWith('Mobile.yaml'),
+      ]),
+    );
+  });
+
+  testWidgets('so it does during onboarding', (tester) async {
+    await pumpHome(
+      tester,
+      const HomeView(),
+      overrides: homeOverrides(profiles: const []),
+    );
+    expect(pressables()['Диагностика'], const Size(48, 48));
   });
 
   testWidgets('no update card while updates are off', (tester) async {

@@ -4,6 +4,7 @@ import 'package:flint/ui/screens/settings/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../iskra/iskra_host.dart';
 import 'settings_host.dart';
 
 Finder _field(int i) => find.byType(TextField).at(i);
@@ -202,6 +203,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(container.read(overrideDnsProvider), isFalse);
       expect(container.read(patchClashConfigProvider).dnsOverrideKeys, isEmpty);
+    });
+
+    testWidgets('adding a server is a row of its own to a screen reader', (
+      tester,
+    ) async {
+      final container = await pumpSettings(tester, const DnsView());
+      container.read(overrideDnsProvider.notifier).value = true;
+      await tester.pumpAndSettle();
+      expect(pressables()['Add a server']?.height, 56);
     });
 
     testWidgets('the system DNS can be added to the profile\'s DNS', (

@@ -121,6 +121,7 @@ class _PowerButtonState extends State<PowerButton>
             : l10n.powerConnect);
 
     return Semantics(
+      container: true,
       button: true,
       enabled: widget.onPressed != null,
       toggled: on,
@@ -415,6 +416,7 @@ class ReasonLine extends StatelessWidget {
         .copyWith(color: t.text);
     final radius = IskraRadius.all(IskraRadius.m);
     return Semantics(
+      container: true,
       button: onTap != null,
       child: Material(
         color: t.surface,
@@ -609,6 +611,7 @@ class ServerCard extends StatelessWidget {
     final t = context.iskra;
     final radius = IskraRadius.all(IskraRadius.l);
     return Semantics(
+      container: true,
       button: onTap != null,
       child: Material(
         color: t.surface,
@@ -705,6 +708,7 @@ class ProfileRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.iskra;
     return Semantics(
+      container: true,
       button: onTap != null,
       child: Material(
         type: MaterialType.transparency,

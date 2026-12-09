@@ -102,6 +102,7 @@ class _SegmentButton<T> extends StatelessWidget {
     final t = context.iskra;
     final fg = selected ? t.onAccent : t.text2;
     return Semantics(
+      container: true,
       selected: selected,
       inMutuallyExclusiveGroup: true,
       button: true,
@@ -315,6 +316,7 @@ class IskraChip extends StatelessWidget {
     // The 4 px above and below are transparent but take the touch too, so
     // the chip and its × are 48 px tall to the finger.
     return Semantics(
+      container: true,
       button: onTap != null,
       selected: selected,
       label: label,
@@ -442,6 +444,7 @@ class RoutePill extends StatelessWidget {
     );
     if (onTap == null) return pill;
     return Semantics(
+      container: true,
       button: true,
       child: Material(
         type: MaterialType.transparency,

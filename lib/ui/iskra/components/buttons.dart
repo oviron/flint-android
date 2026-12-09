@@ -186,6 +186,7 @@ class IskraButton extends StatelessWidget {
     // The label replaces the child's semantics, so the tap is declared
     // here; otherwise TalkBack reads the button but cannot press it.
     return Semantics(
+      container: true,
       button: true,
       enabled: enabled,
       label: label,
@@ -246,6 +247,7 @@ class IskraIconButton extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: Semantics(
+        container: true,
         button: true,
         enabled: enabled,
         selected: selected,
@@ -315,29 +317,33 @@ class IskraFab extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Flexible(
-                child: InkWell(
-                  onTap: onPressed,
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      18,
-                      0,
-                      onMenu == null ? 22 : 14,
-                      0,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IskraIcon(icon, size: 24, color: t.accentText),
-                        const SizedBox(width: 10),
-                        Flexible(
-                          child: Text(
-                            label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: style,
+                child: Semantics(
+                  container: true,
+                  button: true,
+                  child: InkWell(
+                    onTap: onPressed,
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        18,
+                        0,
+                        onMenu == null ? 22 : 14,
+                        0,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IskraIcon(icon, size: 24, color: t.accentText),
+                          const SizedBox(width: 10),
+                          Flexible(
+                            child: Text(
+                              label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: style,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -345,6 +351,7 @@ class IskraFab extends StatelessWidget {
               if (onMenu != null) ...[
                 Container(width: 1, height: 24, color: t.lineStrong),
                 Semantics(
+                  container: true,
                   button: true,
                   label: menuTooltip,
                   onTap: onMenu,
