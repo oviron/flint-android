@@ -214,6 +214,8 @@ extension SetupControllerExt on AppController {
                   noServers = !groups.hasProxy;
                 },
                 finish: (attempted, failure) {
+                  // No profile, no servers to miss: nothing to tell.
+                  if (attempted == null) noServers = false;
                   _ref.read(profileApplyResultProvider.notifier).put((
                     profileId: attempted,
                     failure: failure,

@@ -13,4 +13,19 @@ void main() {
     expect(checkSettled(failed, loading), isFalse);
     expect(checkSettled(failed, failed), isFalse);
   });
+
+  test('the dialog waits for the first-run check screen', () {
+    expect(
+      askBatteryNow(checkDone: true, started: true, onboarding: false),
+      isTrue,
+    );
+    expect(
+      askBatteryNow(checkDone: true, started: true, onboarding: true),
+      isFalse,
+    );
+    expect(
+      askBatteryNow(checkDone: true, started: false, onboarding: false),
+      isFalse,
+    );
+  });
 }

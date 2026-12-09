@@ -7,6 +7,7 @@ import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/providers/location_permission.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flint/ui/screens/home/onboarding_controller.dart';
 import 'package:flint/state.dart';
 import 'package:flint/update/providers.dart';
 import 'package:flint/widgets/active_polling.dart';
@@ -39,7 +40,21 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
     // The system's battery dialog comes once the first check of a started
     // tunnel is done, not over it.
     ref.listenManual(networkDetectionProvider, (prev, next) {
-      if (checkSettled(prev, next) && ref.read(isStartProvider)) {
+      if (askBatteryNow(
+        checkDone: checkSettled(prev, next),
+        started: ref.read(isStartProvider),
+        onboarding: ref.read(onboardingProvider).active,
+      )) {
+        unawaited(app?.requestBatteryExemption());
+      }
+    });
+    // First run: once its check screen is done with.
+    ref.listenManual(onboardingProvider.select((s) => s.active), (prev, next) {
+      if (askBatteryNow(
+        checkDone: prev == true && !next,
+        started: ref.read(isStartProvider),
+        onboarding: false,
+      )) {
         unawaited(app?.requestBatteryExemption());
       }
     });
@@ -169,3 +184,12 @@ class AppEnvManager extends StatelessWidget {
 /// Whether a check of the connection has just ended, with an answer or not.
 bool checkSettled(NetworkDetectionState? prev, NetworkDetectionState next) =>
     prev != null && prev.isLoading && !next.isLoading;
+
+/// Whether to ask for the battery exemption now: a check is done with the
+/// tunnel up, and the first-run check screen is not on (it waits for its own
+/// check, which the dialog would cover).
+bool askBatteryNow({
+  required bool checkDone,
+  required bool started,
+  required bool onboarding,
+}) => checkDone && started && !onboarding;
