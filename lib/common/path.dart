@@ -72,11 +72,6 @@ class AppPath {
     return join(mTempDir.path, 'temp${utils.id}');
   }
 
-  Future<String> get lockFilePath async {
-    final homeDirPath = await appPath.homeDirPath;
-    return join(homeDirPath, 'Flint.lock');
-  }
-
   Future<String> get configFilePath async {
     final mHomeDirPath = await homeDirPath;
     return join(mHomeDirPath, 'config.yaml');

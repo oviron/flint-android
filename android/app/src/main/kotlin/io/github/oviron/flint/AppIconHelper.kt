@@ -59,7 +59,7 @@ object AppIconHelper {
     }
 
     // Pass an in-memory Bitmap so AOSP Launcher3 Quickstep TaskIconCache updates
-    // Recents immediately on API 24..37 instead of falling back to the component icon.
+    // Recents immediately on API 29..37 instead of falling back to the component icon.
     fun withTaskIcon(
         base: ActivityManager.TaskDescription?,
         bitmap: Bitmap?,

@@ -44,7 +44,6 @@ const GEOSITE = 'GEOSITE.dat';
 const double kHeaderHeight = 0;
 const profilesDirectoryName = 'profiles';
 const localhost = '127.0.0.1';
-const clashConfigKey = 'clash_config';
 const configKey = 'config';
 const repository = 'oviron/flint-android';
 const upstreamRepository = 'chen08209/FlClash';
@@ -77,7 +76,6 @@ const scriptListEquality = ListEquality<Script>();
 const externalProviderListEquality = ListEquality<ExternalProvider>();
 const packageListEquality = ListEquality<Package>();
 const profileListEquality = ListEquality<Profile>();
-const hotKeyActionListEquality = ListEquality<HotKeyAction>();
 const stringAndStringMapEquality = MapEquality<String, String>();
 const stringAndStringMapEntryListEquality =
     ListEquality<MapEntry<String, String>>();
@@ -87,7 +85,6 @@ const stringAndObjectMapEntryIterableEquality =
     IterableEquality<MapEntry<String, Object?>>();
 const delayMapEquality = MapEquality<String, Map<String, int?>>();
 const stringSetEquality = SetEquality<String>();
-const keyboardModifierListEquality = SetEquality<KeyboardModifier>();
 
 // The Iskra coral. The accent shipped before it is moved here on upgrade
 // (`migrateLegacyAccent`).

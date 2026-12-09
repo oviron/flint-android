@@ -83,19 +83,15 @@ void _unhold(Iterable<String> paths) {
   }
 }
 
-// Profiles whose folder from old versions stays too.
-final _heldFolders = <int>{};
-
-/// Before a built [config] of [profileId] reaches the core: copies in its
-/// files from versions that kept a cache per profile and records the files it
-/// uses next to those it used before. Call the result once the config is
+/// Before a built [config] of [profileId] reaches the core: records the files
+/// it uses next to those it used before. Call the result once the config is
 /// applied or given up, to end the hold that keeps its files from any sweep.
 Future<void Function()> reserveProviderCache(
   String providersPath,
   int profileId,
   Map<String, dynamic> config,
 ) => _serial(() async {
-  final (:used, legacyInUse: _) = await _scan(providersPath, profileId, config);
+  final used = _used(providersPath, config);
   _hold(used);
   final index = await _readIndex(providersPath);
   index['$profileId'] = {...?index['$profileId'], ...used}.toList();
@@ -109,38 +105,27 @@ Future<void Function()> reserveProviderCache(
 });
 
 /// Once the core applied [config] of [profileId]: records only the files it
-/// uses, drops those no profile in [liveIds] uses, and the profile's folder
-/// from versions that kept a cache per profile.
+/// uses and drops those no profile in [liveIds] uses.
 Future<void> claimProviderCache(
   String providersPath,
   int profileId,
   Map<String, dynamic> config,
   Iterable<int> liveIds,
 ) => _serial(() async {
-  final (:used, :legacyInUse) = await _scan(providersPath, profileId, config);
   final index = await _readIndex(providersPath);
-  index['$profileId'] = used;
+  index['$profileId'] = _used(providersPath, config);
   await _sweep(providersPath, index, liveIds);
-  if (!legacyInUse && !_heldFolders.contains(profileId)) {
-    await _deleteDir(join(providersPath, '$profileId'));
-  }
 });
 
 /// The cache files a profile runs with, kept while a change to it may still
 /// be taken back.
 class ProviderCacheHold {
   final String _providersPath;
-  final int _profileId;
   final List<String> _paths;
   final Map<String, List<int>> _nodes;
   var _released = false;
 
-  ProviderCacheHold._(
-    this._providersPath,
-    this._profileId,
-    this._paths,
-    this._nodes,
-  );
+  ProviderCacheHold._(this._providersPath, this._paths, this._nodes);
 
   /// Puts back the servers as they were: a config tried meanwhile may have
   /// the same subscription with other ones.
@@ -157,7 +142,6 @@ class ProviderCacheHold {
     if (_released) return;
     _released = true;
     _unhold(_paths);
-    _heldFolders.remove(_profileId);
   }
 }
 
@@ -176,8 +160,7 @@ Future<ProviderCacheHold> holdProviderCache(
     }
   }
   _hold(paths);
-  _heldFolders.add(profileId);
-  return ProviderCacheHold._(providersPath, profileId, paths, nodes);
+  return ProviderCacheHold._(providersPath, paths, nodes);
 });
 
 /// Runs [task] with the proxy providers of [config] on copies of their files,
@@ -223,7 +206,6 @@ Future<void> releaseProviderCache(
   final index = await _readIndex(providersPath)
     ..remove('$profileId');
   await _sweep(providersPath, index, liveIds);
-  await _deleteDir(join(providersPath, '$profileId'));
 });
 
 /// Takes in the cache the other local build of the app handed over in [from],
@@ -240,48 +222,20 @@ Future<void> importProviderCache(String providersPath, String from) => _serial(
   },
 );
 
-// The cache files [config] uses, whether a file provider still reads the old
-// per-profile folder, and a copy of each old file the shared cache lacks.
-Future<({List<String> used, bool legacyInUse})> _scan(
-  String providersPath,
-  int profileId,
-  Map<String, dynamic> config,
-) async {
-  final legacyDir = join(providersPath, '$profileId');
+// The cache files [config] uses, by path under [providersPath].
+List<String> _used(String providersPath, Map<String, dynamic> config) {
   // The core resolves a relative path against its home, two levels up.
   final home = dirname(dirname(providersPath));
-  final entries = [
+  return [
     for (final MapEntry(:key, value: type) in _providerTypes.entries)
       if (config[key] case final Map<Object?, Object?> providers)
         for (final provider in providers.values)
-          if (provider case final Map<Object?, Object?> provider
-              when provider['path'] is String)
-            (
-              type: type,
-              provider: provider,
-              path: normalize(join(home, provider['path'] as String)),
-            ),
+          if (provider case {'path': final String path})
+            if (normalize(join(home, path)) case final full
+                when isWithin(join(providersPath, type), full))
+              // A materialized subscription is a file provider in the cache.
+              relative(full, from: providersPath),
   ];
-  for (final (:type, :provider, :path) in entries) {
-    if (provider['type'] != 'http' || provider['url'] is! String) continue;
-    final legacy = join(legacyDir, type, _md5Hex(provider['url'] as String));
-    if (await File(path).exists() || !await File(legacy).exists()) continue;
-    await File(path).parent.create(recursive: true);
-    // A copy: the config the core runs now may still read the old file.
-    for (final suffix in ['', _sidecar]) {
-      final from = File('$legacy$suffix');
-      if (await from.exists()) await from.copy('$path$suffix');
-    }
-  }
-  return (
-    // A materialized subscription is a file provider in the cache by now.
-    used: [
-      for (final (:type, provider: _, :path) in entries)
-        if (isWithin(join(providersPath, type), path))
-          relative(path, from: providersPath),
-    ],
-    legacyInUse: entries.any((entry) => isWithin(legacyDir, entry.path)),
-  );
 }
 
 File _indexFile(String providersPath) =>
@@ -305,12 +259,6 @@ Future<void> _writeIndex(
 ) async {
   await _indexFile(providersPath).parent.create(recursive: true);
   await _indexFile(providersPath).safeWriteAsStringAtomic(json.encode(index));
-}
-
-Future<void> _deleteDir(String path) async {
-  if (await Directory(path).exists()) {
-    await Directory(path).delete(recursive: true);
-  }
 }
 
 // Only cache files (64-char SHA-256 or legacy 32-char MD5) and their sidecars:

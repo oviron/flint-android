@@ -27,8 +27,6 @@ void resetWorkMode(WidgetRef ref) {
           mixedPort: defaultMixedPort,
           port: 0,
           socksPort: 0,
-          redirPort: 0,
-          tproxyPort: 0,
           allowLan: false,
         ),
       );
@@ -57,13 +55,8 @@ class WorkModeView extends ConsumerWidget {
   }) async {
     final l = AppLocalizations.of(context);
     final config = ref.read(patchClashConfigProvider);
-    final others = [
-      config.mixedPort,
-      config.port,
-      config.socksPort,
-      config.redirPort,
-      config.tproxyPort,
-    ]..remove(value);
+    final others = [config.mixedPort, config.port, config.socksPort]
+      ..remove(value);
     final text = await showSetInputDialog(
       context,
       title: title,
@@ -222,33 +215,6 @@ class WorkModeView extends ConsumerWidget {
                 apply: (s, p) => s.copyWith(socksPort: p),
               ),
             ),
-            // Not offered on Android, but a restored backup may carry them;
-            // shown then, so they can be freed one by one.
-            for (final (title, value, apply) in [
-              (
-                l.setRedirPort,
-                config.redirPort,
-                (ClashConfig s, int p) => s.copyWith(redirPort: p),
-              ),
-              (
-                l.setTproxyPort,
-                config.tproxyPort,
-                (ClashConfig s, int p) => s.copyWith(tproxyPort: p),
-              ),
-            ])
-              if (value != 0)
-                IskraRow(
-                  title: title,
-                  trailing: IskraTrailing.value('$value'),
-                  onTap: () => _editPort(
-                    context,
-                    ref,
-                    title: title,
-                    value: value,
-                    allowZero: true,
-                    apply: apply,
-                  ),
-                ),
             IskraRow(
               title: l.setPassword,
               subtitle: l.setPasswordDesc,

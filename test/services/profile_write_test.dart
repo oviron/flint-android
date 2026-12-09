@@ -187,9 +187,7 @@ void main() {
       ..writeAsStringSync('nodes a');
     cached('$_a.remarks.json').writeAsStringSync('remarks a');
     cached(_b).writeAsStringSync('nodes b');
-    final legacy = File('$providers/1/old')..createSync(recursive: true);
     await _apply(providers, oldConfig);
-    legacy.createSync(recursive: true);
 
     final refusal = await writeProfileFile(
       files: [file],
@@ -210,7 +208,6 @@ void main() {
         expect(cached(_a).readAsStringSync(), 'nodes a');
         expect(cached('$_a.remarks.json').readAsStringSync(), 'remarks a');
         expect(cached(_b).readAsStringSync(), 'nodes b');
-        expect(legacy.existsSync(), isTrue);
         await _apply(providers, oldConfig);
       },
       onWritten: () {},
@@ -222,7 +219,6 @@ void main() {
     // A kept change lets them go with the next sweep.
     await _apply(providers, newConfig);
     expect(cached(_a).existsSync(), isFalse);
-    expect(legacy.existsSync(), isFalse);
   });
 
   group('what the rules refer to', () {

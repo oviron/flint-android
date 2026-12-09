@@ -655,6 +655,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "backupFromNewerApp": MessageLookupByLibrary.simpleMessage(
       "Копия сделана более новой версией приложения: сначала обновите это",
     ),
+    "backupUnsupported": MessageLookupByLibrary.simpleMessage(
+      "Эта копия из FlClash или другого приложения: Flint её не восстанавливает",
+    ),
     "bind": MessageLookupByLibrary.simpleMessage("Привязать"),
     "bypassDomain": MessageLookupByLibrary.simpleMessage("Обход домена"),
     "cacheCorrupt": MessageLookupByLibrary.simpleMessage(
@@ -2158,7 +2161,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "quickTileTitle": MessageLookupByLibrary.simpleMessage("Кнопка в шторке"),
     "rainbowScheme": MessageLookupByLibrary.simpleMessage("Радужные"),
-    "redirPort": MessageLookupByLibrary.simpleMessage("Redir-порт"),
     "redo": MessageLookupByLibrary.simpleMessage("Повторить"),
     "refresh": MessageLookupByLibrary.simpleMessage("Обновить"),
     "releases": MessageLookupByLibrary.simpleMessage("Релизы"),
@@ -2953,7 +2955,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "setPureBlackDesc": MessageLookupByLibrary.simpleMessage(
       "Для OLED-экранов",
     ),
-    "setRedirPort": MessageLookupByLibrary.simpleMessage("Redir-порт"),
     "setRemove": MessageLookupByLibrary.simpleMessage("Убрать"),
     "setRestoreAll": MessageLookupByLibrary.simpleMessage("Всё"),
     "setRestoreAllDesc": MessageLookupByLibrary.simpleMessage(
@@ -3239,7 +3240,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "Шторка снова будет сворачиваться после нажатия на плитку.",
     ),
     "setTitle": MessageLookupByLibrary.simpleMessage("Настройки"),
-    "setTproxyPort": MessageLookupByLibrary.simpleMessage("TProxy-порт"),
     "setTransfer": MessageLookupByLibrary.simpleMessage(
       "Перенести из другой сборки Flint",
     ),
@@ -3457,7 +3457,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "toggle": MessageLookupByLibrary.simpleMessage("Переключить"),
     "tonalSpotScheme": MessageLookupByLibrary.simpleMessage("Тональный акцент"),
     "tools": MessageLookupByLibrary.simpleMessage("Инструменты"),
-    "tproxyPort": MessageLookupByLibrary.simpleMessage("Tproxy-порт"),
     "traffic": MessageLookupByLibrary.simpleMessage("Трафик"),
     "transferConfirm": m238,
     "transferFrom": m239,

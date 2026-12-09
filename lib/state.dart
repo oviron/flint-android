@@ -128,24 +128,7 @@ class GlobalState {
     packageInfo = await PackageInfo.fromPlatform();
     runningPackageName = packageInfo.packageName;
     final configMap = await preferences.getConfigMap();
-    final config = await migration.migrationIfNeeded(
-      configMap,
-      sync: (data) async {
-        final newConfigMap = data.configMap;
-        final config = Config.realFromJson(newConfigMap);
-        await Future.wait([
-          database.restore(
-            data.profiles,
-            data.scripts,
-            data.rules,
-            data.links,
-            networkRules: data.networkRules,
-          ),
-          preferences.saveConfig(config),
-        ]);
-        return config;
-      },
-    );
+    final config = await migrateStoredConfig(configMap);
     final configOverrides = buildConfigOverrides(config);
     final overrides = <Override>[...appStateOverrides, ...configOverrides];
     final container = ProviderContainer(overrides: overrides);

@@ -4,7 +4,7 @@ import android.content.Context
 import android.os.health.SystemHealthManager
 import android.os.health.UidHealthStats
 import androidx.core.content.ContextCompat
-import com.google.gson.Gson
+import io.github.oviron.flint.common.gson
 
 // Our own UID's resource use, straight from the framework. The UID is shared
 // with :remote, so one call already covers the core process. Android's battery
@@ -22,7 +22,7 @@ fun Context.healthStatsJson(): String? {
         stats.getTimers(UidHealthStats.TIMERS_WAKELOCKS_PARTIAL).values.sumOf { it.time }
     }.getOrDefault(0L)
 
-    return Gson().toJson(
+    return gson.toJson(
         mapOf(
             "realtimeBatteryMs" to measure(UidHealthStats.MEASUREMENT_REALTIME_BATTERY_MS),
             "cpuUserMs" to measure(UidHealthStats.MEASUREMENT_USER_CPU_TIME_MS),

@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:drift/native.dart';
 import 'package:flint/database/database.dart';
 import 'package:flint/enum/enum.dart';
@@ -47,39 +45,6 @@ void main() {
     ruleId: 12,
     scene: RuleScene.added,
   );
-
-  test('v9 -> v10 upgrade purges orphans, then enforces FKs', () async {
-    final dir = await Directory.systemTemp.createTemp('flint_fk');
-    addTearDown(() => dir.delete(recursive: true));
-    final file = File('${dir.path}/db.sqlite');
-
-    final v9 = Database(NativeDatabase(file));
-    await v9.customStatement('PRAGMA foreign_keys = OFF');
-    await v9.profiles.put(_profile(1).toCompanion());
-    for (final id in [10, 11, 12, 13]) {
-      await v9.rules.put(_rule(id).toCompanion());
-    }
-    for (final link in [
-      globalLink,
-      profileLink,
-      missingProfileLink,
-      missingRuleLink,
-    ]) {
-      await _insertLink(v9, link);
-    }
-    await v9.customStatement('PRAGMA user_version = 9');
-    await v9.close();
-
-    final db = Database(NativeDatabase(file));
-    addTearDown(db.close);
-
-    expect(await _linkIds(db), {globalLink.key, profileLink.key});
-    // Rule 12 lost its only link with the missing profile; rule 13 never had one.
-    expect(await _ruleIds(db), {10, 11});
-    expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
-    final pragma = await db.customSelect('PRAGMA foreign_keys').getSingle();
-    expect(pragma.data.values.single, 1);
-  });
 
   group('with foreign keys enforced', () {
     late Database db;

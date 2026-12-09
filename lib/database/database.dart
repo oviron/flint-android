@@ -19,6 +19,9 @@ part 'scripts.dart';
 /// Restoring a database written by a newer schema would run migrations backwards.
 const databaseSchemaVersion = 12;
 
+/// The schema of the first Flint release; [Database] does not upgrade older.
+const oldestDatabaseSchemaVersion = 11;
+
 @DriftDatabase(
   tables: [Profiles, Scripts, Rules, ProfileRuleLinks, NetworkRules],
   daos: [ProfilesDao, ScriptsDao, RulesDao, NetworkRulesDao],
@@ -32,68 +35,16 @@ class Database extends _$Database {
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onUpgrade: (m, from, to) async {
-      if (from < 2) {
-        await m.addColumn(profiles, profiles.accessControlProps);
-      }
-      if (from < 3) {
-        await m.createTable(networkRules);
-      }
-      // v3→v4 created bypass_profiles; v4→v5 immediately dropped it (Bypass
-      // Profiles feature abandoned before any user code referenced it). The
-      // create+drop pair stays in history for devices that ran v4 briefly.
-      if (from < 4) {
-        await customStatement(
-          'CREATE TABLE IF NOT EXISTS bypass_profiles ('
-          'id INTEGER NOT NULL PRIMARY KEY, '
-          'name TEXT NOT NULL DEFAULT \'\', '
-          'enabled INTEGER NOT NULL DEFAULT 1, '
-          'domains_json TEXT NOT NULL DEFAULT \'[]\', '
-          'apps_json TEXT NOT NULL DEFAULT \'[]\', '
-          'sort_order INTEGER NOT NULL DEFAULT 0'
-          ')',
-        );
-      }
-      if (from < 5) {
-        await customStatement('DROP TABLE IF EXISTS bypass_profiles');
-      }
-      // v6: collapse legacy NetworkAction.keep (index 2) into turnOn (index 0).
-      if (from < 6) {
-        await customStatement(
-          'UPDATE network_rules SET action = 0 WHERE action = 2',
-        );
-      }
-      // v7: profile-switch action target (null = leave profile as-is).
-      if (from < 7) {
-        await m.addColumn(networkRules, networkRules.actionProfileId);
-      }
-      // v8: per-rule condition combine mode (0=all/AND default, 1=any/OR).
-      if (from < 8) {
-        await m.addColumn(networkRules, networkRules.matchMode);
-      }
-      // v9: per-profile app-filter stash (remembers each mode's selection).
-      if (from < 9) {
-        await m.addColumn(profiles, profiles.appFilterStash);
-      }
-      // v10: foreign keys were never enabled, so links outlived their profile
-      // or rule. Purge them before beforeOpen turns enforcement on.
-      if (from < 10) {
-        await _purgeOrphans();
-      }
-      // v11: profile -> script and network rule -> profile become foreign keys;
-      // SQLite cannot add a constraint in place, so both tables are rebuilt.
-      // The rebuild already gives profiles the shape of v12 (below).
-      if (from < 11) {
-        await _clearDanglingRefs();
-        await m.alterTable(
-          TableMigration(profiles, newColumns: [profiles.editedAt]),
-        );
-        await m.alterTable(TableMigration(networkRules));
+      // Every Flint release created the database at v11; older ones are
+      // FlClash's, which Flint does not take over.
+      if (from < oldestDatabaseSchemaVersion) {
+        throw UnsupportedError('Database schema v$from is not supported');
       }
       // v12: the Servers screen keeps one open group in currentGroupName;
       // the set of unfolded groups of the old proxies tab goes. A rebuild,
       // as SQLite before 3.35 cannot drop a column in place. editedAt keeps
       // an edit apart from the last fetch of the subscription.
-      if (from == 11) {
+      if (from < 12) {
         await m.alterTable(
           TableMigration(profiles, newColumns: [profiles.editedAt]),
         );

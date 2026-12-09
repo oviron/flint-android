@@ -586,6 +586,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "backupFromNewerApp": MessageLookupByLibrary.simpleMessage(
       "このバックアップは新しいバージョンのアプリで作成されています。先にこのアプリを更新してください",
     ),
+    "backupUnsupported": MessageLookupByLibrary.simpleMessage(
+      "このバックアップは FlClash など Flint が復元できないアプリのものです",
+    ),
     "bind": MessageLookupByLibrary.simpleMessage("バインド"),
     "bypassDomain": MessageLookupByLibrary.simpleMessage("バイパスドメイン"),
     "cacheCorrupt": MessageLookupByLibrary.simpleMessage(
@@ -1799,7 +1802,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "quickTileNotAdded": MessageLookupByLibrary.simpleMessage("タイルは追加されませんでした"),
     "quickTileTitle": MessageLookupByLibrary.simpleMessage("クイック設定タイル"),
     "rainbowScheme": MessageLookupByLibrary.simpleMessage("レインボー"),
-    "redirPort": MessageLookupByLibrary.simpleMessage("Redirポート"),
     "redo": MessageLookupByLibrary.simpleMessage("やり直す"),
     "refresh": MessageLookupByLibrary.simpleMessage("更新"),
     "releases": MessageLookupByLibrary.simpleMessage("Releases"),
@@ -2442,7 +2444,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "setProfileUpdated": m195,
     "setPureBlack": MessageLookupByLibrary.simpleMessage("黒い背景"),
     "setPureBlackDesc": MessageLookupByLibrary.simpleMessage("OLED 画面向け"),
-    "setRedirPort": MessageLookupByLibrary.simpleMessage("Redir ポート"),
     "setRemove": MessageLookupByLibrary.simpleMessage("削除"),
     "setRestoreAll": MessageLookupByLibrary.simpleMessage("すべて"),
     "setRestoreAllDesc": MessageLookupByLibrary.simpleMessage(
@@ -2654,7 +2655,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "タイルをタップした後、再びパネルを閉じます。",
     ),
     "setTitle": MessageLookupByLibrary.simpleMessage("設定"),
-    "setTproxyPort": MessageLookupByLibrary.simpleMessage("TProxy ポート"),
     "setTransfer": MessageLookupByLibrary.simpleMessage("別の Flint ビルドから移行"),
     "setTransferAction": MessageLookupByLibrary.simpleMessage("移行"),
     "setTransferDesc": m213,
@@ -2850,7 +2850,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "toggle": MessageLookupByLibrary.simpleMessage("トグル"),
     "tonalSpotScheme": MessageLookupByLibrary.simpleMessage("トーンスポット"),
     "tools": MessageLookupByLibrary.simpleMessage("ツール"),
-    "tproxyPort": MessageLookupByLibrary.simpleMessage("Tproxyポート"),
     "traffic": MessageLookupByLibrary.simpleMessage("通信量"),
     "transferConfirm": m238,
     "transferFrom": m239,

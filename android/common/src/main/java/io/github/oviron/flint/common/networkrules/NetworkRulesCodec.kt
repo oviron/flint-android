@@ -48,8 +48,7 @@ object NetworkRulesCodec {
             null
         },
         conditions = parseConditions(obj.getAsJsonArray("conditions")),
-        // Prefer the v2 `actionVpn`; fall back to the legacy on/off `action`.
-        action = parseAction(obj.optString("actionVpn") ?: obj.optString("action")),
+        action = parseAction(obj.optString("actionVpn")),
         priority = obj.optInt("priority", 0),
         enabled = obj.optBoolean("enabled", true),
         actionProfileId = obj.optLongOrNull("actionProfileId"),

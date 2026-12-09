@@ -52,7 +52,7 @@ android {
 
     defaultConfig {
         applicationId = "io.github.oviron.flint"
-        minSdk = flutter.minSdkVersion
+        minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = flutter.versionCode
         versionName = flutter.versionName

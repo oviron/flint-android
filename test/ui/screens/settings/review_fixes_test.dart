@@ -1340,21 +1340,6 @@ void main() {
       expect(dnsBootstrapValid('https://dns.example/dns-query'), isFalse);
     });
 
-    testWidgets('restored redir and tproxy ports can be freed', (tester) async {
-      final container = await pumpSettings(tester, const WorkModeView());
-      expect(find.text('Redir port'), findsNothing);
-      container
-          .read(patchClashConfigProvider.notifier)
-          .update((s) => s.copyWith(redirPort: 7892));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Redir port'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), '0');
-      await tester.tap(find.text('Save'));
-      await tester.pumpAndSettle();
-      expect(container.read(patchClashConfigProvider).redirPort, 0);
-    });
-
     testWidgets('a map entry saved and edited reaches the setting', (
       tester,
     ) async {

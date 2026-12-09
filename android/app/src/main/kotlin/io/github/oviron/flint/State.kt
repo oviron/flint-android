@@ -31,7 +31,7 @@ import io.github.oviron.flint.plugins.AppPlugin
 import io.github.oviron.flint.plugins.TilePlugin
 import io.github.oviron.flint.service.models.NotificationParams
 import io.github.oviron.flint.service.models.VpnOptions
-import com.google.gson.Gson
+import io.github.oviron.flint.common.gson
 import io.flutter.embedding.engine.FlutterEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -313,7 +313,7 @@ object State {
         val initParams = mutableMapOf<String, Any>()
         initParams["home-dir"] = GlobalState.application.filesDir.path
         initParams["version"] = android.os.Build.VERSION.SDK_INT
-        val initParamsString = Gson().toJson(initParams)
+        val initParamsString = gson.toJson(initParams)
         val params = sharedState.setupParams
         val pending = pendingSelectedMap
         pendingSelectedMap = null
@@ -322,7 +322,7 @@ object State {
         } else {
             params
         }
-        val setupParamsString = Gson().toJson(effectiveParams)
+        val setupParamsString = gson.toJson(effectiveParams)
         Service.quickSetup(
             initParamsString,
             setupParamsString,

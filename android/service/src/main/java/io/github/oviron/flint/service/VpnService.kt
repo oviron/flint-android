@@ -84,13 +84,8 @@ class VpnService : SystemVpnService(), IBaseService,
         protocol: Int,
         source: InetSocketAddress,
         target: InetSocketAddress,
-        uid: Int,
     ): String {
-        val nextUid = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            connectivity?.getConnectionOwnerUid(protocol, source, target) ?: -1
-        } else {
-            uid
-        }
+        val nextUid = connectivity?.getConnectionOwnerUid(protocol, source, target) ?: -1
         if (nextUid == -1) {
             return ""
         }
@@ -124,7 +119,6 @@ class VpnService : SystemVpnService(), IBaseService,
             protocol,
             parseInetSocketAddress(source),
             parseInetSocketAddress(target),
-            uid,
         )
     }
 
@@ -276,13 +270,11 @@ class VpnService : SystemVpnService(), IBaseService,
             }
             setSession("Flint")
             setBlocking(false)
-            if (Build.VERSION.SDK_INT >= 29) {
-                setMetered(false)
-            }
+            setMetered(false)
             if (options.allowBypass) {
                 allowBypass()
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && options.systemProxy) {
+            if (options.systemProxy) {
                 if (hasOtherUserProfiles()) {
                     GlobalState.log("Skip http proxy: other user profiles cannot reach loopback")
                 } else {

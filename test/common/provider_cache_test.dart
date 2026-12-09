@@ -99,27 +99,6 @@ void main() {
       userAgent: 'ua',
     );
 
-    test('takes over a profile\'s file from older versions', () async {
-      const url = 'https://sub.test/blanc';
-      await write('1/proxies/${_md5(url)}', 'old');
-      await write('1/proxies/${_md5(url)}.remarks.json', '[]');
-      await write('1/proxies/stale');
-      await claimProviderCache(root.path, 1, config({'b': url}), [1]);
-      expect(await File(shared(url)).readAsString(), 'old');
-      expect(await File('${shared(url)}.remarks.json').exists(), isTrue);
-      expect(await Directory(join(root.path, '1')).exists(), isFalse);
-    });
-
-    test('keeps the shared copy over a second profile\'s own', () async {
-      const url = 'https://sub.test/blanc';
-      await claimProviderCache(root.path, 1, config({'b': url}), [1, 2]);
-      await put(shared(url), 'shared');
-      await write('2/proxies/${_md5(url)}', 'old');
-      await claimProviderCache(root.path, 2, config({'b': url}), [1, 2]);
-      expect(await File(shared(url)).readAsString(), 'shared');
-      expect(await Directory(join(root.path, '2')).exists(), isFalse);
-    });
-
     test('keeps a file another profile uses when one is deleted', () async {
       const url = 'https://sub.test/blanc';
       await claimProviderCache(root.path, 1, config({'b': url}), [1, 2]);
@@ -145,8 +124,15 @@ void main() {
 
     test('keeps both profiles\' files when two are applied at once', () async {
       const url = 'https://sub.test/blanc';
-      await write('1/proxies/${_md5(url)}');
-      await write('2/proxies/${_md5('https://other')}');
+      // Each reserved its files before its download.
+      (await reserveProviderCache(root.path, 1, config({'b': url})))();
+      (await reserveProviderCache(
+        root.path,
+        2,
+        config({'o': 'https://other'}),
+      ))();
+      await put(shared(url), 'x');
+      await put(shared('https://other'), 'x');
       await Future.wait([
         claimProviderCache(root.path, 1, config({'b': url}), [1, 2]),
         claimProviderCache(root.path, 2, config({'o': 'https://other'}), [
@@ -171,14 +157,6 @@ void main() {
       expect(await File(shared('https://old')).exists(), isTrue);
     });
 
-    test('copies an old file in before the core applied the config', () async {
-      const url = 'https://sub.test/blanc';
-      await write('1/proxies/${_md5(url)}', 'old');
-      (await reserveProviderCache(root.path, 1, config({'b': url})))();
-      expect(await File(shared(url)).readAsString(), 'old');
-      expect(await file('1/proxies/${_md5(url)}').exists(), isTrue);
-    });
-
     test('counts a subscription the app turned into a file', () async {
       await put(shared('https://a'), 'x');
       await claimProviderCache(
@@ -200,20 +178,26 @@ void main() {
       expect(await File('${shared('https://a')}.1.tmp').exists(), isTrue);
     });
 
-    test('keeps the old folder while a file provider reads from it', () async {
-      await write('1/rules/mine.yaml');
-      await claimProviderCache(
-        root.path,
-        1,
-        {
-          'rule-providers': {
-            'm': {'type': 'file', 'path': join(root.path, '1/rules/mine.yaml')},
+    test(
+      'leaves a folder of its own to a file provider that reads it',
+      () async {
+        await write('1/rules/mine.yaml');
+        await claimProviderCache(
+          root.path,
+          1,
+          {
+            'rule-providers': {
+              'm': {
+                'type': 'file',
+                'path': join(root.path, '1/rules/mine.yaml'),
+              },
+            },
           },
-        },
-        [1],
-      );
-      expect(await file('1/rules/mine.yaml').exists(), isTrue);
-    });
+          [1],
+        );
+        expect(await file('1/rules/mine.yaml').exists(), isTrue);
+      },
+    );
 
     test('keeps the files of an apply still under way', () async {
       final release = await reserveProviderCache(
@@ -227,25 +211,6 @@ void main() {
       release();
       await claimProviderCache(root.path, 1, config({'b': 'https://old'}), [1]);
       expect(await File(shared('https://next')).exists(), isFalse);
-    });
-
-    test('copies an old file a file provider still reads', () async {
-      const url = 'https://sub.test/blanc';
-      final old = '1/proxies/${_md5(url)}';
-      await write(old, 'old');
-      await claimProviderCache(
-        root.path,
-        1,
-        {
-          ...config({'b': url}),
-          'rule-providers': {
-            'm': {'type': 'file', 'path': join(root.path, old)},
-          },
-        },
-        [1],
-      );
-      expect(await File(shared(url)).readAsString(), 'old');
-      expect(await file(old).readAsString(), 'old');
     });
 
     test('sweeps nothing when the index cannot be read', () async {
