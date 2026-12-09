@@ -684,6 +684,7 @@
   "homeVerified": "Verified through VPN",
   "homeAnsweredAround": "The answer came around the VPN",
   "homeRouteUnconfirmed": "The route is not confirmed",
+  "homeCheckByRules": "Profile rules block the check",
   "homeTunnelBroken": "The tunnel passes no traffic",
   "homeNoInternet": "No internet",
   "homeTunnelOnFor": "Tunnel on · {time}",

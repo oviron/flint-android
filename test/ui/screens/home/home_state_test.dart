@@ -6,6 +6,7 @@ import 'package:flint/network_rules/now.dart';
 import 'package:flint/plugins/service.dart';
 import 'package:flint/common/request.dart';
 import 'package:flint/providers/app.dart';
+import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/home/home_state.dart';
 import 'package:flint/ui/screens/home/home_text.dart';
 import 'package:flutter/widgets.dart';
@@ -98,7 +99,7 @@ void main() {
 
   group('check', () {
     test(
-      'an answer that passed the core is verified, a REJECT route is not',
+      'an answer that passed the core is verified, a REJECT route is the rules',
       () {
         expect(
           homeCheck(
@@ -137,12 +138,20 @@ void main() {
           ),
           HomeCheck.broken,
         );
-        expect(
-          homeCheck(
-            NetworkDetectionState(isLoading: false, ipInfo: IpInfo.rejected()),
-          ),
-          HomeCheck.failed,
+        // The profile's rules turn the check away: the server's latency,
+        // tested then, tells a working VPN from a fallen server.
+        final rejected = NetworkDetectionState(
+          isLoading: false,
+          ipInfo: IpInfo.rejected(),
         );
+        for (final (server, check) in const [
+          (IskraLatency.ms(142), HomeCheck.byRules),
+          (IskraLatency.timeout(), HomeCheck.failed),
+          (IskraLatency.measuring(), HomeCheck.checking),
+          (IskraLatency.untested(), HomeCheck.checking),
+        ]) {
+          expect(homeCheck(rejected, server: server), check, reason: '$server');
+        }
       },
     );
 

@@ -1673,6 +1673,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Отменить подключение",
     ),
     "homeChangePort": MessageLookupByLibrary.simpleMessage("Сменить порт"),
+    "homeCheckByRules": MessageLookupByLibrary.simpleMessage(
+      "Проверку закрывают правила профиля",
+    ),
     "homeCheckFailedText": m126,
     "homeCheckFailedTitle": MessageLookupByLibrary.simpleMessage(
       "Интернет через VPN не работает",

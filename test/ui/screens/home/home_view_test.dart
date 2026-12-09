@@ -11,6 +11,7 @@ import 'package:flint/providers/port_taken.dart';
 import 'package:flint/providers/tunnel_phase.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/home/home_view.dart';
+import 'package:flint/ui/screens/home/server_sheet.dart';
 import 'package:flint/ui/screens/home/onboarding_controller.dart';
 import 'package:flint/ui/screens/home/onboarding_view.dart';
 import 'package:flint/ui/screens/home/tunnel_control.dart';
@@ -315,6 +316,50 @@ void main() {
     expect(find.text('таймаут'), findsOneWidget);
     expect(find.text('Повторить'), findsOneWidget);
     expect(find.text('Диагностика'), findsOneWidget);
+  });
+
+  // Before: a profile whose default route is REJECT (a list of what may go
+  // through the VPN) read as «Нет интернета» with the tunnel working.
+  final rejected = NetworkDetectionState(
+    isLoading: false,
+    ipInfo: IpInfo.rejected(),
+    route: CheckRoute.viaCore,
+  );
+
+  testWidgets('a check the rules block, with the server answering', (
+    tester,
+  ) async {
+    await pumpHome(
+      tester,
+      const HomeView(),
+      overrides: [
+        ...homeOverrides(runTime: 41000, detection: rejected),
+        homeServerLatencyProvider.overrideWithValue(const IskraLatency.ms(142)),
+      ],
+    );
+    expect(find.text('Подключено'), findsOneWidget);
+    expect(find.text('Проверку закрывают правила профиля'), findsOneWidget);
+    expect(find.text('Нет интернета'), findsNothing);
+    expect(find.text('Проверено через VPN'), findsNothing);
+  });
+
+  testWidgets('a check the rules block, with the server silent', (
+    tester,
+  ) async {
+    await pumpHome(
+      tester,
+      const HomeView(),
+      overrides: [
+        ...homeOverrides(runTime: 41000, detection: rejected),
+        homeServerLatencyProvider.overrideWithValue(
+          const IskraLatency.timeout(),
+        ),
+      ],
+    );
+    expect(find.text('Подключено'), findsNothing);
+    expect(find.text('Нет интернета'), findsOneWidget);
+    expect(find.text('Интернет через VPN не работает'), findsOneWidget);
+    expect(find.text('Сервер qde-xhttp-2053 не ответил.'), findsOneWidget);
   });
 
   testWidgets('core error: the reason, restart, back to built-in', (

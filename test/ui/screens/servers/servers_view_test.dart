@@ -73,10 +73,11 @@ void main() {
 
   for (final (width, scale) in const [
     (360.0, 1.0),
+    (363.0, 1.0),
     (411.0, 1.0),
     (360.0, 2.0),
   ]) {
-    testWidgets('the chips stay in one row at $width dp, text x$scale', (
+    testWidgets('no chip is cut by the buttons at $width dp, text x$scale', (
       tester,
     ) async {
       await pumpServers(
@@ -86,12 +87,25 @@ void main() {
         size: Size(width, 844),
         textScale: scale,
       );
-      final rows = {
-        for (final chip in find.byType(IskraChip).evaluate())
-          tester.getCenter(find.byWidget(chip.widget)).dy,
-      };
+      final buttons = [
+        for (final tip in const [
+          'Show the selected node',
+          'Collapse all groups',
+        ])
+          tester.getRect(
+            find.byWidgetPredicate(
+              (w) => w is IskraIconButton && w.tooltip == tip,
+            ),
+          ),
+      ];
       expect(find.byType(IskraChip), findsNWidgets(2));
-      expect(rows, hasLength(1));
+      for (final chip in find.byType(IskraChip).evaluate()) {
+        final rect = tester.getRect(find.byWidget(chip.widget));
+        expect(rect.right, lessThanOrEqualTo(width));
+        for (final button in buttons) {
+          expect(rect.overlaps(button), isFalse, reason: '$rect under $button');
+        }
+      }
     });
   }
 
@@ -206,6 +220,8 @@ void main() {
       },
     );
     // The spinner of a running test never settles.
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -120));
+    await tester.pump();
     await tester.tap(find.text('→ qde-xhttp-2053'));
     await tester.pump(const Duration(seconds: 1));
 

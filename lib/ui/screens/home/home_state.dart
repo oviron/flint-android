@@ -7,6 +7,7 @@ import 'package:flint/models/models.dart';
 import 'package:flint/network_rules/now.dart';
 import 'package:flint/plugins/service.dart';
 import 'package:flint/common/group_chain.dart';
+import 'package:flint/ui/iskra/components/servers.dart';
 
 /// The tunnel as Home names it.
 enum HomeTunnel {
@@ -31,8 +32,10 @@ enum HomeTunnel {
 
 /// The result of the check through the tunnel: [around] is an answer that
 /// did not come through the core, [unconfirmed] one that cannot be told,
-/// [broken] a tunnel that passes nothing while the core reaches the internet.
-enum HomeCheck { checking, ok, around, unconfirmed, broken, failed }
+/// [broken] a tunnel that passes nothing while the core reaches the internet,
+/// [byRules] a check the profile's own default route (REJECT) turns away:
+/// the tunnel runs, and the rules decide what goes through it.
+enum HomeCheck { checking, ok, around, unconfirmed, broken, byRules, failed }
 
 HomeTunnel homeTunnel({
   required bool isStart,
@@ -54,12 +57,24 @@ HomeTunnel homeTunnel({
   return HomeTunnel.off;
 }
 
-/// A REJECT default route and no answer at all are both failures: Home never
-/// says «verified» unless a page really loaded through the tunnel.
-HomeCheck homeCheck(NetworkDetectionState detection) {
+/// Home never says «verified» unless a page really loaded through the
+/// tunnel. A REJECT default route is the profile's choice (a list of what may
+/// go through the VPN), not a broken internet: then the latency of the
+/// server card's node ([server]), tested once the check ends, tells whether
+/// the server answers.
+HomeCheck homeCheck(
+  NetworkDetectionState detection, {
+  IskraLatency server = const IskraLatency.untested(),
+}) {
   final info = detection.ipInfo;
   if (info != null) {
-    if (info.isRejected) return HomeCheck.failed;
+    if (info.isRejected) {
+      return switch (server) {
+        LatencyMs() => HomeCheck.byRules,
+        LatencyTimeout() => HomeCheck.failed,
+        _ => HomeCheck.checking,
+      };
+    }
     return switch (detection.route) {
       CheckRoute.viaCore => HomeCheck.ok,
       CheckRoute.tunnelBroken => HomeCheck.broken,

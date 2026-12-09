@@ -168,7 +168,10 @@ class _Facts {
     );
     return _Facts(
       tunnel,
-      homeCheck(ref.watch(networkDetectionProvider)),
+      homeCheck(
+        ref.watch(networkDetectionProvider),
+        server: ref.watch(homeServerLatencyProvider),
+      ),
       homeReason(now: ref.watch(networkRulesNowProvider), isStart: isStart),
     );
   }
@@ -295,6 +298,7 @@ class _Status extends ConsumerWidget {
             HomeCheck.ok => l10n.homeVerified,
             HomeCheck.around => l10n.homeAnsweredAround,
             HomeCheck.unconfirmed => l10n.homeRouteUnconfirmed,
+            HomeCheck.byRules => l10n.homeCheckByRules,
             _ => l10n.homeCheckingInternet,
           },
           hintIcon: ok ? IskraIcons.shieldCheck : null,

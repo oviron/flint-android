@@ -684,6 +684,7 @@
   "homeVerified": "Проверено через VPN",
   "homeAnsweredAround": "Ответ пришёл мимо VPN",
   "homeRouteUnconfirmed": "Маршрут не подтверждён",
+  "homeCheckByRules": "Проверку закрывают правила профиля",
   "homeTunnelBroken": "Туннель не пропускает трафик",
   "homeNoInternet": "Нет интернета",
   "homeTunnelOnFor": "Туннель включён · {time}",

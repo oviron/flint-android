@@ -1418,6 +1418,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeCancelCheck": MessageLookupByLibrary.simpleMessage("キャンセル"),
     "homeCancelConnect": MessageLookupByLibrary.simpleMessage("接続をキャンセル"),
     "homeChangePort": MessageLookupByLibrary.simpleMessage("ポートを変更"),
+    "homeCheckByRules": MessageLookupByLibrary.simpleMessage(
+      "プロファイルのルールが確認をブロックしています",
+    ),
     "homeCheckFailedText": m126,
     "homeCheckFailedTitle": MessageLookupByLibrary.simpleMessage(
       "VPN経由でインターネットが使えません",

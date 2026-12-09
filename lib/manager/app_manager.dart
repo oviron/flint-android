@@ -9,6 +9,7 @@ import 'package:flint/providers/location_permission.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/tunnel_phase.dart';
 import 'package:flint/plugins/service.dart';
+import 'package:flint/ui/screens/home/home_state.dart';
 import 'package:flint/ui/screens/home/onboarding_controller.dart';
 import 'package:flint/state.dart';
 import 'package:flint/update/providers.dart';
@@ -42,12 +43,11 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
     // The system's battery dialog comes once the first check of a started
     // tunnel is done, not over it.
     ref.listenManual(networkDetectionProvider, (prev, next) {
+      final done = checkSettled(prev, next);
       // The first run asks itself, once its own check has passed.
       if (askBatteryNow(
-        checkDone: checkSettled(prev, next),
-        started:
-            ref.read(isStartProvider) &&
-            ref.read(tunnelPhaseProvider) == TunnelPhase.none,
+        checkDone: done,
+        started: _tunnelUp,
         onboarding: ref.read(onboardingProvider).active,
         verified: checkWorked(
           next,
@@ -56,6 +56,11 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
         ),
       )) {
         unawaited(app?.requestBatteryExemption());
+      }
+      // The profile's own rules turned the check away: whether the server
+      // answers is what Home can still tell.
+      if (done && _tunnelUp && (next.ipInfo?.isRejected ?? false)) {
+        unawaited(_testHomeServer());
       }
     });
     ref.listenManual(configProvider, (prev, next) {
@@ -68,6 +73,34 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
         appController.updateGroupsDebounce();
       }
     });
+  }
+
+  bool get _tunnelUp =>
+      ref.read(isStartProvider) &&
+      ref.read(tunnelPhaseProvider) == TunnelPhase.none;
+
+  /// Tests the server card's node; one that answers is a working VPN for
+  /// the battery dialog, as a check that passed would be.
+  Future<void> _testHomeServer() async {
+    final server = homeServer(
+      mode: ref.read(patchClashConfigProvider).mode,
+      visible: ref.read(currentGroupsStateProvider).value,
+      all: ref.read(groupsProvider),
+    );
+    if (server == null) return;
+    await appController.testProxyDelay(server.name, server.testUrl);
+    if (!mounted) return;
+    final delay = ref.read(
+      getDelayProvider(proxyName: server.name, testUrl: server.testUrl),
+    );
+    if (askBatteryNow(
+      checkDone: true,
+      started: _tunnelUp,
+      onboarding: ref.read(onboardingProvider).active,
+      verified: delay != null && delay > 0,
+    )) {
+      unawaited(app?.requestBatteryExemption());
+    }
   }
 
   @override

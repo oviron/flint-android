@@ -530,6 +530,9 @@ class _SortButton extends ConsumerWidget {
   }
 }
 
+// Lines the first row of chips up with the 48 px buttons beside them.
+const _chipInset = (IskraSize.touch - IskraSize.chip) / 2;
+
 /// The mode chip, the group jump and «Свернуть все».
 class _Toolbar extends ConsumerWidget {
   final Mode mode;
@@ -552,13 +555,16 @@ class _Toolbar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // One row: on a narrow screen or with large text the chips scroll.
+        // On a narrow screen or with large text a chip that does not fit
+        // goes to the next line whole, never cut under the buttons.
         Expanded(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
+          child: Padding(
+            padding: const EdgeInsets.only(top: _chipInset),
+            child: Wrap(
               spacing: IskraSpace.s2,
+              runSpacing: IskraSpace.s2,
               children: [
                 Builder(
                   builder: (anchor) {

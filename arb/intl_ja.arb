@@ -684,6 +684,7 @@
   "homeVerified": "VPN経由で確認済み",
   "homeAnsweredAround": "応答は VPN を経由していません",
   "homeRouteUnconfirmed": "経路は確認されていません",
+  "homeCheckByRules": "プロファイルのルールが確認をブロックしています",
   "homeTunnelBroken": "トンネルが通信を通していません",
   "homeNoInternet": "インターネットなし",
   "homeTunnelOnFor": "トンネル稼働中 · {time}",

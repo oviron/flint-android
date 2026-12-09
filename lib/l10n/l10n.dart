@@ -4383,6 +4383,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Profile rules block the check`
+  String get homeCheckByRules {
+    return Intl.message(
+      'Profile rules block the check',
+      name: 'homeCheckByRules',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `The tunnel passes no traffic`
   String get homeTunnelBroken {
     return Intl.message(
