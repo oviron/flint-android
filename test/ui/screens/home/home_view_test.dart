@@ -274,7 +274,7 @@ void main() {
   testWidgets('a screen reader gets the controls one by one', (tester) async {
     await pumpHome(
       tester,
-      const HomeView(),
+      asTab(const HomeView()),
       overrides: homeOverrides(runTime: 14000, detection: _verified),
     );
     expect(
@@ -292,7 +292,7 @@ void main() {
   testWidgets('so it does during onboarding', (tester) async {
     await pumpHome(
       tester,
-      const HomeView(),
+      asTab(const HomeView()),
       overrides: homeOverrides(profiles: const []),
     );
     expect(pressables()['Диагностика'], const Size(48, 48));

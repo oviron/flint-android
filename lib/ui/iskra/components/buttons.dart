@@ -246,6 +246,9 @@ class IskraIconButton extends StatelessWidget {
     };
     return Tooltip(
       message: tooltip,
+      // The button says the same; on its own the tooltip would be read as
+      // the whole screen's.
+      excludeFromSemantics: true,
       child: Semantics(
         container: true,
         button: true,

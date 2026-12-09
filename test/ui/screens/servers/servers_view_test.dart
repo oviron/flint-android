@@ -10,6 +10,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../iskra/iskra_host.dart';
 import 'servers_fixtures.dart';
 
 MemberRow _member(WidgetTester tester, String name) => tester.widget<MemberRow>(
@@ -314,6 +315,19 @@ void main() {
     await tester.tap(find.byTooltip('Open group auto'));
     await tester.pumpAndSettle();
     expect(_head(tester, 'auto').expanded, isTrue);
+  });
+
+  testWidgets('a screen reader gets the search and its controls one by one', (
+    tester,
+  ) async {
+    await pumpServers(tester, asTab(const ServersView()), actions: actions);
+    expect(pressables()['Search'], const Size(48, 48));
+    await tester.tap(find.byTooltip('Search'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), 'xhttp');
+    await tester.pumpAndSettle();
+    expect(pressables()['Close search'], const Size(48, 48));
+    expect(pressables()['Clear'], const Size(48, 44));
   });
 
   testWidgets('search finds nodes in every group and pins from there', (
