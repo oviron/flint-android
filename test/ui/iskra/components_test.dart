@@ -60,6 +60,55 @@ void main() {
       );
       handle.dispose();
     });
+
+    testWidgets('each segment takes a touch 48 px tall', (tester) async {
+      final picked = <int>[];
+      await tester.pumpWidget(
+        iskraHost(
+          IskraSegmented<int>(
+            value: 1,
+            onChanged: picked.add,
+            segments: const [
+              IskraSegment(value: 1, label: 'One'),
+              IskraSegment(value: 2, label: 'Two'),
+            ],
+          ),
+        ),
+      );
+      final pill = tester.getRect(
+        find.ancestor(
+          of: find.text('Two'),
+          matching: find.byType(GestureDetector),
+        ),
+      );
+      expect(pill.height, greaterThanOrEqualTo(48));
+      await tester.tapAt(Offset(pill.center.dx, pill.top + 1));
+      expect(picked, [2]);
+    });
+  });
+
+  group('IskraChip', () {
+    testWidgets('the chip and its × take a touch 48 px tall', (tester) async {
+      final events = <String>[];
+      await tester.pumpWidget(
+        iskraHost(
+          Center(
+            child: IskraChip.removable(
+              label: 'Wi-Fi Home',
+              onTap: () => events.add('tap'),
+              onRemove: () => events.add('remove'),
+            ),
+          ),
+        ),
+      );
+      final chip = tester.getRect(find.byType(IskraChip));
+      expect(chip.height, 48);
+      // The transparent band above the 40 px pill still answers.
+      await tester.tapAt(Offset(chip.left + 20, chip.top + 1));
+      await tester.tapAt(Offset(chip.right - 10, chip.top + 1));
+      await tester.tapAt(Offset(chip.right - 10, chip.bottom - 1));
+      expect(events, ['tap', 'remove', 'remove']);
+    });
   });
 
   group('PowerButton', () {

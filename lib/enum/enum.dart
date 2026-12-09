@@ -267,7 +267,7 @@ enum IpQualitySource {
 
 enum IpQualitySourceStatus { noType, timeout, rateLimited, failed, ipMismatch }
 
-enum PageLabel { dashboard, proxies, profiles, tools, resources }
+enum PageLabel { dashboard, proxies, tools }
 
 enum RuleAction {
   DOMAIN('DOMAIN'),

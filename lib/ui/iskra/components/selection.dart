@@ -161,7 +161,7 @@ enum IskraChipKind {
   add,
 }
 
-/// A 40 px chip (`.chip`) with a 48 px hit area.
+/// A 40 px chip (`.chip`) with a 48 px hit area, its × included.
 class IskraChip extends StatelessWidget {
   final String label;
   final IskraIcons? icon;
@@ -283,28 +283,12 @@ class IskraChip extends StatelessWidget {
             ),
           ),
           if (caret) IskraIcon(IskraIcons.chevronDown, size: 18, color: fg),
+          // The × is drawn here; its 48 px hit area lies over the chip below.
           if (kind == IskraChipKind.input)
-            Semantics(
-              button: true,
-              label: '${AppLocalizations.of(context).delete} $label',
-              excludeSemantics: true,
-              // Excluding the child's semantics drops its tap; give it back.
-              onTap: onRemove,
-              child: InkResponse(
-                onTap: onRemove,
-                radius: 24,
-                // 48 dp wide; the chip itself is 40 dp tall.
-                child: SizedBox(
-                  width: IskraSize.touch,
-                  height: 40,
-                  child: Center(
-                    child: IskraIcon(
-                      IskraIcons.close,
-                      size: 18,
-                      color: t.text2,
-                    ),
-                  ),
-                ),
+            SizedBox(
+              width: IskraSize.touch,
+              child: Center(
+                child: IskraIcon(IskraIcons.close, size: 18, color: t.text2),
               ),
             ),
         ],
@@ -328,13 +312,44 @@ class IskraChip extends StatelessWidget {
         child: body,
       ),
     );
+    // The 4 px above and below are transparent but take the touch too, so
+    // the chip and its × are 48 px tall to the finger.
     return Semantics(
       button: onTap != null,
       selected: selected,
       label: label,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: body,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Stack(
+          fit: StackFit.passthrough,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: body,
+            ),
+            if (kind == IskraChipKind.input)
+              Positioned(
+                top: 0,
+                right: 0,
+                bottom: 0,
+                width: IskraSize.touch,
+                child: Semantics(
+                  button: true,
+                  label: '${AppLocalizations.of(context).delete} $label',
+                  excludeSemantics: true,
+                  // Excluding the child's semantics drops its tap; give it
+                  // back.
+                  onTap: onRemove,
+                  child: InkResponse(
+                    onTap: onRemove,
+                    radius: IskraSize.touch / 2,
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

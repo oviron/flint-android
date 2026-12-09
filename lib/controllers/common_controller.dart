@@ -1,20 +1,10 @@
 part of '../controller.dart';
 
 extension CommonControllerExt on AppController {
-  // Tabs switch in place. Any other page is pushed over the tabs, so the
-  // pages that left the bottom bar stay reachable by their label.
+  // Switches to a tab of the bottom bar; every other screen is pushed by
+  // `IskraRoutes`.
   void toPage(PageLabel pageLabel) {
-    if (homeTabs.contains(pageLabel)) {
-      _ref.read(currentPageLabelProvider.notifier).value = pageLabel;
-      return;
-    }
-    final item = pushedPageFor(
-      _ref.read(navigationItemsStateProvider).value,
-      pageLabel,
-    );
-    final context = globalState.navigatorKey.currentContext;
-    if (item == null || context == null) return;
-    unawaited(BaseNavigator.push<void>(context, item.builder(context)));
+    _ref.read(currentPageLabelProvider.notifier).value = pageLabel;
   }
 
   void updateStart() {

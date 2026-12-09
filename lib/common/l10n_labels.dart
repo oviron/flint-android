@@ -18,9 +18,7 @@ extension PageLabelL10n on PageLabel {
   String get title => switch (this) {
     PageLabel.dashboard => appLocalizations.dashboard,
     PageLabel.proxies => appLocalizations.proxies,
-    PageLabel.profiles => appLocalizations.profiles,
     PageLabel.tools => appLocalizations.tools,
-    PageLabel.resources => appLocalizations.resources,
   };
 }
 

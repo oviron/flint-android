@@ -72,21 +72,7 @@ void main() {
     final items = navigation.getItems();
     final proxies = items.singleWhere((e) => e.label == PageLabel.proxies);
     expect(proxies.visible, isTrue);
-    expect(items.map((e) => e.label), containsAll(homeTabs));
-    expect(items.map((e) => e.label), contains(PageLabel.profiles));
-  });
-
-  test('pages off the bar are pushed, tabs and hidden pages are not', () {
-    final items = navigation.getItems();
-    expect(pushedPageFor(items, PageLabel.profiles)?.label, PageLabel.profiles);
-    for (final tab in homeTabs) {
-      expect(pushedPageFor(items, tab), isNull, reason: tab.name);
-    }
-    final hidden = [
-      for (final item in items)
-        if (item.label == PageLabel.profiles) item.copyWith(visible: false),
-    ];
-    expect(pushedPageFor(hidden, PageLabel.profiles), isNull);
+    expect(items.map((e) => e.label), homeTabs);
   });
 
   testWidgets('the bottom bar shows three tabs and switches between them', (
