@@ -18,6 +18,9 @@ mixin ActivePollingMixin<T extends StatefulWidget>
 
   Duration get pollInterval;
 
+  /// What is polled, for the log: type names are obfuscated in release.
+  String get pollName;
+
   Future<void> poll();
 
   bool get _canPoll => mounted && _isForeground;
@@ -67,7 +70,7 @@ mixin ActivePollingMixin<T extends StatefulWidget>
       await poll();
     } catch (e) {
       commonPrint.log(
-        '$runtimeType poll failed: ${errorText(e)}',
+        '$pollName poll failed: ${errorText(e)}',
         logLevel: LogLevel.warning,
       );
     } finally {
