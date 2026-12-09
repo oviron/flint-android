@@ -181,6 +181,44 @@ void main() {
       await tester.tapAt(Offset(chip.right - 10, chip.bottom - 1));
       expect(events, ['tap', 'remove', 'remove']);
     });
+
+    testWidgets('a choice that cannot be made is dimmed, a made one is not', (
+      tester,
+    ) async {
+      double opacityOf(String label) {
+        final faded = find.ancestor(
+          of: find.text(label),
+          matching: find.byType(Opacity),
+        );
+        return faded.evaluate().isEmpty
+            ? 1
+            : tester.widget<Opacity>(faded.first).opacity;
+      }
+
+      await tester.pumpWidget(
+        iskraHost(
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IskraChip.choice(label: 'Open', selected: false, onTap: () {}),
+              const IskraChip.choice(
+                label: 'Closed',
+                selected: false,
+                onTap: null,
+              ),
+              const IskraChip.choice(
+                label: 'Made',
+                selected: true,
+                onTap: null,
+              ),
+            ],
+          ),
+        ),
+      );
+      expect(opacityOf('Open'), 1);
+      expect(opacityOf('Closed'), lessThan(1));
+      expect(opacityOf('Made'), 1);
+    });
   });
 
   group('PowerButton', () {
@@ -558,5 +596,76 @@ void main() {
     await tester.pumpAndSettle();
     expect(value, 1);
     semantics.dispose();
+  });
+
+  group('large text on a narrow screen keeps words whole', () {
+    Future<void> pumpAt(
+      WidgetTester tester,
+      Widget child, {
+      required double width,
+      required double scale,
+    }) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      tester.view.physicalSize = const Size(1200, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(iskraHost(SizedBox(width: width, child: child)));
+    }
+
+    const row = IskraRow(
+      icon: IskraIcons.clock,
+      title: 'Обновлять сама',
+      trailing: IskraTrailing.value('Раз в сутки'),
+    );
+
+    testWidgets('a row puts its value under a title it would break', (
+      tester,
+    ) async {
+      await pumpAt(tester, row, width: 360, scale: 1.3);
+      final title = tester.getRect(find.text('Обновлять сама'));
+      final value = tester.getRect(find.text('Раз в сутки'));
+      expect(value.top, greaterThanOrEqualTo(title.bottom - 1));
+    });
+
+    testWidgets('a row keeps its value beside the title when it fits', (
+      tester,
+    ) async {
+      await pumpAt(tester, row, width: 700, scale: 1);
+      final title = tester.getRect(find.text('Обновлять сама'));
+      final value = tester.getRect(find.text('Раз в сутки'));
+      expect(value.center.dy, moreOrLessEquals(title.center.dy, epsilon: 2));
+      expect(value.left, greaterThan(title.right));
+    });
+
+    Widget card() => CheckListCard(
+      title: 'Проверка',
+      subtitle: 'только что',
+      action: IskraButton.secondary(
+        label: 'Проверить',
+        icon: IskraIcons.refresh,
+        onPressed: () {},
+      ),
+      items: const [],
+    );
+
+    testWidgets('a check card puts its action under a title it would break', (
+      tester,
+    ) async {
+      await pumpAt(tester, card(), width: 360, scale: 1.3);
+      final title = tester.getRect(find.text('Проверка'));
+      final action = tester.getRect(find.text('Проверить'));
+      expect(action.top, greaterThan(title.bottom));
+    });
+
+    testWidgets('a check card keeps its action beside the title when it fits', (
+      tester,
+    ) async {
+      await pumpAt(tester, card(), width: 700, scale: 1);
+      final title = tester.getRect(find.text('Проверка'));
+      final action = tester.getRect(find.text('Проверить'));
+      expect(action.left, greaterThan(title.right));
+      expect(action.top, lessThan(title.bottom));
+    });
   });
 }

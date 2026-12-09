@@ -145,7 +145,7 @@ void main() {
         RouteMode.bypassPrivate,
       );
       expect(
-        find.text('Not used while «Bypass private networks» is chosen'),
+        find.text('Not used while “Bypass private networks” is chosen'),
         findsOneWidget,
       );
     });

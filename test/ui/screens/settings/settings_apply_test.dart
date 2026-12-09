@@ -919,7 +919,7 @@ void main() {
       expect(find.text('hosts'), findsNothing);
       expect(
         find.text(
-          'The core does not support the «hosts» mode, so fakeIp runs. Pick a mode.',
+          'The core does not support the “hosts” mode, so fakeIp runs. Pick a mode.',
         ),
         findsOneWidget,
       );

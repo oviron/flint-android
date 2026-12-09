@@ -57,6 +57,11 @@ enum Mode { rule, global, direct }
 enum LogLevel { debug, info, warning, error, silent }
 
 extension LogLevelExt on LogLevel {
+  /// This sink level held to no more than [core] lets through: the quieter
+  /// of the two, so «Ошибки» above keeps a sink set to «Обычный» quiet.
+  LogLevel cappedBy(LogLevel core) =>
+      LogLevel.values[index > core.index ? index : core.index];
+
   bool allows(LogLevel level) =>
       this != LogLevel.silent &&
       level != LogLevel.silent &&

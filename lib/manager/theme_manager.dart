@@ -63,7 +63,11 @@ class ThemeManager extends ConsumerWidget {
     );
     final double textScaleFactor = max(
       min(
-        textScale.enable ? textScale.scale : defaultTextScaleFactor,
+        // The system's factor is read on every build, not once at start:
+        // MediaQuery.of below rebuilds this when the person changes it.
+        textScale.enable
+            ? textScale.scale
+            : View.of(context).platformDispatcher.textScaleFactor,
         maxTextScale,
       ),
       minTextScale,

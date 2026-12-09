@@ -33,13 +33,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "${Intl.plural(count, one: '1 active', other: '${count} active')}";
 
   static String m4(rule, profile) =>
-      "Adds the rule «${rule}» to ${profile} and applies it at once. You can undo it.";
+      "Adds the rule “${rule}” to ${profile} and applies it at once. You can undo it.";
 
   static String m5(rule, profile) =>
-      "Adds the rule «${rule}» to the Override of ${profile}, so it survives subscription updates, and applies it at once. You can undo it.";
+      "Adds the rule “${rule}” to the Override of ${profile}, so it survives subscription updates, and applies it at once. You can undo it.";
 
   static String m6(rule, profile) =>
-      "Adds the rule «${rule}» to the file of ${profile} and applies it at once. Its override script builds the config, so the rule lasts until the next subscription update. You can undo it.";
+      "Adds the rule “${rule}” to the file of ${profile} and applies it at once. Its override script builds the config, so the rule lasts until the next subscription update. You can undo it.";
 
   static String m7(rcode) => "no address (${rcode})";
 
@@ -65,10 +65,10 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m17(address) => "Rule for ${address}";
 
   static String m18(rule) =>
-      "Rule saved, but «${rule}» comes first and may catch this address.";
+      "Rule saved, but “${rule}” comes first and may catch this address.";
 
   static String m19(rule) =>
-      "It would not take effect: «${rule}» comes first. Change or remove that rule in the profile or in Override.";
+      "It would not take effect: “${rule}” comes first. Change or remove that rule in the profile or in Override.";
 
   static String m20(order) => "Sort: ${order}";
 
@@ -81,11 +81,11 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m24(app, route) => "${app} → ${route}";
 
   static String m25(count, group) =>
-      "${Intl.plural(count, one: '1 app now goes', other: '${count} apps now go')} through «${group}»: the scenario or group is gone from the subscription";
+      "${Intl.plural(count, one: '1 app now goes', other: '${count} apps now go')} through “${group}”: the scenario or group is gone from the subscription";
 
   static String m26(mode, count) => "${mode} · ${count} changed";
 
-  static String m27(name) => "«${name}» and its rules will be deleted.";
+  static String m27(name) => "“${name}” and its rules will be deleted.";
 
   static String m28(count) => "Every ${count} min";
 
@@ -94,7 +94,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m30(count) =>
       "${Intl.plural(count, one: '1 group', other: '${count} groups')}";
 
-  static String m31(word) => "Any address with «${word}»";
+  static String m31(word) => "Any address with “${word}”";
 
   static String m32(names) => "With subdomains: ${names}";
 
@@ -122,7 +122,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m42(name) => "Added: ${name}";
 
   static String m43(mode) =>
-      "Past the server, but still inside the VPN tunnel. The «${mode}» mode takes an app out of it.";
+      "Past the server, but still inside the VPN tunnel. The “${mode}” mode takes an app out of it.";
 
   static String m44(rule, route) => "${rule} → ${route}";
 
@@ -166,17 +166,17 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m60(names) => "Used by: ${names}";
 
-  static String m61(type) => "Doesn\'t fit «${type}»";
+  static String m61(type) => "Doesn\'t fit “${type}”";
 
   static String m62(key, name) =>
-      "«${name}», ${key}: the regular expression has an error";
+      "“${name}”, ${key}: the regular expression has an error";
 
   static String m63(name, section) =>
-      "the list «${name}» has a type the ${section} settings do not take";
+      "the list “${name}” has a type the ${section} settings do not take";
 
-  static String m64(key, name, reason) => "node «${name}», ${key}: ${reason}";
+  static String m64(key, name, reason) => "node “${name}”, ${key}: ${reason}";
 
-  static String m65(line) => "the rule «${line}» has no target";
+  static String m65(line) => "the rule “${line}” has no target";
 
   static String m66(group) =>
       "Can\'t delete: group ${group} would be left empty, and rules point to it";
@@ -197,7 +197,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Can\'t delete: node ${node} connects through ${name}";
 
   static String m72(name) =>
-      "Can\'t delete: ${name} is used in «Everything else»";
+      "Can\'t delete: ${name} is used in “Everything else”";
 
   static String m73(name, number) =>
       "Can\'t delete: ${name} is used in rule ${number}";
@@ -206,7 +206,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Can\'t delete: ${name} is used in scenario ${scenario}";
 
   static String m75(group) =>
-      "Can\'t delete: «Via VPN» rules in Override go through group ${group}";
+      "Can\'t delete: “Via VPN” rules in Override go through group ${group}";
 
   static String m76(seconds) => "Checks every ${seconds} s";
 
@@ -246,7 +246,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "${Intl.plural(count, one: '1 group', other: '${count} groups')}";
 
   static String m93(name, groups) =>
-      "«${name}» is in the groups ${groups}. Delete it and take it out of them?";
+      "“${name}” is in the groups ${groups}. Delete it and take it out of them?";
 
   static String m94(profile) => "Group · ${profile}";
 
@@ -268,7 +268,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m101(scenario) =>
       "Can\'t delete: scenario ${scenario} uses the list";
 
-  static String m102(name) => "nothing in the profile is called «${name}»";
+  static String m102(name) => "nothing in the profile is called “${name}”";
 
   static String m103(mode) => "mode ${mode}";
 
@@ -409,10 +409,10 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m161(count) => "and ${count} more";
 
   static String m162(list, error) =>
-      "The list «${list}» did not download (${error}): the rule uses the built-in database until it does";
+      "The list “${list}” did not download (${error}): the rule uses the built-in database until it does";
 
   static String m163(list) =>
-      "There is no list «${list}» in the catalogue: the rule uses the built-in database";
+      "There is no list “${list}” in the catalogue: the rule uses the built-in database";
 
   static String m164(code) => "Server responded with HTTP ${code}";
 
@@ -436,7 +436,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m173(count, total) => "${count} of ${total}";
 
   static String m174(mode) =>
-      "The core does not support the «${mode}» mode, so fakeIp runs. Pick a mode.";
+      "The core does not support the “${mode}” mode, so fakeIp runs. Pick a mode.";
 
   static String m175(mode) => "Own · ${mode}";
 
@@ -456,7 +456,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Source: ${source}. Tap a database to change its address.";
 
   static String m182(names) =>
-      "«Via VPN» has nowhere to go in profiles without groups: ${names}. Pick «Bypass VPN» or «Block» for a rule of every profile.";
+      "“Via VPN” has nowhere to go in profiles without groups: ${names}. Pick “Bypass VPN” or “Block” for a rule of every profile.";
 
   static String m183(count) =>
       "${Intl.plural(count, one: '1 address', other: '${count} addresses')}";
@@ -513,7 +513,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m206(count) =>
       "${Intl.plural(count, one: '1 rule deleted', other: '${count} rules deleted')}";
 
-  static String m207(name) => "Delete the script «${name}»?";
+  static String m207(name) => "Delete the script “${name}”?";
 
   static String m208(names) =>
       "The config lacks groups or proxies the rules point to: ${names}";
@@ -564,7 +564,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Only apps set up to use 127.0.0.1:${port} go through Flint. Everything else goes direct.";
 
   static String m227(port) =>
-      "All phone traffic goes through Flint. In «Port only» mode only apps set up to use 127.0.0.1:${port} do.";
+      "All phone traffic goes through Flint. In “Port only” mode only apps set up to use 127.0.0.1:${port} do.";
 
   static String m228(size) => "${size}/s";
 
@@ -830,10 +830,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "diagLogsOffTitle": MessageLookupByLibrary.simpleMessage("Logging is off"),
     "diagMemoryAndIp": m13,
     "diagModeDirect": MessageLookupByLibrary.simpleMessage(
-      "In «No proxy» mode the profile\'s rules do not apply. Add a rule for this address in «By rules» mode.",
+      "In “No proxy” mode the profile\'s rules do not apply. Add a rule for this address in “By rules” mode.",
     ),
     "diagModeGlobal": MessageLookupByLibrary.simpleMessage(
-      "In «All through proxy» mode the profile\'s rules do not apply. Add a rule for this address in «By rules» mode.",
+      "In “All through proxy” mode the profile\'s rules do not apply. Add a rule for this address in “By rules” mode.",
     ),
     "diagNoActiveOffText": MessageLookupByLibrary.simpleMessage(
       "VPN is off. Closed connections are kept in History.",
@@ -943,12 +943,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "edAAutoUpdate": MessageLookupByLibrary.simpleMessage("Update by itself"),
     "edAAutoUpdateOff": MessageLookupByLibrary.simpleMessage("Off"),
     "edABothText": MessageLookupByLibrary.simpleMessage(
-      "The profile has both «only these» and «except these» apps. It works as «only these» without the excluded ones. Fix it to edit.",
+      "The profile has both “only these” and “except these” apps. It works as “only these” without the excluded ones. Fix it to edit.",
     ),
     "edABothTitle": MessageLookupByLibrary.simpleMessage(
       "Both app lists are set",
     ),
-    "edAChangeInApps": MessageLookupByLibrary.simpleMessage("Change in «Apps»"),
+    "edAChangeInApps": MessageLookupByLibrary.simpleMessage("Change in “Apps”"),
     "edAChanged": MessageLookupByLibrary.simpleMessage("Changed"),
     "edACmpDomain": MessageLookupByLibrary.simpleMessage("Only this domain"),
     "edACmpKeyword": MessageLookupByLibrary.simpleMessage("Contains the word"),
@@ -1023,7 +1023,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edAListUsedIn": m33,
     "edAListsCount": m34,
     "edAListsHint": MessageLookupByLibrary.simpleMessage(
-      "A list is a set of domains or IPs from a link. Rules use it through «From a list».",
+      "A list is a set of domains or IPs from a link. Rules use it through “From a list”.",
     ),
     "edALoadFailed": m35,
     "edAMatchWhen": MessageLookupByLibrary.simpleMessage("Match when"),
@@ -1067,7 +1067,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "edANoRules": MessageLookupByLibrary.simpleMessage("No rules yet"),
     "edANoRulesText": MessageLookupByLibrary.simpleMessage(
-      "Everything goes where «Everything else» says.",
+      "Everything goes where “Everything else” says.",
     ),
     "edANoScenarioForCombined": MessageLookupByLibrary.simpleMessage(
       "A combined rule can\'t go to a scenario",
@@ -1115,7 +1115,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "edARouteByRules": MessageLookupByLibrary.simpleMessage("By the rules"),
     "edARouteByRulesHint": MessageLookupByLibrary.simpleMessage(
-      "As the rules and «Everything else» decide",
+      "As the rules and “Everything else” decide",
     ),
     "edARouteDirectHint": MessageLookupByLibrary.simpleMessage(
       "Directly, without the tunnel",
@@ -1154,7 +1154,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edAScenarioSubtitle": m50,
     "edAScenariosCount": m51,
     "edAScenariosHint": MessageLookupByLibrary.simpleMessage(
-      "A scenario is a set of rules of its own. It is given to an app or a rule as «Where to».",
+      "A scenario is a set of rules of its own. It is given to an app or a rule as “Where to”.",
     ),
     "edASearch": MessageLookupByLibrary.simpleMessage("Search"),
     "edASearchApps": MessageLookupByLibrary.simpleMessage("Search apps"),
@@ -1273,7 +1273,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBBlockedCascade": m66,
     "edBBlockedGroupChain": m67,
     "edBBlockedGroupFallback": MessageLookupByLibrary.simpleMessage(
-      "Can\'t delete: «Everything else» points to the group",
+      "Can\'t delete: “Everything else” points to the group",
     ),
     "edBBlockedGroupRule": m68,
     "edBBlockedGroupScenario": m69,
@@ -2309,10 +2309,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "setBehavior": MessageLookupByLibrary.simpleMessage("Behaviour"),
     "setBehaviorDesc": MessageLookupByLibrary.simpleMessage(
-      "Node switch, «Back»",
+      "Node switch, “Back”",
     ),
     "setBehaviorResetText": MessageLookupByLibrary.simpleMessage(
-      "Closing connections, «Back» and hiding from recents go back to their defaults.",
+      "Closing connections, “Back” and hiding from recents go back to their defaults.",
     ),
     "setBypass": MessageLookupByLibrary.simpleMessage("Proxy exceptions"),
     "setBypassAdd": MessageLookupByLibrary.simpleMessage("Add an address"),
@@ -2394,7 +2394,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setDeletePicked": MessageLookupByLibrary.simpleMessage("Delete selected"),
     "setDeveloper": MessageLookupByLibrary.simpleMessage("Developer"),
     "setDeveloperResetText": MessageLookupByLibrary.simpleMessage(
-      "Developer mode turns off and this row leaves «Advanced».",
+      "Developer mode turns off and this row leaves “Advanced”.",
     ),
     "setDiagnostics": MessageLookupByLibrary.simpleMessage("Diagnostics"),
     "setDns": MessageLookupByLibrary.simpleMessage("DNS"),
@@ -2545,12 +2545,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "At least one server is needed: while the list is empty, the profile\'s or the default servers are used.",
     ),
     "setDnsServersEmptyWarning": MessageLookupByLibrary.simpleMessage(
-      "A server list is empty, so the profile\'s or the default servers are used instead. Add a server here or under «More».",
+      "A server list is empty, so the profile\'s or the default servers are used instead. Add a server here or under “More”.",
     ),
     "setDnsSystem": MessageLookupByLibrary.simpleMessage("System"),
     "setDnsUseHosts": MessageLookupByLibrary.simpleMessage("Own hosts"),
     "setDnsUseHostsDesc": MessageLookupByLibrary.simpleMessage(
-      "Answer from «Core › Own addresses»",
+      "Answer from “Core › Own addresses”",
     ),
     "setDnsUseSystemHosts": MessageLookupByLibrary.simpleMessage(
       "System hosts",
@@ -2584,7 +2584,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "setFindAlways": MessageLookupByLibrary.simpleMessage("Always"),
     "setFindHint": MessageLookupByLibrary.simpleMessage(
-      "«Always» costs battery. A mode set in the profile wins.",
+      "“Always” costs battery. A mode set in the profile wins.",
     ),
     "setFindStrict": MessageLookupByLibrary.simpleMessage("For rules"),
     "setGeoDaily": MessageLookupByLibrary.simpleMessage("Daily"),
@@ -2662,7 +2662,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setHostsAdd": MessageLookupByLibrary.simpleMessage("Add an address"),
     "setHostsCount": m183,
     "setHostsHint": MessageLookupByLibrary.simpleMessage(
-      "Domain → address. Works while «Own hosts» is on in DNS.",
+      "Domain → address. Works while “Own hosts” is on in DNS.",
     ),
     "setHostsNone": MessageLookupByLibrary.simpleMessage("None set"),
     "setHostsValue": MessageLookupByLibrary.simpleMessage(
@@ -2686,7 +2686,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setLanguage": MessageLookupByLibrary.simpleMessage("Language"),
     "setLanguageSystem": MessageLookupByLibrary.simpleMessage("System"),
     "setLogCap": MessageLookupByLibrary.simpleMessage(
-      "The core writes no more than «How much to log» allows.",
+      "The core writes no more than “How much to log” allows.",
     ),
     "setLogDebug": MessageLookupByLibrary.simpleMessage("Everything"),
     "setLogDebugDesc": MessageLookupByLibrary.simpleMessage(
@@ -2700,7 +2700,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "setLogInApp": MessageLookupByLibrary.simpleMessage("In-app log"),
     "setLogInAppDesc": MessageLookupByLibrary.simpleMessage(
-      "Recent events show in Diagnostics, the «Logs» tab",
+      "Recent events show in Diagnostics, the “Logs” tab",
     ),
     "setLogInfo": MessageLookupByLibrary.simpleMessage("Normal"),
     "setLogInfoDesc": MessageLookupByLibrary.simpleMessage(
@@ -2731,7 +2731,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setLoggingSummary": m186,
     "setLogin": MessageLookupByLibrary.simpleMessage("Login"),
     "setMinimizeOnBack": MessageLookupByLibrary.simpleMessage(
-      "«Back» minimises Flint",
+      "“Back” minimises Flint",
     ),
     "setMinimizeOnBackDesc": MessageLookupByLibrary.simpleMessage(
       "The app goes to the background instead of closing",
@@ -2837,7 +2837,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "setNetRulesOnSummary": m196,
     "setNetRulesResetText": MessageLookupByLibrary.simpleMessage(
-      "The rules stay. The master switch and «If nothing matches» go back to their defaults.",
+      "The rules stay. The master switch and “If nothing matches” go back to their defaults.",
     ),
     "setNetRulesWantLeave": MessageLookupByLibrary.simpleMessage(
       "VPN left as is",
@@ -2928,7 +2928,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "setRestoreDone": MessageLookupByLibrary.simpleMessage("Data restored"),
     "setRestoreHint": MessageLookupByLibrary.simpleMessage(
-      "Merge adds the backup\'s profiles, scripts and rules to the current ones. Replace deletes the current ones. When restoring «Everything», settings come from the backup either way.",
+      "Merge adds the backup\'s profiles, scripts and rules to the current ones. Replace deletes the current ones. When restoring “Everything”, settings come from the backup either way.",
     ),
     "setRestoreMerge": MessageLookupByLibrary.simpleMessage("Merge"),
     "setRestoreProfiles": MessageLookupByLibrary.simpleMessage("Profiles only"),
@@ -2951,7 +2951,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "An empty list sends all traffic into the tunnel.",
     ),
     "setRouteAddressOff": MessageLookupByLibrary.simpleMessage(
-      "Not used while «Bypass private networks» is chosen",
+      "Not used while “Bypass private networks” is chosen",
     ),
     "setRouteBypassHint": MessageLookupByLibrary.simpleMessage(
       "Local networks (192.168.*, 10.* and others) go around the tunnel.",
@@ -3000,10 +3000,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "setScriptsCount": m210,
     "setScriptsEmpty": MessageLookupByLibrary.simpleMessage("No scripts"),
     "setScriptsEmptyText": MessageLookupByLibrary.simpleMessage(
-      "A script changes a profile on every load: it adds rules, groups or nodes. It comes from a file or a link and is turned on in the profile editor, under «Override».",
+      "A script changes a profile on every load: it adds rules, groups or nodes. It comes from a file or a link and is turned on in the profile editor, under “Override”.",
     ),
     "setScriptsHint": MessageLookupByLibrary.simpleMessage(
-      "Turned on in the profile editor, under «Override».",
+      "Turned on in the profile editor, under “Override”.",
     ),
     "setScriptsNone": MessageLookupByLibrary.simpleMessage("No scripts"),
     "setScriptsResetText": MessageLookupByLibrary.simpleMessage(
