@@ -120,27 +120,20 @@ class UpdateClient {
         headers: {'User-Agent': userAgent},
       ),
     );
+    final user = proxy?.user;
+    final pwd = proxy?.password;
+    final through = proxy == null || proxy.port <= 0
+        ? null
+        : (
+            port: proxy.port,
+            login: user != null && pwd != null
+                ? (user: user, password: pwd)
+                : null,
+          );
     dio.httpClientAdapter = IOHttpClientAdapter(
       createHttpClient: () {
         final client = HttpClient();
-        if (proxy != null && proxy.port > 0) {
-          client.findProxy = (_) => 'PROXY $localhost:${proxy.port}';
-          final user = proxy.user;
-          final pwd = proxy.password;
-          if (user != null && pwd != null) {
-            client.authenticateProxy = (host, port, scheme, realm) async {
-              client.addProxyCredentials(
-                host,
-                port,
-                realm ?? '',
-                HttpClientBasicCredentials(user, pwd),
-              );
-              return true;
-            };
-          }
-        } else {
-          client.findProxy = (_) => 'DIRECT';
-        }
+        connectThroughLocalPort(client, (_) => through);
         return client;
       },
     );

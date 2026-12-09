@@ -136,7 +136,15 @@ class _GlobalProxyWatchdogManagerState
 
   Future<bool> _probeMixedPort({required int port, required String url}) async {
     final client = HttpClient()..connectionTimeout = _probeTimeout;
-    client.findProxy = (_) => 'PROXY 127.0.0.1:$port';
+    // The login only to the port the core confirmed.
+    final confirmed = ConfirmedLocalPort.value;
+    connectThroughLocalPort(
+      client,
+      (_) => (
+        port: port,
+        login: confirmed?.port == port ? confirmed?.login : null,
+      ),
+    );
     try {
       final request = await client
           .getUrl(Uri.parse(url))

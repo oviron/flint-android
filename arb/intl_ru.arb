@@ -209,6 +209,7 @@
   "restoreException": "Ошибка восстановления",
   "networkException": "Ошибка сети, проверьте соединение и попробуйте ещё раз",
   "serverHttpError": "Сервер ответил HTTP {code}",
+  "subscriptionUnreachable": "Сервер подписки недоступен",
   "@serverHttpError": {
     "placeholders": {
       "code": {}

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flint/common/common.dart';
 import 'package:flint/core/core.dart';
 import 'package:flint/enum/enum.dart';
@@ -50,6 +52,7 @@ Future<List<String>> updateGeoDatabases(
   ProviderContainer container,
   List<GeoItem> items, {
   required Future<String> Function(GeoItem item) fetch,
+  void Function(GeoItem item, DateTime at)? checked,
 }) async {
   final errors = <String>[];
   var anyUpdated = false;
@@ -65,6 +68,7 @@ Future<List<String>> updateGeoDatabases(
         final message = await fetch(item);
         if (message.isEmpty) {
           anyUpdated = true;
+          (checked ?? markGeoChecked)(item, DateTime.now());
         } else {
           errors.add('${item.label}: $message');
         }
@@ -85,6 +89,10 @@ Future<List<String>> updateGeoDatabases(
   }
   return errors;
 }
+
+/// Keeps when [item] was found up to date, which its file does not show.
+void markGeoChecked(GeoItem item, DateTime at) =>
+    unawaited(preferences.setGeoChecked(item.fileName, at));
 
 Future<String> _fetchGeo(GeoItem item) => coreController.updateGeoData(
   UpdateGeoDataParams(geoName: item.fileName, geoType: item.label),

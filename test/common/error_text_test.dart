@@ -5,7 +5,6 @@ import 'package:dio/dio.dart';
 import 'package:flint/common/error_text.dart';
 import 'package:flint/common/print.dart';
 import 'package:flint/common/redact.dart';
-import 'package:flint/controller.dart' show updateFailureText;
 import 'package:flint/profile_routing/yaml_guard.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -150,22 +149,6 @@ void main() {
     addTearDown(() => debugPrint = print);
     commonPrint.log('update of https://example.com/sub/$_secret failed');
     expect(logged, ['[APP] update of https://example.com/… failed']);
-  });
-
-  test('a failed update names the subscription by its host', () {
-    expect(
-      updateFailureText(
-        'https://sub.example/api/$_secret?token=$_secret',
-        'Mine',
-        'Get "https://sub.example/api/$_secret": EOF',
-      ),
-      // The link takes what follows it up to a space, its quote too.
-      'subscription sub.example not updated: Get "https://sub.example/… EOF',
-    );
-    expect(
-      updateFailureText('', 'Mine', 'no'),
-      'subscription Mine not updated: no',
-    );
   });
 
   test('what the app itself says is told', () {

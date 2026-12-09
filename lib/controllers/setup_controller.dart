@@ -107,6 +107,7 @@ extension SetupControllerExt on AppController {
               : params,
         );
         if (message.isNotEmpty) throw message;
+        ConfirmedLocalPort.moved(params.mixedPort);
       });
     });
   }
@@ -464,8 +465,6 @@ extension SetupControllerExt on AppController {
       config,
       systemProxy: _ref.read(vpnSettingProvider).systemProxy,
     );
-    // The app's own requests go through that port too.
-    FlintHttpOverrides.useLogin(config['authentication']);
     // Before materializing: a subscription's cached copy is its failover.
     var applied = false;
     final releaseCache = profile == null
@@ -485,6 +484,8 @@ extension SetupControllerExt on AppController {
         params: SetupParams(selectedMap: selectedMap, testUrl: testUrl),
       );
       applied = message.isEmpty;
+      // The app's own requests go through that port too.
+      if (applied) ConfirmedLocalPort.accepted(config);
       _ref
           .read(appliedPortAuthProvider.notifier)
           .publish(config, accepted: applied);

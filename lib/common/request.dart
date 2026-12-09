@@ -26,14 +26,7 @@ class Request {
     dio = Dio(BaseOptions(headers: {'User-Agent': browserUa}));
     _clashDio = Dio();
     _clashDio.httpClientAdapter = IOHttpClientAdapter(
-      createHttpClient: () {
-        final client = HttpClient();
-        client.findProxy = (Uri uri) {
-          client.userAgent = appController.ua;
-          return FlintHttpOverrides.handleFindProxy(uri);
-        };
-        return client;
-      },
+      createHttpClient: () => HttpClient()..userAgent = appController.ua,
     );
   }
 
@@ -41,7 +34,10 @@ class Request {
     commonPrint.log('$source error ${errorText(error)}');
     final message = describeNetworkError(error);
     if (message == null) throw error;
-    throw NetworkFailure(message);
+    throw NetworkFailure(
+      message,
+      status: error is DioException ? error.response?.statusCode : null,
+    );
   }
 
   // Follows redirects manually so identity headers (x-hwid, Authorization) are
@@ -289,7 +285,10 @@ final request = Request();
 class NetworkFailure implements Exception {
   final String message;
 
-  const NetworkFailure(this.message);
+  /// The HTTP status the server answered with, if it answered.
+  final int? status;
+
+  const NetworkFailure(this.message, {this.status});
 
   @override
   String toString() => message;
@@ -300,6 +299,11 @@ class NetworkFailure implements Exception {
 /// (including connectionError, the everyday "no internet" case, which used to
 /// surface as a raw DioException dump) reads as a human sentence.
 String? describeNetworkError(Object error) {
+  final inner = error is DioException ? error.error : error;
+  // An answer of the core's port, not of the server it could not reach.
+  if (inner is LocalPortRefused && inner.unreachable) {
+    return appLocalizations.subscriptionUnreachable;
+  }
   if (error is TimeoutException ||
       error is SocketException ||
       error is HttpException ||
@@ -393,3 +397,23 @@ String _maskRequestUrl(String body, Uri requestUrl) {
 
 // Shorter pieces are words like `api` or flags like `1`; masking them would garble the body.
 const _maskedPieceMinLength = 6;
+
+/// A failed update of the subscription at [url] for the log: its host, what
+/// kind of failure it was and the status the server answered with. Nothing
+/// it said, nor the rest of the address, which is as good as a password.
+String updateFailureText(String url, Object failure) {
+  final host = Uri.tryParse(url)?.host ?? '';
+  final what = switch (failure) {
+    NetworkFailure(:final status?) => 'HTTP $status',
+    DioException(response: Response(:final statusCode?)) => 'HTTP $statusCode',
+    NetworkFailure() ||
+    DioException() ||
+    SocketException() ||
+    HttpException() ||
+    TlsException() ||
+    TimeoutException() => 'network error',
+    String() => 'refused',
+    _ => 'failed',
+  };
+  return 'subscription ${host.isEmpty ? '' : '$host '}not updated: $what';
+}

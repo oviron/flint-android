@@ -209,6 +209,7 @@
   "restoreException": "Recovery exception",
   "networkException": "Network exception, please check your connection and try again",
   "serverHttpError": "Server responded with HTTP {code}",
+  "subscriptionUnreachable": "The subscription server can't be reached",
   "@serverHttpError": {
     "placeholders": {
       "code": {}

@@ -2785,6 +2785,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "subExpired": MessageLookupByLibrary.simpleMessage("期限切れ"),
     "subHoursLeft": m231,
     "submit": MessageLookupByLibrary.simpleMessage("送信"),
+    "subscriptionUnreachable": MessageLookupByLibrary.simpleMessage(
+      "サブスクリプションのサーバーに接続できません",
+    ),
     "sync": MessageLookupByLibrary.simpleMessage("同期"),
     "systemProxy": MessageLookupByLibrary.simpleMessage("システムプロキシ"),
     "tab": MessageLookupByLibrary.simpleMessage("タブ"),

@@ -28,8 +28,8 @@ extension ProfilesControllerExt on AppController {
       }
       try {
         await updateProfile(profile);
-      } catch (e) {
-        commonPrint.log(errorText(e), logLevel: LogLevel.warning);
+      } catch (_) {
+        // The update itself has told the log why, without what it said.
       }
     }
     // A local (file) profile embedding xray providers has no URL to re-pull, so
@@ -85,26 +85,11 @@ extension ProfilesControllerExt on AppController {
           .read(profileQueueProvider)
           .run(() => updateProfileChecked(profile.id)),
     );
-    final String? refusal;
-    try {
-      refusal = showLoading
-          ? await whileUpdating(profile.id, update)
-          : await update();
-    } catch (e) {
-      _logUpdateFailure(profile, errorText(e));
-      rethrow;
-    }
-    if (refusal != null) {
-      _logUpdateFailure(profile, refusal);
-      throw refusal;
-    }
+    final refusal = showLoading
+        ? await whileUpdating(profile.id, update)
+        : await update();
+    if (refusal != null) throw refusal;
   }
-
-  // To Diagnostics → Logs.
-  void _logUpdateFailure(Profile profile, String why) => commonPrint.log(
-    updateFailureText(profile.url, profile.label, why),
-    logLevel: LogLevel.warning,
-  );
 
   // Shows the profile as updating while [task] runs.
   Future<T> whileUpdating<T>(int profileId, Future<T> Function() task) async {
@@ -340,12 +325,4 @@ class ProfileImportError implements Exception {
 
   @override
   String toString() => reason;
-}
-
-/// A failed update of the subscription at [url] for the log: by its host
-/// alone, as the rest of the address is as good as a password.
-String updateFailureText(String url, String label, String why) {
-  final host = Uri.tryParse(url)?.host ?? '';
-  return 'subscription ${host.isEmpty ? label : host} not updated: '
-      '${redactLinks(why)}';
 }

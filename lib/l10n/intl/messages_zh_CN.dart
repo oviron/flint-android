@@ -2505,6 +2505,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "subExpired": MessageLookupByLibrary.simpleMessage("已过期"),
     "subHoursLeft": m231,
     "submit": MessageLookupByLibrary.simpleMessage("提交"),
+    "subscriptionUnreachable": MessageLookupByLibrary.simpleMessage(
+      "无法连接订阅服务器",
+    ),
     "sync": MessageLookupByLibrary.simpleMessage("同步"),
     "systemProxy": MessageLookupByLibrary.simpleMessage("系统代理"),
     "tab": MessageLookupByLibrary.simpleMessage("标签页"),

@@ -16,13 +16,15 @@ extension InitControllerExt on AppController {
       );
       return true;
     };
-    // A tunnel already running has its port's login from an earlier start:
+    // A tunnel already running took its port and login at an earlier start:
     // Flint's own, unless the profile sets one, which the next apply takes.
-    if (FlintHttpOverrides.login == null) {
+    if (ConfirmedLocalPort.value == null) {
       final password = await preferences.getInboundAuth();
-      if (password != null && password.isNotEmpty) {
-        FlintHttpOverrides.useLogin(['$inboundAuthUser:$password']);
-      }
+      ConfirmedLocalPort.accepted({
+        'mixed-port': config.patchClashConfig.mixedPort,
+        if (password != null && password.isNotEmpty)
+          'authentication': ['$inboundAuthUser:$password'],
+      });
     }
     unawaited(autoUpdateProfiles());
     await _handleFailedPreference();

@@ -3378,6 +3378,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "subExpired": MessageLookupByLibrary.simpleMessage("Истекла"),
     "subHoursLeft": m231,
     "submit": MessageLookupByLibrary.simpleMessage("Отправить"),
+    "subscriptionUnreachable": MessageLookupByLibrary.simpleMessage(
+      "Сервер подписки недоступен",
+    ),
     "sync": MessageLookupByLibrary.simpleMessage("Синхронизация"),
     "systemProxy": MessageLookupByLibrary.simpleMessage("Системный прокси"),
     "tab": MessageLookupByLibrary.simpleMessage("Вкладка"),

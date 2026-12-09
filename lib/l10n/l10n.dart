@@ -1499,6 +1499,16 @@ class AppLocalizations {
     );
   }
 
+  /// `The subscription server can't be reached`
+  String get subscriptionUnreachable {
+    return Intl.message(
+      'The subscription server can\'t be reached',
+      name: 'subscriptionUnreachable',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Invalid backup file`
   String get invalidBackupFile {
     return Intl.message(

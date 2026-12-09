@@ -129,6 +129,24 @@ void main() {
       expect(container.read(appSettingProvider).lastGeoUpdate, isNotNull);
     });
 
+    test('a database found up to date shows when it was checked', () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final checked = <String>[];
+      await updateGeoDatabases(
+        container,
+        geoItems,
+        fetch: (item) async => item == geoItems.first ? '' : 'blocked',
+        checked: (item, _) => checked.add(item.fileName),
+      );
+      expect(checked, [geoItems.first.fileName]);
+      final written = DateTime(2026, 12, 1);
+      final now = DateTime(2026, 12, 9);
+      expect(geoUpdatedAt(written, now), now);
+      expect(geoUpdatedAt(now, written), now);
+      expect(geoUpdatedAt(written, null), written);
+    });
+
     test('a total failure does not', () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);

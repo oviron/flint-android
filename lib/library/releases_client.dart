@@ -10,7 +10,9 @@ import 'package:flint/library/model.dart';
 // bypasses the app-wide HttpOverrides that force the proxy.
 Dio _directDio() => Dio()
   ..httpClientAdapter = IOHttpClientAdapter(
-    createHttpClient: () => HttpClient()..findProxy = (_) => 'DIRECT',
+    createHttpClient: () => HttpClient()
+      ..findProxy = ((_) => 'DIRECT')
+      ..connectionFactory = null,
   );
 
 class ReleasesClient {

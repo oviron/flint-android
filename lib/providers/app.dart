@@ -370,11 +370,21 @@ class NetworkDetection extends _$NetworkDetection
     state = state.copyWith(isLoading: true, ipInfo: null);
     _preIsStart = isStart;
     final res = await request.checkIp(cancelToken: _cancelToken);
-    commonPrint.log('checkIp res: $res');
+    // The outcome only: the address and the place are the person's.
+    commonPrint.log('checkIp ${checkIpOutcome(res)}');
     if (gen != _generation) return; // a newer _checkIp() has started
     state = checkedIp(res);
   }
 }
+
+/// How an IP check ended, for the log.
+String checkIpOutcome(Result<IpInfo?> res) => res.isError
+    ? (res.message == checkIpBusy ? 'busy' : 'failed')
+    : switch (res.data) {
+        null => 'no answer',
+        final IpInfo info when info.isRejected => 'blocked',
+        _ => 'ok',
+      };
 
 /// What a finished IP check leaves. No answer is a result too: the check
 /// failed, it is not still running.

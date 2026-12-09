@@ -232,21 +232,40 @@ extension RoutingConstructorController on AppController {
   // Downloads a subscription again, from [url] when it is a new link, and
   // keeps it and the link once the core takes it. Returns why it did not, or
   // null. Runs inside the profile's queue.
-  Future<String?> updateProfileChecked(int profileId, {String? url}) =>
-      updateStoredProfile(
-        url: url,
-        stored: () => _ref.read(profilesProvider).getProfile(profileId),
-        put: putProfile,
-        download: (profile) => profile.update(),
-        save: ({required write, required onWritten, required onPutBack}) =>
-            _writeProfile(
-              profileId,
-              write: write,
-              onWritten: onWritten,
-              onPutBack: onPutBack,
-            ),
-        gone: appLocalizations.edANotFound,
+  Future<String?> updateProfileChecked(int profileId, {String? url}) async {
+    Object? failure;
+    final asked =
+        url ?? _ref.read(profilesProvider).getProfile(profileId)?.url ?? '';
+    final refusal = await updateStoredProfile(
+      url: url,
+      stored: () => _ref.read(profilesProvider).getProfile(profileId),
+      put: putProfile,
+      download: (profile) async {
+        try {
+          return await profile.update();
+        } catch (e) {
+          failure = e;
+          rethrow;
+        }
+      },
+      save: ({required write, required onWritten, required onPutBack}) =>
+          _writeProfile(
+            profileId,
+            write: write,
+            onWritten: onWritten,
+            onPutBack: onPutBack,
+          ),
+      gone: appLocalizations.edANotFound,
+    );
+    // To Diagnostics → Logs; also for an update from the editor.
+    if (refusal != null) {
+      commonPrint.log(
+        updateFailureText(asked, failure ?? refusal),
+        logLevel: LogLevel.warning,
       );
+    }
+    return refusal;
+  }
 
   // Validates the candidate profile, persists it, and hot-applies when it is
   // the active one. Returns why it was refused (the file and what runs are as

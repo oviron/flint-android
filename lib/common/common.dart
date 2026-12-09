@@ -24,6 +24,7 @@ export 'iterable.dart';
 export 'l10n_labels.dart';
 export 'keyboard.dart';
 export 'link.dart';
+export 'local_port.dart';
 export 'lock.dart';
 export 'measure.dart';
 export 'migration.dart';

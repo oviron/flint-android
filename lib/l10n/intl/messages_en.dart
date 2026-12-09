@@ -3301,6 +3301,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "subExpired": MessageLookupByLibrary.simpleMessage("Expired"),
     "subHoursLeft": m231,
     "submit": MessageLookupByLibrary.simpleMessage("Submit"),
+    "subscriptionUnreachable": MessageLookupByLibrary.simpleMessage(
+      "The subscription server can\'t be reached",
+    ),
     "sync": MessageLookupByLibrary.simpleMessage("Sync"),
     "systemProxy": MessageLookupByLibrary.simpleMessage("System proxy"),
     "tab": MessageLookupByLibrary.simpleMessage("Tab"),
