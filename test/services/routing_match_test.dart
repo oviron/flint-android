@@ -219,4 +219,28 @@ void main() {
     expect(rule, isA<TypedRule>());
     expect(policyTargetOf(rule), 'Work (EU)');
   });
+
+  test('a safety rule written with spaces keeps its place too', () {
+    final file = [
+      'proxy-groups:',
+      '  - {name: PROXY, type: select, proxies: [DIRECT]}',
+      'tun: {include-package: [org.web]}',
+      'rules:',
+      '  - IP-CIDR, 10.1.0.0/16, PROXY, no-resolve',
+      '  - IP-CIDR, 10.0.0.0/8, DIRECT, no-resolve',
+      '  - MATCH,PROXY',
+      '',
+    ].join('\n');
+    final rules = serializeRoutingRules(
+      ProfileRulesDocument(
+        RoutingModel.fromYaml(
+          file,
+        ).withAppRoute('org.web', toBlock).toYaml(file),
+      ).rules,
+    ).map((r) => r.replaceAll(' ', '')).toList();
+    expect(
+      rules.indexOf('IP-CIDR,10.1.0.0/16,PROXY,no-resolve'),
+      lessThan(rules.indexOf('IP-CIDR,10.0.0.0/8,DIRECT,no-resolve')),
+    );
+  });
 }

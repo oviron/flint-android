@@ -1154,9 +1154,7 @@ String _writeRulesBlock(RoutingModel m, String yaml) {
     final tier = ruleTier(r);
     final kept =
         tier == RuleTier.safety &&
-        _rowsToRules(m, [
-          r,
-        ]).any((l) => stay.contains(serializeRoutingRules([l]).single));
+        _rowsToRules(m, [r]).any((l) => stay.contains(l.canonical));
     (switch (tier) {
       RuleTier.safety when kept => policy,
       RuleTier.safety => safety,
@@ -1187,7 +1185,8 @@ Set<String> safetyLinesBelowAddressRules(List<RoutingRule> lines) {
   for (final line in lines) {
     if (isMatchRule(line)) break;
     if (isSafetyLine(line)) {
-      if (passed) out.add(serializeRoutingRules([line]).single);
+      // Compared in one spelling: the file may write `IP-CIDR, 10.0.0.0/8`.
+      if (passed) out.add(line.canonical);
       continue;
     }
     final row = _modelRow(line, (_) => toVpn) ?? RawScenarioRule(line);

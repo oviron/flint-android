@@ -197,8 +197,7 @@ void _placeApps(List<RoutingRule> rules, List<RoutingRule> apps) {
   final live = match == -1 ? rules : rules.sublist(0, match);
   // A safety line below a rule that may take its addresses keeps its place.
   final stay = safetyLinesBelowAddressRules(live);
-  bool up(RoutingRule r) =>
-      isSafetyLine(r) && !stay.contains(serializeRoutingRules([r]).single);
+  bool up(RoutingRule r) => isSafetyLine(r) && !stay.contains(r.canonical);
   final safety = live.where(up).toList();
   final rest = live.where((r) => !up(r)).toList();
   final placed = [
