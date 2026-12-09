@@ -2,6 +2,7 @@ import 'package:flint/common/error_text.dart';
 import 'package:flint/common/measure.dart';
 import 'package:flint/common/theme.dart';
 import 'package:flint/common/yaml.dart';
+import 'package:flint/l10n/l10n.dart';
 import 'package:flint/profile_routing/profile_patch.dart';
 import 'package:flint/profile_routing/yaml_guard.dart';
 import 'package:flint/services/routing_model.dart';
@@ -305,6 +306,104 @@ void main() {
     );
     expect(code.controller!.text, typed);
     expect(repo.yaml, sampleProfile);
+  });
+
+  test('a value the parser breaks on is refused, not thrown', () {
+    for (final text in ['a: !!int\n', 'a: 1\nb: !!float\n']) {
+      expect(yamlTagProblem(text), (line: null, empty: false), reason: text);
+    }
+  });
+
+  test('an alias inside the node it names is read once', () {
+    expect(yamlTagProblem('a: &x [*x]\nb: &y {c: *y}\n'), isNull);
+    expect(yamlTagProblem('a: &x [*x, !abc]\n'), (line: 1, empty: false));
+  });
+
+  test('a long core tag reads as the short one in a node too', () async {
+    const node =
+        'name: main\ntype: trojan\nport: !<tag:yaml.org,2002:int> 443\n'
+        'password: !<tag:yaml.org,2002:str> 001234\n';
+    expect(yamlTagProblem(node), isNull);
+    final parsed = parseYamlMap(
+      node,
+      await AppLocalizations.load(const Locale('ru')),
+    );
+    expect(parsed.error, isNull);
+    expect(parsed.map, {
+      'name': 'main',
+      'type': 'trojan',
+      'port': 443,
+      'password': '001234',
+    });
+  });
+
+  testWidgets('a save that throws leaves the draft and the button', (
+    tester,
+  ) async {
+    var saves = 0;
+    await pumpEditorScreen(
+      tester,
+      YamlEditorScreen(
+        title: 't',
+        subtitle: 's',
+        load: () async => 'a: 1\n',
+        save: (text, _) async {
+          saves++;
+          throw RangeError('password: $_secret');
+        },
+      ),
+      repo: FakeProfileEditRepo(),
+    );
+    await tester.pumpAndSettle();
+    final code = tester.widget<CodeEditor>(find.byType(CodeEditor));
+    code.controller!.text = 'a: !!int\n';
+    await tester.pump();
+    for (var i = 1; i <= 2; i++) {
+      await tester.tap(find.text('Сохранить'));
+      await tester.pumpAndSettle();
+      expect(saves, i);
+      expect(find.text('Не сохранено'), findsOneWidget);
+      expect(code.controller!.text, 'a: !!int\n');
+    }
+    expectNoSecret(tester);
+  });
+
+  testWidgets('a node whose value the parser breaks on is not saved', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo(_file);
+    await pumpEditorScreen(
+      tester,
+      const NodeYamlScreen(
+        profileId: sampleProfileId,
+        nodeName: 'main',
+        proxy: {'name': 'main', 'type': 'trojan'},
+      ),
+      repo: repo,
+    );
+    final code = tester.widget<CodeEditor>(find.byType(CodeEditor));
+    code.controller!.text = 'name: main\ntype: trojan\nport: !!int\n';
+    await tester.pump();
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'YAML не читается — возьмите значения, начинающиеся с «!», в кавычки',
+      ),
+      findsOneWidget,
+    );
+    expect(repo.yaml, _file);
+    // The button works again.
+    code.controller!.text = 'name: main\ntype: trojan\nport: "!!int"\n';
+    await tester.pump();
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'YAML не читается — возьмите значения, начинающиеся с «!», в кавычки',
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('a profile with tags of the core schema saves unchanged', (

@@ -1055,6 +1055,7 @@
   "edBYamlSyntax": "YAML 错误：第 {line} 行，第 {column} 列",
   "edBYamlLocalTag": "第 {line} 行的值以“!”开头，请用引号括起来",
   "edBYamlEmptyTag": "第 {line} 行的标签后没有值，请用引号写上值",
+  "edBYamlUnreadable": "无法读取此 YAML，请用引号括起以“!”开头的值",
   "edAOpenYaml": "打开 YAML",
   "edARuleAdded": "规则已添加",
   "edAScenariosHint": "场景是一组独立的规则，可作为应用或规则的「去向」。",

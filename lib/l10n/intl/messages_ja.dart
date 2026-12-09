@@ -1360,6 +1360,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBYamlNotMap": MessageLookupByLibrary.simpleMessage("YAML のマップが必要です"),
     "edBYamlSubtitle": MessageLookupByLibrary.simpleMessage("プロファイル全体を表示・編集"),
     "edBYamlSyntax": m121,
+    "edBYamlUnreadable": MessageLookupByLibrary.simpleMessage(
+      "この YAML を読み取れません。「!」で始まる値を引用符で囲んでください",
+    ),
     "edBYamlUpdateWarning": MessageLookupByLibrary.simpleMessage(
       "リンクからの更新で編集は上書きされます。残したいものは ",
     ),
