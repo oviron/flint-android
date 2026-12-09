@@ -103,6 +103,18 @@ String? firstIngestable(List<String?> rawValues) {
   return null;
 }
 
+/// Why the first payload that names refused servers refused them, for when
+/// [firstIngestable] found none to import; empty when none did.
+List<String> firstRefused(List<String?> rawValues) {
+  for (final raw in rawValues) {
+    final text = raw?.trim();
+    if (text == null || text.isEmpty) continue;
+    final refused = normalize(text).refused;
+    if (refused.isNotEmpty) return refused;
+  }
+  return const [];
+}
+
 Object? _tryJson(String t) {
   if (!(t.startsWith('{') || t.startsWith('['))) return null;
   try {

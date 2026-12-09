@@ -138,6 +138,28 @@ void main() {
       );
     });
 
+    test('top path, host and mode outrank extra\'s, as in Xray', () {
+      expect(
+        _fromJson({
+          'path': '/x',
+          'host': 'a.example',
+          'extra': {'host': 'b.example', 'mode': 'packet-up', 'path': '/y'},
+        }),
+        _fromLink({}, top: '&host=a.example'),
+      );
+    });
+
+    test('reuseSettings inside extra is xmux too', () {
+      const xmux = {'maxConcurrency': '10-20'};
+      expect(
+        _fromJson({
+          'path': '/x',
+          'extra': {'reuseSettings': xmux},
+        }),
+        _fromLink({'xmux': xmux}),
+      );
+    });
+
     test('reuseSettings is the older spelling of xmux', () {
       const xmux = {'maxConcurrency': '10-20', 'maxConnections': 5};
       expect(
@@ -272,15 +294,50 @@ void main() {
       );
     });
 
-    test('a host in extra that contradicts the top one', () {
+    test('a Host header, in any case, is refused as Xray does', () {
+      for (final key in ['Host', 'host', 'HOST']) {
+        expect(
+          _refused({
+            'path': '/x',
+            'extra': {
+              'headers': {key: 'h.example'},
+            },
+          }),
+          'r: xhttpSettings.extra.headers: a Host header; '
+          'Xray takes it from host',
+        );
+      }
+    });
+
+    test('reuseSettings beside xmux inside extra', () {
       expect(
         _refused({
           'path': '/x',
-          'host': 'a.example',
-          'extra': {'host': 'b.example'},
+          'extra': {
+            'reuseSettings': {'maxConcurrency': '1'},
+            'xmux': {'maxConcurrency': '1'},
+          },
         }),
-        'r: xhttpSettings.extra.host: "b.example" contradicts "a.example"',
+        'r: xhttpSettings.extra.reuseSettings: contradicts xmux',
       );
+    });
+
+    test('a keep-alive past the core\'s bounds, the least int64 too', () {
+      for (final n in [-9223372036854775808, 0x80000000]) {
+        expect(
+          _refused({
+            'path': '/x',
+            'xmux': {'hKeepAlivePeriod': n},
+          }),
+          'r: xhttpSettings.xmux.hKeepAlivePeriod: expected a whole number',
+        );
+      }
+      // The shared reading bounds a link's alias the same way.
+      final (:proxy, :refusal) = readShareLink(
+        '$_link&keep_alive_period=-9223372036854775808',
+      );
+      expect(proxy, isNull);
+      expect(refusal!.reason, contains('keep_alive_period'));
     });
 
     test('an extra that is not an object', () {
@@ -327,5 +384,14 @@ void main() {
       expect(n.proxies, isEmpty);
       expect(n.refused, ['xhttpSettings.extra: is not a JSON object']);
     });
+  });
+
+  test('a code of servers all refused says why', () {
+    final code = _xray({'path': '/x', 'extra': 1});
+    expect(firstIngestable([code]), isNull);
+    expect(firstRefused(['not a code', code]), [
+      'r: xhttpSettings.extra: is not a JSON object',
+    ]);
+    expect(firstRefused(['not a code']), isEmpty);
   });
 }

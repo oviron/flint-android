@@ -372,25 +372,12 @@ Map<String, dynamic> _xhttpOpts(Map<dynamic, dynamic> stream) {
       xrayJson: true,
     );
   }
-  final extra = <String, dynamic>{
-    for (final e in x.entries)
-      if (!const {'path', 'host', 'mode'}.contains(e.key)) '${e.key}': e.value,
-  };
-  // Older feeds spell xmux as reuseSettings.
-  if (extra.containsKey('reuseSettings')) {
-    final reuse = extra.remove('reuseSettings');
-    if (extra.containsKey('xmux')) {
-      throw const ShareLinkRefusal([
-        ShareLinkProblem('xhttpSettings.reuseSettings', 'contradicts xmux'),
-      ]);
-    }
-    extra['xmux'] = reuse;
-  }
   return xhttpOpts(
     path: top('path'),
     host: top('host'),
     mode: top('mode'),
-    extra: extra.isEmpty ? null : extra,
+    // xhttpOpts leaves out path, host and mode of a client config's extra.
+    extra: {for (final e in x.entries) '${e.key}': e.value},
     where: 'xhttpSettings',
     xrayJson: true,
   );

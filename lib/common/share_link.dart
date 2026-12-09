@@ -442,7 +442,7 @@ class _XhttpReader {
       } else if (key == 'hKeepAlivePeriod') {
         final trimmed = raw.trim();
         final n = _wholeNumber.hasMatch(trimmed) ? int.tryParse(trimmed) : null;
-        if (n == null || n.abs() > _maxInt) {
+        if (n == null || !_inBounds(n)) {
           _fail(param, 'expected a whole number, got "$raw"');
           continue;
         }
@@ -591,7 +591,7 @@ Map<String, dynamic> xhttpOpts({
         if (xmux.containsKey('hKeepAlivePeriod')) {
           // An explicit null is 0, as on the desktop.
           final keepAlive = _scalar(xmux['hKeepAlivePeriod'] ?? 0);
-          if (keepAlive is int && keepAlive.abs() <= _maxInt) {
+          if (keepAlive is int && _inBounds(keepAlive)) {
             set['h-keep-alive-period'] = keepAlive;
           } else {
             fail('$where.xmux.hKeepAlivePeriod', 'expected a whole number');
@@ -620,12 +620,31 @@ Map<String, dynamic> _xrayJsonExtra(
     // They configure the server side; a client's Xray ignores them too.
     ..remove('noSSEHeader')
     ..remove('scMaxBufferedPosts')
-    ..remove('scStreamUpServerSecs');
+    ..remove('scStreamUpServerSecs')
+    // Xray puts path, host and mode of the top over those of `extra`, set or
+    // not, and reads them from the top without one.
+    ..remove('path')
+    ..remove('host')
+    ..remove('mode');
+  // Older feeds spell xmux as reuseSettings.
+  if (out.containsKey('reuseSettings')) {
+    final reuse = out.remove('reuseSettings');
+    if (out.containsKey('xmux')) {
+      fail('$where.reuseSettings', 'contradicts xmux');
+    } else {
+      out['xmux'] = reuse;
+    }
+  }
   if (out.containsKey('headers')) {
     final headers = out.remove('headers');
     if (headers is Map &&
         headers.entries.every((e) => e.key is String && e.value is String)) {
-      if (headers.isNotEmpty) opts['headers'] = {...headers};
+      if (headers.keys.any((k) => '$k'.toLowerCase() == 'host')) {
+        // Xray refuses it: the host field is the Host header.
+        fail('$where.headers', 'a Host header; Xray takes it from host');
+      } else if (headers.isNotEmpty) {
+        opts['headers'] = {...headers};
+      }
     } else if (headers != null) {
       fail('$where.headers', 'expected an object of strings');
     }
@@ -654,6 +673,10 @@ Object? _rangeObject(Object? v) {
 
 // The largest number the core reads here: Go's int on 32-bit ARM.
 const _maxInt = 0x7fffffff;
+
+// Whether [n] fits Go's int on 32-bit ARM. Not by abs(): the least 64-bit
+// int is its own abs, and negative.
+bool _inBounds(int n) => n >= -_maxInt - 1 && n <= _maxInt;
 
 // A plain value of extra: a string, a bool or a number, a whole number in
 // the core's bounds as an int (JSON's 1e+06 is 1000000); null for anything

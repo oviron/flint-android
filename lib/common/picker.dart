@@ -66,7 +66,13 @@ class Picker {
     }
     final payload = firstIngestable(values);
     if (payload == null) {
-      throw appLocalizations.qrNotImportable;
+      // A code of servers all refused says why, as a pasted one does.
+      throw refusalMessage(
+            firstRefused(values),
+            appLocalizations,
+            nothingImported: true,
+          ) ??
+          appLocalizations.qrNotImportable;
     }
     return payload;
   }
