@@ -250,13 +250,18 @@ class _TypeChip extends StatelessWidget {
     final t = context.iskra;
     // A 32 px chip with a 48 px touch area around it.
     return Semantics(
+      container: true,
       button: onTap != null,
+      label: label,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-          child: Center(widthFactor: 1, child: _chip(t)),
+          // The chip takes the same tap, so it would be read twice.
+          child: ExcludeSemantics(
+            child: Center(widthFactor: 1, child: _chip(t)),
+          ),
         ),
       ),
     );
@@ -387,6 +392,7 @@ class _IskraSearchFieldState extends State<IskraSearchField> {
           ),
           if (_controller.text.isNotEmpty)
             Semantics(
+              container: true,
               button: true,
               label: AppLocalizations.of(context).actionClear,
               onTap: _clear,

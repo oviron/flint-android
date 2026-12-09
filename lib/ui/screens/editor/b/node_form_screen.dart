@@ -245,6 +245,7 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
           actions: [
             Tooltip(
               message: l10n.edBOpenNodeYaml,
+              excludeFromSemantics: true,
               child: IskraButton.text(
                 label: l10n.edBYaml,
                 icon: IskraIcons.code,
@@ -630,9 +631,13 @@ class SelectField extends StatelessWidget {
 
   Widget _box(IskraTokens t) {
     return Semantics(
+      container: true,
       button: onTap != null,
       label: label,
       value: value,
+      onTap: onTap,
+      // The label and the value are drawn inside too.
+      excludeSemantics: true,
       child: Material(
         color: t.surface,
         shape: RoundedRectangleBorder(

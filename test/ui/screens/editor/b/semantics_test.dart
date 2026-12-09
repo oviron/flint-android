@@ -1,4 +1,5 @@
 import 'package:flint/ui/iskra/iskra.dart';
+import 'package:flint/ui/screens/editor/b/node_form_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -80,5 +81,64 @@ void main() {
     // Just under the 32 px chip, still inside its touch area.
     await tester.tapAt(Offset(chip.center.dx, chip.center.dy + 21));
     expect(taps, 1);
+  });
+
+  testWidgets('a chip and a field are read once', (tester) async {
+    final done = <String>[];
+    await tester.pumpWidget(
+      iskraHost(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IskraChip.choice(
+              label: 'Block',
+              selected: true,
+              onTap: () => done.add('Block'),
+            ),
+            IskraChip.removable(
+              label: 'Clause',
+              onRemove: () => done.add('-Clause'),
+            ),
+            IskraChip.add(label: 'More', onTap: () => done.add('More')),
+            SizedBox(
+              width: 340,
+              child: IskraTextField(
+                label: 'Address',
+                typeChip: 'Domain',
+                onTypeChipTap: () => done.add('Domain'),
+              ),
+            ),
+            SelectField(
+              label: 'Type',
+              value: 'VLESS',
+              onTap: () => done.add('Type'),
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(labelsWith('Block'), ['Block']);
+    expect(labelsWith('Clause'), unorderedEquals(['Clause', 'Delete Clause']));
+    expect(labelsWith('More'), ['More']);
+    expect(labelsWith('Domain'), ['Domain']);
+    expect(labelsWith('Type'), ['Type']);
+    expect(labelsWith('VLESS'), isEmpty);
+    expect(
+      tester.getSemantics(find.byType(SelectField)),
+      matchesSemantics(
+        label: 'Type',
+        value: 'VLESS',
+        isButton: true,
+        hasTapAction: true,
+      ),
+    );
+    expect(
+      pressables().keys,
+      containsAll(['Block', 'Delete Clause', 'More', 'Domain', 'Type']),
+    );
+    for (final label in ['Block', 'Delete Clause', 'More', 'Domain', 'Type']) {
+      tester.semantics.tap(find.semantics.byLabel(label));
+    }
+    expect(done, ['Block', '-Clause', 'More', 'Domain', 'Type']);
   });
 }

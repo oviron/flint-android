@@ -343,9 +343,12 @@ class IskraChip extends StatelessWidget {
         child: Stack(
           fit: StackFit.passthrough,
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: body,
+            // The pill takes the same tap, so it would be read twice.
+            ExcludeSemantics(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: body,
+              ),
             ),
             if (kind == IskraChipKind.input)
               Positioned(
@@ -354,6 +357,7 @@ class IskraChip extends StatelessWidget {
                 bottom: 0,
                 width: IskraSize.touch,
                 child: Semantics(
+                  container: true,
                   button: true,
                   label: '${AppLocalizations.of(context).delete} $label',
                   excludeSemantics: true,
