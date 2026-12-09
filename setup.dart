@@ -492,6 +492,10 @@ class BuildAndroidCommand extends Command<void> {
         ? Build.androidItems
         : Build.androidItems.where((e) => e.arch == arch).toList();
     final flutterTargets = items.map((e) => e.flutterTarget).join(',');
+    // Dart symbols of this build, and R8's mapping after it: what turns a stack
+    // trace from it back into names. Kept by CI as an artifact, never shipped.
+    final symbols = Directory(join(current, 'build', 'symbols', version));
+    if (symbols.existsSync()) symbols.deleteSync(recursive: true);
 
     await Build.exec(
       [
@@ -500,6 +504,8 @@ class BuildAndroidCommand extends Command<void> {
         'apk',
         '--release',
         '--split-per-abi',
+        '--obfuscate',
+        '--split-debug-info=${symbols.path}',
         '--target-platform',
         flutterTargets,
         '--dart-define-from-file=env.json',
@@ -515,6 +521,21 @@ class BuildAndroidCommand extends Command<void> {
           ? null
           : const {'ORG_GRADLE_PROJECT_flintChannel': 'canary'},
     );
+
+    final mapping = File(
+      join(
+        current,
+        'build',
+        'app',
+        'outputs',
+        'mapping',
+        'release',
+        'mapping.txt',
+      ),
+    );
+    if (mapping.existsSync()) {
+      await mapping.copy(join(symbols.path, 'mapping.txt'));
+    }
 
     await _copyApks(items, version);
   }
