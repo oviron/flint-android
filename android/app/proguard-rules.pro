@@ -23,7 +23,7 @@
 -keep class io.github.oviron.libmihomo.Clash { *; }
 
 # BouncyCastle (AarVerifier): only the lightweight API is used, which R8 can follow
-# without keeps (checked by running AarVerifierTest on R8 output). Silence its
-# references to JDK classes absent on Android.
+# without keeps (scripts/check_minified.sh runs it shrunk). Silence its references
+# to JDK classes absent on Android.
 -dontwarn org.bouncycastle.**
 -dontwarn javax.naming.**

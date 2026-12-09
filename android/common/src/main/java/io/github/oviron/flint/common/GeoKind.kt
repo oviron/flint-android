@@ -19,8 +19,4 @@ enum class GeoKind(val names: List<String>) {
         val found = dir.list()?.sorted()?.firstOrNull { name -> matches(name) && File(dir, name).isFile }
         return File(dir, found ?: names.first())
     }
-
-    companion object {
-        fun of(name: String): GeoKind? = entries.firstOrNull { it.matches(name) }
-    }
 }

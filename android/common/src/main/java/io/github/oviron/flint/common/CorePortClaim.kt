@@ -60,7 +60,7 @@ suspend fun mayListen(
 
 /**
  * Whether a start goes on once the core took its config: with the VPN always
- * ([verify] false, the port a side door), in «Только порт» only if the core answers on
+ * ([verify] false, the port a side door), in «Port only» only if the core answers on
  * its port ([answers]).
  */
 fun portStarts(verify: Boolean, answers: Boolean): Boolean = !verify || answers

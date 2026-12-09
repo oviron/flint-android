@@ -14,7 +14,7 @@ enum class RemoteDeathStep {
 }
 
 // The watchdog brings back only a tunnel the person left running, and only a few
-// times in a while (DECISIONS: «Восстановление VPN не воюет с пользователем»).
+// times in a while: a restore never fights the person.
 fun stepAfterRemoteDeath(wasRunning: Boolean, budget: () -> Boolean): RemoteDeathStep = when {
     !wasRunning -> RemoteDeathStep.NOTHING
     budget() -> RemoteDeathStep.RECOVER

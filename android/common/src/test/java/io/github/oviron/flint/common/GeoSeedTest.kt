@@ -74,6 +74,6 @@ class GeoSeedTest {
         File(dir, "geoip.db").writeText("x")
         assertEquals("GEOIP.DAT", GeoKind.GEOIP.file(dir).name)
         assertEquals("country.mmdb", GeoKind.MMDB.file(dir).name)
-        assertEquals(GeoKind.ASN, GeoKind.of("asn.MMDB"))
+        assertTrue(GeoKind.ASN.matches("asn.MMDB"))
     }
 }

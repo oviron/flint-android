@@ -9,10 +9,8 @@ import 'package:cryptography/cryptography.dart';
 import 'package:path/path.dart';
 import 'package:yaml/yaml.dart';
 
-// Pre-fetch libraries with SHA-256 + GPG + hybrid Ed25519/ML-DSA-65 verification,
-// then hand off to Gradle. The Gradle download tasks are SHA-pinned too; this
-// script's pre-fetch is the signature defense-in-depth layer Gradle alone cannot
-// provide.
+// Fetches the pinned libmihomo .aar and checks its SHA-256, OpenPGP and hybrid
+// Ed25519/ML-DSA-65 signatures before Gradle builds from it.
 
 // The app ships the same keys to check downloaded cores: one copy, in its
 // assets, and the signer it pins in its installer.
@@ -311,7 +309,7 @@ class Build {
     print('fetching $_bcprovUrl');
     await _download(_bcprovUrl, cachedTool);
     if (!await _verifySha256(cachedTool, _bcprovSha256)) {
-      final actual = await Build.sha256Hex(cachedTool);
+      final actual = await sha256Hex(cachedTool);
       await cachedTool.delete();
       throw '$_bcprovJar SHA-256 mismatch: '
           'expected $_bcprovSha256, got $actual';

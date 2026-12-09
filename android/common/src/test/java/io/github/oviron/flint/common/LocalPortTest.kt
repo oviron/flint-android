@@ -53,7 +53,7 @@ class LocalPortTest {
     }
 
     // Before a start only TCP on the loopback the core serves refuses: a false refusal
-    // would keep «Только порт» from starting at all. The rest shows in [LocalPort.answers].
+    // would keep «Port only» from starting at all. The rest shows in [LocalPort.answers].
     @Test
     fun `a port held for UDP or on IPv6 alone is not refused before a start`() {
         DatagramSocket(InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0)).use { held ->
