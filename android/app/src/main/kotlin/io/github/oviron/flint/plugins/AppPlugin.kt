@@ -16,6 +16,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.ContextCompat.getSystemService
 import io.github.oviron.flint.AppIconHelper
 import io.github.oviron.flint.AutoStartReceiver
+import io.github.oviron.flint.CorePort
 import io.github.oviron.flint.common.Components
 import io.github.oviron.flint.invokeMethodOnMainThread
 import io.github.oviron.flint.common.GlobalState
@@ -71,6 +72,8 @@ private object AppMethod {
     const val IS_PIRATE_ICON_ENABLED = "isPirateIconEnabled"
     const val SET_PIRATE_ICON_ENABLED = "setPirateIconEnabled"
     const val REQUEST_BATTERY_EXEMPTION = "requestBatteryExemption"
+    const val GET_CORE_PORT = "getCorePort"
+    const val SET_CORE_PORT = "setCorePort"
 }
 
 private const val GET_INSTALLED_APPS = "com.android.permission.GET_INSTALLED_APPS"
@@ -113,6 +116,13 @@ private fun handleLauncherIconCall(
             true
         }
 
+        // The app's core took a config: the port it holds now, or none.
+        AppMethod.SET_CORE_PORT -> {
+            CorePort.record(call.arguments as Int?)
+            result.success(true)
+            true
+        }
+
         else -> false
     }
 }
@@ -128,6 +138,7 @@ private fun handleQueryCall(
         AppMethod.GET_UNDERLYING_NETWORK -> underlying?.current() ?: ""
         AppMethod.IS_INSTALLED_APPS_PERMISSION_MISSING -> isInstalledAppsPermissionMissing()
         AppMethod.GET_HEALTH_STATS -> context.healthStatsJson()
+        AppMethod.GET_CORE_PORT -> CorePort.owned()
         else -> return false
     }
     result.success(answer)

@@ -53,6 +53,15 @@ class App {
     return _instance!;
   }
 
+  /// The port our running core holds, as the last start from here or from
+  /// the tile found it free; null when none is known.
+  Future<int?> getCorePort() =>
+      methodChannel.invokeMethod<int>(AppMethod.getCorePort);
+
+  /// Our core took a config: the port it holds now ([port]), or none.
+  Future<void> setCorePort(int? port) =>
+      methodChannel.invokeMethod<bool>(AppMethod.setCorePort, port);
+
   Future<bool?> moveTaskToBack() async {
     return await methodChannel.invokeMethod<bool>(AppMethod.moveTaskToBack);
   }

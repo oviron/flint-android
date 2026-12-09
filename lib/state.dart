@@ -73,23 +73,13 @@ class GlobalState {
   // the updater's second try wait for it.
   bool bootstrappingConfig = false;
 
-  // The port the core listens on, as last set by a start or an update, and
-  // whether its listener runs.
+  // The port last handed to the core, by a config or an update. Whether the
+  // core holds it is the claim in `corePort`.
   int? listenedPort;
-  bool listening = false;
 
   // The config last written for the core (config.yaml), which a start
   // without the app loads; hot changes the core took are written into it.
   Map<String, dynamic>? startConfig;
-
-  /// The service's word on its start, null when it is stopped. Stopped, the
-  /// core's listener is down too, wherever the stop came from (Kotlin stops
-  /// it with the service on a revoke or from the tile), so its port is no
-  /// longer ours.
-  void serviceReported(DateTime? start) {
-    startTime = start;
-    if (start == null) listening = false;
-  }
 
   // Delay tests in flight. The groups poll waits for them: a re-sort by delay
   // would move a spinning tile, and a new pick would land before its delays.
@@ -208,7 +198,6 @@ class GlobalState {
       'tasks=${tasks?.length ?? this.tasks.length}',
     );
     await coreController.startListener();
-    listening = true;
     await service?.start();
     unawaited(startUpdateTasks(tasks));
   }
@@ -225,8 +214,9 @@ class GlobalState {
   Future<void> handleStop() async {
     commonPrint.log('handleStop startTime=$startTime');
     startTime = null;
+    // Only the tunnel closes: the core keeps its port (listener.Cleanup),
+    // which stays ours.
     await coreController.stopListener();
-    listening = false;
     // :remote closes the core's connections once the tunnel is down
     // (stopWithCore), whoever asked for the stop.
     await service?.stop();

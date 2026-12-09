@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flint/plugins/app.dart';
 import 'package:flint/providers/config.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -32,6 +33,58 @@ class PortTaken extends Notifier<int?> {
 }
 
 final portTakenProvider = NotifierProvider<PortTaken, int?>(PortTaken.new);
+
+/// The claim on the port our core holds. The core opens its port with every
+/// config it takes and keeps it while its process (:remote) lives, the
+/// service on or off; so the port is ours from the moment the core took it
+/// after it was found free (here, or by the tile without the app) until the
+/// process dies or the core takes another port. Kept on the Android side,
+/// keyed to that process, where the tile reads it too.
+abstract interface class CorePortStore {
+  /// The port our running core holds; null when none is known.
+  Future<int?> owned();
+
+  /// The core took a config holding [port] (null: none).
+  Future<void> record(int? port);
+}
+
+class _AppCorePort implements CorePortStore {
+  const _AppCorePort();
+
+  @override
+  Future<int?> owned() async => await app?.getCorePort();
+
+  @override
+  Future<void> record(int? port) async => await app?.setCorePort(port);
+}
+
+/// Where the claim is kept; a test hands its own.
+CorePortStore corePort = const _AppCorePort();
+
+/// The port our core holds by the claim; null when none is known or the
+/// claim cannot be read.
+Future<int?> ownedCorePort() async {
+  try {
+    return await corePort.owned();
+  } on Exception {
+    return null;
+  }
+}
+
+/// Whether our core may open [port]: ours by the claim, or free ([portUsable]).
+/// Only a port that passes becomes ours once the core takes it.
+Future<bool> claimPort(
+  int port, {
+  bool lan = false,
+  int tries = 4,
+  Duration wait = const Duration(milliseconds: 400),
+}) async => portUsable(
+  port,
+  lan: lan,
+  owned: await ownedCorePort(),
+  tries: tries,
+  wait: wait,
+);
 
 /// Whether [port] is free to listen on: on the loopback, and on every
 /// address too when the LAN may use it ([lan]). The core reports a port it
