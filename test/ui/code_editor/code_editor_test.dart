@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:re_editor/re_editor.dart';
 
 import '../iskra/iskra_host.dart';
+import '../finders.dart';
 
 void main() {
   late CodeLineEditingController code;
@@ -131,10 +132,10 @@ void main() {
       await tester.pump();
     }
     expect(find.text('1/2'), findsOneWidget);
-    await tester.tap(find.byTooltip('Next match'));
+    await tester.tap(findTooltip('Next match'));
     await tester.pump();
     expect(find.text('2/2'), findsOneWidget);
-    await tester.tap(find.byTooltip('Previous match'));
+    await tester.tap(findTooltip('Previous match'));
     await tester.pump();
     expect(find.text('1/2'), findsOneWidget);
 
@@ -155,7 +156,7 @@ void main() {
     await tester.pump();
     expect(find_.value!.option.regex, isTrue);
 
-    await tester.tap(find.byTooltip('Close'));
+    await tester.tap(findTooltip('Close'));
     await tester.pump();
     expect(find_.value, isNull);
     expect(panel(), 0);

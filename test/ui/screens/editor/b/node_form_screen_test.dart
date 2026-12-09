@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fakes.dart';
+import '../../../finders.dart';
 
 Map<String, dynamic> _node(FakeProfileEditRepo repo, String name) => repo
     .model
@@ -42,7 +43,7 @@ void main() {
       find.descendant(of: _field('UUID'), matching: find.byType(TextField)),
     );
     expect(uuid.obscureText, isTrue);
-    await tester.tap(find.byTooltip('Показать UUID'));
+    await tester.tap(findTooltip('Показать UUID'));
     await tester.pump();
     final shown = tester.widget<TextField>(
       find.descendant(of: _field('UUID'), matching: find.byType(TextField)),

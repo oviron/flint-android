@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fakes.dart';
+import '../../../finders.dart';
 
 Finder _field(String label) => find.descendant(
   of: find.ancestor(
@@ -158,7 +159,7 @@ void main() {
         const ListFormScreen(profileId: sampleProfileId, listId: 'ads'),
         repo: repo,
       );
-      await tester.tap(find.byTooltip('Ещё'));
+      await tester.tap(findTooltip('Ещё'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Удалить'));
       await tester.pumpAndSettle();
@@ -181,7 +182,7 @@ void main() {
       const ListFormScreen(profileId: sampleProfileId, listId: 'ads'),
       repo: repo,
     );
-    await tester.tap(find.byTooltip('Ещё'));
+    await tester.tap(findTooltip('Ещё'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Удалить'));
     await tester.pumpAndSettle();

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'harness.dart';
+import '../../../finders.dart';
 
 const _page = ScenarioPage(profileId: profileId, name: 'browser-route');
 
@@ -47,7 +48,7 @@ void main() {
 
   testWidgets('a scenario in use is not deleted', (tester) async {
     final io = await pumpEditor(tester, _page);
-    await tester.tap(find.byTooltip('Ещё: переименовать, удалить'));
+    await tester.tap(findTooltip('Ещё: переименовать, удалить'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Удалить сценарий'));
     await tester.pumpAndSettle();
@@ -61,7 +62,7 @@ void main() {
       _page,
       model: sampleModel.copyWith(apps: const []),
     );
-    await tester.tap(find.byTooltip('Ещё: переименовать, удалить'));
+    await tester.tap(findTooltip('Ещё: переименовать, удалить'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Переименовать'));
     await tester.pumpAndSettle();
@@ -71,7 +72,7 @@ void main() {
     expect(io.model.scenarios.single.name, 'web');
     expect(find.text('web'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Ещё: переименовать, удалить'));
+    await tester.tap(findTooltip('Ещё: переименовать, удалить'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Удалить сценарий'));
     await tester.pumpAndSettle();

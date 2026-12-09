@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'harness.dart';
+import '../../../finders.dart';
 
 void main() {
   testWidgets('the subscription row says the last try did not work', (
@@ -111,7 +112,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(AppsRoutingPage), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Назад'));
+    await tester.tap(findTooltip('Назад'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Правила'));
     await tester.pumpAndSettle();
@@ -123,7 +124,7 @@ void main() {
       tester,
       const ProfileEditorPage(profileId: profileId),
     );
-    await tester.tap(find.byTooltip('Переименовать'));
+    await tester.tap(findTooltip('Переименовать'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(EditableText), 'Home');
     await tester.tap(find.text('Сохранить'));
@@ -137,7 +138,7 @@ void main() {
       const ProfileEditorPage(profileId: profileId),
     );
     io.model = sampleModel.copyWith(globalRules: const []);
-    await tester.tap(find.byTooltip('Обновить сейчас'));
+    await tester.tap(findTooltip('Обновить сейчас'));
     await tester.pumpAndSettle();
     expect(find.textContaining('0 правил'), findsOneWidget);
 
@@ -221,7 +222,7 @@ void main() {
       profile: urlProfile().copyWith(url: ''),
     );
     io.replacement = (replaced: false, error: 'bad yaml');
-    await tester.tap(find.byTooltip('Заменить файл'));
+    await tester.tap(findTooltip('Заменить файл'));
     await tester.pumpAndSettle();
     expect(find.text('Ядро не приняло: bad yaml'), findsOneWidget);
   });

@@ -13,6 +13,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'harness.dart';
+import '../../../finders.dart';
 
 void main() {
   testWidgets('rules show type words, routes and «Всё остальное»', (
@@ -255,7 +256,7 @@ rules:
 
   testWidgets('search narrows the rules', (tester) async {
     await pumpEditor(tester, const RulesPage(profileId: profileId));
-    await tester.tap(find.byTooltip('Поиск'));
+    await tester.tap(findTooltip('Поиск'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(EditableText), 'static');
     await tester.pumpAndSettle();
@@ -361,7 +362,7 @@ rules:
     tester,
   ) async {
     await pumpEditor(tester, const RulesPage(profileId: profileId));
-    await tester.tap(find.byTooltip('Поиск'));
+    await tester.tap(findTooltip('Поиск'));
     await tester.pumpAndSettle();
     final field = find.byType(EditableText);
     for (final text in ['s', 'st', 'stx', 'st']) {
@@ -536,7 +537,7 @@ rules:
     await tester.pumpAndSettle();
     await tester.drag(find.text('Диапазон IP'), const Offset(-600, 0));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Назад'));
+    await tester.tap(findTooltip('Назад'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Отменить'));
     await tester.pumpAndSettle();
@@ -586,7 +587,7 @@ rules:
             .customSemanticsActionIds ??
         const [];
     expect(moves('Домен и поддомены'), isNotEmpty);
-    await tester.tap(find.byTooltip('Поиск'));
+    await tester.tap(findTooltip('Поиск'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(EditableText), 's');
     await tester.pumpAndSettle();

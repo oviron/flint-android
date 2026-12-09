@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../iskra/iskra_host.dart';
+import '../../finders.dart';
 
 /// The camera plugin, as far as the screen can tell.
 class FakeQrScanner implements QrScanner {
@@ -284,14 +285,14 @@ void main() {
 
   testWidgets('it has a way out, the torch and the gallery', (tester) async {
     await openScreen(tester);
-    expect(find.byTooltip('Torch'), findsOneWidget);
+    expect(findTooltip('Torch'), findsOneWidget);
     expect(find.text('From the gallery'), findsOneWidget);
     expect(find.byType(Texture), findsNothing, reason: 'no picture yet');
     scanner.feed.add(const QrPreview(Size(1280, 720), 1));
     await tester.pumpAndSettle();
     expect(find.byType(Texture), findsOneWidget);
     expect(scanner.calls, contains('window'));
-    await tester.tap(find.byTooltip('Close'));
+    await tester.tap(findTooltip('Close'));
     await tester.pumpAndSettle();
     expect(scanner.calls.last, 'stop');
   });

@@ -17,6 +17,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'diag_fakes.dart';
+import '../../finders.dart';
 
 void main() {
   late FakeDiagSource source;
@@ -234,14 +235,14 @@ void main() {
 
   testWidgets('the app filter shows only once an app is known', (tester) async {
     await pump(tester);
-    expect(find.byTooltip('Фильтр: приложение'), findsNothing);
+    expect(findTooltip('Фильтр: приложение'), findsNothing);
 
     source.active = [...source.active, tracker('d', process: 'com.example')];
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Фильтр: приложение'), findsOneWidget);
+    expect(findTooltip('Фильтр: приложение'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Фильтр: приложение'));
+    await tester.tap(findTooltip('Фильтр: приложение'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('com.example').last);
     await tester.pumpAndSettle();
@@ -264,7 +265,7 @@ void main() {
     expect(find.text('example.com:853'), findsOneWidget);
 
     // Closed connections carry no speed, so it is not offered as an order.
-    await tester.tap(find.byTooltip('Сортировка: По времени'));
+    await tester.tap(findTooltip('Сортировка: По времени'));
     await tester.pumpAndSettle();
     expect(find.text('По трафику'), findsOneWidget);
     expect(find.text('По скорости'), findsNothing);
@@ -328,7 +329,7 @@ void main() {
     expect(copied, 'j.sni.global.fastly.net адреса нет (NOERROR)');
     expect(find.text('Копирование успешно'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Очистить журнал DNS'));
+    await tester.tap(findTooltip('Очистить журнал DNS'));
     await tester.pumpAndSettle();
     expect(source.dnsCleared, 1);
     expect(find.text('DNS-запросов нет'), findsOneWidget);
@@ -348,7 +349,7 @@ void main() {
     expect(container.read(appSettingProvider).inAppLogsEnabled, isTrue);
     expect(find.text('dns: resolved example.com'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Ещё'));
+    await tester.tap(findTooltip('Ещё'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Экспорт debug.log'));
     await tester.pumpAndSettle();
@@ -430,7 +431,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('dial example.com'), findsNothing);
 
-    await tester.tap(find.byTooltip('Ещё'));
+    await tester.tap(findTooltip('Ещё'));
     await tester.pumpAndSettle();
     expect(find.text('Логирование'), findsOneWidget);
     await tester.tap(find.text('Экспорт показанных строк'));
@@ -478,7 +479,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Записей пока нет'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Ещё'));
+    await tester.tap(findTooltip('Ещё'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Экспорт debug.log'));
     await tester.pumpAndSettle();

@@ -11,6 +11,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'harness.dart';
+import '../../../finders.dart';
 
 void main() {
   testWidgets('apps show the mode, changed apps and the rest', (tester) async {
@@ -128,13 +129,13 @@ void main() {
       tester,
       const AppsRoutingPage(profileId: profileId),
     );
-    await tester.tap(find.byTooltip('Ещё: системные, сбросить'));
+    await tester.tap(findTooltip('Ещё: системные, сбросить'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Показывать системные'));
     await tester.pumpAndSettle();
     expect(find.text('System UI'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Ещё: системные, сбросить'));
+    await tester.tap(findTooltip('Ещё: системные, сбросить'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Сбросить').last);
     await tester.pumpAndSettle();

@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../iskra/iskra_host.dart';
 import 'settings_host.dart';
+import '../../finders.dart';
 
 const _home = NetworkRule(
   id: 1,
@@ -386,9 +387,9 @@ void main() {
         find.text('As specific as rule 1: that one is above and checked first'),
         findsOneWidget,
       );
-      expect(find.byTooltip('Check later'), findsOneWidget);
-      expect(find.byTooltip('Check earlier'), findsOneWidget);
-      await tester.tap(find.byTooltip('Check later'));
+      expect(findTooltip('Check later'), findsOneWidget);
+      expect(findTooltip('Check earlier'), findsOneWidget);
+      await tester.tap(findTooltip('Check later'));
       await tester.pumpAndSettle();
       expect(repo.reorders.single, [2, 1, 3]);
     });

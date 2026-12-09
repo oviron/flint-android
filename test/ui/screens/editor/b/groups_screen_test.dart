@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fakes.dart';
+import '../../../finders.dart';
 
 Finder _field(String label) => find.descendant(
   of: find.ancestor(
@@ -38,7 +39,7 @@ void main() {
     expect(find.text('1 узел · 1 группа'), findsOneWidget);
     expect(find.text('1 узел'), findsOneWidget);
     expect(find.text('2 узла'), findsOneWidget);
-    expect(find.byTooltip('Создать группу'), findsOneWidget);
+    expect(findTooltip('Создать группу'), findsOneWidget);
   });
 
   testWidgets('a profile in use counts the nodes of its subscriptions', (
@@ -148,7 +149,7 @@ void main() {
       const GroupFormScreen(profileId: sampleProfileId, groupName: 'video'),
       repo: repo,
     );
-    await tester.tap(find.byTooltip('Ещё: дублировать, удалить'));
+    await tester.tap(findTooltip('Ещё: дублировать, удалить'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Удалить'));
     await tester.pumpAndSettle();
@@ -170,7 +171,7 @@ void main() {
       repo: repo,
     );
     Future<void> delete() async {
-      await tester.tap(find.byTooltip('Ещё: дублировать, удалить'));
+      await tester.tap(findTooltip('Ещё: дублировать, удалить'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Удалить'));
       await tester.pumpAndSettle();
@@ -206,7 +207,7 @@ rules:
       const GroupFormScreen(profileId: sampleProfileId, groupName: 'Inner'),
       repo: repo,
     );
-    await tester.tap(find.byTooltip('Ещё: дублировать, удалить'));
+    await tester.tap(findTooltip('Ещё: дублировать, удалить'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Удалить'));
     await tester.pumpAndSettle();
@@ -222,7 +223,7 @@ rules:
       const GroupFormScreen(profileId: sampleProfileId, groupName: 'qde'),
       repo: repo,
     );
-    await tester.tap(find.byTooltip('Ещё: дублировать, удалить'));
+    await tester.tap(findTooltip('Ещё: дублировать, удалить'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Дублировать'));
     await tester.pumpAndSettle();
