@@ -1,0 +1,51 @@
+package io.github.oviron.flint.common
+
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.ServerSocket
+
+class LocalPortTest {
+    @Test
+    fun `a port another program holds is not free`() {
+        ServerSocket().use { held ->
+            held.bind(InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0))
+            assertFalse(LocalPort.free(held.localPort, lan = false))
+        }
+    }
+
+    @Test
+    fun `held for the LAN only, it is not free for a port the LAN uses`() {
+        ServerSocket().use { held ->
+            held.bind(InetSocketAddress(InetAddress.getByName("0.0.0.0"), 0))
+            assertFalse(LocalPort.free(held.localPort, lan = true))
+        }
+    }
+
+    @Test
+    fun `a port let go of is free`() {
+        val port = ServerSocket().use { held ->
+            held.bind(InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0))
+            held.localPort
+        }
+        assertTrue(LocalPort.free(port, lan = false))
+    }
+
+    @Test
+    fun `a port the stopped core lets go of within the tries is usable`() = runTest {
+        var asked = 0
+        assertTrue(LocalPort.usable(7890, lan = false) { _, _ -> ++asked == 3 })
+        assertEquals(3, asked)
+    }
+
+    @Test
+    fun `a port held through every try is refused`() = runTest {
+        var asked = 0
+        assertFalse(LocalPort.usable(7890, lan = true, tries = 4) { _, _ -> asked++; false })
+        assertEquals(4, asked)
+    }
+}

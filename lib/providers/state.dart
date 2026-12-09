@@ -319,6 +319,9 @@ SharedState sharedState(Ref ref) {
       (state) => VM2(state.tun.stack.name, state.mixedPort),
     ),
   );
+  final allowLan = ref.watch(
+    patchClashConfigProvider.select((state) => state.allowLan),
+  );
   final routeMode = ref.watch(
     networkSettingProvider.select((state) => state.routeMode),
   );
@@ -347,6 +350,8 @@ SharedState sharedState(Ref ref) {
     startTip: appLocalizations.startVpn,
     quickTileCollapsePanel: quickTileCollapsePanel,
     locale: locale,
+    allowLan: allowLan,
+    portTakenTip: appLocalizations.homePortTaken(port),
     setupParams: SetupParams(selectedMap: selectedMap, testUrl: testUrl),
     vpnOptions: VpnOptions(
       enable: vpnSetting.enable,

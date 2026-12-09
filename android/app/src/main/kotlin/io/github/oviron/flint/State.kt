@@ -13,6 +13,7 @@ import io.github.oviron.flint.common.RemoteDeathStep
 import io.github.oviron.flint.common.stepAfterRemoteDeath
 import io.github.oviron.flint.common.isPirateIconEnabled
 import io.github.oviron.flint.common.LifecycleSequencer
+import io.github.oviron.flint.common.LocalPort
 import io.github.oviron.flint.common.RecoveryBudget
 import io.github.oviron.flint.common.TunnelPhase
 import io.github.oviron.flint.common.TunnelPhaseTracker
@@ -26,10 +27,12 @@ import io.github.oviron.flint.service.models.NotificationParams
 import io.github.oviron.flint.service.models.VpnOptions
 import com.google.gson.Gson
 import io.flutter.embedding.engine.FlutterEngine
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 private const val NATIVE_PREFS = "native_state"
 private const val BATTERY_EXEMPTION_ASKED = "battery_exemption_asked"
@@ -293,6 +296,7 @@ object State {
     }
 
     private suspend fun setupAndStart(fromTile: Boolean, ticket: Long, restoring: Boolean) {
+        if (!portUsable()) return
         Service.bind()
         syncState()
         if (shouldShowStartToast(fromTile, sharedState.quickTileCollapsePanel, restoring)) {
@@ -323,6 +327,23 @@ object State {
                 }
             },
         )
+    }
+
+    // «Только порт» is its port: one another program holds is no start, as the app checks
+    // before its own starts. Said in a toast, as the tile says a start.
+    private suspend fun portUsable(): Boolean {
+        val options = sharedState.vpnOptions ?: return true
+        if (options.enable) return true
+        val usable = withContext(Dispatchers.IO) {
+            LocalPort.usable(options.port, sharedState.allowLan)
+        }
+        if (!usable) {
+            GlobalState.log("port ${options.port} is taken by another program")
+            GlobalState.application.showToast(
+                sharedState.portTakenTip.ifEmpty { "Port ${options.port} is taken" },
+            )
+        }
+        return usable
     }
 
     // The consent phase shows only while Android's dialog is really up.

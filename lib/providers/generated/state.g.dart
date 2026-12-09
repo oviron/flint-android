@@ -97,7 +97,7 @@ final class NavigationItemsStateProvider
 }
 
 String _$navigationItemsStateHash() =>
-    r'a5ef40a81735babc64cb5eda1340a807b26e63c6';
+    r'f578a70b3c8027d395448561d635c38893456a9b';
 
 @ProviderFor(currentNavigationItemsState)
 const currentNavigationItemsStateProvider =
@@ -1228,7 +1228,7 @@ final class SharedStateProvider
   }
 }
 
-String _$sharedStateHash() => r'f1854f8315b9963a31f77cbbc059cf73a02e2248';
+String _$sharedStateHash() => r'a2a3516ed57ab38cd71cc664e4934766e9e5d371';
 
 @ProviderFor(overlayTopOffset)
 const overlayTopOffsetProvider = OverlayTopOffsetProvider._();
