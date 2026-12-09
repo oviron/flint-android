@@ -39,10 +39,13 @@ extension SetupControllerExt on AppController {
     // A stop asked for is final; a start clears it once the tunnel is up.
     if (!isStart) globalState.tunnelLostToCrash = false;
     if (isStart) {
-      // «Только порт» is its port: one another program holds is no start.
-      if (!await _portIsFree()) return;
       await coreController.pendingTrafficReset;
       if (!isInit) {
+        // «Только порт» is its port: one another program holds is no start.
+        // Asked again at every start. The first start of a launch asks
+        // nothing here: its profile is applied whatever the port, and the
+        // listeners' start decides on the config it applied.
+        if (!await _portIsFree()) return;
         final res = await tryStartCore(true);
         if (res) {
           return;
@@ -93,6 +96,21 @@ extension SetupControllerExt on AppController {
     return setupState.needSetup(globalState.lastSetupState) == true;
   }
 
+  /// The `bind-address` of the config the core runs: the one applied here,
+  /// else the file it loads (a start from the tile before the app).
+  Future<String> _bindAddress() async {
+    final applied = globalState.startConfig;
+    if (applied != null) return bindAddressOf(applied);
+    try {
+      final file = File(await appPath.configFilePath);
+      return await file.exists()
+          ? bindAddressOfYaml(await file.readAsString())
+          : '*';
+    } on FileSystemException {
+      return '*';
+    }
+  }
+
   // The listeners open the port the core's config has: «Только порт» does
   // not start on one another program holds.
   Future<bool> _startListening() async {
@@ -101,7 +119,7 @@ extension SetupControllerExt on AppController {
     final use = PortUse(
       globalState.listenedPort ?? config.mixedPort,
       lan: config.allowLan,
-      bindAddress: bindAddressOf(globalState.startConfig),
+      bindAddress: await _bindAddress(),
       refuse: !vpn,
     );
     final started = await globalState.handleStart(use, [
@@ -131,7 +149,7 @@ extension SetupControllerExt on AppController {
     final free = await claimPort(
       config.mixedPort,
       lan: config.allowLan,
-      bindAddress: bindAddressOf(globalState.startConfig),
+      bindAddress: await _bindAddress(),
     );
     _ref.read(portTakenProvider.notifier).set(free ? null : config.mixedPort);
     if (!free) {
@@ -176,7 +194,7 @@ extension SetupControllerExt on AppController {
           ? PortUse(
               port,
               lan: sent.allowLan,
-              bindAddress: bindAddressOf(globalState.startConfig),
+              bindAddress: await _bindAddress(),
               refuse: changed && !_ref.read(vpnSettingProvider).enable,
               moves: running,
             )

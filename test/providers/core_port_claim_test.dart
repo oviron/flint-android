@@ -205,6 +205,17 @@ void main() {
     },
   );
 
+  test('a refused start does not stick: the next one tries again', () async {
+    final port = await freePort();
+    await another(port);
+    core.configPort = port;
+    expect(await start(), isFalse);
+    // The other program quits; «Подключить» again.
+    await others.removeLast().close();
+    expect(await start(), isTrue);
+    expect(claim.ports, {port});
+  });
+
   test('the VPN keeps the port for «Только порт»', () async {
     final port = await freePort();
     expect(await setup(port), isTrue);

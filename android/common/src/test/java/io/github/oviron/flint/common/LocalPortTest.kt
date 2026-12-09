@@ -48,18 +48,28 @@ class LocalPortTest {
         val any = listOf(InetAddress.getByName("0.0.0.0"), InetAddress.getByName("::"))
         assertEquals(listOf(InetAddress.getByName("127.0.0.1")), LocalPort.coreBindAddresses(false, "0.0.0.0"))
         assertEquals(any, LocalPort.coreBindAddresses(true, "*"))
-        assertEquals(listOf(InetAddress.getByName("0.0.0.0")), LocalPort.coreBindAddresses(true, "0.0.0.0"))
-        assertEquals(listOf(InetAddress.getByName("::")), LocalPort.coreBindAddresses(true, "::"))
+        // Go listens on a wildcard for both stacks.
+        assertEquals(any, LocalPort.coreBindAddresses(true, "0.0.0.0"))
+        assertEquals(any, LocalPort.coreBindAddresses(true, "::"))
+        assertEquals(listOf(InetAddress.getByName("127.0.0.1")), LocalPort.coreBindAddresses(true, "127.0.0.1"))
+        assertEquals(listOf(InetAddress.getByName("192.0.2.10")), LocalPort.coreBindAddresses(true, "192.0.2.10"))
         // A name is not looked up: tried as the wildcard.
         assertEquals(any, LocalPort.coreBindAddresses(true, "lan.example"))
     }
 
     @Test
-    fun `an explicit IPv4 bind is free though UDP on IPv6 holds the port`() {
+    fun `a specific IPv4 bind is free though IPv6 holds the port, a wildcard one is not`() {
         // On ::1, as Java has no IPv6-only wildcard: IPv6 alone either way.
         DatagramSocket(InetSocketAddress(InetAddress.getByName("::1"), 0)).use { held ->
-            assertTrue(LocalPort.free(held.localPort, lan = true, bindAddress = "0.0.0.0"))
+            assertTrue(LocalPort.free(held.localPort, lan = true, bindAddress = "127.0.0.1"))
+            assertFalse(LocalPort.free(held.localPort, lan = true, bindAddress = "0.0.0.0"))
             assertFalse(LocalPort.free(held.localPort, lan = true))
+        }
+        // For TCP the specific bind alone: whether a wildcard meets a listener on a
+        // specific address differs between BSD and Linux, and the device is Linux.
+        ServerSocket().use { held ->
+            held.bind(InetSocketAddress(InetAddress.getByName("::1"), 0))
+            assertTrue(LocalPort.free(held.localPort, lan = true, bindAddress = "127.0.0.1"))
         }
     }
 

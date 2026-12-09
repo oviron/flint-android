@@ -23,9 +23,11 @@ void main() {
       // Without the LAN the bind address is not used.
       (false, '0.0.0.0', [InternetAddress.loopbackIPv4]),
       (true, '*', [InternetAddress.anyIPv4, InternetAddress.anyIPv6]),
-      (true, '0.0.0.0', [InternetAddress.anyIPv4]),
+      // Go listens on a wildcard for both stacks.
+      (true, '0.0.0.0', [InternetAddress.anyIPv4, InternetAddress.anyIPv6]),
+      (true, '::', [InternetAddress.anyIPv4, InternetAddress.anyIPv6]),
       (true, '192.0.2.10', [v4]),
-      (true, '::', [InternetAddress.anyIPv6]),
+      (true, '127.0.0.1', [InternetAddress.loopbackIPv4]),
       // A name is not looked up: tried as the wildcard.
       (true, 'lan.example', [InternetAddress.anyIPv4, InternetAddress.anyIPv6]),
     ]) {
@@ -38,9 +40,16 @@ void main() {
     expect(bindAddressOf(null), '*');
     expect(bindAddressOf(const {'bind-address': ''}), '*');
     expect(bindAddressOf(const {'bind-address': '0.0.0.0'}), '0.0.0.0');
+    expect(
+      bindAddressOfYaml('mixed-port: 7890\nbind-address: 127.0.0.1\n'),
+      '127.0.0.1',
+    );
+    expect(bindAddressOfYaml("bind-address: '*'\n"), '*');
+    expect(bindAddressOfYaml('proxies: []\n'), '*');
   });
 
-  test('an explicit IPv4 bind is free though IPv6 holds the port', () async {
+  test('a specific IPv4 bind is free though IPv6 holds the port, a '
+      'wildcard one is not', () async {
     final held = await ServerSocket.bind(
       InternetAddress.anyIPv6,
       0,
@@ -48,10 +57,14 @@ void main() {
     );
     addTearDown(held.close);
     expect(
-      await portFree(held.port, lan: true, bindAddress: '0.0.0.0'),
+      await portFree(held.port, lan: true, bindAddress: '127.0.0.1'),
       isTrue,
     );
-    // With `*` the core binds IPv6 too: taken.
+    // The core binds IPv6 too for a wildcard: taken.
+    expect(
+      await portFree(held.port, lan: true, bindAddress: '0.0.0.0'),
+      isFalse,
+    );
     expect(await portFree(held.port, lan: true), isFalse);
   });
 

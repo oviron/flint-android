@@ -1,13 +1,11 @@
 package io.github.oviron.flint.common
 
 import kotlinx.coroutines.delay
+import java.net.DatagramSocket
 import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
-import java.net.StandardProtocolFamily
-import java.net.StandardSocketOptions
-import java.nio.channels.DatagramChannel
 
 /**
  * Whether «Только порт» may listen on its local port, for a start that runs
@@ -23,15 +21,16 @@ object LocalPort {
 
     /**
      * Where the core binds its mixed port, as mihomo's genAddr has it: without the LAN
-     * ([lan]) 127.0.0.1 alone; with it, a [bindAddress] of `*` is the wildcard of both
-     * stacks (":port", dual-stack where the system has IPv6), and any other address is
-     * that address alone. A name, not an address, is tried as the wildcard (no lookup).
-     * TCP and UDP (SOCKS UDP) on each.
+     * ([lan]) 127.0.0.1 alone; with it, a [bindAddress] of `*` or a wildcard (0.0.0.0,
+     * ::, which Go listens on for both stacks where the system has IPv6) is the wildcard
+     * of both stacks, and any other address is that address alone. A name, not an
+     * address, is tried as the wildcard (no lookup). TCP and UDP (SOCKS UDP) on each.
      */
     fun coreBindAddresses(lan: Boolean, bindAddress: String = "*"): List<InetAddress> {
         if (!lan) return listOf(loopback)
         val explicit = bindAddress.takeIf { it != "*" && ipLiteral.containsMatchIn(it) }
             ?.let { runCatching { InetAddress.getByName(it) }.getOrNull() }
+            ?.takeUnless { it.isAnyLocalAddress }
         return explicit?.let(::listOf) ?: listOf(anyV4, anyV6)
     }
 
@@ -44,12 +43,9 @@ object LocalPort {
                 it.reuseAddress = true
                 it.bind(InetSocketAddress(address, port))
             }
-            // A socket of the address's own family: a dual-stack one would take an
-            // IPv4 wildcard for both stacks. Not shared: a port another program holds
-            // for UDP is taken.
-            val family = if (address is Inet6Address) StandardProtocolFamily.INET6 else StandardProtocolFamily.INET
-            DatagramChannel.open(family).use {
-                it.setOption(StandardSocketOptions.SO_REUSEADDR, false)
+            DatagramSocket(null).use {
+                // Not shared: a port another program holds for UDP is taken.
+                it.reuseAddress = false
                 it.bind(InetSocketAddress(address, port))
             }
         }

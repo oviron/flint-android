@@ -134,20 +134,33 @@ String bindAddressOf(Map<String, dynamic>? config) =>
       _ => '*',
     };
 
+final _topLevelBind = RegExp(
+  r'''^bind-address:\s*['"]?([^'"\s#]+)''',
+  multiLine: true,
+);
+
+/// The `bind-address` of a config file the core loads ([yaml], as the app
+/// writes it): `*` unless set.
+String bindAddressOfYaml(String yaml) =>
+    _topLevelBind.firstMatch(yaml)?.group(1) ?? '*';
+
 /// Where the core binds its mixed port, as mihomo's `genAddr` has it:
 /// without the LAN ([lan]) 127.0.0.1 alone; with it, a `bind-address` of
-/// `*` is the wildcard of both stacks (`:port`, dual-stack where the system
-/// has IPv6), and any other is that address alone. One the probe cannot read
-/// is tried as the wildcard. TCP and UDP (SOCKS UDP) on each.
+/// `*` or a wildcard (`0.0.0.0`, `::`, which Go listens on for both stacks
+/// where the system has IPv6) is the wildcard of both stacks, and any other
+/// address is that address alone. One the probe cannot read is tried as the
+/// wildcard. TCP and UDP (SOCKS UDP) on each.
 List<InternetAddress> coreBindAddresses({
   required bool lan,
   String bindAddress = '*',
 }) {
   if (!lan) return [InternetAddress.loopbackIPv4];
-  final explicit = bindAddress == '*'
-      ? null
-      : InternetAddress.tryParse(bindAddress);
-  return explicit == null
+  final explicit = InternetAddress.tryParse(bindAddress);
+  final wildcard =
+      explicit == null ||
+      explicit == InternetAddress.anyIPv4 ||
+      explicit == InternetAddress.anyIPv6;
+  return wildcard
       ? [InternetAddress.anyIPv4, InternetAddress.anyIPv6]
       : [explicit];
 }
