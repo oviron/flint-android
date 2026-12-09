@@ -114,7 +114,7 @@ class LibraryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     private fun handleInstall(call: MethodCall, result: Result) {
         val aarPath = call.argument<String>("aarPath")!!
         val ascPath = call.argument<String>("ascPath")!!
-        val sigPath = call.argument<String>("sigPath")
+        val sigPath = call.argument<String>("sigPath")!!
         val sha = call.argument<String>("sha256")!!
         val label = call.argument<String>("label")!!
         val version = call.argument<String>("version")!!
@@ -132,7 +132,7 @@ class LibraryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                         requiredSo = requiredSo,
                         dirName = "$label-v$version",
                         version = version,
-                        sig = sigPath?.let(::File),
+                        sig = File(sigPath),
                     ),
                 )
                 withContext(Dispatchers.Main) { result.success(dir.absolutePath) }
