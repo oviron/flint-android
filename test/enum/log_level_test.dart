@@ -30,4 +30,20 @@ void main() {
       expect(LogLevel.error.allows(LogLevel.silent), isFalse);
     });
   });
+
+  group('LogLevelExt.cappedBy (file and logcat sinks)', () {
+    test('a sink gets no more than the core level allows', () {
+      expect(LogLevel.info.cappedBy(LogLevel.error), LogLevel.error);
+      expect(LogLevel.debug.cappedBy(LogLevel.warning), LogLevel.warning);
+    });
+
+    test('a sink quieter than the core keeps its own level', () {
+      expect(LogLevel.error.cappedBy(LogLevel.info), LogLevel.error);
+      expect(LogLevel.info.cappedBy(LogLevel.info), LogLevel.info);
+    });
+
+    test('a silent core silences every sink', () {
+      expect(LogLevel.debug.cappedBy(LogLevel.silent), LogLevel.silent);
+    });
+  });
 }
