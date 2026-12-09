@@ -10,7 +10,7 @@ Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`
 - **Editor:** rules, scenarios, lists, nodes, groups, overrides and raw YAML are edited in place, untouched lines stay as they were, undo restores the file exactly, and missing references and group cycles are caught before saving.
 - **Network rules:** a manual choice holds until the network changes, and automation can be resumed from Home and Settings.
 - **Connection check:** «through the VPN» is shown only when the app's own request went through the tunnel, a tunnel that passes nothing is set up again once, and a profile whose default route is REJECT is checked on the selected server instead of being reported as «no internet». Geodata downloads also go through the tunnel.
-- **Profile switches never run without rules:** the tile, a boot start and network rules switch to a profile only once the core accepts its config; a geo database that cannot load refuses the profile by name; a tunnel that cannot start is shown off with the reason; a second tile tap during a start does nothing, and a stop cancels it.
+- **Profile switches never run without rules:** the tile, a boot start and network rules switch to a profile only once the core accepts its config; a geo database that cannot load refuses the profile by name; a tunnel that cannot start is shown off with the reason; a second tile tap during a start does nothing, and a stop cancels it. A config the core refuses is rolled back. Downloadable cores need libmihomo v0.3.17 or newer.
 - **Recovery:** if the core dies while the VPN is on, the tunnel comes back on its own (up to three times in ten minutes); a restore Android blocks in the background leaves a notification that reconnects on tap.
 - **Port-only mode:** a port another program holds is refused before Flint says the port works, from the app and the Quick Settings tile.
 - **Smaller app (−11.6 MB):** the APK carries only the country and site databases; `ASN.mmdb` and `GEOIP.dat` are downloaded when a profile needs them, or imported from a file in Settings → Geo databases.
@@ -25,7 +25,7 @@ Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`
 - **Files provider:** the «Flint» folder in the system file picker opens only files inside the app's own folder.
 - **Privacy:** errors and logs no longer carry profile contents, passwords or subscription URLs, and unquoted YAML tags that would silently empty a value are refused.
 - **Formatting:** sizes and speeds follow the app language, including the notification.
-- **Battery:** no Wi-Fi lock, the CPU sleeps 20 s after the screen goes off, the notification refreshes every 4 s, and background checks run only while the app is open.
+- **Battery:** no Wi-Fi lock, the tunnel's wake lock is released 20 s after the screen goes off instead of 2 minutes, the notification refreshes every 4 s, Home's rechecks run only in the foreground, and the recovery job ends at once while the VPN runs.
 - **Updates for a newer Android:** a downloaded release that needs a newer Android is not handed to the installer; Flint names the Android it needs and stops offering it until a newer release appears.
 - **Core download:** a downloaded core passes its OpenPGP signature check again.
 - **Removed:** the `hosts` DNS mode and the `keep-alive-interval` setting, which the core on Android never read.
