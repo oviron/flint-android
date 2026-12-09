@@ -386,6 +386,46 @@ void main() {
       expect(retriesOwnProbe(core: IpInfo.rejected()), isFalse);
     });
 
+    test('a cancelled check probes no more', () async {
+      const ({OwnProbe? probe, bool? seen}) failed = (probe: null, seen: null);
+      var again = 0;
+      Future<({OwnProbe? probe, bool? seen})> check() async {
+        again++;
+        return failed;
+      }
+
+      // Cancelled before the pause.
+      final before = CancelToken()..cancel();
+      await ownCheckAgain(
+        first: failed,
+        check: check,
+        cancelToken: before,
+        wait: Duration.zero,
+      );
+      expect(again, 0);
+
+      // Cancelled during the pause.
+      final during = CancelToken();
+      final pending = ownCheckAgain(
+        first: failed,
+        check: check,
+        cancelToken: during,
+        wait: const Duration(milliseconds: 20),
+      );
+      during.cancel();
+      expect(await pending, failed);
+      expect(again, 0);
+
+      // Not cancelled: once more.
+      await ownCheckAgain(
+        first: failed,
+        check: check,
+        cancelToken: CancelToken(),
+        wait: Duration.zero,
+      );
+      expect(again, 1);
+    });
+
     group('the core lists open connections only', () {
       // A fake core that drops a connection once it is closed.
       OwnProbe answer({required void Function() close}) => (

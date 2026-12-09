@@ -220,14 +220,14 @@ class Request {
         });
     final first = _ownCheck();
     final coreIp = await core;
-    var own = await first;
     // Right after the tunnel comes up a probe may fail before the phone
     // routes by it: once more, a moment later, before calling it dead.
-    if (retriesOwnProbe(core: coreIp, probe: own.probe)) {
-      await Future<void>.delayed(ownProbeRetryWait);
-      own = await _ownCheck();
-    }
-    final (:probe, :seen) = own;
+    final (:probe, :seen) = await ownCheckAgain(
+      first: await first,
+      core: coreIp,
+      check: _ownCheck,
+      cancelToken: cancelToken,
+    );
     if (cancelToken?.isCancelled ?? false) {
       return (
         result: Result<IpInfo?>.error('cancelled'),
@@ -540,3 +540,22 @@ const ownProbeRetryWait = Duration(milliseconds: 1500);
 /// comes up Android resets the app's first connections.
 bool retriesOwnProbe({IpInfo? core, OwnProbe? probe}) =>
     probe == null && !(core?.isRejected ?? false);
+
+/// [first], or the app's probe once more after [wait] when
+/// [retriesOwnProbe] says so. A check cancelled before or during the pause
+/// (the VPN went off or on meanwhile) sends nothing more.
+Future<({OwnProbe? probe, bool? seen})> ownCheckAgain({
+  required ({OwnProbe? probe, bool? seen}) first,
+  required Future<({OwnProbe? probe, bool? seen})> Function() check,
+  IpInfo? core,
+  CancelToken? cancelToken,
+  Duration wait = ownProbeRetryWait,
+}) async {
+  bool cancelled() => cancelToken?.isCancelled ?? false;
+  if (cancelled() || !retriesOwnProbe(core: core, probe: first.probe)) {
+    return first;
+  }
+  await Future<void>.delayed(wait);
+  if (cancelled()) return first;
+  return check();
+}
