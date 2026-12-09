@@ -87,6 +87,27 @@ void main() {
     });
   });
 
+  group('IskraTextField', () {
+    testWidgets('a type chip leaves the field the rest of the row', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        iskraHost(
+          IskraTextField(
+            label: 'Value',
+            controller: TextEditingController(),
+            typeChip: 'A type with a very long name indeed, longer than any',
+            onTypeChipTap: () {},
+          ),
+        ),
+      );
+      final row = tester.getRect(find.byType(IskraTextField));
+      final field = tester.getRect(find.byType(TextField));
+      expect(field.width, greaterThan(row.width / 2));
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('IskraChip', () {
     testWidgets('the chip and its × take a touch 48 px tall', (tester) async {
       final events = <String>[];
@@ -268,7 +289,9 @@ void main() {
     ) async {
       tester.platformDispatcher.accessibilityFeaturesTestValue =
           const FakeAccessibilityFeatures(accessibleNavigation: true);
-      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
       final context = await pumpHost(tester);
       showUndoSnackBar(context, message: 'Rule deleted', onUndo: () {});
       await tester.pump();

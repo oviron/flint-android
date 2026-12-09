@@ -192,9 +192,11 @@ class _IskraTextFieldState extends State<IskraTextField> {
                     ),
                   ),
                 ),
-                // A long type («Составное · ИЛИ») shortens, not overflows.
+                // A long type shortens at a fixed width, not overflows; the
+                // field keeps the rest of the row.
                 if (widget.typeChip != null)
-                  Flexible(
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 168),
                     child: _TypeChip(
                       label: widget.typeChip!,
                       onTap: widget.onTypeChipTap,
