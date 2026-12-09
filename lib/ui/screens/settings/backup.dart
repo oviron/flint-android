@@ -184,11 +184,7 @@ class _BackupViewState extends ConsumerState<BackupView> {
     final ok = await _run(() async {
       final path = await appController.backup();
       if (path.isEmpty) return false;
-      final saved = await picker.saveFileWithPath(
-        utils.getBackupFileName(),
-        path,
-      );
-      return saved != null;
+      return picker.saveFileWithPath(utils.getBackupFileName(), path);
     }, l.setBackupMake);
     if (ok == true) _done(l.setBackupDone);
   }
@@ -198,10 +194,9 @@ class _BackupViewState extends ConsumerState<BackupView> {
     final l = _l;
     final option = await _askWhat();
     if (option == null) return;
-    final file = await picker.pickerFile(withData: false);
-    final path = file?.path;
-    if (path == null) return;
-    await File(path).safeCopy(await appPath.backupFilePath);
+    final target = await appPath.backupFilePath;
+    final picked = await appController.safeRun(() => picker.pickFileTo(target));
+    if (picked != true) return;
     final passphrase = await _passphraseIfEncrypted();
     if (passphrase == null) return;
     final ok = await _run(() async {

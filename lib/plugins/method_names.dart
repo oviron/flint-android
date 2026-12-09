@@ -1,5 +1,5 @@
 // Shared MethodChannel method-name constants for the Dart→Kotlin bridges.
-// Kotlin side: see ServicePlugin.kt and AppPlugin.kt.
+// Kotlin side: the plugin of the same name under android/app/.../plugins.
 
 abstract final class ServiceMethod {
   static const init = 'init';
@@ -86,4 +86,18 @@ abstract final class AppMethod {
   static const beginConfigApply = 'beginConfigApply';
   static const endConfigApply = 'endConfigApply';
   static const writeStartConfig = 'writeStartConfig';
+}
+
+abstract final class FileMethod {
+  static const open = 'open';
+  static const pickImage = 'pickImage';
+  static const save = 'save';
+}
+
+abstract final class QrMethod {
+  static const start = 'start';
+  static const stop = 'stop';
+  static const setTorch = 'setTorch';
+  static const setWindow = 'setWindow';
+  static const decodeImage = 'decodeImage';
 }

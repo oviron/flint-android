@@ -539,6 +539,16 @@ class AppLocalizations {
     );
   }
 
+  /// `The file is too large to open (over {size})`
+  String fileTooLarge(Object size) {
+    return Intl.message(
+      'The file is too large to open (over $size)',
+      name: 'fileTooLarge',
+      desc: '',
+      args: [size],
+    );
+  }
+
   /// `Torch`
   String get scanTorch {
     return Intl.message('Torch', name: 'scanTorch', desc: '', args: []);
@@ -549,6 +559,16 @@ class AppLocalizations {
     return Intl.message(
       'From the gallery',
       name: 'scanFromGallery',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No access to the camera`
+  String get scanNoCamera {
+    return Intl.message(
+      'No access to the camera',
+      name: 'scanNoCamera',
       desc: '',
       args: [],
     );
@@ -9619,6 +9639,26 @@ class AppLocalizations {
       name: 'setStackMixed',
       desc: '',
       args: [],
+    );
+  }
+
+  /// `mips — mihomo's own light stack, the core's default: TCP and UDP in pure Go, newer than the rest.`
+  String get setStackMips {
+    return Intl.message(
+      'mips — mihomo\'s own light stack, the core\'s default: TCP and UDP in pure Go, newer than the rest.',
+      name: 'setStackMips',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This core is older than mihomo v1.19.31 and has no mips: {stack} runs instead.`
+  String setStackMipsMissing(Object stack) {
+    return Intl.message(
+      'This core is older than mihomo v1.19.31 and has no mips: $stack runs instead.',
+      name: 'setStackMipsMissing',
+      desc: '',
+      args: [stack],
     );
   }
 

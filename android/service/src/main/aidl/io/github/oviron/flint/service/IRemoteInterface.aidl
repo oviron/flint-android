@@ -16,6 +16,7 @@ interface IRemoteInterface {
     void stopService(in IResultInterface result);
     void setEventListener(in IEventInterface event);
     long getRunTime();
+    boolean isTunnelUp();
     void requestStop();
     String getLoadedCore();
 }

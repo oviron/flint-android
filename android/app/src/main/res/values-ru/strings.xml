@@ -10,4 +10,9 @@
     <string name="transfer_message">Передать все профили и настройки в %1$s? Его данные будут заменены.</string>
     <string name="transfer_confirm">Передать</string>
     <string name="transfer_progress">Собираю данные…</string>
+    <string name="recovery_failed_title">VPN не восстановился</string>
+    <string name="recovery_failed_text">Нажмите, чтобы подключиться снова.</string>
+    <string name="file_saved">Сохранено</string>
+    <string name="file_save_failed">Не удалось сохранить файл</string>
+    <string name="file_pick_lost">Flint закрылся, пока выбирался файл. Выберите его ещё раз.</string>
 </resources>

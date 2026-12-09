@@ -9,8 +9,8 @@ import 'package:flint/providers/vpn_reestablish_signal.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/tunnel_phase.dart';
 import 'package:flint/state.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'generated/app.g.dart';
@@ -323,9 +323,12 @@ class NetworkDetection extends _$NetworkDetection
   CancelToken? _cancelToken;
   int _generation = 0;
   Timer? _brokenRecheck;
+  bool _inFront = true;
 
   /// How often a tunnel that passes nothing is checked again, so the state
-  /// clears by itself once traffic goes through.
+  /// clears by itself once traffic goes through. Only while the app is in
+  /// front: in the background nobody reads the answer, and coming back
+  /// checks anyway.
   static const brokenRecheckEvery = Duration(seconds: 12);
 
   @override
@@ -343,12 +346,23 @@ class NetworkDetection extends _$NetworkDetection
     // While the tunnel passes nothing, look again now and then, keeping
     // what is shown until the answer differs.
     listenSelf((_, next) => _followBroken(next));
-    ref.onDispose(() => _brokenRecheck?.cancel());
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    _inFront = lifecycle == null || lifecycle == AppLifecycleState.resumed;
+    final listener = AppLifecycleListener(
+      onStateChange: (next) {
+        _inFront = next == AppLifecycleState.resumed;
+        _followBroken(state);
+      },
+    );
+    ref.onDispose(() {
+      listener.dispose();
+      _brokenRecheck?.cancel();
+    });
     return const NetworkDetectionState(isLoading: true, ipInfo: null);
   }
 
   void _followBroken(NetworkDetectionState now) {
-    if (now.isLoading || now.route != CheckRoute.tunnelBroken) {
+    if (!_inFront || now.isLoading || now.route != CheckRoute.tunnelBroken) {
       _brokenRecheck?.cancel();
       _brokenRecheck = null;
       return;

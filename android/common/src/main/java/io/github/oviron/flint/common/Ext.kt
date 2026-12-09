@@ -99,7 +99,8 @@ val Intent.toPendingIntent: PendingIntent
     )
 
 
-fun Service.startForeground(notification: Notification) {
+// The channel of the service notification, made on first use.
+fun Context.startForegroundChannel(): String {
     val manager = getSystemService(NotificationManager::class.java)
     if (manager?.getNotificationChannel(GlobalState.NOTIFICATION_CHANNEL) == null) {
         manager?.createNotificationChannel(
@@ -110,6 +111,11 @@ fun Service.startForeground(notification: Notification) {
             )
         )
     }
+    return GlobalState.NOTIFICATION_CHANNEL
+}
+
+fun Service.startForeground(notification: Notification) {
+    startForegroundChannel()
     startForegroundCompat(GlobalState.NOTIFICATION_ID, notification)
 }
 

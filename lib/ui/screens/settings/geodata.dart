@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
@@ -98,8 +99,9 @@ class _GeodataViewState extends ConsumerState<GeodataView> {
   Future<void> _import(GeoItem item) async {
     final l = AppLocalizations.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
-    final path = (await picker.pickerFile(withData: false))?.path;
-    if (path == null) return;
+    // Streamed to a local copy: a database is too large to read whole.
+    final path = await appPath.tempFilePath;
+    if (!await picker.pickFileTo(path)) return;
     try {
       await appController.importGeoDatabase(item, path);
       container
@@ -114,6 +116,8 @@ class _GeodataViewState extends ConsumerState<GeodataView> {
         icon: IskraIcons.error,
         tone: IskraTone.danger,
       );
+    } finally {
+      await File(path).safeDelete();
     }
   }
 

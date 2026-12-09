@@ -20,7 +20,6 @@ dependencies:
   dynamic_color: ^1.8.1
   emoji_regex: ^0.0.5
   ffi: ^2.1.4
-  file_picker: ^11.0.2
   flutter:
     sdk: flutter
   flutter_cache_manager: ^3.4.1
@@ -30,11 +29,9 @@ dependencies:
   flutter_riverpod: ^3.0.0
   flutter_svg: ^2.1.0
   freezed_annotation: ^3.1.0
-  image_picker: ^1.2.0
   intl: ^0.20.2
   json_annotation: ^4.9.0
   material_color_utilities: ^0.11.1
-  mobile_scanner: ^7.0.1
   package_info_plus: ^9.0.0
   path: ^1.9.0
   path_provider: ^2.1.5

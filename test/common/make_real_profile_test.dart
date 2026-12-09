@@ -336,6 +336,23 @@ tun:
     });
   });
 
+  test('mips is left out of the config an older core would refuse', () async {
+    final config = await _build({
+      'tun': <String, dynamic>{'stack': 'mips'},
+    }, realPatchConfig: defaultClashConfig.copyWith.tun(stack: TunStack.mips));
+
+    expect((config['tun'] as Map).containsKey('stack'), isFalse);
+  });
+
+  test('another stack is written for the core', () async {
+    final config = await _build(
+      {},
+      realPatchConfig: defaultClashConfig.copyWith.tun(stack: TunStack.gvisor),
+    );
+
+    expect(config['tun']['stack'], 'gvisor');
+  });
+
   group('a mistyped field from a subscription or script', () {
     test('tun that is not a map is replaced', () async {
       final config = await _build({'tun': true});

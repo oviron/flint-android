@@ -2,8 +2,11 @@ package io.github.oviron.flint.service
 
 import android.app.Service
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.IBinder
 import android.os.Process
+import androidx.core.content.getSystemService
 import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.LifecycleSequencer
 import io.github.oviron.flint.common.Logger
@@ -252,6 +255,8 @@ class RemoteService : Service(),
             return State.runTime
         }
 
+        override fun isTunnelUp(): Boolean = tunnelUp()
+
         // Library hot-swap: kill :remote so the next bind reloads the (possibly new) core
         // .so via a fresh onCreate. The caller stops the VpnService first, so no foreground
         // tunnel is orphaned. Killing the process is the only reliable cross-OEM way to drop
@@ -262,6 +267,27 @@ class RemoteService : Service(),
         }
 
         override fun getLoadedCore(): String = LoadedCore.describe(this@RemoteService)
+    }
+
+    // More than the run time: the service that runs it is alive, and for the VPN the
+    // system still has our VPN network (gone on a revoke, a crash of the tunnel or
+    // an establish that did not hold). One binder call to the system, no core call.
+    private fun tunnelUp(): Boolean {
+        if (State.runTime == 0L) return false
+        val service = delegate?.serviceState?.value?.first ?: return false
+        if (service.destroyed) return false
+        return State.options?.enable != true || ownVpnNetworkUp()
+    }
+
+    private fun ownVpnNetworkUp(): Boolean {
+        val connectivity = getSystemService<ConnectivityManager>() ?: return true
+        val uid = Process.myUid()
+        @Suppress("DEPRECATION") // allNetworks: the one call that lists a VPN network not in use by this process.
+        return connectivity.allNetworks.any { network ->
+            connectivity.getNetworkCapabilities(network)?.let {
+                it.hasTransport(NetworkCapabilities.TRANSPORT_VPN) && it.ownerUid == uid
+            } == true
+        }
     }
 
     override fun onBind(intent: Intent?): IBinder {

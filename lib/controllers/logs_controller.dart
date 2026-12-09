@@ -13,7 +13,7 @@ extension LogsControllerExt on AppController {
           .map((l) => '${l.dateTime} [${l.logLevel.name}] ${l.payload}')
           .join('\n'),
     );
-    return await picker.saveFileWithPath(utils.logFile, tempFilePath) != null;
+    return picker.saveFileWithPath(utils.logFile, tempFilePath);
   }
 
   // Saves the core's debug.log, which exists only while logging to a file is
@@ -26,6 +26,6 @@ extension LogsControllerExt on AppController {
     if (!await log.exists() || await log.length() == 0) return null;
     final tempFilePath = await appPath.tempFilePath;
     await log.copy(tempFilePath);
-    return await picker.saveFileWithPath('debug.log', tempFilePath) != null;
+    return picker.saveFileWithPath('debug.log', tempFilePath);
   }
 }
