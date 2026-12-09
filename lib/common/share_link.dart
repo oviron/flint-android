@@ -650,6 +650,11 @@ Map<String, dynamic>? _parseVmess(String text) {
   final port = asInt(json['port']);
   if (server.isEmpty || port == null || port == 0) return null;
   final network = _network('${json['net']}');
+  if (network == 'xhttp') {
+    throw ShareLinkRefusal([
+      ShareLinkProblem('net', 'transport "${json['net']}" is not supported'),
+    ]);
+  }
   final proxy = <String, dynamic>{
     'name': '${json['ps'] ?? ''}',
     'type': 'vmess',

@@ -579,6 +579,8 @@ void main() {
             'type: XHTTP is supported for VLESS only',
         'trojan://pw@a.example:443?type=xhttp':
             'type: XHTTP is supported for VLESS only',
+        'vmess://${_b64(jsonEncode({'add': 'a.example', 'port': 443, 'id': 'u', 'net': 'xhttp'}))}':
+            'net: transport "xhttp" is not supported',
       };
       for (final MapEntry(key: link, value: want) in cases.entries) {
         expect(_refusal(link), contains(want), reason: link);
