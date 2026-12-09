@@ -6,6 +6,21 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../iskra/iskra_host.dart';
 
 void main() {
+  test('the camera is not started again while it starts or runs', () {
+    const idle = MobileScannerState.uninitialized();
+    expect(scannerMayStart(idle), isTrue);
+    expect(scannerMayStart(idle.copyWith(isStarting: true)), isFalse);
+    expect(
+      scannerMayStart(idle.copyWith(isInitialized: true, isRunning: true)),
+      isFalse,
+    );
+    // Stopped after it ran (the app went to the background): again.
+    expect(
+      scannerMayStart(idle.copyWith(isInitialized: true, isRunning: false)),
+      isTrue,
+    );
+  });
+
   test('the torch shows as on when lit or left to the camera', () {
     expect(torchLit(TorchState.on), isTrue);
     expect(torchLit(TorchState.auto), isTrue);

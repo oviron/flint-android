@@ -18,7 +18,10 @@ class ScanScreen extends StatefulWidget {
 }
 
 class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
+  // Started here alone: the scanner's own start on attach came on top of
+  // this one, and a start while one is under way only throws.
   MobileScannerController controller = MobileScannerController(
+    autoStart: false,
     detectionSpeed: DetectionSpeed.noDuplicates,
     formats: const [BarcodeFormat.qrCode],
   );
@@ -31,7 +34,13 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _listenBarcodes();
-    unawaited(controller.start());
+    _start();
+  }
+
+  // Back from Android's camera dialog the first start may still be under
+  // way.
+  void _start() {
+    if (scannerMayStart(controller.value)) unawaited(controller.start());
   }
 
   void _listenBarcodes() {
@@ -76,7 +85,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
       case AppLifecycleState.resumed:
         if (_handled) return;
         _listenBarcodes();
-        unawaited(controller.start());
+        _start();
       case AppLifecycleState.inactive:
         unawaited(_subscription?.cancel());
         _subscription = null;
@@ -170,6 +179,11 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
     super.dispose();
   }
 }
+
+/// Whether the camera may be started: not while a start is under way or it
+/// runs.
+bool scannerMayStart(MobileScannerState state) =>
+    !state.isStarting && !state.isRunning;
 
 class ScannerOverlay extends CustomPainter {
   const ScannerOverlay({required this.scanWindow, this.borderRadius = 12.0});
