@@ -27,7 +27,7 @@ final batteryExemptionProvider = NotifierProvider<BatteryExemption, bool?>(
 class BatteryExemption extends Notifier<bool?> {
   @override
   bool? build() {
-    if (system.isAndroid) unawaited(refresh());
+    unawaited(refresh());
     return null;
   }
 
