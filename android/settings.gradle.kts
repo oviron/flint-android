@@ -29,6 +29,21 @@ pluginManagement {
     }
 }
 
+// An R8 newer than AGP's own, on the classpath AGP loads from: Kotlin 2.4
+// metadata needs R8 9.1.29 or newer, AGP 8.12 bundles 8.12.
+buildscript {
+    val catalog = file("gradle/libs.versions.toml").readText()
+    val r8 = requireNotNull(Regex("""(?m)^r8\s*=\s*"([^"]+)"""").find(catalog)) {
+        "r8 not set in gradle/libs.versions.toml"
+    }.groupValues[1]
+    repositories {
+        google()
+    }
+    dependencies {
+        classpath("com.android.tools:r8:$r8")
+    }
+}
+
 plugins {
     id("dev.flutter.flutter-plugin-loader") version "1.0.0"
     id("com.android.application") apply false
