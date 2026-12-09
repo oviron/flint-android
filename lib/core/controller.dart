@@ -153,7 +153,6 @@ class CoreController {
     _interface.closeAllConnections();
   }
 
-
   void resetConnections() {
     _interface.resetConnections();
   }

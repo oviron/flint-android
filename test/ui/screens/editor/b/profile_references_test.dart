@@ -164,7 +164,7 @@ void main() {
             'B': ['A'],
           }),
         ),
-        ['A', 'B', 'A'],
+        ['A', 'B', '…', 'A'],
       );
       expect(
         _firstCycle(
@@ -209,7 +209,7 @@ void main() {
           {'name': 'B', 'dialer-proxy': second},
         ],
       };
-      expect(_firstCycle(nodes('A')), ['A', 'B', 'A']);
+      expect(_firstCycle(nodes('A')), ['A', 'B', '…', 'A']);
       expect(_firstCycle(nodes('DIRECT')), isNull);
     });
   });
@@ -259,10 +259,10 @@ void main() {
       ],
     };
     expect(allCycles(config), [
-      ['B', 'A', 'B'],
-      ['A', 'B', 'A'],
-      ['D', 'C', 'D'],
-      ['C', 'D', 'C'],
+      ['B', 'A', '…', 'B'],
+      ['A', 'B', '…', 'A'],
+      ['D', 'C', '…', 'D'],
+      ['C', 'D', '…', 'C'],
     ]);
   });
   test('circles that share a group are all seen, link by link', () {
@@ -294,6 +294,30 @@ void main() {
       'C': ['B'],
     });
     expect(mended.difference(added), isEmpty);
+  });
+
+  test('mending one of two circles through a group is no new problem', () {
+    Set<String> problems(Map<String, List<String>> g) => {
+      for (final p in allProfileProblems({
+        'proxy-groups': [
+          for (final MapEntry(:key, :value) in g.entries)
+            {'name': key, 'type': 'select', 'proxies': value},
+        ],
+      }))
+        if (p is Cycle) p.names.join('>'),
+    };
+    final before = problems({
+      'A': ['B'],
+      'B': ['A', 'C'],
+      'C': ['A'],
+    });
+    final mended = problems({
+      'A': ['B'],
+      'B': ['C'],
+      'C': ['A'],
+    });
+    expect(mended.difference(before), isEmpty);
+    expect(mended, isNotEmpty);
   });
 }
 

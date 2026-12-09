@@ -240,11 +240,9 @@ List<List<String>> _linksInCircles(Map<String, List<String>> links) {
     for (final MapEntry(key: from, value: tos) in links.entries)
       for (final to in {...tos})
         if (part[from] != null && part[from] == part[to])
-          from == to
-              ? [from, from]
-              : (links[to] ?? const []).contains(from)
-              ? [from, to, from]
-              : [from, to, '…', from],
+          // Read the same whatever else closes the circle, so a save that
+          // mends one of two circles through it is not taken for a new one.
+          from == to ? [from, from] : [from, to, '…', from],
   ];
 }
 

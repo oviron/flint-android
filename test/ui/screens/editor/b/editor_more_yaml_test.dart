@@ -175,7 +175,7 @@ void main() {
         'a circle of groups',
         'proxies: [qde-xhttp], url',
         'proxies: [qde-xhttp, VPN], url',
-        'ссылаются друг на друга по кругу: VPN → qde → VPN',
+        'ссылаются друг на друга по кругу: VPN → qde → … → VPN',
       ),
       (
         'a rule without a target',

@@ -256,7 +256,7 @@ rules:
     await tester.pumpAndSettle();
     expect(
       find.text(
-        'Ядро не приняло: ссылаются друг на друга по кругу: qde → video → qde',
+        'Ядро не приняло: ссылаются друг на друга по кругу: qde → video → … → qde',
       ),
       findsOneWidget,
     );
