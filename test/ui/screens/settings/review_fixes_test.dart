@@ -5,7 +5,7 @@ import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/library/model.dart';
 import 'package:flint/library/providers.dart';
-import 'package:flint/profile_routing/target_validation.dart';
+import 'package:flint/profile_routing/profile_references.dart';
 import 'package:flint/providers/applied_port_auth.dart';
 import 'package:flint/manager/effects/vpn_reestablish_effect.dart';
 import 'package:flint/manager/network_rules_bridge.dart';
@@ -1054,7 +1054,7 @@ void main() {
 
     test('a renamed group left in rules is found', () {
       expect(
-        unresolvedReferences({
+        missingReferences({
           'proxy-groups': [
             {...group, 'name': 'Main'},
           ],
@@ -1063,7 +1063,7 @@ void main() {
         ['Proxy'],
       );
       expect(
-        unresolvedReferences({
+        missingReferences({
           'proxy-groups': [
             group,
             {
@@ -1077,7 +1077,7 @@ void main() {
         ['gone'],
       );
       expect(
-        unresolvedReferences({
+        missingReferences({
           'proxy-groups': [group],
           'rules': ['MATCH,Proxy'],
         }),
@@ -1591,14 +1591,14 @@ void main() {
 
     test('a rule set the config no longer has is found', () {
       expect(
-        unresolvedReferences({
+        missingReferences({
           'rule-providers': {'ads-v2': <String, dynamic>{}},
           'rules': ['RULE-SET,ads,REJECT', 'MATCH,DIRECT'],
         }),
         ['ads'],
       );
       expect(
-        unresolvedReferences({
+        missingReferences({
           'rule-providers': {'ads': <String, dynamic>{}},
           'rules': ['RULE-SET,ads,REJECT', 'MATCH,DIRECT'],
         }),

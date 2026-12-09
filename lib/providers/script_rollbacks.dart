@@ -11,7 +11,7 @@ import 'dart:io';
 import 'package:flint/common/common.dart';
 import 'package:flint/core/interface.dart';
 import 'package:flint/models/models.dart';
-import 'package:flint/profile_routing/target_validation.dart';
+import 'package:flint/profile_routing/profile_references.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/providers/profile_refusal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -255,7 +255,7 @@ Future<String?> scriptedConfigProblem(
   Map<String, dynamic>? before,
   required Future<String> Function(Map<String, dynamic> config) validate,
 }) async {
-  final missing = unresolvedReferences(built);
+  final missing = missingReferences(built);
   if (missing.isNotEmpty) {
     return appLocalizations.setScriptMissingTargets(missing.join(', '));
   }
