@@ -1144,19 +1144,18 @@ String _writeRulesBlock(RoutingModel m, String yaml) {
   final safety = <ScenarioRule>[];
   final priority = <ScenarioRule>[];
   final policy = <ScenarioRule>[];
-  // A safety rule the file has below a rule that may take its addresses
-  // (an IP rule, a list, a composite) stays below it: a wider route the
-  // person put first (`IP-CIDR,10.1.0.0/16,Proxy` above
-  // `IP-CIDR,10.0.0.0/8,DIRECT`) would otherwise lose its traffic. A new
-  // one, or one already up there, goes up.
-  final stay = safetyLinesBelowAddressRules(ProfileRulesDocument(yaml).rules);
+  // A safety rule the file has keeps its place among the app routes and
+  // the rules that may take its addresses, whatever its target now
+  // ([fileSafetyTiers]); a new one goes up.
+  final placed = fileSafetyTiers(ProfileRulesDocument(yaml).rules);
   for (final r in m.globalRules) {
     final tier = ruleTier(r);
-    final kept =
-        tier == RuleTier.safety &&
-        _rowsToRules(m, [r]).any((l) => stay.contains(l.canonical));
-    (switch (tier) {
-      RuleTier.safety when kept => policy,
+    final kept = tier == RuleTier.safety
+        ? _rowsToRules(m, [
+            r,
+          ]).map((l) => placed[ruleKey(l)]).nonNulls.firstOrNull
+        : null;
+    (switch (kept ?? tier) {
       RuleTier.safety => safety,
       RuleTier.priority => priority,
       RuleTier.policy => policy,
@@ -1176,21 +1175,45 @@ String _writeRulesBlock(RoutingModel m, String yaml) {
   return ProfileRulesDocument(yaml).withRules(next);
 }
 
-/// The safety lines among [lines] (a `rules:` list) that stand below a line
-/// that may take their addresses; they keep their place when the rules are
-/// ordered for app routes.
-Set<String> safetyLinesBelowAddressRules(List<RoutingRule> lines) {
-  final out = <String>{};
-  var passed = false;
+/// A rule line without its target: the same rule sent elsewhere.
+String ruleKey(RoutingRule r) => switch (r) {
+  TypedRule(:final action, :final value) => '${action.value},$value',
+  _ => r.canonical,
+};
+
+/// Where each line of [lines] (a `rules:` list) that is a safety rule, or
+/// becomes one with another target, stands, by [ruleKey]: on top
+/// ([RuleTier.safety]), below a rule that may take its addresses but above
+/// the app routes ([RuleTier.priority]), or below an app route or such a
+/// rule after them ([RuleTier.policy]). A save keeps it there: lifting it
+/// over a wider route or an app's would take their traffic.
+Map<String, RuleTier> fileSafetyTiers(List<RoutingRule> lines) {
+  final out = <String, RuleTier>{};
+  // The rules above it that may take its addresses: rules for one address
+  // in the top block stay above the app routes, any other goes below them.
+  var belowAddress = false;
+  var belowPolicy = false;
   for (final line in lines) {
     if (isMatchRule(line)) break;
-    if (isSafetyLine(line)) {
-      // Compared in one spelling: the file may write `IP-CIDR, 10.0.0.0/8`.
-      if (passed) out.add(line.canonical);
+    if (line is AppToSubRuleRoute || (line is TypedRule && line.isAppRouting)) {
+      belowPolicy = true;
       continue;
     }
-    final row = _modelRow(line, (_) => toVpn) ?? RawScenarioRule(line);
-    if (_mayTakeAddresses(row)) passed = true;
+    // Recorded also for a line that becomes a safety rule with «Мимо VPN».
+    final asBypass = _modelRow(line, (_) => toBypass) ?? RawScenarioRule(line);
+    if (isSafetyRule(asBypass)) {
+      out[ruleKey(line)] = belowPolicy
+          ? RuleTier.policy
+          : belowAddress
+          ? RuleTier.priority
+          : RuleTier.safety;
+    }
+    if (isSafetyLine(line) || !_mayTakeAddresses(asBypass)) continue;
+    if (isAddressLine(line) && !belowPolicy) {
+      belowAddress = true;
+    } else {
+      belowPolicy = true;
+    }
   }
   return out;
 }

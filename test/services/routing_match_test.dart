@@ -243,4 +243,47 @@ void main() {
       lessThan(rules.indexOf('IP-CIDR,10.0.0.0/8,DIRECT,no-resolve')),
     );
   });
+
+  group('a rule sent elsewhere keeps its place among the app routes', () {
+    List<String> retarget(List<String> lines, String value) {
+      final file = [
+        'proxy-groups:',
+        '  - {name: Proxy, type: select, proxies: [DIRECT]}',
+        'tun: {include-package: [org.example]}',
+        'rules:',
+        for (final l in lines) '  - $l',
+        '  - MATCH,Proxy',
+        '',
+      ].join('\n');
+      final m = RoutingModel.fromYaml(file);
+      final rule = m.globalRules.firstWhere(
+        (r) => r is MatchRule && r.value == value,
+      );
+      final next = m.withRuleDestination(null, (rule: rule, nth: 0), toBypass);
+      return serializeRoutingRules(
+        ProfileRulesDocument(next.toYaml(file)).rules,
+      );
+    }
+
+    test('below a blocked app it stays below', () {
+      final rules = retarget([
+        'PROCESS-NAME,org.example,REJECT',
+        'IP-CIDR,203.0.113.7/32,Proxy',
+      ], '203.0.113.7/32');
+      expect(rules.indexOf('PROCESS-NAME,org.example,REJECT'), 0);
+      expect(rules[1], startsWith('IP-CIDR,203.0.113.7/32,DIRECT'));
+    });
+
+    test('above an app route under another address rule it stays above', () {
+      final rules = retarget([
+        'IP-CIDR,198.51.100.1/32,Proxy',
+        'IP-CIDR,203.0.113.7/32,REJECT',
+        'PROCESS-NAME,org.example,REJECT',
+      ], '203.0.113.7/32');
+      expect(
+        rules.indexWhere((r) => r.startsWith('IP-CIDR,203.0.113.7/32,DIRECT')),
+        lessThan(rules.indexOf('PROCESS-NAME,org.example,REJECT')),
+      );
+    });
+  });
 }
