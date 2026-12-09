@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:flint/enum/enum.dart';
 
 // A single mihomo `rules:` entry: [TypedRule] when it parses into typed
@@ -345,11 +346,7 @@ RoutingRule _parse(String line) {
       source: source,
     );
   }
-  // Defensive: any surviving paren means a nested form we do not model.
-  if (core.any((f) => f.contains('(') || f.contains(')'))) {
-    return PassthroughRule(line);
-  }
-
+  // MATCH names only its target, which may hold brackets: `Work (EU)`.
   if (action == RuleAction.MATCH) {
     // The core looks no further than the target.
     if (core.length < 2) return PassthroughRule(line);
@@ -362,6 +359,12 @@ RoutingRule _parse(String line) {
       source: core.length > 2 ? line : source,
     );
   }
+
+  // Defensive: any surviving paren means a nested form we do not model.
+  if (core.any((f) => f.contains('(') || f.contains(')'))) {
+    return PassthroughRule(line);
+  }
+
   if (core.length != 3) return PassthroughRule(line);
   return TypedRule(
     action: action,
@@ -433,10 +436,10 @@ String? _passthroughTarget(String line) {
         RuleAction.DOMAIN_REGEX ||
         RuleAction.PROCESS_NAME_REGEX ||
         RuleAction.PROCESS_PATH_REGEX:
-      return fields.lastWhere((f) => !_flags.contains(f));
+      return _lastNonFlag(fields);
     case null:
       // A type this build does not know; its target comes before any flags.
-      return fields.lastWhere((f) => !_flags.contains(f));
+      return _lastNonFlag(fields);
     default:
       return fields.length < 3 ? null : fields[2];
   }
@@ -550,3 +553,7 @@ final _spaces = RegExp(r'^ +| +$');
 
 // A space beside a comma, a bracket or the end of the line.
 final _spaced = RegExp(r'^ | $|[,(] | [,)]');
+
+// The last field that is not an option; null for a line of options alone.
+String? _lastNonFlag(List<String> fields) =>
+    fields.lastWhereOrNull((f) => !_flags.contains(f));

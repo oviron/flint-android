@@ -1569,16 +1569,16 @@ ScenarioRule _renameDestScenario(ScenarioRule r, String from, String to) {
 // ([exitGroupOf]); 'PROXY' (Part I default) without groups.
 String _detectExit(ProfileRulesDocument doc, Set<String> groupNames) {
   // The first MATCH ends the rules; lines below it are spares (UDP).
-  final match = doc.rules
-      .whereType<TypedRule>()
-      .where((r) => r.action == RuleAction.MATCH)
-      .firstOrNull;
+  // Read as the config builder reads it ([exitGroupOfConfig]).
+  final matchTarget = serializeRoutingRules(
+    doc.rules,
+  ).map(matchTargetOf).nonNulls.firstOrNull;
   return exitGroupOf(
         groups: [
           for (final g in doc.proxyGroups)
             (name: g.name, type: g.type, hidden: g.hidden),
         ],
-        matchTarget: match?.target,
+        matchTarget: matchTarget,
         scenarioTargets: [
           for (final body in doc.subRules.values)
             if (body.length == 1 &&

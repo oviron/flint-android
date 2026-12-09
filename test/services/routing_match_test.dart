@@ -1,4 +1,5 @@
 import 'package:flint/enum/enum.dart';
+import 'package:flint/profile_routing/override_targets.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/services/routing_edits.dart';
@@ -112,6 +113,56 @@ void main() {
     expect(rulePlaceOf(twice, 3), isA<FallbackPlace>());
     expect(
       rulePlaceOf(_file(['MATCH,PROXY', 'DOMAIN,udp.example,DIRECT']), 2),
+      isNull,
+    );
+  });
+
+  test('undoing «everything else» brings back its group and moves no app', () {
+    final file = [
+      'proxy-groups:',
+      '  - {name: PROXY, type: select, proxies: [DIRECT]}',
+      '  - {name: Work, type: select, proxies: [DIRECT]}',
+      'tun: {include-package: [org.example]}',
+      'rules:',
+      '  - PROCESS-NAME,org.example,PROXY',
+      '  - MATCH,Work',
+      '',
+    ].join('\n');
+    final m = RoutingModel.fromYaml(file);
+    final blocked = m.withFallback(toBlock).toYaml(file);
+    final reread = RoutingModel.fromYaml(blocked);
+    final undone = reread.withFallbackOf(m).toYaml(blocked);
+    final rules = serializeRoutingRules(ProfileRulesDocument(undone).rules);
+    expect(rules, contains('PROCESS-NAME,org.example,PROXY'));
+    expect(rules.last, 'MATCH,Work');
+  });
+
+  test('a MATCH to a group with brackets in its name is the exit', () {
+    final file = [
+      'proxy-groups:',
+      '  - {name: PROXY, type: select, proxies: [DIRECT]}',
+      '  - {name: Work (EU), type: select, proxies: [DIRECT]}',
+      'rules:',
+      '  - MATCH,Work (EU)',
+      '  - MATCH,DIRECT',
+      '',
+    ].join('\n');
+    expect(RoutingModel.fromYaml(file).exitGroup, 'Work (EU)');
+    expect(
+      exitGroupOfConfig({
+        'proxy-groups': [
+          {'name': 'PROXY', 'type': 'select'},
+          {'name': 'Work (EU)', 'type': 'select'},
+        ],
+        'rules': ['MATCH,Work (EU)', 'MATCH,DIRECT'],
+      }),
+      'Work (EU)',
+    );
+  });
+
+  test('a line of options alone names no target', () {
+    expect(
+      policyTargetOf(parseRoutingRules(['src,no-resolve']).single),
       isNull,
     );
   });

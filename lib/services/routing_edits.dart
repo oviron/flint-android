@@ -1,3 +1,5 @@
+import 'package:flint/enum/enum.dart';
+import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/services/routing_rule_presets.dart';
 
@@ -277,22 +279,32 @@ extension RoutingEdits on RoutingModel {
 
   // «Everything else» as another model of the profile has it: a destination,
   // a MATCH that names a group, or none at all; for undoing [withFallback].
-  // «Через VPN» comes back to the group it went to: the MATCH names the exit
-  // group (`exitGroupOf`), so taking it away may have moved the exit.
-  RoutingModel withFallbackOf(RoutingModel other) => RoutingModel(
-    exitGroup: other.defaultRoute is ToVpn ? other.exitGroup : exitGroup,
-    lists: lists,
-    scenarios: scenarios,
-    apps: apps,
-    globalRules: globalRules,
-    defaultRoute: other.defaultRoute,
-    terminalRaw: other.terminalRaw,
-    afterMatch: afterMatch,
-    servers: servers,
-    groups: groups,
-    tunnelMode: tunnelMode,
-    degenerateBoth: degenerateBoth,
-  );
+  // «Через VPN» comes back as the very group it went to: taking the MATCH
+  // away may have moved the exit (`exitGroupOf`), and the other rules keep
+  // the groups they name now.
+  RoutingModel withFallbackOf(RoutingModel other) {
+    final moved = other.defaultRoute is ToVpn && other.exitGroup != exitGroup;
+    return RoutingModel(
+      exitGroup: exitGroup,
+      lists: lists,
+      scenarios: scenarios,
+      apps: apps,
+      globalRules: globalRules,
+      defaultRoute: moved ? null : other.defaultRoute,
+      terminalRaw: moved
+          ? TypedRule(
+              action: RuleAction.MATCH,
+              value: '',
+              target: other.exitGroup,
+            )
+          : other.terminalRaw,
+      afterMatch: afterMatch,
+      servers: servers,
+      groups: groups,
+      tunnelMode: tunnelMode,
+      degenerateBoth: degenerateBoth,
+    );
+  }
 
   // Sets what a scenario does with traffic none of its rules matched; null
   // hands it back to the main rules.
