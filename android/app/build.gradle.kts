@@ -148,4 +148,8 @@ dependencies {
     // On-device detached OpenPGP + hybrid Ed25519/ML-DSA-65 verification of downloaded wrapper .aar (LibraryPlugin).
     implementation("org.bouncycastle:bcpg-jdk18on:1.80")
     implementation("org.bouncycastle:bcprov-jdk18on:1.80")
+    // bcpg 1.80's POM leaves out bcutil, whose classes PGPUtil loads: without it the
+    // OpenPGP check throws NoClassDefFoundError.
+    implementation("org.bouncycastle:bcutil-jdk18on:1.80")
+    testImplementation(libs.junit)
 }

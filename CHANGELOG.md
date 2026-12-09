@@ -14,6 +14,7 @@ Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`
 - **Privacy:** error messages and logs no longer carry profile contents, passwords or subscription URLs (links are cut to the host), and unquoted YAML tags that would silently empty a value are refused.
 - **Formatting:** sizes and speeds follow the app language, including the notification.
 - **Removed:** the `hosts` DNS mode.
+- **Core download:** a downloaded core version passes its OpenPGP signature check again; the check failed with a missing BouncyCastle class (`bcutil`, left out of bcpg 1.80's dependencies).
 - **Sniffer:** enable HTTP, TLS and QUIC domain recognition by default for profiles without a sniffer block. Profiles with their own block keep it by default; a screen of its own (Site detection) changes it.
 
 ## v0.2.8 - 2026-12-09
