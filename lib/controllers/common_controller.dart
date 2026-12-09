@@ -57,7 +57,7 @@ extension CommonControllerExt on AppController {
         if (OwnRoute.tunnel) addCheckIp();
       },
     );
-    globalState.startTime = startTime;
+    globalState.serviceReported(startTime);
     updateRunTime();
     if (startTime != null) {
       globalState.tunnelLostToCrash = false;

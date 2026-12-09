@@ -78,6 +78,15 @@ class GlobalState {
   int? listenedPort;
   bool listening = false;
 
+  /// The service's word on its start, null when it is stopped. Stopped, the
+  /// core's listener is down too, wherever the stop came from (Kotlin stops
+  /// it with the service on a revoke or from the tile), so its port is no
+  /// longer ours.
+  void serviceReported(DateTime? start) {
+    startTime = start;
+    if (start == null) listening = false;
+  }
+
   // Delay tests in flight. The groups poll waits for them: a re-sort by delay
   // would move a spinning tile, and a new pick would land before its delays.
   int delayTests = 0;
