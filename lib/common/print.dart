@@ -20,7 +20,11 @@ class CommonPrint {
     if (!appController.isAttach) {
       return;
     }
-    appController.addLog(Log.app(payload).copyWith(logLevel: logLevel));
+    // The Logs screen gets what a person can act on; the app's own
+    // debugging stays in logcat and the core's debug file.
+    if (showsInAppLogs(logLevel)) {
+      appController.addLog(Log.app(text ?? '').copyWith(logLevel: logLevel));
+    }
     // Skip if core not connected; logcat + ring buffer already captured it.
     try {
       if (coreController.isCompleted) {
@@ -35,3 +39,8 @@ class CommonPrint {
 }
 
 final commonPrint = CommonPrint();
+
+/// Whether an app message of [level] goes to the Logs screen: warnings and
+/// errors, not the app's own debugging.
+bool showsInAppLogs(LogLevel level) =>
+    level == LogLevel.warning || level == LogLevel.error;

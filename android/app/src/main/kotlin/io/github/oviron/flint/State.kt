@@ -9,6 +9,8 @@ import android.provider.Settings
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import io.github.oviron.flint.common.GlobalState
+import io.github.oviron.flint.common.RemoteDeathStep
+import io.github.oviron.flint.common.stepAfterRemoteDeath
 import io.github.oviron.flint.common.isPirateIconEnabled
 import io.github.oviron.flint.common.LifecycleSequencer
 import io.github.oviron.flint.common.RecoveryBudget
@@ -156,7 +158,11 @@ object State {
                 if (it) runStateFlow.tryEmit(RunState.STOP)
             }
         }
-        if (lost) recoverTunnel()
+        when (stepAfterRemoteDeath(lost) { recoveryBudget.tryAcquire() }) {
+            RemoteDeathStep.RECOVER -> startRecovery()
+            RemoteDeathStep.PAUSED -> GlobalState.log("Tunnel recovery paused: too many restarts")
+            RemoteDeathStep.NOTHING -> Unit
+        }
     }
 
     // True when a recovery start went out. A stop since the job fired has disarmed it.
@@ -177,6 +183,13 @@ object State {
             GlobalState.log("Tunnel recovery paused: too many restarts")
             return false
         }
+        startRecovery()
+        return true
+    }
+
+    // A start like the person's: it binds the restarted :remote, loads the core and
+    // applies the last profile (Dart's start when Flutter runs, the headless one else).
+    private suspend fun startRecovery() {
         GlobalState.log("Recovering the tunnel")
         val restore = tunnelPhase.restoreStarted()
         GlobalState.launch {
@@ -184,7 +197,6 @@ object State {
             tunnelPhase.restoreTimedOut(restore)
         }
         handleStartServiceAction()
-        return true
     }
 
     // A START left behind by a service that died unseen would reject every later start.

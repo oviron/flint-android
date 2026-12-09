@@ -323,6 +323,14 @@ bool? _matches(
   };
 }
 
+/// Whether [info] is the core's own connection (DNS over HTTPS, a list or
+/// a subscription it fetches): no app's, so a rule for its address would
+/// only cut the core off.
+bool isCoreOwn(TrackerInfo info) =>
+    info.metadata.type.toLowerCase() == 'inner' ||
+    (info.rule.replaceAll('-', '').toUpperCase() == 'INTYPE' &&
+        info.rulePayload.toUpperCase() == 'INNER');
+
 // As the core reads IN-TYPE (rules/common/in_type.go): «/»-separated
 // types, case-insensitive, SOCKS meaning both SOCKS4 and SOCKS5 (a mixed
 // port hands its SOCKS clients to those). INNER is the core's own traffic

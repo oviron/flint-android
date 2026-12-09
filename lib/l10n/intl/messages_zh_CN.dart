@@ -559,6 +559,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "copyLink": MessageLookupByLibrary.simpleMessage("复制链接"),
     "copySuccess": MessageLookupByLibrary.simpleMessage("复制成功"),
     "core": MessageLookupByLibrary.simpleMessage("内核"),
+    "coreServiceDisconnected": MessageLookupByLibrary.simpleMessage("内核进程已停止"),
     "coreStatus": MessageLookupByLibrary.simpleMessage("核心状态"),
     "crashTest": MessageLookupByLibrary.simpleMessage("崩溃测试"),
     "create": MessageLookupByLibrary.simpleMessage("创建"),
@@ -608,6 +609,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "diagCloseAll": MessageLookupByLibrary.simpleMessage("全部关闭"),
     "diagCloseConnection": MessageLookupByLibrary.simpleMessage("关闭连接"),
     "diagConnectionClosed": MessageLookupByLibrary.simpleMessage("连接已关闭"),
+    "diagCoreOwnConnection": MessageLookupByLibrary.simpleMessage(
+      "这是内核自身的连接（DNS、列表、订阅）：为其地址添加规则只会切断内核。",
+    ),
     "diagDnsClear": MessageLookupByLibrary.simpleMessage("清除 DNS 日志"),
     "diagDnsEmptyText": MessageLookupByLibrary.simpleMessage(
       "核心开始解析域名后，查询会显示在这里。",
@@ -1297,6 +1301,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeErrCheckTextPort": m125,
     "homeErrCheckTitle": MessageLookupByLibrary.simpleMessage("服务器无响应"),
     "homeErrLinkTitle": MessageLookupByLibrary.simpleMessage("无法识别链接"),
+    "homeErrNetworkTitle": MessageLookupByLibrary.simpleMessage("订阅未能下载"),
     "homeErrNoReplyText": MessageLookupByLibrary.simpleMessage("内核恢复响应后请重试。"),
     "homeErrNoReplyTitle": MessageLookupByLibrary.simpleMessage(
       "内核未响应 — 配置已保存",
@@ -1378,6 +1383,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeStepInternetProxy": MessageLookupByLibrary.simpleMessage("通过代理上网"),
     "homeStepLink": MessageLookupByLibrary.simpleMessage("已识别链接"),
     "homeStepLinkFailed": MessageLookupByLibrary.simpleMessage("无法识别"),
+    "homeStepLinkNetwork": MessageLookupByLibrary.simpleMessage("未下载"),
     "homeStepNoAnswer": MessageLookupByLibrary.simpleMessage("无响应"),
     "homeStepNoServers": MessageLookupByLibrary.simpleMessage("没有服务器"),
     "homeStepNotApplied": MessageLookupByLibrary.simpleMessage("未应用"),

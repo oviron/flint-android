@@ -2430,5 +2430,9 @@
         "type": "String"
       }
     }
-  }
+  },
+  "homeErrNetworkTitle": "The subscription did not download",
+  "homeStepLinkNetwork": "not downloaded",
+  "diagCoreOwnConnection": "This is the core's own connection (DNS, lists, subscriptions): a rule for its address would only cut the core off.",
+  "coreServiceDisconnected": "The core's process stopped"
 }

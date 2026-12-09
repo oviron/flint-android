@@ -185,10 +185,14 @@ class _CoreContainerState extends ConsumerState<CoreManager>
       return;
     }
     ref.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
-    ref.read(coreFailureProvider.notifier).report(message);
+    final reason = coreFailureText(message);
+    ref.read(coreFailureProvider.notifier).report(reason);
     if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
-      context.showNotifier(message);
+      context.showNotifier(reason);
     }
-    unawaited(coreController.shutdown(false));
+    // At once, before the recovery start the service sends next: that start
+    // must find the core gone and connect the restarted one, not ask the
+    // dead one (and its binding must stay for the new process).
+    coreController.markLost();
   }
 }

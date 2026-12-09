@@ -257,8 +257,9 @@ BlockingUse? listUseIn(String yaml, String id) {
   }
   if (doc is! YamlMap) return null;
   if (doc['rules'] case final YamlList rules) {
+    final parsed = parseRoutingRules([for (final r in rules) '$r']);
     for (var i = 0; i < rules.length; i++) {
-      if (ruleSetsIn('${rules[i]}').contains(id)) return RuleUse(i + 1);
+      if (ruleSetsIn('${rules[i]}').contains(id)) return RuleUse.at(parsed, i);
     }
   }
   if (doc['sub-rules'] case final YamlMap bodies) {

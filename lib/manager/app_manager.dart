@@ -7,6 +7,8 @@ import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/providers/location_permission.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flint/providers/tunnel_phase.dart';
+import 'package:flint/plugins/service.dart';
 import 'package:flint/ui/screens/home/onboarding_controller.dart';
 import 'package:flint/state.dart';
 import 'package:flint/update/providers.dart';
@@ -40,23 +42,13 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
     // The system's battery dialog comes once the first check of a started
     // tunnel is done, not over it.
     ref.listenManual(networkDetectionProvider, (prev, next) {
+      // The first run asks itself, once its own check has passed.
       if (askBatteryNow(
         checkDone: checkSettled(prev, next),
-        started: ref.read(isStartProvider),
+        started:
+            ref.read(isStartProvider) &&
+            ref.read(tunnelPhaseProvider) == TunnelPhase.none,
         onboarding: ref.read(onboardingProvider).active,
-      )) {
-        unawaited(app?.requestBatteryExemption());
-      }
-    });
-    // First run: once its own check has passed; a cancel asks nothing.
-    ref.listenManual(onboardingProvider.select(onboardingChecked), (
-      prev,
-      next,
-    ) {
-      if (askBatteryNow(
-        checkDone: prev == false && next,
-        started: ref.read(isStartProvider),
-        onboarding: false,
       )) {
         unawaited(app?.requestBatteryExemption());
       }
@@ -196,7 +188,3 @@ bool askBatteryNow({
   required bool started,
   required bool onboarding,
 }) => checkDone && started && !onboarding;
-
-/// Whether the first-run check of the internet has passed.
-bool onboardingChecked(OnboardingState s) =>
-    s.steps[OnboardingStep.internet] == OnboardingStepState.ok;

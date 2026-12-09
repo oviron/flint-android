@@ -71,6 +71,11 @@ class CoreLib extends CoreHandlerInterface {
   Completer<dynamic> get completer => _connectedCompleter;
 
   @override
+  void markLost() {
+    if (_connectedCompleter.isCompleted) _connectedCompleter = Completer();
+  }
+
+  @override
   Future<ProxiesData> getProxies() async {
     final raw = await invoke<String>(method: ActionMethod.getProxies);
     // No reply is not an empty profile: a caller deciding about the profile

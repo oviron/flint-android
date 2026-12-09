@@ -414,4 +414,21 @@ rules:
     expect((read.groups.first as SmartGroup).members, ['Home', 'Auto']);
     expect(read.groups.map((g) => g.name), ['VPN', 'Auto']);
   });
+
+  test('a rule is numbered as the rules list shows it, app routes aside', () {
+    const yaml = '''
+proxy-groups:
+  - {name: VPN, type: select, proxies: [DIRECT]}
+  - {name: Work, type: select, proxies: [DIRECT]}
+tun: {include-package: [org.web]}
+rules:
+  - PROCESS-NAME,org.web,VPN
+  - DOMAIN,a.example,Work
+  - MATCH,VPN
+''';
+    final use = blockingUse(RoutingModel.fromYaml(yaml), yaml, 'Work');
+    expect(use, isA<RuleUse>());
+    expect((use! as RuleUse).number, 2);
+    expect((use as RuleUse).shown, 1);
+  });
 }

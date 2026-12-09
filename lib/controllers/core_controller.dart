@@ -20,10 +20,10 @@ extension CoreControllerExt on AppController {
     final String message = result[0];
     if (message.isNotEmpty) {
       _ref.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
-      _ref.read(coreFailureProvider.notifier).report(message);
+      _ref.read(coreFailureProvider.notifier).report(coreFailureText(message));
       final ctx = globalState.navigatorKey.currentContext;
       if (ctx?.mounted == true) {
-        ctx!.showNotifier(message);
+        ctx!.showNotifier(coreFailureText(message));
       }
       return;
     }
@@ -38,8 +38,14 @@ extension CoreControllerExt on AppController {
 
   // Runs in the status queue, so a dashboard restart and a resume start cannot
   // both connect the core: CoreLib.preload completes its completer only once.
+  /// Restarts the core; the tunnel comes back up when [start] says so or
+  /// it was on when the core went down ([GlobalState.tunnelWanted]).
   Future<void> restartCore([bool start = false]) => _startup.after(
-    () => globalState.statusQueue.run(() => _restartCore(start)),
+    () => globalState.statusQueue.run(
+      () => _restartCore(
+        restartStartsTunnel(asked: start, wanted: globalState.tunnelWanted),
+      ),
+    ),
   );
 
   Future<void> _restartCore(bool start) async {

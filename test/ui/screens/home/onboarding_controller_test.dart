@@ -60,6 +60,11 @@ class _FakePort implements OnboardingPort {
     return Profile.normal(label: name);
   }
 
+  int batteryAsks = 0;
+
+  @override
+  void askBatteryExemption() => batteryAsks++;
+
   bool activateKept = false;
   bool activateNoServers = false;
   int activations = 0;
@@ -188,6 +193,30 @@ void main() {
       expect(port.tunnel.starts, 0);
     },
   );
+
+  test('a clean first run asks for the battery exemption once it is '
+      'connected and checked', () async {
+    port.verdicts.add(true);
+    await flow().submit(_link);
+    expect(state().active, isFalse);
+    expect(port.batteryAsks, 1);
+  });
+
+  test('a check that fails or is cancelled asks nothing', () async {
+    port.verdicts.add(false);
+    await flow().submit(_link);
+    expect(state().error, OnboardingError.check);
+    await flow().cancel();
+    expect(port.batteryAsks, 0);
+  });
+
+  test('a subscription that did not download is a network failure', () async {
+    port.importError = const ProfileImportError('Network error', network: true);
+    await flow().submit(_link);
+    expect(state().error, OnboardingError.network);
+    expect(state().reason, 'Network error');
+    expect(port.tunnel.starts, 0);
+  });
 
   test('the link step runs until the profile is applied', () async {
     final applied = Completer<String?>();

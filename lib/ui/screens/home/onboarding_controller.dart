@@ -8,6 +8,7 @@ import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/ingest/normalize.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/plugins/app.dart';
 import 'package:flint/providers/profile_refusal.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/quickstart_verification.dart';
@@ -23,6 +24,9 @@ enum OnboardingStepState { waiting, running, ok, failed }
 enum OnboardingError {
   /// Nothing in the text imports → «Изменить».
   link,
+
+  /// The subscription did not download → «Изменить» or try again later.
+  network,
 
   /// Android did not let the VPN start → «Разрешить».
   permission,
@@ -127,6 +131,10 @@ abstract class OnboardingPort {
 
   /// Probes through the tunnel; true when a page loaded.
   Future<bool> verify();
+
+  /// Asks Android, once, to let Flint run in the background: after the
+  /// consent to the VPN and a check through it, so it covers neither.
+  void askBatteryExemption();
 }
 
 final onboardingPortProvider = Provider<OnboardingPort>(_AppOnboardingPort.new);
@@ -193,6 +201,9 @@ class _AppOnboardingPort implements OnboardingPort {
         .run();
     return verdict == QuickStartVerifyStatus.verified;
   }
+
+  @override
+  void askBatteryExemption() => unawaited(app?.requestBatteryExemption());
 }
 
 /// How an imported profile's apply ended: [failure] null when the core
@@ -302,7 +313,7 @@ class Onboarding extends Notifier<OnboardingState> {
       if (run != _run) return;
       state = state.copyWith(
         steps: {OnboardingStep.link: OnboardingStepState.failed},
-        error: OnboardingError.link,
+        error: e.network ? OnboardingError.network : OnboardingError.link,
         reason: e.reason,
       );
       return;
@@ -382,6 +393,7 @@ class Onboarding extends Notifier<OnboardingState> {
     // Done: Home takes over and shows «Подключено»; the tunnel is now
     // simply the running one.
     _ownsStart = false;
+    _port.askBatteryExemption();
     state = const OnboardingState();
   }
 

@@ -651,6 +651,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "copyLink": MessageLookupByLibrary.simpleMessage("Копировать ссылку"),
     "copySuccess": MessageLookupByLibrary.simpleMessage("Копирование успешно"),
     "core": MessageLookupByLibrary.simpleMessage("Ядро"),
+    "coreServiceDisconnected": MessageLookupByLibrary.simpleMessage(
+      "Процесс ядра остановился",
+    ),
     "coreStatus": MessageLookupByLibrary.simpleMessage("Основной статус"),
     "crashTest": MessageLookupByLibrary.simpleMessage("Тест на сбои"),
     "create": MessageLookupByLibrary.simpleMessage("Создать"),
@@ -709,6 +712,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "diagConnectionClosed": MessageLookupByLibrary.simpleMessage(
       "Соединение закрыто",
+    ),
+    "diagCoreOwnConnection": MessageLookupByLibrary.simpleMessage(
+      "Это соединение самого ядра (DNS, списки, подписки): правило для его адреса только отрежет ядро.",
     ),
     "diagDnsClear": MessageLookupByLibrary.simpleMessage("Очистить журнал DNS"),
     "diagDnsEmptyText": MessageLookupByLibrary.simpleMessage(
@@ -1679,6 +1685,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeErrLinkTitle": MessageLookupByLibrary.simpleMessage(
       "Ссылка не распознана",
     ),
+    "homeErrNetworkTitle": MessageLookupByLibrary.simpleMessage(
+      "Подписка не загрузилась",
+    ),
     "homeErrNoReplyText": MessageLookupByLibrary.simpleMessage(
       "Повторите, когда ядро снова ответит.",
     ),
@@ -1812,6 +1821,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "homeStepLink": MessageLookupByLibrary.simpleMessage("Ссылка распознана"),
     "homeStepLinkFailed": MessageLookupByLibrary.simpleMessage("не распознана"),
+    "homeStepLinkNetwork": MessageLookupByLibrary.simpleMessage(
+      "не загрузилась",
+    ),
     "homeStepNoAnswer": MessageLookupByLibrary.simpleMessage("нет ответа"),
     "homeStepNoServers": MessageLookupByLibrary.simpleMessage("нет серверов"),
     "homeStepNotApplied": MessageLookupByLibrary.simpleMessage("не применён"),

@@ -197,11 +197,10 @@ void _placeApps(List<RoutingRule> rules, List<RoutingRule> apps) {
   final live = match == -1 ? rules : rules.sublist(0, match);
   // A safety line below a rule that may take its addresses, or below an app
   // route, keeps its place.
-  final tiers = fileSafetyTiers(live);
-  final keys = ruleKeys(live);
+  final tiers = tiersInFile(live, live);
   final lifted = {
     for (final (i, r) in live.indexed)
-      if (isSafetyLine(r) && tiers[keys[i]] == RuleTier.safety) i,
+      if (isSafetyLine(r) && tiers[i] == RuleTier.safety) i,
   };
   final safety = [
     for (final (i, r) in live.indexed)

@@ -158,7 +158,7 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
           ScenarioUse(:final scenario) => l10n.edBListRenameBlockedScenario(
             scenario,
           ),
-          RuleUse(:final number) => l10n.edBListRenameBlockedRule(number),
+          RuleUse(:final shown) => l10n.edBListRenameBlockedRule(shown),
           _ => l10n.routingDeleteInUse,
         };
       }
@@ -239,7 +239,7 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
         context,
         switch (use) {
           ScenarioUse(:final scenario) => l10n.edBListUsedByScenario(scenario),
-          RuleUse(:final number) => l10n.edBListUsedByRule(number),
+          RuleUse(:final shown) => l10n.edBListUsedByRule(shown),
           SectionUse(:final section) => l10n.edBBlockedSection(
             sectionLabel(section),
           ),
@@ -308,7 +308,7 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
       // The same reading as the delete check: rules the model keeps raw
       // (spacing, composites) and DNS or sniffer settings count too.
       return switch (listUseIn(_yaml, id)) {
-        RuleUse(:final number) => l10n.edBUsedInRule(number),
+        RuleUse(:final shown) => l10n.edBUsedInRule(shown),
         ScenarioUse(:final scenario) => l10n.edBDestScenario(scenario),
         SectionUse(:final section) => sectionLabel(section),
         _ => l10n.edBNotUsed,

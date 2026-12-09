@@ -13879,6 +13879,46 @@ class AppLocalizations {
       args: [name, groups],
     );
   }
+
+  /// `The subscription did not download`
+  String get homeErrNetworkTitle {
+    return Intl.message(
+      'The subscription did not download',
+      name: 'homeErrNetworkTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `not downloaded`
+  String get homeStepLinkNetwork {
+    return Intl.message(
+      'not downloaded',
+      name: 'homeStepLinkNetwork',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This is the core's own connection (DNS, lists, subscriptions): a rule for its address would only cut the core off.`
+  String get diagCoreOwnConnection {
+    return Intl.message(
+      'This is the core\'s own connection (DNS, lists, subscriptions): a rule for its address would only cut the core off.',
+      name: 'diagCoreOwnConnection',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The core's process stopped`
+  String get coreServiceDisconnected {
+    return Intl.message(
+      'The core\'s process stopped',
+      name: 'coreServiceDisconnected',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

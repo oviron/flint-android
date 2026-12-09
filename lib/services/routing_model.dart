@@ -1147,14 +1147,13 @@ String _writeRulesBlock(RoutingModel m, String yaml) {
   // A safety rule the file has keeps its place among the app routes and
   // the rules that may take its addresses, whatever its target now
   // ([fileSafetyTiers]); a new one goes up.
-  final placed = fileSafetyTiers(ProfileRulesDocument(yaml).rules);
-  final keys = ruleKeys([
+  final placed = tiersInFile(ProfileRulesDocument(yaml).rules, [
     for (final r in m.globalRules)
       _rowsToRules(m, [r]).firstOrNull ?? const PassthroughRule(''),
   ]);
   for (final (i, r) in m.globalRules.indexed) {
     final tier = ruleTier(r);
-    final kept = tier == RuleTier.safety ? placed[keys[i]] : null;
+    final kept = tier == RuleTier.safety ? placed[i] : null;
     (switch (kept ?? tier) {
       RuleTier.safety => safety,
       RuleTier.priority => priority,
@@ -1186,34 +1185,22 @@ String ruleKey(RoutingRule r) => switch (r) {
   _ => r.canonical,
 };
 
-/// [ruleKey] of each of [lines], with how many lines before it share it:
-/// two rules for one address stay two.
-List<String> ruleKeys(Iterable<RoutingRule> lines) {
-  final seen = <String, int>{};
-  return [
-    for (final line in lines)
-      () {
-        final key = ruleKey(line);
-        final n = seen[key] = (seen[key] ?? -1) + 1;
-        return '$key#$n';
-      }(),
-  ];
-}
-
-/// Where each line of [lines] (a `rules:` list) that is a safety rule, or
-/// becomes one with another target, stands, by [ruleKey]: on top
-/// ([RuleTier.safety]), below a rule that may take its addresses but above
-/// the app routes ([RuleTier.priority]), or below an app route or such a
-/// rule after them ([RuleTier.policy]). A save keeps it there: lifting it
-/// over a wider route or an app's would take their traffic.
-Map<String, RuleTier> fileSafetyTiers(List<RoutingRule> lines) {
-  final out = <String, RuleTier>{};
+/// Where each of [lines] that is a safety rule, or becomes one with another
+/// target, stands in [file] (a `rules:` list): on top ([RuleTier.safety]),
+/// below a rule that may take its addresses but above the app routes
+/// ([RuleTier.priority]), or below an app route or such a rule after them
+/// ([RuleTier.policy]); null for a line the file does not have. A save keeps
+/// it there: lifting it over a wider route or an app's would take their
+/// traffic. A line is found by its whole text first, so a deletion moves no
+/// other line into its place; only one sent elsewhere is found without its
+/// target ([ruleKey]).
+List<RuleTier?> tiersInFile(List<RoutingRule> file, List<RoutingRule> lines) {
+  final entries = <({String whole, String loose, RuleTier tier})>[];
   // The rules above it that may take its addresses: rules for one address
   // in the top block stay above the app routes, any other goes below them.
   var belowAddress = false;
   var belowPolicy = false;
-  final keys = ruleKeys(lines);
-  for (final (i, line) in lines.indexed) {
+  for (final line in file) {
     if (isMatchRule(line)) break;
     if (line is AppToSubRuleRoute || (line is TypedRule && line.isAppRouting)) {
       belowPolicy = true;
@@ -1222,11 +1209,15 @@ Map<String, RuleTier> fileSafetyTiers(List<RoutingRule> lines) {
     // Recorded also for a line that becomes a safety rule with «Мимо VPN».
     final asBypass = _modelRow(line, (_) => toBypass) ?? RawScenarioRule(line);
     if (isSafetyRule(asBypass)) {
-      out[keys[i]] = belowPolicy
-          ? RuleTier.policy
-          : belowAddress
-          ? RuleTier.priority
-          : RuleTier.safety;
+      entries.add((
+        whole: line.canonical,
+        loose: ruleKey(line),
+        tier: belowPolicy
+            ? RuleTier.policy
+            : belowAddress
+            ? RuleTier.priority
+            : RuleTier.safety,
+      ));
     }
     if (isSafetyLine(line) || !_mayTakeAddresses(asBypass)) continue;
     if (isAddressLine(line) && !belowPolicy) {
@@ -1234,6 +1225,26 @@ Map<String, RuleTier> fileSafetyTiers(List<RoutingRule> lines) {
     } else {
       belowPolicy = true;
     }
+  }
+  final used = List.filled(entries.length, false);
+  final out = List<RuleTier?>.filled(lines.length, null);
+  RuleTier? take(
+    bool Function(({String whole, String loose, RuleTier tier})) ok,
+  ) {
+    for (final (j, e) in entries.indexed) {
+      if (!used[j] && ok(e)) {
+        used[j] = true;
+        return e.tier;
+      }
+    }
+    return null;
+  }
+
+  for (final (i, line) in lines.indexed) {
+    out[i] = take((e) => e.whole == line.canonical);
+  }
+  for (final (i, line) in lines.indexed) {
+    out[i] ??= take((e) => e.loose == ruleKey(line));
   }
   return out;
 }

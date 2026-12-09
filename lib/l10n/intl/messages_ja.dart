@@ -584,6 +584,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "copyLink": MessageLookupByLibrary.simpleMessage("リンクをコピー"),
     "copySuccess": MessageLookupByLibrary.simpleMessage("コピー成功"),
     "core": MessageLookupByLibrary.simpleMessage("コア"),
+    "coreServiceDisconnected": MessageLookupByLibrary.simpleMessage(
+      "コアのプロセスが停止しました",
+    ),
     "coreStatus": MessageLookupByLibrary.simpleMessage("コアステータス"),
     "crashTest": MessageLookupByLibrary.simpleMessage("クラッシュテスト"),
     "create": MessageLookupByLibrary.simpleMessage("作成"),
@@ -637,6 +640,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "diagCloseAll": MessageLookupByLibrary.simpleMessage("すべて閉じる"),
     "diagCloseConnection": MessageLookupByLibrary.simpleMessage("接続を閉じる"),
     "diagConnectionClosed": MessageLookupByLibrary.simpleMessage("接続を閉じました"),
+    "diagCoreOwnConnection": MessageLookupByLibrary.simpleMessage(
+      "これはコア自身の接続です(DNS、リスト、サブスクリプション)。このアドレスのルールはコアを遮断するだけです。",
+    ),
     "diagDnsClear": MessageLookupByLibrary.simpleMessage("DNS ログを消去"),
     "diagDnsEmptyText": MessageLookupByLibrary.simpleMessage(
       "コアが名前を解決するとクエリが表示されます。",
@@ -1426,6 +1432,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeErrCheckTextPort": m125,
     "homeErrCheckTitle": MessageLookupByLibrary.simpleMessage("サーバーが応答しません"),
     "homeErrLinkTitle": MessageLookupByLibrary.simpleMessage("リンクを認識できません"),
+    "homeErrNetworkTitle": MessageLookupByLibrary.simpleMessage(
+      "サブスクリプションを取得できません",
+    ),
     "homeErrNoReplyText": MessageLookupByLibrary.simpleMessage(
       "コアが再び応答したら再試行してください。",
     ),
@@ -1519,6 +1528,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "homeStepLink": MessageLookupByLibrary.simpleMessage("リンクを認識"),
     "homeStepLinkFailed": MessageLookupByLibrary.simpleMessage("認識できません"),
+    "homeStepLinkNetwork": MessageLookupByLibrary.simpleMessage("取得できません"),
     "homeStepNoAnswer": MessageLookupByLibrary.simpleMessage("応答なし"),
     "homeStepNoServers": MessageLookupByLibrary.simpleMessage("サーバーなし"),
     "homeStepNotApplied": MessageLookupByLibrary.simpleMessage("未適用"),

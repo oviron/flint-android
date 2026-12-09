@@ -646,6 +646,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "copyLink": MessageLookupByLibrary.simpleMessage("Copy link"),
     "copySuccess": MessageLookupByLibrary.simpleMessage("Copy success"),
     "core": MessageLookupByLibrary.simpleMessage("Core"),
+    "coreServiceDisconnected": MessageLookupByLibrary.simpleMessage(
+      "The core\'s process stopped",
+    ),
     "coreStatus": MessageLookupByLibrary.simpleMessage("Core status"),
     "crashTest": MessageLookupByLibrary.simpleMessage("Crash test"),
     "create": MessageLookupByLibrary.simpleMessage("Create"),
@@ -704,6 +707,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "diagConnectionClosed": MessageLookupByLibrary.simpleMessage(
       "Connection closed",
+    ),
+    "diagCoreOwnConnection": MessageLookupByLibrary.simpleMessage(
+      "This is the core\'s own connection (DNS, lists, subscriptions): a rule for its address would only cut the core off.",
     ),
     "diagDnsClear": MessageLookupByLibrary.simpleMessage("Clear the DNS log"),
     "diagDnsEmptyText": MessageLookupByLibrary.simpleMessage(
@@ -1632,6 +1638,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeErrLinkTitle": MessageLookupByLibrary.simpleMessage(
       "The link isn\'t recognised",
     ),
+    "homeErrNetworkTitle": MessageLookupByLibrary.simpleMessage(
+      "The subscription did not download",
+    ),
     "homeErrNoReplyText": MessageLookupByLibrary.simpleMessage(
       "Retry once the core answers again.",
     ),
@@ -1758,6 +1767,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeStepLink": MessageLookupByLibrary.simpleMessage("Link recognised"),
     "homeStepLinkFailed": MessageLookupByLibrary.simpleMessage(
       "not recognised",
+    ),
+    "homeStepLinkNetwork": MessageLookupByLibrary.simpleMessage(
+      "not downloaded",
     ),
     "homeStepNoAnswer": MessageLookupByLibrary.simpleMessage("no answer"),
     "homeStepNoServers": MessageLookupByLibrary.simpleMessage("no servers"),

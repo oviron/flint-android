@@ -36,6 +36,7 @@ extension SetupControllerExt on AppController {
   }
 
   Future<void> _updateStatus(bool isStart, {bool isInit = false}) async {
+    globalState.tunnelWanted = isStart;
     if (isStart) {
       await coreController.pendingTrafficReset;
       if (!isInit) {
