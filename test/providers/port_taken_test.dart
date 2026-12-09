@@ -16,6 +16,17 @@ void main() {
     expect(await portFree(free), isTrue);
   });
 
+  test('a port another program holds for UDP is not free', () async {
+    final held = await RawDatagramSocket.bind(
+      InternetAddress.loopbackIPv4,
+      0,
+      reuseAddress: false,
+    );
+    addTearDown(held.close);
+    expect(await portFree(held.port), isFalse);
+    expect(await portUsable(held.port, tries: 1, wait: Duration.zero), isFalse);
+  });
+
   test(
     'held for the LAN only, it is not free for a port the LAN uses',
     () async {

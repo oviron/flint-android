@@ -1,6 +1,7 @@
 package io.github.oviron.flint.common
 
 import kotlinx.coroutines.delay
+import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
@@ -14,12 +15,20 @@ object LocalPort {
     private val loopback = InetAddress.getByName("127.0.0.1")
     private val any = InetAddress.getByName("0.0.0.0")
 
-    /** Free on the loopback and, when the LAN may use it ([lan]), on every address too. */
+    /**
+     * Free on the loopback and, when the LAN may use it ([lan]), on every address too;
+     * for TCP and UDP both, as the core's mixed port takes SOCKS UDP on it too.
+     */
     fun free(port: Int, lan: Boolean): Boolean = listOfNotNull(loopback, any.takeIf { lan }).all { address ->
         runCatching {
             ServerSocket().use {
                 // As the core binds: a port left in TIME_WAIT is free, one listened on is not.
                 it.reuseAddress = true
+                it.bind(InetSocketAddress(address, port))
+            }
+            DatagramSocket(null).use {
+                // Not shared: a port another program holds for UDP is taken.
+                it.reuseAddress = false
                 it.bind(InetSocketAddress(address, port))
             }
         }.isSuccess

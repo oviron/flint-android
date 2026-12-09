@@ -112,7 +112,8 @@ Future<void> _record(Set<int> ports) async {
 }
 
 /// Whether [port] is free to listen on: on the loopback, and on every
-/// address too when the LAN may use it ([lan]). The core reports a port it
+/// address too when the LAN may use it ([lan]); for TCP and UDP both, as the
+/// core's mixed port takes SOCKS UDP on it too. The core reports a port it
 /// could not take only in its log, and runs on all the same.
 Future<bool> portFree(int port, {bool lan = false}) async {
   for (final address in [
@@ -120,8 +121,15 @@ Future<bool> portFree(int port, {bool lan = false}) async {
     if (lan) InternetAddress.anyIPv4,
   ]) {
     try {
-      final socket = await ServerSocket.bind(address, port);
-      await socket.close();
+      final tcp = await ServerSocket.bind(address, port);
+      await tcp.close();
+      // Not shared: a port another program holds for UDP is taken.
+      final udp = await RawDatagramSocket.bind(
+        address,
+        port,
+        reuseAddress: false,
+      );
+      udp.close();
     } on SocketException {
       return false;
     }

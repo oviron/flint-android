@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
@@ -23,6 +24,13 @@ class LocalPortTest {
         ServerSocket().use { held ->
             held.bind(InetSocketAddress(InetAddress.getByName("0.0.0.0"), 0))
             assertFalse(LocalPort.free(held.localPort, lan = true))
+        }
+    }
+
+    @Test
+    fun `a port another program holds for UDP is not free`() {
+        DatagramSocket(InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0)).use { held ->
+            assertFalse(LocalPort.free(held.localPort, lan = false))
         }
     }
 
