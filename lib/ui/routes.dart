@@ -1,11 +1,5 @@
-import 'dart:async';
-
 import 'package:flint/common/common.dart';
-import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
-import 'package:flint/models/models.dart';
-import 'package:flint/pages/editor.dart';
-import 'package:flint/providers/database.dart';
 import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/services/rule_place.dart';
@@ -14,6 +8,12 @@ import 'package:flint/ui/screens/diag/diagnostics_view.dart';
 import 'package:flint/ui/screens/editor/a/apps_page.dart';
 import 'package:flint/ui/screens/editor/a/editor_page.dart';
 import 'package:flint/ui/screens/editor/a/rules_page.dart';
+import 'package:flint/ui/screens/editor/b/editor_more_screen.dart';
+import 'package:flint/ui/screens/editor/b/groups_screen.dart';
+import 'package:flint/ui/screens/editor/b/list_form_screen.dart';
+import 'package:flint/ui/screens/editor/b/nodes_screen.dart';
+import 'package:flint/ui/screens/editor/b/override_screen.dart';
+import 'package:flint/ui/screens/editor/b/yaml_screen.dart';
 import 'package:flint/ui/screens/home/add_sheet.dart';
 import 'package:flint/ui/screens/home/profiles_sheet.dart';
 import 'package:flint/ui/screens/settings/core_version.dart';
@@ -21,9 +21,6 @@ import 'package:flint/ui/screens/settings/logging.dart';
 import 'package:flint/ui/screens/settings/net_rules.dart';
 import 'package:flint/ui/screens/settings/scripts.dart';
 import 'package:flint/ui/screens/settings/work_mode.dart';
-import 'package:flint/views/profiles/edit.dart';
-import 'package:flint/views/profiles/overwrite.dart';
-import 'package:flint/views/profiles/routing_constructor.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -126,50 +123,33 @@ abstract final class IskraRoutes {
     });
   }
 
-  /// Owned by group 4.
+  /// The profile's nodes («Узлы»).
   static Future<void> openNodes(BuildContext context, int profileId) =>
-      BaseNavigator.push(context, RoutingProxiesView(profileId: profileId));
+      BaseNavigator.push(context, NodesScreen(profileId: profileId));
 
-  /// Owned by group 4.
+  /// The profile's groups.
   static Future<void> openGroups(BuildContext context, int profileId) =>
-      BaseNavigator.push(context, RoutingGroupsView(profileId: profileId));
+      BaseNavigator.push(context, GroupsScreen(profileId: profileId));
 
-  /// Owned by group 4.
+  /// «Дополнительно» of the profile editor: override, YAML, export, delete.
   static Future<void> openEditorMore(BuildContext context, int profileId) =>
-      BaseNavigator.push(context, ProfileMoreView(profileId: profileId));
+      BaseNavigator.push(context, EditorMoreScreen(profileId: profileId));
 
-  /// Owned by group 4.
+  /// The profile's override (standard rules or a script).
   static Future<void> openOverride(BuildContext context, int profileId) =>
-      BaseNavigator.push(context, OverwriteView(profileId: profileId));
+      BaseNavigator.push(context, OverrideScreen(profileId: profileId));
 
-  /// A new list when [listId] is null, otherwise that list. Owned by group 4.
+  /// The form of list [listId], or of a new list when it is null.
   static Future<void> openListForm(
     BuildContext context,
     int profileId, {
     String? listId,
-  }) => showRoutingListForm(context, profileId, listId: listId);
+  }) => BaseNavigator.push(
+    context,
+    ListFormScreen(profileId: profileId, listId: listId),
+  );
 
-  /// Owned by group 4.
-  static Future<void> openProfileYaml(
-    BuildContext context,
-    int profileId,
-  ) async {
-    final profile = _profile(context, profileId);
-    if (profile == null) return;
-    final config = await appController.getProfileWithId(profile.id);
-    final content = await encodeYamlTask(config);
-    if (!context.mounted) return;
-    unawaited(
-      BaseNavigator.push<String>(
-        context,
-        EditorPage(title: profile.realLabel, content: content),
-      ),
-    );
-  }
-
-  static Profile? _profile(BuildContext context, int profileId) =>
-      ProviderScope.containerOf(
-        context,
-        listen: false,
-      ).read(profilesProvider).getProfile(profileId);
+  /// The profile file as YAML, to view and edit.
+  static Future<void> openProfileYaml(BuildContext context, int profileId) =>
+      BaseNavigator.push(context, ProfileYamlScreen(profileId: profileId));
 }

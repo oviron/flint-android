@@ -269,6 +269,12 @@ RuleAction? _actionOf(String value) {
   return null;
 }
 
+const _regexActions = {
+  RuleAction.DOMAIN_REGEX,
+  RuleAction.PROCESS_NAME_REGEX,
+  RuleAction.PROCESS_PATH_REGEX,
+};
+
 RoutingRule _parse(String line) {
   final fields = _splitTopLevel(line);
 
@@ -302,6 +308,19 @@ RoutingRule _parse(String line) {
   }
   if (action == null || _logical.contains(action)) {
     return PassthroughRule(line);
+  }
+  // As the core reads them: a regex may hold commas (`{1,3}`) and parens,
+  // the target is the last field and the regex is everything between.
+  if (_regexActions.contains(action)) {
+    // Its fields are trimmed as every other rule's are.
+    final parts = [for (final p in line.split(',')) _trim(p)];
+    if (parts.length < 3) return PassthroughRule(line);
+    return TypedRule(
+      action: action,
+      value: parts.sublist(1, parts.length - 1).join(','),
+      target: parts.last,
+      source: source,
+    );
   }
   // Defensive: any surviving paren means a nested form we do not model.
   if (core.any((f) => f.contains('(') || f.contains(')'))) {

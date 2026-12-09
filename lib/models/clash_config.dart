@@ -426,10 +426,18 @@ abstract class ParsedRule with _$ParsedRule {
   }) = _ParsedRule;
 
   factory ParsedRule.parseString(String value) {
-    final splits = value.split(',');
-    final shortSplits = splits
-        .where((item) => !item.contains('src') && !item.contains('no-resolve'))
-        .toList();
+    // The core trims every field, so `RULE-SET, private, DIRECT` is a rule.
+    final splits = [for (final f in value.split(',')) f.trim()];
+    // Only trailing `src` / `no-resolve` tokens are options: a value or a
+    // target that merely contains them (src.example.com) stays.
+    final shortSplits = List.of(splits);
+    var src = false;
+    var noResolve = false;
+    while (shortSplits.length > 2 &&
+        (shortSplits.last == 'src' || shortSplits.last == 'no-resolve')) {
+      shortSplits.last == 'src' ? src = true : noResolve = true;
+      shortSplits.removeLast();
+    }
     final ruleAction = RuleAction.values.firstWhere(
       (item) => item.value == shortSplits.first,
       orElse: () => RuleAction.DOMAIN,
@@ -455,9 +463,9 @@ abstract class ParsedRule with _$ParsedRule {
     return ParsedRule(
       ruleAction: ruleAction,
       content: content,
-      src: splits.contains('src'),
+      src: src,
       ruleProvider: ruleProvider,
-      noResolve: splits.contains('no-resolve'),
+      noResolve: noResolve,
       subRule: subRule,
       ruleTarget: ruleTarget,
     );

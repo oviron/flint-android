@@ -183,6 +183,8 @@ class IskraButton extends StatelessWidget {
         child: button,
       );
     }
+    // The label replaces the child's semantics, so the tap is declared
+    // here; otherwise TalkBack reads the button but cannot press it.
     return Semantics(
       button: true,
       enabled: enabled,

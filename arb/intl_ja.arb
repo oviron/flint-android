@@ -201,14 +201,9 @@
   "coreStatus": "コアステータス",
   "appendSystemDns": "システムDNSを追加",
   "editRule": "ルールを編集",
-  "overrideMode": "上書きモード",
-  "standardModeDesc": "標準モード、基本設定を上書きし、シンプルなルール追加機能を提供",
-  "scriptModeDesc": "スクリプトモード、外部拡張スクリプトを使用し、ワンクリックで設定を上書きする機能を提供",
   "addedRules": "追加ルール",
   "controlGlobalAddedRules": "グローバル追加ルールを制御",
   "overrideScript": "上書きスクリプト",
-  "goToConfigureScript": "スクリプト設定に移動",
-  "editGlobalRules": "グローバルルールを編集",
   "externalFetch": "外部取得",
   "confirmForceCrashCore": "コアを強制的にクラッシュさせてもよろしいですか？",
   "yearsAgo": "{count}年前",
@@ -282,29 +277,11 @@
   "routingSourceCountry": "国から",
   "routingListName": "リスト名",
   "routingPasteHint": "1行に1ドメイン",
-  "routingAddServer": "サーバーを追加",
-  "routingServerHint": "リンクかサブスクリプションURLを貼り付け",
-  "routingNoServers": "サーバーがありません",
   "routingImportFailed": "リンクを読めませんでした",
-  "routingServerAdded": "サーバーを追加しました",
   "routingSubscriptionAdded": "サブスクリプションを追加しました",
-  "routingSubscription": "サブスクリプション",
-  "routingCreateGroup": "グループを作成",
-  "routingGroupAuto": "自動（最速）",
-  "routingGroupFailover": "フェイルオーバー",
-  "routingGroupManual": "手動選択",
-  "routingGroupNameHint": "グループ名",
   "routingProxies": "プロキシ",
   "routingGroups": "グループ",
   "routingServerCount": "{count} サーバー",
-  "routingRawGroupHint": "この高度なグループは YAML で編集してください",
-  "routingNoGroups": "グループがありません",
-  "routingGroupVia": "{source} 経由",
-  "routingEditGroup": "グループを編集",
-  "routingGroupSource": "ソース",
-  "routingGroupBehavior": "モード",
-  "routingGroupSourceServers": "サーバーを選択",
-  "routingGroupSourceSubscription": "サブスクリプションから",
   "routingGroupFilter": "フィルター（正規表現）",
   "routingGroupFilterHint": "例: main|premium",
   "routingGroupInterval": "テスト間隔（秒）",
@@ -312,7 +289,6 @@
   "routingBehaviorDomain": "ドメイン",
   "routingBehaviorIpcidr": "IP 範囲",
   "routingBehaviorClassical": "混合ルール",
-  "routingEditProxy": "サーバーを編集",
   "routingSubscriptionUrl": "サブスクリプション URL",
   "routingGroupTestUrl": "ヘルスチェック URL",
   "routingGroupTolerance": "許容差 (ms)",
@@ -1959,5 +1935,533 @@
   },
   "setRedirPort": "Redir ポート",
   "setTproxyPort": "TProxy ポート",
-  "setScriptNoProxies": "スクリプト適用後、設定にサーバーが残りません"
+  "setScriptNoProxies": "スクリプト適用後、設定にサーバーが残りません",
+  "edBNodesTitle": "ノード",
+  "edBNodeCount": "{count} 個のノード",
+  "@edBNodeCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBNodesSearchHint": "ノードを検索",
+  "edBDuplicateNode": "{name} を複製",
+  "@edBDuplicateNode": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBMoreFor": "その他: {name}",
+  "@edBMoreFor": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBEdit": "編集",
+  "edBDelete": "削除",
+  "edBYaml": "YAML",
+  "edBAddNode": "ノードを追加",
+  "edBNodeAddCrumb": "{profile} へ",
+  "@edBNodeAddCrumb": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBAddByLink": "リンクまたはサブスクリプション URL を貼り付け",
+  "edBAddByLinkSub": "vless://、ss://、trojan://… サブスクリプションはすべてのノードを追加します",
+  "edBAddByQr": "QR コード",
+  "edBAddByQrSub": "カメラでスキャン",
+  "edBAddManually": "手動で",
+  "edBAddManuallySub": "アドレス、ポート、キーを入力",
+  "edBLinkField": "リンクまたは URL",
+  "edBAdd": "追加",
+  "edBNodesAdded": "{count} 個のノードを追加しました",
+  "@edBNodesAdded": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBNodesEmpty": "ノードはまだありません",
+  "edBNodesEmptyText": "リンクやサブスクリプションを貼り付けるか、ノードを手動で入力してください",
+  "edBNothingFound": "見つかりません",
+  "edBSubscriptionsSection": "サブスクリプションから",
+  "edBDeleted": "削除しました: {name}",
+  "@edBDeleted": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBDuplicated": "コピーを追加しました: {name}",
+  "@edBDuplicated": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBDeleteConfirm": "{name} を削除しますか？",
+  "@edBDeleteConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBShow": "表示",
+  "edBCoreRefused": "コアが受け付けませんでした: {error}",
+  "@edBCoreRefused": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "edBSaved": "保存しました",
+  "edBDestScenario": "シナリオ {name}",
+  "@edBDestScenario": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBBlockedGroupRule": "削除できません: ルール {number} がこのグループを参照しています",
+  "@edBBlockedGroupRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBBlockedGroupScenario": "削除できません: シナリオ {scenario} がこのグループを参照しています",
+  "@edBBlockedGroupScenario": {
+    "placeholders": {
+      "scenario": {}
+    }
+  },
+  "edBBlockedGroupFallback": "削除できません:「その他すべて」がこのグループを参照しています",
+  "edBBlockedGroupChain": "削除できません: ノード {node} がこのグループ経由で接続しています",
+  "@edBBlockedGroupChain": {
+    "placeholders": {
+      "node": {}
+    }
+  },
+  "edBBlockedServerRule": "削除できません: {name} はルール {number} で使われています",
+  "@edBBlockedServerRule": {
+    "placeholders": {
+      "name": {},
+      "number": {}
+    }
+  },
+  "edBBlockedServerScenario": "削除できません: {name} はシナリオ {scenario} で使われています",
+  "@edBBlockedServerScenario": {
+    "placeholders": {
+      "name": {},
+      "scenario": {}
+    }
+  },
+  "edBBlockedServerFallback": "削除できません: {name} は「その他すべて」で使われています",
+  "@edBBlockedServerFallback": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBBlockedServerChain": "削除できません: ノード {node} が {name} 経由で接続しています",
+  "@edBBlockedServerChain": {
+    "placeholders": {
+      "name": {},
+      "node": {}
+    }
+  },
+  "edBNewNode": "新しいノード",
+  "edBNodeSubtitle": "ノード · {profile}",
+  "@edBNodeSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBOpenNodeYaml": "ノードの YAML を開く",
+  "edBFieldName": "名前",
+  "edBFieldServer": "アドレス",
+  "edBFieldType": "タイプ",
+  "edBFieldPort": "ポート",
+  "edBFieldPassword": "パスワード",
+  "edBFieldCipher": "暗号方式",
+  "edBFieldSni": "サーバー名 (SNI)",
+  "edBFieldRealityKey": "公開鍵",
+  "edBFieldFingerprint": "フィンガープリント",
+  "edBFieldNetwork": "ネットワーク",
+  "edBFieldPath": "パス",
+  "edBFieldServiceName": "サービス名",
+  "edBFieldMode": "モード",
+  "edBFieldPacketEncoding": "パケットエンコーディング",
+  "edBFieldSkipCert": "証明書を検証しない",
+  "edBFieldObfs": "難読化",
+  "edBFieldObfsPassword": "難読化パスワード",
+  "edBFieldUp": "アップロード速度",
+  "edBFieldDown": "ダウンロード速度",
+  "edBFieldCongestion": "輻輳制御",
+  "edBFieldUdpRelay": "UDP リレーモード",
+  "edBShowField": "{field} を表示",
+  "@edBShowField": {
+    "placeholders": {
+      "field": {}
+    }
+  },
+  "edBHideField": "{field} を隠す",
+  "@edBHideField": {
+    "placeholders": {
+      "field": {}
+    }
+  },
+  "edBSectionTls": "暗号化",
+  "edBRealitySubtitle": "キーと short-id: {mask}",
+  "@edBRealitySubtitle": {
+    "placeholders": {
+      "mask": {}
+    }
+  },
+  "edBNotSet": "未設定",
+  "edBTransport": "トランスポート",
+  "edBMoreOptions": "その他のオプション",
+  "edBPathValue": "パス {path}",
+  "@edBPathValue": {
+    "placeholders": {
+      "path": {}
+    }
+  },
+  "edBModeValue": "モード {mode}",
+  "@edBModeValue": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
+  "edBCommaList": "値はカンマで区切ります",
+  "edBUnknownType": "フォームはこのプロトコルを扱えません。残りの項目は YAML で編集してください",
+  "edBErrName": "名前を入力してください",
+  "edBErrNameTaken": "この名前は使われています",
+  "edBErrServer": "アドレスを入力してください",
+  "edBErrPort": "1〜65535 のポート",
+  "edBGroupsTitle": "グループ",
+  "edBGroupCount": "{count} 個のグループ",
+  "@edBGroupCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBCreateGroup": "グループを作成",
+  "edBModeAuto": "自動",
+  "edBModeFallback": "フォールバック",
+  "edBModeManual": "手動",
+  "edBFromSubscription": "サブスクリプション {name} から",
+  "@edBFromSubscription": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBGroupsEmpty": "グループはまだありません",
+  "edBGroupsEmptyText": "グループはルールのためにノードを選びます。自動でも手動でも選べます",
+  "edBNewGroup": "新しいグループ",
+  "edBGroupSubtitle": "グループ · {profile}",
+  "@edBGroupSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBGroupMenu": "その他: 複製、削除",
+  "edBDuplicate": "複製",
+  "edBHowToPick": "ノードの選び方",
+  "edBModeAutoHint": "遅延が最も小さいノードを自動で選びます",
+  "edBModeFallbackHint": "順番に、最初に動作するノードを使います",
+  "edBModeManualHint": "「サーバー」タブでノードを選びます",
+  "edBSourcePick": "ノードを選ぶ",
+  "edBSourceSubscription": "サブスクリプションから",
+  "edBRemoveFromGroup": "{name} をグループから外す",
+  "@edBRemoveFromGroup": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBAddSubscription": "サブスクリプションを追加",
+  "edBAddToGroup": "グループに追加",
+  "edBGroupMember": "グループ",
+  "edBNothingToAdd": "すべてすでにグループに入っています",
+  "edBNoSubscriptions": "このプロファイルにはサブスクリプションがありません",
+  "edBErrNoMembers": "ノードを 1 つ以上追加してください",
+  "edBErrNoSubscription": "サブスクリプションを 1 つ以上追加してください",
+  "edBFineTune": "詳細設定",
+  "edBCheckEvery": "{seconds} 秒ごとにチェック",
+  "@edBCheckEvery": {
+    "placeholders": {
+      "seconds": {}
+    }
+  },
+  "edBCheckDefault": "既定の間隔でチェック",
+  "edBMoreTitle": "その他",
+  "edBOverride": "オーバーライド",
+  "edBOverrideSubtitle": "更新後も残る独自のルール · {mode}",
+  "@edBOverrideSubtitle": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
+  "edBModeStandard": "標準",
+  "edBModeScript": "スクリプト",
+  "edBYamlSubtitle": "プロファイル全体を表示・編集",
+  "edBExport": "エクスポート",
+  "edBExportSubtitle": "{profile} をファイルに保存",
+  "@edBExportSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBExported": "ファイルに保存しました",
+  "edBDeleteProfile": "プロファイルを削除",
+  "edBDeleteProfileSubtitle": "確認してから削除します",
+  "edBDeleteProfileTitle": "{profile} を削除しますか？",
+  "@edBDeleteProfileTitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBDeleteProfileText": "プロファイルとその設定が削除されます。元に戻せません。",
+  "edBDeleteActiveProfileText": "これは使用中のプロファイルです。{next} が使用中になります。元に戻せません。",
+  "@edBDeleteActiveProfileText": {
+    "placeholders": {
+      "next": {}
+    }
+  },
+  "edBDeleteLastProfileText": "これは唯一のプロファイルです。VPN はオフになります。元に戻せません。",
+  "edBResult": "結果",
+  "edBCompiledSubtitle": "{profile} · 生成された設定",
+  "@edBCompiledSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBStandardHint": "独自のルールはプロファイルに追加され、プロファイルのルールより先に評価されます。プロファイル自体は変わりません。",
+  "edBScriptHint": "スクリプトは組み立てられた設定を受け取り、変更できます。プロファイル自体は変わりません。",
+  "edBOnUpdateTitle": "リンクから更新したとき",
+  "edBOnUpdateRules": "この画面のルール",
+  "edBOnUpdateApps": "アプリのルート",
+  "edBOnUpdateReplaced": "サブスクリプションのノード、グループ、ルール、シナリオ、リスト（あなたの編集を含む）",
+  "edBOnUpdateStay": "残ります",
+  "edBOnUpdateReplace": "置き換えられます",
+  "edBOwnRules": "独自のルール",
+  "edBNoneYet": "まだありません",
+  "edBGlobalRules": "すべてのプロファイル用のルール",
+  "edBGlobalRulesSubtitle": "設定 › 詳細",
+  "edBForThisProfile": "{profile} · このプロファイル用",
+  "@edBForThisProfile": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBGlobalRulesEmpty": "共通ルールはまだありません",
+  "edBMoveUp": "上へ",
+  "edBMoveDown": "下へ",
+  "edBRuleDeleted": "ルールを削除しました",
+  "edBScripts": "スクリプト",
+  "edBScriptsEmpty": "スクリプトはまだありません",
+  "edBScriptsManage": "スクリプトを管理",
+  "edBRuleNew": "新しいルール",
+  "edBRuleEdit": "ルール",
+  "edBRuleValue": "アドレス、IP、国またはアプリ",
+  "edBRuleType": "ルールの種類",
+  "edBRuleWhere": "送信先",
+  "edBRuleBadValue": "この種類には合いません",
+  "edBFind": "検索",
+  "edBYamlMenu": "その他: コピー、エクスポート",
+  "edBCopy": "コピー",
+  "edBCopied": "コピーしました",
+  "edBYamlEditing": "{profile} · 編集",
+  "@edBYamlEditing": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBYamlUpdateWarning": "リンクからの更新で編集は上書きされます。残したいものは ",
+  "edBYamlUpdateWarningLink": "オーバーライド へ",
+  "edBYamlNotMap": "YAML のマップが必要です",
+  "edBNodeYamlSubtitle": "ノード · YAML",
+  "edBGroupYamlSubtitle": "グループ · YAML",
+  "edBListTitle": "リスト",
+  "edBNewList": "新しいリスト",
+  "edBListSubtitle": "{profile} · ルール",
+  "@edBListSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBListSource": "取得元",
+  "edBListByLink": "リンクから",
+  "edBListFromFile": "ファイルから",
+  "edBListLink": "リンク",
+  "edBListEntries": "エントリ",
+  "edBListEntriesHint": "1 行に 1 つ",
+  "edBListLoadFile": "ファイルから読み込む",
+  "edBListContents": "中身",
+  "edBContentsDomains": "ドメイン",
+  "edBContentsMixed": "混在",
+  "edBContentsDomainsHint": "各行が 1 つのドメインです。サブドメインも一致します",
+  "edBContentsIpHint": "各行が IP アドレスまたはサブネットです",
+  "edBContentsMixedHint": "各行が 1 つのルールです（例: DOMAIN-SUFFIX,example.com）",
+  "edBEntryCount": "{count} 件のエントリ",
+  "@edBEntryCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBUpdatedAgo": "{ago}に更新",
+  "@edBUpdatedAgo": {
+    "placeholders": {
+      "ago": {}
+    }
+  },
+  "edBRefreshList": "リストを更新",
+  "edBListNotLoaded": "このプロファイルの接続時に数えます",
+  "edBUsed": "使用箇所",
+  "edBUsedInRules": "ルール → {dest}",
+  "@edBUsedInRules": {
+    "placeholders": {
+      "dest": {}
+    }
+  },
+  "edBUsedInScenario": "シナリオ {name} → {dest}",
+  "@edBUsedInScenario": {
+    "placeholders": {
+      "name": {},
+      "dest": {}
+    }
+  },
+  "edBUsedMore": "{text} ほか {count} 件",
+  "@edBUsedMore": {
+    "placeholders": {
+      "text": {},
+      "count": {}
+    }
+  },
+  "edBNotUsed": "まだ使われていません",
+  "edBErrLink": "リンクを入力してください",
+  "edBErrEntries": "エントリを 1 つ以上追加してください",
+  "edBUndoConflict": "元に戻せません: その後プロファイルが変更されました",
+  "edBBlockedLast": "削除できません: プロファイルにノードかグループがなくなります",
+  "edBRulesDeleted": "{count} 件のルールを削除しました",
+  "@edBRulesDeleted": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBRuleMoved": "ルールを移動しました",
+  "edBSelect": "選択",
+  "edBDeleteSelected": "削除 ({count})",
+  "@edBDeleteSelected": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBListRenameBlockedRule": "名前を変更できません: ルール {number} は YAML でしか変更できない形でこのリストを参照しています",
+  "@edBListRenameBlockedRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBListRenameBlockedScenario": "名前を変更できません: シナリオ {scenario} は YAML でしか変更できない形でこのリストを参照しています",
+  "@edBListRenameBlockedScenario": {
+    "placeholders": {
+      "scenario": {}
+    }
+  },
+  "edBListLocalFile": "プロファイル横のファイル",
+  "edBListLocalFileHint": "エントリはファイルにあります。ここでは中身の種類だけ変更できます",
+  "edBProfileChangedMeanwhile": "保存中にプロファイルが変更されました。開き直して編集をやり直してください",
+  "edBApplyRefused": "この変更ではプロファイルが起動しませんでした。以前のものが動作を続けます",
+  "edBNotSavedTitle": "保存されていません",
+  "edBNodeChangedMeanwhile": "開いている間にノードが変更されました（サブスクリプションの更新？）。開き直してください",
+  "edBGroupChangedMeanwhile": "開いている間にグループが変更されました（サブスクリプションの更新？）。開き直してください",
+  "edBSelectAll": "すべて",
+  "edBListChangedMeanwhile": "開いている間にリストが変更されました（サブスクリプションの更新？）。開き直してください",
+  "edBUndoStep": "1 つ戻す",
+  "edBRedoStep": "やり直す",
+  "edBBlockedCascade": "削除できません: グループ {group} が空になり、ルールがそれを参照しています",
+  "@edBBlockedCascade": {
+    "placeholders": {
+      "group": {}
+    }
+  },
+  "edBAlsoNodes": "ほかのノード",
+  "edBBlockedVpnRules": "削除できません: オーバーライドの「VPN 経由」ルールはグループ {group} を通ります",
+  "@edBBlockedVpnRules": {
+    "placeholders": {
+      "group": {}
+    }
+  },
+  "edBApplyRefusedKeptNewer": "この変更ではプロファイルが起動せず、その間にファイルが更新されました。新しいファイルを残します",
+  "edBMissingReference": "プロファイルに「{name}」という名前のものはありません",
+  "@edBMissingReference": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBListUsedByRule": "削除できません: ルール {number} がこのリストを使っています",
+  "@edBListUsedByRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBListUsedByScenario": "削除できません: シナリオ {scenario} がこのリストを使っています",
+  "@edBListUsedByScenario": {
+    "placeholders": {
+      "scenario": {}
+    }
+  },
+  "edBBadRule": "ルール「{line}」に送信先がありません",
+  "@edBBadRule": {
+    "placeholders": {
+      "line": {}
+    }
+  },
+  "edBBlockedSection": "削除できません: プロファイルの {section} 設定が使っています",
+  "@edBBlockedSection": {
+    "placeholders": {
+      "section": {}
+    }
+  },
+  "edBUsedInRule": "ルール {number}",
+  "@edBUsedInRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBErrRequired": "このプロトコルに必要です",
+  "edBListKindBlocked": "この種類は使えません: プロファイルの {section} 設定がこのリストを使っています",
+  "@edBListKindBlocked": {
+    "placeholders": {
+      "section": {}
+    }
+  },
+  "edBErrUnsupported": "コアはこの値を知りません",
+  "edBErrSsKey": "この暗号方式に合わない鍵です",
+  "edBBadNode": "ノード「{name}」の {key}: {reason}",
+  "@edBBadNode": {
+    "placeholders": {
+      "key": {},
+      "name": {},
+      "reason": {}
+    }
+  },
+  "edBBadListKind": "リスト「{name}」の種類は {section} 設定では使えません",
+  "@edBBadListKind": {
+    "placeholders": {
+      "name": {},
+      "section": {}
+    }
+  },
+  "edBErrRealityKey": "Reality の鍵は base64url の 43 文字です",
+  "edBErrShortId": "short-id は 16 桁までの偶数個の 16 進数です",
+  "edBCycle": "互いに循環して参照しています: {names}",
+  "@edBCycle": {
+    "placeholders": {
+      "names": {}
+    }
+  },
+  "edBScriptPickAnother": "選択中のスクリプトが動かないため、このモードはまだ有効ではありません。別のスクリプトを選んでください",
+  "edBBadFilter": "「{name}」の {key}: 正規表現に誤りがあります",
+  "@edBBadFilter": {
+    "placeholders": {
+      "key": {},
+      "name": {}
+    }
+  },
+  "edBErrFilter": "正規表現に誤りがあります",
+  "edBListMixedMrs": ".mrs ファイルの中身はドメインか IP のどちらかだけです。どちらか選んでください"
 }

@@ -125,7 +125,7 @@ String? normalizeRuleValue(RuleAction type, String input) {
   if (unprefixed.isEmpty) return null;
   return switch (type) {
     RuleAction.DOMAIN => _domain(_stripSuffixMark(unprefixed)),
-    RuleAction.DOMAIN_SUFFIX => _domain(_stripSuffixMark(unprefixed)),
+    RuleAction.DOMAIN_SUFFIX => _domainSuffix(_stripSuffixMark(unprefixed)),
     RuleAction.DOMAIN_KEYWORD => _keyword(unprefixed),
     RuleAction.DOMAIN_WILDCARD => _wildcard(unprefixed),
     RuleAction.DOMAIN_REGEX => _regex(unprefixed),
@@ -154,6 +154,15 @@ String? normalizeRuleValue(RuleAction type, String input) {
     RuleAction.SUB_RULE => null,
     _ => unprefixed.contains(',') ? null : unprefixed,
   };
+}
+
+// A suffix may be a single label (`local` matches printer.local), as the
+// core accepts; anything longer must be a domain.
+String? _domainSuffix(String text) {
+  final domain = _domain(text);
+  if (domain != null) return domain;
+  final label = text.replaceFirst(RegExp(r'^\.'), '').toLowerCase();
+  return _label.hasMatch(label) ? label : null;
 }
 
 const _domainTypes = [
@@ -335,8 +344,10 @@ String? _wildcard(String text) {
   return text.toLowerCase();
 }
 
+// The core keeps commas in a regex (`a{1,3}`): only the last field of the
+// rule is its target.
 String? _regex(String text) {
-  if (!_isAscii(text) || text.contains(',')) return null;
+  if (!_isAscii(text)) return null;
   try {
     RegExp(text);
   } on FormatException {

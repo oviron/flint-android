@@ -125,6 +125,7 @@ class _PowerButtonState extends State<PowerButton>
       enabled: widget.onPressed != null,
       toggled: on,
       label: label,
+      onTap: widget.onPressed,
       excludeSemantics: true,
       child: SizedBox.square(
         dimension: 176 + 2 * 24,

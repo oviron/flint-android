@@ -56,6 +56,13 @@ class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _pickGalleryCode() async {
+    final text = await appController.safeRun(picker.pickerConfigQRCode);
+    if (text == null || text.isEmpty || !mounted) return;
+    _handled = true;
+    Navigator.pop<String>(context, text);
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
@@ -160,14 +167,7 @@ class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
               padding: const EdgeInsets.all(16),
               iconSize: 32.0,
               // A QR from the gallery goes back the way a scanned one does.
-              onPressed: () async {
-                final text = await appController.safeRun(
-                  picker.pickerConfigQRCode,
-                );
-                if (text != null && context.mounted) {
-                  Navigator.pop<String>(context, text);
-                }
-              },
+              onPressed: _pickGalleryCode,
               icon: const Icon(Icons.photo_camera_back),
             ),
           ),

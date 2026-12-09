@@ -308,11 +308,10 @@ extension SetupStateExt on SetupState {
       return true;
     }
     final scriptIsChange = script != lastSetupState.script;
+    // The mode decides which of the rules and the script the config takes,
+    // so switching it rebuilds even when neither of them changed.
     if (overwriteType != lastSetupState.overwriteType) {
-      if (!ruleListEquality.equals(addedRules, lastSetupState.addedRules) ||
-          scriptIsChange) {
-        return true;
-      }
+      return true;
     } else {
       if (overwriteType == OverwriteType.script) {
         if (scriptIsChange) {

@@ -1474,36 +1474,6 @@ class AppLocalizations {
     return Intl.message('Edit rule', name: 'editRule', desc: '', args: []);
   }
 
-  /// `Override mode`
-  String get overrideMode {
-    return Intl.message(
-      'Override mode',
-      name: 'overrideMode',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Standard mode, override basic configuration, provide simple rule addition capability`
-  String get standardModeDesc {
-    return Intl.message(
-      'Standard mode, override basic configuration, provide simple rule addition capability',
-      name: 'standardModeDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Script mode, use external extension scripts, provide one-click override configuration capability`
-  String get scriptModeDesc {
-    return Intl.message(
-      'Script mode, use external extension scripts, provide one-click override configuration capability',
-      name: 'scriptModeDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Added rules`
   String get addedRules {
     return Intl.message('Added rules', name: 'addedRules', desc: '', args: []);
@@ -1524,26 +1494,6 @@ class AppLocalizations {
     return Intl.message(
       'Override script',
       name: 'overrideScript',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Go to configure script`
-  String get goToConfigureScript {
-    return Intl.message(
-      'Go to configure script',
-      name: 'goToConfigureScript',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Edit global rules`
-  String get editGlobalRules {
-    return Intl.message(
-      'Edit global rules',
-      name: 'editGlobalRules',
       desc: '',
       args: [],
     );
@@ -2179,36 +2129,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Add server`
-  String get routingAddServer {
-    return Intl.message(
-      'Add server',
-      name: 'routingAddServer',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Paste a link or subscription URL`
-  String get routingServerHint {
-    return Intl.message(
-      'Paste a link or subscription URL',
-      name: 'routingServerHint',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `No servers yet`
-  String get routingNoServers {
-    return Intl.message(
-      'No servers yet',
-      name: 'routingNoServers',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Couldn't read that link`
   String get routingImportFailed {
     return Intl.message(
@@ -2219,81 +2139,11 @@ class AppLocalizations {
     );
   }
 
-  /// `Server added`
-  String get routingServerAdded {
-    return Intl.message(
-      'Server added',
-      name: 'routingServerAdded',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Subscription added`
   String get routingSubscriptionAdded {
     return Intl.message(
       'Subscription added',
       name: 'routingSubscriptionAdded',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Subscription`
-  String get routingSubscription {
-    return Intl.message(
-      'Subscription',
-      name: 'routingSubscription',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Create group`
-  String get routingCreateGroup {
-    return Intl.message(
-      'Create group',
-      name: 'routingCreateGroup',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Auto (fastest)`
-  String get routingGroupAuto {
-    return Intl.message(
-      'Auto (fastest)',
-      name: 'routingGroupAuto',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Failover`
-  String get routingGroupFailover {
-    return Intl.message(
-      'Failover',
-      name: 'routingGroupFailover',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Manual pick`
-  String get routingGroupManual {
-    return Intl.message(
-      'Manual pick',
-      name: 'routingGroupManual',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Group name`
-  String get routingGroupNameHint {
-    return Intl.message(
-      'Group name',
-      name: 'routingGroupNameHint',
       desc: '',
       args: [],
     );
@@ -2316,86 +2166,6 @@ class AppLocalizations {
       name: 'routingServerCount',
       desc: '',
       args: [count],
-    );
-  }
-
-  /// `This group is advanced; edit it in raw YAML`
-  String get routingRawGroupHint {
-    return Intl.message(
-      'This group is advanced; edit it in raw YAML',
-      name: 'routingRawGroupHint',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `No groups yet`
-  String get routingNoGroups {
-    return Intl.message(
-      'No groups yet',
-      name: 'routingNoGroups',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `via {source}`
-  String routingGroupVia(Object source) {
-    return Intl.message(
-      'via $source',
-      name: 'routingGroupVia',
-      desc: '',
-      args: [source],
-    );
-  }
-
-  /// `Edit group`
-  String get routingEditGroup {
-    return Intl.message(
-      'Edit group',
-      name: 'routingEditGroup',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Source`
-  String get routingGroupSource {
-    return Intl.message(
-      'Source',
-      name: 'routingGroupSource',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Mode`
-  String get routingGroupBehavior {
-    return Intl.message(
-      'Mode',
-      name: 'routingGroupBehavior',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Pick servers`
-  String get routingGroupSourceServers {
-    return Intl.message(
-      'Pick servers',
-      name: 'routingGroupSourceServers',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `From a subscription`
-  String get routingGroupSourceSubscription {
-    return Intl.message(
-      'From a subscription',
-      name: 'routingGroupSourceSubscription',
-      desc: '',
-      args: [],
     );
   }
 
@@ -2464,16 +2234,6 @@ class AppLocalizations {
     return Intl.message(
       'Mixed rules',
       name: 'routingBehaviorClassical',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Edit server`
-  String get routingEditProxy {
-    return Intl.message(
-      'Edit server',
-      name: 'routingEditProxy',
       desc: '',
       args: [],
     );
@@ -12480,6 +12240,1986 @@ class AppLocalizations {
     return Intl.message(
       'No servers are left in the config after the script',
       name: 'setScriptNoProxies',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Nodes`
+  String get edBNodesTitle {
+    return Intl.message('Nodes', name: 'edBNodesTitle', desc: '', args: []);
+  }
+
+  /// `{count, plural, =1{1 node} other{{count} nodes}}`
+  String edBNodeCount(num count) {
+    return Intl.plural(
+      count,
+      one: '1 node',
+      other: '$count nodes',
+      name: 'edBNodeCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Search nodes`
+  String get edBNodesSearchHint {
+    return Intl.message(
+      'Search nodes',
+      name: 'edBNodesSearchHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Duplicate {name}`
+  String edBDuplicateNode(Object name) {
+    return Intl.message(
+      'Duplicate $name',
+      name: 'edBDuplicateNode',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `More: {name}`
+  String edBMoreFor(Object name) {
+    return Intl.message(
+      'More: $name',
+      name: 'edBMoreFor',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Edit`
+  String get edBEdit {
+    return Intl.message('Edit', name: 'edBEdit', desc: '', args: []);
+  }
+
+  /// `Delete`
+  String get edBDelete {
+    return Intl.message('Delete', name: 'edBDelete', desc: '', args: []);
+  }
+
+  /// `YAML`
+  String get edBYaml {
+    return Intl.message('YAML', name: 'edBYaml', desc: '', args: []);
+  }
+
+  /// `Add node`
+  String get edBAddNode {
+    return Intl.message('Add node', name: 'edBAddNode', desc: '', args: []);
+  }
+
+  /// `to {profile}`
+  String edBNodeAddCrumb(Object profile) {
+    return Intl.message(
+      'to $profile',
+      name: 'edBNodeAddCrumb',
+      desc: '',
+      args: [profile],
+    );
+  }
+
+  /// `Paste a link or subscription URL`
+  String get edBAddByLink {
+    return Intl.message(
+      'Paste a link or subscription URL',
+      name: 'edBAddByLink',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `vless://, ss://, trojan://… A subscription adds all its nodes`
+  String get edBAddByLinkSub {
+    return Intl.message(
+      'vless://, ss://, trojan://… A subscription adds all its nodes',
+      name: 'edBAddByLinkSub',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `QR code`
+  String get edBAddByQr {
+    return Intl.message('QR code', name: 'edBAddByQr', desc: '', args: []);
+  }
+
+  /// `Scan with the camera`
+  String get edBAddByQrSub {
+    return Intl.message(
+      'Scan with the camera',
+      name: 'edBAddByQrSub',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Manually`
+  String get edBAddManually {
+    return Intl.message('Manually', name: 'edBAddManually', desc: '', args: []);
+  }
+
+  /// `Fill in the address, port and keys`
+  String get edBAddManuallySub {
+    return Intl.message(
+      'Fill in the address, port and keys',
+      name: 'edBAddManuallySub',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Link or URL`
+  String get edBLinkField {
+    return Intl.message(
+      'Link or URL',
+      name: 'edBLinkField',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add`
+  String get edBAdd {
+    return Intl.message('Add', name: 'edBAdd', desc: '', args: []);
+  }
+
+  /// `{count, plural, =1{1 node added} other{{count} nodes added}}`
+  String edBNodesAdded(num count) {
+    return Intl.plural(
+      count,
+      one: '1 node added',
+      other: '$count nodes added',
+      name: 'edBNodesAdded',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `No nodes yet`
+  String get edBNodesEmpty {
+    return Intl.message(
+      'No nodes yet',
+      name: 'edBNodesEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Paste a link or a subscription, or fill in a node by hand`
+  String get edBNodesEmptyText {
+    return Intl.message(
+      'Paste a link or a subscription, or fill in a node by hand',
+      name: 'edBNodesEmptyText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Nothing found`
+  String get edBNothingFound {
+    return Intl.message(
+      'Nothing found',
+      name: 'edBNothingFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `From subscriptions`
+  String get edBSubscriptionsSection {
+    return Intl.message(
+      'From subscriptions',
+      name: 'edBSubscriptionsSection',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Deleted: {name}`
+  String edBDeleted(Object name) {
+    return Intl.message(
+      'Deleted: $name',
+      name: 'edBDeleted',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Copy added: {name}`
+  String edBDuplicated(Object name) {
+    return Intl.message(
+      'Copy added: $name',
+      name: 'edBDuplicated',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Delete {name}?`
+  String edBDeleteConfirm(Object name) {
+    return Intl.message(
+      'Delete $name?',
+      name: 'edBDeleteConfirm',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Show`
+  String get edBShow {
+    return Intl.message('Show', name: 'edBShow', desc: '', args: []);
+  }
+
+  /// `The core did not accept it: {error}`
+  String edBCoreRefused(Object error) {
+    return Intl.message(
+      'The core did not accept it: $error',
+      name: 'edBCoreRefused',
+      desc: '',
+      args: [error],
+    );
+  }
+
+  /// `Saved`
+  String get edBSaved {
+    return Intl.message('Saved', name: 'edBSaved', desc: '', args: []);
+  }
+
+  /// `scenario {name}`
+  String edBDestScenario(Object name) {
+    return Intl.message(
+      'scenario $name',
+      name: 'edBDestScenario',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Can't delete: rule {number} points to the group`
+  String edBBlockedGroupRule(Object number) {
+    return Intl.message(
+      'Can\'t delete: rule $number points to the group',
+      name: 'edBBlockedGroupRule',
+      desc: '',
+      args: [number],
+    );
+  }
+
+  /// `Can't delete: scenario {scenario} points to the group`
+  String edBBlockedGroupScenario(Object scenario) {
+    return Intl.message(
+      'Can\'t delete: scenario $scenario points to the group',
+      name: 'edBBlockedGroupScenario',
+      desc: '',
+      args: [scenario],
+    );
+  }
+
+  /// `Can't delete: «Everything else» points to the group`
+  String get edBBlockedGroupFallback {
+    return Intl.message(
+      'Can\'t delete: «Everything else» points to the group',
+      name: 'edBBlockedGroupFallback',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Can't delete: node {node} connects through the group`
+  String edBBlockedGroupChain(Object node) {
+    return Intl.message(
+      'Can\'t delete: node $node connects through the group',
+      name: 'edBBlockedGroupChain',
+      desc: '',
+      args: [node],
+    );
+  }
+
+  /// `Can't delete: {name} is used in rule {number}`
+  String edBBlockedServerRule(Object name, Object number) {
+    return Intl.message(
+      'Can\'t delete: $name is used in rule $number',
+      name: 'edBBlockedServerRule',
+      desc: '',
+      args: [name, number],
+    );
+  }
+
+  /// `Can't delete: {name} is used in scenario {scenario}`
+  String edBBlockedServerScenario(Object name, Object scenario) {
+    return Intl.message(
+      'Can\'t delete: $name is used in scenario $scenario',
+      name: 'edBBlockedServerScenario',
+      desc: '',
+      args: [name, scenario],
+    );
+  }
+
+  /// `Can't delete: {name} is used in «Everything else»`
+  String edBBlockedServerFallback(Object name) {
+    return Intl.message(
+      'Can\'t delete: $name is used in «Everything else»',
+      name: 'edBBlockedServerFallback',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Can't delete: node {node} connects through {name}`
+  String edBBlockedServerChain(Object name, Object node) {
+    return Intl.message(
+      'Can\'t delete: node $node connects through $name',
+      name: 'edBBlockedServerChain',
+      desc: '',
+      args: [name, node],
+    );
+  }
+
+  /// `New node`
+  String get edBNewNode {
+    return Intl.message('New node', name: 'edBNewNode', desc: '', args: []);
+  }
+
+  /// `Node · {profile}`
+  String edBNodeSubtitle(Object profile) {
+    return Intl.message(
+      'Node · $profile',
+      name: 'edBNodeSubtitle',
+      desc: '',
+      args: [profile],
+    );
+  }
+
+  /// `Open the node's YAML`
+  String get edBOpenNodeYaml {
+    return Intl.message(
+      'Open the node\'s YAML',
+      name: 'edBOpenNodeYaml',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Name`
+  String get edBFieldName {
+    return Intl.message('Name', name: 'edBFieldName', desc: '', args: []);
+  }
+
+  /// `Address`
+  String get edBFieldServer {
+    return Intl.message('Address', name: 'edBFieldServer', desc: '', args: []);
+  }
+
+  /// `Type`
+  String get edBFieldType {
+    return Intl.message('Type', name: 'edBFieldType', desc: '', args: []);
+  }
+
+  /// `Port`
+  String get edBFieldPort {
+    return Intl.message('Port', name: 'edBFieldPort', desc: '', args: []);
+  }
+
+  /// `Password`
+  String get edBFieldPassword {
+    return Intl.message(
+      'Password',
+      name: 'edBFieldPassword',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Cipher`
+  String get edBFieldCipher {
+    return Intl.message('Cipher', name: 'edBFieldCipher', desc: '', args: []);
+  }
+
+  /// `Server name (SNI)`
+  String get edBFieldSni {
+    return Intl.message(
+      'Server name (SNI)',
+      name: 'edBFieldSni',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Public key`
+  String get edBFieldRealityKey {
+    return Intl.message(
+      'Public key',
+      name: 'edBFieldRealityKey',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Fingerprint`
+  String get edBFieldFingerprint {
+    return Intl.message(
+      'Fingerprint',
+      name: 'edBFieldFingerprint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Network`
+  String get edBFieldNetwork {
+    return Intl.message('Network', name: 'edBFieldNetwork', desc: '', args: []);
+  }
+
+  /// `Path`
+  String get edBFieldPath {
+    return Intl.message('Path', name: 'edBFieldPath', desc: '', args: []);
+  }
+
+  /// `Service name`
+  String get edBFieldServiceName {
+    return Intl.message(
+      'Service name',
+      name: 'edBFieldServiceName',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Mode`
+  String get edBFieldMode {
+    return Intl.message('Mode', name: 'edBFieldMode', desc: '', args: []);
+  }
+
+  /// `Packet encoding`
+  String get edBFieldPacketEncoding {
+    return Intl.message(
+      'Packet encoding',
+      name: 'edBFieldPacketEncoding',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Skip certificate check`
+  String get edBFieldSkipCert {
+    return Intl.message(
+      'Skip certificate check',
+      name: 'edBFieldSkipCert',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Obfuscation`
+  String get edBFieldObfs {
+    return Intl.message(
+      'Obfuscation',
+      name: 'edBFieldObfs',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Obfuscation password`
+  String get edBFieldObfsPassword {
+    return Intl.message(
+      'Obfuscation password',
+      name: 'edBFieldObfsPassword',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Upload speed`
+  String get edBFieldUp {
+    return Intl.message('Upload speed', name: 'edBFieldUp', desc: '', args: []);
+  }
+
+  /// `Download speed`
+  String get edBFieldDown {
+    return Intl.message(
+      'Download speed',
+      name: 'edBFieldDown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Congestion control`
+  String get edBFieldCongestion {
+    return Intl.message(
+      'Congestion control',
+      name: 'edBFieldCongestion',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `UDP relay mode`
+  String get edBFieldUdpRelay {
+    return Intl.message(
+      'UDP relay mode',
+      name: 'edBFieldUdpRelay',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Show {field}`
+  String edBShowField(Object field) {
+    return Intl.message(
+      'Show $field',
+      name: 'edBShowField',
+      desc: '',
+      args: [field],
+    );
+  }
+
+  /// `Hide {field}`
+  String edBHideField(Object field) {
+    return Intl.message(
+      'Hide $field',
+      name: 'edBHideField',
+      desc: '',
+      args: [field],
+    );
+  }
+
+  /// `Encryption`
+  String get edBSectionTls {
+    return Intl.message(
+      'Encryption',
+      name: 'edBSectionTls',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Key and short-id: {mask}`
+  String edBRealitySubtitle(Object mask) {
+    return Intl.message(
+      'Key and short-id: $mask',
+      name: 'edBRealitySubtitle',
+      desc: '',
+      args: [mask],
+    );
+  }
+
+  /// `not set`
+  String get edBNotSet {
+    return Intl.message('not set', name: 'edBNotSet', desc: '', args: []);
+  }
+
+  /// `Transport`
+  String get edBTransport {
+    return Intl.message('Transport', name: 'edBTransport', desc: '', args: []);
+  }
+
+  /// `More options`
+  String get edBMoreOptions {
+    return Intl.message(
+      'More options',
+      name: 'edBMoreOptions',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `path {path}`
+  String edBPathValue(Object path) {
+    return Intl.message(
+      'path $path',
+      name: 'edBPathValue',
+      desc: '',
+      args: [path],
+    );
+  }
+
+  /// `mode {mode}`
+  String edBModeValue(Object mode) {
+    return Intl.message(
+      'mode $mode',
+      name: 'edBModeValue',
+      desc: '',
+      args: [mode],
+    );
+  }
+
+  /// `Separate values with commas`
+  String get edBCommaList {
+    return Intl.message(
+      'Separate values with commas',
+      name: 'edBCommaList',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The form doesn't know this protocol: edit the rest of its fields in YAML`
+  String get edBUnknownType {
+    return Intl.message(
+      'The form doesn\'t know this protocol: edit the rest of its fields in YAML',
+      name: 'edBUnknownType',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enter a name`
+  String get edBErrName {
+    return Intl.message('Enter a name', name: 'edBErrName', desc: '', args: []);
+  }
+
+  /// `This name is taken`
+  String get edBErrNameTaken {
+    return Intl.message(
+      'This name is taken',
+      name: 'edBErrNameTaken',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enter an address`
+  String get edBErrServer {
+    return Intl.message(
+      'Enter an address',
+      name: 'edBErrServer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A port from 1 to 65535`
+  String get edBErrPort {
+    return Intl.message(
+      'A port from 1 to 65535',
+      name: 'edBErrPort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Groups`
+  String get edBGroupsTitle {
+    return Intl.message('Groups', name: 'edBGroupsTitle', desc: '', args: []);
+  }
+
+  /// `{count, plural, =1{1 group} other{{count} groups}}`
+  String edBGroupCount(num count) {
+    return Intl.plural(
+      count,
+      one: '1 group',
+      other: '$count groups',
+      name: 'edBGroupCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Create group`
+  String get edBCreateGroup {
+    return Intl.message(
+      'Create group',
+      name: 'edBCreateGroup',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Auto`
+  String get edBModeAuto {
+    return Intl.message('Auto', name: 'edBModeAuto', desc: '', args: []);
+  }
+
+  /// `Fallback`
+  String get edBModeFallback {
+    return Intl.message(
+      'Fallback',
+      name: 'edBModeFallback',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Manual`
+  String get edBModeManual {
+    return Intl.message('Manual', name: 'edBModeManual', desc: '', args: []);
+  }
+
+  /// `from subscription {name}`
+  String edBFromSubscription(Object name) {
+    return Intl.message(
+      'from subscription $name',
+      name: 'edBFromSubscription',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `No groups yet`
+  String get edBGroupsEmpty {
+    return Intl.message(
+      'No groups yet',
+      name: 'edBGroupsEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A group picks a node for the rules: by itself or by your choice`
+  String get edBGroupsEmptyText {
+    return Intl.message(
+      'A group picks a node for the rules: by itself or by your choice',
+      name: 'edBGroupsEmptyText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `New group`
+  String get edBNewGroup {
+    return Intl.message('New group', name: 'edBNewGroup', desc: '', args: []);
+  }
+
+  /// `Group · {profile}`
+  String edBGroupSubtitle(Object profile) {
+    return Intl.message(
+      'Group · $profile',
+      name: 'edBGroupSubtitle',
+      desc: '',
+      args: [profile],
+    );
+  }
+
+  /// `More: duplicate, delete`
+  String get edBGroupMenu {
+    return Intl.message(
+      'More: duplicate, delete',
+      name: 'edBGroupMenu',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Duplicate`
+  String get edBDuplicate {
+    return Intl.message('Duplicate', name: 'edBDuplicate', desc: '', args: []);
+  }
+
+  /// `How to pick a node`
+  String get edBHowToPick {
+    return Intl.message(
+      'How to pick a node',
+      name: 'edBHowToPick',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Picks the node with the lowest latency itself`
+  String get edBModeAutoHint {
+    return Intl.message(
+      'Picks the node with the lowest latency itself',
+      name: 'edBModeAutoHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Takes the first working node, in order`
+  String get edBModeFallbackHint {
+    return Intl.message(
+      'Takes the first working node, in order',
+      name: 'edBModeFallbackHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You pick the node on the Servers tab`
+  String get edBModeManualHint {
+    return Intl.message(
+      'You pick the node on the Servers tab',
+      name: 'edBModeManualHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Pick nodes`
+  String get edBSourcePick {
+    return Intl.message(
+      'Pick nodes',
+      name: 'edBSourcePick',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `From subscription`
+  String get edBSourceSubscription {
+    return Intl.message(
+      'From subscription',
+      name: 'edBSourceSubscription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Remove {name} from the group`
+  String edBRemoveFromGroup(Object name) {
+    return Intl.message(
+      'Remove $name from the group',
+      name: 'edBRemoveFromGroup',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Add subscription`
+  String get edBAddSubscription {
+    return Intl.message(
+      'Add subscription',
+      name: 'edBAddSubscription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add to the group`
+  String get edBAddToGroup {
+    return Intl.message(
+      'Add to the group',
+      name: 'edBAddToGroup',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `group`
+  String get edBGroupMember {
+    return Intl.message('group', name: 'edBGroupMember', desc: '', args: []);
+  }
+
+  /// `Everything is already in the group`
+  String get edBNothingToAdd {
+    return Intl.message(
+      'Everything is already in the group',
+      name: 'edBNothingToAdd',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This profile has no subscriptions`
+  String get edBNoSubscriptions {
+    return Intl.message(
+      'This profile has no subscriptions',
+      name: 'edBNoSubscriptions',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add at least one node`
+  String get edBErrNoMembers {
+    return Intl.message(
+      'Add at least one node',
+      name: 'edBErrNoMembers',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add at least one subscription`
+  String get edBErrNoSubscription {
+    return Intl.message(
+      'Add at least one subscription',
+      name: 'edBErrNoSubscription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Fine-tune`
+  String get edBFineTune {
+    return Intl.message('Fine-tune', name: 'edBFineTune', desc: '', args: []);
+  }
+
+  /// `Checks every {seconds} s`
+  String edBCheckEvery(Object seconds) {
+    return Intl.message(
+      'Checks every $seconds s',
+      name: 'edBCheckEvery',
+      desc: '',
+      args: [seconds],
+    );
+  }
+
+  /// `Default check interval`
+  String get edBCheckDefault {
+    return Intl.message(
+      'Default check interval',
+      name: 'edBCheckDefault',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `More`
+  String get edBMoreTitle {
+    return Intl.message('More', name: 'edBMoreTitle', desc: '', args: []);
+  }
+
+  /// `Override`
+  String get edBOverride {
+    return Intl.message('Override', name: 'edBOverride', desc: '', args: []);
+  }
+
+  /// `Your own rules that survive an update · {mode}`
+  String edBOverrideSubtitle(Object mode) {
+    return Intl.message(
+      'Your own rules that survive an update · $mode',
+      name: 'edBOverrideSubtitle',
+      desc: '',
+      args: [mode],
+    );
+  }
+
+  /// `Standard`
+  String get edBModeStandard {
+    return Intl.message(
+      'Standard',
+      name: 'edBModeStandard',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Script`
+  String get edBModeScript {
+    return Intl.message('Script', name: 'edBModeScript', desc: '', args: []);
+  }
+
+  /// `View and edit the whole profile`
+  String get edBYamlSubtitle {
+    return Intl.message(
+      'View and edit the whole profile',
+      name: 'edBYamlSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Export`
+  String get edBExport {
+    return Intl.message('Export', name: 'edBExport', desc: '', args: []);
+  }
+
+  /// `Save {profile} to a file`
+  String edBExportSubtitle(Object profile) {
+    return Intl.message(
+      'Save $profile to a file',
+      name: 'edBExportSubtitle',
+      desc: '',
+      args: [profile],
+    );
+  }
+
+  /// `Saved to a file`
+  String get edBExported {
+    return Intl.message(
+      'Saved to a file',
+      name: 'edBExported',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Delete profile`
+  String get edBDeleteProfile {
+    return Intl.message(
+      'Delete profile',
+      name: 'edBDeleteProfile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Asks for confirmation`
+  String get edBDeleteProfileSubtitle {
+    return Intl.message(
+      'Asks for confirmation',
+      name: 'edBDeleteProfileSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Delete {profile}?`
+  String edBDeleteProfileTitle(Object profile) {
+    return Intl.message(
+      'Delete $profile?',
+      name: 'edBDeleteProfileTitle',
+      desc: '',
+      args: [profile],
+    );
+  }
+
+  /// `The profile and its settings will be removed. This can't be undone.`
+  String get edBDeleteProfileText {
+    return Intl.message(
+      'The profile and its settings will be removed. This can\'t be undone.',
+      name: 'edBDeleteProfileText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This is the active profile: {next} becomes active. This can't be undone.`
+  String edBDeleteActiveProfileText(Object next) {
+    return Intl.message(
+      'This is the active profile: $next becomes active. This can\'t be undone.',
+      name: 'edBDeleteActiveProfileText',
+      desc: '',
+      args: [next],
+    );
+  }
+
+  /// `This is the only profile: the VPN turns off. This can't be undone.`
+  String get edBDeleteLastProfileText {
+    return Intl.message(
+      'This is the only profile: the VPN turns off. This can\'t be undone.',
+      name: 'edBDeleteLastProfileText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Result`
+  String get edBResult {
+    return Intl.message('Result', name: 'edBResult', desc: '', args: []);
+  }
+
+  /// `{profile} · compiled config`
+  String edBCompiledSubtitle(Object profile) {
+    return Intl.message(
+      '$profile · compiled config',
+      name: 'edBCompiledSubtitle',
+      desc: '',
+      args: [profile],
+    );
+  }
+
+  /// `Your rules are added to the profile and checked before its own rules. The profile itself doesn't change.`
+  String get edBStandardHint {
+    return Intl.message(
+      'Your rules are added to the profile and checked before its own rules. The profile itself doesn\'t change.',
+      name: 'edBStandardHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The script gets the assembled config and can change it. The profile itself doesn't change.`
+  String get edBScriptHint {
+    return Intl.message(
+      'The script gets the assembled config and can change it. The profile itself doesn\'t change.',
+      name: 'edBScriptHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `When updated by link`
+  String get edBOnUpdateTitle {
+    return Intl.message(
+      'When updated by link',
+      name: 'edBOnUpdateTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rules on this screen`
+  String get edBOnUpdateRules {
+    return Intl.message(
+      'Rules on this screen',
+      name: 'edBOnUpdateRules',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `App routes`
+  String get edBOnUpdateApps {
+    return Intl.message(
+      'App routes',
+      name: 'edBOnUpdateApps',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Nodes, groups, rules, scenarios and lists from the subscription, with your edits`
+  String get edBOnUpdateReplaced {
+    return Intl.message(
+      'Nodes, groups, rules, scenarios and lists from the subscription, with your edits',
+      name: 'edBOnUpdateReplaced',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `stay`
+  String get edBOnUpdateStay {
+    return Intl.message('stay', name: 'edBOnUpdateStay', desc: '', args: []);
+  }
+
+  /// `are replaced`
+  String get edBOnUpdateReplace {
+    return Intl.message(
+      'are replaced',
+      name: 'edBOnUpdateReplace',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Your rules`
+  String get edBOwnRules {
+    return Intl.message('Your rules', name: 'edBOwnRules', desc: '', args: []);
+  }
+
+  /// `none yet`
+  String get edBNoneYet {
+    return Intl.message('none yet', name: 'edBNoneYet', desc: '', args: []);
+  }
+
+  /// `Rules for all profiles`
+  String get edBGlobalRules {
+    return Intl.message(
+      'Rules for all profiles',
+      name: 'edBGlobalRules',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Settings › Advanced`
+  String get edBGlobalRulesSubtitle {
+    return Intl.message(
+      'Settings › Advanced',
+      name: 'edBGlobalRulesSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{profile} · for this profile`
+  String edBForThisProfile(Object profile) {
+    return Intl.message(
+      '$profile · for this profile',
+      name: 'edBForThisProfile',
+      desc: '',
+      args: [profile],
+    );
+  }
+
+  /// `No rules for all profiles yet`
+  String get edBGlobalRulesEmpty {
+    return Intl.message(
+      'No rules for all profiles yet',
+      name: 'edBGlobalRulesEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Move up`
+  String get edBMoveUp {
+    return Intl.message('Move up', name: 'edBMoveUp', desc: '', args: []);
+  }
+
+  /// `Move down`
+  String get edBMoveDown {
+    return Intl.message('Move down', name: 'edBMoveDown', desc: '', args: []);
+  }
+
+  /// `Rule deleted`
+  String get edBRuleDeleted {
+    return Intl.message(
+      'Rule deleted',
+      name: 'edBRuleDeleted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Scripts`
+  String get edBScripts {
+    return Intl.message('Scripts', name: 'edBScripts', desc: '', args: []);
+  }
+
+  /// `No scripts yet`
+  String get edBScriptsEmpty {
+    return Intl.message(
+      'No scripts yet',
+      name: 'edBScriptsEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Manage scripts`
+  String get edBScriptsManage {
+    return Intl.message(
+      'Manage scripts',
+      name: 'edBScriptsManage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `New rule`
+  String get edBRuleNew {
+    return Intl.message('New rule', name: 'edBRuleNew', desc: '', args: []);
+  }
+
+  /// `Rule`
+  String get edBRuleEdit {
+    return Intl.message('Rule', name: 'edBRuleEdit', desc: '', args: []);
+  }
+
+  /// `Address, IP, country or app`
+  String get edBRuleValue {
+    return Intl.message(
+      'Address, IP, country or app',
+      name: 'edBRuleValue',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rule type`
+  String get edBRuleType {
+    return Intl.message('Rule type', name: 'edBRuleType', desc: '', args: []);
+  }
+
+  /// `Where to`
+  String get edBRuleWhere {
+    return Intl.message('Where to', name: 'edBRuleWhere', desc: '', args: []);
+  }
+
+  /// `This doesn't fit the type`
+  String get edBRuleBadValue {
+    return Intl.message(
+      'This doesn\'t fit the type',
+      name: 'edBRuleBadValue',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Find`
+  String get edBFind {
+    return Intl.message('Find', name: 'edBFind', desc: '', args: []);
+  }
+
+  /// `More: copy, export`
+  String get edBYamlMenu {
+    return Intl.message(
+      'More: copy, export',
+      name: 'edBYamlMenu',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Copy`
+  String get edBCopy {
+    return Intl.message('Copy', name: 'edBCopy', desc: '', args: []);
+  }
+
+  /// `Copied`
+  String get edBCopied {
+    return Intl.message('Copied', name: 'edBCopied', desc: '', args: []);
+  }
+
+  /// `{profile} · editing`
+  String edBYamlEditing(Object profile) {
+    return Intl.message(
+      '$profile · editing',
+      name: 'edBYamlEditing',
+      desc: '',
+      args: [profile],
+    );
+  }
+
+  /// `An update by link overwrites edits. Lasting ones go in `
+  String get edBYamlUpdateWarning {
+    return Intl.message(
+      'An update by link overwrites edits. Lasting ones go in ',
+      name: 'edBYamlUpdateWarning',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Override`
+  String get edBYamlUpdateWarningLink {
+    return Intl.message(
+      'Override',
+      name: 'edBYamlUpdateWarningLink',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Expected a YAML map`
+  String get edBYamlNotMap {
+    return Intl.message(
+      'Expected a YAML map',
+      name: 'edBYamlNotMap',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Node · YAML`
+  String get edBNodeYamlSubtitle {
+    return Intl.message(
+      'Node · YAML',
+      name: 'edBNodeYamlSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Group · YAML`
+  String get edBGroupYamlSubtitle {
+    return Intl.message(
+      'Group · YAML',
+      name: 'edBGroupYamlSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `List`
+  String get edBListTitle {
+    return Intl.message('List', name: 'edBListTitle', desc: '', args: []);
+  }
+
+  /// `New list`
+  String get edBNewList {
+    return Intl.message('New list', name: 'edBNewList', desc: '', args: []);
+  }
+
+  /// `{profile} · Rules`
+  String edBListSubtitle(Object profile) {
+    return Intl.message(
+      '$profile · Rules',
+      name: 'edBListSubtitle',
+      desc: '',
+      args: [profile],
+    );
+  }
+
+  /// `Source`
+  String get edBListSource {
+    return Intl.message('Source', name: 'edBListSource', desc: '', args: []);
+  }
+
+  /// `By link`
+  String get edBListByLink {
+    return Intl.message('By link', name: 'edBListByLink', desc: '', args: []);
+  }
+
+  /// `From file`
+  String get edBListFromFile {
+    return Intl.message(
+      'From file',
+      name: 'edBListFromFile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Link`
+  String get edBListLink {
+    return Intl.message('Link', name: 'edBListLink', desc: '', args: []);
+  }
+
+  /// `Entries`
+  String get edBListEntries {
+    return Intl.message('Entries', name: 'edBListEntries', desc: '', args: []);
+  }
+
+  /// `One per line`
+  String get edBListEntriesHint {
+    return Intl.message(
+      'One per line',
+      name: 'edBListEntriesHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Load from file`
+  String get edBListLoadFile {
+    return Intl.message(
+      'Load from file',
+      name: 'edBListLoadFile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What's inside`
+  String get edBListContents {
+    return Intl.message(
+      'What\'s inside',
+      name: 'edBListContents',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Domains`
+  String get edBContentsDomains {
+    return Intl.message(
+      'Domains',
+      name: 'edBContentsDomains',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Mixed`
+  String get edBContentsMixed {
+    return Intl.message('Mixed', name: 'edBContentsMixed', desc: '', args: []);
+  }
+
+  /// `Each line is a domain; subdomains match too`
+  String get edBContentsDomainsHint {
+    return Intl.message(
+      'Each line is a domain; subdomains match too',
+      name: 'edBContentsDomainsHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Each line is an IP address or a subnet`
+  String get edBContentsIpHint {
+    return Intl.message(
+      'Each line is an IP address or a subnet',
+      name: 'edBContentsIpHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Each line is a rule, e.g. DOMAIN-SUFFIX,example.com`
+  String get edBContentsMixedHint {
+    return Intl.message(
+      'Each line is a rule, e.g. DOMAIN-SUFFIX,example.com',
+      name: 'edBContentsMixedHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =1{1 entry} other{{count} entries}}`
+  String edBEntryCount(num count) {
+    return Intl.plural(
+      count,
+      one: '1 entry',
+      other: '$count entries',
+      name: 'edBEntryCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Updated {ago}`
+  String edBUpdatedAgo(Object ago) {
+    return Intl.message(
+      'Updated $ago',
+      name: 'edBUpdatedAgo',
+      desc: '',
+      args: [ago],
+    );
+  }
+
+  /// `Update list`
+  String get edBRefreshList {
+    return Intl.message(
+      'Update list',
+      name: 'edBRefreshList',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Counted once this profile is connected`
+  String get edBListNotLoaded {
+    return Intl.message(
+      'Counted once this profile is connected',
+      name: 'edBListNotLoaded',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Used`
+  String get edBUsed {
+    return Intl.message('Used', name: 'edBUsed', desc: '', args: []);
+  }
+
+  /// `Rules → {dest}`
+  String edBUsedInRules(Object dest) {
+    return Intl.message(
+      'Rules → $dest',
+      name: 'edBUsedInRules',
+      desc: '',
+      args: [dest],
+    );
+  }
+
+  /// `Scenario {name} → {dest}`
+  String edBUsedInScenario(Object name, Object dest) {
+    return Intl.message(
+      'Scenario $name → $dest',
+      name: 'edBUsedInScenario',
+      desc: '',
+      args: [name, dest],
+    );
+  }
+
+  /// `{text} and {count} more`
+  String edBUsedMore(Object text, Object count) {
+    return Intl.message(
+      '$text and $count more',
+      name: 'edBUsedMore',
+      desc: '',
+      args: [text, count],
+    );
+  }
+
+  /// `Not used yet`
+  String get edBNotUsed {
+    return Intl.message('Not used yet', name: 'edBNotUsed', desc: '', args: []);
+  }
+
+  /// `Enter a link`
+  String get edBErrLink {
+    return Intl.message('Enter a link', name: 'edBErrLink', desc: '', args: []);
+  }
+
+  /// `Add at least one entry`
+  String get edBErrEntries {
+    return Intl.message(
+      'Add at least one entry',
+      name: 'edBErrEntries',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Can't undo: the profile changed since`
+  String get edBUndoConflict {
+    return Intl.message(
+      'Can\'t undo: the profile changed since',
+      name: 'edBUndoConflict',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Can't delete: the profile would be left without nodes or groups`
+  String get edBBlockedLast {
+    return Intl.message(
+      'Can\'t delete: the profile would be left without nodes or groups',
+      name: 'edBBlockedLast',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =1{1 rule deleted} other{{count} rules deleted}}`
+  String edBRulesDeleted(num count) {
+    return Intl.plural(
+      count,
+      one: '1 rule deleted',
+      other: '$count rules deleted',
+      name: 'edBRulesDeleted',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Rule moved`
+  String get edBRuleMoved {
+    return Intl.message('Rule moved', name: 'edBRuleMoved', desc: '', args: []);
+  }
+
+  /// `Select`
+  String get edBSelect {
+    return Intl.message('Select', name: 'edBSelect', desc: '', args: []);
+  }
+
+  /// `Delete ({count})`
+  String edBDeleteSelected(Object count) {
+    return Intl.message(
+      'Delete ($count)',
+      name: 'edBDeleteSelected',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Can't rename: rule {number} names the list in a way only YAML can change`
+  String edBListRenameBlockedRule(Object number) {
+    return Intl.message(
+      'Can\'t rename: rule $number names the list in a way only YAML can change',
+      name: 'edBListRenameBlockedRule',
+      desc: '',
+      args: [number],
+    );
+  }
+
+  /// `Can't rename: scenario {scenario} names the list in a way only YAML can change`
+  String edBListRenameBlockedScenario(Object scenario) {
+    return Intl.message(
+      'Can\'t rename: scenario $scenario names the list in a way only YAML can change',
+      name: 'edBListRenameBlockedScenario',
+      desc: '',
+      args: [scenario],
+    );
+  }
+
+  /// `File next to the profile`
+  String get edBListLocalFile {
+    return Intl.message(
+      'File next to the profile',
+      name: 'edBListLocalFile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Its entries live in the file; here only what is inside can change`
+  String get edBListLocalFileHint {
+    return Intl.message(
+      'Its entries live in the file; here only what is inside can change',
+      name: 'edBListLocalFileHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The profile changed while saving. Open it again and repeat the edit`
+  String get edBProfileChangedMeanwhile {
+    return Intl.message(
+      'The profile changed while saving. Open it again and repeat the edit',
+      name: 'edBProfileChangedMeanwhile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `the profile did not start with this change; the previous one keeps running`
+  String get edBApplyRefused {
+    return Intl.message(
+      'the profile did not start with this change; the previous one keeps running',
+      name: 'edBApplyRefused',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not saved`
+  String get edBNotSavedTitle {
+    return Intl.message(
+      'Not saved',
+      name: 'edBNotSavedTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The node changed since it was opened (a subscription update?). Open it again`
+  String get edBNodeChangedMeanwhile {
+    return Intl.message(
+      'The node changed since it was opened (a subscription update?). Open it again',
+      name: 'edBNodeChangedMeanwhile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The group changed since it was opened (a subscription update?). Open it again`
+  String get edBGroupChangedMeanwhile {
+    return Intl.message(
+      'The group changed since it was opened (a subscription update?). Open it again',
+      name: 'edBGroupChangedMeanwhile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All`
+  String get edBSelectAll {
+    return Intl.message('All', name: 'edBSelectAll', desc: '', args: []);
+  }
+
+  /// `The list changed since it was opened (a subscription update?). Open it again`
+  String get edBListChangedMeanwhile {
+    return Intl.message(
+      'The list changed since it was opened (a subscription update?). Open it again',
+      name: 'edBListChangedMeanwhile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Step back`
+  String get edBUndoStep {
+    return Intl.message('Step back', name: 'edBUndoStep', desc: '', args: []);
+  }
+
+  /// `Redo`
+  String get edBRedoStep {
+    return Intl.message('Redo', name: 'edBRedoStep', desc: '', args: []);
+  }
+
+  /// `Can't delete: group {group} would be left empty, and rules point to it`
+  String edBBlockedCascade(Object group) {
+    return Intl.message(
+      'Can\'t delete: group $group would be left empty, and rules point to it',
+      name: 'edBBlockedCascade',
+      desc: '',
+      args: [group],
+    );
+  }
+
+  /// `Also nodes`
+  String get edBAlsoNodes {
+    return Intl.message('Also nodes', name: 'edBAlsoNodes', desc: '', args: []);
+  }
+
+  /// `Can't delete: «Via VPN» rules in Override go through group {group}`
+  String edBBlockedVpnRules(Object group) {
+    return Intl.message(
+      'Can\'t delete: «Via VPN» rules in Override go through group $group',
+      name: 'edBBlockedVpnRules',
+      desc: '',
+      args: [group],
+    );
+  }
+
+  /// `the profile did not start with this change, and the file was updated meanwhile: the newer file stays`
+  String get edBApplyRefusedKeptNewer {
+    return Intl.message(
+      'the profile did not start with this change, and the file was updated meanwhile: the newer file stays',
+      name: 'edBApplyRefusedKeptNewer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `nothing in the profile is called «{name}»`
+  String edBMissingReference(Object name) {
+    return Intl.message(
+      'nothing in the profile is called «$name»',
+      name: 'edBMissingReference',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Can't delete: rule {number} uses the list`
+  String edBListUsedByRule(Object number) {
+    return Intl.message(
+      'Can\'t delete: rule $number uses the list',
+      name: 'edBListUsedByRule',
+      desc: '',
+      args: [number],
+    );
+  }
+
+  /// `Can't delete: scenario {scenario} uses the list`
+  String edBListUsedByScenario(Object scenario) {
+    return Intl.message(
+      'Can\'t delete: scenario $scenario uses the list',
+      name: 'edBListUsedByScenario',
+      desc: '',
+      args: [scenario],
+    );
+  }
+
+  /// `the rule «{line}» has no target`
+  String edBBadRule(Object line) {
+    return Intl.message(
+      'the rule «$line» has no target',
+      name: 'edBBadRule',
+      desc: '',
+      args: [line],
+    );
+  }
+
+  /// `Can't delete: the profile's {section} settings use it`
+  String edBBlockedSection(Object section) {
+    return Intl.message(
+      'Can\'t delete: the profile\'s $section settings use it',
+      name: 'edBBlockedSection',
+      desc: '',
+      args: [section],
+    );
+  }
+
+  /// `Rule {number}`
+  String edBUsedInRule(Object number) {
+    return Intl.message(
+      'Rule $number',
+      name: 'edBUsedInRule',
+      desc: '',
+      args: [number],
+    );
+  }
+
+  /// `Needed for this protocol`
+  String get edBErrRequired {
+    return Intl.message(
+      'Needed for this protocol',
+      name: 'edBErrRequired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This type doesn't fit: the profile's {section} settings use the list`
+  String edBListKindBlocked(Object section) {
+    return Intl.message(
+      'This type doesn\'t fit: the profile\'s $section settings use the list',
+      name: 'edBListKindBlocked',
+      desc: '',
+      args: [section],
+    );
+  }
+
+  /// `The core does not know this value`
+  String get edBErrUnsupported {
+    return Intl.message(
+      'The core does not know this value',
+      name: 'edBErrUnsupported',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The key does not fit this cipher`
+  String get edBErrSsKey {
+    return Intl.message(
+      'The key does not fit this cipher',
+      name: 'edBErrSsKey',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `node «{name}», {key}: {reason}`
+  String edBBadNode(Object key, Object name, Object reason) {
+    return Intl.message(
+      'node «$name», $key: $reason',
+      name: 'edBBadNode',
+      desc: '',
+      args: [key, name, reason],
+    );
+  }
+
+  /// `the list «{name}» has a type the {section} settings do not take`
+  String edBBadListKind(Object name, Object section) {
+    return Intl.message(
+      'the list «$name» has a type the $section settings do not take',
+      name: 'edBBadListKind',
+      desc: '',
+      args: [name, section],
+    );
+  }
+
+  /// `A Reality key is 43 base64url characters`
+  String get edBErrRealityKey {
+    return Intl.message(
+      'A Reality key is 43 base64url characters',
+      name: 'edBErrRealityKey',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A short-id is up to 16 hex digits, an even number`
+  String get edBErrShortId {
+    return Intl.message(
+      'A short-id is up to 16 hex digits, an even number',
+      name: 'edBErrShortId',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `these refer to each other in a circle: {names}`
+  String edBCycle(Object names) {
+    return Intl.message(
+      'these refer to each other in a circle: $names',
+      name: 'edBCycle',
+      desc: '',
+      args: [names],
+    );
+  }
+
+  /// `The chosen script does not work, so the mode is not on yet. Pick another one`
+  String get edBScriptPickAnother {
+    return Intl.message(
+      'The chosen script does not work, so the mode is not on yet. Pick another one',
+      name: 'edBScriptPickAnother',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `«{name}», {key}: the regular expression has an error`
+  String edBBadFilter(Object key, Object name) {
+    return Intl.message(
+      '«$name», $key: the regular expression has an error',
+      name: 'edBBadFilter',
+      desc: '',
+      args: [key, name],
+    );
+  }
+
+  /// `The regular expression has an error`
+  String get edBErrFilter {
+    return Intl.message(
+      'The regular expression has an error',
+      name: 'edBErrFilter',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `An .mrs file holds only domains or only IPs. Pick which`
+  String get edBListMixedMrs {
+    return Intl.message(
+      'An .mrs file holds only domains or only IPs. Pick which',
+      name: 'edBListMixedMrs',
       desc: '',
       args: [],
     );

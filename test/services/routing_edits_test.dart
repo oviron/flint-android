@@ -495,9 +495,9 @@ void main() {
           stashExclude: const [],
           newMode: mode,
         ).model.toYaml(file);
-        expect(rules(yaml).where((r) => r.startsWith('MATCH')), [
-          'MATCH,PROXY',
-        ]);
+        // `MATCH,Work` names the exit group (`exitGroupOf`), so the one
+        // MATCH left goes there.
+        expect(rules(yaml).where((r) => r.startsWith('MATCH')), ['MATCH,Work']);
         final after = RoutingModel.fromYaml(yaml);
         final undone = after
             .withModeUndone(before: m, after: after)

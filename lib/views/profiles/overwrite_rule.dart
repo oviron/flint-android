@@ -43,38 +43,6 @@ class RuleItem extends StatelessWidget {
   }
 }
 
-class RuleStatusItem extends StatelessWidget {
-  final bool status;
-  final Rule rule;
-  final void Function(bool) onChange;
-
-  const RuleStatusItem({
-    super.key,
-    required this.status,
-    required this.rule,
-    required this.onChange,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      child: CommonCard(
-        padding: EdgeInsets.zero,
-        radius: 18,
-        type: CommonCardType.filled,
-        child: ListItem.switchItem(
-          titleTextStyle: context.textTheme.bodyMedium?.toJetBrainsMono,
-          minTileHeight: 0,
-          minVerticalPadding: 16,
-          title: Text(rule.value),
-          delegate: SwitchDelegate(value: status, onChanged: onChange),
-        ),
-      ),
-    );
-  }
-}
-
 class AddOrEditRuleDialog extends StatefulWidget {
   final Rule? rule;
 

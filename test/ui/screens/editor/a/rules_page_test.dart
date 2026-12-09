@@ -77,13 +77,16 @@ void main() {
     expect(io.model.fallback, toVpn);
   });
 
-  testWidgets('a MATCH to a group shows the group and undoes to it', (
+  // A MATCH to a group makes that group the exit (`exitGroupOf`), which
+  // reads as «Через VPN»; a MATCH to a node keeps its name.
+  testWidgets('a MATCH to a node shows the node and undoes to it', (
     tester,
   ) async {
     final raw = RoutingModel.fromYaml(
+      'proxies:\n'
+      '  - {name: video, type: socks5, server: v.example, port: 1080}\n'
       'proxy-groups:\n'
       '  - {name: PROXY, type: select, proxies: [DIRECT]}\n'
-      '  - {name: video, type: select, proxies: [DIRECT]}\n'
       'rules:\n'
       '  - DOMAIN,a.example,DIRECT\n'
       '  - MATCH,video\n',

@@ -1,0 +1,215 @@
+import 'package:flint/profile_routing/model_edits.dart';
+import 'package:flint/profile_routing/profile_references.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Map<String, dynamic> _config(List<String> rules) => {
+  'proxies': [
+    {'name': 'A', 'type': 'ss', 'dialer-proxy': 'VPN'},
+  ],
+  'proxy-providers': {'blanc': {}},
+  'proxy-groups': [
+    {
+      'name': 'VPN',
+      'type': 'select',
+      'proxies': ['A', 'DIRECT'],
+      'use': ['blanc'],
+    },
+  ],
+  'rule-providers': {'ads': {}},
+  'sub-rules': {
+    'games': ['MATCH,VPN'],
+  },
+  'rules': rules,
+};
+
+void main() {
+  test('a profile whose names all resolve has nothing missing', () {
+    expect(
+      missingReferences(
+        _config([
+          'IN-TYPE,INNER,DIRECT',
+          'RULE-SET, ads, REJECT',
+          'AND,((RULE-SET,ads),(NETWORK,TCP)),REJECT',
+          'SUB-RULE,(NETWORK,UDP),games',
+          'GEOIP,LAN,DIRECT,no-resolve',
+          'MATCH, VPN',
+        ]),
+      ),
+      isEmpty,
+    );
+  });
+
+  test('a mistyped target is named exactly', () {
+    expect(missingReferences(_config(['MATCH,VNP'])), ['VNP']);
+  });
+
+  test('missing lists, scenarios, members and subscriptions are named', () {
+    final config = _config([
+      'OR,((RULE-SET,gone),(DOMAIN,a.example)),DIRECT',
+      'SUB-RULE,(NETWORK,UDP),nope',
+      'MATCH,VPN',
+    ]);
+    (config['proxy-groups'] as List).add({
+      'name': 'X',
+      'type': 'select',
+      'proxies': ['ghost'],
+      'use': ['missing-sub'],
+    });
+    expect(
+      missingReferences(config),
+      containsAll(['gone', 'nope', 'ghost', 'missing-sub']),
+    );
+  });
+
+  test('a list is found in plain, spaced and composite rules', () {
+    const plain =
+        'rules:\n  - DOMAIN,a.example,DIRECT\n  - RULE-SET, ads, REJECT\n';
+    expect((listUseIn(plain, 'ads')! as RuleUse).number, 2);
+    const composite =
+        'rules:\n  - AND,((RULE-SET,ads),(NETWORK,TCP)),REJECT\n  - MATCH,DIRECT\n';
+    expect((listUseIn(composite, 'ads')! as RuleUse).number, 1);
+    const scenario =
+        'sub-rules:\n  games:\n    - NOT,((RULE-SET,ads)),DIRECT\nrules:\n  - MATCH,DIRECT\n';
+    expect((listUseIn(scenario, 'ads')! as ScenarioUse).scenario, 'games');
+    expect(listUseIn(plain, 'adsx'), isNull);
+  });
+
+  test('a rule without its target does not pass', () {
+    expect(ruleFormatError('MATCH,'), 'MATCH,');
+    expect(ruleFormatError('DOMAIN,a.example,'), 'DOMAIN,a.example,');
+    expect(ruleFormatError('DOMAIN,a.example'), 'DOMAIN,a.example');
+    expect(ruleFormatError('AND,((NETWORK,TCP)),'), isNotNull);
+    expect(ruleFormatError('MATCH, VPN'), isNull);
+    expect(ruleFormatError('GEOIP,LAN,DIRECT,no-resolve'), isNull);
+    expect(ruleFormatError(r'DOMAIN-REGEX,^a{1,3}\.example$,DIRECT'), isNull);
+    expect(
+      firstBadRule(_config(['DOMAIN,a.example,DIRECT', 'MATCH,'])),
+      'MATCH,',
+    );
+    expect(firstBadRule(_config(['MATCH,VPN'])), isNull);
+  });
+
+  test('lists named by DNS and the sniffer are found and checked', () {
+    final config = _config(['MATCH,VPN'])
+      ..['dns'] = {
+        'nameserver-policy': {
+          'rule-set:private,ads': '192.168.1.1',
+          'geosite:cn': '223.5.5.5',
+        },
+        'fake-ip-filter': ['rule-set:gone', '*.lan'],
+      }
+      ..['sniffer'] = {
+        'skip-domain': ['rule-set:skip'],
+      };
+    expect(settingRuleSets(config)['dns'], {'private', 'ads', 'gone'});
+    expect(settingRuleSets(config)['sniffer'], {'skip'});
+    expect(missingReferences(config), containsAll(['private', 'gone', 'skip']));
+    expect(missingReferences(config), isNot(contains('ads')));
+    const yaml =
+        'dns:\n  nameserver-policy:\n    "rule-set:private": 192.168.1.1\n'
+        'rules:\n  - MATCH,DIRECT\n';
+    expect(listUseIn(yaml, 'private'), isA<SectionUse>());
+  });
+
+  for (final target in [
+    'DIRECT',
+    'REJECT',
+    'REJECT-DROP',
+    'COMPATIBLE',
+    'PASS',
+    'PASS-RULE',
+    'GLOBAL',
+  ]) {
+    test('$target is a target of the core itself', () {
+      final rules = ['DOMAIN-SUFFIX,example.org,$target', 'MATCH,VPN'];
+      expect(missingReferences(_config(rules)), isEmpty);
+    });
+  }
+
+  test('DNS takes no IP list, sniffer addresses no domain list', () {
+    final config = <String, dynamic>{
+      'dns': {
+        'fake-ip-filter': ['rule-set:sites'],
+      },
+      'sniffer': {
+        'skip-dst-address': ['rule-set:nets'],
+        'force-domain': ['rule-set:force'],
+      },
+    };
+    expect(listKindBlocker(config, 'sites', 'ipcidr'), 'dns');
+    expect(listKindBlocker(config, 'force', 'ipcidr'), 'sniffer');
+    expect(listKindBlocker(config, 'nets', 'domain'), 'sniffer');
+    for (final id in ['sites', 'nets', 'force']) {
+      expect(listKindBlocker(config, id, 'classical'), isNull);
+    }
+    expect(listKindBlocker(config, 'sites', 'domain'), isNull);
+    expect(listKindBlocker(config, 'nets', 'ipcidr'), isNull);
+    expect(listKindBlocker({'dns': null}, 'sites', 'ipcidr'), isNull);
+  });
+
+  group('circles', () {
+    Map<String, dynamic> groups(Map<String, List<String>> members) => {
+      'proxy-groups': [
+        for (final g in members.entries)
+          {'name': g.key, 'type': 'select', 'proxies': g.value},
+      ],
+    };
+
+    test('of groups are found at any depth', () {
+      expect(
+        firstCycle(
+          groups({
+            'A': ['B'],
+            'B': ['A'],
+          }),
+        ),
+        ['A', 'B', 'A'],
+      );
+      expect(
+        firstCycle(
+          groups({
+            'top': ['node', 'A'],
+            'A': ['node', 'B'],
+            'B': ['C'],
+            'C': ['DIRECT', 'A'],
+          }),
+        ),
+        ['A', 'B', 'C', 'A'],
+      );
+      expect(
+        firstCycle(
+          groups({
+            'A': ['A'],
+          }),
+        ),
+        ['A', 'A'],
+      );
+    });
+
+    test('are not groups that share a member', () {
+      expect(
+        firstCycle(
+          groups({
+            'top': ['A', 'B', 'C'],
+            'A': ['C'],
+            'B': ['C'],
+            'C': ['node'],
+          }),
+        ),
+        isNull,
+      );
+      expect(firstCycle({}), isNull);
+    });
+
+    test('of nodes dialing through each other are found', () {
+      Map<String, dynamic> nodes(String second) => {
+        'proxies': [
+          {'name': 'A', 'dialer-proxy': 'B'},
+          {'name': 'B', 'dialer-proxy': second},
+        ],
+      };
+      expect(firstCycle(nodes('A')), ['A', 'B', 'A']);
+      expect(firstCycle(nodes('DIRECT')), isNull);
+    });
+  });
+}

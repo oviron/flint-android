@@ -1,0 +1,235 @@
+import 'package:flint/ui/screens/editor/b/editor_more_screen.dart';
+import 'package:flint/ui/screens/editor/b/yaml_screen.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:re_editor/re_editor.dart';
+
+import 'fakes.dart';
+
+CodeLineEditingController _code(WidgetTester tester) =>
+    tester.widget<CodeEditor>(find.byType(CodeEditor)).controller!;
+
+void main() {
+  group('Дополнительно', () {
+    testWidgets('shows the rare things of a profile', (tester) async {
+      await pumpEditorScreen(
+        tester,
+        const EditorMoreScreen(profileId: sampleProfileId),
+        repo: FakeProfileEditRepo(),
+      );
+      expect(find.text('Дополнительно'), findsOneWidget);
+      expect(find.text('Переопределение'), findsOneWidget);
+      expect(
+        find.text('Свои правила, которые переживут обновление · Стандартный'),
+        findsOneWidget,
+      );
+      expect(find.text('YAML'), findsOneWidget);
+      expect(find.text('Просмотр и правка профиля целиком'), findsOneWidget);
+      expect(find.text('Экспорт'), findsOneWidget);
+      expect(find.text('Сохранить Mobile.yaml в файл'), findsOneWidget);
+      expect(find.text('Удалить профиль'), findsOneWidget);
+      expect(find.text('Спросит подтверждение'), findsOneWidget);
+    });
+
+    testWidgets('deleting the profile asks first', (tester) async {
+      final repo = FakeProfileEditRepo();
+      await pumpEditorScreen(
+        tester,
+        const EditorMoreScreen(profileId: sampleProfileId),
+        repo: repo,
+      );
+      await tester.tap(find.text('Удалить профиль'));
+      await tester.pumpAndSettle();
+      expect(find.text('Удалить Mobile.yaml?'), findsOneWidget);
+      await tester.tap(find.text('Отменить'));
+      await tester.pumpAndSettle();
+      expect(repo.deleted, isFalse);
+
+      await tester.tap(find.text('Удалить профиль'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Удалить'));
+      await tester.pumpAndSettle();
+      expect(repo.deleted, isTrue);
+    });
+  });
+
+  group('YAML', () {
+    testWidgets('warns that an update overwrites edits', (tester) async {
+      await pumpEditorScreen(
+        tester,
+        const ProfileYamlScreen(profileId: sampleProfileId),
+        repo: FakeProfileEditRepo(),
+      );
+      expect(find.text('Mobile.yaml · правка'), findsOneWidget);
+      expect(find.byTooltip('Найти'), findsOneWidget);
+      expect(
+        find.textContaining('Обновление по ссылке перезапишет правки.'),
+        findsOneWidget,
+      );
+      expect(_code(tester).text, sampleProfile);
+    });
+
+    testWidgets('a refusal shows over the code and keeps the draft', (
+      tester,
+    ) async {
+      final repo = FakeProfileEditRepo()..refusal = 'yaml: line 3: bad';
+      await pumpEditorScreen(
+        tester,
+        const ProfileYamlScreen(profileId: sampleProfileId),
+        repo: repo,
+      );
+      _code(tester).text = 'mode: direct\n';
+      await tester.pump();
+      await tester.tap(find.text('Сохранить'));
+      await tester.pumpAndSettle();
+      expect(find.text('Не сохранено'), findsOneWidget);
+      expect(find.text('Ядро не приняло: yaml: line 3: bad'), findsOneWidget);
+      expect(_code(tester).text, 'mode: direct\n');
+      expect(repo.yaml, sampleProfile);
+
+      repo.refusal = null;
+      await tester.tap(find.text('Сохранить'));
+      await tester.pumpAndSettle();
+      expect(repo.yaml, 'mode: direct\n');
+      expect(find.text('Не сохранено'), findsNothing);
+    });
+
+    testWidgets('Отменить brings back what is saved', (tester) async {
+      await pumpEditorScreen(
+        tester,
+        const ProfileYamlScreen(profileId: sampleProfileId),
+        repo: FakeProfileEditRepo(),
+      );
+      _code(tester).text = 'mode: global\n';
+      await tester.pump();
+      await tester.tap(find.text('Отменить'));
+      await tester.pump();
+      expect(_code(tester).text, sampleProfile);
+    });
+
+    testWidgets('a node YAML must stay a map with a name', (tester) async {
+      final repo = FakeProfileEditRepo();
+      await pumpEditorScreen(
+        tester,
+        const NodeYamlScreen(
+          profileId: sampleProfileId,
+          nodeName: 'ru-up',
+          proxy: {'name': 'ru-up', 'type': 'trojan'},
+        ),
+        repo: repo,
+      );
+      expect(find.text('Узел · YAML'), findsOneWidget);
+      _code(tester).text = '- a\n- b\n';
+      await tester.pump();
+      await tester.tap(find.text('Сохранить'));
+      await tester.pumpAndSettle();
+      expect(find.text('Нужен YAML-словарь'), findsOneWidget);
+      expect(repo.writes, 0);
+    });
+
+    for (final (name, from, to, reason) in [
+      (
+        'a VLESS node without its UUID',
+        '    uuid: 00000000-0000-4000-8000-000000000001\n',
+        '',
+        'узел «qde-xhttp», uuid: Нужно для этого протокола',
+      ),
+      (
+        'a malformed Reality key',
+        'A-made_up-Reality-key-of-43-characters-0000',
+        'short',
+        'узел «qde-xhttp», reality-opts.public-key: '
+            'Ключ Reality — 43 символа base64url',
+      ),
+      (
+        'a Shadowsocks cipher the core does not know',
+        'type: trojan, server',
+        'type: ss, cipher: rot13, server',
+        'узел «ru-up», cipher: Ядро не знает такого значения',
+      ),
+      (
+        'a list of the wrong type for DNS',
+        'mode: rule\n',
+        'mode: rule\n'
+            'dns: {fake-ip-filter: ["rule-set:ru-blocked"]}\n',
+        'список «ru-blocked» такого типа не подходит для настроек DNS',
+      ),
+      (
+        'a mistyped target',
+        'MATCH,VPN',
+        'MATCH,VNP',
+        'в профиле нет ничего с именем «VNP»',
+      ),
+      (
+        'a group filter with an error',
+        'use: [blanc]',
+        'use: [blanc], exclude-filter: "(HK"',
+        '«Blanc», exclude-filter: ошибка в регулярном выражении',
+      ),
+      (
+        'a subscription filter with an error',
+        '    path: ./providers/blanc.yaml\n',
+        '    path: ./providers/blanc.yaml\n    filter: "HK`[us"\n',
+        '«blanc», filter: ошибка в регулярном выражении',
+      ),
+      (
+        'a circle of groups',
+        'proxies: [qde-xhttp], url',
+        'proxies: [qde-xhttp, VPN], url',
+        'ссылаются друг на друга по кругу: VPN → qde → VPN',
+      ),
+      (
+        'a rule without a target',
+        'MATCH,VPN',
+        'MATCH,',
+        'у правила «MATCH,» нет цели',
+      ),
+    ]) {
+      testWidgets('$name is not saved', (tester) async {
+        final repo = FakeProfileEditRepo();
+        await pumpEditorScreen(
+          tester,
+          const ProfileYamlScreen(profileId: sampleProfileId),
+          repo: repo,
+        );
+        var text = sampleProfile.replaceFirst(from, to);
+        if (name.contains('list')) {
+          text = text.replaceFirst('behavior: domain', 'behavior: ipcidr');
+        }
+        expect(text, isNot(sampleProfile));
+        _code(tester).text = text;
+        await tester.pump();
+        await tester.tap(find.text('Сохранить'));
+        await tester.pumpAndSettle();
+        expect(find.text('Ядро не приняло: $reason'), findsOneWidget);
+        expect(_code(tester).text, text);
+        expect(repo.yaml, sampleProfile);
+        expect(repo.writes, 0);
+      });
+    }
+
+    testWidgets('a node YAML the core would not load is not saved', (
+      tester,
+    ) async {
+      final repo = FakeProfileEditRepo();
+      await pumpEditorScreen(
+        tester,
+        const NodeYamlScreen(
+          profileId: sampleProfileId,
+          nodeName: 'ru-up',
+          proxy: {'name': 'ru-up', 'type': 'trojan'},
+        ),
+        repo: repo,
+      );
+      _code(tester).text =
+          'name: ru-up\ntype: trojan\nserver: ru.example.com\nport: 443\n';
+      await tester.pump();
+      await tester.tap(find.text('Сохранить'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('узел «ru-up», password: Нужно'),
+        findsOneWidget,
+      );
+      expect(repo.yaml, sampleProfile);
+    });
+  });
+}

@@ -320,6 +320,30 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showIskraToast(
   );
 }
 
+/// Shows a toast with one action, e.g. «Нельзя удалить: … · Показать».
+ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showIskraActionToast(
+  BuildContext context,
+  String message, {
+  required String actionLabel,
+  required VoidCallback onAction,
+  IskraIcons? icon = IskraIcons.warning,
+  IskraTone tone = IskraTone.warn,
+  Duration duration = const Duration(seconds: 5),
+}) {
+  final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+  return messenger.showSnackBar(
+    _toast(
+      context,
+      message: message,
+      icon: icon,
+      tone: tone,
+      actionLabel: actionLabel,
+      onAction: onAction,
+      duration: duration,
+    ),
+  );
+}
+
 /// Tells that a quick action was applied and offers «Отменить»; [onUndo]
 /// runs when the person taps it before the toast hides.
 ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showUndoSnackBar(

@@ -201,14 +201,9 @@
   "coreStatus": "核心状态",
   "appendSystemDns": "追加系统DNS",
   "editRule": "编辑规则",
-  "overrideMode": "覆写模式",
-  "standardModeDesc": "标准模式，覆写基本配置，提供简单追加规则能力",
-  "scriptModeDesc": "脚本模式，使用外部扩展脚本，提供一键覆写配置的能力",
   "addedRules": "附加规则",
   "controlGlobalAddedRules": "控制全局附加规则",
   "overrideScript": "覆写脚本",
-  "goToConfigureScript": "前往配置脚本",
-  "editGlobalRules": "编辑全局规则",
   "externalFetch": "外部获取",
   "confirmForceCrashCore": "确定要强制崩溃核心？",
   "yearsAgo": "{count} 年前",
@@ -282,29 +277,11 @@
   "routingSourceCountry": "按国家",
   "routingListName": "列表名称",
   "routingPasteHint": "每行一个域名",
-  "routingAddServer": "添加服务器",
-  "routingServerHint": "粘贴链接或订阅URL",
-  "routingNoServers": "暂无服务器",
   "routingImportFailed": "无法读取该链接",
-  "routingServerAdded": "已添加服务器",
   "routingSubscriptionAdded": "已添加订阅",
-  "routingSubscription": "订阅",
-  "routingCreateGroup": "创建分组",
-  "routingGroupAuto": "自动（最快）",
-  "routingGroupFailover": "故障转移",
-  "routingGroupManual": "手动选择",
-  "routingGroupNameHint": "分组名称",
   "routingProxies": "代理",
   "routingGroups": "分组",
   "routingServerCount": "{count} 个服务器",
-  "routingRawGroupHint": "该高级分组请在 YAML 中编辑",
-  "routingNoGroups": "暂无分组",
-  "routingGroupVia": "经由 {source}",
-  "routingEditGroup": "编辑分组",
-  "routingGroupSource": "来源",
-  "routingGroupBehavior": "模式",
-  "routingGroupSourceServers": "选择服务器",
-  "routingGroupSourceSubscription": "来自订阅",
   "routingGroupFilter": "过滤器（正则）",
   "routingGroupFilterHint": "例如 main|premium",
   "routingGroupInterval": "测试间隔（秒）",
@@ -312,7 +289,6 @@
   "routingBehaviorDomain": "域名",
   "routingBehaviorIpcidr": "IP 段",
   "routingBehaviorClassical": "混合规则",
-  "routingEditProxy": "编辑服务器",
   "routingSubscriptionUrl": "订阅 URL",
   "routingGroupTestUrl": "健康检查 URL",
   "routingGroupTolerance": "容差 (ms)",
@@ -1959,5 +1935,533 @@
   },
   "setRedirPort": "Redir 端口",
   "setTproxyPort": "TProxy 端口",
-  "setScriptNoProxies": "脚本运行后配置中没有剩余服务器"
+  "setScriptNoProxies": "脚本运行后配置中没有剩余服务器",
+  "edBNodesTitle": "节点",
+  "edBNodeCount": "{count} 个节点",
+  "@edBNodeCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBNodesSearchHint": "搜索节点",
+  "edBDuplicateNode": "复制 {name}",
+  "@edBDuplicateNode": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBMoreFor": "更多：{name}",
+  "@edBMoreFor": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBEdit": "编辑",
+  "edBDelete": "删除",
+  "edBYaml": "YAML",
+  "edBAddNode": "添加节点",
+  "edBNodeAddCrumb": "添加到 {profile}",
+  "@edBNodeAddCrumb": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBAddByLink": "粘贴链接或订阅 URL",
+  "edBAddByLinkSub": "vless://、ss://、trojan://… 订阅会添加其全部节点",
+  "edBAddByQr": "二维码",
+  "edBAddByQrSub": "用相机扫描",
+  "edBAddManually": "手动",
+  "edBAddManuallySub": "填写地址、端口和密钥",
+  "edBLinkField": "链接或 URL",
+  "edBAdd": "添加",
+  "edBNodesAdded": "已添加 {count} 个节点",
+  "@edBNodesAdded": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBNodesEmpty": "还没有节点",
+  "edBNodesEmptyText": "粘贴链接或订阅，或手动填写节点",
+  "edBNothingFound": "未找到",
+  "edBSubscriptionsSection": "来自订阅",
+  "edBDeleted": "已删除：{name}",
+  "@edBDeleted": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBDuplicated": "已添加副本：{name}",
+  "@edBDuplicated": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBDeleteConfirm": "删除 {name}？",
+  "@edBDeleteConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBShow": "显示",
+  "edBCoreRefused": "核心未接受：{error}",
+  "@edBCoreRefused": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "edBSaved": "已保存",
+  "edBDestScenario": "场景 {name}",
+  "@edBDestScenario": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBBlockedGroupRule": "无法删除：规则 {number} 引用了该组",
+  "@edBBlockedGroupRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBBlockedGroupScenario": "无法删除：场景 {scenario} 引用了该组",
+  "@edBBlockedGroupScenario": {
+    "placeholders": {
+      "scenario": {}
+    }
+  },
+  "edBBlockedGroupFallback": "无法删除：“其余全部”引用了该组",
+  "edBBlockedGroupChain": "无法删除：节点 {node} 通过该组连接",
+  "@edBBlockedGroupChain": {
+    "placeholders": {
+      "node": {}
+    }
+  },
+  "edBBlockedServerRule": "无法删除：{name} 被规则 {number} 使用",
+  "@edBBlockedServerRule": {
+    "placeholders": {
+      "name": {},
+      "number": {}
+    }
+  },
+  "edBBlockedServerScenario": "无法删除：{name} 被场景 {scenario} 使用",
+  "@edBBlockedServerScenario": {
+    "placeholders": {
+      "name": {},
+      "scenario": {}
+    }
+  },
+  "edBBlockedServerFallback": "无法删除：{name} 被“其余全部”使用",
+  "@edBBlockedServerFallback": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBBlockedServerChain": "无法删除：节点 {node} 通过 {name} 连接",
+  "@edBBlockedServerChain": {
+    "placeholders": {
+      "name": {},
+      "node": {}
+    }
+  },
+  "edBNewNode": "新节点",
+  "edBNodeSubtitle": "节点 · {profile}",
+  "@edBNodeSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBOpenNodeYaml": "打开节点的 YAML",
+  "edBFieldName": "名称",
+  "edBFieldServer": "地址",
+  "edBFieldType": "类型",
+  "edBFieldPort": "端口",
+  "edBFieldPassword": "密码",
+  "edBFieldCipher": "加密方式",
+  "edBFieldSni": "服务器名称 (SNI)",
+  "edBFieldRealityKey": "公钥",
+  "edBFieldFingerprint": "指纹",
+  "edBFieldNetwork": "网络",
+  "edBFieldPath": "路径",
+  "edBFieldServiceName": "服务名称",
+  "edBFieldMode": "模式",
+  "edBFieldPacketEncoding": "数据包编码",
+  "edBFieldSkipCert": "跳过证书验证",
+  "edBFieldObfs": "混淆",
+  "edBFieldObfsPassword": "混淆密码",
+  "edBFieldUp": "上传速度",
+  "edBFieldDown": "下载速度",
+  "edBFieldCongestion": "拥塞控制",
+  "edBFieldUdpRelay": "UDP 中继模式",
+  "edBShowField": "显示 {field}",
+  "@edBShowField": {
+    "placeholders": {
+      "field": {}
+    }
+  },
+  "edBHideField": "隐藏 {field}",
+  "@edBHideField": {
+    "placeholders": {
+      "field": {}
+    }
+  },
+  "edBSectionTls": "加密",
+  "edBRealitySubtitle": "密钥和 short-id：{mask}",
+  "@edBRealitySubtitle": {
+    "placeholders": {
+      "mask": {}
+    }
+  },
+  "edBNotSet": "未设置",
+  "edBTransport": "传输",
+  "edBMoreOptions": "更多选项",
+  "edBPathValue": "路径 {path}",
+  "@edBPathValue": {
+    "placeholders": {
+      "path": {}
+    }
+  },
+  "edBModeValue": "模式 {mode}",
+  "@edBModeValue": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
+  "edBCommaList": "用逗号分隔多个值",
+  "edBUnknownType": "表单不支持该协议：其余字段请在 YAML 中编辑",
+  "edBErrName": "请输入名称",
+  "edBErrNameTaken": "该名称已被使用",
+  "edBErrServer": "请输入地址",
+  "edBErrPort": "端口范围为 1 到 65535",
+  "edBGroupsTitle": "分组",
+  "edBGroupCount": "{count} 个分组",
+  "@edBGroupCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBCreateGroup": "创建分组",
+  "edBModeAuto": "自动",
+  "edBModeFallback": "备用",
+  "edBModeManual": "手动",
+  "edBFromSubscription": "来自订阅 {name}",
+  "@edBFromSubscription": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBGroupsEmpty": "还没有分组",
+  "edBGroupsEmptyText": "分组为规则选择节点：自动选择或由您选择",
+  "edBNewGroup": "新分组",
+  "edBGroupSubtitle": "分组 · {profile}",
+  "@edBGroupSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBGroupMenu": "更多：复制、删除",
+  "edBDuplicate": "复制",
+  "edBHowToPick": "如何选择节点",
+  "edBModeAutoHint": "自动选择延迟最低的节点",
+  "edBModeFallbackHint": "按顺序使用第一个可用节点",
+  "edBModeManualHint": "在“服务器”标签页中由您选择节点",
+  "edBSourcePick": "选择节点",
+  "edBSourceSubscription": "来自订阅",
+  "edBRemoveFromGroup": "从分组中移除 {name}",
+  "@edBRemoveFromGroup": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBAddSubscription": "添加订阅",
+  "edBAddToGroup": "添加到分组",
+  "edBGroupMember": "分组",
+  "edBNothingToAdd": "所有项目都已在分组中",
+  "edBNoSubscriptions": "此配置没有订阅",
+  "edBErrNoMembers": "请至少添加一个节点",
+  "edBErrNoSubscription": "请至少添加一个订阅",
+  "edBFineTune": "细节设置",
+  "edBCheckEvery": "每 {seconds} 秒检查一次",
+  "@edBCheckEvery": {
+    "placeholders": {
+      "seconds": {}
+    }
+  },
+  "edBCheckDefault": "默认检查间隔",
+  "edBMoreTitle": "更多",
+  "edBOverride": "覆写",
+  "edBOverrideSubtitle": "更新后仍保留的自定义规则 · {mode}",
+  "@edBOverrideSubtitle": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
+  "edBModeStandard": "标准",
+  "edBModeScript": "脚本",
+  "edBYamlSubtitle": "查看和编辑整个配置",
+  "edBExport": "导出",
+  "edBExportSubtitle": "将 {profile} 保存到文件",
+  "@edBExportSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBExported": "已保存到文件",
+  "edBDeleteProfile": "删除配置",
+  "edBDeleteProfileSubtitle": "会先确认",
+  "edBDeleteProfileTitle": "删除 {profile}？",
+  "@edBDeleteProfileTitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBDeleteProfileText": "配置及其设置将被删除，且无法撤销。",
+  "edBDeleteActiveProfileText": "这是当前使用的配置：{next} 将成为当前配置。此操作无法撤销。",
+  "@edBDeleteActiveProfileText": {
+    "placeholders": {
+      "next": {}
+    }
+  },
+  "edBDeleteLastProfileText": "这是唯一的配置：VPN 将关闭。此操作无法撤销。",
+  "edBResult": "结果",
+  "edBCompiledSubtitle": "{profile} · 生成的配置",
+  "@edBCompiledSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBStandardHint": "您的规则会添加到配置中，并在配置自身的规则之前匹配。配置本身不会改变。",
+  "edBScriptHint": "脚本会收到组装好的配置并可以修改它。配置本身不会改变。",
+  "edBOnUpdateTitle": "通过链接更新时",
+  "edBOnUpdateRules": "此页面上的规则",
+  "edBOnUpdateApps": "应用路由",
+  "edBOnUpdateReplaced": "来自订阅的节点、分组、规则、场景和列表（包括您的修改）",
+  "edBOnUpdateStay": "保留",
+  "edBOnUpdateReplace": "会被替换",
+  "edBOwnRules": "自定义规则",
+  "edBNoneYet": "暂无",
+  "edBGlobalRules": "适用于所有配置的规则",
+  "edBGlobalRulesSubtitle": "设置 › 高级",
+  "edBForThisProfile": "{profile} · 用于此配置",
+  "@edBForThisProfile": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBGlobalRulesEmpty": "还没有通用规则",
+  "edBMoveUp": "上移",
+  "edBMoveDown": "下移",
+  "edBRuleDeleted": "规则已删除",
+  "edBScripts": "脚本",
+  "edBScriptsEmpty": "还没有脚本",
+  "edBScriptsManage": "管理脚本",
+  "edBRuleNew": "新规则",
+  "edBRuleEdit": "规则",
+  "edBRuleValue": "地址、IP、国家或应用",
+  "edBRuleType": "规则类型",
+  "edBRuleWhere": "发往",
+  "edBRuleBadValue": "与该类型不匹配",
+  "edBFind": "查找",
+  "edBYamlMenu": "更多：复制、导出",
+  "edBCopy": "复制",
+  "edBCopied": "已复制",
+  "edBYamlEditing": "{profile} · 编辑",
+  "@edBYamlEditing": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBYamlUpdateWarning": "通过链接更新会覆盖修改。需要保留的请放到",
+  "edBYamlUpdateWarningLink": "覆写",
+  "edBYamlNotMap": "需要 YAML 映射",
+  "edBNodeYamlSubtitle": "节点 · YAML",
+  "edBGroupYamlSubtitle": "分组 · YAML",
+  "edBListTitle": "列表",
+  "edBNewList": "新列表",
+  "edBListSubtitle": "{profile} · 规则",
+  "@edBListSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBListSource": "来源",
+  "edBListByLink": "通过链接",
+  "edBListFromFile": "来自文件",
+  "edBListLink": "链接",
+  "edBListEntries": "条目",
+  "edBListEntriesHint": "每行一个",
+  "edBListLoadFile": "从文件加载",
+  "edBListContents": "包含内容",
+  "edBContentsDomains": "域名",
+  "edBContentsMixed": "混合",
+  "edBContentsDomainsHint": "每行一个域名；子域名也会匹配",
+  "edBContentsIpHint": "每行一个 IP 地址或子网",
+  "edBContentsMixedHint": "每行一条规则，例如 DOMAIN-SUFFIX,example.com",
+  "edBEntryCount": "{count} 个条目",
+  "@edBEntryCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBUpdatedAgo": "更新于 {ago}",
+  "@edBUpdatedAgo": {
+    "placeholders": {
+      "ago": {}
+    }
+  },
+  "edBRefreshList": "更新列表",
+  "edBListNotLoaded": "连接此配置后统计",
+  "edBUsed": "使用位置",
+  "edBUsedInRules": "规则 → {dest}",
+  "@edBUsedInRules": {
+    "placeholders": {
+      "dest": {}
+    }
+  },
+  "edBUsedInScenario": "场景 {name} → {dest}",
+  "@edBUsedInScenario": {
+    "placeholders": {
+      "name": {},
+      "dest": {}
+    }
+  },
+  "edBUsedMore": "{text} 等另外 {count} 处",
+  "@edBUsedMore": {
+    "placeholders": {
+      "text": {},
+      "count": {}
+    }
+  },
+  "edBNotUsed": "尚未使用",
+  "edBErrLink": "请输入链接",
+  "edBErrEntries": "请至少添加一个条目",
+  "edBUndoConflict": "无法撤销：配置之后已被更改",
+  "edBBlockedLast": "无法删除：配置将没有节点或分组",
+  "edBRulesDeleted": "已删除 {count} 条规则",
+  "@edBRulesDeleted": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBRuleMoved": "规则已移动",
+  "edBSelect": "选择",
+  "edBDeleteSelected": "删除 ({count})",
+  "@edBDeleteSelected": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBListRenameBlockedRule": "无法重命名：规则 {number} 以只能在 YAML 中修改的方式引用了该列表",
+  "@edBListRenameBlockedRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBListRenameBlockedScenario": "无法重命名：场景 {scenario} 以只能在 YAML 中修改的方式引用了该列表",
+  "@edBListRenameBlockedScenario": {
+    "placeholders": {
+      "scenario": {}
+    }
+  },
+  "edBListLocalFile": "配置旁的文件",
+  "edBListLocalFileHint": "条目保存在文件中；此处只能更改内容类型",
+  "edBProfileChangedMeanwhile": "保存期间配置已更改。请重新打开并重做修改",
+  "edBApplyRefused": "此修改后配置未能启动，仍在运行之前的配置",
+  "edBNotSavedTitle": "未保存",
+  "edBNodeChangedMeanwhile": "打开期间节点已更改（订阅已更新？）。请重新打开",
+  "edBGroupChangedMeanwhile": "打开期间分组已更改（订阅已更新？）。请重新打开",
+  "edBSelectAll": "全选",
+  "edBListChangedMeanwhile": "打开期间列表已更改（订阅已更新？）。请重新打开",
+  "edBUndoStep": "撤销一步",
+  "edBRedoStep": "重做",
+  "edBBlockedCascade": "无法删除：分组 {group} 将变为空，而规则引用了它",
+  "@edBBlockedCascade": {
+    "placeholders": {
+      "group": {}
+    }
+  },
+  "edBAlsoNodes": "另含节点",
+  "edBBlockedVpnRules": "无法删除：覆写中的“经由 VPN”规则通过分组 {group}",
+  "@edBBlockedVpnRules": {
+    "placeholders": {
+      "group": {}
+    }
+  },
+  "edBApplyRefusedKeptNewer": "此修改后配置未能启动，且文件在此期间已更新：保留新文件",
+  "edBMissingReference": "配置中没有名为“{name}”的项",
+  "@edBMissingReference": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBListUsedByRule": "无法删除：规则 {number} 使用了该列表",
+  "@edBListUsedByRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBListUsedByScenario": "无法删除：场景 {scenario} 使用了该列表",
+  "@edBListUsedByScenario": {
+    "placeholders": {
+      "scenario": {}
+    }
+  },
+  "edBBadRule": "规则“{line}”缺少目标",
+  "@edBBadRule": {
+    "placeholders": {
+      "line": {}
+    }
+  },
+  "edBBlockedSection": "无法删除：配置的 {section} 设置引用了它",
+  "@edBBlockedSection": {
+    "placeholders": {
+      "section": {}
+    }
+  },
+  "edBUsedInRule": "规则 {number}",
+  "@edBUsedInRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBErrRequired": "此协议需要填写",
+  "edBListKindBlocked": "此类型不适用：配置的 {section} 设置使用了该列表",
+  "@edBListKindBlocked": {
+    "placeholders": {
+      "section": {}
+    }
+  },
+  "edBErrUnsupported": "核心不支持此值",
+  "edBErrSsKey": "密钥与此加密方式不匹配",
+  "edBBadNode": "节点“{name}”的 {key}：{reason}",
+  "@edBBadNode": {
+    "placeholders": {
+      "key": {},
+      "name": {},
+      "reason": {}
+    }
+  },
+  "edBBadListKind": "列表“{name}”的类型不适用于 {section} 设置",
+  "@edBBadListKind": {
+    "placeholders": {
+      "name": {},
+      "section": {}
+    }
+  },
+  "edBErrRealityKey": "Reality 密钥应为 43 个 base64url 字符",
+  "edBErrShortId": "short-id 应为最多 16 位、偶数个十六进制数字",
+  "edBCycle": "循环引用：{names}",
+  "@edBCycle": {
+    "placeholders": {
+      "names": {}
+    }
+  },
+  "edBScriptPickAnother": "所选脚本无法使用，此模式尚未启用。请选择其他脚本",
+  "edBBadFilter": "“{name}”的 {key}：正则表达式有误",
+  "@edBBadFilter": {
+    "placeholders": {
+      "key": {},
+      "name": {}
+    }
+  },
+  "edBErrFilter": "正则表达式有误",
+  "edBListMixedMrs": ".mrs 文件只能包含域名或 IP，请选择其中一种"
 }

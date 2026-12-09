@@ -154,18 +154,21 @@ extension RoutingConstructorController on AppController {
       final refusal = check(built.rules, built.exitGroup);
       if (refusal != null) return refusal;
     }
-    final order =
-        put.order ?? indexing.generateKeyBetween(own.firstOrNull?.order, null)!;
-    await _putOverride(profileId, put, order);
+    // First among the profile's own rules, or where the replaced one stood.
+    final at = replaces == null
+        ? 0
+        : own.indexWhere((r) => r.id == replaces.id).clamp(0, own.length);
+    await putProfileRuleAt(dao, profileId, put, at);
     return _applyOverride(
       profileId,
       restore: () => replaces == null
           ? dao.delRules([put.id])
-          : _putOverride(profileId, replaces, replaces.order),
+          : putProfileRuleAt(dao, profileId, replaces, at),
     );
   });
 
-  // Undoes [putOverrideRule]: [added] goes, [replaced] comes back.
+  // Undoes [putOverrideRule]: [added] goes, [replaced] comes back in its
+  // place.
   Future<String?> takeBackOverrideRule(
     int profileId,
     Rule added, {
@@ -175,18 +178,12 @@ extension RoutingConstructorController on AppController {
     if (replaced == null) {
       await dao.delRules([added.id]);
     } else {
-      await _putOverride(profileId, replaced, replaced.order);
+      final own = await dao.allProfileAddedRules(profileId).get();
+      final at = own.indexWhere((r) => r.id == replaced.id);
+      await putProfileRuleAt(dao, profileId, replaced, at == -1 ? 0 : at);
     }
     return _applyOverride(profileId);
   });
-
-  Future<void> _putOverride(int profileId, Rule rule, String? order) async {
-    final dao = database.rulesDao;
-    await dao.putProfileAddedRule(profileId, rule);
-    if (order != null) {
-      await dao.orderProfileAddedRule(profileId, ruleId: rule.id, order: order);
-    }
-  }
 
   // Applies the profile once its setup state holds the Override just saved.
   Future<String?> _applyOverride(
@@ -196,18 +193,20 @@ extension RoutingConstructorController on AppController {
     _ref.invalidate(addedRuleStreamProvider(profileId));
     await _ref.read(setupStateProvider(profileId).future);
     if (profileId != _ref.read(currentProfileIdProvider)) return null;
-    return applyOrRestore(
-      apply: ({required bool stopOnFailure}) =>
-          applyProfile(force: true, stopOnFailure: stopOnFailure),
-      restore: restore == null
-          ? null
-          : () async {
-              await restore();
-              _ref.invalidate(addedRuleStreamProvider(profileId));
-              await _ref.read(setupStateProvider(profileId).future);
-            },
-      refusal: appLocalizations.diagApplyFailed,
+    if (restore == null) {
+      await applyProfile(force: true);
+      return null;
+    }
+    final runs = await applyOrRevert(
+      apply: () => applyProfile(force: true, stopOnFailure: false),
+      revert: () async {
+        await restore();
+        _ref.invalidate(addedRuleStreamProvider(profileId));
+        await _ref.read(setupStateProvider(profileId).future);
+      },
+      applyAgain: () => applyProfile(force: true),
     );
+    return runs ? null : appLocalizations.diagApplyFailed;
   }
 
   AppFilterStash? appFilterStash(int profileId) =>
@@ -314,18 +313,24 @@ extension RoutingConstructorController on AppController {
   }
 
   // What is wrong with the config the profile on disk builds, with the
-  // override and the app's own settings in it. Only a geo database problem is
-  // let through, as setup does.
+  // override and the app's own settings in it: what keeps it from starting
+  // that only a start would show ([firstProfileProblem]), the core's verdict
+  // (only a geo database problem is let through, as setup does) and the
+  // names it lacks, after converting a subscription split by remarks.
   Future<List<String>> _checkBuiltConfig(int profileId) async {
     final config = await getProfile(
       setupState: await _ref.read(setupStateProvider(profileId).future),
       patchConfig: _ref.read(patchClashConfigProvider),
     );
+    final problem = firstProfileProblem(config);
+    if (problem != null && problem is! MissingName) {
+      return [profileProblemText(appLocalizations, problem)];
+    }
     final message = await coreController.validateConfigWithData(
       await encodeYamlTask(config),
     );
     if (message.isNotEmpty && !isGeoDataWarning(message)) return [message];
-    return missingInConfig(
+    final missing = await missingInConfig(
       config,
       encode: encodeYamlTask,
       splits: (await _proxyProviders(profileId)).any(splitsByRemark),
@@ -335,6 +340,9 @@ extension RoutingConstructorController on AppController {
         preview: true,
       ),
     );
+    if (missing.isNotEmpty || problem == null) return missing;
+    // A subscription, list or dialer the rules' targets do not cover.
+    return [profileProblemText(appLocalizations, problem)];
   }
 
   // Has the core run the active profile and returns why it does not, or null.
@@ -365,23 +373,6 @@ extension RoutingConstructorController on AppController {
       unawaited(loading.stop());
     }
   }
-}
-
-// Hot-applies a saved edit. When the core refuses to run it and [restore] is
-// given, the tunnel is left up, the file goes back and that is applied
-// instead (stopping the tunnel only if that fails too), and [refusal] is
-// returned; without [restore] a refusal is left to the apply's own notice.
-Future<String?> applyOrRestore({
-  required Future<bool> Function({required bool stopOnFailure}) apply,
-  Future<void> Function()? restore,
-  required String refusal,
-}) async {
-  if (await apply(stopOnFailure: restore == null) || restore == null) {
-    return null;
-  }
-  await restore();
-  await apply(stopOnFailure: true);
-  return refusal;
 }
 
 /// Reads the rules of the config built for the core, and the exit group an
