@@ -189,6 +189,14 @@ void main() {
     },
   );
 
+  test('a subscription that did not download is a network failure', () async {
+    port.importError = const ProfileImportError('Network error', network: true);
+    await flow().submit(_link);
+    expect(state().error, OnboardingError.network);
+    expect(state().reason, 'Network error');
+    expect(port.tunnel.starts, 0);
+  });
+
   test('the link step runs until the profile is applied', () async {
     final applied = Completer<String?>();
     final slow = _SlowPort(applied);

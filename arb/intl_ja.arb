@@ -2413,5 +2413,7 @@
   "edBListMixedMrs": ".mrs ファイルの中身はドメインか IP のどちらかだけです。どちらか選んでください",
   "setGlobalVpnNoGroups": "グループのないプロファイルでは「VPN 経由」の行き先がありません: {names}。すべてのプロファイル向けのルールには「VPN を経由しない」か「ブロック」を選んでください。",
   "edATypeIp6": "IPv6 範囲",
-  "edBGroupInGroups": "「{name}」はグループ {groups} に含まれています。削除してそこから外しますか?"
+  "edBGroupInGroups": "「{name}」はグループ {groups} に含まれています。削除してそこから外しますか?",
+  "homeErrNetworkTitle": "サブスクリプションを取得できません",
+  "homeStepLinkNetwork": "取得できません"
 }

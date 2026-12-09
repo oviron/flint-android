@@ -2430,5 +2430,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "homeErrNetworkTitle": "The subscription did not download",
+  "homeStepLinkNetwork": "not downloaded"
 }

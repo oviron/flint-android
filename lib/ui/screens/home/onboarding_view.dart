@@ -275,6 +275,7 @@ class _Failed extends ConsumerWidget {
     final name = state.serverName ?? '';
     final (title, text) = switch (state.error!) {
       OnboardingError.link => (l10n.homeErrLinkTitle, state.reason),
+      OnboardingError.network => (l10n.homeErrNetworkTitle, state.reason),
       OnboardingError.permission => (
         l10n.homeErrPermTitle,
         l10n.homeErrPermText,
@@ -296,7 +297,7 @@ class _Failed extends ConsumerWidget {
       onPressed: () => unawaited(flow.cancel()),
     );
     final actions = switch (state.error!) {
-      OnboardingError.link => [
+      OnboardingError.link || OnboardingError.network => [
         IskraButton.primary(
           label: l10n.homeEdit,
           icon: IskraIcons.edit,
@@ -412,9 +413,11 @@ class OnboardingSteps extends StatelessWidget {
         (OnboardingStep.link, OnboardingStepState.ok) =>
           state.noServers ? l10n.homeStepNoServers : state.linkValue,
         (OnboardingStep.link, OnboardingStepState.failed) =>
-          state.error == OnboardingError.noReply
-              ? l10n.homeStepNotApplied
-              : l10n.homeStepLinkFailed,
+          switch (state.error) {
+            OnboardingError.noReply => l10n.homeStepNotApplied,
+            OnboardingError.network => l10n.homeStepLinkNetwork,
+            _ => l10n.homeStepLinkFailed,
+          },
         (OnboardingStep.permission, OnboardingStepState.ok) =>
           state.portOnly ? l10n.homeStepNotNeeded : l10n.homeStepGranted,
         (OnboardingStep.permission, OnboardingStepState.failed) =>

@@ -210,6 +210,8 @@ extension ProfilesControllerExt on AppController {
       ).saveFile(bytes);
     } on ProfileImportError {
       rethrow;
+    } on NetworkFailure catch (e) {
+      throw ProfileImportError(e.message, network: true);
     } catch (e) {
       throw ProfileImportError(e.toString());
     }
@@ -316,7 +318,10 @@ extension ProfilesControllerExt on AppController {
 class ProfileImportError implements Exception {
   final String reason;
 
-  const ProfileImportError(this.reason);
+  /// The subscription did not download: a network failure, not the link.
+  final bool network;
+
+  const ProfileImportError(this.reason, {this.network = false});
 
   @override
   String toString() => reason;

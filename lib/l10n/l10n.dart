@@ -13879,6 +13879,26 @@ class AppLocalizations {
       args: [name, groups],
     );
   }
+
+  /// `The subscription did not download`
+  String get homeErrNetworkTitle {
+    return Intl.message(
+      'The subscription did not download',
+      name: 'homeErrNetworkTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `not downloaded`
+  String get homeStepLinkNetwork {
+    return Intl.message(
+      'not downloaded',
+      name: 'homeStepLinkNetwork',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

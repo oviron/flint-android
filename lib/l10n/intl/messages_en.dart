@@ -1632,6 +1632,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeErrLinkTitle": MessageLookupByLibrary.simpleMessage(
       "The link isn\'t recognised",
     ),
+    "homeErrNetworkTitle": MessageLookupByLibrary.simpleMessage(
+      "The subscription did not download",
+    ),
     "homeErrNoReplyText": MessageLookupByLibrary.simpleMessage(
       "Retry once the core answers again.",
     ),
@@ -1758,6 +1761,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeStepLink": MessageLookupByLibrary.simpleMessage("Link recognised"),
     "homeStepLinkFailed": MessageLookupByLibrary.simpleMessage(
       "not recognised",
+    ),
+    "homeStepLinkNetwork": MessageLookupByLibrary.simpleMessage(
+      "not downloaded",
     ),
     "homeStepNoAnswer": MessageLookupByLibrary.simpleMessage("no answer"),
     "homeStepNoServers": MessageLookupByLibrary.simpleMessage("no servers"),

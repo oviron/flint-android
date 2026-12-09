@@ -24,6 +24,9 @@ enum OnboardingError {
   /// Nothing in the text imports → «Изменить».
   link,
 
+  /// The subscription did not download → «Изменить» or try again later.
+  network,
+
   /// Android did not let the VPN start → «Разрешить».
   permission,
 
@@ -302,7 +305,7 @@ class Onboarding extends Notifier<OnboardingState> {
       if (run != _run) return;
       state = state.copyWith(
         steps: {OnboardingStep.link: OnboardingStepState.failed},
-        error: OnboardingError.link,
+        error: e.network ? OnboardingError.network : OnboardingError.link,
         reason: e.reason,
       );
       return;

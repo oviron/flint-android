@@ -39,7 +39,9 @@ class Request {
 
   Never _throwProfileRequestError(String source, Object error) {
     commonPrint.log('$source error ${error.toString()}');
-    throw describeNetworkError(error) ?? error;
+    final message = describeNetworkError(error);
+    if (message == null) throw error;
+    throw NetworkFailure(message);
   }
 
   // Follows redirects manually so identity headers (x-hwid, Authorization) are
@@ -281,6 +283,17 @@ Map<String, String>? redirectSafeHeaders(
 }
 
 final request = Request();
+
+/// A download that failed on the way, not on what came back; reads as
+/// [message].
+class NetworkFailure implements Exception {
+  final String message;
+
+  const NetworkFailure(this.message);
+
+  @override
+  String toString() => message;
+}
 
 /// Maps a transport-level failure to a user-facing message. Returns null only
 /// for a deliberate cancel, which callers handle by type — everything else

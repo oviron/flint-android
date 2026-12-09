@@ -1679,6 +1679,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeErrLinkTitle": MessageLookupByLibrary.simpleMessage(
       "Ссылка не распознана",
     ),
+    "homeErrNetworkTitle": MessageLookupByLibrary.simpleMessage(
+      "Подписка не загрузилась",
+    ),
     "homeErrNoReplyText": MessageLookupByLibrary.simpleMessage(
       "Повторите, когда ядро снова ответит.",
     ),
@@ -1812,6 +1815,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "homeStepLink": MessageLookupByLibrary.simpleMessage("Ссылка распознана"),
     "homeStepLinkFailed": MessageLookupByLibrary.simpleMessage("не распознана"),
+    "homeStepLinkNetwork": MessageLookupByLibrary.simpleMessage(
+      "не загрузилась",
+    ),
     "homeStepNoAnswer": MessageLookupByLibrary.simpleMessage("нет ответа"),
     "homeStepNoServers": MessageLookupByLibrary.simpleMessage("нет серверов"),
     "homeStepNotApplied": MessageLookupByLibrary.simpleMessage("не применён"),

@@ -1426,6 +1426,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeErrCheckTextPort": m125,
     "homeErrCheckTitle": MessageLookupByLibrary.simpleMessage("サーバーが応答しません"),
     "homeErrLinkTitle": MessageLookupByLibrary.simpleMessage("リンクを認識できません"),
+    "homeErrNetworkTitle": MessageLookupByLibrary.simpleMessage(
+      "サブスクリプションを取得できません",
+    ),
     "homeErrNoReplyText": MessageLookupByLibrary.simpleMessage(
       "コアが再び応答したら再試行してください。",
     ),
@@ -1519,6 +1522,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "homeStepLink": MessageLookupByLibrary.simpleMessage("リンクを認識"),
     "homeStepLinkFailed": MessageLookupByLibrary.simpleMessage("認識できません"),
+    "homeStepLinkNetwork": MessageLookupByLibrary.simpleMessage("取得できません"),
     "homeStepNoAnswer": MessageLookupByLibrary.simpleMessage("応答なし"),
     "homeStepNoServers": MessageLookupByLibrary.simpleMessage("サーバーなし"),
     "homeStepNotApplied": MessageLookupByLibrary.simpleMessage("未適用"),
