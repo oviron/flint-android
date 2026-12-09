@@ -5,6 +5,7 @@ import 'package:flint/library/model.dart';
 import 'package:flint/library/releases_client.dart';
 import 'package:flint/library/swap.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -47,10 +48,27 @@ final libraryControllerProvider = NotifierProvider<LibraryController, void>(
 );
 
 class LibraryController extends Notifier<void> {
+  // Installs in flight, by core and version. The controller outlives the
+  // screen: leaving it mid-download and asking for the same version again
+  // joins the running install instead of starting a second one on the same
+  // temporary files, which the first one's cleanup would delete.
+  final Map<String, Future<void>> _installs = {};
+
   @override
   void build() {}
 
-  Future<void> downloadAndInstall(LibraryRelease rel) async {
+  Future<void> downloadAndInstall(LibraryRelease rel) {
+    final key = '${rel.label}-v${rel.version}';
+    // Held until the cleanup of [fetchAndInstall] is over. The callback
+    // must not return the removed future: whenComplete would wait for it.
+    return _installs[key] ??= fetchAndInstall(rel).whenComplete(() {
+      _installs.remove(key);
+    });
+  }
+
+  /// Downloads [rel], installs it and clears its temporary files.
+  @visibleForTesting
+  Future<void> fetchAndInstall(LibraryRelease rel) async {
     final tmp = (await getTemporaryDirectory()).path;
     try {
       final files = await ReleasesClient().download(rel, tmp);
