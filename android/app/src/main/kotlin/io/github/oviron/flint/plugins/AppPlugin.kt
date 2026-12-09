@@ -7,7 +7,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
-import android.content.pm.ComponentInfo
 import android.content.pm.PackageManager
 import android.net.VpnService
 import android.os.Build
@@ -37,15 +36,12 @@ import io.flutter.plugin.common.MethodChannel.Result
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.lang.ref.WeakReference
-import java.util.zip.ZipFile
 
 // Method-name constants, mirrored on the Dart side in
 // lib/plugins/method_names.dart. Renames here MUST land in the same PR
@@ -58,7 +54,6 @@ private object AppMethod {
     const val UPDATE_EXCLUDE_FROM_RECENTS = "updateExcludeFromRecents"
     const val INIT_SHORTCUTS = "initShortcuts"
     const val GET_PACKAGES = "getPackages"
-    const val GET_CHINA_PACKAGE_NAMES = "getChinaPackageNames"
     const val GET_PACKAGE_ICON = "getPackageIcon"
     const val TIP = "tip"
     const val IS_AUTO_START_ENABLED = "isAutoStartEnabled"
@@ -176,97 +171,6 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
     private val packagesLock = Any()
     private var packagesPermissionMissing = false
 
-    private val skipPrefixList = listOf(
-        "com.google",
-        "com.android.chrome",
-        "com.android.vending",
-        "com.microsoft",
-        "com.apple",
-        "com.zhiliaoapp.musically", // Banned by China
-    )
-
-    private val chinaAppPrefixList = listOf(
-        "com.tencent",
-        "com.alibaba",
-        "com.umeng",
-        "com.qihoo",
-        "com.ali",
-        "com.alipay",
-        "com.amap",
-        "com.sina",
-        "com.weibo",
-        "com.vivo",
-        "com.xiaomi",
-        "com.huawei",
-        "com.taobao",
-        "com.secneo",
-        "s.h.e.l.l",
-        "com.stub",
-        "com.kiwisec",
-        "com.secshell",
-        "com.wrapper",
-        "cn.securitystack",
-        "com.mogosec",
-        "com.secoen",
-        "com.netease",
-        "com.mx",
-        "com.qq.e",
-        "com.baidu",
-        "com.bytedance",
-        "com.bugly",
-        "com.miui",
-        "com.oppo",
-        "com.coloros",
-        "com.iqoo",
-        "com.meizu",
-        "com.gionee",
-        "cn.nubia",
-        "com.oplus",
-        "andes.oplus",
-        "com.unionpay",
-        "cn.wps"
-    )
-
-    private val chinaAppRegex by lazy {
-        ("(" + chinaAppPrefixList.joinToString("|").replace(".", "\\.") + ").*").toRegex()
-    }
-
-    // Pre-encoded DEX class-internal-name byte prefixes for raw scanning:
-    // e.g. "com.tencent" -> "Lcom/tencent/" (ASCII). Faster than parsing DEX
-    // since we only need substring presence, not class structure.
-    private val chinaDexPrefixBytes: List<ByteArray> by lazy {
-        chinaAppPrefixList.map { ("L" + it.replace('.', '/') + "/").toByteArray(Charsets.US_ASCII) }
-    }
-
-    // Wraps the DEX read so the cancellation throw escapes the bare
-    // catch(_: Exception) in isChinaPackage. CancellationException is a
-    // Throwable but not an Exception subclass, so the catch is bypassed.
-    private fun readDexBytesRespectingCancellation(
-        zip: ZipFile,
-        entry: java.util.zip.ZipEntry,
-    ): ByteArray {
-        scope.coroutineContext[Job]?.ensureActive()
-        return zip.getInputStream(entry).use { it.readBytes() }
-    }
-
-    private fun ByteArray.containsAny(needles: List<ByteArray>): Boolean {
-        for (needle in needles) {
-            if (indexOf(needle) >= 0) return true
-        }
-        return false
-    }
-
-    private fun ByteArray.indexOf(needle: ByteArray): Int {
-        if (needle.isEmpty() || needle.size > size) return -1
-        outer@ for (i in 0..(size - needle.size)) {
-            for (j in needle.indices) {
-                if (this[i + j] != needle[j]) continue@outer
-            }
-            return i
-        }
-        return -1
-    }
-
     private var startPermissionsAsked: Boolean = false
 
     override fun onMethodCall(call: MethodCall, result: Result) {
@@ -295,12 +199,6 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
 
             AppMethod.REQUEST_LOCAL_NETWORK_PERMISSION -> {
                 requestLocalNetworkPermission { result.success(it) }
-            }
-
-            AppMethod.GET_CHINA_PACKAGE_NAMES -> {
-                scope.launch {
-                    result.success(getChinaPackageNames())
-                }
             }
 
             AppMethod.GET_PACKAGE_ICON -> {
@@ -428,14 +326,6 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
         }
     }
 
-    private suspend fun getChinaPackageNames(): String {
-        return withContext(Dispatchers.Default) {
-            val packages: List<String> =
-                getPackages().map { it.packageName }.filter { isChinaPackage(it) }
-            Gson().toJson(packages)
-        }
-    }
-
     // Asked once per process; a denial still lets the VPN start.
     fun requestStartPermissions(callBack: () -> Unit) {
         startPermissionsCallback = callBack
@@ -504,85 +394,9 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
     }
 
 
-    @Suppress(
-        "DEPRECATION",
-        "CyclomaticComplexMethod",
-        "CognitiveComplexMethod",
-        "NestedBlockDepth",
-        "ReturnCount",
-    )
-    private fun isChinaPackage(packageName: String): Boolean {
-        val packageManager = GlobalState.application.packageManager ?: return false
-        skipPrefixList.forEach {
-            if (packageName == it || packageName.startsWith("$it.")) return false
-        }
-        val baseFlags = PackageManager.GET_ACTIVITIES or
-            PackageManager.GET_SERVICES or
-            PackageManager.GET_RECEIVERS or
-            PackageManager.GET_PROVIDERS
-        val packageManagerFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            PackageManager.MATCH_UNINSTALLED_PACKAGES or baseFlags
-        } else {
-            PackageManager.GET_UNINSTALLED_PACKAGES or baseFlags
-        }
-        if (packageName.matches(chinaAppRegex)) {
-            return true
-        }
-        try {
-            val packageInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                packageManager.getPackageInfo(
-                    packageName, PackageManager.PackageInfoFlags.of(packageManagerFlags.toLong())
-                )
-            } else {
-                packageManager.getPackageInfo(
-                    packageName, packageManagerFlags
-                )
-            }
-            mutableListOf<ComponentInfo>().apply {
-                packageInfo.services?.let { addAll(it) }
-                packageInfo.activities?.let { addAll(it) }
-                packageInfo.receivers?.let { addAll(it) }
-                packageInfo.providers?.let { addAll(it) }
-            }.forEach {
-                if (it.name.matches(chinaAppRegex)) return true
-            }
-            packageInfo.applicationInfo?.publicSourceDir?.let {
-                ZipFile(File(it)).use {
-                    for (packageEntry in it.entries()) {
-                        if (packageEntry.name.startsWith("firebase-")) return false
-                    }
-                    for (packageEntry in it.entries()) {
-                        if (!(packageEntry.name.startsWith("classes") && packageEntry.name.endsWith(
-                                ".dex"
-                            ))
-                        ) {
-                            continue
-                        }
-                        if (packageEntry.size > 15000000) {
-                            return true
-                        }
-                        // Cancellation point: a long iteration over installed
-                        // packages outlives FlutterEngine detach by hundreds
-                        // of ms per package. Done BEFORE the try-catch so
-                        // CancellationException propagates instead of being
-                        // swallowed by the bare `catch (_: Exception)` below.
-                        val dexBytes = readDexBytesRespectingCancellation(
-                            it, packageEntry
-                        )
-                        if (dexBytes.containsAny(chinaDexPrefixBytes)) return true
-                    }
-                }
-            }
-        } catch (_: Exception) {
-            return false
-        }
-        return false
-    }
-
     override fun onAttachedToEngine(flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
         applicationContext = flutterPluginBinding.applicationContext
-        // SupervisorJob: a crashing isChinaPackage scan must not cancel sibling
-        // getPackages / getIcon jobs already in flight.
+        // SupervisorJob: one failing call must not cancel the others in flight.
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         channel =
             MethodChannel(flutterPluginBinding.binaryMessenger, "${Components.PACKAGE_NAME}/app")
