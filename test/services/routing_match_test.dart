@@ -360,4 +360,43 @@ void main() {
       'MATCH,Proxy',
     ]);
   });
+
+  group('of two equal rules around an app route', () {
+    final file = [
+      'proxy-groups:',
+      '  - {name: Proxy, type: select, proxies: [DIRECT]}',
+      'tun: {include-package: [org.example]}',
+      'rules:',
+      '  - IP-CIDR,192.168.1.10/32,DIRECT',
+      '  - PROCESS-NAME,org.example,REJECT',
+      '  - IP-CIDR,192.168.1.10/32,DIRECT',
+      '  - MATCH,Proxy',
+      '',
+    ].join('\n');
+    List<String> without(int nth) {
+      final m = RoutingModel.fromYaml(file);
+      final rule = m.globalRules.first;
+      return serializeRoutingRules(
+        ProfileRulesDocument(
+          m.withoutRule(null, (rule: rule, nth: nth)).toYaml(file),
+        ).rules,
+      );
+    }
+
+    test('deleting the top one lets the app block hold', () {
+      expect(without(0), [
+        'PROCESS-NAME,org.example,REJECT',
+        'IP-CIDR,192.168.1.10/32,DIRECT',
+        'MATCH,Proxy',
+      ]);
+    });
+
+    test('deleting the lower one keeps the top one above the app', () {
+      expect(without(1), [
+        'IP-CIDR,192.168.1.10/32,DIRECT',
+        'PROCESS-NAME,org.example,REJECT',
+        'MATCH,Proxy',
+      ]);
+    });
+  });
 }

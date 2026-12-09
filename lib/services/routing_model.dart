@@ -160,6 +160,11 @@ final class MatchRule extends ScenarioRule {
   // It says where the rule stands, not what it is: equality leaves it out.
   final bool priority;
 
+  // Where the file had this very line when it was read (see [tiersInFile]),
+  // so a save keeps it there even beside a twin; null for a new rule. Like
+  // [priority], equality leaves it out.
+  final RuleTier? placed;
+
   const MatchRule({
     required this.action,
     required this.value,
@@ -167,6 +172,7 @@ final class MatchRule extends ScenarioRule {
     this.noResolve = false,
     this.src = false,
     this.priority = false,
+    this.placed,
   });
 
   MatchRule withPriority(bool priority) => MatchRule(
@@ -176,6 +182,17 @@ final class MatchRule extends ScenarioRule {
     noResolve: noResolve,
     src: src,
     priority: priority,
+    placed: placed,
+  );
+
+  MatchRule withPlaced(RuleTier? placed) => MatchRule(
+    action: action,
+    value: value,
+    dest: dest,
+    noResolve: noResolve,
+    src: src,
+    priority: priority,
+    placed: placed,
   );
 
   @override
@@ -1153,7 +1170,11 @@ String _writeRulesBlock(RoutingModel m, String yaml) {
   ]);
   for (final (i, r) in m.globalRules.indexed) {
     final tier = ruleTier(r);
-    final kept = tier == RuleTier.safety ? placed[i] : null;
+    final kept = tier != RuleTier.safety
+        ? null
+        : r is MatchRule && r.placed != null
+        ? r.placed
+        : placed[i];
     (switch (kept ?? tier) {
       RuleTier.safety => safety,
       RuleTier.priority => priority,
@@ -1493,6 +1514,7 @@ RoutingModel _read(String raw) {
   // Still among the rules at the top that outrank app routes: the safety
   // rules and the single addresses right below them.
   var top = true;
+  final placedTiers = tiersInFile(topRules, topRules);
   for (var i = 0; i < topRules.length; i++) {
     final r = topRules[i];
     if (r is AppToSubRuleRoute) {
@@ -1502,7 +1524,8 @@ RoutingModel _read(String raw) {
       top = false;
       appByPkg[r.value] = destOf(r.target) ?? ToGroup(r.target);
     } else {
-      final row = _modelRow(r, destOf) ?? RawScenarioRule(r);
+      final read = _modelRow(r, destOf) ?? RawScenarioRule(r);
+      final row = read is MatchRule ? read.withPlaced(placedTiers[i]) : read;
       final address = isAddressRule(row);
       top = top && (address || isSafetyRule(row));
       globalRules.add(top && address ? ruleWithPriority(row, true) : row);
@@ -1717,6 +1740,7 @@ ScenarioRule _withDestination(ScenarioRule r, Destination dest) => switch (r) {
     :final noResolve,
     :final src,
     :final priority,
+    :final placed,
   ) =>
     MatchRule(
       action: action,
@@ -1725,6 +1749,7 @@ ScenarioRule _withDestination(ScenarioRule r, Destination dest) => switch (r) {
       noResolve: noResolve,
       src: src,
       priority: priority,
+      placed: placed,
     ),
   LogicRule(:final op, :final clauses, :final noResolve, :final src) =>
     LogicRule(
