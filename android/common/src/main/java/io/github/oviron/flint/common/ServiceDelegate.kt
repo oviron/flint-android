@@ -55,18 +55,7 @@ class ServiceDelegate<T>(
 
     suspend inline fun <R> useService(
         timeoutMillis: Long = 5000, crossinline block: suspend (T) -> R
-    ): Result<R> {
-        return runCatching {
-            withTimeout(timeoutMillis) {
-                val state = serviceState.filterNotNull().first()
-                state.first?.let {
-                    withContext(Dispatchers.Default) {
-                        block(it)
-                    }
-                } ?: throw IllegalStateException(state.second)
-            }
-        }
-    }
+    ): Result<R> = useBound(serviceState, timeoutMillis, block)
 
     fun unbind() {
         if (_bindingState.compareAndSet(true, false)) {
@@ -74,5 +63,20 @@ class ServiceDelegate<T>(
             job = null
             _serviceState.value = null
         }
+    }
+}
+
+// Runs [block] on the service once [state] has bound it. A null that [block]
+// returns is its answer, not an unbound service: only a missing binder fails.
+@PublishedApi
+internal suspend inline fun <T, R> useBound(
+    state: StateFlow<Pair<T?, String>?>,
+    timeoutMillis: Long,
+    crossinline block: suspend (T) -> R,
+): Result<R> = runCatching {
+    withTimeout(timeoutMillis) {
+        val (service, reason) = state.filterNotNull().first()
+        if (service == null) throw IllegalStateException(reason)
+        withContext(Dispatchers.Default) { block(service) }
     }
 }
