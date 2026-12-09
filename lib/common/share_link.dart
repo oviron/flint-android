@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flint/common/yaml.dart';
+import 'package:flint/l10n/l10n.dart';
 
 /// uTLS fingerprints whose ClientHello carries the X25519MLKEM768 key share,
 /// which REALITY keeps only when `support-x25519mlkem768: true` is set.
@@ -135,53 +136,114 @@ String? decodeBase64Text(String input) {
   }
 }
 
-// One share link -> a clash/mihomo proxy map, or null if unsupported/malformed.
-Map<String, dynamic>? parseShareLink(String raw) {
+/// One problem of a refused share link: the parameter and what is wrong.
+class ShareLinkProblem {
+  final String param;
+  final String message;
+
+  const ShareLinkProblem(this.param, this.message);
+
+  @override
+  String toString() => '$param: $message';
+}
+
+/// A link that would connect otherwise than its author meant: it holds a
+/// setting the app cannot carry over as written, so it is not imported.
+class ShareLinkRefusal implements Exception {
+  final List<ShareLinkProblem> problems;
+
+  /// The server's name from the link, when it has one.
+  final String name;
+
+  const ShareLinkRefusal(this.problems, {this.name = ''});
+
+  String get reason => problems.join('; ');
+
+  /// The reason with the server's name in front, for a list of links.
+  String describe() => name.isEmpty ? reason : '$name: $reason';
+
+  @override
+  String toString() => reason;
+}
+
+/// What a share link gives: a proxy, a refusal with its reason, or neither
+/// for a link of a kind or shape the app does not read.
+typedef ShareLinkResult = ({
+  Map<String, dynamic>? proxy,
+  ShareLinkRefusal? refusal,
+});
+
+/// One share link -> a clash/mihomo proxy map, or the reason it is refused.
+ShareLinkResult readShareLink(String raw) {
   final text = raw.trim();
   final schemeIdx = text.indexOf('://');
-  if (schemeIdx <= 0) return null;
+  if (schemeIdx <= 0) return (proxy: null, refusal: null);
   final scheme = text.substring(0, schemeIdx).toLowerCase();
   try {
-    switch (scheme) {
-      case 'vless':
-        return _parseVless(text);
-      case 'vmess':
-        return _parseVmess(text);
-      case 'ss':
-        return _parseSs(text);
-      case 'trojan':
-        return _parseTrojan(text);
-      case 'hysteria2':
-      case 'hy2':
-        return _parseHysteria2(text);
-      default:
-        return null;
-    }
+    final proxy = switch (scheme) {
+      'vless' => _parseVless(text),
+      'vmess' => _parseVmess(text),
+      'ss' => _parseSs(text),
+      'trojan' => _parseTrojan(text),
+      'hysteria2' || 'hy2' => _parseHysteria2(text),
+      _ => null,
+    };
+    return (proxy: proxy, refusal: null);
+  } on ShareLinkRefusal catch (e) {
+    final uri = Uri.tryParse(text);
+    final name = uri == null ? '' : _nameFromFragment(uri).trim();
+    return (proxy: null, refusal: ShareLinkRefusal(e.problems, name: name));
   } catch (_) {
-    return null;
+    return (proxy: null, refusal: null);
   }
 }
 
+// One share link -> a clash/mihomo proxy map, or null if unsupported,
+// malformed or refused.
+Map<String, dynamic>? parseShareLink(String raw) => readShareLink(raw).proxy;
+
+/// What to tell about refused links ([refused] as `Normalized.refused`
+/// holds them): the reason alone when [nothingImported] and there was one
+/// link, otherwise the first few of them; null when none was refused.
+String? refusalMessage(
+  List<String> refused,
+  AppLocalizations l10n, {
+  required bool nothingImported,
+}) {
+  if (refused.isEmpty) return null;
+  if (nothingImported && refused.length == 1) {
+    return l10n.linkRefused(refused.first);
+  }
+  const shown = 3;
+  final lines = refused.take(shown).toList();
+  if (refused.length > shown) {
+    lines.add(l10n.refusedMore(refused.length - shown));
+  }
+  return l10n.serversRefused(lines.join('\n'));
+}
+
 // v2ray subscription (base64 blob or newline list) -> proxy maps; `skipped`
-// counts recognized-but-unparseable links (hy2/tuic) so the loss is not silent.
-({List<Map<String, dynamic>> proxies, int skipped}) parseSubscriptionContent(
-  String body,
-) {
+// counts recognized-but-unparseable links (hy2/tuic) so the loss is not
+// silent, and `refused` says why each refused one of them was refused.
+({List<Map<String, dynamic>> proxies, int skipped, List<String> refused})
+parseSubscriptionContent(String body) {
   final decoded = decodeBase64Text(body.trim());
   final text = (decoded != null && decoded.contains('://')) ? decoded : body;
   final out = <Map<String, dynamic>>[];
+  final refused = <String>[];
   var skipped = 0;
   for (final line in text.split(RegExp(r'[\r\n]+'))) {
     final trimmed = line.trim();
     if (trimmed.isEmpty || trimmed.startsWith('#')) continue;
-    final proxy = parseShareLink(trimmed);
+    final (:proxy, :refusal) = readShareLink(trimmed);
     if (proxy != null) {
       out.add(proxy);
     } else if (_isRecognizedScheme(trimmed)) {
       skipped++;
+      if (refusal != null) refused.add(refusal.describe());
     }
   }
-  return (proxies: out, skipped: skipped);
+  return (proxies: out, skipped: skipped, refused: refused);
 }
 
 bool _isRecognizedScheme(String link) {
@@ -228,8 +290,9 @@ List<String>? _alpnList(String? raw) {
 void _applyTransport(
   Map<String, dynamic> proxy,
   String network,
-  Map<String, String> q,
-) {
+  Map<String, String> q, [
+  Map<String, List<String>> all = const {},
+]) {
   if (network == 'ws' || network == 'httpupgrade') {
     proxy['ws-opts'] = {
       'path': q['path']?.isNotEmpty == true ? q['path'] : '/',
@@ -238,13 +301,287 @@ void _applyTransport(
   } else if (network == 'grpc') {
     proxy['grpc-opts'] = {'grpc-service-name': q['serviceName'] ?? ''};
   } else if (network == 'xhttp') {
+    proxy['xhttp-opts'] = _XhttpReader(q, all).read();
+  }
+}
+
+// Xray's `extra` keys -> mihomo `xhttp-opts` keys.
+const _xhttpExtra = {
+  'xPaddingBytes': 'x-padding-bytes',
+  'xPaddingObfsMode': 'x-padding-obfs-mode',
+  'xPaddingKey': 'x-padding-key',
+  'xPaddingHeader': 'x-padding-header',
+  'xPaddingPlacement': 'x-padding-placement',
+  'xPaddingMethod': 'x-padding-method',
+  'uplinkHTTPMethod': 'uplink-http-method',
+  'uplinkDataPlacement': 'uplink-data-placement',
+  'uplinkDataKey': 'uplink-data-key',
+  'scMaxEachPostBytes': 'sc-max-each-post-bytes',
+  'scMinPostsIntervalMs': 'sc-min-posts-interval-ms',
+  'noGRPCHeader': 'no-grpc-header',
+};
+
+// The keys of `extra` the core reads as a number or a range; a zero in any of
+// them is Xray's default.
+const _xhttpRangeKeys = {
+  'xPaddingBytes',
+  'scMaxEachPostBytes',
+  'scMinPostsIntervalMs',
+};
+
+// Xray's `extra.xmux` keys -> mihomo `reuse-settings` keys, besides
+// `hKeepAlivePeriod`, which is a whole number.
+const _xmuxKeys = {
+  'maxConcurrency': 'max-concurrency',
+  'maxConnections': 'max-connections',
+  'cMaxReuseTimes': 'c-max-reuse-times',
+  'hMaxRequestTimes': 'h-max-request-times',
+  'hMaxReusableSecs': 'h-max-reusable-secs',
+};
+
+// The parameters Throne reads from a link besides `extra`, each one key of
+// Xray's `extra`; the ones under `xmux` are marked.
+const _xhttpAliases = [
+  ('x_padding_bytes', 'xPaddingBytes', false),
+  ('no_grpc_header', 'noGRPCHeader', false),
+  ('sc_max_each_post_bytes', 'scMaxEachPostBytes', false),
+  ('sc_min_posts_interval_ms', 'scMinPostsIntervalMs', false),
+  ('max_concurrency', 'maxConcurrency', true),
+  ('max_connections', 'maxConnections', true),
+  ('max_reuse_times', 'cMaxReuseTimes', true),
+  ('max_request_times', 'hMaxRequestTimes', true),
+  ('max_reusable_secs', 'hMaxReusableSecs', true),
+  ('keep_alive_period', 'hKeepAlivePeriod', true),
+];
+
+final _wholeNumber = RegExp(r'^[+-]?\d+$');
+
+// Reads the XHTTP part of a link: path, host and mode, Xray's `extra` and
+// Throne's aliases of its keys. A contradiction or a value the core would
+// read otherwise than Xray refuses the link.
+class _XhttpReader {
+  final Map<String, String> q;
+  final Map<String, List<String>> all;
+  final problems = <ShareLinkProblem>[];
+
+  _XhttpReader(this.q, this.all);
+
+  void _fail(String param, String message) =>
+      problems.add(ShareLinkProblem(param, message));
+
+  Map<String, dynamic> read() {
+    Map<String, dynamic>? extra;
+    final raw = q['extra'] ?? '';
+    if (raw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        // `null` is no extra at all.
+        if (decoded is Map<String, dynamic>) {
+          extra = decoded;
+        } else if (decoded != null) {
+          _fail('extra', 'is not a JSON object');
+        }
+      } on FormatException {
+        _fail('extra', 'is not a JSON object');
+      }
+    }
+    extra = _aliases(extra);
+    final opts = _opts(extra);
+    if (problems.isNotEmpty) throw ShareLinkRefusal(problems);
+    return opts;
+  }
+
+  // Puts the aliases into extra, as Throne does. An alias that says otherwise
+  // than extra, or than itself repeated, refuses the link.
+  Map<String, dynamic>? _aliases(Map<String, dynamic>? extra) {
+    for (final (param, key, inXmux) in _xhttpAliases) {
+      var raw = '';
+      for (final v in all[param] ?? const <String>[]) {
+        if (v.isEmpty || v == raw) continue;
+        if (raw.isEmpty) {
+          raw = v;
+        } else {
+          _fail(param, '"$v" contradicts "$raw"');
+        }
+      }
+      if (raw.isEmpty) continue;
+      Object value = raw;
+      if (key == 'noGRPCHeader') {
+        switch (raw) {
+          case '0' || 'false':
+            value = false;
+          case '1' || 'true':
+            value = true;
+          default:
+            _fail(param, 'expected 0 or 1, got "$raw"');
+            continue;
+        }
+      } else if (key == 'hKeepAlivePeriod') {
+        final trimmed = raw.trim();
+        if (!_wholeNumber.hasMatch(trimmed)) {
+          _fail(param, 'expected a whole number, got "$raw"');
+          continue;
+        }
+        value = int.parse(trimmed);
+      }
+      extra ??= <String, dynamic>{};
+      var into = extra;
+      var where = 'extra.$key';
+      if (inXmux) {
+        final xmux = extra.putIfAbsent('xmux', () => <String, dynamic>{});
+        // The reading of extra says what is wrong with it.
+        if (xmux is! Map<String, dynamic>) continue;
+        into = xmux;
+        where = 'extra.xmux.$key';
+      }
+      if (into.containsKey(key)) {
+        final old = into[key];
+        if (_plain(old) != _plain(value) && !(_isZero(old) && _isZero(value))) {
+          _fail(param, '"$raw" contradicts $where ${_plain(old)}');
+        }
+        continue;
+      }
+      into[key] = value;
+    }
+    return extra;
+  }
+
+  Map<String, dynamic> _opts(Map<String, dynamic>? extra) {
     final opts = <String, dynamic>{
       'path': q['path']?.isNotEmpty == true ? q['path'] : '/',
-      'mode': q['mode']?.isNotEmpty == true ? q['mode'] : 'auto',
     };
-    if ((q['host'] ?? '').isNotEmpty) opts['host'] = q['host'];
-    proxy['xhttp-opts'] = opts;
+    var host = q['host'] ?? '';
+    var mode = q['mode'] ?? '';
+
+    // Without a pool mihomo opens a connection per session, where Xray applies
+    // its xmux defaults; a CDN in front then cuts a long upload. So a link
+    // with no xmux gets Xray's defaults spelled out.
+    Map<String, dynamic> reuse = {
+      'max-concurrency': '16-32',
+      'max-connections': '0',
+      'c-max-reuse-times': '0',
+      'h-max-request-times': '600-900',
+      'h-max-reusable-secs': '1800-3000',
+      'h-keep-alive-period': 0,
+    };
+    if (extra != null) {
+      // Throne repeats host and mode inside extra.
+      String same(String key, String top) {
+        final v = extra[key];
+        if (v == null) return top;
+        if (v is! String) {
+          _fail('extra.$key', 'expected a string');
+          return top;
+        }
+        if (top.isNotEmpty && v != top) {
+          _fail('extra.$key', '"$v" contradicts "$top"');
+        }
+        return v;
+      }
+
+      host = same('host', host);
+      mode = same('mode', mode);
+      for (final MapEntry(key: from, value: to) in _xhttpExtra.entries) {
+        final raw = extra[from];
+        if (raw == null) continue;
+        if (from == 'noGRPCHeader') {
+          if (raw is bool) {
+            opts[to] = raw;
+          } else {
+            _fail('extra.$from', 'expected true or false');
+          }
+          continue;
+        }
+        final v = _scalar(raw);
+        if (v == null) {
+          _fail('extra.$from', 'expected a plain value');
+          continue;
+        }
+        if (_xhttpRangeKeys.contains(from) && !_isRange(v)) {
+          _fail('extra.$from', 'expected a number or a range like 100-1000');
+          continue;
+        }
+        // Xray reads a zero here as its default; the core refuses it or pads
+        // with nothing.
+        if (_xhttpRangeKeys.contains(from) && _isZero(v)) continue;
+        opts[to] = v;
+      }
+      final xmux = extra['xmux'];
+      if (xmux != null) {
+        if (xmux is! Map) {
+          _fail('extra.xmux', 'expected an object');
+        } else {
+          // A partly set xmux turns the defaults of its other keys off in
+          // Xray; one with nothing but zeros keeps them.
+          final set = <String, dynamic>{};
+          for (final MapEntry(key: from, value: to) in _xmuxKeys.entries) {
+            final raw = xmux[from];
+            if (raw == null) continue;
+            final v = _scalar(raw);
+            if (v == null || !_isRange(v)) {
+              _fail(
+                'extra.xmux.$from',
+                'expected a number or a range like 100-1000',
+              );
+              continue;
+            }
+            set[to] = '$v';
+          }
+          final keepAlive = xmux['hKeepAlivePeriod'];
+          if (keepAlive != null) {
+            if (keepAlive is num && keepAlive == keepAlive.truncate()) {
+              set['h-keep-alive-period'] = keepAlive.toInt();
+            } else {
+              _fail('extra.xmux.hKeepAlivePeriod', 'expected a whole number');
+            }
+          }
+          if (!set.values.every(_isZero)) reuse = set;
+        }
+      }
+    }
+    if (host.isNotEmpty) opts['host'] = host;
+    opts['mode'] = mode.isNotEmpty ? mode : 'auto';
+    opts['reuse-settings'] = reuse;
+    return opts;
   }
+}
+
+// A plain value of extra: a string, a bool or a number, a whole number as an
+// int (JSON's 1e+06 is 1000000); null for anything else.
+Object? _scalar(Object? v) => switch (v) {
+  String() || bool() || int() => v,
+  double() when v == v.truncateToDouble() => v.toInt(),
+  double() => v,
+  _ => null,
+};
+
+// A value of extra as a link writes it: JSON's 1e+06 as 1000000.
+String _plain(Object? v) => '${_scalar(v) ?? v}';
+
+// Whether a value reads as the core's number or range: n or n-m.
+bool _isRange(Object v) => switch (v) {
+  int() => v >= 0,
+  String() => _rangeParts(v)?.every((n) => n >= 0) ?? false,
+  _ => false,
+};
+
+// Whether a value of extra is 0, or a range from 0 to 0.
+bool _isZero(Object? v) => switch (v) {
+  num() => v == 0,
+  String() => _rangeParts(v)?.every((n) => n == 0) ?? false,
+  _ => false,
+};
+
+List<int>? _rangeParts(String v) {
+  final parts = v.split('-');
+  if (parts.length > 2) return null;
+  final out = <int>[];
+  for (final part in parts) {
+    final trimmed = part.trim();
+    if (!_wholeNumber.hasMatch(trimmed)) return null;
+    out.add(int.parse(trimmed));
+  }
+  return out;
 }
 
 Map<String, dynamic>? _parseVless(String text) {
@@ -286,7 +623,7 @@ Map<String, dynamic>? _parseVless(String text) {
     }
     proxy['reality-opts'] = reality;
   }
-  _applyTransport(proxy, network, q);
+  _applyTransport(proxy, network, q, uri.queryParametersAll);
   return proxy;
 }
 
@@ -443,7 +780,7 @@ Map<String, dynamic>? _parseTrojan(String text) {
   final alpn = _alpnList(q['alpn']);
   if (alpn != null) proxy['alpn'] = alpn;
   if (network != 'tcp') proxy['network'] = network;
-  _applyTransport(proxy, network, q);
+  _applyTransport(proxy, network, q, uri.queryParametersAll);
   return proxy;
 }
 

@@ -108,4 +108,17 @@ void main() {
       expect(isIngestable('hello world'), isFalse);
     });
   });
+
+  test('a refused share link is not ingestable and carries its reason', () {
+    const link =
+        'vless://00000000-0000-4000-8000-000000000001@c.example:443'
+        '?type=xhttp&x_padding_bytes=8-x#n';
+    final n = normalize(link);
+    expect(n.proxies, isEmpty);
+    expect(n.skipped, 1);
+    expect(n.refused, [
+      'n: extra.xPaddingBytes: expected a number or a range like 100-1000',
+    ]);
+    expect(isIngestable(link), isFalse);
+  });
 }

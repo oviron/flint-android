@@ -175,15 +175,22 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
     } catch (_) {
       return l10n.routingImportFailed;
     }
-    if (normalized.proxies.isEmpty) return l10n.routingImportFailed;
+    final nothing = normalized.proxies.isEmpty;
+    final refused = refusalMessage(
+      normalized.refused,
+      l10n,
+      nothingImported: nothing,
+    );
+    if (nothing) return refused ?? l10n.routingImportFailed;
     final (:done, :error) = await _edit((m) => addNodes(m, normalized.proxies));
     if (!done) return error;
     if (!mounted) return null;
     showIskraToast(
       context,
-      normalized.skipped > 0
-          ? l10n.routingSkippedNodes
-          : l10n.edBNodesAdded(normalized.proxies.length),
+      refused ??
+          (normalized.skipped > 0
+              ? l10n.routingSkippedNodes
+              : l10n.edBNodesAdded(normalized.proxies.length)),
       icon: normalized.skipped > 0
           ? IskraIcons.warning
           : IskraIcons.checkCircle,

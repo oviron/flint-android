@@ -177,7 +177,7 @@ extension ProfilesControllerExt on AppController {
     final profile = await loadingRun(tag: LoadingTag.profiles, () async {
       final bytes = await _quickStartBytes(text);
       if (bytes == null) {
-        throw appLocalizations.quickStartNoServers;
+        throw _noServersReason(text);
       }
       return await Profile.normal(
         label: _quickStartLabel(text),
@@ -203,7 +203,7 @@ extension ProfilesControllerExt on AppController {
       }
       final bytes = await _quickStartBytes(text);
       if (bytes == null) {
-        throw ProfileImportError(appLocalizations.quickStartNoServers);
+        throw ProfileImportError(_noServersReason(text));
       }
       return await Profile.normal(
         label: _quickStartLabel(text),
@@ -252,7 +252,20 @@ extension ProfilesControllerExt on AppController {
     if (isClashDocument(text)) {
       return Uint8List.fromList(utf8.encode(text));
     }
-    return artifactToConfigBytes(text);
+    final bytes = await artifactToConfigBytes(text);
+    if (bytes != null) notifyRefusedLinks(normalize(text).refused);
+    return bytes;
+  }
+
+  // Why pasted text gave no server: the refusals of its links, when they
+  // were refused, rather than that there was nothing to import.
+  String _noServersReason(String text) {
+    return refusalMessage(
+          normalize(text).refused,
+          appLocalizations,
+          nothingImported: true,
+        ) ??
+        appLocalizations.quickStartNoServers;
   }
 
   String _quickStartLabel(String text) {

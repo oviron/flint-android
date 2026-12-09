@@ -5,6 +5,33 @@ import 'package:flutter_test/flutter_test.dart';
 
 String _b64(String s) => base64.encode(utf8.encode(s));
 
+// Xray's xmux defaults, written out when a link sets none.
+const _xmuxDefaults = {
+  'max-concurrency': '16-32',
+  'max-connections': '0',
+  'c-max-reuse-times': '0',
+  'h-max-request-times': '600-900',
+  'h-max-reusable-secs': '1800-3000',
+  'h-keep-alive-period': 0,
+};
+
+const _xBase =
+    'vless://00000000-0000-4000-8000-000000000001@c.example:443'
+    '?type=xhttp&security=reality&pbk=K&sni=c.example&path=%2Fx';
+
+String _extra(Object json) => Uri.encodeQueryComponent(jsonEncode(json));
+
+Map<String, dynamic> _xOpts(String link) =>
+    parseShareLink(link)!['xhttp-opts'] as Map<String, dynamic>;
+
+// The reason [link] is refused; fails when it is not.
+String _refusal(String link) {
+  final (:proxy, :refusal) = readShareLink(link);
+  expect(proxy, isNull, reason: link);
+  expect(refusal, isNotNull, reason: link);
+  return refusal!.reason;
+}
+
 void main() {
   group('parseShareLink vless', () {
     test('reality + vision over tcp', () {
@@ -250,6 +277,7 @@ void main() {
         'path': '/my-bucket',
         'mode': 'stream-up',
         'host': 's3.example',
+        'reuse-settings': _xmuxDefaults,
       });
     });
 
@@ -312,5 +340,260 @@ void main() {
     );
     expect(p!['flow'], 'xtls-rprx-vision');
     expect(p['alpn'], ['h2', 'http/1.1']);
+  });
+
+  group('vless xhttp extra and Throne aliases', () {
+    test('extra carries padding, the other keys and xmux', () {
+      final opts = _xOpts(
+        '$_xBase&mode=packet-up&extra=${_extra({
+          'xPaddingBytes': '100-1000',
+          'xPaddingObfsMode': true,
+          'xPaddingKey': 'k',
+          'xPaddingHeader': 'X-P',
+          'xPaddingPlacement': 'header',
+          'xPaddingMethod': 'tokenish',
+          'uplinkHTTPMethod': 'PUT',
+          'uplinkDataPlacement': 'body',
+          'uplinkDataKey': 'd',
+          'scMaxEachPostBytes': 1000000,
+          'scMinPostsIntervalMs': '10-50',
+          'noGRPCHeader': true,
+          'xmux': {'maxConcurrency': '8-16', 'hMaxRequestTimes': 100, 'hKeepAlivePeriod': 15},
+        })}#x',
+      );
+      expect(opts, {
+        'path': '/x',
+        'mode': 'packet-up',
+        'x-padding-bytes': '100-1000',
+        'x-padding-obfs-mode': true,
+        'x-padding-key': 'k',
+        'x-padding-header': 'X-P',
+        'x-padding-placement': 'header',
+        'x-padding-method': 'tokenish',
+        'uplink-http-method': 'PUT',
+        'uplink-data-placement': 'body',
+        'uplink-data-key': 'd',
+        'sc-max-each-post-bytes': 1000000,
+        'sc-min-posts-interval-ms': '10-50',
+        'no-grpc-header': true,
+        // A partly set xmux turns the defaults of the rest off, as in Xray.
+        'reuse-settings': {
+          'max-concurrency': '8-16',
+          'h-max-request-times': '100',
+          'h-keep-alive-period': 15,
+        },
+      });
+    });
+
+    test('every alias lands where its extra key does', () {
+      final opts = _xOpts(
+        '$_xBase&x_padding_bytes=100-1000&no_grpc_header=1'
+        '&sc_max_each_post_bytes=1000000&sc_min_posts_interval_ms=30'
+        '&max_concurrency=16-32&max_connections=0&max_reuse_times=0'
+        '&max_request_times=600-900&max_reusable_secs=1800-3000'
+        '&keep_alive_period=15#x',
+      );
+      expect(opts, {
+        'path': '/x',
+        'mode': 'auto',
+        'x-padding-bytes': '100-1000',
+        'no-grpc-header': true,
+        'sc-max-each-post-bytes': '1000000',
+        'sc-min-posts-interval-ms': '30',
+        'reuse-settings': {
+          'max-concurrency': '16-32',
+          'max-connections': '0',
+          'c-max-reuse-times': '0',
+          'h-max-request-times': '600-900',
+          'h-max-reusable-secs': '1800-3000',
+          'h-keep-alive-period': 15,
+        },
+      });
+    });
+
+    test('only padding keeps the xmux defaults', () {
+      final opts = _xOpts('$_xBase&x_padding_bytes=100-1000#p');
+      expect(opts['x-padding-bytes'], '100-1000');
+      expect(opts['reuse-settings'], _xmuxDefaults);
+    });
+
+    test('a link with neither extra nor aliases gets the xmux defaults', () {
+      expect(_xOpts('$_xBase#d'), {
+        'path': '/x',
+        'mode': 'auto',
+        'reuse-settings': _xmuxDefaults,
+      });
+    });
+
+    test('an alias that agrees with extra joins it', () {
+      final extra = _extra({
+        'xPaddingBytes': '100-1000',
+        'xmux': {'maxConcurrency': '1'},
+      });
+      final opts = _xOpts(
+        '$_xBase&extra=$extra&x_padding_bytes=100-1000&max_connections=4#b',
+      );
+      expect(opts['x-padding-bytes'], '100-1000');
+      expect(opts['reuse-settings'], {
+        'max-concurrency': '1',
+        'max-connections': '4',
+      });
+    });
+
+    test('1e+06 in extra and 1000000 in the link are one number', () {
+      // jsonEncode would write 1000000; the link carries what Xray writes.
+      final extra = Uri.encodeQueryComponent(
+        '{"scMaxEachPostBytes":1e+06,"noGRPCHeader":true}',
+      );
+      final opts = _xOpts(
+        '$_xBase&extra=$extra&sc_max_each_post_bytes=1000000'
+        '&no_grpc_header=true#n',
+      );
+      expect(opts['sc-max-each-post-bytes'], 1000000);
+      expect(opts['no-grpc-header'], true);
+    });
+
+    test('zero is the Xray default: not passed, xmux of zeros is none', () {
+      final opts = _xOpts(
+        '$_xBase&x_padding_bytes=0&sc_max_each_post_bytes=0'
+        '&sc_min_posts_interval_ms=0-0&keep_alive_period=0'
+        '&max_connections=0#z',
+      );
+      expect(opts.containsKey('x-padding-bytes'), isFalse);
+      expect(opts.containsKey('sc-max-each-post-bytes'), isFalse);
+      expect(opts.containsKey('sc-min-posts-interval-ms'), isFalse);
+      expect(opts['reuse-settings'], _xmuxDefaults);
+
+      // 0 in extra, 0-0 and an empty repeat in the link: all the same zero.
+      final zz = _xOpts(
+        '$_xBase&extra=${_extra({'xPaddingBytes': 0})}'
+        '&x_padding_bytes=0-0&x_padding_bytes=#zz',
+      );
+      expect(zz.containsKey('x-padding-bytes'), isFalse);
+
+      final xmuxZeros = _xOpts(
+        '$_xBase&extra=${_extra({
+          'xmux': {'maxConcurrency': '0', 'hKeepAlivePeriod': 0},
+        })}#xz',
+      );
+      expect(xmuxZeros['reuse-settings'], _xmuxDefaults);
+    });
+
+    test('extra=null is no extra', () {
+      expect(_xOpts('$_xBase&extra=null#e'), {
+        'path': '/x',
+        'mode': 'auto',
+        'reuse-settings': _xmuxDefaults,
+      });
+    });
+
+    test('host and mode in extra: the same value or the only one', () {
+      final same = _xOpts(
+        '$_xBase&host=h.example&mode=stream-one'
+        '&extra=${_extra({'host': 'h.example', 'mode': 'stream-one'})}#s',
+      );
+      expect(same['host'], 'h.example');
+      expect(same['mode'], 'stream-one');
+      final only = _xOpts(
+        '$_xBase&extra=${_extra({'host': 'h.example', 'mode': 'packet-up'})}#o',
+      );
+      expect(only['host'], 'h.example');
+      expect(only['mode'], 'packet-up');
+    });
+
+    test('noGRPCHeader reads 0/1/true/false in the link, a bool in extra', () {
+      for (final (v, want) in [
+        ('0', false),
+        ('1', true),
+        ('false', false),
+        ('true', true),
+      ]) {
+        expect(
+          _xOpts('$_xBase&no_grpc_header=$v#g')['no-grpc-header'],
+          want,
+          reason: v,
+        );
+      }
+      expect(
+        _xOpts(
+          '$_xBase&extra=${_extra({'noGRPCHeader': false})}#g',
+        )['no-grpc-header'],
+        false,
+      );
+    });
+
+    test('a flag that does not read is said once, not as a contradiction', () {
+      final reason = _refusal(
+        '$_xBase&extra=${_extra({'noGRPCHeader': true})}&no_grpc_header=yes',
+      );
+      expect(reason, contains('expected 0 or 1'));
+      expect(reason, isNot(contains('contradicts')));
+    });
+
+    test('contradictions and broken values refuse the link with a reason', () {
+      final extra = _extra({
+        'xPaddingBytes': '100-1000',
+        'xmux': {'maxConcurrency': '1'},
+      });
+      final cases = {
+        '$_xBase&extra=$extra&x_padding_bytes=1-2':
+            'x_padding_bytes: "1-2" contradicts extra.xPaddingBytes 100-1000',
+        '$_xBase&extra=$extra&max_concurrency=8':
+            'max_concurrency: "8" contradicts extra.xmux.maxConcurrency 1',
+        '$_xBase&keep_alive_period=soon':
+            'keep_alive_period: expected a whole number, got "soon"',
+        '$_xBase&no_grpc_header=yes':
+            'no_grpc_header: expected 0 or 1, got "yes"',
+        '$_xBase&extra=%5B%5D&x_padding_bytes=1-2':
+            'extra: is not a JSON object',
+        '$_xBase&extra=%7Bbroken': 'extra: is not a JSON object',
+        '$_xBase&x_padding_bytes=1-2&x_padding_bytes=3-4':
+            'x_padding_bytes: "3-4" contradicts "1-2"',
+        '$_xBase&x_padding_bytes=&x_padding_bytes=1-2&x_padding_bytes=3-4':
+            'x_padding_bytes: "3-4" contradicts "1-2"',
+        '$_xBase&x_padding_bytes=0-0-0':
+            'extra.xPaddingBytes: expected a number or a range',
+        '$_xBase&max_concurrency=8-x':
+            'extra.xmux.maxConcurrency: expected a number or a range',
+        '$_xBase&extra=${_extra({'noGRPCHeader': 'yes'})}':
+            'extra.noGRPCHeader: expected true or false',
+        '$_xBase&extra=${_extra({'noGRPCHeader': 1})}':
+            'extra.noGRPCHeader: expected true or false',
+        '$_xBase&host=a.example&extra=${_extra({'host': 'b.example'})}':
+            'extra.host: "b.example" contradicts "a.example"',
+        '$_xBase&mode=packet-up&extra=${_extra({'mode': 'stream-up'})}':
+            'extra.mode: "stream-up" contradicts "packet-up"',
+        '$_xBase&extra=${_extra({'xmux': 'on'})}':
+            'extra.xmux: expected an object',
+        '$_xBase&extra=${_extra({
+              'xmux': {'hKeepAlivePeriod': 1.5},
+            })}':
+            'extra.xmux.hKeepAlivePeriod: expected a whole number',
+      };
+      for (final MapEntry(key: link, value: want) in cases.entries) {
+        expect(_refusal(link), contains(want), reason: link);
+      }
+    });
+
+    test('a refused link keeps its name, and parseShareLink says null', () {
+      const link = '$_xBase&x_padding_bytes=0-0-0#my%20node';
+      expect(parseShareLink(link), isNull);
+      expect(
+        readShareLink(link).refusal!.describe(),
+        'my node: extra.xPaddingBytes: '
+        'expected a number or a range like 100-1000',
+      );
+    });
+
+    test('a subscription skips a refused line and says why', () {
+      final res = parseSubscriptionContent(
+        '$_xBase#ok\n'
+        '$_xBase&x_padding_bytes=1-2&x_padding_bytes=3-4#bad\n'
+        'tuic://y@h:443#tu',
+      );
+      expect(res.proxies.map((p) => p['name']), ['ok']);
+      expect(res.skipped, 2);
+      expect(res.refused, ['bad: x_padding_bytes: "3-4" contradicts "1-2"']);
+    });
   });
 }

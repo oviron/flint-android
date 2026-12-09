@@ -608,6 +608,12 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m243(count) =>
       "${Intl.plural(count, one: '${count} год назад', few: '${count} года назад', many: '${count} лет назад', other: '${count} года назад')}";
 
+  static String m243(reason) => "Ссылка не импортирована: ${reason}";
+
+  static String m244(count) => "и ещё ${count}";
+
+  static String m245(reasons) => "Некоторые серверы пропущены:\n${reasons}";
+
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "about": MessageLookupByLibrary.simpleMessage("О программе"),
@@ -2050,6 +2056,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "libUse": MessageLookupByLibrary.simpleMessage("Использовать"),
     "license": MessageLookupByLibrary.simpleMessage("Лицензия"),
     "light": MessageLookupByLibrary.simpleMessage("Светлый"),
+    "linkRefused": m243,
     "list": MessageLookupByLibrary.simpleMessage("Список"),
     "listen": MessageLookupByLibrary.simpleMessage("Слушать"),
     "local": MessageLookupByLibrary.simpleMessage("Локальный"),
@@ -2166,6 +2173,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "rainbowScheme": MessageLookupByLibrary.simpleMessage("Радужные"),
     "redo": MessageLookupByLibrary.simpleMessage("Повторить"),
     "refresh": MessageLookupByLibrary.simpleMessage("Обновить"),
+    "refusedMore": m244,
     "releases": MessageLookupByLibrary.simpleMessage("Релизы"),
     "remote": MessageLookupByLibrary.simpleMessage("Удаленный"),
     "reset": MessageLookupByLibrary.simpleMessage("Сброс"),
@@ -2286,6 +2294,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "search": MessageLookupByLibrary.simpleMessage("Поиск"),
     "selectAll": MessageLookupByLibrary.simpleMessage("Выбрать все"),
     "serverHttpError": m160,
+    "serversRefused": m245,
     "setAbout": MessageLookupByLibrary.simpleMessage("О программе"),
     "setAboutResetText": MessageLookupByLibrary.simpleMessage(
       "Автопроверка обновлений и режим разработчика вернутся к значениям по умолчанию.",

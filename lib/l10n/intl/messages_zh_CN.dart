@@ -523,6 +523,12 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m243(count) => "${count} 年前";
 
+  static String m243(reason) => "此链接未导入：${reason}";
+
+  static String m244(count) => "另有 ${count} 个";
+
+  static String m245(reasons) => "已跳过部分服务器：\n${reasons}";
+
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "about": MessageLookupByLibrary.simpleMessage("关于"),
@@ -1543,6 +1549,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "libUse": MessageLookupByLibrary.simpleMessage("使用"),
     "license": MessageLookupByLibrary.simpleMessage("许可证"),
     "light": MessageLookupByLibrary.simpleMessage("浅色"),
+    "linkRefused": m243,
     "list": MessageLookupByLibrary.simpleMessage("列表"),
     "listen": MessageLookupByLibrary.simpleMessage("监听"),
     "local": MessageLookupByLibrary.simpleMessage("本地"),
@@ -1633,6 +1640,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "rainbowScheme": MessageLookupByLibrary.simpleMessage("彩虹"),
     "redo": MessageLookupByLibrary.simpleMessage("重做"),
     "refresh": MessageLookupByLibrary.simpleMessage("刷新"),
+    "refusedMore": m244,
     "releases": MessageLookupByLibrary.simpleMessage("Releases"),
     "remote": MessageLookupByLibrary.simpleMessage("远程"),
     "reset": MessageLookupByLibrary.simpleMessage("重置"),
@@ -1711,6 +1719,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "search": MessageLookupByLibrary.simpleMessage("搜索"),
     "selectAll": MessageLookupByLibrary.simpleMessage("全选"),
     "serverHttpError": m160,
+    "serversRefused": m245,
     "setAbout": MessageLookupByLibrary.simpleMessage("关于"),
     "setAboutResetText": MessageLookupByLibrary.simpleMessage(
       "自动检查更新和开发者模式将恢复默认值。",

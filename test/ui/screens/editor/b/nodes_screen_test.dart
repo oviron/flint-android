@@ -142,6 +142,33 @@ void main() {
     expect(repo.writes, 0);
   });
 
+  testWidgets('a refused link stays in the sheet and says why', (tester) async {
+    final repo = FakeProfileEditRepo();
+    await pumpEditorScreen(
+      tester,
+      const NodesScreen(profileId: sampleProfileId),
+      repo: repo,
+    );
+    await tester.tap(find.text('Добавить узел'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Вставить ссылку или URL подписки'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextField),
+      'vless://00000000-0000-4000-8000-000000000009@198.51.100.7:443'
+      '?security=tls&type=xhttp&x_padding_bytes=1-2&x_padding_bytes=3-4#x',
+    );
+    await tester.tap(find.text('Добавить'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Ссылка не импортирована: x: x_padding_bytes: "3-4" contradicts "1-2"',
+      ),
+      findsOneWidget,
+    );
+    expect(repo.writes, 0);
+  });
+
   testWidgets('search narrows the list', (tester) async {
     final repo = FakeProfileEditRepo();
     await pumpEditorScreen(

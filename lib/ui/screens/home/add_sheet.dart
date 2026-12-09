@@ -233,7 +233,14 @@ class _AddLinkPageState extends ConsumerState<AddLinkPage> {
   void _submit() {
     final text = _controller.text.trim();
     if (!isIngestable(text)) {
-      setState(() => _error = AppLocalizations.of(context).homeLinkInvalid);
+      final l10n = AppLocalizations.of(context);
+      // A refused link says why, not only that it does not read.
+      final refused = refusalMessage(
+        normalize(text).refused,
+        l10n,
+        nothingImported: true,
+      );
+      setState(() => _error = refused ?? l10n.homeLinkInvalid);
       return;
     }
     Navigator.of(context).pop();

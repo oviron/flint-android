@@ -1854,6 +1854,36 @@ class AppLocalizations {
     );
   }
 
+  /// `This link was not imported: {reason}`
+  String linkRefused(Object reason) {
+    return Intl.message(
+      'This link was not imported: $reason',
+      name: 'linkRefused',
+      desc: '',
+      args: [reason],
+    );
+  }
+
+  /// `Some servers were skipped:\n{reasons}`
+  String serversRefused(Object reasons) {
+    return Intl.message(
+      'Some servers were skipped:\n$reasons',
+      name: 'serversRefused',
+      desc: '',
+      args: [reasons],
+    );
+  }
+
+  /// `and {count} more`
+  String refusedMore(Object count) {
+    return Intl.message(
+      'and $count more',
+      name: 'refusedMore',
+      desc: '',
+      args: [count],
+    );
+  }
+
   /// `Switch mode?`
   String get routingModeSwitchTitle {
     return Intl.message(
