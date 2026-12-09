@@ -79,7 +79,7 @@ enum ProxiesSortType { none, delay, name }
 
 enum ConnectionsSortType { none, traffic, speed }
 
-enum TunStack { gvisor, system, mixed }
+enum TunStack { gvisor, system, mixed, mips }
 
 enum AccessControlMode { acceptSelected, rejectSelected }
 

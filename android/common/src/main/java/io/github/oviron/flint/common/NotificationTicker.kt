@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.onStart
 
 // Emits params whenever a visible notification refresh is due. The ticker only
 // runs while the screen is on — with it off nobody can read the traffic text,
-// and an always-on 2s tick kept waking the service process all night. A single
+// and an always-on tick kept waking the service process all night. A single
 // onStart emission still guarantees the initial startForeground update, and a
 // params change (start/stop, profile switch) refreshes even with the screen off.
 @OptIn(ExperimentalCoroutinesApi::class)

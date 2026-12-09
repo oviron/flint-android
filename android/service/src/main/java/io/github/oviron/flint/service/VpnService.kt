@@ -1,13 +1,10 @@
 package io.github.oviron.flint.service
 
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.ProxyInfo
-import android.net.wifi.WifiManager
 import android.os.Binder
-import android.os.Build
 import android.os.IBinder
 import android.os.Parcel
 import android.os.ParcelFileDescriptor
@@ -50,8 +47,6 @@ class VpnService : SystemVpnService(), IBaseService,
         install(WakeLockModule(self))
     }
 
-    private var wifiLock: WifiManager.WifiLock? = null
-
     override fun onCreate() {
         super.onCreate()
         LibraryLoader.load(this)
@@ -69,7 +64,6 @@ class VpnService : SystemVpnService(), IBaseService,
 
     override fun onDestroy() {
         loader.cancel()
-        releaseLocks()
         handleDestroy()
         super.onDestroy()
     }
@@ -316,7 +310,6 @@ class VpnService : SystemVpnService(), IBaseService,
     }
 
     override suspend fun start(): Boolean = try {
-        acquireLocks()
         loader.load()
         handleStart(State.options ?: throw IllegalStateException("VPN options missing"))
         true
@@ -330,28 +323,10 @@ class VpnService : SystemVpnService(), IBaseService,
     }
 
     override fun stop() {
-        releaseLocks()
         handleDestroy(requested = true)
         loader.cancel()
         if (Clash.isLoaded()) Clash.stopTun()
         stopSelf()
-    }
-
-    private fun acquireLocks() {
-        if (wifiLock == null) {
-            val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
-            @Suppress("DEPRECATION")
-            wifiLock = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                wm.createWifiLock(WifiManager.WIFI_MODE_FULL_LOW_LATENCY, "Flint::VpnTunnel")
-            } else {
-                wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "Flint::VpnTunnel")
-            }).apply { acquire() }
-        }
-    }
-
-    private fun releaseLocks() {
-        wifiLock?.let { if (it.isHeld) it.release() }
-        wifiLock = null
     }
 
     companion object {

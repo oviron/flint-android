@@ -1517,6 +1517,8 @@
   "setStackGvisor": "gvisor — 自带网络栈：兼容性更好，但更慢。",
   "setStackSystem": "system — 系统网络栈：更快，但在部分固件上会出问题。",
   "setStackMixed": "mixed — TCP 走 system，UDP 走 gvisor。",
+  "setStackMips": "mips — mihomo 自带的轻量网络栈（内核默认）：TCP 和 UDP 均由纯 Go 处理，比其他栈更新。",
+  "setStackMipsMissing": "此内核早于 mihomo v1.19.31，没有 mips：改用 {stack} 运行。",
   "setSectionMtu": "MTU",
   "setMtuCustom": "自定义",
   "setMtuCustomValue": "自定义 · {mtu}",

@@ -1,5 +1,6 @@
 package io.github.oviron.flint.service.modules
 
+import android.app.Notification
 import android.app.Notification.FOREGROUND_SERVICE_IMMEDIATE
 import io.github.oviron.flint.common.modules.Module
 import android.app.Service
@@ -48,7 +49,17 @@ fun NotificationParams.toExtended(pirateIcon: Boolean): ExtendedNotificationPara
 class NotificationModule(private val service: Service) : Module() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
+    // Ticks run on the collector, onUninstall on the loader: the lock keeps a tick
+    // that is already building from entering the foreground again after it ended.
+    private val lock = Any()
+    private var uninstalled = false
+
+    // The service enters the foreground here, inside the start, so a start the
+    // system refuses (a background start without an exemption) fails the start
+    // instead of a coroutine nobody waits for: the caller then reports no tunnel.
     override fun onInstall() {
+        val first = State.notificationParamsFlow.value ?: NotificationParams()
+        enterForeground(build(first.toExtendedOrBlank(service.isPirateIconEnabled())))
         scope.launch {
             val screenFlow = service.receiveBroadcastFlow {
                 addAction(Intent.ACTION_SCREEN_ON)
@@ -64,18 +75,16 @@ class NotificationModule(private val service: Service) : Module() {
             ).map { it.toExtended(service.isPirateIconEnabled()) }
                 .distinctUntilChanged()
                 .collect { extended ->
-                    update(extended)
+                    // Once in the foreground the service may call it again; a
+                    // failure here must not take the process down with it.
+                    runCatching { update(extended) }
+                        .onFailure { GlobalState.log("Notification update failed: $it") }
                 }
         }
     }
 
-    private fun isScreenOn(): Boolean {
-        val pm = service.getSystemService<PowerManager>()
-        return when (pm != null) {
-            true -> pm.isInteractive
-            false -> true
-        }
-    }
+    private fun isScreenOn(): Boolean =
+        service.getSystemService<PowerManager>()?.isInteractive ?: true
 
     private val notificationBuilder: NotificationCompat.Builder by lazy {
         with(
@@ -86,7 +95,8 @@ class NotificationModule(private val service: Service) : Module() {
             setSmallIcon(if (service.isPirateIconEnabled()) R.drawable.ic_pirate else R.drawable.ic)
             setContentTitle("Flint")
             setContentIntent(service.activeLaunchIntent().toPendingIntent)
-            setPriority(NotificationCompat.PRIORITY_HIGH)
+            // Matches the IMPORTANCE_LOW channel.
+            setPriority(NotificationCompat.PRIORITY_LOW)
             setCategory(NotificationCompat.CATEGORY_SERVICE)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 foregroundServiceBehavior = FOREGROUND_SERVICE_IMMEDIATE
@@ -97,26 +107,54 @@ class NotificationModule(private val service: Service) : Module() {
         }
     }
 
+    private fun build(params: ExtendedNotificationParams): Notification =
+        with(notificationBuilder) {
+            setSmallIcon(if (params.pirateIcon) R.drawable.ic_pirate else R.drawable.ic)
+            setContentIntent(service.activeLaunchIntent().toPendingIntent)
+            setContentTitle(params.title)
+            setContentText(params.contentText)
+            clearActions()
+            addAction(
+                0, params.stopText, QuickAction.STOP.quickIntent.toPendingIntent
+            ).build()
+        }
+
+    private fun enterForeground(notification: Notification) {
+        try {
+            service.startForeground(notification)
+        } catch (e: IllegalStateException) {
+            // ForegroundServiceStartNotAllowedException (Android 12+) is one.
+            GlobalState.log("Foreground refused: $e")
+            throw e
+        }
+    }
+
+    // Every update goes through startForeground with the same ID, not notify():
+    // once the system has dropped a stopping service, startForeground on it posts
+    // nothing, while notify() would leave an ongoing notification behind.
     private fun update(params: ExtendedNotificationParams) {
-        service.startForeground(
-            with(notificationBuilder) {
-                setSmallIcon(if (params.pirateIcon) R.drawable.ic_pirate else R.drawable.ic)
-                setContentIntent(service.activeLaunchIntent().toPendingIntent)
-                setContentTitle(params.title)
-                setContentText(params.contentText)
-                clearActions()
-                addAction(
-                    0, params.stopText, QuickAction.STOP.quickIntent.toPendingIntent
-                ).build()
-            })
+        val notification = build(params)
+        synchronized(lock) {
+            if (!uninstalled) service.startForeground(notification)
+        }
     }
 
     override fun onUninstall() {
-        service.stopForeground(STOP_FOREGROUND_REMOVE)
         scope.cancel()
+        synchronized(lock) {
+            uninstalled = true
+            service.stopForeground(STOP_FOREGROUND_REMOVE)
+        }
     }
 
     companion object {
-        private const val TICK_MS = 2000L
+        // Often enough for a speed line to read as live, rarely enough not to
+        // wake the process for nothing while the screen is on.
+        private const val TICK_MS = 4000L
     }
 }
+
+// The first notification goes up before the core may answer for its traffic.
+private fun NotificationParams.toExtendedOrBlank(pirateIcon: Boolean): ExtendedNotificationParams =
+    runCatching { toExtended(pirateIcon) }
+        .getOrDefault(ExtendedNotificationParams(title, stopText, "", pirateIcon))

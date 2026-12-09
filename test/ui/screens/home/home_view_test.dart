@@ -214,19 +214,28 @@ void main() {
       ],
     );
     expect(find.text('Порт 7891 занят другой программой'), findsOneWidget);
-    expect(taken.rechecks, 0);
-    await tester.pump(const Duration(seconds: 15));
+    // Once as it shows, then every 15 s.
     expect(taken.rechecks, 1);
+    await tester.pump(const Duration(seconds: 15));
+    expect(taken.rechecks, 2);
+    // In the background nobody reads it: no tries.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump(const Duration(seconds: 60));
+    expect(taken.rechecks, 2);
     // Back in the app.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    expect(taken.rechecks, 2);
+    await tester.pump();
+    expect(taken.rechecks, 3);
     // Found free: the card goes, and with it the tries.
     taken.set(null);
     await tester.pump();
     expect(find.text('Порт 7891 занят другой программой'), findsNothing);
     await tester.pump(const Duration(seconds: 30));
-    expect(taken.rechecks, 2);
+    expect(taken.rechecks, 3);
   });
 
   testWidgets('a port refused while «Только порт» runs is said on Home', (

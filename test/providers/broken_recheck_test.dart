@@ -2,10 +2,16 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  final binding = TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(
+    () => binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed),
+  );
+
   const broken = NetworkDetectionState(
     isLoading: false,
     ipInfo: IpInfo(ip: '203.0.113.9', countryCode: 'RU'),
@@ -36,5 +42,22 @@ void main() {
     detection.value = broken;
     detection.recheck();
     expect(detection.recheckDue, isFalse);
+  });
+
+  test('no rechecks while the app is in the background', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final detection = container.read(networkDetectionProvider.notifier);
+    detection.value = broken;
+    expect(detection.recheckDue, isTrue);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    expect(detection.recheckDue, isFalse);
+    // Back in front with the tunnel still broken: the rechecks go on.
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    expect(detection.recheckDue, isTrue);
   });
 }

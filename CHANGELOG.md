@@ -19,6 +19,10 @@ Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`
 - **QR scanner without Google code:** the camera and pictures are read by zxing-cpp through CameraX instead of the bundled ML Kit, which also carried Google's telemetry (datatransport). Of several codes in one frame or picture, the first one Flint can import is used. Without camera access the scanner says so and offers to allow it, or to open Android's settings when Android will no longer ask.
 - **Files through Android's pickers:** opening and saving files (profiles, scripts, providers, backups, logs) uses the system document picker, and a QR picture comes from the photo picker where Android has one. A backup is copied straight from the picked file, without first going through the picker's cache.
 - **Sniffer:** enable HTTP, TLS and QUIC domain recognition by default for profiles without a sniffer block. Profiles with their own block keep it by default; a screen of its own (Site detection) changes it.
+- **Battery:** the tunnel no longer holds a Wi-Fi lock (it did nothing for a background process), lets the CPU sleep 20 s after the screen goes off instead of two minutes, and refreshes the notification every 4 s instead of 2 s. The connection recheck on Home and the busy-port report check again only while the app is open, and the recovery job ends at once while the tunnel is up.
+- **TUN stack:** `mips`, the core's own light stack and mihomo's default, can be picked in Settings; `mixed` stays the default for now. A core older than mihomo v1.19.31 has no `mips`: it runs `mixed`, and Settings says so.
+- **Recovery:** a tunnel restore that Android does not let start in the background now leaves a notification; tapping it connects again.
+- **Removed:** the `keep-alive-interval` setting the app wrote into every config: on Android the core turns TCP keep-alive off and never read it.
 
 ## v0.2.8 - 2026-12-09
 
