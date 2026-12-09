@@ -17,6 +17,7 @@ import 'package:re_editor/re_editor.dart';
 import 'package:yaml/yaml.dart';
 
 import 'fakes.dart';
+import '../../../finders.dart';
 
 const _secret = 's3cr3t-k3y';
 
@@ -93,7 +94,7 @@ void main() {
       const NodesScreen(profileId: sampleProfileId),
       repo: repo,
     );
-    await tester.tap(find.byTooltip('Ещё: main'));
+    await tester.tap(findTooltip('Ещё: main'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Удалить'));
     await tester.pumpAndSettle();
@@ -318,9 +319,16 @@ void main() {
     }
   });
 
-  test('an alias inside the node it names is read once', () {
-    expect(yamlTagProblem('a: &x [*x]\nb: &y {c: *y}\n'), isNull);
-    expect(yamlTagProblem('a: &x [*x, !abc]\n'), (line: 1, empty: false));
+  test('an alias is read once however often it is used', () {
+    expect(yamlTagProblem('a: &x [1]\nb: [*x, *x]\n'), isNull);
+    expect(yamlTagProblem('a: &x [!abc]\nb: [*x, *x]\n'), (
+      line: 1,
+      empty: false,
+    ));
+  });
+
+  test('a collection inside itself is left to the parser to refuse', () {
+    expect(yamlTagProblem('a: &x [*x, !abc]\n'), isNull);
   });
 
   test('a long core tag reads as the short one in a node too', () async {
