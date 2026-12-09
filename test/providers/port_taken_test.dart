@@ -37,6 +37,21 @@ void main() {
         reason: '$lan $bind',
       );
     }
+    // Where this device reaches it: a wildcard serves the loopback.
+    for (final (lan, bind, address) in [
+      (false, '*', InternetAddress.loopbackIPv4),
+      (true, '*', InternetAddress.loopbackIPv4),
+      (true, '0.0.0.0', InternetAddress.loopbackIPv4),
+      (true, '::', InternetAddress.loopbackIPv4),
+      (true, '192.0.2.10', v4),
+      (true, '::1', InternetAddress.loopbackIPv6),
+    ]) {
+      expect(
+        coreLoopback(lan: lan, bindAddress: bind),
+        address,
+        reason: '$lan $bind',
+      );
+    }
     expect(bindAddressOf(null), '*');
     expect(bindAddressOf(const {'bind-address': ''}), '*');
     expect(bindAddressOf(const {'bind-address': '0.0.0.0'}), '0.0.0.0');
@@ -48,58 +63,26 @@ void main() {
     expect(bindAddressOfYaml('proxies: []\n'), '*');
   });
 
-  test('a specific IPv4 bind is free though IPv6 holds the port, a '
-      'wildcard one is not', () async {
-    final held = await ServerSocket.bind(
-      InternetAddress.anyIPv6,
+  // Before a start only TCP on the loopback the core serves is tried: a
+  // false refusal would keep «Только порт» from starting at all. The rest
+  // shows in the start's check that the core answers.
+  test('only TCP on the loopback refuses before a start', () async {
+    final udp = await RawDatagramSocket.bind(
+      InternetAddress.loopbackIPv4,
+      0,
+      reuseAddress: false,
+    );
+    addTearDown(udp.close);
+    expect(await portFree(udp.port), isTrue);
+    expect(await portFree(udp.port, lan: true), isTrue);
+    final v6 = await ServerSocket.bind(
+      InternetAddress.loopbackIPv6,
       0,
       v6Only: true,
     );
-    addTearDown(held.close);
-    expect(
-      await portFree(held.port, lan: true, bindAddress: '127.0.0.1'),
-      isTrue,
-    );
-    // The core binds IPv6 too for a wildcard: taken.
-    expect(
-      await portFree(held.port, lan: true, bindAddress: '0.0.0.0'),
-      isFalse,
-    );
-    expect(await portFree(held.port, lan: true), isFalse);
+    addTearDown(v6.close);
+    expect(await portFree(v6.port, lan: true), isTrue);
   });
-
-  // Another program holds the port: (where, for what) -> (loopback, LAN).
-  for (final (holder, address, loopbackFree, lanFree) in [
-    ('TCP', InternetAddress.loopbackIPv4, false, null),
-    ('UDP', InternetAddress.loopbackIPv4, false, null),
-    ('TCP', InternetAddress.anyIPv4, null, false),
-    ('UDP', InternetAddress.anyIPv4, null, false),
-    ('TCP', InternetAddress.anyIPv6, true, false),
-    ('UDP', InternetAddress.anyIPv6, null, false),
-  ]) {
-    test('held for $holder on ${address.address}', () async {
-      final int port;
-      if (holder == 'TCP') {
-        final held = await ServerSocket.bind(address, 0, v6Only: true);
-        addTearDown(held.close);
-        port = held.port;
-      } else {
-        final held = await RawDatagramSocket.bind(
-          address,
-          0,
-          reuseAddress: false,
-        );
-        addTearDown(held.close);
-        port = held.port;
-      }
-      if (loopbackFree != null) {
-        expect(await portFree(port), loopbackFree, reason: 'loopback');
-      }
-      if (lanFree != null) {
-        expect(await portFree(port, lan: true), lanFree, reason: 'LAN');
-      }
-    });
-  }
 
   test('the taken port is forgotten once the port is another', () {
     final container = ProviderContainer();
@@ -127,6 +110,64 @@ void main() {
     expect(container.read(portTakenProvider), isNull);
   });
 
+  test('a change the core lost goes back to the port and LAN that worked', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final config = container.read(patchClashConfigProvider.notifier);
+    config.update((c) => c.copyWith(mixedPort: 7890, allowLan: false));
+    config.update((c) => c.copyWith(mixedPort: 7891, allowLan: true));
+    container
+        .read(portTakenProvider.notifier)
+        .lose(7891, listened: 7890, lan: false);
+    final now = container.read(patchClashConfigProvider);
+    expect(now.mixedPort, 7890);
+    expect(now.allowLan, isFalse);
+    expect(container.read(portTakenProvider), 7891);
+  });
+
+  test('the report goes once its cause does', () async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    corePort = _Claim({});
+    final taken = container.read(portTakenProvider.notifier);
+    final held = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    taken.set(held.port);
+    // Still held: it stays.
+    await taken.recheck();
+    expect(container.read(portTakenProvider), held.port);
+    // The other program let go of it.
+    await held.close();
+    await taken.recheck();
+    expect(container.read(portTakenProvider), isNull);
+    // Held for UDP alone, which a start does not refuse for: the report
+    // stays until it is let go of too.
+    final udp = await RawDatagramSocket.bind(
+      InternetAddress.loopbackIPv4,
+      0,
+      reuseAddress: false,
+    );
+    taken.set(udp.port);
+    await taken.recheck();
+    expect(container.read(portTakenProvider), udp.port);
+    udp.close();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await taken.recheck();
+    expect(container.read(portTakenProvider), isNull);
+    // A start or a change on the port goes through: its report goes, not
+    // another port's.
+    taken.set(7891);
+    taken.worked(7890);
+    expect(container.read(portTakenProvider), 7891);
+    taken.worked(7891);
+    expect(container.read(portTakenProvider), isNull);
+    // The LAN turned is another try.
+    taken.set(7891);
+    container
+        .read(patchClashConfigProvider.notifier)
+        .update((c) => c.copyWith(allowLan: !c.allowLan));
+    expect(container.read(portTakenProvider), isNull);
+  });
+
   test('a late refusal leaves a newer pick to its own try', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);
@@ -145,7 +186,7 @@ void main() {
     test('our own core holds it: a switch from the VPN keeps it', () async {
       final ours = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
       addTearDown(ours.close);
-      expect(await portUsable(ours.port, owned: ours.port, wait: wait), isTrue);
+      expect(await claimPortWith({ours.port}, ours.port, wait: wait), isTrue);
     });
 
     test('another program holds it: refused', () async {
@@ -154,7 +195,7 @@ void main() {
       expect(await portUsable(foreign.port, wait: wait), isFalse);
       // Ours was another port.
       expect(
-        await portUsable(foreign.port, owned: foreign.port + 1, wait: wait),
+        await claimPortWith({foreign.port + 1}, foreign.port, wait: wait),
         isFalse,
       );
     });
@@ -175,4 +216,22 @@ void main() {
       );
     });
   });
+}
+
+class _Claim implements CorePortStore {
+  final Set<int> ports;
+
+  _Claim(this.ports);
+
+  @override
+  Future<Set<int>> owned() async => ports;
+
+  @override
+  Future<void> record(Set<int> ports) async {}
+}
+
+// [claimPort] with our core holding [owned].
+Future<bool> claimPortWith(Set<int> owned, int port, {required Duration wait}) {
+  corePort = _Claim(owned);
+  return claimPort(port, wait: wait);
 }

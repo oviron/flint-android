@@ -20,21 +20,6 @@ class LocalPortTest {
     }
 
     @Test
-    fun `held for the LAN only, it is not free for a port the LAN uses`() {
-        ServerSocket().use { held ->
-            held.bind(InetSocketAddress(InetAddress.getByName("0.0.0.0"), 0))
-            assertFalse(LocalPort.free(held.localPort, lan = true))
-        }
-    }
-
-    @Test
-    fun `a port another program holds for UDP is not free`() {
-        DatagramSocket(InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0)).use { held ->
-            assertFalse(LocalPort.free(held.localPort, lan = false))
-        }
-    }
-
-    @Test
     fun `the probe binds where the core does`() {
         assertEquals(listOf(InetAddress.getByName("127.0.0.1")), LocalPort.coreBindAddresses(lan = false))
         assertEquals(
@@ -58,41 +43,41 @@ class LocalPortTest {
     }
 
     @Test
-    fun `a specific IPv4 bind is free though IPv6 holds the port, a wildcard one is not`() {
-        // On ::1, as Java has no IPv6-only wildcard: IPv6 alone either way.
-        DatagramSocket(InetSocketAddress(InetAddress.getByName("::1"), 0)).use { held ->
-            assertTrue(LocalPort.free(held.localPort, lan = true, bindAddress = "127.0.0.1"))
-            assertFalse(LocalPort.free(held.localPort, lan = true, bindAddress = "0.0.0.0"))
-            assertFalse(LocalPort.free(held.localPort, lan = true))
+    fun `it is reached on the loopback unless bound to an address alone`() {
+        val loopback = InetAddress.getByName("127.0.0.1")
+        assertEquals(loopback, LocalPort.coreLoopback(false, "192.0.2.10"))
+        assertEquals(loopback, LocalPort.coreLoopback(true, "*"))
+        assertEquals(loopback, LocalPort.coreLoopback(true, "0.0.0.0"))
+        assertEquals(loopback, LocalPort.coreLoopback(true, "::"))
+        assertEquals(InetAddress.getByName("192.0.2.10"), LocalPort.coreLoopback(true, "192.0.2.10"))
+    }
+
+    // Before a start only TCP on the loopback the core serves refuses: a false refusal
+    // would keep «Только порт» from starting at all. The rest shows in [LocalPort.answers].
+    @Test
+    fun `a port held for UDP or on IPv6 alone is not refused before a start`() {
+        DatagramSocket(InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0)).use { held ->
+            assertTrue(LocalPort.free(held.localPort, lan = false))
+            assertTrue(LocalPort.free(held.localPort, lan = true))
         }
-        // For TCP the specific bind alone: whether a wildcard meets a listener on a
-        // specific address differs between BSD and Linux, and the device is Linux.
         ServerSocket().use { held ->
             held.bind(InetSocketAddress(InetAddress.getByName("::1"), 0))
-            assertTrue(LocalPort.free(held.localPort, lan = true, bindAddress = "127.0.0.1"))
+            assertTrue(LocalPort.free(held.localPort, lan = true))
         }
     }
 
     @Test
-    fun `held for UDP on the LAN, it is not free for a port the LAN uses`() {
-        DatagramSocket(InetSocketAddress(InetAddress.getByName("0.0.0.0"), 0)).use { held ->
-            assertFalse(LocalPort.free(held.localPort, lan = true))
+    fun `the core answers only where it listens`() {
+        ServerSocket().use { core ->
+            core.bind(InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0))
+            assertTrue(LocalPort.answers(core.localPort, lan = false))
+            assertTrue(LocalPort.answers(core.localPort, lan = true))
         }
-    }
-
-    @Test
-    fun `held for UDP on IPv6, it is not free for a port the LAN uses`() {
-        DatagramSocket(InetSocketAddress(InetAddress.getByName("::"), 0)).use { held ->
-            assertFalse(LocalPort.free(held.localPort, lan = true))
+        val gone = ServerSocket().use { core ->
+            core.bind(InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0))
+            core.localPort
         }
-    }
-
-    @Test
-    fun `held for TCP on IPv6, it is not free for a port the LAN uses`() {
-        ServerSocket().use { held ->
-            held.bind(InetSocketAddress(InetAddress.getByName("::"), 0))
-            assertFalse(LocalPort.free(held.localPort, lan = true))
-        }
+        assertFalse(LocalPort.answers(gone, lan = false, timeoutMs = 200))
     }
 
     @Test

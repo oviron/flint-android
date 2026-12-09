@@ -78,6 +78,9 @@ class GlobalState {
   // core holds it is the claim in `corePort`.
   int? listenedPort;
 
+  // Whether the LAN could use the port, as last handed to the core with it.
+  bool? listenedLan;
+
   // The config last written for the core (config.yaml), which a start
   // without the app loads; hot changes the core took are written into it.
   Map<String, dynamic>? startConfig;
@@ -204,6 +207,9 @@ class GlobalState {
     final (:started, taken: _) = await coreController.startListener(port: port);
     if (!started) {
       startTime = before;
+      // Refused, or the core did not answer on its port: its listeners
+      // stay down.
+      await coreController.stopListener();
       return false;
     }
     await service?.start();

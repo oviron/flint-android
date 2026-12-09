@@ -121,13 +121,16 @@ extension SetupControllerExt on AppController {
       lan: config.allowLan,
       bindAddress: await _bindAddress(),
       refuse: !vpn,
+      // «Только порт» is its port: running is the core answering on it.
+      verify: !vpn,
     );
     final started = await globalState.handleStart(use, [
       updateRunTime,
       updateTraffic,
     ]);
+    // Started, nothing is taken any more.
+    _ref.read(portTakenProvider.notifier).set(started ? null : use.port);
     if (!started) {
-      _ref.read(portTakenProvider.notifier).set(use.port);
       commonPrint.log(
         'port ${use.port} is taken by another program',
         logLevel: LogLevel.warning,
@@ -188,18 +191,44 @@ extension SetupControllerExt on AppController {
     // it again then. Taken, «Только порт» keeps the port it has (the update
     // that follows from it applies whatever else changed meanwhile); with the
     // VPN it goes on.
-    final (:message, taken: _) = await coreController.updateConfig(
+    final vpn = _ref.read(vpnSettingProvider).enable;
+    final (:message, taken: _, :lost) = await coreController.updateConfig(
       sent,
       port: running || changed
           ? PortUse(
               port,
               lan: sent.allowLan,
               bindAddress: await _bindAddress(),
-              refuse: changed && !_ref.read(vpnSettingProvider).enable,
+              refuse: changed && !vpn,
               moves: running,
+              // While «Только порт» runs it is its port: the core must
+              // answer on it after the update (a new port or the LAN's).
+              verify: running && !vpn,
             )
           : null,
     );
+    if (lost) {
+      // The core took it and answers on no port. The settings go back to the
+      // port and LAN that worked, and the update that follows from it hands
+      // them to the core and writes them for a start without the app; with
+      // nothing to go back to, «Только порт» does not run.
+      commonPrint.log(
+        'port $port: the core does not answer on it',
+        logLevel: LogLevel.warning,
+      );
+      final lan = globalState.listenedLan;
+      if (listened == null ||
+          lan == null ||
+          (listened == port && lan == sent.allowLan)) {
+        _ref.read(portTakenProvider.notifier).set(port);
+        unawaited(updateStatus(false));
+      } else {
+        _ref
+            .read(portTakenProvider.notifier)
+            .lose(port, listened: listened, lan: lan);
+      }
+      return;
+    }
     if (message == null) {
       final taken = _ref.read(portTakenProvider.notifier);
       if (listened == null) {
@@ -211,6 +240,9 @@ extension SetupControllerExt on AppController {
     }
     if (message.isNotEmpty) throw message;
     globalState.listenedPort = port;
+    globalState.listenedLan = sent.allowLan;
+    // Checked to answer on it, the port works now.
+    if (running && !vpn) _ref.read(portTakenProvider.notifier).worked(port);
     // What the core took, as it was sent, is what a start without the app
     // loads next.
     final start = globalState.startConfig;
@@ -609,7 +641,10 @@ extension SetupControllerExt on AppController {
         _ref.read(portTakenProvider.notifier).set(taken ? port : null);
       }
       applied = message.isEmpty;
-      if (applied) globalState.listenedPort = port;
+      if (applied) {
+        globalState.listenedPort = port;
+        globalState.listenedLan = config['allow-lan'] == true;
+      }
       _ref
           .read(appliedPortAuthProvider.notifier)
           .publish(config, accepted: applied);

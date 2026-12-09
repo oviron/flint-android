@@ -86,8 +86,9 @@ class CoreController {
 
   /// Hands the core [updateParams]; a new port goes through the gate
   /// ([port], [throughPortGate]), none when the port stays. `message` is
-  /// null when the gate refused it.
-  Future<({String? message, bool taken})> updateConfig(
+  /// null when the gate refused it, or ([lost]) when the core, having taken
+  /// it, did not answer on its port.
+  Future<({String? message, bool taken, bool lost})> updateConfig(
     UpdateParams updateParams, {
     PortUse? port,
   }) async {
@@ -95,14 +96,15 @@ class CoreController {
       return (
         message: await _interface.updateConfig(updateParams),
         taken: false,
+        lost: false,
       );
     }
-    final (:result, :taken) = await throughPortGate(
+    final (:result, :taken, :lost) = await throughPortGate(
       port,
       call: () => _interface.updateConfig(updateParams),
       ok: (message) => message.isEmpty,
     );
-    return (message: result, taken: taken);
+    return (message: result, taken: taken, lost: lost);
   }
 
   /// Applies the config written for the core, which opens its [port] with
@@ -113,7 +115,7 @@ class CoreController {
     required SetupState setupState,
     required PortUse port,
   }) async {
-    final (:result, :taken) = await throughPortGate(
+    final (:result, :taken, lost: _) = await throughPortGate(
       port,
       call: () => _interface.setupConfig(params),
       ok: (message) => message.isEmpty,
@@ -242,7 +244,7 @@ class CoreController {
   Future<({bool started, bool taken})> startListener({
     required PortUse port,
   }) async {
-    final (:result, :taken) = await throughPortGate(
+    final (:result, :taken, lost: _) = await throughPortGate(
       port,
       call: _interface.startListener,
       ok: (started) => started,

@@ -1464,6 +1464,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Restoring the tunnel…`
+  String get vpnRestoringTunnel {
+    return Intl.message(
+      'Restoring the tunnel…',
+      name: 'vpnRestoringTunnel',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Unknown network error`
   String get unknownNetworkError {
     return Intl.message(

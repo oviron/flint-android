@@ -57,3 +57,24 @@ suspend fun mayListen(
     bindAddress: String = "*",
     free: suspend (Int, Boolean) -> Boolean = { p, l -> LocalPort.usable(p, l, bindAddress = bindAddress) },
 ): Boolean = port in owned || free(port, lan)
+
+/**
+ * Whether a start goes on once the core took its config: with the VPN always
+ * ([verify] false, the port a side door), in «Только порт» only if the core answers on
+ * its port ([answers]).
+ */
+fun portStarts(verify: Boolean, answers: Boolean): Boolean = !verify || answers
+
+/** Where the core opens its port by a config: the port, whether the LAN may use it, and its bind address. */
+data class CorePortAt(val port: Int, val lan: Boolean, val bindAddress: String)
+
+/**
+ * Where the config the core loads ([yaml]) opens its port, so a start tries and checks
+ * the port it will run, not a setting the file may not have yet. A file without a port
+ * falls back to [fallbackPort].
+ */
+fun corePortAt(yaml: String, fallbackPort: Int): CorePortAt = CorePortAt(
+    port = mixedPortOf(yaml).takeIf { it > 0 } ?: fallbackPort,
+    lan = allowLanOf(yaml),
+    bindAddress = bindAddressOf(yaml),
+)

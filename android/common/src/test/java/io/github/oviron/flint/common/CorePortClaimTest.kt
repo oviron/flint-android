@@ -82,4 +82,26 @@ class CorePortClaimTest {
         assertTrue(mayListen(7890, lan = false, owned = owned) { _, _ -> probed++; false })
         assertEquals(0, probed)
     }
+
+    @Test
+    fun `a tile start of «Только порт» goes on only if the core answers`() {
+        // Run 19: the LAN on, IPv6 held elsewhere; the core's bind failed.
+        assertFalse(portStarts(verify = true, answers = false))
+        assertTrue(portStarts(verify = true, answers = true))
+        // With the VPN the port is a side door.
+        assertTrue(portStarts(verify = false, answers = false))
+    }
+
+    @Test
+    fun `a tile start tries and checks the port of the file it loads`() = runTest {
+        // After a lost hot change to 7891 the app wrote the port that worked back.
+        val yaml = "mixed-port: 7890\nallow-lan: false\nbind-address: '*'\n"
+        assertEquals(CorePortAt(7890, false, "*"), corePortAt(yaml, fallbackPort = 7891))
+        // A file without a port: the setting.
+        assertEquals(7891, corePortAt("proxies: []\n", fallbackPort = 7891).port)
+        // Ours, and the holder of 7891 gone: the start goes on.
+        val at = corePortAt(yaml, fallbackPort = 7891)
+        assertTrue(mayListen(at.port, at.lan, owned = setOf(7890), bindAddress = at.bindAddress) { _, _ -> false })
+        assertTrue(portStarts(verify = true, answers = true))
+    }
 }

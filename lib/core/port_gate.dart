@@ -61,19 +61,21 @@ Future<bool> claimPort(
       wait: wait,
     );
 
-/// How a call makes our core open its port: [port] (0: none), on every
-/// address when the LAN may use it ([lan]); whether a port another program
-/// holds stops the call ([refuse], «Только порт») or the call goes on
-/// without it (the VPN, a config); and whether the call opens it at once
+/// How a call makes our core open its port: [port] (0: none), where the LAN
+/// and the `bind-address` say ([coreBindAddresses]); whether a port another
+/// program holds stops the call ([refuse], «Только порт») or the call goes
+/// on without it (the VPN, a config); whether the call opens it at once
 /// ([moves]) or only hands it to the core for the next start of its
-/// listeners, which opens it and tries it again then: the claim stays as it
-/// is meanwhile.
+/// listeners, which opens it and tries it again then, the claim as it is
+/// meanwhile; and, for a start, whether the core must then answer on it
+/// ([verify]).
 class PortUse {
   final int port;
   final bool lan;
   final String bindAddress;
   final bool refuse;
   final bool moves;
+  final bool verify;
 
   const PortUse(
     this.port, {
@@ -81,21 +83,26 @@ class PortUse {
     this.bindAddress = '*',
     this.refuse = false,
     this.moves = true,
+    this.verify = false,
   });
 }
 
 /// The one way through for a call that makes our core open or move its
-/// port: the port is tried first unless ours; taken, a call that [PortUse]
-/// says to refuse is not made (`result` null); once the call went through
-/// ([ok]), the claim says what the core holds now. A failed call that leaves
-/// the core on its default config ([clearsOnFailure]) leaves none.
-Future<({T? result, bool taken})> throughPortGate<T>(
+/// port: what it would open is tried first where it is not ours; taken, a
+/// call that [PortUse] says to refuse is not made (`result` null); once the
+/// call went through ([ok]), the claim says what the core holds now. A call
+/// that must leave the core answering ([PortUse.verify]) is checked: the
+/// core not answering on the port is a port taken, `result` null, and the
+/// claim holds none (`lost`: the call was made). A failed call that leaves the core on its default
+/// config ([clearsOnFailure]) leaves none.
+Future<({T? result, bool taken, bool lost})> throughPortGate<T>(
   PortUse use, {
   required Future<T> Function() call,
   required bool Function(T result) ok,
   bool clearsOnFailure = false,
   int tries = 4,
   Duration wait = const Duration(milliseconds: 400),
+  Future<bool> Function(PortUse use)? answers,
 }) async {
   final owned = await ownedCorePorts();
   final port = use.port;
@@ -109,14 +116,18 @@ Future<({T? result, bool taken})> throughPortGate<T>(
         tries: tries,
         wait: wait,
       );
-  if (taken && use.refuse) return (result: null, taken: true);
+  if (taken && use.refuse) return (result: null, taken: true, lost: false);
   final result = await call();
   if (ok(result)) {
+    if (use.verify && port > 0 && !await (answers ?? coreAnswers)(use)) {
+      await _record(const {});
+      return (result: null, taken: true, lost: true);
+    }
     if (use.moves) await _record({if (port > 0 && !taken) port});
   } else if (clearsOnFailure) {
     await _record(const {});
   }
-  return (result: result, taken: taken);
+  return (result: result, taken: taken, lost: false);
 }
 
 Future<void> _record(Set<int> ports) async {
@@ -125,6 +136,37 @@ Future<void> _record(Set<int> ports) async {
   } on Exception {
     // Unkept, the next call tries its port again.
   }
+}
+
+/// Whether the core answers on its port: a TCP connection to where it
+/// serves the loopback ([coreLoopback]) within a second. What a probe
+/// beforehand cannot see (a bind that failed for a reason it did not meet)
+/// shows here.
+Future<bool> coreAnswers(PortUse use) async {
+  try {
+    final socket = await Socket.connect(
+      coreLoopback(lan: use.lan, bindAddress: use.bindAddress),
+      use.port,
+      timeout: const Duration(seconds: 1),
+    );
+    socket.destroy();
+    return true;
+  } on SocketException {
+    return false;
+  }
+}
+
+/// Where a connection reaches the core's port from this device: 127.0.0.1
+/// without the LAN or on a wildcard (Go's dual-stack listener takes it), else
+/// the address it binds alone.
+InternetAddress coreLoopback({required bool lan, String bindAddress = '*'}) {
+  final [address, ...] = coreBindAddresses(lan: lan, bindAddress: bindAddress);
+  return address.isAny ? InternetAddress.loopbackIPv4 : address;
+}
+
+extension on InternetAddress {
+  bool get isAny =>
+      this == InternetAddress.anyIPv4 || this == InternetAddress.anyIPv6;
 }
 
 /// The `bind-address` of [config] as the core takes it: `*` unless set.
@@ -156,30 +198,50 @@ List<InternetAddress> coreBindAddresses({
 }) {
   if (!lan) return [InternetAddress.loopbackIPv4];
   final explicit = InternetAddress.tryParse(bindAddress);
-  final wildcard =
-      explicit == null ||
-      explicit == InternetAddress.anyIPv4 ||
-      explicit == InternetAddress.anyIPv6;
-  return wildcard
+  return explicit == null || explicit.isAny
       ? [InternetAddress.anyIPv4, InternetAddress.anyIPv6]
       : [explicit];
 }
 
-/// Whether [port] is free to listen on where the core binds it
-/// ([coreBindAddresses]), for TCP and UDP both. The probe lets go of each
-/// socket before it goes on, so the core does not meet it. The core reports
-/// a port it could not take only in its log, and runs on all the same.
+/// Whether [port] is free where the core serves this device
+/// ([coreLoopback]), for TCP: the one refusal sure enough to make before a
+/// start, as a false one would keep «Только порт» from starting at all. A
+/// port taken for UDP, on IPv6 or on the LAN's addresses fails the core's
+/// bind, which closes its TCP listener too: the start's check that the core
+/// answers ([coreAnswers]) sees it. The probe lets go of its socket before it
+/// goes on, so the core does not meet it.
 Future<bool> portFree(
   int port, {
   bool lan = false,
   String bindAddress = '*',
 }) async {
+  try {
+    final tcp = await ServerSocket.bind(
+      coreLoopback(lan: lan, bindAddress: bindAddress),
+      port,
+    );
+    await tcp.close();
+    return true;
+  } on SocketException {
+    return false;
+  }
+}
+
+/// Whether [port] is free everywhere the core binds it ([coreBindAddresses]),
+/// for TCP and UDP both, IPv6 tried on its own. Too wary to refuse a start
+/// with (one false «taken» would keep «Только порт» from starting at all),
+/// it only decides whether a report of a taken port may go: a conflict for
+/// UDP, on IPv6 or on the LAN's addresses keeps it.
+Future<bool> portFreeEverywhere(
+  int port, {
+  bool lan = false,
+  String bindAddress = '*',
+}) async {
   for (final address in coreBindAddresses(lan: lan, bindAddress: bindAddress)) {
+    final v6 = address.type == InternetAddressType.IPv6;
     try {
-      // IPv6 apart from IPv4, each checked on its own address.
       final tcp = await ServerSocket.bind(address, port, v6Only: true);
       await tcp.close();
-      // Not shared: a port another program holds for UDP is taken.
       final udp = await RawDatagramSocket.bind(
         address,
         port,
@@ -188,7 +250,7 @@ Future<bool> portFree(
       await _closed(udp);
     } on SocketException catch (e) {
       // A system without IPv6: the core binds IPv4 alone.
-      if (address.type == InternetAddressType.IPv6 && _noIPv6(e)) continue;
+      if (v6 && _noIPv6(e)) continue;
       return false;
     }
   }
@@ -218,19 +280,16 @@ bool _noIPv6(SocketException e) => const {
   10047, 10049,
 }.contains(e.osError?.errorCode);
 
-/// Whether «Только порт» may listen on [port]: yes when our own core holds
-/// it already ([owned], the port its running listener took), which no probe
-/// could tell from another program's; else when it is free, tried a few
-/// times ([tries], [wait]) for a core that stopped a moment ago to let go.
+/// Whether «Только порт» may listen on [port]: free ([portFree]), tried a
+/// few times ([tries], [wait]) for a program that lets go of it a moment
+/// later. Our own core's port is told apart by the claim, not here.
 Future<bool> portUsable(
   int port, {
   bool lan = false,
   String bindAddress = '*',
-  int? owned,
   int tries = 4,
   Duration wait = const Duration(milliseconds: 400),
 }) async {
-  if (owned == port) return true;
   for (var i = 0; i < tries; i++) {
     if (i > 0) await Future<void>.delayed(wait);
     if (await portFree(port, lan: lan, bindAddress: bindAddress)) return true;
