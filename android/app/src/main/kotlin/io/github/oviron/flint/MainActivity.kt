@@ -6,8 +6,10 @@ import android.os.Bundle
 import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.isPirateIconEnabled
 import io.github.oviron.flint.plugins.AppPlugin
+import io.github.oviron.flint.plugins.FilePlugin
 import io.github.oviron.flint.plugins.LibraryPlugin
 import io.github.oviron.flint.plugins.NetworkRulesPlugin
+import io.github.oviron.flint.plugins.QrScannerPlugin
 import io.github.oviron.flint.plugins.ServicePlugin
 import io.github.oviron.flint.plugins.TilePlugin
 import io.github.oviron.flint.plugins.TransferPlugin
@@ -66,6 +68,8 @@ class MainActivity : FlutterActivity(),
         flutterEngine.plugins.add(LibraryPlugin())
         flutterEngine.plugins.add(TransferPlugin())
         flutterEngine.plugins.add(UpdatePlugin())
+        flutterEngine.plugins.add(FilePlugin())
+        flutterEngine.plugins.add(QrScannerPlugin())
         State.flutterEngine = flutterEngine
     }
 

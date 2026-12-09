@@ -10,4 +10,7 @@
     <string name="transfer_message">すべてのプロファイルと設定を %1$s に渡しますか？そちらのデータは置き換えられます。</string>
     <string name="transfer_confirm">移行</string>
     <string name="transfer_progress">データをまとめています…</string>
+    <string name="file_saved">保存しました</string>
+    <string name="file_save_failed">ファイルを保存できませんでした</string>
+    <string name="file_pick_lost">ファイルの選択中に Flint が終了しました。もう一度選択してください。</string>
 </resources>

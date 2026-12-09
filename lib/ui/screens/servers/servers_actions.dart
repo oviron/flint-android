@@ -165,7 +165,7 @@ class _AppServersActions extends ServersActions {
     final rules = provider.type == 'Rule';
     final message = await importPinned(
       pinned: profileId,
-      pick: () async => (await picker.pickerFile())?.bytes,
+      pick: () async => (await picker.pickFile())?.bytes,
       // Profile applies run in this queue, so none lands between the check
       // and the load; the lock keeps the provider's other buttons out.
       serialize: (task) =>

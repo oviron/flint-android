@@ -539,6 +539,16 @@ class AppLocalizations {
     );
   }
 
+  /// `The file is too large to open (over {size})`
+  String fileTooLarge(Object size) {
+    return Intl.message(
+      'The file is too large to open (over $size)',
+      name: 'fileTooLarge',
+      desc: '',
+      args: [size],
+    );
+  }
+
   /// `Torch`
   String get scanTorch {
     return Intl.message('Torch', name: 'scanTorch', desc: '', args: []);
@@ -549,6 +559,16 @@ class AppLocalizations {
     return Intl.message(
       'From the gallery',
       name: 'scanFromGallery',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No access to the camera`
+  String get scanNoCamera {
+    return Intl.message(
+      'No access to the camera',
+      name: 'scanNoCamera',
       desc: '',
       args: [],
     );

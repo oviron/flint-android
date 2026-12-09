@@ -269,16 +269,15 @@ extension ProfilesControllerExt on AppController {
   }
 
   Future<void> addProfileFormFile() async {
-    final platformFile = await safeRun(picker.pickerFile);
-    final bytes = platformFile?.bytes;
-    if (bytes == null) {
+    final file = await safeRun(picker.pickFile);
+    if (file == null) {
       return;
     }
     if (globalState.navigatorKey.currentContext?.mounted != true) return;
     globalState.navigatorKey.currentState?.popUntil((route) => route.isFirst);
     toPage(PageLabel.dashboard);
     final profile = await loadingRun(tag: LoadingTag.profiles, () async {
-      return await Profile.normal(label: platformFile?.name).saveFile(bytes);
+      return await Profile.normal(label: file.name).saveFile(file.bytes);
     }, title: appLocalizations.addProfile);
     if (profile != null) {
       putProfile(profile);
