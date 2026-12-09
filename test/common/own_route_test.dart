@@ -378,7 +378,11 @@ void main() {
 
       const core = IpInfo(ip: '198.51.100.7', countryCode: 'NL');
       expect(retriesOwnProbe(core: core), isTrue);
-      expect(retriesOwnProbe(), isFalse, reason: 'nothing reaches out');
+      expect(
+        retriesOwnProbe(),
+        isTrue,
+        reason: "the core's single site may refuse it while the tunnel works",
+      );
       expect(retriesOwnProbe(core: IpInfo.rejected()), isFalse);
     });
 

@@ -534,6 +534,9 @@ String checkIpOutcome(
 const ownProbeRetryWait = Duration(milliseconds: 1500);
 
 /// Whether the check probes once more before calling the tunnel dead: the
-/// app's probe got no answer while the core reaches out.
+/// app's probe got no answer, and the default route does not block. The
+/// core's own probe is not waited for: it asks a single site, which may
+/// refuse it (HTTP 429) while the tunnel works, and right after the tunnel
+/// comes up Android resets the app's first connections.
 bool retriesOwnProbe({IpInfo? core, OwnProbe? probe}) =>
-    probe == null && core != null && !core.isRejected;
+    probe == null && !(core?.isRejected ?? false);
