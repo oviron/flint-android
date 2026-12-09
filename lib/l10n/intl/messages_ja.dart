@@ -2771,6 +2771,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "srvEmptyTitle": MessageLookupByLibrary.simpleMessage("サーバーはまだありません"),
     "srvGroupsJump": MessageLookupByLibrary.simpleMessage("グループ"),
+    "srvHiddenGroupsText": MessageLookupByLibrary.simpleMessage(
+      "このプロファイルはグループを非表示にしています。ルールは引き続きそのサーバー経由でトラフィックを送ります。",
+    ),
+    "srvHiddenGroupsTitle": MessageLookupByLibrary.simpleMessage(
+      "表示できるグループがありません",
+    ),
     "srvLatencyHint": MessageLookupByLibrary.simpleMessage(
       "遅延をタップすると、そのノードだけをテストします。",
     ),
@@ -2778,6 +2784,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvModeDirect": MessageLookupByLibrary.simpleMessage("プロキシなし"),
     "srvModeGlobal": MessageLookupByLibrary.simpleMessage("すべてプロキシ経由"),
     "srvModeRule": MessageLookupByLibrary.simpleMessage("ルールに従う"),
+    "srvNoServersText": MessageLookupByLibrary.simpleMessage(
+      "プロファイルエディタでノードを追加するか、別のプロファイルを選んでください。",
+    ),
+    "srvNoServersTitle": MessageLookupByLibrary.simpleMessage(
+      "このプロファイルにはサーバーがありません",
+    ),
     "srvNodeCount": m230,
     "srvPinNode": m231,
     "srvPinnedLine": m232,

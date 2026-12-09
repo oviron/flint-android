@@ -440,6 +440,49 @@ void main() {
     expect(find.byType(RouteStrip), findsNothing);
   });
 
+  testWidgets('a profile without servers is not told to add a profile', (
+    tester,
+  ) async {
+    await pumpServers(
+      tester,
+      const ServersView(),
+      actions: actions,
+      groups: const [],
+      profile: const Profile(id: 1, autoUpdateDuration: Duration(hours: 1)),
+    );
+    expect(find.text('No servers in this profile'), findsOneWidget);
+    expect(find.text('No servers yet'), findsNothing);
+  });
+
+  testWidgets('says nothing of a profile until the core answers', (
+    tester,
+  ) async {
+    await pumpServers(
+      tester,
+      const ServersView(),
+      actions: actions,
+      groups: const [],
+      profile: const Profile(id: 1, autoUpdateDuration: Duration(hours: 1)),
+      groupsRead: false,
+    );
+    expect(find.text('No servers in this profile'), findsNothing);
+    expect(find.text('No servers yet'), findsNothing);
+  });
+
+  testWidgets('hidden groups with servers are not «no servers»', (
+    tester,
+  ) async {
+    await pumpServers(
+      tester,
+      const ServersView(),
+      actions: actions,
+      groups: [for (final g in fixtureGroups) g.copyWith(hidden: true)],
+      profile: const Profile(id: 1, autoUpdateDuration: Duration(hours: 1)),
+    );
+    expect(find.text('No visible groups'), findsOneWidget);
+    expect(find.text('No servers in this profile'), findsNothing);
+  });
+
   testWidgets('the header opens the providers', (tester) async {
     await pumpServers(tester, const ServersView(), actions: actions);
     await tester.tap(findTooltip('Providers'));

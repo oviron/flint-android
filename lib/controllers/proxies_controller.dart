@@ -45,6 +45,7 @@ extension ProxiesControllerExt on AppController {
         retryIf: (res) => res.isEmpty,
       );
       if (!_groupsEpoch.isCurrent(read)) return groups;
+      _confirmRead();
       // Polled every few seconds: an unchanged list must not rebuild the tiles.
       if (listEquality.equals(groups, _ref.read(groupsProvider))) return groups;
       _ref.read(groupsProvider.notifier).value = groups;
@@ -60,14 +61,20 @@ extension ProxiesControllerExt on AppController {
       return null;
     } catch (e) {
       // A profile without groups lands here on every poll: report the change once.
-      if (_groupsEpoch.isCurrent(read) &&
-          _ref.read(groupsProvider).isNotEmpty) {
+      if (!_groupsEpoch.isCurrent(read)) return const [];
+      _confirmRead();
+      if (_ref.read(groupsProvider).isNotEmpty) {
         commonPrint.log('updateGroups error: ${errorText(e)}');
         _ref.read(groupsProvider.notifier).value = [];
       }
       return const [];
     }
   }
+
+  // The core answered for the current profile.
+  void _confirmRead() => _ref.read(groupsReadForProvider.notifier).value = _ref
+      .read(currentProfileProvider)
+      ?.id;
 
   void updateCurrentGroupName(String groupName) {
     final profile = _ref.read(currentProfileProvider);

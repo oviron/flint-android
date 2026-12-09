@@ -325,15 +325,8 @@ class _ServersViewState extends ConsumerState<ServersView> {
         ),
       );
     } else if (visible.isEmpty) {
-      slivers.add(
-        SliverToBoxAdapter(
-          child: EmptyState(
-            icon: IskraIcons.server,
-            title: l10n.srvEmptyTitle,
-            text: l10n.srvEmptyText,
-          ),
-        ),
-      );
+      final empty = _emptyState(l10n, all);
+      if (empty != null) slivers.add(SliverToBoxAdapter(child: empty));
     } else {
       final names = {for (final group in visible) group.name};
       for (var i = 0; i < visible.length; i++) {
@@ -421,6 +414,35 @@ class _ServersViewState extends ConsumerState<ServersView> {
 
   // A group link opens that group; a node opens the group that picked it,
   // scrolled to the node.
+  // Why rule or global mode shows no group. Servers in hidden groups still
+  // carry the traffic; only the core's answer tells a profile has none, and
+  // until it comes nothing is said.
+  EmptyState? _emptyState(AppLocalizations l10n, List<Group> all) {
+    final profileId = ref.watch(
+      currentProfileProvider.select((profile) => profile?.id),
+    );
+    if (profileId == null) {
+      return EmptyState(
+        icon: IskraIcons.server,
+        title: l10n.srvEmptyTitle,
+        text: l10n.srvEmptyText,
+      );
+    }
+    if (all.hasProxy) {
+      return EmptyState(
+        icon: IskraIcons.server,
+        title: l10n.srvHiddenGroupsTitle,
+        text: l10n.srvHiddenGroupsText,
+      );
+    }
+    if (ref.watch(groupsReadForProvider) != profileId) return null;
+    return EmptyState(
+      icon: IskraIcons.server,
+      title: l10n.srvNoServersTitle,
+      text: l10n.srvNoServersText,
+    );
+  }
+
   RouteStripLink _stripLink(List<String> chain, int i, List<Group> visible) {
     bool onScreen(String name) => visible.any((group) => group.name == name);
     final link = chain[i];

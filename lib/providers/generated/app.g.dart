@@ -1031,6 +1031,72 @@ abstract class _$Groups extends $Notifier<List<Group>> {
   }
 }
 
+/// The profile the core last answered with its groups for. Until it is the
+/// current one, the groups shown may be a snapshot or none yet, and an empty
+/// list does not say the profile has no servers.
+
+@ProviderFor(GroupsReadFor)
+final groupsReadForProvider = GroupsReadForProvider._();
+
+/// The profile the core last answered with its groups for. Until it is the
+/// current one, the groups shown may be a snapshot or none yet, and an empty
+/// list does not say the profile has no servers.
+final class GroupsReadForProvider
+    extends $NotifierProvider<GroupsReadFor, int?> {
+  /// The profile the core last answered with its groups for. Until it is the
+  /// current one, the groups shown may be a snapshot or none yet, and an empty
+  /// list does not say the profile has no servers.
+  GroupsReadForProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'groupsReadForProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$groupsReadForHash();
+
+  @$internal
+  @override
+  GroupsReadFor create() => GroupsReadFor();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(int? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<int?>(value),
+    );
+  }
+}
+
+String _$groupsReadForHash() => r'd4b32b4680fe3c07d416fb9a2db6b568dd28d908';
+
+/// The profile the core last answered with its groups for. Until it is the
+/// current one, the groups shown may be a snapshot or none yet, and an empty
+/// list does not say the profile has no servers.
+
+abstract class _$GroupsReadFor extends $Notifier<int?> {
+  int? build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<int?, int?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<int?, int?>,
+              int?,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 @ProviderFor(DelayDataSource)
 final delayDataSourceProvider = DelayDataSourceProvider._();
 

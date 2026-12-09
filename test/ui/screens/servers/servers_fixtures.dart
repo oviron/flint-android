@@ -154,6 +154,7 @@ Future<void> pumpServers(
   double textScale = 1,
   Size size = const Size(390, 844),
   Map<String, RuleSetSpec> ruleSets = const {},
+  bool groupsRead = true,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -163,6 +164,9 @@ Future<void> pumpServers(
       overrides: [
         serversActionsProvider.overrideWithValue(actions),
         groupsProvider.overrideWithBuild((_, _) => groups),
+        groupsReadForProvider.overrideWithBuild(
+          (_, _) => groupsRead ? profile?.id : null,
+        ),
         selectedMapProvider.overrideWithValue(selectedMap),
         delayDataSourceProvider.overrideWithBuild((_, _) => delays),
         patchClashConfigProvider.overrideWithBuild(

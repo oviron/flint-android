@@ -213,6 +213,15 @@ class Groups extends _$Groups with AutoDisposeNotifierMixin {
   }
 }
 
+/// The profile the core last answered with its groups for. Until it is the
+/// current one, the groups shown may be a snapshot or none yet, and an empty
+/// list does not say the profile has no servers.
+@Riverpod(keepAlive: true)
+class GroupsReadFor extends _$GroupsReadFor with AutoDisposeNotifierMixin {
+  @override
+  int? build() => null;
+}
+
 @Riverpod(keepAlive: true)
 class DelayDataSource extends _$DelayDataSource with AutoDisposeNotifierMixin {
   @override

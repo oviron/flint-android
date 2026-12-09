@@ -3147,6 +3147,46 @@ class AppLocalizations {
     );
   }
 
+  /// `No servers in this profile`
+  String get srvNoServersTitle {
+    return Intl.message(
+      'No servers in this profile',
+      name: 'srvNoServersTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add nodes in the profile editor or pick another profile.`
+  String get srvNoServersText {
+    return Intl.message(
+      'Add nodes in the profile editor or pick another profile.',
+      name: 'srvNoServersText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No visible groups`
+  String get srvHiddenGroupsTitle {
+    return Intl.message(
+      'No visible groups',
+      name: 'srvHiddenGroupsTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This profile hides its groups. Its rules still send traffic through their servers.`
+  String get srvHiddenGroupsText {
+    return Intl.message(
+      'This profile hides its groups. Its rules still send traffic through their servers.',
+      name: 'srvHiddenGroupsText',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Traffic goes direct, without servers. Groups are not used until the mode changes.`
   String get srvDirectText {
     return Intl.message(
