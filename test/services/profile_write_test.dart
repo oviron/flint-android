@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flint/common/provider_cache.dart';
 import 'package:flint/ingest/xray.dart';
+import 'package:flint/profile_routing/profile_references.dart';
 import 'package:flint/profile_routing/provider_spec.dart';
 import 'package:flint/services/profile_write.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -499,6 +500,43 @@ void main() {
       };
       expect(await save('one bad node'), isNull);
       expect(file.readAsStringSync(), 'one bad node');
+    });
+  });
+
+  group('groups of a subscription split by remarks', () {
+    Map<String, dynamic> config(List<String> rules) => {
+      'proxy-groups': [
+        {
+          'name': 'VPN',
+          'type': 'select',
+          'proxies': ['DIRECT'],
+        },
+      ],
+      'rules': rules,
+    };
+
+    test('are not converted when nothing is missing', () async {
+      var converted = 0;
+      await addRemarkGroups(
+        config(['MATCH,VPN']),
+        splits: () async => true,
+        convert: (_) async => converted++,
+      );
+      expect(converted, 0);
+    });
+
+    test('count for a rule that names one', () async {
+      final c = config(['DOMAIN,a.example,Paris', 'MATCH,VPN']);
+      await addRemarkGroups(
+        c,
+        splits: () async => true,
+        convert: (c) async => (c['proxy-groups'] as List).add({
+          'name': 'Paris',
+          'type': 'select',
+          'proxies': ['DIRECT'],
+        }),
+      );
+      expect(missingReferences(c), isEmpty);
     });
   });
 }

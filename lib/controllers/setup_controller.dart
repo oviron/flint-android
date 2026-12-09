@@ -601,7 +601,8 @@ extension SetupControllerExt on AppController {
     var proxies = const <Map<String, dynamic>>[];
     var remarks = const <RemarkGroup>[];
     final url = spec.url;
-    if (url != null && url.isNotEmpty) {
+    // A preview only looks at the config: it reads the cache, never the net.
+    if (!preview && url != null && url.isNotEmpty) {
       try {
         final ingested = await ingest(url, headers: base.isEmpty ? null : base);
         final userinfo = ingested.meta.userinfo;

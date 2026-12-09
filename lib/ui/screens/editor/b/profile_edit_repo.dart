@@ -273,10 +273,15 @@ class AppProfileEditRepo extends ProfileEditRepo {
   Future<Map<dynamic, dynamic>> buildConfig(
     int profileId,
     SetupState Function(SetupState current) change,
-  ) async => appController.getProfile(
-    setupState: change(await _ref.read(setupStateProvider(profileId).future)),
-    patchConfig: _ref.read(patchClashConfigProvider),
-  );
+  ) async {
+    final config = await appController.getProfile(
+      setupState: change(await _ref.read(setupStateProvider(profileId).future)),
+      patchConfig: _ref.read(patchClashConfigProvider),
+    );
+    // Groups of a subscription split by remarks count, as in the editor.
+    await appController.withRemarkGroups(profileId, config);
+    return config;
+  }
 
   @override
   Future<String> validateConfig(Map<dynamic, dynamic> config) async =>
@@ -304,7 +309,11 @@ class AppProfileEditRepo extends ProfileEditRepo {
   }
 
   @override
-  Future<String?> saveOverrideRule(int profileId, Rule rule) async {
+  // The rules to go back to are read in the same turn of the lane.
+  Future<String?> saveOverrideRule(int profileId, Rule rule) =>
+      queue.run(() => _saveOverrideRule(profileId, rule));
+
+  Future<String?> _saveOverrideRule(int profileId, Rule rule) async {
     final dao = database.rulesDao;
     final before = await dao.allProfileAddedRules(profileId).get();
     final at = before.indexWhere((r) => r.id == rule.id);

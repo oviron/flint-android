@@ -324,20 +324,10 @@ extension RoutingConstructorController on AppController {
       setupState: await _ref.read(setupStateProvider(profileId).future),
       patchConfig: _ref.read(patchClashConfigProvider),
     );
-    final splits = (await _proxyProviders(profileId)).any(splitsByRemark);
-    if (splits) {
-      await withScratchProviders(
-        config,
-        () => _materializeSubscriptions(
-          config,
-          _ref.read(profilesProvider).getProfile(profileId),
-          preview: true,
-        ),
-      );
-    }
     final message = await coreController.validateConfigWithData(
       await encodeYamlTask(config),
     );
+    await withRemarkGroups(profileId, config);
     return [
       for (final problem in allProfileProblems(config))
         profileProblemText(appLocalizations, problem),
@@ -350,6 +340,22 @@ extension RoutingConstructorController on AppController {
       ),
     ];
   }
+
+  /// Adds to [config], a built config being checked, the groups a
+  /// subscription split by remarks brings, when something it names is
+  /// missing otherwise. It works on copies of the cached files and reads no
+  /// network, so a save never waits for the subscription's server.
+  Future<void> withRemarkGroups(int profileId, Map<String, dynamic> config) =>
+      addRemarkGroups(
+        config,
+        splits: () async =>
+            (await _proxyProviders(profileId)).any(splitsByRemark),
+        convert: (config) => _materializeSubscriptions(
+          config,
+          _ref.read(profilesProvider).getProfile(profileId),
+          preview: true,
+        ),
+      );
 
   // Has the core run the active profile and returns why it does not, or null.
   // Unlike [applyProfile] it leaves the VPN on, for the caller to put a

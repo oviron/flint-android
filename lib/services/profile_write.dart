@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flint/common/file.dart';
 import 'package:flint/common/provider_cache.dart';
+import 'package:flint/profile_routing/profile_references.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/target_validation.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
@@ -92,6 +93,19 @@ Future<String?> writeProfileFile({
   } finally {
     cache?.release();
   }
+}
+
+// Converts the subscriptions split by remarks in [config] ([convert], on
+// copies of the cached files), so the groups they bring are there, but only
+// when something [config] names is missing and such a subscription is in
+// it ([splits]): a check does not convert what it does not need.
+Future<void> addRemarkGroups(
+  Map<String, dynamic> config, {
+  required Future<bool> Function() splits,
+  required Future<void> Function(Map<String, dynamic>) convert,
+}) async {
+  if (missingReferences(config).isEmpty || !await splits()) return;
+  await withScratchProviders(config, () => convert(config));
 }
 
 // What the rules of [config] refer to and it does not define, as the core
