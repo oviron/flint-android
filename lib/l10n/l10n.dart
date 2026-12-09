@@ -14309,6 +14309,16 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `The tunnel did not start: {error}`
+  String tunnelStartFailed(Object error) {
+    return Intl.message(
+      'The tunnel did not start: $error',
+      name: 'tunnelStartFailed',
+      desc: '',
+      args: [error],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

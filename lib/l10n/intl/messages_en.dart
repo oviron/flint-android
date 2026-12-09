@@ -596,11 +596,13 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m240(app) => "Transfer from ${app}";
 
-  static String m241(version) => "Flint ${version} available";
+  static String m241(error) => "The tunnel did not start: ${error}";
 
-  static String m242(version) => "Update to ${version}";
+  static String m242(version) => "Flint ${version} available";
 
-  static String m243(count) =>
+  static String m243(version) => "Update to ${version}";
+
+  static String m244(count) =>
       "${Intl.plural(count, one: '1 year ago', other: '${count} years ago')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -3390,13 +3392,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "transferConfirm": m239,
     "transferFrom": m240,
     "transferSuccess": MessageLookupByLibrary.simpleMessage("Data transferred"),
+    "tunnelStartFailed": m241,
     "undo": MessageLookupByLibrary.simpleMessage("undo"),
     "unknownNetworkError": MessageLookupByLibrary.simpleMessage(
       "Unknown network error",
     ),
     "unnamed": MessageLookupByLibrary.simpleMessage("Unnamed"),
     "upToDate": MessageLookupByLibrary.simpleMessage("Up to date"),
-    "updateAvailable": m241,
+    "updateAvailable": m242,
     "updateCheckFailed": MessageLookupByLibrary.simpleMessage(
       "Could not check for updates",
     ),
@@ -3424,7 +3427,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateTapToInstall": MessageLookupByLibrary.simpleMessage(
       "Tap to view and install",
     ),
-    "updateToVersion": m242,
+    "updateToVersion": m243,
     "updates": MessageLookupByLibrary.simpleMessage("Updates"),
     "upload": MessageLookupByLibrary.simpleMessage("Upload"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
@@ -3444,7 +3447,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "vpnRestoringTunnel": MessageLookupByLibrary.simpleMessage(
       "Restoring the tunnel…",
     ),
-    "yearsAgo": m243,
+    "yearsAgo": m244,
     "zh_CN": MessageLookupByLibrary.simpleMessage("Simplified Chinese"),
   };
 }

@@ -2463,5 +2463,6 @@
   "homeErrNetworkTitle": "订阅未能下载",
   "homeStepLinkNetwork": "未下载",
   "diagCoreOwnConnection": "这是内核自身的连接（DNS、列表、订阅）：为其地址添加规则只会切断内核。",
-  "coreServiceDisconnected": "内核进程已停止"
+  "coreServiceDisconnected": "内核进程已停止",
+  "tunnelStartFailed": "隧道未能启动：{error}"
 }

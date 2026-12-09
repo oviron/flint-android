@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flint/common/common.dart';
+import 'package:flint/state.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/core/core.dart';
 import 'package:flint/enum/enum.dart';
@@ -68,6 +69,12 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
   void onTunnelPhaseChanged(TunnelPhase phase) {
     ref.read(tunnelPhaseProvider.notifier).set(phase);
     super.onTunnelPhaseChanged(phase);
+  }
+
+  @override
+  void onStartFailed(String error) {
+    globalState.showNotifier(appLocalizations.tunnelStartFailed(error));
+    super.onStartFailed(error);
   }
 
   @override

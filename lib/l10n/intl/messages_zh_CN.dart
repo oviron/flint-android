@@ -516,11 +516,13 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m240(app) => "从 ${app} 迁移";
 
-  static String m241(version) => "Flint ${version} 可用";
+  static String m241(error) => "隧道未能启动：${error}";
 
-  static String m242(version) => "更新到 ${version}";
+  static String m242(version) => "Flint ${version} 可用";
 
-  static String m243(count) => "${count} 年前";
+  static String m243(version) => "更新到 ${version}";
+
+  static String m244(count) => "${count} 年前";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -2575,11 +2577,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "transferConfirm": m239,
     "transferFrom": m240,
     "transferSuccess": MessageLookupByLibrary.simpleMessage("数据已迁移"),
+    "tunnelStartFailed": m241,
     "undo": MessageLookupByLibrary.simpleMessage("撤销"),
     "unknownNetworkError": MessageLookupByLibrary.simpleMessage("未知网络错误"),
     "unnamed": MessageLookupByLibrary.simpleMessage("未命名"),
     "upToDate": MessageLookupByLibrary.simpleMessage("已是最新版本"),
-    "updateAvailable": m241,
+    "updateAvailable": m242,
     "updateCheckFailed": MessageLookupByLibrary.simpleMessage("检查更新失败"),
     "updateDownloading": MessageLookupByLibrary.simpleMessage("正在下载更新…"),
     "updateInstall": MessageLookupByLibrary.simpleMessage("安装"),
@@ -2595,7 +2598,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "仅正式发布版本支持应用内更新",
     ),
     "updateTapToInstall": MessageLookupByLibrary.simpleMessage("点击查看并安装"),
-    "updateToVersion": m242,
+    "updateToVersion": m243,
     "updates": MessageLookupByLibrary.simpleMessage("更新"),
     "upload": MessageLookupByLibrary.simpleMessage("上传"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
@@ -2613,7 +2616,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "正在重新连接以应用更改。当前连接会短暂中断。",
     ),
     "vpnRestoringTunnel": MessageLookupByLibrary.simpleMessage("正在恢复隧道…"),
-    "yearsAgo": m243,
+    "yearsAgo": m244,
     "zh_CN": MessageLookupByLibrary.simpleMessage("中文简体"),
   };
 }

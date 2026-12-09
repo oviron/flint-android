@@ -2463,5 +2463,6 @@
   "homeErrNetworkTitle": "Подписка не загрузилась",
   "homeStepLinkNetwork": "не загрузилась",
   "diagCoreOwnConnection": "Это соединение самого ядра (DNS, списки, подписки): правило для его адреса только отрежет ядро.",
-  "coreServiceDisconnected": "Процесс ядра остановился"
+  "coreServiceDisconnected": "Процесс ядра остановился",
+  "tunnelStartFailed": "Туннель не запустился: {error}"
 }

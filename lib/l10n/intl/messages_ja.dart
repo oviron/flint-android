@@ -539,11 +539,13 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m240(app) => "${app} から移行";
 
-  static String m241(version) => "Flint ${version} が利用可能です";
+  static String m241(error) => "トンネルを開始できませんでした: ${error}";
 
-  static String m242(version) => "バージョン ${version} に更新";
+  static String m242(version) => "Flint ${version} が利用可能です";
 
-  static String m243(count) => "${count}年前";
+  static String m243(version) => "バージョン ${version} に更新";
+
+  static String m244(count) => "${count}年前";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -2864,11 +2866,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "transferConfirm": m239,
     "transferFrom": m240,
     "transferSuccess": MessageLookupByLibrary.simpleMessage("データを移行しました"),
+    "tunnelStartFailed": m241,
     "undo": MessageLookupByLibrary.simpleMessage("元に戻す"),
     "unknownNetworkError": MessageLookupByLibrary.simpleMessage("不明なネットワークエラー"),
     "unnamed": MessageLookupByLibrary.simpleMessage("無題"),
     "upToDate": MessageLookupByLibrary.simpleMessage("最新バージョンです"),
-    "updateAvailable": m241,
+    "updateAvailable": m242,
     "updateCheckFailed": MessageLookupByLibrary.simpleMessage(
       "アップデートの確認に失敗しました",
     ),
@@ -2894,7 +2897,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateTapToInstall": MessageLookupByLibrary.simpleMessage(
       "タップして詳細を表示・インストール",
     ),
-    "updateToVersion": m242,
+    "updateToVersion": m243,
     "updates": MessageLookupByLibrary.simpleMessage("アップデート"),
     "upload": MessageLookupByLibrary.simpleMessage("アップロード"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
@@ -2912,7 +2915,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "変更を適用するため再接続しています。アクティブな接続が一瞬途切れます。",
     ),
     "vpnRestoringTunnel": MessageLookupByLibrary.simpleMessage("トンネルを復旧しています…"),
-    "yearsAgo": m243,
+    "yearsAgo": m244,
     "zh_CN": MessageLookupByLibrary.simpleMessage("簡体字中国語"),
   };
 }

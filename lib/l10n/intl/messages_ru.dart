@@ -599,11 +599,13 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m240(app) => "Перенести из ${app}";
 
-  static String m241(version) => "Доступен Flint ${version}";
+  static String m241(error) => "Туннель не запустился: ${error}";
 
-  static String m242(version) => "Обновить до ${version}";
+  static String m242(version) => "Доступен Flint ${version}";
 
-  static String m243(count) =>
+  static String m243(version) => "Обновить до ${version}";
+
+  static String m244(count) =>
       "${Intl.plural(count, one: '${count} год назад', few: '${count} года назад', many: '${count} лет назад', other: '${count} года назад')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -3475,6 +3477,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "transferSuccess": MessageLookupByLibrary.simpleMessage(
       "Данные перенесены",
     ),
+    "tunnelStartFailed": m241,
     "undo": MessageLookupByLibrary.simpleMessage("Отменить"),
     "unknownNetworkError": MessageLookupByLibrary.simpleMessage(
       "Неизвестная сетевая ошибка",
@@ -3483,7 +3486,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "upToDate": MessageLookupByLibrary.simpleMessage(
       "Установлена последняя версия",
     ),
-    "updateAvailable": m241,
+    "updateAvailable": m242,
     "updateCheckFailed": MessageLookupByLibrary.simpleMessage(
       "Не удалось проверить обновления",
     ),
@@ -3513,7 +3516,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateTapToInstall": MessageLookupByLibrary.simpleMessage(
       "Нажмите, чтобы посмотреть и установить",
     ),
-    "updateToVersion": m242,
+    "updateToVersion": m243,
     "updates": MessageLookupByLibrary.simpleMessage("Обновления"),
     "upload": MessageLookupByLibrary.simpleMessage("Загрузка"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
@@ -3535,7 +3538,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "vpnRestoringTunnel": MessageLookupByLibrary.simpleMessage(
       "Восстанавливаем туннель…",
     ),
-    "yearsAgo": m243,
+    "yearsAgo": m244,
     "zh_CN": MessageLookupByLibrary.simpleMessage("Упрощенный китайский"),
   };
 }

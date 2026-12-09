@@ -2463,5 +2463,6 @@
   "homeErrNetworkTitle": "サブスクリプションを取得できません",
   "homeStepLinkNetwork": "取得できません",
   "diagCoreOwnConnection": "これはコア自身の接続です(DNS、リスト、サブスクリプション)。このアドレスのルールはコアを遮断するだけです。",
-  "coreServiceDisconnected": "コアのプロセスが停止しました"
+  "coreServiceDisconnected": "コアのプロセスが停止しました",
+  "tunnelStartFailed": "トンネルを開始できませんでした: {error}"
 }

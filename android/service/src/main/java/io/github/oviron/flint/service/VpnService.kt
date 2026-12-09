@@ -310,17 +310,17 @@ class VpnService : SystemVpnService(), IBaseService,
         return establish() ?: throw IllegalStateException("Establish VPN rejected by system")
     }
 
-    override suspend fun start(): Boolean = try {
+    override suspend fun start(): String? = try {
         loader.load()
         handleStart(State.options ?: throw IllegalStateException("VPN options missing"))
-        true
+        null
     } catch (e: CancellationException) {
         stop()
         throw e
     } catch (e: Exception) {
         GlobalState.log("VpnService start failed: $e")
         stop()
-        false
+        e.message ?: e.javaClass.simpleName
     }
 
     override fun stop() {
