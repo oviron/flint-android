@@ -78,6 +78,10 @@ class GlobalState {
   int? listenedPort;
   bool listening = false;
 
+  // The config last written for the core (config.yaml), which a start
+  // without the app loads; hot changes the core took are written into it.
+  Map<String, dynamic>? startConfig;
+
   /// The service's word on its start, null when it is stopped. Stopped, the
   /// core's listener is down too, wherever the stop came from (Kotlin stops
   /// it with the service on a revoke or from the tile), so its port is no

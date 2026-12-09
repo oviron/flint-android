@@ -151,6 +151,15 @@ extension SetupControllerExt on AppController {
         );
         if (message.isNotEmpty) throw message;
         globalState.listenedPort = params.mixedPort;
+        // What the core took is what a start without the app loads next.
+        final start = globalState.startConfig;
+        if (start != null) {
+          final next = withHotChanges(start, params);
+          globalState.startConfig = next;
+          await File(
+            await appPath.configFilePath,
+          ).safeWriteAsStringAtomic(await encodeYamlTask(next));
+        }
       });
     });
   }
@@ -521,6 +530,7 @@ extension SetupControllerExt on AppController {
       final configFilePath = await appPath.configFilePath;
       final yamlString = await encodeYamlTask(config);
       await File(configFilePath).safeWriteAsStringAtomic(yamlString);
+      globalState.startConfig = config;
       final selectedMap = _ref.read(selectedMapProvider);
       final testUrl = _ref.read(
         appSettingProvider.select((state) => state.testUrl),
