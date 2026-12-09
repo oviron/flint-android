@@ -3289,6 +3289,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "srvEmptyTitle": MessageLookupByLibrary.simpleMessage("No servers yet"),
     "srvGroupsJump": MessageLookupByLibrary.simpleMessage("Groups"),
+    "srvHiddenGroupsText": MessageLookupByLibrary.simpleMessage(
+      "This profile hides its groups. Its rules still send traffic through their servers.",
+    ),
+    "srvHiddenGroupsTitle": MessageLookupByLibrary.simpleMessage(
+      "No visible groups",
+    ),
     "srvLatencyHint": MessageLookupByLibrary.simpleMessage(
       "Tap a latency to test that node alone.",
     ),
@@ -3299,7 +3305,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "srvModeRule": MessageLookupByLibrary.simpleMessage("By rules"),
     "srvNoServersText": MessageLookupByLibrary.simpleMessage(
-      "Traffic follows the profile\'s rules directly. Add nodes in the profile editor or pick another profile.",
+      "Add nodes in the profile editor or pick another profile.",
     ),
     "srvNoServersTitle": MessageLookupByLibrary.simpleMessage(
       "No servers in this profile",

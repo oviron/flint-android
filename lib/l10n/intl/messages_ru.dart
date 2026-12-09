@@ -3374,6 +3374,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "srvEmptyTitle": MessageLookupByLibrary.simpleMessage("Серверов пока нет"),
     "srvGroupsJump": MessageLookupByLibrary.simpleMessage("Группы"),
+    "srvHiddenGroupsText": MessageLookupByLibrary.simpleMessage(
+      "Профиль скрывает свои группы. Его правила всё равно ведут трафик через их серверы.",
+    ),
+    "srvHiddenGroupsTitle": MessageLookupByLibrary.simpleMessage(
+      "Нет видимых групп",
+    ),
     "srvLatencyHint": MessageLookupByLibrary.simpleMessage(
       "Нажмите на задержку, чтобы проверить один узел.",
     ),
@@ -3382,7 +3388,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvModeGlobal": MessageLookupByLibrary.simpleMessage("Всё через прокси"),
     "srvModeRule": MessageLookupByLibrary.simpleMessage("По правилам"),
     "srvNoServersText": MessageLookupByLibrary.simpleMessage(
-      "Трафик идёт по правилам профиля напрямую. Добавьте узлы в редакторе профиля или выберите другой профиль.",
+      "Добавьте узлы в редакторе профиля или выберите другой профиль.",
     ),
     "srvNoServersTitle": MessageLookupByLibrary.simpleMessage(
       "В профиле нет серверов",

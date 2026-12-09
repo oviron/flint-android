@@ -2493,13 +2493,17 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "srvEmptyTitle": MessageLookupByLibrary.simpleMessage("还没有服务器"),
     "srvGroupsJump": MessageLookupByLibrary.simpleMessage("分组"),
+    "srvHiddenGroupsText": MessageLookupByLibrary.simpleMessage(
+      "此配置隐藏了其分组。规则仍会通过这些分组的服务器转发流量。",
+    ),
+    "srvHiddenGroupsTitle": MessageLookupByLibrary.simpleMessage("没有可见的分组"),
     "srvLatencyHint": MessageLookupByLibrary.simpleMessage("点按延迟即可单独测试该节点。"),
     "srvModeChip": m229,
     "srvModeDirect": MessageLookupByLibrary.simpleMessage("不走代理"),
     "srvModeGlobal": MessageLookupByLibrary.simpleMessage("全部走代理"),
     "srvModeRule": MessageLookupByLibrary.simpleMessage("按规则"),
     "srvNoServersText": MessageLookupByLibrary.simpleMessage(
-      "流量按配置的规则直连。请在配置编辑器中添加节点，或选择其他配置。",
+      "请在配置编辑器中添加节点，或选择其他配置。",
     ),
     "srvNoServersTitle": MessageLookupByLibrary.simpleMessage("此配置没有服务器"),
     "srvNodeCount": m230,
