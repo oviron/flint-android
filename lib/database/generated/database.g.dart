@@ -309,6 +309,17 @@ class $ProfilesTable extends Profiles
         type: DriftSqlType.dateTime,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _editedAtMeta = const VerificationMeta(
+    'editedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> editedAt = GeneratedColumn<DateTime>(
+    'edited_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   late final GeneratedColumnWithTypeConverter<OverwriteType, String>
   overwriteType = GeneratedColumn<String>(
@@ -412,6 +423,7 @@ class $ProfilesTable extends Profiles
     currentGroupName,
     url,
     lastUpdateDate,
+    editedAt,
     overwriteType,
     scriptId,
     autoUpdateDurationMillis,
@@ -469,6 +481,12 @@ class $ProfilesTable extends Profiles
           data['last_update_date']!,
           _lastUpdateDateMeta,
         ),
+      );
+    }
+    if (data.containsKey('edited_at')) {
+      context.handle(
+        _editedAtMeta,
+        editedAt.isAcceptableOrUnknown(data['edited_at']!, _editedAtMeta),
       );
     }
     if (data.containsKey('script_id')) {
@@ -530,6 +548,10 @@ class $ProfilesTable extends Profiles
       lastUpdateDate: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}last_update_date'],
+      ),
+      editedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}edited_at'],
       ),
       overwriteType: $ProfilesTable.$converteroverwriteType.fromSql(
         attachedDatabase.typeMapping.read(
@@ -605,6 +627,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
   final String? currentGroupName;
   final String url;
   final DateTime? lastUpdateDate;
+  final DateTime? editedAt;
   final OverwriteType overwriteType;
   final int? scriptId;
   final int autoUpdateDurationMillis;
@@ -620,6 +643,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     this.currentGroupName,
     required this.url,
     this.lastUpdateDate,
+    this.editedAt,
     required this.overwriteType,
     this.scriptId,
     required this.autoUpdateDurationMillis,
@@ -641,6 +665,9 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     map['url'] = Variable<String>(url);
     if (!nullToAbsent || lastUpdateDate != null) {
       map['last_update_date'] = Variable<DateTime>(lastUpdateDate);
+    }
+    if (!nullToAbsent || editedAt != null) {
+      map['edited_at'] = Variable<DateTime>(editedAt);
     }
     {
       map['overwrite_type'] = Variable<String>(
@@ -691,6 +718,9 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
       lastUpdateDate: lastUpdateDate == null && nullToAbsent
           ? const Value.absent()
           : Value(lastUpdateDate),
+      editedAt: editedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(editedAt),
       overwriteType: Value(overwriteType),
       scriptId: scriptId == null && nullToAbsent
           ? const Value.absent()
@@ -724,6 +754,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
       currentGroupName: serializer.fromJson<String?>(json['currentGroupName']),
       url: serializer.fromJson<String>(json['url']),
       lastUpdateDate: serializer.fromJson<DateTime?>(json['lastUpdateDate']),
+      editedAt: serializer.fromJson<DateTime?>(json['editedAt']),
       overwriteType: $ProfilesTable.$converteroverwriteType.fromJson(
         serializer.fromJson<String>(json['overwriteType']),
       ),
@@ -756,6 +787,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
       'currentGroupName': serializer.toJson<String?>(currentGroupName),
       'url': serializer.toJson<String>(url),
       'lastUpdateDate': serializer.toJson<DateTime?>(lastUpdateDate),
+      'editedAt': serializer.toJson<DateTime?>(editedAt),
       'overwriteType': serializer.toJson<String>(
         $ProfilesTable.$converteroverwriteType.toJson(overwriteType),
       ),
@@ -782,6 +814,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     Value<String?> currentGroupName = const Value.absent(),
     String? url,
     Value<DateTime?> lastUpdateDate = const Value.absent(),
+    Value<DateTime?> editedAt = const Value.absent(),
     OverwriteType? overwriteType,
     Value<int?> scriptId = const Value.absent(),
     int? autoUpdateDurationMillis,
@@ -801,6 +834,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     lastUpdateDate: lastUpdateDate.present
         ? lastUpdateDate.value
         : this.lastUpdateDate,
+    editedAt: editedAt.present ? editedAt.value : this.editedAt,
     overwriteType: overwriteType ?? this.overwriteType,
     scriptId: scriptId.present ? scriptId.value : this.scriptId,
     autoUpdateDurationMillis:
@@ -829,6 +863,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
       lastUpdateDate: data.lastUpdateDate.present
           ? data.lastUpdateDate.value
           : this.lastUpdateDate,
+      editedAt: data.editedAt.present ? data.editedAt.value : this.editedAt,
       overwriteType: data.overwriteType.present
           ? data.overwriteType.value
           : this.overwriteType,
@@ -863,6 +898,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
           ..write('currentGroupName: $currentGroupName, ')
           ..write('url: $url, ')
           ..write('lastUpdateDate: $lastUpdateDate, ')
+          ..write('editedAt: $editedAt, ')
           ..write('overwriteType: $overwriteType, ')
           ..write('scriptId: $scriptId, ')
           ..write('autoUpdateDurationMillis: $autoUpdateDurationMillis, ')
@@ -883,6 +919,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     currentGroupName,
     url,
     lastUpdateDate,
+    editedAt,
     overwriteType,
     scriptId,
     autoUpdateDurationMillis,
@@ -902,6 +939,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
           other.currentGroupName == this.currentGroupName &&
           other.url == this.url &&
           other.lastUpdateDate == this.lastUpdateDate &&
+          other.editedAt == this.editedAt &&
           other.overwriteType == this.overwriteType &&
           other.scriptId == this.scriptId &&
           other.autoUpdateDurationMillis == this.autoUpdateDurationMillis &&
@@ -919,6 +957,7 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
   final Value<String?> currentGroupName;
   final Value<String> url;
   final Value<DateTime?> lastUpdateDate;
+  final Value<DateTime?> editedAt;
   final Value<OverwriteType> overwriteType;
   final Value<int?> scriptId;
   final Value<int> autoUpdateDurationMillis;
@@ -934,6 +973,7 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     this.currentGroupName = const Value.absent(),
     this.url = const Value.absent(),
     this.lastUpdateDate = const Value.absent(),
+    this.editedAt = const Value.absent(),
     this.overwriteType = const Value.absent(),
     this.scriptId = const Value.absent(),
     this.autoUpdateDurationMillis = const Value.absent(),
@@ -950,6 +990,7 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     this.currentGroupName = const Value.absent(),
     required String url,
     this.lastUpdateDate = const Value.absent(),
+    this.editedAt = const Value.absent(),
     required OverwriteType overwriteType,
     this.scriptId = const Value.absent(),
     required int autoUpdateDurationMillis,
@@ -971,6 +1012,7 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     Expression<String>? currentGroupName,
     Expression<String>? url,
     Expression<DateTime>? lastUpdateDate,
+    Expression<DateTime>? editedAt,
     Expression<String>? overwriteType,
     Expression<int>? scriptId,
     Expression<int>? autoUpdateDurationMillis,
@@ -987,6 +1029,7 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
       if (currentGroupName != null) 'current_group_name': currentGroupName,
       if (url != null) 'url': url,
       if (lastUpdateDate != null) 'last_update_date': lastUpdateDate,
+      if (editedAt != null) 'edited_at': editedAt,
       if (overwriteType != null) 'overwrite_type': overwriteType,
       if (scriptId != null) 'script_id': scriptId,
       if (autoUpdateDurationMillis != null)
@@ -1007,6 +1050,7 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     Value<String?>? currentGroupName,
     Value<String>? url,
     Value<DateTime?>? lastUpdateDate,
+    Value<DateTime?>? editedAt,
     Value<OverwriteType>? overwriteType,
     Value<int?>? scriptId,
     Value<int>? autoUpdateDurationMillis,
@@ -1023,6 +1067,7 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
       currentGroupName: currentGroupName ?? this.currentGroupName,
       url: url ?? this.url,
       lastUpdateDate: lastUpdateDate ?? this.lastUpdateDate,
+      editedAt: editedAt ?? this.editedAt,
       overwriteType: overwriteType ?? this.overwriteType,
       scriptId: scriptId ?? this.scriptId,
       autoUpdateDurationMillis:
@@ -1053,6 +1098,9 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     }
     if (lastUpdateDate.present) {
       map['last_update_date'] = Variable<DateTime>(lastUpdateDate.value);
+    }
+    if (editedAt.present) {
+      map['edited_at'] = Variable<DateTime>(editedAt.value);
     }
     if (overwriteType.present) {
       map['overwrite_type'] = Variable<String>(
@@ -1106,6 +1154,7 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
           ..write('currentGroupName: $currentGroupName, ')
           ..write('url: $url, ')
           ..write('lastUpdateDate: $lastUpdateDate, ')
+          ..write('editedAt: $editedAt, ')
           ..write('overwriteType: $overwriteType, ')
           ..write('scriptId: $scriptId, ')
           ..write('autoUpdateDurationMillis: $autoUpdateDurationMillis, ')
@@ -2504,6 +2553,7 @@ typedef $$ProfilesTableCreateCompanionBuilder =
       Value<String?> currentGroupName,
       required String url,
       Value<DateTime?> lastUpdateDate,
+      Value<DateTime?> editedAt,
       required OverwriteType overwriteType,
       Value<int?> scriptId,
       required int autoUpdateDurationMillis,
@@ -2521,6 +2571,7 @@ typedef $$ProfilesTableUpdateCompanionBuilder =
       Value<String?> currentGroupName,
       Value<String> url,
       Value<DateTime?> lastUpdateDate,
+      Value<DateTime?> editedAt,
       Value<OverwriteType> overwriteType,
       Value<int?> scriptId,
       Value<int> autoUpdateDurationMillis,
@@ -2630,6 +2681,11 @@ class $$ProfilesTableFilterComposer
 
   ColumnFilters<DateTime> get lastUpdateDate => $composableBuilder(
     column: $table.lastUpdateDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get editedAt => $composableBuilder(
+    column: $table.editedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2794,6 +2850,11 @@ class $$ProfilesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get editedAt => $composableBuilder(
+    column: $table.editedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get overwriteType => $composableBuilder(
     column: $table.overwriteType,
     builder: (column) => ColumnOrderings(column),
@@ -2885,6 +2946,9 @@ class $$ProfilesTableAnnotationComposer
     column: $table.lastUpdateDate,
     builder: (column) => column,
   );
+
+  GeneratedColumn<DateTime> get editedAt =>
+      $composableBuilder(column: $table.editedAt, builder: (column) => column);
 
   GeneratedColumnWithTypeConverter<OverwriteType, String> get overwriteType =>
       $composableBuilder(
@@ -3040,6 +3104,7 @@ class $$ProfilesTableTableManager
                 Value<String?> currentGroupName = const Value.absent(),
                 Value<String> url = const Value.absent(),
                 Value<DateTime?> lastUpdateDate = const Value.absent(),
+                Value<DateTime?> editedAt = const Value.absent(),
                 Value<OverwriteType> overwriteType = const Value.absent(),
                 Value<int?> scriptId = const Value.absent(),
                 Value<int> autoUpdateDurationMillis = const Value.absent(),
@@ -3057,6 +3122,7 @@ class $$ProfilesTableTableManager
                 currentGroupName: currentGroupName,
                 url: url,
                 lastUpdateDate: lastUpdateDate,
+                editedAt: editedAt,
                 overwriteType: overwriteType,
                 scriptId: scriptId,
                 autoUpdateDurationMillis: autoUpdateDurationMillis,
@@ -3074,6 +3140,7 @@ class $$ProfilesTableTableManager
                 Value<String?> currentGroupName = const Value.absent(),
                 required String url,
                 Value<DateTime?> lastUpdateDate = const Value.absent(),
+                Value<DateTime?> editedAt = const Value.absent(),
                 required OverwriteType overwriteType,
                 Value<int?> scriptId = const Value.absent(),
                 required int autoUpdateDurationMillis,
@@ -3091,6 +3158,7 @@ class $$ProfilesTableTableManager
                 currentGroupName: currentGroupName,
                 url: url,
                 lastUpdateDate: lastUpdateDate,
+                editedAt: editedAt,
                 overwriteType: overwriteType,
                 scriptId: scriptId,
                 autoUpdateDurationMillis: autoUpdateDurationMillis,

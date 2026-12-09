@@ -73,7 +73,7 @@ final profileRuleCountProvider = FutureProvider.autoDispose.family<int?, int>((
   ref,
   profileId,
 ) async {
-  ref.watch(profileProvider(profileId).select((p) => p?.lastUpdateDate));
+  ref.watch(profileProvider(profileId).select((p) => p?.revision));
   try {
     final config = await coreController.getConfig(profileId);
     final rules = config['rules'];

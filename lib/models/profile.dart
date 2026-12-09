@@ -63,7 +63,12 @@ abstract class Profile with _$Profile {
     @Default('') String label,
     String? currentGroupName,
     @Default('') String url,
+    // When the subscription or file was last fetched: «Обновлён» and the
+    // auto-update schedule.
     DateTime? lastUpdateDate,
+    // When the person last edited it in the app; with [lastUpdateDate] it
+    // tells a profile the core runs from one it has to apply again.
+    DateTime? editedAt,
     required Duration autoUpdateDuration,
     SubscriptionInfo? subscriptionInfo,
     @Default(true) bool autoUpdate,
@@ -169,6 +174,16 @@ extension ProfilesExt on List<Profile> {
 String profileUpdatingKey(int profileId) => 'profile_$profileId';
 
 extension ProfileExtension on Profile {
+  /// When the profile's file last changed, fetched or edited, in ms; what
+  /// a re-apply and the readers of the file are keyed on.
+  int? get revision {
+    final times = [
+      ?lastUpdateDate?.millisecondsSinceEpoch,
+      ?editedAt?.millisecondsSinceEpoch,
+    ];
+    return times.isEmpty ? null : times.reduce((a, b) => a > b ? a : b);
+  }
+
   ProfileType get type =>
       url.isEmpty == true ? ProfileType.file : ProfileType.url;
 

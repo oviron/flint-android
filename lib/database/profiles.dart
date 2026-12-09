@@ -15,6 +15,8 @@ class Profiles extends Table {
 
   DateTimeColumn get lastUpdateDate => dateTime().nullable()();
 
+  DateTimeColumn get editedAt => dateTime().nullable()();
+
   TextColumn get overwriteType => textEnum<OverwriteType>()();
 
   IntColumn get scriptId => integer().nullable().references(
@@ -162,6 +164,7 @@ extension RawProfilExt on RawProfile {
       currentGroupName: currentGroupName,
       url: url,
       lastUpdateDate: lastUpdateDate,
+      editedAt: editedAt,
       autoUpdateDuration: Duration(milliseconds: autoUpdateDurationMillis),
       subscriptionInfo: subscriptionInfo,
       autoUpdate: autoUpdate,
@@ -183,6 +186,7 @@ extension ProfilesCompanionExt on Profile {
       currentGroupName: Value(currentGroupName),
       url: url,
       lastUpdateDate: Value(lastUpdateDate),
+      editedAt: Value(editedAt),
       autoUpdateDurationMillis: autoUpdateDuration.inMilliseconds,
       subscriptionInfo: Value(subscriptionInfo),
       autoUpdate: autoUpdate,

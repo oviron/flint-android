@@ -100,6 +100,7 @@ void main() {
     await verifier.migrateAndValidate(db, 12);
 
     final columns = await db.customSelect('PRAGMA table_info(profiles)').get();
+    expect(columns.map((c) => c.read<String>('name')), contains('edited_at'));
     expect(
       columns.map((c) => c.read<String>('name')),
       isNot(contains('unfold_set')),
@@ -108,6 +109,7 @@ void main() {
     expect(profile.currentGroupName, 'Work');
     expect(profile.selectedMap, {'VPN': 'Work'});
     expect(profile.url, 'https://sub.example');
+    expect(profile.editedAt, isNull);
     // Rebuilding profiles must not cascade into the links that point at it.
     final links = await db.select(db.profileRuleLinks).get();
     expect(links.map((row) => row.id), ['link']);

@@ -398,7 +398,7 @@ Future<Script?> script(Ref ref, int? scriptId) async {
 Future<SetupState> setupState(Ref ref, int? profileId) async {
   final profile = ref.watch(profileProvider(profileId));
   final scriptId = profile?.scriptId;
-  final profileLastUpdateDate = profile?.lastUpdateDate?.millisecondsSinceEpoch;
+  final profileLastUpdateDate = profile?.revision;
   final overwriteType = profile?.overwriteType ?? OverwriteType.standard;
   final dns = ref.watch(patchClashConfigProvider.select((state) => state.dns));
   final dnsOverrideKeys = ref.watch(

@@ -20,7 +20,7 @@ import 'profile_actions.dart';
 
 /// Groups and nodes of a profile, read again whenever its file changes.
 final profileStatsProvider = FutureProvider.autoDispose
-    .family<({int groups, int nodes, int providers}), (int, DateTime?)>(
+    .family<({int groups, int nodes, int providers}), (int, int?)>(
       (ref, key) => appController.readProfileStats(key.$1),
     );
 
@@ -196,7 +196,7 @@ class ProfileTile extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final t = context.iskra;
     final stats = ref
-        .watch(profileStatsProvider((profile.id, profile.lastUpdateDate)))
+        .watch(profileStatsProvider((profile.id, profile.revision)))
         .value;
     final error = ref.watch(
       profileUpdateErrorsProvider.select((e) => e[profile.id]),

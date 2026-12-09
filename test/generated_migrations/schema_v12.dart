@@ -91,6 +91,13 @@ class Profiles extends Table with TableInfo {
         type: DriftSqlType.dateTime,
         requiredDuringInsert: false,
       );
+  late final GeneratedColumn<DateTime> editedAt = GeneratedColumn<DateTime>(
+    'edited_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   late final GeneratedColumn<String> overwriteType = GeneratedColumn<String>(
     'overwrite_type',
     aliasedName,
@@ -169,6 +176,7 @@ class Profiles extends Table with TableInfo {
     currentGroupName,
     url,
     lastUpdateDate,
+    editedAt,
     overwriteType,
     scriptId,
     autoUpdateDurationMillis,

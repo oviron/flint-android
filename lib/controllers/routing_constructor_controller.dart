@@ -295,7 +295,7 @@ extension RoutingConstructorController on AppController {
   void _touchProfile(int profileId) {
     final profile = _ref.read(profilesProvider).getProfile(profileId);
     if (profile != null) {
-      putProfile(profile.copyWith(lastUpdateDate: DateTime.now()));
+      putProfile(profile.copyWith(editedAt: DateTime.now()));
     }
   }
 
