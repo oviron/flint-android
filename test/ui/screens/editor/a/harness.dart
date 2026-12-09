@@ -14,6 +14,7 @@ import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 const profileId = 7;
@@ -247,6 +248,7 @@ Future<FakeEditorIo> pumpEditor(
   FakeEditorIo? io,
   Size size = const Size(390, 844),
   double textScale = 1,
+  List<Override> overrides = const [],
 }) async {
   final fake =
       io ??
@@ -270,6 +272,7 @@ Future<FakeEditorIo> pumpEditor(
         // A lane of its own: the app's outlives the fake time of one test.
         profileQueueProvider.overrideWithValue(SerialQueue()),
         profilesProvider.overrideWithBuild((_, _) => [profile ?? urlProfile()]),
+        ...overrides,
       ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,

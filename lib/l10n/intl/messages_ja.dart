@@ -908,6 +908,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edAOpAnd": MessageLookupByLibrary.simpleMessage("すべての条件"),
     "edAOpNot": MessageLookupByLibrary.simpleMessage("どれも該当しない"),
     "edAOpOr": MessageLookupByLibrary.simpleMessage("いずれかの条件"),
+    "edAOpenYaml": MessageLookupByLibrary.simpleMessage("YAML を開く"),
     "edAOtherType": MessageLookupByLibrary.simpleMessage("別の種類…"),
     "edAOverride": MessageLookupByLibrary.simpleMessage("上書き"),
     "edAPickApp": MessageLookupByLibrary.simpleMessage("アプリを選択"),
@@ -956,6 +957,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "上から順に、最初に一致するまで確認されます。",
     ),
     "edASaveFailed": m44,
+    "edAScenarioAnchors": MessageLookupByLibrary.simpleMessage(
+      "このプロファイルのシナリオは YAML のアンカーを使っています。YAML エディターで変更してください",
+    ),
     "edAScenarioGoes": m45,
     "edAScenarioInUse": m46,
     "edAScenarioMenu": MessageLookupByLibrary.simpleMessage("その他: 名前を変更、削除"),

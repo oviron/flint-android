@@ -48,6 +48,9 @@ class YamlEditorScreen extends StatefulWidget {
   /// [base] is the text as last loaded or saved here.
   final Future<YamlSave> Function(String text, String base)? save;
 
+  /// The top-level key to open the text at.
+  final String? section;
+
   /// Shown over the code, e.g. the update warning.
   final Widget? banner;
 
@@ -63,6 +66,7 @@ class YamlEditorScreen extends StatefulWidget {
     required this.subtitle,
     required this.load,
     this.save,
+    this.section,
     this.banner,
     this.onExport,
     this.onDelete,
@@ -102,6 +106,19 @@ class _YamlEditorScreenState extends State<YamlEditorScreen> {
       _find = CodeFindController(controller);
     });
     _matches = MatchKeeper(_find!, controller);
+    if (widget.section case final section?) _openAt(section, text);
+  }
+
+  void _openAt(String section, String text) {
+    final key = RegExp('^["\']?${RegExp.escape(section)}["\']?\\s*:');
+    final line = text.split('\n').indexWhere(key.hasMatch);
+    if (line == -1) return;
+    final at = CodeLineSelection.collapsed(index: line, offset: 0);
+    _controller!.selection = at;
+    // Once the code is laid out.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _controller?.makePositionCenterIfInvisible(at.start);
+    });
   }
 
   (bool, bool, bool) _shown = (false, false, false);
@@ -387,7 +404,10 @@ class _Code extends StatelessWidget {
 class ProfileYamlScreen extends ConsumerWidget {
   final int profileId;
 
-  const ProfileYamlScreen({super.key, required this.profileId});
+  /// The top-level key to open the file at.
+  final String? section;
+
+  const ProfileYamlScreen({super.key, required this.profileId, this.section});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -398,6 +418,7 @@ class ProfileYamlScreen extends ConsumerWidget {
       title: l10n.edBYaml,
       subtitle: l10n.edBYamlEditing(profile?.realLabel ?? ''),
       load: () => repo.readYaml(profileId),
+      section: section,
       save: (text, base) async {
         // Replaces the file only if it is still what the editor opened, so
         // a subscription update meanwhile is not lost.

@@ -265,8 +265,8 @@ Future<bool> writeUndoable(
     // Only what the change touched is written.
     return patchProfile(
       yaml,
-      before: model.toYaml(yaml),
-      after: next.toYaml(yaml),
+      before: model.sectionsToYaml(yaml),
+      after: next.sectionsToYaml(yaml),
     );
   },
   message: message,

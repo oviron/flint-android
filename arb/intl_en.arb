@@ -1042,6 +1042,8 @@
   "edAMatchWhen": "Match when",
   "edANoScenarioForCombined": "A combined rule can't go to a scenario",
   "edASaveFailed": "The core didn't accept it: {error}",
+  "edAScenarioAnchors": "The scenarios of this profile use YAML anchors. Change them in the YAML editor",
+  "edAOpenYaml": "Open YAML",
   "edARuleAdded": "Rule added",
   "edAScenariosHint": "A scenario is a set of rules of its own. It is given to an app or a rule as «Where to».",
   "edAUsedBy": "used by {names}",

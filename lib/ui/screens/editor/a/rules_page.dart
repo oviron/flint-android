@@ -83,7 +83,9 @@ class _RulesPageState extends ConsumerState<RulesPage> {
           return r.model;
         });
     if (!mounted) return;
-    if (error != null) return showRoutingError(context, error);
+    if (error != null) {
+      return showRoutingError(context, widget.profileId, error);
+    }
     await _openScenario(created);
   }
 

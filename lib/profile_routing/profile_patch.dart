@@ -197,7 +197,8 @@ String _patchRules(
   Map<String, String> renamedLists,
 ) {
   final root = _root(yaml)!;
-  final edits = <({int start, int end, String text})>[];
+  // A set: scenarios may share their lines through a YAML anchor.
+  final edits = <({int start, int end, String text})>{};
 
   // The item's new text, or null when it is unchanged.
   String? change(YamlScalar node) {
@@ -250,9 +251,8 @@ String _patchRules(
       if (body case final YamlList lines) patch(lines);
     }
   }
-  edits.sort((a, b) => b.start - a.start);
   var out = yaml;
-  for (final e in edits) {
+  for (final e in edits.sorted((a, b) => b.start - a.start)) {
     out = out.replaceRange(e.start, e.end, e.text);
   }
   return out;

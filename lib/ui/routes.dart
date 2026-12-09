@@ -137,7 +137,13 @@ abstract final class IskraRoutes {
     ListFormScreen(profileId: profileId, listId: listId),
   );
 
-  /// The profile file as YAML, to view and edit.
-  static Future<void> openProfileYaml(BuildContext context, int profileId) =>
-      BaseNavigator.push(context, ProfileYamlScreen(profileId: profileId));
+  /// The profile file as YAML, to view and edit, at its [section] if given.
+  static Future<void> openProfileYaml(
+    BuildContext context,
+    int profileId, {
+    String? section,
+  }) => BaseNavigator.push(
+    context,
+    ProfileYamlScreen(profileId: profileId, section: section),
+  );
 }

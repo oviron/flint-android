@@ -207,8 +207,13 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
       // Only the list (and, for a rename, the rule lines naming it) changes.
       return patchProfile(
         current,
-        before: RoutingModel.fromYaml(current).toYaml(current),
-        after: saveListYaml(current, list, originalId: originalId),
+        before: RoutingModel.fromYaml(current).sectionsToYaml(current),
+        after: saveListYaml(
+          current,
+          list,
+          originalId: originalId,
+          sectionsOnly: true,
+        ),
         renamedLists: {
           if (originalId != null && originalId != id) originalId: id,
         },
@@ -269,8 +274,10 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
         }
         return patchProfile(
           current,
-          before: RoutingModel.fromYaml(current).toYaml(current),
-          after: RoutingModel.fromYaml(current).removeList(id).toYaml(current),
+          before: RoutingModel.fromYaml(current).sectionsToYaml(current),
+          after: RoutingModel.fromYaml(
+            current,
+          ).removeList(id).sectionsToYaml(current),
         );
       },
       message: () => l10n.edBDeleted(original.name),

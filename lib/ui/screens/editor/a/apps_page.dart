@@ -128,7 +128,9 @@ class _AppsRoutingPageState extends ConsumerState<AppsRoutingPage>
 
   Future<void> _normalize() async {
     final error = await _routing.apply((m) => m.withBothListsNormalized());
-    if (error != null && mounted) showRoutingError(context, error);
+    if (error != null && mounted) {
+      showRoutingError(context, widget.profileId, error);
+    }
   }
 
   @override

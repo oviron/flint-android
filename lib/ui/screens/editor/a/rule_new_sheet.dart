@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/rule_input.dart';
 import 'package:flint/profile_routing/rule_source.dart';
+import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/services/country_codes.dart';
 import 'package:flint/services/routing_edits.dart';
@@ -210,7 +213,7 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
     }
     setState(() {
       _busy = false;
-      _error = AppLocalizations.of(context).edASaveFailed(error);
+      _error = error;
     });
   }
 
@@ -434,6 +437,7 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
     final source = _source;
     final draft = _draft;
     final canSave = !_busy && _saved(model) != null;
+    final anchors = _error == ScenarioAnchorsException.code;
     final (routes: dests, :moreGroups) = ruleDestinations(
       model,
       current: draft.dest,
@@ -534,8 +538,15 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
             _more ? _moreCard(l10n) : _moreRow(l10n),
           if (_error != null)
             Text(
-              _error!,
+              anchors ? l10n.edAScenarioAnchors : l10n.edASaveFailed(_error!),
               style: IskraType.bodyS.copyWith(color: context.iskra.danger),
+            ),
+          if (anchors)
+            IskraButton.secondary(
+              label: l10n.edAOpenYaml,
+              expand: true,
+              onPressed: () =>
+                  unawaited(openScenarioYaml(context, widget.profileId)),
             ),
           IskraButton.primary(
             label: l10n.actionSave,

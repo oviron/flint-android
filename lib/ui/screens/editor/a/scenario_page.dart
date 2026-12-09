@@ -53,7 +53,7 @@ class _ScenarioPageState extends ConsumerState<ScenarioPage> {
     final error = await applied;
     if (!mounted) return;
     setState(() => _name = error == null ? renamed : from);
-    if (error != null) showRoutingError(context, error);
+    if (error != null) showRoutingError(context, widget.profileId, error);
   }
 
   Future<void> _delete(RoutingModel m) async {
@@ -85,7 +85,9 @@ class _ScenarioPageState extends ConsumerState<ScenarioPage> {
     if (!ok || !mounted) return;
     final error = await _routing.apply((m) => m.withoutScenario(_name));
     if (!mounted) return;
-    if (error != null) return showRoutingError(context, error);
+    if (error != null) {
+      return showRoutingError(context, widget.profileId, error);
+    }
     Navigator.of(context).pop();
   }
 

@@ -1047,6 +1047,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edAOpAnd": MessageLookupByLibrary.simpleMessage("Все условия"),
     "edAOpNot": MessageLookupByLibrary.simpleMessage("Ни одно"),
     "edAOpOr": MessageLookupByLibrary.simpleMessage("Любое условие"),
+    "edAOpenYaml": MessageLookupByLibrary.simpleMessage("Открыть YAML"),
     "edAOtherType": MessageLookupByLibrary.simpleMessage("Другой тип…"),
     "edAOverride": MessageLookupByLibrary.simpleMessage("Переопределение"),
     "edAPickApp": MessageLookupByLibrary.simpleMessage("Выбрать приложение"),
@@ -1103,6 +1104,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Проверяются сверху вниз до первого совпадения.",
     ),
     "edASaveFailed": m44,
+    "edAScenarioAnchors": MessageLookupByLibrary.simpleMessage(
+      "Сценарии этого профиля используют якоря YAML — измените их в редакторе YAML",
+    ),
     "edAScenarioGoes": m45,
     "edAScenarioInUse": m46,
     "edAScenarioMenu": MessageLookupByLibrary.simpleMessage(

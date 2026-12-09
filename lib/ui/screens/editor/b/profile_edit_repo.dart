@@ -206,8 +206,8 @@ Future<ProfileEdit> editModel(
   if (next == null) return null;
   return patchProfile(
     yaml,
-    before: model.toYaml(yaml),
-    after: next.toYaml(yaml),
+    before: model.sectionsToYaml(yaml),
+    after: next.sectionsToYaml(yaml),
     renamed: renamed,
   );
 });

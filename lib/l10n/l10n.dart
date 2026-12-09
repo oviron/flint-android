@@ -6626,6 +6626,21 @@ class AppLocalizations {
     );
   }
 
+  /// `The scenarios of this profile use YAML anchors. Change them in the YAML editor`
+  String get edAScenarioAnchors {
+    return Intl.message(
+      'The scenarios of this profile use YAML anchors. Change them in the YAML editor',
+      name: 'edAScenarioAnchors',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Open YAML`
+  String get edAOpenYaml {
+    return Intl.message('Open YAML', name: 'edAOpenYaml', desc: '', args: []);
+  }
+
   /// `Rule added`
   String get edARuleAdded {
     return Intl.message('Rule added', name: 'edARuleAdded', desc: '', args: []);

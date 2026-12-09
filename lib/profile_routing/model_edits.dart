@@ -440,7 +440,14 @@ BlockingUse? listRenameBlocker(String yaml, String id) {
 /// The profile file with [list] saved in place of [originalId] (or added).
 /// A renamed list keeps its provider settings (headers, path, interval)
 /// under the new key, and the rules that use it follow.
-String saveListYaml(String yaml, RoutingList list, {String? originalId}) {
+///
+/// With [sectionsOnly] it is [RoutingModel.sectionsToYaml] of that file.
+String saveListYaml(
+  String yaml,
+  RoutingList list, {
+  String? originalId,
+  bool sectionsOnly = false,
+}) {
   final from = originalId;
   final model = saveList(RoutingModel.fromYaml(yaml), list, originalId: from);
   var base = yaml;
@@ -451,7 +458,7 @@ String saveListYaml(String yaml, RoutingList list, {String? originalId}) {
         e.key == from ? list.id : e.key: e.value,
     });
   }
-  return model.toYaml(base);
+  return sectionsOnly ? model.sectionsToYaml(base) : model.toYaml(base);
 }
 
 /// The group [name] as the file has it, or null.

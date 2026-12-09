@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/services/routing_undo.dart';
 import 'package:flint/ui/iskra/iskra.dart';
+import 'package:flint/ui/routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -47,7 +51,7 @@ class UndoHost {
       _container.read(profileRoutingProvider(_profileId).notifier);
 
   void showError(String error) {
-    if (_context.mounted) showRoutingError(_context, error);
+    if (_context.mounted) showRoutingError(_context, _profileId, error);
   }
 
   // Tells what was done and offers to take it back with [undo].
@@ -85,12 +89,37 @@ Future<void> applyWithUndo(
   host.offer(message, (routing) => routing.undo(undo, written));
 }
 
-void showRoutingError(BuildContext context, String error) => showIskraToast(
-  context,
-  AppLocalizations.of(context).edASaveFailed(error),
-  icon: IskraIcons.error,
-  tone: IskraTone.danger,
-);
+// Why a change of the profile was not kept. What only its YAML can change
+// comes with a way there.
+void showRoutingError(BuildContext context, int profileId, String error) {
+  final l10n = AppLocalizations.of(context);
+  if (error == ScenarioAnchorsException.code) {
+    // The page may be gone by the time of the tap.
+    final app = Navigator.of(context).context;
+    showIskraActionToast(
+      context,
+      l10n.edAScenarioAnchors,
+      actionLabel: l10n.edAOpenYaml,
+      onAction: () {
+        if (app.mounted) unawaited(openScenarioYaml(app, profileId));
+      },
+    );
+    return;
+  }
+  showIskraToast(
+    context,
+    l10n.edASaveFailed(error),
+    icon: IskraIcons.error,
+    tone: IskraTone.danger,
+  );
+}
+
+// The profile's YAML at its scenarios; the editor shows what changed there.
+Future<void> openScenarioYaml(BuildContext context, int profileId) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  await IskraRoutes.openProfileYaml(context, profileId, section: 'sub-rules');
+  await container.read(profileRoutingProvider(profileId).notifier).reload();
+}
 
 // Asks for one line of text, or a number with [digits]; null when cancelled or left empty.
 Future<String?> showTextInputDialog(

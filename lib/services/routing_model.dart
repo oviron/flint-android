@@ -436,6 +436,10 @@ class RoutingModel {
   // Touches only managed blocks; unmanaged YAML (DNS/sniffer/mesh/comments) round-trips verbatim.
   String toYaml(String base) => _write(this, base);
 
+  /// [toYaml] as far as servers, groups and lists go: what [patchProfile]
+  /// takes of it.
+  String sectionsToYaml(String base) => _writeNamed(this, base);
+
   RoutingModel copyWith({
     String? exitGroup,
     List<RoutingList>? lists,
@@ -900,14 +904,12 @@ String _write(RoutingModel m, String base) {
   final was = _read(base);
   final gone = _linesGone(m, was, ProfileRulesDocument(base).rules);
   if (gone == null) {
-    return _writeRulesBlock(
-      m,
-      _writeTunnelPackages(m, _writeSections(m, base)),
-    );
+    final out = _writeSections(m, base, was);
+    return _writeRulesBlock(m, _writeTunnelPackages(m, out));
   }
   // What else did not change stays as it is written.
-  final others = _writeSections(m.copyWith(scenarios: was.scenarios), base);
-  var out = others == _writeSections(was, base) ? base : others;
+  final others = _writeNamed(m, base);
+  var out = others == _writeNamed(was, base) ? base : others;
   if (m.apps.length != was.apps.length) out = _writeTunnelPackages(m, out);
   for (final MapEntry(key: list, value: lines) in gone.entries) {
     out = ProfileRulesDocument(out).withoutRuleLines(lines, scenario: list);
@@ -915,9 +917,36 @@ String _write(RoutingModel m, String base) {
   return out;
 }
 
-// All but the rules and the apps of the tunnel.
-String _writeSections(RoutingModel m, String base) {
-  var out = _writeServers(m, base);
+// All but the rules and the apps of the tunnel, onto [base], which reads as
+// [was]. Scenarios that did not change stay as they are written.
+String _writeSections(RoutingModel m, String base, RoutingModel was) {
+  final out = _writeNamed(m, base);
+  if (m.exitGroup == was.exitGroup &&
+      const ListEquality<Scenario>(
+        _SameScenario(),
+      ).equals(m.scenarios, was.scenarios)) {
+    return out;
+  }
+  return ProfileRulesDocument(
+    out,
+  ).withSubRules({for (final s in m.scenarios) s.name: _scenarioToRules(m, s)});
+}
+
+class _SameScenario extends DefaultEquality<Scenario> {
+  const _SameScenario();
+
+  @override
+  bool equals(Object? a, Object? b) =>
+      a is Scenario &&
+      b is Scenario &&
+      a.name == b.name &&
+      a.defaultDest == b.defaultDest &&
+      const ListEquality<ScenarioRule>().equals(a.rules, b.rules);
+}
+
+// The servers, the groups and the lists.
+String _writeNamed(RoutingModel m, String base) {
+  final out = _writeServers(m, base);
 
   final baseProviders = ProfileRulesDocument(out).ruleProviders;
   final providers = <String, ProviderSpec>{
@@ -926,10 +955,7 @@ String _writeSections(RoutingModel m, String base) {
         l.id: _listToProvider(l, baseProviders[l.id]),
   };
 
-  out = ProfileRulesDocument(out).withRuleProviders(providers);
-  return ProfileRulesDocument(
-    out,
-  ).withSubRules({for (final s in m.scenarios) s.name: _scenarioToRules(m, s)});
+  return ProfileRulesDocument(out).withRuleProviders(providers);
 }
 
 // Whitelist fail-closed sentinel: kept in `include-package` when no app is routed

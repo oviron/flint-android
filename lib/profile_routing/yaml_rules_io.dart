@@ -121,19 +121,44 @@ class ProfileRulesDocument {
     return out;
   }
 
+  /// Throws [ScenarioAnchorsException] when anchors keep the block from being
+  /// written.
   String withSubRules(Map<String, List<RoutingRule>> subRules) {
     final editor = _mapEditor();
     final root = editor.parseAt([]) as YamlMap;
-    if (subRules.isEmpty) {
-      if (root.containsKey('sub-rules')) editor.remove(['sub-rules']);
-      return _render(editor);
+    try {
+      if (subRules.isEmpty) {
+        if (root.containsKey('sub-rules')) editor.remove(['sub-rules']);
+      } else {
+        editor.update(
+          ['sub-rules'],
+          {
+            for (final e in subRules.entries)
+              e.key: serializeRoutingRules(e.value),
+          },
+        );
+      }
+    } catch (_) {
+      // yaml_edit refuses with the whole file in its message.
+      if (_anchorsIn('sub-rules')) throw const ScenarioAnchorsException();
+      rethrow;
     }
-    editor.update(
-      ['sub-rules'],
-      {for (final e in subRules.entries) e.key: serializeRoutingRules(e.value)},
-    );
     return _render(editor);
   }
+
+  // Whether the text of top-level [section] has an anchor or an alias.
+  bool _anchorsIn(String section) {
+    final keys = [
+      for (final key in _root!.nodes.keys.cast<YamlNode>())
+        (name: '${key.value}', at: key.span.start.offset),
+    ]..sort((a, b) => a.at - b.at);
+    final i = keys.indexWhere((k) => k.name == section);
+    if (i == -1) return false;
+    final end = i + 1 < keys.length ? keys[i + 1].at : raw.length;
+    return _anchor.hasMatch(raw.substring(keys[i].at, end));
+  }
+
+  static final _anchor = RegExp(r'[\s\[{,][&*][^\s,\[\]{}]');
 
   List<String> get proxyNames {
     final node = _root?['proxies'];
@@ -280,4 +305,12 @@ class ProfileRulesWriteException implements Exception {
 
   @override
   String toString() => 'ProfileRulesWriteException: $message';
+}
+
+/// The scenarios (`sub-rules`) share lines through YAML anchors, which the
+/// editor cannot write; the file is left as it is. [code] is its message.
+class ScenarioAnchorsException extends ProfileRulesWriteException {
+  static const code = 'the scenarios (sub-rules) use YAML anchors';
+
+  const ScenarioAnchorsException() : super(code);
 }

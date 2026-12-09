@@ -87,7 +87,9 @@ class _ProfileEditorPageState extends ConsumerState<ProfileEditorPage> {
     final l10n = AppLocalizations.of(context);
     final result = await _routing.replaceFile(profile);
     if (!mounted) return;
-    if (result.error case final error?) return showRoutingError(context, error);
+    if (result.error case final error?) {
+      return showRoutingError(context, widget.profileId, error);
+    }
     if (!result.replaced || !profile.realAutoUpdate) return;
     final off = await showIskraDialog(
       context: context,

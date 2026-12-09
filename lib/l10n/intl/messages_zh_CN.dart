@@ -847,6 +847,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edAOpAnd": MessageLookupByLibrary.simpleMessage("全部条件"),
     "edAOpNot": MessageLookupByLibrary.simpleMessage("都不满足"),
     "edAOpOr": MessageLookupByLibrary.simpleMessage("任一条件"),
+    "edAOpenYaml": MessageLookupByLibrary.simpleMessage("打开 YAML"),
     "edAOtherType": MessageLookupByLibrary.simpleMessage("其他类型…"),
     "edAOverride": MessageLookupByLibrary.simpleMessage("覆写"),
     "edAPickApp": MessageLookupByLibrary.simpleMessage("选择应用"),
@@ -885,6 +886,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "edARulesCount": m43,
     "edARulesHint": MessageLookupByLibrary.simpleMessage("从上到下检查，直到第一个匹配。"),
     "edASaveFailed": m44,
+    "edAScenarioAnchors": MessageLookupByLibrary.simpleMessage(
+      "此配置的场景使用了 YAML 锚点，请在 YAML 编辑器中修改",
+    ),
     "edAScenarioGoes": m45,
     "edAScenarioInUse": m46,
     "edAScenarioMenu": MessageLookupByLibrary.simpleMessage("更多：重命名、删除"),

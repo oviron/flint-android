@@ -1022,6 +1022,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edAOpAnd": MessageLookupByLibrary.simpleMessage("All conditions"),
     "edAOpNot": MessageLookupByLibrary.simpleMessage("None"),
     "edAOpOr": MessageLookupByLibrary.simpleMessage("Any condition"),
+    "edAOpenYaml": MessageLookupByLibrary.simpleMessage("Open YAML"),
     "edAOtherType": MessageLookupByLibrary.simpleMessage("Another type…"),
     "edAOverride": MessageLookupByLibrary.simpleMessage("Override"),
     "edAPickApp": MessageLookupByLibrary.simpleMessage("Choose an app"),
@@ -1076,6 +1077,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Checked top to bottom until the first match.",
     ),
     "edASaveFailed": m44,
+    "edAScenarioAnchors": MessageLookupByLibrary.simpleMessage(
+      "The scenarios of this profile use YAML anchors. Change them in the YAML editor",
+    ),
     "edAScenarioGoes": m45,
     "edAScenarioInUse": m46,
     "edAScenarioMenu": MessageLookupByLibrary.simpleMessage(
