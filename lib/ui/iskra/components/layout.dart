@@ -153,7 +153,11 @@ class IskraAppBar extends StatelessWidget implements PreferredSizeWidget {
                 ? Border(bottom: BorderSide(color: t.line))
                 : const Border(),
           ),
-          child: bar,
+          // The bar keeps its height, so its text grows only to fill it.
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.4,
+            child: bar,
+          ),
         ),
       ),
     );
