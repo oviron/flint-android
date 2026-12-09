@@ -53,7 +53,7 @@ void main() {
     expect(ruleDestination(io.model.globalRules.first), toBlock);
     expect(find.text('qde.example.us → Блокировать'), findsOneWidget);
     // Let the toast go.
-    await tester.pump(const Duration(seconds: 6));
+    await tester.pump(const Duration(seconds: 9));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Диапазон IP'));
@@ -311,7 +311,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Локальная сеть'));
     await tester.pumpAndSettle();
-    await tester.pump(const Duration(seconds: 6));
+    await tester.pump(const Duration(seconds: 9));
     await tester.pumpAndSettle();
     final before = io.model.globalRules;
     final handles = find.byType(ReorderableDragStartListener);

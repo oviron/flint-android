@@ -496,7 +496,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(a.value), findsNothing);
       expect(find.text(b.value), findsOneWidget);
-      await tester.pump(const Duration(seconds: 6));
+      await tester.pump(const Duration(seconds: 9));
       await tester.pumpAndSettle();
       expect(fake.deleted.toSet(), {1, 3});
     });
@@ -513,7 +513,7 @@ void main() {
       );
       await tester.tap(find.byTooltip('Delete'));
       await tester.pumpAndSettle();
-      await tester.pump(const Duration(seconds: 6));
+      await tester.pump(const Duration(seconds: 9));
       await tester.pumpAndSettle();
       expect(fake.deleted, [1]);
     });

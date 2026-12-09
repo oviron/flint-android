@@ -244,6 +244,20 @@ class _SkeletonState extends State<Skeleton>
   }
 }
 
+/// How long a toast with an action («Отменить», «Показать») stays: long
+/// enough to read it and reach the button.
+const kActionToastDuration = Duration(seconds: 8);
+
+/// The time a toast stays on screen: with a screen reader in use, one with
+/// an action stays until it is dismissed, so it can be reached at all.
+Duration toastDuration(
+  BuildContext context,
+  Duration duration, {
+  required bool hasAction,
+}) => hasAction && MediaQuery.accessibleNavigationOf(context)
+    ? const Duration(days: 1)
+    : duration;
+
 SnackBar _toast(
   BuildContext context, {
   required String message,
@@ -255,7 +269,7 @@ SnackBar _toast(
 }) {
   final t = context.iskra;
   return SnackBar(
-    duration: duration,
+    duration: toastDuration(context, duration, hasAction: actionLabel != null),
     backgroundColor: t.overlay,
     behavior: SnackBarBehavior.floating,
     padding: EdgeInsets.zero,
@@ -328,7 +342,7 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showIskraActionToast(
   required VoidCallback onAction,
   IskraIcons? icon = IskraIcons.warning,
   IskraTone tone = IskraTone.warn,
-  Duration duration = const Duration(seconds: 5),
+  Duration duration = kActionToastDuration,
 }) {
   final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
   return messenger.showSnackBar(
@@ -351,7 +365,7 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showUndoSnackBar(
   required String message,
   required VoidCallback onUndo,
   IskraIcons? icon = IskraIcons.checkCircle,
-  Duration duration = const Duration(seconds: 5),
+  Duration duration = kActionToastDuration,
 }) {
   final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
   return messenger.showSnackBar(

@@ -255,6 +255,27 @@ void main() {
       return captured;
     }
 
+    testWidgets('Undo stays long enough to reach it', (tester) async {
+      final context = await pumpHost(tester);
+      showUndoSnackBar(context, message: 'Rule deleted', onUndo: () {});
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 6));
+      expect(find.text('Undo'), findsOneWidget);
+    });
+
+    testWidgets('with a screen reader it stays until dismissed', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(accessibleNavigation: true);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      final context = await pumpHost(tester);
+      showUndoSnackBar(context, message: 'Rule deleted', onUndo: () {});
+      await tester.pump();
+      await tester.pump(const Duration(minutes: 5));
+      expect(find.text('Undo'), findsOneWidget);
+    });
+
     testWidgets('Undo runs the callback once and hides the toast', (
       tester,
     ) async {
