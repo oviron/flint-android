@@ -178,6 +178,11 @@ object State {
         }
     }
 
+    // Answered from this process alone: when it already holds a live :remote with
+    // the tunnel up, there is nothing to recover and nothing worth binding for.
+    val isTunnelAlive: Boolean
+        get() = runStateFlow.value == RunState.START && Service.isConnected
+
     // True when a recovery start went out. A stop since the job fired has disarmed it.
     suspend fun handleRecoveryCheck(): Boolean {
         handleSyncState()

@@ -46,6 +46,10 @@ object Service {
         delegate.unbind()
     }
 
+    // A live binder to :remote in this process; no call, no bind.
+    val isConnected: Boolean
+        get() = delegate.serviceState.value?.first?.asBinder()?.isBinderAlive == true
+
     suspend fun invokeAction(data: String, cb: ((result: String) -> Unit)?): Result<Unit> {
         val res = mutableListOf<ByteArray>()
         return delegate.useService {

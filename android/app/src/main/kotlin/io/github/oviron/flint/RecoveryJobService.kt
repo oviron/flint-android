@@ -51,6 +51,8 @@ private suspend fun recoverAndSettle() {
 
 class RecoveryJobService : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
+        // The usual case every period: the tunnel is up, so the job ends at once.
+        if (State.isTunnelAlive) return false
         GlobalState.launch {
             recoverAndSettle()
             jobFinished(params, false)
