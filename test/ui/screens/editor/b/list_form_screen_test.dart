@@ -248,4 +248,41 @@ void main() {
     expect(repo.yaml, before);
     expect(repo.writes, 0);
   });
+
+  for (final (from, to, url, saved) in [
+    ('yaml', 'text', 'https://lists.example.com/new.txt?token=t', 'text'),
+    ('text', 'yaml', 'https://lists.example.com/new.yaml?token=t', 'yaml'),
+    (
+      'text',
+      'text',
+      'https://lists.example.com/ru-blocked.txt?token=t',
+      'text',
+    ),
+    ('mrs', 'the same', 'https://lists.example.com/latest', 'mrs'),
+  ]) {
+    testWidgets('a list moved from $from to $to reads as that at $url', (
+      tester,
+    ) async {
+      final repo = FakeProfileEditRepo(
+        sampleProfile
+            .replaceFirst('format: text', 'format: $from')
+            .replaceFirst(
+              'ru-blocked.txt\n',
+              'ru-blocked.${from == 'text' ? 'txt' : from}\n',
+            ),
+      );
+      await pumpEditorScreen(
+        tester,
+        const ListFormScreen(profileId: sampleProfileId, listId: 'ru-blocked'),
+        repo: repo,
+      );
+      await tester.enterText(_field('Ссылка'), url);
+      await tester.tap(find.text('Сохранить'));
+      await tester.pumpAndSettle();
+      final list = repo.model.lists.single;
+      expect(list.url, url);
+      expect(list.format, saved);
+      expect(repo.yaml, contains('RULE-SET,ru-blocked,VPN'));
+    });
+  }
 }

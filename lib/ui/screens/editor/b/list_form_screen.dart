@@ -162,10 +162,10 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
       kind: link ? ListKind.url : ListKind.paste,
       url: _isFile ? null : (_fromLink ? url : null),
       behavior: _behavior,
-      format: _isFile || (url == original?.url && original?.format != null)
+      format: _isFile
           ? original?.format
           : link
-          ? listFormatFromUrl(url)
+          ? listFormatFromUrl(url, previous: original)
           : null,
       payload: link ? const [] : _payload,
     );

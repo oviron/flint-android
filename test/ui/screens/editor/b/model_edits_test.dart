@@ -198,6 +198,20 @@ rules:
       expect(listFormatFromUrl('https://x/a.mrs'), 'mrs');
       expect(listFormatFromUrl('https://x/a.TXT'), 'text');
       expect(listFormatFromUrl('https://x/a.yaml'), 'yaml');
+      expect(listFormatFromUrl('https://x/a.list'), 'text');
+      expect(listFormatFromUrl('https://x/a.txt?token=t#top'), 'text');
+      expect(listFormatFromUrl('https://x/get?file=a.txt'), 'yaml');
+      const text = RoutingList(
+        id: 'l',
+        name: 'l',
+        kind: ListKind.url,
+        url: 'https://x/a',
+        format: 'text',
+      );
+      String? changed(String url) => listFormatFromUrl(url, previous: text);
+      expect(changed('https://x/a?token=t'), 'text');
+      expect(changed('https://y/b'), 'text');
+      expect(changed('https://x/a.yml'), 'yaml');
     });
 
     test('a list id keeps letters of any script', () {

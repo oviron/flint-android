@@ -247,12 +247,23 @@ BlockingUse? blockingUse(RoutingModel m, String yaml, String name) {
   return raw ? const OtherUse() : null;
 }
 
-/// «.mrs» and «.txt» lists say their format; anything else is YAML.
-String listFormatFromUrl(String url) {
-  final lower = url.toLowerCase();
-  if (lower.endsWith('.mrs')) return 'mrs';
-  if (lower.endsWith('.txt')) return 'text';
-  return 'yaml';
+/// The format of a list at [url], which the core does not find out itself:
+/// what the file name says, whatever follows it (`?token=…`). A link that
+/// says nothing, or that only changed after the file name, keeps the format
+/// of [previous], the list as it was; null there is the core's YAML.
+String? listFormatFromUrl(String url, {RoutingList? previous}) {
+  final uri = Uri.tryParse(url.trim());
+  final old = Uri.tryParse(previous?.url ?? '');
+  final sameFile =
+      previous?.url != null &&
+      uri?.authority == old?.authority &&
+      uri?.path == old?.path;
+  if (sameFile) return previous?.format;
+  final path = (uri?.path ?? url).toLowerCase();
+  if (path.endsWith('.mrs')) return 'mrs';
+  if (path.endsWith('.txt') || path.endsWith('.list')) return 'text';
+  if (path.endsWith('.yaml') || path.endsWith('.yml')) return 'yaml';
+  return previous?.url == null ? 'yaml' : previous?.format;
 }
 
 /// A provider key from a list name; keeps letters and digits of any script.
