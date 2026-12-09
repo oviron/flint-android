@@ -58,7 +58,7 @@ void main() {
     expect(find.text('qde-xhttp-2053'), findsOneWidget);
     expect(text('VPN'), findsWidgets);
     expect(text('Mobile.yaml'), findsOneWidget);
-    expect(text('обновлён 10 дн. назад'), findsOneWidget);
+    expect(text('обновлён 10 дней назад'), findsOneWidget);
     // Gone from Home: the speed tiles, the mode segment, «Ещё».
     expect(find.text('Ещё'), findsNothing);
     expect(text('↓'), findsNothing);
@@ -122,6 +122,16 @@ void main() {
       ),
     );
     expect(text('Вручную до смены сети'), findsOneWidget);
+    // What is not shown takes no room between the two.
+    expect(
+      tester.getTopLeft(find.byType(ServerCard)).dy -
+          tester
+              .getBottomLeft(
+                find.widgetWithText(IskraButton, 'Вернуть автоматику'),
+              )
+              .dy,
+      IskraSpace.s3,
+    );
     expect(text('VPN включён вопреки правилу для '), findsOneWidget);
     await tester.tap(find.text('Вернуть автоматику'));
     await tester.pump();
@@ -228,12 +238,37 @@ void main() {
       overrides: homeOverrides(update: update),
     );
     expect(text('0.2.0'), findsWidgets);
-    expect(text('50.0 MB'), findsOneWidget);
+    expect(text('50 МБ'), findsOneWidget);
     await tester.tap(find.text('Позже'));
     await tester.pump();
     expect(update.dismissed, isTrue);
-    expect(text('50.0 MB'), findsNothing);
+    expect(text('50 МБ'), findsNothing);
   });
+
+  for (final scale in const [1.0, 2.0]) {
+    testWidgets('Home fits 360 dp, text x$scale', (tester) async {
+      await pumpHome(
+        tester,
+        const HomeView(),
+        size: const Size(360, 640),
+        textScale: scale,
+        overrides: homeOverrides(
+          runTime: 14000,
+          detection: _verified,
+          now: const NetworkRulesNow(
+            enabled: true,
+            snapshot: NetworkSnapshot.wifi(ssid: 'AZATOTH HOME'),
+            decision: NetworkDecision.stop,
+            manualOverride: NetworkManualOverride.vpnOn,
+          ),
+        ),
+      );
+      // The profile row can be brought above the bottom edge.
+      await tester.ensureVisible(find.byType(ProfileRow));
+      await tester.pump();
+      expect(tester.getBottomLeft(find.byType(ProfileRow)).dy, lessThan(641));
+    });
+  }
 
   testWidgets('a screen reader gets the controls one by one', (tester) async {
     await pumpHome(
@@ -270,7 +305,7 @@ void main() {
         update: FakeUpdate(const UpdateState(enabled: false, latest: _release)),
       ),
     );
-    expect(text('50.0 MB'), findsNothing);
+    expect(text('50 МБ'), findsNothing);
     expect(find.text('Позже'), findsNothing);
   });
 

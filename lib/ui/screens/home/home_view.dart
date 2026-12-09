@@ -20,6 +20,7 @@ import 'package:flint/update/providers.dart';
 import 'package:flint/ui/screens/settings/core_version.dart';
 import 'package:flint/views/update_dialog.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'home_state.dart';
@@ -85,17 +86,16 @@ class _HomeBody extends ConsumerWidget {
                   IskraSpace.s3,
                 ),
                 child: Column(
-                  spacing: IskraSpace.s3,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const _ReasonLine(),
-                    const CoreFailedCard(),
-                    const _CheckFailedCard(),
-                    const _CoreProblemCard(),
-                    const _UpdateCard(),
+                    const _Gapped(child: _ReasonLine()),
+                    const _Gapped(child: CoreFailedCard()),
+                    const _Gapped(child: _CheckFailedCard()),
+                    const _Gapped(child: _CoreProblemCard()),
+                    const _Gapped(child: _UpdateCard()),
                     // While the core is down, picking a server changes
                     // nothing; the profile stays at hand.
-                    if (!coreFailed) const _ServerCard(),
+                    if (!coreFailed) const _Gapped(child: _ServerCard()),
                     const _ProfileRow(),
                   ],
                 ),
@@ -106,6 +106,42 @@ class _HomeBody extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// A gap under [child], when it has anything to show: what Home does not
+/// show takes no room, so the profile row stays above the bottom bar.
+class _Gapped extends SingleChildRenderObjectWidget {
+  const _Gapped({required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderGapped();
+}
+
+class _RenderGapped extends RenderProxyBox {
+  static double _with(double height) =>
+      height == 0 ? 0 : height + IskraSpace.s3;
+
+  @override
+  void performLayout() {
+    child!.layout(constraints, parentUsesSize: true);
+    size = constraints.constrain(
+      Size(child!.size.width, _with(child!.size.height)),
+    );
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final size = child!.getDryLayout(constraints);
+    return constraints.constrain(Size(size.width, _with(size.height)));
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _with(super.computeMinIntrinsicHeight(width));
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _with(super.computeMaxIntrinsicHeight(width));
 }
 
 /// The facts the power button and the status block share.
@@ -532,7 +568,7 @@ class _UpdateCard extends ConsumerWidget {
       _ =>
         release.size > 0
             ? '${l10n.updateTapToInstall} · '
-                  '${(release.size / (1024 * 1024)).toStringAsFixed(1)} MB'
+                  '${release.size.traffic.show}'
             : l10n.updateTapToInstall,
     };
     return EventCard(
