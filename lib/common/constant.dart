@@ -100,8 +100,6 @@ const delayMapEquality = MapEquality<String, Map<String, int?>>();
 const stringSetEquality = SetEquality<String>();
 const keyboardModifierListEquality = SetEquality<KeyboardModifier>();
 
-const profilesStoreKey = PageStorageKey<String>('profiles');
-
 // The Iskra coral. The accent shipped before it is moved here on upgrade
 // (`migrateLegacyAccent`).
 const defaultPrimaryColor = 0xFFFF9A69;

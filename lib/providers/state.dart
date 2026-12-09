@@ -147,36 +147,8 @@ double contentWidth(Ref ref) {
 }
 
 @riverpod
-ProfilesState profilesState(Ref ref) {
-  final currentProfileId = ref.watch(currentProfileIdProvider);
-  final profiles = ref.watch(profilesProvider);
-  final columns = ref.watch(
-    contentWidthProvider.select((state) => utils.getProfilesColumns(state)),
-  );
-  return ProfilesState(
-    profiles: profiles,
-    currentProfileId: currentProfileId,
-    columns: columns,
-  );
-}
-
-@riverpod
 bool isStart(Ref ref) {
   return ref.watch(runTimeProvider.select((state) => state != null));
-}
-
-@riverpod
-PackageListSelectorState packageListSelectorState(Ref ref) {
-  final packages = ref.watch(packagesProvider);
-  final guiAcl = ref.watch(
-    vpnSettingProvider.select((state) => state.accessControlProps),
-  );
-  final accessControlProps =
-      ref.watch(effectiveAccessControlProvider).value ?? guiAcl;
-  return PackageListSelectorState(
-    packages: packages,
-    accessControlProps: accessControlProps,
-  );
 }
 
 @riverpod
@@ -209,16 +181,6 @@ Map<String, String> selectedMap(Ref ref) {
     currentProfileProvider.select((state) => state?.selectedMap ?? {}),
   );
   return selectedMap;
-}
-
-@riverpod
-HotKeyAction getHotKeyAction(Ref ref, HotAction hotAction) {
-  return ref.watch(
-    hotKeyActionsProvider.select((state) {
-      final index = state.indexWhere((item) => item.action == hotAction);
-      return index != -1 ? state[index] : HotKeyAction(action: hotAction);
-    }),
-  );
 }
 
 @riverpod

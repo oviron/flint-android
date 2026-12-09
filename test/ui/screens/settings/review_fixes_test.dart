@@ -1732,6 +1732,26 @@ void main() {
       },
     );
 
+    test('a fallback deleted during the switch is not chosen', () async {
+      final c = ProviderContainer(
+        overrides: [
+          scriptRollbackStoreProvider.overrideWithValue(_MemoryRollbackStore()),
+          scriptRestorerProvider.overrideWithValue((_, _) async {}),
+        ],
+      );
+      addTearDown(c.dispose);
+      final outcome = await settleApplyStep(
+        ProfileSwitchGuard(),
+        c.read(scriptRollbacksProvider.notifier),
+        attempted: 2,
+        current: 2,
+        failure: 'refused',
+        fallbackProfileId: 1,
+        profileIds: const [2],
+      );
+      expect(outcome, isNot(isA<ApplyFallBack>()));
+    });
+
     test('a switch to the profile in use does nothing', () async {
       final r = await switchTo(1);
       expect(r.switches, 0);

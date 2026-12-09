@@ -320,7 +320,10 @@ Future<ApplyOutcome> settleApplyStep(
       accepted: failure == null,
       builtProfileId: attempted,
       selectedProfileId: current,
-      fallbackProfileId: fallbackProfileId,
+      // A profile deleted during the switch is no way back.
+      fallbackProfileId: profileIds.contains(fallbackProfileId)
+          ? fallbackProfileId
+          : null,
     )) {
       case ApplyFollowUp.retry:
         return const ApplyRetry();

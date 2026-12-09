@@ -98,10 +98,6 @@ List<String> badRules(Map<dynamic, dynamic> config) => [
         for (final r in body) ?ruleFormatError('$r'),
 ];
 
-/// The first rule line of [config] the core would not load, or null.
-String? firstBadRule(Map<dynamic, dynamic> config) =>
-    badRules(config).firstOrNull;
-
 /// Names [config] refers to that nothing in it defines, in the order found:
 /// rule targets and group members that are neither a builtin policy, a node
 /// nor a group; sub-rules, subscriptions (`use`) and lists (`RULE-SET`) that

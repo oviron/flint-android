@@ -1,21 +1,9 @@
 // ignore_for_file: constant_identifier_names
 
 import 'package:flint/common/color.dart';
-import 'package:flint/common/system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
-
-enum SupportPlatform {
-  Android;
-
-  static SupportPlatform get currentPlatform {
-    if (system.isAndroid) {
-      return SupportPlatform.Android;
-    }
-    throw 'invalid platform';
-  }
-}
 
 enum GroupType {
   Selector,
@@ -240,7 +228,6 @@ enum FunctionTag {
   renderPause,
   updatePageIndex,
   pageChange,
-  proxiesTabChange,
   loadedProvider,
   saveSharedFile,
 }

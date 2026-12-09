@@ -84,10 +84,10 @@ void main() {
     expect(ruleFormatError('GEOIP,LAN,DIRECT,no-resolve'), isNull);
     expect(ruleFormatError(r'DOMAIN-REGEX,^a{1,3}\.example$,DIRECT'), isNull);
     expect(
-      firstBadRule(_config(['DOMAIN,a.example,DIRECT', 'MATCH,'])),
+      badRules(_config(['DOMAIN,a.example,DIRECT', 'MATCH,'])).firstOrNull,
       'MATCH,',
     );
-    expect(firstBadRule(_config(['MATCH,VPN'])), isNull);
+    expect(badRules(_config(['MATCH,VPN'])).firstOrNull, isNull);
   });
 
   test('lists named by DNS and the sniffer are found and checked', () {

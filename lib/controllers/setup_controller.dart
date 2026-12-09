@@ -272,6 +272,8 @@ extension SetupControllerExt on AppController {
         globalState.showNotifier(appLocalizations.homeErrNoReplyTitle);
         return false;
       case ApplyRollback(:final keep):
+        // A caller that puts its change back keeps the profile chosen.
+        if (!stopOnFailure) return false;
         // Selecting it again applies it through fullSetup; the tunnel stays.
         _ref.read(currentProfileIdProvider.notifier).value = keep;
         return false;
