@@ -412,11 +412,3 @@ String routingSlug(String name) {
       .replaceAll(RegExp(r'^-+|-+$'), '');
   return base.isEmpty ? 'list-${name.hashCode.abs()}' : base;
 }
-
-// The rule-provider format a list URL points at, by its extension.
-String listFormatFromUrl(String url) {
-  final lower = url.toLowerCase();
-  if (lower.endsWith('.mrs')) return 'mrs';
-  if (lower.endsWith('.txt')) return 'text';
-  return 'yaml';
-}

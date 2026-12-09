@@ -338,8 +338,6 @@ extension RuleActionExt on RuleAction {
 
 enum OverwriteType { standard, script }
 
-enum RuleTarget { DIRECT, REJECT, MATCH }
-
 enum RestoreStrategy { compatible, override }
 
 enum Language { yaml, javaScript, json }

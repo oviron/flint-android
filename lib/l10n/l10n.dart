@@ -69,16 +69,6 @@ class AppLocalizations {
     return Intl.message('Engine', name: 'engine', desc: '', args: []);
   }
 
-  /// `Routing rules`
-  String get routingRules {
-    return Intl.message(
-      'Routing rules',
-      name: 'routingRules',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Prefer H3`
   String get preferH3 {
     return Intl.message('Prefer H3', name: 'preferH3', desc: '', args: []);
@@ -137,16 +127,6 @@ class AppLocalizations {
   /// `Download`
   String get download {
     return Intl.message('Download', name: 'download', desc: '', args: []);
-  }
-
-  /// `No profile, Please add a profile`
-  String get nullProfileDesc {
-    return Intl.message(
-      'No profile, Please add a profile',
-      name: 'nullProfileDesc',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Settings`
@@ -464,49 +444,14 @@ class AppLocalizations {
     return Intl.message('Delete', name: 'delete', desc: '', args: []);
   }
 
-  /// `QR code`
-  String get qrcode {
-    return Intl.message('QR code', name: 'qrcode', desc: '', args: []);
-  }
-
-  /// `Scan QR code to obtain profile`
-  String get qrcodeDesc {
-    return Intl.message(
-      'Scan QR code to obtain profile',
-      name: 'qrcodeDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `URL`
   String get url {
     return Intl.message('URL', name: 'url', desc: '', args: []);
   }
 
-  /// `Obtain profile through URL`
-  String get urlDesc {
-    return Intl.message(
-      'Obtain profile through URL',
-      name: 'urlDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `File`
   String get file {
     return Intl.message('File', name: 'file', desc: '', args: []);
-  }
-
-  /// `Directly upload profile`
-  String get fileDesc {
-    return Intl.message(
-      'Directly upload profile',
-      name: 'fileDesc',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Name`
@@ -552,16 +497,6 @@ class AppLocalizations {
   /// `Dark`
   String get dark {
     return Intl.message('Dark', name: 'dark', desc: '', args: []);
-  }
-
-  /// `Import from URL`
-  String get importFromURL {
-    return Intl.message(
-      'Import from URL',
-      name: 'importFromURL',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Submit`
@@ -864,16 +799,6 @@ class AppLocalizations {
     return Intl.message('Standard', name: 'standard', desc: '', args: []);
   }
 
-  /// `Profiles sort`
-  String get profilesSort {
-    return Intl.message(
-      'Profiles sort',
-      name: 'profilesSort',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Stop`
   String get stop {
     return Intl.message('Stop', name: 'stop', desc: '', args: []);
@@ -1059,21 +984,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Make sure to reset`
-  String get resetTip {
-    return Intl.message(
-      'Make sure to reset',
-      name: 'resetTip',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `No data`
-  String get noData {
-    return Intl.message('No data', name: 'noData', desc: '', args: []);
-  }
-
   /// `Toggle`
   String get toggle {
     return Intl.message('Toggle', name: 'toggle', desc: '', args: []);
@@ -1099,26 +1009,6 @@ class AppLocalizations {
     return Intl.message('Cancel', name: 'cancel', desc: '', args: []);
   }
 
-  /// `The profile has been modified. Do you want to disable auto update?`
-  String get profileHasUpdate {
-    return Intl.message(
-      'The profile has been modified. Do you want to disable auto update?',
-      name: 'profileHasUpdate',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Do you want to cache the changes?`
-  String get hasCacheChange {
-    return Intl.message(
-      'Do you want to cache the changes?',
-      name: 'hasCacheChange',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Copy success`
   String get copySuccess {
     return Intl.message(
@@ -1132,11 +1022,6 @@ class AppLocalizations {
   /// `Copy link`
   String get copyLink {
     return Intl.message('Copy link', name: 'copyLink', desc: '', args: []);
-  }
-
-  /// `Export file`
-  String get exportFile {
-    return Intl.message('Export file', name: 'exportFile', desc: '', args: []);
   }
 
   /// `The cache is corrupt. Do you want to clear it?`
@@ -1182,11 +1067,6 @@ class AppLocalizations {
   /// `Add rule`
   String get addRule {
     return Intl.message('Add rule', name: 'addRule', desc: '', args: []);
-  }
-
-  /// `Rule name`
-  String get ruleName {
-    return Intl.message('Rule name', name: 'ruleName', desc: '', args: []);
   }
 
   /// `Content`
@@ -1324,26 +1204,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Are you sure you want to delete the current {label}?`
-  String deleteTip(Object label) {
-    return Intl.message(
-      'Are you sure you want to delete the current $label?',
-      name: 'deleteTip',
-      desc: '',
-      args: [label],
-    );
-  }
-
-  /// `Are you sure you want to delete the selected {label}?`
-  String deleteMultipTip(Object label) {
-    return Intl.message(
-      'Are you sure you want to delete the selected $label?',
-      name: 'deleteMultipTip',
-      desc: '',
-      args: [label],
-    );
-  }
-
   /// `No {label} yet`
   String nullTip(Object label) {
     return Intl.message(
@@ -1469,34 +1329,9 @@ class AppLocalizations {
     );
   }
 
-  /// `Edit rule`
-  String get editRule {
-    return Intl.message('Edit rule', name: 'editRule', desc: '', args: []);
-  }
-
   /// `Added rules`
   String get addedRules {
     return Intl.message('Added rules', name: 'addedRules', desc: '', args: []);
-  }
-
-  /// `Control global added rules`
-  String get controlGlobalAddedRules {
-    return Intl.message(
-      'Control global added rules',
-      name: 'controlGlobalAddedRules',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Override script`
-  String get overrideScript {
-    return Intl.message(
-      'Override script',
-      name: 'overrideScript',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `External fetch`
@@ -1839,36 +1674,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Search apps`
-  String get appRoutingSearchHint {
-    return Intl.message(
-      'Search apps',
-      name: 'appRoutingSearchHint',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `{count} groups`
-  String profileGroupCount(Object count) {
-    return Intl.message(
-      '$count groups',
-      name: 'profileGroupCount',
-      desc: '',
-      args: [count],
-    );
-  }
-
-  /// `{count} nodes`
-  String profileNodeCount(Object count) {
-    return Intl.message(
-      '$count nodes',
-      name: 'profileNodeCount',
-      desc: '',
-      args: [count],
-    );
-  }
-
   /// `Switch core version`
   String get libSwitchTitle {
     return Intl.message(
@@ -1954,26 +1759,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Paste your key`
-  String get quickStartPasteKey {
-    return Intl.message(
-      'Paste your key',
-      name: 'quickStartPasteKey',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Paste the link, QR, or code your provider sent you`
-  String get quickStartPasteHint {
-    return Intl.message(
-      'Paste the link, QR, or code your provider sent you',
-      name: 'quickStartPasteHint',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `No servers found in what you pasted`
   String get quickStartNoServers {
     return Intl.message(
@@ -2044,86 +1829,11 @@ class AppLocalizations {
     );
   }
 
-  /// `Couldn't apply the change`
-  String get routingApplyFailed {
-    return Intl.message(
-      'Couldn\'t apply the change',
-      name: 'routingApplyFailed',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Can't delete: it's still in use. Remove the reference first.`
   String get routingDeleteInUse {
     return Intl.message(
       'Can\'t delete: it\'s still in use. Remove the reference first.',
       name: 'routingDeleteInUse',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Advanced`
-  String get routingAdvanced {
-    return Intl.message(
-      'Advanced',
-      name: 'routingAdvanced',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Add list`
-  String get routingAddList {
-    return Intl.message('Add list', name: 'routingAddList', desc: '', args: []);
-  }
-
-  /// `By link`
-  String get routingSourceLink {
-    return Intl.message(
-      'By link',
-      name: 'routingSourceLink',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Paste domains`
-  String get routingSourcePaste {
-    return Intl.message(
-      'Paste domains',
-      name: 'routingSourcePaste',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `By country`
-  String get routingSourceCountry {
-    return Intl.message(
-      'By country',
-      name: 'routingSourceCountry',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `List name`
-  String get routingListName {
-    return Intl.message(
-      'List name',
-      name: 'routingListName',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `One domain per line`
-  String get routingPasteHint {
-    return Intl.message(
-      'One domain per line',
-      name: 'routingPasteHint',
       desc: '',
       args: [],
     );
@@ -2146,26 +1856,6 @@ class AppLocalizations {
       name: 'routingSubscriptionAdded',
       desc: '',
       args: [],
-    );
-  }
-
-  /// `Proxies`
-  String get routingProxies {
-    return Intl.message('Proxies', name: 'routingProxies', desc: '', args: []);
-  }
-
-  /// `Groups`
-  String get routingGroups {
-    return Intl.message('Groups', name: 'routingGroups', desc: '', args: []);
-  }
-
-  /// `{count} servers`
-  String routingServerCount(Object count) {
-    return Intl.message(
-      '$count servers',
-      name: 'routingServerCount',
-      desc: '',
-      args: [count],
     );
   }
 
@@ -2204,36 +1894,6 @@ class AppLocalizations {
     return Intl.message(
       'Lazy testing',
       name: 'routingGroupLazy',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Domains`
-  String get routingBehaviorDomain {
-    return Intl.message(
-      'Domains',
-      name: 'routingBehaviorDomain',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `IP ranges`
-  String get routingBehaviorIpcidr {
-    return Intl.message(
-      'IP ranges',
-      name: 'routingBehaviorIpcidr',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Mixed rules`
-  String get routingBehaviorClassical {
-    return Intl.message(
-      'Mixed rules',
-      name: 'routingBehaviorClassical',
       desc: '',
       args: [],
     );
@@ -2316,16 +1976,6 @@ class AppLocalizations {
   /// `Expired`
   String get subExpired {
     return Intl.message('Expired', name: 'subExpired', desc: '', args: []);
-  }
-
-  /// `{value} left`
-  String subRemaining(Object value) {
-    return Intl.message(
-      '$value left',
-      name: 'subRemaining',
-      desc: '',
-      args: [value],
-    );
   }
 
   /// `Tab`
@@ -14022,16 +13672,6 @@ class AppLocalizations {
       name: 'edBBlockedVpnRules',
       desc: '',
       args: [group],
-    );
-  }
-
-  /// `the profile did not start with this change, and the file was updated meanwhile: the newer file stays`
-  String get edBApplyRefusedKeptNewer {
-    return Intl.message(
-      'the profile did not start with this change, and the file was updated meanwhile: the newer file stays',
-      name: 'edBApplyRefusedKeptNewer',
-      desc: '',
-      args: [],
     );
   }
 
