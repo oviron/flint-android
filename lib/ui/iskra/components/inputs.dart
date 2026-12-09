@@ -378,16 +378,20 @@ class _IskraSearchFieldState extends State<IskraSearchField> {
         children: [
           IskraIcon(IskraIcons.search, size: 20, color: t.text2),
           Expanded(
-            child: TextField(
-              controller: _controller,
-              focusNode: _focus,
-              autofocus: widget.autofocus,
-              onChanged: widget.onChanged,
-              onSubmitted: widget.onSubmitted,
-              textInputAction: TextInputAction.search,
-              style: style,
-              cursorColor: t.accent,
-              decoration: _bare(widget.hint, style.copyWith(color: t.text3)),
+            // Its own node: alone on a page it would be read as all of it.
+            child: Semantics(
+              container: true,
+              child: TextField(
+                controller: _controller,
+                focusNode: _focus,
+                autofocus: widget.autofocus,
+                onChanged: widget.onChanged,
+                onSubmitted: widget.onSubmitted,
+                textInputAction: TextInputAction.search,
+                style: style,
+                cursorColor: t.accent,
+                decoration: _bare(widget.hint, style.copyWith(color: t.text3)),
+              ),
             ),
           ),
           if (_controller.text.isNotEmpty)
