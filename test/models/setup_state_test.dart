@@ -57,4 +57,11 @@ void main() {
       expect(next.needSetup(next.copyWith()), isFalse);
     }
   });
+
+  test('switching the lists on demand needs a rebuild', () {
+    final last = stateWith(overrideDns: false, dns: defaultDns);
+    final next = last.copyWith(onDemandLists: true);
+    expect(next.needSetup(last), isTrue);
+    expect(next.needSetup(next.copyWith()), isFalse);
+  });
 }

@@ -26,6 +26,7 @@ Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`
 - **Recovery:** a tunnel restore that Android does not let start in the background now leaves a notification; tapping it connects again.
 - **Removed:** the `keep-alive-interval` setting the app wrote into every config: on Android the core turns TCP keep-alive off and never read it.
 - **Backups:** a backup with a damaged file inside is refused before anything is restored, instead of restoring part of it over the current profiles.
+- **Lists on demand (opt-in):** with the switch on the Rules for all profiles page, each plain GEOSITE and GEOIP rule added in Flint (rules for all profiles, a profile's added and override rules) gets a small list from the MetaCubeX catalogue in front of it, downloaded only through the profile's exit group and cached beside the other providers for offline use; GEOIP lists match without resolving names. The database rule stays behind the list, so a list that is empty never weakens it. The profile's own rules and conditions inside AND/OR/NOT/SUB-RULE are left as they are. After connecting, lists that did not load are asked for once more, and those still missing are named in a message.
 - **Toolchain:** built with Flutter 3.50 (Dart 3.14), Android Gradle Plugin 9.3 and Gradle 9.5; Dart and Android libraries updated to their current releases, among them riverpod 3.5, drift 2.35, dio 5.11, permission_handler 13 and re_editor 0.10.
 
 ## v0.2.8 - 2026-12-09

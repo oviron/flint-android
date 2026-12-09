@@ -602,6 +602,10 @@ abstract class ClashConfig with _$ClashConfig {
     @JsonKey(name: _dnsOverrideKeysJson)
     Set<String> dnsOverrideKeys,
     @Default(SnifferSettings()) SnifferSettings sniffer,
+    // The user's GEOSITE and GEOIP rules read small lists downloaded on
+    // demand (rule_lists.dart) before the geo databases. Opt-in. App-only:
+    // the config builder reads it, the core never sees the key.
+    @Default(false) @JsonKey(name: 'on-demand-lists') bool onDemandLists,
     @Default(defaultGeoXUrl)
     @JsonKey(name: 'geox-url', fromJson: GeoXUrl.safeFormJson)
     GeoXUrl geoXUrl,
