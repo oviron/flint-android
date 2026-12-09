@@ -13,6 +13,7 @@ LibraryRelease _rel({
   abis: abis,
   aarUrl: 'https://example/a.aar',
   ascUrl: 'https://example/a.aar.asc',
+  sigUrl: 'https://example/a.aar.sig',
   sha256: 'deadbeef',
 );
 

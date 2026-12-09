@@ -258,7 +258,7 @@ void main() {
     });
 
     test('materializes a from-zero seed onto a minimal envelope', () {
-      // The Part I envelope: inline proxies + a single exit group, no routing.
+      // A seed envelope: inline proxies + a single exit group, no routing.
       const envelope = '''
 proxies:
   - {name: node-a, type: ss, server: a.example, port: 443}
@@ -300,7 +300,7 @@ proxy-groups:
       expect(ProfileRulesDocument(out).proxyGroups.single.name, 'PROXY');
     });
 
-    test('a full-tunnel seed (Part I) round-trips as MATCH,<exit>', () {
+    test('a full-tunnel seed round-trips as MATCH,<exit>', () {
       const envelope = '''
 proxies:
   - {name: node-a, type: ss, server: a.example, port: 443}

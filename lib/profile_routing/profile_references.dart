@@ -2,17 +2,8 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/models/clash_config.dart';
 import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
+import 'package:flint/profile_routing/target_validation.dart';
 import 'package:yaml/yaml.dart';
-
-const _builtinPolicies = {
-  'DIRECT',
-  'REJECT',
-  'REJECT-DROP',
-  'PASS',
-  'PASS-RULE',
-  'GLOBAL',
-  'COMPATIBLE',
-};
 
 final _ruleSet = RegExp(r'RULE-SET\s*,\s*([^,()]+)');
 
@@ -121,7 +112,7 @@ List<String> missingReferences(Map<dynamic, dynamic> config) {
   final out = <String>[];
   void need(String name, Set<String> among, {bool builtin = false}) {
     if (name.isEmpty || out.contains(name)) return;
-    if (builtin && _builtinPolicies.contains(name)) return;
+    if (builtin && isBuiltinTarget(name)) return;
     if (!among.contains(name)) out.add(name);
   }
 

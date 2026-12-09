@@ -3,9 +3,8 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
-// Typed labels for enum-driven UI. These used to be dynamic
-// Intl.message('${e.name}...') lookups, which no static tool could tie back
-// to the arb keys — one over-eager cleanup away from rendering raw key names.
+// Typed labels for enum-driven UI: each enum value names its arb key, so the
+// unused-l10n check sees every one of them.
 
 extension ModeLabel on Mode {
   String get label => switch (this) {
