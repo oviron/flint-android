@@ -424,6 +424,19 @@ void main() {
     expect(tester.widget<IskraRow>(row).trailing, isNull);
   });
 
+  testWidgets('the core\'s own connection has no app route to open', (
+    tester,
+  ) async {
+    final own = tracker('a', process: 'mihomo');
+    await pumpDetail(
+      tester,
+      own.copyWith(metadata: own.metadata.copyWith(type: 'Inner')),
+    );
+    expect(find.text('mihomo'), findsOneWidget);
+    expect(find.text('Маршрут приложения'), findsNothing);
+    expect(source.openedApps, isEmpty);
+  });
+
   testWidgets('a known app names it under its route', (tester) async {
     await pumpDetail(tester, tracker('a', process: 'org.telegram.messenger'));
     expect(find.text('org.telegram.messenger'), findsNWidgets(2));
