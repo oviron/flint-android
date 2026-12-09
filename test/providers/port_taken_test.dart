@@ -51,6 +51,18 @@ void main() {
     expect(container.read(portTakenProvider), isNull);
   });
 
+  test('a late refusal leaves a newer pick to its own try', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final config = container.read(patchClashConfigProvider.notifier);
+    config.update((c) => c.copyWith(mixedPort: 7891));
+    // 7892 was picked while 7891 was still being tried.
+    config.update((c) => c.copyWith(mixedPort: 7892));
+    container.read(portTakenProvider.notifier).refuse(7891, listened: 7890);
+    expect(container.read(patchClashConfigProvider).mixedPort, 7892);
+    expect(container.read(portTakenProvider), isNull);
+  });
+
   group('a port «Только порт» may take', () {
     const wait = Duration(milliseconds: 20);
 

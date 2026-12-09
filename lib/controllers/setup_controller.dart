@@ -94,8 +94,9 @@ extension SetupControllerExt on AppController {
   }
 
   /// Whether «Только порт» may listen on its port now: true with the VPN,
-  /// which does not live by it. A port another program holds is reported.
-  Future<bool> _portIsFree() async {
+  /// which does not live by it. A port another program holds is reported,
+  /// unless the caller says it itself ([report]).
+  Future<bool> _portIsFree({bool report = true}) async {
     if (_ref.read(vpnSettingProvider).enable) {
       _ref.read(portTakenProvider.notifier).set(null);
       return true;
@@ -111,7 +112,9 @@ extension SetupControllerExt on AppController {
       lan: config.allowLan,
       owned: owned,
     );
-    _ref.read(portTakenProvider.notifier).set(free ? null : config.mixedPort);
+    if (report) {
+      _ref.read(portTakenProvider.notifier).set(free ? null : config.mixedPort);
+    }
     if (!free) {
       commonPrint.log(
         'port ${config.mixedPort} is taken by another program',
@@ -132,7 +135,7 @@ extension SetupControllerExt on AppController {
         if (_ref.read(isStartProvider) &&
             listened != null &&
             updateParams.mixedPort != listened &&
-            !await _portIsFree()) {
+            !await _portIsFree(report: false)) {
           _ref
               .read(portTakenProvider.notifier)
               .refuse(updateParams.mixedPort, listened: listened);

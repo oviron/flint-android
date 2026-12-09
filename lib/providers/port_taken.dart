@@ -20,7 +20,10 @@ class PortTaken extends Notifier<int?> {
   /// holds: the setting goes back to the port the core listens on
   /// ([listened]), so what is kept and shown is what runs, and [port] is
   /// reported.
+  ///
+  /// A newer pick made while [port] was being tried is left to its own try.
   void refuse(int port, {required int listened}) {
+    if (ref.read(patchClashConfigProvider).mixedPort != port) return;
     ref
         .read(patchClashConfigProvider.notifier)
         .update((c) => c.copyWith(mixedPort: listened));
