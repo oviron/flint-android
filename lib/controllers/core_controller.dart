@@ -21,10 +21,6 @@ extension CoreControllerExt on AppController {
     if (message.isNotEmpty) {
       _ref.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
       _ref.read(coreFailureProvider.notifier).report(coreFailureText(message));
-      final ctx = globalState.navigatorKey.currentContext;
-      if (ctx?.mounted == true) {
-        ctx!.showNotifier(coreFailureText(message));
-      }
       return;
     }
     _ref.read(coreStatusProvider.notifier).value = CoreStatus.connected;
@@ -57,6 +53,8 @@ extension CoreControllerExt on AppController {
     await coreController.shutdown(true);
     clearDelay();
     await _connectCore();
+    // Nothing to set up or start without it; Home says why.
+    if (_ref.read(coreStatusProvider) != CoreStatus.connected) return;
     await _initCore();
     if (start || _ref.read(isStartProvider)) {
       await updateStatus(true, isInit: true);

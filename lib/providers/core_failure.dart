@@ -1,15 +1,74 @@
+import 'dart:async';
+
 import 'package:flint/common/app_localizations.dart';
+import 'package:flint/plugins/service.dart';
+import 'package:flint/providers/tunnel_phase.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Why the core last failed to start or crashed; null while it runs or was
-/// never asked to. Home names the reason in its error card.
+/// never asked to, and while the service may still bring it back by itself:
+/// a failure a restore puts right is never shown. Home names the reason in
+/// its error card.
 class CoreFailure extends Notifier<String?> {
+  /// How long a failure waits for a restore to begin, or for one that has
+  /// just ended to clear it.
+  static const settleTime = Duration(seconds: 2);
+
+  String? _held;
+  Timer? _settling;
+
   @override
-  String? build() => null;
+  String? build() {
+    ref.onDispose(() => _settling?.cancel());
+    ref.listen(tunnelPhaseProvider, (_, phase) {
+      switch (phase) {
+        case TunnelPhase.restoring:
+          _settling?.cancel();
+          _held = state ?? _held;
+          state = null;
+        case TunnelPhase.consent:
+          // Over a restore, which goes on after it.
+          _settling?.cancel();
+        case TunnelPhase.none:
+          if (_held != null) _settle();
+      }
+    });
+    return null;
+  }
 
-  void report(String reason) => state = reason;
+  // A failed retry is told again, with the same reason too.
+  @override
+  bool updateShouldNotify(String? previous, String? next) =>
+      previous != next || next != null;
 
-  void clear() => state = null;
+  /// [restorable]: the tunnel was running, so the service restores it unless
+  /// it did so too often lately.
+  void report(String reason, {bool restorable = false}) {
+    final waiting =
+        ref.read(tunnelPhaseProvider) == TunnelPhase.restoring ||
+        (_settling?.isActive ?? false);
+    if (!waiting && !restorable) {
+      state = reason;
+      return;
+    }
+    _held = reason;
+    if (!waiting) _settle();
+  }
+
+  void clear() {
+    _settling?.cancel();
+    _held = null;
+    state = null;
+  }
+
+  void _settle() {
+    _settling?.cancel();
+    _settling = Timer(settleTime, () {
+      final reason = _held;
+      _held = null;
+      if (reason != null) state = reason;
+    });
+  }
 }
 
 final coreFailureProvider = NotifierProvider<CoreFailure, String?>(

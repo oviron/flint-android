@@ -148,10 +148,9 @@ class _RenderGapped extends RenderProxyBox {
 class _Facts {
   final HomeTunnel tunnel;
   final HomeCheck check;
-  final bool coreFailed;
   final HomeReason? reason;
 
-  const _Facts(this.tunnel, this.check, this.coreFailed, this.reason);
+  const _Facts(this.tunnel, this.check, this.reason);
 
   bool get checkFailed => tunnel == HomeTunnel.on && check == HomeCheck.failed;
 
@@ -166,7 +165,6 @@ class _Facts {
     return _Facts(
       tunnel,
       homeCheck(ref.watch(networkDetectionProvider)),
-      ref.watch(coreFailureProvider.select((f) => f != null)),
       homeReason(now: ref.watch(networkRulesNowProvider), isStart: isStart),
     );
   }
@@ -181,10 +179,6 @@ class _PowerAndStatus extends ConsumerWidget {
     final facts = _Facts.watch(ref);
     final ruleOff = facts.reason is HomeRuleOff;
     final (power, label) = switch (facts.tunnel) {
-      _ when facts.coreFailed && facts.tunnel == HomeTunnel.off => (
-        PowerState.blocked,
-        l10n.powerConnect,
-      ),
       HomeTunnel.off => (
         PowerState.off,
         ruleOff ? l10n.homeConnectManual : l10n.powerConnect,
@@ -201,10 +195,8 @@ class _PowerAndStatus extends ConsumerWidget {
         PowerButton(
           state: power,
           semanticLabel: label,
-          onPressed: power == PowerState.blocked
-              ? null
-              : () =>
-                    unawaited(ref.read(homeStartingProvider.notifier).toggle()),
+          onPressed: () =>
+              unawaited(ref.read(homeStartingProvider.notifier).toggle()),
         ),
         const SizedBox(height: IskraSpace.s3),
         _Status(facts: facts),
@@ -229,9 +221,7 @@ class _Status extends ConsumerWidget {
       case HomeTunnel.off:
         return StatusBlock(
           word: l10n.homeOff,
-          hint: facts.coreFailed
-              ? null
-              : facts.reason is HomeRuleOff
+          hint: facts.reason is HomeRuleOff
               ? l10n.homeTapManual
               : l10n.homeTapToConnect,
           footer: modeBadge,
@@ -440,7 +430,10 @@ class CoreFailedCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final reason = ref.watch(coreFailureProvider);
-    if (reason == null) return const SizedBox.shrink();
+    // The power button restarts the core too.
+    if (reason == null || ref.watch(homeStartingProvider)) {
+      return const SizedBox.shrink();
+    }
     final l10n = AppLocalizations.of(context);
     final downloaded = ref.watch(activeLibraryDirsProvider).value?[kLibMihomo];
     return EventCard(

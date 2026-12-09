@@ -20,9 +20,6 @@ enum PowerState {
 
   /// Accent fill with a glow.
   on,
-
-  /// Grey icon: the button cannot act now.
-  blocked,
 }
 
 /// The 176 px power button of Home; the state change animates.
@@ -92,7 +89,6 @@ class _PowerButtonState extends State<PowerButton>
       PowerState.off => t.text,
       PowerState.connecting => t.accentText,
       PowerState.on => t.onAccent,
-      PowerState.blocked => t.text2,
     };
     final halo = t.isDark
         ? const Color(0x8C2A2F38)

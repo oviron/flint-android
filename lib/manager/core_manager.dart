@@ -83,6 +83,12 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     );
     // Strict order: path first, then enable; else file sink opens without path.
     unawaited(_bootLogging());
+    ref.listenManual(coreFailureProvider, (_, reason) {
+      if (reason != null &&
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+        globalState.showNotifier(reason);
+      }
+    });
     ref.listenManual(coreStatusProvider, (prev, next) {
       if (next == CoreStatus.connected) {
         unawaited(_applyLogSettings());
@@ -185,12 +191,11 @@ class _CoreContainerState extends ConsumerState<CoreManager>
       return;
     }
     ref.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
-    final reason = coreFailureText(message);
-    ref.read(coreFailureProvider.notifier).report(reason);
-    if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
-      context.showNotifier(reason);
-    }
-    globalState.tunnelLostToCrash = ref.read(isStartProvider);
+    final wasRunning = ref.read(isStartProvider);
+    ref
+        .read(coreFailureProvider.notifier)
+        .report(coreFailureText(message), restorable: wasRunning);
+    globalState.tunnelLostToCrash = wasRunning;
     // At once, before the recovery start the service sends next: that start
     // must find the core gone and connect the restarted one, not ask the
     // dead one (and its binding must stay for the new process).

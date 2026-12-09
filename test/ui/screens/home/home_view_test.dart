@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flint/enum/enum.dart';
 import 'package:flint/library/providers.dart';
 import 'package:flint/models/models.dart';
@@ -9,6 +11,7 @@ import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/home/home_view.dart';
 import 'package:flint/ui/screens/home/onboarding_controller.dart';
 import 'package:flint/ui/screens/home/onboarding_view.dart';
+import 'package:flint/ui/screens/home/tunnel_control.dart';
 import 'package:flint/update/model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -41,6 +44,28 @@ class _FixedOnboarding extends Onboarding {
 
   @override
   OnboardingState build() => fixed;
+}
+
+/// Each start waits for its [answer].
+class _HeldControl implements TunnelControl {
+  int starts = 0;
+  var answer = Completer<bool>();
+
+  @override
+  bool get isStart => false;
+
+  @override
+  bool get vpnEnabled => true;
+
+  @override
+  Future<bool> start() {
+    starts++;
+    answer = Completer();
+    return answer.future;
+  }
+
+  @override
+  Future<void> stop() async {}
 }
 
 PowerButton _power(WidgetTester tester) =>
@@ -181,11 +206,68 @@ void main() {
     expect(text('Сейчас ядро v0.3.14-compat.2 (скачанное).'), findsOneWidget);
     expect(find.text('Перезапустить'), findsOneWidget);
     expect(find.text('Вернуть встроенное'), findsOneWidget);
-    expect(_power(tester).state, PowerState.blocked);
-    expect(_power(tester).onPressed, isNull);
+    expect(_power(tester).state, PowerState.off);
+    expect(find.text('Нажмите, чтобы подключиться'), findsOneWidget);
     // Picking a server changes nothing while the core is down.
     expect(find.byType(ServerCard), findsNothing);
     expect(text('Mobile.yaml'), findsOneWidget);
+  });
+
+  testWidgets('core error: the power button starts it all again', (
+    tester,
+  ) async {
+    final control = _HeldControl();
+    final container = await pumpHome(
+      tester,
+      const HomeView(),
+      overrides: [
+        ...homeOverrides(),
+        tunnelControlProvider.overrideWithValue(control),
+      ],
+    );
+    container.read(coreFailureProvider.notifier).report('gone');
+    await tester.pump();
+    for (var i = 1; i <= 2; i++) {
+      await tester.tap(find.byType(PowerButton));
+      await tester.pump();
+      expect(control.starts, i);
+      expect(find.text('Подключаемся…'), findsOneWidget);
+      expect(find.text('Ядро не запустилось'), findsNothing);
+      // It fails again: the reason is back, and the button still works.
+      control.answer.complete(false);
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Ядро не запустилось'), findsOneWidget);
+      expect(_power(tester).onPressed, isNotNull);
+    }
+  });
+
+  testWidgets('a restore shows no core error; one that gave up does', (
+    tester,
+  ) async {
+    final container = await pumpHome(
+      tester,
+      const HomeView(),
+      overrides: homeOverrides(),
+    );
+    container
+        .read(coreFailureProvider.notifier)
+        .report('gone', restorable: true);
+    await tester.pump();
+    expect(find.text('Ядро не запустилось'), findsNothing);
+    final phase = container.read(tunnelPhaseProvider.notifier);
+    phase.set(TunnelPhase.restoring);
+    await tester.pump(const Duration(seconds: 20));
+    expect(find.text('Восстанавливаем…'), findsOneWidget);
+    expect(find.text('Ядро не запустилось'), findsNothing);
+    expect(find.text('Перезапустить'), findsNothing);
+    phase.set(TunnelPhase.none);
+    await tester.pump(CoreFailure.settleTime);
+    await tester.pump();
+    expect(find.text('Восстанавливаем…'), findsNothing);
+    expect(find.text('Ядро не запустилось'), findsOneWidget);
+    expect(find.text('Перезапустить'), findsOneWidget);
+    expect(_power(tester).onPressed, isNotNull);
   });
 
   for (final (phase, word) in [
