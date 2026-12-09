@@ -579,19 +579,14 @@ class AppLocalizations {
     );
   }
 
-  /// `Starting VPN...`
+  /// `Starting VPN…`
   String get startVpn {
-    return Intl.message(
-      'Starting VPN...',
-      name: 'startVpn',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Starting VPN…', name: 'startVpn', desc: '', args: []);
   }
 
-  /// `Stopping VPN...`
+  /// `Stopping VPN…`
   String get stopVpn {
-    return Intl.message('Stopping VPN...', name: 'stopVpn', desc: '', args: []);
+    return Intl.message('Stopping VPN…', name: 'stopVpn', desc: '', args: []);
   }
 
   /// `The current proxy group cannot be selected.`

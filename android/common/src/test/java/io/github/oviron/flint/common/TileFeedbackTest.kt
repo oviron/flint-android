@@ -19,6 +19,19 @@ class TileFeedbackTest {
     }
 
     @Test
+    fun `a restore of a tunnel that died starts without a toast`() {
+        for (fromTile in listOf(false, true)) {
+            for (collapse in listOf(false, true)) {
+                assertEquals(false, shouldShowStartToast(fromTile, collapse, restoring = true))
+                assertEquals(
+                    shouldShowTileActionToast(fromTile, collapse),
+                    shouldShowStartToast(fromTile, collapse, restoring = false),
+                )
+            }
+        }
+    }
+
+    @Test
     fun `subtitle shows the profile name only while running`() {
         assertEquals("Work", tileSubtitle("Work", isRunning = true))
         assertNull(tileSubtitle("Work", isRunning = false))

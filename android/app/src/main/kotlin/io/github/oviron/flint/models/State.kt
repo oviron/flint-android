@@ -4,8 +4,8 @@ import io.github.oviron.flint.service.models.VpnOptions
 import com.google.gson.annotations.SerializedName
 
 data class SharedState(
-    val startTip: String = "Starting VPN...",
-    val stopTip: String = "Stopping VPN...",
+    val startTip: String = "Starting VPN…",
+    val stopTip: String = "Stopping VPN…",
     val currentProfileName: String = "Flint",
     val stopText: String = "Stop",
     val quickTileCollapsePanel: Boolean = true,

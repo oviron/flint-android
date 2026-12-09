@@ -6,5 +6,10 @@ package io.github.oviron.flint.common
 fun shouldShowTileActionToast(fromTile: Boolean, collapsePanel: Boolean): Boolean =
     !fromTile || collapsePanel
 
+// A restore of a tunnel that died is silent: Home says «Восстанавливаем…», and
+// a start toast would announce what no one asked for.
+fun shouldShowStartToast(fromTile: Boolean, collapsePanel: Boolean, restoring: Boolean): Boolean =
+    !restoring && shouldShowTileActionToast(fromTile, collapsePanel)
+
 fun tileSubtitle(profileName: String, isRunning: Boolean): String? =
     profileName.takeIf { isRunning && it.isNotBlank() }

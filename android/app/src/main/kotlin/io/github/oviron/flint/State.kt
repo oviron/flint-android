@@ -16,6 +16,7 @@ import io.github.oviron.flint.common.LifecycleSequencer
 import io.github.oviron.flint.common.RecoveryBudget
 import io.github.oviron.flint.common.TunnelPhase
 import io.github.oviron.flint.common.TunnelPhaseTracker
+import io.github.oviron.flint.common.shouldShowStartToast
 import io.github.oviron.flint.common.shouldShowTileActionToast
 import io.github.oviron.flint.models.SharedState
 import io.github.oviron.flint.plugins.AppPlugin
@@ -196,7 +197,7 @@ object State {
             delay(RESTORE_PHASE_MS)
             tunnelPhase.restoreTimedOut(restore)
         }
-        handleStartServiceAction()
+        handleStartServiceAction(restoring = true)
     }
 
     // A START left behind by a service that died unseen would reject every later start.
@@ -209,7 +210,8 @@ object State {
 
     // With Flutter attached, Dart queues the request and checks the state when it runs;
     // checking here would drop a start that follows a stop Dart has not run yet.
-    suspend fun handleStartServiceAction(fromTile: Boolean = false) {
+    // [restoring]: a recovery start, which shows no toast.
+    suspend fun handleStartServiceAction(fromTile: Boolean = false, restoring: Boolean = false) {
         if (flutterEngine != null) {
             // Dart sets up the start itself; a staged headless start must not linger for a later one.
             pendingSelectedMap = null
@@ -222,7 +224,7 @@ object State {
             if (runStateFlow.value != RunState.STOP) {
                 return
             }
-            startServiceWithPref(fromTile)
+            startServiceWithPref(fromTile, restoring)
         }
     }
 
@@ -262,7 +264,7 @@ object State {
         startService(ticket)
     }
 
-    private fun startServiceWithPref(fromTile: Boolean) {
+    private fun startServiceWithPref(fromTile: Boolean, restoring: Boolean) {
         val ticket = lifecycle.startTicket()
         lifecycle.launch {
             runLock.withLock {
@@ -272,7 +274,7 @@ object State {
                 val saved = GlobalState.application.sharedState
                 sharedState = pendingProfileName?.let { saved.copy(currentProfileName = it) } ?: saved
                 pendingProfileName = null
-                setupAndStart(fromTile, ticket)
+                setupAndStart(fromTile, ticket, restoring)
             }
         }
     }
@@ -288,10 +290,10 @@ object State {
         )
     }
 
-    private suspend fun setupAndStart(fromTile: Boolean, ticket: Long) {
+    private suspend fun setupAndStart(fromTile: Boolean, ticket: Long, restoring: Boolean) {
         Service.bind()
         syncState()
-        if (shouldShowTileActionToast(fromTile, sharedState.quickTileCollapsePanel)) {
+        if (shouldShowStartToast(fromTile, sharedState.quickTileCollapsePanel, restoring)) {
             GlobalState.application.showToast(sharedState.startTip)
         }
         val initParams = mutableMapOf<String, Any>()
