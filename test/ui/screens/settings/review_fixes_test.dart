@@ -290,7 +290,7 @@ void main() {
         const WorkModeView(),
         overrides: {
           appliedPortAuthProvider: appliedPortAuthProvider.overrideWithBuild(
-            (_, _) => ['fl-clash:abc'],
+            (_, _) => ['flint:abc', 'fl-clash:abc'],
           ),
         },
       );

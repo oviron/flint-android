@@ -2,7 +2,11 @@ import 'dart:math';
 
 import 'preferences.dart';
 
-const inboundAuthUser = 'fl-clash';
+const inboundAuthUser = 'flint';
+
+// The login before it was named after the app. It still works, with the same
+// password: other programs may have it saved.
+const legacyInboundAuthUser = 'fl-clash';
 const _kInboundAuthAlphabet =
     'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz0123456789';
 const _kInboundAuthLength = 24;
@@ -26,6 +30,18 @@ Future<String> _ensureInboundPassword() async {
   return pwd;
 }
 
+// The logins of [auth] to show: the old name of Flint's own one is left out
+// where the new one is there.
+List<String> shownInboundAuth(List<String> auth) {
+  const legacy = '$legacyInboundAuthUser:';
+  return [
+    for (final entry in auth)
+      if (!entry.startsWith(legacy) ||
+          !auth.contains('$inboundAuthUser:${entry.substring(legacy.length)}'))
+        entry,
+  ];
+}
+
 // Closes a side-channel: an unauthenticated local inbound is reachable from
 // any app on the device and would leak the exit IP. Skipped in system-proxy
 // mode, where the port must serve every app (loopback stays the boundary).
@@ -44,5 +60,8 @@ Future<void> ensureInboundAuth(
   if (existing is Iterable && existing.isNotEmpty) return;
 
   final pwd = await _ensureInboundPassword();
-  config['authentication'] = ['$inboundAuthUser:$pwd'];
+  config['authentication'] = [
+    '$inboundAuthUser:$pwd',
+    '$legacyInboundAuthUser:$pwd',
+  ];
 }
