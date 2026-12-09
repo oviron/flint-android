@@ -391,6 +391,15 @@ void main() {
       expect(find.text('Add a rule'), findsOneWidget);
     });
 
+    testWidgets('a rule is added in the same sheet as a profile override', (
+      tester,
+    ) async {
+      await pumpSettings(tester, const GlobalRulesView());
+      await tester.tap(find.text('Add a rule'));
+      await tester.pumpAndSettle();
+      expect(find.text('New rule'), findsOneWidget);
+    });
+
     testWidgets('undo brings a rule back before anything is deleted', (
       tester,
     ) async {

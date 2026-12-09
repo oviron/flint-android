@@ -2,9 +2,8 @@ import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/cold_config.dart';
 import 'package:flint/providers/database.dart';
-import 'package:flint/state.dart';
 import 'package:flint/ui/iskra/iskra.dart';
-import 'package:flint/views/profiles/overwrite_rule.dart';
+import 'package:flint/ui/screens/editor/b/override_rule_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -72,25 +71,21 @@ class _GlobalRulesViewState extends ConsumerState<GlobalRulesView> {
   /// Picked for deleting together; null outside «Выбрать».
   Set<int>? _picked;
 
+  // The same rule sheet as a profile's override; «Через VPN» goes to each
+  // profile's own exit group.
   Future<void> _edit([Rule? rule]) async {
     final l = AppLocalizations.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
-    final res = await globalState.showCommonDialog<Rule>(
-      child: AddOrEditRuleDialog(rule: rule),
+    await showOverrideRuleSheet(
+      context,
+      rule: rule,
+      hasGroups: true,
+      onSave: (res) async {
+        if (!ruleValueValid(res.value)) return l.setRuleContentInvalid;
+        putGlobalRule(container, res);
+        return null;
+      },
     );
-    if (res == null) return;
-    if (!ruleValueValid(res.value)) {
-      if (mounted) {
-        showIskraToast(
-          context,
-          l.setRuleContentInvalid,
-          icon: IskraIcons.error,
-          tone: IskraTone.danger,
-        );
-      }
-      return;
-    }
-    putGlobalRule(container, res);
   }
 
   void _delete(Set<int> ids) {
