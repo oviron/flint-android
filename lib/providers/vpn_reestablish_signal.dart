@@ -29,10 +29,13 @@ class TunnelRecreate extends Notifier<int> {
 
   /// The networks under the VPN are now [id] (their identity, not their
   /// kind): another one is a new connection; the VPN's own coming and going,
-  /// as when the tunnel is set up again, leaves it as it is.
-  void underlying(String id) {
-    if (_underlying != null && _underlying != id) newConnection();
+  /// as when the tunnel is set up again, leaves it as it is. True for
+  /// another one.
+  bool underlying(String id) {
+    final moved = _underlying != null && _underlying != id;
+    if (moved) newConnection();
     _underlying = id;
+    return moved;
   }
 
   /// Asks for it; false when this connection had its one already.

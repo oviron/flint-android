@@ -57,8 +57,12 @@ class ApplicationState extends ConsumerState<Application> {
     super.initState();
     // Another network under the VPN: a tunnel that passes nothing may be set
     // up again once more.
-    app?.onUnderlyingNetwork = (id) =>
-        ref.read(tunnelRecreateProvider.notifier).underlying(id);
+    // The VPN's list of kinds may stay the same: the check looks again too.
+    app?.listenUnderlyingNetwork((id) {
+      if (ref.read(tunnelRecreateProvider.notifier).underlying(id)) {
+        appController.addCheckIp();
+      }
+    });
     WidgetsBinding.instance.addPostFrameCallback((timeStamp) async {
       try {
         await appController.attach(ref);

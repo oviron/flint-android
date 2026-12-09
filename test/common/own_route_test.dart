@@ -467,13 +467,15 @@ void main() {
     final container = ProviderContainer();
     addTearDown(container.dispose);
     final recreate = container.read(tunnelRecreateProvider.notifier);
-    recreate.underlying('100');
+    // The first one heard is where it starts, no change.
+    expect(recreate.underlying('100'), isFalse);
     expect(recreate.ask(), isTrue);
     // Setting the tunnel up again: the networks under it stay as they are.
-    recreate.underlying('100');
+    expect(recreate.underlying('100'), isFalse);
     expect(recreate.ask(), isFalse);
-    // Wi-Fi to another Wi-Fi: the same kind, another network.
-    recreate.underlying('101');
+    // Wi-Fi to another Wi-Fi: the same kind, another network, which the
+    // check looks at again.
+    expect(recreate.underlying('101'), isTrue);
     expect(recreate.ask(), isTrue);
     expect(recreate.ask(), isFalse);
   });

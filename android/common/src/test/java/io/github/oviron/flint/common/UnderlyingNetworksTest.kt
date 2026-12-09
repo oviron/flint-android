@@ -16,6 +16,14 @@ class UnderlyingNetworksTest {
     }
 
     @Test
+    fun `the identity now is there for one who asks late`() {
+        val networks = UnderlyingNetworks()
+        assertEquals("", networks.current())
+        networks.available(100)
+        assertEquals("100", networks.current())
+    }
+
+    @Test
     fun `a network told twice or lost unknown changes nothing`() {
         val networks = UnderlyingNetworks()
         networks.available(7)

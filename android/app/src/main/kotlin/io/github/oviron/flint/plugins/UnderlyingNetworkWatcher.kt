@@ -31,6 +31,9 @@ class UnderlyingNetworkWatcher(context: Context, private val onChange: (String) 
         }
     }
 
+    // The identity now: what was told before anyone listened.
+    fun current(): String = networks.current()
+
     fun start() {
         runCatching { connectivity?.registerNetworkCallback(request, callback) }
             .onFailure { GlobalState.log("Underlying network watch failed: $it") }

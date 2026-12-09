@@ -52,6 +52,7 @@ import java.util.zip.ZipFile
 private object AppMethod {
     const val EXIT = "exit"
     const val UNDERLYING_NETWORK = "underlyingNetwork"
+    const val GET_UNDERLYING_NETWORK = "getUnderlyingNetwork"
     const val MOVE_TASK_TO_BACK = "moveTaskToBack"
     const val UPDATE_EXCLUDE_FROM_RECENTS = "updateExcludeFromRecents"
     const val INIT_SHORTCUTS = "initShortcuts"
@@ -242,6 +243,10 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
 
     override fun onMethodCall(call: MethodCall, result: Result) {
         when (call.method) {
+            AppMethod.GET_UNDERLYING_NETWORK -> {
+                result.success(underlyingNetworks?.current() ?: "")
+            }
+
             AppMethod.MOVE_TASK_TO_BACK -> {
                 activityRef?.get()?.moveTaskToBack(true)
                 result.success(true)

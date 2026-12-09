@@ -13,5 +13,9 @@ class UnderlyingNetworks {
     @Synchronized
     fun lost(handle: Long): String? = if (handles.remove(handle)) id() else null
 
+    // The identity now, for one who starts listening late.
+    @Synchronized
+    fun current(): String = id()
+
     private fun id(): String = handles.joinToString(",")
 }

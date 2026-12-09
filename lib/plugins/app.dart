@@ -12,8 +12,24 @@ class App {
   late MethodChannel methodChannel;
   Function()? onExit;
 
-  /// Hears the identity of the networks under the VPN when it changes.
-  void Function(String id)? onUnderlyingNetwork;
+  void Function(String id)? _onUnderlyingNetwork;
+  var _heardUnderlying = false;
+
+  /// Hears the identity of the networks under the VPN: the one now, which
+  /// was told before anyone listened, then each change.
+  void listenUnderlyingNetwork(void Function(String id) heard) {
+    _onUnderlyingNetwork = heard;
+    _heardUnderlying = false;
+    unawaited(
+      methodChannel
+          .invokeMethod<String>(AppMethod.getUnderlyingNetwork)
+          .then((id) {
+            // A change told meanwhile is newer than this answer.
+            if (!_heardUnderlying && id != null) heard(id);
+          })
+          .catchError((Object _) {}),
+    );
+  }
 
   App._internal() {
     methodChannel = const MethodChannel('$packageName/app');
@@ -24,7 +40,8 @@ class App {
             await onExit!();
           }
         case AppMethod.underlyingNetwork:
-          onUnderlyingNetwork?.call(call.arguments as String? ?? '');
+          _heardUnderlying = true;
+          _onUnderlyingNetwork?.call(call.arguments as String? ?? '');
         default:
           throw MissingPluginException();
       }
