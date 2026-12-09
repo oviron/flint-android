@@ -740,6 +740,40 @@ void main() {
       });
     }
 
+    for (final (error, value) in const [
+      (OnboardingError.check, 'нет ответа'),
+      (OnboardingError.around, 'мимо VPN'),
+      (OnboardingError.tunnel, 'не пропускает трафик'),
+    ]) {
+      testWidgets('the internet step says what the card says: $value', (
+        tester,
+      ) async {
+        await pumpHome(
+          tester,
+          const HomeView(),
+          overrides: [
+            ...homeOverrides(profiles: const []),
+            onboardingProvider.overrideWith(
+              () => _FixedOnboarding(
+                OnboardingState(
+                  active: true,
+                  error: error,
+                  steps: const {
+                    OnboardingStep.link: OnboardingStepState.ok,
+                    OnboardingStep.permission: OnboardingStepState.ok,
+                    OnboardingStep.tunnel: OnboardingStepState.ok,
+                    OnboardingStep.internet: OnboardingStepState.failed,
+                  },
+                ),
+              ),
+            ),
+          ],
+        );
+        await tester.scrollUntilVisible(find.text(value), 100);
+        expect(find.text(value), findsOneWidget);
+      });
+    }
+
     for (final (error, title, value) in const [
       (OnboardingError.link, 'Ссылка', 'не распознана'),
       (OnboardingError.network, 'Подписка', 'не загрузилась'),

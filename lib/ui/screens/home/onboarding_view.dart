@@ -458,8 +458,13 @@ class OnboardingSteps extends StatelessWidget {
           l10n.homeStepNotGranted,
         (OnboardingStep.tunnel, OnboardingStepState.ok) =>
           state.portOnly ? l10n.homeStepPortOnly : l10n.homeStepTunnelUp,
+        // As the card above says it.
         (OnboardingStep.internet, OnboardingStepState.failed) =>
-          l10n.homeStepNoAnswer,
+          switch (state.error) {
+            OnboardingError.around => l10n.homeStepAround,
+            OnboardingError.tunnel => l10n.homeStepTunnelBroken,
+            _ => l10n.homeStepNoAnswer,
+          },
         _ => null,
       };
     }

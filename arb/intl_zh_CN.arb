@@ -849,6 +849,8 @@
   "homeStepTunnelUp": "已开启",
   "homeStepInternet": "通过 VPN 上网",
   "homeStepNoAnswer": "无响应",
+  "homeStepAround": "未经过 VPN",
+  "homeStepTunnelBroken": "不传输流量",
   "homeErrLinkTitle": "无法识别链接",
   "homeErrPermTitle": "Android 未允许开启 VPN",
   "homeErrPermText": "配置已保存。请允许 Flint 创建 VPN 连接。",

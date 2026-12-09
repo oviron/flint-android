@@ -1809,6 +1809,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Turned off by a network rule: ",
     ),
     "homeServer": MessageLookupByLibrary.simpleMessage("Server"),
+    "homeStepAround": MessageLookupByLibrary.simpleMessage("around the VPN"),
     "homeStepDone": MessageLookupByLibrary.simpleMessage("done"),
     "homeStepFailed": MessageLookupByLibrary.simpleMessage("failed"),
     "homeStepGranted": MessageLookupByLibrary.simpleMessage("granted"),
@@ -1841,6 +1842,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Subscription",
     ),
     "homeStepTunnel": MessageLookupByLibrary.simpleMessage("Tunnel"),
+    "homeStepTunnelBroken": MessageLookupByLibrary.simpleMessage(
+      "passes no traffic",
+    ),
     "homeStepTunnelUp": MessageLookupByLibrary.simpleMessage("up"),
     "homeStepWaiting": MessageLookupByLibrary.simpleMessage("waiting"),
     "homeStopPort": MessageLookupByLibrary.simpleMessage("Stop the proxy port"),

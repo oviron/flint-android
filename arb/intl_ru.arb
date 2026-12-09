@@ -849,6 +849,8 @@
   "homeStepTunnelUp": "поднят",
   "homeStepInternet": "Интернет через VPN",
   "homeStepNoAnswer": "нет ответа",
+  "homeStepAround": "мимо VPN",
+  "homeStepTunnelBroken": "не пропускает трафик",
   "homeErrLinkTitle": "Ссылка не распознана",
   "homeErrPermTitle": "Android не дал включить VPN",
   "homeErrPermText": "Профиль сохранён. Разрешите Flint создать VPN-подключение.",

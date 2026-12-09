@@ -849,6 +849,8 @@
   "homeStepTunnelUp": "稼働中",
   "homeStepInternet": "VPN経由のインターネット",
   "homeStepNoAnswer": "応答なし",
+  "homeStepAround": "VPN 経由ではない",
+  "homeStepTunnelBroken": "通信を通していない",
   "homeErrLinkTitle": "リンクを認識できません",
   "homeErrPermTitle": "AndroidがVPNを許可しませんでした",
   "homeErrPermText": "プロファイルは保存済みです。FlintにVPN接続の作成を許可してください。",

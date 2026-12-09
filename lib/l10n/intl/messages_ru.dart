@@ -1864,6 +1864,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Выключен правилом по сети: ",
     ),
     "homeServer": MessageLookupByLibrary.simpleMessage("Сервер"),
+    "homeStepAround": MessageLookupByLibrary.simpleMessage("мимо VPN"),
     "homeStepDone": MessageLookupByLibrary.simpleMessage("готово"),
     "homeStepFailed": MessageLookupByLibrary.simpleMessage("ошибка"),
     "homeStepGranted": MessageLookupByLibrary.simpleMessage("выдано"),
@@ -1894,6 +1895,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Подписка",
     ),
     "homeStepTunnel": MessageLookupByLibrary.simpleMessage("Туннель"),
+    "homeStepTunnelBroken": MessageLookupByLibrary.simpleMessage(
+      "не пропускает трафик",
+    ),
     "homeStepTunnelUp": MessageLookupByLibrary.simpleMessage("поднят"),
     "homeStepWaiting": MessageLookupByLibrary.simpleMessage("ожидает"),
     "homeStopPort": MessageLookupByLibrary.simpleMessage(

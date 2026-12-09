@@ -5187,6 +5187,26 @@ class AppLocalizations {
     );
   }
 
+  /// `around the VPN`
+  String get homeStepAround {
+    return Intl.message(
+      'around the VPN',
+      name: 'homeStepAround',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `passes no traffic`
+  String get homeStepTunnelBroken {
+    return Intl.message(
+      'passes no traffic',
+      name: 'homeStepTunnelBroken',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `The link isn't recognised`
   String get homeErrLinkTitle {
     return Intl.message(
