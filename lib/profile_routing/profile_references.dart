@@ -1,6 +1,7 @@
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/clash_config.dart';
 import 'package:flint/profile_routing/model_edits.dart';
+import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:yaml/yaml.dart';
 
 const _builtinPolicies = {
@@ -67,7 +68,7 @@ Map<String, Set<String>> settingRuleSets(Map<dynamic, dynamic> config) {
 /// Why a rule line would not load in the core, or null: a rule needs its
 /// target (and a payload, except MATCH), read as the core reads it.
 String? ruleFormatError(String line) {
-  final items = [for (final f in line.split(',')) f.trim()];
+  final items = splitRuleLine(line).fields;
   final type = items.first.toUpperCase();
   if (type == 'MATCH') {
     return items.length > 1 && items[1].isNotEmpty ? null : line;

@@ -1,5 +1,6 @@
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -86,4 +87,19 @@ void main() {
     expect(r.ruleProvider, 'private');
     expect(r.ruleTarget, 'DIRECT');
   });
+
+  // One reading of a rule line: the override dialog's ParsedRule and the
+  // editor's codec agree on the target of every line.
+  for (final line in [
+    'DOMAIN-SUFFIX, example.com , Work',
+    'domain-regex,^a{1,2}\$,REJECT',
+    'IP-CIDR,10.0.0.0/8,DIRECT,no-resolve',
+    'AND,((DOMAIN,a.example),(NETWORK,UDP)),REJECT',
+    'MATCH, VPN',
+  ]) {
+    test('«\$line» has one target for both readers', () {
+      final codec = policyTargetOf(parseRoutingRules([line]).single);
+      expect(ParsedRule.parseString(line).ruleTarget, codec);
+    });
+  }
 }

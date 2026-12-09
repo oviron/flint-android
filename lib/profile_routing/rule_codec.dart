@@ -275,9 +275,12 @@ const _regexActions = {
   RuleAction.PROCESS_PATH_REGEX,
 };
 
-RoutingRule _parse(String line) {
+/// A rule line split as the core splits it: its fields without the spaces
+/// around them (commas inside brackets stay in their field), and the
+/// trailing `src` / `no-resolve` options taken off. The one reading of a
+/// rule line every parser here builds on.
+({List<String> fields, bool src, bool noResolve}) splitRuleLine(String line) {
   final fields = _splitTopLevel(line);
-
   var end = fields.length;
   var src = false;
   var noResolve = false;
@@ -286,7 +289,14 @@ RoutingRule _parse(String line) {
     if (fields[end - 1] == 'no-resolve') noResolve = true;
     end--;
   }
-  final core = fields.sublist(0, end);
+  return (fields: fields.sublist(0, end), src: src, noResolve: noResolve);
+}
+
+/// The rule type a line's first field names, in any letter case, or null.
+RuleAction? ruleActionOf(String value) => _actionOf(value);
+
+RoutingRule _parse(String line) {
+  final (fields: core, :src, :noResolve) = splitRuleLine(line);
 
   final action = core.isEmpty ? null : _actionOf(core.first);
   final plain = !_spaced.hasMatch(line) && core.firstOrNull == action?.value;

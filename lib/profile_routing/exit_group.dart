@@ -1,3 +1,6 @@
+import 'package:flint/enum/enum.dart';
+import 'package:flint/profile_routing/rule_codec.dart';
+
 /// A proxy group as far as choosing the exit goes.
 typedef ExitCandidate = ({String name, String type, bool hidden});
 
@@ -26,6 +29,8 @@ String? exitGroupOf({
 
 /// The target of a `MATCH,<target>` rule line, or null for any other line.
 String? matchTargetOf(String line) {
-  final parts = [for (final p in line.split(',')) p.trim()];
-  return parts.length >= 2 && parts.first == 'MATCH' ? parts[1] : null;
+  final parts = splitRuleLine(line).fields;
+  return parts.length >= 2 && ruleActionOf(parts.first) == RuleAction.MATCH
+      ? parts[1]
+      : null;
 }
