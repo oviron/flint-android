@@ -12,6 +12,7 @@ import 'package:flint/plugins/transfer.dart';
 import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/state.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -27,7 +28,14 @@ class BatteryExemption extends Notifier<bool?> {
   @override
   bool? build() {
     // The permission plugin is Android only; tests run on the host.
-    if (system.isAndroid) unawaited(refresh());
+    if (!system.isAndroid) return null;
+    // Read again on every return to the app: the exemption is also granted
+    // from onboarding's own request and changed in the system settings.
+    final lifecycle = AppLifecycleListener(
+      onResume: () => unawaited(refresh()),
+    );
+    ref.onDispose(lifecycle.dispose);
+    unawaited(refresh());
     return null;
   }
 
