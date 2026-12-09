@@ -1049,6 +1049,36 @@ class AppLocalizations {
     return Intl.message('none', name: 'none', desc: '', args: []);
   }
 
+  /// `Previous match`
+  String get codeFindPrevious {
+    return Intl.message(
+      'Previous match',
+      name: 'codeFindPrevious',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Next match`
+  String get codeFindNext {
+    return Intl.message('Next match', name: 'codeFindNext', desc: '', args: []);
+  }
+
+  /// `Match case`
+  String get codeFindCase {
+    return Intl.message('Match case', name: 'codeFindCase', desc: '', args: []);
+  }
+
+  /// `Regular expression`
+  String get codeFindRegex {
+    return Intl.message(
+      'Regular expression',
+      name: 'codeFindRegex',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `{count} items have been selected`
   String selectedCountTitle(Object count) {
     return Intl.message(

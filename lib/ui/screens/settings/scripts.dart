@@ -7,7 +7,6 @@ import 'package:flint/state.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
-import 'package:flint/pages/editor.dart';
 import 'package:flint/providers/cold_config.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/providers/script_rollbacks.dart';
@@ -16,6 +15,7 @@ import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'script_editor.dart';
 import 'widgets.dart';
 
 /// Why a script name cannot be used; null when it can.
@@ -358,16 +358,13 @@ class _ScriptsSettingsViewState extends ConsumerState<ScriptsSettingsView> {
     unawaited(
       BaseNavigator.push<void>(
         context,
-        EditorPage(
-          titleEditable: true,
+        ScriptEditorScreen(
           title: script?.label ?? '',
           content: raw,
-          supportRemoteDownload: true,
-          languages: const [Language.javaScript],
           onRemoteDownload: (url) => _editingUrl = url,
           onLocalImport: () => _editingUrl = '',
-          onSave: (_, title, content) => _save(title, content, script),
-          onPop: (_, title, content) async {
+          onSave: (title, content) => _save(title, content, script),
+          onLeave: (title, content) async {
             // A rename alone is a change too.
             if (content == raw && title == (script?.label ?? '')) return true;
             final choice = await showSaveChangesDialog(context);

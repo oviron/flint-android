@@ -590,6 +590,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "cancel": MessageLookupByLibrary.simpleMessage("キャンセル"),
     "checkForUpdates": MessageLookupByLibrary.simpleMessage("アップデートを確認"),
     "checkingForUpdates": MessageLookupByLibrary.simpleMessage("アップデートを確認中…"),
+    "codeFindCase": MessageLookupByLibrary.simpleMessage("大文字と小文字を区別"),
+    "codeFindNext": MessageLookupByLibrary.simpleMessage("次の一致"),
+    "codeFindPrevious": MessageLookupByLibrary.simpleMessage("前の一致"),
+    "codeFindRegex": MessageLookupByLibrary.simpleMessage("正規表現"),
     "confirm": MessageLookupByLibrary.simpleMessage("確認"),
     "confirmForceCrashCore": MessageLookupByLibrary.simpleMessage(
       "コアを強制的にクラッシュさせてもよろしいですか？",

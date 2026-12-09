@@ -663,6 +663,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "checkingForUpdates": MessageLookupByLibrary.simpleMessage(
       "Проверка обновлений…",
     ),
+    "codeFindCase": MessageLookupByLibrary.simpleMessage("Учитывать регистр"),
+    "codeFindNext": MessageLookupByLibrary.simpleMessage(
+      "Следующее совпадение",
+    ),
+    "codeFindPrevious": MessageLookupByLibrary.simpleMessage(
+      "Предыдущее совпадение",
+    ),
+    "codeFindRegex": MessageLookupByLibrary.simpleMessage(
+      "Регулярное выражение",
+    ),
     "confirm": MessageLookupByLibrary.simpleMessage("Подтвердить"),
     "confirmForceCrashCore": MessageLookupByLibrary.simpleMessage(
       "Вы уверены, что хотите принудительно аварийно завершить работу ядра?",

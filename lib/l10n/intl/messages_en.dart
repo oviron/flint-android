@@ -658,6 +658,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "checkingForUpdates": MessageLookupByLibrary.simpleMessage(
       "Checking for updates…",
     ),
+    "codeFindCase": MessageLookupByLibrary.simpleMessage("Match case"),
+    "codeFindNext": MessageLookupByLibrary.simpleMessage("Next match"),
+    "codeFindPrevious": MessageLookupByLibrary.simpleMessage("Previous match"),
+    "codeFindRegex": MessageLookupByLibrary.simpleMessage("Regular expression"),
     "confirm": MessageLookupByLibrary.simpleMessage("Confirm"),
     "confirmForceCrashCore": MessageLookupByLibrary.simpleMessage(
       "Are you sure you want to force crash the core?",

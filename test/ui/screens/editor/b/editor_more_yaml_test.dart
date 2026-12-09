@@ -1,7 +1,4 @@
-import 'package:flint/common/measure.dart';
-import 'package:flint/common/theme.dart';
-import 'package:flint/pages/editor/find_panel.dart';
-import 'package:flint/state.dart';
+import 'package:flint/ui/code_editor/find_panel.dart';
 import 'package:flint/ui/screens/editor/b/editor_more_screen.dart';
 import 'package:flint/ui/screens/editor/b/yaml_screen.dart';
 import 'package:flutter/material.dart';
@@ -111,11 +108,6 @@ void main() {
             ].join('\n'),
           ),
         );
-        // What the app works out at its start.
-        final context = tester.element(find.byType(CodeEditor));
-        globalState
-          ..measure = Measure.of(context, 1)
-          ..theme = CommonTheme.of(context, 1);
         await tester.tap(find.byTooltip('Найти'));
         await tester.pump();
         return tester
@@ -149,8 +141,8 @@ void main() {
       void expectInView(ScrollPosition position, int line) {
         const height = 18.0;
         // The panel lies over the top of the code, which starts below it.
-        final top = 8 + FindPanel.height + line * height - position.pixels;
-        expect(top, greaterThanOrEqualTo(FindPanel.height));
+        final top = 8 + CodeFindPanel.height + line * height - position.pixels;
+        expect(top, greaterThanOrEqualTo(CodeFindPanel.height));
         expect(top + height, lessThanOrEqualTo(position.viewportDimension));
       }
 
