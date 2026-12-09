@@ -5,6 +5,7 @@ import 'package:flint/common/task.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/clash_config.dart';
 import 'package:flint/profile_routing/rule_input.dart';
+import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:yaml/yaml.dart';
 
 /// mihomo keeps several values of a map entry in one comma-separated
@@ -292,3 +293,15 @@ bool listenAddressValid(String value) {
   final uri = Uri.tryParse('udp://${value.trim()}');
   return uri != null && uri.host.isNotEmpty && uri.hasPort && uri.port > 0;
 }
+
+/// The names of the profiles with no proxy group, read from their files
+/// ([readYaml]: null for none): there an Override rule «Через VPN» has no
+/// group to go to, and the config builder leaves it out.
+Future<List<String>> profilesWithoutGroups(
+  Iterable<({String name, int id})> profiles,
+  Future<String?> Function(int id) readYaml,
+) async => [
+  for (final p in profiles)
+    if (await readYaml(p.id) case final yaml?)
+      if (ProfileRulesDocument(yaml).proxyGroups.isEmpty) p.name,
+];

@@ -1,6 +1,8 @@
 import 'package:flint/enum/enum.dart';
+import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/database.dart';
+import 'package:flint/ui/screens/editor/b/override_rule_sheet.dart';
 import 'package:flint/ui/screens/editor/b/override_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -544,5 +546,17 @@ void main() {
       expect(repo.disabledRules, {3});
       expect(repo.applies, 0);
     });
+  });
+
+  test('a stored «Через VPN» reads as such, not as @VPN', () async {
+    final l10n = await AppLocalizations.load(const Locale('ru'));
+    expect(
+      overrideRuleText(l10n, 'DOMAIN-SUFFIX,vpn.example,@VPN'),
+      'DOMAIN-SUFFIX,vpn.example,Через VPN',
+    );
+    expect(
+      overrideRuleText(l10n, 'DOMAIN,a.example,DIRECT'),
+      'DOMAIN,a.example,DIRECT',
+    );
   });
 }

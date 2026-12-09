@@ -401,4 +401,19 @@ void main() {
       expect(netRulesSummary(l, manual), 'Вкл · вручную до смены сети');
     });
   });
+
+  test('profiles with no group are named for a rule «Через VPN»', () async {
+    final files = {
+      1: 'proxy-groups:\n  - {name: VPN, type: select, proxies: [DIRECT]}\n',
+      2: 'proxies: []\nrules: [MATCH,DIRECT]\n',
+    };
+    expect(
+      await profilesWithoutGroups([
+        (name: 'Home', id: 1),
+        (name: 'Empty', id: 2),
+        (name: 'Gone', id: 3),
+      ], (id) async => files[id]),
+      ['Empty'],
+    );
+  });
 }

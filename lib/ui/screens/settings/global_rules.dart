@@ -1,7 +1,11 @@
+import 'dart:io';
+
+import 'package:flint/common/common.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/cold_config.dart';
 import 'package:flint/providers/database.dart';
+import 'package:flint/profile_routing/override_targets.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/editor/b/override_rule_sheet.dart';
 import 'package:flutter/material.dart';
@@ -80,8 +84,28 @@ class _GlobalRulesViewState extends ConsumerState<GlobalRulesView> {
       context,
       rule: rule,
       hasGroups: true,
-      onSave: (res) async {
+      // As before: a rule of every profile goes around the VPN unless told.
+      initialTarget: 'DIRECT',
+      check: (res) async {
         if (!ruleValueValid(res.value)) return l.setRuleContentInvalid;
+        if (ParsedRule.parseString(res.value).ruleTarget != overrideVpnTarget) {
+          return null;
+        }
+        final without = await profilesWithoutGroups(
+          [
+            for (final p in container.read(profilesProvider))
+              (name: p.realLabel, id: p.id),
+          ],
+          (id) async {
+            final file = File(await appPath.getProfilePath('$id'));
+            return await file.exists() ? file.readAsString() : null;
+          },
+        );
+        return without.isEmpty
+            ? null
+            : l.setGlobalVpnNoGroups(without.join(', '));
+      },
+      onSave: (res) async {
         putGlobalRule(container, res);
         return null;
       },
@@ -234,7 +258,7 @@ class _GlobalRulesViewState extends ConsumerState<GlobalRulesView> {
                     child: IskraCard(
                       child: picked != null
                           ? IskraRow(
-                              title: rule.value,
+                              title: overrideRuleText(l, rule.value),
                               trailing: IskraTrailing.checkbox(
                                 picked.contains(rule.id),
                               ),
@@ -257,7 +281,7 @@ class _GlobalRulesViewState extends ConsumerState<GlobalRulesView> {
                                   ),
                                 ),
                               ),
-                              title: rule.value,
+                              title: overrideRuleText(l, rule.value),
                               onTap: () => _edit(rule),
                               trailing: IskraTrailing.widget(
                                 IskraIconButton(

@@ -19,6 +19,19 @@ String overrideTargetLabel(AppLocalizations l10n, String target) =>
       _ => target,
     };
 
+/// A stored override rule as a line to read: «Через VPN» in place of the
+/// `@VPN` it is stored with.
+String overrideRuleText(AppLocalizations l10n, String value) {
+  final parsed = ParsedRule.parseString(value);
+  if (parsed.ruleTarget != overrideVpnTarget) return value;
+  final at = value.lastIndexOf(overrideVpnTarget);
+  return value.replaceRange(
+    at,
+    at + overrideVpnTarget.length,
+    l10n.routeViaVpn,
+  );
+}
+
 /// «Новое правило» for the override: the value picks its type, which can
 /// be changed; «Куда» is a chip. «Через VPN» is offered when the profile
 /// has a group to resolve it to. [onSave] stores the rule and returns the
@@ -28,12 +41,20 @@ Future<Rule?> showOverrideRuleSheet(
   Rule? rule,
   required bool hasGroups,
   required Future<String?> Function(Rule rule) onSave,
+  String? initialTarget,
+  Future<String?> Function(Rule rule)? check,
 }) {
   final l10n = AppLocalizations.of(context);
   return showIskraSheet<Rule>(
     context: context,
     title: rule == null ? l10n.edBRuleNew : l10n.edBRuleEdit,
-    builder: (_) => _RuleForm(rule: rule, hasGroups: hasGroups, onSave: onSave),
+    builder: (_) => _RuleForm(
+      rule: rule,
+      hasGroups: hasGroups,
+      onSave: onSave,
+      initialTarget: initialTarget,
+      check: check,
+    ),
   );
 }
 
@@ -42,10 +63,18 @@ class _RuleForm extends StatefulWidget {
   final bool hasGroups;
   final Future<String?> Function(Rule rule) onSave;
 
+  /// The target of a new rule; «Через VPN» when the profile has groups.
+  final String? initialTarget;
+
+  /// The app's own check before [onSave]; its answer is shown as it is.
+  final Future<String?> Function(Rule rule)? check;
+
   const _RuleForm({
     required this.rule,
     required this.hasGroups,
     required this.onSave,
+    this.initialTarget,
+    this.check,
   });
 
   @override
@@ -69,7 +98,9 @@ class _RuleFormState extends State<_RuleForm> {
     super.initState();
     final rule = widget.rule;
     if (rule == null) {
-      _target = widget.hasGroups ? overrideVpnTarget : 'DIRECT';
+      _target =
+          widget.initialTarget ??
+          (widget.hasGroups ? overrideVpnTarget : 'DIRECT');
       return;
     }
     final parsed = ParsedRule.parseString(rule.value);
@@ -163,6 +194,14 @@ class _RuleFormState extends State<_RuleForm> {
         ? Rule.value(parsed.value)
         : rule.copyWith(value: parsed.value);
     setState(() => _busy = true);
+    if (await widget.check?.call(saved) case final refused?) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = refused;
+      });
+      return;
+    }
     final error = await widget.onSave(saved);
     if (!mounted) return;
     if (error == null) {

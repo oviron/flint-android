@@ -2423,5 +2423,13 @@
     }
   },
   "edBErrFilter": "The regular expression has an error",
-  "edBListMixedMrs": "An .mrs file holds only domains or only IPs. Pick which"
+  "edBListMixedMrs": "An .mrs file holds only domains or only IPs. Pick which",
+  "setGlobalVpnNoGroups": "«Via VPN» has nowhere to go in profiles without groups: {names}. Pick «Bypass VPN» or «Block» for a rule of every profile.",
+  "@setGlobalVpnNoGroups": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  }
 }

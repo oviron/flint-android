@@ -398,6 +398,8 @@ void main() {
       await tester.tap(find.text('Add a rule'));
       await tester.pumpAndSettle();
       expect(find.text('New rule'), findsOneWidget);
+      // A rule of every profile goes around the VPN unless told otherwise.
+      expect(find.textContaining('Bypass VPN'), findsWidgets);
     });
 
     testWidgets('undo brings a rule back before anything is deleted', (

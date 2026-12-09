@@ -480,7 +480,7 @@ class _GlobalRulesForProfileScreenState
                   children: [
                     for (final r in rules)
                       IskraRow(
-                        title: r.value,
+                        title: overrideRuleText(l10n, r.value),
                         trailing: IskraTrailing.switcher(
                           value: !disabled.contains(r.id),
                           onChanged: (on) => _setEnabled(r, on),

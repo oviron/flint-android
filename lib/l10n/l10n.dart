@@ -13864,6 +13864,16 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `«Via VPN» has nowhere to go in profiles without groups: {names}. Pick «Bypass VPN» or «Block» for a rule of every profile.`
+  String setGlobalVpnNoGroups(String names) {
+    return Intl.message(
+      '«Via VPN» has nowhere to go in profiles without groups: $names. Pick «Bypass VPN» or «Block» for a rule of every profile.',
+      name: 'setGlobalVpnNoGroups',
+      desc: '',
+      args: [names],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {
