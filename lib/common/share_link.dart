@@ -481,6 +481,21 @@ class _XhttpReader {
 
       host = same('host', host);
       mode = same('mode', mode);
+      // A key this reader does not carry over refuses the link rather than
+      // connect without it.
+      final unsupported = [
+        for (final key in extra.keys)
+          if (!_xhttpExtra.containsKey(key) &&
+              !const {'host', 'mode', 'xmux'}.contains(key))
+            key,
+        if (extra['xmux'] case final Map<String, dynamic> xmux)
+          for (final key in xmux.keys)
+            if (!_xmuxKeys.containsKey(key) && key != 'hKeepAlivePeriod')
+              'xmux.$key',
+      ]..sort();
+      if (unsupported.isNotEmpty) {
+        _fail('extra', 'unsupported fields: ${unsupported.join(', ')}');
+      }
       for (final MapEntry(key: from, value: to) in _xhttpExtra.entries) {
         final raw = extra[from];
         if (raw == null) continue;
@@ -764,6 +779,11 @@ Map<String, dynamic>? _parseTrojan(String text) {
   if (server.isEmpty || port == 0 || uri.userInfo.isEmpty) return null;
   final q = uri.queryParameters;
   final network = _network(q['type']);
+  if (network == 'xhttp') {
+    throw const ShareLinkRefusal([
+      ShareLinkProblem('type', 'XHTTP is supported for VLESS only'),
+    ]);
+  }
   final proxy = <String, dynamic>{
     'name': _nameFromFragment(uri),
     'type': 'trojan',

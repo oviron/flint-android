@@ -569,6 +569,16 @@ void main() {
               'xmux': {'hKeepAlivePeriod': 1.5},
             })}':
             'extra.xmux.hKeepAlivePeriod: expected a whole number',
+        '$_xBase&extra=${_extra({
+              'headers': {'X': 'y'},
+              'downloadSettings': <String, Object>{},
+              'xmux': {'maxConcurrency': '1', 'extra': 1},
+            })}':
+            'extra: unsupported fields: downloadSettings, headers, xmux.extra',
+        'trojan://pw@a.example:443?type=xhttp&x_padding_bytes=1-2':
+            'type: XHTTP is supported for VLESS only',
+        'trojan://pw@a.example:443?type=xhttp':
+            'type: XHTTP is supported for VLESS only',
       };
       for (final MapEntry(key: link, value: want) in cases.entries) {
         expect(_refusal(link), contains(want), reason: link);
