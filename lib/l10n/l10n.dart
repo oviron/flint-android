@@ -6696,6 +6696,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Line {line} has a tag and no value after it: add the value in quotes`
+  String edBYamlEmptyTag(Object line) {
+    return Intl.message(
+      'Line $line has a tag and no value after it: add the value in quotes',
+      name: 'edBYamlEmptyTag',
+      desc: '',
+      args: [line],
+    );
+  }
+
   /// `Open YAML`
   String get edAOpenYaml {
     return Intl.message('Open YAML', name: 'edAOpenYaml', desc: '', args: []);

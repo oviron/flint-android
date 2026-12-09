@@ -208,7 +208,7 @@ void main() {
         before: m.sectionsToYaml(sampleProfile),
         after: next.sectionsToYaml(sampleProfile),
       );
-      expect(localTagLine(written), isNull);
+      expect(yamlTagProblem(written), isNull);
       final back = RoutingModel.fromYaml(written);
       expect(
         back.servers.whereType<NodeSource>().last.proxy['password'],
@@ -223,13 +223,13 @@ void main() {
   });
 
   test('a value in quotes is read as written, a tag anywhere is refused', () {
-    expect(localTagLine('a: "!x"\nb: \'!y\'\nd: x !y\ne: |\n  !x\n'), isNull);
+    expect(yamlTagProblem('a: "!x"\nb: \'!y\'\nd: x !y\ne: |\n  !x\n'), isNull);
     // The tags of the core schema, which the core reads too.
     expect(
-      localTagLine(
-        'a: !!str 5\nb: !!str\nc: !!int 7\nd: !!float 1.5\ne: !!bool true\n'
+      yamlTagProblem(
+        'a: !!str 5\nb: !!str ""\nc: !!int 7\nd: !!float 1.5\ne: !!bool true\n'
         'f: !!null\ng: !!seq [1]\nh: !!map {i: 1}\n'
-        'j: !<tag:yaml.org,2002:str> 8\n',
+        'j: !<tag:yaml.org,2002:str> 8\nk: !!str 001234\n',
       ),
       isNull,
     );
@@ -246,8 +246,41 @@ void main() {
       ('a: ! x\n', 1),
       ('a: !e!x y\n', 1),
     ]) {
-      expect(localTagLine(text), line, reason: text);
+      expect(yamlTagProblem(text), (line: line, empty: false), reason: text);
     }
+  });
+
+  test('a core tag with no value after it is refused too', () {
+    for (final (text, line) in [
+      ('a: 1\npassword: !!str\n', 2),
+      ('a: !!str   # empty\n', 1),
+      ('a: [1, !!str ]\n', 1),
+      ('a: !<tag:yaml.org,2002:str>\n', 1),
+    ]) {
+      expect(yamlTagProblem(text), (line: line, empty: true), reason: text);
+    }
+    expect(yamlTagProblem('a: !!str 001234\nb: !!str ""\nc: !!null\n'), isNull);
+  });
+
+  testWidgets('a password left with only its tag is not saved', (tester) async {
+    final repo = FakeProfileEditRepo(sampleProfile);
+    await pumpEditorScreen(
+      tester,
+      const ProfileYamlScreen(profileId: sampleProfileId),
+      repo: repo,
+    );
+    const typed = 'x-hy: {password: !!str}\n$sampleProfile';
+    final code = tester.widget<CodeEditor>(find.byType(CodeEditor));
+    code.controller!.text = typed;
+    await tester.pump();
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('В строке 1 после тега нет значения — допишите его в кавычках'),
+      findsOneWidget,
+    );
+    expect(code.controller!.text, typed);
+    expect(repo.yaml, sampleProfile);
   });
 
   testWidgets('a profile with tags of the core schema saves unchanged', (

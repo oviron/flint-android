@@ -418,8 +418,8 @@ class ProfileYamlScreen extends ConsumerWidget {
       load: () => repo.readYaml(profileId),
       section: section,
       save: (text, base) async {
-        if (localTagLine(text) case final line?) {
-          return YamlSave.failed(l10n.edBYamlLocalTag(line));
+        if (yamlTagText(l10n, text) case final problem?) {
+          return YamlSave.failed(problem);
         }
         // Replaces the file only if it is still what the editor opened, so
         // a subscription update meanwhile is not lost.
@@ -467,13 +467,21 @@ class CompiledYamlScreen extends ConsumerWidget {
   }
 }
 
+/// Why [text] would lose a value to a tag, by line; null when it would not.
+String? yamlTagText(AppLocalizations l10n, String text) =>
+    switch (yamlTagProblem(text)) {
+      (:final line, empty: true) => l10n.edBYamlEmptyTag(line),
+      (:final line, empty: false) => l10n.edBYamlLocalTag(line),
+      null => null,
+    };
+
 /// Parses a YAML map typed by a person; the error is in their words.
 ({Map<String, dynamic>? map, String? error}) parseYamlMap(
   String text,
   AppLocalizations l10n,
 ) {
-  if (localTagLine(text) case final line?) {
-    return (map: null, error: l10n.edBYamlLocalTag(line));
+  if (yamlTagText(l10n, text) case final problem?) {
+    return (map: null, error: problem);
   }
   try {
     final doc = loadYaml(text);
