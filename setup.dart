@@ -495,7 +495,6 @@ class BuildAndroidCommand extends Command<void> {
     // Dart symbols of this build, and R8's mapping after it: what turns a stack
     // trace from it back into names. Kept by CI as an artifact, never shipped.
     final symbols = Directory(join(current, 'build', 'symbols', version));
-    if (symbols.existsSync()) symbols.deleteSync(recursive: true);
 
     await Build.exec(
       [
