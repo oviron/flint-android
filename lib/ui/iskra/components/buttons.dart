@@ -29,7 +29,8 @@ enum IskraButtonVariant {
   dashed,
 }
 
-/// A pill button, 48 px (56 px when [large]); [expand] fills the width.
+/// A pill button, 48 px (56 px when [large]) or taller for a label on two
+/// lines; [expand] fills the width.
 class IskraButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
@@ -148,11 +149,14 @@ class IskraButton extends StatelessWidget {
           IskraIcon(icon!, size: 20, color: iconColor),
           const SizedBox(width: 8),
         ],
+        // A label too wide for one line (a narrow screen, a large font)
+        // takes a second one and the button grows, instead of cutting it.
         Flexible(
           child: Text(
             label,
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
             style: style,
           ),
         ),
@@ -168,8 +172,12 @@ class IskraButton extends StatelessWidget {
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: height, minWidth: 48),
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: hPad),
-            child: Center(widthFactor: expand ? null : 1, child: content),
+            padding: EdgeInsets.symmetric(horizontal: hPad, vertical: 6),
+            child: Center(
+              widthFactor: expand ? null : 1,
+              heightFactor: 1,
+              child: content,
+            ),
           ),
         ),
       ),
@@ -192,10 +200,9 @@ class IskraButton extends StatelessWidget {
       label: label,
       onTap: enabled ? onPressed : null,
       excludeSemantics: true,
-      child: SizedBox(
-        height: height,
-        width: expand ? double.infinity : null,
-        child: button,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: height),
+        child: SizedBox(width: expand ? double.infinity : null, child: button),
       ),
     );
   }

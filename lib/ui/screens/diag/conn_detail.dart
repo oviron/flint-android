@@ -368,30 +368,33 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
                 ),
               ),
             ],
-            const SizedBox(height: IskraSpace.s4),
-            IskraCardList(
-              children: [
-                IskraRow(
-                  title: l10n.diagAppRoute,
-                  icon: IskraIcons.apps,
-                  subtitle: process.isEmpty
-                      ? _appUnknownReason(l10n)
-                      : profile == null
-                      ? l10n.diagNoProfile
-                      : process,
-                  enabled: process.isNotEmpty && profile != null,
-                  // A chevron only where the row opens something.
-                  trailing: process.isEmpty || profile == null
-                      ? null
-                      : const IskraTrailing.chevron(),
-                  onTap: profile == null
-                      ? null
-                      : () => ref
-                            .read(diagSourceProvider)
-                            .openAppRoute(context, profile.id, process),
-                ),
-              ],
-            ),
+            // The core's own connection has no app to route.
+            if (!isCoreOwn(_info)) ...[
+              const SizedBox(height: IskraSpace.s4),
+              IskraCardList(
+                children: [
+                  IskraRow(
+                    title: l10n.diagAppRoute,
+                    icon: IskraIcons.apps,
+                    subtitle: process.isEmpty
+                        ? _appUnknownReason(l10n)
+                        : profile == null
+                        ? l10n.diagNoProfile
+                        : process,
+                    enabled: process.isNotEmpty && profile != null,
+                    // A chevron only where the row opens something.
+                    trailing: process.isEmpty || profile == null
+                        ? null
+                        : const IskraTrailing.chevron(),
+                    onTap: profile == null
+                        ? null
+                        : () => ref
+                              .read(diagSourceProvider)
+                              .openAppRoute(context, profile.id, process),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),

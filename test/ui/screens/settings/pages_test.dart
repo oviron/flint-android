@@ -1,3 +1,6 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:flint/enum/enum.dart';
 import 'package:flint/library/model.dart';
 import 'package:flint/library/providers.dart';
@@ -20,6 +23,8 @@ import 'package:flint/ui/screens/settings/providers.dart';
 import 'package:flint/ui/screens/settings/scripts.dart';
 import 'package:flint/ui/screens/settings/sniffer.dart';
 import 'package:flint/ui/screens/settings/tile.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/services.dart' show FontLoader;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -391,6 +396,43 @@ void main() {
   });
 
   group('Geo databases', () {
+    // The test font draws every glyph a full em wide; the label is measured
+    // in the app's own font.
+    setUpAll(() async {
+      final inter = FontLoader(IskraFonts.body)
+        ..addFont(
+          File(
+            'assets/fonts/Inter-Variable.ttf',
+          ).readAsBytes().then((b) => ByteData.sublistView(b)),
+        );
+      await inter.load();
+    });
+
+    for (final (locale, label) in [
+      (const Locale('en'), 'Update the ones in use'),
+      (const Locale('ru'), 'Обновить используемые'),
+    ]) {
+      testWidgets('the update button keeps its whole label on a narrow '
+          'screen with large text (${locale.languageCode})', (tester) async {
+        await pumpSettings(
+          tester,
+          const GeodataView(),
+          locale: locale,
+          size: const Size(360, 800),
+          textScale: 1.3,
+        );
+        final text = find.descendant(
+          of: find.widgetWithText(IskraButton, label),
+          matching: find.text(label),
+        );
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(of: text, matching: find.byType(RichText)),
+        );
+        expect(paragraph.didExceedMaxLines, isFalse);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets('interval is a segment; databases say what they are for', (
       tester,
     ) async {

@@ -334,6 +334,29 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showIskraToast(
   );
 }
 
+/// Shows a notice from the app's own work (a refusal, a failed update)
+/// after the toast on screen, without an icon; [actionLabel] adds a button.
+/// Like every toast it sits at the bottom, where the scaffold keeps it clear
+/// of the dock and the navigation bar, never over the controls at the top.
+ScaffoldFeatureController<SnackBar, SnackBarClosedReason> queueIskraToast(
+  BuildContext context,
+  String message, {
+  String? actionLabel,
+  VoidCallback? onAction,
+}) {
+  return ScaffoldMessenger.of(context).showSnackBar(
+    _toast(
+      context,
+      message: message,
+      actionLabel: actionLabel,
+      onAction: onAction,
+      duration: actionLabel == null
+          ? const Duration(seconds: 3)
+          : kActionToastDuration,
+    ),
+  );
+}
+
 /// Shows a toast with one action, e.g. «Нельзя удалить: … · Показать».
 ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showIskraActionToast(
   BuildContext context,
