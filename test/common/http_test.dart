@@ -55,13 +55,26 @@ void main() {
     );
   });
 
-  test('the app never sends its own requests to the core\'s local port', () {
-    for (final url in [
-      'https://example.com/sub?token=x',
-      'http://10.0.2.2:8791/test.yaml',
-      'http://127.0.0.1:7890/',
-    ]) {
-      expect(FlintHttpOverrides.handleFindProxy(Uri.parse(url)), 'DIRECT');
-    }
+  test('the app uses the core\'s port only behind the system proxy', () {
+    bool use({
+      bool started = true,
+      bool bootstrapping = false,
+      bool vpn = true,
+      bool systemProxy = false,
+    }) => FlintHttpOverrides.useLocalPort(
+      started: started,
+      bootstrapping: bootstrapping,
+      vpn: vpn,
+      systemProxy: systemProxy,
+    );
+
+    // The port asks for a password the app does not send: go direct.
+    expect(use(), isFalse);
+    expect(use(vpn: false), isFalse);
+    expect(use(vpn: false, systemProxy: true), isFalse);
+    // The system proxy leaves the port open: keep the old route.
+    expect(use(systemProxy: true), isTrue);
+    expect(use(systemProxy: true, bootstrapping: true), isFalse);
+    expect(use(systemProxy: true, started: false), isFalse);
   });
 }
