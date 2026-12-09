@@ -559,4 +559,75 @@ void main() {
     expect(value, 1);
     semantics.dispose();
   });
+
+  group('large text on a narrow screen keeps words whole', () {
+    Future<void> pumpAt(
+      WidgetTester tester,
+      Widget child, {
+      required double width,
+      required double scale,
+    }) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      tester.view.physicalSize = const Size(1200, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(iskraHost(SizedBox(width: width, child: child)));
+    }
+
+    const row = IskraRow(
+      icon: IskraIcons.clock,
+      title: 'Обновлять сама',
+      trailing: IskraTrailing.value('Раз в сутки'),
+    );
+
+    testWidgets('a row puts its value under a title it would break', (
+      tester,
+    ) async {
+      await pumpAt(tester, row, width: 360, scale: 1.3);
+      final title = tester.getRect(find.text('Обновлять сама'));
+      final value = tester.getRect(find.text('Раз в сутки'));
+      expect(value.top, greaterThanOrEqualTo(title.bottom - 1));
+    });
+
+    testWidgets('a row keeps its value beside the title when it fits', (
+      tester,
+    ) async {
+      await pumpAt(tester, row, width: 700, scale: 1);
+      final title = tester.getRect(find.text('Обновлять сама'));
+      final value = tester.getRect(find.text('Раз в сутки'));
+      expect(value.center.dy, moreOrLessEquals(title.center.dy, epsilon: 2));
+      expect(value.left, greaterThan(title.right));
+    });
+
+    Widget card() => CheckListCard(
+      title: 'Проверка',
+      subtitle: 'только что',
+      action: IskraButton.secondary(
+        label: 'Проверить',
+        icon: IskraIcons.refresh,
+        onPressed: () {},
+      ),
+      items: const [],
+    );
+
+    testWidgets('a check card puts its action under a title it would break', (
+      tester,
+    ) async {
+      await pumpAt(tester, card(), width: 360, scale: 1.3);
+      final title = tester.getRect(find.text('Проверка'));
+      final action = tester.getRect(find.text('Проверить'));
+      expect(action.top, greaterThan(title.bottom));
+    });
+
+    testWidgets('a check card keeps its action beside the title when it fits', (
+      tester,
+    ) async {
+      await pumpAt(tester, card(), width: 700, scale: 1);
+      final title = tester.getRect(find.text('Проверка'));
+      final action = tester.getRect(find.text('Проверить'));
+      expect(action.left, greaterThan(title.right));
+      expect(action.top, lessThan(title.bottom));
+    });
+  });
 }

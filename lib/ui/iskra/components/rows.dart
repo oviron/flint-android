@@ -169,26 +169,47 @@ class IskraRow extends StatelessWidget {
         ],
       ],
     );
-    final below = trailingBelow && trailing != null;
-    final children = <Widget>[
-      if (dragHandle)
-        Padding(
-          padding: const EdgeInsets.only(right: 2),
-          child: IskraIcon(IskraIcons.drag, size: 24, color: t.text3),
+    Widget layout(bool below) {
+      final children = <Widget>[
+        if (dragHandle)
+          Padding(
+            padding: const EdgeInsets.only(right: 2),
+            child: IskraIcon(IskraIcons.drag, size: 24, color: t.text3),
+          ),
+        if (leading != null) leading! else if (icon != null) _leadingIcon(t),
+        Expanded(
+          child: below
+              ? Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  children: [main, _trailing(context, t, trailing!)],
+                )
+              : main,
         ),
-      if (leading != null) leading! else if (icon != null) _leadingIcon(t),
-      Expanded(
-        child: below
-            ? Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 12,
-                children: [main, _trailing(context, t, trailing)],
-              )
-            : main,
-      ),
-      if (trailing != null && !below) _trailing(context, t, trailing),
-    ];
+        if (trailing != null && !below) _trailing(context, t, trailing),
+      ];
+      return Row(spacing: 14, children: children);
+    }
+
+    final Widget row;
+    if (trailing is _ValueTrailing && !trailingBelow) {
+      // A value beside a title whose longest word no longer fits (large text
+      // on a narrow screen) would break that word: it goes under instead.
+      final scaler = MediaQuery.textScalerOf(context);
+      row = LayoutBuilder(
+        builder: (context, constraints) => layout(
+          _valueCrowdsTitle(
+            maxWidth: constraints.maxWidth,
+            titleStyle: titleStyle,
+            trailing: trailing,
+            scaler: scaler,
+          ),
+        ),
+      );
+    } else {
+      row = layout(trailingBelow && trailing != null);
+    }
 
     return Semantics(
       button: tap != null && trailing is! _SwitchTrailing,
@@ -200,12 +221,50 @@ class IskraRow extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: IskraSize.row),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            child: Row(spacing: 14, children: children),
+            child: row,
           ),
         ),
       ),
     );
   }
+
+  /// Whether [trailing] beside the title leaves less room than the title's
+  /// longest word needs.
+  bool _valueCrowdsTitle({
+    required double maxWidth,
+    required TextStyle titleStyle,
+    required _ValueTrailing trailing,
+    required TextScaler scaler,
+  }) {
+    if (!maxWidth.isFinite) return false;
+    double width(String text, TextStyle style) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      final w = painter.width;
+      painter.dispose();
+      return w;
+    }
+
+    final word = title.split(RegExp(r'\s+')).fold<double>(0, (widest, w) {
+      final ww = width(w, titleStyle);
+      return ww > widest ? ww : widest;
+    });
+    final value = width(trailing.text, _valueStyle).clamp(0, _valueMaxWidth);
+    const gap = 14.0;
+    final start =
+        (dragHandle ? 24 + 2 + gap : 0) +
+        (leading != null || icon != null ? 40 + gap : 0);
+    final end = gap + value + (trailing.chevron ? 8 + 20 : 0);
+    return word > maxWidth - start - end;
+  }
+
+  static const _valueMaxWidth = 150.0;
+
+  static final _valueStyle = IskraType.bodyS.weight(FontWeight.w500);
 
   Widget _leadingIcon(IskraTokens t) {
     return switch (iconStyle) {
@@ -234,15 +293,13 @@ class IskraRow extends StatelessWidget {
         spacing: 8,
         children: [
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 150),
+            constraints: const BoxConstraints(maxWidth: _valueMaxWidth),
             child: Text(
               text,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.right,
-              style: IskraType.bodyS
-                  .weight(FontWeight.w500)
-                  .copyWith(color: t.text2),
+              style: _valueStyle.copyWith(color: t.text2),
             ),
           ),
           if (withChevron) chevron,
