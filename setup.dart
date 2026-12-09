@@ -14,16 +14,17 @@ import 'package:yaml/yaml.dart';
 // script's pre-fetch is the signature defense-in-depth layer Gradle alone cannot
 // provide.
 
-const _signerFpr = '1139C91B6525883E6783DCF04A94DA488A4C5033';
-// The app ships the same keys to check downloaded cores: one copy, in its assets.
+// The app ships the same keys to check downloaded cores: one copy, in its
+// assets, and the signer it pins in its installer.
+const _aarInstallerPath =
+    'android/app/src/main/kotlin/io/github/oviron/flint/AarInstaller.kt';
 const _signerPubKeyPath = 'android/app/src/main/assets/oviron-signing.pub.asc';
 const _hybridPubKeyPath =
     'android/app/src/main/assets/oviron-signing-hybrid.pub';
 
 const _libmihomoVersion = '0.3.17';
-// TODO(release): the SHA-256 of libmihomo-android-v0.3.17.aar once it is published.
 const _libmihomoSha256 =
-    '0000000000000000000000000000000000000000000000000000000000000000';
+    '5990fdb97c199a7f2a162973f2d5385aa36ca31139a0fd48236d952345854d75';
 // The app's own BouncyCastle is in android/gradle/libs.versions.toml; keep both
 // on one version.
 const _bcprovJar = 'bcprov-jdk18on-1.87.jar';
@@ -105,12 +106,14 @@ class Build {
   }
 
   static Future<void> fetchAars() async {
+    // Read before any download, so a broken pin never costs a good file.
+    final signer = _signerFpr();
     for (final aar in _aars) {
-      await _fetchAar(aar);
+      await _fetchAar(aar, signer);
     }
   }
 
-  static Future<void> _fetchAar(_PinnedAar pinned) async {
+  static Future<void> _fetchAar(_PinnedAar pinned, String signer) async {
     final libsDir = Directory(join(current, pinned.moduleBuildLibsDir));
     libsDir.createSync(recursive: true);
 
@@ -155,7 +158,7 @@ class Build {
       await _download('${pinned.url}.asc', asc);
     }
     try {
-      await _verifyGpg(target, asc);
+      await _verifyGpg(target, asc, signer);
     } catch (_) {
       // Stale or corrupt .asc would otherwise loop forever — drop it so the
       // next run re-downloads. Re-throw to surface the failure to the caller.
@@ -185,7 +188,25 @@ class Build {
     return sha256.convert(await f.readAsBytes()).toString();
   }
 
-  static Future<void> _verifyGpg(File aar, File asc) async {
+  // The fingerprint AarInstaller.SIGNER_FPR pins: its one declaration,
+  // comments aside.
+  static String _signerFpr() {
+    final installer = File(join(current, _aarInstallerPath));
+    final code = installer.readAsStringSync().replaceAll(
+      RegExp(r'/\*.*?\*/|//[^\n]*', dotAll: true),
+      '',
+    );
+    final pins = RegExp(
+      r'\bconst\s+val\s+SIGNER_FPR\s*=\s*"([0-9A-F]{40})"',
+    ).allMatches(code).toList();
+    if (pins.length != 1) {
+      throw 'expected one `const val SIGNER_FPR = "<40 hex digits>"` in '
+          '${installer.path}, found ${pins.length}';
+    }
+    return pins.single.group(1)!;
+  }
+
+  static Future<void> _verifyGpg(File aar, File asc, String signer) async {
     final pubKey = File(join(current, _signerPubKeyPath));
     if (!pubKey.existsSync()) {
       throw 'pinned signer pubkey missing: ${pubKey.path}';
@@ -215,10 +236,10 @@ class Build {
       final status = '${verify.stdout}\n${verify.stderr}';
       if (verify.exitCode != 0 ||
           !status.contains('GOODSIG') ||
-          !status.contains(_signerFpr)) {
+          !status.contains(signer)) {
         throw 'GPG verification failed for ${aar.path}:\n$status';
       }
-      print('  GPG signature verified by $_signerFpr');
+      print('  GPG signature verified by $signer');
     } finally {
       await gpgHome.delete(recursive: true);
     }
