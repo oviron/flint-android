@@ -36,4 +36,15 @@ class ServiceDelegateTest {
 
         assertEquals("Binder empty", outcome.exceptionOrNull()?.message)
     }
+
+    @Test
+    fun serviceNeverBoundTimesOutAsAFailure() = runBlocking {
+        // No binding before the timeout: not an answer, never read as a start.
+        val state = MutableStateFlow<Pair<String?, String>?>(null)
+
+        val outcome = useBound<String, String?>(state, 50) { null }
+
+        assertTrue(outcome.isFailure)
+    }
 }
+
