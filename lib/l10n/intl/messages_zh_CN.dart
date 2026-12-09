@@ -540,6 +540,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBListLocalFileHint": MessageLookupByLibrary.simpleMessage(
       "条目保存在文件中；此处只能更改内容类型",
     ),
+    "edBListMixedMrs": MessageLookupByLibrary.simpleMessage(
+      ".mrs 文件只能包含域名或 IP，请选择其中一种",
+    ),
     "edBListNotLoaded": MessageLookupByLibrary.simpleMessage("连接此配置后统计"),
     "edBListRenameBlockedRule": m40,
     "edBListRenameBlockedScenario": m41,

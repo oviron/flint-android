@@ -1304,5 +1304,6 @@
       "name": {}
     }
   },
-  "edBErrFilter": "正規表現に誤りがあります"
+  "edBErrFilter": "正規表現に誤りがあります",
+  "edBListMixedMrs": ".mrs ファイルの中身はドメインか IP のどちらかだけです。どちらか選んでください"
 }

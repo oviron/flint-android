@@ -585,6 +585,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBListLocalFileHint": MessageLookupByLibrary.simpleMessage(
       "エントリはファイルにあります。ここでは中身の種類だけ変更できます",
     ),
+    "edBListMixedMrs": MessageLookupByLibrary.simpleMessage(
+      ".mrs ファイルの中身はドメインか IP のどちらかだけです。どちらか選んでください",
+    ),
     "edBListNotLoaded": MessageLookupByLibrary.simpleMessage(
       "このプロファイルの接続時に数えます",
     ),

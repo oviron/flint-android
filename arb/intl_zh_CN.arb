@@ -1304,5 +1304,6 @@
       "name": {}
     }
   },
-  "edBErrFilter": "正则表达式有误"
+  "edBErrFilter": "正则表达式有误",
+  "edBListMixedMrs": ".mrs 文件只能包含域名或 IP，请选择其中一种"
 }

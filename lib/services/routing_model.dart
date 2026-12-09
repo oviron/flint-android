@@ -998,9 +998,12 @@ ProviderSpec _listToProvider(RoutingList l, ProviderSpec? existing) {
   if (l.url == null && existing != null) {
     return existing.copyWith(behavior: l.behavior, format: l.format);
   }
-  // A link list downloads its entries: drop the ones an inline list had.
+  // A link list downloads its entries: drop the ones an inline list had. Its
+  // own `payload` is what the core uses until a download works.
+  final raw = Map.of(base.raw);
+  if (base.type == 'inline') raw.remove('payload');
   return ProviderSpec(
-    Map.of(base.raw)..remove('payload'),
+    raw,
   ).copyWith(type: 'http', url: l.url, behavior: l.behavior, format: l.format);
 }
 

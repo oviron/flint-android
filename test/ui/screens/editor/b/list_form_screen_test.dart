@@ -285,4 +285,124 @@ void main() {
       expect(repo.yaml, contains('RULE-SET,ru-blocked,VPN'));
     });
   }
+
+  testWidgets('a new link changes the link and the format, nothing else', (
+    tester,
+  ) async {
+    const entry = """
+  ads:
+    type: http
+    behavior: classical # domains and addresses
+    format: yaml
+    url: "https://lists.example.com/ads.yaml"
+    path: ./ruleset/ads.yaml
+    interval: 86400
+    proxy: VPN
+    size-limit: 1024
+    header: {X-Made-Up: ['1']}
+    # used until the first download
+    payload:
+      - 'DOMAIN-SUFFIX,ads.example'
+      - IP-CIDR,192.0.2.0/24
+""";
+    for (final (name, url, format) in [
+      (
+        'ads.yaml?token=t',
+        'https://lists.example.com/ads.yaml?token=t',
+        'yaml',
+      ),
+      ('ads.txt', 'https://lists.example.com/ads.txt', 'text'),
+    ]) {
+      final repo = FakeProfileEditRepo(
+        sampleProfile.replaceFirst(
+          'rule-providers:\n',
+          'rule-providers:\n$entry',
+        ),
+      );
+      final before = repo.yaml;
+      await pumpEditorScreen(
+        tester,
+        ListFormScreen(
+          key: ValueKey(name),
+          profileId: sampleProfileId,
+          listId: 'ads',
+        ),
+        repo: repo,
+      );
+      await tester.enterText(_field('Ссылка'), url);
+      await tester.tap(find.text('Сохранить'));
+      await tester.pumpAndSettle();
+      expect(repo.writes, 1);
+      // Only the link and the format differ, byte for byte.
+      final was = before.split('\n');
+      final now = repo.yaml.split('\n');
+      expect(now, hasLength(was.length));
+      expect(
+        [
+          for (var i = 0; i < was.length; i++)
+            if (now[i] != was[i]) now[i].trim().replaceAll('"', ''),
+        ],
+        [if (format != 'yaml') 'format: $format', 'url: $url'],
+      );
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('a list of its own entries becomes a link without them', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo(
+      sampleProfile.replaceFirst(
+        'rule-providers:\n',
+        'rule-providers:\n  own: {type: inline, behavior: domain, payload: [a.example]}\n',
+      ),
+    );
+    await pumpEditorScreen(
+      tester,
+      const ListFormScreen(profileId: sampleProfileId, listId: 'own'),
+      repo: repo,
+    );
+    await tester.tap(find.text('По ссылке'));
+    await tester.pumpAndSettle();
+    await tester.enterText(_field('Ссылка'), 'https://lists.example.com/o.txt');
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    final list = repo.model.lists.firstWhere((l) => l.id == 'own');
+    expect(list.kind, ListKind.url);
+    expect(list.payload, isEmpty);
+  });
+
+  testWidgets('a mixed list does not become an MRS one', (tester) async {
+    final repo = FakeProfileEditRepo(
+      sampleProfile.replaceFirst('behavior: domain', 'behavior: classical'),
+    );
+    final before = repo.yaml;
+    await pumpEditorScreen(
+      tester,
+      const ListFormScreen(profileId: sampleProfileId, listId: 'ru-blocked'),
+      repo: repo,
+    );
+    const reason =
+        'В файле .mrs только домены или только IP. Выберите, что внутри';
+    await tester.enterText(_field('Ссылка'), 'https://lists.example.com/r.mrs');
+    await tester.pump();
+    expect(find.text(reason), findsOneWidget);
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    // Nor on the way out.
+    await tester.state<NavigatorState>(find.byType(Navigator).first).maybePop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Сохранить').last);
+    await tester.pumpAndSettle();
+    expect(repo.yaml, before);
+    expect(repo.writes, 0);
+
+    await tester.tap(find.text('Домены'));
+    await tester.pumpAndSettle();
+    expect(find.text(reason), findsNothing);
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    final list = repo.model.lists.single;
+    expect((list.format, list.behavior), ('mrs', 'domain'));
+  });
 }

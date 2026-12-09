@@ -8067,6 +8067,16 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `An .mrs file holds only domains or only IPs. Pick which`
+  String get edBListMixedMrs {
+    return Intl.message(
+      'An .mrs file holds only domains or only IPs. Pick which',
+      name: 'edBListMixedMrs',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -112,6 +112,17 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
       _original!.kind == ListKind.url &&
       _original!.url == null;
 
+  /// The format the list is saved with; null for a list of its own entries.
+  String? get _format => _isFile
+      ? _original?.format
+      : _fromLink
+      ? listFormatFromUrl(_url.text, previous: _original)
+      : null;
+
+  /// An MRS file holds domains or addresses: the core does not read one as
+  /// a mixed list.
+  bool get _mixedMrs => _format == 'mrs' && _behavior == 'classical';
+
   /// Why [yaml] cannot take the list with the picked type, or null.
   String? _kindBlocked(AppLocalizations l10n, String yaml) {
     final id = _original?.id;
@@ -127,7 +138,7 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
   Future<bool> _save() async {
     final l10n = AppLocalizations.of(context);
     final m = _model;
-    if (m == null) return false;
+    if (m == null || _mixedMrs) return false;
     final original = _original;
     final name = _name.text.trim();
     final id = name == original?.name ? original!.id : listIdFromName(name);
@@ -162,11 +173,7 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
       kind: link ? ListKind.url : ListKind.paste,
       url: _isFile ? null : (_fromLink ? url : null),
       behavior: _behavior,
-      format: _isFile
-          ? original?.format
-          : link
-          ? listFormatFromUrl(url, previous: original)
-          : null,
+      format: _format,
       payload: link ? const [] : _payload,
     );
     setState(() {
@@ -352,7 +359,7 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
               label: l10n.actionSave,
               large: true,
               busy: _saving,
-              onPressed: m == null || _saving || _kindError != null
+              onPressed: m == null || _saving || _kindError != null || _mixedMrs
                   ? null
                   : _save,
             ),
@@ -460,7 +467,7 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
             _kindError = _kindBlocked(l10n, _yaml);
           }),
         ),
-        if (_kindError case final error?)
+        if (_mixedMrs ? l10n.edBListMixedMrs : _kindError case final error?)
           Padding(
             padding: const EdgeInsets.only(top: IskraSpace.s1),
             child: Text(

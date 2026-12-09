@@ -127,7 +127,8 @@ void _syncList(
   }
 }
 
-// A map of named values (providers): the same, by key.
+// A map of named values (providers): the same, by key; of a value that
+// changed, only the keys that did are written.
 void _syncMap(
   YamlEditor editor,
   YamlMap file,
@@ -163,6 +164,22 @@ void _syncMap(
   for (final e in after.entries) {
     final was = before[e.key];
     if (was != null && was.from == e.key && _eq.equals(was.value, e.value)) {
+      continue;
+    }
+    final entry = (file[section] as YamlMap)[e.key];
+    if ((was?.value, e.value) case (
+      final Map<dynamic, dynamic> from,
+      final Map<dynamic, dynamic> to,
+    ) when was!.from == e.key && entry is YamlMap) {
+      for (final k in from.keys) {
+        if (!to.containsKey(k) && entry.containsKey(k)) {
+          editor.remove([section, e.key, k]);
+        }
+      }
+      for (final k in to.keys) {
+        if (from.containsKey(k) && _eq.equals(from[k], to[k])) continue;
+        editor.update([section, e.key, k], to[k]);
+      }
       continue;
     }
     editor.update([section, e.key], e.value);

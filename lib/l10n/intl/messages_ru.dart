@@ -702,6 +702,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBListLocalFileHint": MessageLookupByLibrary.simpleMessage(
       "Записи лежат в файле; здесь меняется только, что внутри",
     ),
+    "edBListMixedMrs": MessageLookupByLibrary.simpleMessage(
+      "В файле .mrs только домены или только IP. Выберите, что внутри",
+    ),
     "edBListNotLoaded": MessageLookupByLibrary.simpleMessage(
       "Посчитается, когда профиль подключён",
     ),

@@ -689,6 +689,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBListLocalFileHint": MessageLookupByLibrary.simpleMessage(
       "Its entries live in the file; here only what is inside can change",
     ),
+    "edBListMixedMrs": MessageLookupByLibrary.simpleMessage(
+      "An .mrs file holds only domains or only IPs. Pick which",
+    ),
     "edBListNotLoaded": MessageLookupByLibrary.simpleMessage(
       "Counted once this profile is connected",
     ),
