@@ -15,6 +15,9 @@ Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`
 - **Formatting:** sizes and speeds follow the app language, including the notification.
 - **Removed:** the `hosts` DNS mode.
 - **Sniffer:** enable HTTP, TLS and QUIC domain recognition by default for profiles without a sniffer block. Profiles with their own block keep it by default; a screen of its own (Site detection) changes it.
+- **A refused profile no longer runs without rules:** the file a start from the tile or at boot loads and the record of the running profile change only after the core accepts a config; a refused one is taken back. A geo database the core cannot load (missing offline, damaged) now refuses the profile with a message that names it, instead of leaving the VPN up on the core's defaults. Needs libmihomo v0.3.17 for the core to keep the running config; with an older core the previous profile is applied again or the tunnel stops, as before.
+- **Smaller app (−11.6 MB):** the APK carries only the country (`GEOIP.metadb`) and site (`GEOSITE.dat`) databases, copied on first start without loading them into memory. The provider-network database (`ASN.mmdb`, for `IP-ASN` rules) and `GEOIP.dat` (for `geodata-mode: true`) are downloaded by the core when a profile needs them; offline, a database can be imported from a file in Settings → Geo databases.
+- **Geo updates:** the core alone updates the databases, and only those the running profile uses: the update button, and the schedule with the app open or closed. The per-database update buttons are replaced by import from a file. A profile's own `geox-url` addresses now win over the app's, field by field.
 
 ## v0.2.8 - 2026-12-09
 
