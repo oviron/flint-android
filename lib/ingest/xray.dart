@@ -369,6 +369,7 @@ Map<String, dynamic> _xhttpOpts(Map<dynamic, dynamic> stream) {
           ? {for (final e in extra.entries) '${e.key}': e.value}
           : null,
       where: where,
+      xrayJson: true,
     );
   }
   final extra = <String, dynamic>{
@@ -391,6 +392,7 @@ Map<String, dynamic> _xhttpOpts(Map<dynamic, dynamic> stream) {
     mode: top('mode'),
     extra: extra.isEmpty ? null : extra,
     where: 'xhttpSettings',
+    xrayJson: true,
   );
 }
 

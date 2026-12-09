@@ -147,18 +147,120 @@ void main() {
     });
   });
 
+  group('Xray JSON reads what a client config carries beyond a link', () {
+    test('headers become xhttp-opts headers; an empty map is none', () {
+      final opts = _fromJson({
+        'path': '/x',
+        'headers': {'User-Agent': 'ua', 'X-A': 'b'},
+      });
+      expect(opts['headers'], {'User-Agent': 'ua', 'X-A': 'b'});
+      expect(
+        _fromJson({
+          'path': '/x',
+          'extra': {'headers': <String, dynamic>{}},
+        }),
+        _fromLink({}),
+      );
+    });
+
+    test('headers of anything but strings are refused', () {
+      expect(
+        _refused({
+          'path': '/x',
+          'extra': {
+            'headers': {'X-A': 1},
+          },
+        }),
+        'r: xhttpSettings.extra.headers: expected an object of strings',
+      );
+    });
+
+    test('keys of the server side are dropped', () {
+      const server = {
+        'noSSEHeader': true,
+        'scMaxBufferedPosts': 30,
+        'scStreamUpServerSecs': '20-80',
+      };
+      expect(_fromJson({'path': '/x', ...server}), _fromLink({}));
+      expect(
+        _fromJson({
+          'path': '/x',
+          'extra': {...server, 'xPaddingBytes': '100-1000'},
+        }),
+        _fromLink({'xPaddingBytes': '100-1000'}),
+      );
+    });
+
+    test('{from, to} ranges read as from-to', () {
+      expect(
+        _fromJson({
+          'path': '/x',
+          'xPaddingBytes': {'from': 100, 'to': 1000},
+          'scMaxEachPostBytes': {'from': 0, 'to': 0},
+          'xmux': {
+            'maxConcurrency': {'from': 16, 'to': 32},
+            'hMaxReusableSecs': {'from': 1800, 'to': 3000},
+          },
+        }),
+        _fromLink({
+          'xPaddingBytes': '100-1000',
+          'scMaxEachPostBytes': '0-0',
+          'xmux': {'maxConcurrency': '16-32', 'hMaxReusableSecs': '1800-3000'},
+        }),
+      );
+    });
+
+    test('a range object running backwards or not of integers is refused', () {
+      expect(
+        _refused({
+          'path': '/x',
+          'xPaddingBytes': {'from': 1000, 'to': 100},
+        }),
+        'r: xhttpSettings.xPaddingBytes: '
+        'expected a number or a range like 100-1000',
+      );
+      expect(
+        _refused({
+          'path': '/x',
+          'xmux': {
+            'maxConcurrency': {'from': 'a', 'to': 2},
+          },
+        }),
+        'r: xhttpSettings.xmux.maxConcurrency: '
+        'expected a number or a range like 100-1000',
+      );
+    });
+
+    test('a share link still refuses them', () {
+      for (final extra in [
+        {
+          'headers': {'X-A': 'b'},
+        },
+        {'noSSEHeader': true},
+        {
+          'xPaddingBytes': {'from': 1, 'to': 2},
+        },
+      ]) {
+        final e = Uri.encodeQueryComponent(jsonEncode(extra));
+        final (:proxy, :refusal) = readShareLink('$_link&extra=$e');
+        expect(proxy, isNull, reason: '$extra');
+        expect(refusal, isNotNull, reason: '$extra');
+      }
+    });
+  });
+
   group('Xray JSON xhttpSettings refused with a reason', () {
     test('a key the core would lose', () {
       final reason = _refused({
         'path': '/x',
         'extra': {
-          'scMaxBufferedPosts': 30,
+          'downloadSettings': <String, dynamic>{},
           'xmux': <String, dynamic>{'x': 1},
         },
       });
       expect(
         reason,
-        'r: xhttpSettings.extra: unsupported fields: scMaxBufferedPosts, xmux.x',
+        'r: xhttpSettings.extra: unsupported fields: downloadSettings, xmux.x',
       );
     });
 
@@ -209,11 +311,13 @@ void main() {
 
     test('a refused node leaves the others of the feed in', () {
       final good = jsonDecode(_xray({'path': '/x'}, remark: 'ok')) as List;
-      final bad = jsonDecode(_xray({'path': '/x', 'headers': {}})) as List;
+      final bad = jsonDecode(_xray({'path': '/x', 'headers': 1})) as List;
       final n = normalize(jsonEncode([...good, ...bad]));
       expect(n.proxies, hasLength(1));
       expect(n.groups!.single.remark, 'ok');
-      expect(n.refused, ['r: xhttpSettings: unsupported fields: headers']);
+      expect(n.refused, [
+        'r: xhttpSettings.headers: expected an object of strings',
+      ]);
     });
 
     test('a single-config object reports its refusal too', () {

@@ -477,12 +477,17 @@ class _XhttpReader {
 /// `xhttpSettings`, or the top of `xhttpSettings` without one). [where] names
 /// that object in a problem. Throws a [ShareLinkRefusal] when the core would
 /// read a value otherwise than Xray, or when a key would be lost.
+///
+/// [xrayJson] reads a client's own Xray config, which may also carry
+/// `headers`, Xray's `{from, to}` ranges and keys of the server side; a share
+/// link refuses them, as the desktop app does.
 Map<String, dynamic> xhttpOpts({
   String path = '',
   String host = '',
   String mode = '',
   Map<String, dynamic>? extra,
   String where = 'extra',
+  bool xrayJson = false,
 }) {
   final problems = <ShareLinkProblem>[];
   void fail(String param, String message) =>
@@ -501,7 +506,11 @@ Map<String, dynamic> xhttpOpts({
     'h-max-reusable-secs': '1800-3000',
     'h-keep-alive-period': 0,
   };
-  if (extra != null) {
+  final given = xrayJson && extra != null
+      ? _xrayJsonExtra(extra, opts, where, fail)
+      : extra;
+  if (given != null) {
+    final extra = given;
     // Throne repeats host and mode inside extra.
     String same(String key, String top) {
       if (!extra.containsKey(key)) return top;
@@ -597,6 +606,50 @@ Map<String, dynamic> xhttpOpts({
   opts['mode'] = mode.isNotEmpty ? mode : 'auto';
   opts['reuse-settings'] = reuse;
   return opts;
+}
+
+// What an Xray client config adds to extra, read into [opts] or brought to a
+// link's shape: `headers`, `{from, to}` ranges, and keys of the server side.
+Map<String, dynamic> _xrayJsonExtra(
+  Map<String, dynamic> extra,
+  Map<String, dynamic> opts,
+  String where,
+  void Function(String param, String message) fail,
+) {
+  final out = {...extra}
+    // They configure the server side; a client's Xray ignores them too.
+    ..remove('noSSEHeader')
+    ..remove('scMaxBufferedPosts')
+    ..remove('scStreamUpServerSecs');
+  if (out.containsKey('headers')) {
+    final headers = out.remove('headers');
+    if (headers is Map &&
+        headers.entries.every((e) => e.key is String && e.value is String)) {
+      if (headers.isNotEmpty) opts['headers'] = {...headers};
+    } else if (headers != null) {
+      fail('$where.headers', 'expected an object of strings');
+    }
+  }
+  for (final key in _xhttpRangeKeys) {
+    if (out.containsKey(key)) out[key] = _rangeObject(out[key]);
+  }
+  if (out['xmux'] case final Map<dynamic, dynamic> xmux) {
+    out['xmux'] = <String, dynamic>{
+      for (final MapEntry(:key, :value) in xmux.entries)
+        '$key': _xmuxKeys.containsKey(key) ? _rangeObject(value) : value,
+    };
+  }
+  return out;
+}
+
+// Xray's `{"from": n, "to": m}` -> the "n-m" the core reads; anything else
+// as it is, and a broken one as it is too, for the reading to refuse.
+Object? _rangeObject(Object? v) {
+  if (v is! Map || v.length != 2) return v;
+  final from = _scalar(v['from']);
+  final to = _scalar(v['to']);
+  if (from is! int || to is! int) return v;
+  return '$from-$to';
 }
 
 // The largest number the core reads here: Go's int on 32-bit ARM.
