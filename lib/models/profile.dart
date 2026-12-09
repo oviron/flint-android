@@ -94,14 +94,29 @@ abstract class Profile with _$Profile {
   }
 }
 
-@freezed
-abstract class ProfileRuleLink with _$ProfileRuleLink {
-  const factory ProfileRuleLink({
-    int? profileId,
-    required int ruleId,
-    RuleScene? scene,
-    String? order,
-  }) = _ProfileRuleLink;
+final class ProfileRuleLink {
+  final int? profileId;
+  final int ruleId;
+  final RuleScene? scene;
+  final String? order;
+
+  const ProfileRuleLink({
+    this.profileId,
+    required this.ruleId,
+    this.scene,
+    this.order,
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      other is ProfileRuleLink &&
+      other.profileId == profileId &&
+      other.ruleId == ruleId &&
+      other.scene == scene &&
+      other.order == order;
+
+  @override
+  int get hashCode => Object.hash(profileId, ruleId, scene, order);
 }
 
 extension ProfileRuleLinkExt on ProfileRuleLink {
