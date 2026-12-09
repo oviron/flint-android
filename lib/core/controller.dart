@@ -153,10 +153,6 @@ class CoreController {
     _interface.closeAllConnections();
   }
 
-  /// [closeAllConnections], done once the core has handled it.
-  Future<void> dropConnections() async {
-    if (isCompleted) await _interface.closeAllConnections();
-  }
 
   void resetConnections() {
     _interface.resetConnections();

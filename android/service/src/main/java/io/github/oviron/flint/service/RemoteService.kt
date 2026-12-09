@@ -12,7 +12,7 @@ import io.github.oviron.flint.common.ServiceDelegate
 import io.github.oviron.flint.common.buildHostLogAction
 import io.github.oviron.flint.common.chunkedForAidl
 import io.github.oviron.flint.common.intent
-import io.github.oviron.flint.common.releaseCore
+import io.github.oviron.flint.common.stopWithCore
 import io.github.oviron.flint.service.State.delegate
 import io.github.oviron.flint.service.models.NotificationParams
 import io.github.oviron.flint.service.models.VpnOptions
@@ -60,11 +60,16 @@ class RemoteService : Service(),
         lifecycle.cancelStarts()
         lifecycle.launch {
             lifecycle.lock.withLock {
-                if (Clash.isLoaded()) releaseCore(::callCore)
-                delegate?.useService { service ->
-                    service.stop()
-                    delegate?.unbind()
-                }
+                val core = Clash.isLoaded()
+                stopWithCore(
+                    call = { if (core) callCore(it) },
+                    stopService = {
+                        delegate?.useService { service ->
+                            service.stop()
+                            delegate?.unbind()
+                        }
+                    },
+                )
                 delegate = null
                 State.runTime = 0
                 result.onResult(0)

@@ -1,11 +1,15 @@
 package io.github.oviron.flint.common
 
-// What a stop asks of the core before the service goes, in order: take no
-// new connections, then close those still open. Done in :remote itself, so
-// a stop from the tile or a network rule, with no Flutter to ask it, leaves
-// no client talking through the proxy port.
-val coreStopMethods = listOf("stopListener", "closeAllConnections")
-
-suspend fun releaseCore(call: suspend (method: String) -> Unit) {
-    for (method in coreStopMethods) call(method)
+// How a stop goes with the core, in order: take no new connections, take
+// the tunnel down, then close the connections still open, so none can be
+// opened again through a tunnel still up. Done in :remote itself, the one
+// path of every stop (the app, the tile, a network rule), so a port-only
+// client is not left talking through the proxy port.
+suspend fun stopWithCore(
+    call: suspend (method: String) -> Unit,
+    stopService: suspend () -> Unit,
+) {
+    call("stopListener")
+    stopService()
+    call("closeAllConnections")
 }
