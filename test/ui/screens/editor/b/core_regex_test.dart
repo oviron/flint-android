@@ -22,6 +22,8 @@ void main() {
     r'\x41A\x{1F1ED}',
     '(?#note)a',
     '(?(?=a)b|c)',
+    '(?x) HK | SG # a ( in a comment',
+    '(?x:a b)c ',
   ]) {
     test('the core takes $pattern', () => expect(isCoreRegex(pattern), isTrue));
   }
@@ -47,6 +49,9 @@ void main() {
     '(?<n',
     '(?z)a',
     '(?#note',
+    '(?x)^(HK|SG',
+    '(?x:a #)',
+    '(?x) *',
   ]) {
     test('the core refuses $pattern', () {
       expect(isCoreRegex(pattern), isFalse);

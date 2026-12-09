@@ -5,20 +5,14 @@
 bool isCoreFilter(String filter) => filter.split('`').every(isCoreRegex);
 
 /// Whether regexp2 (v1.12, no options) compiles [pattern]. Follows its
-/// parser, but takes `(?x)` patterns as they are.
+/// parser.
 bool isCoreRegex(String pattern) {
   try {
     _Scanner(pattern).scan();
     return true;
-  } on _Unchecked {
-    return true;
   } on FormatException {
     return false;
   }
-}
-
-class _Unchecked implements Exception {
-  const _Unchecked();
 }
 
 const _bad = FormatException('bad regex');
@@ -31,6 +25,11 @@ final _wordChar = RegExp(
 class _Scanner {
   final List<String> _chars;
   int _at = 0;
+
+  // `(?x)`: whitespace and `#` comments mean nothing. Lasts to the end of
+  // its group, so the value outside is kept for each open one.
+  bool _spaced = false;
+  final _open = <bool>[];
 
   // Groups, and what refers to them: checked at the end, as a reference may
   // come before its group.
@@ -81,14 +80,11 @@ class _Scanner {
   }
 
   void scan() {
-    var depth = 0;
     // Whether a quantifier may come next.
     var unit = false;
-    while (!_end) {
-      if (_take('(?#')) {
-        while (_next() != ')') {}
-        continue;
-      }
+    while (true) {
+      _skipBlank();
+      if (_end) break;
       if (_quantifier()) {
         if (!unit) throw _bad;
         unit = false;
@@ -96,10 +92,12 @@ class _Scanner {
       }
       switch (_next()) {
         case '(':
-          if (_openGroup()) depth++;
+          _open.add(_spaced);
+          if (!_openGroup()) _open.removeLast();
           unit = false;
         case ')':
-          if (depth-- == 0) throw _bad;
+          if (_open.isEmpty) throw _bad;
+          _spaced = _open.removeLast();
           unit = true;
         case '|':
           unit = false;
@@ -113,8 +111,25 @@ class _Scanner {
           unit = true;
       }
     }
-    if (depth > 0) throw _bad;
+    if (_open.isNotEmpty) throw _bad;
     _checkReferences();
+  }
+
+  // Comments, `(?#…)`, and what `(?x)` leaves out.
+  void _skipBlank() {
+    while (true) {
+      if (_take('(?#')) {
+        while (_next() != ')') {}
+      } else if (_spaced && ' \t\n\f\r'.contains(_peek() ?? 'x')) {
+        _at++;
+      } else if (_spaced && _peek() == '#') {
+        while (!_end && _peek() != '\n') {
+          _at++;
+        }
+      } else {
+        return;
+      }
+    }
   }
 
   // `*`, `+`, `?`, `{n}`, `{n,}` or `{n,m}`, with a `?` that makes it lazy;
@@ -147,9 +162,7 @@ class _Scanner {
     } else if (!_take('*') && !_take('+') && !_take('?')) {
       return false;
     }
-    while (_take('(?#')) {
-      while (_next() != ')') {}
-    }
+    _skipBlank();
     _take('?');
     return true;
   }
@@ -175,8 +188,8 @@ class _Scanner {
         on = c == '+';
       } else if (!'imnsxduIMNSXDU'.contains(c)) {
         break;
-      } else if (on && 'xX'.contains(c)) {
-        throw const _Unchecked();
+      } else if (c == 'x' || c == 'X') {
+        _spaced = on;
       }
       _at++;
     }
