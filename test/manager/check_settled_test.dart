@@ -13,6 +13,18 @@ void main() {
     expect(checkSettled(null, failed), isFalse);
     expect(checkSettled(failed, loading), isFalse);
     expect(checkSettled(failed, failed), isFalse);
+    // The quiet recheck of a dead tunnel shows no loading: its new answer
+    // ends a check too, the same one again does not.
+    const broken = NetworkDetectionState(
+      isLoading: false,
+      ipInfo: IpInfo(ip: '203.0.113.9', countryCode: 'RU'),
+      route: CheckRoute.tunnelBroken,
+    );
+    expect(checkSettled(broken, broken), isFalse);
+    expect(
+      checkSettled(broken, broken.copyWith(route: CheckRoute.viaCore)),
+      isTrue,
+    );
   });
 
   test('the dialog waits for the first-run check screen', () {

@@ -181,9 +181,15 @@ class AppEnvManager extends StatelessWidget {
   }
 }
 
-/// Whether a check of the connection has just ended, with an answer or not.
+/// Whether a check of the connection has just ended, with an answer or not;
+/// also the quiet recheck of a tunnel that passed nothing, which shows no
+/// loading, once its answer differs.
 bool checkSettled(NetworkDetectionState? prev, NetworkDetectionState next) =>
-    prev != null && prev.isLoading && !next.isLoading;
+    prev != null &&
+    !next.isLoading &&
+    (prev.isLoading ||
+        (prev.route == CheckRoute.tunnelBroken &&
+            next.route != CheckRoute.tunnelBroken));
 
 /// Whether to ask for the battery exemption now: a check is done with the
 /// tunnel up and worked for the mode it runs in ([verified], [checkWorked]),
