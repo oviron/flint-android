@@ -178,6 +178,14 @@ abstract class CoreHandlerInterface with CoreInterface {
   @override
   Future<bool> shutdown(bool isUser);
 
+  /// Closes every connection the core holds, then stops it: a restart the
+  /// open connections lived through would not be one.
+  Future<bool> shutdownClosingConnections(bool isUser) async {
+    // A core not connected holds none, and asking would wait for it.
+    if (completer.isCompleted) await closeAllConnections();
+    return shutdown(isUser);
+  }
+
   @override
   Future<bool> get isInit async {
     return await _invoke<bool>(method: ActionMethod.getIsInit) ?? false;

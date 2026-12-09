@@ -54,7 +54,7 @@ class CoreController {
   }
 
   Future<void> shutdown(bool isUser) async {
-    await _interface.shutdown(isUser);
+    await _interface.shutdownClosingConnections(isUser);
   }
 
   FutureOr<bool> get isInit => _interface.isInit;
@@ -151,6 +151,11 @@ class CoreController {
 
   void closeAllConnections() {
     _interface.closeAllConnections();
+  }
+
+  /// [closeAllConnections], done once the core has handled it.
+  Future<void> dropConnections() async {
+    if (isCompleted) await _interface.closeAllConnections();
   }
 
   void resetConnections() {
