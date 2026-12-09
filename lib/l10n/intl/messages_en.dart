@@ -1788,6 +1788,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "homeRetry": MessageLookupByLibrary.simpleMessage("Retry"),
     "homeRouteSection": MessageLookupByLibrary.simpleMessage("Route"),
+    "homeRouteUnconfirmed": MessageLookupByLibrary.simpleMessage(
+      "The route is not confirmed",
+    ),
     "homeRuleOff": MessageLookupByLibrary.simpleMessage(
       "Turned off by a network rule: ",
     ),

@@ -30,9 +30,9 @@ enum HomeTunnel {
 }
 
 /// The result of the check through the tunnel: [around] is an answer that
-/// did not come through the core, [broken] a tunnel that passes nothing
-/// while the core reaches the internet.
-enum HomeCheck { checking, ok, around, broken, failed }
+/// did not come through the core, [unconfirmed] one that cannot be told,
+/// [broken] a tunnel that passes nothing while the core reaches the internet.
+enum HomeCheck { checking, ok, around, unconfirmed, broken, failed }
 
 HomeTunnel homeTunnel({
   required bool isStart,
@@ -63,7 +63,8 @@ HomeCheck homeCheck(NetworkDetectionState detection) {
     return switch (detection.route) {
       CheckRoute.viaCore => HomeCheck.ok,
       CheckRoute.tunnelBroken => HomeCheck.broken,
-      CheckRoute.around || CheckRoute.none => HomeCheck.around,
+      CheckRoute.around => HomeCheck.around,
+      CheckRoute.unconfirmed || CheckRoute.none => HomeCheck.unconfirmed,
     };
   }
   return detection.isLoading ? HomeCheck.checking : HomeCheck.failed;

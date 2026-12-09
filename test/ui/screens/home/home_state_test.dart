@@ -111,7 +111,11 @@ void main() {
           HomeCheck.ok,
         );
         // An answer not confirmed to have passed the core is not «verified».
-        for (final route in [CheckRoute.around, CheckRoute.none]) {
+        for (final (route, check) in [
+          (CheckRoute.around, HomeCheck.around),
+          (CheckRoute.unconfirmed, HomeCheck.unconfirmed),
+          (CheckRoute.none, HomeCheck.unconfirmed),
+        ]) {
           expect(
             homeCheck(
               NetworkDetectionState(
@@ -120,7 +124,7 @@ void main() {
                 route: route,
               ),
             ),
-            HomeCheck.around,
+            check,
           );
         }
         expect(

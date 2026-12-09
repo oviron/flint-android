@@ -291,6 +291,7 @@ class _Status extends ConsumerWidget {
           hint: switch (facts.check) {
             HomeCheck.ok => l10n.homeVerified,
             HomeCheck.around => l10n.homeAnsweredAround,
+            HomeCheck.unconfirmed => l10n.homeRouteUnconfirmed,
             _ => l10n.homeCheckingInternet,
           },
           hintIcon: ok ? IskraIcons.shieldCheck : null,
@@ -620,8 +621,13 @@ class _ServerCard extends ConsumerWidget {
       );
     }
     final info = ref.watch(networkDetectionProvider.select((s) => s.ipInfo));
+    // The country of the core's exit, not of an answer around it.
+    final route = ref.watch(networkDetectionProvider.select((s) => s.route));
     final checked =
-        ref.watch(isStartProvider) && info != null && !info.isRejected;
+        ref.watch(isStartProvider) &&
+        info != null &&
+        !info.isRejected &&
+        (route == CheckRoute.viaCore || route == CheckRoute.tunnelBroken);
     return ServerCard(
       name: server.name,
       flag:

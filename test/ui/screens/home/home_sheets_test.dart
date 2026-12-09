@@ -292,6 +292,16 @@ void main() {
       expect(container.read(profileUpdateErrorsProvider), {
         blacklist.id: 'refused',
       });
+      // A new link that does not work leaves the profile, and its row, as it was.
+      await clearedOnSuccess(
+        errors,
+        blacklist.id,
+        () async => 'bad link',
+        newLink: true,
+      );
+      expect(container.read(profileUpdateErrorsProvider), {
+        blacklist.id: 'refused',
+      });
     });
 
     test('details: counts, quota, when updated', () {

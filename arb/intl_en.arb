@@ -679,6 +679,7 @@
   "homeCheckingInternet": "Checking the internet…",
   "homeVerified": "Verified through VPN",
   "homeAnsweredAround": "The answer came around the VPN",
+  "homeRouteUnconfirmed": "The route is not confirmed",
   "homeTunnelBroken": "The tunnel passes no traffic",
   "homeNoInternet": "No internet",
   "homeTunnelOnFor": "Tunnel on · {time}",

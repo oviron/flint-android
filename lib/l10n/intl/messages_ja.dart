@@ -1549,6 +1549,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeResumeAutomation": MessageLookupByLibrary.simpleMessage("自動に戻す"),
     "homeRetry": MessageLookupByLibrary.simpleMessage("再試行"),
     "homeRouteSection": MessageLookupByLibrary.simpleMessage("ルート"),
+    "homeRouteUnconfirmed": MessageLookupByLibrary.simpleMessage(
+      "経路は確認されていません",
+    ),
     "homeRuleOff": MessageLookupByLibrary.simpleMessage("ネットワークルールでオフ: "),
     "homeServer": MessageLookupByLibrary.simpleMessage("サーバー"),
     "homeStepDone": MessageLookupByLibrary.simpleMessage("完了"),

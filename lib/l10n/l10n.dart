@@ -4348,6 +4348,16 @@ class AppLocalizations {
     );
   }
 
+  /// `The route is not confirmed`
+  String get homeRouteUnconfirmed {
+    return Intl.message(
+      'The route is not confirmed',
+      name: 'homeRouteUnconfirmed',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `The tunnel passes no traffic`
   String get homeTunnelBroken {
     return Intl.message(

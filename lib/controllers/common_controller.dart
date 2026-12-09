@@ -50,7 +50,12 @@ extension CommonControllerExt on AppController {
     OwnRoute.reported(
       startTime,
       vpn: _ref.read(vpnSettingProvider).enable,
-      changed: request.dropConnections,
+      changed: () {
+        request.dropConnections();
+        // Up from anywhere (the tile, a network rule, a restore): the check
+        // looks at this tunnel.
+        if (OwnRoute.tunnel) addCheckIp();
+      },
     );
     globalState.startTime = startTime;
     updateRunTime();

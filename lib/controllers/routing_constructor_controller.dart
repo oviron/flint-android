@@ -239,6 +239,7 @@ extension RoutingConstructorController on AppController {
     final refusal = await clearedOnSuccess(
       _ref.read(profileUpdateErrorsProvider.notifier),
       profileId,
+      newLink: url != null,
       () => updateStoredProfile(
         url: url,
         stored: () => _ref.read(profilesProvider).getProfile(profileId),

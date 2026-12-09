@@ -7,9 +7,12 @@ import 'package:flint/common/request.dart';
 import 'package:flint/core/interface.dart' show CoreNoAnswer;
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
+import 'package:flint/manager/effects/vpn_reestablish_effect.dart';
 import 'package:flint/manager/global_proxy_watchdog_manager.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/providers/vpn_reestablish_signal.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _Adapter implements HttpClientAdapter {
@@ -228,7 +231,10 @@ void main() {
           phone,
           CheckRoute.around,
         ));
-        expect(routeOfCheck(app: phone), (phone, CheckRoute.around));
+        // No exit of the core to tell it by, or one of the other IP version.
+        expect(routeOfCheck(app: phone), (phone, CheckRoute.unconfirmed));
+        const v6 = IpInfo(ip: '2001:db8::7', countryCode: 'NL');
+        expect(routeOfCheck(core: core, app: v6), (v6, CheckRoute.unconfirmed));
         // The core reaches out, the tunnel passes nothing.
         expect(routeOfCheck(core: core), (core, CheckRoute.tunnelBroken));
         expect(routeOfCheck(), (null, CheckRoute.none));
@@ -240,5 +246,44 @@ void main() {
         ));
       },
     );
+  });
+
+  test('a dead tunnel is set up again once a connection', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final recreate = container.read(tunnelRecreateProvider.notifier);
+    expect(recreate.ask(), isTrue);
+    expect(container.read(tunnelRecreateProvider), 1);
+    // Still dead after it: not over and over.
+    expect(recreate.ask(), isFalse);
+    expect(container.read(tunnelRecreateProvider), 1);
+    recreate.connectionEnded();
+    expect(recreate.ask(), isTrue);
+  });
+
+  test('setting it up again goes past unchanged settings', () {
+    expect(
+      shouldRunVpnReestablish(
+        isStarted: true,
+        forceReestablish: true,
+        currentVpnState: 1,
+        lastVpnState: 1,
+      ),
+      isTrue,
+    );
+  });
+
+  test('the GLOBAL watchdog stays off without the tunnel', () {
+    bool on({bool tunnel = true, Mode mode = Mode.global}) => watchdogOn(
+      init: true,
+      running: true,
+      tunnel: tunnel,
+      coreConnected: true,
+      mode: mode,
+      global: GroupType.Selector,
+    );
+    expect(on(), isTrue);
+    expect(on(tunnel: false), isFalse, reason: '«Только порт»');
+    expect(on(mode: Mode.rule), isFalse);
   });
 }

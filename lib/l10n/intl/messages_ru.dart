@@ -1843,6 +1843,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "homeRetry": MessageLookupByLibrary.simpleMessage("Повторить"),
     "homeRouteSection": MessageLookupByLibrary.simpleMessage("Маршрут"),
+    "homeRouteUnconfirmed": MessageLookupByLibrary.simpleMessage(
+      "Маршрут не подтверждён",
+    ),
     "homeRuleOff": MessageLookupByLibrary.simpleMessage(
       "Выключен правилом по сети: ",
     ),

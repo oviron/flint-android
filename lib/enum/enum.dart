@@ -118,6 +118,10 @@ enum CheckRoute {
   /// it went around the VPN.
   around,
 
+  /// The app's own request was answered, with no exit of the core to tell it
+  /// by: none, or one of the other IP version.
+  unconfirmed,
+
   /// The core reaches the internet, the app's own request through the
   /// tunnel does not.
   tunnelBroken,

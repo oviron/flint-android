@@ -94,13 +94,20 @@ String _bytes(num value) => value.traffic.show;
 
 /// Runs [update] of profile [profileId] and keeps how it went for its row:
 /// the failure clears once the whole of it worked (written, and taken by the
-/// core when the profile runs); a refusal, put back, is the row's failure.
+/// core when the profile runs); a refusal, put back, is the row's failure,
+/// unless it was of a new link ([newLink]), which leaves the profile as it
+/// was.
 Future<String?> clearedOnSuccess(
   ProfileUpdateErrors errors,
   int profileId,
-  Future<String?> Function() update,
-) async {
+  Future<String?> Function() update, {
+  bool newLink = false,
+}) async {
   final refusal = await update();
-  errors.put(profileId, refusal == null ? null : shortReason(refusal));
+  if (refusal == null) {
+    errors.put(profileId, null);
+  } else if (!newLink) {
+    errors.put(profileId, shortReason(refusal));
+  }
   return refusal;
 }

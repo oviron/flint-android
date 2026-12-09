@@ -125,9 +125,12 @@ extension SetupControllerExt on AppController {
   }
 
   void tryCheckIp() {
+    // No answer, or a tunnel that passed nothing: back in the app, look again.
     final isTimeout = _ref.read(
       networkDetectionProvider.select(
-        (state) => state.ipInfo == null && state.isLoading == false,
+        (state) =>
+            (state.ipInfo == null && state.isLoading == false) ||
+            state.route == CheckRoute.tunnelBroken,
       ),
     );
     if (!isTimeout) {

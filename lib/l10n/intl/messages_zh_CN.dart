@@ -1403,6 +1403,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeResumeAutomation": MessageLookupByLibrary.simpleMessage("恢复自动"),
     "homeRetry": MessageLookupByLibrary.simpleMessage("重试"),
     "homeRouteSection": MessageLookupByLibrary.simpleMessage("路由"),
+    "homeRouteUnconfirmed": MessageLookupByLibrary.simpleMessage("路由未确认"),
     "homeRuleOff": MessageLookupByLibrary.simpleMessage("已被网络规则关闭："),
     "homeServer": MessageLookupByLibrary.simpleMessage("服务器"),
     "homeStepDone": MessageLookupByLibrary.simpleMessage("完成"),

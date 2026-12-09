@@ -529,6 +529,10 @@ RequestOptions withUserAgent(RequestOptions options, String userAgent) {
         ? (null, CheckRoute.none)
         : (core, CheckRoute.tunnelBroken);
   }
-  if (core != null && core.ip == app.ip) return (app, CheckRoute.viaCore);
-  return (app, CheckRoute.around);
+  if (core == null || _isV6(core.ip) != _isV6(app.ip)) {
+    return (app, CheckRoute.unconfirmed);
+  }
+  return (app, core.ip == app.ip ? CheckRoute.viaCore : CheckRoute.around);
 }
+
+bool _isV6(String ip) => ip.contains(':');

@@ -679,6 +679,7 @@
   "homeCheckingInternet": "正在检查网络…",
   "homeVerified": "已通过 VPN 验证",
   "homeAnsweredAround": "响应未经过 VPN",
+  "homeRouteUnconfirmed": "路由未确认",
   "homeTunnelBroken": "隧道没有传输流量",
   "homeNoInternet": "无网络",
   "homeTunnelOnFor": "隧道已开启 · {time}",

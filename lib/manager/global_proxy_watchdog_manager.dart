@@ -77,25 +77,14 @@ class _GlobalProxyWatchdogManagerState
     super.dispose();
   }
 
-  bool get _enabled {
-    final isInit = ref.read(initProvider);
-    final isStart = ref.read(runTimeProvider) != null;
-    final coreConnected = ref.read(coreStatusProvider) == CoreStatus.connected;
-    final mode = ref.read(patchClashConfigProvider).mode;
-    if (!isInit || !isStart || !coreConnected || mode != Mode.global) {
-      return false;
-    }
-    final globalGroup = ref
-        .read(groupsProvider)
-        .getGroup(GroupName.GLOBAL.name);
-    if (globalGroup == null) {
-      return false;
-    }
-    if (globalGroup.type != GroupType.Selector) {
-      return false;
-    }
-    return true;
-  }
+  bool get _enabled => watchdogOn(
+    init: ref.read(initProvider),
+    running: ref.read(runTimeProvider) != null,
+    tunnel: OwnRoute.tunnel,
+    coreConnected: ref.read(coreStatusProvider) == CoreStatus.connected,
+    mode: ref.read(patchClashConfigProvider).mode,
+    global: ref.read(groupsProvider).getGroup(GroupName.GLOBAL.name)?.type,
+  );
 
   Future<void> _check() async {
     if (_checking) {
@@ -123,7 +112,10 @@ class _GlobalProxyWatchdogManagerState
         timeout: _probeTimeout,
       );
       // The VPN stopped or GLOBAL was left meanwhile: the probe says nothing.
-      if (!_enabled) return;
+      if (!_enabled) {
+        _failureCount = 0;
+        return;
+      }
       if (ok) {
         if (_failureCount > 0) {
           _log('global watchdog recovered after $_failureCount failed checks');
@@ -238,3 +230,22 @@ Future<bool> answers(
     return false;
   }
 }
+
+/// Whether the GLOBAL watchdog looks after the selected proxy: with the VPN's
+/// tunnel up, the core connected, in GLOBAL mode with a GLOBAL to pick in
+/// ([global], its type). Without the tunnel («Только порт») the port's
+/// clients are the person's own business.
+bool watchdogOn({
+  required bool init,
+  required bool running,
+  required bool tunnel,
+  required bool coreConnected,
+  required Mode mode,
+  required GroupType? global,
+}) =>
+    init &&
+    running &&
+    tunnel &&
+    coreConnected &&
+    mode == Mode.global &&
+    global == GroupType.Selector;

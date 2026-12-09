@@ -1,23 +1,35 @@
+import 'package:flint/common/http.dart';
 import 'package:flint/common/request.dart';
+import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 enum QuickStartVerifyStatus { idle, verifying, verified, failed }
 
 // Verified only when a real page loaded: a null probe (nothing reachable) or a
-// REJECT default route is an honest failure, never a false green.
-QuickStartVerifyStatus decideVerifyStatus(Result<IpInfo?> probe) {
+// REJECT default route is an honest failure, never a false green. With the
+// tunnel up the app's own request has to have passed the core ([route]), as
+// on Home: a tunnel that passes nothing is no working VPN.
+QuickStartVerifyStatus decideVerifyStatus(
+  Result<IpInfo?> probe, {
+  CheckRoute route = CheckRoute.none,
+  bool tunnel = false,
+}) {
   final info = probe.data;
   if (probe.isError || info == null || info.isRejected) {
+    return QuickStartVerifyStatus.failed;
+  }
+  if (tunnel && route != CheckRoute.viaCore) {
     return QuickStartVerifyStatus.failed;
   }
   return QuickStartVerifyStatus.verified;
 }
 
-/// The probe through the tunnel; tests pass their own.
-final quickStartProbeProvider = Provider<Future<Result<IpInfo?>> Function()>(
-  (_) => request.checkIp,
-);
+/// The check Home makes ([Request.checkRoute]); tests pass their own.
+final quickStartProbeProvider =
+    Provider<Future<({Result<IpInfo?> result, CheckRoute route})> Function()>(
+      (_) => request.checkRoute,
+    );
 
 // Connect-time honesty gate: after a quick-start key connects, probe the tunnel
 // and report verifying -> verified / failed.
@@ -33,8 +45,12 @@ class QuickStartVerification extends Notifier<QuickStartVerifyStatus> {
   Future<QuickStartVerifyStatus> run() async {
     final run = ++_run;
     state = QuickStartVerifyStatus.verifying;
-    final probe = await ref.read(quickStartProbeProvider)();
-    final verdict = decideVerifyStatus(probe);
+    final (result: probe, :route) = await ref.read(quickStartProbeProvider)();
+    final verdict = decideVerifyStatus(
+      probe,
+      route: route,
+      tunnel: OwnRoute.tunnel,
+    );
     if (run != _run || state != QuickStartVerifyStatus.verifying) {
       return verdict;
     }

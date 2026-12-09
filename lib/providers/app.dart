@@ -8,7 +8,6 @@ import 'package:flint/plugins/service.dart';
 import 'package:flint/providers/vpn_reestablish_signal.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/tunnel_phase.dart';
-import 'package:flint/state.dart';
 import 'package:flutter/services.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -375,32 +374,33 @@ class NetworkDetection extends _$NetworkDetection
       cancelToken: _cancelToken,
     );
     // The outcome only: the address and the place are the person's.
-    commonPrint.log('checkIp ${checkIpOutcome(res)}');
+    commonPrint.log('checkIp ${checkIpOutcome(res, route: route)}');
     if (gen != _generation) return; // a newer _checkIp() has started
     state = checkedIp(res, route: route);
-    // A tunnel up that passes nothing: set it up again, once for this start,
-    // and look again.
-    final started = globalState.startTime;
-    if (route == CheckRoute.tunnelBroken && _reestablished != started) {
-      _reestablished = started;
+    // A tunnel up that passes nothing: set it up again, once a connection.
+    // The tunnel that comes up is checked again (applyRunState).
+    if (route == CheckRoute.tunnelBroken &&
+        ref.read(tunnelRecreateProvider.notifier).ask()) {
       commonPrint.log('tunnel passes no traffic: setting it up again');
-      ref.read(vpnReestablishSignalProvider.notifier).bump();
-      Timer(const Duration(seconds: 6), () {
-        if (ref.mounted) unawaited(_checkIp());
-      });
     }
   }
-
-  DateTime? _reestablished;
 }
 
-/// How an IP check ended, for the log.
-String checkIpOutcome(Result<IpInfo?> res) => res.isError
+/// How an IP check ended, for the log: by the route its answer took
+/// ([route]), never «ok» for a tunnel that passed nothing.
+String checkIpOutcome(
+  Result<IpInfo?> res, {
+  CheckRoute route = CheckRoute.none,
+}) => res.isError
     ? (res.message == checkIpBusy ? 'busy' : 'failed')
-    : switch (res.data) {
-        null => 'no answer',
-        final IpInfo info when info.isRejected => 'blocked',
-        _ => 'ok',
+    : switch ((res.data, route)) {
+        (null, _) => 'no answer',
+        (final IpInfo info, _) when info.isRejected => 'blocked',
+        (_, CheckRoute.viaCore) => 'ok via tunnel',
+        (_, CheckRoute.tunnelBroken) => 'tunnel passes no traffic',
+        (_, CheckRoute.around) => 'answered outside VPN',
+        (_, CheckRoute.unconfirmed) => 'answered, route not confirmed',
+        (_, CheckRoute.none) => 'ok',
       };
 
 /// What a finished IP check leaves. No answer is a result too: the check
