@@ -241,7 +241,6 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView>
       text: l10n.diagRestartText,
       icon: IskraIcons.refresh,
       confirmLabel: l10n.diagRestartConfirm,
-      cancelLabel: l10n.cancel,
     );
     if (!confirmed) return;
     await _source.restartCore();

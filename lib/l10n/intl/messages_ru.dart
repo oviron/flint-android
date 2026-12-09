@@ -581,7 +581,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "about": MessageLookupByLibrary.simpleMessage("О программе"),
     "actionApply": MessageLookupByLibrary.simpleMessage("Применить"),
     "actionBack": MessageLookupByLibrary.simpleMessage("Назад"),
-    "actionCancel": MessageLookupByLibrary.simpleMessage("Отменить"),
+    "actionCancel": MessageLookupByLibrary.simpleMessage("Отмена"),
     "actionClear": MessageLookupByLibrary.simpleMessage("Очистить"),
     "actionClose": MessageLookupByLibrary.simpleMessage("Закрыть"),
     "actionDiscard": MessageLookupByLibrary.simpleMessage("Не сохранять"),
@@ -1623,6 +1623,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "homeApplying": MessageLookupByLibrary.simpleMessage("применяем…"),
     "homeApplyingTitle": MessageLookupByLibrary.simpleMessage("Применяем…"),
+    "homeCancelCheck": MessageLookupByLibrary.simpleMessage("Отменить"),
     "homeCancelConnect": MessageLookupByLibrary.simpleMessage(
       "Отменить подключение",
     ),
@@ -1772,7 +1773,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeOpenDiagnostics": MessageLookupByLibrary.simpleMessage(
       "Открыть диагностику",
     ),
-    "homeOtherLink": MessageLookupByLibrary.simpleMessage("Другая ссылка"),
     "homeOtherWays": MessageLookupByLibrary.simpleMessage(
       "Или другим способом",
     ),

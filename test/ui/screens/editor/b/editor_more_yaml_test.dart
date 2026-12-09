@@ -40,7 +40,7 @@ void main() {
       await tester.tap(find.text('Удалить профиль'));
       await tester.pumpAndSettle();
       expect(find.text('Удалить Mobile.yaml?'), findsOneWidget);
-      await tester.tap(find.text('Отменить'));
+      await tester.tap(find.text('Отмена'));
       await tester.pumpAndSettle();
       expect(repo.deleted, isFalse);
 

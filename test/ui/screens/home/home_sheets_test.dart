@@ -183,7 +183,7 @@ void main() {
         find.text('Это активный профиль. Активным станет Blacklist.yaml.'),
         findsOneWidget,
       );
-      await tester.tap(find.text('Отменить'));
+      await tester.tap(find.text('Отмена'));
       await tester.pumpAndSettle();
       expect(find.text('Удалить Mobile.yaml?'), findsNothing);
     });

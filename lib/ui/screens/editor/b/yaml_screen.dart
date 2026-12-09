@@ -249,7 +249,7 @@ class _YamlEditorScreenState extends State<YamlEditorScreen> {
             : IskraDock(
                 children: [
                   IskraButton.secondary(
-                    label: l10n.actionCancel,
+                    label: l10n.actionUndo,
                     large: true,
                     onPressed: _dirty && !_busy ? _revert : null,
                   ),

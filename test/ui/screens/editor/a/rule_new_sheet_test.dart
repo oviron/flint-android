@@ -296,7 +296,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Выйти без сохранения?'), findsOneWidget);
     expect(find.text('Сохранить изменения?'), findsNothing);
-    await _tap(tester, find.text('Отменить'));
+    await _tap(tester, find.text('Отмена'));
     await tester.pumpAndSettle();
     expect(find.text('a..com'), findsOneWidget);
 

@@ -4273,6 +4273,11 @@ class AppLocalizations {
     );
   }
 
+  /// `Cancel`
+  String get homeCancelCheck {
+    return Intl.message('Cancel', name: 'homeCancelCheck', desc: '', args: []);
+  }
+
   /// `Connected`
   String get homeConnected {
     return Intl.message('Connected', name: 'homeConnected', desc: '', args: []);
@@ -5232,16 +5237,6 @@ class AppLocalizations {
     return Intl.message(
       'The profile didn\'t apply in time',
       name: 'homeApplyTimeout',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Another link`
-  String get homeOtherLink {
-    return Intl.message(
-      'Another link',
-      name: 'homeOtherLink',
       desc: '',
       args: [],
     );

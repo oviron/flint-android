@@ -1578,6 +1578,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "homeApplying": MessageLookupByLibrary.simpleMessage("applying…"),
     "homeApplyingTitle": MessageLookupByLibrary.simpleMessage("Applying…"),
+    "homeCancelCheck": MessageLookupByLibrary.simpleMessage("Cancel"),
     "homeCancelConnect": MessageLookupByLibrary.simpleMessage(
       "Cancel connecting",
     ),
@@ -1719,7 +1720,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeOpenDiagnostics": MessageLookupByLibrary.simpleMessage(
       "Open diagnostics",
     ),
-    "homeOtherLink": MessageLookupByLibrary.simpleMessage("Another link"),
     "homeOtherWays": MessageLookupByLibrary.simpleMessage("Or another way"),
     "homePasteAndConnect": MessageLookupByLibrary.simpleMessage(
       "Paste and connect",
