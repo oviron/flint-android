@@ -158,7 +158,7 @@ void main() {
 
     test('of groups are found at any depth', () {
       expect(
-        firstCycle(
+        _firstCycle(
           groups({
             'A': ['B'],
             'B': ['A'],
@@ -167,7 +167,7 @@ void main() {
         ['A', 'B', 'A'],
       );
       expect(
-        firstCycle(
+        _firstCycle(
           groups({
             'top': ['node', 'A'],
             'A': ['node', 'B'],
@@ -178,7 +178,7 @@ void main() {
         ['A', 'B', 'C', 'A'],
       );
       expect(
-        firstCycle(
+        _firstCycle(
           groups({
             'A': ['A'],
           }),
@@ -189,7 +189,7 @@ void main() {
 
     test('are not groups that share a member', () {
       expect(
-        firstCycle(
+        _firstCycle(
           groups({
             'top': ['A', 'B', 'C'],
             'A': ['C'],
@@ -199,7 +199,7 @@ void main() {
         ),
         isNull,
       );
-      expect(firstCycle({}), isNull);
+      expect(_firstCycle({}), isNull);
     });
 
     test('of nodes dialing through each other are found', () {
@@ -209,8 +209,8 @@ void main() {
           {'name': 'B', 'dialer-proxy': second},
         ],
       };
-      expect(firstCycle(nodes('A')), ['A', 'B', 'A']);
-      expect(firstCycle(nodes('DIRECT')), isNull);
+      expect(_firstCycle(nodes('A')), ['A', 'B', 'A']);
+      expect(_firstCycle(nodes('DIRECT')), isNull);
     });
   });
 
@@ -232,4 +232,38 @@ void main() {
       'MissingName',
     ]);
   });
+
+  test('every circle is listed, each the same way before and after', () {
+    final config = {
+      'proxy-groups': [
+        {
+          'name': 'B',
+          'type': 'select',
+          'proxies': ['A'],
+        },
+        {
+          'name': 'A',
+          'type': 'select',
+          'proxies': ['B'],
+        },
+        {
+          'name': 'D',
+          'type': 'select',
+          'proxies': ['C'],
+        },
+        {
+          'name': 'C',
+          'type': 'select',
+          'proxies': ['D'],
+        },
+      ],
+    };
+    expect(allCycles(config), [
+      ['A', 'B', 'A'],
+      ['C', 'D', 'C'],
+    ]);
+  });
 }
+
+List<String>? _firstCycle(Map<dynamic, dynamic> config) =>
+    allCycles(config).firstOrNull;

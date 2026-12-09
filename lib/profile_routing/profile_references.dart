@@ -179,40 +179,56 @@ List<String> missingReferences(Map<dynamic, dynamic> config) {
 /// The first circle of names in [config], ending with the name it starts
 /// with, or null: groups that contain each other, at any depth, or nodes
 /// that dial through each other. The core refuses both on a start.
-List<String>? firstCycle(Map<dynamic, dynamic> config) {
+
+/// Every circle of names in [config], each once, starting at its smallest
+/// name (so the same circle reads the same before and after an edit): groups
+/// that contain each other, then nodes that dial through each other.
+List<List<String>> allCycles(Map<dynamic, dynamic> config) {
   Iterable<Map<dynamic, dynamic>> entries(String section) =>
       (config[section] as List<Object?>? ?? const []).whereType();
-  return _cycleIn({
-        for (final g in entries('proxy-groups'))
-          '${g['name']}': [for (final m in g['proxies'] as List? ?? []) '$m'],
-      }) ??
-      _cycleIn({
-        for (final p in entries('proxies'))
-          if (p['dialer-proxy'] != null)
-            '${p['name']}': ['${p['dialer-proxy']}'],
-      });
+  return [
+    ..._cyclesIn({
+      for (final g in entries('proxy-groups'))
+        '${g['name']}': [for (final m in g['proxies'] as List? ?? []) '$m'],
+    }),
+    ..._cyclesIn({
+      for (final p in entries('proxies'))
+        if (p['dialer-proxy'] != null) '${p['name']}': ['${p['dialer-proxy']}'],
+    }),
+  ];
 }
 
-List<String>? _cycleIn(Map<String, List<String>> links) {
+List<List<String>> _cyclesIn(Map<String, List<String>> links) {
   final done = <String>{};
   final path = <String>[];
-  List<String>? visit(String name) {
+  final found = <String, List<String>>{};
+  void visit(String name) {
     final at = path.indexOf(name);
-    if (at != -1) return [...path.skip(at), name];
-    if (done.contains(name)) return null;
+    if (at != -1) {
+      final circle = path.sublist(at);
+      final start = circle.indexOf(
+        circle.reduce((a, b) => a.compareTo(b) <= 0 ? a : b),
+      );
+      final canonical = [...circle.sublist(start), ...circle.sublist(0, start)];
+      found.putIfAbsent(
+        canonical.join('\u0000'),
+        () => [...canonical, canonical.first],
+      );
+      return;
+    }
+    if (done.contains(name)) return;
     path.add(name);
     for (final next in links[name] ?? const <String>[]) {
-      if (visit(next) case final cycle?) return cycle;
+      visit(next);
     }
     path.removeLast();
     done.add(name);
-    return null;
   }
 
   for (final name in links.keys) {
-    if (visit(name) case final cycle?) return cycle;
+    visit(name);
   }
-  return null;
+  return found.values.toList();
 }
 
 /// The first rule of the profile that names list [id] (in any form, see

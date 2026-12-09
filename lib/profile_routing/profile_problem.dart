@@ -75,7 +75,7 @@ List<ProfileProblem> allProfileProblems(Map<dynamic, dynamic> config) => [
           BadListKind('$key', section),
   ..._badFilters(config),
   for (final name in missingReferences(config)) MissingName(name),
-  if (firstCycle(config) case final cycle?) Cycle(cycle),
+  for (final cycle in allCycles(config)) Cycle(cycle),
 ];
 
 /// The first thing that keeps [config] from starting, or null.
