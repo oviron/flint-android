@@ -197,6 +197,8 @@ abstract class SetupState with _$SetupState {
     required Dns dns,
     required Set<String> dnsOverrideKeys,
     @Default(SnifferSettings()) SnifferSettings sniffer,
+    // Switching the lists on demand rewrites the user's geo rules.
+    @Default(true) bool onDemandLists,
   }) = _SetupState;
 }
 
@@ -238,6 +240,9 @@ extension SetupStateExt on SetupState {
       return true;
     }
     if (sniffer != lastSetupState.sniffer) {
+      return true;
+    }
+    if (onDemandLists != lastSetupState.onDemandLists) {
       return true;
     }
     if (!const SetEquality<String>().equals(

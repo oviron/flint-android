@@ -42,7 +42,7 @@ final class LocationPermissionProvider
 }
 
 String _$locationPermissionHash() =>
-    r'ef6aa0c25ace50e33d8ae3ec36e19d31f619cb2e';
+    r'6b6e0d01921f393d0c35c3f9ff6bba9ad3530e05';
 
 abstract class _$LocationPermission extends $Notifier<LocationPermissionState> {
   LocationPermissionState build();

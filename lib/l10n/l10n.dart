@@ -10769,6 +10769,46 @@ class AppLocalizations {
     );
   }
 
+  /// `Lists on demand`
+  String get setOnDemandLists {
+    return Intl.message(
+      'Lists on demand',
+      name: 'setOnDemandLists',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Your GEOSITE and GEOIP rules each download a small list through the profile's exit instead of reading the geo databases`
+  String get setOnDemandListsDesc {
+    return Intl.message(
+      'Your GEOSITE and GEOIP rules each download a small list through the profile\'s exit instead of reading the geo databases',
+      name: 'setOnDemandListsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `There is no list «{list}» in the catalogue: its rule matches nothing`
+  String ruleListMissing(Object list) {
+    return Intl.message(
+      'There is no list «$list» in the catalogue: its rule matches nothing',
+      name: 'ruleListMissing',
+      desc: '',
+      args: [list],
+    );
+  }
+
+  /// `The list «{list}» did not download ({error}): its rule matches nothing until it does`
+  String ruleListFailed(Object list, Object error) {
+    return Intl.message(
+      'The list «$list» did not download ($error): its rule matches nothing until it does',
+      name: 'ruleListFailed',
+      desc: '',
+      args: [list, error],
+    );
+  }
+
   /// `DNS matching`
   String get setSnifferDnsMapping {
     return Intl.message(

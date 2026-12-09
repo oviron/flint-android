@@ -7,6 +7,7 @@ import 'package:flint/core/core.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
+import 'package:flint/profile_routing/rule_lists.dart';
 import 'package:flint/providers/app.dart';
 import 'package:flint/providers/cold_config.dart';
 import 'package:flint/providers/script_rollbacks.dart';
@@ -173,9 +174,18 @@ class _CoreContainerState extends ConsumerState<CoreManager>
   @override
   void onLog(Log log) {
     ref.read(logsProvider.notifier).addLog(log);
-    if (log.logLevel == LogLevel.error && !_isProbeNoise(log.payload)) {
-      globalState.showNotifier(log.payload);
+    if (log.logLevel != LogLevel.error ||
+        _isProbeNoise(log.payload) ||
+        isRuleListRefreshFailure(log.payload)) {
+      return;
     }
+    globalState.showNotifier(switch (ruleListFailure(log.payload)) {
+      (:final list, missing: true, error: _) =>
+        appLocalizations.ruleListMissing(list),
+      (:final list, :final error, missing: false) =>
+        appLocalizations.ruleListFailed(list, error),
+      null => log.payload,
+    });
   }
 
   // URLTest/Fallback probes storm during handovers; suppress snackbar but
