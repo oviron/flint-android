@@ -22,11 +22,15 @@ class _Core {
   int configPort = 0;
   bool listening = false;
 
+  /// Its next bind fails for a reason the probe does not try (UDP, IPv6,
+  /// the LAN's addresses): mihomo then closes its TCP listener too.
+  bool failsBind = false;
+
   Future<void> _bind(int port) async {
-    if (socket?.port == port) return;
+    if (socket?.port == port && !failsBind) return;
     await socket?.close();
     socket = null;
-    if (port > 0) {
+    if (port > 0 && !failsBind) {
       try {
         socket = await ServerSocket.bind(InternetAddress.loopbackIPv4, port);
       } on SocketException {
@@ -88,7 +92,7 @@ void main() {
   Future<void> another(int port) async =>
       others.add(await ServerSocket.bind(InternetAddress.loopbackIPv4, port));
 
-  Future<({T? result, bool taken})> gate<T>(
+  Future<({T? result, bool taken, bool lost})> gate<T>(
     PortUse use,
     Future<T> Function() call,
     bool Function(T) ok, {
@@ -119,9 +123,21 @@ void main() {
   Future<String?> touch({required bool refuse}) async =>
       update(core.configPort, refuse: refuse);
 
-  Future<bool> start({bool refuse = true}) async =>
+  // «Только порт» (refused when taken, and checked that the core answers),
+  // or the VPN.
+  Future<bool> start({
+    bool refuse = true,
+    bool lan = false,
+    String bindAddress = '*',
+  }) async =>
       (await gate(
-        PortUse(core.configPort, refuse: refuse),
+        PortUse(
+          core.configPort,
+          lan: lan,
+          bindAddress: bindAddress,
+          refuse: refuse,
+          verify: refuse,
+        ),
         core.startListener,
         (started) => started,
       )).result ??
@@ -214,6 +230,68 @@ void main() {
     await others.removeLast().close();
     expect(await start(), isTrue);
     expect(claim.ports, {port});
+  });
+
+  test('run 19: the LAN on with IPv6 held elsewhere is refused by the start '
+      'check', () async {
+    final port = await freePort();
+    // The launch opened the port on the loopback: ours.
+    expect(await setup(port), isTrue);
+    expect(claim.ports, {port});
+    // The LAN on, with another program on [::1]: the core's wildcard bind
+    // fails and it closes its listener.
+    final v6 = await ServerSocket.bind(
+      InternetAddress.loopbackIPv6,
+      port,
+      v6Only: true,
+    );
+    others.add(v6);
+    core.failsBind = true;
+    expect(await start(lan: true), isFalse);
+    expect(claim.ports, isEmpty);
+  });
+
+  test('a port held for UDP alone is refused by the start check', () async {
+    final port = await freePort();
+    final udp = await RawDatagramSocket.bind(
+      InternetAddress.loopbackIPv4,
+      port,
+      reuseAddress: false,
+    );
+    addTearDown(udp.close);
+    // TCP is free, so the probe lets it through; the core's UDP bind fails.
+    core.configPort = port;
+    core.failsBind = true;
+    expect(await start(), isFalse);
+    expect(claim.ports, isEmpty);
+  });
+
+  test('a start in every mode is not refused', () async {
+    for (final (lan, bind) in [
+      (false, '*'),
+      (true, '*'),
+      (true, '0.0.0.0'),
+      (true, '::'),
+      (true, '127.0.0.1'),
+    ]) {
+      await core.close();
+      core = _Core();
+      claim.ports = {};
+      final port = await freePort();
+      core.configPort = port;
+      expect(
+        await start(lan: lan, bindAddress: bind),
+        isTrue,
+        reason: '$lan $bind',
+      );
+      core.stop();
+      // Again on our own listener, idle meanwhile.
+      expect(
+        await start(lan: lan, bindAddress: bind),
+        isTrue,
+        reason: '$lan $bind again',
+      );
+    }
   });
 
   test('the VPN keeps the port for «Только порт»', () async {

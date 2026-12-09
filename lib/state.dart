@@ -204,6 +204,9 @@ class GlobalState {
     final (:started, taken: _) = await coreController.startListener(port: port);
     if (!started) {
       startTime = before;
+      // Refused, or the core did not answer on its port: its listeners
+      // stay down.
+      await coreController.stopListener();
       return false;
     }
     await service?.start();

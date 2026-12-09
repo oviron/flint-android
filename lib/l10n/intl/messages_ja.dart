@@ -2883,6 +2883,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "vpnReestablishing": MessageLookupByLibrary.simpleMessage(
       "変更を適用するため再接続しています。アクティブな接続が一瞬途切れます。",
     ),
+    "vpnRestoringTunnel": MessageLookupByLibrary.simpleMessage("トンネルを復旧しています…"),
     "yearsAgo": m238,
     "zh_CN": MessageLookupByLibrary.simpleMessage("簡体字中国語"),
   };

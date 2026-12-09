@@ -1,11 +1,10 @@
 package io.github.oviron.flint.common
 
 import kotlinx.coroutines.delay
-import java.net.DatagramSocket
-import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
+import java.net.Socket
 
 /**
  * Whether «Только порт» may listen on its local port, for a start that runs
@@ -34,38 +33,34 @@ object LocalPort {
         return explicit?.let(::listOf) ?: listOf(anyV4, anyV6)
     }
 
-    /** Free where the core binds it ([coreBindAddresses]), for TCP and UDP both. */
-    fun free(port: Int, lan: Boolean, bindAddress: String = "*"): Boolean =
-        coreBindAddresses(lan, bindAddress).all { address ->
-        val bound = runCatching {
-            ServerSocket().use {
-                // As the core binds: a port left in TIME_WAIT is free, one listened on is not.
-                it.reuseAddress = true
-                it.bind(InetSocketAddress(address, port))
-            }
-            DatagramSocket(null).use {
-                // Not shared: a port another program holds for UDP is taken.
-                it.reuseAddress = false
-                it.bind(InetSocketAddress(address, port))
-            }
-        }
-        // A system without IPv6: the core binds IPv4 alone.
-        bound.isSuccess || (address is Inet6Address && noIPv6(bound.exceptionOrNull()))
-    }
+    /**
+     * Where a connection reaches the core's port from this device: 127.0.0.1 without
+     * the LAN or on a wildcard (Go's dual-stack listener takes it), else the address it
+     * binds alone.
+     */
+    fun coreLoopback(lan: Boolean, bindAddress: String = "*"): InetAddress =
+        coreBindAddresses(lan, bindAddress).first().takeUnless { it.isAnyLocalAddress } ?: loopback
 
-    // The system has no IPv6 (EAFNOSUPPORT, EADDRNOTAVAIL, no IPv6 channel); anything else
-    // on it is a port taken.
-    private fun noIPv6(error: Throwable?): Boolean {
-        val text = error?.message.orEmpty()
-        return listOf(
-            "EAFNOSUPPORT",
-            "EADDRNOTAVAIL",
-            "not supported",
-            "not available",
-            "Cannot assign requested address",
-        )
-            .any { text.contains(it, ignoreCase = true) }
-    }
+    /**
+     * Free where the core serves this device ([coreLoopback]), for TCP: the one refusal
+     * sure enough to make before a start, as a false one would keep «Только порт» from
+     * starting at all. A port taken for UDP, on IPv6 or on the LAN's addresses fails the
+     * core's bind, which closes its TCP listener too: the start's check that the core
+     * answers ([answers]) sees it.
+     */
+    fun free(port: Int, lan: Boolean, bindAddress: String = "*"): Boolean = runCatching {
+        ServerSocket().use {
+            // As the core binds: a port left in TIME_WAIT is free, one listened on is not.
+            it.reuseAddress = true
+            it.bind(InetSocketAddress(coreLoopback(lan, bindAddress), port))
+        }
+    }.isSuccess
+
+    /** Whether the core answers on [port]: a TCP connection to [coreLoopback] within [timeoutMs]. */
+    fun answers(port: Int, lan: Boolean, bindAddress: String = "*", timeoutMs: Int = 1000): Boolean =
+        runCatching {
+            Socket().use { it.connect(InetSocketAddress(coreLoopback(lan, bindAddress), port), timeoutMs) }
+        }.isSuccess
 
     /**
      * Free now, or within a few tries ([tries], [waitMillis]) for a program that

@@ -2589,6 +2589,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "vpnReestablishing": MessageLookupByLibrary.simpleMessage(
       "正在重新连接以应用更改。当前连接会短暂中断。",
     ),
+    "vpnRestoringTunnel": MessageLookupByLibrary.simpleMessage("正在恢复隧道…"),
     "yearsAgo": m238,
     "zh_CN": MessageLookupByLibrary.simpleMessage("中文简体"),
   };

@@ -82,4 +82,13 @@ class CorePortClaimTest {
         assertTrue(mayListen(7890, lan = false, owned = owned) { _, _ -> probed++; false })
         assertEquals(0, probed)
     }
+
+    @Test
+    fun `a tile start of «Только порт» goes on only if the core answers`() {
+        // Run 19: the LAN on, IPv6 held elsewhere; the core's bind failed.
+        assertFalse(portStarts(verify = true, answers = false))
+        assertTrue(portStarts(verify = true, answers = true))
+        // With the VPN the port is a side door.
+        assertTrue(portStarts(verify = false, answers = false))
+    }
 }

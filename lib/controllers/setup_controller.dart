@@ -121,6 +121,8 @@ extension SetupControllerExt on AppController {
       lan: config.allowLan,
       bindAddress: await _bindAddress(),
       refuse: !vpn,
+      // «Только порт» is its port: running is the core answering on it.
+      verify: !vpn,
     );
     final started = await globalState.handleStart(use, [
       updateRunTime,
@@ -188,18 +190,33 @@ extension SetupControllerExt on AppController {
     // it again then. Taken, «Только порт» keeps the port it has (the update
     // that follows from it applies whatever else changed meanwhile); with the
     // VPN it goes on.
-    final (:message, taken: _) = await coreController.updateConfig(
+    final vpn = _ref.read(vpnSettingProvider).enable;
+    final (:message, taken: _, :lost) = await coreController.updateConfig(
       sent,
       port: running || changed
           ? PortUse(
               port,
               lan: sent.allowLan,
               bindAddress: await _bindAddress(),
-              refuse: changed && !_ref.read(vpnSettingProvider).enable,
+              refuse: changed && !vpn,
               moves: running,
+              // While «Только порт» runs it is its port: the core must
+              // answer on it after the update (a new port or the LAN's).
+              verify: running && !vpn,
             )
           : null,
     );
+    if (lost) {
+      // The core took it and answers on no port: «Только порт» does not run.
+      globalState.listenedPort = port;
+      _ref.read(portTakenProvider.notifier).set(port);
+      commonPrint.log(
+        'port $port: the core does not answer on it',
+        logLevel: LogLevel.warning,
+      );
+      unawaited(updateStatus(false));
+      return;
+    }
     if (message == null) {
       final taken = _ref.read(portTakenProvider.notifier);
       if (listened == null) {

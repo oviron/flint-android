@@ -3500,6 +3500,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "vpnReestablishing": MessageLookupByLibrary.simpleMessage(
       "Переподключение для применения изменения. Активные соединения ненадолго прервутся.",
     ),
+    "vpnRestoringTunnel": MessageLookupByLibrary.simpleMessage(
+      "Восстанавливаем туннель…",
+    ),
     "yearsAgo": m238,
     "zh_CN": MessageLookupByLibrary.simpleMessage("Упрощенный китайский"),
   };
