@@ -434,6 +434,7 @@ String? describeNetworkError(
     DioExceptionType.connectionTimeout ||
     DioExceptionType.sendTimeout ||
     DioExceptionType.receiveTimeout ||
+    DioExceptionType.transformTimeout ||
     DioExceptionType.connectionError => broke(error.error) ?? lost(),
     DioExceptionType.badCertificate => appLocalizations.networkException,
   };

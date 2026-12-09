@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of '../config.dart';
@@ -9,6 +9,7 @@ part of '../config.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -28,16 +29,21 @@ $AppSettingPropsCopyWith<AppSettingProps> get copyWith => _$AppSettingPropsCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppSettingProps&&(identical(other.locale, locale) || other.locale == locale)&&(identical(other.autoRun, autoRun) || other.autoRun == autoRun)&&(identical(other.inAppLogsEnabled, inAppLogsEnabled) || other.inAppLogsEnabled == inAppLogsEnabled)&&(identical(other.logcatLevel, logcatLevel) || other.logcatLevel == logcatLevel)&&(identical(other.fileLogLevel, fileLogLevel) || other.fileLogLevel == fileLogLevel)&&(identical(other.fileLogEnabled, fileLogEnabled) || other.fileLogEnabled == fileLogEnabled)&&(identical(other.closeConnections, closeConnections) || other.closeConnections == closeConnections)&&(identical(other.testUrl, testUrl) || other.testUrl == testUrl)&&(identical(other.userAgent, userAgent) || other.userAgent == userAgent)&&(identical(other.disclaimerAccepted, disclaimerAccepted) || other.disclaimerAccepted == disclaimerAccepted)&&(identical(other.minimizeOnExit, minimizeOnExit) || other.minimizeOnExit == minimizeOnExit)&&(identical(other.hidden, hidden) || other.hidden == hidden)&&(identical(other.quickTileCollapsePanel, quickTileCollapsePanel) || other.quickTileCollapsePanel == quickTileCollapsePanel)&&(identical(other.developerMode, developerMode) || other.developerMode == developerMode)&&(identical(other.restoreStrategy, restoreStrategy) || other.restoreStrategy == restoreStrategy)&&(identical(other.includeDavCredsInBackup, includeDavCredsInBackup) || other.includeDavCredsInBackup == includeDavCredsInBackup)&&(identical(other.geoUpdateInterval, geoUpdateInterval) || other.geoUpdateInterval == geoUpdateInterval)&&(identical(other.lastGeoUpdate, lastGeoUpdate) || other.lastGeoUpdate == lastGeoUpdate)&&(identical(other.autoCheckUpdate, autoCheckUpdate) || other.autoCheckUpdate == autoCheckUpdate));
+  final _this = this as AppSettingProps;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppSettingProps&&(identical(other.locale, _this.locale) || other.locale == _this.locale)&&(identical(other.autoRun, _this.autoRun) || other.autoRun == _this.autoRun)&&(identical(other.inAppLogsEnabled, _this.inAppLogsEnabled) || other.inAppLogsEnabled == _this.inAppLogsEnabled)&&(identical(other.logcatLevel, _this.logcatLevel) || other.logcatLevel == _this.logcatLevel)&&(identical(other.fileLogLevel, _this.fileLogLevel) || other.fileLogLevel == _this.fileLogLevel)&&(identical(other.fileLogEnabled, _this.fileLogEnabled) || other.fileLogEnabled == _this.fileLogEnabled)&&(identical(other.closeConnections, _this.closeConnections) || other.closeConnections == _this.closeConnections)&&(identical(other.testUrl, _this.testUrl) || other.testUrl == _this.testUrl)&&(identical(other.userAgent, _this.userAgent) || other.userAgent == _this.userAgent)&&(identical(other.disclaimerAccepted, _this.disclaimerAccepted) || other.disclaimerAccepted == _this.disclaimerAccepted)&&(identical(other.minimizeOnExit, _this.minimizeOnExit) || other.minimizeOnExit == _this.minimizeOnExit)&&(identical(other.hidden, _this.hidden) || other.hidden == _this.hidden)&&(identical(other.quickTileCollapsePanel, _this.quickTileCollapsePanel) || other.quickTileCollapsePanel == _this.quickTileCollapsePanel)&&(identical(other.developerMode, _this.developerMode) || other.developerMode == _this.developerMode)&&(identical(other.restoreStrategy, _this.restoreStrategy) || other.restoreStrategy == _this.restoreStrategy)&&(identical(other.includeDavCredsInBackup, _this.includeDavCredsInBackup) || other.includeDavCredsInBackup == _this.includeDavCredsInBackup)&&(identical(other.geoUpdateInterval, _this.geoUpdateInterval) || other.geoUpdateInterval == _this.geoUpdateInterval)&&(identical(other.lastGeoUpdate, _this.lastGeoUpdate) || other.lastGeoUpdate == _this.lastGeoUpdate)&&(identical(other.autoCheckUpdate, _this.autoCheckUpdate) || other.autoCheckUpdate == _this.autoCheckUpdate));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hashAll([runtimeType,locale,autoRun,inAppLogsEnabled,logcatLevel,fileLogLevel,fileLogEnabled,closeConnections,testUrl,userAgent,disclaimerAccepted,minimizeOnExit,hidden,quickTileCollapsePanel,developerMode,restoreStrategy,includeDavCredsInBackup,geoUpdateInterval,lastGeoUpdate,autoCheckUpdate]);
+int get hashCode {
+  final _this = this as AppSettingProps;
+  return Object.hashAll([runtimeType,_this.locale,_this.autoRun,_this.inAppLogsEnabled,_this.logcatLevel,_this.fileLogLevel,_this.fileLogEnabled,_this.closeConnections,_this.testUrl,_this.userAgent,_this.disclaimerAccepted,_this.minimizeOnExit,_this.hidden,_this.quickTileCollapsePanel,_this.developerMode,_this.restoreStrategy,_this.includeDavCredsInBackup,_this.geoUpdateInterval,_this.lastGeoUpdate,_this.autoCheckUpdate]);
+}
 
 @override
 String toString() {
-  return 'AppSettingProps(locale: $locale, autoRun: $autoRun, inAppLogsEnabled: $inAppLogsEnabled, logcatLevel: $logcatLevel, fileLogLevel: $fileLogLevel, fileLogEnabled: $fileLogEnabled, closeConnections: $closeConnections, testUrl: $testUrl, userAgent: $userAgent, disclaimerAccepted: $disclaimerAccepted, minimizeOnExit: $minimizeOnExit, hidden: $hidden, quickTileCollapsePanel: $quickTileCollapsePanel, developerMode: $developerMode, restoreStrategy: $restoreStrategy, includeDavCredsInBackup: $includeDavCredsInBackup, geoUpdateInterval: $geoUpdateInterval, lastGeoUpdate: $lastGeoUpdate, autoCheckUpdate: $autoCheckUpdate)';
+  final _this = this as AppSettingProps;
+  return 'AppSettingProps(locale: ${_this.locale}, autoRun: ${_this.autoRun}, inAppLogsEnabled: ${_this.inAppLogsEnabled}, logcatLevel: ${_this.logcatLevel}, fileLogLevel: ${_this.fileLogLevel}, fileLogEnabled: ${_this.fileLogEnabled}, closeConnections: ${_this.closeConnections}, testUrl: ${_this.testUrl}, userAgent: ${_this.userAgent}, disclaimerAccepted: ${_this.disclaimerAccepted}, minimizeOnExit: ${_this.minimizeOnExit}, hidden: ${_this.hidden}, quickTileCollapsePanel: ${_this.quickTileCollapsePanel}, developerMode: ${_this.developerMode}, restoreStrategy: ${_this.restoreStrategy}, includeDavCredsInBackup: ${_this.includeDavCredsInBackup}, geoUpdateInterval: ${_this.geoUpdateInterval}, lastGeoUpdate: ${_this.lastGeoUpdate}, autoCheckUpdate: ${_this.autoCheckUpdate})';
 }
 
 
@@ -66,7 +72,7 @@ class _$AppSettingPropsCopyWithImpl<$Res>
 /// Create a copy of AppSettingProps
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? locale = freezed,Object? autoRun = null,Object? inAppLogsEnabled = null,Object? logcatLevel = null,Object? fileLogLevel = null,Object? fileLogEnabled = null,Object? closeConnections = null,Object? testUrl = null,Object? userAgent = null,Object? disclaimerAccepted = null,Object? minimizeOnExit = null,Object? hidden = null,Object? quickTileCollapsePanel = null,Object? developerMode = null,Object? restoreStrategy = null,Object? includeDavCredsInBackup = null,Object? geoUpdateInterval = null,Object? lastGeoUpdate = freezed,Object? autoCheckUpdate = null,}) {
-  return _then(_self.copyWith(
+  return _then(AppSettingProps(
 locale: freezed == locale ? _self.locale : locale // ignore: cast_nullable_to_non_nullable
 as String?,autoRun: null == autoRun ? _self.autoRun : autoRun // ignore: cast_nullable_to_non_nullable
 as bool,inAppLogsEnabled: null == inAppLogsEnabled ? _self.inAppLogsEnabled : inAppLogsEnabled // ignore: cast_nullable_to_non_nullable
@@ -263,16 +269,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppSettingProps&&(identical(other.locale, locale) || other.locale == locale)&&(identical(other.autoRun, autoRun) || other.autoRun == autoRun)&&(identical(other.inAppLogsEnabled, inAppLogsEnabled) || other.inAppLogsEnabled == inAppLogsEnabled)&&(identical(other.logcatLevel, logcatLevel) || other.logcatLevel == logcatLevel)&&(identical(other.fileLogLevel, fileLogLevel) || other.fileLogLevel == fileLogLevel)&&(identical(other.fileLogEnabled, fileLogEnabled) || other.fileLogEnabled == fileLogEnabled)&&(identical(other.closeConnections, closeConnections) || other.closeConnections == closeConnections)&&(identical(other.testUrl, testUrl) || other.testUrl == testUrl)&&(identical(other.userAgent, userAgent) || other.userAgent == userAgent)&&(identical(other.disclaimerAccepted, disclaimerAccepted) || other.disclaimerAccepted == disclaimerAccepted)&&(identical(other.minimizeOnExit, minimizeOnExit) || other.minimizeOnExit == minimizeOnExit)&&(identical(other.hidden, hidden) || other.hidden == hidden)&&(identical(other.quickTileCollapsePanel, quickTileCollapsePanel) || other.quickTileCollapsePanel == quickTileCollapsePanel)&&(identical(other.developerMode, developerMode) || other.developerMode == developerMode)&&(identical(other.restoreStrategy, restoreStrategy) || other.restoreStrategy == restoreStrategy)&&(identical(other.includeDavCredsInBackup, includeDavCredsInBackup) || other.includeDavCredsInBackup == includeDavCredsInBackup)&&(identical(other.geoUpdateInterval, geoUpdateInterval) || other.geoUpdateInterval == geoUpdateInterval)&&(identical(other.lastGeoUpdate, lastGeoUpdate) || other.lastGeoUpdate == lastGeoUpdate)&&(identical(other.autoCheckUpdate, autoCheckUpdate) || other.autoCheckUpdate == autoCheckUpdate));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppSettingProps&&(identical(other.locale, locale) || other.locale == locale)&&(identical(other.autoRun, autoRun) || other.autoRun == autoRun)&&(identical(other.inAppLogsEnabled, inAppLogsEnabled) || other.inAppLogsEnabled == inAppLogsEnabled)&&(identical(other.logcatLevel, logcatLevel) || other.logcatLevel == logcatLevel)&&(identical(other.fileLogLevel, fileLogLevel) || other.fileLogLevel == fileLogLevel)&&(identical(other.fileLogEnabled, fileLogEnabled) || other.fileLogEnabled == fileLogEnabled)&&(identical(other.closeConnections, closeConnections) || other.closeConnections == closeConnections)&&(identical(other.testUrl, testUrl) || other.testUrl == testUrl)&&(identical(other.userAgent, userAgent) || other.userAgent == userAgent)&&(identical(other.disclaimerAccepted, disclaimerAccepted) || other.disclaimerAccepted == disclaimerAccepted)&&(identical(other.minimizeOnExit, minimizeOnExit) || other.minimizeOnExit == minimizeOnExit)&&(identical(other.hidden, hidden) || other.hidden == hidden)&&(identical(other.quickTileCollapsePanel, quickTileCollapsePanel) || other.quickTileCollapsePanel == quickTileCollapsePanel)&&(identical(other.developerMode, developerMode) || other.developerMode == developerMode)&&(identical(other.restoreStrategy, restoreStrategy) || other.restoreStrategy == restoreStrategy)&&(identical(other.includeDavCredsInBackup, includeDavCredsInBackup) || other.includeDavCredsInBackup == includeDavCredsInBackup)&&(identical(other.geoUpdateInterval, geoUpdateInterval) || other.geoUpdateInterval == geoUpdateInterval)&&(identical(other.lastGeoUpdate, lastGeoUpdate) || other.lastGeoUpdate == lastGeoUpdate)&&(identical(other.autoCheckUpdate, autoCheckUpdate) || other.autoCheckUpdate == autoCheckUpdate));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hashAll([runtimeType,locale,autoRun,inAppLogsEnabled,logcatLevel,fileLogLevel,fileLogEnabled,closeConnections,testUrl,userAgent,disclaimerAccepted,minimizeOnExit,hidden,quickTileCollapsePanel,developerMode,restoreStrategy,includeDavCredsInBackup,geoUpdateInterval,lastGeoUpdate,autoCheckUpdate]);
+int get hashCode {
+    return Object.hashAll([runtimeType,locale,autoRun,inAppLogsEnabled,logcatLevel,fileLogLevel,fileLogEnabled,closeConnections,testUrl,userAgent,disclaimerAccepted,minimizeOnExit,hidden,quickTileCollapsePanel,developerMode,restoreStrategy,includeDavCredsInBackup,geoUpdateInterval,lastGeoUpdate,autoCheckUpdate]);
+}
 
 @override
 String toString() {
-  return 'AppSettingProps(locale: $locale, autoRun: $autoRun, inAppLogsEnabled: $inAppLogsEnabled, logcatLevel: $logcatLevel, fileLogLevel: $fileLogLevel, fileLogEnabled: $fileLogEnabled, closeConnections: $closeConnections, testUrl: $testUrl, userAgent: $userAgent, disclaimerAccepted: $disclaimerAccepted, minimizeOnExit: $minimizeOnExit, hidden: $hidden, quickTileCollapsePanel: $quickTileCollapsePanel, developerMode: $developerMode, restoreStrategy: $restoreStrategy, includeDavCredsInBackup: $includeDavCredsInBackup, geoUpdateInterval: $geoUpdateInterval, lastGeoUpdate: $lastGeoUpdate, autoCheckUpdate: $autoCheckUpdate)';
+    return 'AppSettingProps(locale: $locale, autoRun: $autoRun, inAppLogsEnabled: $inAppLogsEnabled, logcatLevel: $logcatLevel, fileLogLevel: $fileLogLevel, fileLogEnabled: $fileLogEnabled, closeConnections: $closeConnections, testUrl: $testUrl, userAgent: $userAgent, disclaimerAccepted: $disclaimerAccepted, minimizeOnExit: $minimizeOnExit, hidden: $hidden, quickTileCollapsePanel: $quickTileCollapsePanel, developerMode: $developerMode, restoreStrategy: $restoreStrategy, includeDavCredsInBackup: $includeDavCredsInBackup, geoUpdateInterval: $geoUpdateInterval, lastGeoUpdate: $lastGeoUpdate, autoCheckUpdate: $autoCheckUpdate)';
 }
 
 
@@ -345,16 +353,21 @@ $AccessControlPropsCopyWith<AccessControlProps> get copyWith => _$AccessControlP
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AccessControlProps&&(identical(other.enable, enable) || other.enable == enable)&&(identical(other.mode, mode) || other.mode == mode)&&const DeepCollectionEquality().equals(other.acceptList, acceptList)&&const DeepCollectionEquality().equals(other.rejectList, rejectList)&&(identical(other.sort, sort) || other.sort == sort)&&(identical(other.isFilterSystemApp, isFilterSystemApp) || other.isFilterSystemApp == isFilterSystemApp)&&(identical(other.isFilterNonInternetApp, isFilterNonInternetApp) || other.isFilterNonInternetApp == isFilterNonInternetApp));
+  final _this = this as AccessControlProps;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AccessControlProps&&(identical(other.enable, _this.enable) || other.enable == _this.enable)&&(identical(other.mode, _this.mode) || other.mode == _this.mode)&&const DeepCollectionEquality().equals(other.acceptList, _this.acceptList)&&const DeepCollectionEquality().equals(other.rejectList, _this.rejectList)&&(identical(other.sort, _this.sort) || other.sort == _this.sort)&&(identical(other.isFilterSystemApp, _this.isFilterSystemApp) || other.isFilterSystemApp == _this.isFilterSystemApp)&&(identical(other.isFilterNonInternetApp, _this.isFilterNonInternetApp) || other.isFilterNonInternetApp == _this.isFilterNonInternetApp));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,enable,mode,const DeepCollectionEquality().hash(acceptList),const DeepCollectionEquality().hash(rejectList),sort,isFilterSystemApp,isFilterNonInternetApp);
+int get hashCode {
+  final _this = this as AccessControlProps;
+  return Object.hash(runtimeType,_this.enable,_this.mode,const DeepCollectionEquality().hash(_this.acceptList),const DeepCollectionEquality().hash(_this.rejectList),_this.sort,_this.isFilterSystemApp,_this.isFilterNonInternetApp);
+}
 
 @override
 String toString() {
-  return 'AccessControlProps(enable: $enable, mode: $mode, acceptList: $acceptList, rejectList: $rejectList, sort: $sort, isFilterSystemApp: $isFilterSystemApp, isFilterNonInternetApp: $isFilterNonInternetApp)';
+  final _this = this as AccessControlProps;
+  return 'AccessControlProps(enable: ${_this.enable}, mode: ${_this.mode}, acceptList: ${_this.acceptList}, rejectList: ${_this.rejectList}, sort: ${_this.sort}, isFilterSystemApp: ${_this.isFilterSystemApp}, isFilterNonInternetApp: ${_this.isFilterNonInternetApp})';
 }
 
 
@@ -383,7 +396,7 @@ class _$AccessControlPropsCopyWithImpl<$Res>
 /// Create a copy of AccessControlProps
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? enable = null,Object? mode = null,Object? acceptList = null,Object? rejectList = null,Object? sort = null,Object? isFilterSystemApp = null,Object? isFilterNonInternetApp = null,}) {
-  return _then(_self.copyWith(
+  return _then(AccessControlProps(
 enable: null == enable ? _self.enable : enable // ignore: cast_nullable_to_non_nullable
 as bool,mode: null == mode ? _self.mode : mode // ignore: cast_nullable_to_non_nullable
 as AccessControlMode,acceptList: null == acceptList ? _self.acceptList : acceptList // ignore: cast_nullable_to_non_nullable
@@ -532,7 +545,7 @@ return $default(_that.enable,_that.mode,_that.acceptList,_that.rejectList,_that.
 @JsonSerializable()
 
 class _AccessControlProps implements AccessControlProps {
-  const _AccessControlProps({this.enable = false, this.mode = AccessControlMode.rejectSelected, final  List<String> acceptList = const [], final  List<String> rejectList = const [], this.sort = AccessSortType.none, this.isFilterSystemApp = true, this.isFilterNonInternetApp = true}): _acceptList = acceptList,_rejectList = rejectList;
+  const _AccessControlProps({this.enable = false, this.mode = AccessControlMode.rejectSelected,  List<String> acceptList = const [],  List<String> rejectList = const [], this.sort = AccessSortType.none, this.isFilterSystemApp = true, this.isFilterNonInternetApp = true}): _acceptList = acceptList,_rejectList = rejectList;
   factory _AccessControlProps.fromJson(Map<String, dynamic> json) => _$AccessControlPropsFromJson(json);
 
 @override@JsonKey() final  bool enable;
@@ -568,16 +581,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AccessControlProps&&(identical(other.enable, enable) || other.enable == enable)&&(identical(other.mode, mode) || other.mode == mode)&&const DeepCollectionEquality().equals(other._acceptList, _acceptList)&&const DeepCollectionEquality().equals(other._rejectList, _rejectList)&&(identical(other.sort, sort) || other.sort == sort)&&(identical(other.isFilterSystemApp, isFilterSystemApp) || other.isFilterSystemApp == isFilterSystemApp)&&(identical(other.isFilterNonInternetApp, isFilterNonInternetApp) || other.isFilterNonInternetApp == isFilterNonInternetApp));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AccessControlProps&&(identical(other.enable, enable) || other.enable == enable)&&(identical(other.mode, mode) || other.mode == mode)&&const DeepCollectionEquality().equals(other.acceptList, _acceptList)&&const DeepCollectionEquality().equals(other.rejectList, _rejectList)&&(identical(other.sort, sort) || other.sort == sort)&&(identical(other.isFilterSystemApp, isFilterSystemApp) || other.isFilterSystemApp == isFilterSystemApp)&&(identical(other.isFilterNonInternetApp, isFilterNonInternetApp) || other.isFilterNonInternetApp == isFilterNonInternetApp));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,enable,mode,const DeepCollectionEquality().hash(_acceptList),const DeepCollectionEquality().hash(_rejectList),sort,isFilterSystemApp,isFilterNonInternetApp);
+int get hashCode {
+    return Object.hash(runtimeType,enable,mode,const DeepCollectionEquality().hash(_acceptList),const DeepCollectionEquality().hash(_rejectList),sort,isFilterSystemApp,isFilterNonInternetApp);
+}
 
 @override
 String toString() {
-  return 'AccessControlProps(enable: $enable, mode: $mode, acceptList: $acceptList, rejectList: $rejectList, sort: $sort, isFilterSystemApp: $isFilterSystemApp, isFilterNonInternetApp: $isFilterNonInternetApp)';
+    return 'AccessControlProps(enable: $enable, mode: $mode, acceptList: $acceptList, rejectList: $rejectList, sort: $sort, isFilterSystemApp: $isFilterSystemApp, isFilterNonInternetApp: $isFilterNonInternetApp)';
 }
 
 
@@ -638,16 +653,21 @@ $AppFilterStashCopyWith<AppFilterStash> get copyWith => _$AppFilterStashCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppFilterStash&&const DeepCollectionEquality().equals(other.include, include)&&const DeepCollectionEquality().equals(other.exclude, exclude));
+  final _this = this as AppFilterStash;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppFilterStash&&const DeepCollectionEquality().equals(other.include, _this.include)&&const DeepCollectionEquality().equals(other.exclude, _this.exclude));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(include),const DeepCollectionEquality().hash(exclude));
+int get hashCode {
+  final _this = this as AppFilterStash;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.include),const DeepCollectionEquality().hash(_this.exclude));
+}
 
 @override
 String toString() {
-  return 'AppFilterStash(include: $include, exclude: $exclude)';
+  final _this = this as AppFilterStash;
+  return 'AppFilterStash(include: ${_this.include}, exclude: ${_this.exclude})';
 }
 
 
@@ -676,7 +696,7 @@ class _$AppFilterStashCopyWithImpl<$Res>
 /// Create a copy of AppFilterStash
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? include = null,Object? exclude = null,}) {
-  return _then(_self.copyWith(
+  return _then(AppFilterStash(
 include: null == include ? _self.include : include // ignore: cast_nullable_to_non_nullable
 as List<String>,exclude: null == exclude ? _self.exclude : exclude // ignore: cast_nullable_to_non_nullable
 as List<String>,
@@ -820,7 +840,7 @@ return $default(_that.include,_that.exclude);case _:
 @JsonSerializable()
 
 class _AppFilterStash implements AppFilterStash {
-  const _AppFilterStash({final  List<String> include = const [], final  List<String> exclude = const []}): _include = include,_exclude = exclude;
+  const _AppFilterStash({ List<String> include = const [],  List<String> exclude = const []}): _include = include,_exclude = exclude;
   factory _AppFilterStash.fromJson(Map<String, dynamic> json) => _$AppFilterStashFromJson(json);
 
  final  List<String> _include;
@@ -851,16 +871,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppFilterStash&&const DeepCollectionEquality().equals(other._include, _include)&&const DeepCollectionEquality().equals(other._exclude, _exclude));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppFilterStash&&const DeepCollectionEquality().equals(other.include, _include)&&const DeepCollectionEquality().equals(other.exclude, _exclude));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_include),const DeepCollectionEquality().hash(_exclude));
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_include),const DeepCollectionEquality().hash(_exclude));
+}
 
 @override
 String toString() {
-  return 'AppFilterStash(include: $include, exclude: $exclude)';
+    return 'AppFilterStash(include: $include, exclude: $exclude)';
 }
 
 
@@ -916,16 +938,21 @@ $VpnPropsCopyWith<VpnProps> get copyWith => _$VpnPropsCopyWithImpl<VpnProps>(thi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is VpnProps&&(identical(other.enable, enable) || other.enable == enable)&&(identical(other.systemProxy, systemProxy) || other.systemProxy == systemProxy)&&(identical(other.ipv6, ipv6) || other.ipv6 == ipv6)&&(identical(other.allowBypass, allowBypass) || other.allowBypass == allowBypass)&&(identical(other.dnsHijacking, dnsHijacking) || other.dnsHijacking == dnsHijacking)&&(identical(other.accessControlProps, accessControlProps) || other.accessControlProps == accessControlProps));
+  final _this = this as VpnProps;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is VpnProps&&(identical(other.enable, _this.enable) || other.enable == _this.enable)&&(identical(other.systemProxy, _this.systemProxy) || other.systemProxy == _this.systemProxy)&&(identical(other.ipv6, _this.ipv6) || other.ipv6 == _this.ipv6)&&(identical(other.allowBypass, _this.allowBypass) || other.allowBypass == _this.allowBypass)&&(identical(other.dnsHijacking, _this.dnsHijacking) || other.dnsHijacking == _this.dnsHijacking)&&(identical(other.accessControlProps, _this.accessControlProps) || other.accessControlProps == _this.accessControlProps));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,enable,systemProxy,ipv6,allowBypass,dnsHijacking,accessControlProps);
+int get hashCode {
+  final _this = this as VpnProps;
+  return Object.hash(runtimeType,_this.enable,_this.systemProxy,_this.ipv6,_this.allowBypass,_this.dnsHijacking,_this.accessControlProps);
+}
 
 @override
 String toString() {
-  return 'VpnProps(enable: $enable, systemProxy: $systemProxy, ipv6: $ipv6, allowBypass: $allowBypass, dnsHijacking: $dnsHijacking, accessControlProps: $accessControlProps)';
+  final _this = this as VpnProps;
+  return 'VpnProps(enable: ${_this.enable}, systemProxy: ${_this.systemProxy}, ipv6: ${_this.ipv6}, allowBypass: ${_this.allowBypass}, dnsHijacking: ${_this.dnsHijacking}, accessControlProps: ${_this.accessControlProps})';
 }
 
 
@@ -954,7 +981,7 @@ class _$VpnPropsCopyWithImpl<$Res>
 /// Create a copy of VpnProps
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? enable = null,Object? systemProxy = null,Object? ipv6 = null,Object? allowBypass = null,Object? dnsHijacking = null,Object? accessControlProps = null,}) {
-  return _then(_self.copyWith(
+  return _then(VpnProps(
 enable: null == enable ? _self.enable : enable // ignore: cast_nullable_to_non_nullable
 as bool,systemProxy: null == systemProxy ? _self.systemProxy : systemProxy // ignore: cast_nullable_to_non_nullable
 as bool,ipv6: null == ipv6 ? _self.ipv6 : ipv6 // ignore: cast_nullable_to_non_nullable
@@ -1134,16 +1161,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _VpnProps&&(identical(other.enable, enable) || other.enable == enable)&&(identical(other.systemProxy, systemProxy) || other.systemProxy == systemProxy)&&(identical(other.ipv6, ipv6) || other.ipv6 == ipv6)&&(identical(other.allowBypass, allowBypass) || other.allowBypass == allowBypass)&&(identical(other.dnsHijacking, dnsHijacking) || other.dnsHijacking == dnsHijacking)&&(identical(other.accessControlProps, accessControlProps) || other.accessControlProps == accessControlProps));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _VpnProps&&(identical(other.enable, enable) || other.enable == enable)&&(identical(other.systemProxy, systemProxy) || other.systemProxy == systemProxy)&&(identical(other.ipv6, ipv6) || other.ipv6 == ipv6)&&(identical(other.allowBypass, allowBypass) || other.allowBypass == allowBypass)&&(identical(other.dnsHijacking, dnsHijacking) || other.dnsHijacking == dnsHijacking)&&(identical(other.accessControlProps, accessControlProps) || other.accessControlProps == accessControlProps));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,enable,systemProxy,ipv6,allowBypass,dnsHijacking,accessControlProps);
+int get hashCode {
+    return Object.hash(runtimeType,enable,systemProxy,ipv6,allowBypass,dnsHijacking,accessControlProps);
+}
 
 @override
 String toString() {
-  return 'VpnProps(enable: $enable, systemProxy: $systemProxy, ipv6: $ipv6, allowBypass: $allowBypass, dnsHijacking: $dnsHijacking, accessControlProps: $accessControlProps)';
+    return 'VpnProps(enable: $enable, systemProxy: $systemProxy, ipv6: $ipv6, allowBypass: $allowBypass, dnsHijacking: $dnsHijacking, accessControlProps: $accessControlProps)';
 }
 
 
@@ -1212,16 +1241,21 @@ $NetworkPropsCopyWith<NetworkProps> get copyWith => _$NetworkPropsCopyWithImpl<N
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is NetworkProps&&(identical(other.systemProxy, systemProxy) || other.systemProxy == systemProxy)&&const DeepCollectionEquality().equals(other.bypassDomain, bypassDomain)&&(identical(other.routeMode, routeMode) || other.routeMode == routeMode)&&(identical(other.autoSetSystemDns, autoSetSystemDns) || other.autoSetSystemDns == autoSetSystemDns)&&(identical(other.appendSystemDns, appendSystemDns) || other.appendSystemDns == appendSystemDns));
+  final _this = this as NetworkProps;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is NetworkProps&&(identical(other.systemProxy, _this.systemProxy) || other.systemProxy == _this.systemProxy)&&const DeepCollectionEquality().equals(other.bypassDomain, _this.bypassDomain)&&(identical(other.routeMode, _this.routeMode) || other.routeMode == _this.routeMode)&&(identical(other.autoSetSystemDns, _this.autoSetSystemDns) || other.autoSetSystemDns == _this.autoSetSystemDns)&&(identical(other.appendSystemDns, _this.appendSystemDns) || other.appendSystemDns == _this.appendSystemDns));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,systemProxy,const DeepCollectionEquality().hash(bypassDomain),routeMode,autoSetSystemDns,appendSystemDns);
+int get hashCode {
+  final _this = this as NetworkProps;
+  return Object.hash(runtimeType,_this.systemProxy,const DeepCollectionEquality().hash(_this.bypassDomain),_this.routeMode,_this.autoSetSystemDns,_this.appendSystemDns);
+}
 
 @override
 String toString() {
-  return 'NetworkProps(systemProxy: $systemProxy, bypassDomain: $bypassDomain, routeMode: $routeMode, autoSetSystemDns: $autoSetSystemDns, appendSystemDns: $appendSystemDns)';
+  final _this = this as NetworkProps;
+  return 'NetworkProps(systemProxy: ${_this.systemProxy}, bypassDomain: ${_this.bypassDomain}, routeMode: ${_this.routeMode}, autoSetSystemDns: ${_this.autoSetSystemDns}, appendSystemDns: ${_this.appendSystemDns})';
 }
 
 
@@ -1250,7 +1284,7 @@ class _$NetworkPropsCopyWithImpl<$Res>
 /// Create a copy of NetworkProps
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? systemProxy = null,Object? bypassDomain = null,Object? routeMode = null,Object? autoSetSystemDns = null,Object? appendSystemDns = null,}) {
-  return _then(_self.copyWith(
+  return _then(NetworkProps(
 systemProxy: null == systemProxy ? _self.systemProxy : systemProxy // ignore: cast_nullable_to_non_nullable
 as bool,bypassDomain: null == bypassDomain ? _self.bypassDomain : bypassDomain // ignore: cast_nullable_to_non_nullable
 as List<String>,routeMode: null == routeMode ? _self.routeMode : routeMode // ignore: cast_nullable_to_non_nullable
@@ -1397,7 +1431,7 @@ return $default(_that.systemProxy,_that.bypassDomain,_that.routeMode,_that.autoS
 @JsonSerializable()
 
 class _NetworkProps implements NetworkProps {
-  const _NetworkProps({this.systemProxy = true, final  List<String> bypassDomain = defaultBypassDomain, this.routeMode = RouteMode.config, this.autoSetSystemDns = true, this.appendSystemDns = false}): _bypassDomain = bypassDomain;
+  const _NetworkProps({this.systemProxy = true,  List<String> bypassDomain = defaultBypassDomain, this.routeMode = RouteMode.config, this.autoSetSystemDns = true, this.appendSystemDns = false}): _bypassDomain = bypassDomain;
   factory _NetworkProps.fromJson(Map<String, dynamic> json) => _$NetworkPropsFromJson(json);
 
 @override@JsonKey() final  bool systemProxy;
@@ -1425,16 +1459,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _NetworkProps&&(identical(other.systemProxy, systemProxy) || other.systemProxy == systemProxy)&&const DeepCollectionEquality().equals(other._bypassDomain, _bypassDomain)&&(identical(other.routeMode, routeMode) || other.routeMode == routeMode)&&(identical(other.autoSetSystemDns, autoSetSystemDns) || other.autoSetSystemDns == autoSetSystemDns)&&(identical(other.appendSystemDns, appendSystemDns) || other.appendSystemDns == appendSystemDns));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NetworkProps&&(identical(other.systemProxy, systemProxy) || other.systemProxy == systemProxy)&&const DeepCollectionEquality().equals(other.bypassDomain, _bypassDomain)&&(identical(other.routeMode, routeMode) || other.routeMode == routeMode)&&(identical(other.autoSetSystemDns, autoSetSystemDns) || other.autoSetSystemDns == autoSetSystemDns)&&(identical(other.appendSystemDns, appendSystemDns) || other.appendSystemDns == appendSystemDns));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,systemProxy,const DeepCollectionEquality().hash(_bypassDomain),routeMode,autoSetSystemDns,appendSystemDns);
+int get hashCode {
+    return Object.hash(runtimeType,systemProxy,const DeepCollectionEquality().hash(_bypassDomain),routeMode,autoSetSystemDns,appendSystemDns);
+}
 
 @override
 String toString() {
-  return 'NetworkProps(systemProxy: $systemProxy, bypassDomain: $bypassDomain, routeMode: $routeMode, autoSetSystemDns: $autoSetSystemDns, appendSystemDns: $appendSystemDns)';
+    return 'NetworkProps(systemProxy: $systemProxy, bypassDomain: $bypassDomain, routeMode: $routeMode, autoSetSystemDns: $autoSetSystemDns, appendSystemDns: $appendSystemDns)';
 }
 
 
@@ -1493,16 +1529,21 @@ $ProxiesStylePropsCopyWith<ProxiesStyleProps> get copyWith => _$ProxiesStyleProp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProxiesStyleProps&&(identical(other.sortType, sortType) || other.sortType == sortType));
+  final _this = this as ProxiesStyleProps;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProxiesStyleProps&&(identical(other.sortType, _this.sortType) || other.sortType == _this.sortType));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,sortType);
+int get hashCode {
+  final _this = this as ProxiesStyleProps;
+  return Object.hash(runtimeType,_this.sortType);
+}
 
 @override
 String toString() {
-  return 'ProxiesStyleProps(sortType: $sortType)';
+  final _this = this as ProxiesStyleProps;
+  return 'ProxiesStyleProps(sortType: ${_this.sortType})';
 }
 
 
@@ -1531,7 +1572,7 @@ class _$ProxiesStylePropsCopyWithImpl<$Res>
 /// Create a copy of ProxiesStyleProps
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? sortType = null,}) {
-  return _then(_self.copyWith(
+  return _then(ProxiesStyleProps(
 sortType: null == sortType ? _self.sortType : sortType // ignore: cast_nullable_to_non_nullable
 as ProxiesSortType,
   ));
@@ -1692,16 +1733,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProxiesStyleProps&&(identical(other.sortType, sortType) || other.sortType == sortType));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProxiesStyleProps&&(identical(other.sortType, sortType) || other.sortType == sortType));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,sortType);
+int get hashCode {
+    return Object.hash(runtimeType,sortType);
+}
 
 @override
 String toString() {
-  return 'ProxiesStyleProps(sortType: $sortType)';
+    return 'ProxiesStyleProps(sortType: $sortType)';
 }
 
 
@@ -1756,16 +1799,21 @@ $TextScaleCopyWith<TextScale> get copyWith => _$TextScaleCopyWithImpl<TextScale>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TextScale&&(identical(other.enable, enable) || other.enable == enable)&&(identical(other.scale, scale) || other.scale == scale));
+  final _this = this as TextScale;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TextScale&&(identical(other.enable, _this.enable) || other.enable == _this.enable)&&(identical(other.scale, _this.scale) || other.scale == _this.scale));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,enable,scale);
+int get hashCode {
+  final _this = this as TextScale;
+  return Object.hash(runtimeType,_this.enable,_this.scale);
+}
 
 @override
 String toString() {
-  return 'TextScale(enable: $enable, scale: $scale)';
+  final _this = this as TextScale;
+  return 'TextScale(enable: ${_this.enable}, scale: ${_this.scale})';
 }
 
 
@@ -1794,7 +1842,7 @@ class _$TextScaleCopyWithImpl<$Res>
 /// Create a copy of TextScale
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? enable = null,Object? scale = null,}) {
-  return _then(_self.copyWith(
+  return _then(TextScale(
 enable: null == enable ? _self.enable : enable // ignore: cast_nullable_to_non_nullable
 as bool,scale: null == scale ? _self.scale : scale // ignore: cast_nullable_to_non_nullable
 as double,
@@ -1957,16 +2005,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _TextScale&&(identical(other.enable, enable) || other.enable == enable)&&(identical(other.scale, scale) || other.scale == scale));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TextScale&&(identical(other.enable, enable) || other.enable == enable)&&(identical(other.scale, scale) || other.scale == scale));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,enable,scale);
+int get hashCode {
+    return Object.hash(runtimeType,enable,scale);
+}
 
 @override
 String toString() {
-  return 'TextScale(enable: $enable, scale: $scale)';
+    return 'TextScale(enable: $enable, scale: $scale)';
 }
 
 
@@ -2022,16 +2072,21 @@ $ThemePropsCopyWith<ThemeProps> get copyWith => _$ThemePropsCopyWithImpl<ThemePr
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ThemeProps&&(identical(other.primaryColor, primaryColor) || other.primaryColor == primaryColor)&&const DeepCollectionEquality().equals(other.primaryColors, primaryColors)&&(identical(other.themeMode, themeMode) || other.themeMode == themeMode)&&(identical(other.schemeVariant, schemeVariant) || other.schemeVariant == schemeVariant)&&(identical(other.pureBlack, pureBlack) || other.pureBlack == pureBlack)&&(identical(other.textScale, textScale) || other.textScale == textScale));
+  final _this = this as ThemeProps;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ThemeProps&&(identical(other.primaryColor, _this.primaryColor) || other.primaryColor == _this.primaryColor)&&const DeepCollectionEquality().equals(other.primaryColors, _this.primaryColors)&&(identical(other.themeMode, _this.themeMode) || other.themeMode == _this.themeMode)&&(identical(other.schemeVariant, _this.schemeVariant) || other.schemeVariant == _this.schemeVariant)&&(identical(other.pureBlack, _this.pureBlack) || other.pureBlack == _this.pureBlack)&&(identical(other.textScale, _this.textScale) || other.textScale == _this.textScale));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,primaryColor,const DeepCollectionEquality().hash(primaryColors),themeMode,schemeVariant,pureBlack,textScale);
+int get hashCode {
+  final _this = this as ThemeProps;
+  return Object.hash(runtimeType,_this.primaryColor,const DeepCollectionEquality().hash(_this.primaryColors),_this.themeMode,_this.schemeVariant,_this.pureBlack,_this.textScale);
+}
 
 @override
 String toString() {
-  return 'ThemeProps(primaryColor: $primaryColor, primaryColors: $primaryColors, themeMode: $themeMode, schemeVariant: $schemeVariant, pureBlack: $pureBlack, textScale: $textScale)';
+  final _this = this as ThemeProps;
+  return 'ThemeProps(primaryColor: ${_this.primaryColor}, primaryColors: ${_this.primaryColors}, themeMode: ${_this.themeMode}, schemeVariant: ${_this.schemeVariant}, pureBlack: ${_this.pureBlack}, textScale: ${_this.textScale})';
 }
 
 
@@ -2060,7 +2115,7 @@ class _$ThemePropsCopyWithImpl<$Res>
 /// Create a copy of ThemeProps
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? primaryColor = freezed,Object? primaryColors = null,Object? themeMode = null,Object? schemeVariant = null,Object? pureBlack = null,Object? textScale = null,}) {
-  return _then(_self.copyWith(
+  return _then(ThemeProps(
 primaryColor: freezed == primaryColor ? _self.primaryColor : primaryColor // ignore: cast_nullable_to_non_nullable
 as int?,primaryColors: null == primaryColors ? _self.primaryColors : primaryColors // ignore: cast_nullable_to_non_nullable
 as List<int>,themeMode: null == themeMode ? _self.themeMode : themeMode // ignore: cast_nullable_to_non_nullable
@@ -2217,7 +2272,7 @@ return $default(_that.primaryColor,_that.primaryColors,_that.themeMode,_that.sch
 @JsonSerializable()
 
 class _ThemeProps implements ThemeProps {
-  const _ThemeProps({this.primaryColor, final  List<int> primaryColors = defaultPrimaryColors, this.themeMode = ThemeMode.dark, this.schemeVariant = DynamicSchemeVariant.content, this.pureBlack = false, this.textScale = const TextScale()}): _primaryColors = primaryColors;
+  const _ThemeProps({this.primaryColor,  List<int> primaryColors = defaultPrimaryColors, this.themeMode = ThemeMode.dark, this.schemeVariant = DynamicSchemeVariant.content, this.pureBlack = false, this.textScale = const TextScale()}): _primaryColors = primaryColors;
   factory _ThemeProps.fromJson(Map<String, dynamic> json) => _$ThemePropsFromJson(json);
 
 @override final  int? primaryColor;
@@ -2246,16 +2301,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ThemeProps&&(identical(other.primaryColor, primaryColor) || other.primaryColor == primaryColor)&&const DeepCollectionEquality().equals(other._primaryColors, _primaryColors)&&(identical(other.themeMode, themeMode) || other.themeMode == themeMode)&&(identical(other.schemeVariant, schemeVariant) || other.schemeVariant == schemeVariant)&&(identical(other.pureBlack, pureBlack) || other.pureBlack == pureBlack)&&(identical(other.textScale, textScale) || other.textScale == textScale));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ThemeProps&&(identical(other.primaryColor, primaryColor) || other.primaryColor == primaryColor)&&const DeepCollectionEquality().equals(other.primaryColors, _primaryColors)&&(identical(other.themeMode, themeMode) || other.themeMode == themeMode)&&(identical(other.schemeVariant, schemeVariant) || other.schemeVariant == schemeVariant)&&(identical(other.pureBlack, pureBlack) || other.pureBlack == pureBlack)&&(identical(other.textScale, textScale) || other.textScale == textScale));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,primaryColor,const DeepCollectionEquality().hash(_primaryColors),themeMode,schemeVariant,pureBlack,textScale);
+int get hashCode {
+    return Object.hash(runtimeType,primaryColor,const DeepCollectionEquality().hash(_primaryColors),themeMode,schemeVariant,pureBlack,textScale);
+}
 
 @override
 String toString() {
-  return 'ThemeProps(primaryColor: $primaryColor, primaryColors: $primaryColors, themeMode: $themeMode, schemeVariant: $schemeVariant, pureBlack: $pureBlack, textScale: $textScale)';
+    return 'ThemeProps(primaryColor: $primaryColor, primaryColors: $primaryColors, themeMode: $themeMode, schemeVariant: $schemeVariant, pureBlack: $pureBlack, textScale: $textScale)';
 }
 
 
@@ -2324,16 +2381,21 @@ $NetworkRulesPropsCopyWith<NetworkRulesProps> get copyWith => _$NetworkRulesProp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is NetworkRulesProps&&(identical(other.enabled, enabled) || other.enabled == enabled)&&(identical(other.defaultAction, defaultAction) || other.defaultAction == defaultAction));
+  final _this = this as NetworkRulesProps;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is NetworkRulesProps&&(identical(other.enabled, _this.enabled) || other.enabled == _this.enabled)&&(identical(other.defaultAction, _this.defaultAction) || other.defaultAction == _this.defaultAction));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,enabled,defaultAction);
+int get hashCode {
+  final _this = this as NetworkRulesProps;
+  return Object.hash(runtimeType,_this.enabled,_this.defaultAction);
+}
 
 @override
 String toString() {
-  return 'NetworkRulesProps(enabled: $enabled, defaultAction: $defaultAction)';
+  final _this = this as NetworkRulesProps;
+  return 'NetworkRulesProps(enabled: ${_this.enabled}, defaultAction: ${_this.defaultAction})';
 }
 
 
@@ -2362,7 +2424,7 @@ class _$NetworkRulesPropsCopyWithImpl<$Res>
 /// Create a copy of NetworkRulesProps
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? enabled = null,Object? defaultAction = null,}) {
-  return _then(_self.copyWith(
+  return _then(NetworkRulesProps(
 enabled: null == enabled ? _self.enabled : enabled // ignore: cast_nullable_to_non_nullable
 as bool,defaultAction: null == defaultAction ? _self.defaultAction : defaultAction // ignore: cast_nullable_to_non_nullable
 as DefaultNetworkAction,
@@ -2525,16 +2587,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _NetworkRulesProps&&(identical(other.enabled, enabled) || other.enabled == enabled)&&(identical(other.defaultAction, defaultAction) || other.defaultAction == defaultAction));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NetworkRulesProps&&(identical(other.enabled, enabled) || other.enabled == enabled)&&(identical(other.defaultAction, defaultAction) || other.defaultAction == defaultAction));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,enabled,defaultAction);
+int get hashCode {
+    return Object.hash(runtimeType,enabled,defaultAction);
+}
 
 @override
 String toString() {
-  return 'NetworkRulesProps(enabled: $enabled, defaultAction: $defaultAction)';
+    return 'NetworkRulesProps(enabled: $enabled, defaultAction: $defaultAction)';
 }
 
 
@@ -2590,16 +2654,21 @@ $ConfigCopyWith<Config> get copyWith => _$ConfigCopyWithImpl<Config>(this as Con
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Config&&(identical(other.currentProfileId, currentProfileId) || other.currentProfileId == currentProfileId)&&(identical(other.overrideDns, overrideDns) || other.overrideDns == overrideDns)&&(identical(other.appSettingProps, appSettingProps) || other.appSettingProps == appSettingProps)&&(identical(other.davProps, davProps) || other.davProps == davProps)&&(identical(other.networkProps, networkProps) || other.networkProps == networkProps)&&(identical(other.vpnProps, vpnProps) || other.vpnProps == vpnProps)&&(identical(other.themeProps, themeProps) || other.themeProps == themeProps)&&(identical(other.proxiesStyleProps, proxiesStyleProps) || other.proxiesStyleProps == proxiesStyleProps)&&(identical(other.patchClashConfig, patchClashConfig) || other.patchClashConfig == patchClashConfig)&&(identical(other.networkRulesProps, networkRulesProps) || other.networkRulesProps == networkRulesProps));
+  final _this = this as Config;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Config&&(identical(other.currentProfileId, _this.currentProfileId) || other.currentProfileId == _this.currentProfileId)&&(identical(other.overrideDns, _this.overrideDns) || other.overrideDns == _this.overrideDns)&&(identical(other.appSettingProps, _this.appSettingProps) || other.appSettingProps == _this.appSettingProps)&&(identical(other.davProps, _this.davProps) || other.davProps == _this.davProps)&&(identical(other.networkProps, _this.networkProps) || other.networkProps == _this.networkProps)&&(identical(other.vpnProps, _this.vpnProps) || other.vpnProps == _this.vpnProps)&&(identical(other.themeProps, _this.themeProps) || other.themeProps == _this.themeProps)&&(identical(other.proxiesStyleProps, _this.proxiesStyleProps) || other.proxiesStyleProps == _this.proxiesStyleProps)&&(identical(other.patchClashConfig, _this.patchClashConfig) || other.patchClashConfig == _this.patchClashConfig)&&(identical(other.networkRulesProps, _this.networkRulesProps) || other.networkRulesProps == _this.networkRulesProps));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,currentProfileId,overrideDns,appSettingProps,davProps,networkProps,vpnProps,themeProps,proxiesStyleProps,patchClashConfig,networkRulesProps);
+int get hashCode {
+  final _this = this as Config;
+  return Object.hash(runtimeType,_this.currentProfileId,_this.overrideDns,_this.appSettingProps,_this.davProps,_this.networkProps,_this.vpnProps,_this.themeProps,_this.proxiesStyleProps,_this.patchClashConfig,_this.networkRulesProps);
+}
 
 @override
 String toString() {
-  return 'Config(currentProfileId: $currentProfileId, overrideDns: $overrideDns, appSettingProps: $appSettingProps, davProps: $davProps, networkProps: $networkProps, vpnProps: $vpnProps, themeProps: $themeProps, proxiesStyleProps: $proxiesStyleProps, patchClashConfig: $patchClashConfig, networkRulesProps: $networkRulesProps)';
+  final _this = this as Config;
+  return 'Config(currentProfileId: ${_this.currentProfileId}, overrideDns: ${_this.overrideDns}, appSettingProps: ${_this.appSettingProps}, davProps: ${_this.davProps}, networkProps: ${_this.networkProps}, vpnProps: ${_this.vpnProps}, themeProps: ${_this.themeProps}, proxiesStyleProps: ${_this.proxiesStyleProps}, patchClashConfig: ${_this.patchClashConfig}, networkRulesProps: ${_this.networkRulesProps})';
 }
 
 
@@ -2628,7 +2697,7 @@ class _$ConfigCopyWithImpl<$Res>
 /// Create a copy of Config
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? currentProfileId = freezed,Object? overrideDns = null,Object? appSettingProps = null,Object? davProps = freezed,Object? networkProps = null,Object? vpnProps = null,Object? themeProps = null,Object? proxiesStyleProps = null,Object? patchClashConfig = null,Object? networkRulesProps = null,}) {
-  return _then(_self.copyWith(
+  return _then(Config(
 currentProfileId: freezed == currentProfileId ? _self.currentProfileId : currentProfileId // ignore: cast_nullable_to_non_nullable
 as int?,overrideDns: null == overrideDns ? _self.overrideDns : overrideDns // ignore: cast_nullable_to_non_nullable
 as bool,appSettingProps: null == appSettingProps ? _self.appSettingProps : appSettingProps // ignore: cast_nullable_to_non_nullable
@@ -2882,16 +2951,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Config&&(identical(other.currentProfileId, currentProfileId) || other.currentProfileId == currentProfileId)&&(identical(other.overrideDns, overrideDns) || other.overrideDns == overrideDns)&&(identical(other.appSettingProps, appSettingProps) || other.appSettingProps == appSettingProps)&&(identical(other.davProps, davProps) || other.davProps == davProps)&&(identical(other.networkProps, networkProps) || other.networkProps == networkProps)&&(identical(other.vpnProps, vpnProps) || other.vpnProps == vpnProps)&&(identical(other.themeProps, themeProps) || other.themeProps == themeProps)&&(identical(other.proxiesStyleProps, proxiesStyleProps) || other.proxiesStyleProps == proxiesStyleProps)&&(identical(other.patchClashConfig, patchClashConfig) || other.patchClashConfig == patchClashConfig)&&(identical(other.networkRulesProps, networkRulesProps) || other.networkRulesProps == networkRulesProps));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Config&&(identical(other.currentProfileId, currentProfileId) || other.currentProfileId == currentProfileId)&&(identical(other.overrideDns, overrideDns) || other.overrideDns == overrideDns)&&(identical(other.appSettingProps, appSettingProps) || other.appSettingProps == appSettingProps)&&(identical(other.davProps, davProps) || other.davProps == davProps)&&(identical(other.networkProps, networkProps) || other.networkProps == networkProps)&&(identical(other.vpnProps, vpnProps) || other.vpnProps == vpnProps)&&(identical(other.themeProps, themeProps) || other.themeProps == themeProps)&&(identical(other.proxiesStyleProps, proxiesStyleProps) || other.proxiesStyleProps == proxiesStyleProps)&&(identical(other.patchClashConfig, patchClashConfig) || other.patchClashConfig == patchClashConfig)&&(identical(other.networkRulesProps, networkRulesProps) || other.networkRulesProps == networkRulesProps));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,currentProfileId,overrideDns,appSettingProps,davProps,networkProps,vpnProps,themeProps,proxiesStyleProps,patchClashConfig,networkRulesProps);
+int get hashCode {
+    return Object.hash(runtimeType,currentProfileId,overrideDns,appSettingProps,davProps,networkProps,vpnProps,themeProps,proxiesStyleProps,patchClashConfig,networkRulesProps);
+}
 
 @override
 String toString() {
-  return 'Config(currentProfileId: $currentProfileId, overrideDns: $overrideDns, appSettingProps: $appSettingProps, davProps: $davProps, networkProps: $networkProps, vpnProps: $vpnProps, themeProps: $themeProps, proxiesStyleProps: $proxiesStyleProps, patchClashConfig: $patchClashConfig, networkRulesProps: $networkRulesProps)';
+    return 'Config(currentProfileId: $currentProfileId, overrideDns: $overrideDns, appSettingProps: $appSettingProps, davProps: $davProps, networkProps: $networkProps, vpnProps: $vpnProps, themeProps: $themeProps, proxiesStyleProps: $proxiesStyleProps, patchClashConfig: $patchClashConfig, networkRulesProps: $networkRulesProps)';
 }
 
 

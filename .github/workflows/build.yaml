@@ -28,7 +28,7 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.35.7
+          flutter-version: 3.50.2
           cache: true
       - name: Dart format check
         run: dart format --output=none --set-exit-if-changed .
@@ -42,7 +42,7 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.35.7
+          flutter-version: 3.50.2
           cache: true
       - name: Flutter pub get
         run: flutter pub get
@@ -65,7 +65,7 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.35.7
+          flutter-version: 3.50.2
           cache: true
       - name: Flutter pub get
         run: flutter pub get
@@ -103,7 +103,7 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.35.7
+          flutter-version: 3.50.2
           cache: true
       - name: Flutter pub get
         run: flutter pub get
@@ -151,7 +151,7 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.35.7
+          flutter-version: 3.50.2
           cache: true
       - name: Flutter pub get
         run: flutter pub get
@@ -274,7 +274,7 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.35.7
+          flutter-version: 3.50.2
           cache: true
 
       - name: Get Flutter Dependency

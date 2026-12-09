@@ -10,12 +10,12 @@ part of '../state.dart';
 // ignore_for_file: type=lint, type=warning
 
 @ProviderFor(currentGroupsState)
-const currentGroupsStateProvider = CurrentGroupsStateProvider._();
+final currentGroupsStateProvider = CurrentGroupsStateProvider._();
 
 final class CurrentGroupsStateProvider
     extends $FunctionalProvider<GroupsState, GroupsState, GroupsState>
     with $Provider<GroupsState> {
-  const CurrentGroupsStateProvider._()
+  CurrentGroupsStateProvider._()
     : super(
         from: null,
         argument: null,
@@ -52,7 +52,7 @@ String _$currentGroupsStateHash() =>
     r'dbf8f02606a31486c99d7b89d19914cd5a1fc496';
 
 @ProviderFor(navigationItemsState)
-const navigationItemsStateProvider = NavigationItemsStateProvider._();
+final navigationItemsStateProvider = NavigationItemsStateProvider._();
 
 final class NavigationItemsStateProvider
     extends
@@ -62,7 +62,7 @@ final class NavigationItemsStateProvider
           NavigationItemsState
         >
     with $Provider<NavigationItemsState> {
-  const NavigationItemsStateProvider._()
+  NavigationItemsStateProvider._()
     : super(
         from: null,
         argument: null,
@@ -100,7 +100,7 @@ String _$navigationItemsStateHash() =>
     r'f578a70b3c8027d395448561d635c38893456a9b';
 
 @ProviderFor(currentNavigationItemsState)
-const currentNavigationItemsStateProvider =
+final currentNavigationItemsStateProvider =
     CurrentNavigationItemsStateProvider._();
 
 final class CurrentNavigationItemsStateProvider
@@ -111,7 +111,7 @@ final class CurrentNavigationItemsStateProvider
           NavigationItemsState
         >
     with $Provider<NavigationItemsState> {
-  const CurrentNavigationItemsStateProvider._()
+  CurrentNavigationItemsStateProvider._()
     : super(
         from: null,
         argument: null,
@@ -149,12 +149,12 @@ String _$currentNavigationItemsStateHash() =>
     r'953873ab13c1d11ff3c9b17ab548a580fdb184cb';
 
 @ProviderFor(updateParams)
-const updateParamsProvider = UpdateParamsProvider._();
+final updateParamsProvider = UpdateParamsProvider._();
 
 final class UpdateParamsProvider
     extends $FunctionalProvider<UpdateParams, UpdateParams, UpdateParams>
     with $Provider<UpdateParams> {
-  const UpdateParamsProvider._()
+  UpdateParamsProvider._()
     : super(
         from: null,
         argument: null,
@@ -190,12 +190,12 @@ final class UpdateParamsProvider
 String _$updateParamsHash() => r'ca58b3a8091a4c24ff73e276b7bc8e34ede6ef08';
 
 @ProviderFor(proxyState)
-const proxyStateProvider = ProxyStateProvider._();
+final proxyStateProvider = ProxyStateProvider._();
 
 final class ProxyStateProvider
     extends $FunctionalProvider<ProxyState, ProxyState, ProxyState>
     with $Provider<ProxyState> {
-  const ProxyStateProvider._()
+  ProxyStateProvider._()
     : super(
         from: null,
         argument: null,
@@ -231,12 +231,12 @@ final class ProxyStateProvider
 String _$proxyStateHash() => r'3df11daa70bd06de32da43e9b3e09a74389264b2';
 
 @ProviderFor(vpnState)
-const vpnStateProvider = VpnStateProvider._();
+final vpnStateProvider = VpnStateProvider._();
 
 final class VpnStateProvider
     extends $FunctionalProvider<VpnState, VpnState, VpnState>
     with $Provider<VpnState> {
-  const VpnStateProvider._()
+  VpnStateProvider._()
     : super(
         from: null,
         argument: null,
@@ -272,13 +272,13 @@ final class VpnStateProvider
 String _$vpnStateHash() => r'e7259866eb9e079ae58515842c48996c1027e6b6';
 
 @ProviderFor(navigationState)
-const navigationStateProvider = NavigationStateProvider._();
+final navigationStateProvider = NavigationStateProvider._();
 
 final class NavigationStateProvider
     extends
         $FunctionalProvider<NavigationState, NavigationState, NavigationState>
     with $Provider<NavigationState> {
-  const NavigationStateProvider._()
+  NavigationStateProvider._()
     : super(
         from: null,
         argument: null,
@@ -314,12 +314,12 @@ final class NavigationStateProvider
 String _$navigationStateHash() => r'daec5465fb745f669d56c52c25369c57766fbab3';
 
 @ProviderFor(contentWidth)
-const contentWidthProvider = ContentWidthProvider._();
+final contentWidthProvider = ContentWidthProvider._();
 
 final class ContentWidthProvider
     extends $FunctionalProvider<double, double, double>
     with $Provider<double> {
-  const ContentWidthProvider._()
+  ContentWidthProvider._()
     : super(
         from: null,
         argument: null,
@@ -355,11 +355,11 @@ final class ContentWidthProvider
 String _$contentWidthHash() => r'626641d3863c3fe686fcbcd6519c9ca505962a0b';
 
 @ProviderFor(isStart)
-const isStartProvider = IsStartProvider._();
+final isStartProvider = IsStartProvider._();
 
 final class IsStartProvider extends $FunctionalProvider<bool, bool, bool>
     with $Provider<bool> {
-  const IsStartProvider._()
+  IsStartProvider._()
     : super(
         from: null,
         argument: null,
@@ -395,12 +395,12 @@ final class IsStartProvider extends $FunctionalProvider<bool, bool, bool>
 String _$isStartHash() => r'f8bcefa8515c44fbe14876a5fc6676110508e9b2';
 
 @ProviderFor(realTestUrl)
-const realTestUrlProvider = RealTestUrlFamily._();
+final realTestUrlProvider = RealTestUrlFamily._();
 
 final class RealTestUrlProvider
     extends $FunctionalProvider<String, String, String>
     with $Provider<String> {
-  const RealTestUrlProvider._({
+  RealTestUrlProvider._({
     required RealTestUrlFamily super.from,
     required String? super.argument,
   }) : super(
@@ -455,7 +455,7 @@ String _$realTestUrlHash() => r'6d68caa7a526b6788e3e4899d3ec8ad1c065b15e';
 
 final class RealTestUrlFamily extends $Family
     with $FunctionalFamilyOverride<String, String?> {
-  const RealTestUrlFamily._()
+  RealTestUrlFamily._()
     : super(
         retry: null,
         name: r'realTestUrlProvider',
@@ -472,11 +472,11 @@ final class RealTestUrlFamily extends $Family
 }
 
 @ProviderFor(getDelay)
-const getDelayProvider = GetDelayFamily._();
+final getDelayProvider = GetDelayFamily._();
 
 final class GetDelayProvider extends $FunctionalProvider<int?, int?, int?>
     with $Provider<int?> {
-  const GetDelayProvider._({
+  GetDelayProvider._({
     required GetDelayFamily super.from,
     required ({String proxyName, String? testUrl}) super.argument,
   }) : super(
@@ -536,7 +536,7 @@ String _$getDelayHash() => r'a83d4e468fbb19a4ff299b800bb8ce704d7668cf';
 final class GetDelayFamily extends $Family
     with
         $FunctionalFamilyOverride<int?, ({String proxyName, String? testUrl})> {
-  const GetDelayFamily._()
+  GetDelayFamily._()
     : super(
         retry: null,
         name: r'getDelayProvider',
@@ -556,7 +556,7 @@ final class GetDelayFamily extends $Family
 }
 
 @ProviderFor(selectedMap)
-const selectedMapProvider = SelectedMapProvider._();
+final selectedMapProvider = SelectedMapProvider._();
 
 final class SelectedMapProvider
     extends
@@ -566,7 +566,7 @@ final class SelectedMapProvider
           Map<String, String>
         >
     with $Provider<Map<String, String>> {
-  const SelectedMapProvider._()
+  SelectedMapProvider._()
     : super(
         from: null,
         argument: null,
@@ -603,12 +603,12 @@ final class SelectedMapProvider
 String _$selectedMapHash() => r'd4438d8d87d0c7ec7d9c5d02f577cdba6ba2a785';
 
 @ProviderFor(currentProfile)
-const currentProfileProvider = CurrentProfileProvider._();
+final currentProfileProvider = CurrentProfileProvider._();
 
 final class CurrentProfileProvider
     extends $FunctionalProvider<Profile?, Profile?, Profile?>
     with $Provider<Profile?> {
-  const CurrentProfileProvider._()
+  CurrentProfileProvider._()
     : super(
         from: null,
         argument: null,
@@ -644,7 +644,7 @@ final class CurrentProfileProvider
 String _$currentProfileHash() => r'55f3cb9570a0aa6b9e0b83a36693b69d52e753ab';
 
 @ProviderFor(realSelectedProxyState)
-const realSelectedProxyStateProvider = RealSelectedProxyStateFamily._();
+final realSelectedProxyStateProvider = RealSelectedProxyStateFamily._();
 
 final class RealSelectedProxyStateProvider
     extends
@@ -654,7 +654,7 @@ final class RealSelectedProxyStateProvider
           SelectedProxyState
         >
     with $Provider<SelectedProxyState> {
-  const RealSelectedProxyStateProvider._({
+  RealSelectedProxyStateProvider._({
     required RealSelectedProxyStateFamily super.from,
     required String super.argument,
   }) : super(
@@ -712,7 +712,7 @@ String _$realSelectedProxyStateHash() =>
 
 final class RealSelectedProxyStateFamily extends $Family
     with $FunctionalFamilyOverride<SelectedProxyState, String> {
-  const RealSelectedProxyStateFamily._()
+  RealSelectedProxyStateFamily._()
     : super(
         retry: null,
         name: r'realSelectedProxyStateProvider',
@@ -729,12 +729,12 @@ final class RealSelectedProxyStateFamily extends $Family
 }
 
 @ProviderFor(getProxyName)
-const getProxyNameProvider = GetProxyNameFamily._();
+final getProxyNameProvider = GetProxyNameFamily._();
 
 final class GetProxyNameProvider
     extends $FunctionalProvider<String?, String?, String?>
     with $Provider<String?> {
-  const GetProxyNameProvider._({
+  GetProxyNameProvider._({
     required GetProxyNameFamily super.from,
     required String super.argument,
   }) : super(
@@ -789,7 +789,7 @@ String _$getProxyNameHash() => r'204a477ea18c8e1eeef55b3efd3d47e45b0d2350';
 
 final class GetProxyNameFamily extends $Family
     with $FunctionalFamilyOverride<String?, String> {
-  const GetProxyNameFamily._()
+  GetProxyNameFamily._()
     : super(
         retry: null,
         name: r'getProxyNameProvider',
@@ -806,12 +806,12 @@ final class GetProxyNameFamily extends $Family
 }
 
 @ProviderFor(getSelectedProxyName)
-const getSelectedProxyNameProvider = GetSelectedProxyNameFamily._();
+final getSelectedProxyNameProvider = GetSelectedProxyNameFamily._();
 
 final class GetSelectedProxyNameProvider
     extends $FunctionalProvider<String?, String?, String?>
     with $Provider<String?> {
-  const GetSelectedProxyNameProvider._({
+  GetSelectedProxyNameProvider._({
     required GetSelectedProxyNameFamily super.from,
     required String super.argument,
   }) : super(
@@ -867,7 +867,7 @@ String _$getSelectedProxyNameHash() =>
 
 final class GetSelectedProxyNameFamily extends $Family
     with $FunctionalFamilyOverride<String?, String> {
-  const GetSelectedProxyNameFamily._()
+  GetSelectedProxyNameFamily._()
     : super(
         retry: null,
         name: r'getSelectedProxyNameProvider',
@@ -884,12 +884,12 @@ final class GetSelectedProxyNameFamily extends $Family
 }
 
 @ProviderFor(checkIp)
-const checkIpProvider = CheckIpProvider._();
+final checkIpProvider = CheckIpProvider._();
 
 final class CheckIpProvider
     extends $FunctionalProvider<VM2<bool, int>, VM2<bool, int>, VM2<bool, int>>
     with $Provider<VM2<bool, int>> {
-  const CheckIpProvider._()
+  CheckIpProvider._()
     : super(
         from: null,
         argument: null,
@@ -925,12 +925,12 @@ final class CheckIpProvider
 String _$checkIpHash() => r'e11c5e5957097038679cdb5b79ef9ecc4e41614b';
 
 @ProviderFor(genColorScheme)
-const genColorSchemeProvider = GenColorSchemeFamily._();
+final genColorSchemeProvider = GenColorSchemeFamily._();
 
 final class GenColorSchemeProvider
     extends $FunctionalProvider<ColorScheme, ColorScheme, ColorScheme>
     with $Provider<ColorScheme> {
-  const GenColorSchemeProvider._({
+  GenColorSchemeProvider._({
     required GenColorSchemeFamily super.from,
     required (Brightness, {Color? color, bool ignoreConfig}) super.argument,
   }) : super(
@@ -995,7 +995,7 @@ final class GenColorSchemeFamily extends $Family
           ColorScheme,
           (Brightness, {Color? color, bool ignoreConfig})
         > {
-  const GenColorSchemeFamily._()
+  GenColorSchemeFamily._()
     : super(
         retry: null,
         name: r'genColorSchemeProvider',
@@ -1018,12 +1018,12 @@ final class GenColorSchemeFamily extends $Family
 }
 
 @ProviderFor(currentSetupState)
-const currentSetupStateProvider = CurrentSetupStateProvider._();
+final currentSetupStateProvider = CurrentSetupStateProvider._();
 
 final class CurrentSetupStateProvider
     extends $FunctionalProvider<SetupState?, SetupState?, SetupState?>
     with $Provider<SetupState?> {
-  const CurrentSetupStateProvider._()
+  CurrentSetupStateProvider._()
     : super(
         from: null,
         argument: null,
@@ -1059,12 +1059,12 @@ final class CurrentSetupStateProvider
 String _$currentSetupStateHash() => r'd687b0563ea8cc8eb1ca345fdfeee3411d67ad47';
 
 @ProviderFor(currentBrightness)
-const currentBrightnessProvider = CurrentBrightnessProvider._();
+final currentBrightnessProvider = CurrentBrightnessProvider._();
 
 final class CurrentBrightnessProvider
     extends $FunctionalProvider<Brightness, Brightness, Brightness>
     with $Provider<Brightness> {
-  const CurrentBrightnessProvider._()
+  CurrentBrightnessProvider._()
     : super(
         from: null,
         argument: null,
@@ -1100,13 +1100,13 @@ final class CurrentBrightnessProvider
 String _$currentBrightnessHash() => r'ab56c47af4fcae773c8f9f81c91800c1e1890b70';
 
 @ProviderFor(autoSetSystemDnsState)
-const autoSetSystemDnsStateProvider = AutoSetSystemDnsStateProvider._();
+final autoSetSystemDnsStateProvider = AutoSetSystemDnsStateProvider._();
 
 final class AutoSetSystemDnsStateProvider
     extends
         $FunctionalProvider<VM2<bool, bool>, VM2<bool, bool>, VM2<bool, bool>>
     with $Provider<VM2<bool, bool>> {
-  const AutoSetSystemDnsStateProvider._()
+  AutoSetSystemDnsStateProvider._()
     : super(
         from: null,
         argument: null,
@@ -1143,7 +1143,7 @@ String _$autoSetSystemDnsStateHash() =>
     r'a8805965efe78241613bfde55f4ea8fa12a6ea32';
 
 @ProviderFor(needUpdateGroups)
-const needUpdateGroupsProvider = NeedUpdateGroupsProvider._();
+final needUpdateGroupsProvider = NeedUpdateGroupsProvider._();
 
 final class NeedUpdateGroupsProvider
     extends
@@ -1153,7 +1153,7 @@ final class NeedUpdateGroupsProvider
           VM2<bool, ProxiesSortType>
         >
     with $Provider<VM2<bool, ProxiesSortType>> {
-  const NeedUpdateGroupsProvider._()
+  NeedUpdateGroupsProvider._()
     : super(
         from: null,
         argument: null,
@@ -1190,12 +1190,12 @@ final class NeedUpdateGroupsProvider
 String _$needUpdateGroupsHash() => r'50af7df354517f6c54b059e2f46e394533934658';
 
 @ProviderFor(sharedState)
-const sharedStateProvider = SharedStateProvider._();
+final sharedStateProvider = SharedStateProvider._();
 
 final class SharedStateProvider
     extends $FunctionalProvider<SharedState, SharedState, SharedState>
     with $Provider<SharedState> {
-  const SharedStateProvider._()
+  SharedStateProvider._()
     : super(
         from: null,
         argument: null,
@@ -1231,12 +1231,12 @@ final class SharedStateProvider
 String _$sharedStateHash() => r'cc037d513fae3fa311349bb295830583136370ed';
 
 @ProviderFor(overlayTopOffset)
-const overlayTopOffsetProvider = OverlayTopOffsetProvider._();
+final overlayTopOffsetProvider = OverlayTopOffsetProvider._();
 
 final class OverlayTopOffsetProvider
     extends $FunctionalProvider<double, double, double>
     with $Provider<double> {
-  const OverlayTopOffsetProvider._()
+  OverlayTopOffsetProvider._()
     : super(
         from: null,
         argument: null,
@@ -1272,12 +1272,12 @@ final class OverlayTopOffsetProvider
 String _$overlayTopOffsetHash() => r'65766b849410d9a8e9d6caa56b7f935d9b3964df';
 
 @ProviderFor(profile)
-const profileProvider = ProfileFamily._();
+final profileProvider = ProfileFamily._();
 
 final class ProfileProvider
     extends $FunctionalProvider<Profile?, Profile?, Profile?>
     with $Provider<Profile?> {
-  const ProfileProvider._({
+  ProfileProvider._({
     required ProfileFamily super.from,
     required int? super.argument,
   }) : super(
@@ -1332,7 +1332,7 @@ String _$profileHash() => r'8de429dc0844c6b6155032ad3c9546231e08cead';
 
 final class ProfileFamily extends $Family
     with $FunctionalFamilyOverride<Profile?, int?> {
-  const ProfileFamily._()
+  ProfileFamily._()
     : super(
         retry: null,
         name: r'profileProvider',
@@ -1349,12 +1349,12 @@ final class ProfileFamily extends $Family
 }
 
 @ProviderFor(overwriteType)
-const overwriteTypeProvider = OverwriteTypeFamily._();
+final overwriteTypeProvider = OverwriteTypeFamily._();
 
 final class OverwriteTypeProvider
     extends $FunctionalProvider<OverwriteType, OverwriteType, OverwriteType>
     with $Provider<OverwriteType> {
-  const OverwriteTypeProvider._({
+  OverwriteTypeProvider._({
     required OverwriteTypeFamily super.from,
     required int? super.argument,
   }) : super(
@@ -1409,7 +1409,7 @@ String _$overwriteTypeHash() => r'03a8ab8ddec76935da5fa231270b65baa70fd727';
 
 final class OverwriteTypeFamily extends $Family
     with $FunctionalFamilyOverride<OverwriteType, int?> {
-  const OverwriteTypeFamily._()
+  OverwriteTypeFamily._()
     : super(
         retry: null,
         name: r'overwriteTypeProvider',
@@ -1426,12 +1426,12 @@ final class OverwriteTypeFamily extends $Family
 }
 
 @ProviderFor(script)
-const scriptProvider = ScriptFamily._();
+final scriptProvider = ScriptFamily._();
 
 final class ScriptProvider
     extends $FunctionalProvider<AsyncValue<Script?>, Script?, FutureOr<Script?>>
     with $FutureModifier<Script?>, $FutureProvider<Script?> {
-  const ScriptProvider._({
+  ScriptProvider._({
     required ScriptFamily super.from,
     required int? super.argument,
   }) : super(
@@ -1478,7 +1478,7 @@ String _$scriptHash() => r'58f88f91edccd87b5e8382f542d74d26f6585e52';
 
 final class ScriptFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<Script?>, int?> {
-  const ScriptFamily._()
+  ScriptFamily._()
     : super(
         retry: null,
         name: r'scriptProvider',
@@ -1495,7 +1495,7 @@ final class ScriptFamily extends $Family
 }
 
 @ProviderFor(setupState)
-const setupStateProvider = SetupStateFamily._();
+final setupStateProvider = SetupStateFamily._();
 
 final class SetupStateProvider
     extends
@@ -1505,7 +1505,7 @@ final class SetupStateProvider
           FutureOr<SetupState>
         >
     with $FutureModifier<SetupState>, $FutureProvider<SetupState> {
-  const SetupStateProvider._({
+  SetupStateProvider._({
     required SetupStateFamily super.from,
     required int? super.argument,
   }) : super(
@@ -1552,7 +1552,7 @@ String _$setupStateHash() => r'7bd2d2293749a35c2fcbe8bd83bd845bbd6cd250';
 
 final class SetupStateFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<SetupState>, int?> {
-  const SetupStateFamily._()
+  SetupStateFamily._()
     : super(
         retry: null,
         name: r'setupStateProvider',
@@ -1569,7 +1569,7 @@ final class SetupStateFamily extends $Family
 }
 
 @ProviderFor(dnsSource)
-const dnsSourceProvider = DnsSourceProvider._();
+final dnsSourceProvider = DnsSourceProvider._();
 
 final class DnsSourceProvider
     extends
@@ -1579,7 +1579,7 @@ final class DnsSourceProvider
           FutureOr<DnsSource?>
         >
     with $FutureModifier<DnsSource?>, $FutureProvider<DnsSource?> {
-  const DnsSourceProvider._()
+  DnsSourceProvider._()
     : super(
         from: null,
         argument: null,
@@ -1607,7 +1607,7 @@ final class DnsSourceProvider
 String _$dnsSourceHash() => r'4dca575886c465655403698bc2d01b5e9baaf695';
 
 @ProviderFor(effectiveAccessControl)
-const effectiveAccessControlProvider = EffectiveAccessControlProvider._();
+final effectiveAccessControlProvider = EffectiveAccessControlProvider._();
 
 final class EffectiveAccessControlProvider
     extends
@@ -1619,7 +1619,7 @@ final class EffectiveAccessControlProvider
     with
         $FutureModifier<AccessControlProps>,
         $FutureProvider<AccessControlProps> {
-  const EffectiveAccessControlProvider._()
+  EffectiveAccessControlProvider._()
     : super(
         from: null,
         argument: null,

@@ -142,28 +142,23 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
     // Saved onto the profile as it is at write time: the edited fields go
     // onto the node as it is now, so whatever changed meanwhile (a
     // subscription update) is kept; the name is checked against it again.
-    final result = await editModel(
-      _repo,
-      widget.profileId,
-      (current) {
-        if (takenNames(current, except: original).contains(name)) {
-          throw EditRefused(l10n.edBErrNameTaken);
-        }
-        final now = current.servers.whereType<NodeSource>().where(
-          (s) => s.name == original,
+    final result = await editModel(_repo, widget.profileId, (current) {
+      if (takenNames(current, except: original).contains(name)) {
+        throw EditRefused(l10n.edBErrNameTaken);
+      }
+      final now = current.servers.whereType<NodeSource>().where(
+        (s) => s.name == original,
+      );
+      if (original == null || now.isEmpty) {
+        return current.copyWith(
+          servers: [
+            ...current.servers,
+            ServerSource.node(name: name, proxy: d.toProxy()),
+          ],
         );
-        if (original == null || now.isEmpty) {
-          return current.copyWith(
-            servers: [
-              ...current.servers,
-              ServerSource.node(name: name, proxy: d.toProxy()),
-            ],
-          );
-        }
-        return current.updateNode(original, d.applyTo(now.first.proxy));
-      },
-      renamed: {if (original != null && original != name) original: name},
-    );
+      }
+      return current.updateNode(original, d.applyTo(now.first.proxy));
+    }, renamed: {if (original != null && original != name) original: name});
     if (!mounted) return false;
     setState(() {
       _saving = false;

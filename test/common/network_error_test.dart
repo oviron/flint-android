@@ -38,6 +38,7 @@ void main() {
         DioExceptionType.connectionTimeout,
         DioExceptionType.sendTimeout,
         DioExceptionType.receiveTimeout,
+        DioExceptionType.transformTimeout,
         DioExceptionType.badResponse,
       ]) {
         expect(
