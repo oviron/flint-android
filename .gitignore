@@ -55,7 +55,6 @@ CLAUDE.md
 /android/**/build
 /android/common/**/.**/
 /android/common/local.*
-/android/core/**/cmake-build-*/
 /android/core/**/jniLibs/
 
 #Flint

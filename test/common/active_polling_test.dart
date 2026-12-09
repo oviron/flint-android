@@ -21,6 +21,9 @@ class _PollerState extends State<_Poller>
   Duration get pollInterval => _interval;
 
   @override
+  String get pollName => 'Test';
+
+  @override
   Future<void> poll() => widget.onPoll();
 
   @override

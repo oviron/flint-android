@@ -15,16 +15,21 @@ import 'package:yaml/yaml.dart';
 // provide.
 
 const _signerFpr = '1139C91B6525883E6783DCF04A94DA488A4C5033';
-const _signerPubKeyPath = 'scripts/oviron-signing.pub.asc';
-const _hybridPubKeyPath = 'scripts/oviron-signing-hybrid.pub';
+// The app ships the same keys to check downloaded cores: one copy, in its assets.
+const _signerPubKeyPath = 'android/app/src/main/assets/oviron-signing.pub.asc';
+const _hybridPubKeyPath =
+    'android/app/src/main/assets/oviron-signing-hybrid.pub';
 
 const _libmihomoVersion = '0.3.16';
 const _libmihomoSha256 =
     '3091b1f99550e7a3a5110786573956fd7b61e9e8b9bacf42f30d281be3f4e089';
+// The app's own BouncyCastle is in android/gradle/libs.versions.toml; keep both
+// on one version.
+const _bcprovJar = 'bcprov-jdk18on-1.87.jar';
 const _bcprovUrl =
-    'https://repo1.maven.org/maven2/org/bouncycastle/bcprov-jdk18on/1.80/bcprov-jdk18on-1.80.jar';
+    'https://repo1.maven.org/maven2/org/bouncycastle/bcprov-jdk18on/1.87/$_bcprovJar';
 const _bcprovSha256 =
-    'e8ad209f8c58d291a37ca9750e9e9fac60596956c983e49dd8282381dd8b3249';
+    '12d2d3dd82a9ec15e92ec7c7943ee64f6097c6dc12c07e984f1693b77565b9aa';
 
 class _PinnedAar {
   final String label;
@@ -134,7 +139,7 @@ class Build {
       print('fetching ${pinned.url}');
       await _download(pinned.url, target);
       if (!await _verifySha256(target, pinned.sha256)) {
-        final actual = await _sha256Hex(target);
+        final actual = await sha256Hex(target);
         await target.delete();
         throw 'lib${pinned.label} SHA-256 mismatch: '
             'expected ${pinned.sha256}, got $actual';
@@ -171,11 +176,11 @@ class Build {
   }
 
   static Future<bool> _verifySha256(File f, String expected) async {
-    final actual = await _sha256Hex(f);
+    final actual = await sha256Hex(f);
     return actual.toLowerCase() == expected.toLowerCase();
   }
 
-  static Future<String> _sha256Hex(File f) async {
+  static Future<String> sha256Hex(File f) async {
     return sha256.convert(await f.readAsBytes()).toString();
   }
 
@@ -261,9 +266,7 @@ class Build {
   }
 
   static Future<String> _findOrFetchBcprovJar() async {
-    final cachedTool = File(
-      join(current, '.dart_tool', 'bcprov-jdk18on-1.80.jar'),
-    );
+    final cachedTool = File(join(current, '.dart_tool', _bcprovJar));
     if (cachedTool.existsSync() &&
         await _verifySha256(cachedTool, _bcprovSha256)) {
       return cachedTool.path;
@@ -276,7 +279,7 @@ class Build {
     if (cachesDir.existsSync()) {
       for (final entity in cachesDir.listSync(recursive: true)) {
         if (entity is File &&
-            entity.uri.pathSegments.last == 'bcprov-jdk18on-1.80.jar' &&
+            entity.uri.pathSegments.last == _bcprovJar &&
             await _verifySha256(entity, _bcprovSha256)) {
           return entity.path;
         }
@@ -286,9 +289,9 @@ class Build {
     print('fetching $_bcprovUrl');
     await _download(_bcprovUrl, cachedTool);
     if (!await _verifySha256(cachedTool, _bcprovSha256)) {
-      final actual = await _sha256Hex(cachedTool);
+      final actual = await Build.sha256Hex(cachedTool);
       await cachedTool.delete();
-      throw 'bcprov-jdk18on-1.80.jar SHA-256 mismatch: '
+      throw '$_bcprovJar SHA-256 mismatch: '
           'expected $_bcprovSha256, got $actual';
     }
     return cachedTool.path;
@@ -401,6 +404,11 @@ class BuildAndroidCommand extends Command<void> {
           'Build canary number N: package io.github.oviron.flint.canary, '
           'version X.Y.Z-canary.N, APP_ENV canary. Needs the release keystore.',
     );
+    argParser.addFlag(
+      'aar-only',
+      negatable: false,
+      help: 'Fetch and verify the pinned libmihomo .aar, build nothing.',
+    );
   }
 
   @override
@@ -416,20 +424,22 @@ class BuildAndroidCommand extends Command<void> {
     await envFile.writeAsString(json.encode(data));
   }
 
-  String _readPubspecVersion() {
+  /// `version` of pubspec.yaml as its name and build number.
+  (String, String) _readPubspecVersion() {
     final pubspec = File(join(current, 'pubspec.yaml')).readAsStringSync();
     final yaml = loadYaml(pubspec) as YamlMap;
-    final raw = yaml['version'].toString();
-    return raw.split('+').first;
+    final raw = yaml['version'].toString().split('+');
+    return (raw.first, raw.length > 1 ? raw[1] : '0');
   }
 
-  Future<void> _copyApks(List<BuildItem> items, String version) async {
+  Future<List<File>> _copyApks(List<BuildItem> items, String version) async {
     final flutterApkDir = Directory(
       join(current, 'build', 'app', 'outputs', 'flutter-apk'),
     );
     final dist = Directory(Build.distPath);
     if (!dist.existsSync()) dist.createSync(recursive: true);
 
+    final apks = <File>[];
     for (final item in items) {
       final src = File(
         join(flutterApkDir.path, 'app-${_archName(item.arch)}-release.apk'),
@@ -440,9 +450,10 @@ class BuildAndroidCommand extends Command<void> {
       final dst = File(
         join(dist.path, 'Flint-$version-android-${_archName(item.arch)}.apk'),
       );
-      await src.copy(dst.path);
+      apks.add(await src.copy(dst.path));
       print('copied ${src.path} -> ${dst.path}');
     }
+    return apks;
   }
 
   static String _archName(Arch a) => switch (a) {
@@ -453,6 +464,10 @@ class BuildAndroidCommand extends Command<void> {
 
   @override
   Future<void> run() async {
+    if (argResults?['aar-only'] == true) {
+      await Build.fetchAars();
+      return;
+    }
     final archName = argResults?['arch'] as String?;
     final canaryArg = argResults?['canary'] as String?;
     final canary = canaryArg == null ? null : int.tryParse(canaryArg);
@@ -468,7 +483,8 @@ class BuildAndroidCommand extends Command<void> {
         : (argResults?['env'] as String?) ?? 'pre';
     // A canary is named after the release line it was cut from and ordered by
     // its number alone; the number is also the base of its versionCode.
-    final pubspecVersion = _readPubspecVersion();
+    final (pubspecVersion, pubspecBuild) = _readPubspecVersion();
+    final buildNumber = canary == null ? pubspecBuild : '$canary';
     final version = canary == null
         ? pubspecVersion
         : '${pubspecVersion.split('-').first}-canary.$canary';
@@ -491,6 +507,12 @@ class BuildAndroidCommand extends Command<void> {
         ? Build.androidItems
         : Build.androidItems.where((e) => e.arch == arch).toList();
     final flutterTargets = items.map((e) => e.flutterTarget).join(',');
+    // Dart symbols of this build, R8's mapping and the SHA-256 of each APK: what
+    // turns a stack trace from that APK back into names. One folder per build,
+    // kept by CI as an artifact, never shipped.
+    final symbols = Directory(
+      join(current, 'build', 'symbols', '$version+$buildNumber-$env'),
+    );
 
     await Build.exec(
       [
@@ -499,6 +521,8 @@ class BuildAndroidCommand extends Command<void> {
         'apk',
         '--release',
         '--split-per-abi',
+        '--obfuscate',
+        '--split-debug-info=${symbols.path}',
         '--target-platform',
         flutterTargets,
         '--dart-define-from-file=env.json',
@@ -515,7 +539,39 @@ class BuildAndroidCommand extends Command<void> {
           : const {'ORG_GRADLE_PROJECT_flintChannel': 'canary'},
     );
 
-    await _copyApks(items, version);
+    final mapping = File(
+      join(
+        current,
+        'build',
+        'app',
+        'outputs',
+        'mapping',
+        'release',
+        'mapping.txt',
+      ),
+    );
+    // A Dart snapshot Flutter found up to date writes no symbols: no folder
+    // that does not match its APKs.
+    for (final item in items) {
+      final file = File(
+        join(symbols.path, 'app.${item.flutterTarget}.symbols'),
+      );
+      if (!file.existsSync()) {
+        throw 'Missing Dart symbols ${file.path}: remove .dart_tool/flutter_build '
+            'and build again';
+      }
+    }
+    if (!mapping.existsSync()) throw 'Missing R8 mapping ${mapping.path}';
+    await mapping.copy(join(symbols.path, 'mapping.txt'));
+
+    final apks = await _copyApks(items, version);
+    final sums = [
+      for (final apk in apks)
+        '${await Build.sha256Hex(apk)}  ${basename(apk.path)}',
+    ];
+    await File(
+      join(symbols.path, 'SHA256SUMS'),
+    ).writeAsString('${sums.join('\n')}\n');
   }
 }
 

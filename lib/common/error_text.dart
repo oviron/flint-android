@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -23,7 +24,12 @@ String errorText(Object error) => redactLinks(switch (error) {
     if (inner != null) errorText(inner),
   ].join(': '),
   StateError() || TypeError() || UnsupportedError() => '$error',
-  Error() => '${error.runtimeType}',
+  // Others may quote a value; type names are obfuscated in release.
+  ArgumentError() => 'Invalid argument',
+  NoSuchMethodError() => 'Missing method',
+  JsonUnsupportedObjectError() => 'Value not encodable as JSON',
+  ConcurrentModificationError() => 'Concurrent modification',
+  Error() => 'Internal error',
   _ => '$error',
 });
 

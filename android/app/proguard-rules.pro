@@ -23,9 +23,8 @@
 -keep class io.github.oviron.libmihomo.Clash { *; }
 -keep class io.github.oviron.libmihomo.Clash$Companion { *; }
 
-# BouncyCastle OpenPGP (LibraryPlugin on-device .aar signature verify). BC uses
-# internal reflection/service-loading; keep the whole tree and silence references
-# to JDK classes absent on Android. Validate in a release (R8) build.
--keep class org.bouncycastle.** { *; }
+# BouncyCastle (AarVerifier): only the lightweight API is used, which R8 can follow
+# without keeps (checked by running AarVerifierTest on R8 output). Silence its
+# references to JDK classes absent on Android.
 -dontwarn org.bouncycastle.**
 -dontwarn javax.naming.**

@@ -170,6 +170,9 @@ class _GroupsPollingState extends ConsumerState<_GroupsPolling>
   Duration get pollInterval => const Duration(seconds: 3);
 
   @override
+  String get pollName => 'Groups';
+
+  @override
   Future<void> poll() async {
     if (!_pages.contains(ref.read(currentPageLabelProvider))) return;
     if (!ref.read(isStartProvider) || globalState.delayTests > 0) return;

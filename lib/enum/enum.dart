@@ -27,7 +27,7 @@ enum GroupName { GLOBAL, Proxy, Auto, Fallback }
 
 extension GroupTypeExtension on GroupType {
   static final List<String> valueList = GroupType.values
-      .map((e) => e.toString().split('.').last)
+      .map((e) => e.name)
       .toList(growable: false);
 
   bool get isComputedSelected {
@@ -47,7 +47,7 @@ enum UsedProxy { GLOBAL, DIRECT, REJECT }
 
 extension UsedProxyExtension on UsedProxy {
   static List<String> get valueList =>
-      UsedProxy.values.map((e) => e.toString().split('.').last).toList();
+      UsedProxy.values.map((e) => e.name).toList();
 
   String get value => UsedProxyExtension.valueList[index];
 }
