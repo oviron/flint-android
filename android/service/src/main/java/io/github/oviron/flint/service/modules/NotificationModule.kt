@@ -1,6 +1,8 @@
 package io.github.oviron.flint.service.modules
 
+import android.app.Notification
 import android.app.Notification.FOREGROUND_SERVICE_IMMEDIATE
+import android.app.NotificationManager
 import io.github.oviron.flint.common.modules.Module
 import android.app.Service
 import android.app.Service.STOP_FOREGROUND_REMOVE
@@ -48,6 +50,13 @@ fun NotificationParams.toExtended(pirateIcon: Boolean): ExtendedNotificationPara
 class NotificationModule(private val service: Service) : Module() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
+    // update runs on the collector, onUninstall on the loader: the lock keeps a
+    // tick that is already building from posting after the foreground ended,
+    // which would leave an ongoing notification nobody removes.
+    private val lock = Any()
+    private var inForeground = false
+    private var uninstalled = false
+
     override fun onInstall() {
         scope.launch {
             val screenFlow = service.receiveBroadcastFlow {
@@ -86,7 +95,10 @@ class NotificationModule(private val service: Service) : Module() {
             setSmallIcon(if (service.isPirateIconEnabled()) R.drawable.ic_pirate else R.drawable.ic)
             setContentTitle("Flint")
             setContentIntent(service.activeLaunchIntent().toPendingIntent)
-            setPriority(NotificationCompat.PRIORITY_HIGH)
+            // Matches the IMPORTANCE_LOW channel; the priority only counts
+            // before Android 8, where HIGH pushed a status line above the
+            // person's own notifications.
+            setPriority(NotificationCompat.PRIORITY_LOW)
             setCategory(NotificationCompat.CATEGORY_SERVICE)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 foregroundServiceBehavior = FOREGROUND_SERVICE_IMMEDIATE
@@ -97,30 +109,55 @@ class NotificationModule(private val service: Service) : Module() {
         }
     }
 
+    // The first notification enters the foreground; the following ones only
+    // replace it under the same ID, which keeps it the service's notification
+    // without going through the activity manager on every tick.
     private fun update(params: ExtendedNotificationParams) {
-        service.startForeground(
-            with(notificationBuilder) {
-                setSmallIcon(if (params.pirateIcon) R.drawable.ic_pirate else R.drawable.ic)
-                setContentIntent(service.activeLaunchIntent().toPendingIntent)
-                setContentTitle(params.title)
-                setContentText(params.contentText)
-                clearActions()
-                addAction(
-                    0, params.stopText, QuickAction.STOP.quickIntent.toPendingIntent
-                ).build()
-            })
+        val notification = with(notificationBuilder) {
+            setSmallIcon(if (params.pirateIcon) R.drawable.ic_pirate else R.drawable.ic)
+            setContentIntent(service.activeLaunchIntent().toPendingIntent)
+            setContentTitle(params.title)
+            setContentText(params.contentText)
+            clearActions()
+            addAction(
+                0, params.stopText, QuickAction.STOP.quickIntent.toPendingIntent
+            ).build()
+        }
+        synchronized(lock) {
+            when {
+                uninstalled -> Unit
+                inForeground -> notify(notification)
+                else -> {
+                    service.startForeground(notification)
+                    inForeground = true
+                }
+            }
+        }
+    }
+
+    private fun notify(notification: Notification) {
+        runCatching {
+            service.getSystemService<NotificationManager>()
+                ?.notify(GlobalState.NOTIFICATION_ID, notification)
+        }.onFailure { GlobalState.log("Notification update failed: $it") }
     }
 
     override fun onUninstall() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            service.stopForeground(STOP_FOREGROUND_REMOVE)
-        } else {
-            service.stopForeground(true)
-        }
         scope.cancel()
+        synchronized(lock) {
+            uninstalled = true
+            inForeground = false
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                service.stopForeground(STOP_FOREGROUND_REMOVE)
+            } else {
+                service.stopForeground(true)
+            }
+        }
     }
 
     companion object {
-        private const val TICK_MS = 2000L
+        // Often enough for a speed line to read as live, rarely enough not to
+        // wake the process for nothing while the screen is on.
+        private const val TICK_MS = 4000L
     }
 }
