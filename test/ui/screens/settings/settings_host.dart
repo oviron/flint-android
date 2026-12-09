@@ -94,8 +94,12 @@ Future<ProviderContainer> pumpSettings(
   Profile? profile,
   List<NetworkRule> rules = const [],
   Locale locale = const Locale('en'),
+  Size size = const Size(390, 1600),
+  double textScale = 1,
 }) async {
-  tester.view.physicalSize = const Size(390, 1600) * 3;
+  tester.view.physicalSize = size * 3;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   final container = ProviderContainer(

@@ -32,6 +32,18 @@ class IskraSegmented<T> extends StatelessWidget {
     this.hint,
   });
 
+  int _widthOf(BuildContext context, IskraSegment<T> segment) {
+    final text = TextPainter(
+      text: TextSpan(text: segment.label, style: _segmentStyle),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = text.width + (segment.icon == null ? 0 : 24) + 16;
+    text.dispose();
+    return width.ceil();
+  }
+
   @override
   Widget build(BuildContext context) {
     assert(segments.length >= 2 && segments.length <= 4);
@@ -51,12 +63,12 @@ class IskraSegmented<T> extends StatelessWidget {
       child: Row(
         spacing: 4,
         children: [
-          // Wider labels get more room, as with `flex: 1 1 auto` in the
-          // design, so «Всё через прокси» fits next to «Без прокси».
+          // Each segment gets room in proportion to its label, as with
+          // `flex: 1 1 auto` in the design: if all fit, none is cut.
           for (final s in segments)
             Flexible(
               fit: FlexFit.tight,
-              flex: s.label.length + (s.icon == null ? 4 : 7),
+              flex: _widthOf(context, s),
               child: _SegmentButton(
                 segment: s,
                 selected: s.value == value,
@@ -118,7 +130,7 @@ class _SegmentButton<T> extends StatelessWidget {
           curve: IskraMotion.ease,
           height: 44,
           margin: const EdgeInsets.symmetric(vertical: 2),
-          padding: const EdgeInsets.symmetric(horizontal: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 6),
           decoration: BoxDecoration(
             color: selected ? t.accent : Colors.transparent,
             borderRadius: IskraRadius.all(IskraRadius.pill),
@@ -129,14 +141,15 @@ class _SegmentButton<T> extends StatelessWidget {
             children: [
               if (segment.icon != null)
                 IskraIcon(segment.icon!, size: 18, color: fg),
+              // On a narrow screen a label gets smaller, not cut.
               Flexible(
-                child: Text(
-                  segment.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: IskraType.bodyS
-                      .weight(FontWeight.w600)
-                      .copyWith(color: fg, height: 1.2),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    segment.label,
+                    maxLines: 1,
+                    style: _segmentStyle.copyWith(color: fg),
+                  ),
                 ),
               ),
             ],
@@ -146,6 +159,10 @@ class _SegmentButton<T> extends StatelessWidget {
     );
   }
 }
+
+final _segmentStyle = IskraType.bodyS
+    .weight(FontWeight.w600)
+    .copyWith(height: 1.2);
 
 /// The kind of an [IskraChip].
 enum IskraChipKind {

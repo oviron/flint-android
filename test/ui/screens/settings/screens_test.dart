@@ -1,3 +1,5 @@
+import 'package:flint/enum/enum.dart';
+import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/settings/about.dart';
 import 'package:flint/ui/screens/settings/advanced.dart';
 import 'package:flint/ui/screens/settings/appearance.dart';
@@ -18,6 +20,7 @@ import 'package:flint/ui/screens/settings/tile.dart';
 import 'package:flint/ui/screens/settings/tunnel.dart';
 import 'package:flint/ui/screens/settings/work_mode.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'settings_host.dart';
@@ -66,4 +69,40 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  for (final id in const [
+    'geodata',
+    'net-rules',
+    'global-rules',
+    'work-mode',
+  ]) {
+    for (final scale in const [1.0, 2.0]) {
+      testWidgets('$id fits 360 dp, text x$scale', (tester) async {
+        await pumpSettings(
+          tester,
+          _screens[id]!.$1,
+          profile: testProfile,
+          locale: const Locale('ru'),
+          size: const Size(360, 1600),
+          textScale: scale,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  testWidgets('no interval of the geo update is cut', (tester) async {
+    await pumpSettings(
+      tester,
+      const GeodataView(),
+      locale: const Locale('ru'),
+      size: const Size(360, 1600),
+    );
+    final bar = tester.getRect(find.byType(IskraSegmented<GeoUpdateInterval>));
+    for (final label in ['Выкл', 'Каждый день', 'Раз в 3 дня', 'Неделя']) {
+      final text = tester.renderObject<RenderParagraph>(find.text(label));
+      expect(text.didExceedMaxLines, isFalse, reason: label);
+      expect(bar.contains(tester.getCenter(find.text(label))), isTrue);
+    }
+  });
 }
