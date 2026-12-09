@@ -1,6 +1,7 @@
 // Who holds our core's local port, and the one way through for the calls
 // that make the core open or move it.
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flint/plugins/app.dart';
@@ -225,6 +226,59 @@ Future<bool> portFree(
     return false;
   }
 }
+
+/// Whether [port] is free everywhere the core binds it ([coreBindAddresses]),
+/// for TCP and UDP both, IPv6 tried on its own. Too wary to refuse a start
+/// with (one false «taken» would keep «Только порт» from starting at all),
+/// it only decides whether a report of a taken port may go: a conflict for
+/// UDP, on IPv6 or on the LAN's addresses keeps it.
+Future<bool> portFreeEverywhere(
+  int port, {
+  bool lan = false,
+  String bindAddress = '*',
+}) async {
+  for (final address in coreBindAddresses(lan: lan, bindAddress: bindAddress)) {
+    final v6 = address.type == InternetAddressType.IPv6;
+    try {
+      final tcp = await ServerSocket.bind(address, port, v6Only: true);
+      await tcp.close();
+      final udp = await RawDatagramSocket.bind(
+        address,
+        port,
+        reuseAddress: false,
+      );
+      await _closed(udp);
+    } on SocketException catch (e) {
+      // A system without IPv6: the core binds IPv4 alone.
+      if (v6 && _noIPv6(e)) continue;
+      return false;
+    }
+  }
+  return true;
+}
+
+// close() only queues the close; it is done when the socket says so.
+Future<void> _closed(RawDatagramSocket socket) async {
+  final done = Completer<void>();
+  socket.listen(
+    (event) {
+      if (event == RawSocketEvent.closed && !done.isCompleted) done.complete();
+    },
+    onDone: () {
+      if (!done.isCompleted) done.complete();
+    },
+  );
+  socket.close();
+  await done.future.timeout(const Duration(seconds: 1), onTimeout: () {});
+}
+
+// EAFNOSUPPORT and EADDRNOTAVAIL on Linux and Android, macOS, Windows: the
+// system has no IPv6. Anything else on it is a port taken.
+bool _noIPv6(SocketException e) => const {
+  97, 99, //
+  47, 49,
+  10047, 10049,
+}.contains(e.osError?.errorCode);
 
 /// Whether «Только порт» may listen on [port]: free ([portFree]), tried a
 /// few times ([tries], [wait]) for a program that lets go of it a moment

@@ -139,6 +139,20 @@ void main() {
     await held.close();
     await taken.recheck();
     expect(container.read(portTakenProvider), isNull);
+    // Held for UDP alone, which a start does not refuse for: the report
+    // stays until it is let go of too.
+    final udp = await RawDatagramSocket.bind(
+      InternetAddress.loopbackIPv4,
+      0,
+      reuseAddress: false,
+    );
+    taken.set(udp.port);
+    await taken.recheck();
+    expect(container.read(portTakenProvider), udp.port);
+    udp.close();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await taken.recheck();
+    expect(container.read(portTakenProvider), isNull);
     // A start or a change on the port goes through: its report goes, not
     // another port's.
     taken.set(7891);

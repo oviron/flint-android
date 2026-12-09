@@ -54,18 +54,16 @@ class PortTaken extends Notifier<int?> {
     if (state == port) state = null;
   }
 
-  /// Tries the reported port again ([claimPort], once): free, or ours by
-  /// now, the report goes. Home asks while it shows it.
+  /// Tries the reported port again: ours by now, or free everywhere the
+  /// core binds it ([portFreeEverywhere], UDP and IPv6 too), the report goes.
+  /// Home asks while it shows it. It only ever takes a report away.
   Future<void> recheck({bool lan = false, String bindAddress = '*'}) async {
     final port = state;
     if (port == null) return;
-    final free = await claimPort(
-      port,
-      lan: lan,
-      bindAddress: bindAddress,
-      tries: 1,
-    );
-    if (free && state == port) state = null;
+    final gone =
+        (await ownedCorePorts()).contains(port) ||
+        await portFreeEverywhere(port, lan: lan, bindAddress: bindAddress);
+    if (gone && state == port) state = null;
   }
 }
 

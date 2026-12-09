@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flint/state.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
@@ -539,7 +540,12 @@ class _PortTakenCardState extends ConsumerState<_PortTakenCard> {
     if (ref.read(portTakenProvider) == null) return;
     final config = ref.read(patchClashConfigProvider);
     unawaited(
-      ref.read(portTakenProvider.notifier).recheck(lan: config.allowLan),
+      ref
+          .read(portTakenProvider.notifier)
+          .recheck(
+            lan: config.allowLan,
+            bindAddress: bindAddressOf(globalState.startConfig),
+          ),
     );
   }
 
