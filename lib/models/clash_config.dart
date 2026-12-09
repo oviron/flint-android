@@ -13,7 +13,6 @@ const defaultDns = Dns();
 const defaultGeoXUrl = GeoXUrl();
 
 const defaultMixedPort = 7890;
-const defaultKeepAliveInterval = 30;
 
 const defaultBypassPrivateRouteAddress = [
   '1.0.0.0/8',
@@ -563,9 +562,6 @@ abstract class ClashConfig with _$ClashConfig {
       unknownEnumValue: FindProcessMode.strict,
     )
     FindProcessMode findProcessMode,
-    @Default(defaultKeepAliveInterval)
-    @JsonKey(name: 'keep-alive-interval')
-    int keepAliveInterval,
     @Default(true) @JsonKey(name: 'tcp-concurrent') bool tcpConcurrent,
     @Default(defaultTun) @JsonKey(fromJson: Tun.safeFormJson) Tun tun,
     @Default(defaultDns) @JsonKey(fromJson: Dns.safeDnsFromJson) Dns dns,
