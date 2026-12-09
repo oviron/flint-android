@@ -131,48 +131,56 @@ class StatusManagerState extends State<StatusManager> {
                                     key: ValueKey(message.id),
                                     onDismissed: (_) =>
                                         _cancelMessage(message.id),
-                                    child: Container(
-                                      width: min(constraints.maxWidth, 500),
-                                      constraints: const BoxConstraints(
-                                        minHeight: 56,
-                                      ),
-                                      padding: EdgeInsets.fromLTRB(
-                                        16,
-                                        4,
-                                        action == null ? 16 : 4,
-                                        4,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: t.raised,
-                                        borderRadius: IskraRadius.all(
-                                          IskraRadius.m,
+                                    // Above the navigator nothing sets the
+                                    // text style: without a Material the
+                                    // text takes the app's error style.
+                                    child: Material(
+                                      type: MaterialType.transparency,
+                                      child: Container(
+                                        width: min(constraints.maxWidth, 500),
+                                        constraints: const BoxConstraints(
+                                          minHeight: 56,
                                         ),
-                                        border: Border.all(color: t.lineStrong),
-                                        boxShadow: t.e2,
-                                      ),
-                                      child: Row(
-                                        spacing: 8,
-                                        children: [
-                                          Expanded(
-                                            child: Text(
-                                              message.text,
-                                              maxLines: 3,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: IskraType.bodyS
-                                                  .weight(FontWeight.w500)
-                                                  .copyWith(color: t.text),
-                                            ),
+                                        padding: EdgeInsets.fromLTRB(
+                                          16,
+                                          4,
+                                          action == null ? 16 : 4,
+                                          4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: t.raised,
+                                          borderRadius: IskraRadius.all(
+                                            IskraRadius.m,
                                           ),
-                                          if (action != null)
-                                            IskraButton.text(
-                                              label: action.actionText,
-                                              accent: true,
-                                              onPressed: () {
-                                                _cancelMessage(message.id);
-                                                action.action();
-                                              },
+                                          border: Border.all(
+                                            color: t.lineStrong,
+                                          ),
+                                          boxShadow: t.e2,
+                                        ),
+                                        child: Row(
+                                          spacing: 8,
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                message.text,
+                                                maxLines: 3,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: IskraType.bodyS
+                                                    .weight(FontWeight.w500)
+                                                    .copyWith(color: t.text),
+                                              ),
                                             ),
-                                        ],
+                                            if (action != null)
+                                              IskraButton.text(
+                                                label: action.actionText,
+                                                accent: true,
+                                                onPressed: () {
+                                                  _cancelMessage(message.id);
+                                                  action.action();
+                                                },
+                                              ),
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   );

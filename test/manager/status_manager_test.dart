@@ -17,6 +17,37 @@ void main() {
     return tester.state<StatusManagerState>(find.byType(StatusManager));
   }
 
+  testWidgets('above the navigator, as the app has it, text is plain', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: buildIskraTheme(brightness: Brightness.dark),
+          // No Scaffold or Material above it: the app's error text style
+          // (a yellow double underline) is what it would inherit.
+          builder: (_, child) => StatusManager(child: child!),
+          home: const SizedBox.expand(),
+        ),
+      ),
+    );
+    tester
+        .state<StatusManagerState>(find.byType(StatusManager))
+        .message('Profile updated');
+    await tester.pumpAndSettle();
+    final style = tester
+        .widget<RichText>(
+          find.descendant(
+            of: find.text('Profile updated'),
+            matching: find.byType(RichText),
+          ),
+        )
+        .text
+        .style!;
+    expect(style.decoration ?? TextDecoration.none, TextDecoration.none);
+    expect(style.decorationStyle, isNot(TextDecorationStyle.double));
+  });
+
   testWidgets('a message shows in turn, and goes by itself', (tester) async {
     final status = await pump(tester);
     status
