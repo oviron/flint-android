@@ -23,9 +23,7 @@ class System {
   }
 
   Future<void> exit() async {
-    if (isAndroid) {
-      await SystemNavigator.pop();
-    }
+    await SystemNavigator.pop();
   }
 }
 

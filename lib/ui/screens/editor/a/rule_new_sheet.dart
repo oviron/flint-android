@@ -9,7 +9,6 @@ import 'package:flint/profile_routing/rule_source.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/services/country_codes.dart';
-import 'package:flint/services/routing_edits.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/services/routing_rule_presets.dart';
 import 'package:flint/services/rule_draft.dart';
@@ -17,10 +16,11 @@ import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/editor/a/common.dart';
 import 'package:flint/ui/screens/editor/a/labels.dart';
 import 'package:flint/ui/screens/editor/a/pick_sheet.dart';
+import 'package:flint/ui/screens/editor/a/rule_new_fields.dart';
+import 'package:flint/ui/screens/editor/a/rule_new_presets.dart';
 import 'package:flint/ui/screens/editor/a/rule_list.dart';
 import 'package:flint/ui/yaml_refusal.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 // «Новое правило»: one sheet for every kind of rule. The value field works
@@ -41,53 +41,11 @@ Future<void> showNewRuleSheet(
   );
   if (!context.mounted) return;
   if (picked is RulePreset) {
-    await _applyPreset(context, profileId, picked);
+    await applyRulePreset(context, profileId, picked);
   } else if (picked == true) {
     showIskraToast(context, l10n.edARuleAdded);
   }
 }
-
-Future<void> _applyPreset(
-  BuildContext context,
-  int profileId,
-  RulePreset preset,
-) async {
-  final l10n = AppLocalizations.of(context);
-  var added = const <ScenarioRule>[];
-  await applyWithUndo(
-    context,
-    profileId,
-    change: (m) {
-      final r = m.withPreset(preset);
-      added = r.added;
-      return r.model;
-    },
-    undo: (m) => added.fold<RoutingModel>(
-      m,
-      (acc, r) => acc.withoutRule(null, (rule: r, nth: 0)),
-    ),
-    message: l10n.edAPresetAdded(presetLabel(l10n, preset)),
-  );
-}
-
-String presetLabel(AppLocalizations l10n, RulePreset p) => switch (p) {
-  RulePreset.lanDirect => l10n.edAPresetLan,
-  RulePreset.bittorrentDirect => l10n.edAPresetTorrent,
-  RulePreset.systemServicesDirect => l10n.edAPresetSystem,
-  RulePreset.blockQuicStunDot => l10n.edAPresetQuic,
-};
-
-IskraIcons presetIcon(RulePreset p) => switch (p) {
-  RulePreset.blockQuicStunDot => IskraIcons.block,
-  _ => IskraIcons.direct,
-};
-
-const _presetOrder = [
-  RulePreset.lanDirect,
-  RulePreset.bittorrentDirect,
-  RulePreset.systemServicesDirect,
-  RulePreset.blockQuicStunDot,
-];
 
 class NewRuleForm extends ConsumerStatefulWidget {
   final int profileId;
@@ -193,6 +151,11 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
     return draft.isLogic && _dest is ToScenario ? to(toVpn) : draft;
   }
 
+  // An app's own route: the app source with no other type picked.
+  bool get _isAppRoute =>
+      _source == RuleSource.app &&
+      (_pinnedType ?? RuleAction.PROCESS_NAME) == RuleAction.PROCESS_NAME;
+
   bool get _dirty =>
       _input.text.trim().isNotEmpty || _clauses.isNotEmpty || _listId != null;
 
@@ -286,7 +249,7 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
       if (picked == null || !mounted) return;
       if (picked == other) picked = null;
     }
-    picked ??= await _pickAnyType();
+    picked ??= await pickAnyRuleType(context, selected: _pinnedType);
     if (picked == null || !mounted) return;
     setState(() {
       _pinnedType = picked;
@@ -294,36 +257,6 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
         _pinnedSource = ruleSourceOf(picked!);
       }
     });
-  }
-
-  Future<RuleAction?> _pickAnyType() {
-    final l10n = AppLocalizations.of(context);
-    return showIskraSheet<RuleAction>(
-      context: context,
-      title: l10n.edAAllTypes,
-      builder: (sheetContext) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final source in const [
-            RuleSource.address,
-            RuleSource.ip,
-            RuleSource.app,
-          ]) ...[
-            SectionHeader(
-              _sourceLabel(l10n, source),
-              first: source == RuleSource.address,
-            ),
-            for (final t in allRuleTypes(source))
-              IskraRow(
-                title: ruleTypeLabel(l10n, t),
-                subtitle: t.value,
-                selected: t == _pinnedType,
-                onTap: () => Navigator.of(sheetContext).pop(t),
-              ),
-          ],
-        ],
-      ),
-    );
   }
 
   void _fill(String value, RuleAction type) => setState(() {
@@ -455,12 +388,12 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
         spacing: IskraSpace.s4,
         children: [
           if (widget.scenario == null)
-            _labelled(
+            LabelledField(
               l10n.edAPresets,
               Wrap(
                 spacing: 8,
                 children: [
-                  for (final p in _presetOrder)
+                  for (final p in rulePresetOrder)
                     IskraChip(
                       label: presetLabel(l10n, p),
                       icon: presetIcon(p),
@@ -469,20 +402,14 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
                 ],
               ),
             ),
-          _labelled(
+          LabelledField(
             l10n.edAWhat,
             Wrap(
               spacing: 8,
               children: [
-                for (final (s, label) in [
-                  (RuleSource.address, l10n.edASrcAddress),
-                  (RuleSource.ip, 'IP'),
-                  (RuleSource.list, l10n.edASrcList),
-                  (RuleSource.app, l10n.edATypeApp),
-                  (RuleSource.composite, l10n.edATypeComposite),
-                ])
+                for (final s in RuleSource.values)
                   IskraChip.filter(
-                    label: label,
+                    label: ruleSourceLabel(l10n, s),
                     icon: s == source ? IskraIcons.check : null,
                     selected: s == source,
                     onTap: () => _pickSource(s),
@@ -497,13 +424,10 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
             _ => [
               _valueField(l10n, model),
               ?_choices(l10n),
-              if (source == RuleSource.app &&
-                  (_pinnedType ?? RuleAction.PROCESS_NAME) ==
-                      RuleAction.PROCESS_NAME)
-                _appSuggestions(),
+              if (_isAppRoute) _appSuggestions(),
             ],
           },
-          _labelled(
+          LabelledField(
             l10n.edAWhere,
             Wrap(
               spacing: 8,
@@ -511,11 +435,7 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
                 for (final d in dests)
                   IskraChip.choice(
                     // An app's rule in the chain is saved as its route.
-                    label:
-                        widget.scenario == null &&
-                            source == RuleSource.app &&
-                            (_pinnedType ?? RuleAction.PROCESS_NAME) ==
-                                RuleAction.PROCESS_NAME
+                    label: widget.scenario == null && _isAppRoute
                         ? appRouteLabel(l10n, model, d)
                         : routeLabel(l10n, d),
                     selected: d == draft.dest,
@@ -536,7 +456,22 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
             EditorHint(l10n.edANoScenarioForCombined),
           if ((source == RuleSource.address || source == RuleSource.ip) &&
               ruleTypeRefinable(_pinnedType ?? _type))
-            _more ? _moreCard(l10n) : _moreRow(l10n),
+            RuleRefinement(
+              expanded: _more,
+              onExpanded: (v) => setState(() => _more = v),
+              port: _port,
+              network: _network,
+              onNetwork: (v) => setState(() => _network = v),
+              type: _type,
+              compareTypes: [
+                if (source == RuleSource.address)
+                  for (final t in domainMatchTypes)
+                    if (normalizeRuleValue(t, _input.text) != null) t,
+              ],
+              onCompare: (t) => setState(() => _pinnedType = t),
+              noResolve: _noResolve,
+              onNoResolve: (v) => setState(() => _noResolve = v),
+            ),
           if (_error != null)
             Text(
               refusal == null
@@ -563,34 +498,6 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
     );
   }
 
-  Widget _labelled(String label, Widget child, {String? aside}) {
-    final t = context.iskra;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-          child: Text.rich(
-            TextSpan(
-              text: IskraType.upper(label),
-              children: [
-                if (aside != null)
-                  TextSpan(
-                    text: aside,
-                    style: IskraType.caption
-                        .weight(FontWeight.w500)
-                        .copyWith(color: t.text3, letterSpacing: 0),
-                  ),
-              ],
-            ),
-            style: IskraType.label.copyWith(color: t.text2),
-          ),
-        ),
-        child,
-      ],
-    );
-  }
-
   Widget _valueField(
     AppLocalizations l10n,
     RoutingModel model, {
@@ -605,7 +512,7 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
     } else if (_pinnedType case final t?) {
       error = l10n.edAValueNotType(ruleTypeLabel(l10n, t));
     } else if (_pinnedSource case final s? when s != RuleSource.composite) {
-      error = l10n.edAValueNotType(_sourceLabel(l10n, s));
+      error = l10n.edAValueNotType(ruleSourceLabel(l10n, s));
     } else {
       error = l10n.edAValueInvalid;
     }
@@ -632,14 +539,6 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
       type == RuleAction.DOMAIN_SUFFIX
       ? l10n.edATypeDomain
       : ruleTypeLabel(l10n, type);
-
-  String _sourceLabel(AppLocalizations l10n, RuleSource s) => switch (s) {
-    RuleSource.address => l10n.edASrcAddress,
-    RuleSource.ip => 'IP',
-    RuleSource.list => l10n.edASrcList,
-    RuleSource.app => l10n.edATypeApp,
-    RuleSource.composite => l10n.edATypeComposite,
-  };
 
   // One line on what the rule will match, past what the type chip says.
   String? _helper(AppLocalizations l10n, RoutingModel model, RuleAction type) {
@@ -717,7 +616,7 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
 
   List<Widget> _composite(AppLocalizations l10n, RoutingModel model) {
     return [
-      _labelled(
+      LabelledField(
         l10n.edAMatchWhen,
         IskraSegmented<RuleAction>(
           segments: [
@@ -757,141 +656,5 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
         onPressed: _type == null ? null : _addClause,
       ),
     ];
-  }
-
-  String? _portError(AppLocalizations l10n) {
-    final port = _port.text.trim();
-    return port.isEmpty || normalizeRuleValue(RuleAction.DST_PORT, port) != null
-        ? null
-        : l10n.edAPortInvalid;
-  }
-
-  // «Точнее» folded: what it adds to the rule is still there, and says so.
-  Widget _moreRow(AppLocalizations l10n) {
-    final port = _port.text.trim();
-    final narrowed = [
-      ?_network,
-      if (port.isNotEmpty)
-        '${l10n.edATypePort}: ${[port, ?_portError(l10n)].join(' — ')}',
-    ];
-    return IskraRow(
-      title: l10n.edAMoreExact,
-      subtitle: narrowed.isEmpty ? l10n.edAMoreExactHint : narrowed.join(' · '),
-      trailing: IskraTrailing.widget(
-        narrowed.isEmpty
-            ? IskraIcon(IskraIcons.chevronDown, color: context.iskra.text3)
-            : IskraIconButton(
-                icon: IskraIcons.close,
-                tooltip: l10n.edADropConditions,
-                onPressed: () => setState(() {
-                  _port.clear();
-                  _network = null;
-                }),
-              ),
-      ),
-      onTap: () => setState(() => _more = true),
-    );
-  }
-
-  Widget _moreCard(AppLocalizations l10n) {
-    final type = _type;
-    final domainTypes = [
-      for (final t in domainMatchTypes)
-        if (normalizeRuleValue(t, _input.text) != null) t,
-    ];
-    return IskraCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          IskraRow(
-            title: l10n.edAMoreExact,
-            trailing: IskraTrailing.widget(
-              IskraIcon(IskraIcons.chevronUp, color: context.iskra.text3),
-            ),
-            onTap: () => setState(() => _more = false),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              IskraSpace.card,
-              0,
-              IskraSpace.card,
-              IskraSpace.card,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: IskraSpace.s3,
-              children: [
-                if (_source == RuleSource.address && domainTypes.length > 1)
-                  _labelled(
-                    l10n.edACompareAs,
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        for (final t in domainTypes)
-                          IskraChip.choice(
-                            label: switch (t) {
-                              RuleAction.DOMAIN => l10n.edACmpDomain,
-                              RuleAction.DOMAIN_KEYWORD => l10n.edACmpKeyword,
-                              RuleAction.DOMAIN_REGEX => l10n.edACmpRegex,
-                              _ => l10n.edACmpSuffix,
-                            },
-                            selected: t == type,
-                            onTap: () => setState(() => _pinnedType = t),
-                          ),
-                      ],
-                    ),
-                  ),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 8,
-                  children: [
-                    SizedBox(
-                      width: 112,
-                      child: IskraTextField(
-                        label: l10n.edATypePort,
-                        hint: l10n.edAPortAny,
-                        controller: _port,
-                        error: _portError(l10n),
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.allow(
-                            RegExp(r'[0-9,/\-]'),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Expanded(
-                      child: _labelled(
-                        l10n.edATypeNetwork,
-                        IskraSegmented<String>(
-                          segments: [
-                            IskraSegment(value: '', label: l10n.edANetAny),
-                            const IskraSegment(value: 'TCP', label: 'TCP'),
-                            const IskraSegment(value: 'UDP', label: 'UDP'),
-                          ],
-                          value: _network ?? '',
-                          onChanged: (v) =>
-                              setState(() => _network = v.isEmpty ? null : v),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                if (type != null && ipMatchTypes.contains(type))
-                  IskraRow(
-                    title: l10n.edANoResolve,
-                    subtitle: l10n.edANoResolveHint,
-                    trailing: IskraTrailing.switcher(
-                      value: _noResolve,
-                      onChanged: (v) => setState(() => _noResolve = v),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }
