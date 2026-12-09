@@ -206,12 +206,16 @@ Future<Map<String, dynamic>> _makeRealProfileTask(
     rawConfig['geo-update-interval'] ??= geoHours;
   }
   rawConfig['global-ua'] ??= defaultUA;
-  final clientFingerprint = rawConfig['global-client-fingerprint'];
-  if (clientFingerprint is! String || clientFingerprint.isEmpty) {
-    rawConfig['global-client-fingerprint'] = 'chrome';
-  }
+  // The core dropped `global-client-fingerprint` (it only warns about it):
+  // every TLS node without a fingerprint of its own gets the profile's, or
+  // chrome. Nodes from a subscription keep what it sends.
+  final global = rawConfig.remove('global-client-fingerprint');
+  final fingerprint = global is String && global.isNotEmpty ? global : 'chrome';
   final proxies = rawConfig['proxies'];
   if (proxies is List) {
+    for (final proxy in proxies.whereType<Map<dynamic, dynamic>>()) {
+      withDefaultFingerprint(proxy, fingerprint);
+    }
     for (final warning in collectWeakCipherWarnings(
       proxies.whereType<Map<dynamic, dynamic>>(),
     )) {
@@ -413,4 +417,18 @@ Future<List<String>> _shakingProfileTask(
   scanDirectory(profilesDir, profileIds, skipProvidersFolder: true);
   scanDirectory(scriptsDir, scriptIds);
   return targets;
+}
+
+/// Gives a TLS node of a type that takes `client-fingerprint` [fingerprint]
+/// when it sets none: vless and vmess with TLS or Reality, trojan and
+/// anytls always.
+void withDefaultFingerprint(Map<dynamic, dynamic> proxy, String fingerprint) {
+  final own = proxy['client-fingerprint'];
+  if (own is String && own.isNotEmpty) return;
+  final tls = switch ('${proxy['type']}'.toLowerCase()) {
+    'trojan' || 'anytls' => true,
+    'vless' || 'vmess' => proxy['tls'] == true || proxy['reality-opts'] is Map,
+    _ => false,
+  };
+  if (tls) proxy['client-fingerprint'] = fingerprint;
 }

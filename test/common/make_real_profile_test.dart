@@ -437,4 +437,47 @@ tun:
       expect(config['geo-update-interval'], 12);
     });
   });
+
+  group('the TLS fingerprint', () {
+    Map<String, dynamic> node(String type, [Map<String, dynamic>? more]) => {
+      'name': type,
+      'type': type,
+      'server': 's.example',
+      'port': 443,
+      ...?more,
+    };
+
+    test('goes on each TLS node, not to the key the core dropped', () async {
+      final config = await _build({
+        'proxies': [
+          node('vless', {'tls': true}),
+          node('vmess'),
+          node('trojan', {'client-fingerprint': 'firefox'}),
+          node('ss'),
+        ],
+      });
+      expect(config.containsKey('global-client-fingerprint'), isFalse);
+      final fps = [
+        for (final p in config['proxies'] as List) p['client-fingerprint'],
+      ];
+      expect(fps, ['chrome', null, 'firefox', null]);
+    });
+
+    test("a profile's own global fingerprint becomes the nodes'", () async {
+      final config = await _build({
+        'global-client-fingerprint': 'safari',
+        'proxies': [
+          node('trojan'),
+          node('vless', {
+            'reality-opts': {'public-key': 'k'},
+          }),
+        ],
+      });
+      expect(config.containsKey('global-client-fingerprint'), isFalse);
+      expect(
+        [for (final p in config['proxies'] as List) p['client-fingerprint']],
+        ['safari', 'safari'],
+      );
+    });
+  });
 }
