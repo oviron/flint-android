@@ -112,7 +112,19 @@ void main() {
         final anti = ps.firstWhere((p) => p['name'] == 'govpn-antiblock-01');
         expect(anti['network'], 'xhttp');
         expect(anti['alpn'], ['h2']);
-        expect(anti['xhttp-opts'], {'path': '/x', 'mode': 'auto'});
+        // No xmux: Xray's defaults spelled out, as for a share link.
+        expect(anti['xhttp-opts'], {
+          'path': '/x',
+          'mode': 'auto',
+          'reuse-settings': {
+            'max-concurrency': '16-32',
+            'max-connections': '0',
+            'c-max-reuse-times': '0',
+            'h-max-request-times': '600-900',
+            'h-max-reusable-secs': '1800-3000',
+            'h-keep-alive-period': 0,
+          },
+        });
         expect(anti.containsKey('flow'), false); // not tcp -> no flow
         expect(anti['reality-opts']['short-id'], '12'); // numeric -> String
       },
@@ -286,8 +298,8 @@ void main() {
     expect(opts['sc-max-each-post-bytes'], 1000000);
     expect(opts['reuse-settings'], {
       'max-concurrency': '10-20',
-      'max-connections': 5,
-      'c-max-reuse-times': 0,
+      'max-connections': '5',
+      'c-max-reuse-times': '0',
       'h-max-request-times': '600-900',
       'h-max-reusable-secs': '1800-3600',
       'h-keep-alive-period': 0,
@@ -315,9 +327,9 @@ void main() {
         's3.storage.selcloud.ru',
       ); // fronting Host, was dropped
       // xray>=25 nests mux under extra.xmux (vs the legacy reuseSettings key).
+      // A partly set xmux leaves its other keys unset, as in Xray.
       expect(opts['reuse-settings'], {
         'max-concurrency': '2',
-        'max-connections': 0,
         'c-max-reuse-times': '5-10',
         'h-max-request-times': '50-100',
         'h-max-reusable-secs': '60-300',

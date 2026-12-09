@@ -17,6 +17,7 @@ Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`
 - **Geo updates:** only the databases the running profile uses are updated, by the button or on schedule; import from a file replaces the per-database update buttons, and a profile's own `geox-url` wins over the app's.
 - **Lists on demand (opt-in):** GEOSITE and GEOIP rules added in Flint get a small MetaCubeX list in front of them, downloaded through the profile's exit group and cached for offline use; lists that do not load are named.
 - **XHTTP links:** VLESS XHTTP links keep the settings in `extra` and in Throne's separate parameters; contradictory or unsupported ones, and Trojan or VMess over XHTTP, are refused with the parameter named.
+- **XHTTP in Xray JSON:** `xhttpSettings` is read as a link's `extra` (padding, post sizes, `xmux`, `headers`, `{from, to}` ranges); zeros keep Xray's defaults, keys of the server side are ignored, and a node with unsupported or contradictory values is left out with the reason, also from a QR picture.
 - **Sniffer:** HTTP, TLS and QUIC domain recognition is on by default for profiles without a sniffer block; the Site detection screen changes it.
 - **TUN stack:** `mips`, mihomo's own light stack, can be picked in Settings; `mixed` stays the default.
 - **QR scanner without Google code:** codes are read by zxing-cpp through CameraX instead of ML Kit and its telemetry; without camera access the scanner offers to allow it.

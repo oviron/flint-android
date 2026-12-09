@@ -27,12 +27,15 @@ typedef _XrayProfile = ({
 
 // The single pass over an xray-JSON array. Each outbound is converted exactly
 // once here; the three public iterators differ only in how they name and shape
-// the result, so they can never diverge on proxy bodies again.
+// the result, so they can never diverge on proxy bodies again. An outbound
+// refused for a setting the core would read otherwise is left out, and why
+// goes to [refused] under its profile's remark.
 List<_XrayProfile> _walkXray(
   String text, {
   required String fingerprint,
   Map<String, List<String>>? buckets,
   bool dropUnmatched = false,
+  List<String>? refused,
 }) {
   final Object? decoded;
   try {
@@ -55,8 +58,12 @@ List<_XrayProfile> _walkXray(
     final proxies = <Map<String, dynamic>>[];
     for (final ob in obs) {
       if (ob is! Map) continue;
-      final proxy = _convertOutbound(ob, fingerprint);
-      if (proxy != null) proxies.add(proxy);
+      try {
+        final proxy = _convertOutbound(ob, fingerprint);
+        if (proxy != null) proxies.add(proxy);
+      } on ShareLinkRefusal catch (e) {
+        refused?.add(ShareLinkRefusal(e.problems, name: remarks).describe());
+      }
     }
     out.add((remark: remarks, bucket: bucket, proxies: proxies));
   }
@@ -66,18 +73,21 @@ List<_XrayProfile> _walkXray(
 // Flat node list. With a prefix, names are deterministic `<prefix>-<bucket>-NN`
 // (provider-slice friendly); without one, names come from the remark (deduped
 // downstream). buckets/dropUnmatched drive the denylist/allowlist routing split.
+// [refused] collects why each refused outbound was refused.
 List<Map<String, dynamic>> parseXrayJson(
   String text, {
   String? prefix,
   Map<String, List<String>>? buckets,
   String fingerprint = 'upstream',
   bool dropUnmatched = false,
+  List<String>? refused,
 }) {
   final profiles = _walkXray(
     text,
     fingerprint: fingerprint,
     buckets: buckets,
     dropUnmatched: dropUnmatched,
+    refused: refused,
   );
   final out = <Map<String, dynamic>>[];
   final counters = <String, int>{};
@@ -98,11 +108,13 @@ List<Map<String, dynamic>> parseXrayJson(
 }
 
 // One group per profile, nodes named `<label> NN` and deduped across groups.
+// [refused] collects why each refused outbound was refused.
 List<XrayGroup> parseXrayJsonGroups(
   String text, {
   String fingerprint = 'upstream',
+  List<String>? refused,
 }) {
-  final profiles = _walkXray(text, fingerprint: fingerprint);
+  final profiles = _walkXray(text, fingerprint: fingerprint, refused: refused);
   final out = <XrayGroup>[];
   final usedNames = <String>{};
   for (final p in profiles) {
@@ -331,36 +343,44 @@ Map<String, dynamic>? _convertOutbound(
   return proxy;
 }
 
+// Xray reads `extra`, when xhttpSettings has one, in place of every key of
+// it but path, host and mode; without one those keys sit at the top. Either
+// way they are read as a share link's extra is (`xhttpOpts`), so the same
+// settings give the same node, or the same refusal.
 Map<String, dynamic> _xhttpOpts(Map<dynamic, dynamic> stream) {
   final x = stream['xhttpSettings'] is Map
       ? stream['xhttpSettings'] as Map
       : const {};
-  final opts = <String, dynamic>{
-    'path': '${x['path'] ?? '/'}',
-    'mode': '${x['mode'] ?? 'auto'}',
-  };
-  final host = '${x['host'] ?? ''}';
-  if (host.isNotEmpty) opts['host'] = host;
-  if (x.containsKey('xPaddingBytes')) {
-    opts['x-padding-bytes'] = '${x['xPaddingBytes']}';
+  String top(String key) => '${x[key] ?? ''}';
+  if (x.containsKey('extra')) {
+    final extra = x['extra'];
+    const where = 'xhttpSettings.extra';
+    if (extra != null && extra is! Map) {
+      throw const ShareLinkRefusal([
+        ShareLinkProblem(where, 'is not a JSON object'),
+      ]);
+    }
+    return xhttpOpts(
+      path: top('path'),
+      host: top('host'),
+      mode: top('mode'),
+      // A null extra is still read, as an empty one.
+      extra: extra is Map
+          ? {for (final e in extra.entries) '${e.key}': e.value}
+          : null,
+      where: where,
+      xrayJson: true,
+    );
   }
-  if (x.containsKey('scMaxEachPostBytes')) {
-    opts['sc-max-each-post-bytes'] = x['scMaxEachPostBytes'];
-  }
-  // xray >=25 nests mux under extra.xmux; older feeds used reuseSettings.
-  final extra = x['extra'];
-  final reuse = x['reuseSettings'] ?? (extra is Map ? extra['xmux'] : null);
-  if (reuse is Map) {
-    opts['reuse-settings'] = {
-      'max-concurrency': '${reuse['maxConcurrency'] ?? ''}',
-      'max-connections': reuse['maxConnections'] ?? 0,
-      'c-max-reuse-times': reuse['cMaxReuseTimes'] ?? 0,
-      'h-max-request-times': '${reuse['hMaxRequestTimes'] ?? ''}',
-      'h-max-reusable-secs': '${reuse['hMaxReusableSecs'] ?? ''}',
-      'h-keep-alive-period': reuse['hKeepAlivePeriod'] ?? 0,
-    };
-  }
-  return opts;
+  return xhttpOpts(
+    path: top('path'),
+    host: top('host'),
+    mode: top('mode'),
+    // xhttpOpts leaves out path, host and mode of a client config's extra.
+    extra: {for (final e in x.entries) '${e.key}': e.value},
+    where: 'xhttpSettings',
+    xrayJson: true,
+  );
 }
 
 Map<String, dynamic>? _convertHysteria2(
