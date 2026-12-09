@@ -81,4 +81,48 @@ class BinderAnswerTest {
         assertEquals("transact failed", outcome.exceptionOrNull()?.message)
         assertEquals(null, binder.recipient)
     }
+
+    @Test
+    fun deathRacingTheAnswerResumesOnce() = runBlocking {
+        val binder = FakeBinder()
+
+        // The answer arrives, then the death notification already in flight fires.
+        val answer = binder.awaitAnswer<Long> { reply ->
+            val death = binder.recipient!!
+            reply(7L)
+            death.binderDied()
+        }
+
+        assertEquals(7L, answer)
+    }
+
+    @Test
+    fun deathDuringAFailedSendResumesOnce() = runBlocking {
+        val binder = FakeBinder()
+
+        // The process dies inside send, which then throws for the same death.
+        val outcome = runCatching {
+            binder.awaitAnswer<Long> {
+                binder.recipient!!.binderDied()
+                error("DeadObjectException")
+            }
+        }
+
+        assertTrue(outcome.isFailure)
+    }
+
+    @Test
+    fun timeoutDropsTheDeathWatchAndALateAnswerIsIgnored() = runBlocking {
+        val binder = FakeBinder()
+        var late: ((Long) -> Unit)? = null
+
+        val outcome = runCatching {
+            withTimeout(50) { binder.awaitAnswer<Long> { late = it } }
+        }
+        late!!(1L)
+
+        assertTrue(outcome.isFailure)
+        assertEquals(null, binder.recipient)
+    }
 }
+
