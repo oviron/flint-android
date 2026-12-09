@@ -82,6 +82,14 @@ android {
         jniLibs {
             useLegacyPackaging = true
         }
+        resources {
+            // BouncyCastle data for algorithms AarVerifier never reaches: Picnic
+            // tables and the X.509 path reviewer's messages.
+            excludes += setOf(
+                "org/bouncycastle/pqc/crypto/picnic/**",
+                "org/bouncycastle/x509/CertPathReviewerMessages*",
+            )
+        }
     }
 
     buildTypes {
