@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flint/state.dart';
+import 'package:flint/common/active_polling.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
@@ -524,68 +525,52 @@ class _CheckFailedCard extends ConsumerWidget {
 }
 
 /// «Только порт» could not take its port: another program holds it.
-class _PortTakenCard extends ConsumerStatefulWidget {
+class _PortTakenCard extends ConsumerWidget {
   const _PortTakenCard();
 
   @override
-  ConsumerState<_PortTakenCard> createState() => _PortTakenCardState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Shown while «Только порт» runs too: a new port it was refused.
+    final port = ref.watch(portTakenProvider);
+    if (port == null) return const SizedBox.shrink();
+    return _PortTakenReport(port: port);
+  }
 }
 
-class _PortTakenCardState extends ConsumerState<_PortTakenCard> {
-  /// How often a shown report tries its port again.
-  static const recheckEvery = Duration(seconds: 15);
+class _PortTakenReport extends ConsumerStatefulWidget {
+  final int port;
 
-  Timer? _timer;
-  late final AppLifecycleListener _lifecycle;
+  const _PortTakenReport({required this.port});
 
-  // The report stays only while its cause does: once the other program let
-  // go of the port, it goes.
-  void _recheck() {
-    if (ref.read(portTakenProvider) == null) return;
+  @override
+  ConsumerState<_PortTakenReport> createState() => _PortTakenReportState();
+}
+
+// The report stays only while its cause does: once the other program let go
+// of the port, it goes. Checked while the app is in front, not in the
+// background where nobody reads it.
+class _PortTakenReportState extends ConsumerState<_PortTakenReport>
+    with WidgetsBindingObserver, ActivePollingMixin<_PortTakenReport> {
+  @override
+  Duration get pollInterval => const Duration(seconds: 15);
+
+  @override
+  Future<void> poll() async {
     final config = ref.read(patchClashConfigProvider);
-    unawaited(
-      ref
-          .read(portTakenProvider.notifier)
-          .recheck(
-            lan: config.allowLan,
-            bindAddress: bindAddressOf(globalState.startConfig),
-          ),
-    );
-  }
-
-  void _follow(int? port) {
-    if (port == null) {
-      _timer?.cancel();
-      _timer = null;
-    } else {
-      _timer ??= Timer.periodic(recheckEvery, (_) => _recheck());
-    }
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _lifecycle = AppLifecycleListener(onResume: _recheck);
-    _follow(ref.read(portTakenProvider));
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    _lifecycle.dispose();
-    super.dispose();
+    await ref
+        .read(portTakenProvider.notifier)
+        .recheck(
+          lan: config.allowLan,
+          bindAddress: bindAddressOf(globalState.startConfig),
+        );
   }
 
   @override
   Widget build(BuildContext context) {
-    // Shown while «Только порт» runs too: a new port it was refused.
-    final port = ref.watch(portTakenProvider);
-    ref.listen(portTakenProvider, (_, next) => _follow(next));
-    if (port == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     return EventCard(
       kind: EventKind.error,
-      title: l10n.homePortTaken(port),
+      title: l10n.homePortTaken(widget.port),
       text: l10n.homePortTakenText,
       actions: [
         EventAction(
