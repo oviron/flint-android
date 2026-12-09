@@ -332,4 +332,32 @@ void main() {
       lessThan(rules.indexOf('IP-CIDR,10.0.0.0/8,Proxy,src')),
     );
   });
+
+  test('deleting one rule for an address moves no other over an app', () {
+    final file = [
+      'proxy-groups:',
+      '  - {name: Proxy, type: select, proxies: [DIRECT]}',
+      'tun: {include-package: [org.example]}',
+      'rules:',
+      '  - IP-CIDR,192.168.1.10/32,Proxy',
+      '  - PROCESS-NAME,org.example,REJECT',
+      '  - IP-CIDR,192.168.1.10/32,DIRECT',
+      '  - MATCH,Proxy',
+      '',
+    ].join('\n');
+    final m = RoutingModel.fromYaml(file);
+    final first = m.globalRules.firstWhere(
+      (r) => r is MatchRule && ruleDestination(r) is! ToBypass,
+    );
+    final rules = serializeRoutingRules(
+      ProfileRulesDocument(
+        m.withoutRule(null, (rule: first, nth: 0)).toYaml(file),
+      ).rules,
+    );
+    expect(rules, [
+      'PROCESS-NAME,org.example,REJECT',
+      'IP-CIDR,192.168.1.10/32,DIRECT',
+      'MATCH,Proxy',
+    ]);
+  });
 }
