@@ -405,8 +405,18 @@ class _XhttpReader {
       }
     }
     extra = _aliases(extra);
-    final opts = _opts(extra);
-    if (problems.isNotEmpty) throw ShareLinkRefusal(problems);
+    final path = _single('path');
+    final host = _single('host');
+    final mode = _single('mode');
+    Map<String, dynamic>? opts;
+    try {
+      opts = xhttpOpts(path: path, host: host, mode: mode, extra: extra);
+    } on ShareLinkRefusal catch (e) {
+      problems.addAll(e.problems);
+    }
+    if (problems.isNotEmpty || opts == null) {
+      throw ShareLinkRefusal(problems);
+    }
     return opts;
   }
 
@@ -459,124 +469,134 @@ class _XhttpReader {
     }
     return extra;
   }
+}
 
-  Map<String, dynamic> _opts(Map<String, dynamic>? extra) {
-    final opts = <String, dynamic>{
-      'path': switch (_single('path')) {
-        '' => '/',
-        final path => path,
-      },
-    };
-    var host = _single('host');
-    var mode = _single('mode');
+/// Xray's XHTTP settings -> mihomo `xhttp-opts`, the one reading of them for
+/// share links and Xray JSON alike: [path], [host] and [mode] as given at the
+/// top, [extra] holding the rest under Xray's names (`extra` of a link or of
+/// `xhttpSettings`, or the top of `xhttpSettings` without one). [where] names
+/// that object in a problem. Throws a [ShareLinkRefusal] when the core would
+/// read a value otherwise than Xray, or when a key would be lost.
+Map<String, dynamic> xhttpOpts({
+  String path = '',
+  String host = '',
+  String mode = '',
+  Map<String, dynamic>? extra,
+  String where = 'extra',
+}) {
+  final problems = <ShareLinkProblem>[];
+  void fail(String param, String message) =>
+      problems.add(ShareLinkProblem(param, message));
 
-    // Without a pool mihomo opens a connection per session, where Xray applies
-    // its xmux defaults; a CDN in front then cuts a long upload. So a link
-    // with no xmux gets Xray's defaults spelled out.
-    Map<String, dynamic> reuse = {
-      'max-concurrency': '16-32',
-      'max-connections': '0',
-      'c-max-reuse-times': '0',
-      'h-max-request-times': '600-900',
-      'h-max-reusable-secs': '1800-3000',
-      'h-keep-alive-period': 0,
-    };
-    if (extra != null) {
-      // Throne repeats host and mode inside extra.
-      String same(String key, String top) {
-        if (!extra.containsKey(key)) return top;
-        // An explicit null reads as an empty string, as on the desktop.
-        final v = extra[key] ?? '';
-        if (v is! String) {
-          _fail('extra.$key', 'expected a string');
-          return top;
-        }
-        if (top.isNotEmpty && v != top) {
-          _fail('extra.$key', '"$v" contradicts "$top"');
-        }
-        return v;
-      }
+  final opts = <String, dynamic>{'path': path.isEmpty ? '/' : path};
 
-      host = same('host', host);
-      mode = same('mode', mode);
-      // A key this reader does not carry over refuses the link rather than
-      // connect without it.
-      final unsupported = [
-        for (final key in extra.keys)
-          if (!_xhttpExtra.containsKey(key) &&
-              !const {'host', 'mode', 'xmux'}.contains(key))
-            key,
-        if (extra['xmux'] case final Map<String, dynamic> xmux)
-          for (final key in xmux.keys)
-            if (!_xmuxKeys.containsKey(key) && key != 'hKeepAlivePeriod')
-              'xmux.$key',
-      ]..sort();
-      if (unsupported.isNotEmpty) {
-        _fail('extra', 'unsupported fields: ${unsupported.join(', ')}');
+  // Without a pool mihomo opens a connection per session, where Xray applies
+  // its xmux defaults; a CDN in front then cuts a long upload. So settings
+  // with no xmux get Xray's defaults spelled out.
+  Map<String, dynamic> reuse = {
+    'max-concurrency': '16-32',
+    'max-connections': '0',
+    'c-max-reuse-times': '0',
+    'h-max-request-times': '600-900',
+    'h-max-reusable-secs': '1800-3000',
+    'h-keep-alive-period': 0,
+  };
+  if (extra != null) {
+    // Throne repeats host and mode inside extra.
+    String same(String key, String top) {
+      if (!extra.containsKey(key)) return top;
+      // An explicit null reads as an empty string, as on the desktop.
+      final v = extra[key] ?? '';
+      if (v is! String) {
+        fail('$where.$key', 'expected a string');
+        return top;
       }
-      for (final MapEntry(key: from, value: to) in _xhttpExtra.entries) {
-        if (!extra.containsKey(from)) continue;
-        final raw = extra[from];
-        if (from == 'noGRPCHeader') {
-          if (raw == null || raw is bool) {
-            opts[to] = raw ?? false;
-          } else {
-            _fail('extra.$from', 'expected true or false');
-          }
-          continue;
-        }
-        final v = _scalar(raw);
-        if (v == null) {
-          _fail('extra.$from', 'expected a plain value');
-          continue;
-        }
-        if (_xhttpRangeKeys.contains(from) && !_isRange(v)) {
-          _fail('extra.$from', 'expected a number or a range like 100-1000');
-          continue;
-        }
-        // Xray reads a zero here as its default; the core refuses it or pads
-        // with nothing.
-        if (_xhttpRangeKeys.contains(from) && _isZero(v)) continue;
-        opts[to] = v;
+      if (top.isNotEmpty && v != top) {
+        fail('$where.$key', '"$v" contradicts "$top"');
       }
-      final xmux = extra['xmux'];
-      if (extra.containsKey('xmux')) {
-        if (xmux is! Map) {
-          _fail('extra.xmux', 'expected an object');
+      return v;
+    }
+
+    host = same('host', host);
+    mode = same('mode', mode);
+    // A key this reader does not carry over refuses the settings rather than
+    // connect without it.
+    final unsupported = [
+      for (final key in extra.keys)
+        if (!_xhttpExtra.containsKey(key) &&
+            !const {'host', 'mode', 'xmux'}.contains(key))
+          key,
+      if (extra['xmux'] case final Map<dynamic, dynamic> xmux)
+        for (final key in xmux.keys)
+          if (!_xmuxKeys.containsKey(key) && key != 'hKeepAlivePeriod')
+            'xmux.$key',
+    ]..sort();
+    if (unsupported.isNotEmpty) {
+      fail(where, 'unsupported fields: ${unsupported.join(', ')}');
+    }
+    for (final MapEntry(key: from, value: to) in _xhttpExtra.entries) {
+      if (!extra.containsKey(from)) continue;
+      final raw = extra[from];
+      if (from == 'noGRPCHeader') {
+        if (raw == null || raw is bool) {
+          opts[to] = raw ?? false;
         } else {
-          // A partly set xmux turns the defaults of its other keys off in
-          // Xray; one with nothing but zeros keeps them.
-          final set = <String, dynamic>{};
-          for (final MapEntry(key: from, value: to) in _xmuxKeys.entries) {
-            if (!xmux.containsKey(from)) continue;
-            final v = _scalar(xmux[from]);
-            if (v == null || !_isRange(v)) {
-              _fail(
-                'extra.xmux.$from',
-                'expected a number or a range like 100-1000',
-              );
-              continue;
-            }
-            set[to] = '$v';
-          }
-          if (xmux.containsKey('hKeepAlivePeriod')) {
-            // An explicit null is 0, as on the desktop.
-            final keepAlive = _scalar(xmux['hKeepAlivePeriod'] ?? 0);
-            if (keepAlive is int && keepAlive.abs() <= _maxInt) {
-              set['h-keep-alive-period'] = keepAlive;
-            } else {
-              _fail('extra.xmux.hKeepAlivePeriod', 'expected a whole number');
-            }
-          }
-          if (!set.values.every(_isZero)) reuse = set;
+          fail('$where.$from', 'expected true or false');
         }
+        continue;
+      }
+      final v = _scalar(raw);
+      if (v == null) {
+        fail('$where.$from', 'expected a plain value');
+        continue;
+      }
+      if (_xhttpRangeKeys.contains(from) && !_isRange(v)) {
+        fail('$where.$from', 'expected a number or a range like 100-1000');
+        continue;
+      }
+      // Xray reads a zero here as its default; the core refuses it or pads
+      // with nothing.
+      if (_xhttpRangeKeys.contains(from) && _isZero(v)) continue;
+      opts[to] = v;
+    }
+    final xmux = extra['xmux'];
+    if (extra.containsKey('xmux')) {
+      if (xmux is! Map) {
+        fail('$where.xmux', 'expected an object');
+      } else {
+        // A partly set xmux turns the defaults of its other keys off in
+        // Xray; one with nothing but zeros keeps them.
+        final set = <String, dynamic>{};
+        for (final MapEntry(key: from, value: to) in _xmuxKeys.entries) {
+          if (!xmux.containsKey(from)) continue;
+          final v = _scalar(xmux[from]);
+          if (v == null || !_isRange(v)) {
+            fail(
+              '$where.xmux.$from',
+              'expected a number or a range like 100-1000',
+            );
+            continue;
+          }
+          set[to] = '$v';
+        }
+        if (xmux.containsKey('hKeepAlivePeriod')) {
+          // An explicit null is 0, as on the desktop.
+          final keepAlive = _scalar(xmux['hKeepAlivePeriod'] ?? 0);
+          if (keepAlive is int && keepAlive.abs() <= _maxInt) {
+            set['h-keep-alive-period'] = keepAlive;
+          } else {
+            fail('$where.xmux.hKeepAlivePeriod', 'expected a whole number');
+          }
+        }
+        if (!set.values.every(_isZero)) reuse = set;
       }
     }
-    if (host.isNotEmpty) opts['host'] = host;
-    opts['mode'] = mode.isNotEmpty ? mode : 'auto';
-    opts['reuse-settings'] = reuse;
-    return opts;
   }
+  if (problems.isNotEmpty) throw ShareLinkRefusal(problems);
+  if (host.isNotEmpty) opts['host'] = host;
+  opts['mode'] = mode.isNotEmpty ? mode : 'auto';
+  opts['reuse-settings'] = reuse;
+  return opts;
 }
 
 // The largest number the core reads here: Go's int on 32-bit ARM.

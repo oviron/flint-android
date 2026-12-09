@@ -8,8 +8,9 @@ import 'package:flint/ingest/xray.dart';
 // The single conversion result every content format collapses to. `groups` is
 // non-null only for grouped xray-JSON (one url-test group per remark-profile);
 // every flat source leaves it null. `skipped` counts recognized-but-unparseable
-// share links so a partial loss is never silent; `refused` says why each of
-// them refused was refused (`ShareLinkRefusal.describe`).
+// share links and refused xray outbounds so a partial loss is never silent;
+// `refused` says why each of them refused was refused
+// (`ShareLinkRefusal.describe`).
 typedef Normalized = ({
   List<Map<String, dynamic>> proxies,
   List<XrayGroup>? groups,
@@ -113,13 +114,14 @@ Object? _tryJson(String t) {
 
 Normalized? _fromJson(Object json, String rawText) {
   if (json is List) {
-    final groups = parseXrayJsonGroups(rawText);
-    if (groups.isEmpty) return null;
+    final refused = <String>[];
+    final groups = parseXrayJsonGroups(rawText, refused: refused);
+    if (groups.isEmpty && refused.isEmpty) return null;
     return (
       proxies: [for (final g in groups) ...g.proxies],
-      groups: groups,
-      skipped: 0,
-      refused: const [],
+      groups: groups.isEmpty ? null : groups,
+      skipped: refused.length,
+      refused: refused,
     );
   }
   if (json is! Map) return null;
@@ -129,14 +131,21 @@ Normalized? _fromJson(Object json, String rawText) {
     if (_isXrayOutbounds(outbounds)) {
       // v2rayN single-config object: wrap its outbounds as one unnamed profile
       // so the shared xray walk converts them (flat, no grouping).
+      final refused = <String>[];
       final proxies = parseXrayJson(
         jsonEncode([
           {'remarks': '', 'outbounds': outbounds},
         ]),
+        refused: refused,
       );
-      return proxies.isEmpty
+      return proxies.isEmpty && refused.isEmpty
           ? null
-          : (proxies: proxies, groups: null, skipped: 0, refused: const []);
+          : (
+              proxies: proxies,
+              groups: null,
+              skipped: refused.length,
+              refused: refused,
+            );
     }
     final proxies = parseSingbox(json);
     return (proxies == null || proxies.isEmpty)
