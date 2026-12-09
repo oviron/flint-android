@@ -1094,16 +1094,6 @@ class AppLocalizations {
     );
   }
 
-  /// `{count} items have been selected`
-  String selectedCountTitle(Object count) {
-    return Intl.message(
-      '$count items have been selected',
-      name: 'selectedCountTitle',
-      desc: '',
-      args: [count],
-    );
-  }
-
   /// `Add rule`
   String get addRule {
     return Intl.message('Add rule', name: 'addRule', desc: '', args: []);
@@ -1222,26 +1212,6 @@ class AppLocalizations {
   /// `Logs test`
   String get logsTest {
     return Intl.message('Logs test', name: 'logsTest', desc: '', args: []);
-  }
-
-  /// `{label} cannot be empty`
-  String emptyTip(Object label) {
-    return Intl.message(
-      '$label cannot be empty',
-      name: 'emptyTip',
-      desc: '',
-      args: [label],
-    );
-  }
-
-  /// `{label} must be a url`
-  String urlTip(Object label) {
-    return Intl.message(
-      '$label must be a url',
-      name: 'urlTip',
-      desc: '',
-      args: [label],
-    );
   }
 
   /// `No {label} yet`
@@ -1372,16 +1342,6 @@ class AppLocalizations {
   /// `Added rules`
   String get addedRules {
     return Intl.message('Added rules', name: 'addedRules', desc: '', args: []);
-  }
-
-  /// `External fetch`
-  String get externalFetch {
-    return Intl.message(
-      'External fetch',
-      name: 'externalFetch',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Are you sure you want to force crash the core?`

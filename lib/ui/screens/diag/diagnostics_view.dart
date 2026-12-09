@@ -7,7 +7,7 @@ import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
-import 'package:flint/widgets/active_polling.dart';
+import 'package:flint/common/active_polling.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

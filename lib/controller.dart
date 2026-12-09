@@ -39,7 +39,7 @@ import 'package:flint/services/quickstart_config_service.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/state.dart';
 import 'package:flint/update/providers.dart';
-import 'package:flint/widgets/dialog.dart';
+import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' show join;

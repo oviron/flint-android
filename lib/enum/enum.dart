@@ -142,10 +142,6 @@ enum FindProcessMode { always, strict, off }
 
 enum RestoreOption { all, onlyProfiles }
 
-enum ChipType { action, delete, tonal }
-
-enum CommonCardType { plain, filled }
-
 enum DnsMode {
   normal,
   @JsonValue('fake-ip')
@@ -175,7 +171,6 @@ enum KeyboardModifier {
 enum HotAction { start, view, mode, proxy, tun }
 
 enum FontFamily {
-  twEmoji('Twemoji'),
   jetBrainsMono('JetBrainsMono'),
   icon('Icons');
 

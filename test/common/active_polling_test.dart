@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flint/widgets/active_polling.dart';
+import 'package:flint/common/active_polling.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 

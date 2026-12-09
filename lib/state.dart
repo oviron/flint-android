@@ -12,8 +12,6 @@ import 'package:flint/plugins/service.dart';
 import 'package:flint/providers/app.dart';
 import 'package:flint/providers/config.dart';
 import 'package:flint/providers/database.dart';
-import 'package:flint/widgets/dialog.dart';
-import 'package:flint/widgets/list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_js/flutter_js.dart';
@@ -26,6 +24,7 @@ import 'common/common.dart';
 import 'database/database.dart';
 import 'l10n/l10n.dart';
 import 'models/models.dart';
+import 'ui/iskra/iskra.dart';
 
 typedef UpdateTasks = List<FutureOr<void> Function()>;
 
@@ -230,78 +229,31 @@ class GlobalState {
       context: context,
       dismissible: dismissible,
       child: Builder(
-        builder: (context) {
-          return CommonDialog(
-            title: title ?? appLocalizations.tip,
-            actions: [
-              if (cancelable)
-                TextButton(
-                  onPressed: () {
-                    Navigator.of(context).pop(false);
-                  },
-                  child: Text(cancelText ?? appLocalizations.cancel),
-                ),
-              TextButton(
-                onPressed: () {
-                  Navigator.of(context).pop(true);
-                },
-                child: Text(confirmText ?? appLocalizations.confirm),
-              ),
-            ],
-            child: Container(
-              width: 300,
-              constraints: const BoxConstraints(maxHeight: 200),
-              child: SingleChildScrollView(
-                child: SelectableText.rich(
-                  TextSpan(
-                    style: Theme.of(context).textTheme.labelLarge,
-                    children: [message],
-                  ),
-                  style: const TextStyle(overflow: TextOverflow.visible),
+        builder: (context) => IskraDialog(
+          title: title ?? appLocalizations.tip,
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 200),
+            child: SingleChildScrollView(
+              child: SelectableText.rich(
+                TextSpan(
+                  style: IskraType.bodyS.copyWith(color: context.iskra.text2),
+                  children: [message],
                 ),
               ),
             ),
-          );
-        },
-      ),
-    );
-  }
-
-  Future<bool?> showAllUpdatingMessagesDialog(
-    List<UpdatingMessage> messages,
-  ) async {
-    return await showCommonDialog<bool>(
-      child: Builder(
-        builder: (context) {
-          return CommonDialog(
-            padding: EdgeInsets.zero,
-            title: appLocalizations.tip,
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.of(context).pop(true);
-                },
-                child: Text(appLocalizations.confirm),
+          ),
+          actions: [
+            if (cancelable)
+              IskraButton.text(
+                label: cancelText ?? appLocalizations.cancel,
+                onPressed: () => Navigator.of(context).pop(false),
               ),
-            ],
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              constraints: const BoxConstraints(maxHeight: 200),
-              child: ListView.separated(
-                itemBuilder: (_, index) {
-                  final message = messages[index];
-                  return ListItem(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    title: Text(message.label),
-                    subtitle: Text(message.message),
-                  );
-                },
-                itemCount: messages.length,
-                separatorBuilder: (_, _) => const Divider(height: 0),
-              ),
+            IskraButton.primary(
+              label: confirmText ?? appLocalizations.confirm,
+              onPressed: () => Navigator.of(context).pop(true),
             ),
-          );
-        },
+          ],
+        ),
       ),
     );
   }

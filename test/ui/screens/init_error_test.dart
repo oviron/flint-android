@@ -1,6 +1,5 @@
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/init_error.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
