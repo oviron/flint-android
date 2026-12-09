@@ -539,9 +539,12 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m240(version) => "Flint ${version} が利用可能です";
 
-  static String m241(version) => "バージョン ${version} に更新";
+  static String m241(need, have) =>
+      "このバージョンには Android ${need} が必要ですが、この端末は Android ${have} です。Flint は現在のバージョンで引き続き動作します。";
 
-  static String m242(count) => "${count}年前";
+  static String m242(version) => "バージョン ${version} に更新";
+
+  static String m243(count) => "${count}年前";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -2877,6 +2880,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "updateInstalling": MessageLookupByLibrary.simpleMessage("アップデートをインストール中…"),
     "updateLater": MessageLookupByLibrary.simpleMessage("後で"),
+    "updateNeedsNewerAndroid": m241,
     "updateOpenSettings": MessageLookupByLibrary.simpleMessage("設定を開く"),
     "updatePermissionBody": MessageLookupByLibrary.simpleMessage(
       "Flint からアップデートをインストールするには Android の権限が必要です。設定で許可してから戻ってください。",
@@ -2890,7 +2894,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateTapToInstall": MessageLookupByLibrary.simpleMessage(
       "タップして詳細を表示・インストール",
     ),
-    "updateToVersion": m241,
+    "updateToVersion": m242,
     "updates": MessageLookupByLibrary.simpleMessage("アップデート"),
     "upload": MessageLookupByLibrary.simpleMessage("アップロード"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
@@ -2908,7 +2912,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "変更を適用するため再接続しています。アクティブな接続が一瞬途切れます。",
     ),
     "vpnRestoringTunnel": MessageLookupByLibrary.simpleMessage("トンネルを復旧しています…"),
-    "yearsAgo": m242,
+    "yearsAgo": m243,
     "zh_CN": MessageLookupByLibrary.simpleMessage("簡体字中国語"),
   };
 }

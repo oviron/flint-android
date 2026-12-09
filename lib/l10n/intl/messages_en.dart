@@ -597,9 +597,12 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m240(version) => "Flint ${version} available";
 
-  static String m241(version) => "Update to ${version}";
+  static String m241(need, have) =>
+      "This version needs Android ${need}; your device has Android ${have}. Flint keeps working on this version.";
 
-  static String m242(count) =>
+  static String m242(version) => "Update to ${version}";
+
+  static String m243(count) =>
       "${Intl.plural(count, one: '1 year ago', other: '${count} years ago')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -3406,6 +3409,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Installing update…",
     ),
     "updateLater": MessageLookupByLibrary.simpleMessage("Later"),
+    "updateNeedsNewerAndroid": m241,
     "updateOpenSettings": MessageLookupByLibrary.simpleMessage("Open settings"),
     "updatePermissionBody": MessageLookupByLibrary.simpleMessage(
       "Android requires permission to install updates from Flint. Allow it in Settings, then return here.",
@@ -3419,7 +3423,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateTapToInstall": MessageLookupByLibrary.simpleMessage(
       "Tap to view and install",
     ),
-    "updateToVersion": m241,
+    "updateToVersion": m242,
     "updates": MessageLookupByLibrary.simpleMessage("Updates"),
     "upload": MessageLookupByLibrary.simpleMessage("Upload"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
@@ -3439,7 +3443,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "vpnRestoringTunnel": MessageLookupByLibrary.simpleMessage(
       "Restoring the tunnel…",
     ),
-    "yearsAgo": m242,
+    "yearsAgo": m243,
     "zh_CN": MessageLookupByLibrary.simpleMessage("Simplified Chinese"),
   };
 }
