@@ -161,11 +161,12 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
-      # Dart symbols and R8 mapping, to read stack traces of this canary.
+      # Dart symbols, R8 mapping and the APKs' SHA-256, to read stack traces of
+      # this canary; each attempt keeps its own.
       - name: Upload symbols
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: symbols-canary-${{ steps.version.outputs.number }}
+          name: symbols-canary-${{ steps.version.outputs.number }}-attempt-${{ github.run_attempt }}
           path: build/symbols
           if-no-files-found: error
           retention-days: 30
