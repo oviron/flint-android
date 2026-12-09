@@ -301,13 +301,7 @@ object NetworkRulesController {
                 install = { swapConfig(it, profileId) },
                 apply = { setupConfig("nr-$profileId", selectedMap) },
                 restorePrevious = if (backedUp && previous != null) {
-                    {
-                        if (swapConfig(backup, previous)) {
-                            setupConfig("nr-back-$previous", selectedMapOf(previous))
-                        } else {
-                            false
-                        }
-                    }
+                    { restorePrevious(backup, previous) }
                 } else {
                     null
                 },
@@ -321,17 +315,7 @@ object NetworkRulesController {
             result.keptPrevious -> previous
             else -> null
         }
-        appliedMutex.withLock {
-            // As SetupController does: the core keeps the last profile's
-            // connections open across configs.
-            if (applied != previous) app.saveAppliedProfileId(applied)
-            if (previous != null && previous != applied) {
-                val close = Gson().toJson(
-                    mapOf("id" to "nr-close-$profileId", "method" to "closeAllConnections", "data" to ""),
-                )
-                Service.invokeAction(close, null)
-            }
-        }
+        recordApplied(applied, previous, profileId)
         if (result.switchedTo == null) {
             GlobalState.log(
                 "network-rules: core did not take profile $profileId; " +
@@ -347,6 +331,29 @@ object NetworkRulesController {
         if (profileName != null) {
             State.sharedState = State.sharedState.copy(currentProfileName = profileName)
             State.syncState()
+        }
+    }
+
+    // Puts the config of [previous] back from [backup] and has the core run it.
+    private suspend fun restorePrevious(backup: File, previous: Long): Boolean? =
+        if (swapConfig(backup, previous)) {
+            setupConfig("nr-back-$previous", selectedMapOf(previous))
+        } else {
+            false
+        }
+
+    // Records which profile the core runs after a switch to [profileId].
+    private suspend fun recordApplied(applied: Long?, previous: Long?, profileId: Long) {
+        appliedMutex.withLock {
+            // As SetupController does: the core keeps the last profile's
+            // connections open across configs.
+            if (applied != previous) GlobalState.application.saveAppliedProfileId(applied)
+            if (previous != null && previous != applied) {
+                val close = Gson().toJson(
+                    mapOf("id" to "nr-close-$profileId", "method" to "closeAllConnections", "data" to ""),
+                )
+                Service.invokeAction(close, null)
+            }
         }
     }
 
