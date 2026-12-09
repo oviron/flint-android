@@ -49,7 +49,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
             ref.read(isStartProvider) &&
             ref.read(tunnelPhaseProvider) == TunnelPhase.none,
         onboarding: ref.read(onboardingProvider).active,
-        verified: verifiedThroughVpn(next),
+        verified: checkWorked(next, vpn: ref.read(vpnSettingProvider).enable),
       )) {
         unawaited(app?.requestBatteryExemption());
       }
@@ -182,10 +182,10 @@ bool checkSettled(NetworkDetectionState? prev, NetworkDetectionState next) =>
     prev != null && prev.isLoading && !next.isLoading;
 
 /// Whether to ask for the battery exemption now: a check is done with the
-/// tunnel up and verified through it ([verified]), and the first-run check
-/// screen is not on (it waits for its own check, which the dialog would
-/// cover). A tunnel that passes nothing, or an answer around it, is no
-/// working VPN to keep alive.
+/// tunnel up and worked for the mode it runs in ([verified], [checkWorked]),
+/// and the first-run check screen is not on (it waits for its own check,
+/// which the dialog would cover). A tunnel that passes nothing, or an answer
+/// around it, is no working VPN to keep alive. Android asks once.
 bool askBatteryNow({
   required bool checkDone,
   required bool started,
@@ -193,8 +193,11 @@ bool askBatteryNow({
   required bool verified,
 }) => checkDone && started && !onboarding && verified;
 
-/// The check says the VPN works: its answer passed the core.
-bool verifiedThroughVpn(NetworkDetectionState check) =>
-    check.route == CheckRoute.viaCore &&
-    check.ipInfo != null &&
-    !check.ipInfo!.isRejected;
+/// The check says what runs works: with the VPN ([vpn]), its answer passed
+/// the core; in «Только порт», the core answered through the port. The same
+/// rule the onboarding's check keeps.
+bool checkWorked(NetworkDetectionState check, {required bool vpn}) {
+  final info = check.ipInfo;
+  if (info == null || info.isRejected) return false;
+  return !vpn || check.route == CheckRoute.viaCore;
+}

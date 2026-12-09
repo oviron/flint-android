@@ -61,18 +61,38 @@ void main() {
           ipInfo: info ?? const IpInfo(ip: '198.51.100.7', countryCode: 'NL'),
           route: route,
         );
-    expect(verifiedThroughVpn(checked(CheckRoute.viaCore)), isTrue);
+    // With the VPN: only an answer that passed the core.
+    expect(checkWorked(checked(CheckRoute.viaCore), vpn: true), isTrue);
     for (final route in [
       CheckRoute.tunnelBroken,
       CheckRoute.around,
       CheckRoute.unconfirmed,
       CheckRoute.none,
     ]) {
-      expect(verifiedThroughVpn(checked(route)), isFalse, reason: route.name);
+      expect(
+        checkWorked(checked(route), vpn: true),
+        isFalse,
+        reason: route.name,
+      );
     }
-    expect(
-      verifiedThroughVpn(checked(CheckRoute.viaCore, info: IpInfo.rejected())),
-      isFalse,
-    );
+    // «Только порт»: the core's answer through the port, as the check has it.
+    expect(checkWorked(checked(CheckRoute.none), vpn: false), isTrue);
+    // Never on a failure, in either mode.
+    for (final vpn in [true, false]) {
+      expect(
+        checkWorked(
+          checked(CheckRoute.viaCore, info: IpInfo.rejected()),
+          vpn: vpn,
+        ),
+        isFalse,
+      );
+      expect(
+        checkWorked(
+          const NetworkDetectionState(isLoading: false, ipInfo: null),
+          vpn: vpn,
+        ),
+        isFalse,
+      );
+    }
   });
 }

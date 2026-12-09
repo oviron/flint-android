@@ -193,6 +193,22 @@ void main() {
     },
   );
 
+  for (final vpn in [true, false]) {
+    test(
+      'the battery is asked after a check that worked '
+      '(${vpn ? 'VPN' : '«Только порт»'}), not after one that failed',
+      () async {
+        port.tunnel.vpnEnabled = vpn;
+        port.verdicts.add(false);
+        await flow().submit(_link);
+        expect(port.batteryAsks, 0);
+        await flow().retry();
+        expect(state().active, isFalse);
+        expect(port.batteryAsks, 1);
+      },
+    );
+  }
+
   test('cancel stops the start and a late answer changes nothing', () async {
     port.tunnel.hold = Completer<bool>();
     final run = flow().submit(_link);
