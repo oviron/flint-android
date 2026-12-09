@@ -378,6 +378,7 @@
   "updateReleaseBuildsOnly": "Обновления приходят в релизные сборки",
   "updateCheckFailed": "Не удалось проверить обновления",
   "updateInstallFailed": "Не удалось установить обновление",
+  "updateNeedsNewerAndroid": "Этой версии нужен Android {need}, а на устройстве Android {have}. Flint продолжит работать на текущей версии.",
   "updatePermissionTitle": "Разрешить установку приложений",
   "updatePermissionBody": "Android требует разрешение на установку обновлений из Flint. Включите его в настройках и вернитесь сюда.",
   "updateOpenSettings": "Открыть настройки",

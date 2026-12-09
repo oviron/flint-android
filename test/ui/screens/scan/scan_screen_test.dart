@@ -252,6 +252,24 @@ void main() {
     });
   });
 
+  group('the scan window', () {
+    test('in portrait is two thirds of the width, at most 400', () {
+      expect(scanWindowSide(const Size(411, 914)), closeTo(275.4, 0.1));
+      expect(scanWindowSide(const Size(800, 1280)), 400);
+    });
+
+    test('in landscape fits between the buttons above and below', () {
+      const screen = Size(914, 411);
+      final side = scanWindowSide(screen);
+      expect(side, closeTo(164.4, 0.1));
+      // The close button takes the top 56 of the height, the gallery button
+      // with its padding about the bottom 100.
+      final top = (screen.height - side) / 2;
+      expect(top, greaterThan(56));
+      expect(top + side, lessThan(screen.height - 100));
+    });
+  });
+
   testWidgets('the window is cut out of a dimmed camera, with a frame', (
     tester,
   ) async {

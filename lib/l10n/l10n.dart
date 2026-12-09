@@ -2608,6 +2608,16 @@ class AppLocalizations {
     );
   }
 
+  /// `This version needs Android {need}; your device has Android {have}. Flint keeps working on this version.`
+  String updateNeedsNewerAndroid(Object need, Object have) {
+    return Intl.message(
+      'This version needs Android $need; your device has Android $have. Flint keeps working on this version.',
+      name: 'updateNeedsNewerAndroid',
+      desc: '',
+      args: [need, have],
+    );
+  }
+
   /// `Allow app installs`
   String get updatePermissionTitle {
     return Intl.message(

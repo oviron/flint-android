@@ -20,6 +20,9 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.github.oviron.flint.R
 import io.github.oviron.flint.common.Components
+import io.github.oviron.flint.common.TooLargeException
+import io.github.oviron.flint.common.inMemoryLimit
+import io.github.oviron.flint.common.readAtMost
 import io.github.oviron.flint.showToast
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -27,7 +30,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -47,9 +49,6 @@ private object PendingKind {
 }
 
 private const val TOO_LARGE = "tooLarge"
-
-/** A file larger than the app asked to hold in memory. */
-private class TooLargeException(limit: Long) : IOException("larger than $limit bytes")
 
 /**
  * Opens and saves the user's files through the system's pickers: the
@@ -160,7 +159,8 @@ class FilePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware
                 val (name, size) = resolver.describe(uri)
                 val bytes = resolver.read(uri) { input ->
                     if (copyTo == null) {
-                        input.readAtMost(maxBytes ?: Long.MAX_VALUE)
+                        val limit = inMemoryLimit(maxBytes ?: Long.MAX_VALUE, Runtime.getRuntime().maxMemory())
+                        readAtMost(input, limit, size)
                     } else {
                         copyWhole(input, File(copyTo))
                         null
@@ -236,8 +236,11 @@ class FilePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware
             runCatching { withContext(Dispatchers.IO) { block() } }.fold(
                 onSuccess = { result.success(it) },
                 onFailure = {
-                    val code = if (it is TooLargeException) TOO_LARGE else "file"
-                    result.error(code, it.toString(), null)
+                    if (it is TooLargeException) {
+                        result.error(TOO_LARGE, it.toString(), it.limit)
+                    } else {
+                        result.error("file", it.toString(), null)
+                    }
                 },
             )
         }
@@ -335,22 +338,6 @@ private fun copyWhole(input: InputStream, target: File) {
     } finally {
         part.delete()
     }
-}
-
-// All of [this], unless it holds more than [limit] bytes: then no more
-// than one byte past the limit is read.
-private fun InputStream.readAtMost(limit: Long): ByteArray {
-    val out = ByteArrayOutputStream()
-    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-    var read = 0L
-    while (true) {
-        val n = read(buffer)
-        if (n < 0) break
-        read += n
-        if (read > limit) throw TooLargeException(limit)
-        out.write(buffer, 0, n)
-    }
-    return out.toByteArray()
 }
 
 private fun File.readTextOrNull(): String? = runCatching { readText() }.getOrNull()

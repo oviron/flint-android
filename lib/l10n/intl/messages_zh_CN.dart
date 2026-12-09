@@ -529,9 +529,12 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m246(version) => "Flint ${version} 可用";
 
-  static String m247(version) => "更新到 ${version}";
+  static String m247(need, have) =>
+      "此版本需要 Android ${need}，而你的设备是 Android ${have}。Flint 会继续在当前版本上运行。";
 
-  static String m248(count) => "${count} 年前";
+  static String m248(version) => "更新到 ${version}";
+
+  static String m249(count) => "${count} 年前";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -2606,6 +2609,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateInstallFailed": MessageLookupByLibrary.simpleMessage("安装更新失败"),
     "updateInstalling": MessageLookupByLibrary.simpleMessage("正在安装更新…"),
     "updateLater": MessageLookupByLibrary.simpleMessage("稍后"),
+    "updateNeedsNewerAndroid": m247,
     "updateOpenSettings": MessageLookupByLibrary.simpleMessage("打开设置"),
     "updatePermissionBody": MessageLookupByLibrary.simpleMessage(
       "Android 需要授予 Flint 安装未知应用的权限。请在设置中允许后返回。",
@@ -2615,7 +2619,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "仅正式发布版本支持应用内更新",
     ),
     "updateTapToInstall": MessageLookupByLibrary.simpleMessage("点击查看并安装"),
-    "updateToVersion": m247,
+    "updateToVersion": m248,
     "updates": MessageLookupByLibrary.simpleMessage("更新"),
     "upload": MessageLookupByLibrary.simpleMessage("上传"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
@@ -2633,7 +2637,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "正在重新连接以应用更改。当前连接会短暂中断。",
     ),
     "vpnRestoringTunnel": MessageLookupByLibrary.simpleMessage("正在恢复隧道…"),
-    "yearsAgo": m248,
+    "yearsAgo": m249,
     "zh_CN": MessageLookupByLibrary.simpleMessage("中文简体"),
   };
 }

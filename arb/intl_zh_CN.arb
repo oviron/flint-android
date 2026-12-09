@@ -378,6 +378,7 @@
   "updateReleaseBuildsOnly": "仅正式发布版本支持应用内更新",
   "updateCheckFailed": "检查更新失败",
   "updateInstallFailed": "安装更新失败",
+  "updateNeedsNewerAndroid": "此版本需要 Android {need}，而你的设备是 Android {have}。Flint 会继续在当前版本上运行。",
   "updatePermissionTitle": "允许安装应用",
   "updatePermissionBody": "Android 需要授予 Flint 安装未知应用的权限。请在设置中允许后返回。",
   "updateOpenSettings": "打开设置",

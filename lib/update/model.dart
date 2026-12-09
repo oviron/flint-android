@@ -98,6 +98,87 @@ UpdateChannel? updateChannelFor(String installedPackage) =>
       _ => null,
     };
 
+/// The Android version an API level is released as, for people to read.
+String androidVersionName(int api) => switch (api) {
+  21 => '5.0',
+  22 => '5.1',
+  23 => '6',
+  24 => '7.0',
+  25 => '7.1',
+  26 => '8.0',
+  27 => '8.1',
+  28 => '9',
+  29 => '10',
+  30 => '11',
+  31 => '12',
+  32 => '12L',
+  33 => '13',
+  34 => '14',
+  35 => '15',
+  36 => '16',
+  37 => '17',
+  _ => 'API $api',
+};
+
+/// A release this device cannot install: it needs Android [minSdk] and the
+/// device runs [deviceSdk]. Kept until a release of another version appears,
+/// so the same one is not offered again.
+class UpdateRefusal {
+  final String version;
+  final int minSdk;
+  final int deviceSdk;
+
+  const UpdateRefusal({
+    required this.version,
+    required this.minSdk,
+    required this.deviceSdk,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'version': version,
+    'minSdk': minSdk,
+    'deviceSdk': deviceSdk,
+  };
+
+  static UpdateRefusal? tryFromJson(Object? json) => switch (json) {
+    {
+      'version': final String version,
+      'minSdk': final int minSdk,
+      'deviceSdk': final int deviceSdk,
+    } =>
+      UpdateRefusal(version: version, minSdk: minSdk, deviceSdk: deviceSdk),
+    _ => null,
+  };
+
+  /// What the installer said when it refused [version], or null when it
+  /// refused for another reason.
+  static UpdateRefusal? fromInstallError(
+    String version,
+    String code,
+    Object? details,
+  ) => code == 'needs_newer_android'
+      ? switch (details) {
+          {'minSdk': final int minSdk, 'deviceSdk': final int deviceSdk} =>
+            UpdateRefusal(
+              version: version,
+              minSdk: minSdk,
+              deviceSdk: deviceSdk,
+            ),
+          _ => null,
+        }
+      : null;
+}
+
+/// The release to offer after a check found [release] newer than the
+/// installed one (null: none): not the one this device refused. The refusal
+/// is kept until a release of another version is offered.
+({AppRelease? offer, UpdateRefusal? refused}) offerAfterCheck(
+  AppRelease? release,
+  UpdateRefusal? refused,
+) => release == null || release.version == refused?.version
+    ? (offer: null, refused: refused)
+    : (offer: release, refused: null);
+
 class UpdateState {
   final bool enabled;
   final UpdateStage stage;
