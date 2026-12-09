@@ -179,15 +179,10 @@ class ProviderCard extends ConsumerWidget {
             ? l10n.srvProviderRuleCount(provider.count, count)
             : l10n.srvProviderNodeCount(provider.count, count),
       if (provider.updateAt.microsecondsSinceEpoch > 0)
-        l10n.srvProviderUpdated(
-          _lowerFirst(provider.updateAt.lastUpdateTimeDesc),
-        ),
+        l10n.srvProviderUpdated(provider.updateAt.lastUpdateTimeDesc),
     ];
     return parts.join(' · ');
   }
-
-  static String _lowerFirst(String text) =>
-      text.isEmpty ? text : text[0].toLowerCase() + text.substring(1);
 
   Future<void> _update(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context);

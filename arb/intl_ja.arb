@@ -568,7 +568,6 @@
   "diagVpnOff": "VPN はオフです",
   "diagChecking": "チェック中…",
   "diagNotChecked": "未チェック",
-  "diagJustNow": "たった今",
   "diagInternet": "VPN 経由のインターネット",
   "diagExternalIp": "外部 IP",
   "diagDnsTitle": "DNS",
@@ -746,7 +745,6 @@
       "when": {}
     }
   },
-  "homeAgoJustNow": "たった今",
   "homeApplying": "適用中…",
   "homeAdding": "プロファイルを追加中…",
   "homeProfiles": "プロファイル",

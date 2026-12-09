@@ -1414,9 +1414,9 @@ class AppLocalizations {
     );
   }
 
-  /// `Just now`
+  /// `just now`
   String get justNow {
-    return Intl.message('Just now', name: 'justNow', desc: '', args: []);
+    return Intl.message('just now', name: 'justNow', desc: '', args: []);
   }
 
   /// `B`
@@ -3411,11 +3411,6 @@ class AppLocalizations {
     );
   }
 
-  /// `just now`
-  String get diagJustNow {
-    return Intl.message('just now', name: 'diagJustNow', desc: '', args: []);
-  }
-
   /// `Internet through VPN`
   String get diagInternet {
     return Intl.message(
@@ -4641,11 +4636,6 @@ class AppLocalizations {
       desc: '',
       args: [when],
     );
-  }
-
-  /// `just now`
-  String get homeAgoJustNow {
-    return Intl.message('just now', name: 'homeAgoJustNow', desc: '', args: []);
   }
 
   /// `applying…`

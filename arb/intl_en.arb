@@ -192,7 +192,7 @@
   "daysAgo": "{count, plural, =1{1 day ago} other{{count} days ago}}",
   "hoursAgo": "{count, plural, =1{1 hour ago} other{{count} hours ago}}",
   "minutesAgo": "{count, plural, =1{1 minute ago} other{{count} minutes ago}}",
-  "justNow": "Just now",
+  "justNow": "just now",
   "sizeUnitB": "B",
   "sizeUnitKb": "KB",
   "sizeUnitMb": "MB",
@@ -568,7 +568,6 @@
   "diagVpnOff": "VPN is off",
   "diagChecking": "checking…",
   "diagNotChecked": "not checked yet",
-  "diagJustNow": "just now",
   "diagInternet": "Internet through VPN",
   "diagExternalIp": "External IP",
   "diagDnsTitle": "DNS",
@@ -746,7 +745,6 @@
       "when": {}
     }
   },
-  "homeAgoJustNow": "just now",
   "homeApplying": "applying…",
   "homeAdding": "adding a profile…",
   "homeProfiles": "Profiles",

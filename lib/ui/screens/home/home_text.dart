@@ -41,7 +41,7 @@ String? agoText(AppLocalizations l10n, DateTime? time, {DateTime? now}) {
   if (passed.inDays >= 1) return l10n.daysAgo(passed.inDays);
   if (passed.inHours >= 1) return l10n.hoursAgo(passed.inHours);
   if (passed.inMinutes >= 1) return l10n.minutesAgo(passed.inMinutes);
-  return l10n.homeAgoJustNow;
+  return l10n.justNow;
 }
 
 /// «↓ 12 КБ ↑ 3 КБ».

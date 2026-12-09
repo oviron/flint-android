@@ -183,9 +183,6 @@ class DiagCheckCard extends ConsumerWidget {
     if (check.running) return l10n.diagChecking;
     final at = check.checkedAt;
     if (at == null) return l10n.diagNotChecked;
-    if (DateTime.now().difference(at) < const Duration(minutes: 1)) {
-      return l10n.diagJustNow;
-    }
     return at.lastUpdateTimeDesc;
   }
 

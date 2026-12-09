@@ -568,7 +568,6 @@
   "diagVpnOff": "VPN 已关闭",
   "diagChecking": "正在检查…",
   "diagNotChecked": "尚未检查",
-  "diagJustNow": "刚刚",
   "diagInternet": "通过 VPN 的互联网",
   "diagExternalIp": "外部 IP",
   "diagDnsTitle": "DNS",
@@ -746,7 +745,6 @@
       "when": {}
     }
   },
-  "homeAgoJustNow": "刚刚",
   "homeApplying": "正在应用…",
   "homeAdding": "正在添加配置…",
   "homeProfiles": "配置",

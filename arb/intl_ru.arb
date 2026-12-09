@@ -192,7 +192,7 @@
   "daysAgo": "{count, plural, one{{count} день назад} few{{count} дня назад} many{{count} дней назад} other{{count} дня назад}}",
   "hoursAgo": "{count, plural, one{{count} час назад} few{{count} часа назад} many{{count} часов назад} other{{count} часа назад}}",
   "minutesAgo": "{count, plural, one{{count} минуту назад} few{{count} минуты назад} many{{count} минут назад} other{{count} минуты назад}}",
-  "justNow": "Только что",
+  "justNow": "только что",
   "sizeUnitB": "Б",
   "sizeUnitKb": "КБ",
   "sizeUnitMb": "МБ",
@@ -568,7 +568,6 @@
   "diagVpnOff": "VPN выключен",
   "diagChecking": "проверяем…",
   "diagNotChecked": "ещё не проверяли",
-  "diagJustNow": "только что",
   "diagInternet": "Интернет через VPN",
   "diagExternalIp": "Внешний IP",
   "diagDnsTitle": "DNS",
@@ -746,7 +745,6 @@
       "when": {}
     }
   },
-  "homeAgoJustNow": "только что",
   "homeApplying": "применяем…",
   "homeAdding": "добавляем профиль…",
   "homeProfiles": "Профили",
