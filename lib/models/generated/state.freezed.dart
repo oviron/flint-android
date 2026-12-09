@@ -3318,7 +3318,9 @@ mixin _$SharedState {
  String? get locale;// For a start without the app (the tile): whether the LAN may use the
 // port, so it is checked on every address, and what to say when
 // another program holds it.
- bool get allowLan; String get portTakenTip;
+ bool get allowLan; String get portTakenTip;// What a start without the app says when the bundled geo databases cannot
+// be copied (a full storage).
+ String get geoSeedFailedTip;
 /// Create a copy of SharedState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -3331,16 +3333,16 @@ $SharedStateCopyWith<SharedState> get copyWith => _$SharedStateCopyWithImpl<Shar
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SharedState&&(identical(other.setupParams, setupParams) || other.setupParams == setupParams)&&(identical(other.vpnOptions, vpnOptions) || other.vpnOptions == vpnOptions)&&(identical(other.stopTip, stopTip) || other.stopTip == stopTip)&&(identical(other.startTip, startTip) || other.startTip == startTip)&&(identical(other.currentProfileName, currentProfileName) || other.currentProfileName == currentProfileName)&&(identical(other.stopText, stopText) || other.stopText == stopText)&&(identical(other.quickTileCollapsePanel, quickTileCollapsePanel) || other.quickTileCollapsePanel == quickTileCollapsePanel)&&(identical(other.locale, locale) || other.locale == locale)&&(identical(other.allowLan, allowLan) || other.allowLan == allowLan)&&(identical(other.portTakenTip, portTakenTip) || other.portTakenTip == portTakenTip));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SharedState&&(identical(other.setupParams, setupParams) || other.setupParams == setupParams)&&(identical(other.vpnOptions, vpnOptions) || other.vpnOptions == vpnOptions)&&(identical(other.stopTip, stopTip) || other.stopTip == stopTip)&&(identical(other.startTip, startTip) || other.startTip == startTip)&&(identical(other.currentProfileName, currentProfileName) || other.currentProfileName == currentProfileName)&&(identical(other.stopText, stopText) || other.stopText == stopText)&&(identical(other.quickTileCollapsePanel, quickTileCollapsePanel) || other.quickTileCollapsePanel == quickTileCollapsePanel)&&(identical(other.locale, locale) || other.locale == locale)&&(identical(other.allowLan, allowLan) || other.allowLan == allowLan)&&(identical(other.portTakenTip, portTakenTip) || other.portTakenTip == portTakenTip)&&(identical(other.geoSeedFailedTip, geoSeedFailedTip) || other.geoSeedFailedTip == geoSeedFailedTip));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,setupParams,vpnOptions,stopTip,startTip,currentProfileName,stopText,quickTileCollapsePanel,locale,allowLan,portTakenTip);
+int get hashCode => Object.hash(runtimeType,setupParams,vpnOptions,stopTip,startTip,currentProfileName,stopText,quickTileCollapsePanel,locale,allowLan,portTakenTip,geoSeedFailedTip);
 
 @override
 String toString() {
-  return 'SharedState(setupParams: $setupParams, vpnOptions: $vpnOptions, stopTip: $stopTip, startTip: $startTip, currentProfileName: $currentProfileName, stopText: $stopText, quickTileCollapsePanel: $quickTileCollapsePanel, locale: $locale, allowLan: $allowLan, portTakenTip: $portTakenTip)';
+  return 'SharedState(setupParams: $setupParams, vpnOptions: $vpnOptions, stopTip: $stopTip, startTip: $startTip, currentProfileName: $currentProfileName, stopText: $stopText, quickTileCollapsePanel: $quickTileCollapsePanel, locale: $locale, allowLan: $allowLan, portTakenTip: $portTakenTip, geoSeedFailedTip: $geoSeedFailedTip)';
 }
 
 
@@ -3351,7 +3353,7 @@ abstract mixin class $SharedStateCopyWith<$Res>  {
   factory $SharedStateCopyWith(SharedState value, $Res Function(SharedState) _then) = _$SharedStateCopyWithImpl;
 @useResult
 $Res call({
- SetupParams? setupParams, VpnOptions? vpnOptions, String stopTip, String startTip, String currentProfileName, String stopText, bool quickTileCollapsePanel, String? locale, bool allowLan, String portTakenTip
+ SetupParams? setupParams, VpnOptions? vpnOptions, String stopTip, String startTip, String currentProfileName, String stopText, bool quickTileCollapsePanel, String? locale, bool allowLan, String portTakenTip, String geoSeedFailedTip
 });
 
 
@@ -3368,7 +3370,7 @@ class _$SharedStateCopyWithImpl<$Res>
 
 /// Create a copy of SharedState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? setupParams = freezed,Object? vpnOptions = freezed,Object? stopTip = null,Object? startTip = null,Object? currentProfileName = null,Object? stopText = null,Object? quickTileCollapsePanel = null,Object? locale = freezed,Object? allowLan = null,Object? portTakenTip = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? setupParams = freezed,Object? vpnOptions = freezed,Object? stopTip = null,Object? startTip = null,Object? currentProfileName = null,Object? stopText = null,Object? quickTileCollapsePanel = null,Object? locale = freezed,Object? allowLan = null,Object? portTakenTip = null,Object? geoSeedFailedTip = null,}) {
   return _then(_self.copyWith(
 setupParams: freezed == setupParams ? _self.setupParams : setupParams // ignore: cast_nullable_to_non_nullable
 as SetupParams?,vpnOptions: freezed == vpnOptions ? _self.vpnOptions : vpnOptions // ignore: cast_nullable_to_non_nullable
@@ -3380,6 +3382,7 @@ as String,quickTileCollapsePanel: null == quickTileCollapsePanel ? _self.quickTi
 as bool,locale: freezed == locale ? _self.locale : locale // ignore: cast_nullable_to_non_nullable
 as String?,allowLan: null == allowLan ? _self.allowLan : allowLan // ignore: cast_nullable_to_non_nullable
 as bool,portTakenTip: null == portTakenTip ? _self.portTakenTip : portTakenTip // ignore: cast_nullable_to_non_nullable
+as String,geoSeedFailedTip: null == geoSeedFailedTip ? _self.geoSeedFailedTip : geoSeedFailedTip // ignore: cast_nullable_to_non_nullable
 as String,
   ));
 }
@@ -3489,10 +3492,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( SetupParams? setupParams,  VpnOptions? vpnOptions,  String stopTip,  String startTip,  String currentProfileName,  String stopText,  bool quickTileCollapsePanel,  String? locale,  bool allowLan,  String portTakenTip)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( SetupParams? setupParams,  VpnOptions? vpnOptions,  String stopTip,  String startTip,  String currentProfileName,  String stopText,  bool quickTileCollapsePanel,  String? locale,  bool allowLan,  String portTakenTip,  String geoSeedFailedTip)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SharedState() when $default != null:
-return $default(_that.setupParams,_that.vpnOptions,_that.stopTip,_that.startTip,_that.currentProfileName,_that.stopText,_that.quickTileCollapsePanel,_that.locale,_that.allowLan,_that.portTakenTip);case _:
+return $default(_that.setupParams,_that.vpnOptions,_that.stopTip,_that.startTip,_that.currentProfileName,_that.stopText,_that.quickTileCollapsePanel,_that.locale,_that.allowLan,_that.portTakenTip,_that.geoSeedFailedTip);case _:
   return orElse();
 
 }
@@ -3510,10 +3513,10 @@ return $default(_that.setupParams,_that.vpnOptions,_that.stopTip,_that.startTip,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( SetupParams? setupParams,  VpnOptions? vpnOptions,  String stopTip,  String startTip,  String currentProfileName,  String stopText,  bool quickTileCollapsePanel,  String? locale,  bool allowLan,  String portTakenTip)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( SetupParams? setupParams,  VpnOptions? vpnOptions,  String stopTip,  String startTip,  String currentProfileName,  String stopText,  bool quickTileCollapsePanel,  String? locale,  bool allowLan,  String portTakenTip,  String geoSeedFailedTip)  $default,) {final _that = this;
 switch (_that) {
 case _SharedState():
-return $default(_that.setupParams,_that.vpnOptions,_that.stopTip,_that.startTip,_that.currentProfileName,_that.stopText,_that.quickTileCollapsePanel,_that.locale,_that.allowLan,_that.portTakenTip);case _:
+return $default(_that.setupParams,_that.vpnOptions,_that.stopTip,_that.startTip,_that.currentProfileName,_that.stopText,_that.quickTileCollapsePanel,_that.locale,_that.allowLan,_that.portTakenTip,_that.geoSeedFailedTip);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -3530,10 +3533,10 @@ return $default(_that.setupParams,_that.vpnOptions,_that.stopTip,_that.startTip,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( SetupParams? setupParams,  VpnOptions? vpnOptions,  String stopTip,  String startTip,  String currentProfileName,  String stopText,  bool quickTileCollapsePanel,  String? locale,  bool allowLan,  String portTakenTip)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( SetupParams? setupParams,  VpnOptions? vpnOptions,  String stopTip,  String startTip,  String currentProfileName,  String stopText,  bool quickTileCollapsePanel,  String? locale,  bool allowLan,  String portTakenTip,  String geoSeedFailedTip)?  $default,) {final _that = this;
 switch (_that) {
 case _SharedState() when $default != null:
-return $default(_that.setupParams,_that.vpnOptions,_that.stopTip,_that.startTip,_that.currentProfileName,_that.stopText,_that.quickTileCollapsePanel,_that.locale,_that.allowLan,_that.portTakenTip);case _:
+return $default(_that.setupParams,_that.vpnOptions,_that.stopTip,_that.startTip,_that.currentProfileName,_that.stopText,_that.quickTileCollapsePanel,_that.locale,_that.allowLan,_that.portTakenTip,_that.geoSeedFailedTip);case _:
   return null;
 
 }
@@ -3545,7 +3548,7 @@ return $default(_that.setupParams,_that.vpnOptions,_that.stopTip,_that.startTip,
 @JsonSerializable()
 
 class _SharedState implements SharedState {
-  const _SharedState({this.setupParams, this.vpnOptions, required this.stopTip, required this.startTip, required this.currentProfileName, required this.stopText, this.quickTileCollapsePanel = true, this.locale, this.allowLan = false, this.portTakenTip = ''});
+  const _SharedState({this.setupParams, this.vpnOptions, required this.stopTip, required this.startTip, required this.currentProfileName, required this.stopText, this.quickTileCollapsePanel = true, this.locale, this.allowLan = false, this.portTakenTip = '', this.geoSeedFailedTip = ''});
   factory _SharedState.fromJson(Map<String, dynamic> json) => _$SharedStateFromJson(json);
 
 @override final  SetupParams? setupParams;
@@ -3563,6 +3566,9 @@ class _SharedState implements SharedState {
 // another program holds it.
 @override@JsonKey() final  bool allowLan;
 @override@JsonKey() final  String portTakenTip;
+// What a start without the app says when the bundled geo databases cannot
+// be copied (a full storage).
+@override@JsonKey() final  String geoSeedFailedTip;
 
 /// Create a copy of SharedState
 /// with the given fields replaced by the non-null parameter values.
@@ -3577,16 +3583,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SharedState&&(identical(other.setupParams, setupParams) || other.setupParams == setupParams)&&(identical(other.vpnOptions, vpnOptions) || other.vpnOptions == vpnOptions)&&(identical(other.stopTip, stopTip) || other.stopTip == stopTip)&&(identical(other.startTip, startTip) || other.startTip == startTip)&&(identical(other.currentProfileName, currentProfileName) || other.currentProfileName == currentProfileName)&&(identical(other.stopText, stopText) || other.stopText == stopText)&&(identical(other.quickTileCollapsePanel, quickTileCollapsePanel) || other.quickTileCollapsePanel == quickTileCollapsePanel)&&(identical(other.locale, locale) || other.locale == locale)&&(identical(other.allowLan, allowLan) || other.allowLan == allowLan)&&(identical(other.portTakenTip, portTakenTip) || other.portTakenTip == portTakenTip));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SharedState&&(identical(other.setupParams, setupParams) || other.setupParams == setupParams)&&(identical(other.vpnOptions, vpnOptions) || other.vpnOptions == vpnOptions)&&(identical(other.stopTip, stopTip) || other.stopTip == stopTip)&&(identical(other.startTip, startTip) || other.startTip == startTip)&&(identical(other.currentProfileName, currentProfileName) || other.currentProfileName == currentProfileName)&&(identical(other.stopText, stopText) || other.stopText == stopText)&&(identical(other.quickTileCollapsePanel, quickTileCollapsePanel) || other.quickTileCollapsePanel == quickTileCollapsePanel)&&(identical(other.locale, locale) || other.locale == locale)&&(identical(other.allowLan, allowLan) || other.allowLan == allowLan)&&(identical(other.portTakenTip, portTakenTip) || other.portTakenTip == portTakenTip)&&(identical(other.geoSeedFailedTip, geoSeedFailedTip) || other.geoSeedFailedTip == geoSeedFailedTip));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,setupParams,vpnOptions,stopTip,startTip,currentProfileName,stopText,quickTileCollapsePanel,locale,allowLan,portTakenTip);
+int get hashCode => Object.hash(runtimeType,setupParams,vpnOptions,stopTip,startTip,currentProfileName,stopText,quickTileCollapsePanel,locale,allowLan,portTakenTip,geoSeedFailedTip);
 
 @override
 String toString() {
-  return 'SharedState(setupParams: $setupParams, vpnOptions: $vpnOptions, stopTip: $stopTip, startTip: $startTip, currentProfileName: $currentProfileName, stopText: $stopText, quickTileCollapsePanel: $quickTileCollapsePanel, locale: $locale, allowLan: $allowLan, portTakenTip: $portTakenTip)';
+  return 'SharedState(setupParams: $setupParams, vpnOptions: $vpnOptions, stopTip: $stopTip, startTip: $startTip, currentProfileName: $currentProfileName, stopText: $stopText, quickTileCollapsePanel: $quickTileCollapsePanel, locale: $locale, allowLan: $allowLan, portTakenTip: $portTakenTip, geoSeedFailedTip: $geoSeedFailedTip)';
 }
 
 
@@ -3597,7 +3603,7 @@ abstract mixin class _$SharedStateCopyWith<$Res> implements $SharedStateCopyWith
   factory _$SharedStateCopyWith(_SharedState value, $Res Function(_SharedState) _then) = __$SharedStateCopyWithImpl;
 @override @useResult
 $Res call({
- SetupParams? setupParams, VpnOptions? vpnOptions, String stopTip, String startTip, String currentProfileName, String stopText, bool quickTileCollapsePanel, String? locale, bool allowLan, String portTakenTip
+ SetupParams? setupParams, VpnOptions? vpnOptions, String stopTip, String startTip, String currentProfileName, String stopText, bool quickTileCollapsePanel, String? locale, bool allowLan, String portTakenTip, String geoSeedFailedTip
 });
 
 
@@ -3614,7 +3620,7 @@ class __$SharedStateCopyWithImpl<$Res>
 
 /// Create a copy of SharedState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? setupParams = freezed,Object? vpnOptions = freezed,Object? stopTip = null,Object? startTip = null,Object? currentProfileName = null,Object? stopText = null,Object? quickTileCollapsePanel = null,Object? locale = freezed,Object? allowLan = null,Object? portTakenTip = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? setupParams = freezed,Object? vpnOptions = freezed,Object? stopTip = null,Object? startTip = null,Object? currentProfileName = null,Object? stopText = null,Object? quickTileCollapsePanel = null,Object? locale = freezed,Object? allowLan = null,Object? portTakenTip = null,Object? geoSeedFailedTip = null,}) {
   return _then(_SharedState(
 setupParams: freezed == setupParams ? _self.setupParams : setupParams // ignore: cast_nullable_to_non_nullable
 as SetupParams?,vpnOptions: freezed == vpnOptions ? _self.vpnOptions : vpnOptions // ignore: cast_nullable_to_non_nullable
@@ -3626,6 +3632,7 @@ as String,quickTileCollapsePanel: null == quickTileCollapsePanel ? _self.quickTi
 as bool,locale: freezed == locale ? _self.locale : locale // ignore: cast_nullable_to_non_nullable
 as String?,allowLan: null == allowLan ? _self.allowLan : allowLan // ignore: cast_nullable_to_non_nullable
 as bool,portTakenTip: null == portTakenTip ? _self.portTakenTip : portTakenTip // ignore: cast_nullable_to_non_nullable
+as String,geoSeedFailedTip: null == geoSeedFailedTip ? _self.geoSeedFailedTip : geoSeedFailedTip // ignore: cast_nullable_to_non_nullable
 as String,
   ));
 }

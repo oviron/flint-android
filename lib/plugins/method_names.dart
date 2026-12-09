@@ -83,4 +83,7 @@ abstract final class AppMethod {
   static const isPirateIconEnabled = 'isPirateIconEnabled';
   static const setPirateIconEnabled = 'setPirateIconEnabled';
   static const seedGeoDatabases = 'seedGeoDatabases';
+  static const beginConfigApply = 'beginConfigApply';
+  static const endConfigApply = 'endConfigApply';
+  static const writeStartConfig = 'writeStartConfig';
 }

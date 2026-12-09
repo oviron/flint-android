@@ -1807,6 +1807,7 @@
       "message": {}
     }
   },
+  "geoSeedFailed": "The geo databases could not be copied to the device. Free some storage and start again",
   "setGlobalRulesEmpty": "No rules of your own",
   "setGlobalRulesEmptyText": "These rules apply over any profile and survive subscription updates. For example: the bank's site goes around the VPN.",
   "setGlobalRulesAdd": "Add a rule",

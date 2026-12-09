@@ -352,6 +352,7 @@ SharedState sharedState(Ref ref) {
     locale: locale,
     allowLan: allowLan,
     portTakenTip: appLocalizations.homePortTaken(port),
+    geoSeedFailedTip: appLocalizations.geoSeedFailed,
     setupParams: SetupParams(selectedMap: selectedMap, testUrl: testUrl),
     vpnOptions: VpnOptions(
       enable: vpnSetting.enable,

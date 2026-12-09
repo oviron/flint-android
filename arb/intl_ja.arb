@@ -1782,6 +1782,7 @@
   "setGeoImported": "{name} をインポートしました",
   "geoRefusedMissing": "{names} データベースが端末になく、ダウンロードできませんでした。インターネットに接続するか、設定 → ジオデータでファイルからインポートしてください",
   "geoRefusedUnreadable": "ジオデータベースを読み込めませんでした（{message}）。設定 → ジオデータで更新してください",
+  "geoSeedFailed": "ジオデータベースを端末にコピーできませんでした。空き容量を確保してから再度開始してください",
   "setGlobalRulesEmpty": "独自のルールはありません",
   "setGlobalRulesEmptyText": "これらのルールはどのプロファイルにも優先して適用され、サブスクリプションを更新しても消えません。例: 銀行のサイトは VPN を通さない。",
   "setGlobalRulesAdd": "ルールを追加",

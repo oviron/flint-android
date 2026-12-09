@@ -26,6 +26,7 @@ import io.github.oviron.flint.common.shouldShowStartToast
 import io.github.oviron.flint.common.tileRefreshes
 import io.github.oviron.flint.common.tileRefreshesOnRefusedStart
 import io.github.oviron.flint.common.shouldShowTileActionToast
+import io.github.oviron.flint.models.SetupParams
 import io.github.oviron.flint.models.SharedState
 import io.github.oviron.flint.plugins.AppPlugin
 import io.github.oviron.flint.plugins.TilePlugin
@@ -39,6 +40,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.CompletableDeferred
+import io.github.oviron.flint.common.ConfigApplyLock
+import io.github.oviron.flint.common.PendingConfig
+import io.github.oviron.flint.common.trying
 import java.io.File
 
 private const val NATIVE_PREFS = "native_state"
@@ -65,6 +71,9 @@ fun requestBatteryExemptionOnce(activity: Activity) {
 
 // A restore that has not settled by then stops being shown as one.
 private const val RESTORE_PHASE_MS = 30_000L
+
+// The core may download a geo database while it parses the config (90 s each).
+private const val QUICK_SETUP_TIMEOUT_MS = 5 * 60_000L
 
 enum class RunState {
     START, PENDING, STOP
@@ -97,6 +106,11 @@ object State {
 
     @Volatile
     var pendingProfileName: String? = null
+
+    // The profile whose baked config a staged headless start applies; it becomes
+    // config.yaml and the applied profile only once the core takes it.
+    @Volatile
+    var pendingProfileId: Long? = null
 
     val runStateFlow: MutableStateFlow<RunState> = MutableStateFlow(RunState.STOP)
 
@@ -228,6 +242,7 @@ object State {
             // Dart sets up the start itself; a staged headless start must not linger for a later one.
             pendingSelectedMap = null
             pendingProfileName = null
+            pendingProfileId = null
             tilePlugin?.handleStart(restoring)
             return
         }
@@ -286,7 +301,10 @@ object State {
                 val saved = GlobalState.application.sharedState
                 sharedState = pendingProfileName?.let { saved.copy(currentProfileName = it) } ?: saved
                 pendingProfileName = null
-                setupAndStart(fromTile, ticket, restoring)
+                val staged = pendingProfileId
+                pendingProfileId = null
+                // Waits for the core outside runLock: a stop must not wait for a start.
+                lifecycle.launch { setupAndStart(fromTile, ticket, restoring, staged) }
             }
         }
     }
@@ -302,42 +320,50 @@ object State {
         )
     }
 
-    private suspend fun setupAndStart(fromTile: Boolean, ticket: Long, restoring: Boolean) {
-        val claim = claimPort() ?: return
-        Service.bind()
-        syncState()
-        if (shouldShowStartToast(fromTile, sharedState.quickTileCollapsePanel, restoring)) {
-            GlobalState.application.showToast(sharedState.startTip)
-        }
-        withContext(Dispatchers.IO) { GlobalState.application.seedGeoDatabases() }
-        val initParams = mutableMapOf<String, Any>()
-        initParams["home-dir"] = GlobalState.application.filesDir.path
-        initParams["version"] = android.os.Build.VERSION.SDK_INT
-        val initParamsString = gson.toJson(initParams)
-        val params = sharedState.setupParams
-        val pending = pendingSelectedMap
-        pendingSelectedMap = null
-        val effectiveParams = if (pending != null && params != null) {
-            params.copy(selectedMap = pending)
-        } else {
-            params
-        }
-        val setupParamsString = gson.toJson(effectiveParams)
-        Service.quickSetup(
-            initParamsString,
-            setupParamsString,
-            onStarted = null,
-            onResult = {
-                if (it.isEmpty()) {
-                    lifecycle.launch { startOnPort(claim, ticket) }
-                } else {
+    private suspend fun setupAndStart(fromTile: Boolean, ticket: Long, restoring: Boolean, staged: Long?) {
+        val app = GlobalState.application
+        // The candidate, the core's answer and keep-or-put-back are one step with
+        // the app's apply and the headless switch.
+        ConfigApplyLock.mutex.withLock {
+            if (lifecycle.isCancelled(ticket)) return@withLock
+            val config = PendingConfig(app.filesDir)
+            val seed = withContext(Dispatchers.IO) {
+                config.recover()
+                app.seedGeoDatabases()
+            }
+            if (seed.failed.isNotEmpty()) {
+                app.showToast(sharedState.geoSeedFailedTip.ifEmpty { seed.failed.values.first() })
+                return@withLock
+            }
+            val candidate = staged?.let { File(app.filesDir, "network-rules-cache/$it.yaml") }?.takeIf { it.isFile }
+            val answer = config.trying(candidate, {
+                claimPort()?.let { claim ->
+                    Service.bind()
+                    syncState()
+                    if (shouldShowStartToast(fromTile, sharedState.quickTileCollapsePanel, restoring)) {
+                        app.showToast(sharedState.startTip)
+                    }
+                    val selected = pendingSelectedMap
+                    pendingSelectedMap = null
+                    awaitQuickSetup(app.filesDir, sharedState.setupParams, selected)?.let { Triple(it.isEmpty(), claim, it) }
+                }
+            }) { it?.first == true }
+            if (answer?.first == true && candidate != null) app.saveAppliedProfileId(staged)
+            when {
+                // No port to start on (said already), or no answer in time.
+                answer == null -> GlobalState.log("quick setup: no start")
+                answer.first -> lifecycle.launch { startOnPort(answer.second, ticket) }
+                else -> {
                     // Refused, the core opens no port and the tunnel does not start.
                     CorePort.record(emptySet())
-                    GlobalState.application.showToast(it)
+                    app.showToast(answer.third)
                 }
-            },
-        )
+            }
+        }
     }
+
+
+
 
     // The port a start opens: [ours] when it was free or ours, [verify] for «Только
     // порт», whose start is the core answering on it.
@@ -478,5 +504,22 @@ object State {
     }
 }
 
-
-
+// Inits the core with config.yaml in [home] and waits for its answer: '' when it
+// took the config, else why not; null without an answer in time. [selected], a
+// staged headless start's picks, stands in for the saved ones.
+private suspend fun awaitQuickSetup(
+    home: File,
+    params: SetupParams?,
+    selected: Map<String, String>?,
+): String? {
+    val initParams = mapOf("home-dir" to home.path, "version" to android.os.Build.VERSION.SDK_INT)
+    val effective = if (selected != null && params != null) params.copy(selectedMap = selected) else params
+    val reply = CompletableDeferred<String>()
+    Service.quickSetup(
+        gson.toJson(initParams),
+        gson.toJson(effective),
+        onStarted = null,
+        onResult = { reply.complete(it) },
+    )
+    return withTimeoutOrNull(QUICK_SETUP_TIMEOUT_MS) { reply.await() }
+}

@@ -1782,6 +1782,7 @@
   "setGeoImported": "已导入 {name}",
   "geoRefusedMissing": "设备上没有 {names} 数据库，且无法下载。请连接网络，或在 设置 → 地理数据库 中从文件导入",
   "geoRefusedUnreadable": "无法读取地理数据库（{message}）。请在 设置 → 地理数据库 中更新",
+  "geoSeedFailed": "无法将地理数据库复制到设备。请释放存储空间后重新启动",
   "setGlobalRulesEmpty": "没有自定义规则",
   "setGlobalRulesEmptyText": "这些规则作用于任何配置之上，更新订阅后也不会丢失。例如：银行网站不走 VPN。",
   "setGlobalRulesAdd": "添加规则",

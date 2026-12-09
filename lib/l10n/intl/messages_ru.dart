@@ -1660,6 +1660,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "fruitSaladScheme": MessageLookupByLibrary.simpleMessage("Фруктовый микс"),
     "geoRefusedMissing": m125,
     "geoRefusedUnreadable": m126,
+    "geoSeedFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось скопировать гео-базы на устройство. Освободите место и запустите снова",
+    ),
     "geodataLoader": MessageLookupByLibrary.simpleMessage(
       "Режим низкого потребления памяти для геоданных",
     ),

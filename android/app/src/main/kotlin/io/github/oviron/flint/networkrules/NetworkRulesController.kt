@@ -6,7 +6,9 @@ import io.github.oviron.flint.RunState
 import io.github.oviron.flint.Service
 import io.github.oviron.flint.State
 import io.github.oviron.flint.CorePort
+import io.github.oviron.flint.common.ConfigApplyLock
 import io.github.oviron.flint.common.GlobalState
+import io.github.oviron.flint.common.PendingConfig
 import io.github.oviron.flint.common.LocalPort
 import io.github.oviron.flint.common.allowLanOf
 import io.github.oviron.flint.common.bindAddressOf
@@ -66,10 +68,8 @@ object NetworkRulesController {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val mutex = Mutex()
-    private val appliedMutex = Mutex()
     private val hotMutex = Mutex()
     private val hotSeq = AtomicLong()
-    private val swapSeq = AtomicLong(0)
 
     private var observer: NetworkRulesObserver? = null
     private var runStateJob: Job? = null
@@ -251,12 +251,15 @@ object NetworkRulesController {
                 resolution.selectedMap,
                 resolution.profileName,
             )
-            // Cold boot: stage config, selectedMap and profile name so quickSetup boots it.
-            swapConfig(profileTarget) -> {
+            // Cold boot: stage the profile, selectedMap and profile name so quickSetup
+            // boots it; it becomes config.yaml and the applied profile once the core
+            // takes it.
+            cacheFile(profileTarget).isFile -> {
+                State.pendingProfileId = profileTarget
                 State.pendingSelectedMap = resolution.selectedMap
                 State.pendingProfileName = resolution.profileName
-                GlobalState.application.saveAppliedProfileId(profileTarget)
             }
+            else -> GlobalState.log("network-rules: cache miss for profile $profileTarget, leaving profile")
         }
     }
 
@@ -280,88 +283,71 @@ object NetworkRulesController {
     }
 
     // Tries the profile as baked, then as built with the scripts it ran before
-    // a refresh; if the core takes neither, the config that ran before goes
-    // back in the same step: config.yaml holds what runs, and a core before
-    // libmihomo v0.3.17, which falls to its defaults on a refusal, runs it again.
+    // a refresh. Each goes in place of config.yaml only while the core decides;
+    // one it refuses leaves the config that ran, in the core and in the file.
+    // The whole step holds ConfigApplyLock, as the app's apply and a start
+    // without the app do.
     private suspend fun switchHot(
         profileId: Long,
         selectedMap: Map<String, String>,
         profileName: String?,
     ) {
         val app = GlobalState.application
-        val filesDir = app.filesDir
-        val previous = app.appliedProfileId()
-        val backup = File(filesDir, "$CONFIG_FILE.previous")
-        val backedUp = previous != null && runCatching {
-            File(filesDir, CONFIG_FILE).copyTo(backup, overwrite = true)
-        }.isSuccess
-        val candidates = listOf(
-            File(filesDir, "$CACHE_DIR/$profileId.yaml"),
-            File(filesDir, "$CACHE_DIR/$profileId.previous.yaml"),
-        ).filter { it.exists() }
+        val candidates = listOf(cacheFile(profileId), File(app.filesDir, "$CACHE_DIR/$profileId.previous.yaml"))
+            .filter { it.exists() }
         if (candidates.isEmpty()) {
             GlobalState.log("network-rules: cache miss for profile $profileId, leaving profile")
             return
         }
-        val result = try {
-            switchWithFallback(
+        val switched = ConfigApplyLock.mutex.withLock {
+            val config = PendingConfig(app.filesDir)
+            val previous = app.appliedProfileId()
+            val result = switchWithFallback(
                 candidates,
-                install = { swapConfig(it, profileId) },
-                apply = { setupConfig("nr-$profileId", selectedMap) },
-                restorePrevious = if (backedUp && previous != null) {
-                    { restorePrevious(backup, previous) }
-                } else {
-                    null
+                install = { candidate ->
+                    runCatching { config.begin { candidate.copyTo(it, overwrite = true) } }
+                        .onFailure { GlobalState.log("network-rules: config swap failed for $profileId: $it") }
+                        .isSuccess
                 },
+                apply = { setupConfig("nr-$profileId", selectedMap) },
+                settle = { keep -> if (keep) config.commit() else config.rollback() },
             )
-        } finally {
-            backup.delete()
-        }
-        if (result.unanswered) return
-        val applied = when {
-            result.switchedTo != null -> profileId
-            result.keptPrevious -> previous
-            else -> null
-        }
-        recordApplied(applied, previous, profileId)
-        if (result.switchedTo == null) {
-            GlobalState.log(
-                "network-rules: core did not take profile $profileId; " +
-                    if (applied == previous) "kept the previous config" else "no previous config to put back",
-            )
-            return
-        }
-        if (result.switchedTo != candidates.first()) {
-            GlobalState.log("network-rules: profile $profileId runs the scripts it had before their refresh")
+            // No answer: what the core runs is not known.
+            val applied = when {
+                result.switchedTo != null -> profileId
+                result.unanswered -> null
+                else -> previous
+            }
+            recordApplied(applied, previous, profileId)
+            if (result.switchedTo == null) {
+                GlobalState.log(
+                    "network-rules: core did not take profile $profileId; " +
+                        if (result.unanswered) "no answer" else "kept the previous config",
+                )
+            } else if (result.switchedTo != candidates.first()) {
+                GlobalState.log("network-rules: profile $profileId runs the scripts it had before their refresh")
+            }
+            result.switchedTo != null
         }
         // Retitle the notification only after the core accepted the config; on
         // failure it keeps showing the actually-active profile.
-        if (profileName != null) {
+        if (switched && profileName != null) {
             State.sharedState = State.sharedState.copy(currentProfileName = profileName)
             State.syncState()
         }
     }
 
-    // Puts the config of [previous] back from [backup] and has the core run it.
-    private suspend fun restorePrevious(backup: File, previous: Long): Boolean? =
-        if (swapConfig(backup, previous)) {
-            setupConfig("nr-back-$previous", selectedMapOf(previous))
-        } else {
-            false
-        }
-
     // Records which profile the core runs after a switch to [profileId].
+    // Under ConfigApplyLock, which the app's apply holds to write it too.
     private suspend fun recordApplied(applied: Long?, previous: Long?, profileId: Long) {
-        appliedMutex.withLock {
-            // As SetupController does: the core keeps the last profile's
-            // connections open across configs.
-            if (applied != previous) GlobalState.application.saveAppliedProfileId(applied)
-            if (previous != null && previous != applied) {
-                val close = gson.toJson(
-                    mapOf("id" to "nr-close-$profileId", "method" to "closeAllConnections", "data" to ""),
-                )
-                Service.invokeAction(close, null)
-            }
+        // As SetupController does: the core keeps the last profile's
+        // connections open across configs.
+        if (applied != previous) GlobalState.application.saveAppliedProfileId(applied)
+        if (previous != null && previous != applied) {
+            val close = gson.toJson(
+                mapOf("id" to "nr-close-$profileId", "method" to "closeAllConnections", "data" to ""),
+            )
+            Service.invokeAction(close, null)
         }
     }
 
@@ -371,7 +357,7 @@ object NetworkRulesController {
     // false when it refused, null when it gave no answer in time.
     private suspend fun setupConfig(id: String, selectedMap: Map<String, String>): Boolean? {
         val yaml = runCatching {
-            File(GlobalState.application.filesDir, CONFIG_FILE).readText()
+            File(GlobalState.application.filesDir, PendingConfig.NAME).readText()
         }.getOrDefault("")
         val port = mixedPortOf(yaml)
         val taken = port > 0 && !withContext(Dispatchers.IO) {
@@ -410,41 +396,8 @@ object NetworkRulesController {
         return message == ""
     }
 
-    // The choices a rule keeps for [profileId], or none.
-    private fun selectedMapOf(profileId: Long): Map<String, String> =
-        readMirror().rules.firstOrNull { it.actionProfileId == profileId }
-            ?.actionSelectedMap ?: emptyMap()
-
-    // Atomically replace config.yaml with the cached profile config. Returns
-    // false on a cache miss (deleted/never-baked profile) so the caller leaves
-    // the profile dimension untouched and never boots into a missing config.
-    // The resident is the only writer while headless (Dart's foreground path
-    // takes over once attached); a unique tmp per swap keeps two overlapping
-    // resident swaps from clobbering each other's rename.
-    private fun swapConfig(profileId: Long): Boolean =
-        swapConfig(File(GlobalState.application.filesDir, "$CACHE_DIR/$profileId.yaml"), profileId)
-
-    private fun swapConfig(source: File, profileId: Long): Boolean {
-        val filesDir = GlobalState.application.filesDir
-        if (!source.exists()) {
-            GlobalState.log("network-rules: cache miss for profile $profileId, leaving profile")
-            return false
-        }
-        val tmp = File(filesDir, "$CONFIG_FILE.${swapSeq.getAndIncrement()}.tmp")
-        return try {
-            val target = File(filesDir, CONFIG_FILE)
-            source.copyTo(tmp, overwrite = true)
-            if (!tmp.renameTo(target)) {
-                tmp.copyTo(target, overwrite = true)
-            }
-            true
-        } catch (e: Throwable) {
-            GlobalState.log("network-rules: config swap failed for $profileId: $e")
-            false
-        } finally {
-            if (tmp.exists()) tmp.delete()
-        }
-    }
+    private fun cacheFile(profileId: Long) =
+        File(GlobalState.application.filesDir, "$CACHE_DIR/$profileId.yaml")
 
     // A run-state flip outside the engine's own guard window is manual: against
     // what the engine wants it overrides the rules on this network, back to it
@@ -498,7 +451,6 @@ object NetworkRulesController {
 
     private const val MIRROR_FILE = "network-rules.json"
     private const val CACHE_DIR = "network-rules-cache"
-    private const val CONFIG_FILE = "config.yaml"
     private const val REPLY_TIMEOUT_MS = 5 * 60_000L
     private const val GUARD_MS = 6000L
     private const val NO_NETWORK = Long.MIN_VALUE

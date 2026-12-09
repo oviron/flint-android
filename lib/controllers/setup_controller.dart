@@ -53,6 +53,18 @@ extension SetupControllerExt on AppController {
         if (!_ref.read(initProvider)) {
           return;
         }
+        // No config the core took this session: none goes up before one
+        // is applied, as at the first start.
+        if (globalState.startConfig == null) {
+          await applyProfile(
+            force: true,
+            onConfigApplied: () {
+              _markTunnelState();
+              return _startListening();
+            },
+          );
+          return;
+        }
         _markTunnelState();
         if (!await _startListening()) return;
         applyProfileDebounce(force: true, silence: true);
@@ -249,9 +261,7 @@ extension SetupControllerExt on AppController {
     if (start != null) {
       final next = withHotChanges(start, sent);
       globalState.startConfig = next;
-      await File(
-        await appPath.configFilePath,
-      ).safeWriteAsStringAtomic(await encodeYamlTask(next));
+      await _writeStartConfig(await encodeYamlTask(next));
     }
   }
 
@@ -261,6 +271,35 @@ extension SetupControllerExt on AppController {
     final file = File(await appPath.getProfilePath('$profileId'));
     return await file.exists() &&
         profileSetsKey(await file.readAsString(), 'find-process-mode');
+  }
+
+  // lib's PendingConfig on Android; elsewhere the file is written as is.
+  Future<void> _beginConfigApply(String yaml) async {
+    final plugin = app;
+    if (plugin != null) return plugin.beginConfigApply(yaml);
+    await File(await appPath.configFilePath).safeWriteAsStringAtomic(yaml);
+  }
+
+  Future<void> _endConfigApply({
+    required bool keep,
+    bool setApplied = false,
+    int? applied,
+  }) async {
+    final plugin = app;
+    if (plugin != null) {
+      return plugin.endConfigApply(
+        keep: keep,
+        setApplied: setApplied,
+        applied: applied,
+      );
+    }
+    if (setApplied) await preferences.setAppliedProfileId(applied);
+  }
+
+  Future<void> _writeStartConfig(String yaml) async {
+    final plugin = app;
+    if (plugin != null) return plugin.writeStartConfig(yaml);
+    await File(await appPath.configFilePath).safeWriteAsStringAtomic(yaml);
   }
 
   void addCheckIp() {
@@ -481,15 +520,17 @@ extension SetupControllerExt on AppController {
     final appendSystemDns = networkVM2.a;
     final routeMode = networkVM2.b;
     final service = ProfileSetupService(
-      loadRawProfile: (id) async => rawYaml != null
-          ? dropCoreDefaults(
-              await coreController.getConfigWithData(rawYaml),
-              rawYaml,
-            )
-          : dropCoreDefaults(
-              await coreController.getConfig(id),
-              await File(await appPath.getProfilePath('$id')).readAsString(),
-            ),
+      // One read of the profile for the core's parse and for what it sets
+      // itself, so a save meanwhile cannot mix two versions.
+      loadRawProfile: (id) async {
+        final yaml =
+            rawYaml ??
+            await File(await appPath.getProfilePath('$id')).readAsString();
+        return dropCoreDefaults(
+          await coreController.getConfigWithData(yaml),
+          yaml,
+        );
+      },
       evaluateScript: globalState.handleEvaluate,
       loadScriptContent: (script) async =>
           scriptContents[script.id] ?? await script.content,
@@ -624,62 +665,65 @@ extension SetupControllerExt on AppController {
         geoItemsInUse(config),
         await appPath.homeDirPath,
       );
-      final pending = await PendingStartConfig.write(
-        await appPath.configFilePath,
-        await encodeYamlTask(config),
-      );
-      final selectedMap = _ref.read(selectedMapProvider);
-      final testUrl = _ref.read(
-        appSettingProvider.select((state) => state.testUrl),
-      );
-      // The core opens the port with the config, the service on or off.
-      // Taken, it is said in «Только порт»; the core's own try at it fails.
-      final (:message, :taken) = await coreController.setupConfig(
-        setupState: setupState,
-        params: SetupParams(selectedMap: selectedMap, testUrl: testUrl),
-        port: PortUse(
-          port,
-          lan: config['allow-lan'] == true,
-          bindAddress: bindAddressOf(config),
-        ),
-      );
-      if (port > 0 && !_ref.read(vpnSettingProvider).enable) {
-        _ref.read(portTakenProvider.notifier).set(taken ? port : null);
-      }
-      applied = message.isEmpty;
-      // No reply says nothing of the config: the core may run it.
-      final unanswered = message == coreNoReply;
-      if (applied || unanswered) {
-        await pending.keep();
-        globalState.startConfig = config;
-      } else {
-        await pending.takeBack();
+      // The candidate, the core's answer, keep-or-put-back and the applied
+      // profile are one step under the lock the network rules' switch and a
+      // start without the app take (lib's PendingConfig).
+      await _beginConfigApply(await encodeYamlTask(config));
+      var settled = false;
+      final String message;
+      try {
+        final selectedMap = _ref.read(selectedMapProvider);
+        final testUrl = _ref.read(
+          appSettingProvider.select((state) => state.testUrl),
+        );
+        // The core opens the port with the config, the service on or off.
+        // Taken, it is said in «Только порт»; the core's own try at it fails.
+        final answer = await coreController.setupConfig(
+          setupState: setupState,
+          params: SetupParams(selectedMap: selectedMap, testUrl: testUrl),
+          port: PortUse(
+            port,
+            lan: config['allow-lan'] == true,
+            bindAddress: bindAddressOf(config),
+          ),
+        );
+        message = answer.message;
+        if (port > 0 && !_ref.read(vpnSettingProvider).enable) {
+          _ref.read(portTakenProvider.notifier).set(answer.taken ? port : null);
+        }
+        applied = message.isEmpty;
+        // A refused config leaves the core on the one it ran, which
+        // config.yaml holds again. No reply says nothing of what it runs: the
+        // file goes back and no profile is recorded.
+        final previousProfileId = await preferences.getAppliedProfileId();
+        final appliedProfileId = applied
+            ? profile?.id
+            : message == coreNoReply
+            ? null
+            : previousProfileId;
+        await _endConfigApply(
+          keep: applied,
+          setApplied: appliedProfileId != previousProfileId,
+          applied: appliedProfileId,
+        );
+        settled = true;
+        // The core keeps open connections across configs, so the last
+        // profile's would go on through its servers.
+        if (previousProfileId != null &&
+            previousProfileId != appliedProfileId) {
+          coreController.closeAllConnections();
+        }
+      } finally {
+        if (!settled) await _endConfigApply(keep: false);
       }
       if (applied) {
+        globalState.startConfig = config;
         globalState.listenedPort = port;
         globalState.listenedLan = config['allow-lan'] == true;
       }
       _ref
           .read(appliedPortAuthProvider.notifier)
           .publish(config, accepted: applied);
-      // Read after the reply, as a background switch may have landed meanwhile.
-      // A refused config leaves the core on the one it ran, which config.yaml
-      // holds again. (A core before libmihomo v0.3.17 runs its defaults
-      // instead, until the rollback or the stop that follows the refusal.)
-      final previousProfileId = await preferences.getAppliedProfileId();
-      final appliedProfileId = applied
-          ? profile?.id
-          : unanswered
-          ? null
-          : previousProfileId;
-      if (appliedProfileId != previousProfileId) {
-        await preferences.setAppliedProfileId(appliedProfileId);
-      }
-      // The core keeps open connections across configs, so the last profile's
-      // would go on through its servers.
-      if (previousProfileId != null && previousProfileId != appliedProfileId) {
-        coreController.closeAllConnections();
-      }
       if (message.isNotEmpty) {
         throw refusalText(appLocalizations, message, missingGeo);
       }

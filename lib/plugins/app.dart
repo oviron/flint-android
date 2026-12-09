@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flint/common/common.dart';
+import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/method_names.dart';
 import 'package:flutter/material.dart';
@@ -183,12 +184,42 @@ class App {
   }
 
   /// Copies the geo databases the APK carries where the core reads them,
-  /// those missing only; the names copied.
-  Future<List<String>> seedGeoDatabases() async =>
-      await methodChannel.invokeListMethod<String>(
-        AppMethod.seedGeoDatabases,
-      ) ??
-      const [];
+  /// those missing only. Throws when one cannot be copied (a full storage).
+  Future<List<String>> seedGeoDatabases() async {
+    final answer = await methodChannel.invokeMapMethod<String, Object?>(
+      AppMethod.seedGeoDatabases,
+    );
+    final failed = (answer?['failed'] as Map?) ?? const {};
+    if (failed.isNotEmpty) {
+      commonPrint.log('geo seed: $failed', logLevel: LogLevel.warning);
+      throw appLocalizations.geoSeedFailed;
+    }
+    return [...?(answer?['seeded'] as List?)?.cast<String>()];
+  }
+
+  /// Puts [yaml] in place of config.yaml while the core decides on it, and
+  /// holds the lock a start without the app and the network rules' switch
+  /// take, until [endConfigApply]. A candidate left by a process that died
+  /// goes first.
+  Future<void> beginConfigApply(String yaml) =>
+      methodChannel.invokeMethod<bool>(AppMethod.beginConfigApply, yaml);
+
+  /// Keeps the candidate ([keep]) or puts back what was there, records
+  /// [applied] as the profile the core runs when [setApplied], and frees the
+  /// lock.
+  Future<void> endConfigApply({
+    required bool keep,
+    bool setApplied = false,
+    int? applied,
+  }) => methodChannel.invokeMethod<bool>(AppMethod.endConfigApply, {
+    'keep': keep,
+    'setApplied': setApplied,
+    'applied': applied,
+  });
+
+  /// Writes [yaml], a change the core already took, as config.yaml.
+  Future<void> writeStartConfig(String yaml) =>
+      methodChannel.invokeMethod<bool>(AppMethod.writeStartConfig, yaml);
 
   /// Asks once for the exemption from battery optimization; the system's
   /// dialog, if Android shows one.

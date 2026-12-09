@@ -25,7 +25,6 @@ import io.github.oviron.flint.getPackageIconPath
 import io.github.oviron.flint.healthStatsJson
 import io.github.oviron.flint.models.Package
 import io.github.oviron.flint.requestBatteryExemptionOnce
-import io.github.oviron.flint.seedGeoDatabases
 import io.github.oviron.flint.showToast
 import io.github.oviron.flint.common.gson
 import io.flutter.embedding.engine.plugins.FlutterPlugin
@@ -70,7 +69,6 @@ private object AppMethod {
     const val REQUEST_BATTERY_EXEMPTION = "requestBatteryExemption"
     const val GET_CORE_PORTS = "getCorePorts"
     const val SET_CORE_PORTS = "setCorePorts"
-    const val SEED_GEO_DATABASES = "seedGeoDatabases"
 }
 
 private const val GET_INSTALLED_APPS = "com.android.permission.GET_INSTALLED_APPS"
@@ -140,14 +138,6 @@ private fun handleQueryCall(
     }
     result.success(answer)
     return true
-}
-
-// Before the core's init: the copy of the bundled geo databases it reads.
-private fun seedGeoDatabases(context: Context, scope: CoroutineScope, result: Result) {
-    scope.launch(Dispatchers.IO) {
-        val seeded = context.seedGeoDatabases()
-        withContext(Dispatchers.Main) { result.success(seeded) }
-    }
 }
 
 class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware {
@@ -241,8 +231,6 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
                 result.success(true)
             }
 
-            AppMethod.SEED_GEO_DATABASES -> seedGeoDatabases(applicationContext, scope, result)
-
             AppMethod.GET_LOG_DIRECTORY -> {
                 // App-scoped external; no MANAGE_EXTERNAL_STORAGE needed.
                 val dir = File(applicationContext.getExternalFilesDir(null), "Flint")
@@ -259,7 +247,8 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
 
             else -> {
                 if (!handleQueryCall(call, result, applicationContext, underlyingNetworks) &&
-                    !handleLauncherIconCall(applicationContext, activityRef?.get(), call, result)
+                    !handleLauncherIconCall(applicationContext, activityRef?.get(), call, result) &&
+                    !handleConfigCall(applicationContext, scope, call, result)
                 ) {
                     result.notImplemented()
                 }
@@ -409,6 +398,7 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        releaseDartConfigHold()
         underlyingNetworks?.stop()
         underlyingNetworks = null
         channel.setMethodCallHandler(null)

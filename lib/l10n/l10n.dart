@@ -11381,6 +11381,16 @@ class AppLocalizations {
     );
   }
 
+  /// `The geo databases could not be copied to the device. Free some storage and start again`
+  String get geoSeedFailed {
+    return Intl.message(
+      'The geo databases could not be copied to the device. Free some storage and start again',
+      name: 'geoSeedFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `No rules of your own`
   String get setGlobalRulesEmpty {
     return Intl.message(

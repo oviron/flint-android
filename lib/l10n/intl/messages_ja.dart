@@ -1409,6 +1409,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "fruitSaladScheme": MessageLookupByLibrary.simpleMessage("フルーツサラダ"),
     "geoRefusedMissing": m125,
     "geoRefusedUnreadable": m126,
+    "geoSeedFailed": MessageLookupByLibrary.simpleMessage(
+      "ジオデータベースを端末にコピーできませんでした。空き容量を確保してから再度開始してください",
+    ),
     "geodataLoader": MessageLookupByLibrary.simpleMessage("Geo低メモリモード"),
     "global": MessageLookupByLibrary.simpleMessage("グローバル"),
     "go": MessageLookupByLibrary.simpleMessage("移動"),

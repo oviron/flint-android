@@ -81,8 +81,9 @@ class GlobalState {
   // Whether the LAN could use the port, as last handed to the core with it.
   bool? listenedLan;
 
-  // The config last written for the core (config.yaml), which a start
-  // without the app loads; hot changes the core took are written into it.
+  // The config the core took last in this session (config.yaml holds it for
+  // a start without the app), with the hot changes it took since; null before
+  // one was taken, when a start applies one first.
   Map<String, dynamic>? startConfig;
 
   // Delay tests in flight. The groups poll waits for them: a re-sort by delay

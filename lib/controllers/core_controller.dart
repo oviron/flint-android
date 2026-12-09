@@ -5,7 +5,13 @@ extension CoreControllerExt on AppController {
     final isInit = await coreController.isInit;
     final version = _ref.read(versionProvider);
     if (!isInit) {
-      await coreController.init(version);
+      try {
+        await coreController.init(version);
+      } catch (e) {
+        // The bundled geo databases could not be copied: no start.
+        _ref.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
+        _ref.read(coreFailureProvider.notifier).report(errorText(e));
+      }
     } else {
       await updateGroups();
     }

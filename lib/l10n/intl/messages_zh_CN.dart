@@ -1292,6 +1292,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "fruitSaladScheme": MessageLookupByLibrary.simpleMessage("果缤纷"),
     "geoRefusedMissing": m125,
     "geoRefusedUnreadable": m126,
+    "geoSeedFailed": MessageLookupByLibrary.simpleMessage(
+      "无法将地理数据库复制到设备。请释放存储空间后重新启动",
+    ),
     "geodataLoader": MessageLookupByLibrary.simpleMessage("Geo低内存模式"),
     "global": MessageLookupByLibrary.simpleMessage("全局"),
     "go": MessageLookupByLibrary.simpleMessage("前往"),

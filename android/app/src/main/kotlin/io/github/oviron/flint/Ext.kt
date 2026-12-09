@@ -58,9 +58,9 @@ fun Application.saveTunnelAccessControl(props: AccessControlProps) {
 
 // The geo databases the APK carries, copied where the core reads them when
 // missing; the core's init goes after it. Blocking: call it off the main thread.
-fun Context.seedGeoDatabases(): List<String> =
-    GeoSeed.seedMissing(filesDir, failed = { name, e -> GlobalState.log("geo seed $name: $e") }) {
-        assets.open("flutter_assets/assets/geo/$it")
+fun Context.seedGeoDatabases(): GeoSeed.Result =
+    GeoSeed.seedMissing(filesDir) { assets.open("flutter_assets/assets/geo/$it") }.also {
+        for ((name, error) in it.failed) GlobalState.log("geo seed $name: $error")
     }
 
 // The profile the core last took, shared with lib/state.dart.
