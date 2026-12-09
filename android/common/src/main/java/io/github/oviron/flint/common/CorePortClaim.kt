@@ -64,3 +64,17 @@ suspend fun mayListen(
  * its port ([answers]).
  */
 fun portStarts(verify: Boolean, answers: Boolean): Boolean = !verify || answers
+
+/** Where the core opens its port by a config: the port, whether the LAN may use it, and its bind address. */
+data class CorePortAt(val port: Int, val lan: Boolean, val bindAddress: String)
+
+/**
+ * Where the config the core loads ([yaml]) opens its port, so a start tries and checks
+ * the port it will run, not a setting the file may not have yet. A file without a port
+ * falls back to [fallbackPort].
+ */
+fun corePortAt(yaml: String, fallbackPort: Int): CorePortAt = CorePortAt(
+    port = mixedPortOf(yaml).takeIf { it > 0 } ?: fallbackPort,
+    lan = allowLanOf(yaml),
+    bindAddress = bindAddressOf(yaml),
+)

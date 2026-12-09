@@ -207,14 +207,25 @@ extension SetupControllerExt on AppController {
           : null,
     );
     if (lost) {
-      // The core took it and answers on no port: «Только порт» does not run.
-      globalState.listenedPort = port;
-      _ref.read(portTakenProvider.notifier).set(port);
+      // The core took it and answers on no port. The settings go back to the
+      // port and LAN that worked, and the update that follows from it hands
+      // them to the core and writes them for a start without the app; with
+      // nothing to go back to, «Только порт» does not run.
       commonPrint.log(
         'port $port: the core does not answer on it',
         logLevel: LogLevel.warning,
       );
-      unawaited(updateStatus(false));
+      final lan = globalState.listenedLan;
+      if (listened == null ||
+          lan == null ||
+          (listened == port && lan == sent.allowLan)) {
+        _ref.read(portTakenProvider.notifier).set(port);
+        unawaited(updateStatus(false));
+      } else {
+        _ref
+            .read(portTakenProvider.notifier)
+            .lose(port, listened: listened, lan: lan);
+      }
       return;
     }
     if (message == null) {
@@ -228,6 +239,7 @@ extension SetupControllerExt on AppController {
     }
     if (message.isNotEmpty) throw message;
     globalState.listenedPort = port;
+    globalState.listenedLan = sent.allowLan;
     // What the core took, as it was sent, is what a start without the app
     // loads next.
     final start = globalState.startConfig;
@@ -626,7 +638,10 @@ extension SetupControllerExt on AppController {
         _ref.read(portTakenProvider.notifier).set(taken ? port : null);
       }
       applied = message.isEmpty;
-      if (applied) globalState.listenedPort = port;
+      if (applied) {
+        globalState.listenedPort = port;
+        globalState.listenedLan = config['allow-lan'] == true;
+      }
       _ref
           .read(appliedPortAuthProvider.notifier)
           .publish(config, accepted: applied);

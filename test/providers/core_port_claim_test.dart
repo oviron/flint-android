@@ -1,5 +1,8 @@
 import 'dart:io';
 
+import 'package:flint/common/start_config.dart';
+import 'package:flint/enum/enum.dart';
+import 'package:flint/models/models.dart';
 import 'package:flint/providers/port_taken.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -264,6 +267,59 @@ void main() {
     core.failsBind = true;
     expect(await start(), isFalse);
     expect(claim.ports, isEmpty);
+  });
+
+  test('a hot change the core loses goes back to the port that worked, '
+      'which a start without the app then loads', () async {
+    final port = await freePort();
+    expect(await setup(port), isTrue);
+    expect(await start(), isTrue);
+    // 7891 held for UDP alone: the probe lets it through, the core's bind
+    // fails and it answers on no port.
+    final other = await freePort();
+    final udp = await RawDatagramSocket.bind(
+      InternetAddress.loopbackIPv4,
+      other,
+      reuseAddress: false,
+    );
+    core.failsBind = true;
+    final lost = await gate(
+      PortUse(other, refuse: true, verify: true),
+      () => core.update(other),
+      (m) => m.isEmpty,
+    );
+    expect(lost.result, isNull);
+    expect(lost.lost, isTrue);
+    expect(claim.ports, isEmpty);
+    // The settings go back to the port that worked, which the update that
+    // follows hands the core, and writes for a start without the app.
+    core.failsBind = false;
+    final back = await gate(
+      PortUse(port, verify: true),
+      () => core.update(port),
+      (m) => m.isEmpty,
+    );
+    expect(back.result, '');
+    expect(claim.ports, {port});
+    final written = withHotChanges(
+      {'mixed-port': other, 'allow-lan': false},
+      UpdateParams(
+        tun: const Tun(),
+        mixedPort: port,
+        allowLan: false,
+        findProcessMode: null,
+        mode: Mode.rule,
+        logLevel: LogLevel.info,
+        ipv6: false,
+        tcpConcurrent: false,
+      ),
+    );
+    expect(written['mixed-port'], port);
+    // The holder exits; a start from the tile, on the port the file has.
+    udp.close();
+    core.stop();
+    core.configPort = written['mixed-port'] as int;
+    expect(await start(), isTrue);
   });
 
   test('a start in every mode is not refused', () async {

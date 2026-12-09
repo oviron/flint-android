@@ -78,6 +78,9 @@ class GlobalState {
   // core holds it is the claim in `corePort`.
   int? listenedPort;
 
+  // Whether the LAN could use the port, as last handed to the core with it.
+  bool? listenedLan;
+
   // The config last written for the core (config.yaml), which a start
   // without the app loads; hot changes the core took are written into it.
   Map<String, dynamic>? startConfig;

@@ -22,6 +22,18 @@ class PortTaken extends Notifier<int?> {
   /// reported.
   ///
   /// A newer pick made while [port] was being tried is left to its own try.
+  /// A port or LAN change the core took while «Только порт» ran, after which
+  /// it answered on no port ([port]): the settings go back to the port and
+  /// LAN that worked ([listened], [lan]), which the update that follows
+  /// hands the core and the file a start without the app loads, and [port]
+  /// is reported.
+  void lose(int port, {required int listened, required bool lan}) {
+    ref
+        .read(patchClashConfigProvider.notifier)
+        .update((c) => c.copyWith(mixedPort: listened, allowLan: lan));
+    state = port;
+  }
+
   void refuse(int port, {required int listened}) {
     if (ref.read(patchClashConfigProvider).mixedPort != port) return;
     ref

@@ -110,6 +110,21 @@ void main() {
     expect(container.read(portTakenProvider), isNull);
   });
 
+  test('a change the core lost goes back to the port and LAN that worked', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final config = container.read(patchClashConfigProvider.notifier);
+    config.update((c) => c.copyWith(mixedPort: 7890, allowLan: false));
+    config.update((c) => c.copyWith(mixedPort: 7891, allowLan: true));
+    container
+        .read(portTakenProvider.notifier)
+        .lose(7891, listened: 7890, lan: false);
+    final now = container.read(patchClashConfigProvider);
+    expect(now.mixedPort, 7890);
+    expect(now.allowLan, isFalse);
+    expect(container.read(portTakenProvider), 7891);
+  });
+
   test('a late refusal leaves a newer pick to its own try', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);

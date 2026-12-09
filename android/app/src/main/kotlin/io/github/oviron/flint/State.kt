@@ -13,7 +13,8 @@ import io.github.oviron.flint.common.RemoteDeathStep
 import io.github.oviron.flint.common.stepAfterRemoteDeath
 import io.github.oviron.flint.common.isPirateIconEnabled
 import io.github.oviron.flint.common.LifecycleSequencer
-import io.github.oviron.flint.common.bindAddressOf
+import io.github.oviron.flint.common.CorePortAt
+import io.github.oviron.flint.common.corePortAt
 import io.github.oviron.flint.common.LocalPort
 import io.github.oviron.flint.common.mayListen
 import io.github.oviron.flint.common.portStarts
@@ -339,7 +340,7 @@ object State {
 
     // The port a start opens: [ours] when it was free or ours, [verify] for «Только
     // порт», whose start is the core answering on it.
-    private data class PortStart(val port: Int, val ours: Boolean, val bindAddress: String, val verify: Boolean)
+    private data class PortStart(val port: Int, val ours: Boolean, val at: CorePortAt, val verify: Boolean)
 
     // The core opens its port with the config, so the port is tried first unless our
     // core holds it already (CorePort). «Только порт» is its port: one another program
@@ -347,17 +348,17 @@ object State {
     // is a side door: the start goes on, and the port is not taken as ours.
     // Null for no start.
     private suspend fun claimPort(): PortStart? {
-        val options = sharedState.vpnOptions ?: return PortStart(0, false, "*", verify = false)
-        val (free, bind) = withContext(Dispatchers.IO) {
-            // Where the config quickSetup loads binds the port.
+        val options = sharedState.vpnOptions ?: return PortStart(0, false, CorePortAt(0, false, "*"), verify = false)
+        val (free, at) = withContext(Dispatchers.IO) {
+            // The port, LAN and bind address of the very config quickSetup loads.
             val yaml = runCatching {
                 File(GlobalState.application.filesDir, "config.yaml").readText()
             }.getOrDefault("")
-            val bind = bindAddressOf(yaml)
-            mayListen(options.port, sharedState.allowLan, CorePort.owned(), bind) to bind
+            val at = corePortAt(yaml, fallbackPort = options.port)
+            mayListen(at.port, at.lan, CorePort.owned(), at.bindAddress) to at
         }
-        if (free || options.enable) return PortStart(options.port, free, bind, verify = !options.enable)
-        refusePort(options.port)
+        if (free || options.enable) return PortStart(at.port, free, at, verify = !options.enable)
+        refusePort(at.port)
         return null
     }
 
@@ -366,7 +367,7 @@ object State {
     // ours if it was free, and the service starts.
     private suspend fun startOnPort(claim: PortStart, ticket: Long) {
         val answers = !claim.verify || claim.port <= 0 || withContext(Dispatchers.IO) {
-            LocalPort.answers(claim.port, sharedState.allowLan, claim.bindAddress)
+            LocalPort.answers(claim.port, claim.at.lan, claim.at.bindAddress)
         }
         if (!portStarts(claim.verify, answers)) {
             CorePort.record(emptySet())
