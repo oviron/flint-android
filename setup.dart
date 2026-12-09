@@ -106,12 +106,14 @@ class Build {
   }
 
   static Future<void> fetchAars() async {
+    // Read before any download, so a broken pin never costs a good file.
+    final signer = _signerFpr();
     for (final aar in _aars) {
-      await _fetchAar(aar);
+      await _fetchAar(aar, signer);
     }
   }
 
-  static Future<void> _fetchAar(_PinnedAar pinned) async {
+  static Future<void> _fetchAar(_PinnedAar pinned, String signer) async {
     final libsDir = Directory(join(current, pinned.moduleBuildLibsDir));
     libsDir.createSync(recursive: true);
 
@@ -156,7 +158,7 @@ class Build {
       await _download('${pinned.url}.asc', asc);
     }
     try {
-      await _verifyGpg(target, asc);
+      await _verifyGpg(target, asc, signer);
     } catch (_) {
       // Stale or corrupt .asc would otherwise loop forever — drop it so the
       // next run re-downloads. Re-throw to surface the failure to the caller.
@@ -186,18 +188,25 @@ class Build {
     return sha256.convert(await f.readAsBytes()).toString();
   }
 
-  // The fingerprint AarInstaller.SIGNER_FPR pins.
+  // The fingerprint AarInstaller.SIGNER_FPR pins: its one declaration,
+  // comments aside.
   static String _signerFpr() {
     final installer = File(join(current, _aarInstallerPath));
-    final fpr = RegExp(
-      r'SIGNER_FPR = "([0-9A-F]{40})"',
-    ).firstMatch(installer.readAsStringSync())?.group(1);
-    if (fpr == null) throw 'no SIGNER_FPR in ${installer.path}';
-    return fpr;
+    final code = installer.readAsStringSync().replaceAll(
+      RegExp(r'/\*.*?\*/|//[^\n]*', dotAll: true),
+      '',
+    );
+    final pins = RegExp(
+      r'\bconst\s+val\s+SIGNER_FPR\s*=\s*"([0-9A-F]{40})"',
+    ).allMatches(code).toList();
+    if (pins.length != 1) {
+      throw 'expected one `const val SIGNER_FPR = "<40 hex digits>"` in '
+          '${installer.path}, found ${pins.length}';
+    }
+    return pins.single.group(1)!;
   }
 
-  static Future<void> _verifyGpg(File aar, File asc) async {
-    final signer = _signerFpr();
+  static Future<void> _verifyGpg(File aar, File asc, String signer) async {
     final pubKey = File(join(current, _signerPubKeyPath));
     if (!pubKey.existsSync()) {
       throw 'pinned signer pubkey missing: ${pubKey.path}';
