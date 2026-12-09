@@ -17,16 +17,25 @@ object LocalPort {
     private val anyV4 = InetAddress.getByName("0.0.0.0")
     private val anyV6 = InetAddress.getByName("::")
 
+    private val ipLiteral = Regex("^[0-9.]+$|:")
+
     /**
-     * Where the core binds its mixed port: 127.0.0.1 alone, or with the LAN ([lan]) the
-     * wildcard of both stacks (mihomo's ":port", dual-stack where the system has IPv6).
+     * Where the core binds its mixed port, as mihomo's genAddr has it: without the LAN
+     * ([lan]) 127.0.0.1 alone; with it, a [bindAddress] of `*` is the wildcard of both
+     * stacks (":port", dual-stack where the system has IPv6), and any other address is
+     * that address alone. A name, not an address, is tried as the wildcard (no lookup).
      * TCP and UDP (SOCKS UDP) on each.
      */
-    fun coreBindAddresses(lan: Boolean): List<InetAddress> =
-        if (lan) listOf(anyV4, anyV6) else listOf(loopback)
+    fun coreBindAddresses(lan: Boolean, bindAddress: String = "*"): List<InetAddress> {
+        if (!lan) return listOf(loopback)
+        val explicit = bindAddress.takeIf { it != "*" && ipLiteral.containsMatchIn(it) }
+            ?.let { runCatching { InetAddress.getByName(it) }.getOrNull() }
+        return explicit?.let(::listOf) ?: listOf(anyV4, anyV6)
+    }
 
     /** Free where the core binds it ([coreBindAddresses]), for TCP and UDP both. */
-    fun free(port: Int, lan: Boolean): Boolean = coreBindAddresses(lan).all { address ->
+    fun free(port: Int, lan: Boolean, bindAddress: String = "*"): Boolean =
+        coreBindAddresses(lan, bindAddress).all { address ->
         val bound = runCatching {
             ServerSocket().use {
                 // As the core binds: a port left in TIME_WAIT is free, one listened on is not.
@@ -60,7 +69,8 @@ object LocalPort {
         lan: Boolean,
         tries: Int = 4,
         waitMillis: Long = 400,
-        free: (Int, Boolean) -> Boolean = ::free,
+        bindAddress: String = "*",
+        free: (Int, Boolean) -> Boolean = { p, l -> free(p, l, bindAddress) },
     ): Boolean {
         repeat(tries) { i ->
             if (i > 0) delay(waitMillis)

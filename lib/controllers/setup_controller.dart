@@ -101,6 +101,7 @@ extension SetupControllerExt on AppController {
     final use = PortUse(
       globalState.listenedPort ?? config.mixedPort,
       lan: config.allowLan,
+      bindAddress: bindAddressOf(globalState.startConfig),
       refuse: !vpn,
     );
     final started = await globalState.handleStart(use, [
@@ -127,7 +128,11 @@ extension SetupControllerExt on AppController {
     final config = _ref.read(patchClashConfigProvider);
     // A port our core holds is ours, not taken: as on a switch from the VPN,
     // a start after the launch opened it, or one after the tile's.
-    final free = await claimPort(config.mixedPort, lan: config.allowLan);
+    final free = await claimPort(
+      config.mixedPort,
+      lan: config.allowLan,
+      bindAddress: bindAddressOf(globalState.startConfig),
+    );
     _ref.read(portTakenProvider.notifier).set(free ? null : config.mixedPort);
     if (!free) {
       commonPrint.log(
@@ -171,6 +176,7 @@ extension SetupControllerExt on AppController {
           ? PortUse(
               port,
               lan: sent.allowLan,
+              bindAddress: bindAddressOf(globalState.startConfig),
               refuse: changed && !_ref.read(vpnSettingProvider).enable,
               moves: running,
             )
@@ -575,7 +581,11 @@ extension SetupControllerExt on AppController {
       final (:message, :taken) = await coreController.setupConfig(
         setupState: setupState,
         params: SetupParams(selectedMap: selectedMap, testUrl: testUrl),
-        port: PortUse(port, lan: config['allow-lan'] == true),
+        port: PortUse(
+          port,
+          lan: config['allow-lan'] == true,
+          bindAddress: bindAddressOf(config),
+        ),
       );
       if (port > 0 && !_ref.read(vpnSettingProvider).enable) {
         _ref.read(portTakenProvider.notifier).set(taken ? port : null);

@@ -9,6 +9,7 @@ import io.github.oviron.flint.CorePort
 import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.LocalPort
 import io.github.oviron.flint.common.allowLanOf
+import io.github.oviron.flint.common.bindAddressOf
 import io.github.oviron.flint.common.mayListen
 import io.github.oviron.flint.common.mixedPortOf
 import io.github.oviron.flint.common.portsAfterConfig
@@ -374,8 +375,9 @@ object NetworkRulesController {
         }.getOrDefault("")
         val port = mixedPortOf(yaml)
         val taken = port > 0 && !withContext(Dispatchers.IO) {
-            mayListen(port, allowLanOf(yaml), CorePort.owned()) { p, lan ->
-                LocalPort.usable(p, lan, tries = 1)
+            val bind = bindAddressOf(yaml)
+            mayListen(port, allowLanOf(yaml), CorePort.owned(), bind) { p, lan ->
+                LocalPort.usable(p, lan, tries = 1, bindAddress = bind)
             }
         }
         val took = applyConfig(id, selectedMap)

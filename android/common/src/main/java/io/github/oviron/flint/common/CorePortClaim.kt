@@ -33,6 +33,7 @@ fun portsAfterConfig(port: Int, taken: Boolean, took: Boolean?): Set<Int>? = whe
 
 private val topLevelPort = Regex("^mixed-port:\\s*(\\d+)\\s*$", RegexOption.MULTILINE)
 private val topLevelLan = Regex("^allow-lan:\\s*true\\s*$", RegexOption.MULTILINE)
+private val topLevelBind = Regex("^bind-address:\\s*['\"]?([^'\"\\s#]+)['\"]?\\s*(#.*)?$", RegexOption.MULTILINE)
 
 /** The port a config the core loads opens ([yaml] as the app writes it); 0 for none. */
 fun mixedPortOf(yaml: String): Int =
@@ -40,6 +41,10 @@ fun mixedPortOf(yaml: String): Int =
 
 /** Whether a config the core loads lets the LAN use its port. */
 fun allowLanOf(yaml: String): Boolean = topLevelLan.containsMatchIn(yaml)
+
+/** The address a config the core loads binds its port on with the LAN; `*` unless set. */
+fun bindAddressOf(yaml: String): String =
+    topLevelBind.find(yaml)?.groupValues?.get(1)?.takeIf { it.isNotBlank() } ?: "*"
 
 /**
  * Whether the core may open [port]: ours already ([owned]), or free now. Only a port
@@ -49,5 +54,6 @@ suspend fun mayListen(
     port: Int,
     lan: Boolean,
     owned: Set<Int>,
-    free: suspend (Int, Boolean) -> Boolean = { p, l -> LocalPort.usable(p, l) },
+    bindAddress: String = "*",
+    free: suspend (Int, Boolean) -> Boolean = { p, l -> LocalPort.usable(p, l, bindAddress = bindAddress) },
 ): Boolean = port in owned || free(port, lan)

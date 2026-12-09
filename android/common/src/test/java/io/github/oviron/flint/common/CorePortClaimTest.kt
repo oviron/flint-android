@@ -58,6 +58,10 @@ class CorePortClaimTest {
         // Only the top level counts: a server's port is not the core's.
         assertEquals(0, mixedPortOf("proxies:\n  - name: a\n    mixed-port: 1\n"))
         assertFalse(allowLanOf("allow-lan: false\n"))
+        assertEquals("*", bindAddressOf(yaml))
+        assertEquals("0.0.0.0", bindAddressOf("bind-address: 0.0.0.0\n"))
+        assertEquals("::", bindAddressOf("bind-address: '::'\n"))
+        assertEquals("*", bindAddressOf("bind-address: \"*\"\n"))
     }
 
     @Test

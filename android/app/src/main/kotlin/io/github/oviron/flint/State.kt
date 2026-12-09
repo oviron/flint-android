@@ -13,6 +13,7 @@ import io.github.oviron.flint.common.RemoteDeathStep
 import io.github.oviron.flint.common.stepAfterRemoteDeath
 import io.github.oviron.flint.common.isPirateIconEnabled
 import io.github.oviron.flint.common.LifecycleSequencer
+import io.github.oviron.flint.common.bindAddressOf
 import io.github.oviron.flint.common.mayListen
 import io.github.oviron.flint.common.portsAfter
 import io.github.oviron.flint.common.RecoveryBudget
@@ -35,6 +36,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
 
 private const val NATIVE_PREFS = "native_state"
 private const val BATTERY_EXEMPTION_ASKED = "battery_exemption_asked"
@@ -344,7 +346,11 @@ object State {
     private suspend fun claimPort(): Pair<Int, Boolean>? {
         val options = sharedState.vpnOptions ?: return 0 to false
         val free = withContext(Dispatchers.IO) {
-            mayListen(options.port, sharedState.allowLan, CorePort.owned())
+            // Where the config quickSetup loads binds the port.
+            val yaml = runCatching {
+                File(GlobalState.application.filesDir, "config.yaml").readText()
+            }.getOrDefault("")
+            mayListen(options.port, sharedState.allowLan, CorePort.owned(), bindAddressOf(yaml))
         }
         if (free || options.enable) return options.port to free
         GlobalState.log("port ${options.port} is taken by another program")

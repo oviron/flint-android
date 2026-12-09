@@ -44,6 +44,26 @@ class LocalPortTest {
     }
 
     @Test
+    fun `the probe binds where the config says`() {
+        val any = listOf(InetAddress.getByName("0.0.0.0"), InetAddress.getByName("::"))
+        assertEquals(listOf(InetAddress.getByName("127.0.0.1")), LocalPort.coreBindAddresses(false, "0.0.0.0"))
+        assertEquals(any, LocalPort.coreBindAddresses(true, "*"))
+        assertEquals(listOf(InetAddress.getByName("0.0.0.0")), LocalPort.coreBindAddresses(true, "0.0.0.0"))
+        assertEquals(listOf(InetAddress.getByName("::")), LocalPort.coreBindAddresses(true, "::"))
+        // A name is not looked up: tried as the wildcard.
+        assertEquals(any, LocalPort.coreBindAddresses(true, "lan.example"))
+    }
+
+    @Test
+    fun `an explicit IPv4 bind is free though UDP on IPv6 holds the port`() {
+        // On ::1, as Java has no IPv6-only wildcard: IPv6 alone either way.
+        DatagramSocket(InetSocketAddress(InetAddress.getByName("::1"), 0)).use { held ->
+            assertTrue(LocalPort.free(held.localPort, lan = true, bindAddress = "0.0.0.0"))
+            assertFalse(LocalPort.free(held.localPort, lan = true))
+        }
+    }
+
+    @Test
     fun `held for UDP on the LAN, it is not free for a port the LAN uses`() {
         DatagramSocket(InetSocketAddress(InetAddress.getByName("0.0.0.0"), 0)).use { held ->
             assertFalse(LocalPort.free(held.localPort, lan = true))

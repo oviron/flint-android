@@ -1,6 +1,7 @@
 // Who holds our core's local port, and the one way through for the calls
 // that make the core open or move it.
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flint/plugins/app.dart';
@@ -47,11 +48,18 @@ Future<Set<int>> ownedCorePorts() async {
 Future<bool> claimPort(
   int port, {
   bool lan = false,
+  String bindAddress = '*',
   int tries = 4,
   Duration wait = const Duration(milliseconds: 400),
 }) async =>
     (await ownedCorePorts()).contains(port) ||
-    await portUsable(port, lan: lan, tries: tries, wait: wait);
+    await portUsable(
+      port,
+      lan: lan,
+      bindAddress: bindAddress,
+      tries: tries,
+      wait: wait,
+    );
 
 /// How a call makes our core open its port: [port] (0: none), on every
 /// address when the LAN may use it ([lan]); whether a port another program
@@ -63,12 +71,14 @@ Future<bool> claimPort(
 class PortUse {
   final int port;
   final bool lan;
+  final String bindAddress;
   final bool refuse;
   final bool moves;
 
   const PortUse(
     this.port, {
     this.lan = false,
+    this.bindAddress = '*',
     this.refuse = false,
     this.moves = true,
   });
@@ -92,7 +102,13 @@ Future<({T? result, bool taken})> throughPortGate<T>(
   final taken =
       port > 0 &&
       !owned.contains(port) &&
-      !await portUsable(port, lan: use.lan, tries: tries, wait: wait);
+      !await portUsable(
+        port,
+        lan: use.lan,
+        bindAddress: use.bindAddress,
+        tries: tries,
+        wait: wait,
+      );
   if (taken && use.refuse) return (result: null, taken: true);
   final result = await call();
   if (ok(result)) {
@@ -111,18 +127,41 @@ Future<void> _record(Set<int> ports) async {
   }
 }
 
-/// Where the core binds its mixed port: 127.0.0.1 alone, or with the LAN
-/// ([lan]) the wildcard of both stacks (mihomo's ":port", dual-stack where
-/// the system has IPv6). TCP and UDP (SOCKS UDP) on each.
-List<InternetAddress> coreBindAddresses({required bool lan}) => lan
-    ? [InternetAddress.anyIPv4, InternetAddress.anyIPv6]
-    : [InternetAddress.loopbackIPv4];
+/// The `bind-address` of [config] as the core takes it: `*` unless set.
+String bindAddressOf(Map<String, dynamic>? config) =>
+    switch (config?['bind-address']) {
+      final String address when address.trim().isNotEmpty => address.trim(),
+      _ => '*',
+    };
+
+/// Where the core binds its mixed port, as mihomo's `genAddr` has it:
+/// without the LAN ([lan]) 127.0.0.1 alone; with it, a `bind-address` of
+/// `*` is the wildcard of both stacks (`:port`, dual-stack where the system
+/// has IPv6), and any other is that address alone. One the probe cannot read
+/// is tried as the wildcard. TCP and UDP (SOCKS UDP) on each.
+List<InternetAddress> coreBindAddresses({
+  required bool lan,
+  String bindAddress = '*',
+}) {
+  if (!lan) return [InternetAddress.loopbackIPv4];
+  final explicit = bindAddress == '*'
+      ? null
+      : InternetAddress.tryParse(bindAddress);
+  return explicit == null
+      ? [InternetAddress.anyIPv4, InternetAddress.anyIPv6]
+      : [explicit];
+}
 
 /// Whether [port] is free to listen on where the core binds it
-/// ([coreBindAddresses]), for TCP and UDP both. The core reports a port it
-/// could not take only in its log, and runs on all the same.
-Future<bool> portFree(int port, {bool lan = false}) async {
-  for (final address in coreBindAddresses(lan: lan)) {
+/// ([coreBindAddresses]), for TCP and UDP both. The probe lets go of each
+/// socket before it goes on, so the core does not meet it. The core reports
+/// a port it could not take only in its log, and runs on all the same.
+Future<bool> portFree(
+  int port, {
+  bool lan = false,
+  String bindAddress = '*',
+}) async {
+  for (final address in coreBindAddresses(lan: lan, bindAddress: bindAddress)) {
     try {
       // IPv6 apart from IPv4, each checked on its own address.
       final tcp = await ServerSocket.bind(address, port, v6Only: true);
@@ -133,7 +172,7 @@ Future<bool> portFree(int port, {bool lan = false}) async {
         port,
         reuseAddress: false,
       );
-      udp.close();
+      await _closed(udp);
     } on SocketException catch (e) {
       // A system without IPv6: the core binds IPv4 alone.
       if (address.type == InternetAddressType.IPv6 && _noIPv6(e)) continue;
@@ -141,6 +180,21 @@ Future<bool> portFree(int port, {bool lan = false}) async {
     }
   }
   return true;
+}
+
+// close() only queues the close; it is done when the socket says so.
+Future<void> _closed(RawDatagramSocket socket) async {
+  final done = Completer<void>();
+  socket.listen(
+    (event) {
+      if (event == RawSocketEvent.closed && !done.isCompleted) done.complete();
+    },
+    onDone: () {
+      if (!done.isCompleted) done.complete();
+    },
+  );
+  socket.close();
+  await done.future.timeout(const Duration(seconds: 1), onTimeout: () {});
 }
 
 // EAFNOSUPPORT and EADDRNOTAVAIL on Linux and Android, macOS, Windows: the
@@ -158,6 +212,7 @@ bool _noIPv6(SocketException e) => const {
 Future<bool> portUsable(
   int port, {
   bool lan = false,
+  String bindAddress = '*',
   int? owned,
   int tries = 4,
   Duration wait = const Duration(milliseconds: 400),
@@ -165,7 +220,7 @@ Future<bool> portUsable(
   if (owned == port) return true;
   for (var i = 0; i < tries; i++) {
     if (i > 0) await Future<void>.delayed(wait);
-    if (await portFree(port, lan: lan)) return true;
+    if (await portFree(port, lan: lan, bindAddress: bindAddress)) return true;
   }
   return false;
 }
