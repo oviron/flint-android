@@ -9,9 +9,12 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flint/common/app_localizations.dart';
 import 'package:flint/common/constant.dart';
+import 'package:flint/common/error_text.dart';
 import 'package:flint/common/file.dart';
 import 'package:flint/common/migration.dart';
 import 'package:flint/common/path.dart';
+import 'package:flint/common/print.dart';
+import 'package:flint/enum/enum.dart';
 import 'package:flint/database/database.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/network_rules/model.dart';
@@ -103,7 +106,10 @@ enum BackupRefusal { invalid, unsupported, fromNewerApp }
 class BackupRefusedException implements Exception {
   final BackupRefusal reason;
 
-  const BackupRefusedException(this.reason);
+  /// What went wrong, for the log; the person is told [message] only.
+  final String? detail;
+
+  const BackupRefusedException(this.reason, {this.detail});
 
   String get message => switch (reason) {
     BackupRefusal.invalid => appLocalizations.invalidBackupFile,
@@ -112,19 +118,41 @@ class BackupRefusedException implements Exception {
   };
 
   @override
-  String toString() => 'BackupRefusedException(${reason.name})';
+  String toString() =>
+      ['BackupRefusedException(${reason.name})', ?detail].join(': ');
 }
 
-Future<MigrationData> restoreTask() async {
+/// Runs [step] on the archive at [path], downloaded or picked for a restore,
+/// and deletes the archive and its decrypted copy however it ends.
+Future<T> withBackupArchive<T>(String path, Future<T> Function() step) async {
   try {
-    return await compute<RootIsolateToken, MigrationData>(
-      _restoreTask,
-      RootIsolateToken.instance!,
-    );
+    return await step();
+  } finally {
+    await File(path).safeDelete();
+    await File(decryptedBackupPath(path)).safeDelete();
+  }
+}
+
+/// Runs [task] with a refusal turned into what the person is told; its
+/// detail goes to the log.
+Future<T> tellingRefusal<T>(Future<T> Function() task) async {
+  try {
+    return await task();
   } on BackupRefusedException catch (e) {
+    if (e.detail != null) commonPrint.log('$e', logLevel: LogLevel.warning);
     throw e.message;
   }
 }
+
+/// Where the archive at [path] is decrypted to.
+String decryptedBackupPath(String path) => '$path.dec';
+
+Future<MigrationData> restoreTask() => tellingRefusal(
+  () => compute<RootIsolateToken, MigrationData>(
+    _restoreTask,
+    RootIsolateToken.instance!,
+  ),
+);
 
 Future<MigrationData> _restoreTask(RootIsolateToken token) async {
   BackgroundIsolateBinaryMessenger.ensureInitialized(token);
@@ -158,6 +186,30 @@ Future<MigrationData> restoreBackup(
   final dir = Directory(restoreDirPath);
   if (await dir.exists()) await dir.delete(recursive: true);
   await dir.create(recursive: true);
+  try {
+    return await _readBackup(
+      backupFilePath,
+      restoreDirPath: restoreDirPath,
+      homeDirPath: homeDirPath,
+      openDatabase: openDatabase,
+    );
+  } on BackupRefusedException {
+    rethrow;
+  } on FileSystemException {
+    rethrow;
+  } catch (e) {
+    // A damaged archive, config or database: the parser's words are for
+    // the log, not the person.
+    throw BackupRefusedException(BackupRefusal.invalid, detail: errorText(e));
+  }
+}
+
+Future<MigrationData> _readBackup(
+  String backupFilePath, {
+  required String restoreDirPath,
+  required String homeDirPath,
+  required Database Function(String dirPath) openDatabase,
+}) async {
   final canonicalRestoreDir = canonicalize(restoreDirPath);
   final input = InputFileStream(backupFilePath);
   try {
@@ -185,8 +237,6 @@ Future<MigrationData> restoreBackup(
         await outputStream.close();
       }
     }
-  } on ArchiveException {
-    throw const BackupRefusedException(BackupRefusal.invalid);
   } finally {
     await input.close();
   }
@@ -200,7 +250,7 @@ Future<MigrationData> restoreBackup(
   if (restoreConfigMap == null || !isSupportedBackupConfig(restoreConfigMap)) {
     throw const BackupRefusedException(BackupRefusal.unsupported);
   }
-  MigrationData migrationData = MigrationData(configMap: restoreConfigMap);
+  final migrationData = MigrationData(configMap: restoreConfigMap);
   final backupDatabaseFile = File(join(restoreDirPath, backupDatabaseName));
   if (!await backupDatabaseFile.exists()) {
     return migrationData;
@@ -214,13 +264,18 @@ Future<MigrationData> restoreBackup(
     throw const BackupRefusedException(BackupRefusal.unsupported);
   }
   final database = openDatabase(restoreDirPath);
-  final results = await Future.wait([
-    database.profilesDao.all().get(),
-    database.scriptsDao.all().get(),
-    database.rules.all().map((item) => item.toRule()).get(),
-    database.profileRuleLinks.all().map((item) => item.toLink()).get(),
-    database.networkRulesDao.watchAll().first,
-  ]);
+  final List<List<Object>> results;
+  try {
+    results = await Future.wait([
+      database.profilesDao.all().get(),
+      database.scriptsDao.all().get(),
+      database.rules.all().map((item) => item.toRule()).get(),
+      database.profileRuleLinks.all().map((item) => item.toLink()).get(),
+      database.networkRulesDao.watchAll().first,
+    ]);
+  } finally {
+    await database.close();
+  }
   final profiles = results[0].cast<Profile>();
   final scripts = results[1].cast<Script>();
   final profilesMigration = profiles.map(
@@ -239,15 +294,13 @@ Future<MigrationData> restoreBackup(
   for (final profile in profiles) {
     await _restoreKeptBeside(restoreDirPath, homeDirPath, profile.id);
   }
-  migrationData = migrationData.copyWith(
+  return migrationData.copyWith(
     profiles: profiles,
     scripts: scripts,
     rules: results[2].cast<Rule>(),
     links: results[3].cast<ProfileRuleLink>(),
     networkRules: results[4].cast<NetworkRule>(),
   );
-  await database.close();
-  return migrationData;
 }
 
 /// The schema version drift keeps in the SQLite header, read without opening it.

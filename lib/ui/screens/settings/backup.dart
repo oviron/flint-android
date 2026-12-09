@@ -120,15 +120,13 @@ class _BackupViewState extends ConsumerState<BackupView> {
     String passphrase,
   ) async {
     final path = await appPath.backupFilePath;
-    final decrypted = '$path.dec';
-    try {
+    final decrypted = decryptedBackupPath(path);
+    await tellingRefusal(() async {
       if (await decryptBackupFileTask(path, decrypted, passphrase)) {
         await File(decrypted).rename(path);
       }
-      await appController.restore(option);
-    } finally {
-      await File(decrypted).safeDelete();
-    }
+    });
+    await appController.restore(option);
   }
 
   Future<bool?> _run(Future<bool> Function() action, String title) {
@@ -164,18 +162,20 @@ class _BackupViewState extends ConsumerState<BackupView> {
     final l = _l;
     final option = await _askWhat();
     if (option == null) return;
-    final downloaded = await _run(() async {
-      await client.restore();
-      return true;
-    }, l.setWebdavRestore);
-    if (downloaded != true) return;
-    final passphrase = await _passphraseIfEncrypted();
-    if (passphrase == null) return;
-    final ok = await _run(() async {
-      await _decryptAndRestore(option, passphrase);
-      return true;
-    }, l.setWebdavRestore);
-    if (ok == true) _done(l.setRestoreDone);
+    await withBackupArchive(await appPath.backupFilePath, () async {
+      final downloaded = await _run(() async {
+        await client.restore();
+        return true;
+      }, l.setWebdavRestore);
+      if (downloaded != true) return;
+      final passphrase = await _passphraseIfEncrypted();
+      if (passphrase == null) return;
+      final ok = await _run(() async {
+        await _decryptAndRestore(option, passphrase);
+        return true;
+      }, l.setWebdavRestore);
+      if (ok == true) _done(l.setRestoreDone);
+    });
   }
 
   Future<void> _backupToFile() async {
@@ -195,15 +195,19 @@ class _BackupViewState extends ConsumerState<BackupView> {
     final option = await _askWhat();
     if (option == null) return;
     final target = await appPath.backupFilePath;
-    final picked = await appController.safeRun(() => picker.pickFileTo(target));
-    if (picked != true) return;
-    final passphrase = await _passphraseIfEncrypted();
-    if (passphrase == null) return;
-    final ok = await _run(() async {
-      await _decryptAndRestore(option, passphrase);
-      return true;
-    }, l.setBackupRestoreFile);
-    if (ok == true) _done(l.setRestoreDone);
+    await withBackupArchive(target, () async {
+      final picked = await appController.safeRun(
+        () => picker.pickFileTo(target),
+      );
+      if (picked != true) return;
+      final passphrase = await _passphraseIfEncrypted();
+      if (passphrase == null) return;
+      final ok = await _run(() async {
+        await _decryptAndRestore(option, passphrase);
+        return true;
+      }, l.setBackupRestoreFile);
+      if (ok == true) _done(l.setRestoreDone);
+    });
   }
 
   Future<void> _transfer(String sibling) async {

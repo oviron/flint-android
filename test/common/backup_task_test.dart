@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
 import 'package:drift/native.dart';
 import 'package:flint/common/app_localizations.dart';
 import 'package:flint/common/backup_task.dart';
@@ -240,12 +241,92 @@ void main() {
       );
     });
 
+    final invalid = throwsA(
+      isA<BackupRefusedException>()
+          .having((e) => e.reason, 'reason', BackupRefusal.invalid)
+          .having((e) => e.detail, 'detail', isNotNull),
+    );
+
+    test('a cut-off archive', () async {
+      await Directory(join(home, 'profiles')).create(recursive: true);
+      await writeProfile();
+      final zip = await backUp(['1.yaml']);
+      final bytes = await File(zip).readAsBytes();
+      await File(zip).writeAsBytes(bytes.sublist(0, bytes.length ~/ 2));
+
+      await expectLater(restoreApart(zip), invalid);
+    });
+
+    test('a config that is not JSON', () async {
+      final zip = join(root.path, 'backup.zip');
+      final archive = Archive()
+        ..addFile(ArchiveFile.string('config.json', 'not json {'));
+      await File(zip).writeAsBytes(ZipEncoder().encode(archive));
+
+      await expectLater(restoreApart(zip), invalid);
+    });
+
+    test('tells the person the refusal, not the parser', () async {
+      await AppLocalizations.load(const Locale('en'));
+      await expectLater(
+        tellingRefusal<void>(
+          () => throw const BackupRefusedException(
+            BackupRefusal.invalid,
+            detail: 'Unexpected character',
+          ),
+        ),
+        throwsA(appLocalizations.invalidBackupFile),
+      );
+    });
+
     test('says why in the app\'s language', () async {
       await AppLocalizations.load(const Locale('en'));
       expect(
         const BackupRefusedException(BackupRefusal.unsupported).message,
         appLocalizations.backupUnsupported,
       );
+    });
+  });
+
+  group('the archive of a restore is gone however it ends', () {
+    late String zip;
+
+    setUp(() async {
+      zip = join(root.path, 'backup.zip');
+      await File(zip).writeAsString('archive');
+      await File(decryptedBackupPath(zip)).writeAsString('decrypted');
+    });
+
+    void expectGone() {
+      expect(File(zip).existsSync(), isFalse);
+      expect(File(decryptedBackupPath(zip)).existsSync(), isFalse);
+    }
+
+    test('restored', () async {
+      expect(await withBackupArchive(zip, () async => true), isTrue);
+      expectGone();
+    });
+
+    test('refused', () async {
+      await expectLater(
+        withBackupArchive<void>(
+          zip,
+          () => throw const BackupRefusedException(BackupRefusal.invalid),
+        ),
+        throwsA(isA<BackupRefusedException>()),
+      );
+      expectGone();
+    });
+
+    test('failed', () async {
+      await expectLater(
+        withBackupArchive<void>(
+          zip,
+          () => throw const FileSystemException('disk full'),
+        ),
+        throwsA(isA<FileSystemException>()),
+      );
+      expectGone();
     });
   });
 }
