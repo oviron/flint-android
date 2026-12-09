@@ -32,6 +32,12 @@ class TileFeedbackTest {
     }
 
     @Test
+    fun `a tile is refreshed for a settled state only`() {
+        assertEquals(true, tileRefreshes(pending = false))
+        assertEquals(false, tileRefreshes(pending = true))
+    }
+
+    @Test
     fun `subtitle shows the profile name only while running`() {
         assertEquals("Work", tileSubtitle("Work", isRunning = true))
         assertNull(tileSubtitle("Work", isRunning = false))

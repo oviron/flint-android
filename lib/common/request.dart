@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:flint/common/common.dart';
+import 'package:flint/common/own_probe.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/core/core.dart';
 import 'package:flint/enum/enum.dart';
@@ -204,7 +205,7 @@ class Request {
       _logCheck(result, CheckRoute.none);
       return (result: result, route: CheckRoute.none);
     }
-    final core = coreController
+    final Future<IpInfo?> core = coreController
         .probeCurrentProxyIp(mode: appController.mode.name)
         .then<IpInfo?>((raw) {
           if (raw.isEmpty) return null;
@@ -217,34 +218,21 @@ class Request {
           commonPrint.log('probeCurrentProxyIp failed: ${errorText(e)}');
           return null;
         });
-    // Watched while the app's request runs, and once after it: an answer
-    // keeps its connection open a while, so the core still lists it.
-    var answered = false;
-    final app = _askSites(cancelToken).whenComplete(() => answered = true);
-    final seen = <String>{};
-    var listed = true;
-    final watching = () async {
-      while (true) {
-        try {
-          seen.addAll(
-            tunnelProbeConnections(
-              await coreController.getConnections(),
-              hosts: _probeHosts,
-            ),
-          );
-        } catch (_) {
-          listed = false;
-          return;
-        }
-        if (answered) return;
-        await Future<void>.delayed(const Duration(milliseconds: 40));
-      }
-    }();
-    final [coreIp, appAnswer] = await Future.wait<Object?>([core, app]);
-    await watching;
-    final answer = appAnswer! as Result<IpInfo?>;
-    if (answer.isError && answer.message == 'cancelled') {
-      return (result: answer, route: CheckRoute.none);
+    final first = _ownCheck();
+    final coreIp = await core;
+    var own = await first;
+    // Right after the tunnel comes up a probe may fail before the phone
+    // routes by it: once more, a moment later, before calling it dead.
+    if (retriesOwnProbe(core: coreIp, probe: own.probe)) {
+      await Future<void>.delayed(ownProbeRetryWait);
+      own = await _ownCheck();
+    }
+    final (:probe, :seen) = own;
+    if (cancelToken?.isCancelled ?? false) {
+      return (
+        result: Result<IpInfo?>.error('cancelled'),
+        route: CheckRoute.none,
+      );
     }
     if (globalState.bootstrappingConfig) {
       final busy = Result<IpInfo?>.error(checkIpBusy);
@@ -252,23 +240,81 @@ class Request {
       return (result: busy, route: CheckRoute.none);
     }
     final (shown, route) = routeOfCheck(
-      core: coreIp as IpInfo?,
-      app: answer.isError ? null : answer.data,
-      seen: listed ? seen.isNotEmpty : null,
+      core: coreIp,
+      app: probe?.info,
+      seen: seen,
     );
     final result = Result.success(shown);
     _logCheck(result, route);
     return (result: result, route: route);
   }
 
+  // The app's own probe, by the tunnel, and whether the core listed its
+  // very connection, which is what proves the tunnel carried it; null when
+  // the list could not be read. The list is read while the probe runs too:
+  // a site that closes the connection on its answer leaves it there only so
+  // long.
+  Future<({OwnProbe? probe, bool? seen})> _ownCheck() async {
+    var probing = true;
+    var listed = true;
+    final connections = <String, TrackerInfo>{};
+    Future<void> read() async {
+      for (final c in await coreController.getConnections()) {
+        connections[c.id] = c;
+      }
+    }
+
+    final watching = () async {
+      while (probing && listed) {
+        try {
+          await read();
+        } catch (_) {
+          listed = false;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 40));
+      }
+    }();
+    final failures = <String>[];
+    final probe = await probeOwnExit(
+      _ipInfoSources,
+      failed: failures.add,
+    ).whenComplete(() => probing = false);
+    await watching;
+    if (probe == null) {
+      // What kind of failure, not where: diagnosable, and the person's own.
+      commonPrint.log('checkIp own probe failed: ${failureCounts(failures)}');
+      return (probe: null, seen: null);
+    }
+    bool? seen;
+    try {
+      // An answer that keeps its connection open is listed a while yet.
+      if (listed) {
+        await read();
+        for (var tries = 0; ; tries++) {
+          if (coreListsProbe(connections.values.toList(), probe)) {
+            seen = true;
+            break;
+          }
+          if (tries == 2) {
+            seen = false;
+            break;
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+          await read();
+        }
+      }
+    } catch (_) {
+      seen = null;
+    } finally {
+      probe.client.close(force: true);
+    }
+    return (probe: probe, seen: seen);
+  }
+
   // One line for every check, Home's and the onboarding's: the outcome
   // only, as the address and the place are the person's.
   void _logCheck(Result<IpInfo?> result, CheckRoute route) =>
       commonPrint.log('checkIp ${checkIpOutcome(result, route: route)}');
-
-  Set<String> get _probeHosts => {
-    for (final url in _ipInfoSources.keys) Uri.parse(url).host,
-  };
 
   Future<Result<IpInfo?>> _askSites(CancelToken? cancelToken) async {
     var failureCount = 0;
@@ -554,9 +600,9 @@ RequestOptions withUserAgent(RequestOptions options, String userAgent) {
 }
 
 /// What an IP check shows, and how its answer came: whether the app's own
-/// request ([app], its answer) got through, and whether the core listed it
-/// as come in by the tunnel ([seen]; null when the core's list could not be
-/// read). The core's own probe ([core]) tells only that the core reaches out
+/// probe ([app], its answer) got through, and whether the core listed its
+/// very connection ([seen], [coreListsProbe]; null when the core's list could
+/// not be read). The core's own probe ([core]) tells only that the core reaches out
 /// at all, for a tunnel that passes nothing; which exit either took does
 /// not matter, as a profile may send sites to different ones.
 (IpInfo?, CheckRoute) routeOfCheck({IpInfo? core, IpInfo? app, bool? seen}) {
@@ -572,20 +618,6 @@ RequestOptions withUserAgent(RequestOptions options, String userAgent) {
     null => (app, CheckRoute.unconfirmed),
   };
 }
-
-/// The ids of the app's probe connections among [connections]: to one of
-/// [hosts], come in by the tunnel, not the core's own probe (which has a
-/// special proxy).
-Set<String> tunnelProbeConnections(
-  List<TrackerInfo> connections, {
-  required Set<String> hosts,
-}) => {
-  for (final c in connections)
-    if (hosts.contains(c.metadata.host.toLowerCase()) &&
-        c.metadata.type.toLowerCase() == 'tun' &&
-        c.metadata.specialProxy.isEmpty)
-      c.id,
-};
 
 /// How an IP check ended, for the log: by the route its answer took
 /// ([route]), never «ok» for a tunnel that passed nothing.
@@ -606,3 +638,21 @@ String checkIpOutcome(
 
 /// What a finished IP check leaves. No answer is a result too: the check
 /// failed, it is not still running.
+
+/// How long the check waits before its second probe.
+const ownProbeRetryWait = Duration(milliseconds: 1500);
+
+/// Whether the check probes once more before calling the tunnel dead: the
+/// app's probe got no answer while the core reaches out.
+bool retriesOwnProbe({IpInfo? core, OwnProbe? probe}) =>
+    probe == null && core != null && !core.isRejected;
+
+/// «timeout ×3, status 429 ×1»: the kinds of [failures], counted.
+String failureCounts(List<String> failures) {
+  if (failures.isEmpty) return 'none';
+  final counts = <String, int>{};
+  for (final f in failures) {
+    counts[f] = (counts[f] ?? 0) + 1;
+  }
+  return [for (final e in counts.entries) '${e.key} ×${e.value}'].join(', ');
+}

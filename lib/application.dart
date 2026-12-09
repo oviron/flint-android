@@ -30,6 +30,7 @@ class Application extends ConsumerStatefulWidget {
 class ApplicationState extends ConsumerState<Application> {
   Timer? _autoUpdateProfilesTaskTimer;
   bool _preHasVpn = false;
+  Set<ConnectivityResult>? _preUnder;
 
   final _pageTransitionsTheme = const PageTransitionsTheme(
     builders: <TargetPlatform, PageTransitionsBuilder>{
@@ -90,9 +91,14 @@ class ApplicationState extends ConsumerState<Application> {
             child: ConnectivityManager(
               onConnectivityChanged: (results) async {
                 commonPrint.log('connectivityChanged ${results.toString()}');
-                // Another network: a tunnel that passes nothing may be set up
-                // again once more.
-                ref.read(tunnelRecreateProvider.notifier).newConnection();
+                // Another network under the VPN: a tunnel that passes nothing
+                // may be set up again once more. The VPN's own coming and
+                // going, as when it is set up again, is none.
+                final under = underlyingNetworks(results);
+                if (_preUnder != null && !setEquals(_preUnder, under)) {
+                  ref.read(tunnelRecreateProvider.notifier).newConnection();
+                }
+                _preUnder = under;
                 unawaited(appController.updateLocalIp());
                 final hasVpn = results.contains(ConnectivityResult.vpn);
                 if (_preHasVpn == hasVpn) {

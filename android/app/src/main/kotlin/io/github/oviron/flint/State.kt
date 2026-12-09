@@ -17,6 +17,7 @@ import io.github.oviron.flint.common.RecoveryBudget
 import io.github.oviron.flint.common.TunnelPhase
 import io.github.oviron.flint.common.TunnelPhaseTracker
 import io.github.oviron.flint.common.shouldShowStartToast
+import io.github.oviron.flint.common.tileRefreshes
 import io.github.oviron.flint.common.shouldShowTileActionToast
 import io.github.oviron.flint.models.SharedState
 import io.github.oviron.flint.plugins.AppPlugin
@@ -97,6 +98,7 @@ object State {
         GlobalState.launch {
             runStateFlow.collect {
                 VpnWidget.refresh()
+                if (tileRefreshes(pending = it == RunState.PENDING)) TileService.refresh()
                 tunnelPhase.runStateChanged(
                     started = it == RunState.START,
                     pending = it == RunState.PENDING,

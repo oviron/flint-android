@@ -1,3 +1,5 @@
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flint/providers/network_state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 // Bumped when the app list of the applied config changes: VpnService.Builder
@@ -23,7 +25,13 @@ class TunnelRecreate extends Notifier<int> {
   int? _usedIn;
 
   @override
-  int build() => 0;
+  int build() {
+    // Another Wi-Fi of the same kind tells only its name.
+    ref.listen(currentNetworkSnapshotProvider, (before, now) {
+      if (before != now) newConnection();
+    });
+    return 0;
+  }
 
   /// Asks for it; false when this connection had its one already.
   bool ask() {
@@ -40,3 +48,7 @@ class TunnelRecreate extends Notifier<int> {
 final tunnelRecreateProvider = NotifierProvider<TunnelRecreate, int>(
   TunnelRecreate.new,
 );
+
+/// The networks the phone is on, under the VPN: its transports but the VPN.
+Set<ConnectivityResult> underlyingNetworks(List<ConnectivityResult> results) =>
+    {...results}..remove(ConnectivityResult.vpn);

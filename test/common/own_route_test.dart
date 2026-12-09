@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flint/common/http.dart';
+import 'package:flint/common/own_probe.dart';
 import 'package:flint/common/request.dart';
 import 'package:flint/core/interface.dart' show CoreNoAnswer;
 import 'package:flint/enum/enum.dart';
@@ -10,7 +12,10 @@ import 'package:flint/l10n/l10n.dart';
 import 'package:flint/manager/effects/vpn_reestablish_effect.dart';
 import 'package:flint/manager/global_proxy_watchdog_manager.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/network_rules/model.dart';
+import 'package:flint/providers/network_state.dart';
 import 'package:flint/providers/vpn_reestablish_signal.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -252,41 +257,137 @@ void main() {
       ));
     });
 
-    test('the app\'s probe is a connection by the tunnel to a probe host', () {
-      TrackerInfo connection(
-        String id, {
-        String host = 'ipwho.is',
-        String type = 'Tun',
-        String specialProxy = '',
-      }) => TrackerInfo(
-        id: id,
-        start: DateTime(2026, 12, 9),
-        metadata: Metadata(
-          network: 'tcp',
-          type: type,
-          sourceIP: '172.19.0.1',
-          host: host,
-          specialProxy: specialProxy,
-        ),
-        chains: const ['node', 'Proxy'],
-        rule: 'Match',
-        rulePayload: '',
-      );
+    test('the probe knows its own connection, and only it counts', () async {
+      final site = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => site.close(force: true));
+      final ports = <int>[];
+      site.listen((r) {
+        ports.add(r.connectionInfo!.remotePort);
+        r.response
+          ..headers.contentType = ContentType.json
+          ..write('{"ip": "198.51.100.7", "country": "NL"}');
+        r.response.close();
+      });
+      final probe = (await probeOwnExit({
+        'http://127.0.0.1:${site.port}/json': IpInfo.fromIpInfoIoJson,
+      }))!;
+      addTearDown(() => probe.client.close(force: true));
+      expect(probe.info.ip, '198.51.100.7');
+      expect(probe.localPort, ports.single);
+      expect(probe.remotePort, site.port);
+
+      TrackerInfo listed(String id, {required int from, String host = ''}) =>
+          TrackerInfo(
+            id: id,
+            start: DateTime(2026, 12, 9),
+            metadata: Metadata(
+              network: 'tcp',
+              type: 'Tun',
+              sourceIP: probe.localAddress,
+              sourcePort: '$from',
+              destinationPort: '${probe.remotePort}',
+              // No sniffer, plain DNS: no host name to go by.
+              host: host,
+            ),
+            chains: const ['node', 'Proxy'],
+            rule: 'Match',
+            rulePayload: '',
+          );
       expect(
-        tunnelProbeConnections(
-          [
-            connection('app'),
-            connection('Ipwho', host: 'IPWHO.IS'),
-            // The core's own probe, a client of the port, another site.
-            connection('core', host: 'ipinfo.io', specialProxy: 'Proxy'),
-            connection('port', type: 'Mixed'),
-            connection('site', host: 'example.com'),
-          ],
-          hosts: const {'ipwho.is', 'ipinfo.io'},
+        coreListsProbe([listed('this', from: probe.localPort)], probe),
+        isTrue,
+      );
+      // A parallel probe to the same site, on another port: proves nothing.
+      expect(
+        coreListsProbe([
+          listed('other', from: probe.localPort + 1, host: 'ipinfo.io'),
+        ], probe),
+        isFalse,
+      );
+      expect(coreListsProbe(const [], probe), isFalse);
+    });
+
+    test('a failure is told by its kind, and once more is tried', () async {
+      final site = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => site.close(force: true));
+      site.listen((r) {
+        r.response.statusCode = 429;
+        r.response.close();
+      });
+      final closed = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      final gone = closed.port;
+      await closed.close();
+      final kinds = <String>[];
+      expect(
+        await probeOwnExit(
+          {
+            'http://127.0.0.1:${site.port}/json': IpInfo.fromIpInfoIoJson,
+            'http://127.0.0.1:$gone/json': IpInfo.fromIpInfoIoJson,
+          },
+          timeout: const Duration(seconds: 2),
+          failed: kinds.add,
         ),
-        {'app', 'Ipwho'},
+        isNull,
+      );
+      expect(kinds, hasLength(2));
+      expect(kinds, contains('status 429'));
+      expect(kinds.where((k) => k.startsWith('socket')), hasLength(1));
+      expect(failureKind(TimeoutException('slow')), 'timeout');
+      expect(
+        failureCounts(['timeout', 'status 429', 'timeout']),
+        'timeout ×2, status 429 ×1',
+      );
+      // No address in any of it.
+      expect(kinds.join(), isNot(contains('127.0.0.1')));
+
+      const core = IpInfo(ip: '198.51.100.7', countryCode: 'NL');
+      expect(retriesOwnProbe(core: core), isTrue);
+      expect(retriesOwnProbe(), isFalse, reason: 'nothing reaches out');
+      expect(retriesOwnProbe(core: IpInfo.rejected()), isFalse);
+    });
+
+    test('no answer is no probe', () async {
+      final closed = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      final gone = closed.port;
+      await closed.close();
+      expect(
+        await probeOwnExit({
+          'http://127.0.0.1:$gone/json': IpInfo.fromIpInfoIoJson,
+        }, timeout: const Duration(seconds: 1)),
+        isNull,
       );
     });
+  });
+
+  test('the VPN\'s own coming and going is no other network', () {
+    const wifi = ConnectivityResult.wifi;
+    const vpn = ConnectivityResult.vpn;
+    // As in run 10: setting the tunnel up again.
+    final seen = [
+      [wifi, vpn],
+      [wifi],
+      [wifi, vpn],
+    ].map(underlyingNetworks).toList();
+    expect(seen.every((under) => setEquals(under, seen.first)), isTrue);
+    expect(
+      setEquals(
+        underlyingNetworks([ConnectivityResult.mobile, vpn]),
+        underlyingNetworks([wifi, vpn]),
+      ),
+      isFalse,
+    );
+  });
+
+  test('another network the service reports is a new connection', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final recreate = container.read(tunnelRecreateProvider.notifier);
+    expect(recreate.ask(), isTrue);
+    container
+        .read(currentNetworkSnapshotProvider.notifier)
+        .update(const NetworkSnapshot.cellular());
+    expect(recreate.ask(), isTrue);
+    expect(recreate.ask(), isFalse);
   });
 
   test('a dead tunnel is set up again once a connection', () {
