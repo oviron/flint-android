@@ -1,7 +1,7 @@
 package io.github.oviron.flint
 
-import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.ServiceDelegate
+import io.github.oviron.flint.common.awaitAnswer
 import io.github.oviron.flint.common.formatString
 import io.github.oviron.flint.common.intent
 import io.github.oviron.flint.service.IAckInterface
@@ -13,9 +13,6 @@ import io.github.oviron.flint.service.IVoidInterface
 import io.github.oviron.flint.service.RemoteService
 import io.github.oviron.flint.service.models.NotificationParams
 import io.github.oviron.flint.service.models.VpnOptions
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 
 object Service {
     // Start loads the core and retries establish(), stop tears the tunnel down; 5 s is not enough on slow devices.
@@ -146,32 +143,21 @@ object Service {
         }
     }
 
-    private suspend fun awaitIResultInterface(
+    // The answer of one call to :remote; fails at once when :remote dies first
+    // (a library swap or a geo import kills it), else the stop it was answering
+    // held the run lock for the whole timeout.
+    private suspend fun IRemoteInterface.awaitResult(
         block: (IResultInterface) -> Unit
-    ): Long = suspendCancellableCoroutine { continuation ->
-        val callback = object : IResultInterface.Stub() {
-            override fun onResult(time: Long) {
-                if (continuation.isActive) {
-                    continuation.resume(time)
-                }
-            }
-        }
-
-        try {
-            block(callback)
-        } catch (e: Exception) {
-            GlobalState.log("awaitIResultInterface $e")
-            if (continuation.isActive) {
-                continuation.resumeWithException(e)
-            }
-        }
+    ): Long = asBinder().awaitAnswer { answer ->
+        block(object : IResultInterface.Stub() {
+            override fun onResult(time: Long) = answer(time)
+        })
     }
-
 
     // null when :remote did not answer in time; 0 when it answered that the start failed.
     suspend fun startService(options: VpnOptions, runTime: Long): Long? {
         return delegate.useService(RUN_STATE_TIMEOUT_MS) {
-            awaitIResultInterface { callback ->
+            it.awaitResult { callback ->
                 it.startService(options, runTime, callback)
             }
         }.getOrNull()
@@ -179,7 +165,7 @@ object Service {
 
     suspend fun stopService(): Long {
         return delegate.useService(RUN_STATE_TIMEOUT_MS) {
-            awaitIResultInterface { callback ->
+            it.awaitResult { callback ->
                 it.stopService(callback)
             }
         }.getOrNull() ?: 0L
