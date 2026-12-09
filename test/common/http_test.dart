@@ -54,4 +54,14 @@ void main() {
       throwsA(isA<HandshakeException>()),
     );
   });
+
+  test('the app never sends its own requests to the core\'s local port', () {
+    for (final url in [
+      'https://example.com/sub?token=x',
+      'http://10.0.2.2:8791/test.yaml',
+      'http://127.0.0.1:7890/',
+    ]) {
+      expect(FlintHttpOverrides.handleFindProxy(Uri.parse(url)), 'DIRECT');
+    }
+  });
 }

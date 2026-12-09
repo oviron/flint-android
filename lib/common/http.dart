@@ -1,23 +1,13 @@
 import 'dart:io';
 
-import 'package:flint/common/common.dart';
-import 'package:flint/controller.dart';
-import 'package:flint/state.dart';
-
 class FlintHttpOverrides extends HttpOverrides {
-  static String handleFindProxy(Uri url) {
-    if ([localhost].contains(url.host)) {
-      return 'DIRECT';
-    }
-    final port = appController.config.patchClashConfig.mixedPort;
-    // A profile apply replaces the very config that would carry this request —
-    // fetching a subscription through the proxies it is still defining fails,
-    // and a failed fetch then writes an empty provider that kills routing.
-    final useProxy = appController.isStart && !globalState.bootstrappingConfig;
-    commonPrint.log('find ${url.host} proxy:$useProxy');
-    if (!useProxy) return 'DIRECT';
-    return 'PROXY localhost:$port';
-  }
+  // The app's own requests (subscriptions, providers, the IP check) never go
+  // through the core's local port: that port carries a password
+  // (`ensureInboundAuth`) the client does not send, so the core answered 407.
+  // With the VPN up, Flint itself is inside the tunnel (`VpnService` never
+  // excludes its own package), so a direct connection is routed by the core's
+  // rules anyway; without the tunnel it is a plain direct connection.
+  static String handleFindProxy(Uri url) => 'DIRECT';
 
   @override
   HttpClient createHttpClient(SecurityContext? context) {
