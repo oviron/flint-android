@@ -123,6 +123,11 @@ mixin CoreInterface {
 abstract class CoreHandlerInterface with CoreInterface {
   Completer<dynamic> get completer;
 
+  /// Forgets a core whose process died: the next start connects afresh.
+  /// Nothing is asked of the dead service, and its binding is not touched:
+  /// a recovery start may be binding the new one already.
+  void markLost();
+
   FutureOr<bool> destroy();
 
   Future<T?> _invoke<T>({
