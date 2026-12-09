@@ -605,11 +605,11 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m243(count) =>
       "${Intl.plural(count, one: '1 year ago', other: '${count} years ago')}";
 
-  static String m243(reason) => "This link was not imported: ${reason}";
+  static String m244(reason) => "This link was not imported: ${reason}";
 
-  static String m244(count) => "and ${count} more";
+  static String m245(count) => "and ${count} more";
 
-  static String m245(reasons) => "Some servers were skipped:\n${reasons}";
+  static String m246(reasons) => "Some servers were skipped:\n${reasons}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -1981,7 +1981,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "libUse": MessageLookupByLibrary.simpleMessage("Use"),
     "license": MessageLookupByLibrary.simpleMessage("License"),
     "light": MessageLookupByLibrary.simpleMessage("Light"),
-    "linkRefused": m243,
+    "linkRefused": m244,
     "list": MessageLookupByLibrary.simpleMessage("List"),
     "listen": MessageLookupByLibrary.simpleMessage("Listen"),
     "local": MessageLookupByLibrary.simpleMessage("Local"),
@@ -2100,7 +2100,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "rainbowScheme": MessageLookupByLibrary.simpleMessage("Rainbow"),
     "redo": MessageLookupByLibrary.simpleMessage("redo"),
     "refresh": MessageLookupByLibrary.simpleMessage("Refresh"),
-    "refusedMore": m244,
+    "refusedMore": m245,
     "releases": MessageLookupByLibrary.simpleMessage("Releases"),
     "remote": MessageLookupByLibrary.simpleMessage("Remote"),
     "reset": MessageLookupByLibrary.simpleMessage("Reset"),
@@ -2215,7 +2215,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "search": MessageLookupByLibrary.simpleMessage("Search"),
     "selectAll": MessageLookupByLibrary.simpleMessage("Select all"),
     "serverHttpError": m160,
-    "serversRefused": m245,
+    "serversRefused": m246,
     "setAbout": MessageLookupByLibrary.simpleMessage("About"),
     "setAboutResetText": MessageLookupByLibrary.simpleMessage(
       "Automatic update checks and developer mode go back to their defaults.",

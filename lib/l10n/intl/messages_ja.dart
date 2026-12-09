@@ -546,11 +546,11 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m243(count) => "${count}年前";
 
-  static String m243(reason) => "このリンクはインポートされませんでした: ${reason}";
+  static String m244(reason) => "このリンクはインポートされませんでした: ${reason}";
 
-  static String m244(count) => "ほか ${count} 件";
+  static String m245(count) => "ほか ${count} 件";
 
-  static String m245(reasons) => "一部のサーバーをスキップしました:\n${reasons}";
+  static String m246(reasons) => "一部のサーバーをスキップしました:\n${reasons}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -1710,7 +1710,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "libUse": MessageLookupByLibrary.simpleMessage("使用"),
     "license": MessageLookupByLibrary.simpleMessage("ライセンス"),
     "light": MessageLookupByLibrary.simpleMessage("ライト"),
-    "linkRefused": m243,
+    "linkRefused": m244,
     "list": MessageLookupByLibrary.simpleMessage("リスト"),
     "listen": MessageLookupByLibrary.simpleMessage("リスン"),
     "local": MessageLookupByLibrary.simpleMessage("ローカル"),
@@ -1813,7 +1813,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "rainbowScheme": MessageLookupByLibrary.simpleMessage("レインボー"),
     "redo": MessageLookupByLibrary.simpleMessage("やり直す"),
     "refresh": MessageLookupByLibrary.simpleMessage("更新"),
-    "refusedMore": m244,
+    "refusedMore": m245,
     "releases": MessageLookupByLibrary.simpleMessage("Releases"),
     "remote": MessageLookupByLibrary.simpleMessage("リモート"),
     "reset": MessageLookupByLibrary.simpleMessage("リセット"),
@@ -1902,7 +1902,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "search": MessageLookupByLibrary.simpleMessage("検索"),
     "selectAll": MessageLookupByLibrary.simpleMessage("すべて選択"),
     "serverHttpError": m160,
-    "serversRefused": m245,
+    "serversRefused": m246,
     "setAbout": MessageLookupByLibrary.simpleMessage("アプリについて"),
     "setAboutResetText": MessageLookupByLibrary.simpleMessage(
       "更新の自動確認と開発者モードが既定値に戻ります。",
