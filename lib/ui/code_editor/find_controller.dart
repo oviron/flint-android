@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -28,12 +29,22 @@ class IskraFindController extends ValueNotifier<CodeFindValue?>
   @override
   final replaceInputFocusNode = FocusNode();
 
-  // A search a later one or a close made stale is dropped.
+  // A search a later one, an edit or a close made stale is dropped.
   int _generation = 0;
-  bool _capped = false;
-  bool _expanding = false;
+  // Goes up with each change of the lines but the unfolding a match asks
+  // for: an edit, or a fold, which a big document searches again for too.
+  int _revision = 0;
   CodeLines? _seenLines;
-  String? _searchedText;
+  bool _expanding = false;
+  bool _capped = false;
+  // The query and lines the last finished search was for, matches or none.
+  ({CodeFindOption option, int revision})? _done;
+  // The matches as on screen, for one fold layout.
+  CodeLines? _layout;
+  List<CodeLineSelection>? _layoutMatches;
+  List<CodeLineSelection>? _highlights;
+  CodeLines? _sizedLines;
+  bool _bigLines = false;
 
   IskraFindController(this._code) : super(null) {
     _code.addListener(_onCode);
@@ -48,11 +59,20 @@ class IskraFindController extends ValueNotifier<CodeFindValue?>
   bool get awaitsSubmit {
     final v = value;
     if (v == null || v.option.pattern.isEmpty || v.searching) return false;
-    final result = v.result;
-    return _big && (result == null || result.option != v.option);
+    return _big && !_searched(v.option);
   }
 
-  bool get _big => _code.codeLines.lineCount > bigDocumentLines;
+  bool get _big {
+    final lines = _code.codeLines;
+    if (!identical(lines, _sizedLines)) {
+      _sizedLines = lines;
+      _bigLines = lines.lineCount > bigDocumentLines;
+    }
+    return _bigLines;
+  }
+
+  bool _searched(CodeFindOption option) =>
+      _done == (option: option, revision: _revision);
 
   @override
   void dispose() {
@@ -72,7 +92,7 @@ class IskraFindController extends ValueNotifier<CodeFindValue?>
     final v = value;
     final result = v?.result;
     if (v == null) return;
-    if (result != null && !result.dirty && result.option == v.option) {
+    if (result != null && !result.dirty && _searched(v.option)) {
       nextMatch();
     } else {
       _search();
@@ -83,9 +103,14 @@ class IskraFindController extends ValueNotifier<CodeFindValue?>
   List<CodeLineSelection>? get allMatchSelections {
     final result = value?.result;
     if (result == null || result.dirty) return null;
-    return [
-      for (final match in result.matches) ?convertMatchToSelection(match),
-    ];
+    final layout = _code.codeLines;
+    if (!identical(layout, _layout) ||
+        !identical(result.matches, _layoutMatches)) {
+      _layout = layout;
+      _layoutMatches = result.matches;
+      _highlights = visibleMatches(layout.toList(), result.matches);
+    }
+    return _highlights;
   }
 
   @override
@@ -165,6 +190,15 @@ class IskraFindController extends ValueNotifier<CodeFindValue?>
     value = null;
   }
 
+  // The query or the text changed: what is running is for neither.
+  void _cancel() {
+    _generation++;
+    final v = value;
+    if (v != null && v.searching) {
+      value = v.copyWith(result: v.result, searching: false);
+    }
+  }
+
   @override
   void toggleRegex() => _setOption((o) => o.copyWith(regex: !o.regex));
 
@@ -175,7 +209,12 @@ class IskraFindController extends ValueNotifier<CodeFindValue?>
   void _setOption(CodeFindOption Function(CodeFindOption) change) {
     final v = value;
     if (v == null) return;
-    value = v.copyWith(option: change(v.option), result: null);
+    _cancel();
+    value = v.copyWith(
+      option: change(v.option),
+      result: null,
+      searching: false,
+    );
     _search();
   }
 
@@ -214,8 +253,9 @@ class IskraFindController extends ValueNotifier<CodeFindValue?>
   @override
   void replaceAllMatches() {
     final v = value;
-    final regExp = v?.option.regExp;
-    if (v == null || regExp == null || v.option.pattern.isEmpty) return;
+    if (v == null || v.option.pattern.isEmpty) return;
+    final regExp = findRegExp(v.option);
+    if (regExp == null) return;
     _code.replaceAll(regExp, replaceInputController.text);
     _search();
   }
@@ -235,59 +275,77 @@ class IskraFindController extends ValueNotifier<CodeFindValue?>
   void _onPattern() {
     final v = value;
     if (v == null || findInputController.text == v.option.pattern) return;
+    _cancel();
     value = v.copyWith(
       option: v.option.copyWith(pattern: findInputController.text),
       result: null,
+      searching: false,
     );
     if (!_big) _search();
   }
 
   void _onCode() {
     final lines = _code.codeLines;
-    if (_expanding || identical(lines, _seenLines)) return;
+    if (identical(lines, _seenLines)) return;
     _seenLines = lines;
+    if (_expanding) return;
+    _revision++;
     final v = value;
-    final result = v?.result;
-    if (v == null || result == null) return;
-    // A fold or an unfold changes the lines, not the text.
-    if (lines.asString(TextLineBreak.lf) == _searchedText) return;
+    if (v == null || v.option.pattern.isEmpty) return;
+    _cancel();
     if (_big) {
       // The matches no longer fit the text: Enter searches again.
-      value = v.copyWith(result: result.copyWith(dirty: true));
+      final now = value!;
+      value = now.copyWith(result: now.result?.copyWith(dirty: true));
     } else {
       _search();
     }
   }
 
-  Future<void> _search() async {
+  void _search() {
     final v = value;
     if (v == null) return;
     final generation = ++_generation;
+    final revision = _revision;
     final option = v.option;
-    if (option.pattern.isEmpty || option.regExp == null) {
+    if (option.pattern.isEmpty || findRegExp(option) == null) {
+      _done = (option: option, revision: revision);
       value = v.copyWith(result: null, searching: false);
       return;
     }
     final lines = _code.codeLines;
-    final text = lines.asString(TextLineBreak.lf);
-    final query = (
-      text: text,
-      pattern: option.pattern,
-      caseSensitive: option.caseSensitive,
-      regex: option.regex,
-    );
-    final ({Int32List matches, bool capped}) found;
-    if (lines.lineCount > bigDocumentLines) {
-      value = v.copyWith(result: null, searching: true);
-      found = await compute(findMatches, query);
-      if (generation != _generation) return;
-    } else {
-      found = findMatches(query);
+    final query = (text: lines.asString(TextLineBreak.lf), option: option);
+    if (!_big) {
+      _apply(findMatches(query), option, lines, revision);
+      return;
     }
+    value = v.copyWith(result: null, searching: true);
+    unawaited(
+      compute(findMatches, query).then(
+        (found) {
+          if (generation == _generation && revision == _revision) {
+            _apply(found, option, lines, revision);
+          }
+        },
+        onError: (Object _) {
+          final now = value;
+          if (generation == _generation && now != null) {
+            value = now.copyWith(result: null, searching: false);
+          }
+        },
+      ),
+    );
+  }
+
+  void _apply(
+    ({Int32List matches, bool capped}) found,
+    CodeFindOption option,
+    CodeLines lines,
+    int revision,
+  ) {
     final now = value;
     if (now == null || now.option != option) return;
-    _seenLines = lines;
-    _searchedText = text;
+    _done = (option: option, revision: revision);
     _capped = found.capped;
     final result = _result(found.matches, option, lines);
     final next = now.copyWith(result: result, searching: false);
@@ -353,16 +411,27 @@ class IskraFindController extends ValueNotifier<CodeFindValue?>
   }
 }
 
+/// The search of [option], as re_editor builds it but over Unicode code
+/// points; null for a pattern that is not a regular expression.
+RegExp? findRegExp(CodeFindOption option) {
+  try {
+    return RegExp(
+      option.regex ? option.pattern : RegExp.escape(option.pattern),
+      caseSensitive: option.caseSensitive,
+      unicode: true,
+    );
+  } on FormatException {
+    return null;
+  }
+}
+
 /// The matches of a search in [query]'s text, each as its start line and
 /// offset and end line and offset, in one pass; at most [maxFindMatches].
 @visibleForTesting
 ({Int32List matches, bool capped}) findMatches(
-  ({String text, String pattern, bool caseSensitive, bool regex}) query,
+  ({String text, CodeFindOption option}) query,
 ) {
-  final regExp = RegExp(
-    query.regex ? query.pattern : RegExp.escape(query.pattern),
-    caseSensitive: query.caseSensitive,
-  );
+  final regExp = findRegExp(query.option);
   final text = query.text;
   final out = <int>[];
   var line = 0;
@@ -381,7 +450,10 @@ class IskraFindController extends ValueNotifier<CodeFindValue?>
 
   var count = 0;
   var capped = false;
-  for (final match in regExp.allMatches(text)) {
+  final Iterable<Match> matches = regExp == null
+      ? const []
+      : regExp.allMatches(text);
+  for (final match in matches) {
     if (count == maxFindMatches) {
       capped = true;
       break;
@@ -392,4 +464,35 @@ class IskraFindController extends ValueNotifier<CodeFindValue?>
     count++;
   }
   return (matches: Int32List.fromList(out), capped: capped);
+}
+
+/// [matches], in the lines of the whole text and in order, as they are on
+/// screen in [lines], whose folded chunks hold lines of their own; a match
+/// in a folded chunk is left out. One pass over both.
+@visibleForTesting
+List<CodeLineSelection> visibleMatches(
+  List<CodeLine> lines,
+  List<CodeLineSelection> matches,
+) {
+  var row = 0;
+  var first = 0;
+  var span = lines.isEmpty ? 0 : lines[0].lineCount;
+  // Lines only grow from match to match, base to extent.
+  int? visible(int line) {
+    while (row < lines.length && first + span <= line) {
+      first += span;
+      row++;
+      if (row < lines.length) span = lines[row].lineCount;
+    }
+    return row < lines.length && line == first ? row : null;
+  }
+
+  return [
+    for (final match in matches)
+      if ((visible(match.startIndex), visible(match.endIndex)) case (
+        final int base,
+        final int extent,
+      ))
+        match.copyWith(baseIndex: base, extentIndex: extent),
+  ];
 }

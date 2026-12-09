@@ -6,16 +6,18 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('findMatches', () {
-    ({String text, String pattern, bool caseSensitive, bool regex}) q(
+    ({String text, CodeFindOption option}) q(
       String text,
       String pattern, {
       bool regex = false,
       bool caseSensitive = false,
     }) => (
       text: text,
-      pattern: pattern,
-      caseSensitive: caseSensitive,
-      regex: regex,
+      option: CodeFindOption(
+        pattern: pattern,
+        caseSensitive: caseSensitive,
+        regex: regex,
+      ),
     );
 
     test('gives the line and offset of each end', () {
@@ -39,6 +41,13 @@ void main() {
       ]);
     });
 
+    test('steps over code points, not halves of them', () {
+      expect(findMatches(q('😀a', '.', regex: true)).matches, [
+        0, 0, 0, 2, //
+        0, 2, 0, 3,
+      ]);
+    });
+
     test('stops at the cap on a big profile, the last one in place', () {
       final text = List.filled(40000, '  - name: a').join('\n');
       final found = findMatches(q(text, 'a'));
@@ -49,6 +58,24 @@ void main() {
       expect(found.matches[last], maxFindMatches ~/ 2 - 1);
       expect(found.matches[last + 1], '  - name: '.length);
     });
+  });
+
+  test('visibleMatches maps lines past folds and drops folded ones', () {
+    // Line 0 folds lines 1 and 2; line 3 is on screen as row 1.
+    final lines = [
+      const CodeLine('a', [CodeLine('b'), CodeLine('c')]),
+      const CodeLine('d'),
+    ];
+    CodeLineSelection at(int line) => CodeLineSelection(
+      baseIndex: line,
+      baseOffset: 0,
+      extentIndex: line,
+      extentOffset: 1,
+    );
+    expect(visibleMatches(lines, [at(0), at(2), at(3)]), [
+      at(0),
+      at(3).copyWith(baseIndex: 1, extentIndex: 1),
+    ]);
   });
 
   group('the controller', () {
@@ -96,6 +123,56 @@ void main() {
       expect(find.value!.result!.index, 1);
       code.text = '$text\nproxy';
       expect(find.value!.result!.dirty, isTrue);
+    });
+
+    Future<void> settle() async {
+      for (var i = 0; i < 200 && find.value!.searching; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+    }
+
+    String big() => List.filled(bigDocumentLines + 1, 'proxy').join('\n');
+
+    test('an edit during a search drops its matches', () async {
+      final text = big();
+      open(text);
+      find.findInputController.text = 'pro';
+      find.submit();
+      code.text = 'xx\n$text';
+      expect(find.value!.searching, isFalse);
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      expect(find.value!.result, isNull);
+      expect(find.awaitsSubmit, isTrue);
+    });
+
+    test('a new pattern during a search stops it', () async {
+      open(big());
+      find.findInputController.text = 'pro';
+      find.submit();
+      find.findInputController.text = 'prox';
+      expect(find.value!.searching, isFalse);
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      expect(find.value!.result, isNull);
+      expect(find.awaitsSubmit, isTrue);
+    });
+
+    test('a search with no matches is done, not waiting', () async {
+      open(big());
+      find.findInputController.text = 'nothing';
+      find.submit();
+      await settle();
+      expect(find.value!.result, isNull);
+      expect(find.awaitsSubmit, isFalse);
+    });
+
+    test('moving the cursor keeps the matches', () async {
+      open(big());
+      find.findInputController.text = 'pro';
+      find.submit();
+      await settle();
+      code.selection = const CodeLineSelection.collapsed(index: 3, offset: 1);
+      expect(find.value!.result!.dirty, isFalse);
+      expect(find.allMatchSelections!.length, bigDocumentLines + 1);
     });
   });
 }
