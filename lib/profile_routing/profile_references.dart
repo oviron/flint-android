@@ -180,55 +180,72 @@ List<String> missingReferences(Map<dynamic, dynamic> config) {
 /// with, or null: groups that contain each other, at any depth, or nodes
 /// that dial through each other. The core refuses both on a start.
 
-/// Every circle of names in [config], each once, starting at its smallest
-/// name (so the same circle reads the same before and after an edit): groups
-/// that contain each other, then nodes that dial through each other.
+/// Every link of [config] that closes a circle of names, each as
+/// `[from, to, …, from]`: groups that contain each other, then nodes that
+/// dial through each other. A link is in a circle when both ends reach each
+/// other, so circles that share a group are all seen, and the same link
+/// reads the same before and after an edit, whatever else changed.
 List<List<String>> allCycles(Map<dynamic, dynamic> config) {
   Iterable<Map<dynamic, dynamic>> entries(String section) =>
       (config[section] as List<Object?>? ?? const []).whereType();
   return [
-    ..._cyclesIn({
+    ..._linksInCircles({
       for (final g in entries('proxy-groups'))
         '${g['name']}': [for (final m in g['proxies'] as List? ?? []) '$m'],
     }),
-    ..._cyclesIn({
+    ..._linksInCircles({
       for (final p in entries('proxies'))
         if (p['dialer-proxy'] != null) '${p['name']}': ['${p['dialer-proxy']}'],
     }),
   ];
 }
 
-List<List<String>> _cyclesIn(Map<String, List<String>> links) {
-  final done = <String>{};
-  final path = <String>[];
-  final found = <String, List<String>>{};
-  void visit(String name) {
-    final at = path.indexOf(name);
-    if (at != -1) {
-      final circle = path.sublist(at);
-      final start = circle.indexOf(
-        circle.reduce((a, b) => a.compareTo(b) <= 0 ? a : b),
-      );
-      final canonical = [...circle.sublist(start), ...circle.sublist(0, start)];
-      found.putIfAbsent(
-        canonical.join('\u0000'),
-        () => [...canonical, canonical.first],
-      );
-      return;
+// The links whose ends are in one strongly connected part (Tarjan), a link
+// to itself included, in the order of [links].
+List<List<String>> _linksInCircles(Map<String, List<String>> links) {
+  final index = <String, int>{};
+  final low = <String, int>{};
+  final part = <String, int>{};
+  final stack = <String>[];
+  final onStack = <String>{};
+  var next = 0;
+  var parts = 0;
+  void connect(String v) {
+    index[v] = low[v] = next++;
+    stack.add(v);
+    onStack.add(v);
+    for (final w in links[v] ?? const <String>[]) {
+      if (!index.containsKey(w)) {
+        connect(w);
+        low[v] = low[v]! < low[w]! ? low[v]! : low[w]!;
+      } else if (onStack.contains(w)) {
+        low[v] = low[v]! < index[w]! ? low[v]! : index[w]!;
+      }
     }
-    if (done.contains(name)) return;
-    path.add(name);
-    for (final next in links[name] ?? const <String>[]) {
-      visit(next);
+    if (low[v] == index[v]) {
+      String w;
+      do {
+        w = stack.removeLast();
+        onStack.remove(w);
+        part[w] = parts;
+      } while (w != v);
+      parts++;
     }
-    path.removeLast();
-    done.add(name);
   }
 
-  for (final name in links.keys) {
-    visit(name);
+  for (final v in links.keys) {
+    if (!index.containsKey(v)) connect(v);
   }
-  return found.values.toList();
+  return [
+    for (final MapEntry(key: from, value: tos) in links.entries)
+      for (final to in {...tos})
+        if (part[from] != null && part[from] == part[to])
+          from == to
+              ? [from, from]
+              : (links[to] ?? const []).contains(from)
+              ? [from, to, from]
+              : [from, to, '…', from],
+  ];
 }
 
 /// The first rule of the profile that names list [id] (in any form, see

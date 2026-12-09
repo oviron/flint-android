@@ -175,7 +175,7 @@ void main() {
             'C': ['DIRECT', 'A'],
           }),
         ),
-        ['A', 'B', 'C', 'A'],
+        ['A', 'B', '…', 'A'],
       );
       expect(
         _firstCycle(
@@ -259,9 +259,41 @@ void main() {
       ],
     };
     expect(allCycles(config), [
+      ['B', 'A', 'B'],
       ['A', 'B', 'A'],
+      ['D', 'C', 'D'],
       ['C', 'D', 'C'],
     ]);
+  });
+  test('circles that share a group are all seen, link by link', () {
+    Map<String, dynamic> groups(Map<String, List<String>> links) => {
+      'proxy-groups': [
+        for (final MapEntry(:key, :value) in links.entries)
+          {'name': key, 'type': 'select', 'proxies': value},
+      ],
+    };
+    Set<String> links(Map<String, List<String>> g) => {
+      for (final c in allCycles(groups(g))) '${c[0]}>${c[1]}',
+    };
+    final before = links({
+      'A': ['B', 'C'],
+      'B': ['A'],
+      'C': ['DIRECT'],
+    });
+    // C → B closes a second circle through B: new links in a circle.
+    final added = links({
+      'A': ['B', 'C'],
+      'B': ['A'],
+      'C': ['B'],
+    });
+    expect(added.difference(before), {'A>C', 'C>B'});
+    // Taking A → B away mends one circle and adds no new link.
+    final mended = links({
+      'A': ['C'],
+      'B': ['A'],
+      'C': ['B'],
+    });
+    expect(mended.difference(added), isEmpty);
   });
 }
 
