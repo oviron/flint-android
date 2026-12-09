@@ -103,7 +103,7 @@ class LatencyText extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.iskra;
     final l10n = AppLocalizations.of(context);
-    final numStyle = IskraType.num;
+    final numStyle = IskraType.latency;
     final unitStyle = IskraType.label.copyWith(letterSpacing: 0, height: 1);
     final Widget content = switch (latency) {
       LatencyUntested() => Text(
