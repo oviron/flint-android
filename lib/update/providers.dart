@@ -22,6 +22,8 @@ class AppUpdateNotifier extends Notifier<UpdateState> {
   CancelToken? _downloadCancelToken;
   Future<void>? _hydration;
   bool _preparingInstall = false;
+  // The release this device cannot install, not offered again.
+  UpdateRefusal? _refused;
 
   // Fixed by the installed package: canary never sees stable and back.
   late final UpdateChannel? _channel = system.isAndroid
@@ -67,10 +69,15 @@ class AppUpdateNotifier extends Notifier<UpdateState> {
 
       final isStillNewer =
           cachedLatest != null && _isNewer(cachedLatest.version);
+      final (:offer, :refused) = offerAfterCheck(
+        isStillNewer ? cachedLatest : null,
+        UpdateRefusal.tryFromJson(raw?['refused']),
+      );
+      _refused = refused;
       state = state.copyWith(
         lastCheckedAt: lastCheckedAt,
-        latest: isStillNewer ? cachedLatest : null,
-        clearLatest: !isStillNewer,
+        latest: offer,
+        clearLatest: offer == null,
         dismissedVersion: isStillNewer ? dismissed : null,
         clearDismissed: !isStillNewer,
       );
@@ -97,6 +104,7 @@ class AppUpdateNotifier extends Notifier<UpdateState> {
         if (snapshot.latest != null) 'latest': snapshot.latest!.toJson(),
         if (snapshot.dismissedVersion != null)
           'dismissedVersion': snapshot.dismissedVersion,
+        if (_refused != null) 'refused': _refused!.toJson(),
       });
       if (!ok) {
         commonPrint.log('app update cache write returned false');
@@ -159,16 +167,23 @@ class AppUpdateNotifier extends Notifier<UpdateState> {
       );
       if (!ref.mounted) return null;
 
-      final newer = release != null && _isNewer(release.version);
-      final clearDismiss = newer && release.version != state.dismissedVersion;
-      final nextLatest = newer ? release : null;
+      final (offer: nextLatest, :refused) = offerAfterCheck(
+        release != null && _isNewer(release.version) ? release : null,
+        _refused,
+      );
+      _refused = refused;
+      final newer = nextLatest != null;
+      final clearDismiss =
+          newer && nextLatest.version != state.dismissedVersion;
       final nextState = state.copyWith(
         stage: UpdateStage.idle,
         latest: nextLatest,
         clearLatest: !newer,
         clearDismissed: !newer || clearDismiss,
         lastCheckedAt: DateTime.now(),
-        clearError: true,
+        // Asked for by hand: why the release there is not offered.
+        error: manual && refused != null ? _refusalText(refused) : null,
+        clearError: !(manual && refused != null),
       );
       await _persistCacheState(nextState);
       await _cleanupCacheDir(keepAsset: nextLatest?.assetName);
@@ -316,6 +331,26 @@ class AppUpdateNotifier extends Notifier<UpdateState> {
     } on PlatformException catch (e) {
       if (!ref.mounted) return;
       commonPrint.log('app update install failed: ${e.code} ${e.message}');
+      final refusal = UpdateRefusal.fromInstallError(
+        release.version,
+        e.code,
+        e.details,
+      );
+      if (refusal != null) {
+        // This device cannot run it: said once, and not offered again.
+        _refused = refusal;
+        final nextState = state.copyWith(
+          stage: UpdateStage.idle,
+          clearLatest: true,
+          clearDismissed: true,
+          error: _refusalText(refusal),
+        );
+        await _persistCacheState(nextState);
+        await _cleanupCacheDir();
+        if (!ref.mounted) return;
+        state = nextState;
+        return;
+      }
       state = state.copyWith(
         stage: UpdateStage.idle,
         error: e.message ?? appLocalizations.updateInstallFailed,
@@ -342,6 +377,12 @@ class AppUpdateNotifier extends Notifier<UpdateState> {
       }
     }
   }
+
+  String _refusalText(UpdateRefusal refusal) =>
+      appLocalizations.updateNeedsNewerAndroid(
+        androidVersionName(refusal.minSdk),
+        androidVersionName(refusal.deviceSdk),
+      );
 
   void cancelDownload() {
     _downloadCancelToken?.cancel();

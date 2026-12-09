@@ -55,7 +55,11 @@ private object UpdateMethod {
 private sealed class InstallOutcome {
     data object Installed : InstallOutcome()
     data object Cancelled : InstallOutcome()
-    data class Failed(val code: String, val message: String) : InstallOutcome()
+    data class Failed(
+        val code: String,
+        val message: String,
+        val details: Any? = null,
+    ) : InstallOutcome()
 }
 
 private data class PendingConfirm(val sessionId: Int, val intent: Intent)
@@ -309,7 +313,11 @@ private object ApkVerifier {
         val pm = context.packageManager
         val installed = getInstalledPackageInfo(pm, context.packageName)
         val archive = getArchivePackageInfo(pm, canonicalApk.path)
-            ?: failVerification(canonicalApk, "Invalid or unsigned APK archive")
+        if (archive == null) {
+            // An APK for a newer Android does not parse here at all.
+            refuseIfNewerAndroid(canonicalApk, ApkMinSdk.of(canonicalApk))
+            failVerification(canonicalApk, "Invalid or unsigned APK archive")
+        }
 
         if (archive.packageName != context.packageName) {
             failVerification(canonicalApk, "APK package name mismatch")
@@ -327,6 +335,17 @@ private object ApkVerifier {
         val archiveSigners = signingCertDigests(archive)
         if (installedSigners.isEmpty() || archiveSigners != installedSigners) {
             failVerification(canonicalApk, "APK signing certificate mismatch")
+        }
+        refuseIfNewerAndroid(canonicalApk, archive.applicationInfo?.minSdkVersion)
+    }
+
+    // Not installed, and not kept: this device cannot run it.
+    private fun refuseIfNewerAndroid(apkFile: File, minSdk: Int?) {
+        try {
+            ApkMinSdk.check(minSdk, Build.VERSION.SDK_INT)
+        } catch (e: ApkMinSdk.NewerAndroidRequired) {
+            apkFile.delete()
+            throw e
         }
     }
 
@@ -649,7 +668,7 @@ class UpdatePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwa
                 when (outcome) {
                     InstallOutcome.Installed -> result.success("installed")
                     InstallOutcome.Cancelled -> result.success("cancelled")
-                    is InstallOutcome.Failed -> result.error(outcome.code, outcome.message, null)
+                    is InstallOutcome.Failed -> result.error(outcome.code, outcome.message, outcome.details)
                 }
             }
         }
@@ -667,6 +686,12 @@ class UpdatePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwa
                 !InstallSessionRegistry.isActive(deferred) -> InstallOutcome.Cancelled
                 else -> stageAndCommitSession(installer, apkFile, deferred)
             }
+        } catch (e: ApkMinSdk.NewerAndroidRequired) {
+            InstallOutcome.Failed(
+                "needs_newer_android",
+                e.message ?: "A newer Android is needed",
+                mapOf("minSdk" to e.minSdk, "deviceSdk" to e.deviceSdk),
+            ).also { InstallSessionRegistry.completeDirect(deferred, it) }
         } catch (e: SecurityException) {
             InstallOutcome.Failed("verification_failed", e.message ?: "APK verification failed").also {
                 InstallSessionRegistry.completeDirect(deferred, it)
