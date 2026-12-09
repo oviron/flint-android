@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
+import 'package:flint/models/models.dart';
+import 'package:flint/plugins/app.dart';
 import 'package:flint/providers/location_permission.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/state.dart';
@@ -32,6 +34,13 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
     ref.listenManual(checkIpProvider, (prev, next) {
       if (prev != next && next.a) {
         ref.read(networkDetectionProvider.notifier).startCheck();
+      }
+    });
+    // The system's battery dialog comes once the first check of a started
+    // tunnel is done, not over it.
+    ref.listenManual(networkDetectionProvider, (prev, next) {
+      if (checkSettled(prev, next) && ref.read(isStartProvider)) {
+        unawaited(app?.requestBatteryExemption());
       }
     });
     ref.listenManual(configProvider, (prev, next) {
@@ -156,3 +165,7 @@ class AppEnvManager extends StatelessWidget {
     return child;
   }
 }
+
+/// Whether a check of the connection has just ended, with an answer or not.
+bool checkSettled(NetworkDetectionState? prev, NetworkDetectionState next) =>
+    prev != null && prev.isLoading && !next.isLoading;

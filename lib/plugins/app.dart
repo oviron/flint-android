@@ -160,6 +160,12 @@ class App {
       enabled,
     );
   }
+
+  /// Asks once for the exemption from battery optimization; the system's
+  /// dialog, if Android shows one.
+  Future<void> requestBatteryExemption() async {
+    await methodChannel.invokeMethod<bool>(AppMethod.requestBatteryExemption);
+  }
 }
 
 final app = system.isAndroid ? App() : null;

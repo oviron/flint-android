@@ -30,8 +30,9 @@ import kotlinx.coroutines.sync.withLock
 private const val NATIVE_PREFS = "native_state"
 private const val BATTERY_EXEMPTION_ASKED = "battery_exemption_asked"
 
-// Asked once after the first successful start; OEM battery savers otherwise kill the tunnel.
-private fun requestBatteryExemptionOnce(activity: Activity) {
+// Asked once, when the app says so: after the first check of a started tunnel, so
+// the system dialog does not cover it. OEM battery savers otherwise kill the tunnel.
+fun requestBatteryExemptionOnce(activity: Activity) {
     val app = GlobalState.application
     val prefs = app.getSharedPreferences(NATIVE_PREFS, Context.MODE_PRIVATE)
     if (prefs.getBoolean(BATTERY_EXEMPTION_ASKED, false)) return
@@ -331,7 +332,6 @@ object State {
                     settled = true
                     commitStartLocked(ticket, options)
                 }
-                if (started) appPlugin?.activity?.let(::requestBatteryExemptionOnce)
             } finally {
                 // Once settled, a PENDING seen here belongs to a later stop.
                 if (!settled && runStateFlow.value == RunState.PENDING) {

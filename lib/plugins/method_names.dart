@@ -60,6 +60,7 @@ abstract final class UpdateMethod {
 
 abstract final class AppMethod {
   static const exit = 'exit';
+  static const requestBatteryExemption = 'requestBatteryExemption';
   static const moveTaskToBack = 'moveTaskToBack';
   static const getPackages = 'getPackages';
   static const getChinaPackageNames = 'getChinaPackageNames';

@@ -23,6 +23,7 @@ import io.github.oviron.flint.QuickTile
 import io.github.oviron.flint.getPackageIconPath
 import io.github.oviron.flint.healthStatsJson
 import io.github.oviron.flint.models.Package
+import io.github.oviron.flint.requestBatteryExemptionOnce
 import io.github.oviron.flint.showToast
 import com.google.gson.Gson
 import io.flutter.embedding.engine.plugins.FlutterPlugin
@@ -66,6 +67,7 @@ private object AppMethod {
     const val IS_INSTALLED_APPS_PERMISSION_MISSING = "isInstalledAppsPermissionMissing"
     const val IS_PIRATE_ICON_ENABLED = "isPirateIconEnabled"
     const val SET_PIRATE_ICON_ENABLED = "setPirateIconEnabled"
+    const val REQUEST_BATTERY_EXEMPTION = "requestBatteryExemption"
 }
 
 private const val GET_INSTALLED_APPS = "com.android.permission.GET_INSTALLED_APPS"
@@ -97,6 +99,13 @@ private fun handleLauncherIconCall(
         AppMethod.SET_PIRATE_ICON_ENABLED -> {
             val enabled = call.arguments as Boolean
             AppIconHelper.applyPirateIcon(context, activity, enabled)
+            result.success(true)
+            true
+        }
+
+        // Asked by the app after the first check of a started tunnel.
+        AppMethod.REQUEST_BATTERY_EXEMPTION -> {
+            activity?.let(::requestBatteryExemptionOnce)
             result.success(true)
             true
         }
