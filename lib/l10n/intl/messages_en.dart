@@ -3298,6 +3298,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Everything via proxy",
     ),
     "srvModeRule": MessageLookupByLibrary.simpleMessage("By rules"),
+    "srvNoServersText": MessageLookupByLibrary.simpleMessage(
+      "Traffic follows the profile\'s rules directly. Add nodes in the profile editor or pick another profile.",
+    ),
+    "srvNoServersTitle": MessageLookupByLibrary.simpleMessage(
+      "No servers in this profile",
+    ),
     "srvNodeCount": m230,
     "srvPinNode": m231,
     "srvPinnedLine": m232,

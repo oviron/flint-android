@@ -3381,6 +3381,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvModeDirect": MessageLookupByLibrary.simpleMessage("Без прокси"),
     "srvModeGlobal": MessageLookupByLibrary.simpleMessage("Всё через прокси"),
     "srvModeRule": MessageLookupByLibrary.simpleMessage("По правилам"),
+    "srvNoServersText": MessageLookupByLibrary.simpleMessage(
+      "Трафик идёт по правилам профиля напрямую. Добавьте узлы в редакторе профиля или выберите другой профиль.",
+    ),
+    "srvNoServersTitle": MessageLookupByLibrary.simpleMessage(
+      "В профиле нет серверов",
+    ),
     "srvNodeCount": m230,
     "srvPinNode": m231,
     "srvPinnedLine": m232,

@@ -440,6 +440,20 @@ void main() {
     expect(find.byType(RouteStrip), findsNothing);
   });
 
+  testWidgets('a profile without servers is not told to add a profile', (
+    tester,
+  ) async {
+    await pumpServers(
+      tester,
+      const ServersView(),
+      actions: actions,
+      groups: const [],
+      profile: const Profile(id: 1, autoUpdateDuration: Duration(hours: 1)),
+    );
+    expect(find.text('No servers in this profile'), findsOneWidget);
+    expect(find.text('No servers yet'), findsNothing);
+  });
+
   testWidgets('the header opens the providers', (tester) async {
     await pumpServers(tester, const ServersView(), actions: actions);
     await tester.tap(findTooltip('Providers'));

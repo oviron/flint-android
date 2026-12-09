@@ -2498,6 +2498,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvModeDirect": MessageLookupByLibrary.simpleMessage("不走代理"),
     "srvModeGlobal": MessageLookupByLibrary.simpleMessage("全部走代理"),
     "srvModeRule": MessageLookupByLibrary.simpleMessage("按规则"),
+    "srvNoServersText": MessageLookupByLibrary.simpleMessage(
+      "流量按配置的规则直连。请在配置编辑器中添加节点，或选择其他配置。",
+    ),
+    "srvNoServersTitle": MessageLookupByLibrary.simpleMessage("此配置没有服务器"),
     "srvNodeCount": m230,
     "srvPinNode": m231,
     "srvPinnedLine": m232,

@@ -325,12 +325,16 @@ class _ServersViewState extends ConsumerState<ServersView> {
         ),
       );
     } else if (visible.isEmpty) {
+      // A chosen profile without servers is not «add a profile».
+      final hasProfile = ref.watch(
+        currentProfileProvider.select((profile) => profile != null),
+      );
       slivers.add(
         SliverToBoxAdapter(
           child: EmptyState(
             icon: IskraIcons.server,
-            title: l10n.srvEmptyTitle,
-            text: l10n.srvEmptyText,
+            title: hasProfile ? l10n.srvNoServersTitle : l10n.srvEmptyTitle,
+            text: hasProfile ? l10n.srvNoServersText : l10n.srvEmptyText,
           ),
         ),
       );

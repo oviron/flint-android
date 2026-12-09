@@ -3147,6 +3147,26 @@ class AppLocalizations {
     );
   }
 
+  /// `No servers in this profile`
+  String get srvNoServersTitle {
+    return Intl.message(
+      'No servers in this profile',
+      name: 'srvNoServersTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Traffic follows the profile's rules directly. Add nodes in the profile editor or pick another profile.`
+  String get srvNoServersText {
+    return Intl.message(
+      'Traffic follows the profile\'s rules directly. Add nodes in the profile editor or pick another profile.',
+      name: 'srvNoServersText',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Traffic goes direct, without servers. Groups are not used until the mode changes.`
   String get srvDirectText {
     return Intl.message(

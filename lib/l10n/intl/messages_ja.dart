@@ -2778,6 +2778,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvModeDirect": MessageLookupByLibrary.simpleMessage("プロキシなし"),
     "srvModeGlobal": MessageLookupByLibrary.simpleMessage("すべてプロキシ経由"),
     "srvModeRule": MessageLookupByLibrary.simpleMessage("ルールに従う"),
+    "srvNoServersText": MessageLookupByLibrary.simpleMessage(
+      "トラフィックはプロファイルのルールに従って直接送信されます。プロファイルエディタでノードを追加するか、別のプロファイルを選んでください。",
+    ),
+    "srvNoServersTitle": MessageLookupByLibrary.simpleMessage(
+      "このプロファイルにはサーバーがありません",
+    ),
     "srvNodeCount": m230,
     "srvPinNode": m231,
     "srvPinnedLine": m232,
