@@ -1,7 +1,5 @@
-// Backup / restore / v0→now migration isolate tasks.
-// Split out of task.dart so the file shrinks to roughly one concern
-// (profile-mutation isolate). These three functions form a single
-// migration story: oldToNowTask + backupTask emit, restoreTask consumes.
+// Backup and restore isolate tasks: backupTask writes the archive,
+// restoreTask reads it back.
 
 import 'dart:convert';
 import 'dart:io';
@@ -12,151 +10,14 @@ import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flint/common/app_localizations.dart';
 import 'package:flint/common/constant.dart';
 import 'package:flint/common/file.dart';
-import 'package:flint/common/iterable.dart';
+import 'package:flint/common/migration.dart';
 import 'package:flint/common/path.dart';
-import 'package:flint/common/snowflake.dart';
 import 'package:flint/database/database.dart';
-import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/network_rules/model.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart';
-
-Future<MigrationData> oldToNowTask(Map<String, Object?> data) async {
-  final homeDir = await appPath.homeDirPath;
-  return await compute<
-    VM3<Map<String, Object?>, String, String>,
-    MigrationData
-  >(_oldToNowTask, VM3(data, homeDir, homeDir));
-}
-
-Future<MigrationData> _oldToNowTask(
-  VM3<Map<String, Object?>, String, String> data,
-) async {
-  final configMap = data.a;
-  final sourcePath = data.b;
-  final targetPath = data.c;
-
-  final accessControlMap = configMap['accessControl'];
-  final isAccessControl = configMap['isAccessControl'];
-  if (accessControlMap != null) {
-    (accessControlMap as Map)['enable'] = isAccessControl;
-    if (configMap['vpnProps'] != null) {
-      final vpnPropsRaw = configMap['vpnProps'] as Map;
-      vpnPropsRaw['accessControl'] = accessControlMap;
-    }
-  }
-  if (configMap['vpnProps'] != null) {
-    final vpnPropsRaw = configMap['vpnProps'] as Map;
-    vpnPropsRaw['accessControlProps'] = vpnPropsRaw['accessControl'];
-  }
-  configMap['davProps'] = configMap['dav'];
-  final appSettingProps = configMap['appSetting'] as Map? ?? {};
-  appSettingProps['restoreStrategy'] = appSettingProps['recoveryStrategy'];
-  configMap['appSettingProps'] = appSettingProps;
-  configMap['proxiesStyleProps'] = configMap['proxiesStyle'];
-  List<dynamic> rawScripts = configMap['scripts'] as List<dynamic>? ?? [];
-  if (rawScripts.isEmpty) {
-    final scriptPropsJson = configMap['scriptProps'] as Map<String, dynamic>?;
-    if (scriptPropsJson != null) {
-      rawScripts = scriptPropsJson['scripts'] as List<dynamic>? ?? [];
-    }
-  }
-  final Map<String, int> idMap = {};
-  final List<Script> scripts = [];
-  for (final rawScript in rawScripts) {
-    final id = rawScript['id'] as String?;
-    final content = rawScript['content'] as String?;
-    final label = rawScript['label'] as String?;
-    if (id == null || content == null || label == null) {
-      continue;
-    }
-    final newId = idMap.updateCacheValue(rawScript['id'], () => snowflake.id);
-    final path = _getScriptPath(targetPath, newId.toString());
-    final file = File(path);
-    await file.safeWriteAsString(content);
-    scripts.add(
-      Script(id: newId, label: label, lastUpdateTime: DateTime.now()),
-    );
-  }
-  final List<dynamic> rawRules = configMap['rules'] as List<dynamic>? ?? [];
-  final List<Rule> rules = [];
-  final List<ProfileRuleLink> links = [];
-  for (final rawRule in rawRules) {
-    final id = idMap.updateCacheValue(rawRule['id'], () => snowflake.id);
-    rawRule['id'] = id;
-    rules.add(Rule.fromJson(rawRule));
-    links.add(ProfileRuleLink(ruleId: id));
-  }
-  final List<dynamic> rawProfiles =
-      configMap['profiles'] as List<dynamic>? ?? [];
-  final List<Profile> profiles = [];
-  for (final rawProfile in rawProfiles) {
-    final rawId = rawProfile['id'] as String?;
-    if (rawId == null) {
-      continue;
-    }
-    final profileId = idMap.updateCacheValue(rawId, () => snowflake.id);
-    rawProfile['id'] = profileId;
-    final overwrite = rawProfile['overwrite'] as Map?;
-    if (overwrite != null) {
-      final standardOverwrite = overwrite['standardOverwrite'] as Map?;
-      if (standardOverwrite != null) {
-        final addedRules = standardOverwrite['addedRules'] as List? ?? [];
-        for (final addRule in addedRules) {
-          final id = idMap.updateCacheValue(addRule['id'], () => snowflake.id);
-          addRule['id'] = id;
-          rules.add(Rule.fromJson(addRule));
-          links.add(
-            ProfileRuleLink(
-              profileId: profileId,
-              ruleId: id,
-              scene: RuleScene.added,
-            ),
-          );
-        }
-        final disabledRuleIds = standardOverwrite['disabledRuleIds'] as List?;
-        if (disabledRuleIds != null) {
-          for (final disabledRuleId in disabledRuleIds) {
-            final newDisabledRuleId = idMap[disabledRuleId];
-            if (newDisabledRuleId != null) {
-              links.add(
-                ProfileRuleLink(
-                  profileId: profileId,
-                  ruleId: newDisabledRuleId,
-                  scene: RuleScene.disabled,
-                ),
-              );
-            }
-          }
-        }
-      }
-      final scriptOverwrite = overwrite['scriptOverwrite'] as Map?;
-      if (scriptOverwrite != null) {
-        final scriptId = scriptOverwrite['scriptId'] as String?;
-        rawProfile['scriptId'] = scriptId != null ? idMap[scriptId] : null;
-      }
-      rawProfile['overwriteType'] = overwrite['type'];
-    }
-
-    final sourceFile = File(_getProfilePath(sourcePath, rawId));
-    final targetFilePath = _getProfilePath(targetPath, profileId.toString());
-    await sourceFile.safeCopy(targetFilePath);
-    profiles.add(Profile.fromJson(rawProfile));
-  }
-  final currentProfileId = configMap['currentProfileId'];
-  configMap['currentProfileId'] = currentProfileId != null
-      ? idMap[currentProfileId]
-      : null;
-  return MigrationData(
-    configMap: configMap,
-    profiles: profiles,
-    rules: rules,
-    scripts: scripts,
-    links: links,
-  );
-}
 
 Future<String> backupTask(
   Map<String, dynamic> configMap,
@@ -235,11 +96,34 @@ Future<void> writeBackup(
   await tempDBFile.safeDelete();
 }
 
+/// Why a backup is not restored. Thrown from the restore isolate, where the
+/// app's strings are not loaded; [restoreTask] turns it into the message.
+enum BackupRefusal { invalid, unsupported, fromNewerApp }
+
+class BackupRefusedException implements Exception {
+  final BackupRefusal reason;
+
+  const BackupRefusedException(this.reason);
+
+  String get message => switch (reason) {
+    BackupRefusal.invalid => appLocalizations.invalidBackupFile,
+    BackupRefusal.unsupported => appLocalizations.backupUnsupported,
+    BackupRefusal.fromNewerApp => appLocalizations.backupFromNewerApp,
+  };
+
+  @override
+  String toString() => 'BackupRefusedException(${reason.name})';
+}
+
 Future<MigrationData> restoreTask() async {
-  return await compute<RootIsolateToken, MigrationData>(
-    _restoreTask,
-    RootIsolateToken.instance!,
-  );
+  try {
+    return await compute<RootIsolateToken, MigrationData>(
+      _restoreTask,
+      RootIsolateToken.instance!,
+    );
+  } on BackupRefusedException catch (e) {
+    throw e.message;
+  }
 }
 
 Future<MigrationData> _restoreTask(RootIsolateToken token) async {
@@ -290,22 +174,26 @@ Future<MigrationData> restoreBackup(
   await input.close();
   final restoreConfigFile = File(join(restoreDirPath, configJsonName));
   if (!await restoreConfigFile.exists()) {
-    throw appLocalizations.invalidBackupFile;
+    throw const BackupRefusedException(BackupRefusal.invalid);
   }
   final restoreConfigMap =
       json.decode(await restoreConfigFile.readAsString())
           as Map<String, Object?>?;
-  final version = restoreConfigMap?['version'] ?? 0;
-  if (version == 0 && restoreConfigMap != null) {
-    return _oldToNowTask(VM3(restoreConfigMap, restoreDirPath, homeDirPath));
+  if (restoreConfigMap == null || !isSupportedBackupConfig(restoreConfigMap)) {
+    throw const BackupRefusedException(BackupRefusal.unsupported);
   }
   MigrationData migrationData = MigrationData(configMap: restoreConfigMap);
   final backupDatabaseFile = File(join(restoreDirPath, backupDatabaseName));
   if (!await backupDatabaseFile.exists()) {
     return migrationData;
   }
-  if (await databaseUserVersion(backupDatabaseFile) > databaseSchemaVersion) {
-    throw appLocalizations.backupFromNewerApp;
+  final schema = await databaseUserVersion(backupDatabaseFile);
+  if (schema > databaseSchemaVersion) {
+    throw const BackupRefusedException(BackupRefusal.fromNewerApp);
+  }
+  // 0: an empty file, as the backup of a database never opened.
+  if (schema != 0 && schema < oldestDatabaseSchemaVersion) {
+    throw const BackupRefusedException(BackupRefusal.unsupported);
   }
   final database = openDatabase(restoreDirPath);
   final results = await Future.wait([

@@ -497,4 +497,15 @@ tun:
       );
     });
   });
+
+  test('a profile\'s transparent proxy ports never reach the core', () async {
+    final config = await _build({
+      'mode': 'rule',
+      'redir-port': 7892,
+      'tproxy-port': 7893,
+    });
+
+    expect(config.containsKey('redir-port'), isFalse);
+    expect(config.containsKey('tproxy-port'), isFalse);
+  });
 }

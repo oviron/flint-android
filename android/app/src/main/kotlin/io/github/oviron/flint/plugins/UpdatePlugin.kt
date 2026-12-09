@@ -341,13 +341,9 @@ private object ApkVerifier {
                 packageName,
                 PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES.toLong()),
             )
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.P -> {
-                @Suppress("DEPRECATION")
-                pm.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES)
-            }
             else -> {
                 @Suppress("DEPRECATION")
-                pm.getPackageInfo(packageName, PackageManager.GET_SIGNATURES)
+                pm.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES)
             }
         }
     }
@@ -358,25 +354,17 @@ private object ApkVerifier {
                 apkPath,
                 PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES.toLong()),
             )
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.P -> {
-                @Suppress("DEPRECATION")
-                pm.getPackageArchiveInfo(apkPath, PackageManager.GET_SIGNING_CERTIFICATES)
-            }
             else -> {
                 @Suppress("DEPRECATION")
-                pm.getPackageArchiveInfo(apkPath, PackageManager.GET_SIGNATURES)
+                pm.getPackageArchiveInfo(apkPath, PackageManager.GET_SIGNING_CERTIFICATES)
             }
         }
     }
 
     private fun signingCertDigests(info: PackageInfo): Set<String> {
-        val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            val signingInfo = info.signingInfo ?: return emptySet()
-            signingInfo.apkContentsSigners ?: signingInfo.signingCertificateHistory
-        } else {
-            @Suppress("DEPRECATION")
-            info.signatures
-        } ?: return emptySet()
+        val signingInfo = info.signingInfo ?: return emptySet()
+        val signatures = signingInfo.apkContentsSigners ?: signingInfo.signingCertificateHistory
+            ?: return emptySet()
         return signatures.map { sig ->
             val digest = MessageDigest.getInstance("SHA-256").digest(sig.toByteArray())
             digest.joinToString("") { "%02x".format(it) }
@@ -598,8 +586,7 @@ class UpdatePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwa
     }
 
     private fun canInstallPackages(): Boolean {
-        return Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
-            applicationContext.packageManager.canRequestPackageInstalls()
+        return applicationContext.packageManager.canRequestPackageInstalls()
     }
 
     private fun handleRequestInstallPermission(result: Result) {

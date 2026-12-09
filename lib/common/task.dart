@@ -135,8 +135,9 @@ Future<Map<String, dynamic>> _makeRealProfileTask(
   rawConfig['mixed-port'] = realPatchConfig.mixedPort;
   rawConfig['port'] = realPatchConfig.port;
   rawConfig['socks-port'] = realPatchConfig.socksPort;
-  rawConfig['redir-port'] = realPatchConfig.redirPort;
-  rawConfig['tproxy-port'] = realPatchConfig.tproxyPort;
+  // Transparent proxy ports need root on Android: a profile's never open.
+  rawConfig.remove('redir-port');
+  rawConfig.remove('tproxy-port');
   // A profile that sets find-process-mode keeps it; see dropCoreDefaults.
   rawConfig['find-process-mode'] ??= realPatchConfig.findProcessMode.name;
   rawConfig['allow-lan'] = realPatchConfig.allowLan;

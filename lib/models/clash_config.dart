@@ -350,12 +350,6 @@ extension DnsServersExt on Dns {
 
 const _dnsOverrideKeysJson = 'dns-override-keys';
 
-// Saved before the key set existed: the override then replaced the whole block.
-Map<String, Object?> _withLegacyDnsOverrideKeys(Map<String, Object?> json) =>
-    json.containsKey(_dnsOverrideKeysJson)
-    ? json
-    : {...json, _dnsOverrideKeysJson: allDnsKeys.toList()};
-
 extension ClashConfigDnsExt on ClashConfig {
   // An edited key stays overridden even when set back to its default,
   // so the app's default can still win over the profile's value.
@@ -550,8 +544,6 @@ abstract class ClashConfig with _$ClashConfig {
     @Default(defaultMixedPort) @JsonKey(name: 'mixed-port') int mixedPort,
     @Default(0) @JsonKey(name: 'socks-port') int socksPort,
     @Default(0) @JsonKey(name: 'port') int port,
-    @Default(0) @JsonKey(name: 'redir-port') int redirPort,
-    @Default(0) @JsonKey(name: 'tproxy-port') int tproxyPort,
     @Default(Mode.rule) Mode mode,
     @Default(false) @JsonKey(name: 'allow-lan') bool allowLan,
     @Default(LogLevel.error) @JsonKey(name: 'log-level') LogLevel logLevel,
@@ -582,7 +574,7 @@ abstract class ClashConfig with _$ClashConfig {
   }) = _ClashConfig;
 
   factory ClashConfig.fromJson(Map<String, Object?> json) =>
-      _$ClashConfigFromJson(_withLegacyDnsOverrideKeys(json));
+      _$ClashConfigFromJson(json);
 
   factory ClashConfig.safeFormJson(Map<String, Object?>? json) {
     if (json == null) {

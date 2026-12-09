@@ -81,15 +81,6 @@ class App {
         false;
   }
 
-  Future<List<String>> getChinaPackageNames() async {
-    final packageNamesString = await methodChannel.invokeMethod<String>(
-      AppMethod.getChinaPackageNames,
-    );
-    final List<dynamic> packageNamesRaw =
-        await packageNamesString?.commonToJSON<List<dynamic>>() ?? [];
-    return packageNamesRaw.map((e) => e.toString()).toList();
-  }
-
   Future<bool> requestLocalNetworkPermission() async {
     return await methodChannel.invokeMethod<bool>(
           AppMethod.requestLocalNetworkPermission,

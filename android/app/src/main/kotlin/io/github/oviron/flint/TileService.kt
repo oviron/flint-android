@@ -31,12 +31,10 @@ class TileService : TileService() {
                 RunState.PENDING -> Tile.STATE_UNAVAILABLE
                 RunState.STOP -> Tile.STATE_INACTIVE
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                qsTile.subtitle = tileSubtitle(
-                    State.sharedState.currentProfileName,
-                    isRunning = runState == RunState.START,
-                )
-            }
+            qsTile.subtitle = tileSubtitle(
+                State.sharedState.currentProfileName,
+                isRunning = runState == RunState.START,
+            )
             qsTile.updateTile()
         }
     }

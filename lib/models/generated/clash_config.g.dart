@@ -347,8 +347,6 @@ _ClashConfig _$ClashConfigFromJson(Map<String, dynamic> json) => _ClashConfig(
   mixedPort: (json['mixed-port'] as num?)?.toInt() ?? defaultMixedPort,
   socksPort: (json['socks-port'] as num?)?.toInt() ?? 0,
   port: (json['port'] as num?)?.toInt() ?? 0,
-  redirPort: (json['redir-port'] as num?)?.toInt() ?? 0,
-  tproxyPort: (json['tproxy-port'] as num?)?.toInt() ?? 0,
   mode: $enumDecodeNullable(_$ModeEnumMap, json['mode']) ?? Mode.rule,
   allowLan: json['allow-lan'] as bool? ?? false,
   logLevel:
@@ -403,8 +401,6 @@ Map<String, dynamic> _$ClashConfigToJson(_ClashConfig instance) =>
       'mixed-port': instance.mixedPort,
       'socks-port': instance.socksPort,
       'port': instance.port,
-      'redir-port': instance.redirPort,
-      'tproxy-port': instance.tproxyPort,
       'mode': _$ModeEnumMap[instance.mode]!,
       'allow-lan': instance.allowLan,
       'log-level': _$LogLevelEnumMap[instance.logLevel]!,

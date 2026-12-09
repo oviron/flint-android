@@ -147,11 +147,7 @@ class NotificationModule(private val service: Service) : Module() {
         synchronized(lock) {
             uninstalled = true
             inForeground = false
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                service.stopForeground(STOP_FOREGROUND_REMOVE)
-            } else {
-                service.stopForeground(true)
-            }
+            service.stopForeground(STOP_FOREGROUND_REMOVE)
         }
     }
 

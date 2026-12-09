@@ -113,7 +113,6 @@ extension BackupControllerExt on AppController {
           config.proxiesStyleProps;
       _ref.read(overrideDnsProvider.notifier).value = config.overrideDns;
       _ref.read(networkSettingProvider.notifier).value = config.networkProps;
-      _ref.read(hotKeyActionsProvider.notifier).value = config.hotKeyActions;
       _ref.read(networkRulesSettingsProvider.notifier).value =
           config.networkRulesProps;
       return;

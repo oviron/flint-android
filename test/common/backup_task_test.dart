@@ -1,13 +1,18 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:drift/native.dart';
+import 'package:flint/common/app_localizations.dart';
 import 'package:flint/common/backup_task.dart';
+import 'package:flint/common/migration.dart';
 import 'package:flint/common/path.dart';
 import 'package:flint/database/database.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/reapply.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
+import 'package:flint/l10n/l10n.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart';
 
@@ -69,26 +74,31 @@ void main() {
     );
   }
 
-  Future<String> backUp(Iterable<String> fileNames) async {
+  Future<String> backUp(
+    Iterable<String> fileNames, {
+    Map<String, dynamic> configMap = const {'version': preferencesVersion},
+  }) async {
     final zip = join(root.path, 'backup.zip');
     await writeBackup(
       zip,
       homeDirPath: home,
-      configMap: {'version': 1},
+      configMap: configMap,
       fileNames: fileNames,
       tempFilePath: () async => join(root.path, 'temp${temps++}'),
     );
     return zip;
   }
 
+  Future<MigrationData> restoreTo(String zip, String to) => restoreBackup(
+    zip,
+    restoreDirPath: join(root.path, 'restore'),
+    homeDirPath: to,
+    openDatabase: (dir) =>
+        Database(NativeDatabase(File(join(dir, 'database.sqlite')))),
+  );
+
   Future<void> restore(String zip, String to) async {
-    final data = await restoreBackup(
-      zip,
-      restoreDirPath: join(root.path, 'restore'),
-      homeDirPath: to,
-      openDatabase: (dir) =>
-          Database(NativeDatabase(File(join(dir, 'database.sqlite')))),
-    );
+    final data = await restoreTo(zip, to);
     expect(data.profiles.map((item) => item.id), [1]);
   }
 
@@ -140,5 +150,65 @@ void main() {
     expect(profileFile(home, originalFileName('1')).existsSync(), isFalse);
     expect(profileFile(home, releasedAppsFileName('1')).existsSync(), isFalse);
     expect(await update(home), contains('PROCESS-NAME,org.web,DIRECT'));
+  });
+
+  group('a backup no Flint release wrote is refused, not half restored', () {
+    // In an isolate of its own, as restoreTask runs it: the app's strings
+    // are not loaded there.
+    Future<MigrationData> restoreApart(String zip) {
+      final restoreDir = join(root.path, 'restore');
+      final to = home;
+      return Isolate.run(
+        () => restoreBackup(
+          zip,
+          restoreDirPath: restoreDir,
+          homeDirPath: to,
+          openDatabase: (dir) =>
+              Database(NativeDatabase(File(join(dir, 'database.sqlite')))),
+        ),
+      );
+    }
+
+    final refused = throwsA(
+      isA<BackupRefusedException>().having(
+        (e) => e.reason,
+        'reason',
+        BackupRefusal.unsupported,
+      ),
+    );
+
+    test('a FlClash config: no version, 0 or 1', () async {
+      await Directory(join(home, 'profiles')).create(recursive: true);
+      await writeProfile();
+      for (final config in [
+        <String, dynamic>{'proxiesStyle': <String, dynamic>{}},
+        <String, dynamic>{'version': 0},
+        <String, dynamic>{'version': 1},
+      ]) {
+        final zip = await backUp(['1.yaml'], configMap: config);
+        await expectLater(restoreApart(zip), refused, reason: '$config');
+      }
+    });
+
+    test('a database older than the first Flint schema', () async {
+      await Directory(join(home, 'profiles')).create(recursive: true);
+      await writeProfile();
+      // user_version, big-endian at offset 60 of the SQLite header.
+      final file = File(join(home, 'database.sqlite'));
+      final bytes = await file.readAsBytes();
+      bytes.setRange(60, 64, [0, 0, 0, oldestDatabaseSchemaVersion - 1]);
+      await file.writeAsBytes(bytes);
+      final zip = await backUp(['1.yaml']);
+
+      await expectLater(restoreApart(zip), refused);
+    });
+
+    test('says why in the app\'s language', () async {
+      await AppLocalizations.load(const Locale('en'));
+      expect(
+        const BackupRefusedException(BackupRefusal.unsupported).message,
+        appLocalizations.backupUnsupported,
+      );
+    });
   });
 }

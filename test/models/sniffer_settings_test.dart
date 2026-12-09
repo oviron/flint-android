@@ -12,7 +12,7 @@ void main() {
     final patch = saved['patchClashConfig'] as Map<String, dynamic>;
 
     expect(patch['mixed-port'], 7891);
-    expect(patch['dns-override-keys'], unorderedEquals(allDnsKeys));
+    expect(patch['dns-override-keys'], isEmpty);
     expect(patch['sniffer']['policy'], 'keepProfile');
     expect(patch['sniffer']['config']['enable'], isTrue);
   });
