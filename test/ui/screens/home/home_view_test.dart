@@ -454,6 +454,21 @@ void main() {
       expect(find.text('В буфере есть ссылка'), findsOneWidget);
     });
 
+    testWidgets('with nothing in the clipboard the input is the only way', (
+      tester,
+    ) async {
+      await pumpHome(
+        tester,
+        const HomeView(),
+        overrides: homeOverrides(profiles: const []),
+      );
+      await tester.pump();
+      expect(find.text('ИЛИ ДРУГИМ СПОСОБОМ'), findsNothing);
+      final hint = tester.getRect(find.textContaining('Ссылка на подписку'));
+      final field = tester.getRect(find.byType(IskraTextField));
+      expect(field.top - hint.bottom, IskraSpace.s6);
+    });
+
     testWidgets('«Изменить» with profiles reopens the input with a way out', (
       tester,
     ) async {

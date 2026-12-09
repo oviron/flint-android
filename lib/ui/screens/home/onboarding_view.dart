@@ -162,7 +162,11 @@ class _OnboardingInputState extends ConsumerState<OnboardingInput> {
             ),
           ),
         ],
-        SectionHeader(l10n.homeOtherWays),
+        // «Или другим способом» only where there is a first way above.
+        if (clipboard != null)
+          SectionHeader(l10n.homeOtherWays)
+        else
+          const SizedBox(height: IskraSpace.s6),
         IskraTextField(
           label: l10n.homeLinkField,
           hint: l10n.homeLinkFieldHint,
