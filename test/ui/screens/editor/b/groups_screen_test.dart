@@ -190,4 +190,40 @@ void main() {
     expect(repo.yaml, before);
     expect(repo.writes, 0);
   });
+
+  testWidgets('a filter the core does not compile is not saved', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo();
+    await pumpEditorScreen(
+      tester,
+      const GroupFormScreen(profileId: sampleProfileId, groupName: 'Blanc'),
+      repo: repo,
+    );
+    Future<void> type(String text) async {
+      await tester.enterText(_field('Фильтр (regex)'), text);
+      await tester.pump();
+    }
+
+    await type('(HK');
+    expect(find.text('Ошибка в регулярном выражении'), findsOneWidget);
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    // Nor on the way out.
+    await tester.state<NavigatorState>(find.byType(Navigator).first).maybePop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Сохранить').last);
+    await tester.pumpAndSettle();
+    expect(repo.yaml, sampleProfile);
+    expect(repo.writes, 0);
+
+    await type('(?i)^(?!.*test).*hk');
+    expect(find.text('Ошибка в регулярном выражении'), findsNothing);
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    final group = repo.model.groups.whereType<SmartGroup>().singleWhere(
+      (g) => g.name == 'Blanc',
+    );
+    expect(group.filter, '(?i)^(?!.*test).*hk');
+  });
 }

@@ -1296,5 +1296,13 @@
       "names": {}
     }
   },
-  "edBScriptPickAnother": "The chosen script does not work, so the mode is not on yet. Pick another one"
+  "edBScriptPickAnother": "The chosen script does not work, so the mode is not on yet. Pick another one",
+  "edBBadFilter": "«{name}», {key}: the regular expression has an error",
+  "@edBBadFilter": {
+    "placeholders": {
+      "key": {},
+      "name": {}
+    }
+  },
+  "edBErrFilter": "The regular expression has an error"
 }

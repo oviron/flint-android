@@ -1296,5 +1296,13 @@
       "names": {}
     }
   },
-  "edBScriptPickAnother": "所选脚本无法使用，此模式尚未启用。请选择其他脚本"
+  "edBScriptPickAnother": "所选脚本无法使用，此模式尚未启用。请选择其他脚本",
+  "edBBadFilter": "“{name}”的 {key}：正则表达式有误",
+  "@edBBadFilter": {
+    "placeholders": {
+      "key": {},
+      "name": {}
+    }
+  },
+  "edBErrFilter": "正则表达式有误"
 }

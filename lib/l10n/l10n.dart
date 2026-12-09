@@ -8047,6 +8047,26 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `«{name}», {key}: the regular expression has an error`
+  String edBBadFilter(Object key, Object name) {
+    return Intl.message(
+      '«$name», $key: the regular expression has an error',
+      name: 'edBBadFilter',
+      desc: '',
+      args: [key, name],
+    );
+  }
+
+  /// `The regular expression has an error`
+  String get edBErrFilter {
+    return Intl.message(
+      'The regular expression has an error',
+      name: 'edBErrFilter',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

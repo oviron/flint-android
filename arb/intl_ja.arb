@@ -1296,5 +1296,13 @@
       "names": {}
     }
   },
-  "edBScriptPickAnother": "選択中のスクリプトが動かないため、このモードはまだ有効ではありません。別のスクリプトを選んでください"
+  "edBScriptPickAnother": "選択中のスクリプトが動かないため、このモードはまだ有効ではありません。別のスクリプトを選んでください",
+  "edBBadFilter": "「{name}」の {key}: 正規表現に誤りがあります",
+  "@edBBadFilter": {
+    "placeholders": {
+      "key": {},
+      "name": {}
+    }
+  },
+  "edBErrFilter": "正規表現に誤りがあります"
 }

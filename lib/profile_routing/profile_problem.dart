@@ -1,4 +1,5 @@
 import 'package:flint/l10n/l10n.dart';
+import 'package:flint/profile_routing/core_regex.dart';
 import 'package:flint/profile_routing/node_draft.dart';
 import 'package:flint/profile_routing/profile_references.dart';
 
@@ -37,6 +38,14 @@ class BadListKind extends ProfileProblem {
   const BadListKind(this.list, this.section);
 }
 
+class BadFilter extends ProfileProblem {
+  /// The group or subscription.
+  final String name;
+  final String key;
+
+  const BadFilter(this.name, this.key);
+}
+
 class Cycle extends ProfileProblem {
   /// The names around the circle, the first one again at the end.
   final List<String> names;
@@ -63,10 +72,30 @@ ProfileProblem? firstProfileProblem(Map<dynamic, dynamic> config) {
       if (section != null) return BadListKind('$key', section);
     }
   }
+  if (_badFilter(config) case final bad?) return bad;
   final missing = missingReferences(config);
   if (missing.isNotEmpty) return MissingName(missing.first);
   final cycle = firstCycle(config);
   return cycle == null ? null : Cycle(cycle);
+}
+
+BadFilter? _badFilter(Map<dynamic, dynamic> config) {
+  final groups = config['proxy-groups'];
+  final subscriptions = config['proxy-providers'];
+  final owners = [
+    if (groups is List)
+      for (final g in groups)
+        if (g is Map) (name: '${g['name']}', entry: g),
+    if (subscriptions is Map)
+      for (final MapEntry(:key, :value) in subscriptions.entries)
+        if (value is Map) (name: '$key', entry: value),
+  ];
+  for (final (:name, :entry) in owners) {
+    for (final key in const ['filter', 'exclude-filter']) {
+      if (!isCoreFilter('${entry[key] ?? ''}')) return BadFilter(name, key);
+    }
+  }
+  return null;
 }
 
 String profileProblemText(AppLocalizations l10n, ProfileProblem problem) =>
@@ -82,6 +111,7 @@ String profileProblemText(AppLocalizations l10n, ProfileProblem problem) =>
         list,
         sectionLabel(section),
       ),
+      BadFilter(:final name, :final key) => l10n.edBBadFilter(key, name),
       Cycle(:final names) => l10n.edBCycle(names.join(' → ')),
     };
 

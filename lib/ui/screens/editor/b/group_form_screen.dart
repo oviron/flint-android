@@ -1,4 +1,5 @@
 import 'package:flint/l10n/l10n.dart';
+import 'package:flint/profile_routing/core_regex.dart';
 import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/profile_routing/node_draft.dart';
 import 'package:flint/services/routing_model.dart';
@@ -119,6 +120,10 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
   /// a filter): it needs no listed nodes and keeps its filter.
   bool get _takesAll => _initial != null && groupIncludesAll(_initial!);
 
+  /// The filter is saved and the core does not compile it.
+  bool get _badFilter =>
+      (_fromSub || _takesAll) && !isCoreFilter(_filter.text.trim());
+
   SmartGroup _build(String name) {
     final filter = _filter.text.trim();
     final url = _url.text.trim();
@@ -143,7 +148,7 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
   Future<bool> _save() async {
     final l10n = AppLocalizations.of(context);
     final m = _model;
-    if (m == null) return false;
+    if (m == null || _badFilter) return false;
     final name = _name.text.trim();
     final original = _initial?.name;
     String? nameError;
@@ -348,7 +353,7 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
               label: l10n.actionSave,
               large: true,
               busy: _saving,
-              onPressed: m == null || _saving ? null : _save,
+              onPressed: m == null || _saving || _badFilter ? null : _save,
             ),
           ],
         ),
@@ -437,6 +442,7 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
             hint: l10n.routingGroupFilterHint,
             controller: _filter,
             mono: true,
+            error: _badFilter ? l10n.edBErrFilter : null,
             onChanged: (_) => _touch(() {}),
           ),
         ],
@@ -491,6 +497,7 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
             hint: l10n.routingGroupFilterHint,
             controller: _filter,
             mono: true,
+            error: _badFilter ? l10n.edBErrFilter : null,
             onChanged: (_) => _touch(() {}),
           ),
         ],

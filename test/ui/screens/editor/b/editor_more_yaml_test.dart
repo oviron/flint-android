@@ -160,6 +160,18 @@ void main() {
         'в профиле нет ничего с именем «VNP»',
       ),
       (
+        'a group filter with an error',
+        'use: [blanc]',
+        'use: [blanc], exclude-filter: "(HK"',
+        '«Blanc», exclude-filter: ошибка в регулярном выражении',
+      ),
+      (
+        'a subscription filter with an error',
+        '    path: ./providers/blanc.yaml\n',
+        '    path: ./providers/blanc.yaml\n    filter: "HK`[us"\n',
+        '«blanc», filter: ошибка в регулярном выражении',
+      ),
+      (
         'a circle of groups',
         'proxies: [qde-xhttp], url',
         'proxies: [qde-xhttp, VPN], url',
