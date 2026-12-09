@@ -2425,5 +2425,6 @@
   "edBErrFilter": "正则表达式有误",
   "edBListMixedMrs": ".mrs 文件只能包含域名或 IP，请选择其中一种",
   "setGlobalVpnNoGroups": "没有分组的配置无法「走 VPN」：{names}。适用于所有配置的规则请选择「绕过 VPN」或「拦截」。",
-  "edATypeIp6": "IPv6 段"
+  "edATypeIp6": "IPv6 段",
+  "edBGroupInGroups": "「{name}」属于分组：{groups}。删除它并从这些分组中移除吗？"
 }

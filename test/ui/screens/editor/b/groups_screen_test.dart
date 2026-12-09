@@ -105,6 +105,33 @@ void main() {
     expect(repo.writes, 0);
   });
 
+  testWidgets('a group inside another is deleted only when confirmed', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo();
+    await pumpEditorScreen(
+      tester,
+      const GroupFormScreen(profileId: sampleProfileId, groupName: 'qde'),
+      repo: repo,
+    );
+    Future<void> delete() async {
+      await tester.tap(find.byTooltip('Ещё: дублировать, удалить'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Удалить'));
+      await tester.pumpAndSettle();
+    }
+
+    await delete();
+    expect(
+      find.text('«qde» входит в группы: VPN. Удалить её и убрать из них?'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Отменить'));
+    await tester.pumpAndSettle();
+    expect(repo.writes, 0);
+    expect(repo.model.groups.map((g) => g.name), contains('qde'));
+  });
+
   testWidgets('Дублировать adds a copy of the group', (tester) async {
     final repo = FakeProfileEditRepo();
     await pumpEditorScreen(

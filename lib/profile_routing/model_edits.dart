@@ -170,6 +170,19 @@ bool leavesProfileEmpty(RoutingModel before, RoutingModel next) =>
   return null;
 }
 
+/// The groups that list [name] among their members, by name.
+List<String> groupsHolding(RoutingModel m, String name) => [
+  for (final g in m.groups)
+    if (g.name != name &&
+        switch (g) {
+          SmartGroup(:final members) => members.contains(name),
+          RawGroup(:final spec) => [
+            for (final p in spec.raw['proxies'] as List? ?? const []) '$p',
+          ].contains(name),
+        })
+      g.name,
+];
+
 /// What keeps a node or group from being deleted.
 sealed class BlockingUse {
   const BlockingUse();

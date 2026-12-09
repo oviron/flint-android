@@ -2432,5 +2432,16 @@
       }
     }
   },
-  "edATypeIp6": "IPv6 range"
+  "edATypeIp6": "IPv6 range",
+  "edBGroupInGroups": "«{name}» is in the groups {groups}. Delete it and take it out of them?",
+  "@edBGroupInGroups": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "groups": {
+        "type": "String"
+      }
+    }
+  }
 }

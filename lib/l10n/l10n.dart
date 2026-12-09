@@ -13879,6 +13879,16 @@ class AppLocalizations {
   String get edATypeIp6 {
     return Intl.message('IPv6 range', name: 'edATypeIp6', desc: '', args: []);
   }
+
+  /// `«{name}» is in the groups {groups}. Delete it and take it out of them?`
+  String edBGroupInGroups(String name, String groups) {
+    return Intl.message(
+      '«$name» is in the groups $groups. Delete it and take it out of them?',
+      name: 'edBGroupInGroups',
+      desc: '',
+      args: [name, groups],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {
