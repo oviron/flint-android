@@ -268,4 +268,20 @@ void main() {
     expect(settled.fellBack, isTrue);
     expect(order, ['try 1', 'try 2', 'select 1', 'try 3', 'other']);
   });
+
+  test('«В профиле нет серверов» needs a profile the core took', () {
+    expect(tellsNoServers(attempted: 1, failure: null, missing: true), isTrue);
+    expect(
+      tellsNoServers(attempted: null, failure: null, missing: true),
+      isFalse,
+    );
+    expect(
+      tellsNoServers(attempted: 1, failure: 'bad', missing: true),
+      isFalse,
+    );
+    expect(
+      tellsNoServers(attempted: 1, failure: null, missing: false),
+      isFalse,
+    );
+  });
 }

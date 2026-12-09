@@ -214,13 +214,16 @@ extension SetupControllerExt on AppController {
                   noServers = !groups.hasProxy;
                 },
                 finish: (attempted, failure) {
-                  // No profile, no servers to miss: nothing to tell.
-                  if (attempted == null) noServers = false;
+                  noServers = tellsNoServers(
+                    attempted: attempted,
+                    failure: failure,
+                    missing: noServers,
+                  );
                   _ref.read(profileApplyResultProvider.notifier).put((
                     profileId: attempted,
                     failure: failure,
                     unanswered: failure == coreNoReply,
-                    noServers: failure == null && noServers,
+                    noServers: noServers,
                   ));
                   return settleApplyStep(
                     _ref.read(profileSwitchGuardProvider),
@@ -711,6 +714,15 @@ extension SetupControllerExt on AppController {
     }
   }
 }
+
+/// Whether an apply that built [attempted] says «В профиле нет серверов»:
+/// the core took a profile whose groups lead to no server ([missing]). No
+/// profile has no servers to miss.
+bool tellsNoServers({
+  required int? attempted,
+  required String? failure,
+  required bool missing,
+}) => attempted != null && failure == null && missing;
 
 /// One apply in its turn: the config, the check of the groups it produced
 /// and the verdict on it run as one step of [queue]. An overlapping apply
