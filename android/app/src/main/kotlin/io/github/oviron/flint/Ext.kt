@@ -25,6 +25,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import java.io.FileOutputStream
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
@@ -75,10 +76,11 @@ fun Application.appliedProfileId(): Long? =
         if (contains(APPLIED_PROFILE_PREFS_KEY)) getLong(APPLIED_PROFILE_PREFS_KEY, 0) else null
     }
 
+// Written to disk before it returns: config.yaml's transaction ends only after it.
 fun Application.saveAppliedProfileId(profileId: Long?) {
-    getSharedPreferences(SHARED_PREFS_NAME, MODE_PRIVATE).edit {
-        if (profileId == null) remove(APPLIED_PROFILE_PREFS_KEY) else putLong(APPLIED_PROFILE_PREFS_KEY, profileId)
-    }
+    val prefs = getSharedPreferences(SHARED_PREFS_NAME, MODE_PRIVATE).edit()
+    if (profileId == null) prefs.remove(APPLIED_PROFILE_PREFS_KEY) else prefs.putLong(APPLIED_PROFILE_PREFS_KEY, profileId)
+    if (!prefs.commit()) throw IOException("cannot save the applied profile")
 }
 
 private var lastToast: Toast? = null

@@ -2464,5 +2464,7 @@
   "homeStepLinkNetwork": "не загрузилась",
   "diagCoreOwnConnection": "Это соединение самого ядра (DNS, списки, подписки): правило для его адреса только отрежет ядро.",
   "coreServiceDisconnected": "Процесс ядра остановился",
-  "tunnelStartFailed": "Туннель не запустился: {error}"
+  "tunnelStartFailed": "Туннель не запустился: {error}",
+  "setGeoImportLacks": "В этом файле GeoSite нет категорий, которые использует профиль: {names}",
+  "setGeoImportRefused": "Импортированная база {name} не заработала ({reason}); возвращена прежняя"
 }

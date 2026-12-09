@@ -33,25 +33,58 @@ extension GeoControllerExt on AppController {
     if (!looksLikeGeoDatabase(item, head, tail)) {
       throw appLocalizations.setGeoImportWrong(item.label);
     }
+    // A GeoSite file without a category the running profile uses would only
+    // stop it: said before anything is replaced.
+    final running = globalState.startConfig;
+    if (item == geoSite && running != null) {
+      final lacking = geositeCategoriesInUse(
+        running,
+      ).difference((await compute(_geositeFileCategories, path)).toSet());
+      if (lacking.isNotEmpty) {
+        throw appLocalizations.setGeoImportLacks(lacking.join(', '));
+      }
+    }
     final home = await appPath.homeDirPath;
     final target = geoFileOf(item, home);
     final replacing = missingGeoItems([item], home).isEmpty;
-    // A rename keeps the copy the core has mapped intact until it reloads.
+    // The base that works stays aside until the core runs with the new one.
+    final previous = File('${target.path}.previous');
+    if (replacing) await target.copy(previous.path);
+    try {
+      await _installGeoFile(source, target);
+      commonPrint.log('geo imported: ${item.label}');
+      if (!_ref.read(initProvider)) return;
+      final failure = await _runWithGeo(replacing: replacing);
+      if (failure == null) return;
+      if (!replacing) throw failure;
+      await _installGeoFile(previous, target);
+      await _runWithGeo(replacing: true);
+      throw appLocalizations.setGeoImportRefused(item.label, failure);
+    } finally {
+      await previous.safeDelete();
+    }
+  }
+
+  // A rename keeps the copy the core has mapped intact until it reloads.
+  Future<void> _installGeoFile(File source, File target) async {
     final copy = await source.copy('${target.path}.import');
     await copy.rename(target.path);
-    commonPrint.log('geo imported: ${item.label}');
-    if (!_ref.read(initProvider)) return;
+  }
+
+  // Has the core load the databases on disk and apply the profile; why it did
+  // not, or null. One it loaded is kept until its process is fresh.
+  Future<String?> _runWithGeo({required bool replacing}) async {
     if (replacing) {
-      // The core keeps a database it loaded: a fresh :remote loads this one.
       await recycleRemote(wasRunning: _ref.read(isStartProvider));
     } else {
       await applyProfile(force: true);
     }
-    // In use only once the core took the profile with it.
     if (_ref.read(coreStatusProvider) != CoreStatus.connected) {
-      throw appLocalizations.coreServiceDisconnected;
+      return appLocalizations.coreServiceDisconnected;
     }
-    final result = _ref.read(profileApplyResultProvider);
-    if (result?.failure case final failure?) throw failure;
+    return _ref.read(profileApplyResultProvider)?.failure;
   }
 }
+
+List<String> _geositeFileCategories(String path) =>
+    parseGeositeCategories(File(path).readAsBytesSync());

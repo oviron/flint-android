@@ -288,4 +288,31 @@ void main() {
     expect(looksLikeGeoDatabase(geoIpDat, list, Uint8List(0)), isTrue);
     expect(looksLikeGeoDatabase(geoSite, list, Uint8List(0)), isFalse);
   });
+
+  test('geositeCategoriesInUse names what an imported GeoSite must have', () {
+    expect(
+      geositeCategoriesInUse({
+        'rules': [
+          'GEOSITE,Google,PROXY',
+          'AND,((NETWORK,UDP),(GEOSITE,youtube)),DIRECT',
+          'GEOIP,RU,DIRECT',
+        ],
+        'sub-rules': {
+          'x': ['GEOSITE,apple,DIRECT'],
+        },
+        'dns': {
+          'nameserver-policy': {
+            'geosite:category-ru,cn': ['77.88.8.8'],
+          },
+        },
+      }),
+      {'google', 'youtube', 'apple', 'category-ru', 'cn'},
+    );
+    expect(
+      geositeCategoriesInUse({
+        'rules': ['MATCH,DIRECT'],
+      }),
+      isEmpty,
+    );
+  });
 }

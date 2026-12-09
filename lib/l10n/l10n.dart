@@ -14319,6 +14319,26 @@ class AppLocalizations {
       args: [error],
     );
   }
+
+  /// `This GeoSite file lacks categories the profile uses: {names}`
+  String setGeoImportLacks(Object names) {
+    return Intl.message(
+      'This GeoSite file lacks categories the profile uses: $names',
+      name: 'setGeoImportLacks',
+      desc: '',
+      args: [names],
+    );
+  }
+
+  /// `The imported {name} did not work ({reason}); the previous one is back`
+  String setGeoImportRefused(Object name, Object reason) {
+    return Intl.message(
+      'The imported $name did not work ($reason); the previous one is back',
+      name: 'setGeoImportRefused',
+      desc: '',
+      args: [name, reason],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

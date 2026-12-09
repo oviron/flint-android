@@ -226,7 +226,9 @@ class CoreController {
   }
 
   /// Starts the core's listeners, which open the port of its config
-  /// ([port]); false when the gate refused it.
+  /// ([port]); false when the gate refused it, the core said no or did not
+  /// answer. «Только порт» is checked to answer on its port too
+  /// ([PortUse.verify]).
   Future<({bool started, bool taken})> startListener({
     required PortUse port,
   }) async {
@@ -235,7 +237,8 @@ class CoreController {
       call: _interface.startListener,
       ok: (started) => started,
     );
-    return (started: result != null, taken: taken);
+    // No answer in time is no start: the listeners may be down.
+    return (started: result == true, taken: taken);
   }
 
   Future<bool> stopListener() async {

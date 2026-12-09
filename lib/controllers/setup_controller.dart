@@ -709,15 +709,24 @@ extension SetupControllerExt on AppController {
           );
           // The core opens the port with the config, the service on or off.
           // Taken, it is said in «Только порт»; the core's own try at it fails.
-          final answer = await coreController.setupConfig(
-            setupState: setupState,
-            params: SetupParams(selectedMap: selectedMap, testUrl: testUrl),
-            port: PortUse(
-              port,
-              lan: config['allow-lan'] == true,
-              bindAddress: bindAddressOf(config),
-            ),
-          );
+          Future<({String message, bool taken})> setup() =>
+              coreController.setupConfig(
+                setupState: setupState,
+                params: SetupParams(selectedMap: selectedMap, testUrl: testUrl),
+                port: PortUse(
+                  port,
+                  lan: config['allow-lan'] == true,
+                  bindAddress: bindAddressOf(config),
+                ),
+              );
+          // No reply: the core may still be on it. Asked again with the
+          // candidate still in place (the lock held), it answers after the
+          // first, so its answer says whether the candidate runs.
+          var answer = await setup();
+          if (answer.message == coreNoReply) {
+            commonPrint.log('setupConfig: no reply, asking again');
+            answer = await setup();
+          }
           if (port > 0 && !_ref.read(vpnSettingProvider).enable) {
             _ref
                 .read(portTakenProvider.notifier)

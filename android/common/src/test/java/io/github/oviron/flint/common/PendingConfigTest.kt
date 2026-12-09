@@ -118,4 +118,17 @@ class PendingConfigTest {
         assertEquals(true, PendingConfig.isProtocolFile("config.yaml.journal"))
         assertEquals(false, PendingConfig.isProtocolFile("profiles/1.yaml"))
     }
+
+    @Test
+    fun `the journal stays until the profile is on disk`() {
+        val dir = home()
+        val failing = PendingConfig(dir) { throw java.io.IOException("disk full") }
+        failing.begin(1) { it.writeText("new") }
+        runCatching { failing.commit(1, setApplied = true, applied = 5) }
+        assertEquals(1L, config(dir).openId())
+        config(dir).recover()
+        assertEquals(5L, applied)
+        assertEquals("new", File(dir, "config.yaml").readText())
+        assertEquals(listOf("config.yaml"), files(dir))
+    }
 }

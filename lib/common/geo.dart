@@ -133,6 +133,54 @@ Set<GeoItem> geoItemsInUse(Map<dynamic, dynamic> config) {
   return used;
 }
 
+/// The GeoSite categories [config] names, lowercased: in its rules and in
+/// `geosite:` sets (DNS, the sniffer, the tunnel).
+Set<String> geositeCategoriesInUse(Map<dynamic, dynamic> config) {
+  final used = <String>{};
+  void rules(Object? list) {
+    if (list is! List) return;
+    for (final line in list) {
+      if (line is! String) continue;
+      for (final match in _geoRule.allMatches(line)) {
+        if (match.group(1)!.toUpperCase() == 'GEOSITE') {
+          used.add(match.group(2)!.trim().toLowerCase());
+        }
+      }
+    }
+  }
+
+  void prefixed(Object? node) {
+    switch (node) {
+      case String():
+        final lower = node.trim().toLowerCase();
+        if (lower.startsWith('geosite:')) {
+          used.addAll(
+            lower
+                .substring(8)
+                .split(',')
+                .map((c) => c.trim())
+                .where((c) => c.isNotEmpty),
+          );
+        }
+      case Map():
+        for (final MapEntry(:key, :value) in node.entries) {
+          prefixed(key);
+          prefixed(value);
+        }
+      case List():
+        node.forEach(prefixed);
+    }
+  }
+
+  rules(config['rules']);
+  final subRules = config['sub-rules'];
+  if (subRules is Map) subRules.values.forEach(rules);
+  for (final key in const ['dns', 'sniffer', 'tun']) {
+    prefixed(config[key]);
+  }
+  return used;
+}
+
 // A rule, or one inside a logical rule: `GEOSITE,x`, `AND,((GEOIP,CN),…)`.
 final _geoRule = RegExp(
   r'(?:^|[(,])\s*(GEOSITE|GEOIP|SRC-GEOIP|IP-ASN|SRC-IP-ASN)\s*,([^,)]*)',

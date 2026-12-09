@@ -111,6 +111,9 @@ object State {
     @Volatile
     var pendingProfileId: Long? = null
 
+    // Counts headless setups, so a late answer to one is told from a newer start.
+    private var setupGeneration = 0L
+
     val runStateFlow: MutableStateFlow<RunState> = MutableStateFlow(RunState.STOP)
 
     // What a tunnel that is not up yet waits for: Android's consent, or a restore after a drop.
@@ -267,6 +270,8 @@ object State {
             if (session != 0L && (!stale || runStateFlow.value != RunState.START)) RecoveryJob.cancel()
             if (stale) return
             if (flutterEngine != null) {
+                // A headless start still setting up is ours to cancel: Dart does not know it.
+                lifecycle.cancelStarts()
                 tilePlugin?.handleStop()
                 return
             }
@@ -337,6 +342,7 @@ object State {
     // app's apply and the headless switch. True when the start goes on.
     private suspend fun setupLocked(fromTile: Boolean, ticket: Long, restoring: Boolean, staged: Long?): Boolean {
         if (lifecycle.isCancelled(ticket)) return false
+        val generation = ++setupGeneration
         val app = GlobalState.application
         val config = app.pendingConfig()
         val seed = withContext(Dispatchers.IO) {
@@ -357,7 +363,16 @@ object State {
                 }
                 val selected = pendingSelectedMap
                 pendingSelectedMap = null
-                awaitQuickSetup(app.filesDir, sharedState.setupParams, selected)?.let { Triple(it.isEmpty(), claim, it) }
+                awaitQuickSetup(app.filesDir, sharedState.setupParams, selected) {
+                    // Only if no start came since and nothing runs: a newer one owns the port.
+                    request {
+                        ConfigApplyLock.mutex.withLock {
+                            if (setupGeneration == generation && runStateFlow.value == RunState.STOP) {
+                                closeCoreListeners("late-quick-setup")
+                            }
+                        }
+                    }
+                }?.let { Triple(it.isEmpty(), claim, it) }
             }
         }) { it?.first == true }
         when {
@@ -369,7 +384,7 @@ object State {
                 app.showToast(answer.third)
             }
             // Stopped meanwhile: the port the core opened with the config closes.
-            lifecycle.isCancelled(ticket) -> stopCoreListeners("start-cancelled")
+            lifecycle.isCancelled(ticket) -> closeCoreListeners("start-cancelled")
             else -> {
                 lifecycle.launch { startOnPort(answer.second, ticket) }
                 return true
@@ -473,7 +488,7 @@ object State {
             runStateFlow.tryEmit(RunState.PENDING)
         } else if (pending && runStateFlow.value == RunState.PENDING) {
             // Stopped meanwhile: the core's port closes and the state goes back.
-            stopCoreListeners("start-cancelled")
+            closeCoreListeners("start-cancelled")
             runStateFlow.tryEmit(RunState.STOP)
         }
         ready
@@ -544,6 +559,7 @@ private suspend fun awaitQuickSetup(
     home: File,
     params: SetupParams?,
     selected: Map<String, String>?,
+    onLateYes: () -> Unit,
 ): String? {
     val initParams = mapOf("home-dir" to home.path, "version" to android.os.Build.VERSION.SDK_INT)
     val effective = if (selected != null && params != null) params.copy(selectedMap = selected) else params
@@ -556,17 +572,15 @@ private suspend fun awaitQuickSetup(
     )
     return withTimeoutOrNull(QUICK_SETUP_TIMEOUT_MS) { reply.await() } ?: run {
         // Given up on: a late yes opened the port of a config nobody starts.
-        reply.invokeOnCompletion { if (reply.getCompleted().isEmpty()) stopCoreListeners("late-quick-setup") }
+        reply.invokeOnCompletion { if (reply.getCompleted().isEmpty()) onLateYes() }
         null
     }
 }
 
 // Closes the core's listeners, for a config it took that no start follows.
-fun stopCoreListeners(id: String) {
+suspend fun closeCoreListeners(id: String) {
     CorePort.record(emptySet())
-    State.request {
-        Service.invokeAction(gson.toJson(mapOf("id" to id, "method" to "stopListener", "data" to "")), null)
-    }
+    Service.invokeAction(gson.toJson(mapOf("id" to id, "method" to "stopListener", "data" to "")), null)
 }
 
 private fun reportStartFailure(error: String) {

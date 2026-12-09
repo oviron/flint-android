@@ -2464,5 +2464,7 @@
   "homeStepLinkNetwork": "取得できません",
   "diagCoreOwnConnection": "これはコア自身の接続です(DNS、リスト、サブスクリプション)。このアドレスのルールはコアを遮断するだけです。",
   "coreServiceDisconnected": "コアのプロセスが停止しました",
-  "tunnelStartFailed": "トンネルを開始できませんでした: {error}"
+  "tunnelStartFailed": "トンネルを開始できませんでした: {error}",
+  "setGeoImportLacks": "この GeoSite ファイルにはプロファイルが使うカテゴリがありません: {names}",
+  "setGeoImportRefused": "インポートした {name} は動作しませんでした ({reason})。以前のものに戻しました"
 }

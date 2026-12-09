@@ -6,6 +6,7 @@ import io.flutter.plugin.common.MethodChannel.Result
 import io.github.oviron.flint.common.ConfigApplyLock
 import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.pendingConfig
+import io.github.oviron.flint.saveAppliedProfileId
 import io.github.oviron.flint.seedGeoDatabases
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -98,6 +99,10 @@ fun handleConfigCall(context: Context, scope: CoroutineScope, call: MethodCall, 
                             )
                         } else {
                             config.rollback(call.id())
+                            // No answer: what runs is not known, so no profile is.
+                            if (call.argument<Boolean>("setApplied") == true) {
+                                GlobalState.application.saveAppliedProfileId(call.argument<Number>("applied")?.toLong())
+                            }
                         }
                     } finally {
                         release()
