@@ -135,8 +135,13 @@ class _YamlEditorScreenState extends State<YamlEditorScreen> {
   // The editor also notifies selection moves, some while it builds; only a
   // change of «edited or not» or of the undo history redraws the page.
   void _changed() {
-    if (_now == _shown) return;
-    setState(() => _shown = _now);
+    // The draft is the saved text again: what was refused is gone.
+    final refused = !_dirty && _error != null;
+    if (_now == _shown && !refused) return;
+    setState(() {
+      _shown = _now;
+      if (refused) _error = null;
+    });
   }
 
   @override

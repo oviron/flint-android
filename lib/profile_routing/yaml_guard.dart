@@ -134,8 +134,10 @@ String yamlErrorText(YamlException error) {
     return tag ? (line: (e.span?.start.line ?? 0) + 1, empty: false) : null;
   } on Object {
     // package:yaml fails on some tagged empty values (`!!int`) with a
-    // RangeError of its own.
-    return (line: null, empty: false);
+    // RangeError of its own, which tells no place: the first such tag does.
+    final lines = text.split('\n');
+    final at = lines.indexWhere(_emptyCoreTag.hasMatch);
+    return at == -1 ? (line: null, empty: false) : (line: at + 1, empty: true);
   }
   // An alias is the node it names, which may hold the alias itself.
   final seen = HashSet<YamlNode>.identity();
@@ -170,6 +172,12 @@ String yamlErrorText(YamlException error) {
 
   return find(root);
 }
+
+// A core tag with no value after it on its line: before its end, a comment,
+// or the end of a flow collection.
+final _emptyCoreTag = RegExp(
+  r'(?:^|[\s\[{,])!!(?:int|float|bool|null|str)\s*(?:$|#|[,\]}])',
+);
 
 const _coreTags = {'str', 'int', 'float', 'bool', 'null', 'seq', 'map'};
 

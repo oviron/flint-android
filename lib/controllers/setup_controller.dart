@@ -464,6 +464,8 @@ extension SetupControllerExt on AppController {
       config,
       systemProxy: _ref.read(vpnSettingProvider).systemProxy,
     );
+    // The app's own requests go through that port too.
+    FlintHttpOverrides.useLogin(config['authentication']);
     // Before materializing: a subscription's cached copy is its failover.
     var applied = false;
     final releaseCache = profile == null
