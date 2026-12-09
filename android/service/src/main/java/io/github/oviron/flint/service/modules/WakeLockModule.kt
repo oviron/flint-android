@@ -18,8 +18,9 @@ import kotlinx.coroutines.launch
 
 // Owns the tunnel PARTIAL_WAKE_LOCK and holds it only while it earns its keep:
 // released after a grace period once the screen goes off, or immediately on
-// Doze, and re-acquired on screen-on. The WifiLock stays always-on in
-// VpnService (cheaper).
+// Doze, and re-acquired on screen-on. There is no WifiLock: the low-latency
+// mode works only with the screen on and the app in the foreground, which the
+// :remote tunnel process never is.
 class WakeLockModule(private val service: Service) : Module() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var wakeLock: PowerManager.WakeLock? = null
