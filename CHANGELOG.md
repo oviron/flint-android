@@ -4,7 +4,15 @@ Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`
 
 ## [Unreleased]
 
-- **Sniffer:** enable HTTP, TLS and QUIC domain recognition by default for profiles without a sniffer block. Profiles with their own block keep it by default.
+- **New interface (Iskra):** every screen is redrawn on one design system (graphite surfaces, coral accent, Unbounded, Inter and JetBrains Mono) and regrouped into Home, Servers, Editor, Settings and Diagnostics. The old screens, widgets and their dead code are removed.
+- **First run:** a link on the clipboard is offered on its own; the app connects, checks the connection through the tunnel and says which step failed (link, subscription download, server, internet). Battery optimisation is asked only after a check through the tunnel succeeds.
+- **Editor:** rules, scenarios, lists, nodes, groups, overrides and raw YAML are edited in place of the profile, with minimal YAML patches that keep the order and flags of untouched lines, an undo that restores the file byte for byte, and checks for missing references and group cycles before anything is saved.
+- **Network rules:** a manual choice holds until the network changes, and automation can be resumed from Home and Settings.
+- **Recovery:** if the core process dies while the VPN is on, the tunnel comes back on its own (up to three times in ten minutes); after that the power button or Restart brings back the core and the VPN.
+- **Privacy:** error messages and logs no longer carry profile contents, passwords or subscription URLs (links are cut to the host), and unquoted YAML tags that would silently empty a value are refused.
+- **Formatting:** sizes and speeds follow the app language, including the notification.
+- **Removed:** the `hosts` DNS mode.
+- **Sniffer:** enable HTTP, TLS and QUIC domain recognition by default for profiles without a sniffer block. Profiles with their own block keep it by default; a screen of its own (Site detection) changes it.
 - **Canary channel:** a separate app, Flint Canary (`io.github.oviron.flint.canary`), built by the `canary` workflow on each push to the `canary` branch or on demand and published as prereleases `canary-<N>` (version `X.Y.Z-canary.N`, last 50 kept). It installs beside stable Flint, updates itself hourly and only to newer canary builds; stable keeps reading `/releases/latest` and never sees a canary.
 - **Coexisting builds:** a canary or dev build writes its own package as the tunnel's app-list sentinel and reads no Flint package back as a user app, so it no longer routes or excludes the stable app beside it. Data transfer between builds also covers Flint Canary.
 
