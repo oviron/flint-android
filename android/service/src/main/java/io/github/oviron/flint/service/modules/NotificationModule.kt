@@ -2,7 +2,6 @@ package io.github.oviron.flint.service.modules
 
 import android.app.Notification
 import android.app.Notification.FOREGROUND_SERVICE_IMMEDIATE
-import android.app.NotificationManager
 import io.github.oviron.flint.common.modules.Module
 import android.app.Service
 import android.app.Service.STOP_FOREGROUND_REMOVE
@@ -50,14 +49,17 @@ fun NotificationParams.toExtended(pirateIcon: Boolean): ExtendedNotificationPara
 class NotificationModule(private val service: Service) : Module() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    // update runs on the collector, onUninstall on the loader: the lock keeps a
-    // tick that is already building from posting after the foreground ended,
-    // which would leave an ongoing notification nobody removes.
+    // Ticks run on the collector, onUninstall on the loader: the lock keeps a tick
+    // that is already building from entering the foreground again after it ended.
     private val lock = Any()
-    private var inForeground = false
     private var uninstalled = false
 
+    // The service enters the foreground here, inside the start, so a start the
+    // system refuses (a background start without an exemption) fails the start
+    // instead of a coroutine nobody waits for: the caller then reports no tunnel.
     override fun onInstall() {
+        val first = State.notificationParamsFlow.value ?: NotificationParams()
+        enterForeground(build(first.toExtendedOrBlank(service.isPirateIconEnabled())))
         scope.launch {
             val screenFlow = service.receiveBroadcastFlow {
                 addAction(Intent.ACTION_SCREEN_ON)
@@ -73,18 +75,16 @@ class NotificationModule(private val service: Service) : Module() {
             ).map { it.toExtended(service.isPirateIconEnabled()) }
                 .distinctUntilChanged()
                 .collect { extended ->
-                    update(extended)
+                    // Once in the foreground the service may call it again; a
+                    // failure here must not take the process down with it.
+                    runCatching { update(extended) }
+                        .onFailure { GlobalState.log("Notification update failed: $it") }
                 }
         }
     }
 
-    private fun isScreenOn(): Boolean {
-        val pm = service.getSystemService<PowerManager>()
-        return when (pm != null) {
-            true -> pm.isInteractive
-            false -> true
-        }
-    }
+    private fun isScreenOn(): Boolean =
+        service.getSystemService<PowerManager>()?.isInteractive ?: true
 
     private val notificationBuilder: NotificationCompat.Builder by lazy {
         with(
@@ -95,9 +95,7 @@ class NotificationModule(private val service: Service) : Module() {
             setSmallIcon(if (service.isPirateIconEnabled()) R.drawable.ic_pirate else R.drawable.ic)
             setContentTitle("Flint")
             setContentIntent(service.activeLaunchIntent().toPendingIntent)
-            // Matches the IMPORTANCE_LOW channel; the priority only counts
-            // before Android 8, where HIGH pushed a status line above the
-            // person's own notifications.
+            // Matches the IMPORTANCE_LOW channel.
             setPriority(NotificationCompat.PRIORITY_LOW)
             setCategory(NotificationCompat.CATEGORY_SERVICE)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -109,11 +107,8 @@ class NotificationModule(private val service: Service) : Module() {
         }
     }
 
-    // The first notification enters the foreground; the following ones only
-    // replace it under the same ID, which keeps it the service's notification
-    // without going through the activity manager on every tick.
-    private fun update(params: ExtendedNotificationParams) {
-        val notification = with(notificationBuilder) {
+    private fun build(params: ExtendedNotificationParams): Notification =
+        with(notificationBuilder) {
             setSmallIcon(if (params.pirateIcon) R.drawable.ic_pirate else R.drawable.ic)
             setContentIntent(service.activeLaunchIntent().toPendingIntent)
             setContentTitle(params.title)
@@ -123,30 +118,31 @@ class NotificationModule(private val service: Service) : Module() {
                 0, params.stopText, QuickAction.STOP.quickIntent.toPendingIntent
             ).build()
         }
-        synchronized(lock) {
-            when {
-                uninstalled -> Unit
-                inForeground -> notify(notification)
-                else -> {
-                    service.startForeground(notification)
-                    inForeground = true
-                }
-            }
+
+    private fun enterForeground(notification: Notification) {
+        try {
+            service.startForeground(notification)
+        } catch (e: IllegalStateException) {
+            // ForegroundServiceStartNotAllowedException (Android 12+) is one.
+            GlobalState.log("Foreground refused: $e")
+            throw e
         }
     }
 
-    private fun notify(notification: Notification) {
-        runCatching {
-            service.getSystemService<NotificationManager>()
-                ?.notify(GlobalState.NOTIFICATION_ID, notification)
-        }.onFailure { GlobalState.log("Notification update failed: $it") }
+    // Every update goes through startForeground with the same ID, not notify():
+    // once the system has dropped a stopping service, startForeground on it posts
+    // nothing, while notify() would leave an ongoing notification behind.
+    private fun update(params: ExtendedNotificationParams) {
+        val notification = build(params)
+        synchronized(lock) {
+            if (!uninstalled) service.startForeground(notification)
+        }
     }
 
     override fun onUninstall() {
         scope.cancel()
         synchronized(lock) {
             uninstalled = true
-            inForeground = false
             service.stopForeground(STOP_FOREGROUND_REMOVE)
         }
     }
@@ -157,3 +153,8 @@ class NotificationModule(private val service: Service) : Module() {
         private const val TICK_MS = 4000L
     }
 }
+
+// The first notification goes up before the core may answer for its traffic.
+private fun NotificationParams.toExtendedOrBlank(pirateIcon: Boolean): ExtendedNotificationParams =
+    runCatching { toExtended(pirateIcon) }
+        .getOrDefault(ExtendedNotificationParams(title, stopText, "", pirateIcon))
