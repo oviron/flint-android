@@ -174,8 +174,6 @@
   "unnamed": "Unnamed",
   "mixedPort": "Mixed Port",
   "socksPort": "Socks Port",
-  "redirPort": "Redir Port",
-  "tproxyPort": "Tproxy Port",
   "import": "Import",
   "importFile": "Import from file",
   "importUrl": "Import from URL",
@@ -1928,8 +1926,6 @@
       "names": {}
     }
   },
-  "setRedirPort": "Redir port",
-  "setTproxyPort": "TProxy port",
   "setScriptNoProxies": "No servers are left in the config after the script",
   "edBNodesTitle": "Nodes",
   "edBNodeCount": "{count, plural, =1{1 node} other{{count} nodes}}",

@@ -174,8 +174,6 @@
   "unnamed": "Без имени",
   "mixedPort": "Смешанный порт",
   "socksPort": "Socks-порт",
-  "redirPort": "Redir-порт",
-  "tproxyPort": "Tproxy-порт",
   "import": "Импорт",
   "importFile": "Импорт из файла",
   "importUrl": "Импорт по URL",
@@ -1928,8 +1926,6 @@
       "names": {}
     }
   },
-  "setRedirPort": "Redir-порт",
-  "setTproxyPort": "TProxy-порт",
   "setScriptNoProxies": "После скрипта в конфиге не остаётся ни одного сервера",
   "edBNodesTitle": "Узлы",
   "edBNodeCount": "{count, plural, one{{count} узел} few{{count} узла} many{{count} узлов} other{{count} узла}}",

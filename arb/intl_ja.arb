@@ -174,8 +174,6 @@
   "unnamed": "無題",
   "mixedPort": "混合ポート",
   "socksPort": "Socksポート",
-  "redirPort": "Redirポート",
-  "tproxyPort": "Tproxyポート",
   "import": "インポート",
   "importFile": "ファイルからインポート",
   "importUrl": "URLからインポート",
@@ -1928,8 +1926,6 @@
       "names": {}
     }
   },
-  "setRedirPort": "Redir ポート",
-  "setTproxyPort": "TProxy ポート",
   "setScriptNoProxies": "スクリプト適用後、設定にサーバーが残りません",
   "edBNodesTitle": "ノード",
   "edBNodeCount": "{count} 個のノード",

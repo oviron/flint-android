@@ -1244,16 +1244,6 @@ class AppLocalizations {
     return Intl.message('Socks Port', name: 'socksPort', desc: '', args: []);
   }
 
-  /// `Redir Port`
-  String get redirPort {
-    return Intl.message('Redir Port', name: 'redirPort', desc: '', args: []);
-  }
-
-  /// `Tproxy Port`
-  String get tproxyPort {
-    return Intl.message('Tproxy Port', name: 'tproxyPort', desc: '', args: []);
-  }
-
   /// `Import`
   String get import {
     return Intl.message('Import', name: 'import', desc: '', args: []);
@@ -12192,21 +12182,6 @@ class AppLocalizations {
       name: 'setScriptMissingTargets',
       desc: '',
       args: [names],
-    );
-  }
-
-  /// `Redir port`
-  String get setRedirPort {
-    return Intl.message('Redir port', name: 'setRedirPort', desc: '', args: []);
-  }
-
-  /// `TProxy port`
-  String get setTproxyPort {
-    return Intl.message(
-      'TProxy port',
-      name: 'setTproxyPort',
-      desc: '',
-      args: [],
     );
   }
 

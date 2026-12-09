@@ -2076,7 +2076,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "Quick Settings tile",
     ),
     "rainbowScheme": MessageLookupByLibrary.simpleMessage("Rainbow"),
-    "redirPort": MessageLookupByLibrary.simpleMessage("Redir Port"),
     "redo": MessageLookupByLibrary.simpleMessage("redo"),
     "refresh": MessageLookupByLibrary.simpleMessage("Refresh"),
     "releases": MessageLookupByLibrary.simpleMessage("Releases"),
@@ -2861,7 +2860,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "setPureBlackDesc": MessageLookupByLibrary.simpleMessage(
       "For OLED screens",
     ),
-    "setRedirPort": MessageLookupByLibrary.simpleMessage("Redir port"),
     "setRemove": MessageLookupByLibrary.simpleMessage("Remove"),
     "setRestoreAll": MessageLookupByLibrary.simpleMessage("Everything"),
     "setRestoreAllDesc": MessageLookupByLibrary.simpleMessage(
@@ -3139,7 +3137,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "The shade will collapse after a tap on the tile again.",
     ),
     "setTitle": MessageLookupByLibrary.simpleMessage("Settings"),
-    "setTproxyPort": MessageLookupByLibrary.simpleMessage("TProxy port"),
     "setTransfer": MessageLookupByLibrary.simpleMessage(
       "Move over from another Flint build",
     ),
@@ -3359,7 +3356,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "toggle": MessageLookupByLibrary.simpleMessage("Toggle"),
     "tonalSpotScheme": MessageLookupByLibrary.simpleMessage("TonalSpot"),
     "tools": MessageLookupByLibrary.simpleMessage("Tools"),
-    "tproxyPort": MessageLookupByLibrary.simpleMessage("Tproxy Port"),
     "traffic": MessageLookupByLibrary.simpleMessage("Traffic"),
     "transferConfirm": m234,
     "transferFrom": m235,

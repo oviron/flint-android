@@ -174,8 +174,6 @@
   "unnamed": "未命名",
   "mixedPort": "混合端口",
   "socksPort": "Socks端口",
-  "redirPort": "Redir端口",
-  "tproxyPort": "Tproxy端口",
   "import": "导入",
   "importFile": "通过文件导入",
   "importUrl": "通过URL导入",
@@ -1928,8 +1926,6 @@
       "names": {}
     }
   },
-  "setRedirPort": "Redir 端口",
-  "setTproxyPort": "TProxy 端口",
   "setScriptNoProxies": "脚本运行后配置中没有剩余服务器",
   "edBNodesTitle": "节点",
   "edBNodeCount": "{count} 个节点",
