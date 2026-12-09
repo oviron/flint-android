@@ -23,7 +23,9 @@ String coreFailureText(String message) => switch (message.trim()) {
   _ => message,
 };
 
-/// Whether a restart of the core brings the tunnel up: when [asked], or
-/// when the person had it on ([wanted]) and the core went down with it.
-bool restartStartsTunnel({required bool asked, required bool wanted}) =>
-    asked || wanted;
+/// Whether a restart of the core brings the tunnel up: as [asked] (a
+/// version swap says whether it ran), else only when the tunnel was running
+/// when the core's process died ([lostToCrash]); never after a refused
+/// consent or a stop.
+bool restartStartsTunnel({required bool? asked, required bool lostToCrash}) =>
+    asked ?? lostToCrash;

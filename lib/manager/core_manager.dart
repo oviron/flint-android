@@ -190,6 +190,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
       context.showNotifier(reason);
     }
+    globalState.tunnelLostToCrash = ref.read(isStartProvider);
     // At once, before the recovery start the service sends next: that start
     // must find the core gone and connect the restarted one, not ask the
     // dead one (and its binding must stay for the new process).

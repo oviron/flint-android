@@ -48,6 +48,7 @@ extension CommonControllerExt on AppController {
     globalState.startTime = startTime;
     updateRunTime();
     if (startTime != null) {
+      globalState.tunnelLostToCrash = false;
       if (!wasStart) {
         unawaited(globalState.startUpdateTasks([updateRunTime, updateTraffic]));
         _captureHealthBaseline(startTime);
@@ -82,7 +83,9 @@ extension CommonControllerExt on AppController {
       _ref.read(totalTrafficProvider.notifier).value = const Traffic();
       globalState.healthBaseline = null;
       addCheckIp();
-      await coreController.resetTraffic();
+      // A core that died with the tunnel has no counters to reset, and
+      // asking would hold its recovery for the wait.
+      if (coreController.isCompleted) await coreController.resetTraffic();
     }
   }
 

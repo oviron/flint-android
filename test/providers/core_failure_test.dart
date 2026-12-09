@@ -17,8 +17,11 @@ void main() {
   );
 
   test('«Перезапустить» brings back the tunnel that was on', () {
-    expect(restartStartsTunnel(asked: false, wanted: true), isTrue);
-    expect(restartStartsTunnel(asked: false, wanted: false), isFalse);
-    expect(restartStartsTunnel(asked: true, wanted: false), isTrue);
+    expect(restartStartsTunnel(asked: null, lostToCrash: true), isTrue);
+    // A refused consent or a stop left nothing to bring back.
+    expect(restartStartsTunnel(asked: null, lostToCrash: false), isFalse);
+    // A version swap says itself whether the tunnel ran.
+    expect(restartStartsTunnel(asked: false, lostToCrash: true), isFalse);
+    expect(restartStartsTunnel(asked: true, lostToCrash: false), isTrue);
   });
 }

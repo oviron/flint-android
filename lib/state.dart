@@ -47,10 +47,10 @@ class GlobalState {
   // start's could otherwise reach the service after it.
   final statusQueue = SerialQueue();
 
-  // What the person last asked of the tunnel: on or off. A core that dies
-  // takes the tunnel down without asking; its restart brings back what was
-  // asked for.
-  bool tunnelWanted = false;
+  // The tunnel was running when the core's process died; a restart of the
+  // core brings it back. Cleared once a tunnel is up again or by a stop
+  // asked for, so a refused consent or a stop by hand is never undone.
+  bool tunnelLostToCrash = false;
   UpdateTasks tasks = [];
   SetupState? lastSetupState;
   VpnState? lastVpnState;
