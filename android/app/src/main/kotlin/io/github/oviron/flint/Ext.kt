@@ -14,7 +14,7 @@ import androidx.core.graphics.drawable.toBitmap
 import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.models.SharedState
 import io.github.oviron.flint.service.models.AccessControlProps
-import com.google.gson.Gson
+import io.github.oviron.flint.common.gson
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.MethodChannel
@@ -39,7 +39,7 @@ val Application.sharedState: SharedState
         try {
             val sp = getSharedPreferences(SHARED_PREFS_NAME, MODE_PRIVATE)
             val res = sp.getString(SHARED_STATE_PREFS_KEY, "")
-            return Gson().fromJson(res, SharedState::class.java)
+            return gson.fromJson(res, SharedState::class.java)
         } catch (_: Exception) {
             return SharedState()
         }
@@ -50,7 +50,7 @@ private const val TUNNEL_ACL_PREFS_KEY = "flutter.tunnelAccessControl"
 
 fun Application.saveTunnelAccessControl(props: AccessControlProps) {
     getSharedPreferences(SHARED_PREFS_NAME, MODE_PRIVATE).edit {
-        putString(TUNNEL_ACL_PREFS_KEY, Gson().toJson(props))
+        putString(TUNNEL_ACL_PREFS_KEY, gson.toJson(props))
     }
 }
 

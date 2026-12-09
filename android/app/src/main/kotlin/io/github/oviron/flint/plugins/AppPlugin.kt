@@ -26,7 +26,7 @@ import io.github.oviron.flint.healthStatsJson
 import io.github.oviron.flint.models.Package
 import io.github.oviron.flint.requestBatteryExemptionOnce
 import io.github.oviron.flint.showToast
-import com.google.gson.Gson
+import io.github.oviron.flint.common.gson
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
@@ -312,7 +312,7 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
 
     private suspend fun getPackagesToJson(): String {
         return withContext(Dispatchers.Default) {
-            Gson().toJson(getPackages())
+            gson.toJson(getPackages())
         }
     }
 
