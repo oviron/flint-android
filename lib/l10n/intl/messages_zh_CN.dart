@@ -573,9 +573,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "diagNotChecked": MessageLookupByLibrary.simpleMessage("尚未检查"),
     "diagNothingFound": MessageLookupByLibrary.simpleMessage("未找到"),
     "diagOpenHistory": MessageLookupByLibrary.simpleMessage("打开历史"),
-    "diagProfileChanged": MessageLookupByLibrary.simpleMessage(
-      "检查规则期间配置已更改，未保存任何内容。请重试。",
-    ),
     "diagResourcesSub": MessageLookupByLibrary.simpleMessage("CPU、唤醒锁、流量"),
     "diagRestartConfirm": MessageLookupByLibrary.simpleMessage("重启"),
     "diagRestartCore": MessageLookupByLibrary.simpleMessage("重启核心"),

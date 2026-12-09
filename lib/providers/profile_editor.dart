@@ -162,7 +162,7 @@ class ProfileRouting extends AsyncNotifier<RoutingModel> {
   // Kept apart from `ref`, so an edit under way when the screen closes still
   // reaches the file.
   late ProfileEditorIo _io;
-  late ProfileQueue _queue;
+  late SerialQueue _queue;
 
   // Shown already, not in the file yet.
   final _pending = <RoutingChange>[];
@@ -240,7 +240,7 @@ class ProfileRouting extends AsyncNotifier<RoutingModel> {
     return error;
   });
 
-  Future<T> _run<T>(Future<T> Function() task) => _queue.run(profileId, task);
+  Future<T> _run<T>(Future<T> Function() task) => _queue.run(task);
 
   Future<String?> _try(Future<String?> Function() task) async {
     try {

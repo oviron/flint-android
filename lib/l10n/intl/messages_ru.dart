@@ -680,9 +680,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "Ничего не найдено",
     ),
     "diagOpenHistory": MessageLookupByLibrary.simpleMessage("Открыть историю"),
-    "diagProfileChanged": MessageLookupByLibrary.simpleMessage(
-      "Профиль изменился, пока правило проверялось; ничего не сохранено. Попробуйте ещё раз.",
-    ),
     "diagResourcesSub": MessageLookupByLibrary.simpleMessage(
       "Процессор, wakelock, трафик",
     ),

@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:flint/enum/enum.dart';
+import 'package:flint/common/future.dart';
 import 'package:flint/providers/profile_editor.dart';
+import 'package:flint/services/profile_queue.dart';
 import 'package:flint/services/routing_edits.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/services/routing_rule_presets.dart';
@@ -26,7 +28,10 @@ void main() {
   setUp(() {
     io = FakeEditorIo(sampleModel);
     container = ProviderContainer(
-      overrides: [profileEditorIoProvider.overrideWithValue(io)],
+      overrides: [
+        profileEditorIoProvider.overrideWithValue(io),
+        profileQueueProvider.overrideWithValue(SerialQueue()),
+      ],
     );
     addTearDown(container.dispose);
   });

@@ -309,8 +309,9 @@ extension ProfileExtension on Profile {
         throw message;
       }
       final mFile = await file;
-      // Reentrant: applying an edit may itself update the subscription.
-      await profileEdits.run(() => tempFile.copy(mFile.path), reentrant: true);
+      // Inside an apply or an edit that updates the subscription it runs in
+      // that turn.
+      await globalState.profileQueue.run(() => tempFile.copy(mFile.path));
       _logImportWarnings(bytes);
       return copyWith(lastUpdateDate: DateTime.now());
     } finally {

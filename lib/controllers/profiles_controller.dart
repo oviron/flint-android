@@ -83,7 +83,7 @@ extension ProfilesControllerExt on AppController {
     Future<String?> update() => _startup.after(
       () => _ref
           .read(profileQueueProvider)
-          .run(profile.id, () => updateProfileChecked(profile.id)),
+          .run(() => updateProfileChecked(profile.id)),
     );
     final refusal = showLoading
         ? await whileUpdating(profile.id, update)

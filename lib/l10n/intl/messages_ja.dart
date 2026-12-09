@@ -608,9 +608,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "diagNotChecked": MessageLookupByLibrary.simpleMessage("未チェック"),
     "diagNothingFound": MessageLookupByLibrary.simpleMessage("見つかりません"),
     "diagOpenHistory": MessageLookupByLibrary.simpleMessage("履歴を開く"),
-    "diagProfileChanged": MessageLookupByLibrary.simpleMessage(
-      "ルールの確認中にプロファイルが変更されたため、保存していません。もう一度お試しください。",
-    ),
     "diagResourcesSub": MessageLookupByLibrary.simpleMessage(
       "CPU、ウェイクロック、トラフィック",
     ),

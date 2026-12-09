@@ -672,9 +672,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "diagNotChecked": MessageLookupByLibrary.simpleMessage("not checked yet"),
     "diagNothingFound": MessageLookupByLibrary.simpleMessage("Nothing found"),
     "diagOpenHistory": MessageLookupByLibrary.simpleMessage("Open history"),
-    "diagProfileChanged": MessageLookupByLibrary.simpleMessage(
-      "The profile changed while the rule was being checked; nothing was saved. Try again.",
-    ),
     "diagResourcesSub": MessageLookupByLibrary.simpleMessage(
       "CPU, wake lock, traffic",
     ),

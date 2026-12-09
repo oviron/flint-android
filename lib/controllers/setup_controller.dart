@@ -191,7 +191,7 @@ extension SetupControllerExt on AppController {
       step: (fallback) async =>
           await loadingRun<ApplyOutcome>(
             () => applyInTurn(
-              globalState.setupQueue,
+              globalState.profileQueue,
               setup: (onProfile) async {
                 // A group poll that began on the old config must not answer
                 // for this one, neither on screen nor in the check below.
@@ -405,7 +405,7 @@ extension SetupControllerExt on AppController {
   Future<void> _setupConfig([
     Future<void> Function()? onConfigApplied,
     void Function(int? profileId)? onProfile,
-  ]) => globalState.setupQueue.run(() async {
+  ]) => globalState.profileQueue.run(() async {
     globalState.bootstrappingConfig = true;
     try {
       await _setupConfigInner(onConfigApplied, onProfile);

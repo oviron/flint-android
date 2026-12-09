@@ -13,7 +13,11 @@ extension NetworkRulesCacheControllerExt on AppController {
   // has not yet accepted.
   Future<Map<int, ProfileCacheEntry>> rebuildNetworkRulesCache(
     Set<int> profileIds,
-  ) => profileEdits.run(() => _rebuildNetworkRulesCache(profileIds));
+  ) => globalState.profileQueue.run(
+    () => _rebuildNetworkRulesCache(profileIds),
+    // Set off by a change an apply makes, it reads files once that settles.
+    reentrant: false,
+  );
 
   Future<Map<int, ProfileCacheEntry>> _rebuildNetworkRulesCache(
     Set<int> profileIds,

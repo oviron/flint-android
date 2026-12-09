@@ -53,8 +53,12 @@ class GlobalState {
   // by the tunnel's start time; null while down.
   AccessControlProps? tunnelAccessControl;
   DateTime? tunnelAccessControlStart;
-  // Config applies run one at a time, so a slower one cannot land after a newer one.
-  final setupQueue = SerialQueue();
+  // The one lane for what reads, writes or applies a profile: config applies,
+  // editor saves, subscription updates and the Network Rules bake. A slower
+  // apply cannot land after a newer one, an edit never puts a file back over
+  // one saved meanwhile, and an apply that updates its subscription on the way
+  // runs that inside its own turn.
+  final profileQueue = SerialQueue();
 
   // Counter reading taken when the tunnel came up, so usage can be reported for
   // this session. Null after a cold start into a running tunnel — the baseline

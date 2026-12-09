@@ -2,7 +2,9 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/database.dart';
+import 'package:flint/common/future.dart';
 import 'package:flint/providers/profile_editor.dart';
+import 'package:flint/services/profile_queue.dart';
 import 'package:flint/services/routing_model.dart' as model_;
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/services/rule_place.dart';
@@ -234,6 +236,8 @@ Future<FakeEditorIo> pumpEditor(
     ProviderScope(
       overrides: [
         profileEditorIoProvider.overrideWithValue(fake),
+        // A lane of its own: the app's outlives the fake time of one test.
+        profileQueueProvider.overrideWithValue(SerialQueue()),
         profilesProvider.overrideWithBuild((_, _) => [profile ?? urlProfile()]),
       ],
       child: MaterialApp(

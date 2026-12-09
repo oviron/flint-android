@@ -1,21 +1,15 @@
+import 'package:flint/common/future.dart';
 import 'package:flint/common/string.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-// Runs what changes a profile's file one at a time per profile: the edits of
-// the editor and the updates of a subscription, whoever asked for them. Not
-// to be entered again from inside a task.
-class ProfileQueue {
-  final _last = <int, Future<void>>{};
-
-  Future<T> run<T>(int profileId, Future<T> Function() task) {
-    final result = (_last[profileId] ?? Future.value()).then((_) => task());
-    _last[profileId] = result.then<void>((_) {}, onError: (_) {});
-    return result;
-  }
-}
-
-final profileQueueProvider = Provider<ProfileQueue>((_) => ProfileQueue());
+// The lane every profile write and apply runs in (`GlobalState.profileQueue`):
+// the edits of the editor and of Diagnostics, the updates of a subscription,
+// whoever asked for them, and the applies they make.
+final profileQueueProvider = Provider<SerialQueue>(
+  (_) => globalState.profileQueue,
+);
 
 // The profile after a download that started from [asked] and made [updated]
 // of it: what the download brought, and for the rest what the profile is

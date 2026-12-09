@@ -32,14 +32,18 @@ extension CompleterExt<T> on Completer<T> {
 // Runs tasks one at a time in call order, so overlapping awaits cannot reorder them.
 // A task queued from inside a running one runs inline instead of waiting for itself;
 // a timer it left behind inherits its zone, so the zone names the task, not the queue.
+// A task that is not [reentrant] always waits its turn: one set off by the running
+// task without being awaited (a listener's bake) must not see its half-done work.
 class SerialQueue {
   final Object _zoneKey = Object();
   Future<void> _tail = Future.value();
   Object? _running;
 
-  Future<T> run<T>(Future<T> Function() task) {
+  Future<T> run<T>(Future<T> Function() task, {bool reentrant = true}) {
     final caller = Zone.current[_zoneKey];
-    if (caller != null && identical(caller, _running)) return task();
+    if (reentrant && caller != null && identical(caller, _running)) {
+      return task();
+    }
     final result = _tail.then((_) {
       final token = Object();
       _running = token;

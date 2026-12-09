@@ -19,7 +19,7 @@ extension RoutingConstructorController on AppController {
   // Materializes [model] onto the live profile (rest preserved) and hot-applies
   // on the active profile. Returns a validation error (file untouched) or null.
   Future<String?> writeRoutingModel(int profileId, RoutingModel model) =>
-      profileEdits.run(() async {
+      globalState.profileQueue.run(() async {
         final file = File(await appPath.getProfilePath(profileId.toString()));
         final raw = await file.exists()
             ? await file.readAsString()
@@ -73,41 +73,30 @@ extension RoutingConstructorController on AppController {
   // stay as written, where a model rewrite would turn an app routed to a group
   // into one routed to the exit group. A null from [edit] leaves the file
   // alone. [check] sees the rules of the config the core would run, built as
-  // for the core (Override or script included), and may refuse. See
-  // [editProfileFile] for the rest. Returns the refusal, or null.
+  // for the core (Override or script included), and may refuse. The rest is
+  // the editor's write ([_writeValidatedApply]). Returns the refusal, or null.
   Future<String?> editProfileRules(
     int profileId,
     List<RoutingRule>? Function(List<RoutingRule> rules) edit, {
     CoreRulesCheck? check,
-  }) => profileEdits.run(() async {
+  }) => globalState.profileQueue.run(() async {
     final file = File(await appPath.getProfilePath(profileId.toString()));
-    Future<String> read() async =>
-        await file.exists() ? await file.readAsString() : 'rules: []\n';
-    return editProfileFile(
-      read: read,
-      write: file.safeWriteAsString,
-      edit: (raw) {
-        final doc = ProfileRulesDocument(raw);
-        final rules = edit(doc.rules);
-        return rules == null ? null : doc.withRules(rules);
-      },
-      validate: coreController.validateConfigWithData,
-      check: check == null
-          ? null
-          : (next) async {
-              final built = await coreConfigFor(profileId, yaml: next);
-              return check(built.rules, built.exitGroup);
-            },
-      apply: profileId == _ref.read(currentProfileIdProvider)
-          ? ({required bool stopOnFailure}) {
-              _ref.invalidate(effectiveAccessControlProvider);
-              return applyProfile(force: true, stopOnFailure: stopOnFailure);
-            }
-          : null,
-      touch: () => _touchProfile(profileId),
-      changedMeanwhile: appLocalizations.diagProfileChanged,
-      refused: appLocalizations.diagApplyFailed,
-    );
+    final raw = await file.exists() ? await file.readAsString() : 'rules: []\n';
+    final String next;
+    try {
+      final doc = ProfileRulesDocument(raw);
+      final rules = edit(doc.rules);
+      if (rules == null) return null;
+      next = doc.withRules(rules);
+    } on ProfileRulesWriteException catch (e) {
+      return e.message;
+    }
+    if (check != null) {
+      final built = await coreConfigFor(profileId, yaml: next);
+      final refusal = check(built.rules, built.exitGroup);
+      if (refusal != null) return refusal;
+    }
+    return _writeValidatedApply(file, profileId, next);
   });
 
   // The config the core would run for [profileId] with [yaml]
@@ -143,7 +132,7 @@ extension RoutingConstructorController on AppController {
     Rule rule, {
     Rule? replaces,
     CoreRulesCheck? check,
-  }) => profileEdits.run(() async {
+  }) => globalState.profileQueue.run(() async {
     final dao = database.rulesDao;
     final own = await dao.allProfileAddedRules(profileId).get();
     final all = await dao.allAddedRules(profileId).get();
@@ -181,7 +170,7 @@ extension RoutingConstructorController on AppController {
     int profileId,
     Rule added, {
     Rule? replaced,
-  }) => profileEdits.run(() async {
+  }) => globalState.profileQueue.run(() async {
     final dao = database.rulesDao;
     if (replaced == null) {
       await dao.delRules([added.id]);
@@ -393,67 +382,6 @@ Future<String?> applyOrRestore({
   await restore();
   await apply(stopOnFailure: true);
   return refusal;
-}
-
-// Puts [previous] back only while the file still holds what this edit
-// [written]: an edit saved meanwhile is never undone by an older refusal.
-Future<bool> restoreIfUnchanged({
-  required Future<String> Function() read,
-  required Future<void> Function(String) write,
-  required String written,
-  required String previous,
-}) async {
-  if (await read() != written) return false;
-  await write(previous);
-  return true;
-}
-
-// One edit of a profile file: [edit] the text read, [validate] the result,
-// let [check] refuse it, then write it only if the file still holds what was
-// read (a subscription update saved meanwhile wins), and apply it when it is
-// the active profile ([apply] not null). A refused apply puts the old text
-// back (see [applyOrRestore]). [touch] tells the profile's readers (the
-// Network Rules bake) after the outcome is known. Returns the refusal, or
-// null.
-Future<String?> editProfileFile({
-  required Future<String> Function() read,
-  required Future<void> Function(String text) write,
-  required String? Function(String raw) edit,
-  required Future<String> Function(String next) validate,
-  Future<String?> Function(String next)? check,
-  Future<bool> Function({required bool stopOnFailure})? apply,
-  required void Function() touch,
-  required String changedMeanwhile,
-  required String refused,
-}) async {
-  final raw = await read();
-  final String? next;
-  try {
-    next = edit(raw);
-  } on ProfileRulesWriteException catch (e) {
-    return e.message;
-  }
-  if (next == null) return null;
-  final error = await validate(next);
-  if (error.isNotEmpty) return error;
-  final refusal = await check?.call(next);
-  if (refusal != null) return refusal;
-  if (await read() != raw) return changedMeanwhile;
-  await write(next);
-  final result = apply == null
-      ? null
-      : await applyOrRestore(
-          apply: apply,
-          restore: () => restoreIfUnchanged(
-            read: read,
-            write: write,
-            written: next!,
-            previous: raw,
-          ),
-          refusal: refused,
-        );
-  touch();
-  return result;
 }
 
 /// Reads the rules of the config built for the core, and the exit group an

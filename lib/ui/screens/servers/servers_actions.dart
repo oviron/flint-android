@@ -169,7 +169,7 @@ class _AppServersActions extends ServersActions {
       // Profile applies run in this queue, so none lands between the check
       // and the load; the lock keeps the provider's other buttons out.
       serialize: (task) =>
-          _locked(provider, () => globalState.setupQueue.run(task)),
+          _locked(provider, () => globalState.profileQueue.run(task)),
       stillTarget: (pinned) async {
         if (await preferences.getAppliedProfileId() != pinned) return false;
         // A rule set is reloaded by applying the selected profile again.
