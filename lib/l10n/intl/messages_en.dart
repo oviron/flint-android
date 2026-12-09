@@ -640,6 +640,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "backupFromNewerApp": MessageLookupByLibrary.simpleMessage(
       "The backup comes from a newer version of the app; update this one first",
     ),
+    "backupUnsupported": MessageLookupByLibrary.simpleMessage(
+      "This backup is from FlClash or another app Flint does not restore",
+    ),
     "bind": MessageLookupByLibrary.simpleMessage("Bind"),
     "bypassDomain": MessageLookupByLibrary.simpleMessage("Bypass domain"),
     "cacheCorrupt": MessageLookupByLibrary.simpleMessage(

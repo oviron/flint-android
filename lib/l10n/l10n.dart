@@ -2418,6 +2418,16 @@ class AppLocalizations {
     );
   }
 
+  /// `This backup is from FlClash or another app Flint does not restore`
+  String get backupUnsupported {
+    return Intl.message(
+      'This backup is from FlClash or another app Flint does not restore',
+      name: 'backupUnsupported',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Running`
   String get libRunning {
     return Intl.message('Running', name: 'libRunning', desc: '', args: []);

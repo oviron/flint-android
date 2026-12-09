@@ -44,7 +44,6 @@ const GEOSITE = 'GEOSITE.dat';
 const double kHeaderHeight = 0;
 const profilesDirectoryName = 'profiles';
 const localhost = '127.0.0.1';
-const clashConfigKey = 'clash_config';
 const configKey = 'config';
 const repository = 'oviron/flint-android';
 const upstreamRepository = 'chen08209/FlClash';

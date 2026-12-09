@@ -347,6 +347,7 @@
   },
   "transferSuccess": "データを移行しました",
   "backupFromNewerApp": "このバックアップは新しいバージョンのアプリで作成されています。先にこのアプリを更新してください",
+  "backupUnsupported": "このバックアップは FlClash など Flint が復元できないアプリのものです",
   "libRunning": "動作中",
   "libNotAttached": "選択した {version} を読み込めませんでした",
   "libRunningUnknown": "特定できません",
