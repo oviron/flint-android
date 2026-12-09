@@ -133,7 +133,7 @@ class _AppProfileEditorIo implements ProfileEditorIo {
 
   @override
   Future<String?> pickProfileText() async {
-    final bytes = (await picker.pickerFile())?.bytes;
+    final bytes = (await picker.pickFile())?.bytes;
     return bytes == null ? null : utf8.decode(bytes);
   }
 

@@ -1688,6 +1688,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "save": MessageLookupByLibrary.simpleMessage("保存"),
     "saveChangesTitle": MessageLookupByLibrary.simpleMessage("保存更改？"),
     "scanFromGallery": MessageLookupByLibrary.simpleMessage("从相册选择"),
+    "scanNoCamera": MessageLookupByLibrary.simpleMessage("无法访问相机"),
     "scanTorch": MessageLookupByLibrary.simpleMessage("手电筒"),
     "script": MessageLookupByLibrary.simpleMessage("脚本"),
     "search": MessageLookupByLibrary.simpleMessage("搜索"),

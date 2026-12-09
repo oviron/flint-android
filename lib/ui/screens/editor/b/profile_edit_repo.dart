@@ -245,11 +245,7 @@ class AppProfileEditRepo extends ProfileEditRepo {
     final profile = _ref.read(profilesProvider).getProfile(profileId);
     if (profile == null) return false;
     final file = await profile.file;
-    final saved = await picker.saveFile(
-      profile.realLabel,
-      await file.readAsBytes(),
-    );
-    return saved != null;
+    return picker.saveFile(profile.realLabel, await file.readAsBytes());
   }
 
   @override
@@ -258,10 +254,9 @@ class AppProfileEditRepo extends ProfileEditRepo {
 
   @override
   Future<String?> pickTextFile() async {
-    final file = await picker.pickerFile();
-    final bytes = file?.bytes;
-    if (bytes == null) return null;
-    return utf8.decode(bytes, allowMalformed: true);
+    final file = await picker.pickFile();
+    if (file == null) return null;
+    return utf8.decode(file.bytes, allowMalformed: true);
   }
 
   @override

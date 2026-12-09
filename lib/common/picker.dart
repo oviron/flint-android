@@ -2,73 +2,47 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/ingest/normalize.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:flint/plugins/file.dart';
+import 'package:flint/plugins/qr_scanner.dart';
+
+export 'package:flint/plugins/file.dart' show PickedFile;
 
 class Picker {
-  Future<PlatformFile?> pickerFile({bool withData = true}) async {
-    final filePickerResult = await FilePicker.pickFiles(
-      withData: withData,
-      allowMultiple: false,
-      initialDirectory: await appPath.downloadDirPath,
-    );
-    return filePickerResult?.files.first;
-  }
+  /// A file the user picks; null if they went back.
+  Future<PickedFile?> pickFile() => Files.instance.open();
 
-  Future<String?> saveFile(String fileName, Uint8List bytes) async {
-    final path = await FilePicker.saveFile(
-      fileName: fileName,
-      initialDirectory: await appPath.downloadDirPath,
-      bytes: bytes,
-    );
-    if (!system.isAndroid && path != null) {
-      final file = File(path);
-      await file.safeWriteAsBytes(bytes);
-    }
-    return path;
-  }
+  /// Copies a file the user picks to [path]; false if they went back.
+  Future<bool> pickFileTo(String path) => Files.instance.openTo(path);
 
-  Future<String?> saveFileWithPath(String fileName, String localPath) async {
+  /// Saves [bytes] where the user picks; false if they went back.
+  Future<bool> saveFile(String fileName, Uint8List bytes) =>
+      Files.instance.save(fileName, bytes: bytes);
+
+  /// Saves the local file at [localPath] where the user picks, then deletes
+  /// it; false if they went back.
+  Future<bool> saveFileWithPath(String fileName, String localPath) async {
     final localFile = File(localPath);
-    if (!await localFile.exists()) {
-      await localFile.create(recursive: true);
+    try {
+      if (!await localFile.exists()) {
+        await localFile.create(recursive: true);
+      }
+      return await Files.instance.save(fileName, path: localPath);
+    } finally {
+      await localFile.safeDelete();
     }
-    final bytes = Platform.isAndroid ? await localFile.readAsBytes() : null;
-    final path = await FilePicker.saveFile(
-      fileName: fileName,
-      initialDirectory: await appPath.downloadDirPath,
-      bytes: bytes,
-    );
-    if (path != null && bytes == null) {
-      await localFile.copy(path);
-    }
-    await localFile.safeDelete();
-    return path;
   }
 
+  /// The text of a QR code in a picture the user picks; null if they went
+  /// back. Of several codes in the picture, the first this app can import.
   Future<String?> pickerConfigQRCode() async {
-    final xFile = await ImagePicker().pickImage(source: ImageSource.gallery);
-    if (xFile == null) {
-      return null;
-    }
-    final controller = MobileScannerController();
-    final BarcodeCapture? capture;
-    try {
-      capture = await controller.analyzeImage(
-        xFile.path,
-        formats: [BarcodeFormat.qrCode],
-      );
-    } finally {
-      unawaited(controller.dispose());
-    }
-    // ML Kit reports "nothing decoded" as an empty list, so the two failures
-    // are distinct and get distinct messages: unreadable image vs. a payload
+    final uri = await Files.instance.pickImage();
+    if (uri == null) return null;
+    final values = await const QrScanner().decodeImage(uri);
+    // Two failures, two messages: an image without a code, and a code
     // this app cannot import.
-    final values = capture?.barcodes.map((b) => b.rawValue).toList();
-    if (values == null || values.isEmpty) {
+    if (values.isEmpty) {
       throw appLocalizations.qrNotRecognized;
     }
     final payload = firstIngestable(values);

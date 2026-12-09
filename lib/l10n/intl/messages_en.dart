@@ -2180,6 +2180,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "save": MessageLookupByLibrary.simpleMessage("Save"),
     "saveChangesTitle": MessageLookupByLibrary.simpleMessage("Save changes?"),
     "scanFromGallery": MessageLookupByLibrary.simpleMessage("From the gallery"),
+    "scanNoCamera": MessageLookupByLibrary.simpleMessage(
+      "No access to the camera",
+    ),
     "scanTorch": MessageLookupByLibrary.simpleMessage("Torch"),
     "script": MessageLookupByLibrary.simpleMessage("Script"),
     "search": MessageLookupByLibrary.simpleMessage("Search"),

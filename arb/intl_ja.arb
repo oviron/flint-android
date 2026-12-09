@@ -72,6 +72,7 @@
   "qrNotImportable": "QRコードは読み取れましたが、サブスクリプション・リンク・設定のいずれでもありません",
   "scanTorch": "ライト",
   "scanFromGallery": "ギャラリーから",
+  "scanNoCamera": "カメラにアクセスできません",
   "selectAll": "すべて選択",
   "port": "ポート",
   "exit": "終了",

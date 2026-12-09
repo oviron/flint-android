@@ -363,11 +363,7 @@ class ProfileTile extends ConsumerWidget {
       case _ProfileAction.export:
         final saved = await appController.safeRun<bool>(() async {
           final file = await profile.file;
-          final path = await picker.saveFile(
-            profile.realLabel,
-            await file.readAsBytes(),
-          );
-          return path != null;
+          return picker.saveFile(profile.realLabel, await file.readAsBytes());
         });
         if (saved == true && context.mounted) {
           showIskraToast(context, l10n.homeExported);

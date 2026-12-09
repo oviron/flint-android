@@ -1870,6 +1870,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "save": MessageLookupByLibrary.simpleMessage("保存"),
     "saveChangesTitle": MessageLookupByLibrary.simpleMessage("変更を保存しますか？"),
     "scanFromGallery": MessageLookupByLibrary.simpleMessage("ギャラリーから"),
+    "scanNoCamera": MessageLookupByLibrary.simpleMessage("カメラにアクセスできません"),
     "scanTorch": MessageLookupByLibrary.simpleMessage("ライト"),
     "script": MessageLookupByLibrary.simpleMessage("スクリプト"),
     "search": MessageLookupByLibrary.simpleMessage("検索"),

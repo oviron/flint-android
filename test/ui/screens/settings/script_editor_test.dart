@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:file_picker/file_picker.dart';
+import 'package:flint/common/picker.dart';
 import 'package:flint/ui/code_editor/code_editor.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/ui/iskra/iskra.dart';
@@ -24,7 +24,7 @@ void main() {
 
   Future<void> pump(
     WidgetTester tester, {
-    Future<PlatformFile?> Function()? pickFile,
+    Future<PickedFile?> Function()? pickFile,
   }) async {
     await tester.pumpWidget(
       iskraHost(
@@ -158,8 +158,7 @@ void main() {
       (tester) async {
         await pump(
           tester,
-          pickFile: () async =>
-              PlatformFile(name: 'x.js', size: bytes.length, bytes: bytes),
+          pickFile: () async => PickedFile(name: 'x.js', bytes: bytes),
         );
         await tester.tap(find.byTooltip('More'));
         await tester.pumpAndSettle();

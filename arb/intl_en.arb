@@ -72,6 +72,7 @@
   "qrNotImportable": "QR code read, but it is not a subscription, link or config",
   "scanTorch": "Torch",
   "scanFromGallery": "From the gallery",
+  "scanNoCamera": "No access to the camera",
   "selectAll": "Select all",
   "port": "Port",
   "exit": "Exit",

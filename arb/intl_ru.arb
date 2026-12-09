@@ -72,6 +72,7 @@
   "qrNotImportable": "QR-код прочитан, но это не подписка, ссылка или конфиг",
   "scanTorch": "Фонарик",
   "scanFromGallery": "Из галереи",
+  "scanNoCamera": "Нет доступа к камере",
   "selectAll": "Выбрать все",
   "port": "Порт",
   "exit": "Выход",

@@ -144,6 +144,10 @@ dependencies {
     implementation(project(":common"))
     implementation(libs.core.splashscreen)
     implementation(libs.gson)
+    // QR codes: CameraX for the camera, zxing-cpp to read them (QrScannerPlugin).
+    implementation(libs.camera.camera2)
+    implementation(libs.camera.lifecycle)
+    implementation(libs.zxing.cpp)
     implementation(fileTree("../core/libs") { include("libmihomo-android-v*.aar") })
     // On-device detached OpenPGP + hybrid Ed25519/ML-DSA-65 verification of downloaded wrapper .aar (LibraryPlugin).
     implementation("org.bouncycastle:bcpg-jdk18on:1.80")

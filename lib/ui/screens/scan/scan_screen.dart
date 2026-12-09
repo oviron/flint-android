@@ -4,67 +4,47 @@ import 'dart:math';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/common/picker.dart';
 import 'package:flint/controller.dart';
+import 'package:flint/ingest/normalize.dart';
 import 'package:flint/ui/iskra/iskra.dart';
+import 'package:flint/ui/screens/scan/scan_controller.dart';
 import 'package:flutter/material.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
+
+export 'package:flint/ui/screens/scan/scan_controller.dart'
+    show scannerMayStart, torchLit;
 
 /// The camera over a square window; returns the text of the first QR code
 /// it reads, or of one picked from the gallery.
 class ScanScreen extends StatefulWidget {
-  const ScanScreen({super.key});
+  /// The camera; tests pass their own.
+  final ScanController? controller;
+
+  const ScanScreen({super.key, this.controller});
 
   @override
   State<ScanScreen> createState() => _ScanScreenState();
 }
 
 class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
-  // Started here alone: the scanner's own start on attach came on top of
-  // this one, and a start while one is under way only throws.
-  MobileScannerController controller = MobileScannerController(
-    autoStart: false,
-    detectionSpeed: DetectionSpeed.noDuplicates,
-    formats: const [BarcodeFormat.qrCode],
-  );
+  late final ScanController controller = widget.controller ?? ScanController();
 
-  StreamSubscription<Object?>? _subscription;
+  StreamSubscription<List<String>>? _subscription;
   bool _handled = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _listenBarcodes();
-    _start();
+    _subscription = controller.codes.listen(_handleCodes);
+    unawaited(controller.start());
   }
 
-  // Back from Android's camera dialog the first start may still be under
-  // way.
-  void _start() {
-    if (scannerMayStart(controller.value)) unawaited(controller.start());
-  }
-
-  void _listenBarcodes() {
-    unawaited(_subscription?.cancel());
-    _subscription = controller.barcodes.listen(_handleBarcode);
-  }
-
-  void _handleBarcode(BarcodeCapture barcodeCapture) {
-    if (_handled || !mounted || barcodeCapture.barcodes.isEmpty) {
-      return;
-    }
+  // Of several codes in a frame, the first this app can import; any code
+  // still goes back, for the caller to say why it is of no use.
+  void _handleCodes(List<String> values) {
+    if (_handled || !mounted) return;
     _handled = true;
-    unawaited(_subscription?.cancel());
-    _subscription = null;
     unawaited(controller.stop());
-    // Accept any non-empty barcode payload, not just BarcodeType.url: a
-    // vless:// / ss:// QR decodes as BarcodeType.text and must reach the
-    // quick-start classifier instead of being dropped.
-    final value = barcodeCapture.barcodes.first.rawValue;
-    if (value != null && value.isNotEmpty) {
-      Navigator.pop<String>(context, value);
-    } else {
-      Navigator.pop(context);
-    }
+    Navigator.pop<String>(context, firstIngestable(values) ?? values.first);
   }
 
   Future<void> _pickGalleryCode() async {
@@ -82,25 +62,20 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
       case AppLifecycleState.hidden:
       case AppLifecycleState.paused:
         return;
+      // Back from Android's camera question or from the background.
       case AppLifecycleState.resumed:
-        if (_handled) return;
-        _listenBarcodes();
-        _start();
+        if (!_handled) unawaited(controller.start());
       case AppLifecycleState.inactive:
-        unawaited(_subscription?.cancel());
-        _subscription = null;
         unawaited(controller.stop());
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final double sideLength = min(
-      400,
-      MediaQuery.of(context).size.width * 0.67,
-    );
+    final screen = MediaQuery.sizeOf(context);
+    final double sideLength = min(400, screen.width * 0.67);
     final scanWindow = Rect.fromCenter(
-      center: MediaQuery.sizeOf(context).center(Offset.zero),
+      center: screen.center(Offset.zero),
       width: sideLength,
       height: sideLength,
     );
@@ -109,13 +84,46 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
       backgroundColor: Colors.black,
       body: Stack(
         children: [
-          Center(
-            child: MobileScanner(
-              controller: controller,
-              scanWindow: scanWindow,
-            ),
+          ValueListenableBuilder<ScanState>(
+            valueListenable: controller,
+            builder: (context, state, _) {
+              final upright = state.uprightSize;
+              if (upright != null) {
+                controller.setWindow(
+                  scanWindowShare(
+                    screen: screen,
+                    upright: upright,
+                    side: sideLength,
+                  ),
+                );
+              }
+              return _Preview(state: state);
+            },
           ),
           CustomPaint(painter: ScannerOverlay(scanWindow: scanWindow)),
+          ValueListenableBuilder<ScanState>(
+            valueListenable: controller,
+            builder: (context, state, _) {
+              if (!state.denied && state.error == null) {
+                return const SizedBox.shrink();
+              }
+              return Center(
+                child: _OnCamera(
+                  child: _NoCamera(
+                    // A failed camera has nothing to allow.
+                    action: !state.denied
+                        ? null
+                        : (
+                            state.canAsk
+                                ? l10n.permissionAllow
+                                : l10n.openSettings,
+                            controller.askAgain,
+                          ),
+                  ),
+                ),
+              );
+            },
+          ),
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -129,10 +137,10 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                     ),
                   ),
                   const Spacer(),
-                  ValueListenableBuilder<MobileScannerState>(
+                  ValueListenableBuilder<ScanState>(
                     valueListenable: controller,
                     builder: (_, state, _) {
-                      final torch = state.torchState;
+                      final torch = state.torch;
                       return _OnCamera(
                         child: IskraIconButton(
                           icon: IskraIcons.bolt,
@@ -175,15 +183,68 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_subscription?.cancel());
     _subscription = null;
-    unawaited(controller.dispose());
+    controller.dispose();
     super.dispose();
   }
 }
 
-/// Whether the camera may be started: not while a start is under way or it
-/// runs.
-bool scannerMayStart(MobileScannerState state) =>
-    !state.isStarting && !state.isRunning;
+/// The camera's picture over the whole screen, centered and cut to fill it.
+class _Preview extends StatelessWidget {
+  final ScanState state;
+
+  const _Preview({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    final id = state.textureId;
+    final size = state.previewSize;
+    if (id == null || size == null) return const SizedBox.expand();
+    return SizedBox.expand(
+      child: FittedBox(
+        fit: BoxFit.cover,
+        clipBehavior: Clip.hardEdge,
+        child: RotatedBox(
+          quarterTurns: state.turns,
+          child: SizedBox.fromSize(
+            size: size,
+            child: Texture(textureId: id),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Why there is no picture, and what would bring it.
+class _NoCamera extends StatelessWidget {
+  final (String, VoidCallback)? action;
+
+  const _NoCamera({this.action});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = context.iskra;
+    final action = this.action;
+    return Padding(
+      padding: const EdgeInsets.all(IskraSpace.s8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            l10n.scanNoCamera,
+            textAlign: TextAlign.center,
+            style: IskraType.bodyL.copyWith(color: t.text),
+          ),
+          if (action != null) ...[
+            const SizedBox(height: IskraSpace.s4),
+            IskraButton.primary(label: action.$1, onPressed: action.$2),
+          ],
+        ],
+      ),
+    );
+  }
+}
 
 class ScannerOverlay extends CustomPainter {
   const ScannerOverlay({required this.scanWindow, this.borderRadius = 12.0});
@@ -240,10 +301,6 @@ class ScannerOverlay extends CustomPainter {
         borderRadius != oldDelegate.borderRadius;
   }
 }
-
-/// Whether the torch shows as on: lit, or left to the camera.
-bool torchLit(TorchState state) =>
-    state == TorchState.on || state == TorchState.auto;
 
 /// A dark theme for a control over the camera, whatever the app's theme.
 class _OnCamera extends StatelessWidget {

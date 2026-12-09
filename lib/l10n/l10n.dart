@@ -554,6 +554,16 @@ class AppLocalizations {
     );
   }
 
+  /// `No access to the camera`
+  String get scanNoCamera {
+    return Intl.message(
+      'No access to the camera',
+      name: 'scanNoCamera',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Select all`
   String get selectAll {
     return Intl.message('Select all', name: 'selectAll', desc: '', args: []);
