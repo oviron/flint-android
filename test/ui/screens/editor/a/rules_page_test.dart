@@ -45,6 +45,46 @@ void main() {
     expect(io.model.globalRules, sampleModel.globalRules);
   });
 
+  for (final edited in [false, true]) {
+    testWidgets('undoing a deletion leaves the file as it was, '
+        '${edited ? 'but for an edit since' : 'byte for byte'}', (
+      tester,
+    ) async {
+      const file = '''
+# mine
+proxy-groups: [{name: Proxy, type: select, proxies: [DIRECT]}]
+rules:
+  # wide
+  - DOMAIN-SUFFIX,example.com,REJECT # ads
+  - PROCESS-NAME,org.example,Proxy
+  -   "GEOIP, private, DIRECT, no-resolve, src"
+  - MATCH,Proxy
+''';
+      final io = FakeEditorIo(RoutingModel.fromYaml(file))..yaml = file;
+      await pumpEditor(tester, const RulesPage(profileId: profileId), io: io);
+      await tester.drag(find.text('Домен и поддомены'), const Offset(-600, 0));
+      await tester.pumpAndSettle();
+      expect(
+        io.yaml,
+        file.replaceFirst('  - DOMAIN-SUFFIX,example.com,REJECT # ads\n', ''),
+      );
+      const edit = 'log-level: debug\n';
+      if (edited) io.yaml = '$edit${io.yaml}';
+
+      await tester.tap(find.text('Отменить'));
+      await tester.pumpAndSettle();
+      if (edited) {
+        expect(io.yaml, startsWith(edit));
+        expect(
+          ProfileRulesDocument(io.yaml!).ruleLines,
+          ProfileRulesDocument(file).ruleLines,
+        );
+      } else {
+        expect(io.yaml, file);
+      }
+    });
+  }
+
   testWidgets('the rule sheet changes the route or deletes', (tester) async {
     final io = await pumpEditor(tester, const RulesPage(profileId: profileId));
     await tester.tap(find.text('Домен'));

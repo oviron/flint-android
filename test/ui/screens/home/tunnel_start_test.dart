@@ -15,6 +15,10 @@ class _Channel {
   bool consent = false;
   int stops = 0;
   int requests = 0;
+  int restarts = 0;
+  bool coreFailed = false;
+  // What a restart of the core does before its start reaches the service.
+  Future<void> Function()? onRestart;
   int confirmed = 0;
 
   void push(DateTime? startTime) {
@@ -30,6 +34,12 @@ class _Channel {
       requests++;
       requested = true;
       isStart = true;
+    },
+    coreFailed: () => coreFailed,
+    requestRestart: () async {
+      restarts++;
+      await onRestart?.call();
+      requested = isStart = !coreFailed;
     },
     requestStop: () async {
       stops++;
@@ -126,6 +136,44 @@ void main() {
       channel.push(DateTime.now());
       await start;
       expect(channel.confirmed, 1);
+    });
+
+    group('after the core failed', () {
+      test('it restarts the core and starts the tunnel', () async {
+        final channel = _Channel()..coreFailed = true;
+        channel.onRestart = () async {
+          channel.coreFailed = false;
+          // The core connected anew repeats that nothing runs yet.
+          channel.push(null);
+        };
+        var settled = false;
+        final start = channel.control().start().whenComplete(
+          () => settled = true,
+        );
+        await Future<void>.delayed(Duration.zero);
+        expect(settled, isFalse);
+        channel.push(DateTime.now());
+        expect(await start, isTrue);
+        expect((channel.restarts, channel.requests), (1, 0));
+      });
+
+      test('a core that fails again ends it, and it can be retried', () async {
+        final channel = _Channel()..coreFailed = true;
+        final control = channel.control();
+        expect(await control.start(), isFalse);
+        expect(await control.start(), isFalse);
+        expect((channel.restarts, channel.stops), (2, 0));
+        expect(channel.listeners, isEmpty);
+      });
+
+      test('a refused consent ends it', () async {
+        final channel = _Channel()..coreFailed = true;
+        channel.onRestart = () async => channel.coreFailed = false;
+        final start = channel.control().start();
+        await Future<void>.delayed(Duration.zero);
+        channel.push(null);
+        expect(await start, isFalse);
+      });
     });
 
     test('without the service the app state is the answer', () async {

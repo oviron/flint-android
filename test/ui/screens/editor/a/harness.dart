@@ -81,6 +81,21 @@ class FakeEditorIo implements ProfileEditorIo {
   }
 
   @override
+  Future<String?> routingText(int id) async => yaml;
+
+  @override
+  Future<String?> writeRoutingText(int id, String text) async {
+    if (writeGate case final gate?) await gate;
+    final refusal = refuseNext;
+    if (refusal != null) {
+      refuseNext = null;
+      return refusal;
+    }
+    writes.add(model = RoutingModel.fromYaml(yaml = text));
+    return null;
+  }
+
+  @override
   Future<String?> switchTunnelMode(int id, TunnelMode mode) async {
     final read = model;
     if (writeGate case final gate?) await gate;

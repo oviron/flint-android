@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flint/controller.dart';
 import 'package:flint/plugins/service.dart';
+import 'package:flint/providers/core_failure.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/tunnel_phase.dart';
 import 'package:flint/state.dart';
@@ -31,8 +32,10 @@ final tunnelControlProvider = Provider<TunnelControl>(
         ref.read(tunnelPhaseProvider) == TunnelPhase.consent,
     // handleStart marks the start before it asks the service.
     startRequested: () => globalState.startTime != null,
+    coreFailed: () => ref.read(coreFailureProvider) != null,
     requestStart: () =>
         appController.updateStatus(true, isInit: !ref.read(initProvider)),
+    requestRestart: () => appController.restartCore(true),
     requestStop: () => appController.updateStatus(false),
     listen: service?.addListener,
     unlisten: service?.removeListener,
@@ -47,7 +50,11 @@ class AppTunnelControl implements TunnelControl {
   final bool Function() _waitingForConsent;
   final Duration _answerWait;
   final bool Function() _startRequested;
+  final bool Function() _coreFailed;
   final Future<void> Function() _requestStart;
+
+  /// A start after the core failed: as «Перезапустить», and with the VPN.
+  final Future<void> Function()? _requestRestart;
   final Future<void> Function() _requestStop;
 
   /// The service's run-state pushes; null where there is no service.
@@ -65,7 +72,9 @@ class AppTunnelControl implements TunnelControl {
     bool Function()? waitingForConsent,
     Duration answerWait = const Duration(minutes: 2),
     required bool Function() startRequested,
+    bool Function()? coreFailed,
     required Future<void> Function() requestStart,
+    Future<void> Function()? requestRestart,
     required Future<void> Function() requestStop,
     void Function(ServiceListener)? listen,
     void Function(ServiceListener)? unlisten,
@@ -76,7 +85,9 @@ class AppTunnelControl implements TunnelControl {
        _answerWait = answerWait,
        _onConfirmed = onConfirmed,
        _startRequested = startRequested,
+       _coreFailed = coreFailed ?? _no,
        _requestStart = requestStart,
+       _requestRestart = requestRestart,
        _requestStop = requestStop,
        _listen = listen,
        _unlisten = unlisten;
@@ -95,21 +106,25 @@ class AppTunnelControl implements TunnelControl {
     // Already up, e.g. a new profile added while connected: the service
     // skips a second start and sends no new run state.
     if (isStart) return true;
+    final request = _coreFailed()
+        ? _requestRestart ?? _requestStart
+        : _requestStart;
     final listen = _listen;
     if (listen == null) {
-      await _requestStart();
+      await request();
       return isStart;
     }
     final waiter = _RunStateWaiter();
     _waiting = waiter;
     listen(waiter);
     try {
-      await _requestStart();
+      await request();
       // The app marks the tunnel started before Android has answered, so
       // only the service's next run state tells: a start time when the
       // tunnel is up, null when it stopped again. A start that never
       // reached the service gets no answer at all.
       if (!_startRequested()) return false;
+      waiter.asked = true;
       final startTime = await _answer(waiter);
       if (startTime != null) _onConfirmed?.call();
       return startTime != null;
@@ -138,7 +153,7 @@ class AppTunnelControl implements TunnelControl {
   // nothing running), so the cancel itself ends the wait.
   @override
   Future<void> stop() {
-    _waiting?.onRunStateChanged(null);
+    _waiting?.cancel();
     return _requestStop();
   }
 }
@@ -152,10 +167,20 @@ class _Answer {
 class _RunStateWaiter with ServiceListener {
   final _next = Completer<DateTime?>();
 
+  // The start has reached the service. «Stopped» before that is no answer to
+  // it: a core that is connected anew repeats the state it finds.
+  bool asked = false;
+
   Future<DateTime?> get next => _next.future;
+
+  void cancel() => _complete(null);
 
   @override
   void onRunStateChanged(DateTime? startTime) {
+    if (asked || startTime != null) _complete(startTime);
+  }
+
+  void _complete(DateTime? startTime) {
     if (!_next.isCompleted) _next.complete(startTime);
   }
 }
