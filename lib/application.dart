@@ -8,6 +8,7 @@ import 'package:flint/manager/manager.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flint/providers/vpn_reestablish_signal.dart';
 import 'package:flint/state.dart';
 import 'package:flint/ui/iskra/gallery.dart';
 import 'package:flint/ui/iskra/theme.dart';
@@ -89,6 +90,9 @@ class ApplicationState extends ConsumerState<Application> {
             child: ConnectivityManager(
               onConnectivityChanged: (results) async {
                 commonPrint.log('connectivityChanged ${results.toString()}');
+                // Another network: a tunnel that passes nothing may be set up
+                // again once more.
+                ref.read(tunnelRecreateProvider.notifier).newConnection();
                 unawaited(appController.updateLocalIp());
                 final hasVpn = results.contains(ConnectivityResult.vpn);
                 if (_preHasVpn == hasVpn) {

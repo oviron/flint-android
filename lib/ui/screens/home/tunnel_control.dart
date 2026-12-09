@@ -5,6 +5,7 @@ import 'package:flint/plugins/service.dart';
 import 'package:flint/providers/core_failure.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/tunnel_phase.dart';
+import 'package:flint/providers/vpn_reestablish_signal.dart';
 import 'package:flint/state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -33,8 +34,10 @@ final tunnelControlProvider = Provider<TunnelControl>(
     // handleStart marks the start before it asks the service.
     startRequested: () => globalState.startTime != null,
     coreFailed: () => ref.read(coreFailureProvider) != null,
-    requestStart: () =>
-        appController.updateStatus(true, isInit: !ref.read(initProvider)),
+    requestStart: () {
+      ref.read(tunnelRecreateProvider.notifier).newConnection();
+      return appController.updateStatus(true, isInit: !ref.read(initProvider));
+    },
     requestRestart: () => appController.restartCore(true),
     requestStop: () => appController.updateStatus(false),
     listen: service?.addListener,

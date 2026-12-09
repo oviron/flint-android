@@ -216,8 +216,31 @@ class Request {
           commonPrint.log('probeCurrentProxyIp failed: ${errorText(e)}');
           return null;
         });
-    final app = _askSites(cancelToken);
+    // Watched while the app's request runs, and once after it: an answer
+    // keeps its connection open a while, so the core still lists it.
+    var answered = false;
+    final app = _askSites(cancelToken).whenComplete(() => answered = true);
+    final seen = <String>{};
+    var listed = true;
+    final watching = () async {
+      while (true) {
+        try {
+          seen.addAll(
+            tunnelProbeConnections(
+              await coreController.getConnections(),
+              hosts: _probeHosts,
+            ),
+          );
+        } catch (_) {
+          listed = false;
+          return;
+        }
+        if (answered) return;
+        await Future<void>.delayed(const Duration(milliseconds: 40));
+      }
+    }();
     final [coreIp, appAnswer] = await Future.wait<Object?>([core, app]);
+    await watching;
     final answer = appAnswer! as Result<IpInfo?>;
     if (answer.isError && answer.message == 'cancelled') {
       return (result: answer, route: CheckRoute.none);
@@ -231,9 +254,14 @@ class Request {
     final (shown, route) = routeOfCheck(
       core: coreIp as IpInfo?,
       app: answer.isError ? null : answer.data,
+      seen: listed ? seen.isNotEmpty : null,
     );
     return (result: Result.success(shown), route: route);
   }
+
+  Set<String> get _probeHosts => {
+    for (final url in _ipInfoSources.keys) Uri.parse(url).host,
+  };
 
   Future<Result<IpInfo?>> _askSites(CancelToken? cancelToken) async {
     var failureCount = 0;
@@ -518,21 +546,36 @@ RequestOptions withUserAgent(RequestOptions options, String userAgent) {
   return options;
 }
 
-/// What an IP check shows, and how its answer came, from the core's exit
-/// ([core], its own probe) and the app's ([app], its request by the tunnel).
-/// Only the app's request tells that the tunnel carries traffic; only the
-/// two exits matching, that it passed the core.
-(IpInfo?, CheckRoute) routeOfCheck({IpInfo? core, IpInfo? app}) {
+/// What an IP check shows, and how its answer came: whether the app's own
+/// request ([app], its answer) got through, and whether the core listed it
+/// as come in by the tunnel ([seen]; null when the core's list could not be
+/// read). The core's own probe ([core]) tells only that the core reaches out
+/// at all, for a tunnel that passes nothing; which exit either took does
+/// not matter, as a profile may send sites to different ones.
+(IpInfo?, CheckRoute) routeOfCheck({IpInfo? core, IpInfo? app, bool? seen}) {
   if (core != null && core.isRejected) return (core, CheckRoute.viaCore);
   if (app == null) {
     return core == null
         ? (null, CheckRoute.none)
         : (core, CheckRoute.tunnelBroken);
   }
-  if (core == null || _isV6(core.ip) != _isV6(app.ip)) {
-    return (app, CheckRoute.unconfirmed);
-  }
-  return (app, core.ip == app.ip ? CheckRoute.viaCore : CheckRoute.around);
+  return switch (seen) {
+    true => (app, CheckRoute.viaCore),
+    false => (app, CheckRoute.around),
+    null => (app, CheckRoute.unconfirmed),
+  };
 }
 
-bool _isV6(String ip) => ip.contains(':');
+/// The ids of the app's probe connections among [connections]: to one of
+/// [hosts], come in by the tunnel, not the core's own probe (which has a
+/// special proxy).
+Set<String> tunnelProbeConnections(
+  List<TrackerInfo> connections, {
+  required Set<String> hosts,
+}) => {
+  for (final c in connections)
+    if (hosts.contains(c.metadata.host.toLowerCase()) &&
+        c.metadata.type.toLowerCase() == 'tun' &&
+        c.metadata.specialProxy.isEmpty)
+      c.id,
+};

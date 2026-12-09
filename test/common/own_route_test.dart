@@ -219,33 +219,74 @@ void main() {
 
   group('the check of the route', () {
     const core = IpInfo(ip: '198.51.100.7', countryCode: 'NL');
-    const same = IpInfo(ip: '198.51.100.7', countryCode: 'NL');
-    const phone = IpInfo(ip: '203.0.113.9', countryCode: 'RU');
+    const other = IpInfo(ip: '203.0.113.9', countryCode: 'RU');
 
-    test(
-      'only the app\'s request by the tunnel at the core\'s exit is verified',
-      () {
-        expect(routeOfCheck(core: core, app: same), (same, CheckRoute.viaCore));
-        // Answered, but from another exit: around the VPN.
-        expect(routeOfCheck(core: core, app: phone), (
-          phone,
-          CheckRoute.around,
-        ));
-        // No exit of the core to tell it by, or one of the other IP version.
-        expect(routeOfCheck(app: phone), (phone, CheckRoute.unconfirmed));
-        const v6 = IpInfo(ip: '2001:db8::7', countryCode: 'NL');
-        expect(routeOfCheck(core: core, app: v6), (v6, CheckRoute.unconfirmed));
-        // The core reaches out, the tunnel passes nothing.
-        expect(routeOfCheck(core: core), (core, CheckRoute.tunnelBroken));
-        expect(routeOfCheck(), (null, CheckRoute.none));
-        // A profile that blocks everything is said so, by the core.
-        final rejected = IpInfo.rejected();
-        expect(routeOfCheck(core: rejected, app: phone), (
-          rejected,
+    test('the core listing the app\'s request is what verifies it', () {
+      // Whatever exit the site came out of: profiles send sites apart.
+      for (final app in [core, other]) {
+        expect(routeOfCheck(core: core, app: app, seen: true), (
+          app,
           CheckRoute.viaCore,
         ));
-      },
-    );
+        expect(routeOfCheck(core: core, app: app, seen: false), (
+          app,
+          CheckRoute.around,
+        ));
+      }
+      // The core's list could not be read.
+      expect(routeOfCheck(core: core, app: other), (
+        other,
+        CheckRoute.unconfirmed,
+      ));
+      // The core reaches out, the app's request through the tunnel does not.
+      expect(routeOfCheck(core: core, seen: false), (
+        core,
+        CheckRoute.tunnelBroken,
+      ));
+      expect(routeOfCheck(), (null, CheckRoute.none));
+      // A profile that blocks everything is said so, by the core.
+      final rejected = IpInfo.rejected();
+      expect(routeOfCheck(core: rejected, app: other, seen: false), (
+        rejected,
+        CheckRoute.viaCore,
+      ));
+    });
+
+    test('the app\'s probe is a connection by the tunnel to a probe host', () {
+      TrackerInfo connection(
+        String id, {
+        String host = 'ipwho.is',
+        String type = 'Tun',
+        String specialProxy = '',
+      }) => TrackerInfo(
+        id: id,
+        start: DateTime(2026, 12, 9),
+        metadata: Metadata(
+          network: 'tcp',
+          type: type,
+          sourceIP: '172.19.0.1',
+          host: host,
+          specialProxy: specialProxy,
+        ),
+        chains: const ['node', 'Proxy'],
+        rule: 'Match',
+        rulePayload: '',
+      );
+      expect(
+        tunnelProbeConnections(
+          [
+            connection('app'),
+            connection('Ipwho', host: 'IPWHO.IS'),
+            // The core's own probe, a client of the port, another site.
+            connection('core', host: 'ipinfo.io', specialProxy: 'Proxy'),
+            connection('port', type: 'Mixed'),
+            connection('site', host: 'example.com'),
+          ],
+          hosts: const {'ipwho.is', 'ipinfo.io'},
+        ),
+        {'app', 'Ipwho'},
+      );
+    });
   });
 
   test('a dead tunnel is set up again once a connection', () {
@@ -254,11 +295,14 @@ void main() {
     final recreate = container.read(tunnelRecreateProvider.notifier);
     expect(recreate.ask(), isTrue);
     expect(container.read(tunnelRecreateProvider), 1);
-    // Still dead after it: not over and over.
+    // Setting it up again stops the tunnel and starts it, and the service
+    // may report the stop late: no new connection either way.
     expect(recreate.ask(), isFalse);
     expect(container.read(tunnelRecreateProvider), 1);
-    recreate.connectionEnded();
+    // The person starts it, or the phone moves to another network.
+    recreate.newConnection();
     expect(recreate.ask(), isTrue);
+    expect(recreate.ask(), isFalse);
   });
 
   test('setting it up again goes past unchanged settings', () {

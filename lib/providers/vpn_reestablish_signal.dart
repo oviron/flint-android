@@ -15,23 +15,26 @@ final vpnReestablishSignalProvider =
 
 /// A tunnel up that passes nothing: set up once more, whatever its settings,
 /// at most once a connection, so a tunnel that stays dead is not set up over
-/// and over.
+/// and over. A connection is what the person started, or the network the
+/// phone is on: setting the tunnel up again, and the stop it makes, which
+/// the service may report late, start none.
 class TunnelRecreate extends Notifier<int> {
-  bool _used = false;
+  int _connection = 0;
+  int? _usedIn;
 
   @override
   int build() => 0;
 
   /// Asks for it; false when this connection had its one already.
   bool ask() {
-    if (_used) return false;
-    _used = true;
+    if (_usedIn == _connection) return false;
+    _usedIn = _connection;
     state = state + 1;
     return true;
   }
 
-  /// The connection is over: the next one may ask again.
-  void connectionEnded() => _used = false;
+  /// The person started the VPN, or the phone moved to another network.
+  void newConnection() => _connection++;
 }
 
 final tunnelRecreateProvider = NotifierProvider<TunnelRecreate, int>(

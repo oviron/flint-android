@@ -53,10 +53,6 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
       _debounce?.cancel();
       _forceReestablish = false;
       _recreate = false;
-      // A stop of the connection, not the one of setting it up again.
-      if (next == false && !_reestablishing) {
-        ref.read(tunnelRecreateProvider.notifier).connectionEnded();
-      }
     });
   }
 
