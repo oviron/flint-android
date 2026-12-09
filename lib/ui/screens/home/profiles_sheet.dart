@@ -91,7 +91,7 @@ class _ProfilesSheetBodyState extends ConsumerState<ProfilesSheetBody> {
   void _reorder(List<Profile> profiles, int from, int to) {
     final next = [...profiles];
     final moved = next.removeAt(from);
-    next.insert(to > from ? to - 1 : to, moved);
+    next.insert(to, moved);
     setState(() => _order = next);
     appController.reorder(next);
   }
@@ -130,7 +130,7 @@ class _ProfilesSheetBodyState extends ConsumerState<ProfilesSheetBody> {
               physics: const NeverScrollableScrollPhysics(),
               buildDefaultDragHandles: false,
               itemCount: profiles.length,
-              onReorder: (from, to) => _reorder(profiles, from, to),
+              onReorderItem: (from, to) => _reorder(profiles, from, to),
               proxyDecorator: (child, _, _) => Material(
                 color: t.raised,
                 elevation: 4,
@@ -151,7 +151,7 @@ class _ProfilesSheetBodyState extends ConsumerState<ProfilesSheetBody> {
                         : () => _reorder(profiles, i, i - 1),
                     onMoveDown: i == profiles.length - 1
                         ? null
-                        : () => _reorder(profiles, i, i + 2),
+                        : () => _reorder(profiles, i, i + 1),
                   ),
                 ],
               ),
@@ -235,12 +235,9 @@ class ProfileTile extends ConsumerWidget {
                   index: index,
                   child: Semantics(
                     customSemanticsActions: {
-                      if (onMoveUp != null)
-                        CustomSemanticsAction(label: l10n.homeMoveUp):
-                            onMoveUp!,
-                      if (onMoveDown != null)
-                        CustomSemanticsAction(label: l10n.homeMoveDown):
-                            onMoveDown!,
+                      CustomSemanticsAction(label: l10n.homeMoveUp): ?onMoveUp,
+                      CustomSemanticsAction(label: l10n.homeMoveDown):
+                          ?onMoveDown,
                     },
                     child: SizedBox.square(
                       dimension: IskraSize.touch,

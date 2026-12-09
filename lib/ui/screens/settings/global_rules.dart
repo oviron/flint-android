@@ -245,11 +245,18 @@ class _GlobalRulesViewState extends ConsumerState<GlobalRulesView> {
                 ),
                 buildDefaultDragHandles: false,
                 itemCount: rules.length,
-                // Indexes of what is shown, mapped onto the stored list.
-                onReorder: (from, to) => notifier.order(
-                  all.indexOf(rules[from]),
-                  to < rules.length ? all.indexOf(rules[to]) : all.length,
-                ),
+                // Indexes of what is shown, mapped onto the stored list:
+                // the place the rule ends up, as the index of the rule it
+                // goes before.
+                onReorderItem: (from, to) {
+                  final before = to > from ? to + 1 : to;
+                  notifier.order(
+                    all.indexOf(rules[from]),
+                    before < rules.length
+                        ? all.indexOf(rules[before])
+                        : all.length,
+                  );
+                },
                 itemBuilder: (_, i) {
                   final rule = rules[i];
                   return Padding(

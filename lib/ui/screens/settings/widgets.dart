@@ -370,10 +370,10 @@ class SetStringList extends StatelessWidget {
             physics: const NeverScrollableScrollPhysics(),
             buildDefaultDragHandles: false,
             itemCount: items.length,
-            onReorder: (from, to) {
+            onReorderItem: (from, to) {
               final next = [...items];
               final item = next.removeAt(from);
-              next.insert(to > from ? to - 1 : to, item);
+              next.insert(to, item);
               onChanged(next);
             },
             itemBuilder: (_, i) => Column(

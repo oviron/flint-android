@@ -1,4 +1,3 @@
-import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/core/controller.dart';
 import 'package:flint/enum/enum.dart';
@@ -241,11 +240,11 @@ ColorScheme genColorScheme(
   );
   if (color == null && (ignoreConfig == true || vm2.a == null)) {
     return ColorScheme.fromSeed(
-      seedColor:
-          globalState.corePalette
-              ?.toColorScheme(brightness: brightness)
-              .primary ??
-          globalState.accentColor,
+      seedColor: switch (globalState.wallpaperPrimary) {
+        null => globalState.accentColor,
+        final wallpaper when brightness == Brightness.dark => wallpaper.dark,
+        final wallpaper => wallpaper.light,
+      },
       brightness: brightness,
       dynamicSchemeVariant: vm2.b,
     );

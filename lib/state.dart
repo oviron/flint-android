@@ -16,7 +16,6 @@ import 'package:flint/providers/database.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_js/flutter_js.dart';
-import 'package:material_color_utilities/palettes/core_palette.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -41,7 +40,8 @@ class GlobalState {
   late CommonTheme theme;
   late Color accentColor;
   bool needInitStatus = true;
-  CorePalette? corePalette;
+  // The primary color of the wallpaper palette, per brightness.
+  ({Color light, Color dark})? wallpaperPrimary;
   DateTime? startTime;
   // Start/stop requests run in call order: a stop's awaits overlapping the next
   // start's could otherwise reach the service after it.
@@ -106,7 +106,13 @@ class GlobalState {
 
   Future<void> _initDynamicColor() async {
     try {
-      corePalette = await DynamicColorPlugin.getCorePalette();
+      final palette = await DynamicColorPlugin.getCorePalette();
+      if (palette != null) {
+        wallpaperPrimary = (
+          light: palette.toColorScheme().primary,
+          dark: palette.toColorScheme(brightness: Brightness.dark).primary,
+        );
+      }
       accentColor =
           await DynamicColorPlugin.getAccentColor() ??
           const Color(defaultPrimaryColor);

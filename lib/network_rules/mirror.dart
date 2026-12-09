@@ -25,7 +25,7 @@ String encodeNetworkRulesMirror({
     'version': networkRulesMirrorVersion,
     'enabled': enabled,
     'defaultAction': defaultAction.name,
-    if (activeProfileId != null) 'activeProfileId': activeProfileId,
+    'activeProfileId': ?activeProfileId,
     'rules': [
       for (final r in rules)
         {

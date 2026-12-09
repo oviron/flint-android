@@ -132,8 +132,7 @@ class _RuleListState extends State<RuleList> {
           SliverReorderableList(
             itemCount: shown.length,
             itemBuilder: row,
-            onReorder: (from, to) {
-              if (to > from) to -= 1;
+            onReorderItem: (from, to) {
               if (to != from) _move(from, to);
             },
             proxyDecorator: (child, _, _) => Material(

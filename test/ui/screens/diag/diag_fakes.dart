@@ -143,7 +143,7 @@ class FakeDiagSource extends DiagSource {
         probe ??
         Result.success(const IpInfo(ip: '45.142.164.71', countryCode: 'NL')),
     native: probeNative,
-    seen: {if (probeChains case final chains?) 'probe': chains},
+    seen: {'probe': ?probeChains},
   );
 
   @override
@@ -216,7 +216,7 @@ class FakeDiagSource extends DiagSource {
     overrideWrites++;
     overrideRules = [
       for (final r in overrideRules)
-        if (r.id != added.id) r else if (replaced != null) replaced,
+        if (r.id != added.id) r else ?replaced,
     ];
     return null;
   }
