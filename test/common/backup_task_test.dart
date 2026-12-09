@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:drift/native.dart';
 import 'package:flint/common/app_localizations.dart';
@@ -201,6 +202,42 @@ void main() {
       final zip = await backUp(['1.yaml']);
 
       await expectLater(restoreApart(zip), refused);
+    });
+
+    test('a broken entry, before anything reaches the working files', () async {
+      await Directory(join(home, 'profiles')).create(recursive: true);
+      await writeProfile();
+      final zip = await backUp(['1.yaml']);
+      // The device moves on after the backup.
+      await profileFile(home, '1.yaml').writeAsString('mixed-port: 7890\n');
+      // The CRC the central directory keeps for the profile.
+      final bytes = await File(zip).readAsBytes();
+      final data = ByteData.sublistView(bytes);
+      var entry = -1;
+      for (var at = 0; at + 46 <= bytes.length; at++) {
+        if (data.getUint32(at, Endian.little) != 0x02014b50) continue;
+        final nameLength = data.getUint16(at + 28, Endian.little);
+        final name = utf8.decode(bytes.sublist(at + 46, at + 46 + nameLength));
+        if (name.endsWith('1.yaml')) entry = at;
+      }
+      expect(entry, isNot(-1));
+      data.setUint32(entry + 16, data.getUint32(entry + 16) ^ 1);
+      await File(zip).writeAsBytes(bytes);
+
+      await expectLater(
+        restoreApart(zip),
+        throwsA(
+          isA<BackupRefusedException>().having(
+            (e) => e.reason,
+            'reason',
+            BackupRefusal.invalid,
+          ),
+        ),
+      );
+      expect(
+        profileFile(home, '1.yaml').readAsStringSync(),
+        'mixed-port: 7890\n',
+      );
     });
 
     test('says why in the app\'s language', () async {
