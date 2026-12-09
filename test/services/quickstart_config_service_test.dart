@@ -17,6 +17,7 @@ void main() {
         ],
         groups: null,
         skipped: 0,
+        refused: const [],
       ));
       expect((cfg['proxies'] as List).length, 1);
 
@@ -40,6 +41,7 @@ void main() {
           ],
           groups: null,
           skipped: 0,
+          refused: const [],
         )),
       );
       final full = applyQuickStartRouting(envelope);
@@ -61,6 +63,7 @@ void main() {
         ],
         groups: null,
         skipped: 0,
+        refused: const [],
       ));
       final proxies = (cfg['proxies'] as List).cast<Map<String, dynamic>>();
       final names = proxies.map((p) => p['name'] as String).toList();
@@ -83,6 +86,7 @@ void main() {
           proxies: <Map<String, dynamic>>[],
           groups: null,
           skipped: 0,
+          refused: const [],
         )),
         throwsArgumentError,
       );

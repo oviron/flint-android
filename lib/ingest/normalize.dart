@@ -8,17 +8,20 @@ import 'package:flint/ingest/xray.dart';
 // The single conversion result every content format collapses to. `groups` is
 // non-null only for grouped xray-JSON (one url-test group per remark-profile);
 // every flat source leaves it null. `skipped` counts recognized-but-unparseable
-// share links so a partial loss is never silent.
+// share links so a partial loss is never silent; `refused` says why each of
+// them refused was refused (`ShareLinkRefusal.describe`).
 typedef Normalized = ({
   List<Map<String, dynamic>> proxies,
   List<XrayGroup>? groups,
   int skipped,
+  List<String> refused,
 });
 
 const Normalized _empty = (
   proxies: <Map<String, dynamic>>[],
   groups: null,
   skipped: 0,
+  refused: <String>[],
 );
 
 // Pure content -> proxies, tried cheap/structural-first, never throwing and
@@ -35,7 +38,12 @@ Normalized normalize(String text, {int depth = 0}) {
     if (shareLinkSchemes.contains(scheme)) {
       final res = parseSubscriptionContent(t);
       if (res.proxies.isNotEmpty || res.skipped > 0) {
-        return (proxies: res.proxies, groups: null, skipped: res.skipped);
+        return (
+          proxies: res.proxies,
+          groups: null,
+          skipped: res.skipped,
+          refused: res.refused,
+        );
       }
     }
   }
@@ -111,6 +119,7 @@ Normalized? _fromJson(Object json, String rawText) {
       proxies: [for (final g in groups) ...g.proxies],
       groups: groups,
       skipped: 0,
+      refused: const [],
     );
   }
   if (json is! Map) return null;
@@ -127,19 +136,19 @@ Normalized? _fromJson(Object json, String rawText) {
       );
       return proxies.isEmpty
           ? null
-          : (proxies: proxies, groups: null, skipped: 0);
+          : (proxies: proxies, groups: null, skipped: 0, refused: const []);
     }
     final proxies = parseSingbox(json);
     return (proxies == null || proxies.isEmpty)
         ? null
-        : (proxies: proxies, groups: null, skipped: 0);
+        : (proxies: proxies, groups: null, skipped: 0, refused: const []);
   }
 
   if (json['servers'] is List) {
     final proxies = parseSip008(json);
     return (proxies == null || proxies.isEmpty)
         ? null
-        : (proxies: proxies, groups: null, skipped: 0);
+        : (proxies: proxies, groups: null, skipped: 0, refused: const []);
   }
   return null;
 }

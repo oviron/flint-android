@@ -117,14 +117,19 @@ class FakeProfileEditRepo extends ProfileEditRepo {
   @override
   Future<String> compiledYaml(int profileId) async => yaml;
 
-  // The pure part of the pipeline: inline links only, no fetch.
+  /// What a subscription URL serves; any other URL fails to download.
+  final served = <String, String>{};
+
+  // The pure part of the pipeline: inline links, and the bodies [served]
+  // serves; no fetch.
   @override
   Future<Ingested> ingest(String input) async {
-    if (isSubscriptionUrl(input)) throw StateError('no network in tests');
+    final body = isSubscriptionUrl(input) ? served[input] : input;
+    if (body == null) throw StateError('no network in tests');
     return (
-      normalized: normalize(input),
+      normalized: normalize(body),
       meta: (userinfo: null, title: null, disposition: null, updateHours: null),
-      body: input,
+      body: body,
     );
   }
 

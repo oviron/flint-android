@@ -877,6 +877,7 @@ extension SetupControllerExt on AppController {
     if (!preview && url != null && url.isNotEmpty) {
       try {
         final ingested = await ingest(url, headers: base.isEmpty ? null : base);
+        notifyRefusedLinks(ingested.normalized.refused);
         final userinfo = ingested.meta.userinfo;
         if (userinfo != null && !preview) {
           _ref

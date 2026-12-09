@@ -21,6 +21,17 @@ import 'state.dart';
 part 'generated/profile.freezed.dart';
 part 'generated/profile.g.dart';
 
+/// Says which links of a list or subscription were refused and why, when
+/// the rest of it was imported.
+void notifyRefusedLinks(List<String> refused) {
+  final message = refusalMessage(
+    refused,
+    appLocalizations,
+    nothingImported: false,
+  );
+  if (message != null) globalState.showNotifier(message);
+}
+
 @freezed
 abstract class SubscriptionInfo with _$SubscriptionInfo {
   const factory SubscriptionInfo({
@@ -242,6 +253,7 @@ extension ProfileExtension on Profile {
     final converted =
         await artifactToConfigBytes(ingested.body) ??
         Uint8List.fromList(utf8.encode(ingested.body));
+    notifyRefusedLinks(ingested.normalized.refused);
     final bytes = await _reapplyAppRouting(converted);
     _notifyDanglingTargets(bytes);
     final updated = await copyWith(

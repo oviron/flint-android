@@ -17,6 +17,7 @@ void main() {
         ],
         groups: null,
         skipped: 0,
+        refused: const [],
       ));
       expect((config['proxies'] as List).length, 2);
       final proxy = _group(config, 'PROXY');
@@ -43,6 +44,7 @@ void main() {
           ),
         ],
         skipped: 0,
+        refused: const [],
       ));
       expect((config['proxies'] as List).length, 2);
       final proxy = _group(config, 'PROXY');
@@ -60,6 +62,7 @@ void main() {
         ],
         groups: null,
         skipped: 0,
+        refused: const [],
       ));
       final names = (config['proxies'] as List)
           .map((p) => (p as Map)['name'])
@@ -74,6 +77,7 @@ void main() {
         ],
         groups: null,
         skipped: 0,
+        refused: const [],
       ));
       final names = (config['proxies'] as List)
           .map((p) => (p as Map)['name'])
@@ -84,7 +88,12 @@ void main() {
 
     test('empty -> ArgumentError, never a config with no exit', () {
       expect(
-        () => synthesize((proxies: const [], groups: null, skipped: 0)),
+        () => synthesize((
+          proxies: const [],
+          groups: null,
+          skipped: 0,
+          refused: const [],
+        )),
         throwsArgumentError,
       );
     });

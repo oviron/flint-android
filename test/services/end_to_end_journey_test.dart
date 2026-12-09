@@ -19,7 +19,12 @@ void main() {
         '&type=tcp&flow=xtls-rprx-vision#My node';
     final proxies = [parseShareLink(link)!];
     final envelope = yaml.encode(
-      synthesize((proxies: proxies, groups: null, skipped: 0)),
+      synthesize((
+        proxies: proxies,
+        groups: null,
+        skipped: 0,
+        refused: const [],
+      )),
     );
     final defaultProfile = applyQuickStartRouting(envelope);
 

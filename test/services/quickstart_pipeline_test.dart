@@ -18,6 +18,7 @@ void main() {
       proxies: [parseShareLink(link)!],
       groups: null,
       skipped: 0,
+      refused: const [],
     ));
     expect(cfg['proxies'][0]['reality-opts']['public-key'], 'PUBKEY');
     expect(cfg['proxies'][0]['flow'], 'xtls-rprx-vision');
@@ -44,7 +45,14 @@ void main() {
     expect(proxies.length, 2);
 
     final reparsed = loadYaml(
-      yaml.encode(synthesize((proxies: proxies, groups: null, skipped: 0))),
+      yaml.encode(
+        synthesize((
+          proxies: proxies,
+          groups: null,
+          skipped: 0,
+          refused: const [],
+        )),
+      ),
     );
     expect((reparsed['proxies'] as List).length, 2);
     expect((reparsed['proxy-groups'][0]['proxies'] as List).length, 2);
@@ -69,6 +77,7 @@ void main() {
       proxies: [for (final g in xrayGroups) ...g.proxies],
       groups: xrayGroups,
       skipped: 0,
+      refused: const [],
     ));
     final reparsed = loadYaml(applyQuickStartRouting(yaml.encode(cfg)));
 
