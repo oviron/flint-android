@@ -1,5 +1,10 @@
+import 'package:flint/common/measure.dart';
+import 'package:flint/common/theme.dart';
+import 'package:flint/pages/editor/find_panel.dart';
+import 'package:flint/state.dart';
 import 'package:flint/ui/screens/editor/b/editor_more_screen.dart';
 import 'package:flint/ui/screens/editor/b/yaml_screen.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:re_editor/re_editor.dart';
 
@@ -91,6 +96,90 @@ void main() {
       await tester.pumpAndSettle();
       expect(repo.yaml, 'mode: direct\n');
       expect(find.text('Не сохранено'), findsNothing);
+    });
+
+    group('a search keeps its match in view', () {
+      // 400 lines with «needle» in two, the search open; the code's scroll.
+      Future<ScrollPosition> open(WidgetTester tester, int at) async {
+        await pumpEditorScreen(
+          tester,
+          const ProfileYamlScreen(profileId: sampleProfileId),
+          repo: FakeProfileEditRepo(
+            [
+              for (var i = 0; i < 400; i++)
+                i == at || i == 390 ? 'needle-$i: 1' : 'key-$i: 1',
+            ].join('\n'),
+          ),
+        );
+        // What the app works out at its start.
+        final context = tester.element(find.byType(CodeEditor));
+        globalState
+          ..measure = Measure.of(context, 1)
+          ..theme = CommonTheme.of(context, 1);
+        await tester.tap(find.byTooltip('Найти'));
+        await tester.pump();
+        return tester
+            .stateList<ScrollableState>(find.byType(Scrollable))
+            .map((s) => s.position)
+            .firstWhere(
+              (p) => p.axis == Axis.vertical && p.maxScrollExtent > 999,
+            );
+      }
+
+      Future<void> search(WidgetTester tester) async {
+        tester
+                .widget<CodeEditor>(find.byType(CodeEditor))
+                .findController!
+                .findInputController
+                .text =
+            'needle';
+        // The search runs in an isolate of its own.
+        for (var i = 0; i < 40 && find.text('1/2').evaluate().isEmpty; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 100)),
+          );
+          await tester.pump();
+        }
+        expect(find.text('1/2'), findsOneWidget);
+        for (var i = 0; i < 12; i++) {
+          await tester.pump();
+        }
+      }
+
+      void expectInView(ScrollPosition position, int line) {
+        const height = 18.0;
+        // The panel lies over the top of the code, which starts below it.
+        final top = 8 + FindPanel.height + line * height - position.pixels;
+        expect(top, greaterThanOrEqualTo(FindPanel.height));
+        expect(top + height, lessThanOrEqualTo(position.viewportDimension));
+      }
+
+      testWidgets('while the field has the focus', (tester) async {
+        final position = await open(tester, 300);
+        await search(tester);
+        expectInView(position, 300);
+      });
+
+      testWidgets('while the code has the focus', (tester) async {
+        final position = await open(tester, 300);
+        await tester.tapAt(
+          tester.getCenter(find.byType(CodeEditor)) + const Offset(0, 60),
+        );
+        await tester.pump(const Duration(seconds: 1));
+        await search(tester);
+        expectInView(position, 300);
+      });
+
+      testWidgets('when the keyboard comes up over it', (tester) async {
+        final position = await open(tester, 20);
+        await search(tester);
+        expect(position.pixels, 0);
+        tester.view.viewInsets = const FakeViewPadding(bottom: 900);
+        for (var i = 0; i < 12; i++) {
+          await tester.pump();
+        }
+        expectInView(position, 20);
+      });
     });
 
     testWidgets('Отменить brings back what is saved', (tester) async {

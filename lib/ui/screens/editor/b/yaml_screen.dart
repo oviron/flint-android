@@ -75,6 +75,7 @@ class YamlEditorScreen extends StatefulWidget {
 class _YamlEditorScreenState extends State<YamlEditorScreen> {
   CodeLineEditingController? _controller;
   CodeFindController? _find;
+  MatchKeeper? _matches;
   late final _toolbar = ContextMenuControllerImpl(widget.save == null);
   String _saved = '';
   String? _error;
@@ -100,6 +101,7 @@ class _YamlEditorScreenState extends State<YamlEditorScreen> {
       _controller = controller;
       _find = CodeFindController(controller);
     });
+    _matches = MatchKeeper(_find!, controller);
   }
 
   (bool, bool, bool) _shown = (false, false, false);
@@ -117,6 +119,7 @@ class _YamlEditorScreenState extends State<YamlEditorScreen> {
   @override
   void dispose() {
     _toolbar.hide(context);
+    _matches?.dispose();
     _find?.dispose();
     _controller?.dispose();
     super.dispose();

@@ -6,6 +6,64 @@ import 'package:re_editor/re_editor.dart';
 
 const double _kDefaultFindPanelHeight = 52;
 
+/// Keeps the match a search stops at in view where the editor does not: while
+/// the code has the focus, and when the keyboard comes up over it.
+class MatchKeeper with WidgetsBindingObserver {
+  final CodeFindController find;
+  final CodeLineEditingController code;
+  CodeFindOption? _shown;
+  double _keyboard = 0;
+
+  MatchKeeper(this.find, this.code) {
+    find.addListener(_onFind);
+    WidgetsBinding.instance.addObserver(this);
+    _keyboard = _keyboardNow;
+  }
+
+  // Before [find] is disposed of.
+  void dispose() {
+    find.removeListener(_onFind);
+    WidgetsBinding.instance.removeObserver(this);
+  }
+
+  double get _keyboardNow =>
+      WidgetsBinding
+          .instance
+          .platformDispatcher
+          .implicitView
+          ?.viewInsets
+          .bottom ??
+      0;
+
+  void _onFind() {
+    final result = find.value?.result;
+    if (result == null) {
+      _shown = null;
+    } else if (!result.dirty && result.option != _shown) {
+      _shown = result.option;
+      _show();
+    }
+  }
+
+  @override
+  void didChangeMetrics() {
+    final keyboard = _keyboardNow;
+    if (keyboard > _keyboard) _show();
+    _keyboard = keyboard;
+  }
+
+  // Once the panel, the keyboard and the lines a fold hid are laid out.
+  void _show() {
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        if (find.value == null) return;
+        final match = find.currentMatchSelection;
+        if (match != null) code.makePositionCenterIfInvisible(match.start);
+      })
+      ..scheduleFrame();
+  }
+}
+
 class FindPanel extends StatelessWidget implements PreferredSizeWidget {
   final CodeFindController controller;
   final bool readOnly;

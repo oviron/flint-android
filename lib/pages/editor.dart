@@ -55,6 +55,7 @@ class EditorPage extends ConsumerStatefulWidget {
 class _EditorPageState extends ConsumerState<EditorPage> {
   late CodeLineEditingController _controller;
   late CodeFindController _findController;
+  late MatchKeeper _matches;
   late TextEditingController _titleController;
   late FocusNode _focusNode;
   late bool readOnly = false;
@@ -68,6 +69,7 @@ class _EditorPageState extends ConsumerState<EditorPage> {
     _focusNode = FocusNode(canRequestFocus: !readOnly);
     _controller = CodeLineEditingController.fromText(widget.content);
     _findController = CodeFindController(_controller);
+    _matches = MatchKeeper(_findController, _controller);
     _titleController = TextEditingController(text: widget.title);
     _focusNode.onKeyEvent = (_, event) {
       final keys = HardwareKeyboard.instance.logicalKeysPressed;
@@ -97,6 +99,7 @@ class _EditorPageState extends ConsumerState<EditorPage> {
   void dispose() {
     _toolbarController.hide(context);
     _titleController.dispose();
+    _matches.dispose();
     _findController.dispose();
     _controller.dispose();
     _focusNode.dispose();
