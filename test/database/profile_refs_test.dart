@@ -65,7 +65,7 @@ void main() {
     final db = Database(schema.newConnection());
     addTearDown(db.close);
 
-    await verifier.migrateAndValidate(db, 11);
+    await verifier.migrateAndValidate(db, databaseSchemaVersion);
 
     expect(await _scriptIds(db), {1: 5, 2: null});
     expect(await _actionProfileIds(db), {1: 1, 2: null});
@@ -79,6 +79,38 @@ void main() {
 
     expect(await _scriptIds(db), {2: null});
     expect(await _actionProfileIds(db), {1: null, 2: null});
+  });
+
+  test('v11 -> v12 drops the unfolded groups and keeps the profile', () async {
+    final verifier = SchemaVerifier(GeneratedHelper());
+    final schema = await verifier.schemaAt(11);
+    schema.rawDatabase.execute('''
+      INSERT INTO profiles (id, label, current_group_name, url,
+        overwrite_type, auto_update_duration_millis, auto_update,
+        selected_map, unfold_set)
+      VALUES (1, 'p1', 'Work', 'https://sub.example', 'standard', 3600000, 1,
+        '{"VPN":"Work"}', '["VPN","Work"]');
+      INSERT INTO rules (id, value) VALUES (7, 'DOMAIN,a.example,DIRECT');
+      INSERT INTO profile_rule_mapping (id, profile_id, rule_id, scene)
+      VALUES ('link', 1, 7, 'added');
+    ''');
+    final db = Database(schema.newConnection());
+    addTearDown(db.close);
+
+    await verifier.migrateAndValidate(db, 12);
+
+    final columns = await db.customSelect('PRAGMA table_info(profiles)').get();
+    expect(
+      columns.map((c) => c.read<String>('name')),
+      isNot(contains('unfold_set')),
+    );
+    final profile = (await db.select(db.profiles).get()).single;
+    expect(profile.currentGroupName, 'Work');
+    expect(profile.selectedMap, {'VPN': 'Work'});
+    expect(profile.url, 'https://sub.example');
+    // Rebuilding profiles must not cascade into the links that point at it.
+    final links = await db.select(db.profileRuleLinks).get();
+    expect(links.map((row) => row.id), ['link']);
   });
 
   group('with foreign keys enforced', () {

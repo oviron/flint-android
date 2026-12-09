@@ -42,7 +42,7 @@ void main() {
 
     // The highest onUpgrade branch must equal the declared schema version, or a
     // future migration silently never runs.
-    expect(db.schemaVersion, 11);
+    expect(db.schemaVersion, databaseSchemaVersion);
 
     final rows = await db.networkRulesDao.watchAll().first;
     expect(rows, hasLength(1));

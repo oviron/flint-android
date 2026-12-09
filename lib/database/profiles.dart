@@ -32,8 +32,6 @@ class Profiles extends Table {
 
   TextColumn get selectedMap => text().map(const StringMapConverter())();
 
-  TextColumn get unfoldSet => text().map(const StringSetConverter())();
-
   IntColumn get order => integer().nullable()();
 
   TextColumn get accessControlProps =>
@@ -156,20 +154,6 @@ class StringMapConverter extends TypeConverter<Map<String, String>, String> {
   }
 }
 
-class StringSetConverter extends TypeConverter<Set<String>, String> {
-  const StringSetConverter();
-
-  @override
-  Set<String> fromSql(String fromDb) {
-    return Set<String>.from(json.decode(fromDb));
-  }
-
-  @override
-  String toSql(Set<String> value) {
-    return json.encode(value.toList());
-  }
-}
-
 extension RawProfilExt on RawProfile {
   Profile toProfile() {
     return Profile(
@@ -182,7 +166,6 @@ extension RawProfilExt on RawProfile {
       subscriptionInfo: subscriptionInfo,
       autoUpdate: autoUpdate,
       selectedMap: selectedMap,
-      unfoldSet: unfoldSet,
       overwriteType: overwriteType,
       scriptId: scriptId,
       order: order,
@@ -204,7 +187,6 @@ extension ProfilesCompanionExt on Profile {
       subscriptionInfo: Value(subscriptionInfo),
       autoUpdate: autoUpdate,
       selectedMap: selectedMap,
-      unfoldSet: unfoldSet,
       overwriteType: overwriteType,
       scriptId: Value(scriptId),
       order: Value(order ?? this.order),

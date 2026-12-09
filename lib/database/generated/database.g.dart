@@ -375,15 +375,6 @@ class $ProfilesTable extends Profiles
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   ).withConverter<Map<String, String>>($ProfilesTable.$converterselectedMap);
-  @override
-  late final GeneratedColumnWithTypeConverter<Set<String>, String> unfoldSet =
-      GeneratedColumn<String>(
-        'unfold_set',
-        aliasedName,
-        false,
-        type: DriftSqlType.string,
-        requiredDuringInsert: true,
-      ).withConverter<Set<String>>($ProfilesTable.$converterunfoldSet);
   static const VerificationMeta _orderMeta = const VerificationMeta('order');
   @override
   late final GeneratedColumn<int> order = GeneratedColumn<int>(
@@ -427,7 +418,6 @@ class $ProfilesTable extends Profiles
     subscriptionInfo,
     autoUpdate,
     selectedMap,
-    unfoldSet,
     order,
     accessControlProps,
     appFilterStash,
@@ -571,12 +561,6 @@ class $ProfilesTable extends Profiles
           data['${effectivePrefix}selected_map'],
         )!,
       ),
-      unfoldSet: $ProfilesTable.$converterunfoldSet.fromSql(
-        attachedDatabase.typeMapping.read(
-          DriftSqlType.string,
-          data['${effectivePrefix}unfold_set'],
-        )!,
-      ),
       order: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}order'],
@@ -609,8 +593,6 @@ class $ProfilesTable extends Profiles
       const SubscriptionInfoConverter();
   static TypeConverter<Map<String, String>, String> $converterselectedMap =
       const StringMapConverter();
-  static TypeConverter<Set<String>, String> $converterunfoldSet =
-      const StringSetConverter();
   static TypeConverter<AccessControlProps?, String?>
   $converteraccessControlProps = const AccessControlPropsConverter();
   static TypeConverter<AppFilterStash?, String?> $converterappFilterStash =
@@ -629,7 +611,6 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
   final SubscriptionInfo? subscriptionInfo;
   final bool autoUpdate;
   final Map<String, String> selectedMap;
-  final Set<String> unfoldSet;
   final int? order;
   final AccessControlProps? accessControlProps;
   final AppFilterStash? appFilterStash;
@@ -645,7 +626,6 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     this.subscriptionInfo,
     required this.autoUpdate,
     required this.selectedMap,
-    required this.unfoldSet,
     this.order,
     this.accessControlProps,
     this.appFilterStash,
@@ -682,11 +662,6 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     {
       map['selected_map'] = Variable<String>(
         $ProfilesTable.$converterselectedMap.toSql(selectedMap),
-      );
-    }
-    {
-      map['unfold_set'] = Variable<String>(
-        $ProfilesTable.$converterunfoldSet.toSql(unfoldSet),
       );
     }
     if (!nullToAbsent || order != null) {
@@ -726,7 +701,6 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
           : Value(subscriptionInfo),
       autoUpdate: Value(autoUpdate),
       selectedMap: Value(selectedMap),
-      unfoldSet: Value(unfoldSet),
       order: order == null && nullToAbsent
           ? const Value.absent()
           : Value(order),
@@ -764,7 +738,6 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
       selectedMap: serializer.fromJson<Map<String, String>>(
         json['selectedMap'],
       ),
-      unfoldSet: serializer.fromJson<Set<String>>(json['unfoldSet']),
       order: serializer.fromJson<int?>(json['order']),
       accessControlProps: serializer.fromJson<AccessControlProps?>(
         json['accessControlProps'],
@@ -795,7 +768,6 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
       ),
       'autoUpdate': serializer.toJson<bool>(autoUpdate),
       'selectedMap': serializer.toJson<Map<String, String>>(selectedMap),
-      'unfoldSet': serializer.toJson<Set<String>>(unfoldSet),
       'order': serializer.toJson<int?>(order),
       'accessControlProps': serializer.toJson<AccessControlProps?>(
         accessControlProps,
@@ -816,7 +788,6 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     Value<SubscriptionInfo?> subscriptionInfo = const Value.absent(),
     bool? autoUpdate,
     Map<String, String>? selectedMap,
-    Set<String>? unfoldSet,
     Value<int?> order = const Value.absent(),
     Value<AccessControlProps?> accessControlProps = const Value.absent(),
     Value<AppFilterStash?> appFilterStash = const Value.absent(),
@@ -839,7 +810,6 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
         : this.subscriptionInfo,
     autoUpdate: autoUpdate ?? this.autoUpdate,
     selectedMap: selectedMap ?? this.selectedMap,
-    unfoldSet: unfoldSet ?? this.unfoldSet,
     order: order.present ? order.value : this.order,
     accessControlProps: accessControlProps.present
         ? accessControlProps.value
@@ -875,7 +845,6 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
       selectedMap: data.selectedMap.present
           ? data.selectedMap.value
           : this.selectedMap,
-      unfoldSet: data.unfoldSet.present ? data.unfoldSet.value : this.unfoldSet,
       order: data.order.present ? data.order.value : this.order,
       accessControlProps: data.accessControlProps.present
           ? data.accessControlProps.value
@@ -900,7 +869,6 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
           ..write('subscriptionInfo: $subscriptionInfo, ')
           ..write('autoUpdate: $autoUpdate, ')
           ..write('selectedMap: $selectedMap, ')
-          ..write('unfoldSet: $unfoldSet, ')
           ..write('order: $order, ')
           ..write('accessControlProps: $accessControlProps, ')
           ..write('appFilterStash: $appFilterStash')
@@ -921,7 +889,6 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     subscriptionInfo,
     autoUpdate,
     selectedMap,
-    unfoldSet,
     order,
     accessControlProps,
     appFilterStash,
@@ -941,7 +908,6 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
           other.subscriptionInfo == this.subscriptionInfo &&
           other.autoUpdate == this.autoUpdate &&
           other.selectedMap == this.selectedMap &&
-          other.unfoldSet == this.unfoldSet &&
           other.order == this.order &&
           other.accessControlProps == this.accessControlProps &&
           other.appFilterStash == this.appFilterStash);
@@ -959,7 +925,6 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
   final Value<SubscriptionInfo?> subscriptionInfo;
   final Value<bool> autoUpdate;
   final Value<Map<String, String>> selectedMap;
-  final Value<Set<String>> unfoldSet;
   final Value<int?> order;
   final Value<AccessControlProps?> accessControlProps;
   final Value<AppFilterStash?> appFilterStash;
@@ -975,7 +940,6 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     this.subscriptionInfo = const Value.absent(),
     this.autoUpdate = const Value.absent(),
     this.selectedMap = const Value.absent(),
-    this.unfoldSet = const Value.absent(),
     this.order = const Value.absent(),
     this.accessControlProps = const Value.absent(),
     this.appFilterStash = const Value.absent(),
@@ -992,7 +956,6 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     this.subscriptionInfo = const Value.absent(),
     required bool autoUpdate,
     required Map<String, String> selectedMap,
-    required Set<String> unfoldSet,
     this.order = const Value.absent(),
     this.accessControlProps = const Value.absent(),
     this.appFilterStash = const Value.absent(),
@@ -1001,8 +964,7 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
        overwriteType = Value(overwriteType),
        autoUpdateDurationMillis = Value(autoUpdateDurationMillis),
        autoUpdate = Value(autoUpdate),
-       selectedMap = Value(selectedMap),
-       unfoldSet = Value(unfoldSet);
+       selectedMap = Value(selectedMap);
   static Insertable<RawProfile> custom({
     Expression<int>? id,
     Expression<String>? label,
@@ -1015,7 +977,6 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     Expression<String>? subscriptionInfo,
     Expression<bool>? autoUpdate,
     Expression<String>? selectedMap,
-    Expression<String>? unfoldSet,
     Expression<int>? order,
     Expression<String>? accessControlProps,
     Expression<String>? appFilterStash,
@@ -1033,7 +994,6 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
       if (subscriptionInfo != null) 'subscription_info': subscriptionInfo,
       if (autoUpdate != null) 'auto_update': autoUpdate,
       if (selectedMap != null) 'selected_map': selectedMap,
-      if (unfoldSet != null) 'unfold_set': unfoldSet,
       if (order != null) 'order': order,
       if (accessControlProps != null)
         'access_control_props': accessControlProps,
@@ -1053,7 +1013,6 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     Value<SubscriptionInfo?>? subscriptionInfo,
     Value<bool>? autoUpdate,
     Value<Map<String, String>>? selectedMap,
-    Value<Set<String>>? unfoldSet,
     Value<int?>? order,
     Value<AccessControlProps?>? accessControlProps,
     Value<AppFilterStash?>? appFilterStash,
@@ -1071,7 +1030,6 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
       subscriptionInfo: subscriptionInfo ?? this.subscriptionInfo,
       autoUpdate: autoUpdate ?? this.autoUpdate,
       selectedMap: selectedMap ?? this.selectedMap,
-      unfoldSet: unfoldSet ?? this.unfoldSet,
       order: order ?? this.order,
       accessControlProps: accessControlProps ?? this.accessControlProps,
       appFilterStash: appFilterStash ?? this.appFilterStash,
@@ -1122,11 +1080,6 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
         $ProfilesTable.$converterselectedMap.toSql(selectedMap.value),
       );
     }
-    if (unfoldSet.present) {
-      map['unfold_set'] = Variable<String>(
-        $ProfilesTable.$converterunfoldSet.toSql(unfoldSet.value),
-      );
-    }
     if (order.present) {
       map['order'] = Variable<int>(order.value);
     }
@@ -1159,7 +1112,6 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
           ..write('subscriptionInfo: $subscriptionInfo, ')
           ..write('autoUpdate: $autoUpdate, ')
           ..write('selectedMap: $selectedMap, ')
-          ..write('unfoldSet: $unfoldSet, ')
           ..write('order: $order, ')
           ..write('accessControlProps: $accessControlProps, ')
           ..write('appFilterStash: $appFilterStash')
@@ -2558,7 +2510,6 @@ typedef $$ProfilesTableCreateCompanionBuilder =
       Value<SubscriptionInfo?> subscriptionInfo,
       required bool autoUpdate,
       required Map<String, String> selectedMap,
-      required Set<String> unfoldSet,
       Value<int?> order,
       Value<AccessControlProps?> accessControlProps,
       Value<AppFilterStash?> appFilterStash,
@@ -2576,7 +2527,6 @@ typedef $$ProfilesTableUpdateCompanionBuilder =
       Value<SubscriptionInfo?> subscriptionInfo,
       Value<bool> autoUpdate,
       Value<Map<String, String>> selectedMap,
-      Value<Set<String>> unfoldSet,
       Value<int?> order,
       Value<AccessControlProps?> accessControlProps,
       Value<AppFilterStash?> appFilterStash,
@@ -2712,12 +2662,6 @@ class $$ProfilesTableFilterComposer
   >
   get selectedMap => $composableBuilder(
     column: $table.selectedMap,
-    builder: (column) => ColumnWithTypeConverterFilters(column),
-  );
-
-  ColumnWithTypeConverterFilters<Set<String>, Set<String>, String>
-  get unfoldSet => $composableBuilder(
-    column: $table.unfoldSet,
     builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
@@ -2875,11 +2819,6 @@ class $$ProfilesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get unfoldSet => $composableBuilder(
-    column: $table.unfoldSet,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<int> get order => $composableBuilder(
     column: $table.order,
     builder: (column) => ColumnOrderings(column),
@@ -2974,9 +2913,6 @@ class $$ProfilesTableAnnotationComposer
     column: $table.selectedMap,
     builder: (column) => column,
   );
-
-  GeneratedColumnWithTypeConverter<Set<String>, String> get unfoldSet =>
-      $composableBuilder(column: $table.unfoldSet, builder: (column) => column);
 
   GeneratedColumn<int> get order =>
       $composableBuilder(column: $table.order, builder: (column) => column);
@@ -3111,7 +3047,6 @@ class $$ProfilesTableTableManager
                     const Value.absent(),
                 Value<bool> autoUpdate = const Value.absent(),
                 Value<Map<String, String>> selectedMap = const Value.absent(),
-                Value<Set<String>> unfoldSet = const Value.absent(),
                 Value<int?> order = const Value.absent(),
                 Value<AccessControlProps?> accessControlProps =
                     const Value.absent(),
@@ -3128,7 +3063,6 @@ class $$ProfilesTableTableManager
                 subscriptionInfo: subscriptionInfo,
                 autoUpdate: autoUpdate,
                 selectedMap: selectedMap,
-                unfoldSet: unfoldSet,
                 order: order,
                 accessControlProps: accessControlProps,
                 appFilterStash: appFilterStash,
@@ -3147,7 +3081,6 @@ class $$ProfilesTableTableManager
                     const Value.absent(),
                 required bool autoUpdate,
                 required Map<String, String> selectedMap,
-                required Set<String> unfoldSet,
                 Value<int?> order = const Value.absent(),
                 Value<AccessControlProps?> accessControlProps =
                     const Value.absent(),
@@ -3164,7 +3097,6 @@ class $$ProfilesTableTableManager
                 subscriptionInfo: subscriptionInfo,
                 autoUpdate: autoUpdate,
                 selectedMap: selectedMap,
-                unfoldSet: unfoldSet,
                 order: order,
                 accessControlProps: accessControlProps,
                 appFilterStash: appFilterStash,
