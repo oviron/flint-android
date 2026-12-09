@@ -191,7 +191,7 @@ void main() {
   ]) {
     testWidgets('the hint stands off ${rules.length} rules', (tester) async {
       await pump(tester, rules: rules);
-      final hint = find.textContaining('The order does not matter');
+      final hint = find.textContaining('An exact network beats');
       final card = find.byType(IskraCard).last;
       expect(
         tester.getTopLeft(hint).dy - tester.getBottomLeft(card).dy,

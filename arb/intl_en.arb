@@ -1290,7 +1290,7 @@
   "setNetRuleInvalid": "Rule not recognised",
   "setNetRulesEmpty": "No rules yet",
   "setNetRulesEmptyText": "For example: turn the VPN off on home Wi-Fi and on in mobile data.",
-  "setNetOrderHint": "The order does not matter: an exact network beats a general rule.",
+  "setNetOrderHint": "An exact network beats a general rule; when equally exact, top to bottom.",
   "setNetDefaultSection": "If nothing matches",
   "setNetTurnOn": "Turn on",
   "setNetTurnOff": "Turn off",

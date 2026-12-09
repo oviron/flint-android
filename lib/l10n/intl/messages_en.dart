@@ -2652,7 +2652,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setNetNowRule": m172,
     "setNetOr": MessageLookupByLibrary.simpleMessage("OR"),
     "setNetOrderHint": MessageLookupByLibrary.simpleMessage(
-      "The order does not matter: an exact network beats a general rule.",
+      "An exact network beats a general rule; when equally exact, top to bottom.",
     ),
     "setNetProblemNoConditions": MessageLookupByLibrary.simpleMessage(
       "Add at least one condition.",

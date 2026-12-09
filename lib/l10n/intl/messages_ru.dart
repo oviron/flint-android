@@ -2727,7 +2727,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setNetNowRule": m172,
     "setNetOr": MessageLookupByLibrary.simpleMessage("ИЛИ"),
     "setNetOrderHint": MessageLookupByLibrary.simpleMessage(
-      "Порядок не важен: точная сеть сильнее общего правила.",
+      "Точная сеть важнее общего правила; при равной точности — порядок сверху вниз.",
     ),
     "setNetProblemNoConditions": MessageLookupByLibrary.simpleMessage(
       "Добавьте хотя бы одно условие.",

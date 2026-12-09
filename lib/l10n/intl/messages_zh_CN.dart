@@ -2024,7 +2024,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setNetNowRule": m172,
     "setNetOr": MessageLookupByLibrary.simpleMessage("或"),
     "setNetOrderHint": MessageLookupByLibrary.simpleMessage(
-      "顺序无关紧要：精确网络优先于通用规则。",
+      "精确网络优先于通用规则；精确度相同时按从上到下的顺序。",
     ),
     "setNetProblemNoConditions": MessageLookupByLibrary.simpleMessage(
       "请至少添加一个条件。",

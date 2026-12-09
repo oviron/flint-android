@@ -1290,7 +1290,7 @@
   "setNetRuleInvalid": "无法识别该规则",
   "setNetRulesEmpty": "暂无规则",
   "setNetRulesEmptyText": "例如：在家用 Wi-Fi 下关闭 VPN，移动数据时开启。",
-  "setNetOrderHint": "顺序无关紧要：精确网络优先于通用规则。",
+  "setNetOrderHint": "精确网络优先于通用规则；精确度相同时按从上到下的顺序。",
   "setNetDefaultSection": "都不匹配时",
   "setNetTurnOn": "开启",
   "setNetTurnOff": "关闭",

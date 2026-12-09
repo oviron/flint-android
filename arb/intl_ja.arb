@@ -1290,7 +1290,7 @@
   "setNetRuleInvalid": "ルールを認識できません",
   "setNetRulesEmpty": "ルールはまだありません",
   "setNetRulesEmptyText": "例: 自宅の Wi-Fi では VPN をオフ、モバイル通信ではオン。",
-  "setNetOrderHint": "順序は関係ありません。特定のネットワークが一般的なルールより優先されます。",
+  "setNetOrderHint": "特定のネットワークが一般的なルールより優先されます。同じ精度の場合は上から順です。",
   "setNetDefaultSection": "どれにも一致しない場合",
   "setNetTurnOn": "オン",
   "setNetTurnOff": "オフ",

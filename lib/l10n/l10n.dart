@@ -8128,10 +8128,10 @@ class AppLocalizations {
     );
   }
 
-  /// `The order does not matter: an exact network beats a general rule.`
+  /// `An exact network beats a general rule; when equally exact, top to bottom.`
   String get setNetOrderHint {
     return Intl.message(
-      'The order does not matter: an exact network beats a general rule.',
+      'An exact network beats a general rule; when equally exact, top to bottom.',
       name: 'setNetOrderHint',
       desc: '',
       args: [],

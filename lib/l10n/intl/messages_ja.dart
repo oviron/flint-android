@@ -2254,7 +2254,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setNetNowRule": m172,
     "setNetOr": MessageLookupByLibrary.simpleMessage("または"),
     "setNetOrderHint": MessageLookupByLibrary.simpleMessage(
-      "順序は関係ありません。特定のネットワークが一般的なルールより優先されます。",
+      "特定のネットワークが一般的なルールより優先されます。同じ精度の場合は上から順です。",
     ),
     "setNetProblemNoConditions": MessageLookupByLibrary.simpleMessage(
       "条件を 1 つ以上追加してください。",

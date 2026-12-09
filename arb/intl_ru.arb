@@ -1290,7 +1290,7 @@
   "setNetRuleInvalid": "Правило не распознано",
   "setNetRulesEmpty": "Правил пока нет",
   "setNetRulesEmptyText": "Например: дома по Wi-Fi выключать VPN, в мобильной сети — включать.",
-  "setNetOrderHint": "Порядок не важен: точная сеть сильнее общего правила.",
+  "setNetOrderHint": "Точная сеть важнее общего правила; при равной точности — порядок сверху вниз.",
   "setNetDefaultSection": "Если ничего не совпало",
   "setNetTurnOn": "Включить",
   "setNetTurnOff": "Выключить",
