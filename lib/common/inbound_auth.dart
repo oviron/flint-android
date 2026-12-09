@@ -42,6 +42,12 @@ List<String> shownInboundAuth(List<String> auth) {
   ];
 }
 
+/// Whether [config] opens a local port: mixed, HTTP or SOCKS.
+bool hasInbound(Map<String, dynamic> config) =>
+    ((config['mixed-port'] as num?)?.toInt() ?? 0) > 0 ||
+    ((config['port'] as num?)?.toInt() ?? 0) > 0 ||
+    ((config['socks-port'] as num?)?.toInt() ?? 0) > 0;
+
 // Closes a side-channel: an unauthenticated local inbound is reachable from
 // any app on the device and would leak the exit IP. Skipped in system-proxy
 // mode, where the port must serve every app (loopback stays the boundary).
@@ -50,11 +56,7 @@ Future<void> ensureInboundAuth(
   required bool systemProxy,
 }) async {
   if (systemProxy) return;
-  final hasInbound =
-      ((config['mixed-port'] as num?)?.toInt() ?? 0) > 0 ||
-      ((config['port'] as num?)?.toInt() ?? 0) > 0 ||
-      ((config['socks-port'] as num?)?.toInt() ?? 0) > 0;
-  if (!hasInbound) return;
+  if (!hasInbound(config)) return;
 
   final existing = config['authentication'];
   if (existing is Iterable && existing.isNotEmpty) return;

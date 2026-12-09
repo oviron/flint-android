@@ -282,6 +282,7 @@ void main() {
       final auth = container.read(appliedPortAuthProvider.notifier);
       expect(container.read(appliedPortAuthProvider), isNull);
       auth.publish(const {
+        'mixed-port': 7890,
         'authentication': ['alice:a'],
       }, accepted: true);
       expect(container.read(appliedPortAuthProvider), ['alice:a']);
@@ -292,6 +293,10 @@ void main() {
       expect(container.read(appliedPortAuthProvider), isNull);
       auth.publish(const {'mixed-port': 7890}, accepted: true);
       expect(container.read(appliedPortAuthProvider), isEmpty);
+      // No profile yet: the core runs no port, and its logins say nothing
+      // of those the port will take.
+      auth.publish(const <String, dynamic>{}, accepted: true);
+      expect(container.read(appliedPortAuthProvider), isNull);
       expect(isFlintAuthentication(['fl-clash:x'], 'fl-clash'), isTrue);
       expect(
         isFlintAuthentication(['fl-clash:x', 'bob:y'], 'fl-clash'),
@@ -305,6 +310,7 @@ void main() {
       final container = await pumpSettings(tester, const WorkModeView());
       expect(find.text('After connecting'), findsOneWidget);
       container.read(appliedPortAuthProvider.notifier).publish(const {
+        'mixed-port': 7890,
         'authentication': ['alice:a'],
       }, accepted: true);
       await tester.pumpAndSettle();
@@ -314,8 +320,15 @@ void main() {
     testWidgets('before the first connection the logins are not guessed', (
       tester,
     ) async {
-      await pumpSettings(tester, const WorkModeView());
+      final container = await pumpSettings(tester, const WorkModeView());
       expect(find.text('After connecting'), findsOneWidget);
+      // The core's config without a profile opens no port: not «Not needed».
+      container
+          .read(appliedPortAuthProvider.notifier)
+          .publish(const <String, dynamic>{}, accepted: true);
+      await tester.pumpAndSettle();
+      expect(find.text('After connecting'), findsOneWidget);
+      expect(find.text('Not needed'), findsNothing);
     });
 
     testWidgets('Flint\'s own login reads as set', (tester) async {
