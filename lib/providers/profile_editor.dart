@@ -8,6 +8,7 @@ import 'package:flint/plugins/app.dart';
 import 'package:flint/services/profile_queue.dart';
 import 'package:flint/services/routing_edits.dart';
 import 'package:flint/services/routing_model.dart';
+import 'package:flint/services/routing_undo.dart';
 import 'package:flint/services/rule_place.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -26,6 +27,12 @@ abstract interface class ProfileEditorIo {
   // Writes [model] into the profile once the core accepts it, and applies it
   // when the profile is in use. Returns the core's refusal, or null.
   Future<String?> writeRouting(int profileId, RoutingModel model);
+
+  // The profile's file; null when it has none.
+  Future<String?> routingText(int profileId);
+
+  // As [writeRouting], with the whole text of the file.
+  Future<String?> writeRoutingText(int profileId, String text);
 
   // Switches which apps enter the tunnel; each mode keeps its own app list.
   Future<String?> switchTunnelMode(int profileId, TunnelMode mode);
@@ -84,6 +91,16 @@ class _AppProfileEditorIo implements ProfileEditorIo {
   @override
   Future<String?> writeRouting(int profileId, RoutingModel model) =>
       appController.writeRoutingModel(profileId, model);
+
+  @override
+  Future<String?> routingText(int profileId) async {
+    final file = File(await appPath.getProfilePath(profileId.toString()));
+    return await file.exists() ? file.readAsString() : null;
+  }
+
+  @override
+  Future<String?> writeRoutingText(int profileId, String text) =>
+      appController.writeRoutingText(profileId, (_) => text);
 
   @override
   Future<String?> switchTunnelMode(int profileId, TunnelMode mode) =>
@@ -147,7 +164,8 @@ typedef ModeSwitch = ({
   AppFilterStash? stash,
 });
 
-typedef RoutingChange = RoutingModel? Function(RoutingModel);
+// How an edit went; [written] is null when it changed no file.
+typedef RoutingEdit = ({String? error, FileChange? written});
 
 // The routing of one profile as the editor shows it. Every change goes
 // through [apply], which reads the file as it is now, so two screens and an
@@ -178,7 +196,30 @@ class ProfileRouting extends AsyncNotifier<RoutingModel> {
   // must not come back while the core checks it), then what the file holds:
   // it may order the rules differently, and it keeps the old ones when the
   // core refuses the change.
-  Future<String?> apply(RoutingChange change) {
+  Future<String?> apply(RoutingChange change) async =>
+      (await edit(change)).error;
+
+  // [apply], telling what it did to the file.
+  Future<RoutingEdit> edit(RoutingChange change) => _edit(change, (text) async {
+    final next = change(await _io.readRouting(profileId));
+    return next == null ? null : _io.writeRouting(profileId, next);
+  });
+
+  // Takes back what an edit has [written]: to the file as it was, or with
+  // [undo] when the file changed since (see [undoneFile]).
+  Future<String?> undo(RoutingChange undo, FileChange? written) async {
+    if (written == null) return apply(undo);
+    final result = await _edit(undo, (text) async {
+      final next = text == null ? null : undoneFile(text, written, undo);
+      return next == null ? null : _io.writeRoutingText(profileId, next);
+    });
+    return result.error;
+  }
+
+  Future<RoutingEdit> _edit(
+    RoutingChange change,
+    Future<String?> Function(String? text) write,
+  ) {
     _pending.add(change);
     if (ref.mounted) {
       if (state.value case final shown?) {
@@ -186,13 +227,19 @@ class ProfileRouting extends AsyncNotifier<RoutingModel> {
       }
     }
     return _run(() async {
+      FileChange? written;
       final error = await _try(() async {
-        final next = change(await _io.readRouting(profileId));
-        return next == null ? null : _io.writeRouting(profileId, next);
+        final before = await _io.routingText(profileId);
+        final error = await write(before);
+        final after = await _io.routingText(profileId);
+        if (before != null && after != null && before != after) {
+          written = (before: before, after: after);
+        }
+        return error;
       });
       _pending.remove(change);
       await reload();
-      return error;
+      return (error: error, written: written);
     });
   }
 

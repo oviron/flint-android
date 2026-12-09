@@ -99,17 +99,17 @@ class RoutingList {
 }
 
 sealed class ScenarioRule {
-  // Where the file had this very line when it was read: the lines of its
-  // `rules:`, which of them it was, and its tier if it is of a kind that goes
-  // on top (see [tiersInFile]). A save keeps it there even beside a twin; null
-  // for a new rule. It says where the rule stands, not what it is: equality
-  // leaves it out.
+  // Where its list in the file had this very line when it was read: its
+  // number, and its tier if it is of a kind that goes on top of the rules (see
+  // [tiersInFile]). A save keeps it there even beside a twin; null for a new
+  // rule. It says where the rule stands, not what it is: equality leaves it
+  // out.
   final RuleOrigin? origin;
 
   const ScenarioRule({this.origin});
 }
 
-typedef RuleOrigin = ({List<String> file, int line, RuleTier? tier});
+typedef RuleOrigin = ({int line, RuleTier? tier});
 
 final class ListRule extends ScenarioRule {
   final String listId;
@@ -897,19 +897,26 @@ List<ServerGroup> _dropGroupRef(
 }
 
 String _write(RoutingModel m, String base) {
-  final out = _writeAllButRules(m, base);
   final was = _read(base);
-  final edit = _lineEdit(m, was, ProfileRulesDocument(base).ruleLines);
-  if (edit == null) return _writeRulesBlock(m, out);
-  // With nothing else changed the rest of the file stays as it is written.
-  final rest = _writeAllButRules(was, base) == out ? base : out;
-  final doc = ProfileRulesDocument(rest);
-  return edit.back == null
-      ? doc.withoutRuleLines(edit.gone)
-      : doc.withRuleLine(edit.back!.line, edit.back!.file[edit.back!.line]);
+  final gone = _linesGone(m, was, ProfileRulesDocument(base).rules);
+  if (gone == null) {
+    return _writeRulesBlock(
+      m,
+      _writeTunnelPackages(m, _writeSections(m, base)),
+    );
+  }
+  // What else did not change stays as it is written.
+  final others = _writeSections(m.copyWith(scenarios: was.scenarios), base);
+  var out = others == _writeSections(was, base) ? base : others;
+  if (m.apps.length != was.apps.length) out = _writeTunnelPackages(m, out);
+  for (final MapEntry(key: list, value: lines) in gone.entries) {
+    out = ProfileRulesDocument(out).withoutRuleLines(lines, scenario: list);
+  }
+  return out;
 }
 
-String _writeAllButRules(RoutingModel m, String base) {
+// All but the rules and the apps of the tunnel.
+String _writeSections(RoutingModel m, String base) {
   var out = _writeServers(m, base);
 
   final baseProviders = ProfileRulesDocument(out).ruleProviders;
@@ -920,10 +927,9 @@ String _writeAllButRules(RoutingModel m, String base) {
   };
 
   out = ProfileRulesDocument(out).withRuleProviders(providers);
-  out = ProfileRulesDocument(
+  return ProfileRulesDocument(
     out,
   ).withSubRules({for (final s in m.scenarios) s.name: _scenarioToRules(m, s)});
-  return _writeTunnelPackages(m, out);
 }
 
 // Whitelist fail-closed sentinel: kept in `include-package` when no app is routed
@@ -1221,47 +1227,46 @@ List<RoutingRule> _linesByTier(RoutingModel m, List<RoutingRule> file) {
   ];
 }
 
-// What [m] did to the file's rule [lines], which read as [was], if it was no
-// more than deleting some or taking one deletion back: then no other line
-// moves, so which of them wins stays the same. Null after any other edit.
-({Set<int> gone, RuleOrigin? back})? _lineEdit(
+// The lines [m] deleted of the file that reads as [was], its rules being
+// [file]: by the scenario they were in, or null for the rules themselves. A
+// deletion moves no other line, so which of them wins stays the same. Null
+// when the rules or the scenarios changed in any other way, or not at all.
+Map<String?, Set<int>>? _linesGone(
   RoutingModel m,
   RoutingModel was,
-  List<String> lines,
+  List<RoutingRule> file,
 ) {
   final routes = {for (final a in was.apps) a.packageName: a.dest};
   if (m.exitGroup != was.exitGroup ||
       m.tunnelMode != was.tunnelMode ||
+      m.degenerateBoth != was.degenerateBoth ||
       m.defaultRoute != was.defaultRoute ||
       m.terminalRaw != was.terminalRaw ||
+      m.scenarios.length != was.scenarios.length ||
       !const ListEquality<RoutingRule>().equals(m.afterMatch, was.afterMatch) ||
       m.apps.any((a) => routes.remove(a.packageName) != a.dest)) {
     return null;
   }
-  // [routes] now holds the apps deleted.
-  final gone = _rowsGone(m.globalRules, was.globalRules);
-  if (gone != null && (gone.isNotEmpty || routes.isNotEmpty)) {
-    return (
-      gone: {
-        ...gone,
-        for (final (i, line) in lines.indexed)
-          if (routes.containsKey(_packageOf(RoutingRule.parse(line)))) i,
-      },
-      back: null,
-    );
+  final rules = _rowsGone(m.globalRules, was.globalRules);
+  if (rules == null) return null;
+  final gone = <String?, Set<int>>{
+    null: {
+      ...rules,
+      // What [routes] still holds are the apps deleted.
+      for (final (i, line) in file.indexed)
+        if (routes.containsKey(_packageOf(line))) i,
+    },
+  };
+  for (final (i, s) in m.scenarios.indexed) {
+    final old = was.scenarios[i];
+    final rows = _rowsGone(s.rules, old.rules);
+    if (s.name != old.name || s.defaultDest != old.defaultDest) return null;
+    if (rows == null) return null;
+    gone[s.name] = rows;
   }
-  if (routes.isNotEmpty) return null;
-  for (final (i, r) in m.globalRules.indexed) {
-    final origin = r.origin;
-    if (origin == null) continue;
-    final file = [...origin.file]..removeAt(origin.line);
-    final rest = [...m.globalRules]..removeAt(i);
-    if (const ListEquality<String>().equals(file, lines) &&
-        (_rowsGone(rest, was.globalRules)?.isEmpty ?? false)) {
-      return (gone: const {}, back: origin);
-    }
-  }
-  return null;
+  return routes.isEmpty && gone.values.every((lines) => lines.isEmpty)
+      ? null
+      : gone;
 }
 
 // The lines of the rows [was] has and [now] does not; null when [now] is not
@@ -1566,7 +1571,12 @@ RoutingModel _read(String raw) {
         defaultDest = destOf(r.target);
         continue;
       }
-      rows.add(_modelRow(r, destOf) ?? RawScenarioRule(r));
+      rows.add(
+        _withOrigin(_modelRow(r, destOf) ?? RawScenarioRule(r), (
+          line: i,
+          tier: null,
+        )),
+      );
     }
     scenarios.add(
       Scenario(name: entry.key, rules: rows, defaultDest: defaultDest),
@@ -1625,7 +1635,6 @@ RoutingModel _read(String raw) {
       appByPkg[r.value] = destOf(r.target) ?? ToGroup(r.target);
     } else {
       final row = _withOrigin(_modelRow(r, destOf) ?? RawScenarioRule(r), (
-        file: lines,
         line: i,
         tier: placedTiers[i],
       ));

@@ -3,6 +3,7 @@ import 'package:flint/models/models.dart';
 import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/services/routing_model.dart';
+import 'package:flint/services/routing_undo.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -69,8 +70,8 @@ UndoHost undoHost(BuildContext context, int profileId) => UndoHost._(
   profileId,
 );
 
-// Applies a quick action to a profile and offers to undo it. [undo] is
-// applied to the profile as it is when the person taps «Отменить».
+// Applies a quick action to a profile and offers to undo it. «Отменить» puts
+// the file back as it was; if it changed since, [undo] is applied to it.
 Future<void> applyWithUndo(
   BuildContext context,
   int profileId, {
@@ -79,9 +80,9 @@ Future<void> applyWithUndo(
   required String message,
 }) async {
   final host = undoHost(context, profileId);
-  final error = await host.routing.apply(change);
+  final (:error, :written) = await host.routing.edit(change);
   if (error != null) return host.showError(error);
-  host.offer(message, (routing) => routing.apply(undo));
+  host.offer(message, (routing) => routing.undo(undo, written));
 }
 
 void showRoutingError(BuildContext context, String error) => showIskraToast(

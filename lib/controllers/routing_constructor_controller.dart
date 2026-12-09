@@ -19,27 +19,31 @@ extension RoutingConstructorController on AppController {
   // Materializes [model] onto the live profile (rest preserved) and hot-applies
   // on the active profile. Returns a validation error (file untouched) or null.
   Future<String?> writeRoutingModel(int profileId, RoutingModel model) =>
-      globalState.profileQueue.run(() async {
-        final file = File(await appPath.getProfilePath(profileId.toString()));
-        final raw = await file.exists()
-            ? await file.readAsString()
-            : 'rules: []\n';
-        final String next;
-        try {
-          next = model.toYaml(raw);
-        } on ProfileRulesWriteException catch (e) {
-          return e.message;
-        }
-        final refusal = await _writeValidatedApply(file, profileId, next);
-        if (refusal == null) {
-          await recordReleasedApps(
-            File(await appPath.getReleasedAppsPath(profileId.toString())),
-            before: raw,
-            after: next,
-          );
-        }
-        return refusal;
-      });
+      writeRoutingText(profileId, model.toYaml);
+
+  // [writeRoutingModel] for the text [edit] makes of the file.
+  Future<String?> writeRoutingText(
+    int profileId,
+    String Function(String raw) edit,
+  ) => globalState.profileQueue.run(() async {
+    final file = File(await appPath.getProfilePath(profileId.toString()));
+    final raw = await file.exists() ? await file.readAsString() : 'rules: []\n';
+    final String next;
+    try {
+      next = edit(raw);
+    } on ProfileRulesWriteException catch (e) {
+      return e.message;
+    }
+    final refusal = await _writeValidatedApply(file, profileId, next);
+    if (refusal == null) {
+      await recordReleasedApps(
+        File(await appPath.getReleasedAppsPath(profileId.toString())),
+        before: raw,
+        after: next,
+      );
+    }
+    return refusal;
+  });
 
   // Switches tunnel mode, preserving each mode's app selection via the
   // per-profile stash so passing through `all` never loses a list. Returns a

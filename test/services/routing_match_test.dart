@@ -4,6 +4,7 @@ import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/services/routing_edits.dart';
 import 'package:flint/services/routing_model.dart';
+import 'package:flint/services/routing_undo.dart';
 import 'package:flint/services/rule_place.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -593,7 +594,7 @@ dns: {enable: true}
 ''';
       final m = RoutingModel.fromYaml(yaml);
       for (final (i, r) in m.globalRules.indexed) {
-        final line = r.origin!.file[r.origin!.line];
+        final line = written(yaml)[r.origin!.line];
         expect(
           m.withoutRule(null, m.ruleRef(null, i)).toYaml(yaml),
           [
@@ -618,45 +619,98 @@ dns: {enable: true}
       ]);
     });
 
-    test('and undoing it brings the line back there', () {
-      for (final safety in kinds) {
-        final lines = [safety, others[4], others[0], safety, others[3]];
-        final yaml = fileOf(lines);
-        final m = RoutingModel.fromYaml(yaml);
-        for (var i = 0; i < m.globalRules.length; i++) {
-          final ref = m.ruleRef(null, i);
-          final spot = m.ruleSpot(null, i);
-          final gone = m.withoutRule(null, ref).toYaml(yaml);
-          final back = RoutingModel.fromYaml(
-            gone,
-          ).withRuleAt(null, spot, ref.rule).toYaml(gone);
-          expect(written(back), [
-            ...lines,
-            'MATCH,Proxy',
-          ], reason: '$lines, line ${ref.rule.origin!.line}');
-        }
-      }
-    });
+    // Deletes with [change], then takes it back with [undo].
+    void roundTrip(String yaml, RoutingChange change, RoutingChange undo) {
+      final after = change(RoutingModel.fromYaml(yaml))!.toYaml(yaml);
+      final written = (before: yaml, after: after);
+      expect(after, isNot(yaml));
+      expect(undoneFile(after, written, undo), yaml);
+      // Another edit in between stays, and the lines come back all the same.
+      const edit = 'log-level: debug\n';
+      final undone = undoneFile('$edit$after', written, undo)!;
+      final doc = ProfileRulesDocument(undone);
+      final was = ProfileRulesDocument(yaml);
+      expect(undone, startsWith(edit));
+      expect(doc.ruleLines, was.ruleLines);
+      expect(doc.subRules, was.subRules);
+      expect(doc.includedPackages, unorderedEquals(was.includedPackages));
+    }
 
-    test('in a scenario too', () {
+    test('and undoing it gives the file as it was', () {
       for (final safety in kinds) {
-        final lines = [safety, ...others.skip(2), safety];
         final yaml = [
+          '# mine',
+          'tun:',
+          '  include-package: [org.example, org.other, org.third] # apps',
           'proxy-groups:',
-          '  - {name: Proxy, type: select, proxies: [DIRECT]}',
+          '  - {name: Proxy, type: select, proxies: [DIRECT]} # the exit',
           '  - {name: Work, type: select, proxies: [DIRECT]}',
           'sub-rules:',
+          '  # at work',
           '  work:',
-          for (final l in lines) "    - '$l'",
-          "rules: ['MATCH,Proxy']",
+          for (final l in [safety, ...others.skip(2), safety])
+            "    - '$l' # and why",
+          '    - MATCH,DIRECT',
+          'rules:',
+          '  # home',
+          "  -   '$safety' # on top",
+          for (final l in others) '  - "$l"',
+          '',
+          '  # last',
+          "  - '$safety'",
+          '  - MATCH,Proxy',
           '',
         ].join('\n');
         final m = RoutingModel.fromYaml(yaml);
+        for (final scenario in [null, 'work']) {
+          for (var i = 0; i < m.rulesIn(scenario).length; i++) {
+            final ref = m.ruleRef(scenario, i);
+            final spot = m.ruleSpot(scenario, i);
+            roundTrip(
+              yaml,
+              (m) => m.withoutRule(scenario, ref),
+              (m) => m.withRuleAt(scenario, spot, ref.rule),
+            );
+          }
+        }
+        for (final a in m.apps) {
+          roundTrip(
+            yaml,
+            (m) => m.withoutAppRoute(a.packageName),
+            (m) => m.withAppRoutesRestored([a]),
+          );
+        }
+        roundTrip(
+          yaml,
+          (m) => m.withoutAppRoutes(),
+          (now) => now.withAppRoutesRestored(m.apps),
+        );
+      }
+    });
+
+    test('in a scenario too, byte for byte', () {
+      for (final safety in kinds) {
+        final lines = [safety, ...others.skip(2), safety];
+        String file(List<String> lines) => [
+          'proxy-groups:',
+          '  - {name: Proxy, type: select, proxies: [DIRECT]} # the exit',
+          '  - {name: Work, type: select, proxies: [DIRECT]}',
+          'sub-rules:',
+          '  # at home',
+          "  home: ['$safety']",
+          '  work:',
+          '    # mine',
+          for (final l in lines) "    -  '$l'",
+          '    - MATCH,DIRECT,no-resolve',
+          "rules: ['$safety', 'MATCH,Proxy'] # all",
+          '',
+        ].join('\n');
+        final yaml = file(lines);
+        final m = RoutingModel.fromYaml(yaml);
         for (var i = 0; i < lines.length; i++) {
-          final next = m.withoutRule('work', m.ruleRef('work', i)).toYaml(yaml);
           expect(
-            serializeRoutingRules(ProfileRulesDocument(next).subRules['work']!),
-            serializeRoutingRules(parseRoutingRules([...lines]..removeAt(i))),
+            m.withoutRule('work', m.ruleRef('work', i)).toYaml(yaml),
+            file([...lines]..removeAt(i)),
             reason: '$lines without line $i',
           );
         }
