@@ -15,6 +15,8 @@ class Profiles extends Table {
 
   DateTimeColumn get lastUpdateDate => dateTime().nullable()();
 
+  DateTimeColumn get editedAt => dateTime().nullable()();
+
   TextColumn get overwriteType => textEnum<OverwriteType>()();
 
   IntColumn get scriptId => integer().nullable().references(
@@ -31,8 +33,6 @@ class Profiles extends Table {
   BoolColumn get autoUpdate => boolean()();
 
   TextColumn get selectedMap => text().map(const StringMapConverter())();
-
-  TextColumn get unfoldSet => text().map(const StringSetConverter())();
 
   IntColumn get order => integer().nullable()();
 
@@ -156,20 +156,6 @@ class StringMapConverter extends TypeConverter<Map<String, String>, String> {
   }
 }
 
-class StringSetConverter extends TypeConverter<Set<String>, String> {
-  const StringSetConverter();
-
-  @override
-  Set<String> fromSql(String fromDb) {
-    return Set<String>.from(json.decode(fromDb));
-  }
-
-  @override
-  String toSql(Set<String> value) {
-    return json.encode(value.toList());
-  }
-}
-
 extension RawProfilExt on RawProfile {
   Profile toProfile() {
     return Profile(
@@ -178,11 +164,11 @@ extension RawProfilExt on RawProfile {
       currentGroupName: currentGroupName,
       url: url,
       lastUpdateDate: lastUpdateDate,
+      editedAt: editedAt,
       autoUpdateDuration: Duration(milliseconds: autoUpdateDurationMillis),
       subscriptionInfo: subscriptionInfo,
       autoUpdate: autoUpdate,
       selectedMap: selectedMap,
-      unfoldSet: unfoldSet,
       overwriteType: overwriteType,
       scriptId: scriptId,
       order: order,
@@ -200,11 +186,11 @@ extension ProfilesCompanionExt on Profile {
       currentGroupName: Value(currentGroupName),
       url: url,
       lastUpdateDate: Value(lastUpdateDate),
+      editedAt: Value(editedAt),
       autoUpdateDurationMillis: autoUpdateDuration.inMilliseconds,
       subscriptionInfo: Value(subscriptionInfo),
       autoUpdate: autoUpdate,
       selectedMap: selectedMap,
-      unfoldSet: unfoldSet,
       overwriteType: overwriteType,
       scriptId: Value(scriptId),
       order: Value(order ?? this.order),

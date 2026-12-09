@@ -63,12 +63,16 @@ abstract class Profile with _$Profile {
     @Default('') String label,
     String? currentGroupName,
     @Default('') String url,
+    // When the subscription or file was last fetched: «Обновлён» and the
+    // auto-update schedule.
     DateTime? lastUpdateDate,
+    // When the person last edited it in the app; with [lastUpdateDate] it
+    // tells a profile the core runs from one it has to apply again.
+    DateTime? editedAt,
     required Duration autoUpdateDuration,
     SubscriptionInfo? subscriptionInfo,
     @Default(true) bool autoUpdate,
     @Default({}) Map<String, String> selectedMap,
-    @Default({}) Set<String> unfoldSet,
     @Default(OverwriteType.standard) OverwriteType overwriteType,
     int? scriptId,
     int? order,
@@ -167,7 +171,19 @@ extension ProfilesExt on List<Profile> {
   }
 }
 
+String profileUpdatingKey(int profileId) => 'profile_$profileId';
+
 extension ProfileExtension on Profile {
+  /// When the profile's file last changed, fetched or edited, in ms; what
+  /// a re-apply and the readers of the file are keyed on.
+  int? get revision {
+    final times = [
+      ?lastUpdateDate?.millisecondsSinceEpoch,
+      ?editedAt?.millisecondsSinceEpoch,
+    ];
+    return times.isEmpty ? null : times.reduce((a, b) => a > b ? a : b);
+  }
+
   ProfileType get type =>
       url.isEmpty == true ? ProfileType.file : ProfileType.url;
 
@@ -177,7 +193,7 @@ extension ProfileExtension on Profile {
 
   String get fileName => '$id.yaml';
 
-  String get updatingKey => 'profile_$id';
+  String get updatingKey => profileUpdatingKey(id);
 
   Future<Profile?> checkAndUpdateAndCopy() async {
     final mFile = await _getFile(false);
@@ -213,7 +229,7 @@ extension ProfileExtension on Profile {
         Uint8List.fromList(utf8.encode(ingested.body));
     final bytes = await _reapplyAppRouting(converted);
     _notifyDanglingTargets(bytes);
-    return await copyWith(
+    final updated = await copyWith(
       label: label.takeFirstValid([
         utils.getFileNameForDisposition(meta.disposition),
         id.toString(),
@@ -223,7 +239,19 @@ extension ProfileExtension on Profile {
           ? Duration(hours: meta.updateHours!)
           : autoUpdateDuration,
     ).saveFile(bytes);
+    await (await originalFile).safeWriteAsBytes(converted);
+    return updated;
   }
+
+  Future<File> get releasedAppsFile async =>
+      File(await appPath.getReleasedAppsPath(id.toString()));
+
+  Future<Set<String>> readReleasedApps() async =>
+      decodeReleasedApps(await releasedAppsFile);
+
+  // The subscription as last downloaded, to tell the edits made since.
+  Future<File> get originalFile async =>
+      File(await appPath.getOriginalPath(id.toString()));
 
   // A subscription refresh can rename/remove a proxy-group a routing rule
   // points at; warn (keep the rule, no auto-rewrite) so the user can re-target.
@@ -240,31 +268,42 @@ extension ProfileExtension on Profile {
         );
       }
     } catch (e) {
-      commonPrint.log('dangling-target check failed: $e');
+      commonPrint.log('dangling-target check failed: ${errorText(e)}');
     }
   }
 
-  // Carry the user's per-app routing rules across a subscription refresh
-  // (prefer-user); the raw download would otherwise drop them. Best-effort:
+  // Carry the user's per-app routing across a subscription refresh
+  // (prefer-user); the raw download would otherwise drop it. Best-effort:
   // any failure falls back to the untouched download.
   Future<Uint8List> _reapplyAppRouting(Uint8List freshBytes) async {
     try {
       final mFile = await _getFile(false);
       if (!await mFile.exists()) return freshBytes;
+      final original = await originalFile;
       final result = reapplyAppRouting(
         previous: await mFile.readAsString(),
         fresh: utf8.decode(freshBytes),
+        original: await original.exists()
+            ? await original.readAsString()
+            : null,
+        released: await readReleasedApps(),
       );
       if (!result.changed) return freshBytes;
-      globalState.showNotifier(
-        appLocalizations.appRoutingRulesReapplied(
-          result.overlaid,
-          result.conflicts,
-        ),
-      );
+      if (result.rerouted > 0) {
+        globalState.showNotifier(
+          appLocalizations.edAAppsRerouted(result.rerouted, result.exit),
+        );
+      } else if (result.overlaid + result.conflicts > 0) {
+        globalState.showNotifier(
+          appLocalizations.appRoutingRulesReapplied(
+            result.overlaid,
+            result.conflicts,
+          ),
+        );
+      }
       return Uint8List.fromList(utf8.encode(result.content));
     } catch (e) {
-      commonPrint.log('reapply app-routing failed: $e');
+      commonPrint.log('reapply app-routing failed: ${errorText(e)}');
       return freshBytes;
     }
   }
@@ -284,7 +323,9 @@ extension ProfileExtension on Profile {
         throw message;
       }
       final mFile = await file;
-      await tempFile.copy(mFile.path);
+      // Inside an apply or an edit that updates the subscription it runs in
+      // that turn.
+      await globalState.profileQueue.run(() => tempFile.copy(mFile.path));
       _logImportWarnings(bytes);
       return copyWith(lastUpdateDate: DateTime.now());
     } finally {

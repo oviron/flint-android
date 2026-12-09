@@ -16,8 +16,6 @@ void main() {
     final labels = <String>[
       for (final v in Mode.values) v.label,
       for (final v in PageLabel.values) v.title,
-      for (final v in ProxiesType.values) v.label,
-      for (final v in ProxyCardType.values) v.label,
       for (final v in RouteMode.values) v.label,
       for (final v in RestoreStrategy.values) v.label,
       for (final v in FindProcessMode.values) v.label,
@@ -29,14 +27,6 @@ void main() {
       expect(label, isNotEmpty);
       expect(label, isNot(contains('Scheme(')), reason: 'raw enum leak');
     }
-  });
-
-  test('more-pages carry a description, primary pages do not', () {
-    expect(PageLabel.requests.moreDescription, isNotEmpty);
-    expect(PageLabel.connections.moreDescription, isNotEmpty);
-    expect(PageLabel.logs.moreDescription, isNotEmpty);
-    expect(PageLabel.resources.moreDescription, isNotEmpty);
-    expect(PageLabel.dashboard.moreDescription, isNull);
   });
 
   test('an unknown locale code falls back to itself', () {

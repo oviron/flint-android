@@ -5,6 +5,7 @@ import 'package:flint/core/controller.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/plugins/tile.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flint/providers/vpn_reestablish_signal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -26,12 +27,17 @@ class _TileContainerState extends ConsumerState<TileManager> with TileListener {
   bool get isStart => ref.read(isStartProvider);
 
   @override
-  Future<void> onStart() async {
-    if (!isStart || !coreController.isCompleted) {
+  Future<void> onStart({bool restoring = false}) async {
+    if (!restoring) ref.read(tunnelRecreateProvider.notifier).newConnection();
+    if (showsStartTip(
+      isStart: isStart,
+      coreReady: coreController.isCompleted,
+      restoring: restoring,
+    )) {
       unawaited(app?.tip(appLocalizations.startVpn));
     }
     unawaited(appController.ensureStatus(true));
-    super.onStart();
+    super.onStart(restoring: restoring);
   }
 
   @override

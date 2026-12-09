@@ -52,23 +52,36 @@ class CoreLib extends CoreHandlerInterface {
     dynamic data,
     Duration? timeout,
   }) async {
-    final id = '${method.name}#${utils.id}';
-    final result = await service
-        ?.invokeAction(Action(id: id, method: method, data: data))
-        .withTimeout(onTimeout: () => null);
+    final result = await _call(method, data);
     if (result == null) {
       return null;
     }
     return parseResult<T>(result);
   }
 
+  // The core's whole reply, its code included; null without one.
+  Future<ActionResult?> _call(ActionMethod method, dynamic data) async {
+    final id = '${method.name}#${utils.id}';
+    return service
+        ?.invokeAction(Action(id: id, method: method, data: data))
+        .withTimeout(onTimeout: () => null);
+  }
+
   @override
   Completer<dynamic> get completer => _connectedCompleter;
 
   @override
+  void markLost() {
+    if (_connectedCompleter.isCompleted) _connectedCompleter = Completer();
+  }
+
+  @override
   Future<ProxiesData> getProxies() async {
     final raw = await invoke<String>(method: ActionMethod.getProxies);
-    if (raw == null || raw.isEmpty) {
+    // No reply is not an empty profile: a caller deciding about the profile
+    // must be able to tell the two apart.
+    if (raw == null) throw const CoreNoAnswer('getProxies');
+    if (raw.isEmpty) {
       return const ProxiesData(proxies: {}, all: []);
     }
     Map<String, dynamic>? data;
@@ -77,10 +90,10 @@ class CoreLib extends CoreHandlerInterface {
       if (decoded is Map) data = Map<String, dynamic>.from(decoded);
     } catch (e) {
       commonPrint.log(
-        '[CoreLib] getProxies decode failed: $e',
+        '[CoreLib] getProxies decode failed: ${errorText(e)}',
         logLevel: LogLevel.warning,
       );
-      return const ProxiesData(proxies: {}, all: []);
+      throw const CoreNoAnswer('getProxies');
     }
     if (data == null) return const ProxiesData(proxies: {}, all: []);
     final proxies = data['proxies'];
@@ -125,14 +138,15 @@ class CoreLib extends CoreHandlerInterface {
 
   @override
   Future<String> changeProxy(ChangeProxyParams changeProxyParams) async {
-    final ok = await invoke<bool>(
-      method: ActionMethod.changeProxy,
-      data: json.encode({
-        'group-name': changeProxyParams.groupName,
-        'proxy-name': changeProxyParams.proxyName,
-      }),
+    return changeProxyOutcome(
+      await _call(
+        ActionMethod.changeProxy,
+        json.encode({
+          'group-name': changeProxyParams.groupName,
+          'proxy-name': changeProxyParams.proxyName,
+        }),
+      ),
     );
-    return ok == true ? '' : 'set proxy failed';
   }
 
   @override
@@ -190,3 +204,14 @@ class CoreLib extends CoreHandlerInterface {
 }
 
 CoreLib? get coreLib => system.isAndroid ? CoreLib() : null;
+
+/// What a `changeProxy` reply means: '' when the core switched, else why
+/// not. The core answers success with an empty string and a refusal with
+/// its message, not with a bool.
+String changeProxyOutcome(ActionResult? result) => switch (result) {
+  null => coreNoReply,
+  // Like setupConfig, a refusal may come as text with a success code.
+  ActionResult(code: ResultType.success, :final data) =>
+    data is String ? data : '',
+  ActionResult(:final data) => '$data'.isEmpty ? 'set proxy failed' : '$data',
+};

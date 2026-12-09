@@ -1,0 +1,144 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:drift/native.dart';
+import 'package:flint/common/backup_task.dart';
+import 'package:flint/common/path.dart';
+import 'package:flint/database/database.dart';
+import 'package:flint/models/models.dart';
+import 'package:flint/profile_routing/reapply.dart';
+import 'package:flint/profile_routing/yaml_rules_io.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart';
+
+String _sub(List<String> rules) => jsonEncode({
+  'proxy-groups': [
+    {
+      'name': 'PROXY',
+      'type': 'select',
+      'proxies': ['DIRECT'],
+    },
+  ],
+  'rule-providers': {
+    'ads-2': {'type': 'http', 'url': 'https://lists.test/ads'},
+  },
+  'sub-rules': {
+    'mine': ['RULE-SET,ads-2,REJECT', 'MATCH,PROXY'],
+  },
+  'rules': rules,
+});
+
+void main() {
+  // The subscription routes the app; the person left it to the rules.
+  final theirs = _sub(['PROCESS-NAME,org.web,DIRECT', 'MATCH,PROXY']);
+  final left = _sub(['MATCH,PROXY']);
+
+  late Directory root;
+  late String home;
+  late int temps;
+
+  setUp(() async {
+    root = await Directory.systemTemp.createTemp('backup');
+    home = join(root.path, 'home');
+    temps = 0;
+  });
+
+  tearDown(() => root.delete(recursive: true));
+
+  File profileFile(String home, String name) =>
+      File(join(home, 'profiles', name));
+
+  Future<void> writeProfile() async {
+    final db = Database(NativeDatabase(File(join(home, 'database.sqlite'))));
+    await db.profiles.put(
+      const Profile(
+        id: 1,
+        label: 'p1',
+        url: 'https://subs.test/1',
+        autoUpdateDuration: Duration(hours: 1),
+      ).toCompanion(),
+    );
+    await db.close();
+    await profileFile(home, '1.yaml').writeAsString(left);
+    await profileFile(home, originalFileName('1')).create(recursive: true);
+    await profileFile(home, originalFileName('1')).writeAsString(theirs);
+    await recordReleasedApps(
+      profileFile(home, releasedAppsFileName('1')),
+      before: theirs,
+      after: left,
+    );
+  }
+
+  Future<String> backUp(Iterable<String> fileNames) async {
+    final zip = join(root.path, 'backup.zip');
+    await writeBackup(
+      zip,
+      homeDirPath: home,
+      configMap: {'version': 1},
+      fileNames: fileNames,
+      tempFilePath: () async => join(root.path, 'temp${temps++}'),
+    );
+    return zip;
+  }
+
+  Future<void> restore(String zip, String to) async {
+    final data = await restoreBackup(
+      zip,
+      restoreDirPath: join(root.path, 'restore'),
+      homeDirPath: to,
+      openDatabase: (dir) =>
+          Database(NativeDatabase(File(join(dir, 'database.sqlite')))),
+    );
+    expect(data.profiles.map((item) => item.id), [1]);
+  }
+
+  // What the next update of the subscription makes of the restored profile.
+  Future<List<String>> update(String home) async {
+    final original = profileFile(home, originalFileName('1'));
+    final result = reapplyAppRouting(
+      previous: await profileFile(home, '1.yaml').readAsString(),
+      fresh: theirs,
+      original: original.existsSync() ? original.readAsStringSync() : null,
+      released: await decodeReleasedApps(
+        profileFile(home, releasedAppsFileName('1')),
+      ),
+    );
+    return ProfileRulesDocument(result.content).ruleLines;
+  }
+
+  test('an app left to the rules stays so after a restore', () async {
+    await Directory(join(home, 'profiles')).create(recursive: true);
+    await writeProfile();
+    final zip = await backUp(profileBackupFiles(1));
+    final restored = join(root.path, 'restored');
+
+    await restore(zip, restored);
+
+    for (final name in profileBackupFiles(1)) {
+      expect(
+        profileFile(restored, name).readAsStringSync(),
+        profileFile(home, name).readAsStringSync(),
+        reason: name,
+      );
+    }
+    final doc = ProfileRulesDocument(
+      profileFile(restored, '1.yaml').readAsStringSync(),
+    );
+    expect(doc.subRules.keys, ['mine']);
+    expect(doc.ruleProviders.keys, ['ads-2']);
+    expect(await update(restored), ['MATCH,PROXY']);
+  });
+
+  test('a backup from before leaves none of the device\'s state', () async {
+    await Directory(join(home, 'profiles')).create(recursive: true);
+    await writeProfile();
+    final zip = await backUp(['1.yaml']);
+
+    // This device's last download and apps released apply to another file.
+    await restore(zip, home);
+
+    expect(profileFile(home, originalFileName('1')).existsSync(), isFalse);
+    expect(profileFile(home, releasedAppsFileName('1')).existsSync(), isFalse);
+    expect(await update(home), contains('PROCESS-NAME,org.web,DIRECT'));
+  });
+}

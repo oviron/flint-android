@@ -8,7 +8,11 @@ Future<FetchResult> requestRawFetch(
   String url, {
   Map<String, String>? headers,
 }) async {
-  final resp = await request.getTextResponseForUrl(url, headers: headers);
+  final resp = await request.getTextResponseForUrl(
+    url,
+    headers: headers,
+    subscription: true,
+  );
   final flat = <String, String>{};
   resp.headers.forEach((k, v) {
     if (v.isNotEmpty) flat[k.toLowerCase()] = v.first;

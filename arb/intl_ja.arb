@@ -2,19 +2,6 @@
   "ipv6": "IPv6",
   "appearance": "外観",
   "engine": "エンジン",
-  "vpnSettings": "VPN設定",
-  "routingRules": "ルーティングルール",
-  "coreDesc": "ポート、IPv6、hosts、find-process、geodata loader、test URL",
-  "dnsBehaviorSection": "動作",
-  "launchAndBackground": "起動とバックグラウンド",
-  "userInterface": "ユーザーインターフェース",
-  "resetSection": "リセット",
-  "privacyAndSecurity": "プライバシーとセキュリティ",
-  "developerModeDesc": "診断アクション付きの開発者画面を追加します。",
-  "crashReporting": "クラッシュレポート",
-  "comingSoon": "近日公開",
-  "routeAddressBypassPrivateHint": "Bypass privateモードでは使用されません",
-  "confirmDeleteWebDAV": "WebDAVの設定を削除しますか？",
   "preferH3": "H3を優先",
   "vpn": "VPN",
   "hosts": "ホスト",
@@ -25,17 +12,10 @@
   "profiles": "プロファイル一覧",
   "tools": "ツール",
   "logs": "ログ",
-  "resources": "リソース",
-  "trafficUsage": "トラフィック使用量",
-  "networkSpeed": "ネットワーク速度",
-  "outboundMode": "アウトバウンドモード",
-  "networkDetection": "ネットワーク検出",
   "upload": "アップロード",
   "download": "ダウンロード",
-  "nullProfileDesc": "プロファイルがありません。追加してください",
   "settings": "設定",
   "language": "言語",
-  "defaultText": "デフォルト",
   "more": "詳細",
   "about": "について",
   "en": "英語",
@@ -43,18 +23,10 @@
   "ru": "ロシア語",
   "zh_CN": "簡体字中国語",
   "theme": "テーマ",
-  "themeDesc": "ダークモードの設定、色の調整",
   "override": "上書き",
   "allowLan": "LANを許可",
-  "allowLanDesc": "LAN経由でのプロキシアクセスを許可",
   "minimizeOnExit": "終了せずに最小化",
-  "minimizeOnExitDesc": "戻るボタンでアプリを終了せずバックグラウンドに移動します",
   "autoRun": "アプリ起動時に接続",
-  "autoRunDesc": "アプリ起動と同時にトンネルを開始します",
-  "inAppLogBuffer": "アプリ内ログバッファ",
-  "inAppLogBufferDesc": "最近のイベントをログ画面に保持します（内部バッファ、adb logcat とは別）",
-  "loggingTitle": "ロギング",
-  "loggingDesc": "logcat の詳細度、ファイルシンク、アプリ内バッファ",
   "quickTileTitle": "クイック設定タイル",
   "quickTileDesc": "ライトの隣に Flint の切り替えを追加",
   "quickTileAdded": "タイルを追加しました",
@@ -64,7 +36,6 @@
   "quickTileCollapsePanelDesc": "オフにすると、パネルを閉じずにタイルを切り替えられます",
   "refresh": "更新",
   "resourceUsageTitle": "リソース使用状況",
-  "resourceUsageDesc": "このアプリが実際に使った CPU・ウェイクロック・通信量",
   "resourceUsageSinceConnect": "今回の接続以降",
   "resourceUsageSinceBoot": "端末の起動以降",
   "resourceUsageUnavailable": "システムからこのアプリの使用状況データが返りませんでした。",
@@ -75,300 +46,173 @@
   "resourceUsageTrafficDesc": "Wi-Fi とモバイル、システムが計上した値",
   "resourceUsageWindow": "計測期間",
   "resourceUsageWindowDesc": "このレポートが対象とするバッテリー駆動時間",
-  "resourceUsageExplainer": "Android のバッテリー画面では VPN はほとんど表示されません。トンネル経由の通信はトンネルではなく発信元アプリに計上され、このアプリは画面が消えるとウェイクロックを解放するためです。ここの数値はシステム自身のアプリ別カウンターによるものです。",
-  "loggingSourceSection": "ソース",
-  "loggingSourceLevel": "ソースログレベル",
-  "loggingSourceLevelDesc": "mihomo が出力する最大詳細度。下のシンクごとのフィルタはこれより上には設定できません。",
-  "loggingLogcatSection": "Android logcat (adb)",
-  "loggingLogcatLevel": "logcat レベル",
-  "loggingLogcatLevelDesc": "常時 ON の logcat シンクのフィルタ。表示: adb logcat -s libclash:V libclash-stderr:V proxy:V Flint:V flutter:V",
-  "loggingFileSection": "永続ファイル",
-  "loggingFileEnabled": "ファイルにログを書き込む",
-  "loggingFileEnabledDesc": "アプリ専用外部ディレクトリにローテーションされたファイルへ追記します",
-  "loggingFileLevel": "ファイルレベル",
-  "loggingFileLevelDesc": "ファイルシンクのフィルタ",
-  "loggingFilePathLabel": "ファイルパス",
-  "loggingFileRotationHint": "5 MB でローテーション、5 ファイル保持 (.log + .1 .. .4)",
-  "loggingInAppSection": "アプリ内ビューア",
-  "loggingOpenViewer": "ログビューアを開く",
-  "loggingHintAdb": "ADB ヒント: adb pull <ファイルパス> でルートなしにログを取得",
   "application": "アプリケーション",
-  "applicationDesc": "アプリ関連設定を変更",
   "advanced": "詳細設定",
-  "detailsSection": "詳細",
   "diagnostics": "診断",
-  "dnsCoreSection": "コア",
-  "dnsServersSection": "サーバー",
-  "dnsFakeIpSection": "Fake-IP",
-  "geoDatabases": "Geo データベース",
-  "geoDatabasesDesc": "GeoIP, GeoSite, MMDB, ASN の更新",
-  "generalSettings": "一般設定",
   "legalAndDisclaimer": "法務と免責事項",
   "edit": "編集",
   "confirm": "確認",
   "add": "追加",
   "save": "保存",
   "delete": "削除",
-  "qrcode": "QRコード",
-  "qrcodeDesc": "QRコードをスキャンしてプロファイルを取得",
   "url": "URL",
-  "urlDesc": "URL経由でプロファイルを取得",
   "file": "ファイル",
-  "fileDesc": "プロファイルを直接アップロード",
   "name": "名前",
-  "profileNameNullValidationDesc": "プロファイル名を入力してください",
-  "profileUrlNullValidationDesc": "プロファイルURLを入力してください",
-  "profileUrlInvalidValidationDesc": "有効なプロファイルURLを入力してください",
   "autoUpdate": "自動更新",
   "noProxy": "利用可能なプロキシがありません",
-  "scriptUpdated": "スクリプトを更新しました",
-  "autoUpdateInterval": "自動更新間隔（分）",
-  "profileAutoUpdateIntervalNullValidationDesc": "自動更新間隔を入力してください",
-  "profileAutoUpdateIntervalInvalidValidationDesc": "有効な間隔形式を入力してください",
   "themeMode": "テーマモード",
-  "themeColor": "テーマカラー",
   "preview": "プレビュー",
   "auto": "自動",
-  "pinned": "固定中",
-  "inUse": "使用中",
   "light": "ライト",
   "dark": "ダーク",
-  "importFromURL": "URLからインポート",
   "submit": "送信",
   "doYouWantToPass": "通過させますか？",
   "create": "作成",
   "qrNotRecognized": "画像からQRコードを検出できませんでした",
   "qrNotImportable": "QRコードは読み取れましたが、サブスクリプション・リンク・設定のいずれでもありません",
+  "scanTorch": "ライト",
+  "scanFromGallery": "ギャラリーから",
   "selectAll": "すべて選択",
   "port": "ポート",
   "exit": "終了",
   "systemProxy": "システムプロキシ",
-  "project": "プロジェクト",
   "core": "コア",
-  "tabAnimation": "タブアニメーション",
   "desc": "mihomo ベースの Android プロキシクライアント。オープンソース、広告・テレメトリなし。",
-  "startVpn": "VPNを開始中...",
-  "stopVpn": "VPNを停止中...",
+  "startVpn": "VPNを開始中…",
+  "stopVpn": "VPNを停止中…",
   "notSelectedTip": "現在のプロキシグループは選択できません",
   "tip": "ヒント",
-  "account": "アカウント",
   "backup": "バックアップ",
-  "backupSuccess": "バックアップ成功",
-  "noInfo": "情報なし",
-  "pleaseBindWebDAV": "WebDAVをバインドしてください",
   "bind": "バインド",
   "connectivity": "接続性：",
-  "webDAVConfiguration": "WebDAV設定",
   "address": "アドレス",
-  "addressHelp": "WebDAVサーバーアドレス",
-  "addressTip": "有効なWebDAVアドレスを入力",
   "password": "パスワード",
   "search": "検索",
   "allowBypass": "アプリがVPNをバイパスすることを許可",
-  "allowBypassDesc": "有効化すると一部アプリがVPNをバイパス",
-  "ipv6Desc": "有効化するとIPv6トラフィックを受信可能",
-  "systemProxyDesc": "HTTPプロキシをVpnServiceに接続",
   "tcpConcurrent": "TCP並列処理",
-  "tcpConcurrentDesc": "TCP並列処理を許可",
   "geodataLoader": "Geo低メモリモード",
-  "geodataLoaderDesc": "有効化するとGeo低メモリローダーを使用",
-  "requests": "リクエスト",
   "findProcessMode": "プロセス検出",
   "infiniteTime": "長期有効",
   "connections": "接続",
-  "intranetIP": "イントラネットIP",
   "cut": "切り取り",
   "copy": "コピー",
   "paste": "貼り付け",
   "testUrl": "URLテスト",
   "sync": "同期",
-  "hideFromRecents": "最近使用したアプリに非表示",
-  "hideFromRecentsDesc": "バックグラウンド時に最近使用したアプリの一覧にアイコンを表示しません",
   "delay": "遅延",
   "style": "スタイル",
   "size": "サイズ",
   "sort": "並び替え",
   "traffic": "通信量",
-  "speed": "速度",
   "allApplications": "すべてのアプリ",
-  "proxyGroup": "プロキシグループ",
   "go": "移動",
   "externalLink": "外部リンク",
-  "autoCloseConnections": "ノード切替時に接続を切断",
-  "autoCloseConnectionsDesc": "プロキシノードの変更時に既存の接続を切断し、新しい接続が新しいノードを使うようにします",
-  "pureBlackMode": "純黒モード",
-  "entries": " エントリ",
   "local": "ローカル",
   "remote": "リモート",
-  "remoteBackupDesc": "WebDAVにデータをバックアップ",
-  "localBackupDesc": "ローカルにデータをバックアップ",
   "source": "ソース",
   "layout": "レイアウト",
-  "tight": "密",
   "standard": "標準",
-  "loose": "疎",
-  "profilesSort": "プロファイルの並び替え",
   "stop": "停止",
-  "dnsDesc": "DNS関連設定の更新",
   "key": "キー",
   "value": "値",
-  "hostsDesc": "ホストを追加",
-  "vpnEnableDesc": "VpnService経由で全システムトラフィックをルーティング",
   "options": "オプション",
-  "providers": "プロバイダー",
-  "proxyProviders": "プロキシプロバイダー",
-  "ruleProviders": "ルールプロバイダー",
   "overrideDns": "DNS上書き",
-  "overrideDnsDesc": "コアが使う DNS をプロファイルとアプリのどちらにするかを決めます",
   "dnsSourceAppOverride": "下で選んだ DNS キーがプロファイルを上書きします",
   "dnsSourceAppFallback": "プロファイルに DNS がないため、以下の設定が適用されます",
   "dnsSourceProfile": "プロファイルが独自の DNS を持っています。下で選んだキーを適用するにはオンにしてください",
   "dnsOverrideKeys": "上書きするキー",
-  "dnsOverrideKeysNone": "まだありません：プロファイルの DNS はそのままです",
-  "dnsOverrideKeysAll": "すべて：アプリの DNS ブロックでプロファイルのものを置き換えます",
-  "dnsOverrideKeysTip": "チェックしたキーだけがプロファイルの値を置き換えます。設定を変更するとそのキーは自動でチェックされます。",
   "status": "ステータス",
-  "statusDesc": "無効時はシステムDNSを使用",
-  "preferH3Desc": "DOHのHTTP/3を優先使用",
   "respectRules": "ルール尊重",
-  "respectRulesDesc": "DNS接続がルールに従う（proxy-server-nameserverの設定が必要）",
   "dnsMode": "DNSモード",
-  "fakeipRange": "Fakeip範囲",
-  "fakeipFilter": "Fakeipフィルター",
   "defaultNameserver": "デフォルトネームサーバー",
-  "defaultNameserverDesc": "DNSサーバーの解決用",
   "nameserver": "ネームサーバー",
-  "nameserverDesc": "ドメイン解決用",
   "useHosts": "ホストを使用",
   "useSystemHosts": "システムホストを使用",
   "nameserverPolicy": "ネームサーバーポリシー",
-  "nameserverPolicyDesc": "ドメインごとのネームサーバー。複数はカンマで区切ります",
-  "proxyNameserver": "プロキシネームサーバー",
-  "proxyNameserverDesc": "プロキシノード解決用ドメイン",
-  "proxyNameserverPolicy": "プロキシネームサーバーポリシー",
-  "proxyNameserverPolicyDesc": "プロキシサーバーの名前解決に使うドメインごとのネームサーバー。複数はカンマで区切ります",
   "reset": "リセット",
   "disclaimer": "免責事項",
   "disclaimerDesc": "Flint は GNU GPL-3.0 の下で提供されるオープンソースソフトウェアであり、無保証で提供されます。適用される法令の遵守は利用者の責任となります。",
   "agree": "同意",
   "noNetwork": "ネットワークなし",
-  "exportLogs": "ログをエクスポート",
   "exportSuccess": "エクスポート成功",
-  "iconStyle": "アイコンスタイル",
-  "onlyIcon": "アイコンのみ",
-  "stackMode": "スタックモード",
   "mtu": "MTU",
-  "networkDesc": "ネットワーク関連設定の変更",
   "bypassDomain": "バイパスドメイン",
-  "resetTip": "リセットを確定",
-  "noData": "データなし",
   "toggle": "トグル",
   "routeMode": "ルートモード",
   "routeAddress": "ルートアドレス",
-  "routeAddressDesc": "ルートアドレスを設定",
-  "memoryInfo": "メモリ情報",
   "cancel": "キャンセル",
-  "fileIsUpdate": "ファイルが変更されました。保存しますか？",
-  "profileHasUpdate": "プロファイルが変更されました。自動更新を無効化しますか？",
-  "hasCacheChange": "変更をキャッシュしますか？",
   "copySuccess": "コピー成功",
   "copyLink": "リンクをコピー",
-  "exportFile": "ファイルをエクスポート",
   "cacheCorrupt": "キャッシュが破損しています。クリアしますか？",
-  "detectionTip": "サードパーティAPIに依存（参考値）",
   "listen": "リスン",
   "undo": "元に戻す",
   "redo": "やり直す",
   "none": "なし",
-  "selectedCountTitle": "{count} 項目が選択されています",
+  "codeFindPrevious": "前の一致",
+  "codeFindNext": "次の一致",
+  "codeFindCase": "大文字と小文字を区別",
+  "codeFindRegex": "正規表現",
   "addRule": "ルールを追加",
-  "ruleName": "ルール名",
   "content": "内容",
   "ruleTarget": "ルール対象",
   "sourceIp": "送信元IP",
   "noResolve": "IPを解決しない",
-  "saveChanges": "変更を保存しますか？",
-  "findProcessModeDesc": "プロファイルYAMLにfind-process-modeが指定されていない場合に使用します。すべての接続でアプリを検出するとバッテリーを消費します。",
   "findProcessModeAlways": "すべての接続",
   "findProcessModeStrict": "ルールで必要な場合のみ",
   "findProcessModeOff": "オフ",
-  "tabAnimationDesc": "タブ間をスムーズにスライド(モバイルレイアウトのみ)",
-  "colorSchemes": "カラースキーム",
   "palette": "パレット",
   "developerMode": "デベロッパーモード",
   "developerModeEnableTip": "デベロッパーモードが有効になりました。",
   "messageTest": "メッセージテスト",
   "messageTestTip": "これはメッセージです。",
   "crashTest": "クラッシュテスト",
-  "clearData": "データを消去",
   "textScale": "テキストスケーリング",
   "restoreStrategy": "復元ストラテジー",
   "logsTest": "ログテスト",
-  "emptyTip": "{label}は空欄にできません",
-  "urlTip": "{label}はURLである必要があります",
-  "numberTip": "{label}は数字でなければなりません",
-  "existsTip": "現在の{label}は既に存在しています",
-  "deleteTip": "現在の{label}を削除してもよろしいですか？",
-  "deleteMultipTip": "選択された{label}を削除してもよろしいですか？",
   "nullTip": "まだ{label}はありません",
   "script": "スクリプト",
   "unnamed": "無題",
-  "pleaseEnterScriptName": "スクリプト名を入力してください",
   "mixedPort": "混合ポート",
   "socksPort": "Socksポート",
   "redirPort": "Redirポート",
   "tproxyPort": "Tproxyポート",
-  "portTip": "{label} は 1024 から 49151 の間でなければなりません",
-  "portConflictTip": "別のポートを入力してください",
   "import": "インポート",
   "importFile": "ファイルからインポート",
   "importUrl": "URLからインポート",
-  "details": "{label}詳細",
-  "creationTime": "作成時間",
-  "process": "プロセス",
   "host": "ホスト",
-  "destination": "宛先",
-  "destinationGeoIP": "宛先地理情報",
-  "destinationIPASN": "宛先IP ASN",
-  "specialProxy": "特殊プロキシ",
-  "specialRules": "特殊ルール",
-  "remoteDestination": "リモート宛先",
-  "networkType": "ネットワーク種別",
-  "proxyChains": "プロキシチェーン",
   "connection": "接続",
-  "request": "リクエスト",
   "connected": "接続済み",
   "disconnected": "切断済み",
   "connecting": "接続中...",
-  "restartCoreTip": "コアを再起動してもよろしいですか？",
-  "forceRestartCoreTip": "コアを強制再起動してもよろしいですか？",
   "dnsHijacking": "DNSハイジャッキング",
   "coreStatus": "コアステータス",
   "appendSystemDns": "システムDNSを追加",
-  "appendSystemDnsTip": "設定にシステムDNSを強制的に追加します",
-  "editRule": "ルールを編集",
-  "overrideMode": "上書きモード",
-  "standardModeDesc": "標準モード、基本設定を上書きし、シンプルなルール追加機能を提供",
-  "scriptModeDesc": "スクリプトモード、外部拡張スクリプトを使用し、ワンクリックで設定を上書きする機能を提供",
   "addedRules": "追加ルール",
-  "controlGlobalAddedRules": "グローバル追加ルールを制御",
-  "overrideScript": "上書きスクリプト",
-  "goToConfigureScript": "スクリプト設定に移動",
-  "editGlobalRules": "グローバルルールを編集",
-  "externalFetch": "外部取得",
   "confirmForceCrashCore": "コアを強制的にクラッシュさせてもよろしいですか？",
-  "confirmClearAllData": "すべてのデータをクリアしてもよろしいですか？",
   "yearsAgo": "{count}年前",
   "monthsAgo": "{count}ヶ月前",
   "daysAgo": "{count}日前",
   "hoursAgo": "{count}時間前",
   "minutesAgo": "{count}分前",
   "justNow": "たった今",
+  "sizeUnitB": "B",
+  "sizeUnitKb": "KB",
+  "sizeUnitMb": "MB",
+  "sizeUnitGb": "GB",
+  "sizeUnitTb": "TB",
+  "speedPerSecond": "{size}/秒",
+  "@speedPerSecond": {
+    "placeholders": {
+      "size": {}
+    }
+  },
   "vpnReestablishing": "変更を適用するため再接続しています。アクティブな接続が一瞬途切れます。",
+  "vpnRestoringTunnel": "トンネルを復旧しています…",
   "unknownNetworkError": "不明なネットワークエラー",
   "restoreException": "復元例外",
   "networkException": "ネットワーク例外、接続を確認してもう一度お試しください",
   "serverHttpError": "サーバーが HTTP {code} を返しました",
+  "subscriptionUnreachable": "サブスクリプションのサーバーに接続できません",
   "@serverHttpError": {
     "placeholders": {
       "code": {}
@@ -376,48 +220,21 @@
   },
   "invalidBackupFile": "無効なバックアップファイル",
   "pruneCache": "キャッシュの削除",
-  "backupAndRestore": "バックアップと復元",
-  "backupAndRestoreDesc": "WebDAVまたはファイルを介してデータを同期する",
   "restore": "復元",
-  "restoreSuccess": "復元に成功しました",
-  "restoreFromWebDAVDesc": "WebDAVを介してデータを復元する",
-  "restoreFromFileDesc": "ファイルを介してデータを復元する",
-  "restoreOnlyProfiles": "プロファイルのみを復元する",
-  "restoreAllData": "すべてのデータを復元する",
   "addProfile": "プロファイルを追加",
-  "delayTest": "遅延テスト",
   "locationPermissionTitle": "位置情報の権限",
   "locationPermissionExplanation": "Wi-Fiネットワーク名を取得するため、Androidは位置情報の権限を必要とします。SSIDの読み取りにのみ使用し、座標は保存しません。",
   "permissionAllow": "許可",
   "permissionNotNow": "今はしない",
   "permissionRequiredHint": "権限が必要です",
   "openSettings": "設定を開く",
-  "networkRulesPermissionBanner": "SSIDを照合するため、ネットワークルールにはWi-Fi権限が必要です",
   "locationServicesDisabled": "権限はありますが、端末の位置情報がオフです。Wi-Fiネットワーク名を読み取れるよう、システム設定で位置情報をオンにしてください。",
   "backgroundLocationRationale": "アプリがバックグラウンドにあるときも自動で切り替えるには、位置情報へのアクセスを常に許可してください。",
   "networkRulesTitle": "ネットワークルール",
-  "networkRulesEnable": "ネットワークルールを有効にする",
-  "networkRulesEmpty": "最初のルールを追加",
-  "networkRulesAdd": "ルールを追加",
-  "networkRulesEdit": "編集",
-  "networkRulesDelete": "削除",
-  "networkRulesDisable": "無効にする",
-  "networkRulesEnableShort": "有効にする",
-  "networkRulesActionShortOn": "ON",
-  "networkRulesActionShortOff": "OFF",
-  "networkRulesConditionWifiNamed": "Wi-Fi名を指定",
   "networkRulesConditionAnyWifi": "任意のWi-Fi",
   "networkRulesConditionAnyCellular": "モバイル通信",
   "networkRulesConditionAnyEthernet": "イーサネット",
   "networkRulesConfirmDelete": "このルールを削除しますか?",
-  "networkRulesDefaultActionTitle": "一致するルールがない場合",
-  "networkRulesDefaultLeave": "変更しない",
-  "networkRulesDefaultTurnOn": "VPN をオンにする",
-  "networkRulesDefaultTurnOff": "VPN をオフにする",
-  "networkRulesStatusLabel": "現在の判定",
-  "networkRulesOverrideActive": "ネットワークが変わるまで手動選択を維持します",
-  "networkRulesInvalidRule": "サポートされていない条件です。アプリを更新してください",
-  "ruleNameOptional": "名前（任意）",
   "releases": "Releases",
   "forkOf": "{upstream} (GPL-3.0) をベースに2026年より独自開発 · 無保証",
   "@forkOf": {
@@ -426,223 +243,44 @@
     }
   },
   "includeDavCredsInBackup": "バックアップにWebDAVの認証情報を含める",
-  "detectionRejected": "REJECT",
   "detectionTimeout": "タイムアウト",
-  "includeDavCredsInBackupDesc": "デフォルトは無効。バックアップの保存先を信頼できる場合のみ有効にしてください。",
-  "resourcesUpToDate": "リソースは最新です",
   "appRoutingDanglingTargets": "更新後、{count} 個のルーティング先が存在しません",
   "appRoutingRulesReapplied": "アプリ別ルーティングを更新しました: {overlaid} 件を再追加、{conflicts} 件はユーザー設定を維持",
-  "appRoutingSearchHint": "アプリを検索",
-  "profileGroupCount": "{count} グループ",
-  "profileNodeCount": "{count} ノード",
-  "networkRulesActionProfile": "プロファイル",
-  "networkRulesActionNoProfile": "切り替えない",
-  "networkRulesActionShortLeave": "維持",
-  "networkRulesAddCondition": "条件を追加",
-  "networkRulesConditionEdit": "条件を編集",
-  "networkRulesConditionNegate": "否定（反転）",
-  "networkRulesConditionProfileIs": "プロファイル: ",
-  "networkRulesJoinAnd": "かつ",
-  "networkRulesJoinOr": "または",
-  "networkRulesMatchAll": "すべて一致",
-  "networkRulesMatchAny": "いずれか一致",
-  "networkRulesWifiMatchExact": "完全一致",
-  "networkRulesWifiMatchPrefix": "前方一致",
-  "networkRulesWifiMatchContains": "部分一致",
-  "networkRulesVpnOn": "オン",
-  "networkRulesVpnOff": "オフ",
-  "networkRulesVpnKeep": "維持",
-  "networkRulesNetWifiNamed": "Wi-Fi「{ssid}」",
-  "networkRulesNetWifi": "Wi-Fi",
-  "networkRulesNetNone": "ネットワークなし",
-  "networkRulesConditionsLabel": "条件",
-  "libraryVersion": "コアバージョン",
-  "libraryVersionDesc": "mihomoコアのバージョンをダウンロードして切り替え",
   "libSwitchTitle": "コアバージョンを切り替え",
   "libSwitchBody": "切り替えるとエンジンが再読み込みされ、現在の接続が切断されます。続行しますか？",
-  "libInstalled": "インストール済み",
   "libInstalledTag": "インストール済み",
-  "libAvailable": "利用可能",
-  "libActive": "有効",
   "libInUse": "使用中",
   "libBundled": "同梱（デフォルト）",
   "libBundledShort": "同梱",
   "libBundledTag": "同梱",
   "libUse": "使用",
   "libDelete": "削除",
-  "libRefresh": "更新",
-  "libReset": "同梱版にリセット",
   "libLoadError": "リリースの読み込みに失敗しました",
   "libNeedsUpdate": "アプリの更新が必要です",
-  "routingLists": "リスト",
-  "routingScenarios": "シナリオ",
-  "routingApps": "アプリ",
-  "routingAppsSubtitle": "どのアプリがVPNをどう使うか",
-  "routingAppsSectionChanged": "変更済み",
-  "routingAppsSectionRest": "その他 · 既定",
   "routingModeSwitchTitle": "モードを切り替えますか？",
   "routingSwitchBodyAll": "すべてのアプリが VPN を経由します（例外なし）。切り替え時に接続が一瞬途切れます。",
   "routingSwitchBodyOnlySelected": "選択したアプリだけが VPN を経由し、ほかは直接接続します。切り替え時に接続が一瞬途切れます。",
   "routingSwitchBodyAllExcept": "選択したアプリ以外のすべてが VPN を経由します。切り替え時に接続が一瞬途切れます。",
-  "routingApplyFailed": "変更を適用できませんでした",
   "routingDeleteInUse": "削除できません：まだ使用中です。先に参照を外してください。",
-  "routingAdvanced": "詳細設定",
-  "routingViaVpn": "VPN 経由",
-  "routingBlock": "ブロック",
-  "routingListCount": "{count} 件のリスト",
-  "routingScenarioCount": "{count} 件のシナリオ",
-  "routingScenarioRuleCount": "{count} 件のルール",
-  "routingAddList": "リストを追加",
-  "routingNoLists": "リストはまだありません",
-  "routingSourceLink": "リンクから",
-  "routingSourcePaste": "ドメインを貼り付け",
-  "routingSourceCountry": "国から",
-  "routingListName": "リスト名",
-  "routingPasteHint": "1行に1ドメイン",
-  "routingListFromLink": "カスタムリンク",
-  "routingListPasted": "貼り付けたドメイン",
-  "routingListByCountry": "国別",
-  "routingNewScenario": "新しいシナリオ",
-  "routingNoScenarios": "シナリオはまだありません",
-  "routingScenarioName": "シナリオ名",
-  "routingAddRule": "ルールを追加",
-  "routingPickList": "リストを選択",
-  "routingSendTo": "送信先",
-  "routingEverythingElse": "その他すべて",
-  "routingCheckedTopToBottom": "上から順に評価",
-  "routingAppBypass": "VPN を回避",
-  "routingAddServer": "サーバーを追加",
-  "routingServerHint": "リンクかサブスクリプションURLを貼り付け",
-  "routingNoServers": "サーバーがありません",
   "routingImportFailed": "リンクを読めませんでした",
-  "routingServerAdded": "サーバーを追加しました",
   "routingSubscriptionAdded": "サブスクリプションを追加しました",
-  "routingSubscription": "サブスクリプション",
-  "routingCreateGroup": "グループを作成",
-  "routingGroupAuto": "自動（最速）",
-  "routingGroupFailover": "フェイルオーバー",
-  "routingGroupManual": "手動選択",
-  "routingGroupNameHint": "グループ名",
-  "routingConnection": "接続",
-  "routingGlobalRules": "グローバルルール",
-  "routingGlobalRulesCount": "{count} 件のルール",
-  "routingAddPreset": "プリセットを追加",
-  "routingPresetPickerTitle": "ルールプリセット",
-  "routingPresetBlockQuicStunDot": "QUIC / STUN / DoT をブロック",
-  "routingPresetLanDirect": "LAN を直接接続",
-  "routingPresetSystemServicesDirect": "システムサービスを直接接続",
-  "routingPresetBittorrentDirect": "BitTorrent を直接接続",
-  "routingMatcherDomain": "ドメイン",
-  "routingMatcherDomainSuffix": "ドメインサフィックス",
-  "routingMatcherDomainKeyword": "ドメインキーワード",
-  "routingMatcherIp": "IP範囲",
-  "routingMatcherApp": "アプリ",
-  "routingProxies": "プロキシ",
-  "routingProxiesSubtitle": "サーバーとサブスクリプション",
-  "routingGroups": "グループ",
-  "routingGroupsSubtitle": "サーバーの選び方",
-  "routingServerCount": "{count} サーバー",
-  "routingRename": "名前を変更",
-  "routingRawGroupHint": "この高度なグループは YAML で編集してください",
-  "routingNoGroups": "グループがありません",
-  "routingGroupVia": "{source} 経由",
-  "routingEditGroup": "グループを編集",
-  "routingGroupSource": "ソース",
-  "routingGroupBehavior": "モード",
-  "routingGroupSourceServers": "サーバーを選択",
-  "routingGroupSourceSubscription": "サブスクリプションから",
   "routingGroupFilter": "フィルター（正規表現）",
   "routingGroupFilterHint": "例: main|premium",
   "routingGroupInterval": "テスト間隔（秒）",
   "routingGroupLazy": "遅延テスト",
-  "routingListBehavior": "マッチ種別",
-  "routingBehaviorDomain": "ドメイン",
-  "routingBehaviorIpcidr": "IP 範囲",
-  "routingBehaviorClassical": "混合ルール",
-  "routingRuleByList": "リストで",
-  "routingRuleByMatcher": "条件で",
-  "routingRuleCombined": "複合条件",
-  "routingMatcherType": "マッチ方法",
-  "routingMatchValueHint": "ドメイン、IP 範囲、国、アプリ",
-  "routingMatcherNetwork": "ネットワーク（tcp/udp）",
-  "routingMatcherGeosite": "地域カテゴリ",
-  "routingMatcherDomainWildcard": "ドメイン (ワイルドカード)",
-  "routingMatcherDomainRegex": "ドメイン (正規表現)",
-  "routingMatcherIpV6": "IP 範囲 (IPv6)",
-  "routingMatcherIpSuffix": "IP サフィックス",
-  "routingMatcherAsn": "ネットワーク事業者 (ASN)",
-  "routingMatcherGeoip": "国 (GeoIP)",
-  "routingMatcherDstPort": "宛先ポート",
-  "routingMatcherSrcIp": "送信元 IP 範囲",
-  "routingMatcherSrcIpSuffix": "送信元 IP サフィックス",
-  "routingMatcherSrcAsn": "送信元 ASN",
-  "routingMatcherSrcGeoip": "送信元の国",
-  "routingMatcherSrcPort": "送信元ポート",
-  "routingMatcherAppWildcard": "アプリ名 (ワイルドカード)",
-  "routingMatcherAppRegex": "アプリ名 (正規表現)",
-  "routingMatcherAppPath": "アプリのパス",
-  "routingMatcherAppPathWildcard": "アプリのパス (ワイルドカード)",
-  "routingMatcherAppPathRegex": "アプリのパス (正規表現)",
-  "routingMatcherUid": "ユーザー ID (UID)",
-  "routingMatcherCatDomain": "ドメイン / サイト",
-  "routingMatcherCatDestIp": "宛先 IP",
-  "routingMatcherCatSource": "送信元",
-  "routingMatcherCatApp": "アプリ / プロセス",
-  "routingMatcherCatConnection": "接続",
-  "routingSearchHint": "検索",
-  "routingCountryOther": "その他のコード",
-  "routingCountryOtherHint": "ISO コードまたは geo タグ (例: private)",
-  "routingNoResolveTitle": "DNS 解決",
-  "routingNoResolveOn": "IP のみ照合",
-  "routingNoResolveOnDesc": "ドメインを解決しない (no-resolve)",
-  "routingNoResolveOff": "先にドメインを解決",
-  "routingNoResolveOffDesc": "照合前に IP を解決",
-  "routingLogicAll": "すべて",
-  "routingLogicAny": "いずれか",
-  "routingLogicNone": "いずれも該当しない",
-  "routingLogicOperator": "マッチ条件",
-  "routingConditions": "条件",
-  "routingAddCondition": "条件を追加",
-  "routingEditProxy": "サーバーを編集",
   "routingSubscriptionUrl": "サブスクリプション URL",
   "routingGroupTestUrl": "ヘルスチェック URL",
   "routingGroupTolerance": "許容差 (ms)",
-  "routingModeAll": "すべて",
-  "routingModeAllDesc": "すべてのアプリが VPN を経由します。アプリごとの例外はありません。",
-  "routingModeOnlySelected": "選択",
-  "routingModeOnlySelectedDesc": "選択したアプリだけが VPN を経由します。ほかは経由しません。",
-  "routingModeAllExcept": "除外",
-  "routingModeAllExceptDesc": "選択したアプリ以外のすべてが VPN を経由します。",
-  "routingBothBannerBody": "このプロファイルは include と exclude の両方のリストを設定しています。include から exclude を引いたホワイトリストとして動作します。編集するには正規化してください。",
-  "appListRestrictedBody": "この端末は一部のインストール済みアプリを Flint から隠しています。すべて表示するには、Flint の権限で「インストール済みアプリの取得」を許可してください。",
-  "routingBothNormalize": "正規化",
-  "geoAutoUpdate": "自動更新",
-  "geoUpdateOff": "オフ",
-  "geoUpdateDaily": "毎日",
-  "geoUpdateEvery3Days": "3 日ごと",
-  "geoUpdateWeekly": "毎週",
   "routingGroupHidden": "非表示",
   "libIncompatibleOld": "非対応(古いコア)",
-  "routingHideSystemApps": "システムアプリを非表示",
   "routingSkippedNodes": "非対応の種類のノードは一部スキップされました",
-  "quickStartPasteKey": "キーを貼り付け",
-  "quickStartPasteHint": "プロバイダーから届いたリンク、QR、コードを貼り付けてください",
   "quickStartNoServers": "貼り付けた内容にサーバーが見つかりません",
   "quickStartImported": "取り込み済み",
-  "quickStartVerifying": "接続を確認中...",
-  "quickStartVerified": "確認済み",
-  "quickStartFailedTitle": "このキーではインターネットに接続できませんでした",
-  "quickStartFailedBody": "キーは接続できましたが、ページを読み込めませんでした。",
-  "quickStartTryAgain": "再試行",
-  "quickStartUseDifferent": "別のキーを使う",
   "subDaysLeft": "{count, plural, other{残り{count}日}}",
   "subHoursLeft": "{count, plural, other{残り{count}時間}}",
   "subExpired": "期限切れ",
-  "subRemaining": "残り{value}",
   "tab": "タブ",
   "list": "リスト",
-  "expand": "標準",
-  "shrink": "縮小",
   "min": "最小化",
   "global": "グローバル",
   "direct": "ダイレクト",
@@ -659,12 +297,6 @@
   "contentScheme": "コンテンツテーマ",
   "rainbowScheme": "レインボー",
   "fruitSaladScheme": "フルーツサラダ",
-  "requestsDesc": "最近のリクエスト記録を表示",
-  "connectionsDesc": "現在の接続データを表示",
-  "dnsQueries": "DNS クエリ",
-  "dnsQueriesDesc": "コアが処理した最近の DNS クエリ",
-  "logsDesc": "ログキャプチャ記録",
-  "resourcesDesc": "外部リソース関連情報",
   "ipQualityCheck": "IP品質チェック",
   "ipQualityIntro": "チェックすると、{ip} は所有者・リスク・回線種別を調べるために以下の各サービスへHTTPSで送信されます。",
   "@ipQualityIntro": {
@@ -699,17 +331,14 @@
   "ipSourceFailed": "失敗",
   "ipSourceIpMismatch": "IPが一致しません",
   "userAgent": "User-Agent",
-  "userAgentDesc": "サブスクリプションとプロバイダーの更新時に送信されます",
   "userAgentCustom": "カスタム",
   "userAgentInvalid": "1行の印字可能なASCII文字のみ",
-  "otherBuild": "別のビルド",
   "transferFrom": "{app} から移行",
   "@transferFrom": {
     "placeholders": {
       "app": {}
     }
   },
-  "transferFromDesc": "ここのすべてのプロファイルと設定が、あちらのデータに置き換わります",
   "transferConfirm": "ここのすべてのデータを {app} のデータで置き換えますか？Android の権限はアプリごとに付与されるため、改めて確認されます。",
   "@transferConfirm": {
     "placeholders": {
@@ -721,11 +350,8 @@
   "libRunning": "動作中",
   "libNotAttached": "選択した {version} を読み込めませんでした",
   "libRunningUnknown": "特定できません",
-  "libCore": "コア {version}",
   "libLoadFailed": "選択した {version} の読み込みに失敗しました",
   "license": "ライセンス",
-  "pirateIcon": "キャプテン・フリントのアイコン",
-  "pirateIconDesc": "OSが対応する範囲でランチャー、起動画面、タイル、通知に海賊アイコンを使用する",
   "updates": "アップデート",
   "checkForUpdates": "アップデートを確認",
   "autoCheckUpdates": "自動で更新を確認",
@@ -754,5 +380,2088 @@
   "updatePermissionTitle": "アプリのインストールを許可",
   "updatePermissionBody": "Flint からアップデートをインストールするには Android の権限が必要です。設定で許可してから戻ってください。",
   "updateOpenSettings": "設定を開く",
-  "updateTapToInstall": "タップして詳細を表示・インストール"
+  "updateTapToInstall": "タップして詳細を表示・インストール",
+  "tabHome": "ホーム",
+  "tabServers": "サーバー",
+  "tabSettings": "設定",
+  "actionSave": "保存",
+  "actionCancel": "キャンセル",
+  "actionReset": "リセット",
+  "actionDone": "完了",
+  "actionBack": "戻る",
+  "actionClose": "閉じる",
+  "actionUndo": "元に戻す",
+  "actionApply": "適用",
+  "actionMore": "その他",
+  "actionClear": "クリア",
+  "pendingChanges": "未適用の変更があります",
+  "latencyUntested": "遅延は未測定",
+  "latencyMeasuring": "測定中",
+  "latencyTimeout": "タイムアウト",
+  "latencyUnit": "ms",
+  "latencyTest": "遅延をテスト",
+  "pinAction": "固定",
+  "pinUnpin": "自動に戻す",
+  "pinnedNode": "{name} を固定中",
+  "@pinnedNode": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "pinNowVia": "現在は {name} 経由",
+  "@pinNowVia": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "groupNow": "現在",
+  "groupOpen": "グループ {name} を開く",
+  "@groupOpen": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "routeViaVpn": "VPN 経由",
+  "routeDirect": "VPN を経由しない",
+  "routeBlock": "ブロック",
+  "powerConnect": "接続",
+  "powerDisconnect": "切断",
+  "saveChangesTitle": "変更を保存しますか？",
+  "actionDiscard": "保存しない",
+  "resetConfirmTitle": "デフォルトに戻しますか？",
+  "srvModeRule": "ルールに従う",
+  "srvModeGlobal": "すべてプロキシ経由",
+  "srvModeDirect": "プロキシなし",
+  "srvModeChip": "ルーティングモード: {mode}",
+  "@srvModeChip": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
+  "srvGroupsJump": "グループ",
+  "srvCollapseAll": "すべてのグループを折りたたむ",
+  "srvRoute": "現在の経路",
+  "srvSearch": "検索",
+  "srvSearchHint": "ノード名",
+  "srvSearchClose": "検索を閉じる",
+  "srvSearchInGroups": "{count, plural, other{{count} グループ内}}",
+  "@srvSearchInGroups": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "srvSearchEmpty": "見つかりませんでした",
+  "srvSearchEmptyText": "すべてのグループのノード名から検索します。",
+  "srvSort": "並べ替え: {order}",
+  "@srvSort": {
+    "placeholders": {
+      "order": {}
+    }
+  },
+  "srvSortProfile": "プロファイルの順",
+  "srvSortDelay": "遅延",
+  "srvSortName": "名前",
+  "srvProviders": "プロバイダー",
+  "srvTypeSelect": "手動",
+  "srvTypeUrlTest": "自動",
+  "srvTypeFallback": "フォールバック",
+  "srvTypeLoadBalance": "負荷分散",
+  "srvTypeRelay": "リレー",
+  "srvNodeCount": "{count, plural, other{{count} ノード}}",
+  "@srvNodeCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "srvPinnedLine": "{pin} を固定",
+  "@srvPinnedLine": {
+    "placeholders": {
+      "pin": {}
+    }
+  },
+  "srvPinnedVia": "{pin} を固定 · 現在 {now} 経由",
+  "@srvPinnedVia": {
+    "placeholders": {
+      "pin": {},
+      "now": {}
+    }
+  },
+  "srvTestAll": "すべてのグループ",
+  "srvTestAllTooltip": "すべてのグループをテスト",
+  "srvEmptyTitle": "サーバーはまだありません",
+  "srvEmptyText": "ホームでプロファイルを追加すると、そのグループとノードがここに表示されます。",
+  "srvDirectText": "サーバーを経由せず直接通信します。モードを変えるまでグループは使われません。",
+  "srvProvidersNodes": "ノード",
+  "srvProvidersRules": "ルール",
+  "srvProviderNodeCount": "{count, plural, other{{n} ノード}}",
+  "@srvProviderNodeCount": {
+    "placeholders": {
+      "count": {},
+      "n": {}
+    }
+  },
+  "srvProviderRuleCount": "{count, plural, other{{n} 件のエントリ}}",
+  "@srvProviderRuleCount": {
+    "placeholders": {
+      "count": {},
+      "n": {}
+    }
+  },
+  "srvProviderUpdated": "{ago}に更新",
+  "@srvProviderUpdated": {
+    "placeholders": {
+      "ago": {}
+    }
+  },
+  "srvProviderUpdate": "更新",
+  "srvProviderFromFile": "ファイルから",
+  "srvProvidersUpdateAll": "すべて更新",
+  "srvProvidersHint": "プロバイダーはプロファイルから取得されます。残りの通信量はプロバイダーが報告する場合に表示されます。",
+  "srvProvidersEmpty": "このプロファイルにはプロバイダーがありません",
+  "srvProvidersEmptyText": "プロファイルで設定されている場合、ノードのサブスクリプションとルールリストがここに表示されます。",
+  "srvProviderQuota": "{total} 中 {used} · 残り {left}",
+  "@srvProviderQuota": {
+    "placeholders": {
+      "used": {},
+      "total": {},
+      "left": {}
+    }
+  },
+  "srvProviderDone": "{name} を更新しました",
+  "@srvProviderDone": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "srvProviderLoaded": "{name} をファイルから読み込みました",
+  "@srvProviderLoaded": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "srvProvidersDone": "プロバイダーを更新しました",
+  "srvProvidersNothing": "更新するものはありません。これらのプロバイダーは組み込みかローカルファイルです",
+  "srvProvidersFailed": "一部のプロバイダーを更新できませんでした",
+  "srvLatencyHint": "遅延をタップすると、そのノードだけをテストします。",
+  "srvShowSelected": "選択中のノードを表示",
+  "srvProviderBusy": "プロバイダーは更新中です",
+  "srvProviderProfileChanged": "プロファイルが切り替わったため、ファイルは読み込まれませんでした",
+  "srvRuleFileEmpty": "このリストに使えるルールがファイルにありません",
+  "srvRuleFileRefused": "コアがファイルを受け付けなかったため、元のファイルに戻しました",
+  "srvRuleFileNotList": "プロバイダーの形式のルールリストではありません",
+  "srvRuleFilePartial": "コアが受け付けたのは {total} 件中 {held} 件のため、ファイルは読み込まず元に戻しました",
+  "@srvRuleFilePartial": {
+    "placeholders": {
+      "held": {},
+      "total": {}
+    }
+  },
+  "srvRuleFileUnconfirmed": "コアが新しいリストを読み込んだことを確認できなかったため、元に戻しました",
+  "srvPinNode": "{name} を固定",
+  "@srvPinNode": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "srvUnpinNode": "{name} の固定を解除",
+  "@srvUnpinNode": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "srvRuleFileUnverifiable": "コアがこのリストを読み込むか確認できないため、ファイルは読み込みませんでした",
+  "srvProviderNoAnswer": "コアが読み込みを確認しなかったため、ファイルは読み込まれませんでした",
+  "srvProviderUpdateNoAnswer": "コアが更新を確認しませんでした",
+  "srvProviderInline": "組み込み、更新するものはありません",
+  "srvProviderLocal": "ローカルファイル、更新するものはありません",
+  "diagCheckTitle": "チェック",
+  "diagCheckRun": "チェック",
+  "diagVpnOff": "VPN はオフです",
+  "diagChecking": "チェック中…",
+  "diagNotChecked": "未チェック",
+  "diagInternet": "VPN 経由のインターネット",
+  "diagExternalIp": "外部 IP",
+  "diagDnsTitle": "DNS",
+  "diagDnsOk": "応答あり",
+  "diagDnsFail": "応答なし",
+  "diagNoAnswer": "応答なし",
+  "diagBlocked": "ブロック (REJECT)",
+  "diagIpQuality": "IP の品質",
+  "diagIpQualityOpen": "開く",
+  "diagHistory": "履歴",
+  "diagSearchConnections": "アドレスまたはアプリ",
+  "diagFilterApp": "フィルター: アプリ",
+  "diagSortTooltip": "並べ替え: {order}",
+  "diagSortTime": "時間順",
+  "diagSortTraffic": "トラフィック順",
+  "diagSortSpeed": "速度順",
+  "diagActiveCount": "{count, plural, other{アクティブ {count} 件}}",
+  "diagCloseAll": "すべて閉じる",
+  "diagNoActiveTitle": "アクティブな接続はありません",
+  "diagNoActiveOffText": "VPN はオフです。閉じた接続は履歴に残ります。",
+  "diagNoActiveOnText": "閉じた接続は履歴に残ります。",
+  "diagOpenHistory": "履歴を開く",
+  "diagNothingFound": "見つかりません",
+  "diagHistoryCount": "履歴に {count} 件",
+  "diagHistoryEmptyTitle": "履歴は空です",
+  "diagHistoryEmptyText": "コアが動作中に処理した接続がここに表示されます。",
+  "diagSearchDns": "ドメイン",
+  "diagDnsClear": "DNS ログを消去",
+  "diagDnsEmptyTitle": "DNS クエリはありません",
+  "diagDnsEmptyText": "コアが名前を解決するとクエリが表示されます。",
+  "diagDnsNoAddress": "アドレスなし ({rcode})",
+  "diagFakeIp": "fake-ip",
+  "diagFakeIpHint": "198.18.x.x は fake-ip モードの代替アドレスで、実際のアドレスはサーバーが解決します。",
+  "diagLogsOffTitle": "ログの記録はオフです",
+  "diagLogsOffText": "オンにするとコアの動作を確認できます。詳細レベルとファイルへの記録は「ログ記録」にあります。",
+  "diagLogsEnable": "オンにする",
+  "diagLogsEmpty": "まだログはありません",
+  "diagSearchLogs": "ログ内のテキスト",
+  "diagLogLevel": "レベル: {level}",
+  "diagAllLevels": "すべてのレベル",
+  "diagAutoScroll": "自動スクロール",
+  "diagExportDebugLog": "debug.log をエクスポート",
+  "diagExportMissing": "debug.log がありません: 「ログ記録」でファイルへの記録がオフです。",
+  "diagRestartCore": "コアを再起動",
+  "diagRestartCoreSub": "接続は切断され、Flint は再接続します",
+  "diagResourcesSub": "CPU、ウェイクロック、トラフィック",
+  "diagMemoryAndIp": "メモリ {memory} · ローカル IP {ip}",
+  "diagRestartTitle": "コアを再起動しますか？",
+  "diagRestartText": "接続は切断され、Flint は再接続します。",
+  "diagRestartConfirm": "再起動",
+  "diagStartedToday": "今日 {time} に開始",
+  "diagStartedOn": "{date} に開始",
+  "diagRoute": "経路",
+  "diagRule": "ルール",
+  "diagChain": "チェーン",
+  "diagApp": "アプリ",
+  "diagAppUnknown": "不明",
+  "diagTraffic": "トラフィック",
+  "diagDnsMode": "DNS モード",
+  "diagThisAddress": "このアドレス",
+  "diagRuleFor": "{address} のルール",
+  "diagAddRuleHint": "ルール「{rule}」を {profile} に追加してすぐに適用します。元に戻せます。",
+  "diagNoProfile": "ルールを追加するアクティブなプロファイルがありません。",
+  "diagRuleAdded": "ルールを追加しました: {rule}",
+  "diagRuleFailed": "コアがルールを受け付けませんでした: {error}",
+  "diagAppRoute": "アプリの経路",
+  "diagAppUnknownStrict": "アプリ不明: プロセス検索はルールが必要とする場合のみ有効です",
+  "diagAppUnknownOff": "アプリ不明: プロセス検索はオフです",
+  "diagAppUnknownAlways": "アプリ不明: コアがプロセスを見つけられませんでした",
+  "diagCloseConnection": "接続を閉じる",
+  "diagConnectionClosed": "接続を閉じました",
+  "diagDurationHours": "{hours} 時間 {minutes} 分",
+  "diagDurationMinutes": "{minutes} 分 {seconds} 秒",
+  "diagDurationSeconds": "{seconds} 秒",
+  "diagBatteryTitle": "VPN がバッテリー使用量にほとんど表示されない理由",
+  "diagBatteryText": "システムはトンネル経由のトラフィックを発信元のアプリに計上し、Flint は画面が消えるとすぐにウェイクロックを解放します。ここの数値はシステム自身のカウンターによるものです。",
+  "diagApplyFailed": "コアはこのルールを含むプロファイルを適用しませんでした。プロファイルは元に戻されました。開いていた接続は切断された可能性があります。",
+  "diagUndoFailed": "元に戻せませんでした: {error}",
+  "diagExportShown": "表示中の行をエクスポート",
+  "diagRuleShadowed": "有効になりません: 先に「{rule}」が適用されます。プロファイルまたは上書きでそのルールを変更または削除してください。",
+  "diagServerAddress": "これは VPN サーバーのアドレスです。このルールは接続を切断します。",
+  "diagModeGlobal": "「すべてプロキシ経由」モードではプロファイルのルールは適用されません。このアドレスのルールは「ルールに従う」モードで追加できます。",
+  "diagModeDirect": "「プロキシなし」モードではプロファイルのルールは適用されません。このアドレスのルールは「ルールに従う」モードで追加できます。",
+  "diagRuleMaybe": "ルールを保存しましたが、先に「{rule}」があり、このアドレスに一致する可能性があります。",
+  "diagInternetDirect": "プロキシなしのインターネット",
+  "diagToNewest": "新しい記録へ",
+  "diagInternetUnknown": "インターネット (経路不明)",
+  "diagRuleMissing": "ルールがコアの設定に入りませんでした。プロファイルの上書きスクリプトが除外しています。",
+  "diagAddRuleHintOverride": "ルール「{rule}」を {profile} の上書きに追加します。サブスクリプションの更新後も残り、すぐに適用されます。元に戻せます。",
+  "diagAddRuleHintUntilUpdate": "ルール「{rule}」を {profile} のファイルに追加してすぐに適用します。このプロファイルはスクリプトで構成されるため、ルールは次のサブスクリプション更新まで有効です。元に戻せます。",
+  "diagRuleAddedUntilUpdate": "次のサブスクリプション更新までルールを追加しました: {rule}",
+  "homeAppTitle": "Flint",
+  "homeDiagnostics": "診断",
+  "homeOff": "切断中",
+  "homeTapToConnect": "タップして接続",
+  "homeTapManual": "タップするとネットワークが変わるまでオンにします",
+  "homeConnectManual": "ネットワークが変わるまで手動でオン",
+  "homeConnecting": "接続中…",
+  "homeCancelConnect": "接続をキャンセル",
+  "homeCancelCheck": "キャンセル",
+  "homeConnected": "接続済み",
+  "homeCheckingInternet": "インターネットを確認中…",
+  "homeVerified": "VPN経由で確認済み",
+  "homeAnsweredAround": "応答は VPN を経由していません",
+  "homeRouteUnconfirmed": "経路は確認されていません",
+  "homeCheckByRules": "プロファイルのルールが確認をブロックしています",
+  "homeTunnelBroken": "トンネルが通信を通していません",
+  "homeNoInternet": "インターネットなし",
+  "homeTunnelOnFor": "トンネル稼働中 · {time}",
+  "@homeTunnelOnFor": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "homePortWorks": "ポート {port} 稼働中",
+  "@homePortWorks": {
+    "placeholders": {
+      "port": {}
+    }
+  },
+  "homeStopPort": "プロキシポートを停止",
+  "homePortOnlyLink": "VPNオフ · 「ポートのみ」モード",
+  "homeModeRuleHint": "プロファイルの設定どおり",
+  "homeModeGlobalHint": "選んだノード経由",
+  "homeModeDirectHint": "直接接続、トンネルは維持",
+  "homeRuleOff": "ネットワークルールでオフ: ",
+  "homeManualTitle": "ネットワークが変わるまで手動",
+  "homeManualVpnOn": "ルールに反してVPNオン: ",
+  "homeManualVpnOff": "ルールに反してVPNオフ: ",
+  "homeManualProfile": "手動で選んだプロファイル: ",
+  "homeResumeAutomation": "自動に戻す",
+  "homeNetworkWifi": "Wi‑Fi {name}",
+  "@homeNetworkWifi": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeNetworkWifiUnnamed": "Wi‑Fi",
+  "homeNetworkCellular": "モバイルデータ",
+  "homeNetworkEthernet": "イーサネット",
+  "homeNetworkNone": "ネットワークなし",
+  "homeCheckFailedTitle": "VPN経由でインターネットが使えません",
+  "homeCheckFailedText": "サーバー {name} が応答しませんでした。",
+  "@homeCheckFailedText": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeRetry": "再試行",
+  "homeCoreFailedTitle": "コアが起動しませんでした",
+  "homeCoreDownloaded": "現在のコア {version}（ダウンロード版）。",
+  "@homeCoreDownloaded": {
+    "placeholders": {
+      "version": {}
+    }
+  },
+  "homeCoreRestart": "再起動",
+  "homeCoreResetBundled": "内蔵に戻す",
+  "homeCoreOpen": "コア",
+  "homeServer": "サーバー",
+  "homeRouteSection": "ルート",
+  "homeGroupSection": "グループ {name}",
+  "@homeGroupSection": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeAllServers": "すべてのサーバー",
+  "homeNoGroups": "プロファイルが読み込まれるとグループが表示されます",
+  "homeUpdatedAgo": "更新 {when}",
+  "@homeUpdatedAgo": {
+    "placeholders": {
+      "when": {}
+    }
+  },
+  "homeUpdatedAgoTitle": "更新 {when}",
+  "@homeUpdatedAgoTitle": {
+    "placeholders": {
+      "when": {}
+    }
+  },
+  "homeApplying": "適用中…",
+  "homeAdding": "プロファイルを追加中…",
+  "homeProfiles": "プロファイル",
+  "homeUpdateAll": "すべて更新",
+  "homeGroups": "{count} グループ",
+  "@homeGroups": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "homeNodes": "{count} ノード",
+  "@homeNodes": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "homeUpdateFailed": "更新できませんでした: {reason}",
+  "@homeUpdateFailed": {
+    "placeholders": {
+      "reason": {}
+    }
+  },
+  "homeActive": "有効",
+  "homeProfileActions": "{name} の操作",
+  "@homeProfileActions": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeDrag": "ドラッグ",
+  "homeAddProfile": "プロファイルを追加",
+  "homeEdit": "編集",
+  "homeUpdate": "更新",
+  "homeCopyLink": "リンクをコピー",
+  "homeYaml": "YAML",
+  "homeExport": "エクスポート",
+  "homeDelete": "削除",
+  "homeDeleteTitle": "{name} を削除しますか？",
+  "@homeDeleteTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeDeleteText": "プロファイルとそのファイルは完全に削除されます。",
+  "homeDeleteActiveText": "これは使用中のプロファイルです。{next} が有効になります。",
+  "@homeDeleteActiveText": {
+    "placeholders": {
+      "next": {}
+    }
+  },
+  "homeDeleteLastText": "最後のプロファイルです: VPNはオフになります。",
+  "homeLinkCopied": "リンクをコピーしました",
+  "homeExported": "プロファイルを保存しました",
+  "homePasteClipboard": "クリップボードから貼り付け",
+  "homeQr": "QRコード",
+  "homeQrHint": "カメラでスキャン",
+  "homeFile": "ファイル",
+  "homeFileHint": "端末のYAMLプロファイル",
+  "homeLink": "リンク",
+  "homeLinkHint": "サブスクリプションのアドレスを入力",
+  "homeEmptyProfile": "空のプロファイル",
+  "homeEmptyProfileHint": "ノードとルールを自分で作る",
+  "homeEmptyProfileName": "新しいプロファイル",
+  "homeClipboardNote": "クリップボードはこの画面が開いている間だけ読み取られます。",
+  "homeClipboardText": "プロファイルのテキスト",
+  "homeLinkField": "リンクまたはサブスクリプションのアドレス",
+  "homeLinkFieldHint": "vless://, https://…",
+  "homeAddByLink": "リンクで追加",
+  "homeAdd": "追加",
+  "homeLinkInvalid": "ここにリンクやプロファイルが見つかりません",
+  "homeOnboardTitle": "プロファイルを追加",
+  "homeOnboardText": "サブスクリプションまたはサーバーのリンク。形式はFlintが判断します。",
+  "homeClipboardHasLink": "クリップボードにリンクがあります",
+  "homePasteAndConnect": "貼り付けて接続",
+  "homeOtherWays": "または別の方法で",
+  "homeCheckingFirst": "確認中…",
+  "homeFirstConnect": "{name} への初回接続",
+  "@homeFirstConnect": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeStepLink": "リンクを認識",
+  "homeStepLinkFailed": "認識できません",
+  "homeStepLinkTitle": "リンク",
+  "homeStepSubscriptionTitle": "サブスクリプション",
+  "homeStepProfileTitle": "プロファイル",
+  "homeStepPermission": "Androidの許可",
+  "homeStepGranted": "許可済み",
+  "homeStepNotGranted": "未許可",
+  "homeStepTunnel": "トンネル",
+  "homeStepTunnelUp": "稼働中",
+  "homeStepInternet": "VPN経由のインターネット",
+  "homeStepNoAnswer": "応答なし",
+  "homeStepAround": "VPN 経由ではない",
+  "homeStepTunnelBroken": "通信を通していない",
+  "homeErrLinkTitle": "リンクを認識できません",
+  "homeErrPermTitle": "AndroidがVPNを許可しませんでした",
+  "homeErrPermText": "プロファイルは保存済みです。FlintにVPN接続の作成を許可してください。",
+  "homeErrCheckTitle": "サーバーが応答しません",
+  "homeErrCheckText": "トンネルは起動しましたが、{name} が応答しませんでした。プロファイルは保存済みなので、後で再試行できます。",
+  "homeErrTunnelText": "コアは {name} に到達していますが、端末の通信がトンネルを通っていません。",
+  "homeErrAroundText": "ページは読み込まれましたが、VPN を経由していません。トンネルの経路を確認してください。",
+  "homePortTaken": "ポート {port} は別のプログラムが使用中です",
+  "homeChangePort": "ポートを変更",
+  "homePortTakenText": "動作モードで別のポートを選ぶか、使用中のプログラムを閉じてください。",
+  "@homeErrCheckText": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeAllow": "許可",
+  "homeLater": "後で",
+  "homeQuota": "{used} / {total}",
+  "@homeQuota": {
+    "placeholders": {
+      "used": {},
+      "total": {}
+    }
+  },
+  "homeQuotaUntil": "{date} まで",
+  "@homeQuotaUntil": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "homeProfileRefused": "コアがプロファイルを受け付けませんでした: {reason} · {kept} のまま",
+  "@homeProfileRefused": {
+    "placeholders": {
+      "reason": {},
+      "kept": {}
+    }
+  },
+  "homeApplyingTitle": "適用中…",
+  "homeApplyTimeout": "プロファイルが時間内に適用されませんでした",
+  "homeMoveUp": "上へ移動",
+  "homeMoveDown": "下へ移動",
+  "homeWaitingConsent": "Androidの許可を待っています",
+  "homeWaitingConsentHint": "AndroidのウィンドウでVPN接続を許可してください",
+  "homeRestoring": "復元中…",
+  "homeRestoringHint": "トンネルが切れたため再接続しています",
+  "homeOpenDiagnostics": "診断を開く",
+  "homeStepNotNeeded": "不要",
+  "homeStepPortOnly": "ポートのみ",
+  "homeStepInternetProxy": "プロキシ経由のインターネット",
+  "homeStepWaiting": "待機中",
+  "homeStepRunning": "実行中",
+  "homeStepDone": "完了",
+  "homeStepFailed": "失敗",
+  "homeNoGroupsToPick": "選べるグループがありません",
+  "homeErrNoReplyTitle": "コアが応答しません — プロファイルは保存済み",
+  "homeErrNoReplyText": "コアが再び応答したら再試行してください。",
+  "homeStepNotApplied": "未適用",
+  "homeErrCheckTextPort": "プロキシポートは稼働していますが、{name} が応答しませんでした。プロファイルは保存済みなので、後で再試行できます。",
+  "@homeErrCheckTextPort": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeNoServersNotice": "プロファイルにサーバーがありません — 通信はルールに従って直接送られます",
+  "homeStepNoServers": "サーバーなし",
+  "edAEditorSubtitleUrl": "プロファイル · サブスクリプションリンク",
+  "edAEditorSubtitleFile": "プロファイル · ローカルファイル",
+  "edARename": "名前を変更",
+  "edAProfileName": "プロファイル名",
+  "edASubscription": "サブスクリプション",
+  "edAUpdatedAgo": "{time}に更新",
+  "edANeverUpdated": "まだ更新されていません",
+  "edANotUpdated": "更新されませんでした: {reason}",
+  "edANotUpdatedLast": "更新されませんでした: {reason} · 最後の成功 {time}",
+  "edAUpdateNow": "今すぐ更新",
+  "edAUpdateFailed": "更新できませんでした: {error}",
+  "edASubscriptionUrl": "サブスクリプションリンク",
+  "edAUrlInvalid": "リンクではありません",
+  "edAAutoUpdate": "自動で更新",
+  "edAAutoUpdateOff": "オフ",
+  "edAEveryHour": "1 時間ごと",
+  "edAEvery6Hours": "6 時間ごと",
+  "edAEveryDay": "1 日 1 回",
+  "edAEveryWeek": "週 1 回",
+  "edAEveryMinutes": "{count} 分ごと",
+  "edAFile": "ファイル",
+  "edAFileChanged": "{time}に変更",
+  "edAReplaceFile": "ファイルを置き換え",
+  "edAUrlWarnTitle": "サブスクリプションは一部の編集を置き換えます",
+  "edAUrlWarnText": "更新すると、サブスクリプションのノード、グループ、ルール、シナリオ、リストは編集内容ごと置き換えられ、アプリのルートは残ります。残したいルールは「詳細 → 上書き」に追加してください。",
+  "edAGotIt": "OK",
+  "edAOverride": "上書き",
+  "edAApps": "アプリ",
+  "edAAppsSummary": "{mode} · {count} 件変更",
+  "edARules": "ルール",
+  "edARulesCount": "{count} 件のルール",
+  "edAScenariosCount": "{count} 件のシナリオ",
+  "edAListsCount": "{count} 件のリスト",
+  "edANodes": "ノード",
+  "edANodesCount": "{count} 個のノード",
+  "edASubscriptionsCount": "{count} 件のサブスクリプション",
+  "edAGroups": "グループ",
+  "edAGroupsCount": "{count} 個のグループ",
+  "edAMore": "詳細",
+  "edAMoreSubtitle": "上書き、YAML、エクスポート",
+  "edANotFound": "このプロファイルはもうありません",
+  "edALoadFailed": "プロファイルを読み込めませんでした: {error}",
+  "edAModeAll": "すべて",
+  "edAModeSelected": "選択",
+  "edAModeExcept": "除外",
+  "edAModeAllHint": "すべてのアプリが VPN を通ります。",
+  "edAModeSelectedHint": "選択したアプリだけが VPN を通り、その他は通りません。",
+  "edAModeExceptHint": "選択したアプリ以外はすべて VPN を通ります。",
+  "edASwitch": "切り替え",
+  "edASearchApps": "アプリを検索",
+  "edAChanged": "変更済み",
+  "edAAllApps": "すべてのアプリ",
+  "edANoApps": "アプリが見つかりません",
+  "edAShowSystem": "システムアプリを表示",
+  "edAResetApps": "リセット",
+  "edAResetAppsConfirm": "すべてのアプリがモードの設定に戻ります。",
+  "edAAppsMenu": "その他: システムアプリ、リセット",
+  "edAAppsHiddenTitle": "一部のアプリが非表示です",
+  "edAAppsHiddenText": "スマートフォンが一部のアプリを Flint から隠しています。すべて表示するにはインストール済みアプリの一覧を許可してください。",
+  "edAAllow": "許可",
+  "edABothTitle": "両方のアプリリストが設定されています",
+  "edABothText": "プロファイルに「これだけ」と「これ以外」の両方があります。除外分を除いた「これだけ」として動作します。編集するには修正してください。",
+  "edAFix": "修正",
+  "edAAppRouted": "{app} → {route}",
+  "edARouteSheetCrumb": "アプリの通信の行き先",
+  "edARouteVpnHint": "アプリの通信をすべてサーバー経由に",
+  "edARouteDirectHint": "トンネルを使わず直接",
+  "edARouteBlock": "ブロック",
+  "edARouteBlockHint": "アプリはネットワークに接続できません",
+  "edAScenarioRulesHint": "シナリオ: {count} 件のルール",
+  "edAScenarioGoes": "{names} が使用",
+  "edANamesTwo": "{first} と {second}",
+  "edANamesMore": "{names} ほか {count} 件",
+  "edAAppliesAtOnce": "すぐに適用されます。下の通知から元に戻せます。",
+  "edARulesHint": "上から順に、最初に一致するまで確認されます。",
+  "edASegScenarios": "シナリオ",
+  "edASegLists": "リスト",
+  "edASearch": "検索",
+  "edASearchRules": "ルールを検索",
+  "edAEverythingElse": "その他すべて",
+  "edAIfNothingMatched": "何も一致しない場合",
+  "edANewRule": "新しいルール",
+  "edANewScenario": "新しいシナリオ",
+  "edANewList": "新しいリスト",
+  "edANoRules": "まだルールはありません",
+  "edANoRulesText": "すべて「その他すべて」の行き先へ送られます。",
+  "edANothingFound": "見つかりません",
+  "edARuleDeleted": "ルールを削除しました",
+  "edARuleMoved": "ルールを移動しました",
+  "edARuleRouted": "{rule} → {route}",
+  "edADeleteRule": "ルールを削除",
+  "edATypeDomain": "ドメイン",
+  "edATypeSuffix": "ドメインとサブドメイン",
+  "edATypeKeyword": "アドレス内の語",
+  "edATypeWildcard": "マスクで指定したドメイン",
+  "edATypeRegex": "正規表現のアドレス",
+  "edATypeGeosite": "ジオカテゴリ",
+  "edATypeIp": "IP 範囲",
+  "edATypeSrcIp": "送信元 IP",
+  "edATypeCountry": "国",
+  "edATypeAsn": "ネットワーク事業者 (ASN)",
+  "edATypePort": "ポート",
+  "edATypeSrcPort": "送信元ポート",
+  "edATypeApp": "アプリ",
+  "edATypeList": "リスト",
+  "edATypeNetwork": "ネットワーク",
+  "edATypeComposite": "複合",
+  "edATypeOther": "ルール",
+  "edAOpAnd": "すべての条件",
+  "edAOpOr": "いずれかの条件",
+  "edAOpNot": "どれも該当しない",
+  "edAPresets": "既製",
+  "edAPresetLan": "ローカルネットワーク",
+  "edAPresetTorrent": "BitTorrent",
+  "edAPresetSystem": "システムサービス",
+  "edAPresetQuic": "QUIC、STUN、DoT",
+  "edAPresetAdded": "追加しました: {name}",
+  "edAWhat": "対象",
+  "edAWhatHint": " · 入力から判断、変更可",
+  "edASrcAddress": "アドレス",
+  "edASrcList": "リストから",
+  "edAValueLabel": "アドレス、IP、国、またはアプリ",
+  "edAValueInvalid": "アドレス、IP、国、アプリのいずれでもありません",
+  "edAValueNotType": "「{type}」に合いません",
+  "edAHelpSuffix": "サブドメインを含む",
+  "edAHelpSuffixKnown": "サブドメインを含む: {names}",
+  "edAHelpDomain": "このドメインのみ",
+  "edAHelpKeyword": "「{word}」を含むすべてのアドレス",
+  "edAWhere": "行き先",
+  "edAMoreExact": "詳細条件",
+  "edAMoreExactHint": "ポート、ネットワーク、比較方法",
+  "edACompareAs": "アドレスの比較方法",
+  "edACmpSuffix": "サブドメインを含む",
+  "edACmpDomain": "このドメインのみ",
+  "edACmpKeyword": "語を含む",
+  "edACmpRegex": "正規表現",
+  "edAPortAny": "任意",
+  "edANetAny": "任意",
+  "edANoResolve": "IP のみで判定",
+  "edANoResolveHint": "ドメインの IP を調べない",
+  "edANoLists": "プロファイルにリストがありません。「リスト」タブで追加してください。",
+  "edAAppLabel": "アプリ名またはパッケージ",
+  "edAAddCondition": "条件を追加",
+  "edAMatchWhen": "一致する条件",
+  "edANoScenarioForCombined": "複合ルールはシナリオに送れません",
+  "edASaveFailed": "コアが受け付けませんでした: {error}",
+  "edAScenarioAnchors": "このプロファイルのシナリオは YAML のアンカーを使っています。YAML エディターで変更してください",
+  "edASectionAnchors": "このプロファイルの「{section}」は YAML のアンカーを使っています。YAML エディターで変更してください",
+  "edASectionNotWritten": "「{section}」を書き込めませんでした。YAML エディターで変更してください",
+  "edBYamlSyntax": "YAML エラー: {line} 行 {column} 列",
+  "edBYamlLocalTag": "{line} 行目の値は「!」で始まっています。引用符で囲んでください",
+  "edBYamlEmptyTag": "{line} 行目のタグの後に値がありません。値を引用符で囲んで書いてください",
+  "edBYamlUnreadable": "この YAML を読み取れません。「!」で始まる値を引用符で囲んでください",
+  "edAOpenYaml": "YAML を開く",
+  "edARuleAdded": "ルールを追加しました",
+  "edAScenariosHint": "シナリオは独自のルールの集まりです。アプリやルールの「行き先」として指定します。",
+  "edAUsedBy": "{names} が使用",
+  "edANotUsed": "未使用",
+  "edANoScenarios": "まだシナリオはありません",
+  "edAScenarioName": "シナリオ名",
+  "edACreate": "作成",
+  "edAScenarioSubtitle": "シナリオ · {count} 件のルール",
+  "edAScenarioMenu": "その他: 名前を変更、削除",
+  "edAUsedByTitle": "使用: {names}",
+  "edANobodyUses": "どのアプリも使用していません",
+  "edAChangeInApps": "「アプリ」で変更",
+  "edADeleteScenario": "シナリオを削除",
+  "edADeleteScenarioText": "「{name}」とそのルールが削除されます。",
+  "edAScenarioInUse": "削除できません: {names} が使用中です",
+  "edAFallThrough": "メインのルールへ",
+  "edAListsHint": "リストはリンクから取得するドメインや IP の集まりです。ルールでは「リストから」で使います。",
+  "edAListDomains": "ドメイン",
+  "edAListIps": "IP",
+  "edAListMixed": "混合",
+  "edAListOwnLink": "独自リンク",
+  "edAListPasted": "貼り付け",
+  "edAListUsedIn": "{names} で使用",
+  "edAListInRules": "ルール",
+  "edANoLists2": "まだリストはありません",
+  "edATypeChip": "種類",
+  "edAOtherType": "別の種類…",
+  "edAAllTypes": "比較する項目",
+  "edAPickCategory": "カテゴリを選択",
+  "edAPickCountry": "国を選択",
+  "edAPortInvalid": "1〜65535",
+  "edADiscardTitle": "保存せずに閉じますか？",
+  "edADiscardText": "ルールが未完成のため保存できません。",
+  "edACustomInterval": "別の間隔…",
+  "edAMinutes": "分",
+  "edAKeepFileTitle": "自動更新をオフにしますか？",
+  "edAKeepFileText": "オフにしないと、次のサブスクリプション更新でこのファイルが置き換えられます。",
+  "edATurnOff": "オフにする",
+  "edATypeIpSuffix": "IP サフィックス",
+  "edATypeSrcIpSuffix": "送信元 IP サフィックス",
+  "edATypeSrcAsn": "送信元事業者 (ASN)",
+  "edATypeSrcCountry": "送信元の国",
+  "edATypeAppWildcard": "マスクで指定したアプリ",
+  "edATypeAppRegex": "正規表現のアプリ",
+  "edATypeAppPath": "アプリのパス",
+  "edATypeAppPathWildcard": "マスクで指定したアプリのパス",
+  "edATypeAppPathRegex": "正規表現のアプリのパス",
+  "edATypeUid": "ユーザー ID (UID)",
+  "edAAboveApps": "アプリより優先",
+  "edARouteGroupHint": "プロファイルのこのグループ経由",
+  "edAModeSwitched": "モード: {mode}",
+  "edADropConditions": "ポートとネットワークを外す",
+  "edAGeoRefused": "ルールのカテゴリまたは国がジオデータベースにありません",
+  "edARouteDirectly": "直接",
+  "edARouteDirectlyHint": "サーバーを通りませんが VPN トンネル内です。トンネルから外すには「{mode}」モードを使います。",
+  "edAPickApp": "アプリを選択",
+  "edARouteByRules": "ルールに従う",
+  "edARouteByRulesHint": "ルールと「その他すべて」に従います",
+  "edASpareMatch": "予備の MATCH があります: {target}",
+  "edASpareMatchHint": "予備の MATCH: {target}。メインで扱えない UDP を担当します。変更は YAML で行います。",
+  "edAAppsRerouted": "{count} 個のアプリが「{group}」経由になりました。シナリオまたはグループがサブスクリプションにありません",
+  "setTitle": "設定",
+  "setProfileUpdated": "{time}に更新",
+  "@setProfileUpdated": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "setProfileNone": "プロファイル未選択",
+  "setProfileAdd": "プロファイルを追加",
+  "setApps": "アプリ",
+  "setAppsAll": "すべてのアプリ",
+  "setAppsSelected": "選択したもの",
+  "setAppsExcept": "除外",
+  "setAppsSummary": "{mode} · {count} 件変更",
+  "@setAppsSummary": {
+    "placeholders": {
+      "mode": {},
+      "count": {}
+    }
+  },
+  "setRules": "ルール",
+  "setSectionConnection": "接続",
+  "setBatteryTitle": "バックグラウンド動作を許可",
+  "setBatteryText": "許可しないと Android が VPN を停止することがあります",
+  "setWorkMode": "動作モード",
+  "setWorkModeVpnShort": "VPN",
+  "setWorkModePortShort": "ポートのみ",
+  "setNetRulesOnSummary": "オン · 現在: {state}",
+  "@setNetRulesOnSummary": {
+    "placeholders": {
+      "state": {}
+    }
+  },
+  "setNetRulesManualSummary": "オン · ネットワークが変わるまで手動",
+  "setNetRulesWantOn": "VPN オン",
+  "setNetRulesWantOff": "VPN オフ",
+  "setNetRulesWantLeave": "VPN はそのまま",
+  "setAutoRun": "起動時に接続",
+  "setAutoStart": "端末の起動時に接続",
+  "setTile": "クイック設定タイル",
+  "setTileResetText": "タイルをタップした後、再びパネルを閉じます。",
+  "setSectionView": "表示",
+  "setAppearance": "外観",
+  "setThemeSystem": "システム",
+  "setThemeLight": "ライト",
+  "setThemeDark": "ダーク",
+  "setAccentWallpaperShort": "壁紙から",
+  "setLanguageSystem": "システム",
+  "setSectionData": "データ",
+  "setBackup": "バックアップ",
+  "setBackupNotBound": "WebDAV 未連携",
+  "setBackupBound": "WebDAV: {host}",
+  "@setBackupBound": {
+    "placeholders": {
+      "host": {}
+    }
+  },
+  "setSectionHelp": "ヘルプ",
+  "setDiagnostics": "診断",
+  "setAbout": "アプリについて",
+  "setAdvanced": "詳細設定",
+  "setAdvancedDesc": "トンネル、DNS、コア、ジオデータ、ログ",
+  "setOff": "オフ",
+  "setOn": "オン",
+  "setWorkModeVpn": "VPN — 端末全体",
+  "setWorkModePort": "ポートのみ",
+  "setWorkModeVpnHint": "端末のすべての通信が Flint を通ります。「ポートのみ」では 127.0.0.1:{port} を使うよう設定したアプリだけが通ります。",
+  "@setWorkModeVpnHint": {
+    "placeholders": {
+      "port": {}
+    }
+  },
+  "setWorkModePortHint": "127.0.0.1:{port} を使うよう設定したアプリだけが Flint を通ります。その他は直接接続します。",
+  "@setWorkModePortHint": {
+    "placeholders": {
+      "port": {}
+    }
+  },
+  "setWorkModeResetText": "モード、ポート、LAN アクセス、システムプロキシが既定値に戻ります。",
+  "setSectionPorts": "ポート",
+  "setMixedPort": "ミックスポート",
+  "setMixedPortDesc": "HTTP と SOCKS を 1 つのポートで",
+  "setHttpPort": "HTTP ポート",
+  "setSocksPort": "SOCKS ポート",
+  "setPortZeroHint": "0 でポートをオフにします。",
+  "setPassword": "パスワード",
+  "setPasswordDesc": "接続にログインとパスワードを求める",
+  "setPasswordAuto": "設定済み",
+  "setPasswordNone": "不要",
+  "setPasswordTitle": "ポートのログインとパスワード",
+  "setPasswordText": "他のアプリが無断でポートを使えないよう、Flint がパスワードを設定します。127.0.0.1:{port} を使うよう設定するアプリにこれを入力してください。",
+  "@setPasswordText": {
+    "placeholders": {
+      "port": {}
+    }
+  },
+  "setPasswordOffText": "現在、コアはパスワードなしでポートへの接続を受け付けています。",
+  "setPasswordPending": "最初の接続後に表示されます",
+  "setLogin": "ログイン",
+  "setCopy": "コピー",
+  "setCopied": "コピーしました",
+  "setLan": "ローカルネットワークからのアクセス",
+  "setLanDesc": "他の端末が {address} に接続できます",
+  "@setLanDesc": {
+    "placeholders": {
+      "address": {}
+    }
+  },
+  "setSectionSystemProxy": "システムプロキシ",
+  "setSystemProxy": "システムプロキシ",
+  "setSystemProxyDesc": "アプリにポートのアドレスを伝えます。VPN と併用します",
+  "setBypass": "プロキシの除外",
+  "setBypassDesc": "プロキシを通らないアドレス",
+  "setBypassHint": "システムプロキシがオンの間に有効です。",
+  "setBypassAdd": "アドレスを追加",
+  "setBypassField": "アドレスまたはパターン",
+  "setErrorEmpty": "値を入力してください",
+  "setErrorNumber": "数値を入力してください",
+  "setErrorPortRange": "1024〜49151 のポート",
+  "setErrorPortConflict": "このポートは別の受信口で使用中です",
+  "setErrorUrl": "https://… の形式で入力してください",
+  "setRemove": "削除",
+  "setAdd": "追加",
+  "setDelete": "削除",
+  "setEdit": "編集",
+  "setShow": "表示",
+  "setHide": "隠す",
+  "setSelectAll": "すべて選択",
+  "setNetRulesResetText": "ルールは残ります。全体スイッチと「どれにも一致しない場合」が既定値に戻ります。",
+  "setNetWifi": "Wi-Fi",
+  "setNetWifiNamed": "Wi-Fi {ssid}",
+  "@setNetWifiNamed": {
+    "placeholders": {
+      "ssid": {}
+    }
+  },
+  "setNetNone": "ネットワークなし",
+  "setNetNow": "現在: {network}",
+  "@setNetNow": {
+    "placeholders": {
+      "network": {}
+    }
+  },
+  "setNetNowRule": "ルール {number}: {action}",
+  "@setNetNowRule": {
+    "placeholders": {
+      "number": {},
+      "action": {}
+    }
+  },
+  "setNetNowDefault": "一致なし: {action}",
+  "@setNetNowDefault": {
+    "placeholders": {
+      "action": {}
+    }
+  },
+  "setNetActionOn": "VPN をオン",
+  "setNetActionOff": "VPN をオフ",
+  "setNetActionLeave": "VPN はそのまま",
+  "setNetManualTitle": "ネットワークが変わるまで手動",
+  "setNetManualVpnOn": "VPN を手動でオンにしました",
+  "setNetManualVpnOff": "VPN を手動でオフにしました",
+  "setNetManualProfile": "プロファイルを手動で選択しました",
+  "setNetResume": "自動に戻す",
+  "setNetLocationNeeded": "Wi-Fi 名を見るには位置情報へのアクセスが必要です",
+  "setNetLocationOff": "Wi-Fi 名を見るには位置情報をオンにしてください",
+  "setNetRuleN": "ルール {number}",
+  "@setNetRuleN": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "setNetRuleEdit": "ルール {number} を編集",
+  "@setNetRuleEdit": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "setNetRuleMatched": "一致",
+  "setNetJoinOr": "または",
+  "setNetJoinAnd": "かつ",
+  "setNetVpnOn": "VPN オン",
+  "setNetVpnOff": "VPN オフ",
+  "setNetVpnLeave": "VPN そのまま",
+  "setNetRuleInvalid": "ルールを認識できません",
+  "setNetRulesEmpty": "ルールはまだありません",
+  "setNetRulesEmptyText": "例: 自宅の Wi-Fi では VPN をオフ、モバイル通信ではオン。",
+  "setNetOrderHint": "特定のネットワークが一般的なルールより優先されます。同じ精度の場合は上から順です。",
+  "setNetDefaultSection": "どれにも一致しない場合",
+  "setNetTurnOn": "オン",
+  "setNetTurnOff": "オフ",
+  "setNetLeave": "そのまま",
+  "setNetNot": "{condition} 以外",
+  "@setNetNot": {
+    "placeholders": {
+      "condition": {}
+    }
+  },
+  "setNetProfileIs": "プロファイル {name}",
+  "@setNetProfileIs": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "setNetRuleNew": "新しいルール",
+  "setNetRuleName": "名前",
+  "setNetRuleNameHint": "任意",
+  "setNetIf": "条件",
+  "setNetOr": "または",
+  "setNetAnd": "かつ",
+  "setNetAddCondition": "条件",
+  "setNetThisNetwork": "このネットワーク: {network}",
+  "@setNetThisNetwork": {
+    "placeholders": {
+      "network": {}
+    }
+  },
+  "setNetMatchHint": "「または」はいずれか 1 つ、「かつ」はすべての条件が必要です。",
+  "setNetVpn": "VPN",
+  "setNetProfile": "プロファイル",
+  "setNetProfileKeep": "切り替えない",
+  "setNetProblemNoConditions": "条件を 1 つ以上追加してください。",
+  "setNetProblemNoop": "このルールは何も変更しません。VPN の動作かプロファイルを選んでください。",
+  "setNetConditionTitle": "条件",
+  "setNetKindWifiNamed": "名前で Wi-Fi を指定",
+  "setNetKindProfile": "有効なプロファイル",
+  "setNetNegate": "反転",
+  "setNetNegateDesc": "条件を満たさないときに一致します",
+  "setNetSsid": "ネットワーク名 (SSID)",
+  "setNetMatchExact": "完全一致",
+  "setNetMatchPrefix": "前方一致",
+  "setNetMatchContains": "部分一致",
+  "setAppearanceResetText": "テーマ、アクセント、背景、文字サイズ、言語が既定値に戻ります。",
+  "setSectionTheme": "テーマ",
+  "setSectionAccent": "アクセント",
+  "setAccentWallpaper": "壁紙から",
+  "setAccentWallpaperDesc": "Material You: 壁紙から色を取得します",
+  "setAccentColor": "色：{name}",
+  "@setAccentColor": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "setColorCoral": "コーラル",
+  "setColorRed": "赤",
+  "setColorOrange": "オレンジ",
+  "setColorBrown": "茶色",
+  "setColorYellow": "黄色",
+  "setColorGreen": "緑",
+  "setColorTeal": "ティール",
+  "setColorLightBlue": "水色",
+  "setColorBlue": "青",
+  "setColorPurple": "紫",
+  "setColorPink": "ピンク",
+  "setColorGrey": "グレー",
+  "setColorWhite": "白",
+  "setColorBlack": "黒",
+  "setAccentCustom": "カスタムカラー",
+  "setSectionScreen": "画面",
+  "setPureBlack": "黒い背景",
+  "setPureBlackDesc": "OLED 画面向け",
+  "setTextScale": "文字サイズを指定",
+  "setTextScaleSystem": "現在はシステムと同じ",
+  "setTextScaleValue": "現在 {percent}%",
+  "@setTextScaleValue": {
+    "placeholders": {
+      "percent": {}
+    }
+  },
+  "setPirateIcon": "海賊アイコン",
+  "setPirateIconDesc": "ホーム画面にフリント船長",
+  "setLanguage": "言語",
+  "setBackupResetText": "復元方法とバックアップ内の WebDAV データが既定値に戻ります。WebDAV の連携は残ります。",
+  "setSectionWebdav": "WebDAV",
+  "setWebdavNotBound": "未連携",
+  "setWebdavHint": "バックアップはあなたの WebDAV サーバーに保存されます: アドレス、ログイン、パスワード",
+  "setWebdavBind": "連携",
+  "setWebdavEdit": "編集",
+  "setWebdavChecking": "接続を確認中…",
+  "setWebdavOnline": "接続済み",
+  "setWebdavOffline": "接続なし",
+  "setWebdavBackup": "WebDAV にバックアップ",
+  "setWebdavRestore": "WebDAV から復元",
+  "setWebdavTitle": "WebDAV サーバー",
+  "setWebdavAddress": "アドレス",
+  "setWebdavAddressHelp": "例: https://dav.example.com/remote.php/dav",
+  "setWebdavUser": "ログイン",
+  "setWebdavPassword": "パスワード",
+  "setWebdavFile": "ファイル名",
+  "setWebdavUnbind": "連携解除",
+  "setWebdavUnbindConfirm": "WebDAV の連携を解除しますか?",
+  "setWebdavUnbindText": "サーバー上のバックアップは残ります。",
+  "setSectionPhone": "端末内",
+  "setBackupMake": "バックアップを作成",
+  "setBackupRestoreFile": "ファイルから復元",
+  "setBackupDone": "バックアップを保存しました",
+  "setRestoreDone": "データを復元しました",
+  "setSectionRestore": "復元時",
+  "setRestoreMerge": "統合",
+  "setRestoreReplace": "置き換え",
+  "setRestoreHint": "「統合」はバックアップのプロファイル、スクリプト、ルールを現在のものに追加します。「置き換え」は現在のものを削除します。「すべて」を復元すると、設定はどちらの場合もバックアップのものになります。",
+  "setIncludeDav": "バックアップに WebDAV 情報を含める",
+  "setIncludeDavWarn": "WebDAV のパスワードがバックアップファイルに入ります",
+  "setTransfer": "別の Flint ビルドから移行",
+  "setTransferDesc": "この端末の {app} から",
+  "@setTransferDesc": {
+    "placeholders": {
+      "app": {}
+    }
+  },
+  "setTransferAction": "移行",
+  "setRestoreWhatTitle": "復元する内容",
+  "setRestoreAll": "すべて",
+  "setRestoreAllDesc": "プロファイルとルール。設定はバックアップのものに置き換わります",
+  "setRestoreProfiles": "プロファイルのみ",
+  "setRestoreProfilesDesc": "設定は現在のまま",
+  "setPassphraseBackupTitle": "バックアップのパスワード",
+  "setPassphraseBackupText": "WebDAV のバックアップは暗号化されます。このパスワードがないと復元できません。",
+  "setPassphraseRestoreTitle": "バックアップのパスワード",
+  "setPassphrase": "パスワード",
+  "setPassphraseRepeat": "パスワードを再入力",
+  "setErrorPassphraseMismatch": "パスワードが一致しません",
+  "setAdvancedResetText": "トンネル、DNS、サイト判別、コア、ジオデータ、動作、ログが既定値に戻ります。ルール、スクリプト、プロファイルは残ります。",
+  "setSectionNetCore": "ネットワークとコア",
+  "setTunnel": "トンネル",
+  "setTunnelSummary": "スタック {stack} · MTU {mtu}",
+  "@setTunnelSummary": {
+    "placeholders": {
+      "stack": {},
+      "mtu": {}
+    }
+  },
+  "setDns": "DNS",
+  "setDnsOwn": "独自 · {mode}",
+  "@setDnsOwn": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
+  "setDnsProfile": "プロファイルから",
+  "setSniffer": "サイト判別",
+  "setCore": "コア",
+  "setGeodata": "ジオデータ",
+  "setGeoSummaryOff": "自動更新しない",
+  "setGeoSummaryDaily": "毎日更新",
+  "setGeoSummaryEvery3Days": "3 日ごとに更新",
+  "setGeoSummaryWeekly": "毎週更新",
+  "setGlobalRules": "すべてのプロファイル用のルール",
+  "setRulesNone": "ルールなし",
+  "setRulesCount": "{count, plural, other{{count} 件のルール}}",
+  "setScripts": "スクリプト",
+  "setScriptsNone": "スクリプトなし",
+  "setScriptsCount": "{count, plural, other{{count} 件のスクリプト}}",
+  "setSectionApp": "アプリ",
+  "setBehavior": "動作",
+  "setBehaviorDesc": "ノード切替、「戻る」",
+  "setLogging": "ログ",
+  "setLoggingSummary": "コア: {level}",
+  "@setLoggingSummary": {
+    "placeholders": {
+      "level": {}
+    }
+  },
+  "setDeveloper": "開発者",
+  "setDeveloperResetText": "開発者モードがオフになり、この項目は「詳細設定」から消えます。",
+  "setSectionDevTools": "テスト",
+  "setClearData": "すべてのデータをリセット",
+  "setClearDataConfirm": "すべてのデータをリセットしますか?",
+  "setClearDataText": "プロファイル、ルール、設定は完全に削除されます。Flint は初期状態から始まります。",
+  "setTunnelResetText": "IPv6、DNS 乗っ取り、VPN バイパス、スタック、MTU、ルーティングが既定値に戻ります。",
+  "setIpv6": "IPv6",
+  "setIpv6Desc": "IPv6 通信をトンネルに通す",
+  "setDnsHijack": "DNS 乗っ取り",
+  "setDnsHijackDesc": "アプリの DNS クエリに自分で応答する",
+  "setAllowBypass": "アプリによる VPN バイパス",
+  "setAllowBypassDesc": "アプリが自分で VPN を迂回できます",
+  "setSectionStack": "スタック",
+  "setStackGvisor": "gvisor — 独自のネットワークスタック: 互換性は高いが遅め。",
+  "setStackSystem": "system — システムのスタック: 速いが一部のファームウェアで不具合あり。",
+  "setStackMixed": "mixed — TCP は system、UDP は gvisor。",
+  "setSectionMtu": "MTU",
+  "setMtuCustom": "カスタム",
+  "setMtuCustomValue": "カスタム · {mtu}",
+  "@setMtuCustomValue": {
+    "placeholders": {
+      "mtu": {}
+    }
+  },
+  "setMtuEdit": "カスタム MTU を編集",
+  "setMtuHint": "小さいほどモバイル通信やトンネルで安定し、大きいほど自宅で速くなります。",
+  "setMtuTitle": "カスタム MTU",
+  "setMtuRange": "{min}〜{max}",
+  "@setMtuRange": {
+    "placeholders": {
+      "min": {},
+      "max": {}
+    }
+  },
+  "setSectionRouting": "ルーティング",
+  "setRouteConfig": "プロファイルから",
+  "setRouteBypassPrivate": "プライベート網を除外",
+  "setRouteConfigHint": "下のリストのアドレスがトンネルに入ります。空なら全通信。",
+  "setRouteBypassHint": "ローカルネットワーク (192.168.*、10.* など) はトンネルを通りません。",
+  "setRouteAddress": "ルートアドレス",
+  "setRouteAddressDesc": "トンネルに送るアドレス",
+  "setRouteAddressOff": "「プライベート網を除外」選択中は無効",
+  "setRouteAddressHint": "空のリストでは全通信がトンネルに入ります。",
+  "setRouteAddressAdd": "サブネットを追加",
+  "setRouteAddressField": "サブネット (CIDR)",
+  "setDnsResetText": "DNS 設定がすべて既定値に戻り、Flint はプロファイルの DNS を何も上書きしません。",
+  "setDnsOverride": "プロファイルより独自 DNS を優先",
+  "setDnsOverrideDesc": "オフにするとプロファイルの DNS を使います",
+  "setDnsUsingProfile": "プロファイルの DNS を使用中です。",
+  "setDnsUsingFlint": "プロファイルに DNS がないため、Flint の DNS を使用中です。",
+  "setSectionDnsMode": "モード",
+  "setDnsModeFakeIp": "fakeIp — 最速: アプリはすぐに仮のアドレスを受け取り、名前はサーバーが解決します。",
+  "setDnsModeNormal": "normal — 通常の DNS 応答。アドレスの置き換えなし。",
+  "setDnsModeRedirHost": "redirHost — 実アドレスを返し、名前はルールで照合します。",
+  "setSectionNameservers": "ネームサーバー",
+  "setDnsAddServer": "サーバーを追加",
+  "setDnsServerField": "サーバーアドレス",
+  "setDnsSystem": "システム",
+  "setDnsPlain": "通常の DNS",
+  "setDnsKeys": "上書きする項目",
+  "setDnsKeysAll": "{count, plural, other{全 {count} 項目}}",
+  "setDnsKeysSome": "{total} 中 {count}",
+  "@setDnsKeysSome": {
+    "placeholders": {
+      "count": {},
+      "total": {}
+    }
+  },
+  "setDnsKeysNone": "なし",
+  "setDnsKeysCounter": "DNS · {total} 中 {count} を選択",
+  "@setDnsKeysCounter": {
+    "placeholders": {
+      "count": {},
+      "total": {}
+    }
+  },
+  "setDnsKeysHint": "Flint はプロファイルの DNS のうち選択した項目だけを置き換え、残りはプロファイルのものを使います。変更した設定は自動で選択されます。",
+  "setDnsKeysResetText": "Flint はプロファイルの DNS 項目を上書きしなくなります。",
+  "setDnsMore": "その他",
+  "setDnsMoreDesc": "既定・プロキシ用サーバー、ポリシー、fake-ip フィルター、ルール、システム DNS",
+  "setDnsKeyEnable": "コア DNS 有効",
+  "setDnsKeyListen": "DNS サーバーアドレス",
+  "setDnsKeyPreferH3": "DoH に HTTP/3",
+  "setDnsKeyUseHosts": "独自の hosts",
+  "setDnsKeyUseSystemHosts": "システムの hosts",
+  "setDnsKeyRespectRules": "ルールに従う DNS",
+  "setDnsKeyIpv6": "IPv6 応答",
+  "setDnsKeyDefaultNameserver": "ブートストラップ DNS",
+  "setDnsKeyEnhancedMode": "DNS モード",
+  "setDnsKeyFakeIpRange": "fake-ip 範囲",
+  "setDnsKeyFakeIpFilter": "fake-ip 除外",
+  "setDnsKeyNameserverPolicy": "サーバーポリシー",
+  "setDnsKeyNameserver": "ネームサーバー",
+  "setDnsKeyProxyPolicy": "ノード用ポリシー",
+  "setDnsKeyProxyNameserver": "ノード用 DNS",
+  "setSectionServers": "サーバー",
+  "setDnsDefaultNameserver": "ブートストラップサーバー",
+  "setDnsDefaultNameserverDesc": "他のネームサーバーのアドレスを解決します。IP のみ",
+  "setDnsProxyNameserver": "ノードアドレス用サーバー",
+  "setDnsProxyNameserverDesc": "プロキシサーバーのドメインを解決します",
+  "setDnsPolicy": "ネームサーバーポリシー",
+  "setDnsPolicyDesc": "特定ドメイン用の専用サーバー",
+  "setDnsProxyPolicy": "ノードアドレス用ポリシー",
+  "setDnsProxyPolicyDesc": "ノードのドメイン用の専用サーバー",
+  "setDnsPolicyAdd": "エントリを追加",
+  "setDnsPolicyKey": "ドメインまたはセット (geosite:…)",
+  "setDnsPolicyValue": "サーバー (カンマ区切り)",
+  "setSectionFakeIp": "fake-ip",
+  "setDnsFakeIpFilter": "fake-ip 除外",
+  "setDnsFakeIpFilterDesc": "これらのドメインは実アドレスを受け取ります",
+  "setDnsFakeIpFilterAdd": "ドメインを追加",
+  "setDnsDomainField": "ドメイン",
+  "setDnsFakeIpRange": "fake-ip 範囲",
+  "setSectionBehavior": "動作",
+  "setDnsRespectRules": "ルールに従う DNS",
+  "setDnsRespectRulesDesc": "ネームサーバーへの問い合わせがプロファイルのルールに従います",
+  "setDnsAppendSystem": "システム DNS を追加",
+  "setDnsAppendSystemDesc": "システムのサーバーをネームサーバーの末尾に追加",
+  "setDnsPreferH3": "DoH に HTTP/3",
+  "setDnsUseHosts": "独自の hosts",
+  "setDnsUseHostsDesc": "「コア › 独自のアドレス」から応答",
+  "setDnsUseSystemHosts": "システムの hosts",
+  "setDnsEnable": "コア DNS",
+  "setDnsEnableDesc": "mihomo 内蔵のネームサーバー",
+  "setDnsListen": "DNS サーバーアドレス",
+  "setSnifferResetText": "サイト判別が既定値に戻ります: オン、プロファイルの設定は維持。",
+  "setSnifferEnable": "通信からサイトを判別",
+  "setSnifferEnableDesc": "アプリが IP で接続してもドメインのルールが効きます: Chrome 独自の DNS、QUIC、HTTP/3",
+  "setSnifferFromFlint": "{profile} の YAML にサイト判別の設定がないため、Flint の設定が使われます",
+  "@setSnifferFromFlint": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "setSnifferFromProfile": "{profile} の YAML に独自のサイト判別があり、それが使われます",
+  "@setSnifferFromProfile": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "setSnifferOverProfile": "{profile} の YAML に独自のサイト判別がありますが、Flint が置き換えます",
+  "@setSnifferOverProfile": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "setSnifferNone": "サイト判別はオフです: {profile} の YAML にもありません",
+  "@setSnifferNone": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "setSectionSnifferPolicy": "プロファイルに独自の設定がある場合",
+  "setSnifferKeep": "プロファイルのまま",
+  "setSnifferReplace": "これに置き換え",
+  "setSnifferPolicyHint": "置き換えを選ぶまで、Flint は YAML の設定に手を加えません。",
+  "setSectionProtocols": "プロトコル",
+  "setSnifferPorts": "ポート {ports}",
+  "@setSnifferPorts": {
+    "placeholders": {
+      "ports": {}
+    }
+  },
+  "setSnifferOverrideDest": "アドレスを書き換え",
+  "setSnifferPortsEdit": "{protocol}: ポートを編集",
+  "@setSnifferPortsEdit": {
+    "placeholders": {
+      "protocol": {}
+    }
+  },
+  "setSnifferPortsTitle": "{protocol} のポート",
+  "@setSnifferPortsTitle": {
+    "placeholders": {
+      "protocol": {}
+    }
+  },
+  "setSnifferPortsField": "ポートと範囲",
+  "setSnifferPortsHelp": "カンマ区切り。例: 80, 8080-8880",
+  "setSnifferPortsError": "1〜65535 のポートか 8080-8880 のような範囲を指定してください",
+  "setSnifferMore": "詳細",
+  "setSnifferMoreOverride": "アドレスを置き換え",
+  "setSnifferMorePureIp": "IP のみの接続",
+  "setSnifferMoreDnsMapping": "DNS と照合",
+  "setSnifferMoreNoSkips": "除外なし",
+  "setSnifferMoreSkips": "除外: {count}",
+  "@setSnifferMoreSkips": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "setSnifferOverrideDestTitle": "アドレスを置き換える",
+  "setSnifferOverrideDestDesc": "接続先を IP ではなく判別したドメインにします",
+  "setSnifferPureIp": "IP のみの接続も判別",
+  "setSnifferPureIpDesc": "アプリが DNS を問い合わせていなくても",
+  "setSnifferDnsMapping": "DNS と照合",
+  "setSnifferDnsMappingDesc": "DNS 応答のドメインを使う",
+  "setSectionSnifferSkips": "除外",
+  "setSnifferSkipDomain": "判別しないドメイン",
+  "setSnifferSkipDomainDesc": "これらのドメインではアドレスを置き換えません",
+  "setSnifferSkipDomainAdd": "ドメインを追加",
+  "setSnifferSkipDst": "判別しないアドレス",
+  "setSnifferSkipDstDesc": "サイト判別を適用しない IP とサブネット",
+  "setSnifferSkipDstAdd": "サブネットを追加",
+  "setCoreResetText": "テストアドレス、User-Agent、プロセス検索、TCP 並列、ジオデータ読み込み、hosts が既定値に戻ります。",
+  "setCoreVersion": "コアのバージョン",
+  "setCoreRunningSummary": "{version} · 実行中",
+  "@setCoreRunningSummary": {
+    "placeholders": {
+      "version": {}
+    }
+  },
+  "setTestUrl": "遅延テストのアドレス",
+  "setSectionFindProcess": "接続元アプリの検索",
+  "setFindStrict": "ルール用",
+  "setFindAlways": "常に",
+  "setFindHint": "「常に」はバッテリーを消費します。プロファイルで指定されている場合はそちらが優先されます。",
+  "setSectionUserAgent": "サブスクリプションの User-Agent",
+  "setUaStandard": "標準",
+  "setUaHint": "サブスクリプションとプロバイダーの更新時に送信します。Verge は {verge}、CFW は {cfw}。",
+  "@setUaHint": {
+    "placeholders": {
+      "verge": {},
+      "cfw": {}
+    }
+  },
+  "setUaCustomHint": "カスタム: {value}",
+  "@setUaCustomHint": {
+    "placeholders": {
+      "value": {}
+    }
+  },
+  "setUaCustomTitle": "カスタム User-Agent",
+  "setUaEdit": "カスタム User-Agent を編集",
+  "setTcpConcurrent": "TCP 並列接続",
+  "setTcpConcurrentDesc": "最速のサーバーアドレスを使う",
+  "setGeoLoader": "ジオデータの軽量読み込み",
+  "setGeoLoaderDesc": "メモリが少なく済むが、読み込みは遅め",
+  "setHosts": "独自のアドレス (hosts)",
+  "setHostsNone": "未設定",
+  "setHostsCount": "{count, plural, other{{count} 件のアドレス}}",
+  "setHostsHint": "ドメイン → アドレス。DNS の「独自の hosts」がオンのとき有効です。",
+  "setHostsAdd": "アドレスを追加",
+  "setHostsValue": "IP アドレス (カンマ区切り)",
+  "setCoreCheckVersions": "利用可能なバージョンを確認",
+  "setCoreStopped": "停止中",
+  "setCoreStoppedHint": "コアは接続時に起動します。",
+  "setCoreProblem": "別のコア",
+  "setCoreMatch": "選択中と実行中のコアは一致しています。",
+  "setSectionInstalled": "端末にインストール済み",
+  "setSectionAvailable": "ダウンロード可能",
+  "setCoreSearching": "バージョンを検索中…",
+  "setCoreDownload": "ダウンロード",
+  "setSectionCoreTrouble": "コアが起動しない場合",
+  "setCoreRestoreBundled": "内蔵コアに戻す",
+  "setCoreRestoreBundledDesc": "Flint はアプリ同梱のコアを起動し、再接続します",
+  "setCoreAlreadyBundled": "すでに内蔵コアが選択されています",
+  "setGeodataResetText": "データベースのアドレスと自動更新が既定値に戻ります。",
+  "setGeodataHint": "ルールはこれらのデータで国、サイト、プロバイダーのネットワークを判別します。",
+  "setSectionGeoAuto": "自動更新",
+  "setGeoDaily": "毎日",
+  "setGeoEvery3Days": "3 日ごと",
+  "setGeoWeekly": "毎週",
+  "setSectionGeoBases": "データベース",
+  "setGeoipDesc": "IP アドレスから国",
+  "setGeositeDesc": "サイトのカテゴリ",
+  "setMmdbDesc": "IP から国 (MaxMind 形式)",
+  "setAsnDesc": "プロバイダーのネットワーク",
+  "setGeoMissing": "未ダウンロード",
+  "setGeoUpdate": "{name} を更新",
+  "@setGeoUpdate": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "setGeoUpdateAll": "すべて更新",
+  "setGeoUpdated": "データベースを更新しました",
+  "setGeoUrl": "データベースのアドレス",
+  "setGeoSource": "取得元: {source}。データベースをタップするとアドレスを変更できます。",
+  "@setGeoSource": {
+    "placeholders": {
+      "source": {}
+    }
+  },
+  "setGeoSourceMixed": "データベースごとに取得元が異なります。タップするとアドレスを変更できます。",
+  "setGlobalRulesEmpty": "独自のルールはありません",
+  "setGlobalRulesEmptyText": "これらのルールはどのプロファイルにも優先して適用され、サブスクリプションを更新しても消えません。例: 銀行のサイトは VPN を通さない。",
+  "setGlobalRulesAdd": "ルールを追加",
+  "setGlobalRulesHint": "どのプロファイルにも適用され、そのルールより先に上から順に評価されます。",
+  "setGlobalRulesResetText": "すべてのプロファイル用ルールが削除されます。",
+  "setRuleDeleted": "ルールを削除しました",
+  "setScriptsResetText": "すべてのスクリプトが削除されます。",
+  "setScriptsEmpty": "スクリプトはありません",
+  "setScriptsEmptyText": "スクリプトは読み込みのたびにプロファイルを変更し、ルール、グループ、ノードを追加します。ファイルかリンクから取得し、プロファイル編集の「上書き」で有効にします。",
+  "setScriptsAdd": "スクリプトを追加",
+  "setScriptsHint": "プロファイル編集の「上書き」で有効にします。",
+  "setScriptSync": "リンクから更新",
+  "setScriptDeleteConfirm": "スクリプト「{name}」を削除しますか?",
+  "@setScriptDeleteConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "setScriptNoUrl": "スクリプトにリンクがありません",
+  "setScriptEmptyDownload": "リンクから何も取得できませんでした",
+  "setScriptUpToDate": "スクリプトは変わっていません",
+  "setScriptUpdated": "スクリプトを更新しました",
+  "setScriptName": "スクリプト名",
+  "setScriptNameTaken": "同じ名前のスクリプトがあります",
+  "setBehaviorResetText": "接続を閉じる、「戻る」、履歴から隠すが既定値に戻ります。",
+  "setSectionConnections": "接続",
+  "setCloseConnections": "ノード切替時に接続を閉じる",
+  "setCloseConnectionsDesc": "開いている接続を切断し、新しい接続がすぐ新しいノードを通るようにします",
+  "setMinimizeOnBack": "「戻る」で Flint を最小化",
+  "setMinimizeOnBackDesc": "アプリを閉じずにバックグラウンドへ移します",
+  "setHideFromRecents": "履歴から隠す",
+  "setHideFromRecentsDesc": "バックグラウンド実行中、Flint を最近のアプリに表示しません",
+  "setLoggingResetText": "ログのレベルと出力先が既定値に戻ります。",
+  "setSectionLogLevel": "記録する量",
+  "setLogError": "エラー",
+  "setLogWarning": "重要",
+  "setLogInfo": "通常",
+  "setLogDebug": "すべて",
+  "setLogSilent": "なし",
+  "setLogErrorDesc": "障害のみ",
+  "setLogWarningDesc": "警告も",
+  "setLogInfoDesc": "各接続も",
+  "setLogDebugDesc": "詳細。問題調査用。バッテリーを消費します",
+  "setSectionLogSinks": "記録先",
+  "setLogInApp": "アプリ内ログ",
+  "setLogInAppDesc": "最近のイベントは診断の「ログ」タブに表示されます",
+  "setLogFile": "debug.log ファイル",
+  "setLogFileDesc": "古い記録は自動で削除されます。ファイルは診断から書き出せます",
+  "setLogSinks": "ファイルと logcat のレベル",
+  "setLogSinksDesc": "{level}。ただし上で選んだ量を超えません",
+  "@setLogSinksDesc": {
+    "placeholders": {
+      "level": {}
+    }
+  },
+  "setLogCap": "コアは「記録する量」で選んだ以上は書きません。",
+  "setLogRotation": "ファイルにはサイズ上限があり、古い記録は削除されます。",
+  "setLogOpen": "ログを開く",
+  "setLogOpenDesc": "診断 › ログ",
+  "setAboutResetText": "更新の自動確認と開発者モードが既定値に戻ります。",
+  "setAppVersion": "バージョン {version}",
+  "@setAppVersion": {
+    "placeholders": {
+      "version": {}
+    }
+  },
+  "setSectionUpdates": "アップデート",
+  "setUpdatesNeverChecked": "まだ確認していません",
+  "setSectionLinks": "リンク",
+  "setSourceCode": "ソースコード",
+  "setErrorDuplicate": "この値はすでにあります",
+  "setDnsUsingProfileWithSystem": "プロファイルの DNS を使用中です。末尾にシステム DNS を追加しています。",
+  "setLogSilentSwitch": "何も記録しない",
+  "setLogSilentDesc": "コアはエラーも記録しません",
+  "setCoreNoReleases": "この端末向けの他のバージョンはまだありません。",
+  "setPasswordProfile": "プロファイルから",
+  "setPasswordProfileText": "プロファイルまたはそのスクリプトがポートのログインを独自に設定しており、コアは Flint のパスワードではなくそれを使います。",
+  "setAutoStartDesc": "Flint の更新後も",
+  "setAccentRemove": "この色を削除",
+  "setSnifferProfileOff": "{profile} の YAML ではサイト判別がオフです。Flint はオンにしません",
+  "@setSnifferProfileOff": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "setPasswordUnknown": "接続後",
+  "setPasswordUnknownText": "ポートのログインとパスワードは最初の接続後にわかります。プロファイル、そのスクリプト、または Flint が設定します。",
+  "setRulesDeleted": "{count, plural, other{{count} 件のルールを削除しました}}",
+  "setRulesDeleteConfirm": "{count, plural, other{{count} 件のルールを削除しますか?}}",
+  "setPick": "選択",
+  "setPicked": "選択: {count}",
+  "@setPicked": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "setDeletePicked": "選択したものを削除",
+  "setNetTieAfter": "ルール {number} と同じ特定度です。上にあるそちらが先に評価されます",
+  "@setNetTieAfter": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "setNetTieBefore": "ルール {number} と同じ特定度です。上にあるこちらが先に評価されます",
+  "@setNetTieBefore": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "setNetMoveEarlier": "先に評価",
+  "setNetMoveLater": "後で評価",
+  "setWebdavLastBackup": "最後のバックアップ: {time}",
+  "@setWebdavLastBackup": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "setSnifferScriptNote": "プロファイルの上書きスクリプトがこれを変更する場合があります。",
+  "setDnsServersEmpty": "サーバーが 1 つ以上必要です。リストが空の間は、プロファイルまたは既定のサーバーを使います。",
+  "setDnsServersEmptyWarning": "サーバーリストが空のため、代わりにプロファイルまたは既定のサーバーを使っています。ここか「その他」でサーバーを追加してください。",
+  "setChangeRefused": "コアが設定の変更を受け付けなかったため、以前の値に戻しました",
+  "setDnsModeUnsupported": "コアは「{mode}」モードに対応していないため、fakeIp で動作しています。モードを選んでください。",
+  "@setDnsModeUnsupported": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
+  "setRuleContentInvalid": "この値はこの種類のルールに合いません",
+  "setDnsServerInvalid": "サーバーを入力してください: IP、名前、または https://、tls://、quic://…",
+  "setDnsBootstrapInvalid": "ブートストラップサーバーは IP アドレスのみです",
+  "setDnsListenInvalid": "0.0.0.0:1053 の形式で入力してください",
+  "setScriptRefused": "新しいバージョンのスクリプトは検証に失敗したため、以前のものを使います: {error}",
+  "@setScriptRefused": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "setScriptMissingTargets": "ルールが参照するグループまたはプロキシが設定にありません: {names}",
+  "@setScriptMissingTargets": {
+    "placeholders": {
+      "names": {}
+    }
+  },
+  "setRedirPort": "Redir ポート",
+  "setTproxyPort": "TProxy ポート",
+  "setScriptNoProxies": "スクリプト適用後、設定にサーバーが残りません",
+  "edBNodesTitle": "ノード",
+  "edBNodeCount": "{count} 個のノード",
+  "@edBNodeCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBNodesSearchHint": "ノードを検索",
+  "edBDuplicateNode": "{name} を複製",
+  "@edBDuplicateNode": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBMoreFor": "その他: {name}",
+  "@edBMoreFor": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBEdit": "編集",
+  "edBDelete": "削除",
+  "edBYaml": "YAML",
+  "edBAddNode": "ノードを追加",
+  "edBNodeAddCrumb": "{profile} へ",
+  "@edBNodeAddCrumb": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBAddByLink": "リンクまたはサブスクリプション URL を貼り付け",
+  "edBAddByLinkSub": "vless://、ss://、trojan://… サブスクリプションはすべてのノードを追加します",
+  "edBAddByQr": "QR コード",
+  "edBAddByQrSub": "カメラでスキャン",
+  "edBAddManually": "手動で",
+  "edBAddManuallySub": "アドレス、ポート、キーを入力",
+  "edBLinkField": "リンクまたは URL",
+  "edBAdd": "追加",
+  "edBNodesAdded": "{count} 個のノードを追加しました",
+  "@edBNodesAdded": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBNodesEmpty": "ノードはまだありません",
+  "edBNodesEmptyText": "リンクやサブスクリプションを貼り付けるか、ノードを手動で入力してください",
+  "edBNothingFound": "見つかりません",
+  "edBSubscriptionsSection": "サブスクリプションから",
+  "edBDeleted": "削除しました: {name}",
+  "@edBDeleted": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBDuplicated": "コピーを追加しました: {name}",
+  "@edBDuplicated": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBDeleteConfirm": "{name} を削除しますか？",
+  "@edBDeleteConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBShow": "表示",
+  "edBCoreRefused": "コアが受け付けませんでした: {error}",
+  "@edBCoreRefused": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "edBSaved": "保存しました",
+  "edBDestScenario": "シナリオ {name}",
+  "@edBDestScenario": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBBlockedGroupRule": "削除できません: ルール {number} がこのグループを参照しています",
+  "@edBBlockedGroupRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBBlockedGroupScenario": "削除できません: シナリオ {scenario} がこのグループを参照しています",
+  "@edBBlockedGroupScenario": {
+    "placeholders": {
+      "scenario": {}
+    }
+  },
+  "edBBlockedGroupFallback": "削除できません:「その他すべて」がこのグループを参照しています",
+  "edBBlockedGroupChain": "削除できません: ノード {node} がこのグループ経由で接続しています",
+  "@edBBlockedGroupChain": {
+    "placeholders": {
+      "node": {}
+    }
+  },
+  "edBBlockedServerRule": "削除できません: {name} はルール {number} で使われています",
+  "@edBBlockedServerRule": {
+    "placeholders": {
+      "name": {},
+      "number": {}
+    }
+  },
+  "edBBlockedServerScenario": "削除できません: {name} はシナリオ {scenario} で使われています",
+  "@edBBlockedServerScenario": {
+    "placeholders": {
+      "name": {},
+      "scenario": {}
+    }
+  },
+  "edBBlockedServerFallback": "削除できません: {name} は「その他すべて」で使われています",
+  "@edBBlockedServerFallback": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBBlockedServerChain": "削除できません: ノード {node} が {name} 経由で接続しています",
+  "@edBBlockedServerChain": {
+    "placeholders": {
+      "name": {},
+      "node": {}
+    }
+  },
+  "edBNewNode": "新しいノード",
+  "edBNodeSubtitle": "ノード · {profile}",
+  "@edBNodeSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBOpenNodeYaml": "ノードの YAML を開く",
+  "edBFieldName": "名前",
+  "edBFieldServer": "アドレス",
+  "edBFieldType": "タイプ",
+  "edBFieldPort": "ポート",
+  "edBFieldPassword": "パスワード",
+  "edBFieldCipher": "暗号方式",
+  "edBFieldSni": "サーバー名 (SNI)",
+  "edBFieldRealityKey": "公開鍵",
+  "edBFieldFingerprint": "フィンガープリント",
+  "edBFieldNetwork": "ネットワーク",
+  "edBFieldPath": "パス",
+  "edBFieldServiceName": "サービス名",
+  "edBFieldMode": "モード",
+  "edBFieldPacketEncoding": "パケットエンコーディング",
+  "edBFieldSkipCert": "証明書を検証しない",
+  "edBFieldObfs": "難読化",
+  "edBFieldObfsPassword": "難読化パスワード",
+  "edBFieldUp": "アップロード速度",
+  "edBFieldDown": "ダウンロード速度",
+  "edBFieldCongestion": "輻輳制御",
+  "edBFieldUdpRelay": "UDP リレーモード",
+  "edBShowField": "{field} を表示",
+  "@edBShowField": {
+    "placeholders": {
+      "field": {}
+    }
+  },
+  "edBHideField": "{field} を隠す",
+  "@edBHideField": {
+    "placeholders": {
+      "field": {}
+    }
+  },
+  "edBSectionTls": "暗号化",
+  "edBRealitySubtitle": "キーと short-id: {mask}",
+  "@edBRealitySubtitle": {
+    "placeholders": {
+      "mask": {}
+    }
+  },
+  "edBNotSet": "未設定",
+  "edBTransport": "トランスポート",
+  "edBMoreOptions": "その他のオプション",
+  "edBPathValue": "パス {path}",
+  "@edBPathValue": {
+    "placeholders": {
+      "path": {}
+    }
+  },
+  "edBModeValue": "モード {mode}",
+  "@edBModeValue": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
+  "edBCommaList": "値はカンマで区切ります",
+  "edBUnknownType": "フォームはこのプロトコルを扱えません。残りの項目は YAML で編集してください",
+  "edBErrName": "名前を入力してください",
+  "edBErrNameTaken": "この名前は使われています",
+  "edBErrServer": "アドレスを入力してください",
+  "edBErrPort": "1〜65535 のポート",
+  "edBGroupsTitle": "グループ",
+  "edBGroupCount": "{count} 個のグループ",
+  "@edBGroupCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBCreateGroup": "グループを作成",
+  "edBModeAuto": "自動",
+  "edBModeFallback": "フォールバック",
+  "edBModeManual": "手動",
+  "edBFromSubscription": "サブスクリプション {name} から",
+  "@edBFromSubscription": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBGroupsEmpty": "グループはまだありません",
+  "edBGroupsEmptyText": "グループはルールのためにノードを選びます。自動でも手動でも選べます",
+  "edBNewGroup": "新しいグループ",
+  "edBGroupSubtitle": "グループ · {profile}",
+  "@edBGroupSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBGroupMenu": "その他: 複製、削除",
+  "edBDuplicate": "複製",
+  "edBHowToPick": "ノードの選び方",
+  "edBModeAutoHint": "遅延が最も小さいノードを自動で選びます",
+  "edBModeFallbackHint": "順番に、最初に動作するノードを使います",
+  "edBModeManualHint": "「サーバー」タブでノードを選びます",
+  "edBSourcePick": "ノードを選ぶ",
+  "edBSourceSubscription": "サブスクリプションから",
+  "edBRemoveFromGroup": "{name} をグループから外す",
+  "@edBRemoveFromGroup": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBAddSubscription": "サブスクリプションを追加",
+  "edBAddToGroup": "グループに追加",
+  "edBGroupMember": "グループ",
+  "edBNothingToAdd": "すべてすでにグループに入っています",
+  "edBNoSubscriptions": "このプロファイルにはサブスクリプションがありません",
+  "edBErrNoMembers": "ノードを 1 つ以上追加してください",
+  "edBErrNoSubscription": "サブスクリプションを 1 つ以上追加してください",
+  "edBFineTune": "詳細設定",
+  "edBCheckEvery": "{seconds} 秒ごとにチェック",
+  "@edBCheckEvery": {
+    "placeholders": {
+      "seconds": {}
+    }
+  },
+  "edBCheckDefault": "既定の間隔でチェック",
+  "edBMoreTitle": "その他",
+  "edBOverride": "オーバーライド",
+  "edBOverrideSubtitle": "更新後も残る独自のルール · {mode}",
+  "@edBOverrideSubtitle": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
+  "edBModeStandard": "標準",
+  "edBModeScript": "スクリプト",
+  "edBYamlSubtitle": "プロファイル全体を表示・編集",
+  "edBExport": "エクスポート",
+  "edBExportSubtitle": "{profile} をファイルに保存",
+  "@edBExportSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBExported": "ファイルに保存しました",
+  "edBDeleteProfile": "プロファイルを削除",
+  "edBDeleteProfileSubtitle": "確認してから削除します",
+  "edBDeleteProfileTitle": "{profile} を削除しますか？",
+  "@edBDeleteProfileTitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBDeleteProfileText": "プロファイルとその設定が削除されます。元に戻せません。",
+  "edBDeleteActiveProfileText": "これは使用中のプロファイルです。{next} が使用中になります。元に戻せません。",
+  "@edBDeleteActiveProfileText": {
+    "placeholders": {
+      "next": {}
+    }
+  },
+  "edBDeleteLastProfileText": "これは唯一のプロファイルです。VPN はオフになります。元に戻せません。",
+  "edBResult": "結果",
+  "edBCompiledSubtitle": "{profile} · 生成された設定",
+  "@edBCompiledSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBStandardHint": "独自のルールはプロファイルに追加され、プロファイルのルールより先に評価されます。プロファイル自体は変わりません。",
+  "edBScriptHint": "スクリプトは組み立てられた設定を受け取り、変更できます。プロファイル自体は変わりません。",
+  "edBOnUpdateTitle": "リンクから更新したとき",
+  "edBOnUpdateRules": "この画面のルール",
+  "edBOnUpdateApps": "アプリのルート",
+  "edBOnUpdateReplaced": "サブスクリプションのノード、グループ、ルール、シナリオ、リスト（あなたの編集を含む）",
+  "edBOnUpdateStay": "残ります",
+  "edBOnUpdateReplace": "置き換えられます",
+  "edBOwnRules": "独自のルール",
+  "edBNoneYet": "まだありません",
+  "edBGlobalRules": "すべてのプロファイル用のルール",
+  "edBGlobalRulesSubtitle": "設定 › 詳細",
+  "edBForThisProfile": "{profile} · このプロファイル用",
+  "@edBForThisProfile": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBGlobalRulesEmpty": "共通ルールはまだありません",
+  "edBMoveUp": "上へ",
+  "edBMoveDown": "下へ",
+  "edBRuleDeleted": "ルールを削除しました",
+  "edBScripts": "スクリプト",
+  "edBScriptsEmpty": "スクリプトはまだありません",
+  "edBScriptsManage": "スクリプトを管理",
+  "edBRuleNew": "新しいルール",
+  "edBRuleEdit": "ルール",
+  "edBRuleValue": "アドレス、IP、国またはアプリ",
+  "edBRuleType": "ルールの種類",
+  "edBRuleWhere": "送信先",
+  "edBRuleBadValue": "この種類には合いません",
+  "edBFind": "検索",
+  "edBYamlMenu": "その他: コピー、エクスポート",
+  "edBCopy": "コピー",
+  "edBCopied": "コピーしました",
+  "edBYamlEditing": "{profile} · 編集",
+  "@edBYamlEditing": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBYamlUpdateWarning": "リンクからの更新で編集は上書きされます。残したいものは ",
+  "edBYamlUpdateWarningLink": "オーバーライド へ",
+  "edBYamlNotMap": "YAML のマップが必要です",
+  "edBNodeYamlSubtitle": "ノード · YAML",
+  "edBGroupYamlSubtitle": "グループ · YAML",
+  "edBListTitle": "リスト",
+  "edBNewList": "新しいリスト",
+  "edBListSubtitle": "{profile} · ルール",
+  "@edBListSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBListSource": "取得元",
+  "edBListByLink": "リンクから",
+  "edBListFromFile": "ファイルから",
+  "edBListLink": "リンク",
+  "edBListEntries": "エントリ",
+  "edBListEntriesHint": "1 行に 1 つ",
+  "edBListLoadFile": "ファイルから読み込む",
+  "edBListContents": "中身",
+  "edBContentsDomains": "ドメイン",
+  "edBContentsMixed": "混在",
+  "edBContentsDomainsHint": "各行が 1 つのドメインです。サブドメインも一致します",
+  "edBContentsIpHint": "各行が IP アドレスまたはサブネットです",
+  "edBContentsMixedHint": "各行が 1 つのルールです（例: DOMAIN-SUFFIX,example.com）",
+  "edBEntryCount": "{count} 件のエントリ",
+  "@edBEntryCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBUpdatedAgo": "{ago}に更新",
+  "@edBUpdatedAgo": {
+    "placeholders": {
+      "ago": {}
+    }
+  },
+  "edBRefreshList": "リストを更新",
+  "edBListNotLoaded": "このプロファイルの接続時に数えます",
+  "edBUsed": "使用箇所",
+  "edBUsedInRules": "ルール → {dest}",
+  "@edBUsedInRules": {
+    "placeholders": {
+      "dest": {}
+    }
+  },
+  "edBUsedInScenario": "シナリオ {name} → {dest}",
+  "@edBUsedInScenario": {
+    "placeholders": {
+      "name": {},
+      "dest": {}
+    }
+  },
+  "edBUsedMore": "{text} ほか {count} 件",
+  "@edBUsedMore": {
+    "placeholders": {
+      "text": {},
+      "count": {}
+    }
+  },
+  "edBNotUsed": "まだ使われていません",
+  "edBErrLink": "リンクを入力してください",
+  "edBErrEntries": "エントリを 1 つ以上追加してください",
+  "edBUndoConflict": "元に戻せません: その後プロファイルが変更されました",
+  "edBBlockedLast": "削除できません: プロファイルにノードかグループがなくなります",
+  "edBRulesDeleted": "{count} 件のルールを削除しました",
+  "@edBRulesDeleted": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBRuleMoved": "ルールを移動しました",
+  "edBSelect": "選択",
+  "edBDeleteSelected": "削除 ({count})",
+  "@edBDeleteSelected": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBListRenameBlockedRule": "名前を変更できません: ルール {number} は YAML でしか変更できない形でこのリストを参照しています",
+  "@edBListRenameBlockedRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBListRenameBlockedScenario": "名前を変更できません: シナリオ {scenario} は YAML でしか変更できない形でこのリストを参照しています",
+  "@edBListRenameBlockedScenario": {
+    "placeholders": {
+      "scenario": {}
+    }
+  },
+  "edBListLocalFile": "プロファイル横のファイル",
+  "edBListLocalFileHint": "エントリはファイルにあります。ここでは中身の種類だけ変更できます",
+  "edBProfileChangedMeanwhile": "保存中にプロファイルが変更されました。開き直して編集をやり直してください",
+  "edBApplyRefused": "この変更ではプロファイルが起動しませんでした。以前のものが動作を続けます",
+  "edBNotSavedTitle": "保存されていません",
+  "edBNodeChangedMeanwhile": "開いている間にノードが変更されました（サブスクリプションの更新？）。開き直してください",
+  "edBGroupChangedMeanwhile": "開いている間にグループが変更されました（サブスクリプションの更新？）。開き直してください",
+  "edBSelectAll": "すべて",
+  "edBListChangedMeanwhile": "開いている間にリストが変更されました（サブスクリプションの更新？）。開き直してください",
+  "edBUndoStep": "1 つ戻す",
+  "edBRedoStep": "やり直す",
+  "edBBlockedCascade": "削除できません: グループ {group} が空になり、ルールがそれを参照しています",
+  "@edBBlockedCascade": {
+    "placeholders": {
+      "group": {}
+    }
+  },
+  "edBAlsoNodes": "ほかのノード",
+  "edBBlockedVpnRules": "削除できません: オーバーライドの「VPN 経由」ルールはグループ {group} を通ります",
+  "@edBBlockedVpnRules": {
+    "placeholders": {
+      "group": {}
+    }
+  },
+  "edBMissingReference": "プロファイルに「{name}」という名前のものはありません",
+  "@edBMissingReference": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBListUsedByRule": "削除できません: ルール {number} がこのリストを使っています",
+  "@edBListUsedByRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBListUsedByScenario": "削除できません: シナリオ {scenario} がこのリストを使っています",
+  "@edBListUsedByScenario": {
+    "placeholders": {
+      "scenario": {}
+    }
+  },
+  "edBBadRule": "ルール「{line}」に送信先がありません",
+  "@edBBadRule": {
+    "placeholders": {
+      "line": {}
+    }
+  },
+  "edBBlockedSection": "削除できません: プロファイルの {section} 設定が使っています",
+  "@edBBlockedSection": {
+    "placeholders": {
+      "section": {}
+    }
+  },
+  "edBUsedInRule": "ルール {number}",
+  "@edBUsedInRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBErrRequired": "このプロトコルに必要です",
+  "edBListKindBlocked": "この種類は使えません: プロファイルの {section} 設定がこのリストを使っています",
+  "@edBListKindBlocked": {
+    "placeholders": {
+      "section": {}
+    }
+  },
+  "edBErrUnsupported": "コアはこの値を知りません",
+  "edBErrSsKey": "この暗号方式に合わない鍵です",
+  "edBBadNode": "ノード「{name}」の {key}: {reason}",
+  "@edBBadNode": {
+    "placeholders": {
+      "key": {},
+      "name": {},
+      "reason": {}
+    }
+  },
+  "edBBadListKind": "リスト「{name}」の種類は {section} 設定では使えません",
+  "@edBBadListKind": {
+    "placeholders": {
+      "name": {},
+      "section": {}
+    }
+  },
+  "edBErrRealityKey": "Reality の鍵は base64url の 43 文字です",
+  "edBErrShortId": "short-id は 16 桁までの偶数個の 16 進数です",
+  "edBCycle": "互いに循環して参照しています: {names}",
+  "@edBCycle": {
+    "placeholders": {
+      "names": {}
+    }
+  },
+  "edBScriptPickAnother": "選択中のスクリプトが動かないため、このモードはまだ有効ではありません。別のスクリプトを選んでください",
+  "edBBadFilter": "「{name}」の {key}: 正規表現に誤りがあります",
+  "@edBBadFilter": {
+    "placeholders": {
+      "key": {},
+      "name": {}
+    }
+  },
+  "edBErrFilter": "正規表現に誤りがあります",
+  "edBListMixedMrs": ".mrs ファイルの中身はドメインか IP のどちらかだけです。どちらか選んでください",
+  "setGlobalVpnNoGroups": "グループのないプロファイルでは「VPN 経由」の行き先がありません: {names}。すべてのプロファイル向けのルールには「VPN を経由しない」か「ブロック」を選んでください。",
+  "edATypeIp6": "IPv6 範囲",
+  "edBGroupInGroups": "「{name}」はグループ {groups} に含まれています。削除してそこから外しますか?",
+  "homeErrNetworkTitle": "サブスクリプションを取得できません",
+  "homeStepLinkNetwork": "取得できません",
+  "diagCoreOwnConnection": "これはコア自身の接続です(DNS、リスト、サブスクリプション)。このアドレスのルールはコアを遮断するだけです。",
+  "coreServiceDisconnected": "コアのプロセスが停止しました"
 }

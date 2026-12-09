@@ -5,9 +5,17 @@ import android.os.SystemClock
 import io.github.oviron.flint.RunState
 import io.github.oviron.flint.Service
 import io.github.oviron.flint.State
+import io.github.oviron.flint.CorePort
 import io.github.oviron.flint.common.GlobalState
+import io.github.oviron.flint.common.LocalPort
+import io.github.oviron.flint.common.allowLanOf
+import io.github.oviron.flint.common.bindAddressOf
+import io.github.oviron.flint.common.mayListen
+import io.github.oviron.flint.common.mixedPortOf
+import io.github.oviron.flint.common.portsAfterConfig
 import io.github.oviron.flint.appliedProfileId
 import io.github.oviron.flint.saveAppliedProfileId
+import io.github.oviron.flint.common.networkrules.ManualOverride
 import io.github.oviron.flint.common.networkrules.NetworkDecision
 import io.github.oviron.flint.common.networkrules.NetworkResolution
 import io.github.oviron.flint.common.networkrules.NetworkRulesCodec
@@ -15,11 +23,15 @@ import io.github.oviron.flint.common.networkrules.NetworkRulesEngine
 import io.github.oviron.flint.common.networkrules.NetworkRuleType
 import io.github.oviron.flint.common.networkrules.actuation
 import io.github.oviron.flint.common.networkrules.decideManualSwitch
+import io.github.oviron.flint.common.networkrules.engineDesire
+import io.github.oviron.flint.common.networkrules.overrideAfterManualToggle
 import io.github.oviron.flint.common.networkrules.rebaseOnNetworkChange
 import io.github.oviron.flint.common.networkrules.NetworkSnapshot
 import io.github.oviron.flint.common.networkrules.RulesMirror
+import io.github.oviron.flint.common.networkrules.switchWithFallback
 import com.google.gson.Gson
 import com.google.gson.JsonParser
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -28,26 +40,34 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
 
+// [decision] is what the rules want, applied unless [override] is set; [ruleId]
+// is the matched rule, null when the default action applies.
 data class NetworkRulesStatus(
     val type: NetworkRuleType,
     val ssid: String?,
     val decision: NetworkDecision,
     val reason: String,
-    val overridden: Boolean,
+    val ruleId: Int?,
+    val override: ManualOverride?,
 )
 
 // The brain: reads the rules mirror, computes the decision for the current
 // network and actuates the VPN through the same headless seam the boot path
 // uses (State.handleStart/StopServiceAction, serialised by State.runLock).
-// Manual toggles win until the network actually changes (keyed by networkKey).
+// A manual toggle against the rules, either way, or a manual profile pick wins
+// until the network actually changes (keyed by networkKey) or the person
+// resumes automation.
 object NetworkRulesController {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val mutex = Mutex()
     private val appliedMutex = Mutex()
+    private val hotMutex = Mutex()
     private val hotSeq = AtomicLong()
     private val swapSeq = AtomicLong(0)
 
@@ -55,8 +75,10 @@ object NetworkRulesController {
     private var runStateJob: Job? = null
 
     private var currentKey: Long = NO_NETWORK
-    private var overriddenKey: Long? = null
-    private var lastEngineDesired: Boolean? = null
+    // Belongs to currentKey; cleared when the network changes.
+    private var manualOverride: ManualOverride? = null
+    // What the engine wants on the current network; null = leave as is.
+    private var engineDesired: Boolean? = null
     // The profile the engine last applied via the FOREGROUND path; null after a
     // headless apply (Dart's activeProfileId is then stale and unattributable).
     // Manual-switch detection only arms while this is non-null.
@@ -101,8 +123,8 @@ object NetworkRulesController {
     }
 
     private fun mutexReset() {
-        overriddenKey = null
-        lastEngineDesired = null
+        manualOverride = null
+        engineDesired = null
         lastEngineProfileId = null
         currentKey = NO_NETWORK
     }
@@ -114,16 +136,30 @@ object NetworkRulesController {
         scope.launch { onSnapshot(snapshot, lastSnapshotKey) }
     }
 
+    // "Resume automation": drop the manual override on this network and apply
+    // the rules again.
+    fun resumeAutomation() {
+        scope.launch {
+            mutex.withLock {
+                manualOverride = null
+                // Forget the manual profile pick too, or detection would pin it
+                // again at once; the next foreground apply re-arms it.
+                lastEngineProfileId = null
+            }
+            val snapshot = lastSnapshot ?: return@launch
+            onSnapshot(snapshot, lastSnapshotKey)
+        }
+    }
+
     private suspend fun onSnapshot(snapshot: NetworkSnapshot, key: Long) {
         lastSnapshot = snapshot
         lastSnapshotKey = key
         val resolution: NetworkResolution
-        val reason: String
-        val overridden: Boolean
+        val override: ManualOverride?
         mutex.withLock {
             val mirror = readMirror()
             if (key != currentKey) {
-                overriddenKey = null
+                manualOverride = null
                 currentKey = key
                 lastEngineProfileId = rebaseOnNetworkChange(
                     lastEngineProfileId,
@@ -133,6 +169,7 @@ object NetworkRulesController {
                 )
             }
             resolution = NetworkRulesEngine.resolveFull(mirror, snapshot)
+            engineDesired = engineDesire(resolution.decision)
             // A foreground-applied profile is echoed back as activeProfileId; a
             // divergence (outside the guard window) is the user switching by
             // hand -> pin this network so the engine stops fighting on it.
@@ -142,19 +179,25 @@ object NetworkRulesController {
                 engineGuardUntil,
                 SystemClock.elapsedRealtime(),
             )
-            if (manualProfile != null) {
-                overriddenKey = key
+            if (manualProfile != null && manualOverride == null) {
+                manualOverride = ManualOverride.PROFILE
             }
-            reason = buildReason(mirror, snapshot, resolution.decision)
-            overridden = overriddenKey == key
+            override = manualOverride
         }
         publish(
-            NetworkRulesStatus(snapshot.type, snapshot.ssid, resolution.decision, reason, overridden),
+            NetworkRulesStatus(
+                snapshot.type,
+                snapshot.ssid,
+                resolution.decision,
+                buildReason(snapshot, resolution),
+                resolution.ruleId,
+                override,
+            ),
         )
-        if (!overridden) actuate(resolution)
+        if (override == null) actuate(resolution)
     }
 
-    // Sets lastEngineDesired + the guard window atomically under the mutex, then
+    // Sets the guard window atomically under the mutex, then
     // performs the (suspending) State call OUTSIDE the lock so we never hold our
     // mutex across State.runLock. The emission that results lands inside the
     // guard window and is classified as engine-initiated, not a manual toggle.
@@ -167,11 +210,6 @@ object NetworkRulesController {
             ?.takeIf { running || resolution.decision == NetworkDecision.START }
         var startAction: (suspend () -> Unit)? = null
         mutex.withLock {
-            when (resolution.decision) {
-                NetworkDecision.START -> lastEngineDesired = true
-                NetworkDecision.STOP -> lastEngineDesired = false
-                NetworkDecision.LEAVE_AS_IS -> Unit
-            }
             startAction = when (actuation(resolution.decision, running, runState == RunState.PENDING)) {
                 NetworkDecision.START -> State::handleStartServiceAction
                 NetworkDecision.STOP -> State::handleStopServiceAction
@@ -224,51 +262,77 @@ object NetworkRulesController {
 
     // Live profile swap: overwrite config.yaml from the pre-baked cache and tell
     // the running core to re-apply. applyConfig re-reads config.yaml without
-    // touching the TUN fd, so the VPN never drops.
-    private suspend fun applyProfileHot(
+    // touching the TUN fd, so the VPN never drops. Runs in [scope], not the
+    // caller's coroutine (a network change cancels that one), one switch at a
+    // time; a switch superseded before its turn is dropped.
+    private fun applyProfileHot(
         profileId: Long,
         selectedMap: Map<String, String>,
         profileName: String?,
     ) {
-        if (!swapConfig(profileId)) return
-        val data = Gson().toJson(mapOf("selected-map" to selectedMap))
-        val envelope = Gson().toJson(
-            mapOf("id" to "nr-$profileId", "method" to "setupConfig", "data" to data),
-        )
-        // Handled in the callback, not here: a network change cancels this
-        // coroutine, and loading geo data can outlast any timeout.
         val seq = hotSeq.incrementAndGet()
-        val sent = Service.invokeAction(envelope) { reply ->
-            scope.launch { onHotApplied(seq, profileId, profileName, reply) }
-        }
-        if (sent.isFailure) {
-            GlobalState.log("network-rules: hot apply failed for profile $profileId: ${sent.exceptionOrNull()}")
+        scope.launch {
+            hotMutex.withLock {
+                if (seq != hotSeq.get()) return@withLock
+                switchHot(profileId, selectedMap, profileName)
+            }
         }
     }
 
-    private suspend fun onHotApplied(seq: Long, profileId: Long, profileName: String?, reply: String) {
-        // code 0 with empty data is the core's success for setupConfig.
-        val message = runCatching { JsonParser.parseString(reply).asJsonObject }.getOrNull()
-            ?.takeIf { it.get("code")?.asInt == 0 }?.get("data")?.asString
-        val applied = profileId.takeIf { message == "" }
-        appliedMutex.withLock {
-            // Replies may arrive out of order; a newer switch's reply settles this one.
-            if (seq != hotSeq.get()) return
-            // As SetupController does: any error leaves the core on its default config,
-            // and the core keeps the last profile's connections open across configs.
-            val app = GlobalState.application
-            val previous = app.appliedProfileId()
-            if (applied != previous) app.saveAppliedProfileId(applied)
-            if (previous != null && previous != applied) {
-                val close = Gson().toJson(
-                    mapOf("id" to "nr-close-$profileId", "method" to "closeAllConnections", "data" to ""),
-                )
-                Service.invokeAction(close, null)
-            }
-        }
-        if (applied == null) {
-            GlobalState.log("network-rules: core did not take profile $profileId: $message")
+    // Tries the profile as baked, then as built with the scripts it ran before
+    // a refresh; if the core takes neither, the config that ran before goes
+    // back in the same step, so a refused switch never leaves the core on its
+    // defaults.
+    private suspend fun switchHot(
+        profileId: Long,
+        selectedMap: Map<String, String>,
+        profileName: String?,
+    ) {
+        val app = GlobalState.application
+        val filesDir = app.filesDir
+        val previous = app.appliedProfileId()
+        val backup = File(filesDir, "$CONFIG_FILE.previous")
+        val backedUp = previous != null && runCatching {
+            File(filesDir, CONFIG_FILE).copyTo(backup, overwrite = true)
+        }.isSuccess
+        val candidates = listOf(
+            File(filesDir, "$CACHE_DIR/$profileId.yaml"),
+            File(filesDir, "$CACHE_DIR/$profileId.previous.yaml"),
+        ).filter { it.exists() }
+        if (candidates.isEmpty()) {
+            GlobalState.log("network-rules: cache miss for profile $profileId, leaving profile")
             return
+        }
+        val result = try {
+            switchWithFallback(
+                candidates,
+                install = { swapConfig(it, profileId) },
+                apply = { setupConfig("nr-$profileId", selectedMap) },
+                restorePrevious = if (backedUp && previous != null) {
+                    { restorePrevious(backup, previous) }
+                } else {
+                    null
+                },
+            )
+        } finally {
+            backup.delete()
+        }
+        if (result.unanswered) return
+        val applied = when {
+            result.switchedTo != null -> profileId
+            result.keptPrevious -> previous
+            else -> null
+        }
+        recordApplied(applied, previous, profileId)
+        if (result.switchedTo == null) {
+            GlobalState.log(
+                "network-rules: core did not take profile $profileId; " +
+                    if (applied == previous) "kept the previous config" else "core on its defaults",
+            )
+            return
+        }
+        if (result.switchedTo != candidates.first()) {
+            GlobalState.log("network-rules: profile $profileId runs the scripts it had before their refresh")
         }
         // Retitle the notification only after the core accepted the config; on
         // failure it keeps showing the actually-active profile.
@@ -278,23 +342,98 @@ object NetworkRulesController {
         }
     }
 
+    // Puts the config of [previous] back from [backup] and has the core run it.
+    private suspend fun restorePrevious(backup: File, previous: Long): Boolean? =
+        if (swapConfig(backup, previous)) {
+            setupConfig("nr-back-$previous", selectedMapOf(previous))
+        } else {
+            false
+        }
+
+    // Records which profile the core runs after a switch to [profileId].
+    private suspend fun recordApplied(applied: Long?, previous: Long?, profileId: Long) {
+        appliedMutex.withLock {
+            // As SetupController does: the core keeps the last profile's
+            // connections open across configs.
+            if (applied != previous) GlobalState.application.saveAppliedProfileId(applied)
+            if (previous != null && previous != applied) {
+                val close = Gson().toJson(
+                    mapOf("id" to "nr-close-$profileId", "method" to "closeAllConnections", "data" to ""),
+                )
+                Service.invokeAction(close, null)
+            }
+        }
+    }
+
+    // Asks the core to apply config.yaml, which opens its port: through the same claim
+    // as the app's calls (CorePort), the port tried first unless ours. Never refused
+    // for it: a taken port is only not ours. True when the core took the config,
+    // false when it refused, null when it gave no answer in time.
+    private suspend fun setupConfig(id: String, selectedMap: Map<String, String>): Boolean? {
+        val yaml = runCatching {
+            File(GlobalState.application.filesDir, CONFIG_FILE).readText()
+        }.getOrDefault("")
+        val port = mixedPortOf(yaml)
+        val taken = port > 0 && !withContext(Dispatchers.IO) {
+            val bind = bindAddressOf(yaml)
+            mayListen(port, allowLanOf(yaml), CorePort.owned(), bind) { p, lan ->
+                LocalPort.usable(p, lan, tries = 1, bindAddress = bind)
+            }
+        }
+        val took = applyConfig(id, selectedMap)
+        portsAfterConfig(port, taken, took)?.let(CorePort::record)
+        return took
+    }
+
+    private suspend fun applyConfig(id: String, selectedMap: Map<String, String>): Boolean? {
+        val data = Gson().toJson(mapOf("selected-map" to selectedMap))
+        val envelope = Gson().toJson(
+            mapOf("id" to id, "method" to "setupConfig", "data" to data),
+        )
+        val reply = CompletableDeferred<String>()
+        val sent = Service.invokeAction(envelope) { reply.complete(it) }
+        if (sent.isFailure) {
+            GlobalState.log("network-rules: apply $id failed: ${sent.exceptionOrNull()}")
+            return false
+        }
+        // Loading geo data takes long; a core that never answers must not
+        // hold every later switch.
+        val text = withTimeoutOrNull(REPLY_TIMEOUT_MS) { reply.await() }
+        if (text == null) {
+            GlobalState.log("network-rules: no answer to $id")
+            return null
+        }
+        // code 0 with empty data is the core's success for setupConfig.
+        val message = runCatching { JsonParser.parseString(text).asJsonObject }.getOrNull()
+            ?.takeIf { it.get("code")?.asInt == 0 }?.get("data")?.asString
+        if (message != "") GlobalState.log("network-rules: core did not take $id: $message")
+        return message == ""
+    }
+
+    // The choices a rule keeps for [profileId], or none.
+    private fun selectedMapOf(profileId: Long): Map<String, String> =
+        readMirror().rules.firstOrNull { it.actionProfileId == profileId }
+            ?.actionSelectedMap ?: emptyMap()
+
     // Atomically replace config.yaml with the cached profile config. Returns
     // false on a cache miss (deleted/never-baked profile) so the caller leaves
     // the profile dimension untouched and never boots into a missing config.
     // The resident is the only writer while headless (Dart's foreground path
     // takes over once attached); a unique tmp per swap keeps two overlapping
     // resident swaps from clobbering each other's rename.
-    private fun swapConfig(profileId: Long): Boolean {
+    private fun swapConfig(profileId: Long): Boolean =
+        swapConfig(File(GlobalState.application.filesDir, "$CACHE_DIR/$profileId.yaml"), profileId)
+
+    private fun swapConfig(source: File, profileId: Long): Boolean {
         val filesDir = GlobalState.application.filesDir
-        val cache = File(filesDir, "$CACHE_DIR/$profileId.yaml")
-        if (!cache.exists()) {
+        if (!source.exists()) {
             GlobalState.log("network-rules: cache miss for profile $profileId, leaving profile")
             return false
         }
         val tmp = File(filesDir, "$CONFIG_FILE.${swapSeq.getAndIncrement()}.tmp")
         return try {
             val target = File(filesDir, CONFIG_FILE)
-            cache.copyTo(tmp, overwrite = true)
+            source.copyTo(tmp, overwrite = true)
             if (!tmp.renameTo(target)) {
                 tmp.copyTo(target, overwrite = true)
             }
@@ -307,19 +446,21 @@ object NetworkRulesController {
         }
     }
 
-    // A run-state flip outside the engine's own guard window AND differing from
-    // what the engine last asked for is a manual toggle; record it so the engine
-    // stops fighting the user on this network. Guard read + override write are
-    // under the mutex so they are atomic w.r.t. actuate().
+    // A run-state flip outside the engine's own guard window is manual: against
+    // what the engine wants it overrides the rules on this network, back to it
+    // it hands the tunnel back (overrideAfterManualToggle). Guard read +
+    // override write are under the mutex so they are atomic w.r.t. actuate().
     private suspend fun onRunStateChanged(state: RunState) {
         if (state == RunState.PENDING) return
         val running = state == RunState.START
-        mutex.withLock {
-            if (SystemClock.elapsedRealtime() < engineGuardUntil) return@withLock
-            if (running != lastEngineDesired) {
-                overriddenKey = currentKey
-            }
+        val changed = mutex.withLock {
+            if (SystemClock.elapsedRealtime() < engineGuardUntil) return@withLock null
+            val next = overrideAfterManualToggle(manualOverride, running, engineDesired)
+            if (next == manualOverride) return@withLock null
+            manualOverride = next
+            status?.copy(override = next)
         }
+        changed?.let { publish(it) }
     }
 
     private fun readMirror(): RulesMirror {
@@ -333,17 +474,13 @@ object NetworkRulesController {
         }
     }
 
-    private fun buildReason(
-        mirror: RulesMirror,
-        snapshot: NetworkSnapshot,
-        decision: NetworkDecision,
-    ): String {
-        val matched = NetworkRulesEngine.evaluate(mirror.rules, snapshot, mirror.activeProfileId)
+    private fun buildReason(snapshot: NetworkSnapshot, resolution: NetworkResolution): String {
         val where = describe(snapshot)
-        return if (matched != null) {
-            "rule matched on $where -> ${decision.name}"
+        val decision = resolution.decision.name
+        return if (resolution.ruleId != null) {
+            "rule ${resolution.ruleId} matched on $where -> $decision"
         } else {
-            "no rule on $where -> default ${decision.name}"
+            "no rule on $where -> default $decision"
         }
     }
 
@@ -362,6 +499,7 @@ object NetworkRulesController {
     private const val MIRROR_FILE = "network-rules.json"
     private const val CACHE_DIR = "network-rules-cache"
     private const val CONFIG_FILE = "config.yaml"
+    private const val REPLY_TIMEOUT_MS = 5 * 60_000L
     private const val GUARD_MS = 6000L
     private const val NO_NETWORK = Long.MIN_VALUE
 }

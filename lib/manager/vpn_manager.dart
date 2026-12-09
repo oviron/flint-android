@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
+import 'package:flint/l10n/l10n.dart';
 import 'package:flint/manager/effects/vpn_reestablish_effect.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/state.dart';
@@ -28,6 +29,8 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
   Timer? _debounce;
   bool _reestablishing = false;
   bool _forceReestablish = false;
+  // Set up once more whatever the settings: the tunnel passed nothing.
+  bool _recreate = false;
 
   @override
   void initState() {
@@ -40,11 +43,17 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
     ref.listenManual(vpnReestablishSignalProvider, (prev, next) {
       if (prev != next) _schedule(force: true);
     });
+    ref.listenManual(tunnelRecreateProvider, (prev, next) {
+      if (prev == next) return;
+      _recreate = true;
+      _schedule(force: true);
+    });
     // A stop drops the pending change and a start takes it in.
     ref.listenManual(isStartProvider, (prev, next) {
       if (prev == next) return;
       _debounce?.cancel();
       _forceReestablish = false;
+      _recreate = false;
     });
   }
 
@@ -64,7 +73,7 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
 
   bool get _dirty => shouldRunVpnReestablish(
     isStarted: ref.read(isStartProvider),
-    forceReestablish: _forceReestablish && _appsChanged,
+    forceReestablish: (_forceReestablish && _appsChanged) || _recreate,
     currentVpnState: ref.read(vpnStateProvider),
     lastVpnState: globalState.lastVpnState,
   );
@@ -73,8 +82,12 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
     if (_reestablishing || !_dirty) return;
     _reestablishing = true;
     _forceReestablish = false;
+    final recreate = _recreate;
+    _recreate = false;
     try {
-      globalState.showNotifier(appLocalizations.vpnReestablishing);
+      globalState.showNotifier(
+        reestablishNotice(appLocalizations, recreate: recreate),
+      );
       await globalState.statusQueue.run(() async {
         // A stop queued ahead of this one wins.
         if (!ref.read(isStartProvider)) return;
@@ -100,3 +113,8 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
     return widget.child;
   }
 }
+
+/// What the reconnect says: a tunnel that passed nothing, set up again
+/// unasked ([recreate]), is being restored; a change is being applied.
+String reestablishNotice(AppLocalizations l10n, {required bool recreate}) =>
+    recreate ? l10n.vpnRestoringTunnel : l10n.vpnReestablishing;

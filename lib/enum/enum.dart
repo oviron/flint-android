@@ -1,21 +1,9 @@
 // ignore_for_file: constant_identifier_names
 
 import 'package:flint/common/color.dart';
-import 'package:flint/common/system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
-
-enum SupportPlatform {
-  Android;
-
-  static SupportPlatform get currentPlatform {
-    if (system.isAndroid) {
-      return SupportPlatform.Android;
-    }
-    throw 'invalid platform';
-  }
-}
 
 enum GroupType {
   Selector,
@@ -118,6 +106,27 @@ enum AccessSortType { none, name, time }
 
 enum ProfileType { file, url }
 
+/// How the answer of an IP check came, with the VPN on.
+enum CheckRoute {
+  /// Not known: no answer, or none through a tunnel.
+  none,
+
+  /// The app's own request passed the core: its exit is the core's.
+  viaCore,
+
+  /// The app's own request was answered from another exit than the core's:
+  /// it went around the VPN.
+  around,
+
+  /// The app's own request was answered, with no exit of the core to tell it
+  /// by: none, or one of the other IP version.
+  unconfirmed,
+
+  /// The core reaches the internet, the app's own request through the
+  /// tunnel does not.
+  tunnelBroken,
+}
+
 enum ResultType {
   @JsonValue(0)
   success,
@@ -132,16 +141,6 @@ enum InvokeMessageType { protect, process }
 enum FindProcessMode { always, strict, off }
 
 enum RestoreOption { all, onlyProfiles }
-
-enum ChipType { action, delete, tonal }
-
-enum CommonCardType { plain, filled }
-
-enum ProxiesType { tab, list }
-
-enum ProxiesLayout { loose, standard, tight }
-
-enum ProxyCardType { expand, shrink, min }
 
 enum DnsMode {
   normal,
@@ -171,10 +170,7 @@ enum KeyboardModifier {
 
 enum HotAction { start, view, mode, proxy, tun }
 
-enum ProxiesIconStyle { none, standard, icon }
-
 enum FontFamily {
-  twEmoji('Twemoji'),
   jetBrainsMono('JetBrainsMono'),
   icon('Icons');
 
@@ -248,31 +244,8 @@ enum FunctionTag {
   renderPause,
   updatePageIndex,
   pageChange,
-  proxiesTabChange,
-  logs,
-  requests,
-  autoScrollToEnd,
   loadedProvider,
   saveSharedFile,
-}
-
-enum DashboardWidget {
-  networkSpeed(crossAxisCellCount: 8),
-  outboundModeV2(crossAxisCellCount: 8),
-  outboundMode(crossAxisCellCount: 4),
-  trafficUsage(crossAxisCellCount: 4),
-  networkDetection(crossAxisCellCount: 4),
-  vpnButton(crossAxisCellCount: 4, platforms: [SupportPlatform.Android]),
-  intranetIp(crossAxisCellCount: 4),
-  memoryInfo(crossAxisCellCount: 4);
-
-  final int crossAxisCellCount;
-  final List<SupportPlatform> platforms;
-
-  const DashboardWidget({
-    required this.crossAxisCellCount,
-    this.platforms = SupportPlatform.values,
-  });
 }
 
 enum GeodataLoader { standard, memconservative }
@@ -297,17 +270,7 @@ enum IpQualitySource {
 
 enum IpQualitySourceStatus { noType, timeout, rateLimited, failed, ipMismatch }
 
-enum PageLabel {
-  dashboard,
-  proxies,
-  profiles,
-  tools,
-  logs,
-  requests,
-  resources,
-  connections,
-  dnsQueries,
-}
+enum PageLabel { dashboard, proxies, tools }
 
 enum RuleAction {
   DOMAIN('DOMAIN'),
@@ -378,15 +341,9 @@ extension RuleActionExt on RuleAction {
 
 enum OverwriteType { standard, script }
 
-enum RuleTarget { DIRECT, REJECT, MATCH }
-
 enum RestoreStrategy { compatible, override }
 
 enum Language { yaml, javaScript, json }
-
-enum ScrollPositionCacheKey { tools, profiles, proxiesList, proxiesTabList }
-
-enum QueryTag { proxies, access }
 
 enum LoadingTag { profiles, backup_restore, access, proxies }
 

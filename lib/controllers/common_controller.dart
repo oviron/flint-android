@@ -1,12 +1,10 @@
 part of '../controller.dart';
 
 extension CommonControllerExt on AppController {
+  // Switches to a tab of the bottom bar; every other screen is pushed by
+  // `IskraRoutes`.
   void toPage(PageLabel pageLabel) {
     _ref.read(currentPageLabelProvider.notifier).value = pageLabel;
-  }
-
-  void toProfiles() {
-    toPage(PageLabel.profiles);
   }
 
   void updateStart() {
@@ -47,9 +45,22 @@ extension CommonControllerExt on AppController {
   // can no longer drift from the tunnel the tile reports.
   Future<void> applyRunState(DateTime? startTime) async {
     final wasStart = _ref.read(isStartProvider);
+    // The service's word, also on a start or a stop from the app, which
+    // marks the tunnel before it is there.
+    OwnRoute.reported(
+      startTime,
+      vpn: _ref.read(vpnSettingProvider).enable,
+      changed: () {
+        request.dropConnections();
+        // Up from anywhere (the tile, a network rule, a restore): the check
+        // looks at this tunnel.
+        if (OwnRoute.tunnel) addCheckIp();
+      },
+    );
     globalState.startTime = startTime;
     updateRunTime();
     if (startTime != null) {
+      globalState.tunnelLostToCrash = false;
       if (!wasStart) {
         unawaited(globalState.startUpdateTasks([updateRunTime, updateTraffic]));
         _captureHealthBaseline(startTime);
@@ -84,7 +95,9 @@ extension CommonControllerExt on AppController {
       _ref.read(totalTrafficProvider.notifier).value = const Traffic();
       globalState.healthBaseline = null;
       addCheckIp();
-      await coreController.resetTraffic();
+      // A core that died with the tunnel has no counters to reset, and
+      // asking would hold its recovery for the wait.
+      if (coreController.isCompleted) await coreController.resetTraffic();
     }
   }
 
@@ -175,16 +188,16 @@ extension CommonControllerExt on AppController {
       return res;
     } catch (e, s) {
       commonPrint.log(
-        '$title ===> $e, $s',
+        '$title ===> ${errorText(e)}, $s',
         logLevel: rethrowOnError ? LogLevel.error : LogLevel.warning,
       );
       if (silence) {
-        globalState.showNotifier(e.toString());
+        globalState.showNotifier(errorText(e));
       } else {
         unawaited(
           globalState.showMessage(
             title: title ?? appLocalizations.tip,
-            message: TextSpan(text: e.toString()),
+            message: TextSpan(text: errorText(e)),
           ),
         );
       }

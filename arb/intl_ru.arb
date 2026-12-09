@@ -2,19 +2,6 @@
   "ipv6": "IPv6",
   "appearance": "Внешний вид",
   "engine": "Движок",
-  "vpnSettings": "Настройки VPN",
-  "routingRules": "Правила маршрутизации",
-  "coreDesc": "Порты, IPv6, hosts, find-process, geodata loader, test URL",
-  "dnsBehaviorSection": "Поведение",
-  "launchAndBackground": "Запуск и фон",
-  "userInterface": "Интерфейс",
-  "resetSection": "Сброс",
-  "privacyAndSecurity": "Приватность и безопасность",
-  "developerModeDesc": "Добавляет экран разработчика с диагностическими действиями.",
-  "crashReporting": "Отчёты о сбоях",
-  "comingSoon": "Скоро",
-  "routeAddressBypassPrivateHint": "Не используется в режиме Bypass private",
-  "confirmDeleteWebDAV": "Удалить настройки WebDAV?",
   "preferH3": "Предпочитать H3",
   "vpn": "VPN",
   "hosts": "Хосты",
@@ -25,36 +12,21 @@
   "profiles": "Профили",
   "tools": "Инструменты",
   "logs": "Логи",
-  "resources": "Ресурсы",
-  "trafficUsage": "Использование трафика",
-  "networkSpeed": "Скорость сети",
-  "outboundMode": "Режим исходящего трафика",
-  "networkDetection": "Обнаружение сети",
   "upload": "Загрузка",
   "download": "Скачивание",
-  "nullProfileDesc": "Нет профиля, пожалуйста, добавьте профиль",
   "settings": "Настройки",
   "language": "Язык",
-  "defaultText": "По умолчанию",
-  "more": "Еще",
+  "more": "Ещё",
   "about": "О программе",
   "en": "Английский",
   "ja": "Японский",
   "ru": "Русский",
   "zh_CN": "Упрощенный китайский",
   "theme": "Тема",
-  "themeDesc": "Установить темный режим, настроить цвет",
   "override": "Переопределить",
   "allowLan": "Разрешить LAN",
-  "allowLanDesc": "Разрешить доступ к прокси через локальную сеть",
   "minimizeOnExit": "Сворачивать вместо выхода",
-  "minimizeOnExitDesc": "По кнопке «Назад» приложение уходит в фон, а не закрывается",
   "autoRun": "Подключаться при открытии",
-  "autoRunDesc": "Туннель поднимается сразу при запуске приложения",
-  "inAppLogBuffer": "Внутренний журнал",
-  "inAppLogBufferDesc": "Хранить последние события на экране Логи (внутренний буфер, не Android logcat)",
-  "loggingTitle": "Логирование",
-  "loggingDesc": "Уровень logcat, файловый sink, внутренний буфер",
   "quickTileTitle": "Кнопка в шторке",
   "quickTileDesc": "Добавить переключатель Flint рядом с фонариком",
   "quickTileAdded": "Кнопка на месте",
@@ -64,311 +36,183 @@
   "quickTileCollapsePanelDesc": "Выключите, чтобы переключать плитку без закрытия шторки",
   "refresh": "Обновить",
   "resourceUsageTitle": "Расход ресурсов",
-  "resourceUsageDesc": "Сколько CPU, wakelock и трафика приложение реально потратило",
   "resourceUsageSinceConnect": "С момента подключения",
   "resourceUsageSinceBoot": "С загрузки устройства",
   "resourceUsageUnavailable": "Система не вернула данные о расходе для этого приложения.",
-  "resourceUsageCpu": "Время CPU",
+  "resourceUsageCpu": "Время процессора",
   "resourceUsageWakeLock": "Wakelock",
   "resourceUsageWakeLockDesc": "Держится только при включённом экране, отпускается в Doze",
   "resourceUsageTraffic": "Трафик",
   "resourceUsageTrafficDesc": "Wi-Fi и мобильный, как их засчитала система",
   "resourceUsageWindow": "Окно замера",
-  "resourceUsageWindowDesc": "Время работы от батареи, которое покрывает отчёт",
-  "resourceUsageExplainer": "В системном экране батареи VPN почти не виден: туннелированный трафик засчитывается приложению-источнику, а не туннелю, и это приложение отпускает wakelock, как только гаснет экран. Цифры здесь взяты из собственных счётчиков системы.",
-  "loggingSourceSection": "Источник",
-  "loggingSourceLevel": "Уровень источника",
-  "loggingSourceLevelDesc": "Максимальная детализация, которую отдаёт mihomo. Фильтры sink'ов ниже не могут поднять её выше.",
-  "loggingLogcatSection": "Android logcat (adb)",
-  "loggingLogcatLevel": "Уровень logcat",
-  "loggingLogcatLevelDesc": "Фильтр для всегда-включённого logcat sink'а. Смотреть: adb logcat -s libclash:V libclash-stderr:V proxy:V Flint:V flutter:V",
-  "loggingFileSection": "Постоянный файл",
-  "loggingFileEnabled": "Писать лог в файл",
-  "loggingFileEnabledDesc": "Дописывать события в файл с ротацией во внешней директории приложения",
-  "loggingFileLevel": "Уровень файла",
-  "loggingFileLevelDesc": "Фильтр для файлового sink'а",
-  "loggingFilePathLabel": "Путь к файлу",
-  "loggingFileRotationHint": "Ротация при 5 МБ, хранится 5 файлов (.log + .1 .. .4)",
-  "loggingInAppSection": "Внутренний просмотр",
-  "loggingOpenViewer": "Открыть просмотр логов",
-  "loggingHintAdb": "Подсказка ADB: adb pull <путь к файлу>, забрать лог на компьютер без root",
+  "resourceUsageWindowDesc": "Время от батареи, которое покрывает отчёт",
   "application": "Приложение",
-  "applicationDesc": "Изменение настроек, связанных с приложением",
   "advanced": "Дополнительно",
-  "detailsSection": "Подробности",
   "diagnostics": "Диагностика",
-  "dnsCoreSection": "Ядро",
-  "dnsServersSection": "Серверы",
-  "dnsFakeIpSection": "Fake-IP",
-  "geoDatabases": "Гео-базы",
-  "geoDatabasesDesc": "Обновление GeoIP, GeoSite, MMDB, ASN",
-  "generalSettings": "Общие настройки",
   "legalAndDisclaimer": "Правовая информация",
   "edit": "Редактировать",
   "confirm": "Подтвердить",
   "add": "Добавить",
   "save": "Сохранить",
   "delete": "Удалить",
-  "qrcode": "QR-код",
-  "qrcodeDesc": "Сканируйте QR-код для получения профиля",
   "url": "URL",
-  "urlDesc": "Получить профиль через URL",
   "file": "Файл",
-  "fileDesc": "Прямая загрузка профиля",
   "name": "Имя",
-  "profileNameNullValidationDesc": "Пожалуйста, введите имя профиля",
-  "profileUrlNullValidationDesc": "Пожалуйста, введите URL профиля",
-  "profileUrlInvalidValidationDesc": "Пожалуйста, введите действительный URL профиля",
   "autoUpdate": "Автообновление",
   "noProxy": "Нет доступных прокси",
-  "scriptUpdated": "Скрипт обновлён",
-  "autoUpdateInterval": "Интервал автообновления (минуты)",
-  "profileAutoUpdateIntervalNullValidationDesc": "Пожалуйста, введите интервал времени для автообновления",
-  "profileAutoUpdateIntervalInvalidValidationDesc": "Пожалуйста, введите действительный формат интервала времени",
   "themeMode": "Режим темы",
-  "themeColor": "Цвет темы",
   "preview": "Предпросмотр",
   "auto": "Авто",
-  "pinned": "Закреплён",
-  "inUse": "Сейчас",
   "light": "Светлый",
   "dark": "Темный",
-  "importFromURL": "Импорт из URL",
   "submit": "Отправить",
   "doYouWantToPass": "Вы хотите пропустить",
   "create": "Создать",
   "qrNotRecognized": "На картинке не найден QR-код",
   "qrNotImportable": "QR-код прочитан, но это не подписка, ссылка или конфиг",
+  "scanTorch": "Фонарик",
+  "scanFromGallery": "Из галереи",
   "selectAll": "Выбрать все",
   "port": "Порт",
   "exit": "Выход",
   "systemProxy": "Системный прокси",
-  "project": "Проект",
   "core": "Ядро",
-  "tabAnimation": "Анимация вкладок",
   "desc": "Android-клиент на основе mihomo. Открытый исходный код, без рекламы и телеметрии.",
-  "startVpn": "Запуск VPN...",
-  "stopVpn": "Остановка VPN...",
+  "startVpn": "Запуск VPN…",
+  "stopVpn": "Остановка VPN…",
   "notSelectedTip": "Текущая группа прокси не может быть выбрана.",
   "tip": "Подсказка",
-  "account": "Аккаунт",
   "backup": "Резервное копирование",
-  "backupSuccess": "Резервное копирование успешно",
-  "noInfo": "Нет информации",
-  "pleaseBindWebDAV": "Пожалуйста, привяжите WebDAV",
   "bind": "Привязать",
   "connectivity": "Связь：",
-  "webDAVConfiguration": "Конфигурация WebDAV",
   "address": "Адрес",
-  "addressHelp": "Адрес сервера WebDAV",
-  "addressTip": "Пожалуйста, введите действительный адрес WebDAV",
   "password": "Пароль",
   "search": "Поиск",
   "allowBypass": "Разрешить приложениям обходить VPN",
-  "allowBypassDesc": "Некоторые приложения могут обходить VPN при включении",
-  "ipv6Desc": "При включении будет возможно получать IPv6 трафик",
-  "systemProxyDesc": "Прикрепить HTTP-прокси к VpnService",
   "tcpConcurrent": "TCP параллелизм",
-  "tcpConcurrentDesc": "Включение позволит использовать параллелизм TCP",
   "geodataLoader": "Режим низкого потребления памяти для геоданных",
-  "geodataLoaderDesc": "Включение будет использовать загрузчик геоданных с низким потреблением памяти",
-  "requests": "Запросы",
   "findProcessMode": "Режим поиска процесса",
   "infiniteTime": "Долгосрочное действие",
   "connections": "Соединения",
-  "intranetIP": "Внутренний IP",
   "cut": "Вырезать",
   "copy": "Копировать",
   "paste": "Вставить",
   "testUrl": "Тест URL",
   "sync": "Синхронизация",
-  "hideFromRecents": "Прятать из недавних задач",
-  "hideFromRecentsDesc": "Иконка не показывается в списке недавних приложений, когда оно уходит в фон",
   "delay": "Задержка",
   "style": "Стиль",
   "size": "Размер",
   "sort": "Сортировка",
   "traffic": "Трафик",
-  "speed": "Скорость",
   "allApplications": "Все приложения",
-  "proxyGroup": "Группа прокси",
   "go": "Перейти",
   "externalLink": "Внешняя ссылка",
-  "autoCloseConnections": "Закрывать соединения при смене узла",
-  "autoCloseConnectionsDesc": "После переключения прокси-узла активные соединения обрываются, чтобы новые шли через новый узел",
-  "pureBlackMode": "Чисто черный режим",
-  "entries": " записей",
   "local": "Локальный",
   "remote": "Удаленный",
-  "remoteBackupDesc": "Резервное копирование локальных данных на WebDAV",
-  "localBackupDesc": "Резервное копирование локальных данных на локальный диск",
   "source": "Источник",
   "layout": "Макет",
-  "tight": "Плотный",
   "standard": "Стандартный",
-  "loose": "Свободный",
-  "profilesSort": "Сортировка профилей",
   "stop": "Стоп",
-  "dnsDesc": "Обновление настроек, связанных с DNS",
   "key": "Ключ",
   "value": "Значение",
-  "hostsDesc": "Добавить Hosts",
-  "vpnEnableDesc": "Автоматически направляет весь системный трафик через VpnService",
   "options": "Опции",
-  "providers": "Провайдеры",
-  "proxyProviders": "Провайдеры прокси",
-  "ruleProviders": "Провайдеры правил",
   "overrideDns": "Переопределить DNS",
-  "overrideDnsDesc": "Определяет, чей DNS использует ядро: профиля или приложения",
   "dnsSourceAppOverride": "Отмеченные ниже ключи DNS перекрывают профиль",
   "dnsSourceAppFallback": "В профиле нет своего DNS, поэтому применяются настройки ниже",
   "dnsSourceProfile": "Профиль задаёт свой DNS. Включите, чтобы применить отмеченные ниже ключи",
   "dnsOverrideKeys": "Какие ключи перекрывать",
-  "dnsOverrideKeysNone": "Пока никакие: DNS профиля остаётся как есть",
-  "dnsOverrideKeysAll": "Все: блок DNS приложения заменяет блок профиля",
-  "dnsOverrideKeysTip": "Значения профиля заменяются только в отмеченных ключах. Изменённая настройка отмечается сама.",
   "status": "Статус",
-  "statusDesc": "Системный DNS будет использоваться при выключении",
-  "preferH3Desc": "Приоритетное использование HTTP/3 для DOH",
   "respectRules": "Соблюдение правил",
-  "respectRulesDesc": "DNS-соединение следует правилам, необходимо настроить proxy-server-nameserver",
   "dnsMode": "Режим DNS",
-  "fakeipRange": "Диапазон Fakeip",
-  "fakeipFilter": "Фильтр Fakeip",
   "defaultNameserver": "Сервер имен по умолчанию",
-  "defaultNameserverDesc": "Для разрешения DNS-сервера",
   "nameserver": "Сервер имен",
-  "nameserverDesc": "Для разрешения домена",
   "useHosts": "Использовать hosts",
   "useSystemHosts": "Использовать системные hosts",
   "nameserverPolicy": "Политика сервера имен",
-  "nameserverPolicyDesc": "DNS-серверы для доменов; несколько разделяйте запятыми",
-  "proxyNameserver": "Прокси-сервер имен",
-  "proxyNameserverDesc": "Домен для разрешения прокси-узлов",
-  "proxyNameserverPolicy": "Политика прокси-сервера имен",
-  "proxyNameserverPolicyDesc": "DNS-серверы для доменов прокси-серверов; несколько разделяйте запятыми",
   "reset": "Сброс",
   "disclaimer": "Отказ от ответственности",
   "disclaimerDesc": "Flint — свободное ПО с открытым исходным кодом под лицензией GNU GPL-3.0. Программа предоставляется «как есть», без каких-либо гарантий. Вы сами отвечаете за соблюдение применимого законодательства.",
   "agree": "Согласен",
   "noNetwork": "Нет сети",
-  "exportLogs": "Экспорт логов",
   "exportSuccess": "Экспорт успешен",
-  "iconStyle": "Стиль иконки",
-  "onlyIcon": "Только иконка",
-  "stackMode": "Режим стека",
   "mtu": "MTU",
-  "networkDesc": "Изменение настроек, связанных с сетью",
   "bypassDomain": "Обход домена",
-  "resetTip": "Убедитесь, что хотите сбросить",
-  "noData": "Нет данных",
   "toggle": "Переключить",
   "routeMode": "Режим маршрутизации",
   "routeAddress": "Адрес маршрутизации",
-  "routeAddressDesc": "Настройка адреса прослушивания маршрутизации",
-  "memoryInfo": "Информация о памяти",
   "cancel": "Отмена",
-  "fileIsUpdate": "Файл был изменен. Хотите сохранить изменения?",
-  "profileHasUpdate": "Профиль был изменен. Хотите отключить автообновление?",
-  "hasCacheChange": "Хотите сохранить изменения в кэше?",
   "copySuccess": "Копирование успешно",
   "copyLink": "Копировать ссылку",
-  "exportFile": "Экспорт файла",
   "cacheCorrupt": "Кэш поврежден. Хотите очистить его?",
-  "detectionTip": "Опирается на сторонний API, только для справки",
   "listen": "Слушать",
   "undo": "Отменить",
   "redo": "Повторить",
   "none": "Нет",
-  "selectedCountTitle": "Выбрано {count} элементов",
+  "codeFindPrevious": "Предыдущее совпадение",
+  "codeFindNext": "Следующее совпадение",
+  "codeFindCase": "Учитывать регистр",
+  "codeFindRegex": "Регулярное выражение",
   "addRule": "Добавить правило",
-  "ruleName": "Название правила",
   "content": "Содержание",
   "ruleTarget": "Цель правила",
   "sourceIp": "Исходный IP",
   "noResolve": "Не разрешать IP",
-  "saveChanges": "Сохранить изменения?",
-  "findProcessModeDesc": "Используется, только если в YAML профиля не задан find-process-mode. Поиск приложения для каждого соединения расходует батарею.",
   "findProcessModeAlways": "Для каждого соединения",
   "findProcessModeStrict": "Только когда нужно правилам",
   "findProcessModeOff": "Выключен",
-  "tabAnimationDesc": "Плавный переход при переключении вкладок (только в мобильной раскладке)",
-  "colorSchemes": "Цветовые схемы",
   "palette": "Палитра",
   "developerMode": "Режим разработчика",
   "developerModeEnableTip": "Режим разработчика активирован.",
   "messageTest": "Тестирование сообщения",
   "messageTestTip": "Это сообщение.",
   "crashTest": "Тест на сбои",
-  "clearData": "Очистить данные",
   "textScale": "Масштабирование текста",
   "restoreStrategy": "Стратегия восстановления",
   "logsTest": "Тест журналов",
-  "emptyTip": "{label} не может быть пустым",
-  "urlTip": "{label} должен быть URL",
-  "numberTip": "{label} должно быть числом",
-  "existsTip": "Текущий {label} уже существует",
-  "deleteTip": "Вы уверены, что хотите удалить текущий {label}?",
-  "deleteMultipTip": "Вы уверены, что хотите удалить выбранные {label}?",
   "nullTip": "{label} пока отсутствуют",
   "script": "Скрипт",
   "unnamed": "Без имени",
-  "pleaseEnterScriptName": "Пожалуйста, введите название скрипта",
   "mixedPort": "Смешанный порт",
   "socksPort": "Socks-порт",
   "redirPort": "Redir-порт",
   "tproxyPort": "Tproxy-порт",
-  "portTip": "{label} должен быть числом от 1024 до 49151",
-  "portConflictTip": "Введите другой порт",
   "import": "Импорт",
   "importFile": "Импорт из файла",
   "importUrl": "Импорт по URL",
-  "details": "Детали {}",
-  "creationTime": "Время создания",
-  "process": "процесс",
   "host": "Хост",
-  "destination": "Назначение",
-  "destinationGeoIP": "Геолокация назначения",
-  "destinationIPASN": "ASN назначения",
-  "specialProxy": "Специальный прокси",
-  "specialRules": "Специальные правила",
-  "remoteDestination": "Удалённое назначение",
-  "networkType": "Тип сети",
-  "proxyChains": "Цепочки прокси",
   "connection": "Соединение",
-  "request": "Запрос",
   "connected": "Подключено",
   "disconnected": "Отключено",
   "connecting": "Подключение...",
-  "restartCoreTip": "Вы уверены, что хотите перезапустить ядро?",
-  "forceRestartCoreTip": "Вы уверены, что хотите принудительно перезапустить ядро?",
   "dnsHijacking": "DNS-перехват",
   "coreStatus": "Основной статус",
   "appendSystemDns": "Добавить системный DNS",
-  "appendSystemDnsTip": "Принудительно добавить системный DNS к конфигурации",
-  "editRule": "Редактировать правило",
-  "overrideMode": "Режим переопределения",
-  "standardModeDesc": "Стандартный режим, переопределение базовой конфигурации, предоставление возможности простого добавления правил",
-  "scriptModeDesc": "Режим скрипта, использование внешних расширяющих скриптов, предоставление возможности переопределения конфигурации одним кликом",
   "addedRules": "Добавленные правила",
-  "controlGlobalAddedRules": "Управление глобальными добавленными правилами",
-  "overrideScript": "Скрипт переопределения",
-  "goToConfigureScript": "Перейти к настройке скрипта",
-  "editGlobalRules": "Редактировать глобальные правила",
-  "externalFetch": "Внешнее получение",
   "confirmForceCrashCore": "Вы уверены, что хотите принудительно аварийно завершить работу ядра?",
-  "confirmClearAllData": "Вы уверены, что хотите очистить все данные?",
   "yearsAgo": "{count, plural, one{{count} год назад} few{{count} года назад} many{{count} лет назад} other{{count} года назад}}",
   "monthsAgo": "{count, plural, one{{count} месяц назад} few{{count} месяца назад} many{{count} месяцев назад} other{{count} месяца назад}}",
   "daysAgo": "{count, plural, one{{count} день назад} few{{count} дня назад} many{{count} дней назад} other{{count} дня назад}}",
   "hoursAgo": "{count, plural, one{{count} час назад} few{{count} часа назад} many{{count} часов назад} other{{count} часа назад}}",
-  "minutesAgo": "{count, plural, one{{count} минута назад} few{{count} минуты назад} many{{count} минут назад} other{{count} минуты назад}}",
-  "justNow": "Только что",
+  "minutesAgo": "{count, plural, one{{count} минуту назад} few{{count} минуты назад} many{{count} минут назад} other{{count} минуты назад}}",
+  "justNow": "только что",
+  "sizeUnitB": "Б",
+  "sizeUnitKb": "КБ",
+  "sizeUnitMb": "МБ",
+  "sizeUnitGb": "ГБ",
+  "sizeUnitTb": "ТБ",
+  "speedPerSecond": "{size}/с",
+  "@speedPerSecond": {
+    "placeholders": {
+      "size": {}
+    }
+  },
   "vpnReestablishing": "Переподключение для применения изменения. Активные соединения ненадолго прервутся.",
+  "vpnRestoringTunnel": "Восстанавливаем туннель…",
   "unknownNetworkError": "Неизвестная сетевая ошибка",
   "restoreException": "Ошибка восстановления",
-  "networkException": "Ошибка сети, проверьте соединение и попробуйте еще раз",
+  "networkException": "Ошибка сети, проверьте соединение и попробуйте ещё раз",
   "serverHttpError": "Сервер ответил HTTP {code}",
+  "subscriptionUnreachable": "Сервер подписки недоступен",
   "@serverHttpError": {
     "placeholders": {
       "code": {}
@@ -376,48 +220,21 @@
   },
   "invalidBackupFile": "Неверный файл резервной копии",
   "pruneCache": "Очистить кэш",
-  "backupAndRestore": "Резервное копирование и восстановление",
-  "backupAndRestoreDesc": "Синхронизация данных через WebDAV или файлы",
   "restore": "Восстановить",
-  "restoreSuccess": "Восстановление успешно",
-  "restoreFromWebDAVDesc": "Восстановить данные через WebDAV",
-  "restoreFromFileDesc": "Восстановить данные из файла",
-  "restoreOnlyProfiles": "Восстановить только профили",
-  "restoreAllData": "Восстановить все данные",
   "addProfile": "Добавить профиль",
-  "delayTest": "Тест задержки",
   "locationPermissionTitle": "Разрешение на геолокацию",
   "locationPermissionExplanation": "Чтобы определять имя Wi-Fi сети, Android требует разрешение на местоположение. Мы используем его только для чтения имени точки и не сохраняем координаты.",
   "permissionAllow": "Разрешить",
   "permissionNotNow": "Не сейчас",
   "permissionRequiredHint": "Требуется разрешение",
   "openSettings": "Открыть настройки",
-  "networkRulesPermissionBanner": "Сетевым правилам нужно разрешение для определения Wi-Fi-сетей",
   "locationServicesDisabled": "Разрешение выдано, но геолокация на устройстве выключена. Включите её в системных настройках, чтобы можно было читать имя Wi-Fi-сети.",
   "backgroundLocationRationale": "Чтобы переключение работало в фоне, разрешите доступ к местоположению всегда.",
   "networkRulesTitle": "Правила по сети",
-  "networkRulesEnable": "Включить правила по сети",
-  "networkRulesEmpty": "Добавьте первое правило",
-  "networkRulesAdd": "Добавить правило",
-  "networkRulesEdit": "Редактировать",
-  "networkRulesDelete": "Удалить",
-  "networkRulesDisable": "Выключить",
-  "networkRulesEnableShort": "Включить",
-  "networkRulesActionShortOn": "ВКЛ",
-  "networkRulesActionShortOff": "ВЫКЛ",
-  "networkRulesConditionWifiNamed": "Wi-Fi с именем",
   "networkRulesConditionAnyWifi": "Любая Wi-Fi",
   "networkRulesConditionAnyCellular": "Мобильная сеть",
   "networkRulesConditionAnyEthernet": "Ethernet",
   "networkRulesConfirmDelete": "Удалить правило?",
-  "networkRulesDefaultActionTitle": "Когда ни одно правило не совпало",
-  "networkRulesDefaultLeave": "Не трогать",
-  "networkRulesDefaultTurnOn": "Включить VPN",
-  "networkRulesDefaultTurnOff": "Выключить VPN",
-  "networkRulesStatusLabel": "Текущее решение",
-  "networkRulesOverrideActive": "Ручной выбор сохраняется до смены сети",
-  "networkRulesInvalidRule": "Условие не поддерживается, обновите приложение",
-  "ruleNameOptional": "Название (необязательно)",
   "releases": "Релизы",
   "forkOf": "На основе {upstream} (GPL-3.0), развивается независимо с 2026 · Без гарантий",
   "@forkOf": {
@@ -426,223 +243,44 @@
     }
   },
   "includeDavCredsInBackup": "Включить учётные данные WebDAV в резервную копию",
-  "detectionRejected": "REJECT",
   "detectionTimeout": "таймаут",
-  "includeDavCredsInBackupDesc": "По умолчанию выключено. Включайте, только если доверяете хранилищу, где будет лежать бэкап.",
-  "resourcesUpToDate": "Ресурсы актуальны",
   "appRoutingDanglingTargets": "{count} целей маршрутизации больше не существует после обновления",
   "appRoutingRulesReapplied": "Маршрутизация приложений обновлена: {overlaid} восстановлено, {conflicts} оставлено ваших",
-  "appRoutingSearchHint": "Поиск приложений",
-  "profileGroupCount": "{count} групп",
-  "profileNodeCount": "{count} узлов",
-  "networkRulesActionProfile": "Профиль",
-  "networkRulesActionNoProfile": "Не переключать",
-  "networkRulesActionShortLeave": "ОСТАВИТЬ",
-  "networkRulesAddCondition": "Добавить условие",
-  "networkRulesConditionEdit": "Изменить условие",
-  "networkRulesConditionNegate": "НЕ (инверсия)",
-  "networkRulesConditionProfileIs": "Профиль: ",
-  "networkRulesJoinAnd": "И",
-  "networkRulesJoinOr": "ИЛИ",
-  "networkRulesMatchAll": "Все условия",
-  "networkRulesMatchAny": "Любое из",
-  "networkRulesWifiMatchExact": "точно",
-  "networkRulesWifiMatchPrefix": "начинается с",
-  "networkRulesWifiMatchContains": "содержит",
-  "networkRulesVpnOn": "Включить",
-  "networkRulesVpnOff": "Выключить",
-  "networkRulesVpnKeep": "Оставить",
-  "networkRulesNetWifiNamed": "Wi-Fi «{ssid}»",
-  "networkRulesNetWifi": "Wi-Fi",
-  "networkRulesNetNone": "Нет сети",
-  "networkRulesConditionsLabel": "Условия",
-  "libraryVersion": "Версия ядра",
-  "libraryVersionDesc": "Загрузка и переключение версии ядра mihomo",
   "libSwitchTitle": "Переключить версию ядра",
   "libSwitchBody": "Переключение перезапустит ядро и разорвёт текущее соединение. Продолжить?",
-  "libInstalled": "Установлено",
   "libInstalledTag": "Установлено",
-  "libAvailable": "Доступно",
-  "libActive": "Активно",
   "libInUse": "Используется",
   "libBundled": "Встроенное (по умолчанию)",
   "libBundledShort": "Встроенное",
   "libBundledTag": "Встроенное",
   "libUse": "Использовать",
   "libDelete": "Удалить",
-  "libRefresh": "Обновить",
-  "libReset": "Сбросить на встроенное",
   "libLoadError": "Не удалось загрузить релизы",
   "libNeedsUpdate": "Требуется обновление приложения",
-  "quickStartPasteKey": "Вставьте ключ",
-  "quickStartPasteHint": "Вставьте ссылку, QR или код от провайдера",
   "quickStartNoServers": "В том, что вы вставили, серверы не найдены",
   "quickStartImported": "Импортировано",
-  "quickStartVerifying": "Проверяем подключение...",
-  "quickStartVerified": "проверено",
-  "quickStartFailedTitle": "Не удалось выйти в интернет через этот ключ",
-  "quickStartFailedBody": "Ключ подключился, но страницы не открываются.",
-  "quickStartTryAgain": "Попробовать снова",
-  "quickStartUseDifferent": "Другой ключ",
-  "routingLists": "Списки",
-  "routingScenarios": "Сценарии",
-  "routingApps": "Приложения",
-  "routingAppsSubtitle": "Какие приложения идут через VPN и как",
-  "routingAppsSectionChanged": "Изменённые",
-  "routingAppsSectionRest": "Остальные · по умолчанию",
   "routingModeSwitchTitle": "Сменить режим?",
   "routingSwitchBodyAll": "Все приложения пойдут через VPN, без исключений. Соединение на секунду прервётся.",
   "routingSwitchBodyOnlySelected": "Через VPN пойдут только выбранные приложения, остальные напрямую. Соединение на секунду прервётся.",
   "routingSwitchBodyAllExcept": "Через VPN пойдут все приложения, кроме выбранных. Соединение на секунду прервётся.",
-  "routingApplyFailed": "Не удалось применить изменение",
   "routingDeleteInUse": "Нельзя удалить: ещё используется. Сначала уберите ссылку.",
-  "routingAdvanced": "Дополнительно",
-  "routingViaVpn": "Через VPN",
-  "routingBlock": "Блокировать",
-  "routingListCount": "{count} списков",
-  "routingScenarioCount": "{count} сценариев",
-  "routingScenarioRuleCount": "{count} правил",
-  "routingAddList": "Добавить список",
-  "routingNoLists": "Пока нет списков",
-  "routingSourceLink": "По ссылке",
-  "routingSourcePaste": "Вставить домены",
-  "routingSourceCountry": "По стране",
-  "routingListName": "Название списка",
-  "routingPasteHint": "По одному домену в строке",
-  "routingListFromLink": "Своя ссылка",
-  "routingListPasted": "Вставленные домены",
-  "routingListByCountry": "По стране",
-  "routingNewScenario": "Новый сценарий",
-  "routingNoScenarios": "Пока нет сценариев",
-  "routingScenarioName": "Название сценария",
-  "routingAddRule": "Добавить правило",
-  "routingPickList": "Выберите список",
-  "routingSendTo": "Отправить в",
-  "routingEverythingElse": "Всё остальное",
-  "routingCheckedTopToBottom": "Проверяется сверху вниз",
-  "routingAppBypass": "Мимо VPN",
-  "routingAddServer": "Добавить сервер",
-  "routingServerHint": "Вставьте ссылку или URL подписки",
-  "routingNoServers": "Пока нет серверов",
   "routingImportFailed": "Не удалось прочитать ссылку",
-  "routingServerAdded": "Сервер добавлен",
   "routingSubscriptionAdded": "Подписка добавлена",
-  "routingSubscription": "Подписка",
-  "routingCreateGroup": "Создать группу",
-  "routingGroupAuto": "Авто (быстрейший)",
-  "routingGroupFailover": "Резерв",
-  "routingGroupManual": "Вручную",
-  "routingGroupNameHint": "Название группы",
-  "routingConnection": "Подключение",
-  "routingGlobalRules": "Общие правила",
-  "routingGlobalRulesCount": "{count} правил",
-  "routingAddPreset": "Добавить пресет",
-  "routingPresetPickerTitle": "Пресеты правил",
-  "routingPresetBlockQuicStunDot": "Блокировать QUIC / STUN / DoT",
-  "routingPresetLanDirect": "Локальная сеть напрямую",
-  "routingPresetSystemServicesDirect": "Системные сервисы напрямую",
-  "routingPresetBittorrentDirect": "BitTorrent напрямую",
-  "routingMatcherDomain": "Домен",
-  "routingMatcherDomainSuffix": "Суффикс домена",
-  "routingMatcherDomainKeyword": "Ключевое слово домена",
-  "routingMatcherIp": "Диапазон IP",
-  "routingMatcherApp": "Приложение",
-  "routingProxies": "Прокси",
-  "routingProxiesSubtitle": "Серверы и подписки",
-  "routingGroups": "Группы",
-  "routingGroupsSubtitle": "Как выбираются серверы",
-  "routingServerCount": "Серверов: {count}",
-  "routingRename": "Переименовать",
-  "routingRawGroupHint": "Это продвинутая группа, правьте её в YAML",
-  "routingNoGroups": "Пока нет групп",
-  "routingGroupVia": "через {source}",
-  "routingEditGroup": "Редактировать группу",
-  "routingGroupSource": "Источник",
-  "routingGroupBehavior": "Режим",
-  "routingGroupSourceServers": "Выбрать серверы",
-  "routingGroupSourceSubscription": "Из подписки",
   "routingGroupFilter": "Фильтр (regex)",
   "routingGroupFilterHint": "напр. main|premium",
   "routingGroupInterval": "Интервал проверки (сек)",
   "routingGroupLazy": "Ленивая проверка",
-  "routingListBehavior": "Тип совпадения",
-  "routingBehaviorDomain": "Домены",
-  "routingBehaviorIpcidr": "Диапазоны IP",
-  "routingBehaviorClassical": "Смешанные правила",
-  "routingRuleByList": "По списку",
-  "routingRuleByMatcher": "По условию",
-  "routingRuleCombined": "Составное условие",
-  "routingMatcherType": "Совпадать по",
-  "routingMatchValueHint": "домен, IP-диапазон, страна или приложение",
-  "routingMatcherNetwork": "Сеть (tcp/udp)",
-  "routingMatcherGeosite": "Гео-категория",
-  "routingMatcherDomainWildcard": "Домен (маска)",
-  "routingMatcherDomainRegex": "Домен (regex)",
-  "routingMatcherIpV6": "IP-диапазон (IPv6)",
-  "routingMatcherIpSuffix": "IP-суффикс",
-  "routingMatcherAsn": "Оператор сети (ASN)",
-  "routingMatcherGeoip": "Страна (GeoIP)",
-  "routingMatcherDstPort": "Порт назначения",
-  "routingMatcherSrcIp": "IP источника",
-  "routingMatcherSrcIpSuffix": "IP-суффикс источника",
-  "routingMatcherSrcAsn": "ASN источника",
-  "routingMatcherSrcGeoip": "Страна источника",
-  "routingMatcherSrcPort": "Порт источника",
-  "routingMatcherAppWildcard": "Имя приложения (маска)",
-  "routingMatcherAppRegex": "Имя приложения (regex)",
-  "routingMatcherAppPath": "Путь приложения",
-  "routingMatcherAppPathWildcard": "Путь приложения (маска)",
-  "routingMatcherAppPathRegex": "Путь приложения (regex)",
-  "routingMatcherUid": "ID пользователя (UID)",
-  "routingMatcherCatDomain": "Домен / сайт",
-  "routingMatcherCatDestIp": "IP назначения",
-  "routingMatcherCatSource": "Источник",
-  "routingMatcherCatApp": "Приложение / процесс",
-  "routingMatcherCatConnection": "Соединение",
-  "routingSearchHint": "Поиск",
-  "routingCountryOther": "Другой код",
-  "routingCountryOtherHint": "ISO-код или гео-тег (напр. private)",
-  "routingNoResolveTitle": "DNS-резолвинг",
-  "routingNoResolveOn": "Только по IP",
-  "routingNoResolveOnDesc": "Не резолвить домены (no-resolve)",
-  "routingNoResolveOff": "Сначала резолвить домены",
-  "routingNoResolveOffDesc": "Определить IP перед сопоставлением",
-  "routingLogicAll": "Все из",
-  "routingLogicAny": "Любое из",
-  "routingLogicNone": "Ни одно из",
-  "routingLogicOperator": "Совпадение, когда",
-  "routingConditions": "Условия",
-  "routingAddCondition": "Добавить условие",
-  "routingEditProxy": "Редактировать сервер",
   "routingSubscriptionUrl": "URL подписки",
   "routingGroupTestUrl": "URL проверки",
   "routingGroupTolerance": "Допуск (мс)",
-  "routingModeAll": "Все",
-  "routingModeAllDesc": "Через VPN идут все приложения. Без исключений по приложениям.",
-  "routingModeOnlySelected": "Выбранные",
-  "routingModeOnlySelectedDesc": "Через VPN идут только выбранные приложения. Остальные идут мимо.",
-  "routingModeAllExcept": "Кроме",
-  "routingModeAllExceptDesc": "Через VPN идут все приложения, кроме выбранных.",
-  "routingBothBannerBody": "Профиль задаёт оба списка (include и exclude). Работает как whitelist: include минус exclude. Нормализуйте, чтобы редактировать.",
-  "appListRestrictedBody": "Телефон скрывает от Flint часть установленных приложений. Разрешите «Список установленных приложений» в разрешениях Flint, чтобы видеть все.",
-  "routingBothNormalize": "Нормализовать",
-  "geoAutoUpdate": "Автообновление",
-  "geoUpdateOff": "Выкл",
-  "geoUpdateDaily": "Ежедневно",
-  "geoUpdateEvery3Days": "Каждые 3 дня",
-  "geoUpdateWeekly": "Еженедельно",
   "routingGroupHidden": "Скрытая",
   "libIncompatibleOld": "Несовместимо (устаревшее ядро)",
-  "routingHideSystemApps": "Скрыть системные приложения",
   "routingSkippedNodes": "Некоторые узлы неподдерживаемого типа пропущены",
   "subDaysLeft": "{count, plural, one{остался {count} день} few{осталось {count} дня} many{осталось {count} дней} other{осталось {count} дня}}",
   "subHoursLeft": "{count, plural, one{остался {count} час} few{осталось {count} часа} many{осталось {count} часов} other{осталось {count} часа}}",
   "subExpired": "Истекла",
-  "subRemaining": "осталось {value}",
   "tab": "Вкладка",
   "list": "Список",
-  "expand": "Стандартный",
-  "shrink": "Сжать",
   "min": "Мин",
   "global": "Глобальный",
   "direct": "Прямой",
@@ -659,12 +297,6 @@
   "contentScheme": "Контентная тема",
   "rainbowScheme": "Радужные",
   "fruitSaladScheme": "Фруктовый микс",
-  "requestsDesc": "Просмотр последних записей запросов",
-  "connectionsDesc": "Просмотр текущих данных о соединениях",
-  "dnsQueries": "DNS-запросы",
-  "dnsQueriesDesc": "Последние DNS-запросы, обработанные ядром",
-  "logsDesc": "Записи захвата логов",
-  "resourcesDesc": "Информация, связанная с внешними ресурсами",
   "ipQualityCheck": "Проверка качества IP",
   "ipQualityIntro": "При проверке {ip} будет отправлен по HTTPS в каждый из сервисов ниже, чтобы узнать его владельца, риск и тип сети.",
   "@ipQualityIntro": {
@@ -699,17 +331,14 @@
   "ipSourceFailed": "Ошибка",
   "ipSourceIpMismatch": "IP не совпадает",
   "userAgent": "User-Agent",
-  "userAgentDesc": "Отправляется при обновлении подписок и провайдеров",
   "userAgentCustom": "Свой",
   "userAgentInvalid": "Только печатные символы ASCII, одной строкой",
-  "otherBuild": "Другая сборка",
   "transferFrom": "Перенести из {app}",
   "@transferFrom": {
     "placeholders": {
       "app": {}
     }
   },
-  "transferFromDesc": "Все профили и настройки здесь заменятся данными оттуда",
   "transferConfirm": "Заменить все данные здесь данными из {app}? Разрешения Android выдаются каждому приложению отдельно, их спросят заново.",
   "@transferConfirm": {
     "placeholders": {
@@ -721,11 +350,8 @@
   "libRunning": "Работает",
   "libNotAttached": "Выбранное {version} не подключилось",
   "libRunningUnknown": "Не удалось определить",
-  "libCore": "Ядро {version}",
   "libLoadFailed": "Выбранное {version} не загрузилось",
   "license": "Лицензия",
-  "pirateIcon": "Иконка капитана Флинта",
-  "pirateIconDesc": "Использовать пиратскую иконку в лаунчере, на заставке, в плитке и уведомлениях (где позволяет система)",
   "updates": "Обновления",
   "checkForUpdates": "Проверить обновления",
   "autoCheckUpdates": "Проверять автоматически",
@@ -754,5 +380,2088 @@
   "updatePermissionTitle": "Разрешить установку приложений",
   "updatePermissionBody": "Android требует разрешение на установку обновлений из Flint. Включите его в настройках и вернитесь сюда.",
   "updateOpenSettings": "Открыть настройки",
-  "updateTapToInstall": "Нажмите, чтобы посмотреть и установить"
+  "updateTapToInstall": "Нажмите, чтобы посмотреть и установить",
+  "tabHome": "Главная",
+  "tabServers": "Серверы",
+  "tabSettings": "Настройки",
+  "actionSave": "Сохранить",
+  "actionCancel": "Отмена",
+  "actionReset": "Сбросить",
+  "actionDone": "Готово",
+  "actionBack": "Назад",
+  "actionClose": "Закрыть",
+  "actionUndo": "Отменить",
+  "actionApply": "Применить",
+  "actionMore": "Ещё",
+  "actionClear": "Очистить",
+  "pendingChanges": "Есть изменения",
+  "latencyUntested": "Задержка не измерялась",
+  "latencyMeasuring": "измеряем",
+  "latencyTimeout": "таймаут",
+  "latencyUnit": "мс",
+  "latencyTest": "Проверить задержку",
+  "pinAction": "Закрепить",
+  "pinUnpin": "Вернуть авто",
+  "pinnedNode": "Закреплён {name}",
+  "@pinnedNode": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "pinNowVia": "сейчас идёт через {name}",
+  "@pinNowVia": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "groupNow": "сейчас",
+  "groupOpen": "Открыть группу {name}",
+  "@groupOpen": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "routeViaVpn": "Через VPN",
+  "routeDirect": "Мимо VPN",
+  "routeBlock": "Блок",
+  "powerConnect": "Подключить",
+  "powerDisconnect": "Отключить",
+  "saveChangesTitle": "Сохранить изменения?",
+  "actionDiscard": "Не сохранять",
+  "resetConfirmTitle": "Сбросить к значениям по умолчанию?",
+  "srvModeRule": "По правилам",
+  "srvModeGlobal": "Всё через прокси",
+  "srvModeDirect": "Без прокси",
+  "srvModeChip": "Режим маршрута: {mode}",
+  "@srvModeChip": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
+  "srvGroupsJump": "Группы",
+  "srvCollapseAll": "Свернуть все группы",
+  "srvRoute": "Текущий маршрут",
+  "srvSearch": "Поиск",
+  "srvSearchHint": "Имя узла",
+  "srvSearchClose": "Закрыть поиск",
+  "srvSearchInGroups": "{count, plural, one{в {count} группе} few{в {count} группах} many{в {count} группах} other{в {count} группах}}",
+  "@srvSearchInGroups": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "srvSearchEmpty": "Ничего не нашлось",
+  "srvSearchEmptyText": "Поиск идёт по именам узлов во всех группах.",
+  "srvSort": "Сортировка: {order}",
+  "@srvSort": {
+    "placeholders": {
+      "order": {}
+    }
+  },
+  "srvSortProfile": "Как в профиле",
+  "srvSortDelay": "Задержка",
+  "srvSortName": "Имя",
+  "srvProviders": "Провайдеры",
+  "srvTypeSelect": "Вручную",
+  "srvTypeUrlTest": "Авто",
+  "srvTypeFallback": "Резерв",
+  "srvTypeLoadBalance": "Балансировка",
+  "srvTypeRelay": "Цепочка",
+  "srvNodeCount": "{count, plural, one{{count} узел} few{{count} узла} many{{count} узлов} other{{count} узла}}",
+  "@srvNodeCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "srvPinnedLine": "закреплён {pin}",
+  "@srvPinnedLine": {
+    "placeholders": {
+      "pin": {}
+    }
+  },
+  "srvPinnedVia": "закреплён {pin} · идёт через {now}",
+  "@srvPinnedVia": {
+    "placeholders": {
+      "pin": {},
+      "now": {}
+    }
+  },
+  "srvTestAll": "Все группы",
+  "srvTestAllTooltip": "Проверить все группы",
+  "srvEmptyTitle": "Серверов пока нет",
+  "srvEmptyText": "Добавьте профиль на главной — его группы и узлы появятся здесь.",
+  "srvDirectText": "Трафик идёт напрямую, без серверов. Группы не используются, пока режим не сменится.",
+  "srvProvidersNodes": "Узлы",
+  "srvProvidersRules": "Правила",
+  "srvProviderNodeCount": "{count, plural, one{{n} узел} few{{n} узла} many{{n} узлов} other{{n} узла}}",
+  "@srvProviderNodeCount": {
+    "placeholders": {
+      "count": {},
+      "n": {}
+    }
+  },
+  "srvProviderRuleCount": "{count, plural, one{{n} запись} few{{n} записи} many{{n} записей} other{{n} записи}}",
+  "@srvProviderRuleCount": {
+    "placeholders": {
+      "count": {},
+      "n": {}
+    }
+  },
+  "srvProviderUpdated": "обновлён {ago}",
+  "@srvProviderUpdated": {
+    "placeholders": {
+      "ago": {}
+    }
+  },
+  "srvProviderUpdate": "Обновить",
+  "srvProviderFromFile": "Из файла",
+  "srvProvidersUpdateAll": "Обновить все",
+  "srvProvidersHint": "Провайдеры приходят из профиля. Остаток трафика показывается, если провайдер его сообщает.",
+  "srvProvidersEmpty": "В профиле нет провайдеров",
+  "srvProvidersEmptyText": "Подписки с узлами и списки правил появятся здесь, если профиль их задаёт.",
+  "srvProviderQuota": "{used} из {total} · осталось {left}",
+  "@srvProviderQuota": {
+    "placeholders": {
+      "used": {},
+      "total": {},
+      "left": {}
+    }
+  },
+  "srvProviderDone": "{name} обновлён",
+  "@srvProviderDone": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "srvProviderLoaded": "{name} загружен из файла",
+  "@srvProviderLoaded": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "srvProvidersDone": "Провайдеры обновлены",
+  "srvProvidersNothing": "Обновлять нечего: эти провайдеры встроенные или из локальных файлов",
+  "srvProvidersFailed": "Не все провайдеры обновились",
+  "srvLatencyHint": "Нажмите на задержку, чтобы проверить один узел.",
+  "srvShowSelected": "Показать выбранный узел",
+  "srvProviderBusy": "Провайдер уже обновляется",
+  "srvProviderProfileChanged": "Профиль сменился, файл не загружен",
+  "srvRuleFileEmpty": "В файле нет правил для этого списка",
+  "srvRuleFileRefused": "Ядро не приняло файл, вернули прежний",
+  "srvRuleFileNotList": "Это не список правил в формате провайдера",
+  "srvRuleFilePartial": "Ядро приняло {held} из {total} правил, поэтому файл не загружен и вернули прежний",
+  "@srvRuleFilePartial": {
+    "placeholders": {
+      "held": {},
+      "total": {}
+    }
+  },
+  "srvRuleFileUnconfirmed": "Ядро не подтвердило, что взяло новый список, поэтому вернули прежний",
+  "srvPinNode": "Закрепить {name}",
+  "@srvPinNode": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "srvUnpinNode": "Открепить {name}",
+  "@srvUnpinNode": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "srvRuleFileUnverifiable": "Не удалось проверить, что ядро возьмёт этот список, поэтому файл не загружен",
+  "srvProviderNoAnswer": "Ядро не подтвердило загрузку, файл не загружен",
+  "srvProviderUpdateNoAnswer": "Ядро не подтвердило обновление",
+  "srvProviderInline": "встроенный, обновлять нечего",
+  "srvProviderLocal": "локальный файл, обновлять нечего",
+  "diagCheckTitle": "Проверка",
+  "diagCheckRun": "Проверить",
+  "diagVpnOff": "VPN выключен",
+  "diagChecking": "проверяем…",
+  "diagNotChecked": "ещё не проверяли",
+  "diagInternet": "Интернет через VPN",
+  "diagExternalIp": "Внешний IP",
+  "diagDnsTitle": "DNS",
+  "diagDnsOk": "отвечает",
+  "diagDnsFail": "не отвечает",
+  "diagNoAnswer": "нет ответа",
+  "diagBlocked": "блок (REJECT)",
+  "diagIpQuality": "Качество IP",
+  "diagIpQualityOpen": "открыть",
+  "diagHistory": "История",
+  "diagSearchConnections": "Адрес или приложение",
+  "diagFilterApp": "Фильтр: приложение",
+  "diagSortTooltip": "Сортировка: {order}",
+  "diagSortTime": "По времени",
+  "diagSortTraffic": "По трафику",
+  "diagSortSpeed": "По скорости",
+  "diagActiveCount": "{count, plural, one{{count} активное} few{{count} активных} many{{count} активных} other{{count} активных}}",
+  "diagCloseAll": "Закрыть все",
+  "diagNoActiveTitle": "Активных соединений нет",
+  "diagNoActiveOffText": "VPN выключен. Закрытые соединения хранятся в Истории.",
+  "diagNoActiveOnText": "Закрытые соединения хранятся в Истории.",
+  "diagOpenHistory": "Открыть историю",
+  "diagNothingFound": "Ничего не найдено",
+  "diagHistoryCount": "{count} в истории",
+  "diagHistoryEmptyTitle": "История пуста",
+  "diagHistoryEmptyText": "Здесь появятся соединения, которые прошли через ядро, пока оно работает.",
+  "diagSearchDns": "Домен",
+  "diagDnsClear": "Очистить журнал DNS",
+  "diagDnsEmptyTitle": "DNS-запросов нет",
+  "diagDnsEmptyText": "Запросы появятся, когда ядро начнёт разрешать имена.",
+  "diagDnsNoAddress": "адреса нет ({rcode})",
+  "diagFakeIp": "fake-ip",
+  "diagFakeIpHint": "198.18.x.x — подставные адреса режима fake-ip, настоящий адрес узнаёт сервер.",
+  "diagLogsOffTitle": "Запись логов выключена",
+  "diagLogsOffText": "Включите, чтобы видеть, что делает ядро. Уровень подробности и запись в файл — в Логировании.",
+  "diagLogsEnable": "Включить",
+  "diagLogsEmpty": "Записей пока нет",
+  "diagSearchLogs": "Текст в логах",
+  "diagLogLevel": "Уровень: {level}",
+  "diagAllLevels": "все уровни",
+  "diagAutoScroll": "Автопрокрутка",
+  "diagExportDebugLog": "Экспорт debug.log",
+  "diagExportMissing": "Файла debug.log нет: запись в файл выключена в Логировании.",
+  "diagRestartCore": "Перезапустить ядро",
+  "diagRestartCoreSub": "Соединения оборвутся, Flint подключится снова",
+  "diagResourcesSub": "Процессор, wakelock, трафик",
+  "diagMemoryAndIp": "Память {memory} · Локальный IP {ip}",
+  "diagRestartTitle": "Перезапустить ядро?",
+  "diagRestartText": "Соединения оборвутся, Flint подключится снова.",
+  "diagRestartConfirm": "Перезапустить",
+  "diagStartedToday": "начато сегодня в {time}",
+  "diagStartedOn": "начато {date}",
+  "diagRoute": "Куда идёт",
+  "diagRule": "Правило",
+  "diagChain": "Цепочка",
+  "diagApp": "Приложение",
+  "diagAppUnknown": "не определено",
+  "diagTraffic": "Трафик",
+  "diagDnsMode": "Режим DNS",
+  "diagThisAddress": "Этот адрес",
+  "diagRuleFor": "Правило для {address}",
+  "diagAddRuleHint": "Добавит правило «{rule}» в {profile} и применит сразу. Можно отменить.",
+  "diagNoProfile": "Нет активного профиля: правило некуда добавить.",
+  "diagRuleAdded": "Правило добавлено: {rule}",
+  "diagRuleFailed": "Ядро не приняло правило: {error}",
+  "diagAppRoute": "Маршрут приложения",
+  "diagAppUnknownStrict": "Приложение не определено: поиск процесса включён, только когда его требуют правила",
+  "diagAppUnknownOff": "Приложение не определено: поиск процесса выключен",
+  "diagAppUnknownAlways": "Приложение не определено: ядро не нашло процесс",
+  "diagCloseConnection": "Закрыть соединение",
+  "diagConnectionClosed": "Соединение закрыто",
+  "diagDurationHours": "{hours} ч {minutes} мин",
+  "diagDurationMinutes": "{minutes} мин {seconds} с",
+  "diagDurationSeconds": "{seconds} с",
+  "diagBatteryTitle": "Почему VPN почти не виден в батарее",
+  "diagBatteryText": "Система засчитывает туннелированный трафик приложению-источнику, а Flint отпускает wakelock, как только гаснет экран. Цифры здесь — из счётчиков самой системы.",
+  "diagApplyFailed": "Ядро не применило профиль с этим правилом, профиль возвращён как был. Открытые соединения могли оборваться.",
+  "diagUndoFailed": "Не удалось отменить: {error}",
+  "diagExportShown": "Экспорт показанных строк",
+  "diagRuleShadowed": "Не сработает: раньше стоит правило «{rule}». Измените или уберите его в профиле или в Переопределении.",
+  "diagServerAddress": "Это адрес сервера VPN: такое правило оборвёт подключение.",
+  "diagModeGlobal": "В режиме «Всё через прокси» правила профиля не действуют. Правило для адреса можно добавить в режиме «По правилам».",
+  "diagModeDirect": "В режиме «Без прокси» правила профиля не действуют. Правило для адреса можно добавить в режиме «По правилам».",
+  "diagRuleMaybe": "Правило сохранено, но раньше стоит «{rule}»: оно может перехватить этот адрес.",
+  "diagInternetDirect": "Интернет без прокси",
+  "diagToNewest": "К новым записям",
+  "diagInternetUnknown": "Интернет, маршрут не определён",
+  "diagRuleMissing": "Правило не попало в конфиг ядра: скрипт переопределения профиля его убирает.",
+  "diagAddRuleHintOverride": "Добавит правило «{rule}» в Переопределение профиля {profile}: оно переживёт обновление подписки. Применится сразу, можно отменить.",
+  "diagAddRuleHintUntilUpdate": "Добавит правило «{rule}» в файл профиля {profile} и применит сразу. Профиль собирается скриптом, поэтому правило продержится до следующего обновления подписки. Можно отменить.",
+  "diagRuleAddedUntilUpdate": "Правило добавлено до следующего обновления подписки: {rule}",
+  "homeAppTitle": "Flint",
+  "homeDiagnostics": "Диагностика",
+  "homeOff": "Отключено",
+  "homeTapToConnect": "Нажмите, чтобы подключиться",
+  "homeTapManual": "Нажмите, чтобы включить до смены сети",
+  "homeConnectManual": "Включить вручную до смены сети",
+  "homeConnecting": "Подключаемся…",
+  "homeCancelConnect": "Отменить подключение",
+  "homeCancelCheck": "Отменить",
+  "homeConnected": "Подключено",
+  "homeCheckingInternet": "Проверяем интернет…",
+  "homeVerified": "Проверено через VPN",
+  "homeAnsweredAround": "Ответ пришёл мимо VPN",
+  "homeRouteUnconfirmed": "Маршрут не подтверждён",
+  "homeCheckByRules": "Проверку закрывают правила профиля",
+  "homeTunnelBroken": "Туннель не пропускает трафик",
+  "homeNoInternet": "Нет интернета",
+  "homeTunnelOnFor": "Туннель включён · {time}",
+  "@homeTunnelOnFor": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "homePortWorks": "Порт {port} работает",
+  "@homePortWorks": {
+    "placeholders": {
+      "port": {}
+    }
+  },
+  "homeStopPort": "Остановить прокси-порт",
+  "homePortOnlyLink": "VPN выключен · режим «Только порт»",
+  "homeModeRuleHint": "Как задано в профиле",
+  "homeModeGlobalHint": "Через выбранный узел",
+  "homeModeDirectHint": "Напрямую, туннель остаётся",
+  "homeRuleOff": "Выключен правилом по сети: ",
+  "homeManualTitle": "Вручную до смены сети",
+  "homeManualVpnOn": "VPN включён вопреки правилу для ",
+  "homeManualVpnOff": "VPN выключен вопреки правилу для ",
+  "homeManualProfile": "Профиль выбран вручную для ",
+  "homeResumeAutomation": "Вернуть автоматику",
+  "homeNetworkWifi": "Wi‑Fi {name}",
+  "@homeNetworkWifi": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeNetworkWifiUnnamed": "Wi‑Fi",
+  "homeNetworkCellular": "мобильная сеть",
+  "homeNetworkEthernet": "Ethernet",
+  "homeNetworkNone": "нет сети",
+  "homeCheckFailedTitle": "Интернет через VPN не работает",
+  "homeCheckFailedText": "Сервер {name} не ответил.",
+  "@homeCheckFailedText": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeRetry": "Повторить",
+  "homeCoreFailedTitle": "Ядро не запустилось",
+  "homeCoreDownloaded": "Сейчас ядро {version} (скачанное).",
+  "@homeCoreDownloaded": {
+    "placeholders": {
+      "version": {}
+    }
+  },
+  "homeCoreRestart": "Перезапустить",
+  "homeCoreResetBundled": "Вернуть встроенное",
+  "homeCoreOpen": "Ядро",
+  "homeServer": "Сервер",
+  "homeRouteSection": "Маршрут",
+  "homeGroupSection": "Группа {name}",
+  "@homeGroupSection": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeAllServers": "Все серверы",
+  "homeNoGroups": "Группы появятся, когда профиль загрузится",
+  "homeUpdatedAgo": "обновлён {when}",
+  "@homeUpdatedAgo": {
+    "placeholders": {
+      "when": {}
+    }
+  },
+  "homeUpdatedAgoTitle": "Обновлён {when}",
+  "@homeUpdatedAgoTitle": {
+    "placeholders": {
+      "when": {}
+    }
+  },
+  "homeApplying": "применяем…",
+  "homeAdding": "добавляем профиль…",
+  "homeProfiles": "Профили",
+  "homeUpdateAll": "Обновить все",
+  "homeGroups": "{count, plural, one{{count} группа} few{{count} группы} many{{count} групп} other{{count} группы}}",
+  "@homeGroups": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "homeNodes": "{count, plural, one{{count} узел} few{{count} узла} many{{count} узлов} other{{count} узла}}",
+  "@homeNodes": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "homeUpdateFailed": "Не обновился: {reason}",
+  "@homeUpdateFailed": {
+    "placeholders": {
+      "reason": {}
+    }
+  },
+  "homeActive": "Активный",
+  "homeProfileActions": "Действия с {name}",
+  "@homeProfileActions": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeDrag": "Перетащить",
+  "homeAddProfile": "Добавить профиль",
+  "homeEdit": "Изменить",
+  "homeUpdate": "Обновить",
+  "homeCopyLink": "Скопировать ссылку",
+  "homeYaml": "YAML",
+  "homeExport": "Экспорт",
+  "homeDelete": "Удалить",
+  "homeDeleteTitle": "Удалить {name}?",
+  "@homeDeleteTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeDeleteText": "Профиль и его файл удалятся без возможности вернуть.",
+  "homeDeleteActiveText": "Это активный профиль. Активным станет {next}.",
+  "@homeDeleteActiveText": {
+    "placeholders": {
+      "next": {}
+    }
+  },
+  "homeDeleteLastText": "Это последний профиль: VPN выключится.",
+  "homeLinkCopied": "Ссылка скопирована",
+  "homeExported": "Профиль сохранён",
+  "homePasteClipboard": "Вставить из буфера",
+  "homeQr": "QR-код",
+  "homeQrHint": "Сканировать камерой",
+  "homeFile": "Файл",
+  "homeFileHint": "YAML-профиль с телефона",
+  "homeLink": "Ссылка",
+  "homeLinkHint": "Ввести адрес подписки вручную",
+  "homeEmptyProfile": "Пустой профиль",
+  "homeEmptyProfileHint": "Собрать узлы и правила самому",
+  "homeEmptyProfileName": "Новый профиль",
+  "homeClipboardNote": "Буфер обмена читается, только когда открыто это окно.",
+  "homeClipboardText": "Текст профиля",
+  "homeLinkField": "Ссылка или адрес подписки",
+  "homeLinkFieldHint": "vless://, https://…",
+  "homeAddByLink": "Добавить по ссылке",
+  "homeAdd": "Добавить",
+  "homeLinkInvalid": "Flint не нашёл здесь ссылку или профиль",
+  "homeOnboardTitle": "Добавьте профиль",
+  "homeOnboardText": "Ссылка на подписку или на сервер. Формат Flint определит сам.",
+  "homeClipboardHasLink": "В буфере есть ссылка",
+  "homePasteAndConnect": "Вставить и подключить",
+  "homeOtherWays": "Или другим способом",
+  "homeCheckingFirst": "Проверяем…",
+  "homeFirstConnect": "Первое подключение к {name}",
+  "@homeFirstConnect": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeStepLink": "Ссылка распознана",
+  "homeStepLinkFailed": "не распознана",
+  "homeStepLinkTitle": "Ссылка",
+  "homeStepSubscriptionTitle": "Подписка",
+  "homeStepProfileTitle": "Профиль",
+  "homeStepPermission": "Разрешение Android",
+  "homeStepGranted": "выдано",
+  "homeStepNotGranted": "не выдано",
+  "homeStepTunnel": "Туннель",
+  "homeStepTunnelUp": "поднят",
+  "homeStepInternet": "Интернет через VPN",
+  "homeStepNoAnswer": "нет ответа",
+  "homeStepAround": "мимо VPN",
+  "homeStepTunnelBroken": "не пропускает трафик",
+  "homeErrLinkTitle": "Ссылка не распознана",
+  "homeErrPermTitle": "Android не дал включить VPN",
+  "homeErrPermText": "Профиль сохранён. Разрешите Flint создать VPN-подключение.",
+  "homeErrCheckTitle": "Сервер не отвечает",
+  "homeErrCheckText": "Туннель поднялся, но {name} не ответил. Профиль сохранён, повторить можно и позже.",
+  "homeErrTunnelText": "Ядро достучалось до {name}, но трафик телефона не проходит через туннель.",
+  "homeErrAroundText": "Страница загрузилась, но не через VPN: проверьте маршруты туннеля.",
+  "homePortTaken": "Порт {port} занят другой программой",
+  "homeChangePort": "Сменить порт",
+  "homePortTakenText": "Выберите другой порт в режиме работы или закройте программу, которая его держит.",
+  "@homeErrCheckText": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeAllow": "Разрешить",
+  "homeLater": "Позже",
+  "homeQuota": "{used} из {total}",
+  "@homeQuota": {
+    "placeholders": {
+      "used": {},
+      "total": {}
+    }
+  },
+  "homeQuotaUntil": "до {date}",
+  "@homeQuotaUntil": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "homeProfileRefused": "Ядро не приняло профиль: {reason} · остался {kept}",
+  "@homeProfileRefused": {
+    "placeholders": {
+      "reason": {},
+      "kept": {}
+    }
+  },
+  "homeApplyingTitle": "Применяем…",
+  "homeApplyTimeout": "Профиль не применился вовремя",
+  "homeMoveUp": "Переместить выше",
+  "homeMoveDown": "Переместить ниже",
+  "homeWaitingConsent": "Ждём разрешения Android",
+  "homeWaitingConsentHint": "Подтвердите VPN-подключение в окне Android",
+  "homeRestoring": "Восстанавливаем…",
+  "homeRestoringHint": "Туннель упал, поднимаем его снова",
+  "homeOpenDiagnostics": "Открыть диагностику",
+  "homeStepNotNeeded": "не нужно",
+  "homeStepPortOnly": "только порт",
+  "homeStepInternetProxy": "Интернет через прокси",
+  "homeStepWaiting": "ожидает",
+  "homeStepRunning": "выполняется",
+  "homeStepDone": "готово",
+  "homeStepFailed": "ошибка",
+  "homeNoGroupsToPick": "нет групп для выбора",
+  "homeErrNoReplyTitle": "Ядро не ответило — профиль сохранён",
+  "homeErrNoReplyText": "Повторите, когда ядро снова ответит.",
+  "homeStepNotApplied": "не применён",
+  "homeErrCheckTextPort": "Прокси-порт работает, но {name} не ответил. Профиль сохранён, повторить можно и позже.",
+  "@homeErrCheckTextPort": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeNoServersNotice": "В профиле нет серверов — трафик пойдёт по правилам напрямую",
+  "homeStepNoServers": "нет серверов",
+  "edAEditorSubtitleUrl": "Профиль · подписка по ссылке",
+  "edAEditorSubtitleFile": "Профиль · локальный файл",
+  "edARename": "Переименовать",
+  "edAProfileName": "Имя профиля",
+  "edASubscription": "Подписка",
+  "edAUpdatedAgo": "Обновлена {time}",
+  "edANeverUpdated": "Ещё не обновлялась",
+  "edANotUpdated": "Не обновилась: {reason}",
+  "edANotUpdatedLast": "Не обновилась: {reason} · последняя удачная {time}",
+  "edAUpdateNow": "Обновить сейчас",
+  "edAUpdateFailed": "Не обновилась: {error}",
+  "edASubscriptionUrl": "Ссылка подписки",
+  "edAUrlInvalid": "Это не ссылка",
+  "edAAutoUpdate": "Обновлять сама",
+  "edAAutoUpdateOff": "Выключено",
+  "edAEveryHour": "Каждый час",
+  "edAEvery6Hours": "Раз в 6 часов",
+  "edAEveryDay": "Раз в сутки",
+  "edAEveryWeek": "Раз в неделю",
+  "edAEveryMinutes": "Раз в {count} мин",
+  "edAFile": "Файл",
+  "edAFileChanged": "Изменён {time}",
+  "edAReplaceFile": "Заменить файл",
+  "edAUrlWarnTitle": "Подписка заменит часть правок",
+  "edAUrlWarnText": "При обновлении узлы, группы, правила, сценарии и списки из подписки заменятся вместе с вашими правками, маршруты приложений останутся. Правила, которые должны это пережить, добавляйте в Дополнительно → Переопределение.",
+  "edAGotIt": "Понятно",
+  "edAOverride": "Переопределение",
+  "edAApps": "Приложения",
+  "edAAppsSummary": "{mode} · изменено {count}",
+  "edARules": "Правила",
+  "edARulesCount": "{count, plural, one{{count} правило} few{{count} правила} many{{count} правил} other{{count} правила}}",
+  "edAScenariosCount": "{count, plural, one{{count} сценарий} few{{count} сценария} many{{count} сценариев} other{{count} сценария}}",
+  "edAListsCount": "{count, plural, one{{count} список} few{{count} списка} many{{count} списков} other{{count} списка}}",
+  "edANodes": "Узлы",
+  "edANodesCount": "{count, plural, one{{count} узел} few{{count} узла} many{{count} узлов} other{{count} узла}}",
+  "edASubscriptionsCount": "{count, plural, one{{count} подписка} few{{count} подписки} many{{count} подписок} other{{count} подписки}}",
+  "edAGroups": "Группы",
+  "edAGroupsCount": "{count, plural, one{{count} группа} few{{count} группы} many{{count} групп} other{{count} группы}}",
+  "edAMore": "Дополнительно",
+  "edAMoreSubtitle": "Переопределение, YAML, экспорт",
+  "edANotFound": "Этого профиля больше нет",
+  "edALoadFailed": "Не удалось прочитать профиль: {error}",
+  "edAModeAll": "Все",
+  "edAModeSelected": "Выбранные",
+  "edAModeExcept": "Кроме",
+  "edAModeAllHint": "Через VPN идут все приложения.",
+  "edAModeSelectedHint": "Через VPN идут только выбранные приложения, остальные — мимо.",
+  "edAModeExceptHint": "Через VPN идут все приложения, кроме выбранных.",
+  "edASwitch": "Сменить",
+  "edASearchApps": "Поиск приложений",
+  "edAChanged": "Изменённые",
+  "edAAllApps": "Все приложения",
+  "edANoApps": "Приложения не найдены",
+  "edAShowSystem": "Показывать системные",
+  "edAResetApps": "Сбросить",
+  "edAResetAppsConfirm": "Все приложения вернутся к тому, что задаёт режим.",
+  "edAAppsMenu": "Ещё: системные, сбросить",
+  "edAAppsHiddenTitle": "Часть приложений скрыта",
+  "edAAppsHiddenText": "Телефон скрывает от Flint часть приложений. Разрешите список установленных приложений, чтобы видеть все.",
+  "edAAllow": "Разрешить",
+  "edABothTitle": "Заданы оба списка приложений",
+  "edABothText": "В профиле заданы и «только эти», и «кроме этих». Работает как «только эти» без исключённых. Исправьте, чтобы редактировать.",
+  "edAFix": "Исправить",
+  "edAAppRouted": "{app} → {route}",
+  "edARouteSheetCrumb": "Куда идёт трафик приложения",
+  "edARouteVpnHint": "Весь трафик приложения через сервер",
+  "edARouteDirectHint": "Напрямую, без туннеля",
+  "edARouteBlock": "Блокировать",
+  "edARouteBlockHint": "Приложение не выйдет в сеть",
+  "edAScenarioRulesHint": "{count, plural, one{Сценарий: {count} правило} few{Сценарий: {count} правила} many{Сценарий: {count} правил} other{Сценарий: {count} правила}}",
+  "edAScenarioGoes": "им идут {names}",
+  "edANamesTwo": "{first} и {second}",
+  "edANamesMore": "{names} и ещё {count}",
+  "edAAppliesAtOnce": "Применяется сразу, отменить можно в подсказке внизу.",
+  "edARulesHint": "Проверяются сверху вниз до первого совпадения.",
+  "edASegScenarios": "Сценарии",
+  "edASegLists": "Списки",
+  "edASearch": "Поиск",
+  "edASearchRules": "Поиск правил",
+  "edAEverythingElse": "Всё остальное",
+  "edAIfNothingMatched": "Если ничего не подошло",
+  "edANewRule": "Новое правило",
+  "edANewScenario": "Новый сценарий",
+  "edANewList": "Новый список",
+  "edANoRules": "Правил пока нет",
+  "edANoRulesText": "Всё идёт туда, куда указывает «Всё остальное».",
+  "edANothingFound": "Ничего не найдено",
+  "edARuleDeleted": "Правило удалено",
+  "edARuleMoved": "Правило перемещено",
+  "edARuleRouted": "{rule} → {route}",
+  "edADeleteRule": "Удалить правило",
+  "edATypeDomain": "Домен",
+  "edATypeSuffix": "Домен и поддомены",
+  "edATypeKeyword": "Слово в адресе",
+  "edATypeWildcard": "Домен по маске",
+  "edATypeRegex": "Адрес по regex",
+  "edATypeGeosite": "Гео-категория",
+  "edATypeIp": "Диапазон IP",
+  "edATypeSrcIp": "IP источника",
+  "edATypeCountry": "Страна",
+  "edATypeAsn": "Оператор сети (ASN)",
+  "edATypePort": "Порт",
+  "edATypeSrcPort": "Порт источника",
+  "edATypeApp": "Приложение",
+  "edATypeList": "Список",
+  "edATypeNetwork": "Сеть",
+  "edATypeComposite": "Составное",
+  "edATypeOther": "Правило",
+  "edAOpAnd": "Все условия",
+  "edAOpOr": "Любое условие",
+  "edAOpNot": "Ни одно",
+  "edAPresets": "Готовые",
+  "edAPresetLan": "Локальная сеть",
+  "edAPresetTorrent": "BitTorrent",
+  "edAPresetSystem": "Системные сервисы",
+  "edAPresetQuic": "QUIC, STUN, DoT",
+  "edAPresetAdded": "Добавлено: {name}",
+  "edAWhat": "Что",
+  "edAWhatHint": " · понято по вводу, можно сменить",
+  "edASrcAddress": "Адрес",
+  "edASrcList": "По списку",
+  "edAValueLabel": "Адрес, IP, страна или приложение",
+  "edAValueInvalid": "Не похоже на адрес, IP, страну или приложение",
+  "edAValueNotType": "Не подходит для «{type}»",
+  "edAHelpSuffix": "С поддоменами",
+  "edAHelpSuffixKnown": "С поддоменами: {names}",
+  "edAHelpDomain": "Только этот домен",
+  "edAHelpKeyword": "Любой адрес со словом «{word}»",
+  "edAWhere": "Куда",
+  "edAMoreExact": "Точнее",
+  "edAMoreExactHint": "Порт, сеть, способ сравнения",
+  "edACompareAs": "Как сравнивать адрес",
+  "edACmpSuffix": "С поддоменами",
+  "edACmpDomain": "Только этот домен",
+  "edACmpKeyword": "Содержит слово",
+  "edACmpRegex": "Regex",
+  "edAPortAny": "Любой",
+  "edANetAny": "Любая",
+  "edANoResolve": "Только по IP",
+  "edANoResolveHint": "Не узнавать IP домена",
+  "edANoLists": "В профиле нет списков. Добавьте их на вкладке «Списки».",
+  "edAAppLabel": "Название или пакет приложения",
+  "edAAddCondition": "Добавить условие",
+  "edAMatchWhen": "Совпадает, когда",
+  "edANoScenarioForCombined": "Составное правило нельзя отправить в сценарий",
+  "edASaveFailed": "Ядро не приняло: {error}",
+  "edAScenarioAnchors": "Сценарии этого профиля используют якоря YAML — измените их в редакторе YAML",
+  "edASectionAnchors": "Раздел «{section}» этого профиля использует якоря YAML — измените его в редакторе YAML",
+  "edASectionNotWritten": "Не удалось записать раздел «{section}» — измените его в редакторе YAML",
+  "edBYamlSyntax": "Ошибка YAML: строка {line}, столбец {column}",
+  "edBYamlLocalTag": "Значение в строке {line} начинается с «!» — возьмите его в кавычки",
+  "edBYamlEmptyTag": "В строке {line} после тега нет значения — допишите его в кавычках",
+  "edBYamlUnreadable": "YAML не читается — возьмите значения, начинающиеся с «!», в кавычки",
+  "edAOpenYaml": "Открыть YAML",
+  "edARuleAdded": "Правило добавлено",
+  "edAScenariosHint": "Сценарий — свой набор правил. Его назначают приложению или правилу как «Куда».",
+  "edAUsedBy": "используют {names}",
+  "edANotUsed": "не используется",
+  "edANoScenarios": "Сценариев пока нет",
+  "edAScenarioName": "Название сценария",
+  "edACreate": "Создать",
+  "edAScenarioSubtitle": "{count, plural, one{Сценарий · {count} правило} few{Сценарий · {count} правила} many{Сценарий · {count} правил} other{Сценарий · {count} правила}}",
+  "edAScenarioMenu": "Ещё: переименовать, удалить",
+  "edAUsedByTitle": "Используют: {names}",
+  "edANobodyUses": "Ни одно приложение не использует",
+  "edAChangeInApps": "Изменить в «Приложениях»",
+  "edADeleteScenario": "Удалить сценарий",
+  "edADeleteScenarioText": "Сценарий «{name}» и его правила будут удалены.",
+  "edAScenarioInUse": "Нельзя удалить: им пользуются {names}",
+  "edAFallThrough": "Дальше по общим правилам",
+  "edAListsHint": "Список — набор доменов или IP по ссылке. В правило его добавляют через «По списку».",
+  "edAListDomains": "Домены",
+  "edAListIps": "IP",
+  "edAListMixed": "Смешанный",
+  "edAListOwnLink": "Своя ссылка",
+  "edAListPasted": "Вставленный",
+  "edAListUsedIn": "используется в {names}",
+  "edAListInRules": "правилах",
+  "edANoLists2": "Списков пока нет",
+  "edATypeChip": "Тип",
+  "edAOtherType": "Другой тип…",
+  "edAAllTypes": "Что сравнивать",
+  "edAPickCategory": "Выбрать категорию",
+  "edAPickCountry": "Выбрать страну",
+  "edAPortInvalid": "От 1 до 65535",
+  "edADiscardTitle": "Выйти без сохранения?",
+  "edADiscardText": "Правило заполнено не до конца, сохранить его нельзя.",
+  "edACustomInterval": "Другой интервал…",
+  "edAMinutes": "Минуты",
+  "edAKeepFileTitle": "Отключить автообновление?",
+  "edAKeepFileText": "Иначе следующее обновление подписки заменит этот файл.",
+  "edATurnOff": "Отключить",
+  "edATypeIpSuffix": "IP-суффикс",
+  "edATypeSrcIpSuffix": "IP-суффикс источника",
+  "edATypeSrcAsn": "Оператор источника (ASN)",
+  "edATypeSrcCountry": "Страна источника",
+  "edATypeAppWildcard": "Приложение по маске",
+  "edATypeAppRegex": "Приложение по regex",
+  "edATypeAppPath": "Путь приложения",
+  "edATypeAppPathWildcard": "Путь приложения по маске",
+  "edATypeAppPathRegex": "Путь приложения по regex",
+  "edATypeUid": "ID пользователя (UID)",
+  "edAAboveApps": "выше приложений",
+  "edARouteGroupHint": "Через эту группу профиля",
+  "edAModeSwitched": "Режим: {mode}",
+  "edADropConditions": "Убрать порт и сеть",
+  "edAGeoRefused": "гео-база не знает категорию или страну из правил",
+  "edARouteDirectly": "Напрямую",
+  "edARouteDirectlyHint": "Мимо сервера, но внутри VPN-туннеля. Вывести из туннеля можно в режиме «{mode}».",
+  "edAPickApp": "Выбрать приложение",
+  "edARouteByRules": "По правилам",
+  "edARouteByRulesHint": "Как решат правила и «Всё остальное»",
+  "edASpareMatch": "есть запасной MATCH: {target}",
+  "edASpareMatchHint": "Запасной MATCH: {target}. Он берёт UDP, который не может передать основной; меняется в YAML.",
+  "edAAppsRerouted": "{count, plural, one{{count} приложение теперь идёт} few{{count} приложения теперь идут} many{{count} приложений теперь идут} other{{count} приложения теперь идут}} через «{group}»: сценария или группы в подписке больше нет",
+  "setTitle": "Настройки",
+  "setProfileUpdated": "Обновлён {time}",
+  "@setProfileUpdated": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "setProfileNone": "Профиль не выбран",
+  "setProfileAdd": "Добавить профиль",
+  "setApps": "Приложения",
+  "setAppsAll": "Все приложения",
+  "setAppsSelected": "Выбранные",
+  "setAppsExcept": "Кроме",
+  "setAppsSummary": "{mode} · {count} изменено",
+  "@setAppsSummary": {
+    "placeholders": {
+      "mode": {},
+      "count": {}
+    }
+  },
+  "setRules": "Правила",
+  "setSectionConnection": "Подключение",
+  "setBatteryTitle": "Разрешить работу в фоне",
+  "setBatteryText": "Иначе Android может остановить VPN",
+  "setWorkMode": "Режим работы",
+  "setWorkModeVpnShort": "VPN",
+  "setWorkModePortShort": "Только порт",
+  "setNetRulesOnSummary": "Вкл · сейчас: {state}",
+  "@setNetRulesOnSummary": {
+    "placeholders": {
+      "state": {}
+    }
+  },
+  "setNetRulesManualSummary": "Вкл · вручную до смены сети",
+  "setNetRulesWantOn": "VPN включён",
+  "setNetRulesWantOff": "VPN выключен",
+  "setNetRulesWantLeave": "VPN не трогают",
+  "setAutoRun": "Подключаться при открытии",
+  "setAutoStart": "Подключаться при включении телефона",
+  "setTile": "Плитка в шторке",
+  "setTileResetText": "Шторка снова будет сворачиваться после нажатия на плитку.",
+  "setSectionView": "Вид",
+  "setAppearance": "Оформление",
+  "setThemeSystem": "Как в системе",
+  "setThemeLight": "Светлая",
+  "setThemeDark": "Тёмная",
+  "setAccentWallpaperShort": "из обоев",
+  "setLanguageSystem": "Как в системе",
+  "setSectionData": "Данные",
+  "setBackup": "Резервные копии",
+  "setBackupNotBound": "WebDAV не привязан",
+  "setBackupBound": "WebDAV: {host}",
+  "@setBackupBound": {
+    "placeholders": {
+      "host": {}
+    }
+  },
+  "setSectionHelp": "Помощь",
+  "setDiagnostics": "Диагностика",
+  "setAbout": "О программе",
+  "setAdvanced": "Расширенные",
+  "setAdvancedDesc": "Туннель, DNS, ядро, гео-базы, логи",
+  "setOff": "Выкл",
+  "setOn": "Вкл",
+  "setWorkModeVpn": "VPN — весь телефон",
+  "setWorkModePort": "Только порт",
+  "setWorkModeVpnHint": "Весь трафик телефона идёт через Flint. В режиме «Только порт» через Flint идут лишь приложения, настроенные на 127.0.0.1:{port}.",
+  "@setWorkModeVpnHint": {
+    "placeholders": {
+      "port": {}
+    }
+  },
+  "setWorkModePortHint": "Через Flint идут лишь приложения, настроенные на 127.0.0.1:{port}. Остальной трафик идёт напрямую.",
+  "@setWorkModePortHint": {
+    "placeholders": {
+      "port": {}
+    }
+  },
+  "setWorkModeResetText": "Режим, порты, доступ из LAN и системный прокси вернутся к значениям по умолчанию.",
+  "setSectionPorts": "Порты",
+  "setMixedPort": "Смешанный порт",
+  "setMixedPortDesc": "HTTP и SOCKS на одном порту",
+  "setHttpPort": "HTTP-порт",
+  "setSocksPort": "SOCKS-порт",
+  "setPortZeroHint": "0 — порт выключен.",
+  "setPassword": "Пароль",
+  "setPasswordDesc": "Спрашивать логин и пароль у подключений",
+  "setPasswordAuto": "Задан",
+  "setPasswordNone": "Не нужен",
+  "setPasswordTitle": "Логин и пароль порта",
+  "setPasswordText": "Flint сам задаёт пароль, чтобы другие приложения не пользовались портом без спроса. Введите эти данные в приложении, которое настраиваете на 127.0.0.1:{port}.",
+  "@setPasswordText": {
+    "placeholders": {
+      "port": {}
+    }
+  },
+  "setPasswordOffText": "Ядро сейчас пускает на порт без пароля.",
+  "setPasswordPending": "Появится после первого подключения",
+  "setLogin": "Логин",
+  "setCopy": "Скопировать",
+  "setCopied": "Скопировано",
+  "setLan": "Доступ из локальной сети",
+  "setLanDesc": "Другие устройства смогут подключаться к {address}",
+  "@setLanDesc": {
+    "placeholders": {
+      "address": {}
+    }
+  },
+  "setSectionSystemProxy": "Системный прокси",
+  "setSystemProxy": "Системный прокси",
+  "setSystemProxyDesc": "Сообщать приложениям адрес порта, работает вместе с VPN",
+  "setBypass": "Исключения прокси",
+  "setBypassDesc": "Адреса, которые идут мимо прокси",
+  "setBypassHint": "Работает, пока включён системный прокси.",
+  "setBypassAdd": "Добавить адрес",
+  "setBypassField": "Адрес или маска",
+  "setErrorEmpty": "Введите значение",
+  "setErrorNumber": "Нужно число",
+  "setErrorPortRange": "Порт от 1024 до 49151",
+  "setErrorPortConflict": "Этот порт уже занят другим входом",
+  "setErrorUrl": "Нужен адрес вида https://…",
+  "setRemove": "Убрать",
+  "setAdd": "Добавить",
+  "setDelete": "Удалить",
+  "setEdit": "Изменить",
+  "setShow": "Показать",
+  "setHide": "Скрыть",
+  "setSelectAll": "Отметить все",
+  "setNetRulesResetText": "Правила останутся. Общий выключатель и «Если ничего не совпало» вернутся к значениям по умолчанию.",
+  "setNetWifi": "Wi-Fi",
+  "setNetWifiNamed": "Wi-Fi {ssid}",
+  "@setNetWifiNamed": {
+    "placeholders": {
+      "ssid": {}
+    }
+  },
+  "setNetNone": "Нет сети",
+  "setNetNow": "Сейчас: {network}",
+  "@setNetNow": {
+    "placeholders": {
+      "network": {}
+    }
+  },
+  "setNetNowRule": "Правило {number}: {action}",
+  "@setNetNowRule": {
+    "placeholders": {
+      "number": {},
+      "action": {}
+    }
+  },
+  "setNetNowDefault": "Ничего не совпало: {action}",
+  "@setNetNowDefault": {
+    "placeholders": {
+      "action": {}
+    }
+  },
+  "setNetActionOn": "включить VPN",
+  "setNetActionOff": "выключить VPN",
+  "setNetActionLeave": "не трогать VPN",
+  "setNetManualTitle": "Вручную до смены сети",
+  "setNetManualVpnOn": "VPN включён вручную",
+  "setNetManualVpnOff": "VPN выключен вручную",
+  "setNetManualProfile": "Профиль выбран вручную",
+  "setNetResume": "Вернуть автоматику",
+  "setNetLocationNeeded": "Нужен доступ к геолокации, чтобы видеть имя Wi-Fi",
+  "setNetLocationOff": "Включите геолокацию, чтобы видеть имя Wi-Fi",
+  "setNetRuleN": "Правило {number}",
+  "@setNetRuleN": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "setNetRuleEdit": "Изменить правило {number}",
+  "@setNetRuleEdit": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "setNetRuleMatched": "сработало",
+  "setNetJoinOr": "или",
+  "setNetJoinAnd": "и",
+  "setNetVpnOn": "VPN вкл",
+  "setNetVpnOff": "VPN выкл",
+  "setNetVpnLeave": "VPN не трогать",
+  "setNetRuleInvalid": "Правило не распознано",
+  "setNetRulesEmpty": "Правил пока нет",
+  "setNetRulesEmptyText": "Например: дома по Wi-Fi выключать VPN, в мобильной сети — включать.",
+  "setNetOrderHint": "Точная сеть важнее общего правила; при равной точности — порядок сверху вниз.",
+  "setNetDefaultSection": "Если ничего не совпало",
+  "setNetTurnOn": "Включить",
+  "setNetTurnOff": "Выключить",
+  "setNetLeave": "Не трогать",
+  "setNetNot": "не {condition}",
+  "@setNetNot": {
+    "placeholders": {
+      "condition": {}
+    }
+  },
+  "setNetProfileIs": "Профиль {name}",
+  "@setNetProfileIs": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "setNetRuleNew": "Новое правило",
+  "setNetRuleName": "Название",
+  "setNetRuleNameHint": "Необязательно",
+  "setNetIf": "Если",
+  "setNetOr": "ИЛИ",
+  "setNetAnd": "И",
+  "setNetAddCondition": "Условие",
+  "setNetThisNetwork": "Эта сеть: {network}",
+  "@setNetThisNetwork": {
+    "placeholders": {
+      "network": {}
+    }
+  },
+  "setNetMatchHint": "ИЛИ — хватит любого условия, И — нужны все.",
+  "setNetVpn": "VPN",
+  "setNetProfile": "Профиль",
+  "setNetProfileKeep": "Не переключать",
+  "setNetProblemNoConditions": "Добавьте хотя бы одно условие.",
+  "setNetProblemNoop": "Правило ничего не меняет: выберите действие VPN или профиль.",
+  "setNetConditionTitle": "Условие",
+  "setNetKindWifiNamed": "Wi-Fi по имени",
+  "setNetKindProfile": "Активный профиль",
+  "setNetNegate": "Наоборот",
+  "setNetNegateDesc": "Срабатывает, когда условие не выполнено",
+  "setNetSsid": "Имя сети (SSID)",
+  "setNetMatchExact": "Точно",
+  "setNetMatchPrefix": "Начало",
+  "setNetMatchContains": "Содержит",
+  "setAppearanceResetText": "Тема, акцент, фон, размер текста и язык вернутся к значениям по умолчанию.",
+  "setSectionTheme": "Тема",
+  "setSectionAccent": "Акцент",
+  "setAccentWallpaper": "Из обоев",
+  "setAccentWallpaperDesc": "Material You: цвет берётся из обоев",
+  "setAccentColor": "Цвет: {name}",
+  "@setAccentColor": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "setColorCoral": "коралловый",
+  "setColorRed": "красный",
+  "setColorOrange": "оранжевый",
+  "setColorBrown": "коричневый",
+  "setColorYellow": "жёлтый",
+  "setColorGreen": "зелёный",
+  "setColorTeal": "бирюзовый",
+  "setColorLightBlue": "голубой",
+  "setColorBlue": "синий",
+  "setColorPurple": "фиолетовый",
+  "setColorPink": "розовый",
+  "setColorGrey": "серый",
+  "setColorWhite": "белый",
+  "setColorBlack": "чёрный",
+  "setAccentCustom": "Свой цвет",
+  "setSectionScreen": "Экран",
+  "setPureBlack": "Чёрный фон",
+  "setPureBlackDesc": "Для OLED-экранов",
+  "setTextScale": "Свой размер текста",
+  "setTextScaleSystem": "Сейчас как в системе",
+  "setTextScaleValue": "Сейчас {percent} %",
+  "@setTextScaleValue": {
+    "placeholders": {
+      "percent": {}
+    }
+  },
+  "setPirateIcon": "Пиратская иконка",
+  "setPirateIconDesc": "Капитан Флинт на рабочем столе",
+  "setLanguage": "Язык",
+  "setBackupResetText": "Стратегия восстановления и данные WebDAV в копии вернутся к значениям по умолчанию. Привязка WebDAV останется.",
+  "setSectionWebdav": "WebDAV",
+  "setWebdavNotBound": "Не привязан",
+  "setWebdavHint": "Копия хранится на вашем сервере WebDAV: адрес, логин, пароль",
+  "setWebdavBind": "Привязать",
+  "setWebdavEdit": "Изменить",
+  "setWebdavChecking": "Проверяем связь…",
+  "setWebdavOnline": "Связь есть",
+  "setWebdavOffline": "Нет связи",
+  "setWebdavBackup": "Копия на WebDAV",
+  "setWebdavRestore": "Восстановить с WebDAV",
+  "setWebdavTitle": "Сервер WebDAV",
+  "setWebdavAddress": "Адрес",
+  "setWebdavAddressHelp": "Например, https://dav.example.com/remote.php/dav",
+  "setWebdavUser": "Логин",
+  "setWebdavPassword": "Пароль",
+  "setWebdavFile": "Имя файла",
+  "setWebdavUnbind": "Отвязать",
+  "setWebdavUnbindConfirm": "Отвязать WebDAV?",
+  "setWebdavUnbindText": "Копии на сервере останутся.",
+  "setSectionPhone": "На телефоне",
+  "setBackupMake": "Сделать копию",
+  "setBackupRestoreFile": "Восстановить из файла",
+  "setBackupDone": "Копия сохранена",
+  "setRestoreDone": "Данные восстановлены",
+  "setSectionRestore": "При восстановлении",
+  "setRestoreMerge": "Объединить",
+  "setRestoreReplace": "Заменить",
+  "setRestoreHint": "Объединить — профили, скрипты и правила из копии добавятся к текущим. Заменить — текущие удалятся. Настройки при восстановлении «Всего» в обоих случаях берутся из копии.",
+  "setIncludeDav": "Включать данные WebDAV в копию",
+  "setIncludeDavWarn": "Пароль WebDAV окажется в файле копии",
+  "setTransfer": "Перенести из другой сборки Flint",
+  "setTransferDesc": "Из {app} на этом телефоне",
+  "@setTransferDesc": {
+    "placeholders": {
+      "app": {}
+    }
+  },
+  "setTransferAction": "Перенести",
+  "setRestoreWhatTitle": "Что восстановить",
+  "setRestoreAll": "Всё",
+  "setRestoreAllDesc": "Профили и правила, а настройки заменятся настройками из копии",
+  "setRestoreProfiles": "Только профили",
+  "setRestoreProfilesDesc": "Настройки останутся как сейчас",
+  "setPassphraseBackupTitle": "Пароль для копии",
+  "setPassphraseBackupText": "Копия на WebDAV шифруется. Без этого пароля её не восстановить.",
+  "setPassphraseRestoreTitle": "Пароль копии",
+  "setPassphrase": "Пароль",
+  "setPassphraseRepeat": "Повторите пароль",
+  "setErrorPassphraseMismatch": "Пароли не совпадают",
+  "setAdvancedResetText": "Туннель, DNS, распознавание сайтов, ядро, гео-базы, поведение и логирование вернутся к значениям по умолчанию. Правила, скрипты и профили останутся.",
+  "setSectionNetCore": "Сеть и ядро",
+  "setTunnel": "Туннель",
+  "setTunnelSummary": "Стек {stack} · MTU {mtu}",
+  "@setTunnelSummary": {
+    "placeholders": {
+      "stack": {},
+      "mtu": {}
+    }
+  },
+  "setDns": "DNS",
+  "setDnsOwn": "Свой · {mode}",
+  "@setDnsOwn": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
+  "setDnsProfile": "Из профиля",
+  "setSniffer": "Распознавание сайтов",
+  "setCore": "Ядро",
+  "setGeodata": "Гео-базы",
+  "setGeoSummaryOff": "Не обновляются сами",
+  "setGeoSummaryDaily": "Обновляются ежедневно",
+  "setGeoSummaryEvery3Days": "Обновляются раз в 3 дня",
+  "setGeoSummaryWeekly": "Обновляются раз в неделю",
+  "setGlobalRules": "Правила для всех профилей",
+  "setRulesNone": "Нет правил",
+  "setRulesCount": "{count, plural, one{{count} правило} few{{count} правила} many{{count} правил} other{{count} правила}}",
+  "setScripts": "Скрипты",
+  "setScriptsNone": "Нет скриптов",
+  "setScriptsCount": "{count, plural, one{{count} скрипт} few{{count} скрипта} many{{count} скриптов} other{{count} скрипта}}",
+  "setSectionApp": "Приложение",
+  "setBehavior": "Поведение",
+  "setBehaviorDesc": "Смена узла, «Назад»",
+  "setLogging": "Логирование",
+  "setLoggingSummary": "Ядро: {level}",
+  "@setLoggingSummary": {
+    "placeholders": {
+      "level": {}
+    }
+  },
+  "setDeveloper": "Разработчик",
+  "setDeveloperResetText": "Режим разработчика выключится, а эта строка пропадёт из «Расширенных».",
+  "setSectionDevTools": "Проверки",
+  "setClearData": "Сбросить все данные",
+  "setClearDataConfirm": "Сбросить все данные?",
+  "setClearDataText": "Профили, правила и настройки удалятся без возврата. Flint начнёт с чистого листа.",
+  "setTunnelResetText": "IPv6, перехват DNS, обход VPN, стек, MTU и маршрутизация вернутся к значениям по умолчанию.",
+  "setIpv6": "IPv6",
+  "setIpv6Desc": "Пропускать IPv6-трафик через туннель",
+  "setDnsHijack": "Перехват DNS",
+  "setDnsHijackDesc": "Отвечать на DNS-запросы приложений самому",
+  "setAllowBypass": "Обход VPN приложениями",
+  "setAllowBypassDesc": "Приложения смогут сами выходить мимо VPN",
+  "setSectionStack": "Стек",
+  "setStackGvisor": "gvisor — свой сетевой стек: совместимее, но медленнее.",
+  "setStackSystem": "system — стек системы: быстрее, но на некоторых прошивках сбоит.",
+  "setStackMixed": "mixed — TCP через system, UDP через gvisor.",
+  "setSectionMtu": "MTU",
+  "setMtuCustom": "Своё",
+  "setMtuCustomValue": "Своё · {mtu}",
+  "@setMtuCustomValue": {
+    "placeholders": {
+      "mtu": {}
+    }
+  },
+  "setMtuEdit": "Изменить своё MTU",
+  "setMtuHint": "Меньше — надёжнее в мобильных сетях и туннелях, больше — быстрее дома.",
+  "setMtuTitle": "Своё MTU",
+  "setMtuRange": "От {min} до {max}",
+  "@setMtuRange": {
+    "placeholders": {
+      "min": {},
+      "max": {}
+    }
+  },
+  "setSectionRouting": "Маршрутизация",
+  "setRouteConfig": "Из профиля",
+  "setRouteBypassPrivate": "Мимо частных сетей",
+  "setRouteConfigHint": "В туннель идут адреса из списка ниже; пустой список — весь трафик.",
+  "setRouteBypassHint": "Локальные сети (192.168.*, 10.* и другие) идут мимо туннеля.",
+  "setRouteAddress": "Адрес маршрутизации",
+  "setRouteAddressDesc": "Какие адреса направлять в туннель",
+  "setRouteAddressOff": "Не действует, пока выбрано «Мимо частных сетей»",
+  "setRouteAddressHint": "Пустой список — в туннель идёт весь трафик.",
+  "setRouteAddressAdd": "Добавить подсеть",
+  "setRouteAddressField": "Подсеть (CIDR)",
+  "setDnsResetText": "Все настройки DNS вернутся к значениям по умолчанию, и Flint не будет ничего перекрывать в DNS профиля.",
+  "setDnsOverride": "Свой DNS поверх профиля",
+  "setDnsOverrideDesc": "Выключите — будет использоваться DNS профиля",
+  "setDnsUsingProfile": "Используется DNS профиля.",
+  "setDnsUsingFlint": "Профиль не задаёт DNS — работает DNS Flint.",
+  "setSectionDnsMode": "Режим",
+  "setDnsModeFakeIp": "fakeIp — быстрее всего: приложение сразу получает условный адрес, имя разрешает сервер.",
+  "setDnsModeNormal": "normal — обычные ответы DNS, без подмены адресов.",
+  "setDnsModeRedirHost": "redirHost — настоящие адреса, а имя сверяется по правилам.",
+  "setSectionNameservers": "Серверы имён",
+  "setDnsAddServer": "Добавить сервер",
+  "setDnsServerField": "Адрес сервера",
+  "setDnsSystem": "Системный",
+  "setDnsPlain": "Обычный DNS",
+  "setDnsKeys": "Что перекрывать",
+  "setDnsKeysAll": "{count, plural, one{Все {count} ключ} few{Все {count} ключа} many{Все {count} ключей} other{Все {count} ключа}}",
+  "setDnsKeysSome": "{count} из {total}",
+  "@setDnsKeysSome": {
+    "placeholders": {
+      "count": {},
+      "total": {}
+    }
+  },
+  "setDnsKeysNone": "Ничего",
+  "setDnsKeysCounter": "DNS · отмечено {count} из {total}",
+  "@setDnsKeysCounter": {
+    "placeholders": {
+      "count": {},
+      "total": {}
+    }
+  },
+  "setDnsKeysHint": "Flint заменяет в DNS профиля только отмеченные ключи, остальное берёт из профиля. Изменённая настройка отмечается сама.",
+  "setDnsKeysResetText": "Flint перестанет перекрывать ключи DNS профиля.",
+  "setDnsMore": "Дополнительно",
+  "setDnsMoreDesc": "Серверы по умолчанию и для прокси, политики, фильтр fake-ip, правила, системный DNS",
+  "setDnsKeyEnable": "DNS ядра включён",
+  "setDnsKeyListen": "Адрес DNS-сервера",
+  "setDnsKeyPreferH3": "HTTP/3 для DoH",
+  "setDnsKeyUseHosts": "Свои hosts",
+  "setDnsKeyUseSystemHosts": "hosts системы",
+  "setDnsKeyRespectRules": "DNS по правилам",
+  "setDnsKeyIpv6": "Ответы IPv6",
+  "setDnsKeyDefaultNameserver": "Первичный DNS",
+  "setDnsKeyEnhancedMode": "Режим DNS",
+  "setDnsKeyFakeIpRange": "Диапазон fake-ip",
+  "setDnsKeyFakeIpFilter": "Исключения fake-ip",
+  "setDnsKeyNameserverPolicy": "Политика серверов",
+  "setDnsKeyNameserver": "Серверы имён",
+  "setDnsKeyProxyPolicy": "Политика для узлов",
+  "setDnsKeyProxyNameserver": "DNS для узлов",
+  "setSectionServers": "Серверы",
+  "setDnsDefaultNameserver": "Первичные серверы",
+  "setDnsDefaultNameserverDesc": "Разрешают адреса других серверов имён; только IP",
+  "setDnsProxyNameserver": "Серверы для адресов узлов",
+  "setDnsProxyNameserverDesc": "Разрешают домены серверов прокси",
+  "setDnsPolicy": "Политика серверов имён",
+  "setDnsPolicyDesc": "Свой сервер для доменов",
+  "setDnsProxyPolicy": "Политика для адресов узлов",
+  "setDnsProxyPolicyDesc": "Свой сервер для доменов узлов",
+  "setDnsPolicyAdd": "Добавить правило",
+  "setDnsPolicyKey": "Домен или набор (geosite:…)",
+  "setDnsPolicyValue": "Серверы через запятую",
+  "setSectionFakeIp": "fake-ip",
+  "setDnsFakeIpFilter": "Исключения fake-ip",
+  "setDnsFakeIpFilterDesc": "Эти домены получают настоящие адреса",
+  "setDnsFakeIpFilterAdd": "Добавить домен",
+  "setDnsDomainField": "Домен",
+  "setDnsFakeIpRange": "Диапазон fake-ip",
+  "setSectionBehavior": "Поведение",
+  "setDnsRespectRules": "DNS по правилам",
+  "setDnsRespectRulesDesc": "Запросы к серверам имён идут по правилам профиля",
+  "setDnsAppendSystem": "Добавлять системный DNS",
+  "setDnsAppendSystemDesc": "Системный сервер — в конец списка серверов имён",
+  "setDnsPreferH3": "HTTP/3 для DoH",
+  "setDnsUseHosts": "Свои hosts",
+  "setDnsUseHostsDesc": "Отвечать по адресам из «Ядро › Свои адреса»",
+  "setDnsUseSystemHosts": "hosts системы",
+  "setDnsEnable": "DNS ядра",
+  "setDnsEnableDesc": "Встроенный сервер имён mihomo",
+  "setDnsListen": "Адрес DNS-сервера",
+  "setSnifferResetText": "Распознавание вернётся к значениям по умолчанию: включено, а профиль сохраняет своё.",
+  "setSnifferEnable": "Распознавать сайт по трафику",
+  "setSnifferEnableDesc": "Правила по доменам срабатывают, даже когда приложение подключается по IP: свой DNS в Chrome, QUIC, HTTP/3",
+  "setSnifferFromFlint": "В YAML {profile} распознавание не задано — работает настройка Flint",
+  "@setSnifferFromFlint": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "setSnifferFromProfile": "В YAML {profile} задано своё распознавание — работает оно",
+  "@setSnifferFromProfile": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "setSnifferOverProfile": "В YAML {profile} задано своё распознавание — Flint заменяет его",
+  "@setSnifferOverProfile": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "setSnifferNone": "Распознавание выключено: в YAML {profile} его тоже нет",
+  "@setSnifferNone": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "setSectionSnifferPolicy": "Если профиль задаёт своё",
+  "setSnifferKeep": "Оставить из профиля",
+  "setSnifferReplace": "Заменить на это",
+  "setSnifferPolicyHint": "Flint не трогает настройки из YAML, пока вы не выберете замену.",
+  "setSectionProtocols": "Протоколы",
+  "setSnifferPorts": "Порты {ports}",
+  "@setSnifferPorts": {
+    "placeholders": {
+      "ports": {}
+    }
+  },
+  "setSnifferOverrideDest": "переписывать адрес",
+  "setSnifferPortsEdit": "{protocol}: изменить порты",
+  "@setSnifferPortsEdit": {
+    "placeholders": {
+      "protocol": {}
+    }
+  },
+  "setSnifferPortsTitle": "Порты {protocol}",
+  "@setSnifferPortsTitle": {
+    "placeholders": {
+      "protocol": {}
+    }
+  },
+  "setSnifferPortsField": "Порты и диапазоны",
+  "setSnifferPortsHelp": "Через запятую, например 80, 8080-8880",
+  "setSnifferPortsError": "Нужны порты от 1 до 65535 или диапазоны вида 8080-8880",
+  "setSnifferMore": "Точнее",
+  "setSnifferMoreOverride": "подставлять адрес",
+  "setSnifferMorePureIp": "чистый IP",
+  "setSnifferMoreDnsMapping": "сверка с DNS",
+  "setSnifferMoreNoSkips": "исключений нет",
+  "setSnifferMoreSkips": "исключений: {count}",
+  "@setSnifferMoreSkips": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "setSnifferOverrideDestTitle": "Подставлять адрес",
+  "setSnifferOverrideDestDesc": "Соединение идёт на распознанный домен, а не на IP",
+  "setSnifferPureIp": "Распознавать при чистом IP",
+  "setSnifferPureIpDesc": "Даже когда приложение не спрашивало DNS",
+  "setSnifferDnsMapping": "Сверка с DNS",
+  "setSnifferDnsMappingDesc": "Подставлять домены из ответов DNS",
+  "setSectionSnifferSkips": "Исключения",
+  "setSnifferSkipDomain": "Не распознавать домены",
+  "setSnifferSkipDomainDesc": "Для этих доменов адрес не подменяется",
+  "setSnifferSkipDomainAdd": "Добавить домен",
+  "setSnifferSkipDst": "Не распознавать адреса",
+  "setSnifferSkipDstDesc": "IP и подсети, к которым распознавание не применяется",
+  "setSnifferSkipDstAdd": "Добавить подсеть",
+  "setCoreResetText": "Адрес проверки, User-Agent, поиск приложения, TCP-параллелизм, загрузка гео-баз и hosts вернутся к значениям по умолчанию.",
+  "setCoreVersion": "Версия ядра",
+  "setCoreRunningSummary": "{version} · работает",
+  "@setCoreRunningSummary": {
+    "placeholders": {
+      "version": {}
+    }
+  },
+  "setTestUrl": "Адрес проверки задержки",
+  "setSectionFindProcess": "Поиск приложения у соединения",
+  "setFindStrict": "Для правил",
+  "setFindAlways": "Всегда",
+  "setFindHint": "«Всегда» тратит батарею. Если режим задан в профиле, действует он.",
+  "setSectionUserAgent": "User-Agent подписок",
+  "setUaStandard": "Стандарт",
+  "setUaHint": "При обновлении подписок и провайдеров. Verge — {verge}, CFW — {cfw}.",
+  "@setUaHint": {
+    "placeholders": {
+      "verge": {},
+      "cfw": {}
+    }
+  },
+  "setUaCustomHint": "Свой: {value}",
+  "@setUaCustomHint": {
+    "placeholders": {
+      "value": {}
+    }
+  },
+  "setUaCustomTitle": "Свой User-Agent",
+  "setUaEdit": "Изменить свой User-Agent",
+  "setTcpConcurrent": "TCP-параллелизм",
+  "setTcpConcurrentDesc": "Брать самый быстрый адрес сервера",
+  "setGeoLoader": "Лёгкая загрузка гео-баз",
+  "setGeoLoaderDesc": "Меньше памяти, загрузка медленнее",
+  "setHosts": "Свои адреса (hosts)",
+  "setHostsNone": "Не заданы",
+  "setHostsCount": "{count, plural, one{{count} адрес} few{{count} адреса} many{{count} адресов} other{{count} адреса}}",
+  "setHostsHint": "Домен → адрес. Работает, когда в DNS включены «Свои hosts».",
+  "setHostsAdd": "Добавить адрес",
+  "setHostsValue": "IP-адреса через запятую",
+  "setCoreCheckVersions": "Проверить доступные версии",
+  "setCoreStopped": "Не запущено",
+  "setCoreStoppedHint": "Ядро запустится вместе с подключением.",
+  "setCoreProblem": "Не то ядро",
+  "setCoreMatch": "Выбранное и запущенное ядро совпадают.",
+  "setSectionInstalled": "Установлено на телефоне",
+  "setSectionAvailable": "Доступно для загрузки",
+  "setCoreSearching": "Ищем версии…",
+  "setCoreDownload": "Скачать",
+  "setSectionCoreTrouble": "Если ядро не запускается",
+  "setCoreRestoreBundled": "Вернуть встроенное ядро",
+  "setCoreRestoreBundledDesc": "Flint запустит ядро, которое пришло с приложением, и переподключится",
+  "setCoreAlreadyBundled": "Сейчас и так выбрано встроенное ядро",
+  "setGeodataResetText": "Адреса баз и автообновление вернутся к значениям по умолчанию.",
+  "setGeodataHint": "По этим базам правила узнают страну, сайт или сеть провайдера.",
+  "setSectionGeoAuto": "Обновлять автоматически",
+  "setGeoDaily": "Каждый день",
+  "setGeoEvery3Days": "Раз в 3 дня",
+  "setGeoWeekly": "Неделя",
+  "setSectionGeoBases": "Базы",
+  "setGeoipDesc": "Страна по IP-адресу",
+  "setGeositeDesc": "Категории сайтов",
+  "setMmdbDesc": "Страна по IP, формат MaxMind",
+  "setAsnDesc": "Сети провайдеров",
+  "setGeoMissing": "Ещё не загружена",
+  "setGeoUpdate": "Обновить {name}",
+  "@setGeoUpdate": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "setGeoUpdateAll": "Обновить все",
+  "setGeoUpdated": "Базы обновлены",
+  "setGeoUrl": "Адрес базы",
+  "setGeoSource": "Источник: {source}. Нажмите на базу, чтобы сменить адрес.",
+  "@setGeoSource": {
+    "placeholders": {
+      "source": {}
+    }
+  },
+  "setGeoSourceMixed": "У каждой базы свой источник. Нажмите на базу, чтобы сменить адрес.",
+  "setGlobalRulesEmpty": "Своих правил нет",
+  "setGlobalRulesEmptyText": "Эти правила действуют поверх любого профиля и не пропадают при обновлении подписки. Например: сайт банка — мимо VPN.",
+  "setGlobalRulesAdd": "Добавить правило",
+  "setGlobalRulesHint": "Действуют поверх любого профиля и проверяются раньше его правил, сверху вниз.",
+  "setGlobalRulesResetText": "Все правила для всех профилей удалятся.",
+  "setRuleDeleted": "Правило удалено",
+  "setScriptsResetText": "Все скрипты удалятся.",
+  "setScriptsEmpty": "Скриптов нет",
+  "setScriptsEmptyText": "Скрипт меняет профиль при каждой загрузке: добавляет правила, группы или узлы. Берётся из файла или по ссылке, а включается в редакторе профиля, раздел «Переопределение».",
+  "setScriptsAdd": "Добавить скрипт",
+  "setScriptsHint": "Включаются в редакторе профиля, раздел «Переопределение».",
+  "setScriptSync": "Обновить по ссылке",
+  "setScriptDeleteConfirm": "Удалить скрипт «{name}»?",
+  "@setScriptDeleteConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "setScriptNoUrl": "У скрипта нет ссылки",
+  "setScriptEmptyDownload": "По ссылке ничего не пришло",
+  "setScriptUpToDate": "Скрипт не изменился",
+  "setScriptUpdated": "Скрипт обновлён",
+  "setScriptName": "Название скрипта",
+  "setScriptNameTaken": "Скрипт с таким названием уже есть",
+  "setBehaviorResetText": "Закрытие соединений, «Назад» и скрытие из недавних вернутся к значениям по умолчанию.",
+  "setSectionConnections": "Соединения",
+  "setCloseConnections": "Закрывать соединения при смене узла",
+  "setCloseConnectionsDesc": "Открытые соединения обрываются, чтобы новые сразу пошли через новый узел",
+  "setMinimizeOnBack": "«Назад» сворачивает Flint",
+  "setMinimizeOnBackDesc": "Приложение уходит в фон, а не закрывается",
+  "setHideFromRecents": "Прятать из недавних",
+  "setHideFromRecentsDesc": "Flint не виден в списке недавних приложений, пока работает в фоне",
+  "setLoggingResetText": "Уровни логов и места записи вернутся к значениям по умолчанию.",
+  "setSectionLogLevel": "Сколько записывать",
+  "setLogError": "Ошибки",
+  "setLogWarning": "Важное",
+  "setLogInfo": "Обычно",
+  "setLogDebug": "Всё",
+  "setLogSilent": "Ничего",
+  "setLogErrorDesc": "только сбои",
+  "setLogWarningDesc": "ещё и предупреждения",
+  "setLogInfoDesc": "ещё каждое соединение",
+  "setLogDebugDesc": "подробно, для поиска проблем; тратит батарею",
+  "setSectionLogSinks": "Куда записывать",
+  "setLogInApp": "Журнал в приложении",
+  "setLogInAppDesc": "Последние события видны в Диагностике, вкладка «Логи»",
+  "setLogFile": "Файл debug.log",
+  "setLogFileDesc": "Старые записи удаляются сами. Файл выгружается из Диагностики",
+  "setLogSinks": "Уровень файла и logcat",
+  "setLogSinksDesc": "{level}, но не больше, чем выбрано сверху",
+  "@setLogSinksDesc": {
+    "placeholders": {
+      "level": {}
+    }
+  },
+  "setLogCap": "Ядро не пишет больше, чем выбрано в «Сколько записывать».",
+  "setLogRotation": "Файл ограничен по размеру: старые записи удаляются.",
+  "setLogOpen": "Открыть логи",
+  "setLogOpenDesc": "Диагностика › Логи",
+  "setAboutResetText": "Автопроверка обновлений и режим разработчика вернутся к значениям по умолчанию.",
+  "setAppVersion": "Версия {version}",
+  "@setAppVersion": {
+    "placeholders": {
+      "version": {}
+    }
+  },
+  "setSectionUpdates": "Обновления",
+  "setUpdatesNeverChecked": "Ещё не проверялось",
+  "setSectionLinks": "Ссылки",
+  "setSourceCode": "Исходный код",
+  "setErrorDuplicate": "Такое значение уже есть",
+  "setDnsUsingProfileWithSystem": "Используется DNS профиля, в конец добавлен системный DNS.",
+  "setLogSilentSwitch": "Не записывать ничего",
+  "setLogSilentDesc": "Ядро молчит, даже об ошибках",
+  "setCoreNoReleases": "Других версий для этого телефона пока нет.",
+  "setPasswordProfile": "Из профиля",
+  "setPasswordProfileText": "Профиль или его скрипт задаёт свои логины для порта, и ядро берёт их, а не пароль Flint.",
+  "setAutoStartDesc": "И после обновления Flint",
+  "setAccentRemove": "Убрать этот цвет",
+  "setSnifferProfileOff": "В YAML {profile} распознавание выключено — Flint его не включает",
+  "@setSnifferProfileOff": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "setPasswordUnknown": "После подключения",
+  "setPasswordUnknownText": "Логин и пароль порта станут известны после первого подключения: их задаёт профиль, его скрипт или сам Flint.",
+  "setRulesDeleted": "{count, plural, one{Удалено {count} правило} few{Удалено {count} правила} many{Удалено {count} правил} other{Удалено {count} правила}}",
+  "setRulesDeleteConfirm": "{count, plural, one{Удалить {count} правило?} few{Удалить {count} правила?} many{Удалить {count} правил?} other{Удалить {count} правила?}}",
+  "setPick": "Выбрать",
+  "setPicked": "Выбрано: {count}",
+  "@setPicked": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "setDeletePicked": "Удалить выбранные",
+  "setNetTieAfter": "Та же точность, что у правила {number}: оно выше и проверяется раньше",
+  "@setNetTieAfter": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "setNetTieBefore": "Та же точность, что у правила {number}: это правило выше и проверяется раньше",
+  "@setNetTieBefore": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "setNetMoveEarlier": "Проверять раньше",
+  "setNetMoveLater": "Проверять позже",
+  "setWebdavLastBackup": "Последняя копия: {time}",
+  "@setWebdavLastBackup": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "setSnifferScriptNote": "Скрипт переопределения профиля может это изменить.",
+  "setDnsServersEmpty": "Нужен хотя бы один сервер: пока список пуст, работают серверы профиля или стандартные.",
+  "setDnsServersEmptyWarning": "Список серверов пуст — вместо него работают серверы профиля или стандартные. Добавьте сервер в «Дополнительно» или здесь.",
+  "setChangeRefused": "Ядро не приняло изменение настроек — вернули прежнее значение",
+  "setDnsModeUnsupported": "Режим «{mode}» ядро не поддерживает — работает fakeIp. Выберите режим.",
+  "@setDnsModeUnsupported": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
+  "setRuleContentInvalid": "Это значение не подходит для такого правила",
+  "setDnsServerInvalid": "Нужен адрес сервера: IP, имя или https://, tls://, quic://…",
+  "setDnsBootstrapInvalid": "Первичный сервер — только IP-адрес",
+  "setDnsListenInvalid": "Нужен адрес вида 0.0.0.0:1053",
+  "setScriptRefused": "Новая версия скрипта не прошла проверку — оставили прежнюю: {error}",
+  "@setScriptRefused": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "setScriptMissingTargets": "В конфиге нет групп или узлов, на которые ссылаются правила: {names}",
+  "@setScriptMissingTargets": {
+    "placeholders": {
+      "names": {}
+    }
+  },
+  "setRedirPort": "Redir-порт",
+  "setTproxyPort": "TProxy-порт",
+  "setScriptNoProxies": "После скрипта в конфиге не остаётся ни одного сервера",
+  "edBNodesTitle": "Узлы",
+  "edBNodeCount": "{count, plural, one{{count} узел} few{{count} узла} many{{count} узлов} other{{count} узла}}",
+  "@edBNodeCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBNodesSearchHint": "Поиск узлов",
+  "edBDuplicateNode": "Дублировать {name}",
+  "@edBDuplicateNode": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBMoreFor": "Ещё: {name}",
+  "@edBMoreFor": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBEdit": "Изменить",
+  "edBDelete": "Удалить",
+  "edBYaml": "YAML",
+  "edBAddNode": "Добавить узел",
+  "edBNodeAddCrumb": "в {profile}",
+  "@edBNodeAddCrumb": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBAddByLink": "Вставить ссылку или URL подписки",
+  "edBAddByLinkSub": "vless://, ss://, trojan://… Подписка добавит все свои узлы",
+  "edBAddByQr": "QR-код",
+  "edBAddByQrSub": "Отсканировать камерой",
+  "edBAddManually": "Вручную",
+  "edBAddManuallySub": "Заполнить адрес, порт и ключи",
+  "edBLinkField": "Ссылка или URL",
+  "edBAdd": "Добавить",
+  "edBNodesAdded": "{count, plural, one{Добавлен {count} узел} few{Добавлено {count} узла} many{Добавлено {count} узлов} other{Добавлено {count} узла}}",
+  "@edBNodesAdded": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBNodesEmpty": "Узлов пока нет",
+  "edBNodesEmptyText": "Вставьте ссылку или подписку либо заполните узел вручную",
+  "edBNothingFound": "Ничего не найдено",
+  "edBSubscriptionsSection": "Из подписок",
+  "edBDeleted": "Удалено: {name}",
+  "@edBDeleted": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBDuplicated": "Добавлена копия: {name}",
+  "@edBDuplicated": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBDeleteConfirm": "Удалить {name}?",
+  "@edBDeleteConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBShow": "Показать",
+  "edBCoreRefused": "Ядро не приняло: {error}",
+  "@edBCoreRefused": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "edBSaved": "Сохранено",
+  "edBDestScenario": "сценарий {name}",
+  "@edBDestScenario": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBBlockedGroupRule": "Нельзя удалить: на группу ссылается правило {number}",
+  "@edBBlockedGroupRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBBlockedGroupScenario": "Нельзя удалить: на группу ссылается сценарий {scenario}",
+  "@edBBlockedGroupScenario": {
+    "placeholders": {
+      "scenario": {}
+    }
+  },
+  "edBBlockedGroupFallback": "Нельзя удалить: на группу ссылается «Всё остальное»",
+  "edBBlockedGroupChain": "Нельзя удалить: через группу подключается узел {node}",
+  "@edBBlockedGroupChain": {
+    "placeholders": {
+      "node": {}
+    }
+  },
+  "edBBlockedServerRule": "Нельзя удалить: {name} используется в правиле {number}",
+  "@edBBlockedServerRule": {
+    "placeholders": {
+      "name": {},
+      "number": {}
+    }
+  },
+  "edBBlockedServerScenario": "Нельзя удалить: {name} используется в сценарии {scenario}",
+  "@edBBlockedServerScenario": {
+    "placeholders": {
+      "name": {},
+      "scenario": {}
+    }
+  },
+  "edBBlockedServerFallback": "Нельзя удалить: {name} используется во «Всём остальном»",
+  "@edBBlockedServerFallback": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBBlockedServerChain": "Нельзя удалить: через {name} подключается узел {node}",
+  "@edBBlockedServerChain": {
+    "placeholders": {
+      "name": {},
+      "node": {}
+    }
+  },
+  "edBNewNode": "Новый узел",
+  "edBNodeSubtitle": "Узел · {profile}",
+  "@edBNodeSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBOpenNodeYaml": "Открыть YAML узла",
+  "edBFieldName": "Название",
+  "edBFieldServer": "Адрес",
+  "edBFieldType": "Тип",
+  "edBFieldPort": "Порт",
+  "edBFieldPassword": "Пароль",
+  "edBFieldCipher": "Шифр",
+  "edBFieldSni": "Имя сервера (SNI)",
+  "edBFieldRealityKey": "Публичный ключ",
+  "edBFieldFingerprint": "Отпечаток",
+  "edBFieldNetwork": "Сеть",
+  "edBFieldPath": "Путь",
+  "edBFieldServiceName": "Имя сервиса",
+  "edBFieldMode": "Режим",
+  "edBFieldPacketEncoding": "Кодирование пакетов",
+  "edBFieldSkipCert": "Не проверять сертификат",
+  "edBFieldObfs": "Обфускация",
+  "edBFieldObfsPassword": "Пароль обфускации",
+  "edBFieldUp": "Скорость отдачи",
+  "edBFieldDown": "Скорость загрузки",
+  "edBFieldCongestion": "Контроль перегрузки",
+  "edBFieldUdpRelay": "Режим UDP-ретрансляции",
+  "edBShowField": "Показать {field}",
+  "@edBShowField": {
+    "placeholders": {
+      "field": {}
+    }
+  },
+  "edBHideField": "Скрыть {field}",
+  "@edBHideField": {
+    "placeholders": {
+      "field": {}
+    }
+  },
+  "edBSectionTls": "Шифрование",
+  "edBRealitySubtitle": "Ключ и short-id: {mask}",
+  "@edBRealitySubtitle": {
+    "placeholders": {
+      "mask": {}
+    }
+  },
+  "edBNotSet": "не задано",
+  "edBTransport": "Транспорт",
+  "edBMoreOptions": "Дополнительно",
+  "edBPathValue": "путь {path}",
+  "@edBPathValue": {
+    "placeholders": {
+      "path": {}
+    }
+  },
+  "edBModeValue": "режим {mode}",
+  "@edBModeValue": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
+  "edBCommaList": "Значения через запятую",
+  "edBUnknownType": "Форма не знает этот протокол: остальные поля правьте в YAML",
+  "edBErrName": "Введите название",
+  "edBErrNameTaken": "Такое имя уже есть",
+  "edBErrServer": "Введите адрес",
+  "edBErrPort": "Порт от 1 до 65535",
+  "edBGroupsTitle": "Группы",
+  "edBGroupCount": "{count, plural, one{{count} группа} few{{count} группы} many{{count} групп} other{{count} группы}}",
+  "@edBGroupCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBCreateGroup": "Создать группу",
+  "edBModeAuto": "Авто",
+  "edBModeFallback": "Резерв",
+  "edBModeManual": "Вручную",
+  "edBFromSubscription": "из подписки {name}",
+  "@edBFromSubscription": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBGroupsEmpty": "Групп пока нет",
+  "edBGroupsEmptyText": "Группа выбирает узел для правил: сама или по вашему выбору",
+  "edBNewGroup": "Новая группа",
+  "edBGroupSubtitle": "Группа · {profile}",
+  "@edBGroupSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBGroupMenu": "Ещё: дублировать, удалить",
+  "edBDuplicate": "Дублировать",
+  "edBHowToPick": "Как выбирать узел",
+  "edBModeAutoHint": "Сам берёт узел с наименьшей задержкой",
+  "edBModeFallbackHint": "Берёт первый рабочий узел по порядку",
+  "edBModeManualHint": "Узел выбираете вы на вкладке «Серверы»",
+  "edBSourcePick": "Выбрать узлы",
+  "edBSourceSubscription": "Из подписки",
+  "edBRemoveFromGroup": "Убрать {name} из группы",
+  "@edBRemoveFromGroup": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBAddSubscription": "Добавить подписку",
+  "edBAddToGroup": "Добавить в группу",
+  "edBGroupMember": "группа",
+  "edBNothingToAdd": "Всё уже в группе",
+  "edBNoSubscriptions": "В профиле нет подписок",
+  "edBErrNoMembers": "Добавьте хотя бы один узел",
+  "edBErrNoSubscription": "Добавьте хотя бы одну подписку",
+  "edBFineTune": "Точнее",
+  "edBCheckEvery": "Проверка раз в {seconds} с",
+  "@edBCheckEvery": {
+    "placeholders": {
+      "seconds": {}
+    }
+  },
+  "edBCheckDefault": "Проверка по умолчанию",
+  "edBMoreTitle": "Дополнительно",
+  "edBOverride": "Переопределение",
+  "edBOverrideSubtitle": "Свои правила, которые переживут обновление · {mode}",
+  "@edBOverrideSubtitle": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
+  "edBModeStandard": "Стандартный",
+  "edBModeScript": "Скрипт",
+  "edBYamlSubtitle": "Просмотр и правка профиля целиком",
+  "edBExport": "Экспорт",
+  "edBExportSubtitle": "Сохранить {profile} в файл",
+  "@edBExportSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBExported": "Сохранено в файл",
+  "edBDeleteProfile": "Удалить профиль",
+  "edBDeleteProfileSubtitle": "Спросит подтверждение",
+  "edBDeleteProfileTitle": "Удалить {profile}?",
+  "@edBDeleteProfileTitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBDeleteProfileText": "Профиль и его настройки удалятся. Отменить это нельзя.",
+  "edBDeleteActiveProfileText": "Это активный профиль: активным станет {next}. Отменить это нельзя.",
+  "@edBDeleteActiveProfileText": {
+    "placeholders": {
+      "next": {}
+    }
+  },
+  "edBDeleteLastProfileText": "Это единственный профиль: VPN выключится. Отменить это нельзя.",
+  "edBResult": "Итог",
+  "edBCompiledSubtitle": "{profile} · собранный конфиг",
+  "@edBCompiledSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBStandardHint": "Ваши правила добавляются к профилю и проверяются раньше его правил. Сам профиль не меняется.",
+  "edBScriptHint": "Скрипт получает собранный конфиг и может его изменить. Сам профиль не меняется.",
+  "edBOnUpdateTitle": "При обновлении по ссылке",
+  "edBOnUpdateRules": "Правила на этом экране",
+  "edBOnUpdateApps": "Маршруты приложений",
+  "edBOnUpdateReplaced": "Узлы, группы, правила, сценарии и списки из подписки — с вашими правками",
+  "edBOnUpdateStay": "останутся",
+  "edBOnUpdateReplace": "заменятся",
+  "edBOwnRules": "Свои правила",
+  "edBNoneYet": "пока нет",
+  "edBGlobalRules": "Правила для всех профилей",
+  "edBGlobalRulesSubtitle": "Настройки › Расширенные",
+  "edBForThisProfile": "{profile} · для этого профиля",
+  "@edBForThisProfile": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBGlobalRulesEmpty": "Общих правил пока нет",
+  "edBMoveUp": "Выше",
+  "edBMoveDown": "Ниже",
+  "edBRuleDeleted": "Правило удалено",
+  "edBScripts": "Скрипты",
+  "edBScriptsEmpty": "Скриптов пока нет",
+  "edBScriptsManage": "Управлять скриптами",
+  "edBRuleNew": "Новое правило",
+  "edBRuleEdit": "Правило",
+  "edBRuleValue": "Адрес, IP, страна или приложение",
+  "edBRuleType": "Тип правила",
+  "edBRuleWhere": "Куда",
+  "edBRuleBadValue": "Не подходит для этого типа",
+  "edBFind": "Найти",
+  "edBYamlMenu": "Ещё: копировать, экспорт",
+  "edBCopy": "Копировать",
+  "edBCopied": "Скопировано",
+  "edBYamlEditing": "{profile} · правка",
+  "@edBYamlEditing": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBYamlUpdateWarning": "Обновление по ссылке перезапишет правки. Постоянные — в ",
+  "edBYamlUpdateWarningLink": "Переопределении",
+  "edBYamlNotMap": "Нужен YAML-словарь",
+  "edBNodeYamlSubtitle": "Узел · YAML",
+  "edBGroupYamlSubtitle": "Группа · YAML",
+  "edBListTitle": "Список",
+  "edBNewList": "Новый список",
+  "edBListSubtitle": "{profile} · Правила",
+  "@edBListSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBListSource": "Откуда",
+  "edBListByLink": "По ссылке",
+  "edBListFromFile": "Из файла",
+  "edBListLink": "Ссылка",
+  "edBListEntries": "Записи",
+  "edBListEntriesHint": "По одной в строке",
+  "edBListLoadFile": "Загрузить из файла",
+  "edBListContents": "Что внутри",
+  "edBContentsDomains": "Домены",
+  "edBContentsMixed": "Смешанные",
+  "edBContentsDomainsHint": "Каждая строка — домен; поддомены совпадут тоже",
+  "edBContentsIpHint": "Каждая строка — IP-адрес или подсеть",
+  "edBContentsMixedHint": "Каждая строка — правило, например DOMAIN-SUFFIX,example.com",
+  "edBEntryCount": "{count, plural, one{{count} запись} few{{count} записи} many{{count} записей} other{{count} записи}}",
+  "@edBEntryCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBUpdatedAgo": "Обновлён {ago}",
+  "@edBUpdatedAgo": {
+    "placeholders": {
+      "ago": {}
+    }
+  },
+  "edBRefreshList": "Обновить список",
+  "edBListNotLoaded": "Посчитается, когда профиль подключён",
+  "edBUsed": "Используется",
+  "edBUsedInRules": "Правила → {dest}",
+  "@edBUsedInRules": {
+    "placeholders": {
+      "dest": {}
+    }
+  },
+  "edBUsedInScenario": "Сценарий {name} → {dest}",
+  "@edBUsedInScenario": {
+    "placeholders": {
+      "name": {},
+      "dest": {}
+    }
+  },
+  "edBUsedMore": "{text} и ещё {count}",
+  "@edBUsedMore": {
+    "placeholders": {
+      "text": {},
+      "count": {}
+    }
+  },
+  "edBNotUsed": "Пока не используется",
+  "edBErrLink": "Введите ссылку",
+  "edBErrEntries": "Добавьте хотя бы одну запись",
+  "edBUndoConflict": "Отменить нельзя: профиль уже изменился",
+  "edBBlockedLast": "Нельзя удалить: профиль останется без узлов или групп",
+  "edBRulesDeleted": "{count, plural, one{Удалено {count} правило} few{Удалено {count} правила} many{Удалено {count} правил} other{Удалено {count} правила}}",
+  "@edBRulesDeleted": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBRuleMoved": "Правило перемещено",
+  "edBSelect": "Выбрать",
+  "edBDeleteSelected": "Удалить ({count})",
+  "@edBDeleteSelected": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBListRenameBlockedRule": "Нельзя переименовать: правило {number} ссылается на список так, что поправить его можно только в YAML",
+  "@edBListRenameBlockedRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBListRenameBlockedScenario": "Нельзя переименовать: сценарий {scenario} ссылается на список так, что поправить его можно только в YAML",
+  "@edBListRenameBlockedScenario": {
+    "placeholders": {
+      "scenario": {}
+    }
+  },
+  "edBListLocalFile": "Файл рядом с профилем",
+  "edBListLocalFileHint": "Записи лежат в файле; здесь меняется только, что внутри",
+  "edBProfileChangedMeanwhile": "Профиль изменился, пока шло сохранение. Откройте его заново и повторите правку",
+  "edBApplyRefused": "профиль с этой правкой не запустился, работает прежний",
+  "edBNotSavedTitle": "Не сохранено",
+  "edBNodeChangedMeanwhile": "Узел изменился, пока был открыт (обновилась подписка?). Откройте его заново",
+  "edBGroupChangedMeanwhile": "Группа изменилась, пока была открыта (обновилась подписка?). Откройте её заново",
+  "edBSelectAll": "Все",
+  "edBListChangedMeanwhile": "Список изменился, пока был открыт (обновилась подписка?). Откройте его заново",
+  "edBUndoStep": "Шаг назад",
+  "edBRedoStep": "Повторить",
+  "edBBlockedCascade": "Нельзя удалить: группа {group} останется пустой, а на неё ссылаются правила",
+  "@edBBlockedCascade": {
+    "placeholders": {
+      "group": {}
+    }
+  },
+  "edBAlsoNodes": "Также узлы",
+  "edBBlockedVpnRules": "Нельзя удалить: правила «Через VPN» в Переопределении идут через группу {group}",
+  "@edBBlockedVpnRules": {
+    "placeholders": {
+      "group": {}
+    }
+  },
+  "edBMissingReference": "в профиле нет ничего с именем «{name}»",
+  "@edBMissingReference": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBListUsedByRule": "Нельзя удалить: список используется в правиле {number}",
+  "@edBListUsedByRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBListUsedByScenario": "Нельзя удалить: список используется в сценарии {scenario}",
+  "@edBListUsedByScenario": {
+    "placeholders": {
+      "scenario": {}
+    }
+  },
+  "edBBadRule": "у правила «{line}» нет цели",
+  "@edBBadRule": {
+    "placeholders": {
+      "line": {}
+    }
+  },
+  "edBBlockedSection": "Нельзя удалить: на него ссылаются настройки {section} профиля",
+  "@edBBlockedSection": {
+    "placeholders": {
+      "section": {}
+    }
+  },
+  "edBUsedInRule": "Правило {number}",
+  "@edBUsedInRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBErrRequired": "Нужно для этого протокола",
+  "edBListKindBlocked": "Этот тип не подходит: список используется в настройках {section} профиля",
+  "@edBListKindBlocked": {
+    "placeholders": {
+      "section": {}
+    }
+  },
+  "edBErrUnsupported": "Ядро не знает такого значения",
+  "edBErrSsKey": "Ключ не подходит к этому шифру",
+  "edBBadNode": "узел «{name}», {key}: {reason}",
+  "@edBBadNode": {
+    "placeholders": {
+      "key": {},
+      "name": {},
+      "reason": {}
+    }
+  },
+  "edBBadListKind": "список «{name}» такого типа не подходит для настроек {section}",
+  "@edBBadListKind": {
+    "placeholders": {
+      "name": {},
+      "section": {}
+    }
+  },
+  "edBErrRealityKey": "Ключ Reality — 43 символа base64url",
+  "edBErrShortId": "short-id — чётное число шестнадцатеричных цифр, до 16",
+  "edBCycle": "ссылаются друг на друга по кругу: {names}",
+  "@edBCycle": {
+    "placeholders": {
+      "names": {}
+    }
+  },
+  "edBScriptPickAnother": "Выбранный скрипт не работает, поэтому режим ещё не включён. Выберите другой",
+  "edBBadFilter": "«{name}», {key}: ошибка в регулярном выражении",
+  "@edBBadFilter": {
+    "placeholders": {
+      "key": {},
+      "name": {}
+    }
+  },
+  "edBErrFilter": "Ошибка в регулярном выражении",
+  "edBListMixedMrs": "В файле .mrs только домены или только IP. Выберите, что внутри",
+  "setGlobalVpnNoGroups": "«Через VPN» некуда вести в профилях без групп: {names}. Для правила всех профилей выберите «Мимо VPN» или «Блок».",
+  "edATypeIp6": "Диапазон IPv6",
+  "edBGroupInGroups": "«{name}» входит в группы: {groups}. Удалить её и убрать из них?",
+  "homeErrNetworkTitle": "Подписка не загрузилась",
+  "homeStepLinkNetwork": "не загрузилась",
+  "diagCoreOwnConnection": "Это соединение самого ядра (DNS, списки, подписки): правило для его адреса только отрежет ядро.",
+  "coreServiceDisconnected": "Процесс ядра остановился"
 }

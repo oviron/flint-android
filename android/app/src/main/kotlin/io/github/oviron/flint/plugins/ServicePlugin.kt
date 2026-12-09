@@ -36,6 +36,7 @@ private object ServiceMethod {
     const val EVENT = "event"
     const val CRASH = "crash"
     const val RUN_STATE = "runState"
+    const val TUNNEL_PHASE = "tunnelPhase"
 }
 
 class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
@@ -155,6 +156,17 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
     private fun startRunStatePush() {
         runStateJob?.cancel()
         runStateJob = launch {
+            launch {
+                // «Ждём разрешения Android» / «Восстанавливаем…» on Home.
+                State.tunnelPhaseFlow.collect {
+                    launchAttachedMain {
+                        flutterMethodChannel.invokeMethod(
+                            ServiceMethod.TUNNEL_PHASE,
+                            it.name.lowercase(),
+                        )
+                    }
+                }
+            }
             State.runStateFlow.filter { it != RunState.PENDING }.collect {
                 val runTime = if (it == RunState.START) State.runTime else 0L
                 launchAttachedMain {

@@ -17,7 +17,6 @@ abstract class AppState with _$AppState {
     @Default(false) bool backBlock,
     @Default(PageLabel.dashboard) PageLabel pageLabel,
     @Default([]) List<Package> packages,
-    @Default(0) int sortNum,
     required Size viewSize,
     @Default({}) DelayMap delayMap,
     @Default([]) List<Group> groups,

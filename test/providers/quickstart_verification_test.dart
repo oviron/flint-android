@@ -1,5 +1,9 @@
+import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/quickstart_verification.dart';
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -21,9 +25,69 @@ void main() {
       expect(decideVerifyStatus(probe), QuickStartVerifyStatus.failed);
     });
 
+    test('with the tunnel up, only an answer that passed the core', () {
+      final probe = Result<IpInfo?>.success(
+        const IpInfo(ip: '203.0.113.7', countryCode: 'US'),
+      );
+      expect(
+        decideVerifyStatus(probe, route: CheckRoute.viaCore, tunnel: true),
+        QuickStartVerifyStatus.verified,
+      );
+      expect(
+        decideVerifyStatus(probe, route: CheckRoute.tunnelBroken, tunnel: true),
+        QuickStartVerifyStatus.tunnelBroken,
+      );
+      expect(
+        decideVerifyStatus(probe, route: CheckRoute.around, tunnel: true),
+        QuickStartVerifyStatus.around,
+      );
+      for (final route in [CheckRoute.unconfirmed, CheckRoute.none]) {
+        expect(
+          decideVerifyStatus(probe, route: route, tunnel: true),
+          QuickStartVerifyStatus.failed,
+          reason: route.name,
+        );
+      }
+      // «Только порт»: the core's own answer is the check.
+      expect(decideVerifyStatus(probe), QuickStartVerifyStatus.verified);
+    });
+
     test('a probe error is a failure', () {
       final probe = Result<IpInfo?>.error('boom');
       expect(decideVerifyStatus(probe), QuickStartVerifyStatus.failed);
     });
   });
+
+  test(
+    'a probe overtaken by a newer run returns its own verdict only',
+    () async {
+      final probes = <Completer<Result<IpInfo?>>>[];
+      final container = ProviderContainer(
+        overrides: [
+          quickStartProbeProvider.overrideWithValue(() {
+            final c = Completer<Result<IpInfo?>>();
+            probes.add(c);
+            return c.future.then(
+              (result) => (result: result, route: CheckRoute.none),
+            );
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
+      final check = container.read(quickStartVerificationProvider.notifier);
+      final a = check.run();
+      check.dismiss();
+      final b = check.run();
+      probes[0].complete(Result.success(null));
+      expect(await a, QuickStartVerifyStatus.failed);
+      expect(
+        container.read(quickStartVerificationProvider),
+        QuickStartVerifyStatus.verifying,
+      );
+      probes[1].complete(
+        Result.success(const IpInfo(ip: '203.0.113.7', countryCode: 'US')),
+      );
+      expect(await b, QuickStartVerifyStatus.verified);
+    },
+  );
 }

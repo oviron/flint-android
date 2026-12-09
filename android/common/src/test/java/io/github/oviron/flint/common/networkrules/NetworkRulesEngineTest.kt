@@ -397,6 +397,62 @@ class NetworkRulesEngineTest {
     }
 
     @Test
+    fun manualToggleAgainstTheRulesOverridesInBothDirections() {
+        // The rule says off, the person turns the tunnel on.
+        assertEquals(ManualOverride.VPN_ON, overrideAfterManualToggle(null, running = true, desired = false))
+        // The rule says on, the person turns it off.
+        assertEquals(ManualOverride.VPN_OFF, overrideAfterManualToggle(null, running = false, desired = true))
+        // A second flip against the rules takes the latest direction.
+        assertEquals(
+            ManualOverride.VPN_OFF,
+            overrideAfterManualToggle(ManualOverride.PROFILE, running = false, desired = true),
+        )
+    }
+
+    @Test
+    fun aToggleBackToTheRulesHandsControlBack() {
+        assertNull(overrideAfterManualToggle(ManualOverride.VPN_ON, running = false, desired = false))
+        assertNull(overrideAfterManualToggle(ManualOverride.VPN_OFF, running = true, desired = true))
+        // A manual profile pick stays pinned.
+        assertEquals(
+            ManualOverride.PROFILE,
+            overrideAfterManualToggle(ManualOverride.PROFILE, running = true, desired = true),
+        )
+    }
+
+    @Test
+    fun withNoWishOfTheEngineAToggleOverridesNothing() {
+        assertNull(engineDesire(NetworkDecision.LEAVE_AS_IS))
+        assertEquals(true, engineDesire(NetworkDecision.START))
+        assertEquals(false, engineDesire(NetworkDecision.STOP))
+        assertNull(overrideAfterManualToggle(null, running = true, desired = null))
+        assertEquals(
+            ManualOverride.VPN_ON,
+            overrideAfterManualToggle(ManualOverride.VPN_ON, running = false, desired = null),
+        )
+    }
+
+    @Test
+    fun resolveFullNamesTheMatchedRule() {
+        val mirror = RulesMirror(
+            enabled = true,
+            defaultAction = DefaultNetworkAction.TURN_ON,
+            rules = listOf(
+                rule(listOf(NetworkCondition.AnyWifi), NetworkRuleAction.TURN_ON, priority = 0, id = 1),
+                rule(listOf(NetworkCondition.WifiNamed("Home")), NetworkRuleAction.TURN_OFF, priority = 5, id = 2),
+            ),
+        )
+        assertEquals(2, NetworkRulesEngine.resolveFull(mirror, NetworkSnapshot(NetworkRuleType.WIFI, "Home")).ruleId)
+        assertNull(NetworkRulesEngine.resolveFull(mirror, NetworkSnapshot(NetworkRuleType.CELLULAR)).ruleId)
+        assertNull(
+            NetworkRulesEngine.resolveFull(
+                mirror.copy(enabled = false),
+                NetworkSnapshot(NetworkRuleType.WIFI, "Home"),
+            ).ruleId,
+        )
+    }
+
+    @Test
     fun goldenVectorsMatchAcrossEngines() {
         val text = javaClass.getResource("/network_rules_golden.json")!!.readText()
         val cases = JsonParser.parseString(text).asJsonObject.getAsJsonArray("cases")

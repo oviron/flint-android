@@ -1,5 +1,6 @@
 import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
+import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'generated/clash_config.freezed.dart';
@@ -142,6 +143,7 @@ const defaultSniff = {
 
 @freezed
 abstract class Sniffer with _$Sniffer {
+  @JsonSerializable(explicitToJson: true)
   const factory Sniffer({
     @Default(true) bool enable,
     @Default(true) @JsonKey(name: 'override-destination') bool overrideDest,
@@ -174,6 +176,40 @@ abstract class SnifferConfig with _$SnifferConfig {
 
   factory SnifferConfig.fromJson(Map<String, Object?> json) =>
       _$SnifferConfigFromJson(json);
+}
+
+enum SnifferPolicy { keepProfile, replace }
+
+@freezed
+abstract class SnifferSettings with _$SnifferSettings {
+  const factory SnifferSettings({
+    @Default(SnifferPolicy.keepProfile)
+    @JsonKey(unknownEnumValue: SnifferPolicy.keepProfile)
+    SnifferPolicy policy,
+    @Default(Sniffer()) Sniffer config,
+    // Protocols switched off on the sniffer screen. Their ports stay in
+    // [config] so switching one back on restores them.
+    @Default({}) @JsonKey(name: 'off-protocols') Set<String> offProtocols,
+  }) = _SnifferSettings;
+
+  factory SnifferSettings.fromJson(Map<String, Object?> json) =>
+      _$SnifferSettingsFromJson(json);
+}
+
+extension SnifferSettingsCore on SnifferSettings {
+  /// The `sniffer:` block for the core: [SnifferSettings.config] without the
+  /// protocols switched off.
+  Map<String, dynamic> toCoreJson() {
+    final json = config.toJson();
+    final sniff = json['sniff'];
+    if (sniff is Map && offProtocols.isNotEmpty) {
+      json['sniff'] = {
+        for (final e in sniff.entries)
+          if (!offProtocols.contains(e.key)) e.key: e.value,
+      };
+    }
+    return json;
+  }
 }
 
 @freezed
@@ -291,6 +327,28 @@ abstract class Dns with _$Dns {
 
 final Set<String> allDnsKeys = Set.unmodifiable(defaultDns.toJson().keys);
 
+/// The server lists of [dns] the core cannot run with empty.
+Set<String> emptyDnsServerKeys(Dns dns) => {
+  if (dns.nameserver.isEmpty) 'nameserver',
+  if (dns.defaultNameserver.isEmpty) 'default-nameserver',
+};
+
+extension DnsServersExt on Dns {
+  /// This DNS with a mode the core does not take (`hosts`, offered by older
+  /// builds) put back to the default fake-ip.
+  Dns supportedByCore() => enhancedMode == DnsMode.hosts
+      ? copyWith(enhancedMode: DnsMode.fakeIp)
+      : this;
+
+  /// This DNS with an emptied server list put back to the default one.
+  Dns withServersFilled() => copyWith(
+    nameserver: nameserver.isEmpty ? defaultDns.nameserver : nameserver,
+    defaultNameserver: defaultNameserver.isEmpty
+        ? defaultDns.defaultNameserver
+        : defaultNameserver,
+  );
+}
+
 const _dnsOverrideKeysJson = 'dns-override-keys';
 
 // Saved before the key set existed: the override then replaced the whole block.
@@ -369,14 +427,15 @@ abstract class ParsedRule with _$ParsedRule {
   }) = _ParsedRule;
 
   factory ParsedRule.parseString(String value) {
-    final splits = value.split(',');
-    final shortSplits = splits
-        .where((item) => !item.contains('src') && !item.contains('no-resolve'))
-        .toList();
-    final ruleAction = RuleAction.values.firstWhere(
-      (item) => item.value == shortSplits.first,
-      orElse: () => RuleAction.DOMAIN,
-    );
+    // Read by the rule codec, as the core reads a line: fields trimmed,
+    // only trailing `src` / `no-resolve` tokens are options, so a value or a
+    // target that merely contains them (src.example.com) stays.
+    final (fields: shortSplits, :src, :noResolve) = splitRuleLine(value);
+    // A line of options alone («src») names neither a value nor a target.
+    while (shortSplits.length < 2) {
+      shortSplits.add('');
+    }
+    final ruleAction = ruleActionOf(shortSplits.first) ?? RuleAction.DOMAIN;
     String? subRule;
     String? ruleTarget;
 
@@ -398,9 +457,9 @@ abstract class ParsedRule with _$ParsedRule {
     return ParsedRule(
       ruleAction: ruleAction,
       content: content,
-      src: splits.contains('src'),
+      src: src,
       ruleProvider: ruleProvider,
-      noResolve: splits.contains('no-resolve'),
+      noResolve: noResolve,
       subRule: subRule,
       ruleTarget: ruleTarget,
     );
@@ -514,6 +573,7 @@ abstract class ClashConfig with _$ClashConfig {
     @Default({})
     @JsonKey(name: _dnsOverrideKeysJson)
     Set<String> dnsOverrideKeys,
+    @Default(SnifferSettings()) SnifferSettings sniffer,
     @Default(defaultGeoXUrl)
     @JsonKey(name: 'geox-url', fromJson: GeoXUrl.safeFormJson)
     GeoXUrl geoXUrl,

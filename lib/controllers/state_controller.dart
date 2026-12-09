@@ -31,15 +31,7 @@ extension StateControllerExt on AppController {
     return _ref.read(realTestUrlProvider(url));
   }
 
-  int getProxiesColumns() {
-    return _ref.read(getProxiesColumnsProvider);
-  }
-
   SharedState get sharedState {
     return _ref.read(sharedStateProvider);
-  }
-
-  List<Group> getCurrentGroups() {
-    return _ref.read(currentGroupsStateProvider.select((state) => state.value));
   }
 }

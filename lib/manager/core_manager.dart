@@ -8,7 +8,10 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/providers/app.dart';
+import 'package:flint/providers/cold_config.dart';
+import 'package:flint/providers/script_rollbacks.dart';
 import 'package:flint/providers/config.dart';
+import 'package:flint/providers/core_failure.dart';
 import 'package:flint/providers/state.dart';
 import 'package:flint/state.dart';
 import 'package:flutter/material.dart';
@@ -28,6 +31,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     with CoreEventListener {
   static const _seenIdsCapacity = 10000;
   final LinkedHashSet<String> _seenIds = LinkedHashSet<String>();
+  late final ColdApplyQueue _coldQueue;
 
   @override
   Widget build(BuildContext context) {
@@ -41,11 +45,34 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     ref.listenManual(
       currentSetupStateProvider.select((state) => state?.profileId),
       (prev, next) {
-        if (prev != next) appController.fullSetup();
+        // A network-rule switch applies itself, fallback included.
+        if (needsFullSetup(prev, next, ref.read(selfAppliedSwitchProvider))) {
+          appController.fullSetup();
+        }
       },
     );
     ref.listenManual(updateParamsProvider, (prev, next) {
       if (prev != next) appController.updateConfigDebounce();
+    });
+    // DNS, rules for all profiles, scripts, site detection, hosts, ports and
+    // the rest the core only takes with a full apply.
+    // Settings changes are applied one at a time; one the core refuses is
+    // taken back alone.
+    _coldQueue = ColdApplyQueue(
+      read: ref.read,
+      apply: () => appController.applyProfile(
+        force: true,
+        silence: true,
+        stopOnFailure: false,
+      ),
+      applyFinal: () => appController.applyProfile(force: true, silence: true),
+      onRolledBack: () =>
+          globalState.showNotifier(appLocalizations.setChangeRefused),
+      needed: () => globalState.profileQueue.run(appController.needSetup),
+    );
+    ref.listenManual(coldConfigInputsProvider, (prev, next) {
+      reapplyOnColdChange(prev, next, _coldQueue.changed);
+      _coldQueue.seen();
     });
     ref.listenManual(
       appSettingProvider.select((state) => state.inAppLogsEnabled),
@@ -56,6 +83,12 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     );
     // Strict order: path first, then enable; else file sink opens without path.
     unawaited(_bootLogging());
+    ref.listenManual(coreFailureProvider, (_, reason) {
+      if (reason != null &&
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+        globalState.showNotifier(reason);
+      }
+    });
     ref.listenManual(coreStatusProvider, (prev, next) {
       if (next == CoreStatus.connected) {
         unawaited(_applyLogSettings());
@@ -118,6 +151,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
   @override
   void dispose() {
     coreEventManager.removeListener(this);
+    _coldQueue.dispose();
     unawaited(coreController.unsubscribeConnections());
     super.dispose();
   }
@@ -130,7 +164,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
       coreController.setLogFilePath(join(dir, 'debug.log'));
     } catch (e) {
       commonPrint.log(
-        'log file path init failed: $e',
+        'log file path init failed: ${errorText(e)}',
         logLevel: LogLevel.warning,
       );
     }
@@ -157,9 +191,14 @@ class _CoreContainerState extends ConsumerState<CoreManager>
       return;
     }
     ref.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
-    if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
-      context.showNotifier(message);
-    }
-    unawaited(coreController.shutdown(false));
+    final wasRunning = ref.read(isStartProvider);
+    ref
+        .read(coreFailureProvider.notifier)
+        .report(coreFailureText(message), restorable: wasRunning);
+    globalState.tunnelLostToCrash = wasRunning;
+    // At once, before the recovery start the service sends next: that start
+    // must find the core gone and connect the restarted one, not ask the
+    // dead one (and its binding must stay for the new process).
+    coreController.markLost();
   }
 }

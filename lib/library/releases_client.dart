@@ -6,8 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:flint/library/model.dart';
 
-// Direct GitHub fetch: the app UID is excluded from the tun, and findProxy=DIRECT
-// bypasses the app-wide HttpOverrides that force the proxy.
+// GitHub by the app's own route, as every request of the app goes.
 Dio _directDio() => Dio()
   ..httpClientAdapter = IOHttpClientAdapter(
     createHttpClient: () => HttpClient()..findProxy = (_) => 'DIRECT',

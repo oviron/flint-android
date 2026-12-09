@@ -2,19 +2,6 @@
   "ipv6": "IPv6",
   "appearance": "Appearance",
   "engine": "Engine",
-  "vpnSettings": "VPN settings",
-  "routingRules": "Routing rules",
-  "coreDesc": "Ports, IPv6, hosts, find-process, geodata loader, test URL",
-  "dnsBehaviorSection": "Behavior",
-  "launchAndBackground": "Launch & background",
-  "userInterface": "User interface",
-  "resetSection": "Reset",
-  "privacyAndSecurity": "Privacy & Security",
-  "developerModeDesc": "Adds a Developer screen with diagnostic actions.",
-  "crashReporting": "Crash reporting",
-  "comingSoon": "Coming soon",
-  "routeAddressBypassPrivateHint": "Not used in Bypass private mode",
-  "confirmDeleteWebDAV": "Delete WebDAV configuration?",
   "preferH3": "Prefer H3",
   "vpn": "VPN",
   "hosts": "Hosts",
@@ -25,17 +12,10 @@
   "profiles": "Profiles",
   "tools": "Tools",
   "logs": "Logs",
-  "resources": "Resources",
-  "trafficUsage": "Traffic usage",
-  "networkSpeed": "Network speed",
-  "outboundMode": "Outbound mode",
-  "networkDetection": "Network detection",
   "upload": "Upload",
   "download": "Download",
-  "nullProfileDesc": "No profile, Please add a profile",
   "settings": "Settings",
   "language": "Language",
-  "defaultText": "Default",
   "more": "More",
   "about": "About",
   "en": "English",
@@ -43,18 +23,10 @@
   "ru": "Russian",
   "zh_CN": "Simplified Chinese",
   "theme": "Theme",
-  "themeDesc": "Set dark mode,adjust the color",
   "override": "Override",
   "allowLan": "AllowLan",
-  "allowLanDesc": "Allow access proxy through the LAN",
   "minimizeOnExit": "Minimize instead of exit",
-  "minimizeOnExitDesc": "Back button sends the app to background instead of closing it",
   "autoRun": "Connect on app open",
-  "autoRunDesc": "Tunnel comes up immediately when the app is launched",
-  "inAppLogBuffer": "In-app log buffer",
-  "inAppLogBufferDesc": "Keep recent events in the Logs view (internal buffer, separate from adb logcat)",
-  "loggingTitle": "Logging",
-  "loggingDesc": "Logcat verbosity, file sink, in-app buffer",
   "quickTileTitle": "Quick Settings tile",
   "quickTileDesc": "Add a Flint toggle next to the flashlight",
   "quickTileAdded": "Tile is in Quick Settings",
@@ -64,7 +36,6 @@
   "quickTileCollapsePanelDesc": "Turn off to toggle the tile without closing the panel",
   "refresh": "Refresh",
   "resourceUsageTitle": "Resource usage",
-  "resourceUsageDesc": "CPU, wake lock and traffic this app actually used",
   "resourceUsageSinceConnect": "Since this connection",
   "resourceUsageSinceBoot": "Since device boot",
   "resourceUsageUnavailable": "The system did not return usage data for this app.",
@@ -75,300 +46,173 @@
   "resourceUsageTrafficDesc": "Wi-Fi and mobile, as billed to this app",
   "resourceUsageWindow": "Measured window",
   "resourceUsageWindowDesc": "Time on battery this report covers",
-  "resourceUsageExplainer": "Android's battery screen shows little for a VPN: tunnelled traffic is billed to the app that originated it, not to the tunnel, and this app releases its wake lock once the screen goes off. The numbers here come from the system's own per-app counters.",
-  "loggingSourceSection": "Source",
-  "loggingSourceLevel": "Source log level",
-  "loggingSourceLevelDesc": "Maximum verbosity mihomo emits. Per-sink filters below cannot raise above this.",
-  "loggingLogcatSection": "Android logcat (adb)",
-  "loggingLogcatLevel": "Logcat level",
-  "loggingLogcatLevelDesc": "Filter for the always-on logcat sink. View via: adb logcat -s libclash:V libclash-stderr:V proxy:V Flint:V flutter:V",
-  "loggingFileSection": "Persistent file",
-  "loggingFileEnabled": "Write log file",
-  "loggingFileEnabledDesc": "Append events to a rotated file under the app's external dir",
-  "loggingFileLevel": "File level",
-  "loggingFileLevelDesc": "Filter for the persistent file sink",
-  "loggingFilePathLabel": "File path",
-  "loggingFileRotationHint": "Rotates at 5 MB, keeps 5 files (.log + .1 .. .4)",
-  "loggingInAppSection": "In-app viewer",
-  "loggingOpenViewer": "Open log viewer",
-  "loggingHintAdb": "ADB tip: adb pull <file path> to fetch the log to your machine without root",
   "application": "Application",
-  "applicationDesc": "Modify application related settings",
   "advanced": "Advanced",
-  "detailsSection": "Details",
   "diagnostics": "Diagnostics",
-  "dnsCoreSection": "Core",
-  "dnsServersSection": "Servers",
-  "dnsFakeIpSection": "Fake-IP",
-  "geoDatabases": "Geo databases",
-  "geoDatabasesDesc": "GeoIP, GeoSite, MMDB, ASN updaters",
-  "generalSettings": "General settings",
   "legalAndDisclaimer": "Legal & disclaimer",
   "edit": "Edit",
   "confirm": "Confirm",
   "add": "Add",
   "save": "Save",
   "delete": "Delete",
-  "qrcode": "QR code",
-  "qrcodeDesc": "Scan QR code to obtain profile",
   "url": "URL",
-  "urlDesc": "Obtain profile through URL",
   "file": "File",
-  "fileDesc": "Directly upload profile",
   "name": "Name",
-  "profileNameNullValidationDesc": "Please input the profile name",
-  "profileUrlNullValidationDesc": "Please input the profile URL",
-  "profileUrlInvalidValidationDesc": "Please input a valid profile URL",
   "autoUpdate": "Auto update",
   "noProxy": "No available proxies",
-  "scriptUpdated": "Script updated",
-  "autoUpdateInterval": "Auto update interval (minutes)",
-  "profileAutoUpdateIntervalNullValidationDesc": "Please enter the auto update interval time",
-  "profileAutoUpdateIntervalInvalidValidationDesc": "Please input a valid interval time format",
   "themeMode": "Theme mode",
-  "themeColor": "Theme color",
   "preview": "Preview",
   "auto": "Auto",
-  "pinned": "Pinned",
-  "inUse": "In use",
   "light": "Light",
   "dark": "Dark",
-  "importFromURL": "Import from URL",
   "submit": "Submit",
   "doYouWantToPass": "Do you want to pass",
   "create": "Create",
   "qrNotRecognized": "No QR code found in that image",
   "qrNotImportable": "QR code read, but it is not a subscription, link or config",
+  "scanTorch": "Torch",
+  "scanFromGallery": "From the gallery",
   "selectAll": "Select all",
   "port": "Port",
   "exit": "Exit",
   "systemProxy": "System proxy",
-  "project": "Project",
   "core": "Core",
-  "tabAnimation": "Tab animation",
   "desc": "Android mihomo proxy client. Open source, no ads, no telemetry.",
-  "startVpn": "Starting VPN...",
-  "stopVpn": "Stopping VPN...",
+  "startVpn": "Starting VPN…",
+  "stopVpn": "Stopping VPN…",
   "notSelectedTip": "The current proxy group cannot be selected.",
   "tip": "tip",
-  "account": "Account",
   "backup": "Backup",
-  "backupSuccess": "Backup success",
-  "noInfo": "No info",
-  "pleaseBindWebDAV": "Please bind WebDAV",
   "bind": "Bind",
   "connectivity": "Connectivity：",
-  "webDAVConfiguration": "WebDAV configuration",
   "address": "Address",
-  "addressHelp": "WebDAV server address",
-  "addressTip": "Please enter a valid WebDAV address",
   "password": "Password",
   "search": "Search",
   "allowBypass": "Allow applications to bypass VPN",
-  "allowBypassDesc": "Some apps can bypass VPN when turned on",
-  "ipv6Desc": "When turned on it will be able to receive IPv6 traffic",
-  "systemProxyDesc": "Attach HTTP proxy to VpnService",
   "tcpConcurrent": "TCP concurrent",
-  "tcpConcurrentDesc": "Enabling it will allow TCP concurrency",
   "geodataLoader": "Geo Low Memory Mode",
-  "geodataLoaderDesc": "Enabling will use the Geo low memory loader",
-  "requests": "Requests",
   "findProcessMode": "Find process",
   "infiniteTime": "Long term effective",
   "connections": "Connections",
-  "intranetIP": "Intranet IP",
   "cut": "Cut",
   "copy": "Copy",
   "paste": "Paste",
   "testUrl": "Test url",
   "sync": "Sync",
-  "hideFromRecents": "Hide from recents",
-  "hideFromRecentsDesc": "App icon does not appear in the recent apps list while the app is in background",
   "delay": "Delay",
   "style": "Style",
   "size": "Size",
   "sort": "Sort",
   "traffic": "Traffic",
-  "speed": "Speed",
   "allApplications": "All applications",
-  "proxyGroup": "Proxy group",
   "go": "Go",
   "externalLink": "External link",
-  "autoCloseConnections": "Drop connections on node switch",
-  "autoCloseConnectionsDesc": "When the proxy node changes, active connections are closed so new ones use the new node",
-  "pureBlackMode": "Pure black mode",
-  "entries": " entries",
   "local": "Local",
   "remote": "Remote",
-  "remoteBackupDesc": "Backup local data to WebDAV",
-  "localBackupDesc": "Backup local data to local",
   "source": "Source",
   "layout": "Layout",
-  "tight": "Tight",
   "standard": "Standard",
-  "loose": "Loose",
-  "profilesSort": "Profiles sort",
   "stop": "Stop",
-  "dnsDesc": "Update DNS related settings",
   "key": "Key",
   "value": "Value",
-  "hostsDesc": "Add Hosts",
-  "vpnEnableDesc": "Auto routes all system traffic through VpnService",
   "options": "Options",
-  "providers": "Providers",
-  "proxyProviders": "Proxy providers",
-  "ruleProviders": "Rule providers",
   "overrideDns": "Override Dns",
-  "overrideDnsDesc": "Controls whose DNS the core uses: the profile's or the app's",
   "dnsSourceAppOverride": "The DNS keys picked below override the profile's",
   "dnsSourceAppFallback": "The profile has no DNS of its own, so the settings below apply",
   "dnsSourceProfile": "The profile defines its own DNS. Turn this on to apply the keys picked below",
   "dnsOverrideKeys": "Keys to override",
-  "dnsOverrideKeysNone": "None yet: the profile's DNS stays as is",
-  "dnsOverrideKeysAll": "All: the app's DNS block replaces the profile's",
-  "dnsOverrideKeysTip": "Only checked keys replace the profile's values. Editing a setting checks its key.",
   "status": "Status",
-  "statusDesc": "System DNS will be used when turned off",
-  "preferH3Desc": "Prioritize the use of DOH's http/3",
   "respectRules": "Respect rules",
-  "respectRulesDesc": "DNS connection following rules, need to configure proxy-server-nameserver",
   "dnsMode": "DNS mode",
-  "fakeipRange": "Fakeip range",
-  "fakeipFilter": "Fakeip filter",
   "defaultNameserver": "Default nameserver",
-  "defaultNameserverDesc": "For resolving DNS server",
   "nameserver": "Nameserver",
-  "nameserverDesc": "For resolving domain",
   "useHosts": "Use hosts",
   "useSystemHosts": "Use system hosts",
   "nameserverPolicy": "Nameserver policy",
-  "nameserverPolicyDesc": "Nameservers per domain; separate several with commas",
-  "proxyNameserver": "Proxy nameserver",
-  "proxyNameserverDesc": "Domain for resolving proxy nodes",
-  "proxyNameserverPolicy": "Proxy Nameserver Policy",
-  "proxyNameserverPolicyDesc": "Nameservers per domain for resolving proxy servers; separate several with commas",
   "reset": "Reset",
   "disclaimer": "Disclaimer",
   "disclaimerDesc": "Flint is free and open-source software licensed under GNU GPL-3.0 and is provided as-is without any warranty. You are responsible for complying with applicable laws.",
   "agree": "Agree",
   "noNetwork": "No network",
-  "exportLogs": "Export logs",
   "exportSuccess": "Export Success",
-  "iconStyle": "Icon style",
-  "onlyIcon": "Icon",
-  "stackMode": "Stack mode",
   "mtu": "MTU",
-  "networkDesc": "Modify network-related settings",
   "bypassDomain": "Bypass domain",
-  "resetTip": "Make sure to reset",
-  "noData": "No data",
   "toggle": "Toggle",
   "routeMode": "Route mode",
   "routeAddress": "Route address",
-  "routeAddressDesc": "Config listen route address",
-  "memoryInfo": "Memory info",
   "cancel": "Cancel",
-  "fileIsUpdate": "The file has been modified. Do you want to save the changes?",
-  "profileHasUpdate": "The profile has been modified. Do you want to disable auto update?",
-  "hasCacheChange": "Do you want to cache the changes?",
   "copySuccess": "Copy success",
   "copyLink": "Copy link",
-  "exportFile": "Export file",
   "cacheCorrupt": "The cache is corrupt. Do you want to clear it?",
-  "detectionTip": "Relying on third-party api is for reference only",
   "listen": "Listen",
   "undo": "undo",
   "redo": "redo",
   "none": "none",
-  "selectedCountTitle": "{count} items have been selected",
+  "codeFindPrevious": "Previous match",
+  "codeFindNext": "Next match",
+  "codeFindCase": "Match case",
+  "codeFindRegex": "Regular expression",
   "addRule": "Add rule",
-  "ruleName": "Rule name",
   "content": "Content",
   "ruleTarget": "Rule target",
   "sourceIp": "Source IP",
   "noResolve": "No resolve IP",
-  "saveChanges": "Do you want to save the changes?",
-  "findProcessModeDesc": "Used only when the profile YAML omits find-process-mode. Looking up the app of every connection costs battery.",
   "findProcessModeAlways": "Every connection",
   "findProcessModeStrict": "Only when rules need it",
   "findProcessModeOff": "Off",
-  "tabAnimationDesc": "Smooth slide between tabs (mobile layout only)",
-  "colorSchemes": "Color schemes",
   "palette": "Palette",
   "developerMode": "Developer mode",
   "developerModeEnableTip": "Developer mode is enabled.",
   "messageTest": "Message test",
   "messageTestTip": "This is a message.",
   "crashTest": "Crash test",
-  "clearData": "Clear Data",
   "textScale": "Text Scaling",
   "restoreStrategy": "Restore strategy",
   "logsTest": "Logs test",
-  "emptyTip": "{label} cannot be empty",
-  "urlTip": "{label} must be a url",
-  "numberTip": "{label} must be a number",
-  "existsTip": "Current {label} already exists",
-  "deleteTip": "Are you sure you want to delete the current {label}?",
-  "deleteMultipTip": "Are you sure you want to delete the selected {label}?",
   "nullTip": "No {label} yet",
   "script": "Script",
   "unnamed": "Unnamed",
-  "pleaseEnterScriptName": "Please enter a script name",
   "mixedPort": "Mixed Port",
   "socksPort": "Socks Port",
   "redirPort": "Redir Port",
   "tproxyPort": "Tproxy Port",
-  "portTip": "{label} must be between 1024 and 49151",
-  "portConflictTip": "Please enter a different port",
   "import": "Import",
   "importFile": "Import from file",
   "importUrl": "Import from URL",
-  "details": "{label} details",
-  "creationTime": "Creation time",
-  "process": "Process",
   "host": "Host",
-  "destination": "Destination",
-  "destinationGeoIP": "Destination GeoIP",
-  "destinationIPASN": "Destination IPASN",
-  "specialProxy": "Special proxy",
-  "specialRules": "special rules",
-  "remoteDestination": "Remote destination",
-  "networkType": "Network type",
-  "proxyChains": "Proxy chains",
   "connection": "Connection",
-  "request": "Request",
   "connected": "Connected",
   "disconnected": "Disconnected",
   "connecting": "Connecting...",
-  "restartCoreTip": "Are you sure you want to restart the core?",
-  "forceRestartCoreTip": "Are you sure you want to force restart the core?",
   "dnsHijacking": "DNS hijacking",
   "coreStatus": "Core status",
   "appendSystemDns": "Append System DNS",
-  "appendSystemDnsTip": "Forcefully append system DNS to the configuration",
-  "editRule": "Edit rule",
-  "overrideMode": "Override mode",
-  "standardModeDesc": "Standard mode, override basic configuration, provide simple rule addition capability",
-  "scriptModeDesc": "Script mode, use external extension scripts, provide one-click override configuration capability",
   "addedRules": "Added rules",
-  "controlGlobalAddedRules": "Control global added rules",
-  "overrideScript": "Override script",
-  "goToConfigureScript": "Go to configure script",
-  "editGlobalRules": "Edit global rules",
-  "externalFetch": "External fetch",
   "confirmForceCrashCore": "Are you sure you want to force crash the core?",
-  "confirmClearAllData": "Are you sure you want to clear all data?",
   "yearsAgo": "{count, plural, =1{1 year ago} other{{count} years ago}}",
   "monthsAgo": "{count, plural, =1{1 month ago} other{{count} months ago}}",
   "daysAgo": "{count, plural, =1{1 day ago} other{{count} days ago}}",
   "hoursAgo": "{count, plural, =1{1 hour ago} other{{count} hours ago}}",
   "minutesAgo": "{count, plural, =1{1 minute ago} other{{count} minutes ago}}",
-  "justNow": "Just now",
+  "justNow": "just now",
+  "sizeUnitB": "B",
+  "sizeUnitKb": "KB",
+  "sizeUnitMb": "MB",
+  "sizeUnitGb": "GB",
+  "sizeUnitTb": "TB",
+  "speedPerSecond": "{size}/s",
+  "@speedPerSecond": {
+    "placeholders": {
+      "size": {}
+    }
+  },
   "vpnReestablishing": "Reconnecting to apply the change. Active connections briefly drop.",
+  "vpnRestoringTunnel": "Restoring the tunnel…",
   "unknownNetworkError": "Unknown network error",
   "restoreException": "Recovery exception",
   "networkException": "Network exception, please check your connection and try again",
   "serverHttpError": "Server responded with HTTP {code}",
+  "subscriptionUnreachable": "The subscription server can't be reached",
   "@serverHttpError": {
     "placeholders": {
       "code": {}
@@ -376,62 +220,21 @@
   },
   "invalidBackupFile": "Invalid backup file",
   "pruneCache": "Prune cache",
-  "backupAndRestore": "Backup and Restore",
-  "backupAndRestoreDesc": "Sync data via WebDAV or files",
   "restore": "Restore",
-  "restoreSuccess": "Restore success",
-  "restoreFromWebDAVDesc": "Restore data via WebDAV",
-  "restoreFromFileDesc": "Restore data via file",
-  "restoreOnlyProfiles": "Restore profiles only",
-  "restoreAllData": "Restore all data",
   "addProfile": "Add Profile",
-  "delayTest": "Delay Test",
   "locationPermissionTitle": "Location permission",
   "locationPermissionExplanation": "To detect the name of your Wi-Fi network, Android requires location permission. We use it only to read the SSID and do not store any coordinates.",
   "permissionAllow": "Allow",
   "permissionNotNow": "Not now",
   "permissionRequiredHint": "Permission required",
   "openSettings": "Open settings",
-  "networkRulesPermissionBanner": "Network rules need Wi-Fi permission to match SSIDs",
   "locationServicesDisabled": "Permission is granted, but Location is turned off on the device. Turn on Location in system settings so the Wi-Fi network name can be read.",
   "backgroundLocationRationale": "To switch automatically while the app is in the background, allow location access all the time.",
   "networkRulesTitle": "Network rules",
-  "networkRulesEnable": "Enable network rules",
-  "networkRulesEmpty": "Add your first rule",
-  "networkRulesAdd": "Add rule",
-  "networkRulesEdit": "Edit",
-  "networkRulesDelete": "Delete",
-  "networkRulesDisable": "Disable",
-  "networkRulesEnableShort": "Enable",
-  "networkRulesActionProfile": "Profile",
-  "networkRulesActionNoProfile": "Don't switch",
-  "networkRulesActionShortOn": "ON",
-  "networkRulesActionShortOff": "OFF",
-  "networkRulesActionShortLeave": "KEEP",
-  "networkRulesConditionWifiNamed": "Wi-Fi named",
   "networkRulesConditionAnyWifi": "Any Wi-Fi",
   "networkRulesConditionAnyCellular": "Cellular",
   "networkRulesConditionAnyEthernet": "Ethernet",
-  "networkRulesConditionProfileIs": "Profile: ",
-  "networkRulesAddCondition": "Add condition",
-  "networkRulesConditionEdit": "Edit condition",
-  "networkRulesConditionNegate": "Not (invert)",
-  "networkRulesWifiMatchExact": "Exact",
-  "networkRulesWifiMatchPrefix": "Starts with",
-  "networkRulesWifiMatchContains": "Contains",
-  "networkRulesMatchAll": "Match all",
-  "networkRulesMatchAny": "Match any",
-  "networkRulesJoinAnd": "AND",
-  "networkRulesJoinOr": "OR",
   "networkRulesConfirmDelete": "Delete this rule?",
-  "networkRulesDefaultActionTitle": "When no rule matches",
-  "networkRulesDefaultLeave": "Leave unchanged",
-  "networkRulesDefaultTurnOn": "Turn VPN on",
-  "networkRulesDefaultTurnOff": "Turn VPN off",
-  "networkRulesStatusLabel": "Current decision",
-  "networkRulesOverrideActive": "Manual choice kept until the network changes",
-  "networkRulesInvalidRule": "Unsupported condition, update the app",
-  "ruleNameOptional": "Name (optional)",
   "releases": "Releases",
   "forkOf": "Based on {upstream} (GPL-3.0), modified since 2026 · No warranty",
   "@forkOf": {
@@ -440,209 +243,44 @@
     }
   },
   "includeDavCredsInBackup": "Include WebDAV credentials in backup",
-  "detectionRejected": "REJECT",
   "detectionTimeout": "timeout",
-  "includeDavCredsInBackupDesc": "Off by default. Turn on only if you trust the storage where the backup will live.",
-  "resourcesUpToDate": "Resources up to date",
   "appRoutingRulesReapplied": "Per-app routing updated: {overlaid} re-added, {conflicts} kept yours",
   "appRoutingDanglingTargets": "{count} routing target(s) no longer exist after the update",
-  "appRoutingSearchHint": "Search apps",
-  "profileGroupCount": "{count} groups",
-  "profileNodeCount": "{count} nodes",
-  "networkRulesVpnOn": "On",
-  "networkRulesVpnOff": "Off",
-  "networkRulesVpnKeep": "Keep",
-  "networkRulesNetWifiNamed": "Wi-Fi «{ssid}»",
-  "networkRulesNetWifi": "Wi-Fi",
-  "networkRulesNetNone": "No network",
-  "networkRulesConditionsLabel": "Conditions",
-  "libraryVersion": "Library version",
-  "libraryVersionDesc": "Download and switch the mihomo core version",
   "libSwitchTitle": "Switch core version",
   "libSwitchBody": "Switching reloads the engine and drops your current connection. Continue?",
-  "libInstalled": "Installed",
   "libInstalledTag": "Installed",
-  "libAvailable": "Available",
-  "libActive": "Active",
   "libInUse": "In use",
   "libBundled": "Bundled (default)",
   "libBundledShort": "Bundled",
   "libBundledTag": "Bundled",
   "libUse": "Use",
   "libDelete": "Delete",
-  "libRefresh": "Refresh",
-  "libReset": "Reset to bundled",
   "libLoadError": "Failed to load releases",
   "libNeedsUpdate": "Requires app update",
-  "quickStartPasteKey": "Paste your key",
-  "quickStartPasteHint": "Paste the link, QR, or code your provider sent you",
   "quickStartNoServers": "No servers found in what you pasted",
   "quickStartImported": "Imported",
-  "quickStartVerifying": "Checking your connection...",
-  "quickStartVerified": "verified",
-  "quickStartFailedTitle": "Couldn't reach the internet through this key",
-  "quickStartFailedBody": "The key connected, but no page would load.",
-  "quickStartTryAgain": "Try again",
-  "quickStartUseDifferent": "Use a different key",
-  "routingLists": "Lists",
-  "routingScenarios": "Scenarios",
-  "routingApps": "Apps",
-  "routingHideSystemApps": "Hide system apps",
   "routingSkippedNodes": "Some nodes of an unsupported type were skipped",
-  "routingAppsSubtitle": "Which apps use the VPN and how",
-  "routingAppsSectionChanged": "Changed",
-  "routingAppsSectionRest": "Others · default",
   "routingModeSwitchTitle": "Switch mode?",
   "routingSwitchBodyAll": "All apps will use the VPN, with no exceptions. The connection drops for a second.",
   "routingSwitchBodyOnlySelected": "Only the apps you pick will use the VPN; the rest go direct. The connection drops for a second.",
   "routingSwitchBodyAllExcept": "All apps will use the VPN except the ones you pick. The connection drops for a second.",
-  "routingApplyFailed": "Couldn't apply the change",
   "routingDeleteInUse": "Can't delete: it's still in use. Remove the reference first.",
-  "routingAdvanced": "Advanced",
-  "routingViaVpn": "Via VPN",
-  "routingBlock": "Block",
-  "routingListCount": "{count} lists",
-  "routingScenarioCount": "{count} scenarios",
-  "routingScenarioRuleCount": "{count} rules",
-  "routingAddList": "Add list",
-  "routingNoLists": "No lists yet",
-  "routingSourceLink": "By link",
-  "routingSourcePaste": "Paste domains",
-  "routingSourceCountry": "By country",
-  "routingListName": "List name",
-  "routingPasteHint": "One domain per line",
-  "routingListFromLink": "Custom link",
-  "routingListPasted": "Pasted domains",
-  "routingListByCountry": "By country",
-  "routingNewScenario": "New scenario",
-  "routingNoScenarios": "No scenarios yet",
-  "routingScenarioName": "Scenario name",
-  "routingAddRule": "Add rule",
-  "routingPickList": "Choose a list",
-  "routingSendTo": "Send to",
-  "routingEverythingElse": "Everything else",
-  "routingCheckedTopToBottom": "Checked top to bottom",
-  "routingAppBypass": "Bypass VPN",
-  "routingAddServer": "Add server",
-  "routingServerHint": "Paste a link or subscription URL",
-  "routingNoServers": "No servers yet",
   "routingImportFailed": "Couldn't read that link",
-  "routingServerAdded": "Server added",
   "routingSubscriptionAdded": "Subscription added",
-  "routingSubscription": "Subscription",
-  "routingCreateGroup": "Create group",
-  "routingGroupAuto": "Auto (fastest)",
-  "routingGroupFailover": "Failover",
-  "routingGroupManual": "Manual pick",
-  "routingGroupNameHint": "Group name",
-  "routingConnection": "Connection",
-  "routingGlobalRules": "Global rules",
-  "routingGlobalRulesCount": "{count} rules",
-  "routingAddPreset": "Add preset",
-  "routingPresetPickerTitle": "Rule presets",
-  "routingPresetBlockQuicStunDot": "Block QUIC / STUN / DoT",
-  "routingPresetLanDirect": "LAN direct",
-  "routingPresetSystemServicesDirect": "System services direct",
-  "routingPresetBittorrentDirect": "BitTorrent direct",
-  "routingMatcherDomain": "Domain",
-  "routingMatcherDomainSuffix": "Domain suffix",
-  "routingMatcherDomainKeyword": "Domain keyword",
-  "routingMatcherIp": "IP range",
-  "routingMatcherApp": "App",
-  "routingProxies": "Proxies",
-  "routingProxiesSubtitle": "Servers and subscriptions",
-  "routingGroups": "Groups",
-  "routingGroupsSubtitle": "How servers are chosen",
-  "routingServerCount": "{count} servers",
-  "routingRename": "Rename",
-  "routingRawGroupHint": "This group is advanced; edit it in raw YAML",
-  "routingNoGroups": "No groups yet",
-  "routingGroupVia": "via {source}",
-  "routingEditGroup": "Edit group",
-  "routingGroupSource": "Source",
-  "routingGroupBehavior": "Mode",
-  "routingGroupSourceServers": "Pick servers",
-  "routingGroupSourceSubscription": "From a subscription",
   "routingGroupFilter": "Filter (regex)",
   "routingGroupFilterHint": "e.g. main|premium",
   "routingGroupInterval": "Test interval (seconds)",
   "routingGroupLazy": "Lazy testing",
-  "routingListBehavior": "Match type",
-  "routingBehaviorDomain": "Domains",
-  "routingBehaviorIpcidr": "IP ranges",
-  "routingBehaviorClassical": "Mixed rules",
-  "routingRuleByList": "By list",
-  "routingRuleByMatcher": "By matcher",
-  "routingRuleCombined": "Combined condition",
-  "routingMatcherType": "Match by",
-  "routingMatchValueHint": "domain, IP range, country or app",
-  "routingMatcherNetwork": "Network (tcp/udp)",
-  "routingMatcherGeosite": "Geo category",
-  "routingMatcherDomainWildcard": "Domain wildcard",
-  "routingMatcherDomainRegex": "Domain regex",
-  "routingMatcherIpV6": "IP range (IPv6)",
-  "routingMatcherIpSuffix": "IP suffix",
-  "routingMatcherAsn": "Network operator (ASN)",
-  "routingMatcherGeoip": "Country (GeoIP)",
-  "routingMatcherDstPort": "Destination port",
-  "routingMatcherSrcIp": "Source IP range",
-  "routingMatcherSrcIpSuffix": "Source IP suffix",
-  "routingMatcherSrcAsn": "Source ASN",
-  "routingMatcherSrcGeoip": "Source country",
-  "routingMatcherSrcPort": "Source port",
-  "routingMatcherAppWildcard": "App name wildcard",
-  "routingMatcherAppRegex": "App name regex",
-  "routingMatcherAppPath": "App path",
-  "routingMatcherAppPathWildcard": "App path wildcard",
-  "routingMatcherAppPathRegex": "App path regex",
-  "routingMatcherUid": "User ID (UID)",
-  "routingMatcherCatDomain": "Domain / website",
-  "routingMatcherCatDestIp": "Destination IP",
-  "routingMatcherCatSource": "Source",
-  "routingMatcherCatApp": "App / process",
-  "routingMatcherCatConnection": "Connection",
-  "routingSearchHint": "Search",
-  "routingCountryOther": "Other code",
-  "routingCountryOtherHint": "ISO code or geo tag (e.g. private)",
-  "routingNoResolveTitle": "DNS resolution",
-  "routingNoResolveOn": "Match IP only",
-  "routingNoResolveOnDesc": "Do not resolve domains (no-resolve)",
-  "routingNoResolveOff": "Resolve domains first",
-  "routingNoResolveOffDesc": "Look up the IP before matching",
-  "routingLogicAll": "All of",
-  "routingLogicAny": "Any of",
-  "routingLogicNone": "None of",
-  "routingLogicOperator": "Match when",
-  "routingConditions": "Conditions",
-  "routingAddCondition": "Add condition",
-  "routingEditProxy": "Edit server",
   "routingSubscriptionUrl": "Subscription URL",
   "routingGroupTestUrl": "Health-check URL",
   "routingGroupTolerance": "Tolerance (ms)",
-  "routingModeAll": "All",
-  "routingModeAllDesc": "Every app goes through the VPN. No per-app exceptions.",
-  "routingModeOnlySelected": "Selected",
-  "routingModeOnlySelectedDesc": "Only the apps you pick use the VPN. The rest stay off it.",
-  "routingModeAllExcept": "Except",
-  "routingModeAllExceptDesc": "Every app uses the VPN except the ones you pick.",
-  "routingBothBannerBody": "This profile sets both an include and an exclude list. It runs as a whitelist of include minus exclude. Normalize to edit.",
-  "appListRestrictedBody": "Your phone hides some installed apps from Flint. Allow \"Get installed apps\" in the app's permissions to see them all.",
-  "routingBothNormalize": "Normalize",
-  "geoAutoUpdate": "Auto-update",
-  "geoUpdateOff": "Off",
-  "geoUpdateDaily": "Daily",
-  "geoUpdateEvery3Days": "Every 3 days",
-  "geoUpdateWeekly": "Weekly",
   "routingGroupHidden": "Hidden",
   "libIncompatibleOld": "Incompatible (older core)",
   "subDaysLeft": "{count, plural, =1{1 day left} other{{count} days left}}",
   "subHoursLeft": "{count, plural, =1{1 hour left} other{{count} hours left}}",
   "subExpired": "Expired",
-  "subRemaining": "{value} left",
   "tab": "Tab",
   "list": "List",
-  "expand": "Standard",
-  "shrink": "Shrink",
   "min": "Min",
   "global": "Global",
   "direct": "Direct",
@@ -659,12 +297,6 @@
   "contentScheme": "Content",
   "rainbowScheme": "Rainbow",
   "fruitSaladScheme": "FruitSalad",
-  "requestsDesc": "View recently request records",
-  "connectionsDesc": "View current connections data",
-  "dnsQueries": "DNS queries",
-  "dnsQueriesDesc": "Recent DNS lookups handled by the core",
-  "logsDesc": "Log capture records",
-  "resourcesDesc": "External resource related info",
   "ipQualityCheck": "IP quality check",
   "ipQualityIntro": "Checking will send {ip} to each service below over HTTPS, so it can look up its ownership, risk and network type.",
   "@ipQualityIntro": {
@@ -699,17 +331,14 @@
   "ipSourceFailed": "Failed",
   "ipSourceIpMismatch": "IP mismatch",
   "userAgent": "User-Agent",
-  "userAgentDesc": "Sent when updating subscriptions and providers",
   "userAgentCustom": "Custom",
   "userAgentInvalid": "Printable ASCII only, on one line",
-  "otherBuild": "Other build",
   "transferFrom": "Transfer from {app}",
   "@transferFrom": {
     "placeholders": {
       "app": {}
     }
   },
-  "transferFromDesc": "All profiles and settings here are replaced with the ones from there",
   "transferConfirm": "Replace all data here with the data from {app}? Android permissions are granted per app and will be asked again.",
   "@transferConfirm": {
     "placeholders": {
@@ -721,11 +350,8 @@
   "libRunning": "Running",
   "libNotAttached": "Selected {version} did not attach",
   "libRunningUnknown": "Cannot tell",
-  "libCore": "Core {version}",
   "libLoadFailed": "Selected {version} failed to load",
   "license": "License",
-  "pirateIcon": "Captain Flint icon",
-  "pirateIconDesc": "Use the pirate icon across launcher, splash, tile, and notifications where supported by the OS",
   "updates": "Updates",
   "checkForUpdates": "Check for updates",
   "autoCheckUpdates": "Check automatically",
@@ -754,5 +380,2105 @@
   "updatePermissionTitle": "Allow app installs",
   "updatePermissionBody": "Android requires permission to install updates from Flint. Allow it in Settings, then return here.",
   "updateOpenSettings": "Open settings",
-  "updateTapToInstall": "Tap to view and install"
+  "updateTapToInstall": "Tap to view and install",
+  "tabHome": "Home",
+  "tabServers": "Servers",
+  "tabSettings": "Settings",
+  "actionSave": "Save",
+  "actionCancel": "Cancel",
+  "actionReset": "Reset",
+  "actionDone": "Done",
+  "actionBack": "Back",
+  "actionClose": "Close",
+  "actionUndo": "Undo",
+  "actionApply": "Apply",
+  "actionMore": "More",
+  "actionClear": "Clear",
+  "pendingChanges": "Unsaved changes",
+  "latencyUntested": "Latency not measured",
+  "latencyMeasuring": "measuring",
+  "latencyTimeout": "timeout",
+  "latencyUnit": "ms",
+  "latencyTest": "Test latency",
+  "pinAction": "Pin",
+  "pinUnpin": "Back to auto",
+  "pinnedNode": "Pinned {name}",
+  "@pinnedNode": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "pinNowVia": "now via {name}",
+  "@pinNowVia": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "groupNow": "now",
+  "groupOpen": "Open group {name}",
+  "@groupOpen": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "routeViaVpn": "Via VPN",
+  "routeDirect": "Bypass VPN",
+  "routeBlock": "Block",
+  "powerConnect": "Connect",
+  "powerDisconnect": "Disconnect",
+  "saveChangesTitle": "Save changes?",
+  "actionDiscard": "Don't save",
+  "resetConfirmTitle": "Reset to defaults?",
+  "srvModeRule": "By rules",
+  "srvModeGlobal": "Everything via proxy",
+  "srvModeDirect": "No proxy",
+  "srvModeChip": "Routing mode: {mode}",
+  "@srvModeChip": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
+  "srvGroupsJump": "Groups",
+  "srvCollapseAll": "Collapse all groups",
+  "srvRoute": "Current route",
+  "srvSearch": "Search",
+  "srvSearchHint": "Node name",
+  "srvSearchClose": "Close search",
+  "srvSearchInGroups": "{count, plural, =1{in 1 group} other{in {count} groups}}",
+  "@srvSearchInGroups": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "srvSearchEmpty": "Nothing found",
+  "srvSearchEmptyText": "Search looks through node names in every group.",
+  "srvSort": "Sort: {order}",
+  "@srvSort": {
+    "placeholders": {
+      "order": {}
+    }
+  },
+  "srvSortProfile": "As in profile",
+  "srvSortDelay": "Latency",
+  "srvSortName": "Name",
+  "srvProviders": "Providers",
+  "srvTypeSelect": "Manual",
+  "srvTypeUrlTest": "Auto",
+  "srvTypeFallback": "Fallback",
+  "srvTypeLoadBalance": "Load balance",
+  "srvTypeRelay": "Relay",
+  "srvNodeCount": "{count, plural, =1{1 node} other{{count} nodes}}",
+  "@srvNodeCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "srvPinnedLine": "pinned {pin}",
+  "@srvPinnedLine": {
+    "placeholders": {
+      "pin": {}
+    }
+  },
+  "srvPinnedVia": "pinned {pin} · going via {now}",
+  "@srvPinnedVia": {
+    "placeholders": {
+      "pin": {},
+      "now": {}
+    }
+  },
+  "srvTestAll": "All groups",
+  "srvTestAllTooltip": "Test all groups",
+  "srvEmptyTitle": "No servers yet",
+  "srvEmptyText": "Add a profile on Home, and its groups and nodes will show up here.",
+  "srvDirectText": "Traffic goes direct, without servers. Groups are not used until the mode changes.",
+  "srvProvidersNodes": "Nodes",
+  "srvProvidersRules": "Rules",
+  "srvProviderNodeCount": "{count, plural, =1{1 node} other{{n} nodes}}",
+  "@srvProviderNodeCount": {
+    "placeholders": {
+      "count": {},
+      "n": {}
+    }
+  },
+  "srvProviderRuleCount": "{count, plural, =1{1 entry} other{{n} entries}}",
+  "@srvProviderRuleCount": {
+    "placeholders": {
+      "count": {},
+      "n": {}
+    }
+  },
+  "srvProviderUpdated": "updated {ago}",
+  "@srvProviderUpdated": {
+    "placeholders": {
+      "ago": {}
+    }
+  },
+  "srvProviderUpdate": "Update",
+  "srvProviderFromFile": "From file",
+  "srvProvidersUpdateAll": "Update all",
+  "srvProvidersHint": "Providers come from the profile. Remaining traffic shows when a provider reports it.",
+  "srvProvidersEmpty": "This profile has no providers",
+  "srvProvidersEmptyText": "Node subscriptions and rule lists show up here when the profile sets them.",
+  "srvProviderQuota": "{used} of {total} · {left} left",
+  "@srvProviderQuota": {
+    "placeholders": {
+      "used": {},
+      "total": {},
+      "left": {}
+    }
+  },
+  "srvProviderDone": "{name} updated",
+  "@srvProviderDone": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "srvProviderLoaded": "{name} loaded from file",
+  "@srvProviderLoaded": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "srvProvidersDone": "Providers updated",
+  "srvProvidersNothing": "Nothing to update: these providers are built in or local files",
+  "srvProvidersFailed": "Some providers did not update",
+  "srvLatencyHint": "Tap a latency to test that node alone.",
+  "srvShowSelected": "Show the selected node",
+  "srvProviderBusy": "The provider is already updating",
+  "srvProviderProfileChanged": "The profile changed, so the file was not loaded",
+  "srvRuleFileEmpty": "The file has no rules for this list",
+  "srvRuleFileRefused": "The core did not take the file; the previous one is back",
+  "srvRuleFileNotList": "This is not a rule list in the provider’s format",
+  "srvRuleFilePartial": "The core took {held} of {total} rules, so the file was not loaded and the previous one is back",
+  "@srvRuleFilePartial": {
+    "placeholders": {
+      "held": {},
+      "total": {}
+    }
+  },
+  "srvRuleFileUnconfirmed": "The core did not confirm it took the new list, so the previous one is back",
+  "srvPinNode": "Pin {name}",
+  "@srvPinNode": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "srvUnpinNode": "Unpin {name}",
+  "@srvUnpinNode": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "srvRuleFileUnverifiable": "There is no way to check the core would take this list, so the file was not loaded",
+  "srvProviderNoAnswer": "The core did not confirm the load, so the file was not loaded",
+  "srvProviderUpdateNoAnswer": "The core did not confirm the update",
+  "srvProviderInline": "built in, nothing to update",
+  "srvProviderLocal": "local file, nothing to update",
+  "diagCheckTitle": "Check",
+  "diagCheckRun": "Check",
+  "diagVpnOff": "VPN is off",
+  "diagChecking": "checking…",
+  "diagNotChecked": "not checked yet",
+  "diagInternet": "Internet through VPN",
+  "diagExternalIp": "External IP",
+  "diagDnsTitle": "DNS",
+  "diagDnsOk": "responds",
+  "diagDnsFail": "no response",
+  "diagNoAnswer": "no answer",
+  "diagBlocked": "blocked (REJECT)",
+  "diagIpQuality": "IP quality",
+  "diagIpQualityOpen": "open",
+  "diagHistory": "History",
+  "diagSearchConnections": "Address or app",
+  "diagFilterApp": "Filter: app",
+  "diagSortTooltip": "Sort: {order}",
+  "diagSortTime": "By time",
+  "diagSortTraffic": "By traffic",
+  "diagSortSpeed": "By speed",
+  "diagActiveCount": "{count, plural, =1{1 active} other{{count} active}}",
+  "diagCloseAll": "Close all",
+  "diagNoActiveTitle": "No active connections",
+  "diagNoActiveOffText": "VPN is off. Closed connections are kept in History.",
+  "diagNoActiveOnText": "Closed connections are kept in History.",
+  "diagOpenHistory": "Open history",
+  "diagNothingFound": "Nothing found",
+  "diagHistoryCount": "{count} in history",
+  "diagHistoryEmptyTitle": "History is empty",
+  "diagHistoryEmptyText": "Connections the core handles while it runs show up here.",
+  "diagSearchDns": "Domain",
+  "diagDnsClear": "Clear the DNS log",
+  "diagDnsEmptyTitle": "No DNS queries",
+  "diagDnsEmptyText": "Queries show up once the core resolves names.",
+  "diagDnsNoAddress": "no address ({rcode})",
+  "diagFakeIp": "fake-ip",
+  "diagFakeIpHint": "198.18.x.x are stand-in addresses of fake-ip mode; the server learns the real address.",
+  "diagLogsOffTitle": "Logging is off",
+  "diagLogsOffText": "Turn it on to see what the core is doing. The level of detail and writing to a file are in Logging.",
+  "diagLogsEnable": "Turn on",
+  "diagLogsEmpty": "No log lines yet",
+  "diagSearchLogs": "Text in the log",
+  "diagLogLevel": "Level: {level}",
+  "diagAllLevels": "all levels",
+  "diagAutoScroll": "Auto-scroll",
+  "diagExportDebugLog": "Export debug.log",
+  "diagExportMissing": "There is no debug.log: writing to a file is off in Logging.",
+  "diagRestartCore": "Restart core",
+  "diagRestartCoreSub": "Connections drop, Flint connects again",
+  "diagResourcesSub": "CPU, wake lock, traffic",
+  "diagMemoryAndIp": "Memory {memory} · Local IP {ip}",
+  "diagRestartTitle": "Restart the core?",
+  "diagRestartText": "Connections drop, Flint connects again.",
+  "diagRestartConfirm": "Restart",
+  "diagStartedToday": "started today at {time}",
+  "diagStartedOn": "started {date}",
+  "diagRoute": "Goes",
+  "diagRule": "Rule",
+  "diagChain": "Chain",
+  "diagApp": "App",
+  "diagAppUnknown": "unknown",
+  "diagTraffic": "Traffic",
+  "diagDnsMode": "DNS mode",
+  "diagThisAddress": "This address",
+  "diagRuleFor": "Rule for {address}",
+  "diagAddRuleHint": "Adds the rule «{rule}» to {profile} and applies it at once. You can undo it.",
+  "diagNoProfile": "No active profile to add a rule to.",
+  "diagRuleAdded": "Rule added: {rule}",
+  "diagRuleFailed": "The core did not accept the rule: {error}",
+  "diagAppRoute": "App route",
+  "diagAppUnknownStrict": "App unknown: process lookup is on only when rules need it",
+  "diagAppUnknownOff": "App unknown: process lookup is off",
+  "diagAppUnknownAlways": "App unknown: the core found no process",
+  "diagCloseConnection": "Close connection",
+  "diagConnectionClosed": "Connection closed",
+  "diagDurationHours": "{hours} h {minutes} min",
+  "diagDurationMinutes": "{minutes} min {seconds} s",
+  "diagDurationSeconds": "{seconds} s",
+  "diagBatteryTitle": "Why the VPN barely shows in battery use",
+  "diagBatteryText": "The system bills tunnelled traffic to the app it came from, and Flint releases its wake lock as soon as the screen goes off. The numbers here come from the system's own counters.",
+  "diagApplyFailed": "The core did not apply the profile with this rule; the profile is back as it was. Open connections may have dropped.",
+  "diagUndoFailed": "Could not undo: {error}",
+  "diagExportShown": "Export the lines shown",
+  "diagRuleShadowed": "It would not take effect: «{rule}» comes first. Change or remove that rule in the profile or in Override.",
+  "diagServerAddress": "This is the address of a VPN server: such a rule would cut the connection.",
+  "diagModeGlobal": "In «All through proxy» mode the profile's rules do not apply. Add a rule for this address in «By rules» mode.",
+  "diagModeDirect": "In «No proxy» mode the profile's rules do not apply. Add a rule for this address in «By rules» mode.",
+  "diagRuleMaybe": "Rule saved, but «{rule}» comes first and may catch this address.",
+  "diagInternetDirect": "Internet without proxy",
+  "diagToNewest": "To new entries",
+  "diagInternetUnknown": "Internet, route unknown",
+  "diagRuleMissing": "The rule did not reach the core's config: the profile's override script leaves it out.",
+  "diagAddRuleHintOverride": "Adds the rule «{rule}» to the Override of {profile}, so it survives subscription updates, and applies it at once. You can undo it.",
+  "diagAddRuleHintUntilUpdate": "Adds the rule «{rule}» to the file of {profile} and applies it at once. Its override script builds the config, so the rule lasts until the next subscription update. You can undo it.",
+  "diagRuleAddedUntilUpdate": "Rule added until the next subscription update: {rule}",
+  "homeAppTitle": "Flint",
+  "homeDiagnostics": "Diagnostics",
+  "homeOff": "Disconnected",
+  "homeTapToConnect": "Tap to connect",
+  "homeTapManual": "Tap to turn it on until the network changes",
+  "homeConnectManual": "Turn on by hand until the network changes",
+  "homeConnecting": "Connecting…",
+  "homeCancelConnect": "Cancel connecting",
+  "homeCancelCheck": "Cancel",
+  "homeConnected": "Connected",
+  "homeCheckingInternet": "Checking the internet…",
+  "homeVerified": "Verified through VPN",
+  "homeAnsweredAround": "The answer came around the VPN",
+  "homeRouteUnconfirmed": "The route is not confirmed",
+  "homeCheckByRules": "Profile rules block the check",
+  "homeTunnelBroken": "The tunnel passes no traffic",
+  "homeNoInternet": "No internet",
+  "homeTunnelOnFor": "Tunnel on · {time}",
+  "@homeTunnelOnFor": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "homePortWorks": "Port {port} is working",
+  "@homePortWorks": {
+    "placeholders": {
+      "port": {}
+    }
+  },
+  "homeStopPort": "Stop the proxy port",
+  "homePortOnlyLink": "VPN off · “Port only” mode",
+  "homeModeRuleHint": "As the profile says",
+  "homeModeGlobalHint": "Through the chosen node",
+  "homeModeDirectHint": "Direct; the tunnel stays up",
+  "homeRuleOff": "Turned off by a network rule: ",
+  "homeManualTitle": "Manual until the network changes",
+  "homeManualVpnOn": "VPN on against the rule for ",
+  "homeManualVpnOff": "VPN off against the rule for ",
+  "homeManualProfile": "Profile picked by hand for ",
+  "homeResumeAutomation": "Resume automation",
+  "homeNetworkWifi": "Wi‑Fi {name}",
+  "@homeNetworkWifi": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeNetworkWifiUnnamed": "Wi‑Fi",
+  "homeNetworkCellular": "mobile data",
+  "homeNetworkEthernet": "Ethernet",
+  "homeNetworkNone": "no network",
+  "homeCheckFailedTitle": "The internet doesn't work through the VPN",
+  "homeCheckFailedText": "Server {name} didn't answer.",
+  "@homeCheckFailedText": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeRetry": "Retry",
+  "homeCoreFailedTitle": "The core didn't start",
+  "homeCoreDownloaded": "Running core {version} (downloaded).",
+  "@homeCoreDownloaded": {
+    "placeholders": {
+      "version": {}
+    }
+  },
+  "homeCoreRestart": "Restart",
+  "homeCoreResetBundled": "Back to built-in",
+  "homeCoreOpen": "Core",
+  "homeServer": "Server",
+  "homeRouteSection": "Route",
+  "homeGroupSection": "Group {name}",
+  "@homeGroupSection": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeAllServers": "All servers",
+  "homeNoGroups": "Groups show up once the profile loads",
+  "homeUpdatedAgo": "updated {when}",
+  "@homeUpdatedAgo": {
+    "placeholders": {
+      "when": {}
+    }
+  },
+  "homeUpdatedAgoTitle": "Updated {when}",
+  "@homeUpdatedAgoTitle": {
+    "placeholders": {
+      "when": {}
+    }
+  },
+  "homeApplying": "applying…",
+  "homeAdding": "adding a profile…",
+  "homeProfiles": "Profiles",
+  "homeUpdateAll": "Update all",
+  "homeGroups": "{count, plural, one{{count} group} other{{count} groups}}",
+  "@homeGroups": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "homeNodes": "{count, plural, one{{count} node} other{{count} nodes}}",
+  "@homeNodes": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "homeUpdateFailed": "Not updated: {reason}",
+  "@homeUpdateFailed": {
+    "placeholders": {
+      "reason": {}
+    }
+  },
+  "homeActive": "Active",
+  "homeProfileActions": "Actions for {name}",
+  "@homeProfileActions": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeDrag": "Drag",
+  "homeAddProfile": "Add profile",
+  "homeEdit": "Edit",
+  "homeUpdate": "Update",
+  "homeCopyLink": "Copy link",
+  "homeYaml": "YAML",
+  "homeExport": "Export",
+  "homeDelete": "Delete",
+  "homeDeleteTitle": "Delete {name}?",
+  "@homeDeleteTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeDeleteText": "The profile and its file are deleted for good.",
+  "homeDeleteActiveText": "This is the active profile. {next} becomes active.",
+  "@homeDeleteActiveText": {
+    "placeholders": {
+      "next": {}
+    }
+  },
+  "homeDeleteLastText": "This is the last profile: the VPN turns off.",
+  "homeLinkCopied": "Link copied",
+  "homeExported": "Profile saved",
+  "homePasteClipboard": "Paste from clipboard",
+  "homeQr": "QR code",
+  "homeQrHint": "Scan with the camera",
+  "homeFile": "File",
+  "homeFileHint": "A YAML profile from the phone",
+  "homeLink": "Link",
+  "homeLinkHint": "Type a subscription address",
+  "homeEmptyProfile": "Empty profile",
+  "homeEmptyProfileHint": "Build nodes and rules yourself",
+  "homeEmptyProfileName": "New profile",
+  "homeClipboardNote": "The clipboard is read only while this window is open.",
+  "homeClipboardText": "Profile text",
+  "homeLinkField": "Link or subscription address",
+  "homeLinkFieldHint": "vless://, https://…",
+  "homeAddByLink": "Add by link",
+  "homeAdd": "Add",
+  "homeLinkInvalid": "Flint found no link or profile here",
+  "homeOnboardTitle": "Add a profile",
+  "homeOnboardText": "A subscription or server link. Flint works out the format.",
+  "homeClipboardHasLink": "There is a link on the clipboard",
+  "homePasteAndConnect": "Paste and connect",
+  "homeOtherWays": "Or another way",
+  "homeCheckingFirst": "Checking…",
+  "homeFirstConnect": "First connection to {name}",
+  "@homeFirstConnect": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeStepLink": "Link recognised",
+  "homeStepLinkFailed": "not recognised",
+  "homeStepLinkTitle": "Link",
+  "homeStepSubscriptionTitle": "Subscription",
+  "homeStepProfileTitle": "Profile",
+  "homeStepPermission": "Android permission",
+  "homeStepGranted": "granted",
+  "homeStepNotGranted": "not granted",
+  "homeStepTunnel": "Tunnel",
+  "homeStepTunnelUp": "up",
+  "homeStepInternet": "Internet through VPN",
+  "homeStepNoAnswer": "no answer",
+  "homeStepAround": "around the VPN",
+  "homeStepTunnelBroken": "passes no traffic",
+  "homeErrLinkTitle": "The link isn't recognised",
+  "homeErrPermTitle": "Android didn't allow the VPN",
+  "homeErrPermText": "The profile is saved. Allow Flint to create a VPN connection.",
+  "homeErrCheckTitle": "The server isn't answering",
+  "homeErrCheckText": "The tunnel came up, but {name} didn't answer. The profile is saved; you can retry later.",
+  "homeErrTunnelText": "The core reaches {name}, but the phone's traffic does not pass through the tunnel.",
+  "homeErrAroundText": "The page loaded, but not through the VPN: check the tunnel's routes.",
+  "homePortTaken": "Port {port} is taken by another program",
+  "homeChangePort": "Change the port",
+  "homePortTakenText": "Choose another port in the work mode, or close the program that holds it.",
+  "@homeErrCheckText": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeAllow": "Allow",
+  "homeLater": "Later",
+  "homeQuota": "{used} of {total}",
+  "@homeQuota": {
+    "placeholders": {
+      "used": {},
+      "total": {}
+    }
+  },
+  "homeQuotaUntil": "until {date}",
+  "@homeQuotaUntil": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "homeProfileRefused": "The core didn't accept the profile: {reason} · {kept} stays",
+  "@homeProfileRefused": {
+    "placeholders": {
+      "reason": {},
+      "kept": {}
+    }
+  },
+  "homeApplyingTitle": "Applying…",
+  "homeApplyTimeout": "The profile didn't apply in time",
+  "homeMoveUp": "Move up",
+  "homeMoveDown": "Move down",
+  "homeWaitingConsent": "Waiting for Android's permission",
+  "homeWaitingConsentHint": "Confirm the VPN connection in the Android window",
+  "homeRestoring": "Restoring…",
+  "homeRestoringHint": "The tunnel dropped; bringing it back",
+  "homeOpenDiagnostics": "Open diagnostics",
+  "homeStepNotNeeded": "not needed",
+  "homeStepPortOnly": "port only",
+  "homeStepInternetProxy": "Internet through the proxy",
+  "homeStepWaiting": "waiting",
+  "homeStepRunning": "in progress",
+  "homeStepDone": "done",
+  "homeStepFailed": "failed",
+  "homeNoGroupsToPick": "no groups to pick from",
+  "homeErrNoReplyTitle": "The core didn't answer — the profile is saved",
+  "homeErrNoReplyText": "Retry once the core answers again.",
+  "homeStepNotApplied": "not applied",
+  "homeErrCheckTextPort": "The proxy port is working, but {name} didn't answer. The profile is saved; you can retry later.",
+  "@homeErrCheckTextPort": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeNoServersNotice": "The profile has no servers — traffic follows its rules directly",
+  "homeStepNoServers": "no servers",
+  "edAEditorSubtitleUrl": "Profile · subscription link",
+  "edAEditorSubtitleFile": "Profile · local file",
+  "edARename": "Rename",
+  "edAProfileName": "Profile name",
+  "edASubscription": "Subscription",
+  "edAUpdatedAgo": "Updated {time}",
+  "edANeverUpdated": "Not updated yet",
+  "edANotUpdated": "Not updated: {reason}",
+  "edANotUpdatedLast": "Not updated: {reason} · last updated {time}",
+  "edAUpdateNow": "Update now",
+  "edAUpdateFailed": "Couldn't update: {error}",
+  "edASubscriptionUrl": "Subscription link",
+  "edAUrlInvalid": "This isn't a link",
+  "edAAutoUpdate": "Update by itself",
+  "edAAutoUpdateOff": "Off",
+  "edAEveryHour": "Every hour",
+  "edAEvery6Hours": "Every 6 hours",
+  "edAEveryDay": "Once a day",
+  "edAEveryWeek": "Once a week",
+  "edAEveryMinutes": "Every {count} min",
+  "edAFile": "File",
+  "edAFileChanged": "Changed {time}",
+  "edAReplaceFile": "Replace file",
+  "edAUrlWarnTitle": "The subscription replaces some edits",
+  "edAUrlWarnText": "When it updates, the nodes, groups, rules, scenarios and lists from the subscription are replaced along with your edits; app routes stay. Add rules that must survive this in More → Override.",
+  "edAGotIt": "Got it",
+  "edAOverride": "Override",
+  "edAApps": "Apps",
+  "edAAppsSummary": "{mode} · {count} changed",
+  "edARules": "Rules",
+  "edARulesCount": "{count, plural, =1{1 rule} other{{count} rules}}",
+  "edAScenariosCount": "{count, plural, =1{1 scenario} other{{count} scenarios}}",
+  "edAListsCount": "{count, plural, =1{1 list} other{{count} lists}}",
+  "edANodes": "Nodes",
+  "edANodesCount": "{count, plural, =1{1 node} other{{count} nodes}}",
+  "edASubscriptionsCount": "{count, plural, =1{1 subscription} other{{count} subscriptions}}",
+  "edAGroups": "Groups",
+  "edAGroupsCount": "{count, plural, =1{1 group} other{{count} groups}}",
+  "edAMore": "More",
+  "edAMoreSubtitle": "Override, YAML, export",
+  "edANotFound": "This profile no longer exists",
+  "edALoadFailed": "Couldn't read the profile: {error}",
+  "edAModeAll": "All",
+  "edAModeSelected": "Selected",
+  "edAModeExcept": "Except",
+  "edAModeAllHint": "Every app goes through the VPN.",
+  "edAModeSelectedHint": "Only the selected apps go through the VPN, the rest bypass it.",
+  "edAModeExceptHint": "Every app goes through the VPN except the selected ones.",
+  "edASwitch": "Switch",
+  "edASearchApps": "Search apps",
+  "edAChanged": "Changed",
+  "edAAllApps": "All apps",
+  "edANoApps": "No apps found",
+  "edAShowSystem": "Show system apps",
+  "edAResetApps": "Reset",
+  "edAResetAppsConfirm": "Every app goes back to what the mode sets.",
+  "edAAppsMenu": "More: system apps, reset",
+  "edAAppsHiddenTitle": "Some apps are hidden",
+  "edAAppsHiddenText": "The phone hides some apps from Flint. Allow the list of installed apps to see them all.",
+  "edAAllow": "Allow",
+  "edABothTitle": "Both app lists are set",
+  "edABothText": "The profile has both «only these» and «except these» apps. It works as «only these» without the excluded ones. Fix it to edit.",
+  "edAFix": "Fix",
+  "edAAppRouted": "{app} → {route}",
+  "edARouteSheetCrumb": "Where the app's traffic goes",
+  "edARouteVpnHint": "All of the app's traffic through the server",
+  "edARouteDirectHint": "Directly, without the tunnel",
+  "edARouteBlock": "Block",
+  "edARouteBlockHint": "The app won't reach the network",
+  "edAScenarioRulesHint": "{count, plural, =1{Scenario: 1 rule} other{Scenario: {count} rules}}",
+  "edAScenarioGoes": "used by {names}",
+  "edANamesTwo": "{first} and {second}",
+  "edANamesMore": "{names} and {count} more",
+  "edAAppliesAtOnce": "Applies at once; undo it in the hint below.",
+  "edARulesHint": "Checked top to bottom until the first match.",
+  "edASegScenarios": "Scenarios",
+  "edASegLists": "Lists",
+  "edASearch": "Search",
+  "edASearchRules": "Search rules",
+  "edAEverythingElse": "Everything else",
+  "edAIfNothingMatched": "If nothing matched",
+  "edANewRule": "New rule",
+  "edANewScenario": "New scenario",
+  "edANewList": "New list",
+  "edANoRules": "No rules yet",
+  "edANoRulesText": "Everything goes where «Everything else» says.",
+  "edANothingFound": "Nothing found",
+  "edARuleDeleted": "Rule deleted",
+  "edARuleMoved": "Rule moved",
+  "edARuleRouted": "{rule} → {route}",
+  "edADeleteRule": "Delete rule",
+  "edATypeDomain": "Domain",
+  "edATypeSuffix": "Domain and subdomains",
+  "edATypeKeyword": "Word in the address",
+  "edATypeWildcard": "Domain by mask",
+  "edATypeRegex": "Address by regex",
+  "edATypeGeosite": "Geo category",
+  "edATypeIp": "IP range",
+  "edATypeSrcIp": "Source IP",
+  "edATypeCountry": "Country",
+  "edATypeAsn": "Network operator (ASN)",
+  "edATypePort": "Port",
+  "edATypeSrcPort": "Source port",
+  "edATypeApp": "App",
+  "edATypeList": "List",
+  "edATypeNetwork": "Network",
+  "edATypeComposite": "Combined",
+  "edATypeOther": "Rule",
+  "edAOpAnd": "All conditions",
+  "edAOpOr": "Any condition",
+  "edAOpNot": "None",
+  "edAPresets": "Ready-made",
+  "edAPresetLan": "Local network",
+  "edAPresetTorrent": "BitTorrent",
+  "edAPresetSystem": "System services",
+  "edAPresetQuic": "QUIC, STUN, DoT",
+  "edAPresetAdded": "Added: {name}",
+  "edAWhat": "What",
+  "edAWhatHint": " · understood from the input, can be changed",
+  "edASrcAddress": "Address",
+  "edASrcList": "From a list",
+  "edAValueLabel": "Address, IP, country or app",
+  "edAValueInvalid": "Not an address, IP, country or app",
+  "edAValueNotType": "Doesn't fit «{type}»",
+  "edAHelpSuffix": "With subdomains",
+  "edAHelpSuffixKnown": "With subdomains: {names}",
+  "edAHelpDomain": "Only this domain",
+  "edAHelpKeyword": "Any address with «{word}»",
+  "edAWhere": "Where to",
+  "edAMoreExact": "More precisely",
+  "edAMoreExactHint": "Port, network, how to compare",
+  "edACompareAs": "How to compare the address",
+  "edACmpSuffix": "With subdomains",
+  "edACmpDomain": "Only this domain",
+  "edACmpKeyword": "Contains the word",
+  "edACmpRegex": "Regex",
+  "edAPortAny": "Any",
+  "edANetAny": "Any",
+  "edANoResolve": "Match by IP only",
+  "edANoResolveHint": "Don't look up the domain's IP",
+  "edANoLists": "The profile has no lists. Add one on the Lists tab.",
+  "edAAppLabel": "App name or package",
+  "edAAddCondition": "Add condition",
+  "edAMatchWhen": "Match when",
+  "edANoScenarioForCombined": "A combined rule can't go to a scenario",
+  "edASaveFailed": "The core didn't accept it: {error}",
+  "edAScenarioAnchors": "The scenarios of this profile use YAML anchors. Change them in the YAML editor",
+  "edASectionAnchors": "The “{section}” section of this profile uses YAML anchors. Change it in the YAML editor",
+  "edASectionNotWritten": "The “{section}” section couldn't be written. Change it in the YAML editor",
+  "edBYamlSyntax": "YAML error: line {line}, column {column}",
+  "edBYamlLocalTag": "The value on line {line} begins with “!”: put it in quotes",
+  "edBYamlEmptyTag": "Line {line} has a tag and no value after it: add the value in quotes",
+  "edBYamlUnreadable": "This YAML cannot be read: put values that begin with “!” in quotes",
+  "edAOpenYaml": "Open YAML",
+  "edARuleAdded": "Rule added",
+  "edAScenariosHint": "A scenario is a set of rules of its own. It is given to an app or a rule as «Where to».",
+  "edAUsedBy": "used by {names}",
+  "edANotUsed": "not used",
+  "edANoScenarios": "No scenarios yet",
+  "edAScenarioName": "Scenario name",
+  "edACreate": "Create",
+  "edAScenarioSubtitle": "{count, plural, =1{Scenario · 1 rule} other{Scenario · {count} rules}}",
+  "edAScenarioMenu": "More: rename, delete",
+  "edAUsedByTitle": "Used by: {names}",
+  "edANobodyUses": "No app uses it",
+  "edAChangeInApps": "Change in «Apps»",
+  "edADeleteScenario": "Delete scenario",
+  "edADeleteScenarioText": "«{name}» and its rules will be deleted.",
+  "edAScenarioInUse": "Can't delete: it is used by {names}",
+  "edAFallThrough": "On to the main rules",
+  "edAListsHint": "A list is a set of domains or IPs from a link. Rules use it through «From a list».",
+  "edAListDomains": "Domains",
+  "edAListIps": "IPs",
+  "edAListMixed": "Mixed",
+  "edAListOwnLink": "Own link",
+  "edAListPasted": "Pasted",
+  "edAListUsedIn": "used in {names}",
+  "edAListInRules": "rules",
+  "edANoLists2": "No lists yet",
+  "edATypeChip": "Type",
+  "edAOtherType": "Another type…",
+  "edAAllTypes": "What to compare",
+  "edAPickCategory": "Choose a category",
+  "edAPickCountry": "Choose a country",
+  "edAPortInvalid": "1 to 65535",
+  "edADiscardTitle": "Leave without saving?",
+  "edADiscardText": "The rule is not complete, so it cannot be saved.",
+  "edACustomInterval": "Another interval…",
+  "edAMinutes": "Minutes",
+  "edAKeepFileTitle": "Turn off auto update?",
+  "edAKeepFileText": "Otherwise the next subscription update replaces this file.",
+  "edATurnOff": "Turn off",
+  "edATypeIpSuffix": "IP suffix",
+  "edATypeSrcIpSuffix": "Source IP suffix",
+  "edATypeSrcAsn": "Source operator (ASN)",
+  "edATypeSrcCountry": "Source country",
+  "edATypeAppWildcard": "App by mask",
+  "edATypeAppRegex": "App by regex",
+  "edATypeAppPath": "App path",
+  "edATypeAppPathWildcard": "App path by mask",
+  "edATypeAppPathRegex": "App path by regex",
+  "edATypeUid": "App user ID (UID)",
+  "edAAboveApps": "above app routes",
+  "edARouteGroupHint": "Through this group of the profile",
+  "edAModeSwitched": "Mode: {mode}",
+  "edADropConditions": "Drop port and network",
+  "edAGeoRefused": "the geo database does not know a category or country of the rules",
+  "edARouteDirectly": "Directly",
+  "edARouteDirectlyHint": "Past the server, but still inside the VPN tunnel. The «{mode}» mode takes an app out of it.",
+  "edAPickApp": "Choose an app",
+  "edARouteByRules": "By the rules",
+  "edARouteByRulesHint": "As the rules and «Everything else» decide",
+  "edASpareMatch": "there is a spare MATCH: {target}",
+  "edASpareMatchHint": "Spare MATCH: {target}. It takes the UDP traffic the main one cannot carry; change it in the YAML.",
+  "edAAppsRerouted": "{count, plural, =1{1 app now goes} other{{count} apps now go}} through «{group}»: the scenario or group is gone from the subscription",
+  "setTitle": "Settings",
+  "setProfileUpdated": "Updated {time}",
+  "@setProfileUpdated": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "setProfileNone": "No profile selected",
+  "setProfileAdd": "Add a profile",
+  "setApps": "Apps",
+  "setAppsAll": "All apps",
+  "setAppsSelected": "Selected",
+  "setAppsExcept": "All except",
+  "setAppsSummary": "{mode} · {count} changed",
+  "@setAppsSummary": {
+    "placeholders": {
+      "mode": {},
+      "count": {}
+    }
+  },
+  "setRules": "Rules",
+  "setSectionConnection": "Connection",
+  "setBatteryTitle": "Allow running in the background",
+  "setBatteryText": "Otherwise Android may stop the VPN",
+  "setWorkMode": "Work mode",
+  "setWorkModeVpnShort": "VPN",
+  "setWorkModePortShort": "Port only",
+  "setNetRulesOnSummary": "On · now: {state}",
+  "@setNetRulesOnSummary": {
+    "placeholders": {
+      "state": {}
+    }
+  },
+  "setNetRulesManualSummary": "On · manual until the network changes",
+  "setNetRulesWantOn": "VPN on",
+  "setNetRulesWantOff": "VPN off",
+  "setNetRulesWantLeave": "VPN left as is",
+  "setAutoRun": "Connect when Flint opens",
+  "setAutoStart": "Connect when the phone starts",
+  "setTile": "Quick Settings tile",
+  "setTileResetText": "The shade will collapse after a tap on the tile again.",
+  "setSectionView": "Look",
+  "setAppearance": "Appearance",
+  "setThemeSystem": "System",
+  "setThemeLight": "Light",
+  "setThemeDark": "Dark",
+  "setAccentWallpaperShort": "from wallpaper",
+  "setLanguageSystem": "System",
+  "setSectionData": "Data",
+  "setBackup": "Backups",
+  "setBackupNotBound": "WebDAV not linked",
+  "setBackupBound": "WebDAV: {host}",
+  "@setBackupBound": {
+    "placeholders": {
+      "host": {}
+    }
+  },
+  "setSectionHelp": "Help",
+  "setDiagnostics": "Diagnostics",
+  "setAbout": "About",
+  "setAdvanced": "Advanced",
+  "setAdvancedDesc": "Tunnel, DNS, core, geo databases, logs",
+  "setOff": "Off",
+  "setOn": "On",
+  "setWorkModeVpn": "VPN — whole phone",
+  "setWorkModePort": "Port only",
+  "setWorkModeVpnHint": "All phone traffic goes through Flint. In «Port only» mode only apps set up to use 127.0.0.1:{port} do.",
+  "@setWorkModeVpnHint": {
+    "placeholders": {
+      "port": {}
+    }
+  },
+  "setWorkModePortHint": "Only apps set up to use 127.0.0.1:{port} go through Flint. Everything else goes direct.",
+  "@setWorkModePortHint": {
+    "placeholders": {
+      "port": {}
+    }
+  },
+  "setWorkModeResetText": "The mode, ports, LAN access and system proxy go back to their defaults.",
+  "setSectionPorts": "Ports",
+  "setMixedPort": "Mixed port",
+  "setMixedPortDesc": "HTTP and SOCKS on one port",
+  "setHttpPort": "HTTP port",
+  "setSocksPort": "SOCKS port",
+  "setPortZeroHint": "0 turns the port off.",
+  "setPassword": "Password",
+  "setPasswordDesc": "Ask connections for a login and password",
+  "setPasswordAuto": "Set",
+  "setPasswordNone": "Not needed",
+  "setPasswordTitle": "Port login and password",
+  "setPasswordText": "Flint sets a password itself so other apps cannot use the port unasked. Enter these in the app you set up to use 127.0.0.1:{port}.",
+  "@setPasswordText": {
+    "placeholders": {
+      "port": {}
+    }
+  },
+  "setPasswordOffText": "The core lets anyone onto the port without a password now.",
+  "setPasswordPending": "Appears after the first connection",
+  "setLogin": "Login",
+  "setCopy": "Copy",
+  "setCopied": "Copied",
+  "setLan": "Access from the local network",
+  "setLanDesc": "Other devices can connect to {address}",
+  "@setLanDesc": {
+    "placeholders": {
+      "address": {}
+    }
+  },
+  "setSectionSystemProxy": "System proxy",
+  "setSystemProxy": "System proxy",
+  "setSystemProxyDesc": "Tell apps the port address; works together with the VPN",
+  "setBypass": "Proxy exceptions",
+  "setBypassDesc": "Addresses that bypass the proxy",
+  "setBypassHint": "Works while the system proxy is on.",
+  "setBypassAdd": "Add an address",
+  "setBypassField": "Address or pattern",
+  "setErrorEmpty": "Enter a value",
+  "setErrorNumber": "Enter a number",
+  "setErrorPortRange": "A port from 1024 to 49151",
+  "setErrorPortConflict": "Another inbound already uses this port",
+  "setErrorUrl": "Enter an address like https://…",
+  "setRemove": "Remove",
+  "setAdd": "Add",
+  "setDelete": "Delete",
+  "setEdit": "Edit",
+  "setShow": "Show",
+  "setHide": "Hide",
+  "setSelectAll": "Select all",
+  "setNetRulesResetText": "The rules stay. The master switch and «If nothing matches» go back to their defaults.",
+  "setNetWifi": "Wi-Fi",
+  "setNetWifiNamed": "Wi-Fi {ssid}",
+  "@setNetWifiNamed": {
+    "placeholders": {
+      "ssid": {}
+    }
+  },
+  "setNetNone": "No network",
+  "setNetNow": "Now: {network}",
+  "@setNetNow": {
+    "placeholders": {
+      "network": {}
+    }
+  },
+  "setNetNowRule": "Rule {number}: {action}",
+  "@setNetNowRule": {
+    "placeholders": {
+      "number": {},
+      "action": {}
+    }
+  },
+  "setNetNowDefault": "Nothing matched: {action}",
+  "@setNetNowDefault": {
+    "placeholders": {
+      "action": {}
+    }
+  },
+  "setNetActionOn": "turn the VPN on",
+  "setNetActionOff": "turn the VPN off",
+  "setNetActionLeave": "leave the VPN as is",
+  "setNetManualTitle": "Manual until the network changes",
+  "setNetManualVpnOn": "The VPN was turned on by hand",
+  "setNetManualVpnOff": "The VPN was turned off by hand",
+  "setNetManualProfile": "The profile was picked by hand",
+  "setNetResume": "Resume automation",
+  "setNetLocationNeeded": "Location access is needed to see the Wi-Fi name",
+  "setNetLocationOff": "Turn on location to see the Wi-Fi name",
+  "setNetRuleN": "Rule {number}",
+  "@setNetRuleN": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "setNetRuleEdit": "Edit rule {number}",
+  "@setNetRuleEdit": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "setNetRuleMatched": "matched",
+  "setNetJoinOr": "or",
+  "setNetJoinAnd": "and",
+  "setNetVpnOn": "VPN on",
+  "setNetVpnOff": "VPN off",
+  "setNetVpnLeave": "VPN as is",
+  "setNetRuleInvalid": "Rule not recognised",
+  "setNetRulesEmpty": "No rules yet",
+  "setNetRulesEmptyText": "For example: turn the VPN off on home Wi-Fi and on in mobile data.",
+  "setNetOrderHint": "An exact network beats a general rule; when equally exact, top to bottom.",
+  "setNetDefaultSection": "If nothing matches",
+  "setNetTurnOn": "Turn on",
+  "setNetTurnOff": "Turn off",
+  "setNetLeave": "Leave as is",
+  "setNetNot": "not {condition}",
+  "@setNetNot": {
+    "placeholders": {
+      "condition": {}
+    }
+  },
+  "setNetProfileIs": "Profile {name}",
+  "@setNetProfileIs": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "setNetRuleNew": "New rule",
+  "setNetRuleName": "Name",
+  "setNetRuleNameHint": "Optional",
+  "setNetIf": "If",
+  "setNetOr": "OR",
+  "setNetAnd": "AND",
+  "setNetAddCondition": "Condition",
+  "setNetThisNetwork": "This network: {network}",
+  "@setNetThisNetwork": {
+    "placeholders": {
+      "network": {}
+    }
+  },
+  "setNetMatchHint": "OR — any condition is enough, AND — all are needed.",
+  "setNetVpn": "VPN",
+  "setNetProfile": "Profile",
+  "setNetProfileKeep": "Do not switch",
+  "setNetProblemNoConditions": "Add at least one condition.",
+  "setNetProblemNoop": "The rule changes nothing: pick a VPN action or a profile.",
+  "setNetConditionTitle": "Condition",
+  "setNetKindWifiNamed": "Wi-Fi by name",
+  "setNetKindProfile": "Active profile",
+  "setNetNegate": "Inverted",
+  "setNetNegateDesc": "Matches when the condition is not met",
+  "setNetSsid": "Network name (SSID)",
+  "setNetMatchExact": "Exact",
+  "setNetMatchPrefix": "Starts with",
+  "setNetMatchContains": "Contains",
+  "setAppearanceResetText": "The theme, accent, background, text size and language go back to their defaults.",
+  "setSectionTheme": "Theme",
+  "setSectionAccent": "Accent",
+  "setAccentWallpaper": "From wallpaper",
+  "setAccentWallpaperDesc": "Material You: the colour comes from the wallpaper",
+  "setAccentColor": "Colour: {name}",
+  "@setAccentColor": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "setColorCoral": "coral",
+  "setColorRed": "red",
+  "setColorOrange": "orange",
+  "setColorBrown": "brown",
+  "setColorYellow": "yellow",
+  "setColorGreen": "green",
+  "setColorTeal": "teal",
+  "setColorLightBlue": "light blue",
+  "setColorBlue": "blue",
+  "setColorPurple": "purple",
+  "setColorPink": "pink",
+  "setColorGrey": "grey",
+  "setColorWhite": "white",
+  "setColorBlack": "black",
+  "setAccentCustom": "Custom colour",
+  "setSectionScreen": "Screen",
+  "setPureBlack": "Black background",
+  "setPureBlackDesc": "For OLED screens",
+  "setTextScale": "Custom text size",
+  "setTextScaleSystem": "Now as in the system",
+  "setTextScaleValue": "Now {percent}%",
+  "@setTextScaleValue": {
+    "placeholders": {
+      "percent": {}
+    }
+  },
+  "setPirateIcon": "Pirate icon",
+  "setPirateIconDesc": "Captain Flint on the home screen",
+  "setLanguage": "Language",
+  "setBackupResetText": "The restore strategy and WebDAV data in backups go back to their defaults. The WebDAV link stays.",
+  "setSectionWebdav": "WebDAV",
+  "setWebdavNotBound": "Not linked",
+  "setWebdavHint": "The backup is kept on your WebDAV server: address, login, password",
+  "setWebdavBind": "Link",
+  "setWebdavEdit": "Edit",
+  "setWebdavChecking": "Checking the connection…",
+  "setWebdavOnline": "Connected",
+  "setWebdavOffline": "No connection",
+  "setWebdavBackup": "Back up to WebDAV",
+  "setWebdavRestore": "Restore from WebDAV",
+  "setWebdavTitle": "WebDAV server",
+  "setWebdavAddress": "Address",
+  "setWebdavAddressHelp": "For example, https://dav.example.com/remote.php/dav",
+  "setWebdavUser": "Login",
+  "setWebdavPassword": "Password",
+  "setWebdavFile": "File name",
+  "setWebdavUnbind": "Unlink",
+  "setWebdavUnbindConfirm": "Unlink WebDAV?",
+  "setWebdavUnbindText": "The backups on the server stay.",
+  "setSectionPhone": "On the phone",
+  "setBackupMake": "Make a backup",
+  "setBackupRestoreFile": "Restore from a file",
+  "setBackupDone": "Backup saved",
+  "setRestoreDone": "Data restored",
+  "setSectionRestore": "When restoring",
+  "setRestoreMerge": "Merge",
+  "setRestoreReplace": "Replace",
+  "setRestoreHint": "Merge adds the backup's profiles, scripts and rules to the current ones. Replace deletes the current ones. When restoring «Everything», settings come from the backup either way.",
+  "setIncludeDav": "Include WebDAV details in backups",
+  "setIncludeDavWarn": "The WebDAV password ends up in the backup file",
+  "setTransfer": "Move over from another Flint build",
+  "setTransferDesc": "From {app} on this phone",
+  "@setTransferDesc": {
+    "placeholders": {
+      "app": {}
+    }
+  },
+  "setTransferAction": "Move over",
+  "setRestoreWhatTitle": "What to restore",
+  "setRestoreAll": "Everything",
+  "setRestoreAllDesc": "Profiles and rules; settings are replaced by the backup's",
+  "setRestoreProfiles": "Profiles only",
+  "setRestoreProfilesDesc": "Settings stay as they are",
+  "setPassphraseBackupTitle": "Backup password",
+  "setPassphraseBackupText": "The WebDAV backup is encrypted. It cannot be restored without this password.",
+  "setPassphraseRestoreTitle": "Backup password",
+  "setPassphrase": "Password",
+  "setPassphraseRepeat": "Repeat the password",
+  "setErrorPassphraseMismatch": "The passwords do not match",
+  "setAdvancedResetText": "The tunnel, DNS, site detection, core, geo databases, behaviour and logging go back to their defaults. Rules, scripts and profiles stay.",
+  "setSectionNetCore": "Network and core",
+  "setTunnel": "Tunnel",
+  "setTunnelSummary": "Stack {stack} · MTU {mtu}",
+  "@setTunnelSummary": {
+    "placeholders": {
+      "stack": {},
+      "mtu": {}
+    }
+  },
+  "setDns": "DNS",
+  "setDnsOwn": "Own · {mode}",
+  "@setDnsOwn": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
+  "setDnsProfile": "From the profile",
+  "setSniffer": "Site detection",
+  "setCore": "Core",
+  "setGeodata": "Geo databases",
+  "setGeoSummaryOff": "Not updated automatically",
+  "setGeoSummaryDaily": "Updated daily",
+  "setGeoSummaryEvery3Days": "Updated every 3 days",
+  "setGeoSummaryWeekly": "Updated weekly",
+  "setGlobalRules": "Rules for all profiles",
+  "setRulesNone": "No rules",
+  "setRulesCount": "{count, plural, =1{1 rule} other{{count} rules}}",
+  "setScripts": "Scripts",
+  "setScriptsNone": "No scripts",
+  "setScriptsCount": "{count, plural, =1{1 script} other{{count} scripts}}",
+  "setSectionApp": "App",
+  "setBehavior": "Behaviour",
+  "setBehaviorDesc": "Node switch, «Back»",
+  "setLogging": "Logging",
+  "setLoggingSummary": "Core: {level}",
+  "@setLoggingSummary": {
+    "placeholders": {
+      "level": {}
+    }
+  },
+  "setDeveloper": "Developer",
+  "setDeveloperResetText": "Developer mode turns off and this row leaves «Advanced».",
+  "setSectionDevTools": "Checks",
+  "setClearData": "Reset all data",
+  "setClearDataConfirm": "Reset all data?",
+  "setClearDataText": "Profiles, rules and settings are deleted for good. Flint starts from scratch.",
+  "setTunnelResetText": "IPv6, DNS hijacking, VPN bypass, stack, MTU and routing go back to their defaults.",
+  "setIpv6": "IPv6",
+  "setIpv6Desc": "Pass IPv6 traffic through the tunnel",
+  "setDnsHijack": "DNS hijacking",
+  "setDnsHijackDesc": "Answer apps' DNS queries itself",
+  "setAllowBypass": "Apps may bypass the VPN",
+  "setAllowBypassDesc": "Apps can go around the VPN on their own",
+  "setSectionStack": "Stack",
+  "setStackGvisor": "gvisor — its own network stack: more compatible, but slower.",
+  "setStackSystem": "system — the system's stack: faster, but fails on some firmware.",
+  "setStackMixed": "mixed — TCP through system, UDP through gvisor.",
+  "setSectionMtu": "MTU",
+  "setMtuCustom": "Custom",
+  "setMtuCustomValue": "Custom · {mtu}",
+  "@setMtuCustomValue": {
+    "placeholders": {
+      "mtu": {}
+    }
+  },
+  "setMtuEdit": "Edit the custom MTU",
+  "setMtuHint": "Smaller is safer on mobile networks and tunnels, bigger is faster at home.",
+  "setMtuTitle": "Custom MTU",
+  "setMtuRange": "From {min} to {max}",
+  "@setMtuRange": {
+    "placeholders": {
+      "min": {},
+      "max": {}
+    }
+  },
+  "setSectionRouting": "Routing",
+  "setRouteConfig": "From the profile",
+  "setRouteBypassPrivate": "Bypass private networks",
+  "setRouteConfigHint": "The addresses in the list below go into the tunnel; an empty list sends all traffic.",
+  "setRouteBypassHint": "Local networks (192.168.*, 10.* and others) go around the tunnel.",
+  "setRouteAddress": "Route addresses",
+  "setRouteAddressDesc": "Which addresses to send into the tunnel",
+  "setRouteAddressOff": "Not used while «Bypass private networks» is chosen",
+  "setRouteAddressHint": "An empty list sends all traffic into the tunnel.",
+  "setRouteAddressAdd": "Add a subnet",
+  "setRouteAddressField": "Subnet (CIDR)",
+  "setDnsResetText": "All DNS settings go back to their defaults, and Flint overrides nothing in the profile's DNS.",
+  "setDnsOverride": "Own DNS over the profile's",
+  "setDnsOverrideDesc": "Turn off to use the profile's DNS",
+  "setDnsUsingProfile": "The profile's DNS is used.",
+  "setDnsUsingFlint": "The profile sets no DNS, so Flint's DNS runs.",
+  "setSectionDnsMode": "Mode",
+  "setDnsModeFakeIp": "fakeIp — fastest: the app gets a stand-in address at once, and the server resolves the name.",
+  "setDnsModeNormal": "normal — plain DNS answers, no stand-in addresses.",
+  "setDnsModeRedirHost": "redirHost — real addresses, with the name checked against the rules.",
+  "setSectionNameservers": "Name servers",
+  "setDnsAddServer": "Add a server",
+  "setDnsServerField": "Server address",
+  "setDnsSystem": "System",
+  "setDnsPlain": "Plain DNS",
+  "setDnsKeys": "What to override",
+  "setDnsKeysAll": "{count, plural, =1{The 1 key} other{All {count} keys}}",
+  "setDnsKeysSome": "{count} of {total}",
+  "@setDnsKeysSome": {
+    "placeholders": {
+      "count": {},
+      "total": {}
+    }
+  },
+  "setDnsKeysNone": "Nothing",
+  "setDnsKeysCounter": "DNS · {count} of {total} ticked",
+  "@setDnsKeysCounter": {
+    "placeholders": {
+      "count": {},
+      "total": {}
+    }
+  },
+  "setDnsKeysHint": "Flint replaces only the ticked keys in the profile's DNS and takes the rest from the profile. A setting you change is ticked by itself.",
+  "setDnsKeysResetText": "Flint stops overriding the profile's DNS keys.",
+  "setDnsMore": "More",
+  "setDnsMoreDesc": "Default and proxy servers, policies, the fake-ip filter, rules, system DNS",
+  "setDnsKeyEnable": "Core DNS on",
+  "setDnsKeyListen": "DNS server address",
+  "setDnsKeyPreferH3": "HTTP/3 for DoH",
+  "setDnsKeyUseHosts": "Own hosts",
+  "setDnsKeyUseSystemHosts": "System hosts",
+  "setDnsKeyRespectRules": "DNS by the rules",
+  "setDnsKeyIpv6": "IPv6 answers",
+  "setDnsKeyDefaultNameserver": "Bootstrap DNS",
+  "setDnsKeyEnhancedMode": "DNS mode",
+  "setDnsKeyFakeIpRange": "fake-ip range",
+  "setDnsKeyFakeIpFilter": "fake-ip exceptions",
+  "setDnsKeyNameserverPolicy": "Server policy",
+  "setDnsKeyNameserver": "Name servers",
+  "setDnsKeyProxyPolicy": "Policy for nodes",
+  "setDnsKeyProxyNameserver": "DNS for nodes",
+  "setSectionServers": "Servers",
+  "setDnsDefaultNameserver": "Bootstrap servers",
+  "setDnsDefaultNameserverDesc": "Resolve the addresses of other name servers; IPs only",
+  "setDnsProxyNameserver": "Servers for node addresses",
+  "setDnsProxyNameserverDesc": "Resolve the domains of proxy servers",
+  "setDnsPolicy": "Name server policy",
+  "setDnsPolicyDesc": "A server of its own for some domains",
+  "setDnsProxyPolicy": "Policy for node addresses",
+  "setDnsProxyPolicyDesc": "A server of its own for node domains",
+  "setDnsPolicyAdd": "Add an entry",
+  "setDnsPolicyKey": "Domain or set (geosite:…)",
+  "setDnsPolicyValue": "Servers, comma-separated",
+  "setSectionFakeIp": "fake-ip",
+  "setDnsFakeIpFilter": "fake-ip exceptions",
+  "setDnsFakeIpFilterDesc": "These domains get real addresses",
+  "setDnsFakeIpFilterAdd": "Add a domain",
+  "setDnsDomainField": "Domain",
+  "setDnsFakeIpRange": "fake-ip range",
+  "setSectionBehavior": "Behaviour",
+  "setDnsRespectRules": "DNS by the rules",
+  "setDnsRespectRulesDesc": "Queries to name servers follow the profile's rules",
+  "setDnsAppendSystem": "Add the system DNS",
+  "setDnsAppendSystemDesc": "The system server goes to the end of the name servers",
+  "setDnsPreferH3": "HTTP/3 for DoH",
+  "setDnsUseHosts": "Own hosts",
+  "setDnsUseHostsDesc": "Answer from «Core › Own addresses»",
+  "setDnsUseSystemHosts": "System hosts",
+  "setDnsEnable": "Core DNS",
+  "setDnsEnableDesc": "mihomo's built-in name server",
+  "setDnsListen": "DNS server address",
+  "setSnifferResetText": "Site detection goes back to its defaults: on, and the profile keeps its own.",
+  "setSnifferEnable": "Detect the site from the traffic",
+  "setSnifferEnableDesc": "Domain rules work even when an app connects by IP: Chrome's own DNS, QUIC, HTTP/3",
+  "setSnifferFromFlint": "The YAML of {profile} sets no site detection, so Flint's setting runs",
+  "@setSnifferFromFlint": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "setSnifferFromProfile": "The YAML of {profile} sets its own site detection, and it runs",
+  "@setSnifferFromProfile": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "setSnifferOverProfile": "The YAML of {profile} sets its own site detection; Flint replaces it",
+  "@setSnifferOverProfile": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "setSnifferNone": "Site detection is off: the YAML of {profile} has none either",
+  "@setSnifferNone": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "setSectionSnifferPolicy": "If the profile sets its own",
+  "setSnifferKeep": "Keep the profile's",
+  "setSnifferReplace": "Replace with this",
+  "setSnifferPolicyHint": "Flint leaves the YAML settings alone until you choose to replace them.",
+  "setSectionProtocols": "Protocols",
+  "setSnifferPorts": "Ports {ports}",
+  "@setSnifferPorts": {
+    "placeholders": {
+      "ports": {}
+    }
+  },
+  "setSnifferOverrideDest": "rewrite the address",
+  "setSnifferPortsEdit": "{protocol}: edit ports",
+  "@setSnifferPortsEdit": {
+    "placeholders": {
+      "protocol": {}
+    }
+  },
+  "setSnifferPortsTitle": "{protocol} ports",
+  "@setSnifferPortsTitle": {
+    "placeholders": {
+      "protocol": {}
+    }
+  },
+  "setSnifferPortsField": "Ports and ranges",
+  "setSnifferPortsHelp": "Comma-separated, for example 80, 8080-8880",
+  "setSnifferPortsError": "Use ports from 1 to 65535 or ranges like 8080-8880",
+  "setSnifferMore": "Fine-tuning",
+  "setSnifferMoreOverride": "substitute the address",
+  "setSnifferMorePureIp": "bare IP",
+  "setSnifferMoreDnsMapping": "DNS matching",
+  "setSnifferMoreNoSkips": "no exceptions",
+  "setSnifferMoreSkips": "exceptions: {count}",
+  "@setSnifferMoreSkips": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "setSnifferOverrideDestTitle": "Substitute the address",
+  "setSnifferOverrideDestDesc": "The connection goes to the detected domain instead of the IP",
+  "setSnifferPureIp": "Detect on bare IP",
+  "setSnifferPureIpDesc": "Even when the app made no DNS query",
+  "setSnifferDnsMapping": "DNS matching",
+  "setSnifferDnsMappingDesc": "Take domains from DNS answers",
+  "setSectionSnifferSkips": "Exceptions",
+  "setSnifferSkipDomain": "Domains to skip",
+  "setSnifferSkipDomainDesc": "The address is not swapped for these domains",
+  "setSnifferSkipDomainAdd": "Add a domain",
+  "setSnifferSkipDst": "Addresses to skip",
+  "setSnifferSkipDstDesc": "IPs and subnets site detection does not touch",
+  "setSnifferSkipDstAdd": "Add a subnet",
+  "setCoreResetText": "The test address, User-Agent, process lookup, TCP concurrency, geo loading and hosts go back to their defaults.",
+  "setCoreVersion": "Core version",
+  "setCoreRunningSummary": "{version} · running",
+  "@setCoreRunningSummary": {
+    "placeholders": {
+      "version": {}
+    }
+  },
+  "setTestUrl": "Latency test address",
+  "setSectionFindProcess": "Find the app of a connection",
+  "setFindStrict": "For rules",
+  "setFindAlways": "Always",
+  "setFindHint": "«Always» costs battery. A mode set in the profile wins.",
+  "setSectionUserAgent": "Subscription User-Agent",
+  "setUaStandard": "Default",
+  "setUaHint": "Sent when updating subscriptions and providers. Verge is {verge}, CFW is {cfw}.",
+  "@setUaHint": {
+    "placeholders": {
+      "verge": {},
+      "cfw": {}
+    }
+  },
+  "setUaCustomHint": "Custom: {value}",
+  "@setUaCustomHint": {
+    "placeholders": {
+      "value": {}
+    }
+  },
+  "setUaCustomTitle": "Custom User-Agent",
+  "setUaEdit": "Edit the custom User-Agent",
+  "setTcpConcurrent": "TCP concurrency",
+  "setTcpConcurrentDesc": "Use the fastest server address",
+  "setGeoLoader": "Light geo database loading",
+  "setGeoLoaderDesc": "Less memory, slower loading",
+  "setHosts": "Own addresses (hosts)",
+  "setHostsNone": "None set",
+  "setHostsCount": "{count, plural, =1{1 address} other{{count} addresses}}",
+  "setHostsHint": "Domain → address. Works while «Own hosts» is on in DNS.",
+  "setHostsAdd": "Add an address",
+  "setHostsValue": "IP addresses, comma-separated",
+  "setCoreCheckVersions": "Check available versions",
+  "setCoreStopped": "Not running",
+  "setCoreStoppedHint": "The core starts with the connection.",
+  "setCoreProblem": "Wrong core",
+  "setCoreMatch": "The chosen and the running core are the same.",
+  "setSectionInstalled": "Installed on the phone",
+  "setSectionAvailable": "Available to download",
+  "setCoreSearching": "Looking for versions…",
+  "setCoreDownload": "Download",
+  "setSectionCoreTrouble": "If the core does not start",
+  "setCoreRestoreBundled": "Back to the bundled core",
+  "setCoreRestoreBundledDesc": "Flint runs the core that came with the app and reconnects",
+  "setCoreAlreadyBundled": "The bundled core is already chosen",
+  "setGeodataResetText": "Database addresses and auto-update go back to their defaults.",
+  "setGeodataHint": "Rules use these databases to tell a country, a site or a provider's network.",
+  "setSectionGeoAuto": "Update automatically",
+  "setGeoDaily": "Daily",
+  "setGeoEvery3Days": "Every 3 days",
+  "setGeoWeekly": "Weekly",
+  "setSectionGeoBases": "Databases",
+  "setGeoipDesc": "Country by IP address",
+  "setGeositeDesc": "Site categories",
+  "setMmdbDesc": "Country by IP, MaxMind format",
+  "setAsnDesc": "Provider networks",
+  "setGeoMissing": "Not downloaded yet",
+  "setGeoUpdate": "Update {name}",
+  "@setGeoUpdate": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "setGeoUpdateAll": "Update all",
+  "setGeoUpdated": "Databases updated",
+  "setGeoUrl": "Database address",
+  "setGeoSource": "Source: {source}. Tap a database to change its address.",
+  "@setGeoSource": {
+    "placeholders": {
+      "source": {}
+    }
+  },
+  "setGeoSourceMixed": "Each database has its own source. Tap a database to change its address.",
+  "setGlobalRulesEmpty": "No rules of your own",
+  "setGlobalRulesEmptyText": "These rules apply over any profile and survive subscription updates. For example: the bank's site goes around the VPN.",
+  "setGlobalRulesAdd": "Add a rule",
+  "setGlobalRulesHint": "They apply over any profile and are checked before its rules, top to bottom.",
+  "setGlobalRulesResetText": "All rules for all profiles are deleted.",
+  "setRuleDeleted": "Rule deleted",
+  "setScriptsResetText": "All scripts are deleted.",
+  "setScriptsEmpty": "No scripts",
+  "setScriptsEmptyText": "A script changes a profile on every load: it adds rules, groups or nodes. It comes from a file or a link and is turned on in the profile editor, under «Override».",
+  "setScriptsAdd": "Add a script",
+  "setScriptsHint": "Turned on in the profile editor, under «Override».",
+  "setScriptSync": "Update from the link",
+  "setScriptDeleteConfirm": "Delete the script «{name}»?",
+  "@setScriptDeleteConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "setScriptNoUrl": "The script has no link",
+  "setScriptEmptyDownload": "Nothing came from the link",
+  "setScriptUpToDate": "The script has not changed",
+  "setScriptUpdated": "Script updated",
+  "setScriptName": "Script name",
+  "setScriptNameTaken": "A script with this name exists",
+  "setBehaviorResetText": "Closing connections, «Back» and hiding from recents go back to their defaults.",
+  "setSectionConnections": "Connections",
+  "setCloseConnections": "Close connections when the node changes",
+  "setCloseConnectionsDesc": "Open connections drop so new ones go through the new node at once",
+  "setMinimizeOnBack": "«Back» minimises Flint",
+  "setMinimizeOnBackDesc": "The app goes to the background instead of closing",
+  "setHideFromRecents": "Hide from recents",
+  "setHideFromRecentsDesc": "Flint is not shown in recent apps while it runs in the background",
+  "setLoggingResetText": "Log levels and destinations go back to their defaults.",
+  "setSectionLogLevel": "How much to log",
+  "setLogError": "Errors",
+  "setLogWarning": "Important",
+  "setLogInfo": "Normal",
+  "setLogDebug": "Everything",
+  "setLogSilent": "Nothing",
+  "setLogErrorDesc": "failures only",
+  "setLogWarningDesc": "warnings too",
+  "setLogInfoDesc": "every connection too",
+  "setLogDebugDesc": "in detail, for finding problems; costs battery",
+  "setSectionLogSinks": "Where to log",
+  "setLogInApp": "In-app log",
+  "setLogInAppDesc": "Recent events show in Diagnostics, the «Logs» tab",
+  "setLogFile": "The debug.log file",
+  "setLogFileDesc": "Old entries are removed on their own. Export the file from Diagnostics",
+  "setLogSinks": "File and logcat level",
+  "setLogSinksDesc": "{level}, but no more than chosen above",
+  "@setLogSinksDesc": {
+    "placeholders": {
+      "level": {}
+    }
+  },
+  "setLogCap": "The core writes no more than «How much to log» allows.",
+  "setLogRotation": "The file has a size cap: old entries are removed.",
+  "setLogOpen": "Open the logs",
+  "setLogOpenDesc": "Diagnostics › Logs",
+  "setAboutResetText": "Automatic update checks and developer mode go back to their defaults.",
+  "setAppVersion": "Version {version}",
+  "@setAppVersion": {
+    "placeholders": {
+      "version": {}
+    }
+  },
+  "setSectionUpdates": "Updates",
+  "setUpdatesNeverChecked": "Not checked yet",
+  "setSectionLinks": "Links",
+  "setSourceCode": "Source code",
+  "setErrorDuplicate": "This value is already there",
+  "setDnsUsingProfileWithSystem": "The profile's DNS is used, with the system DNS added at the end.",
+  "setLogSilentSwitch": "Log nothing",
+  "setLogSilentDesc": "The core stays silent, even about errors",
+  "setCoreNoReleases": "No other versions for this phone yet.",
+  "setPasswordProfile": "From the profile",
+  "setPasswordProfileText": "The profile or its script sets its own logins for the port, and the core uses them instead of Flint's password.",
+  "setAutoStartDesc": "And after Flint updates",
+  "setAccentRemove": "Remove this colour",
+  "setSnifferProfileOff": "The YAML of {profile} turns site detection off, and Flint leaves it off",
+  "@setSnifferProfileOff": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "setPasswordUnknown": "After connecting",
+  "setPasswordUnknownText": "The port's login and password are known after the first connection: the profile, its script or Flint sets them.",
+  "setRulesDeleted": "{count, plural, =1{1 rule deleted} other{{count} rules deleted}}",
+  "setRulesDeleteConfirm": "{count, plural, =1{Delete 1 rule?} other{Delete {count} rules?}}",
+  "setPick": "Select",
+  "setPicked": "Selected: {count}",
+  "@setPicked": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "setDeletePicked": "Delete selected",
+  "setNetTieAfter": "As specific as rule {number}: that one is above and checked first",
+  "@setNetTieAfter": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "setNetTieBefore": "As specific as rule {number}: this one is above and checked first",
+  "@setNetTieBefore": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "setNetMoveEarlier": "Check earlier",
+  "setNetMoveLater": "Check later",
+  "setWebdavLastBackup": "Last backup: {time}",
+  "@setWebdavLastBackup": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "setSnifferScriptNote": "The profile's override script may change this.",
+  "setDnsServersEmpty": "At least one server is needed: while the list is empty, the profile's or the default servers are used.",
+  "setDnsServersEmptyWarning": "A server list is empty, so the profile's or the default servers are used instead. Add a server here or under «More».",
+  "setChangeRefused": "The core refused the settings change, so the previous value is back",
+  "setDnsModeUnsupported": "The core does not support the «{mode}» mode, so fakeIp runs. Pick a mode.",
+  "@setDnsModeUnsupported": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
+  "setRuleContentInvalid": "This value does not fit this kind of rule",
+  "setDnsServerInvalid": "Enter a server: an IP, a name or https://, tls://, quic://…",
+  "setDnsBootstrapInvalid": "A bootstrap server must be an IP address",
+  "setDnsListenInvalid": "Enter an address like 0.0.0.0:1053",
+  "setScriptRefused": "The new version of the script failed the check, so the old one stays: {error}",
+  "@setScriptRefused": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "setScriptMissingTargets": "The config lacks groups or proxies the rules point to: {names}",
+  "@setScriptMissingTargets": {
+    "placeholders": {
+      "names": {}
+    }
+  },
+  "setRedirPort": "Redir port",
+  "setTproxyPort": "TProxy port",
+  "setScriptNoProxies": "No servers are left in the config after the script",
+  "edBNodesTitle": "Nodes",
+  "edBNodeCount": "{count, plural, =1{1 node} other{{count} nodes}}",
+  "@edBNodeCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBNodesSearchHint": "Search nodes",
+  "edBDuplicateNode": "Duplicate {name}",
+  "@edBDuplicateNode": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBMoreFor": "More: {name}",
+  "@edBMoreFor": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBEdit": "Edit",
+  "edBDelete": "Delete",
+  "edBYaml": "YAML",
+  "edBAddNode": "Add node",
+  "edBNodeAddCrumb": "to {profile}",
+  "@edBNodeAddCrumb": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBAddByLink": "Paste a link or subscription URL",
+  "edBAddByLinkSub": "vless://, ss://, trojan://… A subscription adds all its nodes",
+  "edBAddByQr": "QR code",
+  "edBAddByQrSub": "Scan with the camera",
+  "edBAddManually": "Manually",
+  "edBAddManuallySub": "Fill in the address, port and keys",
+  "edBLinkField": "Link or URL",
+  "edBAdd": "Add",
+  "edBNodesAdded": "{count, plural, =1{1 node added} other{{count} nodes added}}",
+  "@edBNodesAdded": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBNodesEmpty": "No nodes yet",
+  "edBNodesEmptyText": "Paste a link or a subscription, or fill in a node by hand",
+  "edBNothingFound": "Nothing found",
+  "edBSubscriptionsSection": "From subscriptions",
+  "edBDeleted": "Deleted: {name}",
+  "@edBDeleted": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBDuplicated": "Copy added: {name}",
+  "@edBDuplicated": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBDeleteConfirm": "Delete {name}?",
+  "@edBDeleteConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBShow": "Show",
+  "edBCoreRefused": "The core did not accept it: {error}",
+  "@edBCoreRefused": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "edBSaved": "Saved",
+  "edBDestScenario": "scenario {name}",
+  "@edBDestScenario": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBBlockedGroupRule": "Can't delete: rule {number} points to the group",
+  "@edBBlockedGroupRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBBlockedGroupScenario": "Can't delete: scenario {scenario} points to the group",
+  "@edBBlockedGroupScenario": {
+    "placeholders": {
+      "scenario": {}
+    }
+  },
+  "edBBlockedGroupFallback": "Can't delete: «Everything else» points to the group",
+  "edBBlockedGroupChain": "Can't delete: node {node} connects through the group",
+  "@edBBlockedGroupChain": {
+    "placeholders": {
+      "node": {}
+    }
+  },
+  "edBBlockedServerRule": "Can't delete: {name} is used in rule {number}",
+  "@edBBlockedServerRule": {
+    "placeholders": {
+      "name": {},
+      "number": {}
+    }
+  },
+  "edBBlockedServerScenario": "Can't delete: {name} is used in scenario {scenario}",
+  "@edBBlockedServerScenario": {
+    "placeholders": {
+      "name": {},
+      "scenario": {}
+    }
+  },
+  "edBBlockedServerFallback": "Can't delete: {name} is used in «Everything else»",
+  "@edBBlockedServerFallback": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBBlockedServerChain": "Can't delete: node {node} connects through {name}",
+  "@edBBlockedServerChain": {
+    "placeholders": {
+      "name": {},
+      "node": {}
+    }
+  },
+  "edBNewNode": "New node",
+  "edBNodeSubtitle": "Node · {profile}",
+  "@edBNodeSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBOpenNodeYaml": "Open the node's YAML",
+  "edBFieldName": "Name",
+  "edBFieldServer": "Address",
+  "edBFieldType": "Type",
+  "edBFieldPort": "Port",
+  "edBFieldPassword": "Password",
+  "edBFieldCipher": "Cipher",
+  "edBFieldSni": "Server name (SNI)",
+  "edBFieldRealityKey": "Public key",
+  "edBFieldFingerprint": "Fingerprint",
+  "edBFieldNetwork": "Network",
+  "edBFieldPath": "Path",
+  "edBFieldServiceName": "Service name",
+  "edBFieldMode": "Mode",
+  "edBFieldPacketEncoding": "Packet encoding",
+  "edBFieldSkipCert": "Skip certificate check",
+  "edBFieldObfs": "Obfuscation",
+  "edBFieldObfsPassword": "Obfuscation password",
+  "edBFieldUp": "Upload speed",
+  "edBFieldDown": "Download speed",
+  "edBFieldCongestion": "Congestion control",
+  "edBFieldUdpRelay": "UDP relay mode",
+  "edBShowField": "Show {field}",
+  "@edBShowField": {
+    "placeholders": {
+      "field": {}
+    }
+  },
+  "edBHideField": "Hide {field}",
+  "@edBHideField": {
+    "placeholders": {
+      "field": {}
+    }
+  },
+  "edBSectionTls": "Encryption",
+  "edBRealitySubtitle": "Key and short-id: {mask}",
+  "@edBRealitySubtitle": {
+    "placeholders": {
+      "mask": {}
+    }
+  },
+  "edBNotSet": "not set",
+  "edBTransport": "Transport",
+  "edBMoreOptions": "More options",
+  "edBPathValue": "path {path}",
+  "@edBPathValue": {
+    "placeholders": {
+      "path": {}
+    }
+  },
+  "edBModeValue": "mode {mode}",
+  "@edBModeValue": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
+  "edBCommaList": "Separate values with commas",
+  "edBUnknownType": "The form doesn't know this protocol: edit the rest of its fields in YAML",
+  "edBErrName": "Enter a name",
+  "edBErrNameTaken": "This name is taken",
+  "edBErrServer": "Enter an address",
+  "edBErrPort": "A port from 1 to 65535",
+  "edBGroupsTitle": "Groups",
+  "edBGroupCount": "{count, plural, =1{1 group} other{{count} groups}}",
+  "@edBGroupCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBCreateGroup": "Create group",
+  "edBModeAuto": "Auto",
+  "edBModeFallback": "Fallback",
+  "edBModeManual": "Manual",
+  "edBFromSubscription": "from subscription {name}",
+  "@edBFromSubscription": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBGroupsEmpty": "No groups yet",
+  "edBGroupsEmptyText": "A group picks a node for the rules: by itself or by your choice",
+  "edBNewGroup": "New group",
+  "edBGroupSubtitle": "Group · {profile}",
+  "@edBGroupSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBGroupMenu": "More: duplicate, delete",
+  "edBDuplicate": "Duplicate",
+  "edBHowToPick": "How to pick a node",
+  "edBModeAutoHint": "Picks the node with the lowest latency itself",
+  "edBModeFallbackHint": "Takes the first working node, in order",
+  "edBModeManualHint": "You pick the node on the Servers tab",
+  "edBSourcePick": "Pick nodes",
+  "edBSourceSubscription": "From subscription",
+  "edBRemoveFromGroup": "Remove {name} from the group",
+  "@edBRemoveFromGroup": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBAddSubscription": "Add subscription",
+  "edBAddToGroup": "Add to the group",
+  "edBGroupMember": "group",
+  "edBNothingToAdd": "Everything is already in the group",
+  "edBNoSubscriptions": "This profile has no subscriptions",
+  "edBErrNoMembers": "Add at least one node",
+  "edBErrNoSubscription": "Add at least one subscription",
+  "edBFineTune": "Fine-tune",
+  "edBCheckEvery": "Checks every {seconds} s",
+  "@edBCheckEvery": {
+    "placeholders": {
+      "seconds": {}
+    }
+  },
+  "edBCheckDefault": "Default check interval",
+  "edBMoreTitle": "More",
+  "edBOverride": "Override",
+  "edBOverrideSubtitle": "Your own rules that survive an update · {mode}",
+  "@edBOverrideSubtitle": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
+  "edBModeStandard": "Standard",
+  "edBModeScript": "Script",
+  "edBYamlSubtitle": "View and edit the whole profile",
+  "edBExport": "Export",
+  "edBExportSubtitle": "Save {profile} to a file",
+  "@edBExportSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBExported": "Saved to a file",
+  "edBDeleteProfile": "Delete profile",
+  "edBDeleteProfileSubtitle": "Asks for confirmation",
+  "edBDeleteProfileTitle": "Delete {profile}?",
+  "@edBDeleteProfileTitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBDeleteProfileText": "The profile and its settings will be removed. This can't be undone.",
+  "edBDeleteActiveProfileText": "This is the active profile: {next} becomes active. This can't be undone.",
+  "@edBDeleteActiveProfileText": {
+    "placeholders": {
+      "next": {}
+    }
+  },
+  "edBDeleteLastProfileText": "This is the only profile: the VPN turns off. This can't be undone.",
+  "edBResult": "Result",
+  "edBCompiledSubtitle": "{profile} · compiled config",
+  "@edBCompiledSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBStandardHint": "Your rules are added to the profile and checked before its own rules. The profile itself doesn't change.",
+  "edBScriptHint": "The script gets the assembled config and can change it. The profile itself doesn't change.",
+  "edBOnUpdateTitle": "When updated by link",
+  "edBOnUpdateRules": "Rules on this screen",
+  "edBOnUpdateApps": "App routes",
+  "edBOnUpdateReplaced": "Nodes, groups, rules, scenarios and lists from the subscription, with your edits",
+  "edBOnUpdateStay": "stay",
+  "edBOnUpdateReplace": "are replaced",
+  "edBOwnRules": "Your rules",
+  "edBNoneYet": "none yet",
+  "edBGlobalRules": "Rules for all profiles",
+  "edBGlobalRulesSubtitle": "Settings › Advanced",
+  "edBForThisProfile": "{profile} · for this profile",
+  "@edBForThisProfile": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBGlobalRulesEmpty": "No rules for all profiles yet",
+  "edBMoveUp": "Move up",
+  "edBMoveDown": "Move down",
+  "edBRuleDeleted": "Rule deleted",
+  "edBScripts": "Scripts",
+  "edBScriptsEmpty": "No scripts yet",
+  "edBScriptsManage": "Manage scripts",
+  "edBRuleNew": "New rule",
+  "edBRuleEdit": "Rule",
+  "edBRuleValue": "Address, IP, country or app",
+  "edBRuleType": "Rule type",
+  "edBRuleWhere": "Where to",
+  "edBRuleBadValue": "This doesn't fit the type",
+  "edBFind": "Find",
+  "edBYamlMenu": "More: copy, export",
+  "edBCopy": "Copy",
+  "edBCopied": "Copied",
+  "edBYamlEditing": "{profile} · editing",
+  "@edBYamlEditing": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBYamlUpdateWarning": "An update by link overwrites edits. Lasting ones go in ",
+  "edBYamlUpdateWarningLink": "Override",
+  "edBYamlNotMap": "Expected a YAML map",
+  "edBNodeYamlSubtitle": "Node · YAML",
+  "edBGroupYamlSubtitle": "Group · YAML",
+  "edBListTitle": "List",
+  "edBNewList": "New list",
+  "edBListSubtitle": "{profile} · Rules",
+  "@edBListSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBListSource": "Source",
+  "edBListByLink": "By link",
+  "edBListFromFile": "From file",
+  "edBListLink": "Link",
+  "edBListEntries": "Entries",
+  "edBListEntriesHint": "One per line",
+  "edBListLoadFile": "Load from file",
+  "edBListContents": "What's inside",
+  "edBContentsDomains": "Domains",
+  "edBContentsMixed": "Mixed",
+  "edBContentsDomainsHint": "Each line is a domain; subdomains match too",
+  "edBContentsIpHint": "Each line is an IP address or a subnet",
+  "edBContentsMixedHint": "Each line is a rule, e.g. DOMAIN-SUFFIX,example.com",
+  "edBEntryCount": "{count, plural, =1{1 entry} other{{count} entries}}",
+  "@edBEntryCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBUpdatedAgo": "Updated {ago}",
+  "@edBUpdatedAgo": {
+    "placeholders": {
+      "ago": {}
+    }
+  },
+  "edBRefreshList": "Update list",
+  "edBListNotLoaded": "Counted once this profile is connected",
+  "edBUsed": "Used",
+  "edBUsedInRules": "Rules → {dest}",
+  "@edBUsedInRules": {
+    "placeholders": {
+      "dest": {}
+    }
+  },
+  "edBUsedInScenario": "Scenario {name} → {dest}",
+  "@edBUsedInScenario": {
+    "placeholders": {
+      "name": {},
+      "dest": {}
+    }
+  },
+  "edBUsedMore": "{text} and {count} more",
+  "@edBUsedMore": {
+    "placeholders": {
+      "text": {},
+      "count": {}
+    }
+  },
+  "edBNotUsed": "Not used yet",
+  "edBErrLink": "Enter a link",
+  "edBErrEntries": "Add at least one entry",
+  "edBUndoConflict": "Can't undo: the profile changed since",
+  "edBBlockedLast": "Can't delete: the profile would be left without nodes or groups",
+  "edBRulesDeleted": "{count, plural, =1{1 rule deleted} other{{count} rules deleted}}",
+  "@edBRulesDeleted": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBRuleMoved": "Rule moved",
+  "edBSelect": "Select",
+  "edBDeleteSelected": "Delete ({count})",
+  "@edBDeleteSelected": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBListRenameBlockedRule": "Can't rename: rule {number} names the list in a way only YAML can change",
+  "@edBListRenameBlockedRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBListRenameBlockedScenario": "Can't rename: scenario {scenario} names the list in a way only YAML can change",
+  "@edBListRenameBlockedScenario": {
+    "placeholders": {
+      "scenario": {}
+    }
+  },
+  "edBListLocalFile": "File next to the profile",
+  "edBListLocalFileHint": "Its entries live in the file; here only what is inside can change",
+  "edBProfileChangedMeanwhile": "The profile changed while saving. Open it again and repeat the edit",
+  "edBApplyRefused": "the profile did not start with this change; the previous one keeps running",
+  "edBNotSavedTitle": "Not saved",
+  "edBNodeChangedMeanwhile": "The node changed since it was opened (a subscription update?). Open it again",
+  "edBGroupChangedMeanwhile": "The group changed since it was opened (a subscription update?). Open it again",
+  "edBSelectAll": "All",
+  "edBListChangedMeanwhile": "The list changed since it was opened (a subscription update?). Open it again",
+  "edBUndoStep": "Step back",
+  "edBRedoStep": "Redo",
+  "edBBlockedCascade": "Can't delete: group {group} would be left empty, and rules point to it",
+  "@edBBlockedCascade": {
+    "placeholders": {
+      "group": {}
+    }
+  },
+  "edBAlsoNodes": "Also nodes",
+  "edBBlockedVpnRules": "Can't delete: «Via VPN» rules in Override go through group {group}",
+  "@edBBlockedVpnRules": {
+    "placeholders": {
+      "group": {}
+    }
+  },
+  "edBMissingReference": "nothing in the profile is called «{name}»",
+  "@edBMissingReference": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBListUsedByRule": "Can't delete: rule {number} uses the list",
+  "@edBListUsedByRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBListUsedByScenario": "Can't delete: scenario {scenario} uses the list",
+  "@edBListUsedByScenario": {
+    "placeholders": {
+      "scenario": {}
+    }
+  },
+  "edBBadRule": "the rule «{line}» has no target",
+  "@edBBadRule": {
+    "placeholders": {
+      "line": {}
+    }
+  },
+  "edBBlockedSection": "Can't delete: the profile's {section} settings use it",
+  "@edBBlockedSection": {
+    "placeholders": {
+      "section": {}
+    }
+  },
+  "edBUsedInRule": "Rule {number}",
+  "@edBUsedInRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBErrRequired": "Needed for this protocol",
+  "edBListKindBlocked": "This type doesn't fit: the profile's {section} settings use the list",
+  "@edBListKindBlocked": {
+    "placeholders": {
+      "section": {}
+    }
+  },
+  "edBErrUnsupported": "The core does not know this value",
+  "edBErrSsKey": "The key does not fit this cipher",
+  "edBBadNode": "node «{name}», {key}: {reason}",
+  "@edBBadNode": {
+    "placeholders": {
+      "key": {},
+      "name": {},
+      "reason": {}
+    }
+  },
+  "edBBadListKind": "the list «{name}» has a type the {section} settings do not take",
+  "@edBBadListKind": {
+    "placeholders": {
+      "name": {},
+      "section": {}
+    }
+  },
+  "edBErrRealityKey": "A Reality key is 43 base64url characters",
+  "edBErrShortId": "A short-id is up to 16 hex digits, an even number",
+  "edBCycle": "these refer to each other in a circle: {names}",
+  "@edBCycle": {
+    "placeholders": {
+      "names": {}
+    }
+  },
+  "edBScriptPickAnother": "The chosen script does not work, so the mode is not on yet. Pick another one",
+  "edBBadFilter": "«{name}», {key}: the regular expression has an error",
+  "@edBBadFilter": {
+    "placeholders": {
+      "key": {},
+      "name": {}
+    }
+  },
+  "edBErrFilter": "The regular expression has an error",
+  "edBListMixedMrs": "An .mrs file holds only domains or only IPs. Pick which",
+  "setGlobalVpnNoGroups": "«Via VPN» has nowhere to go in profiles without groups: {names}. Pick «Bypass VPN» or «Block» for a rule of every profile.",
+  "@setGlobalVpnNoGroups": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "edATypeIp6": "IPv6 range",
+  "edBGroupInGroups": "«{name}» is in the groups {groups}. Delete it and take it out of them?",
+  "@edBGroupInGroups": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "groups": {
+        "type": "String"
+      }
+    }
+  },
+  "homeErrNetworkTitle": "The subscription did not download",
+  "homeStepLinkNetwork": "not downloaded",
+  "diagCoreOwnConnection": "This is the core's own connection (DNS, lists, subscriptions): a rule for its address would only cut the core off.",
+  "coreServiceDisconnected": "The core's process stopped"
 }

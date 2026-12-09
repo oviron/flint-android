@@ -56,6 +56,7 @@ object NetworkRulesEngine {
             profileId = matched?.actionProfileId,
             selectedMap = matched?.actionSelectedMap ?: emptyMap(),
             profileName = matched?.actionProfileName,
+            ruleId = matched?.id,
         )
     }
 
@@ -104,3 +105,26 @@ fun actuation(decision: NetworkDecision, up: Boolean, settling: Boolean): Networ
         NetworkDecision.STOP -> decision.takeIf { up || settling }
         NetworkDecision.LEAVE_AS_IS -> null
     }
+
+// The tunnel state the engine wants on this network, or null when it leaves
+// the tunnel alone.
+fun engineDesire(decision: NetworkDecision): Boolean? = when (decision) {
+    NetworkDecision.START -> true
+    NetworkDecision.STOP -> false
+    NetworkDecision.LEAVE_AS_IS -> null
+}
+
+// A manual flip of the tunnel against what the engine wants ([desired]) holds
+// until the network changes, in either direction. A flip back to what it wants
+// hands the tunnel back to the rules; a manual profile pick stays pinned. With
+// no wish of the engine (leave as is) a flip overrides nothing.
+fun overrideAfterManualToggle(
+    current: ManualOverride?,
+    running: Boolean,
+    desired: Boolean?,
+): ManualOverride? = when {
+    desired == null -> current
+    running != desired -> if (running) ManualOverride.VPN_ON else ManualOverride.VPN_OFF
+    current == ManualOverride.PROFILE -> current
+    else -> null
+}

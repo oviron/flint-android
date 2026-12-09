@@ -14,6 +14,7 @@ abstract final class ServiceMethod {
   static const event = 'event';
   static const crash = 'crash';
   static const runState = 'runState';
+  static const tunnelPhase = 'tunnelPhase';
 }
 
 abstract final class LibraryMethod {
@@ -34,6 +35,7 @@ abstract final class NetworkRulesMethod {
   static const setEnabled = 'setEnabled';
   static const getStatus = 'getStatus';
   static const reevaluate = 'reevaluate';
+  static const resumeAutomation = 'resumeAutomation';
   // Inbound (Kotlin → Dart)
   static const statusChanged = 'statusChanged';
   static const switchProfile = 'switchProfile';
@@ -58,6 +60,11 @@ abstract final class UpdateMethod {
 
 abstract final class AppMethod {
   static const exit = 'exit';
+  static const underlyingNetwork = 'underlyingNetwork';
+  static const getUnderlyingNetwork = 'getUnderlyingNetwork';
+  static const getCorePorts = 'getCorePorts';
+  static const setCorePorts = 'setCorePorts';
+  static const requestBatteryExemption = 'requestBatteryExemption';
   static const moveTaskToBack = 'moveTaskToBack';
   static const getPackages = 'getPackages';
   static const getChinaPackageNames = 'getChinaPackageNames';

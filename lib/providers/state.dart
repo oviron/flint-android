@@ -4,7 +4,7 @@ import 'package:flint/core/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/state.dart';
-import 'package:flint/views/navigation.dart';
+import 'package:flint/ui/shell/tabs.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -45,20 +45,7 @@ GroupsState currentGroupsState(Ref ref) {
 
 @riverpod
 NavigationItemsState navigationItemsState(Ref ref) {
-  final inAppLogsEnabled = ref.watch(appSettingProvider).inAppLogsEnabled;
-  final hasProfiles = ref.watch(
-    profilesProvider.select((state) => state.isNotEmpty),
-  );
-  final hasProxies = ref.watch(
-    currentGroupsStateProvider.select((state) => state.value.isNotEmpty),
-  );
-  final isInit = ref.watch(initProvider);
-  return NavigationItemsState(
-    value: navigation.getItems(
-      inAppLogsEnabled: inAppLogsEnabled,
-      hasProxies: !isInit ? hasProfiles : hasProxies,
-    ),
-  );
+  return NavigationItemsState(value: tabItems());
 }
 
 @riverpod
@@ -66,7 +53,7 @@ NavigationItemsState currentNavigationItemsState(Ref ref) {
   final navigationItemsState = ref.watch(navigationItemsStateProvider);
   return NavigationItemsState(
     value: navigationItemsState.value
-        .where((element) => element.visible && !element.isMore)
+        .where((element) => element.visible && homeTabs.contains(element.label))
         .toList(),
   );
 }
@@ -160,177 +147,8 @@ double contentWidth(Ref ref) {
 }
 
 @riverpod
-DashboardState dashboardState(Ref ref) {
-  final dashboardWidgets = ref.watch(
-    appSettingProvider.select((state) => state.dashboardWidgets),
-  );
-  final contentWidth = ref.watch(contentWidthProvider);
-  return DashboardState(
-    dashboardWidgets: dashboardWidgets,
-    contentWidth: contentWidth,
-  );
-}
-
-@riverpod
-ProxiesActionsState proxiesActionsState(Ref ref) {
-  final pageLabel = ref.watch(currentPageLabelProvider);
-  final hasProviders = ref.watch(
-    providersProvider.select((state) => state.isNotEmpty),
-  );
-  final type = ref.watch(
-    proxiesStyleSettingProvider.select((state) => state.type),
-  );
-  return ProxiesActionsState(
-    pageLabel: pageLabel,
-    hasProviders: hasProviders,
-    type: type,
-  );
-}
-
-@riverpod
-ProfilesState profilesState(Ref ref) {
-  final currentProfileId = ref.watch(currentProfileIdProvider);
-  final profiles = ref.watch(profilesProvider);
-  final columns = ref.watch(
-    contentWidthProvider.select((state) => utils.getProfilesColumns(state)),
-  );
-  return ProfilesState(
-    profiles: profiles,
-    currentProfileId: currentProfileId,
-    columns: columns,
-  );
-}
-
-@riverpod
-GroupsState filterGroupsState(Ref ref, String query) {
-  final currentGroups = ref.watch(currentGroupsStateProvider);
-  if (query.isEmpty) {
-    return currentGroups;
-  }
-  final lowQuery = query.toLowerCase();
-  final groups = currentGroups.value
-      .map((group) {
-        return group.copyWith(
-          all: group.all
-              .where((proxy) => proxy.name.toLowerCase().contains(lowQuery))
-              .toList(),
-        );
-      })
-      .where((group) => group.all.isNotEmpty)
-      .toList();
-  return currentGroups.copyWith(value: groups);
-}
-
-@riverpod
-ProxiesListState proxiesListState(Ref ref) {
-  final query = ref.watch(queryProvider(QueryTag.proxies));
-  final currentGroups = ref.watch(filterGroupsStateProvider(query));
-  final currentUnfoldSet = ref.watch(unfoldSetProvider);
-  final cardType = ref.watch(
-    proxiesStyleSettingProvider.select((state) => state.cardType),
-  );
-
-  final columns = ref.watch(getProxiesColumnsProvider);
-  return ProxiesListState(
-    groups: currentGroups.value,
-    currentUnfoldSet: currentUnfoldSet,
-    proxyCardType: cardType,
-    columns: columns,
-  );
-}
-
-@riverpod
-ProxiesTabState proxiesTabState(Ref ref) {
-  final query = ref.watch(queryProvider(QueryTag.proxies));
-  final currentGroups = ref.watch(filterGroupsStateProvider(query));
-  final currentGroupName = ref.watch(
-    currentProfileProvider.select((state) => state?.currentGroupName),
-  );
-  final cardType = ref.watch(
-    proxiesStyleSettingProvider.select((state) => state.cardType),
-  );
-  final columns = ref.watch(getProxiesColumnsProvider);
-  return ProxiesTabState(
-    groups: currentGroups.value,
-    currentGroupName: currentGroupName,
-    proxyCardType: cardType,
-    columns: columns,
-  );
-}
-
-@riverpod
 bool isStart(Ref ref) {
   return ref.watch(runTimeProvider.select((state) => state != null));
-}
-
-@riverpod
-VM2<List<String>, String?> proxiesTabControllerState(Ref ref) {
-  return ref.watch(
-    proxiesTabStateProvider.select(
-      (state) => VM2(
-        state.groups.map((group) => group.name).toList(),
-        state.currentGroupName,
-      ),
-    ),
-  );
-}
-
-@riverpod
-ProxyGroupSelectorState proxyGroupSelectorState(
-  Ref ref,
-  String groupName,
-  String query,
-) {
-  final proxiesStyle = ref.watch(proxiesStyleSettingProvider);
-  final group = ref.watch(
-    currentGroupsStateProvider.select(
-      (state) => state.value.getGroup(groupName),
-    ),
-  );
-  final sortNum = ref.watch(sortNumProvider);
-  final columns = ref.watch(getProxiesColumnsProvider);
-  final lowQuery = query.toLowerCase();
-  final proxies =
-      group?.all.where((item) {
-        return item.name.toLowerCase().contains(lowQuery);
-      }).toList() ??
-      [];
-  return ProxyGroupSelectorState(
-    testUrl: group?.testUrl,
-    proxiesSortType: proxiesStyle.sortType,
-    proxyCardType: proxiesStyle.cardType,
-    sortNum: sortNum,
-    groupType: group?.type ?? GroupType.Selector,
-    proxies: proxies,
-    columns: columns,
-  );
-}
-
-@riverpod
-PackageListSelectorState packageListSelectorState(Ref ref) {
-  final packages = ref.watch(packagesProvider);
-  final guiAcl = ref.watch(
-    vpnSettingProvider.select((state) => state.accessControlProps),
-  );
-  final accessControlProps =
-      ref.watch(effectiveAccessControlProvider).value ?? guiAcl;
-  return PackageListSelectorState(
-    packages: packages,
-    accessControlProps: accessControlProps,
-  );
-}
-
-@riverpod
-MoreToolsSelectorState moreToolsSelectorState(Ref ref) {
-  final navigationItems = ref.watch(
-    navigationItemsStateProvider.select((state) {
-      return state.value
-          .where((element) => element.visible && element.isMore)
-          .toList();
-    }),
-  );
-
-  return MoreToolsSelectorState(navigationItems: navigationItems);
 }
 
 @riverpod
@@ -366,38 +184,11 @@ Map<String, String> selectedMap(Ref ref) {
 }
 
 @riverpod
-Set<String> unfoldSet(Ref ref) {
-  final unfoldSet = ref.watch(
-    currentProfileProvider.select((state) => state?.unfoldSet ?? {}),
-  );
-  return unfoldSet;
-}
-
-@riverpod
-HotKeyAction getHotKeyAction(Ref ref, HotAction hotAction) {
-  return ref.watch(
-    hotKeyActionsProvider.select((state) {
-      final index = state.indexWhere((item) => item.action == hotAction);
-      return index != -1 ? state[index] : HotKeyAction(action: hotAction);
-    }),
-  );
-}
-
-@riverpod
 Profile? currentProfile(Ref ref) {
   final profileId = ref.watch(currentProfileIdProvider);
   return ref.watch(
     profilesProvider.select((state) => state.getProfile(profileId)),
   );
-}
-
-@riverpod
-int getProxiesColumns(Ref ref) {
-  final contentWidth = ref.watch(contentWidthProvider);
-  final proxiesLayout = ref.watch(
-    proxiesStyleSettingProvider.select((state) => state.layout),
-  );
-  return utils.getProxiesColumns(contentWidth, proxiesLayout);
 }
 
 @riverpod
@@ -429,30 +220,10 @@ String? getSelectedProxyName(Ref ref, String groupName) {
 }
 
 @riverpod
-String getProxyDesc(Ref ref, Proxy proxy) {
-  // A node's type never names a group, so plain nodes keep out of the groups
-  // list and are spared a rebuild on every delay result.
-  if (!GroupType.values.any((e) => e.name == proxy.type)) {
-    return proxy.type;
-  }
-  return computeProxyDesc(
-    proxy,
-    groups: ref.watch(groupsProvider),
-    selectedMap: ref.watch(selectedMapProvider),
-  );
-}
-
-@riverpod
-VM3<bool, int, bool> checkIp(Ref ref) {
+VM2<bool, int> checkIp(Ref ref) {
   final isInit = ref.watch(initProvider);
   final checkIpNum = ref.watch(checkIpNumProvider);
-  final containsDetection = ref.watch(
-    dashboardStateProvider.select(
-      (state) =>
-          state.dashboardWidgets.contains(DashboardWidget.networkDetection),
-    ),
-  );
-  return VM3(isInit, checkIpNum, containsDetection);
+  return VM2(isInit, checkIpNum);
 }
 
 @riverpod
@@ -515,15 +286,14 @@ VM2<bool, bool> autoSetSystemDnsState(Ref ref) {
 }
 
 @riverpod
-VM3<bool, int, ProxiesSortType> needUpdateGroups(Ref ref) {
+VM2<bool, ProxiesSortType> needUpdateGroups(Ref ref) {
   final isProxies = ref.watch(
     currentPageLabelProvider.select((state) => state == PageLabel.proxies),
   );
-  final sortNum = ref.watch(sortNumProvider);
   final sortType = ref.watch(
     proxiesStyleSettingProvider.select((state) => state.sortType),
   );
-  return VM3(isProxies, sortNum, sortType);
+  return VM2(isProxies, sortType);
 }
 
 @riverpod
@@ -540,6 +310,7 @@ SharedState sharedState(Ref ref) {
   final quickTileCollapsePanel = ref.watch(
     appSettingProvider.select((state) => state.quickTileCollapsePanel),
   );
+  final locale = ref.watch(appSettingProvider.select((state) => state.locale));
   final bypassDomain = ref.watch(
     networkSettingProvider.select((state) => state.bypassDomain),
   );
@@ -547,6 +318,9 @@ SharedState sharedState(Ref ref) {
     patchClashConfigProvider.select(
       (state) => VM2(state.tun.stack.name, state.mixedPort),
     ),
+  );
+  final allowLan = ref.watch(
+    patchClashConfigProvider.select((state) => state.allowLan),
   );
   final routeMode = ref.watch(
     networkSettingProvider.select((state) => state.routeMode),
@@ -575,6 +349,9 @@ SharedState sharedState(Ref ref) {
     stopTip: appLocalizations.stopVpn,
     startTip: appLocalizations.startVpn,
     quickTileCollapsePanel: quickTileCollapsePanel,
+    locale: locale,
+    allowLan: allowLan,
+    portTakenTip: appLocalizations.homePortTaken(port),
     setupParams: SetupParams(selectedMap: selectedMap, testUrl: testUrl),
     vpnOptions: VpnOptions(
       enable: vpnSetting.enable,
@@ -628,11 +405,14 @@ Future<Script?> script(Ref ref, int? scriptId) async {
 Future<SetupState> setupState(Ref ref, int? profileId) async {
   final profile = ref.watch(profileProvider(profileId));
   final scriptId = profile?.scriptId;
-  final profileLastUpdateDate = profile?.lastUpdateDate?.millisecondsSinceEpoch;
+  final profileLastUpdateDate = profile?.revision;
   final overwriteType = profile?.overwriteType ?? OverwriteType.standard;
   final dns = ref.watch(patchClashConfigProvider.select((state) => state.dns));
   final dnsOverrideKeys = ref.watch(
     patchClashConfigProvider.select((state) => state.dnsOverrideKeys),
+  );
+  final sniffer = ref.watch(
+    patchClashConfigProvider.select((state) => state.sniffer),
   );
   final script = await ref.watch(scriptProvider(scriptId).future);
   final overrideDns = ref.watch(overrideDnsProvider);
@@ -648,6 +428,7 @@ Future<SetupState> setupState(Ref ref, int? profileId) async {
     overrideDns: overrideDns,
     dns: dns,
     dnsOverrideKeys: dnsOverrideKeys,
+    sniffer: sniffer,
   );
 }
 
@@ -663,7 +444,7 @@ Future<DnsSource?> dnsSource(Ref ref) async {
     try {
       profileConfig = await coreController.getConfig(profile.id);
     } catch (e) {
-      commonPrint.log('dnsSource: yaml read failed: $e');
+      commonPrint.log('dnsSource: yaml read failed: ${errorText(e)}');
     }
   }
 
@@ -689,7 +470,9 @@ Future<AccessControlProps> effectiveAccessControl(Ref ref) async {
     try {
       profileConfig = await coreController.getConfig(profile.id);
     } catch (e) {
-      commonPrint.log('effectiveAccessControl: yaml read failed: $e');
+      commonPrint.log(
+        'effectiveAccessControl: yaml read failed: ${errorText(e)}',
+      );
     }
   }
 

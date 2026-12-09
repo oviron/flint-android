@@ -20,13 +20,11 @@ extension CoreControllerExt on AppController {
     final String message = result[0];
     if (message.isNotEmpty) {
       _ref.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
-      final ctx = globalState.navigatorKey.currentContext;
-      if (ctx?.mounted == true) {
-        ctx!.showNotifier(message);
-      }
+      _ref.read(coreFailureProvider.notifier).report(coreFailureText(message));
       return;
     }
     _ref.read(coreStatusProvider.notifier).value = CoreStatus.connected;
+    _ref.read(coreFailureProvider.notifier).clear();
   }
 
   Future<Result<bool>> _requestAdmin(bool enableTun) async {
@@ -36,8 +34,18 @@ extension CoreControllerExt on AppController {
 
   // Runs in the status queue, so a dashboard restart and a resume start cannot
   // both connect the core: CoreLib.preload completes its completer only once.
-  Future<void> restartCore([bool start = false]) => _startup.after(
-    () => globalState.statusQueue.run(() => _restartCore(start)),
+  /// Restarts the core; the tunnel comes back up when [start] says so, or,
+  /// with no word, when it went down with the core's process
+  /// ([GlobalState.tunnelLostToCrash]).
+  Future<void> restartCore([bool? start]) => _startup.after(
+    () => globalState.statusQueue.run(
+      () => _restartCore(
+        restartStartsTunnel(
+          asked: start,
+          lostToCrash: globalState.tunnelLostToCrash,
+        ),
+      ),
+    ),
   );
 
   Future<void> _restartCore(bool start) async {
@@ -45,6 +53,8 @@ extension CoreControllerExt on AppController {
     await coreController.shutdown(true);
     clearDelay();
     await _connectCore();
+    // Nothing to set up or start without it; Home says why.
+    if (_ref.read(coreStatusProvider) != CoreStatus.connected) return;
     await _initCore();
     if (start || _ref.read(isStartProvider)) {
       await updateStatus(true, isInit: true);

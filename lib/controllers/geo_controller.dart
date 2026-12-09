@@ -13,6 +13,7 @@ extension GeoControllerExt on AppController {
         );
         if (message.isEmpty) {
           anySucceeded = true;
+          await preferences.setGeoChecked(item.fileName, DateTime.now());
         } else {
           commonPrint.log(
             'geo update ${item.label}: $message',
@@ -21,7 +22,7 @@ extension GeoControllerExt on AppController {
         }
       } catch (e) {
         commonPrint.log(
-          'geo update ${item.label}: $e',
+          'geo update ${item.label}: ${errorText(e)}',
           logLevel: LogLevel.warning,
         );
       }

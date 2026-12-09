@@ -54,27 +54,4 @@ void main() {
       throwsA(isA<HandshakeException>()),
     );
   });
-
-  test('the app uses the core\'s port only behind the system proxy', () {
-    bool use({
-      bool started = true,
-      bool bootstrapping = false,
-      bool vpn = true,
-      bool systemProxy = false,
-    }) => FlintHttpOverrides.useLocalPort(
-      started: started,
-      bootstrapping: bootstrapping,
-      vpn: vpn,
-      systemProxy: systemProxy,
-    );
-
-    // The port asks for a password the app does not send: go direct.
-    expect(use(), isFalse);
-    expect(use(vpn: false), isFalse);
-    expect(use(vpn: false, systemProxy: true), isFalse);
-    // The system proxy leaves the port open: keep the old route.
-    expect(use(systemProxy: true), isTrue);
-    expect(use(systemProxy: true, bootstrapping: true), isFalse);
-    expect(use(systemProxy: true, started: false), isFalse);
-  });
 }

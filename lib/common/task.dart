@@ -5,9 +5,11 @@ import 'dart:io';
 import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/profile_routing/override_targets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart';
+import 'package:yaml/yaml.dart' show YamlException, YamlMap, loadYaml;
 
 Future<T> decodeJSONTask<T>(String data) async {
   return await compute<String, T>(_decodeJSON, data);
@@ -87,11 +89,22 @@ Map<String, dynamic> dropCoreDefaults(
     'geo-auto-update',
     'geo-update-interval',
   ];
-  return {
+  final config = {
     for (final entry in rawConfig.entries)
       if (!keys.contains(entry.key) || profileSetsKey(profileYaml, entry.key))
         entry.key: entry.value,
   };
+  if (config.containsKey('sniffer')) {
+    try {
+      final source = loadYaml(profileYaml);
+      if (source is! YamlMap || !source.containsKey('sniffer')) {
+        config.remove('sniffer');
+      }
+    } on YamlException {
+      // Keep the block if only the core could parse the profile.
+    }
+  }
+  return config;
 }
 
 Future<Map<String, dynamic>> makeRealProfileTask(
@@ -139,6 +152,12 @@ Future<Map<String, dynamic>> _makeRealProfileTask(
   tun['route-address'] = realPatchConfig.tun.routeAddress;
   tun['auto-route'] = realPatchConfig.tun.autoRoute;
   rawConfig['geodata-loader'] = realPatchConfig.geodataLoader.name;
+  final snifferSettings = realPatchConfig.sniffer;
+  if (snifferSettings.config.enable &&
+      (snifferSettings.policy == SnifferPolicy.replace ||
+          !rawConfig.containsKey('sniffer'))) {
+    rawConfig['sniffer'] = snifferSettings.toCoreJson();
+  }
   final sniffer = rawConfig['sniffer'];
   final sniff = sniffer is Map ? sniffer['sniff'] : null;
   if (sniff is Map) {
@@ -187,12 +206,16 @@ Future<Map<String, dynamic>> _makeRealProfileTask(
     rawConfig['geo-update-interval'] ??= geoHours;
   }
   rawConfig['global-ua'] ??= defaultUA;
-  final clientFingerprint = rawConfig['global-client-fingerprint'];
-  if (clientFingerprint is! String || clientFingerprint.isEmpty) {
-    rawConfig['global-client-fingerprint'] = 'chrome';
-  }
+  // The core dropped `global-client-fingerprint` (it only warns about it):
+  // every TLS node without a fingerprint of its own gets the profile's, or
+  // chrome. Nodes from a subscription keep what it sends.
+  final global = rawConfig.remove('global-client-fingerprint');
+  final fingerprint = global is String && global.isNotEmpty ? global : 'chrome';
   final proxies = rawConfig['proxies'];
   if (proxies is List) {
+    for (final proxy in proxies.whereType<Map<dynamic, dynamic>>()) {
+      withDefaultFingerprint(proxy, fingerprint);
+    }
     for (final warning in collectWeakCipherWarnings(
       proxies.whereType<Map<dynamic, dynamic>>(),
     )) {
@@ -207,13 +230,16 @@ Future<Map<String, dynamic>> _makeRealProfileTask(
   final isEnableDns = dnsConfig['enable'] == true;
   const systemDns = 'system://';
   if (overrideDns || !isEnableDns) {
+    // An emptied server list never reaches the core, which refuses it: a
+    // partial override keeps the profile's list, a full one Flint's default.
+    final ownDns = realPatchConfig.dns;
+    final emptyLists = emptyDnsServerKeys(ownDns);
+    final filled = ownDns.withServersFilled();
     final dns = switch (!isEnableDns) {
-      true => realPatchConfig.dns.copyWith(
-        nameserver: [...realPatchConfig.dns.nameserver, systemDns],
-      ),
-      false => realPatchConfig.dns,
+      true => filled.copyWith(nameserver: [...filled.nameserver, systemDns]),
+      false => filled,
     };
-    final appDns = dns.toJson()
+    final appDns = dns.supportedByCore().toJson()
       ..['nameserver-policy'] = {
         for (final entry in dns.nameserverPolicy.entries)
           entry.key: entry.value.splitByMultipleSeparators,
@@ -227,6 +253,7 @@ Future<Map<String, dynamic>> _makeRealProfileTask(
       dnsConfig = rawConfig['dns'] = appDns;
     } else {
       for (final key in keys) {
+        if (emptyLists.contains(key)) continue;
         if (appDns.containsKey(key)) dnsConfig[key] = appDns[key];
       }
     }
@@ -286,8 +313,19 @@ Future<Map<String, dynamic>> _makeRealProfileTask(
 
     finalAddedRules = [];
     int droppedMatchPlaceholderCount = 0;
+    var droppedVpnCount = 0;
+    final exitGroup = exitGroupOfConfig(rawConfig);
     for (int i = 0; i < parsedNewRules.length; i++) {
       final parsed = parsedNewRules[i];
+      if (parsed.ruleTarget == overrideVpnTarget) {
+        // «Через VPN»: the exit group of this config, or nothing to route to.
+        if (exitGroup != null) {
+          finalAddedRules.add(parsed.copyWith(ruleTarget: exitGroup).value);
+        } else {
+          droppedVpnCount++;
+        }
+        continue;
+      }
       final isMatchPlaceholder = parsed.ruleTarget?.toUpperCase() == 'MATCH';
       if (!isMatchPlaceholder) {
         finalAddedRules.add(addedRules[i].value);
@@ -306,6 +344,13 @@ Future<Map<String, dynamic>> _makeRealProfileTask(
         'Dropped $droppedMatchPlaceholderCount added rule(s) with target=MATCH: '
         'no concrete MATCH rule in base config to derive replacement target. '
         'These would have produced an invalid mihomo config.',
+        logLevel: LogLevel.warning,
+      );
+    }
+    if (droppedVpnCount > 0) {
+      commonPrint.log(
+        'Dropped $droppedVpnCount added rule(s) via VPN: the config has no '
+        'proxy group to send them to.',
         logLevel: LogLevel.warning,
       );
     }
@@ -374,12 +419,16 @@ Future<List<String>> _shakingProfileTask(
   return targets;
 }
 
-Future<String> encodeLogsTask(List<Log> data) async {
-  return await compute<List<Log>, String>(_encodeLogsTask, data);
-}
-
-Future<String> _encodeLogsTask(List<Log> data) async {
-  final logsRaw = data.map((item) => item.toString());
-  final logsRawString = logsRaw.join('\n');
-  return logsRawString;
+/// Gives a TLS node of a type that takes `client-fingerprint` [fingerprint]
+/// when it sets none: vless and vmess with TLS or Reality, trojan and
+/// anytls always.
+void withDefaultFingerprint(Map<dynamic, dynamic> proxy, String fingerprint) {
+  final own = proxy['client-fingerprint'];
+  if (own is String && own.isNotEmpty) return;
+  final tls = switch ('${proxy['type']}'.toLowerCase()) {
+    'trojan' || 'anytls' => true,
+    'vless' || 'vmess' => proxy['tls'] == true || proxy['reality-opts'] is Map,
+    _ => false,
+  };
+  if (tls) proxy['client-fingerprint'] = fingerprint;
 }

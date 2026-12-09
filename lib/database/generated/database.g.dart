@@ -309,6 +309,17 @@ class $ProfilesTable extends Profiles
         type: DriftSqlType.dateTime,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _editedAtMeta = const VerificationMeta(
+    'editedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> editedAt = GeneratedColumn<DateTime>(
+    'edited_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   late final GeneratedColumnWithTypeConverter<OverwriteType, String>
   overwriteType = GeneratedColumn<String>(
@@ -375,15 +386,6 @@ class $ProfilesTable extends Profiles
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   ).withConverter<Map<String, String>>($ProfilesTable.$converterselectedMap);
-  @override
-  late final GeneratedColumnWithTypeConverter<Set<String>, String> unfoldSet =
-      GeneratedColumn<String>(
-        'unfold_set',
-        aliasedName,
-        false,
-        type: DriftSqlType.string,
-        requiredDuringInsert: true,
-      ).withConverter<Set<String>>($ProfilesTable.$converterunfoldSet);
   static const VerificationMeta _orderMeta = const VerificationMeta('order');
   @override
   late final GeneratedColumn<int> order = GeneratedColumn<int>(
@@ -421,13 +423,13 @@ class $ProfilesTable extends Profiles
     currentGroupName,
     url,
     lastUpdateDate,
+    editedAt,
     overwriteType,
     scriptId,
     autoUpdateDurationMillis,
     subscriptionInfo,
     autoUpdate,
     selectedMap,
-    unfoldSet,
     order,
     accessControlProps,
     appFilterStash,
@@ -479,6 +481,12 @@ class $ProfilesTable extends Profiles
           data['last_update_date']!,
           _lastUpdateDateMeta,
         ),
+      );
+    }
+    if (data.containsKey('edited_at')) {
+      context.handle(
+        _editedAtMeta,
+        editedAt.isAcceptableOrUnknown(data['edited_at']!, _editedAtMeta),
       );
     }
     if (data.containsKey('script_id')) {
@@ -541,6 +549,10 @@ class $ProfilesTable extends Profiles
         DriftSqlType.dateTime,
         data['${effectivePrefix}last_update_date'],
       ),
+      editedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}edited_at'],
+      ),
       overwriteType: $ProfilesTable.$converteroverwriteType.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
@@ -569,12 +581,6 @@ class $ProfilesTable extends Profiles
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
           data['${effectivePrefix}selected_map'],
-        )!,
-      ),
-      unfoldSet: $ProfilesTable.$converterunfoldSet.fromSql(
-        attachedDatabase.typeMapping.read(
-          DriftSqlType.string,
-          data['${effectivePrefix}unfold_set'],
         )!,
       ),
       order: attachedDatabase.typeMapping.read(
@@ -609,8 +615,6 @@ class $ProfilesTable extends Profiles
       const SubscriptionInfoConverter();
   static TypeConverter<Map<String, String>, String> $converterselectedMap =
       const StringMapConverter();
-  static TypeConverter<Set<String>, String> $converterunfoldSet =
-      const StringSetConverter();
   static TypeConverter<AccessControlProps?, String?>
   $converteraccessControlProps = const AccessControlPropsConverter();
   static TypeConverter<AppFilterStash?, String?> $converterappFilterStash =
@@ -623,13 +627,13 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
   final String? currentGroupName;
   final String url;
   final DateTime? lastUpdateDate;
+  final DateTime? editedAt;
   final OverwriteType overwriteType;
   final int? scriptId;
   final int autoUpdateDurationMillis;
   final SubscriptionInfo? subscriptionInfo;
   final bool autoUpdate;
   final Map<String, String> selectedMap;
-  final Set<String> unfoldSet;
   final int? order;
   final AccessControlProps? accessControlProps;
   final AppFilterStash? appFilterStash;
@@ -639,13 +643,13 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     this.currentGroupName,
     required this.url,
     this.lastUpdateDate,
+    this.editedAt,
     required this.overwriteType,
     this.scriptId,
     required this.autoUpdateDurationMillis,
     this.subscriptionInfo,
     required this.autoUpdate,
     required this.selectedMap,
-    required this.unfoldSet,
     this.order,
     this.accessControlProps,
     this.appFilterStash,
@@ -661,6 +665,9 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     map['url'] = Variable<String>(url);
     if (!nullToAbsent || lastUpdateDate != null) {
       map['last_update_date'] = Variable<DateTime>(lastUpdateDate);
+    }
+    if (!nullToAbsent || editedAt != null) {
+      map['edited_at'] = Variable<DateTime>(editedAt);
     }
     {
       map['overwrite_type'] = Variable<String>(
@@ -682,11 +689,6 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     {
       map['selected_map'] = Variable<String>(
         $ProfilesTable.$converterselectedMap.toSql(selectedMap),
-      );
-    }
-    {
-      map['unfold_set'] = Variable<String>(
-        $ProfilesTable.$converterunfoldSet.toSql(unfoldSet),
       );
     }
     if (!nullToAbsent || order != null) {
@@ -716,6 +718,9 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
       lastUpdateDate: lastUpdateDate == null && nullToAbsent
           ? const Value.absent()
           : Value(lastUpdateDate),
+      editedAt: editedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(editedAt),
       overwriteType: Value(overwriteType),
       scriptId: scriptId == null && nullToAbsent
           ? const Value.absent()
@@ -726,7 +731,6 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
           : Value(subscriptionInfo),
       autoUpdate: Value(autoUpdate),
       selectedMap: Value(selectedMap),
-      unfoldSet: Value(unfoldSet),
       order: order == null && nullToAbsent
           ? const Value.absent()
           : Value(order),
@@ -750,6 +754,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
       currentGroupName: serializer.fromJson<String?>(json['currentGroupName']),
       url: serializer.fromJson<String>(json['url']),
       lastUpdateDate: serializer.fromJson<DateTime?>(json['lastUpdateDate']),
+      editedAt: serializer.fromJson<DateTime?>(json['editedAt']),
       overwriteType: $ProfilesTable.$converteroverwriteType.fromJson(
         serializer.fromJson<String>(json['overwriteType']),
       ),
@@ -764,7 +769,6 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
       selectedMap: serializer.fromJson<Map<String, String>>(
         json['selectedMap'],
       ),
-      unfoldSet: serializer.fromJson<Set<String>>(json['unfoldSet']),
       order: serializer.fromJson<int?>(json['order']),
       accessControlProps: serializer.fromJson<AccessControlProps?>(
         json['accessControlProps'],
@@ -783,6 +787,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
       'currentGroupName': serializer.toJson<String?>(currentGroupName),
       'url': serializer.toJson<String>(url),
       'lastUpdateDate': serializer.toJson<DateTime?>(lastUpdateDate),
+      'editedAt': serializer.toJson<DateTime?>(editedAt),
       'overwriteType': serializer.toJson<String>(
         $ProfilesTable.$converteroverwriteType.toJson(overwriteType),
       ),
@@ -795,7 +800,6 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
       ),
       'autoUpdate': serializer.toJson<bool>(autoUpdate),
       'selectedMap': serializer.toJson<Map<String, String>>(selectedMap),
-      'unfoldSet': serializer.toJson<Set<String>>(unfoldSet),
       'order': serializer.toJson<int?>(order),
       'accessControlProps': serializer.toJson<AccessControlProps?>(
         accessControlProps,
@@ -810,13 +814,13 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     Value<String?> currentGroupName = const Value.absent(),
     String? url,
     Value<DateTime?> lastUpdateDate = const Value.absent(),
+    Value<DateTime?> editedAt = const Value.absent(),
     OverwriteType? overwriteType,
     Value<int?> scriptId = const Value.absent(),
     int? autoUpdateDurationMillis,
     Value<SubscriptionInfo?> subscriptionInfo = const Value.absent(),
     bool? autoUpdate,
     Map<String, String>? selectedMap,
-    Set<String>? unfoldSet,
     Value<int?> order = const Value.absent(),
     Value<AccessControlProps?> accessControlProps = const Value.absent(),
     Value<AppFilterStash?> appFilterStash = const Value.absent(),
@@ -830,6 +834,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     lastUpdateDate: lastUpdateDate.present
         ? lastUpdateDate.value
         : this.lastUpdateDate,
+    editedAt: editedAt.present ? editedAt.value : this.editedAt,
     overwriteType: overwriteType ?? this.overwriteType,
     scriptId: scriptId.present ? scriptId.value : this.scriptId,
     autoUpdateDurationMillis:
@@ -839,7 +844,6 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
         : this.subscriptionInfo,
     autoUpdate: autoUpdate ?? this.autoUpdate,
     selectedMap: selectedMap ?? this.selectedMap,
-    unfoldSet: unfoldSet ?? this.unfoldSet,
     order: order.present ? order.value : this.order,
     accessControlProps: accessControlProps.present
         ? accessControlProps.value
@@ -859,6 +863,7 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
       lastUpdateDate: data.lastUpdateDate.present
           ? data.lastUpdateDate.value
           : this.lastUpdateDate,
+      editedAt: data.editedAt.present ? data.editedAt.value : this.editedAt,
       overwriteType: data.overwriteType.present
           ? data.overwriteType.value
           : this.overwriteType,
@@ -875,7 +880,6 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
       selectedMap: data.selectedMap.present
           ? data.selectedMap.value
           : this.selectedMap,
-      unfoldSet: data.unfoldSet.present ? data.unfoldSet.value : this.unfoldSet,
       order: data.order.present ? data.order.value : this.order,
       accessControlProps: data.accessControlProps.present
           ? data.accessControlProps.value
@@ -894,13 +898,13 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
           ..write('currentGroupName: $currentGroupName, ')
           ..write('url: $url, ')
           ..write('lastUpdateDate: $lastUpdateDate, ')
+          ..write('editedAt: $editedAt, ')
           ..write('overwriteType: $overwriteType, ')
           ..write('scriptId: $scriptId, ')
           ..write('autoUpdateDurationMillis: $autoUpdateDurationMillis, ')
           ..write('subscriptionInfo: $subscriptionInfo, ')
           ..write('autoUpdate: $autoUpdate, ')
           ..write('selectedMap: $selectedMap, ')
-          ..write('unfoldSet: $unfoldSet, ')
           ..write('order: $order, ')
           ..write('accessControlProps: $accessControlProps, ')
           ..write('appFilterStash: $appFilterStash')
@@ -915,13 +919,13 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     currentGroupName,
     url,
     lastUpdateDate,
+    editedAt,
     overwriteType,
     scriptId,
     autoUpdateDurationMillis,
     subscriptionInfo,
     autoUpdate,
     selectedMap,
-    unfoldSet,
     order,
     accessControlProps,
     appFilterStash,
@@ -935,13 +939,13 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
           other.currentGroupName == this.currentGroupName &&
           other.url == this.url &&
           other.lastUpdateDate == this.lastUpdateDate &&
+          other.editedAt == this.editedAt &&
           other.overwriteType == this.overwriteType &&
           other.scriptId == this.scriptId &&
           other.autoUpdateDurationMillis == this.autoUpdateDurationMillis &&
           other.subscriptionInfo == this.subscriptionInfo &&
           other.autoUpdate == this.autoUpdate &&
           other.selectedMap == this.selectedMap &&
-          other.unfoldSet == this.unfoldSet &&
           other.order == this.order &&
           other.accessControlProps == this.accessControlProps &&
           other.appFilterStash == this.appFilterStash);
@@ -953,13 +957,13 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
   final Value<String?> currentGroupName;
   final Value<String> url;
   final Value<DateTime?> lastUpdateDate;
+  final Value<DateTime?> editedAt;
   final Value<OverwriteType> overwriteType;
   final Value<int?> scriptId;
   final Value<int> autoUpdateDurationMillis;
   final Value<SubscriptionInfo?> subscriptionInfo;
   final Value<bool> autoUpdate;
   final Value<Map<String, String>> selectedMap;
-  final Value<Set<String>> unfoldSet;
   final Value<int?> order;
   final Value<AccessControlProps?> accessControlProps;
   final Value<AppFilterStash?> appFilterStash;
@@ -969,13 +973,13 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     this.currentGroupName = const Value.absent(),
     this.url = const Value.absent(),
     this.lastUpdateDate = const Value.absent(),
+    this.editedAt = const Value.absent(),
     this.overwriteType = const Value.absent(),
     this.scriptId = const Value.absent(),
     this.autoUpdateDurationMillis = const Value.absent(),
     this.subscriptionInfo = const Value.absent(),
     this.autoUpdate = const Value.absent(),
     this.selectedMap = const Value.absent(),
-    this.unfoldSet = const Value.absent(),
     this.order = const Value.absent(),
     this.accessControlProps = const Value.absent(),
     this.appFilterStash = const Value.absent(),
@@ -986,13 +990,13 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     this.currentGroupName = const Value.absent(),
     required String url,
     this.lastUpdateDate = const Value.absent(),
+    this.editedAt = const Value.absent(),
     required OverwriteType overwriteType,
     this.scriptId = const Value.absent(),
     required int autoUpdateDurationMillis,
     this.subscriptionInfo = const Value.absent(),
     required bool autoUpdate,
     required Map<String, String> selectedMap,
-    required Set<String> unfoldSet,
     this.order = const Value.absent(),
     this.accessControlProps = const Value.absent(),
     this.appFilterStash = const Value.absent(),
@@ -1001,21 +1005,20 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
        overwriteType = Value(overwriteType),
        autoUpdateDurationMillis = Value(autoUpdateDurationMillis),
        autoUpdate = Value(autoUpdate),
-       selectedMap = Value(selectedMap),
-       unfoldSet = Value(unfoldSet);
+       selectedMap = Value(selectedMap);
   static Insertable<RawProfile> custom({
     Expression<int>? id,
     Expression<String>? label,
     Expression<String>? currentGroupName,
     Expression<String>? url,
     Expression<DateTime>? lastUpdateDate,
+    Expression<DateTime>? editedAt,
     Expression<String>? overwriteType,
     Expression<int>? scriptId,
     Expression<int>? autoUpdateDurationMillis,
     Expression<String>? subscriptionInfo,
     Expression<bool>? autoUpdate,
     Expression<String>? selectedMap,
-    Expression<String>? unfoldSet,
     Expression<int>? order,
     Expression<String>? accessControlProps,
     Expression<String>? appFilterStash,
@@ -1026,6 +1029,7 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
       if (currentGroupName != null) 'current_group_name': currentGroupName,
       if (url != null) 'url': url,
       if (lastUpdateDate != null) 'last_update_date': lastUpdateDate,
+      if (editedAt != null) 'edited_at': editedAt,
       if (overwriteType != null) 'overwrite_type': overwriteType,
       if (scriptId != null) 'script_id': scriptId,
       if (autoUpdateDurationMillis != null)
@@ -1033,7 +1037,6 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
       if (subscriptionInfo != null) 'subscription_info': subscriptionInfo,
       if (autoUpdate != null) 'auto_update': autoUpdate,
       if (selectedMap != null) 'selected_map': selectedMap,
-      if (unfoldSet != null) 'unfold_set': unfoldSet,
       if (order != null) 'order': order,
       if (accessControlProps != null)
         'access_control_props': accessControlProps,
@@ -1047,13 +1050,13 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     Value<String?>? currentGroupName,
     Value<String>? url,
     Value<DateTime?>? lastUpdateDate,
+    Value<DateTime?>? editedAt,
     Value<OverwriteType>? overwriteType,
     Value<int?>? scriptId,
     Value<int>? autoUpdateDurationMillis,
     Value<SubscriptionInfo?>? subscriptionInfo,
     Value<bool>? autoUpdate,
     Value<Map<String, String>>? selectedMap,
-    Value<Set<String>>? unfoldSet,
     Value<int?>? order,
     Value<AccessControlProps?>? accessControlProps,
     Value<AppFilterStash?>? appFilterStash,
@@ -1064,6 +1067,7 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
       currentGroupName: currentGroupName ?? this.currentGroupName,
       url: url ?? this.url,
       lastUpdateDate: lastUpdateDate ?? this.lastUpdateDate,
+      editedAt: editedAt ?? this.editedAt,
       overwriteType: overwriteType ?? this.overwriteType,
       scriptId: scriptId ?? this.scriptId,
       autoUpdateDurationMillis:
@@ -1071,7 +1075,6 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
       subscriptionInfo: subscriptionInfo ?? this.subscriptionInfo,
       autoUpdate: autoUpdate ?? this.autoUpdate,
       selectedMap: selectedMap ?? this.selectedMap,
-      unfoldSet: unfoldSet ?? this.unfoldSet,
       order: order ?? this.order,
       accessControlProps: accessControlProps ?? this.accessControlProps,
       appFilterStash: appFilterStash ?? this.appFilterStash,
@@ -1095,6 +1098,9 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     }
     if (lastUpdateDate.present) {
       map['last_update_date'] = Variable<DateTime>(lastUpdateDate.value);
+    }
+    if (editedAt.present) {
+      map['edited_at'] = Variable<DateTime>(editedAt.value);
     }
     if (overwriteType.present) {
       map['overwrite_type'] = Variable<String>(
@@ -1120,11 +1126,6 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     if (selectedMap.present) {
       map['selected_map'] = Variable<String>(
         $ProfilesTable.$converterselectedMap.toSql(selectedMap.value),
-      );
-    }
-    if (unfoldSet.present) {
-      map['unfold_set'] = Variable<String>(
-        $ProfilesTable.$converterunfoldSet.toSql(unfoldSet.value),
       );
     }
     if (order.present) {
@@ -1153,13 +1154,13 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
           ..write('currentGroupName: $currentGroupName, ')
           ..write('url: $url, ')
           ..write('lastUpdateDate: $lastUpdateDate, ')
+          ..write('editedAt: $editedAt, ')
           ..write('overwriteType: $overwriteType, ')
           ..write('scriptId: $scriptId, ')
           ..write('autoUpdateDurationMillis: $autoUpdateDurationMillis, ')
           ..write('subscriptionInfo: $subscriptionInfo, ')
           ..write('autoUpdate: $autoUpdate, ')
           ..write('selectedMap: $selectedMap, ')
-          ..write('unfoldSet: $unfoldSet, ')
           ..write('order: $order, ')
           ..write('accessControlProps: $accessControlProps, ')
           ..write('appFilterStash: $appFilterStash')
@@ -2552,13 +2553,13 @@ typedef $$ProfilesTableCreateCompanionBuilder =
       Value<String?> currentGroupName,
       required String url,
       Value<DateTime?> lastUpdateDate,
+      Value<DateTime?> editedAt,
       required OverwriteType overwriteType,
       Value<int?> scriptId,
       required int autoUpdateDurationMillis,
       Value<SubscriptionInfo?> subscriptionInfo,
       required bool autoUpdate,
       required Map<String, String> selectedMap,
-      required Set<String> unfoldSet,
       Value<int?> order,
       Value<AccessControlProps?> accessControlProps,
       Value<AppFilterStash?> appFilterStash,
@@ -2570,13 +2571,13 @@ typedef $$ProfilesTableUpdateCompanionBuilder =
       Value<String?> currentGroupName,
       Value<String> url,
       Value<DateTime?> lastUpdateDate,
+      Value<DateTime?> editedAt,
       Value<OverwriteType> overwriteType,
       Value<int?> scriptId,
       Value<int> autoUpdateDurationMillis,
       Value<SubscriptionInfo?> subscriptionInfo,
       Value<bool> autoUpdate,
       Value<Map<String, String>> selectedMap,
-      Value<Set<String>> unfoldSet,
       Value<int?> order,
       Value<AccessControlProps?> accessControlProps,
       Value<AppFilterStash?> appFilterStash,
@@ -2683,6 +2684,11 @@ class $$ProfilesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<DateTime> get editedAt => $composableBuilder(
+    column: $table.editedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnWithTypeConverterFilters<OverwriteType, OverwriteType, String>
   get overwriteType => $composableBuilder(
     column: $table.overwriteType,
@@ -2712,12 +2718,6 @@ class $$ProfilesTableFilterComposer
   >
   get selectedMap => $composableBuilder(
     column: $table.selectedMap,
-    builder: (column) => ColumnWithTypeConverterFilters(column),
-  );
-
-  ColumnWithTypeConverterFilters<Set<String>, Set<String>, String>
-  get unfoldSet => $composableBuilder(
-    column: $table.unfoldSet,
     builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
@@ -2850,6 +2850,11 @@ class $$ProfilesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get editedAt => $composableBuilder(
+    column: $table.editedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get overwriteType => $composableBuilder(
     column: $table.overwriteType,
     builder: (column) => ColumnOrderings(column),
@@ -2872,11 +2877,6 @@ class $$ProfilesTableOrderingComposer
 
   ColumnOrderings<String> get selectedMap => $composableBuilder(
     column: $table.selectedMap,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get unfoldSet => $composableBuilder(
-    column: $table.unfoldSet,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -2947,6 +2947,9 @@ class $$ProfilesTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<DateTime> get editedAt =>
+      $composableBuilder(column: $table.editedAt, builder: (column) => column);
+
   GeneratedColumnWithTypeConverter<OverwriteType, String> get overwriteType =>
       $composableBuilder(
         column: $table.overwriteType,
@@ -2974,9 +2977,6 @@ class $$ProfilesTableAnnotationComposer
     column: $table.selectedMap,
     builder: (column) => column,
   );
-
-  GeneratedColumnWithTypeConverter<Set<String>, String> get unfoldSet =>
-      $composableBuilder(column: $table.unfoldSet, builder: (column) => column);
 
   GeneratedColumn<int> get order =>
       $composableBuilder(column: $table.order, builder: (column) => column);
@@ -3104,6 +3104,7 @@ class $$ProfilesTableTableManager
                 Value<String?> currentGroupName = const Value.absent(),
                 Value<String> url = const Value.absent(),
                 Value<DateTime?> lastUpdateDate = const Value.absent(),
+                Value<DateTime?> editedAt = const Value.absent(),
                 Value<OverwriteType> overwriteType = const Value.absent(),
                 Value<int?> scriptId = const Value.absent(),
                 Value<int> autoUpdateDurationMillis = const Value.absent(),
@@ -3111,7 +3112,6 @@ class $$ProfilesTableTableManager
                     const Value.absent(),
                 Value<bool> autoUpdate = const Value.absent(),
                 Value<Map<String, String>> selectedMap = const Value.absent(),
-                Value<Set<String>> unfoldSet = const Value.absent(),
                 Value<int?> order = const Value.absent(),
                 Value<AccessControlProps?> accessControlProps =
                     const Value.absent(),
@@ -3122,13 +3122,13 @@ class $$ProfilesTableTableManager
                 currentGroupName: currentGroupName,
                 url: url,
                 lastUpdateDate: lastUpdateDate,
+                editedAt: editedAt,
                 overwriteType: overwriteType,
                 scriptId: scriptId,
                 autoUpdateDurationMillis: autoUpdateDurationMillis,
                 subscriptionInfo: subscriptionInfo,
                 autoUpdate: autoUpdate,
                 selectedMap: selectedMap,
-                unfoldSet: unfoldSet,
                 order: order,
                 accessControlProps: accessControlProps,
                 appFilterStash: appFilterStash,
@@ -3140,6 +3140,7 @@ class $$ProfilesTableTableManager
                 Value<String?> currentGroupName = const Value.absent(),
                 required String url,
                 Value<DateTime?> lastUpdateDate = const Value.absent(),
+                Value<DateTime?> editedAt = const Value.absent(),
                 required OverwriteType overwriteType,
                 Value<int?> scriptId = const Value.absent(),
                 required int autoUpdateDurationMillis,
@@ -3147,7 +3148,6 @@ class $$ProfilesTableTableManager
                     const Value.absent(),
                 required bool autoUpdate,
                 required Map<String, String> selectedMap,
-                required Set<String> unfoldSet,
                 Value<int?> order = const Value.absent(),
                 Value<AccessControlProps?> accessControlProps =
                     const Value.absent(),
@@ -3158,13 +3158,13 @@ class $$ProfilesTableTableManager
                 currentGroupName: currentGroupName,
                 url: url,
                 lastUpdateDate: lastUpdateDate,
+                editedAt: editedAt,
                 overwriteType: overwriteType,
                 scriptId: scriptId,
                 autoUpdateDurationMillis: autoUpdateDurationMillis,
                 subscriptionInfo: subscriptionInfo,
                 autoUpdate: autoUpdate,
                 selectedMap: selectedMap,
-                unfoldSet: unfoldSet,
                 order: order,
                 accessControlProps: accessControlProps,
                 appFilterStash: appFilterStash,

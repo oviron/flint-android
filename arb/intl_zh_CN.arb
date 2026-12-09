@@ -2,19 +2,6 @@
   "ipv6": "IPv6",
   "appearance": "外观",
   "engine": "引擎",
-  "vpnSettings": "VPN 设置",
-  "routingRules": "路由规则",
-  "coreDesc": "端口、IPv6、hosts、find-process、geodata loader、test URL",
-  "dnsBehaviorSection": "行为",
-  "launchAndBackground": "启动与后台",
-  "userInterface": "用户界面",
-  "resetSection": "重置",
-  "privacyAndSecurity": "隐私与安全",
-  "developerModeDesc": "添加包含诊断操作的开发者屏幕。",
-  "crashReporting": "崩溃报告",
-  "comingSoon": "即将推出",
-  "routeAddressBypassPrivateHint": "Bypass private 模式下不使用",
-  "confirmDeleteWebDAV": "删除 WebDAV 配置？",
   "preferH3": "优先 H3",
   "vpn": "VPN",
   "hosts": "Hosts",
@@ -25,17 +12,10 @@
   "profiles": "配置",
   "tools": "工具",
   "logs": "日志",
-  "resources": "资源",
-  "trafficUsage": "流量统计",
-  "networkSpeed": "网络速度",
-  "outboundMode": "出站模式",
-  "networkDetection": "网络检测",
   "upload": "上传",
   "download": "下载",
-  "nullProfileDesc": "没有配置文件,请先添加配置文件",
   "settings": "设置",
   "language": "语言",
-  "defaultText": "默认",
   "more": "更多",
   "about": "关于",
   "en": "英语",
@@ -43,18 +23,10 @@
   "ru": "俄语",
   "zh_CN": "中文简体",
   "theme": "主题",
-  "themeDesc": "设置深色模式，调整色彩",
   "override": "覆写",
   "allowLan": "局域网代理",
-  "allowLanDesc": "允许通过局域网访问代理",
   "minimizeOnExit": "最小化而非退出",
-  "minimizeOnExitDesc": "返回键将应用切换到后台而不是关闭",
   "autoRun": "打开应用时连接",
-  "autoRunDesc": "应用启动时立即建立隧道",
-  "inAppLogBuffer": "应用内日志缓冲",
-  "inAppLogBufferDesc": "在日志页保留最近事件（内部缓冲，与 adb logcat 分开）",
-  "loggingTitle": "日志",
-  "loggingDesc": "logcat 详细程度、文件输出、应用内缓冲",
   "quickTileTitle": "快捷设置磁贴",
   "quickTileDesc": "在手电筒旁添加 Flint 开关",
   "quickTileAdded": "磁贴已添加",
@@ -64,7 +36,6 @@
   "quickTileCollapsePanelDesc": "关闭后可在不收起面板的情况下切换磁贴",
   "refresh": "刷新",
   "resourceUsageTitle": "资源占用",
-  "resourceUsageDesc": "本应用实际消耗的 CPU、唤醒锁与流量",
   "resourceUsageSinceConnect": "自本次连接起",
   "resourceUsageSinceBoot": "自设备启动起",
   "resourceUsageUnavailable": "系统未返回本应用的用量数据。",
@@ -75,300 +46,173 @@
   "resourceUsageTrafficDesc": "Wi-Fi 与移动网络，按系统计入本应用的口径",
   "resourceUsageWindow": "统计区间",
   "resourceUsageWindowDesc": "本报告覆盖的电池供电时长",
-  "resourceUsageExplainer": "Android 的电池页面几乎看不到 VPN：经隧道转发的流量计入发起请求的应用而非隧道本身，而本应用在熄屏后就会释放唤醒锁。此处数字来自系统自身的按应用计数器。",
-  "loggingSourceSection": "来源",
-  "loggingSourceLevel": "来源日志级别",
-  "loggingSourceLevelDesc": "mihomo 输出的最高详细度。下面的每个 sink 过滤不能高于此设置。",
-  "loggingLogcatSection": "Android logcat (adb)",
-  "loggingLogcatLevel": "logcat 级别",
-  "loggingLogcatLevelDesc": "常开 logcat sink 的过滤。查看：adb logcat -s libclash:V libclash-stderr:V proxy:V Flint:V flutter:V",
-  "loggingFileSection": "持久文件",
-  "loggingFileEnabled": "写入日志文件",
-  "loggingFileEnabledDesc": "追加到应用专属外部目录中按大小轮转的文件",
-  "loggingFileLevel": "文件级别",
-  "loggingFileLevelDesc": "文件 sink 的过滤",
-  "loggingFilePathLabel": "文件路径",
-  "loggingFileRotationHint": "5 MB 轮转,保留 5 个文件 (.log + .1 .. .4)",
-  "loggingInAppSection": "应用内查看器",
-  "loggingOpenViewer": "打开日志查看器",
-  "loggingHintAdb": "ADB 提示：adb pull <文件路径>（无需 root 即可拉取）",
   "application": "应用程序",
-  "applicationDesc": "修改应用程序相关设置",
   "advanced": "高级",
-  "detailsSection": "详细",
   "diagnostics": "诊断",
-  "dnsCoreSection": "核心",
-  "dnsServersSection": "服务器",
-  "dnsFakeIpSection": "Fake-IP",
-  "geoDatabases": "地理数据库",
-  "geoDatabasesDesc": "GeoIP、GeoSite、MMDB、ASN 更新",
-  "generalSettings": "通用设置",
   "legalAndDisclaimer": "法律声明",
   "edit": "编辑",
   "confirm": "确定",
   "add": "添加",
   "save": "保存",
   "delete": "删除",
-  "qrcode": "二维码",
-  "qrcodeDesc": "扫描二维码获取配置文件",
   "url": "URL",
-  "urlDesc": "通过URL获取配置文件",
   "file": "文件",
-  "fileDesc": "直接上传配置文件",
   "name": "名称",
-  "profileNameNullValidationDesc": "请输入配置名称",
-  "profileUrlNullValidationDesc": "请输入配置URL",
-  "profileUrlInvalidValidationDesc": "请输入有效配置URL",
   "autoUpdate": "自动更新",
   "noProxy": "没有可用的代理",
-  "scriptUpdated": "脚本已更新",
-  "autoUpdateInterval": "自动更新间隔（分钟）",
-  "profileAutoUpdateIntervalNullValidationDesc": "请输入自动更新间隔时间",
-  "profileAutoUpdateIntervalInvalidValidationDesc": "请输入有效间隔时间格式",
   "themeMode": "主题模式",
-  "themeColor": "主题色彩",
   "preview": "预览",
   "auto": "自动",
-  "pinned": "已固定",
-  "inUse": "正在使用",
   "light": "浅色",
   "dark": "深色",
-  "importFromURL": "从URL导入",
   "submit": "提交",
   "doYouWantToPass": "是否要通过",
   "create": "创建",
   "qrNotRecognized": "未在图片中找到二维码",
   "qrNotImportable": "已识别二维码，但它不是订阅、链接或配置",
+  "scanTorch": "手电筒",
+  "scanFromGallery": "从相册选择",
   "selectAll": "全选",
   "port": "端口",
   "exit": "退出",
   "systemProxy": "系统代理",
-  "project": "项目",
   "core": "内核",
-  "tabAnimation": "选项卡动画",
   "desc": "基于 mihomo 的 Android 代理客户端。开源、无广告、无遥测。",
-  "startVpn": "正在启动VPN...",
-  "stopVpn": "正在停止VPN...",
+  "startVpn": "正在启动VPN…",
+  "stopVpn": "正在停止VPN…",
   "notSelectedTip": "当前代理组无法选中",
   "tip": "提示",
-  "account": "账号",
   "backup": "备份",
-  "backupSuccess": "备份成功",
-  "noInfo": "暂无信息",
-  "pleaseBindWebDAV": "请绑定WebDAV",
   "bind": "绑定",
   "connectivity": "连通性：",
-  "webDAVConfiguration": "WebDAV配置",
   "address": "地址",
-  "addressHelp": "WebDAV服务器地址",
-  "addressTip": "请输入有效的WebDAV地址",
   "password": "密码",
   "search": "搜索",
   "allowBypass": "允许应用绕过VPN",
-  "allowBypassDesc": "开启后部分应用可绕过VPN",
-  "ipv6Desc": "开启后将可以接收IPv6流量",
-  "systemProxyDesc": "设置系统代理",
   "tcpConcurrent": "TCP并发",
-  "tcpConcurrentDesc": "开启后允许TCP并发",
   "geodataLoader": "Geo低内存模式",
-  "geodataLoaderDesc": "开启将使用Geo低内存加载器",
-  "requests": "请求",
   "findProcessMode": "查找进程",
   "infiniteTime": "长期有效",
   "connections": "连接",
-  "intranetIP": "内网 IP",
   "cut": "剪切",
   "copy": "复制",
   "paste": "粘贴",
   "testUrl": "测速链接",
   "sync": "同步",
-  "hideFromRecents": "从最近任务中隐藏",
-  "hideFromRecentsDesc": "应用在后台时不显示在最近任务列表中",
   "delay": "延迟",
   "style": "风格",
   "size": "尺寸",
   "sort": "排序",
   "traffic": "流量",
-  "speed": "速度",
   "allApplications": "所有应用",
-  "proxyGroup": "代理组",
   "go": "前往",
   "externalLink": "外部链接",
-  "autoCloseConnections": "切换节点时断开连接",
-  "autoCloseConnectionsDesc": "更换代理节点时关闭现有连接，使新连接使用新节点",
-  "pureBlackMode": "纯黑模式",
-  "entries": "个条目",
   "local": "本地",
   "remote": "远程",
-  "remoteBackupDesc": "备份数据到WebDAV",
-  "localBackupDesc": "备份数据到本地",
   "source": "来源",
   "layout": "布局",
-  "tight": "紧凑",
   "standard": "标准",
-  "loose": "宽松",
-  "profilesSort": "配置排序",
   "stop": "暂停",
-  "dnsDesc": "更新DNS相关设置",
   "key": "键",
   "value": "值",
-  "hostsDesc": "追加Hosts",
-  "vpnEnableDesc": "通过VpnService自动路由系统所有流量",
   "options": "选项",
-  "providers": "提供者",
-  "proxyProviders": "代理提供者",
-  "ruleProviders": "规则提供者",
   "overrideDns": "覆写DNS",
-  "overrideDnsDesc": "决定内核使用哪份 DNS：配置文件的还是应用的",
   "dnsSourceAppOverride": "下方选中的 DNS 键将覆盖配置文件",
   "dnsSourceAppFallback": "配置文件没有自己的 DNS，因此使用下方设置",
   "dnsSourceProfile": "配置文件已自带 DNS。开启后才会应用下方选中的键",
   "dnsOverrideKeys": "要覆写的键",
-  "dnsOverrideKeysNone": "暂无：保持配置文件的 DNS 不变",
-  "dnsOverrideKeysAll": "全部：用应用的 DNS 配置替换配置文件的",
-  "dnsOverrideKeysTip": "只有勾选的键会替换配置文件的值。修改某项设置会自动勾选它的键。",
   "status": "状态",
-  "statusDesc": "关闭后将使用系统DNS",
-  "preferH3Desc": "优先使用DOH的http/3",
   "respectRules": "遵守规则",
-  "respectRulesDesc": "DNS连接跟随rules,需配置proxy-server-nameserver",
   "dnsMode": "DNS模式",
-  "fakeipRange": "Fakeip范围",
-  "fakeipFilter": "Fakeip过滤",
   "defaultNameserver": "默认域名服务器",
-  "defaultNameserverDesc": "用于解析DNS服务器",
   "nameserver": "域名服务器",
-  "nameserverDesc": "用于解析域名",
   "useHosts": "使用Hosts",
   "useSystemHosts": "使用系统Hosts",
   "nameserverPolicy": "域名服务器策略",
-  "nameserverPolicyDesc": "按域名指定域名服务器，多个用逗号分隔",
-  "proxyNameserver": "代理域名服务器",
-  "proxyNameserverDesc": "用于解析代理节点的域名",
-  "proxyNameserverPolicy": "代理域名服务器策略",
-  "proxyNameserverPolicyDesc": "按域名指定解析代理服务器的域名服务器，多个用逗号分隔",
   "reset": "重置",
   "disclaimer": "免责声明",
   "disclaimerDesc": "Flint 是基于 GNU GPL-3.0 许可发布的自由开源软件，按“原样”提供，不提供任何担保。请自行遵守适用法律法规。",
   "agree": "同意",
   "noNetwork": "无网络",
-  "exportLogs": "导出日志",
   "exportSuccess": "导出成功",
-  "iconStyle": "图标样式",
-  "onlyIcon": "仅图标",
-  "stackMode": "栈模式",
   "mtu": "MTU",
-  "networkDesc": "修改网络相关设置",
   "bypassDomain": "排除域名",
-  "resetTip": "确定要重置吗?",
-  "noData": "暂无数据",
   "toggle": "切换",
   "routeMode": "路由模式",
   "routeAddress": "路由地址",
-  "routeAddressDesc": "配置监听路由地址",
-  "memoryInfo": "内存信息",
   "cancel": "取消",
-  "fileIsUpdate": "文件有修改，是否保存修改",
-  "profileHasUpdate": "配置文件已经修改,是否关闭自动更新 ",
-  "hasCacheChange": "是否缓存修改",
   "copySuccess": "复制成功",
   "copyLink": "复制链接",
-  "exportFile": "导出文件",
   "cacheCorrupt": "缓存已损坏，是否清空？",
-  "detectionTip": "依赖第三方api，仅供参考",
   "listen": "监听",
   "undo": "撤销",
   "redo": "重做",
   "none": "无",
-  "selectedCountTitle": "已选择 {count} 项",
+  "codeFindPrevious": "上一个匹配",
+  "codeFindNext": "下一个匹配",
+  "codeFindCase": "区分大小写",
+  "codeFindRegex": "正则表达式",
   "addRule": "添加规则",
-  "ruleName": "规则名称",
   "content": "内容",
   "ruleTarget": "规则目标",
   "sourceIp": "源IP",
   "noResolve": "不解析IP",
-  "saveChanges": "是否保存更改？",
-  "findProcessModeDesc": "仅在配置文件 YAML 未指定 find-process-mode 时使用。对每个连接查找应用会增加耗电。",
   "findProcessModeAlways": "所有连接",
   "findProcessModeStrict": "仅在规则需要时",
   "findProcessModeOff": "关闭",
-  "tabAnimationDesc": "标签页之间平滑滑动（仅限移动端布局）",
-  "colorSchemes": "配色方案",
   "palette": "调色板",
   "developerMode": "开发者模式",
   "developerModeEnableTip": "开发者模式已启用。",
   "messageTest": "消息测试",
   "messageTestTip": "这是一条消息。",
   "crashTest": "崩溃测试",
-  "clearData": "清除数据",
   "textScale": "文本缩放",
   "restoreStrategy": "恢复策略",
   "logsTest": "日志测试",
-  "emptyTip": "{label}不能为空",
-  "urlTip": "{label}必须为URL",
-  "numberTip": "{label}必须为数字",
-  "existsTip": "{label}当前已存在",
-  "deleteTip": "确定删除当前{label}吗？",
-  "deleteMultipTip": "确定删除选中的{label}吗？",
   "nullTip": "暂无{label}",
   "script": "脚本",
   "unnamed": "未命名",
-  "pleaseEnterScriptName": "请输入脚本名称",
   "mixedPort": "混合端口",
   "socksPort": "Socks端口",
   "redirPort": "Redir端口",
   "tproxyPort": "Tproxy端口",
-  "portTip": "{label} 必须在 1024 到 49151 之间",
-  "portConflictTip": "请输入不同的端口",
   "import": "导入",
   "importFile": "通过文件导入",
   "importUrl": "通过URL导入",
-  "details": "{label}详情",
-  "creationTime": "创建时间",
-  "process": "进程",
   "host": "主机",
-  "destination": "目标地址",
-  "destinationGeoIP": "目标地理定位",
-  "destinationIPASN": "目标IP ASN",
-  "specialProxy": "特殊代理",
-  "specialRules": "特殊规则",
-  "remoteDestination": "远程目标",
-  "networkType": "网络类型",
-  "proxyChains": "代理链",
   "connection": "连接",
-  "request": "请求",
   "connected": "已连接",
   "disconnected": "已断开",
   "connecting": "连接中...",
-  "restartCoreTip": "您确定要重启核心吗？",
-  "forceRestartCoreTip": "您确定要强制重启核心吗？",
   "dnsHijacking": "DNS劫持",
   "coreStatus": "核心状态",
   "appendSystemDns": "追加系统DNS",
-  "appendSystemDnsTip": "强制为配置附加系统DNS",
-  "editRule": "编辑规则",
-  "overrideMode": "覆写模式",
-  "standardModeDesc": "标准模式，覆写基本配置，提供简单追加规则能力",
-  "scriptModeDesc": "脚本模式，使用外部扩展脚本，提供一键覆写配置的能力",
   "addedRules": "附加规则",
-  "controlGlobalAddedRules": "控制全局附加规则",
-  "overrideScript": "覆写脚本",
-  "goToConfigureScript": "前往配置脚本",
-  "editGlobalRules": "编辑全局规则",
-  "externalFetch": "外部获取",
   "confirmForceCrashCore": "确定要强制崩溃核心？",
-  "confirmClearAllData": "确定要清除所有数据？",
   "yearsAgo": "{count} 年前",
   "monthsAgo": "{count} 个月前",
   "daysAgo": "{count} 天前",
   "hoursAgo": "{count} 小时前",
   "minutesAgo": "{count} 分钟前",
   "justNow": "刚刚",
+  "sizeUnitB": "B",
+  "sizeUnitKb": "KB",
+  "sizeUnitMb": "MB",
+  "sizeUnitGb": "GB",
+  "sizeUnitTb": "TB",
+  "speedPerSecond": "{size}/秒",
+  "@speedPerSecond": {
+    "placeholders": {
+      "size": {}
+    }
+  },
   "vpnReestablishing": "正在重新连接以应用更改。当前连接会短暂中断。",
+  "vpnRestoringTunnel": "正在恢复隧道…",
   "unknownNetworkError": "未知网络错误",
   "restoreException": "恢复异常",
   "networkException": "网络异常，请检查连接后重试",
   "serverHttpError": "服务器返回 HTTP {code}",
+  "subscriptionUnreachable": "无法连接订阅服务器",
   "@serverHttpError": {
     "placeholders": {
       "code": {}
@@ -376,48 +220,21 @@
   },
   "invalidBackupFile": "无效备份文件",
   "pruneCache": "修剪缓存",
-  "backupAndRestore": "备份与恢复",
-  "backupAndRestoreDesc": "通过WebDAV或者文件同步数据",
   "restore": "恢复",
-  "restoreSuccess": "恢复成功",
-  "restoreFromWebDAVDesc": "通过WebDAV恢复数据",
-  "restoreFromFileDesc": "通过文件恢复数据",
-  "restoreOnlyProfiles": "仅恢复订阅",
-  "restoreAllData": "恢复所有数据",
   "addProfile": "添加配置",
-  "delayTest": "延迟测试",
   "locationPermissionTitle": "位置权限",
   "locationPermissionExplanation": "为了识别您的Wi-Fi网络名称，Android需要位置权限。我们仅用于读取SSID，不会保存坐标。",
   "permissionAllow": "允许",
   "permissionNotNow": "暂不允许",
   "permissionRequiredHint": "需要权限",
   "openSettings": "打开设置",
-  "networkRulesPermissionBanner": "网络规则需要 Wi-Fi 权限以匹配 SSID",
   "locationServicesDisabled": "已授予权限，但设备的定位服务已关闭。请在系统设置中开启定位，以便读取 Wi-Fi 网络名称。",
   "backgroundLocationRationale": "若要在应用处于后台时自动切换，请始终允许访问位置信息。",
   "networkRulesTitle": "网络规则",
-  "networkRulesEnable": "启用网络规则",
-  "networkRulesEmpty": "添加第一条规则",
-  "networkRulesAdd": "添加规则",
-  "networkRulesEdit": "编辑",
-  "networkRulesDelete": "删除",
-  "networkRulesDisable": "禁用",
-  "networkRulesEnableShort": "启用",
-  "networkRulesActionShortOn": "开",
-  "networkRulesActionShortOff": "关",
-  "networkRulesConditionWifiNamed": "指定 Wi-Fi",
   "networkRulesConditionAnyWifi": "任意 Wi-Fi",
   "networkRulesConditionAnyCellular": "移动网络",
   "networkRulesConditionAnyEthernet": "以太网",
   "networkRulesConfirmDelete": "删除此规则？",
-  "networkRulesDefaultActionTitle": "当没有规则匹配时",
-  "networkRulesDefaultLeave": "保持不变",
-  "networkRulesDefaultTurnOn": "开启 VPN",
-  "networkRulesDefaultTurnOff": "关闭 VPN",
-  "networkRulesStatusLabel": "当前决策",
-  "networkRulesOverrideActive": "手动选择将保留至网络变化",
-  "networkRulesInvalidRule": "不支持的条件，请更新应用",
-  "ruleNameOptional": "名称（可选）",
   "releases": "Releases",
   "forkOf": "基于 {upstream} (GPL-3.0)，自 2026 年起独立修改 · 无担保",
   "@forkOf": {
@@ -426,223 +243,44 @@
     }
   },
   "includeDavCredsInBackup": "备份中包含 WebDAV 凭据",
-  "detectionRejected": "REJECT",
   "detectionTimeout": "超时",
-  "includeDavCredsInBackupDesc": "默认关闭。仅在信任备份存放的存储时开启。",
-  "resourcesUpToDate": "资源已是最新",
   "appRoutingDanglingTargets": "更新后有 {count} 个路由目标已不存在",
   "appRoutingRulesReapplied": "按应用路由已更新：重新添加 {overlaid} 条，保留你的 {conflicts} 条",
-  "appRoutingSearchHint": "搜索应用",
-  "profileGroupCount": "{count} 个分组",
-  "profileNodeCount": "{count} 个节点",
-  "networkRulesActionProfile": "配置",
-  "networkRulesActionNoProfile": "不切换",
-  "networkRulesActionShortLeave": "保持",
-  "networkRulesAddCondition": "添加条件",
-  "networkRulesConditionEdit": "编辑条件",
-  "networkRulesConditionNegate": "非（取反）",
-  "networkRulesConditionProfileIs": "配置：",
-  "networkRulesJoinAnd": "且",
-  "networkRulesJoinOr": "或",
-  "networkRulesMatchAll": "全部匹配",
-  "networkRulesMatchAny": "任一匹配",
-  "networkRulesWifiMatchExact": "精确",
-  "networkRulesWifiMatchPrefix": "前缀",
-  "networkRulesWifiMatchContains": "包含",
-  "networkRulesVpnOn": "开启",
-  "networkRulesVpnOff": "关闭",
-  "networkRulesVpnKeep": "保持",
-  "networkRulesNetWifiNamed": "Wi-Fi「{ssid}」",
-  "networkRulesNetWifi": "Wi-Fi",
-  "networkRulesNetNone": "无网络",
-  "networkRulesConditionsLabel": "条件",
-  "libraryVersion": "内核版本",
-  "libraryVersionDesc": "下载并切换 mihomo 内核版本",
   "libSwitchTitle": "切换内核版本",
   "libSwitchBody": "切换将重新加载内核并断开当前连接。是否继续？",
-  "libInstalled": "已安装",
   "libInstalledTag": "已安装",
-  "libAvailable": "可用",
-  "libActive": "使用中",
   "libInUse": "使用中",
   "libBundled": "内置（默认）",
   "libBundledShort": "内置",
   "libBundledTag": "内置",
   "libUse": "使用",
   "libDelete": "删除",
-  "libRefresh": "刷新",
-  "libReset": "重置为内置",
   "libLoadError": "加载发行版失败",
   "libNeedsUpdate": "需要更新应用",
-  "routingLists": "列表",
-  "routingScenarios": "场景",
-  "routingApps": "应用",
-  "routingAppsSubtitle": "哪些应用如何使用VPN",
-  "routingAppsSectionChanged": "已更改",
-  "routingAppsSectionRest": "其余 · 默认",
   "routingModeSwitchTitle": "切换模式？",
   "routingSwitchBodyAll": "所有应用都将通过 VPN，没有例外。切换时连接会中断一秒。",
   "routingSwitchBodyOnlySelected": "只有所选应用通过 VPN，其余直连。切换时连接会中断一秒。",
   "routingSwitchBodyAllExcept": "除所选应用外，全部通过 VPN。切换时连接会中断一秒。",
-  "routingApplyFailed": "无法应用更改",
   "routingDeleteInUse": "无法删除：仍在使用中。请先移除引用。",
-  "routingAdvanced": "高级",
-  "routingViaVpn": "经 VPN",
-  "routingBlock": "屏蔽",
-  "routingListCount": "{count} 个列表",
-  "routingScenarioCount": "{count} 个场景",
-  "routingScenarioRuleCount": "{count} 条规则",
-  "routingAddList": "添加列表",
-  "routingNoLists": "暂无列表",
-  "routingSourceLink": "通过链接",
-  "routingSourcePaste": "粘贴域名",
-  "routingSourceCountry": "按国家",
-  "routingListName": "列表名称",
-  "routingPasteHint": "每行一个域名",
-  "routingListFromLink": "自定义链接",
-  "routingListPasted": "已粘贴的域名",
-  "routingListByCountry": "按国家",
-  "routingNewScenario": "新建场景",
-  "routingNoScenarios": "暂无场景",
-  "routingScenarioName": "场景名称",
-  "routingAddRule": "添加规则",
-  "routingPickList": "选择列表",
-  "routingSendTo": "发送到",
-  "routingEverythingElse": "其他所有",
-  "routingCheckedTopToBottom": "自上而下匹配",
-  "routingAppBypass": "绕过 VPN",
-  "routingAddServer": "添加服务器",
-  "routingServerHint": "粘贴链接或订阅URL",
-  "routingNoServers": "暂无服务器",
   "routingImportFailed": "无法读取该链接",
-  "routingServerAdded": "已添加服务器",
   "routingSubscriptionAdded": "已添加订阅",
-  "routingSubscription": "订阅",
-  "routingCreateGroup": "创建分组",
-  "routingGroupAuto": "自动（最快）",
-  "routingGroupFailover": "故障转移",
-  "routingGroupManual": "手动选择",
-  "routingGroupNameHint": "分组名称",
-  "routingConnection": "连接",
-  "routingGlobalRules": "全局规则",
-  "routingGlobalRulesCount": "{count} 条规则",
-  "routingAddPreset": "添加预设",
-  "routingPresetPickerTitle": "规则预设",
-  "routingPresetBlockQuicStunDot": "屏蔽 QUIC / STUN / DoT",
-  "routingPresetLanDirect": "局域网直连",
-  "routingPresetSystemServicesDirect": "系统服务直连",
-  "routingPresetBittorrentDirect": "BitTorrent 直连",
-  "routingMatcherDomain": "域名",
-  "routingMatcherDomainSuffix": "域名后缀",
-  "routingMatcherDomainKeyword": "域名关键词",
-  "routingMatcherIp": "IP 范围",
-  "routingMatcherApp": "应用",
-  "routingProxies": "代理",
-  "routingProxiesSubtitle": "服务器和订阅",
-  "routingGroups": "分组",
-  "routingGroupsSubtitle": "如何选择服务器",
-  "routingServerCount": "{count} 个服务器",
-  "routingRename": "重命名",
-  "routingRawGroupHint": "该高级分组请在 YAML 中编辑",
-  "routingNoGroups": "暂无分组",
-  "routingGroupVia": "经由 {source}",
-  "routingEditGroup": "编辑分组",
-  "routingGroupSource": "来源",
-  "routingGroupBehavior": "模式",
-  "routingGroupSourceServers": "选择服务器",
-  "routingGroupSourceSubscription": "来自订阅",
   "routingGroupFilter": "过滤器（正则）",
   "routingGroupFilterHint": "例如 main|premium",
   "routingGroupInterval": "测试间隔（秒）",
   "routingGroupLazy": "延迟测试",
-  "routingListBehavior": "匹配类型",
-  "routingBehaviorDomain": "域名",
-  "routingBehaviorIpcidr": "IP 段",
-  "routingBehaviorClassical": "混合规则",
-  "routingRuleByList": "按列表",
-  "routingRuleByMatcher": "按条件",
-  "routingRuleCombined": "组合条件",
-  "routingMatcherType": "匹配方式",
-  "routingMatchValueHint": "域名、IP 段、国家或应用",
-  "routingMatcherNetwork": "网络（tcp/udp）",
-  "routingMatcherGeosite": "地理分类",
-  "routingMatcherDomainWildcard": "域名通配符",
-  "routingMatcherDomainRegex": "域名正则",
-  "routingMatcherIpV6": "IP 段 (IPv6)",
-  "routingMatcherIpSuffix": "IP 后缀",
-  "routingMatcherAsn": "网络运营商 (ASN)",
-  "routingMatcherGeoip": "国家 (GeoIP)",
-  "routingMatcherDstPort": "目标端口",
-  "routingMatcherSrcIp": "来源 IP 段",
-  "routingMatcherSrcIpSuffix": "来源 IP 后缀",
-  "routingMatcherSrcAsn": "来源 ASN",
-  "routingMatcherSrcGeoip": "来源国家",
-  "routingMatcherSrcPort": "来源端口",
-  "routingMatcherAppWildcard": "应用名通配符",
-  "routingMatcherAppRegex": "应用名正则",
-  "routingMatcherAppPath": "应用路径",
-  "routingMatcherAppPathWildcard": "应用路径通配符",
-  "routingMatcherAppPathRegex": "应用路径正则",
-  "routingMatcherUid": "用户 ID (UID)",
-  "routingMatcherCatDomain": "域名 / 网站",
-  "routingMatcherCatDestIp": "目标 IP",
-  "routingMatcherCatSource": "来源",
-  "routingMatcherCatApp": "应用 / 进程",
-  "routingMatcherCatConnection": "连接",
-  "routingSearchHint": "搜索",
-  "routingCountryOther": "其他代码",
-  "routingCountryOtherHint": "ISO 代码或 geo 标签 (如 private)",
-  "routingNoResolveTitle": "DNS 解析",
-  "routingNoResolveOn": "仅匹配 IP",
-  "routingNoResolveOnDesc": "不解析域名 (no-resolve)",
-  "routingNoResolveOff": "先解析域名",
-  "routingNoResolveOffDesc": "匹配前先查询 IP",
-  "routingLogicAll": "全部满足",
-  "routingLogicAny": "任一满足",
-  "routingLogicNone": "均不满足",
-  "routingLogicOperator": "匹配条件",
-  "routingConditions": "条件",
-  "routingAddCondition": "添加条件",
-  "routingEditProxy": "编辑服务器",
   "routingSubscriptionUrl": "订阅 URL",
   "routingGroupTestUrl": "健康检查 URL",
   "routingGroupTolerance": "容差 (ms)",
-  "routingModeAll": "全部",
-  "routingModeAllDesc": "所有应用都通过 VPN，没有按应用设置的例外。",
-  "routingModeOnlySelected": "所选",
-  "routingModeOnlySelectedDesc": "只有所选应用通过 VPN，其余不通过。",
-  "routingModeAllExcept": "排除",
-  "routingModeAllExceptDesc": "除所选应用外，全部通过 VPN。",
-  "routingBothBannerBody": "此配置同时设置了 include 和 exclude 列表，将作为 include 减 exclude 的白名单运行。规范化后方可编辑。",
-  "appListRestrictedBody": "此手机向 Flint 隐藏了部分已安装应用。请在 Flint 的权限中允许“获取已安装应用列表”以显示全部应用。",
-  "routingBothNormalize": "规范化",
-  "geoAutoUpdate": "自动更新",
-  "geoUpdateOff": "关闭",
-  "geoUpdateDaily": "每天",
-  "geoUpdateEvery3Days": "每 3 天",
-  "geoUpdateWeekly": "每周",
   "routingGroupHidden": "隐藏",
   "libIncompatibleOld": "不兼容（内核版本过旧）",
-  "routingHideSystemApps": "隐藏系统应用",
   "routingSkippedNodes": "已跳过部分不支持类型的节点",
-  "quickStartPasteKey": "粘贴你的密钥",
-  "quickStartPasteHint": "粘贴服务商发给你的链接、二维码或代码",
   "quickStartNoServers": "粘贴的内容中未找到服务器",
   "quickStartImported": "已导入",
-  "quickStartVerifying": "正在检查连接…",
-  "quickStartVerified": "已验证",
-  "quickStartFailedTitle": "无法通过此密钥连接互联网",
-  "quickStartFailedBody": "密钥已连接，但网页无法加载。",
-  "quickStartTryAgain": "重试",
-  "quickStartUseDifferent": "换用其他密钥",
   "subDaysLeft": "{count, plural, other{剩余{count}天}}",
   "subHoursLeft": "{count, plural, other{剩余{count}小时}}",
   "subExpired": "已过期",
-  "subRemaining": "剩余{value}",
   "tab": "标签页",
   "list": "列表",
-  "expand": "标准",
-  "shrink": "紧凑",
   "min": "最小",
   "global": "全局",
   "direct": "直连",
@@ -659,12 +297,6 @@
   "contentScheme": "内容主题",
   "rainbowScheme": "彩虹",
   "fruitSaladScheme": "果缤纷",
-  "requestsDesc": "查看最近请求记录",
-  "connectionsDesc": "查看当前连接数据",
-  "dnsQueries": "DNS 查询",
-  "dnsQueriesDesc": "核心处理的最近 DNS 查询",
-  "logsDesc": "日志捕获记录",
-  "resourcesDesc": "外部资源相关信息",
   "ipQualityCheck": "IP 质量检测",
   "ipQualityIntro": "检测时会通过 HTTPS 将 {ip} 发送给下方各服务，以查询其归属、风险和网络类型。",
   "@ipQualityIntro": {
@@ -699,17 +331,14 @@
   "ipSourceFailed": "失败",
   "ipSourceIpMismatch": "IP 不一致",
   "userAgent": "User-Agent",
-  "userAgentDesc": "更新订阅和提供者时发送",
   "userAgentCustom": "自定义",
   "userAgentInvalid": "仅限单行可打印 ASCII 字符",
-  "otherBuild": "其他构建",
   "transferFrom": "从 {app} 迁移",
   "@transferFrom": {
     "placeholders": {
       "app": {}
     }
   },
-  "transferFromDesc": "此处的所有配置和设置将被替换为对方的数据",
   "transferConfirm": "用 {app} 的数据替换此处的全部数据？Android 权限按应用授予，之后会重新询问。",
   "@transferConfirm": {
     "placeholders": {
@@ -721,11 +350,8 @@
   "libRunning": "运行中",
   "libNotAttached": "所选 {version} 未能加载",
   "libRunningUnknown": "无法确定",
-  "libCore": "内核 {version}",
   "libLoadFailed": "所选 {version} 加载失败",
   "license": "许可证",
-  "pirateIcon": "弗林特船长图标",
-  "pirateIconDesc": "在系统支持的位置（启动器、启动画面、磁贴和通知）使用海盗图标",
   "updates": "更新",
   "checkForUpdates": "检查更新",
   "autoCheckUpdates": "自动检查更新",
@@ -754,5 +380,2088 @@
   "updatePermissionTitle": "允许安装应用",
   "updatePermissionBody": "Android 需要授予 Flint 安装未知应用的权限。请在设置中允许后返回。",
   "updateOpenSettings": "打开设置",
-  "updateTapToInstall": "点击查看并安装"
+  "updateTapToInstall": "点击查看并安装",
+  "tabHome": "主页",
+  "tabServers": "服务器",
+  "tabSettings": "设置",
+  "actionSave": "保存",
+  "actionCancel": "取消",
+  "actionReset": "重置",
+  "actionDone": "完成",
+  "actionBack": "返回",
+  "actionClose": "关闭",
+  "actionUndo": "撤销",
+  "actionApply": "应用",
+  "actionMore": "更多",
+  "actionClear": "清除",
+  "pendingChanges": "有未应用的更改",
+  "latencyUntested": "未测延迟",
+  "latencyMeasuring": "测量中",
+  "latencyTimeout": "超时",
+  "latencyUnit": "ms",
+  "latencyTest": "测试延迟",
+  "pinAction": "固定",
+  "pinUnpin": "恢复自动",
+  "pinnedNode": "已固定 {name}",
+  "@pinnedNode": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "pinNowVia": "当前经由 {name}",
+  "@pinNowVia": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "groupNow": "当前",
+  "groupOpen": "打开分组 {name}",
+  "@groupOpen": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "routeViaVpn": "走 VPN",
+  "routeDirect": "绕过 VPN",
+  "routeBlock": "拦截",
+  "powerConnect": "连接",
+  "powerDisconnect": "断开连接",
+  "saveChangesTitle": "保存更改？",
+  "actionDiscard": "不保存",
+  "resetConfirmTitle": "恢复默认设置？",
+  "srvModeRule": "按规则",
+  "srvModeGlobal": "全部走代理",
+  "srvModeDirect": "不走代理",
+  "srvModeChip": "路由模式：{mode}",
+  "@srvModeChip": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
+  "srvGroupsJump": "分组",
+  "srvCollapseAll": "折叠所有分组",
+  "srvRoute": "当前路由",
+  "srvSearch": "搜索",
+  "srvSearchHint": "节点名称",
+  "srvSearchClose": "关闭搜索",
+  "srvSearchInGroups": "{count, plural, other{位于 {count} 个分组}}",
+  "@srvSearchInGroups": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "srvSearchEmpty": "没有找到",
+  "srvSearchEmptyText": "在所有分组的节点名称中搜索。",
+  "srvSort": "排序：{order}",
+  "@srvSort": {
+    "placeholders": {
+      "order": {}
+    }
+  },
+  "srvSortProfile": "按配置顺序",
+  "srvSortDelay": "延迟",
+  "srvSortName": "名称",
+  "srvProviders": "提供者",
+  "srvTypeSelect": "手动",
+  "srvTypeUrlTest": "自动",
+  "srvTypeFallback": "备用",
+  "srvTypeLoadBalance": "负载均衡",
+  "srvTypeRelay": "链式",
+  "srvNodeCount": "{count, plural, other{{count} 个节点}}",
+  "@srvNodeCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "srvPinnedLine": "已固定 {pin}",
+  "@srvPinnedLine": {
+    "placeholders": {
+      "pin": {}
+    }
+  },
+  "srvPinnedVia": "已固定 {pin} · 当前经由 {now}",
+  "@srvPinnedVia": {
+    "placeholders": {
+      "pin": {},
+      "now": {}
+    }
+  },
+  "srvTestAll": "所有分组",
+  "srvTestAllTooltip": "测试所有分组",
+  "srvEmptyTitle": "还没有服务器",
+  "srvEmptyText": "在主页添加配置后，其分组和节点会显示在这里。",
+  "srvDirectText": "流量直接连接，不经过服务器。在切换模式之前不会使用分组。",
+  "srvProvidersNodes": "节点",
+  "srvProvidersRules": "规则",
+  "srvProviderNodeCount": "{count, plural, other{{n} 个节点}}",
+  "@srvProviderNodeCount": {
+    "placeholders": {
+      "count": {},
+      "n": {}
+    }
+  },
+  "srvProviderRuleCount": "{count, plural, other{{n} 个条目}}",
+  "@srvProviderRuleCount": {
+    "placeholders": {
+      "count": {},
+      "n": {}
+    }
+  },
+  "srvProviderUpdated": "{ago}更新",
+  "@srvProviderUpdated": {
+    "placeholders": {
+      "ago": {}
+    }
+  },
+  "srvProviderUpdate": "更新",
+  "srvProviderFromFile": "从文件",
+  "srvProvidersUpdateAll": "全部更新",
+  "srvProvidersHint": "提供者来自配置。提供者报告剩余流量时才会显示。",
+  "srvProvidersEmpty": "此配置没有提供者",
+  "srvProvidersEmptyText": "配置中设置的节点订阅和规则列表会显示在这里。",
+  "srvProviderQuota": "已用 {used} / 共 {total} · 剩余 {left}",
+  "@srvProviderQuota": {
+    "placeholders": {
+      "used": {},
+      "total": {},
+      "left": {}
+    }
+  },
+  "srvProviderDone": "{name} 已更新",
+  "@srvProviderDone": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "srvProviderLoaded": "{name} 已从文件加载",
+  "@srvProviderLoaded": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "srvProvidersDone": "提供者已更新",
+  "srvProvidersNothing": "没有可更新的内容：这些提供者是内置的或本地文件",
+  "srvProvidersFailed": "部分提供者未能更新",
+  "srvLatencyHint": "点按延迟即可单独测试该节点。",
+  "srvShowSelected": "显示所选节点",
+  "srvProviderBusy": "提供者正在更新",
+  "srvProviderProfileChanged": "配置已切换，文件未加载",
+  "srvRuleFileEmpty": "文件中没有适用于此列表的规则",
+  "srvRuleFileRefused": "内核未接受该文件，已恢复原文件",
+  "srvRuleFileNotList": "这不是该提供者格式的规则列表",
+  "srvRuleFilePartial": "内核只接受了 {total} 条中的 {held} 条，因此未加载文件并已恢复原文件",
+  "@srvRuleFilePartial": {
+    "placeholders": {
+      "held": {},
+      "total": {}
+    }
+  },
+  "srvRuleFileUnconfirmed": "内核未确认已采用新列表，因此已恢复原列表",
+  "srvPinNode": "固定 {name}",
+  "@srvPinNode": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "srvUnpinNode": "取消固定 {name}",
+  "@srvUnpinNode": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "srvRuleFileUnverifiable": "无法确认内核会采用此列表，因此未加载文件",
+  "srvProviderNoAnswer": "内核未确认加载，文件未加载",
+  "srvProviderUpdateNoAnswer": "内核未确认更新",
+  "srvProviderInline": "内置，无需更新",
+  "srvProviderLocal": "本地文件，无需更新",
+  "diagCheckTitle": "检查",
+  "diagCheckRun": "检查",
+  "diagVpnOff": "VPN 已关闭",
+  "diagChecking": "正在检查…",
+  "diagNotChecked": "尚未检查",
+  "diagInternet": "通过 VPN 的互联网",
+  "diagExternalIp": "外部 IP",
+  "diagDnsTitle": "DNS",
+  "diagDnsOk": "有响应",
+  "diagDnsFail": "无响应",
+  "diagNoAnswer": "无应答",
+  "diagBlocked": "已阻止 (REJECT)",
+  "diagIpQuality": "IP 质量",
+  "diagIpQualityOpen": "打开",
+  "diagHistory": "历史",
+  "diagSearchConnections": "地址或应用",
+  "diagFilterApp": "筛选：应用",
+  "diagSortTooltip": "排序：{order}",
+  "diagSortTime": "按时间",
+  "diagSortTraffic": "按流量",
+  "diagSortSpeed": "按速度",
+  "diagActiveCount": "{count, plural, other{{count} 个活动}}",
+  "diagCloseAll": "全部关闭",
+  "diagNoActiveTitle": "没有活动连接",
+  "diagNoActiveOffText": "VPN 已关闭。已关闭的连接保存在历史中。",
+  "diagNoActiveOnText": "已关闭的连接保存在历史中。",
+  "diagOpenHistory": "打开历史",
+  "diagNothingFound": "未找到",
+  "diagHistoryCount": "历史中 {count} 个",
+  "diagHistoryEmptyTitle": "历史为空",
+  "diagHistoryEmptyText": "核心运行期间处理的连接会显示在这里。",
+  "diagSearchDns": "域名",
+  "diagDnsClear": "清除 DNS 日志",
+  "diagDnsEmptyTitle": "没有 DNS 查询",
+  "diagDnsEmptyText": "核心开始解析域名后，查询会显示在这里。",
+  "diagDnsNoAddress": "无地址 ({rcode})",
+  "diagFakeIp": "fake-ip",
+  "diagFakeIpHint": "198.18.x.x 是 fake-ip 模式的替代地址，真实地址由服务器解析。",
+  "diagLogsOffTitle": "日志记录已关闭",
+  "diagLogsOffText": "开启后可查看核心的运行情况。详细级别和写入文件在“日志记录”中设置。",
+  "diagLogsEnable": "开启",
+  "diagLogsEmpty": "暂无日志",
+  "diagSearchLogs": "日志中的文本",
+  "diagLogLevel": "级别：{level}",
+  "diagAllLevels": "所有级别",
+  "diagAutoScroll": "自动滚动",
+  "diagExportDebugLog": "导出 debug.log",
+  "diagExportMissing": "没有 debug.log：“日志记录”中的写入文件已关闭。",
+  "diagRestartCore": "重启核心",
+  "diagRestartCoreSub": "连接会中断，Flint 会重新连接",
+  "diagResourcesSub": "CPU、唤醒锁、流量",
+  "diagMemoryAndIp": "内存 {memory} · 本地 IP {ip}",
+  "diagRestartTitle": "重启核心？",
+  "diagRestartText": "连接会中断，Flint 会重新连接。",
+  "diagRestartConfirm": "重启",
+  "diagStartedToday": "今天 {time} 开始",
+  "diagStartedOn": "{date} 开始",
+  "diagRoute": "去向",
+  "diagRule": "规则",
+  "diagChain": "链路",
+  "diagApp": "应用",
+  "diagAppUnknown": "未知",
+  "diagTraffic": "流量",
+  "diagDnsMode": "DNS 模式",
+  "diagThisAddress": "此地址",
+  "diagRuleFor": "{address} 的规则",
+  "diagAddRuleHint": "将规则「{rule}」添加到 {profile} 并立即应用。可以撤销。",
+  "diagNoProfile": "没有可添加规则的活动配置。",
+  "diagRuleAdded": "已添加规则：{rule}",
+  "diagRuleFailed": "核心未接受该规则：{error}",
+  "diagAppRoute": "应用路由",
+  "diagAppUnknownStrict": "应用未知：仅在规则需要时才查找进程",
+  "diagAppUnknownOff": "应用未知：进程查找已关闭",
+  "diagAppUnknownAlways": "应用未知：核心未找到进程",
+  "diagCloseConnection": "关闭连接",
+  "diagConnectionClosed": "连接已关闭",
+  "diagDurationHours": "{hours} 小时 {minutes} 分钟",
+  "diagDurationMinutes": "{minutes} 分 {seconds} 秒",
+  "diagDurationSeconds": "{seconds} 秒",
+  "diagBatteryTitle": "为什么电池用量里几乎看不到 VPN",
+  "diagBatteryText": "系统把隧道流量计入发起它的应用，而 Flint 在屏幕熄灭后立即释放唤醒锁。这里的数字来自系统自身的计数器。",
+  "diagApplyFailed": "核心未应用含此规则的配置，配置已恢复原样。已打开的连接可能已中断。",
+  "diagUndoFailed": "无法撤销：{error}",
+  "diagExportShown": "导出显示的日志",
+  "diagRuleShadowed": "不会生效：「{rule}」会先匹配。请在配置或覆写中修改或删除该规则。",
+  "diagServerAddress": "这是 VPN 服务器的地址：这样的规则会切断连接。",
+  "diagModeGlobal": "在“全部走代理”模式下配置规则不生效。请在“按规则”模式下为此地址添加规则。",
+  "diagModeDirect": "在“不走代理”模式下配置规则不生效。请在“按规则”模式下为此地址添加规则。",
+  "diagRuleMaybe": "规则已保存，但「{rule}」在前，可能会先匹配此地址。",
+  "diagInternetDirect": "不经代理的互联网",
+  "diagToNewest": "回到最新记录",
+  "diagInternetUnknown": "互联网（路由未知）",
+  "diagRuleMissing": "规则未进入核心配置：配置的覆写脚本将其移除了。",
+  "diagAddRuleHintOverride": "将规则「{rule}」添加到 {profile} 的覆写中，订阅更新后仍保留，并立即应用。可以撤销。",
+  "diagAddRuleHintUntilUpdate": "将规则「{rule}」添加到 {profile} 的文件并立即应用。该配置由脚本构建，因此规则仅在下次订阅更新前有效。可以撤销。",
+  "diagRuleAddedUntilUpdate": "已添加规则，至下次订阅更新前有效：{rule}",
+  "homeAppTitle": "Flint",
+  "homeDiagnostics": "诊断",
+  "homeOff": "已断开",
+  "homeTapToConnect": "点击连接",
+  "homeTapManual": "点击开启，直到网络变化",
+  "homeConnectManual": "手动开启，直到网络变化",
+  "homeConnecting": "正在连接…",
+  "homeCancelConnect": "取消连接",
+  "homeCancelCheck": "取消",
+  "homeConnected": "已连接",
+  "homeCheckingInternet": "正在检查网络…",
+  "homeVerified": "已通过 VPN 验证",
+  "homeAnsweredAround": "响应未经过 VPN",
+  "homeRouteUnconfirmed": "路由未确认",
+  "homeCheckByRules": "配置文件规则拦截了检测",
+  "homeTunnelBroken": "隧道没有传输流量",
+  "homeNoInternet": "无网络",
+  "homeTunnelOnFor": "隧道已开启 · {time}",
+  "@homeTunnelOnFor": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "homePortWorks": "端口 {port} 正在运行",
+  "@homePortWorks": {
+    "placeholders": {
+      "port": {}
+    }
+  },
+  "homeStopPort": "停止代理端口",
+  "homePortOnlyLink": "VPN 已关闭 · “仅端口”模式",
+  "homeModeRuleHint": "按配置文件设定",
+  "homeModeGlobalHint": "经由所选节点",
+  "homeModeDirectHint": "直连，隧道保持开启",
+  "homeRuleOff": "已被网络规则关闭：",
+  "homeManualTitle": "手动，直到网络变化",
+  "homeManualVpnOn": "VPN 已违背规则开启：",
+  "homeManualVpnOff": "VPN 已违背规则关闭：",
+  "homeManualProfile": "手动选择的配置：",
+  "homeResumeAutomation": "恢复自动",
+  "homeNetworkWifi": "Wi‑Fi {name}",
+  "@homeNetworkWifi": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeNetworkWifiUnnamed": "Wi‑Fi",
+  "homeNetworkCellular": "移动数据",
+  "homeNetworkEthernet": "以太网",
+  "homeNetworkNone": "无网络",
+  "homeCheckFailedTitle": "通过 VPN 无法上网",
+  "homeCheckFailedText": "服务器 {name} 没有响应。",
+  "@homeCheckFailedText": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeRetry": "重试",
+  "homeCoreFailedTitle": "内核未能启动",
+  "homeCoreDownloaded": "当前内核 {version}（已下载）。",
+  "@homeCoreDownloaded": {
+    "placeholders": {
+      "version": {}
+    }
+  },
+  "homeCoreRestart": "重启",
+  "homeCoreResetBundled": "恢复内置",
+  "homeCoreOpen": "内核",
+  "homeServer": "服务器",
+  "homeRouteSection": "路由",
+  "homeGroupSection": "分组 {name}",
+  "@homeGroupSection": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeAllServers": "所有服务器",
+  "homeNoGroups": "配置加载后将显示分组",
+  "homeUpdatedAgo": "更新于 {when}",
+  "@homeUpdatedAgo": {
+    "placeholders": {
+      "when": {}
+    }
+  },
+  "homeUpdatedAgoTitle": "更新于 {when}",
+  "@homeUpdatedAgoTitle": {
+    "placeholders": {
+      "when": {}
+    }
+  },
+  "homeApplying": "正在应用…",
+  "homeAdding": "正在添加配置…",
+  "homeProfiles": "配置",
+  "homeUpdateAll": "全部更新",
+  "homeGroups": "{count} 个分组",
+  "@homeGroups": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "homeNodes": "{count} 个节点",
+  "@homeNodes": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "homeUpdateFailed": "未更新：{reason}",
+  "@homeUpdateFailed": {
+    "placeholders": {
+      "reason": {}
+    }
+  },
+  "homeActive": "当前",
+  "homeProfileActions": "{name} 的操作",
+  "@homeProfileActions": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeDrag": "拖动",
+  "homeAddProfile": "添加配置",
+  "homeEdit": "编辑",
+  "homeUpdate": "更新",
+  "homeCopyLink": "复制链接",
+  "homeYaml": "YAML",
+  "homeExport": "导出",
+  "homeDelete": "删除",
+  "homeDeleteTitle": "删除 {name}？",
+  "@homeDeleteTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeDeleteText": "配置及其文件将被永久删除。",
+  "homeDeleteActiveText": "这是当前配置。{next} 将成为当前配置。",
+  "@homeDeleteActiveText": {
+    "placeholders": {
+      "next": {}
+    }
+  },
+  "homeDeleteLastText": "这是最后一个配置：VPN 将关闭。",
+  "homeLinkCopied": "链接已复制",
+  "homeExported": "配置已保存",
+  "homePasteClipboard": "从剪贴板粘贴",
+  "homeQr": "二维码",
+  "homeQrHint": "用相机扫描",
+  "homeFile": "文件",
+  "homeFileHint": "手机上的 YAML 配置",
+  "homeLink": "链接",
+  "homeLinkHint": "手动输入订阅地址",
+  "homeEmptyProfile": "空配置",
+  "homeEmptyProfileHint": "自行添加节点和规则",
+  "homeEmptyProfileName": "新配置",
+  "homeClipboardNote": "仅在此窗口打开时读取剪贴板。",
+  "homeClipboardText": "配置文本",
+  "homeLinkField": "链接或订阅地址",
+  "homeLinkFieldHint": "vless://, https://…",
+  "homeAddByLink": "通过链接添加",
+  "homeAdd": "添加",
+  "homeLinkInvalid": "这里没有可识别的链接或配置",
+  "homeOnboardTitle": "添加配置",
+  "homeOnboardText": "订阅或服务器链接。Flint 会自动识别格式。",
+  "homeClipboardHasLink": "剪贴板中有链接",
+  "homePasteAndConnect": "粘贴并连接",
+  "homeOtherWays": "或使用其他方式",
+  "homeCheckingFirst": "正在检查…",
+  "homeFirstConnect": "首次连接到 {name}",
+  "@homeFirstConnect": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeStepLink": "已识别链接",
+  "homeStepLinkFailed": "无法识别",
+  "homeStepLinkTitle": "链接",
+  "homeStepSubscriptionTitle": "订阅",
+  "homeStepProfileTitle": "配置",
+  "homeStepPermission": "Android 权限",
+  "homeStepGranted": "已授予",
+  "homeStepNotGranted": "未授予",
+  "homeStepTunnel": "隧道",
+  "homeStepTunnelUp": "已开启",
+  "homeStepInternet": "通过 VPN 上网",
+  "homeStepNoAnswer": "无响应",
+  "homeStepAround": "未经过 VPN",
+  "homeStepTunnelBroken": "不传输流量",
+  "homeErrLinkTitle": "无法识别链接",
+  "homeErrPermTitle": "Android 未允许开启 VPN",
+  "homeErrPermText": "配置已保存。请允许 Flint 创建 VPN 连接。",
+  "homeErrCheckTitle": "服务器无响应",
+  "homeErrCheckText": "隧道已开启，但 {name} 没有响应。配置已保存，可以稍后重试。",
+  "homeErrTunnelText": "内核能连到 {name}，但手机的流量没有通过隧道。",
+  "homeErrAroundText": "页面已加载，但没有经过 VPN：请检查隧道路由。",
+  "homePortTaken": "端口 {port} 已被其他程序占用",
+  "homeChangePort": "更换端口",
+  "homePortTakenText": "请在工作模式中选择其他端口，或关闭占用它的程序。",
+  "@homeErrCheckText": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeAllow": "允许",
+  "homeLater": "稍后",
+  "homeQuota": "{used} / {total}",
+  "@homeQuota": {
+    "placeholders": {
+      "used": {},
+      "total": {}
+    }
+  },
+  "homeQuotaUntil": "有效期至 {date}",
+  "@homeQuotaUntil": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "homeProfileRefused": "内核未接受该配置：{reason} · 仍使用 {kept}",
+  "@homeProfileRefused": {
+    "placeholders": {
+      "reason": {},
+      "kept": {}
+    }
+  },
+  "homeApplyingTitle": "正在应用…",
+  "homeApplyTimeout": "配置未能及时应用",
+  "homeMoveUp": "上移",
+  "homeMoveDown": "下移",
+  "homeWaitingConsent": "等待 Android 授权",
+  "homeWaitingConsentHint": "请在 Android 窗口中确认 VPN 连接",
+  "homeRestoring": "正在恢复…",
+  "homeRestoringHint": "隧道已断开，正在重新连接",
+  "homeOpenDiagnostics": "打开诊断",
+  "homeStepNotNeeded": "无需",
+  "homeStepPortOnly": "仅端口",
+  "homeStepInternetProxy": "通过代理上网",
+  "homeStepWaiting": "等待中",
+  "homeStepRunning": "进行中",
+  "homeStepDone": "完成",
+  "homeStepFailed": "失败",
+  "homeNoGroupsToPick": "没有可选的分组",
+  "homeErrNoReplyTitle": "内核未响应 — 配置已保存",
+  "homeErrNoReplyText": "内核恢复响应后请重试。",
+  "homeStepNotApplied": "未应用",
+  "homeErrCheckTextPort": "代理端口在运行，但 {name} 没有响应。配置已保存，可以稍后重试。",
+  "@homeErrCheckTextPort": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "homeNoServersNotice": "配置中没有服务器 — 流量将按规则直连",
+  "homeStepNoServers": "没有服务器",
+  "edAEditorSubtitleUrl": "配置 · 订阅链接",
+  "edAEditorSubtitleFile": "配置 · 本地文件",
+  "edARename": "重命名",
+  "edAProfileName": "配置名称",
+  "edASubscription": "订阅",
+  "edAUpdatedAgo": "{time}更新",
+  "edANeverUpdated": "尚未更新",
+  "edANotUpdated": "未更新：{reason}",
+  "edANotUpdatedLast": "未更新：{reason} · 上次成功 {time}",
+  "edAUpdateNow": "立即更新",
+  "edAUpdateFailed": "更新失败：{error}",
+  "edASubscriptionUrl": "订阅链接",
+  "edAUrlInvalid": "这不是链接",
+  "edAAutoUpdate": "自动更新",
+  "edAAutoUpdateOff": "关闭",
+  "edAEveryHour": "每小时",
+  "edAEvery6Hours": "每 6 小时",
+  "edAEveryDay": "每天一次",
+  "edAEveryWeek": "每周一次",
+  "edAEveryMinutes": "每 {count} 分钟",
+  "edAFile": "文件",
+  "edAFileChanged": "{time}修改",
+  "edAReplaceFile": "替换文件",
+  "edAUrlWarnTitle": "订阅会替换部分修改",
+  "edAUrlWarnText": "更新时，订阅中的节点、分组、规则、场景和列表会连同您的修改一起被替换，应用路由会保留。需要保留的规则请添加到「更多 → 覆写」。",
+  "edAGotIt": "知道了",
+  "edAOverride": "覆写",
+  "edAApps": "应用",
+  "edAAppsSummary": "{mode} · 已改 {count} 个",
+  "edARules": "规则",
+  "edARulesCount": "{count} 条规则",
+  "edAScenariosCount": "{count} 个场景",
+  "edAListsCount": "{count} 个列表",
+  "edANodes": "节点",
+  "edANodesCount": "{count} 个节点",
+  "edASubscriptionsCount": "{count} 个订阅",
+  "edAGroups": "分组",
+  "edAGroupsCount": "{count} 个分组",
+  "edAMore": "更多",
+  "edAMoreSubtitle": "覆写、YAML、导出",
+  "edANotFound": "该配置已不存在",
+  "edALoadFailed": "无法读取配置：{error}",
+  "edAModeAll": "全部",
+  "edAModeSelected": "已选",
+  "edAModeExcept": "排除",
+  "edAModeAllHint": "所有应用都走 VPN。",
+  "edAModeSelectedHint": "只有所选应用走 VPN，其余绕过。",
+  "edAModeExceptHint": "除所选应用外，所有应用都走 VPN。",
+  "edASwitch": "切换",
+  "edASearchApps": "搜索应用",
+  "edAChanged": "已修改",
+  "edAAllApps": "所有应用",
+  "edANoApps": "未找到应用",
+  "edAShowSystem": "显示系统应用",
+  "edAResetApps": "重置",
+  "edAResetAppsConfirm": "所有应用将恢复为模式的默认设置。",
+  "edAAppsMenu": "更多：系统应用、重置",
+  "edAAppsHiddenTitle": "部分应用被隐藏",
+  "edAAppsHiddenText": "手机向 Flint 隐藏了部分应用。允许读取已安装应用列表即可全部显示。",
+  "edAAllow": "允许",
+  "edABothTitle": "同时设置了两个应用列表",
+  "edABothText": "配置同时包含「仅这些」和「除这些外」。实际按去掉排除项的「仅这些」运行。请修正后再编辑。",
+  "edAFix": "修正",
+  "edAAppRouted": "{app} → {route}",
+  "edARouteSheetCrumb": "应用流量的去向",
+  "edARouteVpnHint": "应用的全部流量经服务器",
+  "edARouteDirectHint": "直连，不走隧道",
+  "edARouteBlock": "阻止",
+  "edARouteBlockHint": "应用将无法联网",
+  "edAScenarioRulesHint": "场景：{count} 条规则",
+  "edAScenarioGoes": "{names} 使用",
+  "edANamesTwo": "{first} 和 {second}",
+  "edANamesMore": "{names} 等另外 {count} 个",
+  "edAAppliesAtOnce": "立即生效，可在下方提示中撤销。",
+  "edARulesHint": "从上到下检查，直到第一个匹配。",
+  "edASegScenarios": "场景",
+  "edASegLists": "列表",
+  "edASearch": "搜索",
+  "edASearchRules": "搜索规则",
+  "edAEverythingElse": "其他所有",
+  "edAIfNothingMatched": "如果都不匹配",
+  "edANewRule": "新规则",
+  "edANewScenario": "新场景",
+  "edANewList": "新列表",
+  "edANoRules": "还没有规则",
+  "edANoRulesText": "所有流量都按「其他所有」处理。",
+  "edANothingFound": "未找到",
+  "edARuleDeleted": "规则已删除",
+  "edARuleMoved": "规则已移动",
+  "edARuleRouted": "{rule} → {route}",
+  "edADeleteRule": "删除规则",
+  "edATypeDomain": "域名",
+  "edATypeSuffix": "域名及子域名",
+  "edATypeKeyword": "地址中的词",
+  "edATypeWildcard": "通配域名",
+  "edATypeRegex": "正则地址",
+  "edATypeGeosite": "地理分类",
+  "edATypeIp": "IP 段",
+  "edATypeSrcIp": "源 IP",
+  "edATypeCountry": "国家",
+  "edATypeAsn": "网络运营商（ASN）",
+  "edATypePort": "端口",
+  "edATypeSrcPort": "源端口",
+  "edATypeApp": "应用",
+  "edATypeList": "列表",
+  "edATypeNetwork": "网络",
+  "edATypeComposite": "组合",
+  "edATypeOther": "规则",
+  "edAOpAnd": "全部条件",
+  "edAOpOr": "任一条件",
+  "edAOpNot": "都不满足",
+  "edAPresets": "预设",
+  "edAPresetLan": "局域网",
+  "edAPresetTorrent": "BitTorrent",
+  "edAPresetSystem": "系统服务",
+  "edAPresetQuic": "QUIC、STUN、DoT",
+  "edAPresetAdded": "已添加：{name}",
+  "edAWhat": "匹配",
+  "edAWhatHint": " · 按输入识别，可更改",
+  "edASrcAddress": "地址",
+  "edASrcList": "按列表",
+  "edAValueLabel": "地址、IP、国家或应用",
+  "edAValueInvalid": "不像地址、IP、国家或应用",
+  "edAValueNotType": "不符合「{type}」",
+  "edAHelpSuffix": "包括子域名",
+  "edAHelpSuffixKnown": "包括子域名：{names}",
+  "edAHelpDomain": "仅此域名",
+  "edAHelpKeyword": "任何包含「{word}」的地址",
+  "edAWhere": "去向",
+  "edAMoreExact": "更精确",
+  "edAMoreExactHint": "端口、网络、比较方式",
+  "edACompareAs": "地址比较方式",
+  "edACmpSuffix": "包括子域名",
+  "edACmpDomain": "仅此域名",
+  "edACmpKeyword": "包含词",
+  "edACmpRegex": "正则",
+  "edAPortAny": "任意",
+  "edANetAny": "任意",
+  "edANoResolve": "仅按 IP 匹配",
+  "edANoResolveHint": "不解析域名的 IP",
+  "edANoLists": "配置中没有列表。请在「列表」页添加。",
+  "edAAppLabel": "应用名称或包名",
+  "edAAddCondition": "添加条件",
+  "edAMatchWhen": "匹配条件",
+  "edANoScenarioForCombined": "组合规则不能发往场景",
+  "edASaveFailed": "内核未接受：{error}",
+  "edAScenarioAnchors": "此配置的场景使用了 YAML 锚点，请在 YAML 编辑器中修改",
+  "edASectionAnchors": "此配置的“{section}”部分使用了 YAML 锚点，请在 YAML 编辑器中修改",
+  "edASectionNotWritten": "无法写入“{section}”部分，请在 YAML 编辑器中修改",
+  "edBYamlSyntax": "YAML 错误：第 {line} 行，第 {column} 列",
+  "edBYamlLocalTag": "第 {line} 行的值以“!”开头，请用引号括起来",
+  "edBYamlEmptyTag": "第 {line} 行的标签后没有值，请用引号写上值",
+  "edBYamlUnreadable": "无法读取此 YAML，请用引号括起以“!”开头的值",
+  "edAOpenYaml": "打开 YAML",
+  "edARuleAdded": "规则已添加",
+  "edAScenariosHint": "场景是一组独立的规则，可作为应用或规则的「去向」。",
+  "edAUsedBy": "{names} 使用",
+  "edANotUsed": "未使用",
+  "edANoScenarios": "还没有场景",
+  "edAScenarioName": "场景名称",
+  "edACreate": "创建",
+  "edAScenarioSubtitle": "场景 · {count} 条规则",
+  "edAScenarioMenu": "更多：重命名、删除",
+  "edAUsedByTitle": "使用者：{names}",
+  "edANobodyUses": "没有应用使用",
+  "edAChangeInApps": "在「应用」中更改",
+  "edADeleteScenario": "删除场景",
+  "edADeleteScenarioText": "「{name}」及其规则将被删除。",
+  "edAScenarioInUse": "无法删除：{names} 正在使用",
+  "edAFallThrough": "继续按主规则",
+  "edAListsHint": "列表是来自链接的一组域名或 IP。规则中通过「按列表」使用。",
+  "edAListDomains": "域名",
+  "edAListIps": "IP",
+  "edAListMixed": "混合",
+  "edAListOwnLink": "自定义链接",
+  "edAListPasted": "粘贴",
+  "edAListUsedIn": "用于 {names}",
+  "edAListInRules": "规则",
+  "edANoLists2": "还没有列表",
+  "edATypeChip": "类型",
+  "edAOtherType": "其他类型…",
+  "edAAllTypes": "比较内容",
+  "edAPickCategory": "选择分类",
+  "edAPickCountry": "选择国家",
+  "edAPortInvalid": "1 到 65535",
+  "edADiscardTitle": "不保存就离开？",
+  "edADiscardText": "规则未填完，无法保存。",
+  "edACustomInterval": "其他间隔…",
+  "edAMinutes": "分钟",
+  "edAKeepFileTitle": "关闭自动更新？",
+  "edAKeepFileText": "否则下次订阅更新会替换此文件。",
+  "edATurnOff": "关闭",
+  "edATypeIpSuffix": "IP 后缀",
+  "edATypeSrcIpSuffix": "源 IP 后缀",
+  "edATypeSrcAsn": "源运营商（ASN）",
+  "edATypeSrcCountry": "源国家",
+  "edATypeAppWildcard": "通配应用名",
+  "edATypeAppRegex": "正则应用名",
+  "edATypeAppPath": "应用路径",
+  "edATypeAppPathWildcard": "通配应用路径",
+  "edATypeAppPathRegex": "正则应用路径",
+  "edATypeUid": "用户 ID（UID）",
+  "edAAboveApps": "优先于应用",
+  "edARouteGroupHint": "经配置中的此分组",
+  "edAModeSwitched": "模式：{mode}",
+  "edADropConditions": "去掉端口和网络",
+  "edAGeoRefused": "地理数据库中没有规则里的分类或国家",
+  "edARouteDirectly": "直连",
+  "edARouteDirectlyHint": "不经服务器，但仍在 VPN 隧道内。「{mode}」模式可将应用移出隧道。",
+  "edAPickApp": "选择应用",
+  "edARouteByRules": "按规则",
+  "edARouteByRulesHint": "由规则和「其他所有」决定",
+  "edASpareMatch": "有备用 MATCH：{target}",
+  "edASpareMatchHint": "备用 MATCH：{target}。用于主目标无法承载的 UDP，可在 YAML 中修改。",
+  "edAAppsRerouted": "{count} 个应用现在经「{group}」：订阅中已没有对应的场景或分组",
+  "setTitle": "设置",
+  "setProfileUpdated": "{time}更新",
+  "@setProfileUpdated": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "setProfileNone": "未选择配置",
+  "setProfileAdd": "添加配置",
+  "setApps": "应用",
+  "setAppsAll": "所有应用",
+  "setAppsSelected": "已选",
+  "setAppsExcept": "除外",
+  "setAppsSummary": "{mode} · 已改 {count} 个",
+  "@setAppsSummary": {
+    "placeholders": {
+      "mode": {},
+      "count": {}
+    }
+  },
+  "setRules": "规则",
+  "setSectionConnection": "连接",
+  "setBatteryTitle": "允许后台运行",
+  "setBatteryText": "否则 Android 可能会停止 VPN",
+  "setWorkMode": "工作模式",
+  "setWorkModeVpnShort": "VPN",
+  "setWorkModePortShort": "仅端口",
+  "setNetRulesOnSummary": "开 · 当前：{state}",
+  "@setNetRulesOnSummary": {
+    "placeholders": {
+      "state": {}
+    }
+  },
+  "setNetRulesManualSummary": "开 · 手动，直到网络变化",
+  "setNetRulesWantOn": "VPN 开启",
+  "setNetRulesWantOff": "VPN 关闭",
+  "setNetRulesWantLeave": "VPN 保持不变",
+  "setAutoRun": "打开时连接",
+  "setAutoStart": "手机开机时连接",
+  "setTile": "快捷设置图块",
+  "setTileResetText": "点按图块后将再次收起通知栏。",
+  "setSectionView": "外观",
+  "setAppearance": "外观",
+  "setThemeSystem": "跟随系统",
+  "setThemeLight": "浅色",
+  "setThemeDark": "深色",
+  "setAccentWallpaperShort": "取自壁纸",
+  "setLanguageSystem": "跟随系统",
+  "setSectionData": "数据",
+  "setBackup": "备份",
+  "setBackupNotBound": "未绑定 WebDAV",
+  "setBackupBound": "WebDAV：{host}",
+  "@setBackupBound": {
+    "placeholders": {
+      "host": {}
+    }
+  },
+  "setSectionHelp": "帮助",
+  "setDiagnostics": "诊断",
+  "setAbout": "关于",
+  "setAdvanced": "高级",
+  "setAdvancedDesc": "隧道、DNS、内核、地理数据库、日志",
+  "setOff": "关",
+  "setOn": "开",
+  "setWorkModeVpn": "VPN — 整部手机",
+  "setWorkModePort": "仅端口",
+  "setWorkModeVpnHint": "手机的所有流量都经过 Flint。在“仅端口”模式下，只有设置为使用 127.0.0.1:{port} 的应用经过 Flint。",
+  "@setWorkModeVpnHint": {
+    "placeholders": {
+      "port": {}
+    }
+  },
+  "setWorkModePortHint": "只有设置为使用 127.0.0.1:{port} 的应用经过 Flint，其他流量直连。",
+  "@setWorkModePortHint": {
+    "placeholders": {
+      "port": {}
+    }
+  },
+  "setWorkModeResetText": "模式、端口、局域网访问和系统代理将恢复默认值。",
+  "setSectionPorts": "端口",
+  "setMixedPort": "混合端口",
+  "setMixedPortDesc": "HTTP 和 SOCKS 共用一个端口",
+  "setHttpPort": "HTTP 端口",
+  "setSocksPort": "SOCKS 端口",
+  "setPortZeroHint": "0 表示关闭该端口。",
+  "setPassword": "密码",
+  "setPasswordDesc": "要求连接提供用户名和密码",
+  "setPasswordAuto": "已设置",
+  "setPasswordNone": "不需要",
+  "setPasswordTitle": "端口用户名和密码",
+  "setPasswordText": "Flint 会自行设置密码，防止其他应用擅自使用该端口。请在设置为使用 127.0.0.1:{port} 的应用中填写这些信息。",
+  "@setPasswordText": {
+    "placeholders": {
+      "port": {}
+    }
+  },
+  "setPasswordOffText": "内核当前允许无需密码连接到该端口。",
+  "setPasswordPending": "首次连接后显示",
+  "setLogin": "用户名",
+  "setCopy": "复制",
+  "setCopied": "已复制",
+  "setLan": "允许局域网访问",
+  "setLanDesc": "其他设备可以连接到 {address}",
+  "@setLanDesc": {
+    "placeholders": {
+      "address": {}
+    }
+  },
+  "setSectionSystemProxy": "系统代理",
+  "setSystemProxy": "系统代理",
+  "setSystemProxyDesc": "向应用提供端口地址，与 VPN 一起工作",
+  "setBypass": "代理例外",
+  "setBypassDesc": "不经过代理的地址",
+  "setBypassHint": "仅在系统代理开启时生效。",
+  "setBypassAdd": "添加地址",
+  "setBypassField": "地址或通配符",
+  "setErrorEmpty": "请输入内容",
+  "setErrorNumber": "请输入数字",
+  "setErrorPortRange": "端口范围 1024–49151",
+  "setErrorPortConflict": "该端口已被其他入站使用",
+  "setErrorUrl": "请输入 https://… 形式的地址",
+  "setRemove": "移除",
+  "setAdd": "添加",
+  "setDelete": "删除",
+  "setEdit": "编辑",
+  "setShow": "显示",
+  "setHide": "隐藏",
+  "setSelectAll": "全选",
+  "setNetRulesResetText": "规则会保留。总开关和“都不匹配时”将恢复默认值。",
+  "setNetWifi": "Wi-Fi",
+  "setNetWifiNamed": "Wi-Fi {ssid}",
+  "@setNetWifiNamed": {
+    "placeholders": {
+      "ssid": {}
+    }
+  },
+  "setNetNone": "无网络",
+  "setNetNow": "当前：{network}",
+  "@setNetNow": {
+    "placeholders": {
+      "network": {}
+    }
+  },
+  "setNetNowRule": "规则 {number}：{action}",
+  "@setNetNowRule": {
+    "placeholders": {
+      "number": {},
+      "action": {}
+    }
+  },
+  "setNetNowDefault": "无匹配：{action}",
+  "@setNetNowDefault": {
+    "placeholders": {
+      "action": {}
+    }
+  },
+  "setNetActionOn": "开启 VPN",
+  "setNetActionOff": "关闭 VPN",
+  "setNetActionLeave": "VPN 保持不变",
+  "setNetManualTitle": "手动，直到网络变化",
+  "setNetManualVpnOn": "VPN 已手动开启",
+  "setNetManualVpnOff": "VPN 已手动关闭",
+  "setNetManualProfile": "配置已手动选择",
+  "setNetResume": "恢复自动",
+  "setNetLocationNeeded": "需要位置权限才能读取 Wi-Fi 名称",
+  "setNetLocationOff": "请开启定位以读取 Wi-Fi 名称",
+  "setNetRuleN": "规则 {number}",
+  "@setNetRuleN": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "setNetRuleEdit": "编辑规则 {number}",
+  "@setNetRuleEdit": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "setNetRuleMatched": "已匹配",
+  "setNetJoinOr": "或",
+  "setNetJoinAnd": "且",
+  "setNetVpnOn": "VPN 开",
+  "setNetVpnOff": "VPN 关",
+  "setNetVpnLeave": "VPN 不变",
+  "setNetRuleInvalid": "无法识别该规则",
+  "setNetRulesEmpty": "暂无规则",
+  "setNetRulesEmptyText": "例如：在家用 Wi-Fi 下关闭 VPN，移动数据时开启。",
+  "setNetOrderHint": "精确网络优先于通用规则；精确度相同时按从上到下的顺序。",
+  "setNetDefaultSection": "都不匹配时",
+  "setNetTurnOn": "开启",
+  "setNetTurnOff": "关闭",
+  "setNetLeave": "不变",
+  "setNetNot": "非 {condition}",
+  "@setNetNot": {
+    "placeholders": {
+      "condition": {}
+    }
+  },
+  "setNetProfileIs": "配置 {name}",
+  "@setNetProfileIs": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "setNetRuleNew": "新规则",
+  "setNetRuleName": "名称",
+  "setNetRuleNameHint": "可选",
+  "setNetIf": "如果",
+  "setNetOr": "或",
+  "setNetAnd": "且",
+  "setNetAddCondition": "条件",
+  "setNetThisNetwork": "当前网络：{network}",
+  "@setNetThisNetwork": {
+    "placeholders": {
+      "network": {}
+    }
+  },
+  "setNetMatchHint": "“或”满足任一条件即可，“且”需要全部满足。",
+  "setNetVpn": "VPN",
+  "setNetProfile": "配置",
+  "setNetProfileKeep": "不切换",
+  "setNetProblemNoConditions": "请至少添加一个条件。",
+  "setNetProblemNoop": "该规则不会改变任何内容：请选择 VPN 操作或配置。",
+  "setNetConditionTitle": "条件",
+  "setNetKindWifiNamed": "按名称的 Wi-Fi",
+  "setNetKindProfile": "当前配置",
+  "setNetNegate": "反向",
+  "setNetNegateDesc": "条件不满足时匹配",
+  "setNetSsid": "网络名称 (SSID)",
+  "setNetMatchExact": "完全一致",
+  "setNetMatchPrefix": "开头匹配",
+  "setNetMatchContains": "包含",
+  "setAppearanceResetText": "主题、强调色、背景、字号和语言将恢复默认值。",
+  "setSectionTheme": "主题",
+  "setSectionAccent": "强调色",
+  "setAccentWallpaper": "取自壁纸",
+  "setAccentWallpaperDesc": "Material You：颜色取自壁纸",
+  "setAccentColor": "颜色：{name}",
+  "@setAccentColor": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "setColorCoral": "珊瑚色",
+  "setColorRed": "红色",
+  "setColorOrange": "橙色",
+  "setColorBrown": "棕色",
+  "setColorYellow": "黄色",
+  "setColorGreen": "绿色",
+  "setColorTeal": "青绿色",
+  "setColorLightBlue": "浅蓝色",
+  "setColorBlue": "蓝色",
+  "setColorPurple": "紫色",
+  "setColorPink": "粉色",
+  "setColorGrey": "灰色",
+  "setColorWhite": "白色",
+  "setColorBlack": "黑色",
+  "setAccentCustom": "自定义颜色",
+  "setSectionScreen": "屏幕",
+  "setPureBlack": "纯黑背景",
+  "setPureBlackDesc": "适合 OLED 屏幕",
+  "setTextScale": "自定义字号",
+  "setTextScaleSystem": "当前跟随系统",
+  "setTextScaleValue": "当前 {percent}%",
+  "@setTextScaleValue": {
+    "placeholders": {
+      "percent": {}
+    }
+  },
+  "setPirateIcon": "海盗图标",
+  "setPirateIconDesc": "主屏幕上的弗林特船长",
+  "setLanguage": "语言",
+  "setBackupResetText": "恢复策略和备份中的 WebDAV 数据将恢复默认值。WebDAV 绑定会保留。",
+  "setSectionWebdav": "WebDAV",
+  "setWebdavNotBound": "未绑定",
+  "setWebdavHint": "备份保存在你的 WebDAV 服务器上：地址、用户名、密码",
+  "setWebdavBind": "绑定",
+  "setWebdavEdit": "编辑",
+  "setWebdavChecking": "正在检查连接…",
+  "setWebdavOnline": "已连接",
+  "setWebdavOffline": "无法连接",
+  "setWebdavBackup": "备份到 WebDAV",
+  "setWebdavRestore": "从 WebDAV 恢复",
+  "setWebdavTitle": "WebDAV 服务器",
+  "setWebdavAddress": "地址",
+  "setWebdavAddressHelp": "例如 https://dav.example.com/remote.php/dav",
+  "setWebdavUser": "用户名",
+  "setWebdavPassword": "密码",
+  "setWebdavFile": "文件名",
+  "setWebdavUnbind": "解除绑定",
+  "setWebdavUnbindConfirm": "解除 WebDAV 绑定？",
+  "setWebdavUnbindText": "服务器上的备份会保留。",
+  "setSectionPhone": "本机",
+  "setBackupMake": "创建备份",
+  "setBackupRestoreFile": "从文件恢复",
+  "setBackupDone": "备份已保存",
+  "setRestoreDone": "数据已恢复",
+  "setSectionRestore": "恢复时",
+  "setRestoreMerge": "合并",
+  "setRestoreReplace": "替换",
+  "setRestoreHint": "“合并”会把备份中的配置、脚本和规则加入当前数据；“替换”会删除当前数据。恢复“全部”时，两种方式下设置都取自备份。",
+  "setIncludeDav": "备份中包含 WebDAV 信息",
+  "setIncludeDavWarn": "WebDAV 密码将写入备份文件",
+  "setTransfer": "从另一个 Flint 版本迁移",
+  "setTransferDesc": "来自本机上的 {app}",
+  "@setTransferDesc": {
+    "placeholders": {
+      "app": {}
+    }
+  },
+  "setTransferAction": "迁移",
+  "setRestoreWhatTitle": "恢复哪些内容",
+  "setRestoreAll": "全部",
+  "setRestoreAllDesc": "配置和规则；设置将被备份中的设置替换",
+  "setRestoreProfiles": "仅配置",
+  "setRestoreProfilesDesc": "设置保持不变",
+  "setPassphraseBackupTitle": "备份密码",
+  "setPassphraseBackupText": "WebDAV 备份会被加密，没有此密码将无法恢复。",
+  "setPassphraseRestoreTitle": "备份密码",
+  "setPassphrase": "密码",
+  "setPassphraseRepeat": "再次输入密码",
+  "setErrorPassphraseMismatch": "两次密码不一致",
+  "setAdvancedResetText": "隧道、DNS、网站识别、内核、地理数据库、行为和日志将恢复默认值。规则、脚本和配置会保留。",
+  "setSectionNetCore": "网络与内核",
+  "setTunnel": "隧道",
+  "setTunnelSummary": "协议栈 {stack} · MTU {mtu}",
+  "@setTunnelSummary": {
+    "placeholders": {
+      "stack": {},
+      "mtu": {}
+    }
+  },
+  "setDns": "DNS",
+  "setDnsOwn": "自定义 · {mode}",
+  "@setDnsOwn": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
+  "setDnsProfile": "来自配置",
+  "setSniffer": "网站识别",
+  "setCore": "内核",
+  "setGeodata": "地理数据库",
+  "setGeoSummaryOff": "不自动更新",
+  "setGeoSummaryDaily": "每天更新",
+  "setGeoSummaryEvery3Days": "每 3 天更新",
+  "setGeoSummaryWeekly": "每周更新",
+  "setGlobalRules": "适用于所有配置的规则",
+  "setRulesNone": "无规则",
+  "setRulesCount": "{count, plural, other{{count} 条规则}}",
+  "setScripts": "脚本",
+  "setScriptsNone": "无脚本",
+  "setScriptsCount": "{count, plural, other{{count} 个脚本}}",
+  "setSectionApp": "应用",
+  "setBehavior": "行为",
+  "setBehaviorDesc": "切换节点、“返回”",
+  "setLogging": "日志",
+  "setLoggingSummary": "内核：{level}",
+  "@setLoggingSummary": {
+    "placeholders": {
+      "level": {}
+    }
+  },
+  "setDeveloper": "开发者",
+  "setDeveloperResetText": "开发者模式将关闭，此项会从“高级”中消失。",
+  "setSectionDevTools": "测试",
+  "setClearData": "重置所有数据",
+  "setClearDataConfirm": "重置所有数据？",
+  "setClearDataText": "配置、规则和设置将被永久删除，Flint 将从头开始。",
+  "setTunnelResetText": "IPv6、DNS 劫持、绕过 VPN、协议栈、MTU 和路由将恢复默认值。",
+  "setIpv6": "IPv6",
+  "setIpv6Desc": "让 IPv6 流量通过隧道",
+  "setDnsHijack": "DNS 劫持",
+  "setDnsHijackDesc": "自行应答应用的 DNS 查询",
+  "setAllowBypass": "允许应用绕过 VPN",
+  "setAllowBypassDesc": "应用可自行绕过 VPN",
+  "setSectionStack": "协议栈",
+  "setStackGvisor": "gvisor — 自带网络栈：兼容性更好，但更慢。",
+  "setStackSystem": "system — 系统网络栈：更快，但在部分固件上会出问题。",
+  "setStackMixed": "mixed — TCP 走 system，UDP 走 gvisor。",
+  "setSectionMtu": "MTU",
+  "setMtuCustom": "自定义",
+  "setMtuCustomValue": "自定义 · {mtu}",
+  "@setMtuCustomValue": {
+    "placeholders": {
+      "mtu": {}
+    }
+  },
+  "setMtuEdit": "编辑自定义 MTU",
+  "setMtuHint": "越小在移动网络和隧道中越可靠，越大在家中越快。",
+  "setMtuTitle": "自定义 MTU",
+  "setMtuRange": "{min} 到 {max}",
+  "@setMtuRange": {
+    "placeholders": {
+      "min": {},
+      "max": {}
+    }
+  },
+  "setSectionRouting": "路由",
+  "setRouteConfig": "来自配置",
+  "setRouteBypassPrivate": "绕过私有网络",
+  "setRouteConfigHint": "下方列表中的地址进入隧道；列表为空则全部流量。",
+  "setRouteBypassHint": "局域网（192.168.*、10.* 等）不经过隧道。",
+  "setRouteAddress": "路由地址",
+  "setRouteAddressDesc": "哪些地址送入隧道",
+  "setRouteAddressOff": "选择“绕过私有网络”时不生效",
+  "setRouteAddressHint": "列表为空时全部流量进入隧道。",
+  "setRouteAddressAdd": "添加子网",
+  "setRouteAddressField": "子网 (CIDR)",
+  "setDnsResetText": "所有 DNS 设置将恢复默认值，Flint 不会覆盖配置中的 DNS。",
+  "setDnsOverride": "用自定义 DNS 覆盖配置",
+  "setDnsOverrideDesc": "关闭则使用配置中的 DNS",
+  "setDnsUsingProfile": "正在使用配置中的 DNS。",
+  "setDnsUsingFlint": "配置未设置 DNS，正在使用 Flint 的 DNS。",
+  "setSectionDnsMode": "模式",
+  "setDnsModeFakeIp": "fakeIp — 最快：应用立即获得一个占位地址，由服务器解析域名。",
+  "setDnsModeNormal": "normal — 普通 DNS 应答，不替换地址。",
+  "setDnsModeRedirHost": "redirHost — 返回真实地址，并按规则匹配域名。",
+  "setSectionNameservers": "域名服务器",
+  "setDnsAddServer": "添加服务器",
+  "setDnsServerField": "服务器地址",
+  "setDnsSystem": "系统",
+  "setDnsPlain": "普通 DNS",
+  "setDnsKeys": "覆盖哪些项",
+  "setDnsKeysAll": "{count, plural, other{全部 {count} 项}}",
+  "setDnsKeysSome": "{count}/{total}",
+  "@setDnsKeysSome": {
+    "placeholders": {
+      "count": {},
+      "total": {}
+    }
+  },
+  "setDnsKeysNone": "无",
+  "setDnsKeysCounter": "DNS · 已选 {count}/{total}",
+  "@setDnsKeysCounter": {
+    "placeholders": {
+      "count": {},
+      "total": {}
+    }
+  },
+  "setDnsKeysHint": "Flint 只替换配置 DNS 中已勾选的项，其余沿用配置。修改过的设置会自动勾选。",
+  "setDnsKeysResetText": "Flint 将不再覆盖配置中的 DNS 项。",
+  "setDnsMore": "更多",
+  "setDnsMoreDesc": "默认与代理服务器、策略、fake-ip 过滤、规则、系统 DNS",
+  "setDnsKeyEnable": "内核 DNS 开启",
+  "setDnsKeyListen": "DNS 服务器地址",
+  "setDnsKeyPreferH3": "DoH 使用 HTTP/3",
+  "setDnsKeyUseHosts": "自定义 hosts",
+  "setDnsKeyUseSystemHosts": "系统 hosts",
+  "setDnsKeyRespectRules": "DNS 遵循规则",
+  "setDnsKeyIpv6": "IPv6 应答",
+  "setDnsKeyDefaultNameserver": "引导 DNS",
+  "setDnsKeyEnhancedMode": "DNS 模式",
+  "setDnsKeyFakeIpRange": "fake-ip 范围",
+  "setDnsKeyFakeIpFilter": "fake-ip 例外",
+  "setDnsKeyNameserverPolicy": "服务器策略",
+  "setDnsKeyNameserver": "域名服务器",
+  "setDnsKeyProxyPolicy": "节点策略",
+  "setDnsKeyProxyNameserver": "节点 DNS",
+  "setSectionServers": "服务器",
+  "setDnsDefaultNameserver": "引导服务器",
+  "setDnsDefaultNameserverDesc": "用于解析其他域名服务器的地址；仅限 IP",
+  "setDnsProxyNameserver": "节点地址的服务器",
+  "setDnsProxyNameserverDesc": "用于解析代理服务器的域名",
+  "setDnsPolicy": "域名服务器策略",
+  "setDnsPolicyDesc": "为特定域名指定服务器",
+  "setDnsProxyPolicy": "节点地址策略",
+  "setDnsProxyPolicyDesc": "为节点域名指定服务器",
+  "setDnsPolicyAdd": "添加条目",
+  "setDnsPolicyKey": "域名或集合 (geosite:…)",
+  "setDnsPolicyValue": "服务器，用逗号分隔",
+  "setSectionFakeIp": "fake-ip",
+  "setDnsFakeIpFilter": "fake-ip 例外",
+  "setDnsFakeIpFilterDesc": "这些域名会获得真实地址",
+  "setDnsFakeIpFilterAdd": "添加域名",
+  "setDnsDomainField": "域名",
+  "setDnsFakeIpRange": "fake-ip 范围",
+  "setSectionBehavior": "行为",
+  "setDnsRespectRules": "DNS 遵循规则",
+  "setDnsRespectRulesDesc": "向域名服务器的查询遵循配置规则",
+  "setDnsAppendSystem": "追加系统 DNS",
+  "setDnsAppendSystemDesc": "将系统服务器加到域名服务器列表末尾",
+  "setDnsPreferH3": "DoH 使用 HTTP/3",
+  "setDnsUseHosts": "自定义 hosts",
+  "setDnsUseHostsDesc": "按“内核 › 自定义地址”应答",
+  "setDnsUseSystemHosts": "系统 hosts",
+  "setDnsEnable": "内核 DNS",
+  "setDnsEnableDesc": "mihomo 内置的域名服务器",
+  "setDnsListen": "DNS 服务器地址",
+  "setSnifferResetText": "网站识别将恢复默认值：开启，配置保留自己的设置。",
+  "setSnifferEnable": "根据流量识别网站",
+  "setSnifferEnableDesc": "即使应用按 IP 连接，域名规则也能生效：Chrome 自带 DNS、QUIC、HTTP/3",
+  "setSnifferFromFlint": "{profile} 的 YAML 未设置网站识别，正在使用 Flint 的设置",
+  "@setSnifferFromFlint": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "setSnifferFromProfile": "{profile} 的 YAML 设置了自己的网站识别，正在使用它",
+  "@setSnifferFromProfile": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "setSnifferOverProfile": "{profile} 的 YAML 设置了自己的网站识别，Flint 正在替换它",
+  "@setSnifferOverProfile": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "setSnifferNone": "网站识别已关闭：{profile} 的 YAML 中也没有",
+  "@setSnifferNone": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "setSectionSnifferPolicy": "配置自带设置时",
+  "setSnifferKeep": "保留配置的",
+  "setSnifferReplace": "替换为此设置",
+  "setSnifferPolicyHint": "在你选择替换之前，Flint 不会改动 YAML 中的设置。",
+  "setSectionProtocols": "协议",
+  "setSnifferPorts": "端口 {ports}",
+  "@setSnifferPorts": {
+    "placeholders": {
+      "ports": {}
+    }
+  },
+  "setSnifferOverrideDest": "改写地址",
+  "setSnifferPortsEdit": "{protocol}：编辑端口",
+  "@setSnifferPortsEdit": {
+    "placeholders": {
+      "protocol": {}
+    }
+  },
+  "setSnifferPortsTitle": "{protocol} 端口",
+  "@setSnifferPortsTitle": {
+    "placeholders": {
+      "protocol": {}
+    }
+  },
+  "setSnifferPortsField": "端口和范围",
+  "setSnifferPortsHelp": "用逗号分隔，例如 80, 8080-8880",
+  "setSnifferPortsError": "请使用 1–65535 的端口或 8080-8880 这样的范围",
+  "setSnifferMore": "细节",
+  "setSnifferMoreOverride": "替换地址",
+  "setSnifferMorePureIp": "纯 IP",
+  "setSnifferMoreDnsMapping": "DNS 比对",
+  "setSnifferMoreNoSkips": "无例外",
+  "setSnifferMoreSkips": "例外：{count}",
+  "@setSnifferMoreSkips": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "setSnifferOverrideDestTitle": "替换地址",
+  "setSnifferOverrideDestDesc": "连接改为发往识别出的域名而非 IP",
+  "setSnifferPureIp": "纯 IP 时也识别",
+  "setSnifferPureIpDesc": "即使应用没有发起 DNS 查询",
+  "setSnifferDnsMapping": "DNS 比对",
+  "setSnifferDnsMappingDesc": "使用 DNS 应答中的域名",
+  "setSectionSnifferSkips": "例外",
+  "setSnifferSkipDomain": "不识别的域名",
+  "setSnifferSkipDomainDesc": "这些域名不替换地址",
+  "setSnifferSkipDomainAdd": "添加域名",
+  "setSnifferSkipDst": "不识别的地址",
+  "setSnifferSkipDstDesc": "网站识别不处理的 IP 和子网",
+  "setSnifferSkipDstAdd": "添加子网",
+  "setCoreResetText": "测试地址、User-Agent、进程查找、TCP 并发、地理数据加载和 hosts 将恢复默认值。",
+  "setCoreVersion": "内核版本",
+  "setCoreRunningSummary": "{version} · 运行中",
+  "@setCoreRunningSummary": {
+    "placeholders": {
+      "version": {}
+    }
+  },
+  "setTestUrl": "延迟测试地址",
+  "setSectionFindProcess": "查找连接所属应用",
+  "setFindStrict": "用于规则",
+  "setFindAlways": "始终",
+  "setFindHint": "“始终”会耗电。若配置中已设定模式，则以配置为准。",
+  "setSectionUserAgent": "订阅 User-Agent",
+  "setUaStandard": "默认",
+  "setUaHint": "在更新订阅和提供者时发送。Verge 为 {verge}，CFW 为 {cfw}。",
+  "@setUaHint": {
+    "placeholders": {
+      "verge": {},
+      "cfw": {}
+    }
+  },
+  "setUaCustomHint": "自定义：{value}",
+  "@setUaCustomHint": {
+    "placeholders": {
+      "value": {}
+    }
+  },
+  "setUaCustomTitle": "自定义 User-Agent",
+  "setUaEdit": "编辑自定义 User-Agent",
+  "setTcpConcurrent": "TCP 并发",
+  "setTcpConcurrentDesc": "使用最快的服务器地址",
+  "setGeoLoader": "轻量加载地理数据库",
+  "setGeoLoaderDesc": "占用内存更少，加载更慢",
+  "setHosts": "自定义地址 (hosts)",
+  "setHostsNone": "未设置",
+  "setHostsCount": "{count, plural, other{{count} 个地址}}",
+  "setHostsHint": "域名 → 地址。DNS 中开启“自定义 hosts”时生效。",
+  "setHostsAdd": "添加地址",
+  "setHostsValue": "IP 地址，用逗号分隔",
+  "setCoreCheckVersions": "检查可用版本",
+  "setCoreStopped": "未运行",
+  "setCoreStoppedHint": "内核会在连接时启动。",
+  "setCoreProblem": "内核不符",
+  "setCoreMatch": "所选内核与运行中的内核一致。",
+  "setSectionInstalled": "本机已安装",
+  "setSectionAvailable": "可下载",
+  "setCoreSearching": "正在查找版本…",
+  "setCoreDownload": "下载",
+  "setSectionCoreTrouble": "内核无法启动时",
+  "setCoreRestoreBundled": "恢复内置内核",
+  "setCoreRestoreBundledDesc": "Flint 将运行应用自带的内核并重新连接",
+  "setCoreAlreadyBundled": "当前已选择内置内核",
+  "setGeodataResetText": "数据库地址和自动更新将恢复默认值。",
+  "setGeodataHint": "规则依据这些数据库识别国家、网站或运营商网络。",
+  "setSectionGeoAuto": "自动更新",
+  "setGeoDaily": "每天",
+  "setGeoEvery3Days": "每 3 天",
+  "setGeoWeekly": "每周",
+  "setSectionGeoBases": "数据库",
+  "setGeoipDesc": "按 IP 判断国家",
+  "setGeositeDesc": "网站分类",
+  "setMmdbDesc": "按 IP 判断国家（MaxMind 格式）",
+  "setAsnDesc": "运营商网络",
+  "setGeoMissing": "尚未下载",
+  "setGeoUpdate": "更新 {name}",
+  "@setGeoUpdate": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "setGeoUpdateAll": "全部更新",
+  "setGeoUpdated": "数据库已更新",
+  "setGeoUrl": "数据库地址",
+  "setGeoSource": "来源：{source}。点按数据库可更改地址。",
+  "@setGeoSource": {
+    "placeholders": {
+      "source": {}
+    }
+  },
+  "setGeoSourceMixed": "每个数据库来源不同。点按数据库可更改地址。",
+  "setGlobalRulesEmpty": "没有自定义规则",
+  "setGlobalRulesEmptyText": "这些规则作用于任何配置之上，更新订阅后也不会丢失。例如：银行网站不走 VPN。",
+  "setGlobalRulesAdd": "添加规则",
+  "setGlobalRulesHint": "作用于任何配置之上，在配置规则之前自上而下匹配。",
+  "setGlobalRulesResetText": "所有适用于全部配置的规则都将被删除。",
+  "setRuleDeleted": "规则已删除",
+  "setScriptsResetText": "所有脚本都将被删除。",
+  "setScriptsEmpty": "没有脚本",
+  "setScriptsEmptyText": "脚本会在每次加载时修改配置：添加规则、分组或节点。可来自文件或链接，在配置编辑器的“覆写”中启用。",
+  "setScriptsAdd": "添加脚本",
+  "setScriptsHint": "在配置编辑器的“覆写”中启用。",
+  "setScriptSync": "从链接更新",
+  "setScriptDeleteConfirm": "删除脚本“{name}”？",
+  "@setScriptDeleteConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "setScriptNoUrl": "该脚本没有链接",
+  "setScriptEmptyDownload": "链接未返回内容",
+  "setScriptUpToDate": "脚本没有变化",
+  "setScriptUpdated": "脚本已更新",
+  "setScriptName": "脚本名称",
+  "setScriptNameTaken": "已有同名脚本",
+  "setBehaviorResetText": "关闭连接、“返回”和从最近任务隐藏将恢复默认值。",
+  "setSectionConnections": "连接",
+  "setCloseConnections": "切换节点时关闭连接",
+  "setCloseConnectionsDesc": "断开已有连接，让新连接立即走新节点",
+  "setMinimizeOnBack": "“返回”最小化 Flint",
+  "setMinimizeOnBackDesc": "应用转到后台而不是关闭",
+  "setHideFromRecents": "从最近任务中隐藏",
+  "setHideFromRecentsDesc": "Flint 在后台运行时不显示在最近任务中",
+  "setLoggingResetText": "日志级别和输出位置将恢复默认值。",
+  "setSectionLogLevel": "记录多少",
+  "setLogError": "错误",
+  "setLogWarning": "重要",
+  "setLogInfo": "普通",
+  "setLogDebug": "全部",
+  "setLogSilent": "无",
+  "setLogErrorDesc": "仅故障",
+  "setLogWarningDesc": "还有警告",
+  "setLogInfoDesc": "还有每个连接",
+  "setLogDebugDesc": "详细，用于排查问题；耗电",
+  "setSectionLogSinks": "记录到",
+  "setLogInApp": "应用内日志",
+  "setLogInAppDesc": "最近事件显示在诊断的“日志”页",
+  "setLogFile": "debug.log 文件",
+  "setLogFileDesc": "旧记录会自动删除。可在诊断中导出该文件",
+  "setLogSinks": "文件和 logcat 级别",
+  "setLogSinksDesc": "{level}，但不超过上方所选",
+  "@setLogSinksDesc": {
+    "placeholders": {
+      "level": {}
+    }
+  },
+  "setLogCap": "内核写入的内容不会超过“记录多少”的设置。",
+  "setLogRotation": "文件有大小上限，旧记录会被删除。",
+  "setLogOpen": "打开日志",
+  "setLogOpenDesc": "诊断 › 日志",
+  "setAboutResetText": "自动检查更新和开发者模式将恢复默认值。",
+  "setAppVersion": "版本 {version}",
+  "@setAppVersion": {
+    "placeholders": {
+      "version": {}
+    }
+  },
+  "setSectionUpdates": "更新",
+  "setUpdatesNeverChecked": "尚未检查",
+  "setSectionLinks": "链接",
+  "setSourceCode": "源代码",
+  "setErrorDuplicate": "该值已存在",
+  "setDnsUsingProfileWithSystem": "正在使用配置中的 DNS，并在末尾追加系统 DNS。",
+  "setLogSilentSwitch": "不记录任何内容",
+  "setLogSilentDesc": "内核不记录任何内容，包括错误",
+  "setCoreNoReleases": "暂无适用于本机的其他版本。",
+  "setPasswordProfile": "来自配置",
+  "setPasswordProfileText": "配置或其脚本为端口设置了自己的登录信息，内核会使用它们而不是 Flint 的密码。",
+  "setAutoStartDesc": "Flint 更新后也会连接",
+  "setAccentRemove": "移除此颜色",
+  "setSnifferProfileOff": "{profile} 的 YAML 关闭了网站识别，Flint 不会开启它",
+  "@setSnifferProfileOff": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "setPasswordUnknown": "连接后",
+  "setPasswordUnknownText": "端口的用户名和密码在首次连接后才能确定：由配置、其脚本或 Flint 设置。",
+  "setRulesDeleted": "{count, plural, other{已删除 {count} 条规则}}",
+  "setRulesDeleteConfirm": "{count, plural, other{删除 {count} 条规则？}}",
+  "setPick": "选择",
+  "setPicked": "已选：{count}",
+  "@setPicked": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "setDeletePicked": "删除所选",
+  "setNetTieAfter": "与规则 {number} 同等精确：它在上方，先被检查",
+  "@setNetTieAfter": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "setNetTieBefore": "与规则 {number} 同等精确：此规则在上方，先被检查",
+  "@setNetTieBefore": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "setNetMoveEarlier": "更早检查",
+  "setNetMoveLater": "更晚检查",
+  "setWebdavLastBackup": "上次备份：{time}",
+  "@setWebdavLastBackup": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "setSnifferScriptNote": "配置的覆写脚本可能会改变这一点。",
+  "setDnsServersEmpty": "至少需要一个服务器：列表为空时，使用配置中的或默认的服务器。",
+  "setDnsServersEmptyWarning": "服务器列表为空，正在改用配置中的或默认的服务器。请在此处或“更多”中添加服务器。",
+  "setChangeRefused": "内核未接受该设置更改，已恢复为之前的值",
+  "setDnsModeUnsupported": "内核不支持“{mode}”模式，当前以 fakeIp 运行。请选择一种模式。",
+  "@setDnsModeUnsupported": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
+  "setRuleContentInvalid": "该值不适用于此类规则",
+  "setDnsServerInvalid": "请输入服务器：IP、域名或 https://、tls://、quic://…",
+  "setDnsBootstrapInvalid": "引导服务器只能是 IP 地址",
+  "setDnsListenInvalid": "请输入 0.0.0.0:1053 形式的地址",
+  "setScriptRefused": "新版脚本未通过检查，继续使用旧版：{error}",
+  "@setScriptRefused": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "setScriptMissingTargets": "配置中缺少规则引用的分组或节点：{names}",
+  "@setScriptMissingTargets": {
+    "placeholders": {
+      "names": {}
+    }
+  },
+  "setRedirPort": "Redir 端口",
+  "setTproxyPort": "TProxy 端口",
+  "setScriptNoProxies": "脚本运行后配置中没有剩余服务器",
+  "edBNodesTitle": "节点",
+  "edBNodeCount": "{count} 个节点",
+  "@edBNodeCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBNodesSearchHint": "搜索节点",
+  "edBDuplicateNode": "复制 {name}",
+  "@edBDuplicateNode": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBMoreFor": "更多：{name}",
+  "@edBMoreFor": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBEdit": "编辑",
+  "edBDelete": "删除",
+  "edBYaml": "YAML",
+  "edBAddNode": "添加节点",
+  "edBNodeAddCrumb": "添加到 {profile}",
+  "@edBNodeAddCrumb": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBAddByLink": "粘贴链接或订阅 URL",
+  "edBAddByLinkSub": "vless://、ss://、trojan://… 订阅会添加其全部节点",
+  "edBAddByQr": "二维码",
+  "edBAddByQrSub": "用相机扫描",
+  "edBAddManually": "手动",
+  "edBAddManuallySub": "填写地址、端口和密钥",
+  "edBLinkField": "链接或 URL",
+  "edBAdd": "添加",
+  "edBNodesAdded": "已添加 {count} 个节点",
+  "@edBNodesAdded": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBNodesEmpty": "还没有节点",
+  "edBNodesEmptyText": "粘贴链接或订阅，或手动填写节点",
+  "edBNothingFound": "未找到",
+  "edBSubscriptionsSection": "来自订阅",
+  "edBDeleted": "已删除：{name}",
+  "@edBDeleted": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBDuplicated": "已添加副本：{name}",
+  "@edBDuplicated": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBDeleteConfirm": "删除 {name}？",
+  "@edBDeleteConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBShow": "显示",
+  "edBCoreRefused": "核心未接受：{error}",
+  "@edBCoreRefused": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "edBSaved": "已保存",
+  "edBDestScenario": "场景 {name}",
+  "@edBDestScenario": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBBlockedGroupRule": "无法删除：规则 {number} 引用了该组",
+  "@edBBlockedGroupRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBBlockedGroupScenario": "无法删除：场景 {scenario} 引用了该组",
+  "@edBBlockedGroupScenario": {
+    "placeholders": {
+      "scenario": {}
+    }
+  },
+  "edBBlockedGroupFallback": "无法删除：“其余全部”引用了该组",
+  "edBBlockedGroupChain": "无法删除：节点 {node} 通过该组连接",
+  "@edBBlockedGroupChain": {
+    "placeholders": {
+      "node": {}
+    }
+  },
+  "edBBlockedServerRule": "无法删除：{name} 被规则 {number} 使用",
+  "@edBBlockedServerRule": {
+    "placeholders": {
+      "name": {},
+      "number": {}
+    }
+  },
+  "edBBlockedServerScenario": "无法删除：{name} 被场景 {scenario} 使用",
+  "@edBBlockedServerScenario": {
+    "placeholders": {
+      "name": {},
+      "scenario": {}
+    }
+  },
+  "edBBlockedServerFallback": "无法删除：{name} 被“其余全部”使用",
+  "@edBBlockedServerFallback": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBBlockedServerChain": "无法删除：节点 {node} 通过 {name} 连接",
+  "@edBBlockedServerChain": {
+    "placeholders": {
+      "name": {},
+      "node": {}
+    }
+  },
+  "edBNewNode": "新节点",
+  "edBNodeSubtitle": "节点 · {profile}",
+  "@edBNodeSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBOpenNodeYaml": "打开节点的 YAML",
+  "edBFieldName": "名称",
+  "edBFieldServer": "地址",
+  "edBFieldType": "类型",
+  "edBFieldPort": "端口",
+  "edBFieldPassword": "密码",
+  "edBFieldCipher": "加密方式",
+  "edBFieldSni": "服务器名称 (SNI)",
+  "edBFieldRealityKey": "公钥",
+  "edBFieldFingerprint": "指纹",
+  "edBFieldNetwork": "网络",
+  "edBFieldPath": "路径",
+  "edBFieldServiceName": "服务名称",
+  "edBFieldMode": "模式",
+  "edBFieldPacketEncoding": "数据包编码",
+  "edBFieldSkipCert": "跳过证书验证",
+  "edBFieldObfs": "混淆",
+  "edBFieldObfsPassword": "混淆密码",
+  "edBFieldUp": "上传速度",
+  "edBFieldDown": "下载速度",
+  "edBFieldCongestion": "拥塞控制",
+  "edBFieldUdpRelay": "UDP 中继模式",
+  "edBShowField": "显示 {field}",
+  "@edBShowField": {
+    "placeholders": {
+      "field": {}
+    }
+  },
+  "edBHideField": "隐藏 {field}",
+  "@edBHideField": {
+    "placeholders": {
+      "field": {}
+    }
+  },
+  "edBSectionTls": "加密",
+  "edBRealitySubtitle": "密钥和 short-id：{mask}",
+  "@edBRealitySubtitle": {
+    "placeholders": {
+      "mask": {}
+    }
+  },
+  "edBNotSet": "未设置",
+  "edBTransport": "传输",
+  "edBMoreOptions": "更多选项",
+  "edBPathValue": "路径 {path}",
+  "@edBPathValue": {
+    "placeholders": {
+      "path": {}
+    }
+  },
+  "edBModeValue": "模式 {mode}",
+  "@edBModeValue": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
+  "edBCommaList": "用逗号分隔多个值",
+  "edBUnknownType": "表单不支持该协议：其余字段请在 YAML 中编辑",
+  "edBErrName": "请输入名称",
+  "edBErrNameTaken": "该名称已被使用",
+  "edBErrServer": "请输入地址",
+  "edBErrPort": "端口范围为 1 到 65535",
+  "edBGroupsTitle": "分组",
+  "edBGroupCount": "{count} 个分组",
+  "@edBGroupCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBCreateGroup": "创建分组",
+  "edBModeAuto": "自动",
+  "edBModeFallback": "备用",
+  "edBModeManual": "手动",
+  "edBFromSubscription": "来自订阅 {name}",
+  "@edBFromSubscription": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBGroupsEmpty": "还没有分组",
+  "edBGroupsEmptyText": "分组为规则选择节点：自动选择或由您选择",
+  "edBNewGroup": "新分组",
+  "edBGroupSubtitle": "分组 · {profile}",
+  "@edBGroupSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBGroupMenu": "更多：复制、删除",
+  "edBDuplicate": "复制",
+  "edBHowToPick": "如何选择节点",
+  "edBModeAutoHint": "自动选择延迟最低的节点",
+  "edBModeFallbackHint": "按顺序使用第一个可用节点",
+  "edBModeManualHint": "在“服务器”标签页中由您选择节点",
+  "edBSourcePick": "选择节点",
+  "edBSourceSubscription": "来自订阅",
+  "edBRemoveFromGroup": "从分组中移除 {name}",
+  "@edBRemoveFromGroup": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBAddSubscription": "添加订阅",
+  "edBAddToGroup": "添加到分组",
+  "edBGroupMember": "分组",
+  "edBNothingToAdd": "所有项目都已在分组中",
+  "edBNoSubscriptions": "此配置没有订阅",
+  "edBErrNoMembers": "请至少添加一个节点",
+  "edBErrNoSubscription": "请至少添加一个订阅",
+  "edBFineTune": "细节设置",
+  "edBCheckEvery": "每 {seconds} 秒检查一次",
+  "@edBCheckEvery": {
+    "placeholders": {
+      "seconds": {}
+    }
+  },
+  "edBCheckDefault": "默认检查间隔",
+  "edBMoreTitle": "更多",
+  "edBOverride": "覆写",
+  "edBOverrideSubtitle": "更新后仍保留的自定义规则 · {mode}",
+  "@edBOverrideSubtitle": {
+    "placeholders": {
+      "mode": {}
+    }
+  },
+  "edBModeStandard": "标准",
+  "edBModeScript": "脚本",
+  "edBYamlSubtitle": "查看和编辑整个配置",
+  "edBExport": "导出",
+  "edBExportSubtitle": "将 {profile} 保存到文件",
+  "@edBExportSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBExported": "已保存到文件",
+  "edBDeleteProfile": "删除配置",
+  "edBDeleteProfileSubtitle": "会先确认",
+  "edBDeleteProfileTitle": "删除 {profile}？",
+  "@edBDeleteProfileTitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBDeleteProfileText": "配置及其设置将被删除，且无法撤销。",
+  "edBDeleteActiveProfileText": "这是当前使用的配置：{next} 将成为当前配置。此操作无法撤销。",
+  "@edBDeleteActiveProfileText": {
+    "placeholders": {
+      "next": {}
+    }
+  },
+  "edBDeleteLastProfileText": "这是唯一的配置：VPN 将关闭。此操作无法撤销。",
+  "edBResult": "结果",
+  "edBCompiledSubtitle": "{profile} · 生成的配置",
+  "@edBCompiledSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBStandardHint": "您的规则会添加到配置中，并在配置自身的规则之前匹配。配置本身不会改变。",
+  "edBScriptHint": "脚本会收到组装好的配置并可以修改它。配置本身不会改变。",
+  "edBOnUpdateTitle": "通过链接更新时",
+  "edBOnUpdateRules": "此页面上的规则",
+  "edBOnUpdateApps": "应用路由",
+  "edBOnUpdateReplaced": "来自订阅的节点、分组、规则、场景和列表（包括您的修改）",
+  "edBOnUpdateStay": "保留",
+  "edBOnUpdateReplace": "会被替换",
+  "edBOwnRules": "自定义规则",
+  "edBNoneYet": "暂无",
+  "edBGlobalRules": "适用于所有配置的规则",
+  "edBGlobalRulesSubtitle": "设置 › 高级",
+  "edBForThisProfile": "{profile} · 用于此配置",
+  "@edBForThisProfile": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBGlobalRulesEmpty": "还没有通用规则",
+  "edBMoveUp": "上移",
+  "edBMoveDown": "下移",
+  "edBRuleDeleted": "规则已删除",
+  "edBScripts": "脚本",
+  "edBScriptsEmpty": "还没有脚本",
+  "edBScriptsManage": "管理脚本",
+  "edBRuleNew": "新规则",
+  "edBRuleEdit": "规则",
+  "edBRuleValue": "地址、IP、国家或应用",
+  "edBRuleType": "规则类型",
+  "edBRuleWhere": "发往",
+  "edBRuleBadValue": "与该类型不匹配",
+  "edBFind": "查找",
+  "edBYamlMenu": "更多：复制、导出",
+  "edBCopy": "复制",
+  "edBCopied": "已复制",
+  "edBYamlEditing": "{profile} · 编辑",
+  "@edBYamlEditing": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBYamlUpdateWarning": "通过链接更新会覆盖修改。需要保留的请放到",
+  "edBYamlUpdateWarningLink": "覆写",
+  "edBYamlNotMap": "需要 YAML 映射",
+  "edBNodeYamlSubtitle": "节点 · YAML",
+  "edBGroupYamlSubtitle": "分组 · YAML",
+  "edBListTitle": "列表",
+  "edBNewList": "新列表",
+  "edBListSubtitle": "{profile} · 规则",
+  "@edBListSubtitle": {
+    "placeholders": {
+      "profile": {}
+    }
+  },
+  "edBListSource": "来源",
+  "edBListByLink": "通过链接",
+  "edBListFromFile": "来自文件",
+  "edBListLink": "链接",
+  "edBListEntries": "条目",
+  "edBListEntriesHint": "每行一个",
+  "edBListLoadFile": "从文件加载",
+  "edBListContents": "包含内容",
+  "edBContentsDomains": "域名",
+  "edBContentsMixed": "混合",
+  "edBContentsDomainsHint": "每行一个域名；子域名也会匹配",
+  "edBContentsIpHint": "每行一个 IP 地址或子网",
+  "edBContentsMixedHint": "每行一条规则，例如 DOMAIN-SUFFIX,example.com",
+  "edBEntryCount": "{count} 个条目",
+  "@edBEntryCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBUpdatedAgo": "更新于 {ago}",
+  "@edBUpdatedAgo": {
+    "placeholders": {
+      "ago": {}
+    }
+  },
+  "edBRefreshList": "更新列表",
+  "edBListNotLoaded": "连接此配置后统计",
+  "edBUsed": "使用位置",
+  "edBUsedInRules": "规则 → {dest}",
+  "@edBUsedInRules": {
+    "placeholders": {
+      "dest": {}
+    }
+  },
+  "edBUsedInScenario": "场景 {name} → {dest}",
+  "@edBUsedInScenario": {
+    "placeholders": {
+      "name": {},
+      "dest": {}
+    }
+  },
+  "edBUsedMore": "{text} 等另外 {count} 处",
+  "@edBUsedMore": {
+    "placeholders": {
+      "text": {},
+      "count": {}
+    }
+  },
+  "edBNotUsed": "尚未使用",
+  "edBErrLink": "请输入链接",
+  "edBErrEntries": "请至少添加一个条目",
+  "edBUndoConflict": "无法撤销：配置之后已被更改",
+  "edBBlockedLast": "无法删除：配置将没有节点或分组",
+  "edBRulesDeleted": "已删除 {count} 条规则",
+  "@edBRulesDeleted": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBRuleMoved": "规则已移动",
+  "edBSelect": "选择",
+  "edBDeleteSelected": "删除 ({count})",
+  "@edBDeleteSelected": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "edBListRenameBlockedRule": "无法重命名：规则 {number} 以只能在 YAML 中修改的方式引用了该列表",
+  "@edBListRenameBlockedRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBListRenameBlockedScenario": "无法重命名：场景 {scenario} 以只能在 YAML 中修改的方式引用了该列表",
+  "@edBListRenameBlockedScenario": {
+    "placeholders": {
+      "scenario": {}
+    }
+  },
+  "edBListLocalFile": "配置旁的文件",
+  "edBListLocalFileHint": "条目保存在文件中；此处只能更改内容类型",
+  "edBProfileChangedMeanwhile": "保存期间配置已更改。请重新打开并重做修改",
+  "edBApplyRefused": "此修改后配置未能启动，仍在运行之前的配置",
+  "edBNotSavedTitle": "未保存",
+  "edBNodeChangedMeanwhile": "打开期间节点已更改（订阅已更新？）。请重新打开",
+  "edBGroupChangedMeanwhile": "打开期间分组已更改（订阅已更新？）。请重新打开",
+  "edBSelectAll": "全选",
+  "edBListChangedMeanwhile": "打开期间列表已更改（订阅已更新？）。请重新打开",
+  "edBUndoStep": "撤销一步",
+  "edBRedoStep": "重做",
+  "edBBlockedCascade": "无法删除：分组 {group} 将变为空，而规则引用了它",
+  "@edBBlockedCascade": {
+    "placeholders": {
+      "group": {}
+    }
+  },
+  "edBAlsoNodes": "另含节点",
+  "edBBlockedVpnRules": "无法删除：覆写中的“经由 VPN”规则通过分组 {group}",
+  "@edBBlockedVpnRules": {
+    "placeholders": {
+      "group": {}
+    }
+  },
+  "edBMissingReference": "配置中没有名为“{name}”的项",
+  "@edBMissingReference": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "edBListUsedByRule": "无法删除：规则 {number} 使用了该列表",
+  "@edBListUsedByRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBListUsedByScenario": "无法删除：场景 {scenario} 使用了该列表",
+  "@edBListUsedByScenario": {
+    "placeholders": {
+      "scenario": {}
+    }
+  },
+  "edBBadRule": "规则“{line}”缺少目标",
+  "@edBBadRule": {
+    "placeholders": {
+      "line": {}
+    }
+  },
+  "edBBlockedSection": "无法删除：配置的 {section} 设置引用了它",
+  "@edBBlockedSection": {
+    "placeholders": {
+      "section": {}
+    }
+  },
+  "edBUsedInRule": "规则 {number}",
+  "@edBUsedInRule": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "edBErrRequired": "此协议需要填写",
+  "edBListKindBlocked": "此类型不适用：配置的 {section} 设置使用了该列表",
+  "@edBListKindBlocked": {
+    "placeholders": {
+      "section": {}
+    }
+  },
+  "edBErrUnsupported": "核心不支持此值",
+  "edBErrSsKey": "密钥与此加密方式不匹配",
+  "edBBadNode": "节点“{name}”的 {key}：{reason}",
+  "@edBBadNode": {
+    "placeholders": {
+      "key": {},
+      "name": {},
+      "reason": {}
+    }
+  },
+  "edBBadListKind": "列表“{name}”的类型不适用于 {section} 设置",
+  "@edBBadListKind": {
+    "placeholders": {
+      "name": {},
+      "section": {}
+    }
+  },
+  "edBErrRealityKey": "Reality 密钥应为 43 个 base64url 字符",
+  "edBErrShortId": "short-id 应为最多 16 位、偶数个十六进制数字",
+  "edBCycle": "循环引用：{names}",
+  "@edBCycle": {
+    "placeholders": {
+      "names": {}
+    }
+  },
+  "edBScriptPickAnother": "所选脚本无法使用，此模式尚未启用。请选择其他脚本",
+  "edBBadFilter": "“{name}”的 {key}：正则表达式有误",
+  "@edBBadFilter": {
+    "placeholders": {
+      "key": {},
+      "name": {}
+    }
+  },
+  "edBErrFilter": "正则表达式有误",
+  "edBListMixedMrs": ".mrs 文件只能包含域名或 IP，请选择其中一种",
+  "setGlobalVpnNoGroups": "没有分组的配置无法「走 VPN」：{names}。适用于所有配置的规则请选择「绕过 VPN」或「拦截」。",
+  "edATypeIp6": "IPv6 段",
+  "edBGroupInGroups": "「{name}」属于分组：{groups}。删除它并从这些分组中移除吗？",
+  "homeErrNetworkTitle": "订阅未能下载",
+  "homeStepLinkNetwork": "未下载",
+  "diagCoreOwnConnection": "这是内核自身的连接（DNS、列表、订阅）：为其地址添加规则只会切断内核。",
+  "coreServiceDisconnected": "内核进程已停止"
 }

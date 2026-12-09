@@ -10,46 +10,73 @@ export 'model.dart';
 /// Final outcome the actuator applies: start the VPN, stop it, or do nothing.
 enum NetworkDecision { start, stop, leaveAsIs }
 
+/// The rules in the order the engine evaluates them ([compareNetworkRules]):
+/// the more specific rule first, so an exact SSID beats a generic network.
+List<NetworkRule> orderNetworkRules(List<NetworkRule> rules) =>
+    [...rules]..sort(compareNetworkRules);
+
 // Empty conditions => no match (not "match everything"), so a half-edited rule
-// cannot hijack the engine. Order is most-specific-first ([compareNetworkRules]):
-// a named-Wi-Fi rule beats any-wifi even at lower user priority.
-NetworkAction? evaluate({
+// cannot hijack the engine. Disabled rules are skipped. The first enabled rule
+// in [orderNetworkRules] whose conditions hold (all of them, or any of them
+// for [NetworkMatchMode.any]) wins.
+NetworkRule? matchNetworkRule({
   required List<NetworkRule> rules,
   required NetworkSnapshot snapshot,
   int? activeProfileId,
 }) {
-  final ordered = [...rules]..sort(compareNetworkRules);
   final ctx = NetworkMatchContext(
     snapshot: snapshot,
     activeProfileId: activeProfileId,
   );
-
-  for (final rule in ordered) {
+  for (final rule in orderNetworkRules(rules)) {
     if (!rule.enabled) continue;
     if (rule.conditions.isEmpty) continue;
     final ok = rule.matchMode == NetworkMatchMode.any
         ? rule.conditions.any((c) => c.matches(ctx))
         : rule.conditions.every((c) => c.matches(ctx));
-    if (ok) return rule.action;
+    if (ok) return rule;
   }
-
   return null;
 }
 
-/// Resolve the snapshot to a final decision: a matching rule wins, else
-/// [defaultAction] is the baseline (leaveAsIs => do nothing, the sticky-safe
-/// default). Manual-override is layered on by the stateful runtime.
+NetworkAction? evaluate({
+  required List<NetworkRule> rules,
+  required NetworkSnapshot snapshot,
+  int? activeProfileId,
+}) => matchNetworkRule(
+  rules: rules,
+  snapshot: snapshot,
+  activeProfileId: activeProfileId,
+)?.action;
+
+/// Resolve the snapshot to a final decision: with the master switch off
+/// nothing is done; otherwise a matching rule wins, else [defaultAction] is the
+/// baseline (leaveAsIs => do nothing, the sticky-safe default). Manual override
+/// is layered on by the resident runtime.
 NetworkDecision resolveNetworkDecision({
+  bool enabled = true,
   required List<NetworkRule> rules,
   required NetworkSnapshot snapshot,
   required DefaultNetworkAction defaultAction,
   int? activeProfileId,
 }) {
-  final matched = evaluate(
-    rules: rules,
-    snapshot: snapshot,
-    activeProfileId: activeProfileId,
+  if (!enabled) return NetworkDecision.leaveAsIs;
+  return networkDecisionFor(
+    evaluate(
+      rules: rules,
+      snapshot: snapshot,
+      activeProfileId: activeProfileId,
+    ),
+    defaultAction,
   );
+}
+
+/// A rule's VPN action, or the default when no rule matched or the rule
+/// leaves the VPN alone.
+NetworkDecision networkDecisionFor(
+  NetworkAction? matched,
+  DefaultNetworkAction defaultAction,
+) {
   switch (matched?.vpn) {
     case NetworkVpnMode.turnOn:
       return NetworkDecision.start;

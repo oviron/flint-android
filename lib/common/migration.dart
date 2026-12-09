@@ -7,7 +7,7 @@ class Migration {
 
   Migration._internal();
 
-  final currentVersion = 2;
+  final currentVersion = 3;
 
   factory Migration() {
     _instance ??= Migration._internal();
@@ -21,8 +21,9 @@ class Migration {
     _oldVersion = await preferences.getVersion();
     if (_oldVersion >= 1) {
       try {
-        if (_oldVersion == 1 && configMap != null) {
-          migrateFindProcessMode(configMap);
+        if (configMap != null) {
+          if (_oldVersion == 1) migrateFindProcessMode(configMap);
+          if (_oldVersion < 3) migrateLegacyAccent(configMap);
         }
         final config = Config.realFromJson(configMap);
         if (_oldVersion != currentVersion) {
@@ -48,7 +49,10 @@ class Migration {
       }
       data = await _oldToNow(configMap);
       final migrated = data.configMap;
-      if (migrated != null) migrateFindProcessMode(migrated);
+      if (migrated != null) {
+        migrateFindProcessMode(migrated);
+        migrateLegacyAccent(migrated);
+      }
     }
     final res = await sync(data);
     await preferences.setVersion(currentVersion);
@@ -73,6 +77,26 @@ void migrateBackupConfig(Map<String, Object?> configMap) {
   final version = configMap['version'];
   if (version is! int || version < 2) {
     migrateFindProcessMode(configMap);
+  }
+  if (version is! int || version < 3) {
+    migrateLegacyAccent(configMap);
+  }
+}
+
+// The old default accent is indistinguishable from a deliberate choice, so it
+// follows the new default; any other accent stays.
+void migrateLegacyAccent(Map<String, Object?> configMap) {
+  final theme = configMap['themeProps'];
+  if (theme is! Map) return;
+  if (theme['primaryColor'] == legacyDefaultPrimaryColor) {
+    theme['primaryColor'] = defaultPrimaryColor;
+  }
+  final colors = theme['primaryColors'];
+  if (colors is List && colors.contains(legacyDefaultPrimaryColor)) {
+    theme['primaryColors'] = {
+      for (final c in colors)
+        if (c == legacyDefaultPrimaryColor) defaultPrimaryColor else c,
+    }.toList();
   }
 }
 

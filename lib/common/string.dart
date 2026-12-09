@@ -70,7 +70,7 @@ extension StringExtension on String {
       RegExp(this);
       return true;
     } catch (e) {
-      commonPrint.log(e.toString());
+      commonPrint.log(errorText(e));
       return false;
     }
   }

@@ -12,6 +12,7 @@ import io.github.oviron.flint.common.ServiceDelegate
 import io.github.oviron.flint.common.buildHostLogAction
 import io.github.oviron.flint.common.chunkedForAidl
 import io.github.oviron.flint.common.intent
+import io.github.oviron.flint.common.stopWithCore
 import io.github.oviron.flint.service.State.delegate
 import io.github.oviron.flint.service.models.NotificationParams
 import io.github.oviron.flint.service.models.VpnOptions
@@ -23,6 +24,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONObject
 import java.util.UUID
 import kotlin.coroutines.resume
 
@@ -57,13 +60,33 @@ class RemoteService : Service(),
         lifecycle.cancelStarts()
         lifecycle.launch {
             lifecycle.lock.withLock {
-                delegate?.useService { service ->
-                    service.stop()
-                    delegate?.unbind()
-                }
+                val core = Clash.isLoaded()
+                stopWithCore(
+                    call = { if (core) callCore(it) },
+                    stopService = {
+                        delegate?.useService { service ->
+                            service.stop()
+                            delegate?.unbind()
+                        }
+                    },
+                )
                 delegate = null
                 State.runTime = 0
                 result.onResult(0)
+            }
+        }
+    }
+
+    // One core action with no data; waits for its answer, at most a while.
+    private suspend fun callCore(method: String) {
+        val action = JSONObject().apply {
+            put("id", "stop-$method-${UUID.randomUUID()}")
+            put("method", method)
+            put("data", "")
+        }.toString()
+        withTimeoutOrNull(CORE_CALL_MS) {
+            suspendCancellableCoroutine { cont ->
+                Clash.invokeAction(action) { if (cont.isActive) cont.resume(Unit) }
             }
         }
     }
@@ -251,3 +274,5 @@ class RemoteService : Service(),
         super.onDestroy()
     }
 }
+
+private const val CORE_CALL_MS = 2_000L

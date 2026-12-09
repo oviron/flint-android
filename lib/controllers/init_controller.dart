@@ -4,9 +4,17 @@ extension InitControllerExt on AppController {
   Future<void> _init() async {
     FlutterError.onError = (details) {
       commonPrint.log(
-        'exception: ${details.exception} stack: ${details.stack}',
+        'exception: ${errorText(details.exception)} stack: ${details.stack}',
         logLevel: LogLevel.warning,
       );
+    };
+    // Left unhandled, the engine writes the whole text to the system log.
+    PlatformDispatcher.instance.onError = (error, stack) {
+      commonPrint.log(
+        'exception: ${errorText(error)} stack: $stack',
+        logLevel: LogLevel.warning,
+      );
+      return true;
     };
     unawaited(autoUpdateProfiles());
     await _handleFailedPreference();
@@ -43,27 +51,21 @@ extension InitControllerExt on AppController {
   Future<bool> showDisclaimer() async {
     return await globalState.showCommonDialog<bool>(
           dismissible: false,
-          child: CommonDialog(
-            title: appLocalizations.disclaimer,
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.of(
-                    globalState.navigatorKey.currentContext!,
-                  ).pop<bool>(false);
-                },
-                child: Text(appLocalizations.exit),
-              ),
-              TextButton(
-                onPressed: () {
-                  Navigator.of(
-                    globalState.navigatorKey.currentContext!,
-                  ).pop<bool>(true);
-                },
-                child: Text(appLocalizations.agree),
-              ),
-            ],
-            child: Text(appLocalizations.disclaimerDesc),
+          child: Builder(
+            builder: (context) => IskraDialog(
+              title: appLocalizations.disclaimer,
+              text: appLocalizations.disclaimerDesc,
+              actions: [
+                IskraButton.text(
+                  label: appLocalizations.exit,
+                  onPressed: () => Navigator.of(context).pop<bool>(false),
+                ),
+                IskraButton.primary(
+                  label: appLocalizations.agree,
+                  onPressed: () => Navigator.of(context).pop<bool>(true),
+                ),
+              ],
+            ),
           ),
         ) ??
         false;

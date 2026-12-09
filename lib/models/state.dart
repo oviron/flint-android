@@ -26,21 +26,6 @@ abstract class VM3<A, B, C> with _$VM3<A, B, C> {
 }
 
 @freezed
-abstract class VM4<A, B, C, D> with _$VM4<A, B, C, D> {
-  const factory VM4(A a, B b, C c, D d) = _VM4;
-}
-
-@freezed
-abstract class VM5<A, B, C, D, E> with _$VM5<A, B, C, D, E> {
-  const factory VM5(A a, B b, C c, D d, E e) = _VM5;
-}
-
-@freezed
-abstract class ActivateState with _$ActivateState {
-  const factory ActivateState({required bool active}) = _ActivateState;
-}
-
-@freezed
 abstract class InitState with _$InitState {
   const factory InitState({
     required Config config,
@@ -93,27 +78,13 @@ abstract class AppBarEditState with _$AppBarEditState {
 }
 
 @freezed
-abstract class StartButtonState with _$StartButtonState {
-  const factory StartButtonState({
-    required bool isPreload,
-    required bool hasProfile,
-  }) = _StartButtonState;
-}
-
-@freezed
-abstract class ProfilesState with _$ProfilesState {
-  const factory ProfilesState({
-    required List<Profile> profiles,
-    required int? currentProfileId,
-    required int columns,
-  }) = _ProfilesState;
-}
-
-@freezed
 abstract class NetworkDetectionState with _$NetworkDetectionState {
   const factory NetworkDetectionState({
     required bool isLoading,
     required IpInfo? ipInfo,
+    @Default(CheckRoute.none) CheckRoute route,
+    // The start of the service the check ran under; null without one.
+    DateTime? ranUnder,
   }) = _NetworkDetectionState;
 }
 
@@ -139,104 +110,6 @@ abstract class NavigationItemsState with _$NavigationItemsState {
 }
 
 @freezed
-abstract class ProxiesListState with _$ProxiesListState {
-  const factory ProxiesListState({
-    required List<Group> groups,
-    required Set<String> currentUnfoldSet,
-    required ProxyCardType proxyCardType,
-    required int columns,
-  }) = _ProxiesListState;
-}
-
-@freezed
-abstract class ProxiesTabState with _$ProxiesTabState {
-  const factory ProxiesTabState({
-    required List<Group> groups,
-    required String? currentGroupName,
-    required ProxyCardType proxyCardType,
-    required int columns,
-  }) = _ProxiesTabState;
-}
-
-@freezed
-abstract class ProxyGroupSelectorState with _$ProxyGroupSelectorState {
-  const factory ProxyGroupSelectorState({
-    required String? testUrl,
-    required ProxiesSortType proxiesSortType,
-    required ProxyCardType proxyCardType,
-    required num sortNum,
-    required GroupType groupType,
-    required List<Proxy> proxies,
-    required int columns,
-  }) = _ProxyGroupSelectorState;
-}
-
-@freezed
-abstract class MoreToolsSelectorState with _$MoreToolsSelectorState {
-  const factory MoreToolsSelectorState({
-    required List<NavigationItem> navigationItems,
-  }) = _MoreToolsSelectorState;
-}
-
-@freezed
-abstract class PackageListSelectorState with _$PackageListSelectorState {
-  const factory PackageListSelectorState({
-    required List<Package> packages,
-    required AccessControlProps accessControlProps,
-  }) = _PackageListSelectorState;
-}
-
-extension PackageListSelectorStateExt on PackageListSelectorState {
-  List<Package> get list {
-    final isFilterSystemApp = accessControlProps.isFilterSystemApp;
-    final isFilterNonInternetApp = accessControlProps.isFilterNonInternetApp;
-    return packages
-        .where(
-          (item) =>
-              (isFilterSystemApp ? item.system == false : true) &&
-              (isFilterNonInternetApp ? item.internet == true : true),
-        )
-        .toList();
-  }
-
-  List<Package> getSortList(List<String> selectedList) {
-    final sort = accessControlProps.sort;
-
-    return list.sorted((a, b) {
-      final isSelectA = selectedList.contains(a.packageName);
-      final isSelectB = selectedList.contains(b.packageName);
-
-      if (isSelectA != isSelectB) {
-        return isSelectA ? -1 : 1;
-      }
-      return switch (sort) {
-        AccessSortType.none => 0,
-        AccessSortType.name => a.label.compareTo(b.label),
-        AccessSortType.time => b.lastUpdateTime.compareTo(a.lastUpdateTime),
-      };
-    });
-  }
-}
-
-@freezed
-abstract class ProxiesListHeaderSelectorState
-    with _$ProxiesListHeaderSelectorState {
-  const factory ProxiesListHeaderSelectorState({
-    required double offset,
-    required int currentIndex,
-  }) = _ProxiesListHeaderSelectorState;
-}
-
-@freezed
-abstract class ProxiesActionsState with _$ProxiesActionsState {
-  const factory ProxiesActionsState({
-    required PageLabel pageLabel,
-    required ProxiesType type,
-    required bool hasProviders,
-  }) = _ProxiesActionsState;
-}
-
-@freezed
 abstract class ProxyState with _$ProxyState {
   const factory ProxyState({
     required bool isStart,
@@ -244,23 +117,6 @@ abstract class ProxyState with _$ProxyState {
     required List<String> bassDomain,
     required int port,
   }) = _ProxyState;
-}
-
-@freezed
-abstract class ClashConfigState with _$ClashConfigState {
-  const factory ClashConfigState({
-    required bool overrideDns,
-    required ClashConfig clashConfig,
-    required RouteMode routeMode,
-  }) = _ClashConfigState;
-}
-
-@freezed
-abstract class DashboardState with _$DashboardState {
-  const factory DashboardState({
-    required List<DashboardWidget> dashboardWidgets,
-    required double contentWidth,
-  }) = _DashboardState;
 }
 
 @freezed
@@ -300,6 +156,14 @@ abstract class SharedState with _$SharedState {
     required String currentProfileName,
     required String stopText,
     @Default(true) bool quickTileCollapsePanel,
+    // The language picked in the app, for the notification; null is the
+    // system's.
+    String? locale,
+    // For a start without the app (the tile): whether the LAN may use the
+    // port, so it is checked on every address, and what to say when
+    // another program holds it.
+    @Default(false) bool allowLan,
+    @Default('') String portTakenTip,
   }) = _SharedState;
 
   factory SharedState.fromJson(Map<String, Object?> json) =>
@@ -358,6 +222,7 @@ abstract class SetupState with _$SetupState {
     required bool overrideDns,
     required Dns dns,
     required Set<String> dnsOverrideKeys,
+    @Default(SnifferSettings()) SnifferSettings sniffer,
   }) = _SetupState;
 }
 
@@ -373,11 +238,10 @@ extension SetupStateExt on SetupState {
       return true;
     }
     final scriptIsChange = script != lastSetupState.script;
+    // The mode decides which of the rules and the script the config takes,
+    // so switching it rebuilds even when neither of them changed.
     if (overwriteType != lastSetupState.overwriteType) {
-      if (!ruleListEquality.equals(addedRules, lastSetupState.addedRules) ||
-          scriptIsChange) {
-        return true;
-      }
+      return true;
     } else {
       if (overwriteType == OverwriteType.script) {
         if (scriptIsChange) {
@@ -397,6 +261,9 @@ extension SetupStateExt on SetupState {
     // block when the profile leaves dns.enable off, so an edit rebuilds either
     // way.
     if (dns != lastSetupState.dns) {
+      return true;
+    }
+    if (sniffer != lastSetupState.sniffer) {
       return true;
     }
     if (!const SetEquality<String>().equals(

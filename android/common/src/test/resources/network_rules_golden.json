@@ -132,6 +132,46 @@
       ],
       "snapshot": {"type": "ethernet"},
       "expect": "start"
+    },
+    {
+      "name": "prefix ssid beats any wifi regardless of priority",
+      "enabled": true,
+      "defaultAction": "leaveAsIs",
+      "rules": [
+        {"id": 1, "actionVpn": "turnOn", "priority": 0, "enabled": true,
+         "conditions": [{"kind": "any_wifi"}]},
+        {"id": 2, "actionVpn": "turnOff", "priority": 9, "enabled": true,
+         "conditions": [{"kind": "wifi_named", "ssid": "Ho", "match": "prefix"}]}
+      ],
+      "snapshot": {"type": "wifi", "ssid": "Home"},
+      "expect": "stop"
+    },
+    {
+      "name": "a disabled exact ssid rule lets any wifi match",
+      "enabled": true,
+      "defaultAction": "leaveAsIs",
+      "rules": [
+        {"id": 1, "actionVpn": "turnOn", "priority": 9, "enabled": true,
+         "conditions": [{"kind": "any_wifi"}]},
+        {"id": 2, "actionVpn": "turnOff", "priority": 0, "enabled": false,
+         "conditions": [{"kind": "wifi_named", "ssid": "Home"}]}
+      ],
+      "snapshot": {"type": "wifi", "ssid": "Home"},
+      "expect": "start"
+    },
+    {
+      "name": "an exact ssid rule needs a known wifi name",
+      "enabled": true,
+      "defaultAction": "leaveAsIs",
+      "rules": [
+        {"id": 1, "actionVpn": "turnOn", "priority": 9, "enabled": true,
+         "conditions": [{"kind": "any_wifi"}]},
+        {"id": 2, "actionVpn": "turnOff", "priority": 0, "enabled": true,
+         "conditions": [{"kind": "wifi_named", "ssid": "Home"}]}
+      ],
+      "snapshot": {"type": "wifi"},
+      "expect": "start"
     }
+
   ]
 }

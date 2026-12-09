@@ -6,6 +6,20 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flutter/foundation.dart';
 
+/// setupConfig's answer when the core did not reply at all.
+const coreNoReply = 'No reply from the core';
+
+/// The core did not answer a read: unlike an empty answer, it says nothing
+/// about the profile.
+class CoreNoAnswer implements Exception {
+  final String method;
+
+  const CoreNoAnswer(this.method);
+
+  @override
+  String toString() => coreNoReply;
+}
+
 mixin CoreInterface {
   Future<bool> init(InitParams params);
 
@@ -109,6 +123,11 @@ mixin CoreInterface {
 abstract class CoreHandlerInterface with CoreInterface {
   Completer<dynamic> get completer;
 
+  /// Forgets a core whose process died: the next start connects afresh.
+  /// Nothing is asked of the dead service, and its binding is not touched:
+  /// a recovery start may be binding the new one already.
+  void markLost();
+
   FutureOr<bool> destroy();
 
   Future<T?> _invoke<T>({
@@ -120,13 +139,13 @@ abstract class CoreHandlerInterface with CoreInterface {
       await completer.future.timeout(const Duration(seconds: 10));
     } catch (e) {
       commonPrint.log(
-        'Invoke pre ${method.name} timeout $e',
+        'Invoke pre ${method.name} timeout ${errorText(e)}',
         logLevel: LogLevel.error,
       );
       return null;
     }
     if (kDebugMode && watchExecution) {
-      commonPrint.log('Invoke ${method.name} ${DateTime.now()} $data');
+      commonPrint.log('Invoke ${method.name} ${DateTime.now()}');
     }
 
     return await utils.handleWatch(
@@ -164,6 +183,14 @@ abstract class CoreHandlerInterface with CoreInterface {
   @override
   Future<bool> shutdown(bool isUser);
 
+  /// Closes every connection the core holds, then stops it: a restart the
+  /// open connections lived through would not be one.
+  Future<bool> shutdownClosingConnections(bool isUser) async {
+    // A core not connected holds none, and asking would wait for it.
+    if (completer.isCompleted) await closeAllConnections();
+    return shutdown(isUser);
+  }
+
   @override
   Future<bool> get isInit async {
     return await _invoke<bool>(method: ActionMethod.getIsInit) ?? false;
@@ -198,14 +225,15 @@ abstract class CoreHandlerInterface with CoreInterface {
     return res ?? Result.success({});
   }
 
-  // No reply leaves it unknown which config the core is on, so it is not a success.
+  // No reply leaves it unknown which config the core is on, so it is not a
+  // success; [coreNoReply] tells it from a refusal of the config.
   @override
   Future<String> setupConfig(SetupParams setupParams) async {
     return await _invoke<String>(
           method: ActionMethod.setupConfig,
           data: json.encode(setupParams),
         ) ??
-        'No reply from the core';
+        coreNoReply;
   }
 
   @override
@@ -219,7 +247,8 @@ abstract class CoreHandlerInterface with CoreInterface {
           method: ActionMethod.updateGeoData,
           data: json.encode(params),
         ) ??
-        '';
+        // No reply is no update.
+        coreNoReply;
   }
 
   @override

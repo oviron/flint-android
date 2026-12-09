@@ -146,7 +146,7 @@ final class RequestsProvider
   }
 }
 
-String _$requestsHash() => r'32e4f0141a66b27732f8156a55a6fb23d74cfc07';
+String _$requestsHash() => r'297781dfae0a85864ce6c1561781868cb9d184ac';
 
 abstract class _$Requests extends $Notifier<FixedList<TrackerInfo>> {
   FixedList<TrackerInfo> build();
@@ -200,7 +200,7 @@ final class ProvidersProvider
   }
 }
 
-String _$providersHash() => r'8752fd5059f1ff767a7dabd0a4ab92effe2f2651';
+String _$providersHash() => r'552bd7f251dbe59536f7380e4413d71be282449b';
 
 abstract class _$Providers extends $Notifier<List<ExternalProvider>> {
   List<ExternalProvider> build();
@@ -215,6 +215,70 @@ abstract class _$Providers extends $Notifier<List<ExternalProvider>> {
             as $ClassProviderElement<
               AnyNotifier<List<ExternalProvider>, List<ExternalProvider>>,
               List<ExternalProvider>,
+              Object?,
+              Object?
+            >;
+    element.handleValue(ref, created);
+  }
+}
+
+/// The profile the core ran when [providersProvider] was read: the cards
+/// belong to it, whatever profile is selected or applied since.
+
+@ProviderFor(ProvidersProfileId)
+const providersProfileIdProvider = ProvidersProfileIdProvider._();
+
+/// The profile the core ran when [providersProvider] was read: the cards
+/// belong to it, whatever profile is selected or applied since.
+final class ProvidersProfileIdProvider
+    extends $NotifierProvider<ProvidersProfileId, int?> {
+  /// The profile the core ran when [providersProvider] was read: the cards
+  /// belong to it, whatever profile is selected or applied since.
+  const ProvidersProfileIdProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'providersProfileIdProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$providersProfileIdHash();
+
+  @$internal
+  @override
+  ProvidersProfileId create() => ProvidersProfileId();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(int? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<int?>(value),
+    );
+  }
+}
+
+String _$providersProfileIdHash() =>
+    r'0a09403387dbdd34e2e4e4d421c2ede3df597c0f';
+
+/// The profile the core ran when [providersProvider] was read: the cards
+/// belong to it, whatever profile is selected or applied since.
+
+abstract class _$ProvidersProfileId extends $Notifier<int?> {
+  int? build();
+  @$mustCallSuper
+  @override
+  void runBuild() {
+    final created = build();
+    final ref = this.ref as $Ref<int?, int?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<int?, int?>,
+              int?,
               Object?,
               Object?
             >;
@@ -777,58 +841,6 @@ abstract class _$CurrentPageLabel extends $Notifier<PageLabel> {
   }
 }
 
-@ProviderFor(SortNum)
-const sortNumProvider = SortNumProvider._();
-
-final class SortNumProvider extends $NotifierProvider<SortNum, int> {
-  const SortNumProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'sortNumProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$sortNumHash();
-
-  @$internal
-  @override
-  SortNum create() => SortNum();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(int value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<int>(value),
-    );
-  }
-}
-
-String _$sortNumHash() => r'6682f00d1f87cb17f294ad181ac96bf4dc6edb52';
-
-abstract class _$SortNum extends $Notifier<int> {
-  int build();
-  @$mustCallSuper
-  @override
-  void runBuild() {
-    final created = build();
-    final ref = this.ref as $Ref<int, int>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<int, int>,
-              int,
-              Object?,
-              Object?
-            >;
-    element.handleValue(ref, created);
-  }
-}
-
 @ProviderFor(CheckIpNum)
 const checkIpNumProvider = CheckIpNumProvider._();
 
@@ -912,7 +924,7 @@ final class BackBlockProvider extends $NotifierProvider<BackBlock, bool> {
   }
 }
 
-String _$backBlockHash() => r'76e821bab72717698f0a5f10e9d2a8909918ae0d';
+String _$backBlockHash() => r'3f2a70cb8c6d16bb7e637da9f311a1ee4cd582cf';
 
 abstract class _$BackBlock extends $Notifier<bool> {
   bool build();
@@ -1191,96 +1203,6 @@ abstract class _$CoreStatus extends $Notifier<CoreStatus> {
             as $ClassProviderElement<
               AnyNotifier<CoreStatus, CoreStatus>,
               CoreStatus,
-              Object?,
-              Object?
-            >;
-    element.handleValue(ref, created);
-  }
-}
-
-@ProviderFor(Query)
-const queryProvider = QueryFamily._();
-
-final class QueryProvider extends $NotifierProvider<Query, String> {
-  const QueryProvider._({
-    required QueryFamily super.from,
-    required QueryTag super.argument,
-  }) : super(
-         retry: null,
-         name: r'queryProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
-
-  @override
-  String debugGetCreateSourceHash() => _$queryHash();
-
-  @override
-  String toString() {
-    return r'queryProvider'
-        ''
-        '($argument)';
-  }
-
-  @$internal
-  @override
-  Query create() => Query();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(String value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<String>(value),
-    );
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return other is QueryProvider && other.argument == argument;
-  }
-
-  @override
-  int get hashCode {
-    return argument.hashCode;
-  }
-}
-
-String _$queryHash() => r'b6be53823f3351ee2bf1c0d147c0ccf5f31bb8b5';
-
-final class QueryFamily extends $Family
-    with $ClassFamilyOverride<Query, String, String, String, QueryTag> {
-  const QueryFamily._()
-    : super(
-        retry: null,
-        name: r'queryProvider',
-        dependencies: null,
-        $allTransitiveDependencies: null,
-        isAutoDispose: true,
-      );
-
-  QueryProvider call(QueryTag tag) =>
-      QueryProvider._(argument: tag, from: this);
-
-  @override
-  String toString() => r'queryProvider';
-}
-
-abstract class _$Query extends $Notifier<String> {
-  late final _$args = ref.$arg as QueryTag;
-  QueryTag get tag => _$args;
-
-  String build(QueryTag tag);
-  @$mustCallSuper
-  @override
-  void runBuild() {
-    final created = build(_$args);
-    final ref = this.ref as $Ref<String, String>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<String, String>,
-              String,
               Object?,
               Object?
             >;
@@ -1689,7 +1611,7 @@ final class NetworkDetectionProvider
   }
 }
 
-String _$networkDetectionHash() => r'c93f93a853923d010be37e24c8c24dc204212b74';
+String _$networkDetectionHash() => r'169a210525c01d486778451ece75037a8ef7d4e5';
 
 abstract class _$NetworkDetection extends $Notifier<NetworkDetectionState> {
   NetworkDetectionState build();

@@ -128,6 +128,53 @@ void main() {
       expect(RoutingModel.fromYaml(out).tunnelMode, TunnelMode.all);
     });
 
+    // All mode has no OS-level exception (the tunnel takes every app), so an
+    // app sent outside the VPN is kept as an in-tunnel PROCESS-NAME,DIRECT rule,
+    // the same meaning «outside the VPN» has for any rule. Writing an exclusion
+    // instead would silently turn the profile into «all except».
+    const allModeProfile = '''
+tun:
+  enable: true
+proxy-groups:
+  - {name: PROXY, type: select, proxies: [DIRECT]}
+rules:
+  - PROCESS-NAME,com.bank.app,DIRECT
+  - MATCH,PROXY
+''';
+
+    test('all mode keeps an app sent outside the VPN as a DIRECT rule', () {
+      final m = RoutingModel.fromYaml(allModeProfile);
+      expect(m.tunnelMode, TunnelMode.all);
+      expect(m.apps.single.dest, toBypass);
+      final out = m.toYaml(allModeProfile);
+      final back = ProfileRulesDocument(out);
+      expect(
+        back.rules.map((r) => r.serialize()),
+        contains('PROCESS-NAME,com.bank.app,DIRECT'),
+      );
+      expect(back.excludedPackages, isEmpty);
+      expect(back.includedPackages, isEmpty);
+      final again = RoutingModel.fromYaml(out);
+      expect(again.tunnelMode, TunnelMode.all);
+      expect(again.apps.single.packageName, 'com.bank.app');
+      expect(again.apps.single.dest, toBypass);
+    });
+
+    test('all mode writes a new outside-the-VPN app route', () {
+      const doc = 'tun:\n  enable: true\nrules:\n  - MATCH,PROXY\n';
+      final m = RoutingModel.fromYaml(doc).copyWith(
+        apps: const [
+          AppAssignment(packageName: 'com.bank.app', dest: toBypass),
+        ],
+      );
+      final out = m.toYaml(doc);
+      expect(
+        ProfileRulesDocument(out).rules.map((r) => r.serialize()),
+        contains('PROCESS-NAME,com.bank.app,DIRECT'),
+      );
+      expect(RoutingModel.fromYaml(out).apps.single.dest, toBypass);
+    });
+
     test('include-only still reads as whitelist', () {
       const doc = 'tun:\n  include-package:\n    - com.a\n';
       expect(RoutingModel.fromYaml(doc).tunnelMode, TunnelMode.whitelist);

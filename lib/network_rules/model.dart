@@ -32,6 +32,12 @@ class NetworkAction {
 
 enum NetworkType { wifi, cellular, ethernet, none }
 
+/// What the person did by hand on the current network, which the rules stop
+/// acting on until the network changes: turned the VPN on against a rule that
+/// turns it off, turned it off against one that turns it on, or picked another
+/// profile.
+enum NetworkManualOverride { vpnOn, vpnOff, profile }
+
 class NetworkSnapshot {
   final NetworkType type;
 
@@ -101,7 +107,7 @@ sealed class NetworkCondition {
           NetworkCondition.fromJson(json['condition'] as Map<String, dynamic>),
         );
       default:
-        throw FormatException('Unknown NetworkCondition kind: $kind in $json');
+        throw FormatException('Unknown NetworkCondition kind: $kind');
     }
   }
 }
@@ -301,7 +307,7 @@ class NetworkConditionListCodec {
     if (raw.isEmpty) return const [];
     final decoded = jsonDecode(raw);
     if (decoded is! List) {
-      throw FormatException('Expected JSON array of conditions, got: $raw');
+      throw const FormatException('Expected JSON array of conditions');
     }
     // Skip unknown entries individually so one bad record (e.g. a future
     // version's condition kind) can't wipe every rule from the UI.
@@ -310,7 +316,9 @@ class NetworkConditionListCodec {
       try {
         result.add(NetworkCondition.fromJson(entry as Map<String, dynamic>));
       } catch (e) {
-        commonPrint.log('network-rules: skipping unknown condition $entry: $e');
+        commonPrint.log(
+          'network-rules: skipping unknown condition: ${errorText(e)}',
+        );
       }
     }
     return List.unmodifiable(result);

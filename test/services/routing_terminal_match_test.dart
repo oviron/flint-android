@@ -12,10 +12,10 @@ rules:
 ''';
 
 void main() {
-  test('terminal MATCH to a non-exit group round-trips verbatim', () {
+  test('terminal MATCH to a group makes it the exit and round-trips', () {
     final m = RoutingModel.fromYaml(_twoGroupProfile);
-    // The exit is the first non-hidden group (PROXY), not the terminal's group.
-    expect(m.exitGroup, 'PROXY');
+    // The group the terminal MATCH points to is the exit (lead decision).
+    expect(m.exitGroup, 'Final');
 
     // A no-op save must not silently reroute the catch-all MATCH,Final to the
     // exit group (MATCH,PROXY).
@@ -37,8 +37,8 @@ rules:
     expect(m.toYaml(profile), contains('MATCH,PROXY'));
   });
 
-  test('terminal MATCH to a non-exit group is written last, below per-app '
-      'rules (never shadows them)', () {
+  test('terminal MATCH is written last, below per-app rules (never shadows '
+      'them)', () {
     const profile = '''
 proxies: []
 proxy-groups:
@@ -49,9 +49,11 @@ rules:
   - MATCH,Final
 ''';
     final m = RoutingModel.fromYaml(profile);
-    expect(m.defaultRoute, isNull);
+    expect(m.defaultRoute, toVpn);
 
     final out = m.toYaml(profile);
+    // The app keeps the group it was sent to, not the new exit.
+    expect(out, contains('PROCESS-NAME,com.foo.app,PROXY'));
     final app = out.indexOf('PROCESS-NAME,com.foo.app');
     final terminal = out.indexOf('MATCH,Final');
     expect(app, greaterThanOrEqualTo(0));

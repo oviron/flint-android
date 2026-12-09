@@ -8,8 +8,18 @@ extension NetworkRulesCacheControllerExt on AppController {
   // mirror. A profile that fails to build (e.g. deleted) is skipped; stale
   // cache files are pruned so the resident never reads an orphan. Reuses the
   // exact foreground generation path (getProfileWithId + ensureInboundAuth),
-  // so a cached profile is byte-identical to one applied live.
+  // so a cached profile is byte-identical to one applied live. Runs in the
+  // profile-edit queue: it never reads a file an edit has saved but the core
+  // has not yet accepted.
   Future<Map<int, ProfileCacheEntry>> rebuildNetworkRulesCache(
+    Set<int> profileIds,
+  ) => globalState.profileQueue.run(
+    () => _rebuildNetworkRulesCache(profileIds),
+    // Set off by a change an apply makes, it reads files once that settles.
+    reentrant: false,
+  );
+
+  Future<Map<int, ProfileCacheEntry>> _rebuildNetworkRulesCache(
     Set<int> profileIds,
   ) async {
     final dir = Directory(await appPath.networkRulesCacheDirPath);
@@ -17,24 +27,36 @@ extension NetworkRulesCacheControllerExt on AppController {
       await dir.create(recursive: true);
     }
     final entries = <int, ProfileCacheEntry>{};
+    final withPrevious = <int>{};
     for (final id in profileIds) {
-      final config = await getProfileWithId(id);
-      if (config.isEmpty) {
+      // The service may switch to this profile with no app to catch a
+      // refusal, so a script not yet proven with it is checked here, and
+      // the build on the scripts it ran before is kept beside it.
+      final baked = await buildProvenProfile(
+        id,
+        build: (id, scripts) => getProfileWithId(id, scriptContents: scripts),
+        rollbacks: _ref.read(scriptRollbacksProvider.notifier),
+        check: (config) => scriptedConfigProblem(
+          config,
+          validate: (c) async =>
+              coreController.validateConfigWithData(await encodeYamlTask(c)),
+        ),
+      );
+      if (baked.config.isEmpty) {
         continue;
       }
-      // The resident applies this config itself; its provider files count too.
-      final releaseCache = await reserveProviderFiles(id, config);
-      try {
-        await ensureInboundAuth(
-          config,
-          systemProxy: _ref.read(vpnSettingProvider).systemProxy,
+      await _bakeNetworkRulesConfig(
+        id,
+        baked.config,
+        await appPath.networkRulesCachePath(id),
+      );
+      if (baked.previous case final previous?) {
+        await _bakeNetworkRulesConfig(
+          id,
+          previous,
+          join(dir.path, '$id.previous.yaml'),
         );
-        final yamlString = await encodeYamlTask(config);
-        await File(
-          await appPath.networkRulesCachePath(id),
-        ).safeWriteAsString(yamlString);
-      } finally {
-        releaseCache();
+        withPrevious.add(id);
       }
       final profile = _ref.read(profileProvider(id));
       entries[id] = (
@@ -42,11 +64,33 @@ extension NetworkRulesCacheControllerExt on AppController {
         name: profile?.label ?? '$id',
       );
     }
-    _pruneNetworkRulesCache(dir, profileIds);
+    _pruneNetworkRulesCache(dir, profileIds, withPrevious);
     return entries;
   }
 
-  void _pruneNetworkRulesCache(Directory dir, Set<int> keep) {
+  Future<void> _bakeNetworkRulesConfig(
+    int id,
+    Map<String, dynamic> config,
+    String path,
+  ) async {
+    // The resident applies this config itself; its provider files count too.
+    final releaseCache = await reserveProviderFiles(id, config);
+    try {
+      await ensureInboundAuth(
+        config,
+        systemProxy: _ref.read(vpnSettingProvider).systemProxy,
+      );
+      await File(path).safeWriteAsString(await encodeYamlTask(config));
+    } finally {
+      releaseCache();
+    }
+  }
+
+  void _pruneNetworkRulesCache(
+    Directory dir,
+    Set<int> keep,
+    Set<int> previous,
+  ) {
     if (!dir.existsSync()) {
       return;
     }
@@ -55,10 +99,12 @@ extension NetworkRulesCacheControllerExt on AppController {
         continue;
       }
       final name = entity.uri.pathSegments.last;
-      final id = name.endsWith('.yaml')
-          ? int.tryParse(name.substring(0, name.length - 5))
-          : null;
-      if (id == null || !keep.contains(id)) {
+      final kept = switch (name.split('.')) {
+        [final id, 'yaml'] => keep.contains(int.tryParse(id)),
+        [final id, 'previous', 'yaml'] => previous.contains(int.tryParse(id)),
+        _ => false,
+      };
+      if (!kept) {
         try {
           entity.deleteSync();
         } catch (_) {

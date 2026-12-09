@@ -4,7 +4,12 @@ import 'package:dio/dio.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/plugins/service.dart';
+import 'package:flint/providers/vpn_reestablish_signal.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flint/providers/tunnel_phase.dart';
+import 'package:flint/state.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -42,6 +47,10 @@ class Requests extends _$Requests with AutoDisposeNotifierMixin {
   void addRequest(TrackerInfo value) {
     this.value = state.copyWith()..add(value);
   }
+
+  void clear() {
+    value = state.copyWith()..clear();
+  }
 }
 
 @Riverpod(keepAlive: true)
@@ -53,10 +62,23 @@ class Providers extends _$Providers with AutoDisposeNotifierMixin {
 
   void setProvider(ExternalProvider? provider) {
     if (provider == null) return;
-    final index = value.indexWhere((item) => item.name == provider.name);
+    final index = value.indexWhere(
+      (item) => item.name == provider.name && item.type == provider.type,
+    );
     if (index == -1) return;
     final newState = List<ExternalProvider>.from(value)..[index] = provider;
     value = newState;
+  }
+}
+
+/// The profile the core ran when [providersProvider] was read: the cards
+/// belong to it, whatever profile is selected or applied since.
+@Riverpod(keepAlive: true)
+class ProvidersProfileId extends _$ProvidersProfileId
+    with AutoDisposeNotifierMixin {
+  @override
+  int? build() {
+    return null;
   }
 }
 
@@ -153,16 +175,6 @@ class CurrentPageLabel extends _$CurrentPageLabel
 }
 
 @Riverpod(keepAlive: true)
-class SortNum extends _$SortNum with AutoDisposeNotifierMixin {
-  @override
-  int build() {
-    return 0;
-  }
-
-  int add() => state++;
-}
-
-@Riverpod(keepAlive: true)
 class CheckIpNum extends _$CheckIpNum with AutoDisposeNotifierMixin {
   @override
   int build() {
@@ -177,6 +189,11 @@ class BackBlock extends _$BackBlock with AutoDisposeNotifierMixin {
   @override
   bool build() {
     return false;
+  }
+
+  /// Lifts the block, unless the app went away first.
+  void release() {
+    if (ref.mounted) value = false;
   }
 }
 
@@ -231,14 +248,6 @@ class _CoreStatus extends _$CoreStatus with AutoDisposeNotifierMixin {
   @override
   CoreStatus build() {
     return CoreStatus.disconnected;
-  }
-}
-
-@riverpod
-class Query extends _$Query with AutoDisposeNotifierMixin {
-  @override
-  String build(QueryTag tag) {
-    return '';
   }
 }
 
@@ -313,10 +322,58 @@ class NetworkDetection extends _$NetworkDetection
   bool? _preIsStart;
   CancelToken? _cancelToken;
   int _generation = 0;
+  Timer? _brokenRecheck;
+
+  /// How often a tunnel that passes nothing is checked again, so the state
+  /// clears by itself once traffic goes through.
+  static const brokenRecheckEvery = Duration(seconds: 12);
 
   @override
   NetworkDetectionState build() {
+    // The tunnel went up or down: the last answer no longer says where
+    // traffic goes, and a check still in flight answers for the old state.
+    ref.listen(isStartProvider, (prev, next) {
+      if (prev != next) _drop();
+    });
+    // A check that ran while Android's dialog was open or a restore was
+    // under way went the direct way: check again once that wait is over.
+    ref.listen(tunnelPhaseProvider, (prev, next) {
+      if (prev != next && next == TunnelPhase.none) recheck();
+    });
+    // While the tunnel passes nothing, look again now and then, keeping
+    // what is shown until the answer differs.
+    listenSelf((_, next) => _followBroken(next));
+    ref.onDispose(() => _brokenRecheck?.cancel());
     return const NetworkDetectionState(isLoading: true, ipInfo: null);
+  }
+
+  void _followBroken(NetworkDetectionState now) {
+    if (now.isLoading || now.route != CheckRoute.tunnelBroken) {
+      _brokenRecheck?.cancel();
+      _brokenRecheck = null;
+      return;
+    }
+    _brokenRecheck ??= Timer(brokenRecheckEvery, () {
+      _brokenRecheck = null;
+      unawaited(_checkIp(quiet: true));
+    });
+  }
+
+  /// Whether a tunnel that passes nothing is due to be checked again.
+  @visibleForTesting
+  bool get recheckDue => _brokenRecheck?.isActive ?? false;
+
+  void _drop() {
+    _generation++;
+    _cancelToken?.cancel();
+    state = const NetworkDetectionState(isLoading: true, ipInfo: null);
+  }
+
+  /// Drops the last answer and checks again: the tunnel's state changed in
+  /// a way the app did not see as a start or stop.
+  void recheck() {
+    _drop();
+    startCheck();
   }
 
   void startCheck() {
@@ -325,7 +382,8 @@ class NetworkDetection extends _$NetworkDetection
     }, duration: commonDuration);
   }
 
-  Future<void> _checkIp() async {
+  /// A [quiet] check keeps the last answer on screen until its own comes.
+  Future<void> _checkIp({bool quiet = false}) async {
     final isInit = ref.read(initProvider);
     if (!isInit) return;
     final isStart = ref.read(isStartProvider);
@@ -338,20 +396,38 @@ class NetworkDetection extends _$NetworkDetection
     _cancelToken?.cancel();
     _cancelToken = CancelToken();
     commonPrint.log('checkIp start');
-    state = state.copyWith(isLoading: true, ipInfo: null);
+    if (!quiet) state = state.copyWith(isLoading: true, ipInfo: null);
     _preIsStart = isStart;
-    final res = await request.checkIp(cancelToken: _cancelToken);
-    commonPrint.log('checkIp res: $res');
+    final ranUnder = globalState.startTime;
+    final (result: res, :route) = await request.checkRoute(
+      cancelToken: _cancelToken,
+    );
     if (gen != _generation) return; // a newer _checkIp() has started
-    if (res.isError) {
-      state = state.copyWith(isLoading: true, ipInfo: null);
-      return;
+    state = checkedIp(res, route: route, ranUnder: ranUnder);
+    // The same answer again changes no state, so nothing else would.
+    _followBroken(state);
+    // A tunnel up that passes nothing: set it up again, once a connection.
+    // The tunnel that comes up is checked again (applyRunState).
+    if (route == CheckRoute.tunnelBroken &&
+        ref.read(tunnelRecreateProvider.notifier).ask()) {
+      commonPrint.log('tunnel passes no traffic: setting it up again');
     }
-    final ipInfo = res.data;
-    if (ipInfo == null) return;
-    state = state.copyWith(isLoading: false, ipInfo: ipInfo);
   }
 }
+
+/// [route]: how its answer came ([routeOfCheck]).
+NetworkDetectionState checkedIp(
+  Result<IpInfo?> res, {
+  CheckRoute route = CheckRoute.none,
+  DateTime? ranUnder,
+}) => NetworkDetectionState(
+  // A probe that could not go through the tunnel yet has no answer: the
+  // apply that blocked it checks again when it is done.
+  isLoading: res.isError && res.message == checkIpBusy,
+  ipInfo: res.isError ? null : res.data,
+  route: route,
+  ranUnder: ranUnder,
+);
 
 List<Override> buildAppStateOverrides(AppState appState) {
   return [
@@ -359,7 +435,6 @@ List<Override> buildAppStateOverrides(AppState appState) {
     backBlockProvider.overrideWithBuild((_, _) => appState.backBlock),
     currentPageLabelProvider.overrideWithBuild((_, _) => appState.pageLabel),
     packagesProvider.overrideWithBuild((_, _) => appState.packages),
-    sortNumProvider.overrideWithBuild((_, _) => appState.sortNum),
     viewSizeProvider.overrideWithBuild((_, _) => appState.viewSize),
     delayDataSourceProvider.overrideWithBuild((_, _) => appState.delayMap),
     groupsProvider.overrideWithBuild((_, _) => appState.groups),

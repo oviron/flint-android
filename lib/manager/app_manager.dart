@@ -3,11 +3,17 @@ import 'dart:async';
 import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
+import 'package:flint/models/models.dart';
+import 'package:flint/plugins/app.dart';
 import 'package:flint/providers/location_permission.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flint/providers/tunnel_phase.dart';
+import 'package:flint/plugins/service.dart';
+import 'package:flint/ui/screens/home/home_state.dart';
+import 'package:flint/ui/screens/home/onboarding_controller.dart';
 import 'package:flint/state.dart';
 import 'package:flint/update/providers.dart';
-import 'package:flint/widgets/active_polling.dart';
+import 'package:flint/common/active_polling.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,8 +36,31 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     ref.listenManual(checkIpProvider, (prev, next) {
-      if (prev != next && next.a && next.c) {
+      if (prev != next && next.a) {
         ref.read(networkDetectionProvider.notifier).startCheck();
+      }
+    });
+    // The system's battery dialog comes once the first check of a started
+    // tunnel is done, not over it.
+    ref.listenManual(networkDetectionProvider, (prev, next) {
+      final done = checkSettled(prev, next);
+      // The first run asks itself, once its own check has passed.
+      if (askBatteryNow(
+        checkDone: done,
+        started: _tunnelUp,
+        onboarding: ref.read(onboardingProvider).active,
+        verified: checkWorked(
+          next,
+          vpn: ref.read(vpnSettingProvider).enable,
+          started: globalState.startTime,
+        ),
+      )) {
+        unawaited(app?.requestBatteryExemption());
+      }
+      // The profile's own rules turned the check away: whether the server
+      // answers is what Home can still tell.
+      if (done && _tunnelUp && (next.ipInfo?.isRejected ?? false)) {
+        unawaited(_testHomeServer());
       }
     });
     ref.listenManual(configProvider, (prev, next) {
@@ -44,6 +73,34 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
         appController.updateGroupsDebounce();
       }
     });
+  }
+
+  bool get _tunnelUp =>
+      ref.read(isStartProvider) &&
+      ref.read(tunnelPhaseProvider) == TunnelPhase.none;
+
+  /// Tests the server card's node; one that answers is a working VPN for
+  /// the battery dialog, as a check that passed would be.
+  Future<void> _testHomeServer() async {
+    final server = homeServer(
+      mode: ref.read(patchClashConfigProvider).mode,
+      visible: ref.read(currentGroupsStateProvider).value,
+      all: ref.read(groupsProvider),
+    );
+    if (server == null) return;
+    await appController.testProxyDelay(server.name, server.testUrl);
+    if (!mounted) return;
+    final delay = ref.read(
+      getDelayProvider(proxyName: server.name, testUrl: server.testUrl),
+    );
+    if (askBatteryNow(
+      checkDone: true,
+      started: _tunnelUp,
+      onboarding: ref.read(onboardingProvider).active,
+      verified: delay != null && delay > 0,
+    )) {
+      unawaited(app?.requestBatteryExemption());
+    }
   }
 
   @override
@@ -155,4 +212,44 @@ class AppEnvManager extends StatelessWidget {
     }
     return child;
   }
+}
+
+/// Whether a check of the connection has just ended, with an answer or not;
+/// also the quiet recheck of a tunnel that passed nothing, which shows no
+/// loading, once its answer differs.
+bool checkSettled(NetworkDetectionState? prev, NetworkDetectionState next) =>
+    prev != null &&
+    !next.isLoading &&
+    (prev.isLoading ||
+        (prev.route == CheckRoute.tunnelBroken &&
+            next.route != CheckRoute.tunnelBroken));
+
+/// Whether to ask for the battery exemption now: a check is done with the
+/// tunnel up and worked for the mode it runs in ([verified], [checkWorked]),
+/// and the first-run check screen is not on (it waits for its own check,
+/// which the dialog would cover). A tunnel that passes nothing, or an answer
+/// around it, is no working VPN to keep alive. Android asks once.
+bool askBatteryNow({
+  required bool checkDone,
+  required bool started,
+  required bool onboarding,
+  required bool verified,
+}) => checkDone && started && !onboarding && verified;
+
+/// The check says what runs works: with the VPN ([vpn]), its answer passed
+/// the core; in «Только порт», the core answered through the port, which a
+/// check by the tunnel does not tell. The same rule the onboarding's check
+/// keeps. Only a check of the start that runs ([started]) counts: one that
+/// ran under the mode before a switch tells nothing of this one.
+bool checkWorked(
+  NetworkDetectionState check, {
+  required bool vpn,
+  required DateTime? started,
+}) {
+  final info = check.ipInfo;
+  if (info == null || info.isRejected) return false;
+  if (started == null || check.ranUnder != started) return false;
+  return vpn
+      ? check.route == CheckRoute.viaCore
+      : check.route == CheckRoute.none;
 }

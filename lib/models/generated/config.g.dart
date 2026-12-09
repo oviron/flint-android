@@ -10,9 +10,6 @@ _AppSettingProps _$AppSettingPropsFromJson(
   Map<String, dynamic> json,
 ) => _AppSettingProps(
   locale: json['locale'] as String?,
-  dashboardWidgets: json['dashboardWidgets'] == null
-      ? defaultDashboardWidgets
-      : dashboardWidgetsSafeFormJson(json['dashboardWidgets'] as List?),
   autoRun: json['autoRun'] as bool? ?? false,
   inAppLogsEnabled: json['openLogs'] as bool? ?? false,
   logcatLevel:
@@ -25,7 +22,6 @@ _AppSettingProps _$AppSettingPropsFromJson(
   closeConnections: json['closeConnections'] as bool? ?? true,
   testUrl: json['testUrl'] as String? ?? defaultTestUrl,
   userAgent: json['userAgent'] as String? ?? '',
-  isAnimateToPage: json['isAnimateToPage'] as bool? ?? true,
   disclaimerAccepted: json['disclaimerAccepted'] as bool? ?? false,
   minimizeOnExit: json['minimizeOnExit'] as bool? ?? true,
   hidden: json['hidden'] as bool? ?? false,
@@ -51,9 +47,6 @@ Map<String, dynamic> _$AppSettingPropsToJson(
   _AppSettingProps instance,
 ) => <String, dynamic>{
   'locale': instance.locale,
-  'dashboardWidgets': instance.dashboardWidgets
-      .map((e) => _$DashboardWidgetEnumMap[e]!)
-      .toList(),
   'autoRun': instance.autoRun,
   'openLogs': instance.inAppLogsEnabled,
   'logcatLevel': _$LogLevelEnumMap[instance.logcatLevel]!,
@@ -62,7 +55,6 @@ Map<String, dynamic> _$AppSettingPropsToJson(
   'closeConnections': instance.closeConnections,
   'testUrl': instance.testUrl,
   'userAgent': instance.userAgent,
-  'isAnimateToPage': instance.isAnimateToPage,
   'disclaimerAccepted': instance.disclaimerAccepted,
   'minimizeOnExit': instance.minimizeOnExit,
   'hidden': instance.hidden,
@@ -93,17 +85,6 @@ const _$GeoUpdateIntervalEnumMap = {
   GeoUpdateInterval.daily: 'daily',
   GeoUpdateInterval.every3Days: 'every3Days',
   GeoUpdateInterval.weekly: 'weekly',
-};
-
-const _$DashboardWidgetEnumMap = {
-  DashboardWidget.networkSpeed: 'networkSpeed',
-  DashboardWidget.outboundModeV2: 'outboundModeV2',
-  DashboardWidget.outboundMode: 'outboundMode',
-  DashboardWidget.trafficUsage: 'trafficUsage',
-  DashboardWidget.networkDetection: 'networkDetection',
-  DashboardWidget.vpnButton: 'vpnButton',
-  DashboardWidget.intranetIp: 'intranetIp',
-  DashboardWidget.memoryInfo: 'memoryInfo',
 };
 
 _AccessControlProps _$AccessControlPropsFromJson(Map<String, dynamic> json) =>
@@ -218,56 +199,18 @@ const _$RouteModeEnumMap = {
 
 _ProxiesStyleProps _$ProxiesStylePropsFromJson(Map<String, dynamic> json) =>
     _ProxiesStyleProps(
-      type:
-          $enumDecodeNullable(_$ProxiesTypeEnumMap, json['type']) ??
-          ProxiesType.tab,
       sortType:
           $enumDecodeNullable(_$ProxiesSortTypeEnumMap, json['sortType']) ??
           ProxiesSortType.none,
-      layout:
-          $enumDecodeNullable(_$ProxiesLayoutEnumMap, json['layout']) ??
-          ProxiesLayout.standard,
-      iconStyle:
-          $enumDecodeNullable(_$ProxiesIconStyleEnumMap, json['iconStyle']) ??
-          ProxiesIconStyle.standard,
-      cardType:
-          $enumDecodeNullable(_$ProxyCardTypeEnumMap, json['cardType']) ??
-          ProxyCardType.expand,
     );
 
 Map<String, dynamic> _$ProxiesStylePropsToJson(_ProxiesStyleProps instance) =>
-    <String, dynamic>{
-      'type': _$ProxiesTypeEnumMap[instance.type]!,
-      'sortType': _$ProxiesSortTypeEnumMap[instance.sortType]!,
-      'layout': _$ProxiesLayoutEnumMap[instance.layout]!,
-      'iconStyle': _$ProxiesIconStyleEnumMap[instance.iconStyle]!,
-      'cardType': _$ProxyCardTypeEnumMap[instance.cardType]!,
-    };
-
-const _$ProxiesTypeEnumMap = {ProxiesType.tab: 'tab', ProxiesType.list: 'list'};
+    <String, dynamic>{'sortType': _$ProxiesSortTypeEnumMap[instance.sortType]!};
 
 const _$ProxiesSortTypeEnumMap = {
   ProxiesSortType.none: 'none',
   ProxiesSortType.delay: 'delay',
   ProxiesSortType.name: 'name',
-};
-
-const _$ProxiesLayoutEnumMap = {
-  ProxiesLayout.loose: 'loose',
-  ProxiesLayout.standard: 'standard',
-  ProxiesLayout.tight: 'tight',
-};
-
-const _$ProxiesIconStyleEnumMap = {
-  ProxiesIconStyle.none: 'none',
-  ProxiesIconStyle.standard: 'standard',
-  ProxiesIconStyle.icon: 'icon',
-};
-
-const _$ProxyCardTypeEnumMap = {
-  ProxyCardType.expand: 'expand',
-  ProxyCardType.shrink: 'shrink',
-  ProxyCardType.min: 'min',
 };
 
 _TextScale _$TextScaleFromJson(Map<String, dynamic> json) => _TextScale(

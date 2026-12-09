@@ -1,5 +1,4 @@
 import 'package:flint/enum/enum.dart';
-import 'package:flint/l10n/l10n.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/services/routing_model.dart';
 
@@ -52,16 +51,6 @@ extension RulePresetRules on RulePreset {
         dest: toBypass,
       ),
     ],
-  };
-
-  String label(AppLocalizations appLocalizations) => switch (this) {
-    RulePreset.blockQuicStunDot =>
-      appLocalizations.routingPresetBlockQuicStunDot,
-    RulePreset.lanDirect => appLocalizations.routingPresetLanDirect,
-    RulePreset.systemServicesDirect =>
-      appLocalizations.routingPresetSystemServicesDirect,
-    RulePreset.bittorrentDirect =>
-      appLocalizations.routingPresetBittorrentDirect,
   };
 }
 

@@ -13,7 +13,6 @@ dependencies:
   connectivity_plus: ^7.0.0
   crypto: ^3.0.3
   cryptography: ^2.9.0
-  defer_pointer: ^0.0.2
   device_info_plus: ^12.2.0
   dio: ^5.8.0+1
   drift: ^2.29.0
@@ -72,8 +71,15 @@ flutter:
     - assets/fonts/
     - assets/geo/
     - assets/images/
-    - assets/images/empty/
   fonts:
+    # Variable fonts (SIL OFL 1.1, licences beside them); weights are set
+    # through the wght axis in lib/ui/iskra/typography.dart.
+    - family: Unbounded
+      fonts:
+        - asset: assets/fonts/Unbounded-Variable.ttf
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Variable.ttf
     - family: JetBrainsMono
       fonts:
         - asset: assets/fonts/JetBrainsMono-Regular.ttf

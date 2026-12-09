@@ -18,6 +18,9 @@ _SharedState _$SharedStateFromJson(Map<String, dynamic> json) => _SharedState(
   currentProfileName: json['currentProfileName'] as String,
   stopText: json['stopText'] as String,
   quickTileCollapsePanel: json['quickTileCollapsePanel'] as bool? ?? true,
+  locale: json['locale'] as String?,
+  allowLan: json['allowLan'] as bool? ?? false,
+  portTakenTip: json['portTakenTip'] as String? ?? '',
 );
 
 Map<String, dynamic> _$SharedStateToJson(_SharedState instance) =>
@@ -29,4 +32,7 @@ Map<String, dynamic> _$SharedStateToJson(_SharedState instance) =>
       'currentProfileName': instance.currentProfileName,
       'stopText': instance.stopText,
       'quickTileCollapsePanel': instance.quickTileCollapsePanel,
+      'locale': instance.locale,
+      'allowLan': instance.allowLan,
+      'portTakenTip': instance.portTakenTip,
     };

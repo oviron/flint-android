@@ -1,5 +1,6 @@
 import 'package:flint/common/app_localizations.dart';
 import 'package:flint/enum/enum.dart';
+import 'package:flint/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 
 // Typed labels for enum-driven UI. These used to be dynamic
@@ -18,23 +19,7 @@ extension PageLabelL10n on PageLabel {
   String get title => switch (this) {
     PageLabel.dashboard => appLocalizations.dashboard,
     PageLabel.proxies => appLocalizations.proxies,
-    PageLabel.profiles => appLocalizations.profiles,
     PageLabel.tools => appLocalizations.tools,
-    PageLabel.logs => appLocalizations.logs,
-    PageLabel.requests => appLocalizations.requests,
-    PageLabel.resources => appLocalizations.resources,
-    PageLabel.connections => appLocalizations.connections,
-    PageLabel.dnsQueries => appLocalizations.dnsQueries,
-  };
-
-  /// Subtitle shown on the "more" tools rows; null for primary pages.
-  String? get moreDescription => switch (this) {
-    PageLabel.requests => appLocalizations.requestsDesc,
-    PageLabel.connections => appLocalizations.connectionsDesc,
-    PageLabel.dnsQueries => appLocalizations.dnsQueriesDesc,
-    PageLabel.logs => appLocalizations.logsDesc,
-    PageLabel.resources => appLocalizations.resourcesDesc,
-    _ => null,
   };
 }
 
@@ -43,21 +28,6 @@ extension DnsSourceLabel on DnsSource {
     DnsSource.appOverride => appLocalizations.dnsSourceAppOverride,
     DnsSource.appFallback => appLocalizations.dnsSourceAppFallback,
     DnsSource.profile => appLocalizations.dnsSourceProfile,
-  };
-}
-
-extension ProxiesTypeLabel on ProxiesType {
-  String get label => switch (this) {
-    ProxiesType.tab => appLocalizations.tab,
-    ProxiesType.list => appLocalizations.list,
-  };
-}
-
-extension ProxyCardTypeLabel on ProxyCardType {
-  String get label => switch (this) {
-    ProxyCardType.expand => appLocalizations.expand,
-    ProxyCardType.shrink => appLocalizations.shrink,
-    ProxyCardType.min => appLocalizations.min,
   };
 }
 
@@ -104,4 +74,20 @@ String localeDisplayName(String locale) => switch (locale) {
   'ru' => appLocalizations.ru,
   'zh_CN' => appLocalizations.zh_CN,
   _ => locale,
+};
+
+/// The routing mode in the person's words, wherever it is chosen.
+String modeLabel(AppLocalizations l10n, Mode mode) => switch (mode) {
+  Mode.rule => l10n.srvModeRule,
+  Mode.global => l10n.srvModeGlobal,
+  Mode.direct => l10n.srvModeDirect,
+};
+
+/// How a group picks its node, in words: «Вручную», «Резерв».
+String groupTypeLabel(AppLocalizations l10n, GroupType type) => switch (type) {
+  GroupType.Selector => l10n.srvTypeSelect,
+  GroupType.URLTest => l10n.srvTypeUrlTest,
+  GroupType.Fallback => l10n.srvTypeFallback,
+  GroupType.LoadBalance => l10n.srvTypeLoadBalance,
+  GroupType.Relay => l10n.srvTypeRelay,
 };

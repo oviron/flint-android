@@ -17,7 +17,7 @@ part 'rules.dart';
 part 'scripts.dart';
 
 /// Restoring a database written by a newer schema would run migrations backwards.
-const databaseSchemaVersion = 11;
+const databaseSchemaVersion = 12;
 
 @DriftDatabase(
   tables: [Profiles, Scripts, Rules, ProfileRuleLinks, NetworkRules],
@@ -81,10 +81,22 @@ class Database extends _$Database {
       }
       // v11: profile -> script and network rule -> profile become foreign keys;
       // SQLite cannot add a constraint in place, so both tables are rebuilt.
+      // The rebuild already gives profiles the shape of v12 (below).
       if (from < 11) {
         await _clearDanglingRefs();
-        await m.alterTable(TableMigration(profiles));
+        await m.alterTable(
+          TableMigration(profiles, newColumns: [profiles.editedAt]),
+        );
         await m.alterTable(TableMigration(networkRules));
+      }
+      // v12: the Servers screen keeps one open group in currentGroupName;
+      // the set of unfolded groups of the old proxies tab goes. A rebuild,
+      // as SQLite before 3.35 cannot drop a column in place. editedAt keeps
+      // an edit apart from the last fetch of the subscription.
+      if (from == 11) {
+        await m.alterTable(
+          TableMigration(profiles, newColumns: [profiles.editedAt]),
+        );
       }
     },
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),

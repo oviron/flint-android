@@ -161,7 +161,9 @@ abstract class ExternalProvider with _$ExternalProvider {
 }
 
 extension ExternalProviderExt on ExternalProvider {
-  String get updatingKey => 'provider_$name';
+  // The core tells providers apart by type and name: a node provider and a
+  // rule provider may share a name.
+  String get updatingKey => 'provider_${type}_$name';
 }
 
 @freezed

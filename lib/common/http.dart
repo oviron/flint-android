@@ -1,45 +1,36 @@
 import 'dart:io';
 
-import 'package:flint/common/common.dart';
-import 'package:flint/controller.dart';
-import 'package:flint/state.dart';
-
+/// The app's own requests take the phone's route: with the VPN on, that is
+/// the tunnel, which takes Flint's own app in every mode (the service allows
+/// it in a whitelist and never leaves it out), so the core routes them by the
+/// rules as any app's. Routes of the person's own choosing (the tunnel's
+/// subnets) leave the rest outside it, as for any app. In «Только порт» there
+/// is no tunnel and the app goes as without the VPN.
 class FlintHttpOverrides extends HttpOverrides {
-  static String handleFindProxy(Uri url) {
-    if ([localhost].contains(url.host)) return 'DIRECT';
-    final config = appController.config;
-    final viaPort = useLocalPort(
-      started: appController.isStart,
-      bootstrapping: globalState.bootstrappingConfig,
-      vpn: config.vpnProps.enable,
-      systemProxy: config.vpnProps.systemProxy,
-    );
-    commonPrint.log('find ${url.host} proxy:$viaPort');
-    if (!viaPort) return 'DIRECT';
-    return 'PROXY localhost:${config.patchClashConfig.mixedPort}';
-  }
-
-  /// Whether the app's own requests go through the core's local port.
-  ///
-  /// Only with the system proxy on: then the port takes requests without a
-  /// password, and a profile's `IN-TYPE` rules may expect them there. Anywhere
-  /// else the port carries a password (`ensureInboundAuth`) the app does not
-  /// send, so the core would answer 407. With the VPN up, Flint itself is
-  /// inside the tunnel (`VpnService` never excludes its own package), so a
-  /// direct connection is still routed by the core's rules. While a profile
-  /// apply rebuilds the config, the port may be defined by proxies that are
-  /// not up yet, so requests go direct then too.
-  static bool useLocalPort({
-    required bool started,
-    required bool bootstrapping,
-    required bool vpn,
-    required bool systemProxy,
-  }) => started && !bootstrapping && vpn && systemProxy;
-
   @override
-  HttpClient createHttpClient(SecurityContext? context) {
-    final client = super.createHttpClient(context);
-    client.findProxy = handleFindProxy;
-    return client;
+  HttpClient createHttpClient(SecurityContext? context) =>
+      super.createHttpClient(context)..findProxy = (_) => 'DIRECT';
+}
+
+/// The route the app's own requests take, as the service last reported it.
+class OwnRoute {
+  static DateTime? _started;
+
+  /// The VPN's tunnel is up and takes the app's requests: the service has
+  /// confirmed a start, with the VPN and not as «Только порт».
+  static bool tunnel = false;
+
+  /// The service reported [startTime] (null: stopped), with the VPN or not.
+  /// [changed] runs when the route is another than before.
+  static void reported(
+    DateTime? startTime, {
+    required bool vpn,
+    required void Function() changed,
+  }) {
+    final now = startTime != null && vpn;
+    if (startTime == _started && now == tunnel) return;
+    _started = startTime;
+    tunnel = now;
+    changed();
   }
 }

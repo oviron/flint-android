@@ -6,14 +6,19 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/manager/manager.dart';
 import 'package:flint/plugins/app.dart';
+import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flint/providers/vpn_reestablish_signal.dart';
 import 'package:flint/state.dart';
+import 'package:flint/ui/iskra/gallery.dart';
+import 'package:flint/ui/iskra/theme.dart';
+import 'package:flint/ui/shell/shell.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'controller.dart';
-import 'pages/pages.dart';
 
 class Application extends ConsumerStatefulWidget {
   const Application({super.key});
@@ -32,22 +37,38 @@ class ApplicationState extends ConsumerState<Application> {
     },
   );
 
-  ColorScheme _getAppColorScheme({
-    required Brightness brightness,
-    int? primaryColor,
-  }) {
-    return ref.read(genColorSchemeProvider(brightness));
+  // A picked accent is used as is; none means the wallpaper colour
+  // (Material You), read through the scheme the app already derives from it.
+  Color _accent(Brightness brightness, int? primaryColor) {
+    if (primaryColor != null) return Color(primaryColor);
+    return ref.read(genColorSchemeProvider(brightness)).primary;
+  }
+
+  ThemeData _theme(Brightness brightness, ThemeProps props) {
+    return buildIskraTheme(
+      brightness: brightness,
+      accent: _accent(brightness, props.primaryColor),
+      pureBlack: props.pureBlack,
+    ).copyWith(pageTransitionsTheme: _pageTransitionsTheme);
   }
 
   @override
   void initState() {
     super.initState();
+    // Another network under the VPN: a tunnel that passes nothing may be set
+    // up again once more.
+    // The VPN's list of kinds may stay the same: the check looks again too.
+    app?.listenUnderlyingNetwork((id) {
+      if (ref.read(tunnelRecreateProvider.notifier).underlying(id)) {
+        appController.addCheckIp();
+      }
+    });
     WidgetsBinding.instance.addPostFrameCallback((timeStamp) async {
       try {
         await appController.attach(ref);
       } catch (e, s) {
         commonPrint.log(
-          'AppController.attach failed: $e\n$s',
+          'AppController.attach failed: ${errorText(e)}\n$s',
           logLevel: LogLevel.error,
         );
         return;
@@ -131,26 +152,15 @@ class ApplicationState extends ConsumerState<Application> {
           locale: utils.getLocaleForString(locale),
           supportedLocales: AppLocalizations.delegate.supportedLocales,
           themeMode: themeProps.themeMode,
-          theme: ThemeData(
-            useMaterial3: true,
-            pageTransitionsTheme: _pageTransitionsTheme,
-            colorScheme: _getAppColorScheme(
-              brightness: Brightness.light,
-              primaryColor: themeProps.primaryColor,
-            ),
-          ),
-          darkTheme: ThemeData(
-            useMaterial3: true,
-            pageTransitionsTheme: _pageTransitionsTheme,
-            colorScheme: _getAppColorScheme(
-              brightness: Brightness.dark,
-              primaryColor: themeProps.primaryColor,
-            ).toPureBlack(themeProps.pureBlack),
-          ),
+          theme: _theme(Brightness.light, themeProps),
+          darkTheme: _theme(Brightness.dark, themeProps),
+          routes: kDebugMode
+              ? {IskraGalleryPage.route: (_) => const IskraGalleryPage()}
+              : const {},
           home: child!,
         );
       },
-      child: const HomePage(),
+      child: const AppShell(),
     );
   }
 

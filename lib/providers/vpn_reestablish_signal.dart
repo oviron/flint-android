@@ -12,3 +12,44 @@ class VpnReestablishSignal extends Notifier<int> {
 
 final vpnReestablishSignalProvider =
     NotifierProvider<VpnReestablishSignal, int>(VpnReestablishSignal.new);
+
+/// A tunnel up that passes nothing: set up once more, whatever its settings,
+/// at most once a connection, so a tunnel that stays dead is not set up over
+/// and over. A connection is what the person started, or the network the
+/// phone is on: setting the tunnel up again, and the stop it makes, which
+/// the service may report late, start none.
+class TunnelRecreate extends Notifier<int> {
+  int _connection = 0;
+  int? _usedIn;
+
+  String? _underlying;
+
+  @override
+  int build() => 0;
+
+  /// The networks under the VPN are now [id] (their identity, not their
+  /// kind): another one is a new connection; the VPN's own coming and going,
+  /// as when the tunnel is set up again, leaves it as it is. True for
+  /// another one.
+  bool underlying(String id) {
+    final moved = _underlying != null && _underlying != id;
+    if (moved) newConnection();
+    _underlying = id;
+    return moved;
+  }
+
+  /// Asks for it; false when this connection had its one already.
+  bool ask() {
+    if (_usedIn == _connection) return false;
+    _usedIn = _connection;
+    state = state + 1;
+    return true;
+  }
+
+  /// The person started the VPN, or the phone moved to another network.
+  void newConnection() => _connection++;
+}
+
+final tunnelRecreateProvider = NotifierProvider<TunnelRecreate, int>(
+  TunnelRecreate.new,
+);

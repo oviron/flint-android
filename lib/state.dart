@@ -6,14 +6,13 @@ import 'dart:ffi' as ffi;
 
 import 'package:animations/animations.dart';
 import 'package:dynamic_color/dynamic_color.dart';
+import 'package:flint/core/port_gate.dart';
 import 'package:flint/common/theme.dart';
 import 'package:flint/core/core.dart';
 import 'package:flint/plugins/service.dart';
 import 'package:flint/providers/app.dart';
 import 'package:flint/providers/config.dart';
 import 'package:flint/providers/database.dart';
-import 'package:flint/widgets/dialog.dart';
-import 'package:flint/widgets/list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_js/flutter_js.dart';
@@ -26,6 +25,7 @@ import 'common/common.dart';
 import 'database/database.dart';
 import 'l10n/l10n.dart';
 import 'models/models.dart';
+import 'ui/iskra/iskra.dart';
 
 typedef UpdateTasks = List<FutureOr<void> Function()>;
 
@@ -46,6 +46,11 @@ class GlobalState {
   // Start/stop requests run in call order: a stop's awaits overlapping the next
   // start's could otherwise reach the service after it.
   final statusQueue = SerialQueue();
+
+  // The tunnel was running when the core's process died; a restart of the
+  // core brings it back. Cleared once a tunnel is up again or by a stop
+  // asked for, so a refused consent or a stop by hand is never undone.
+  bool tunnelLostToCrash = false;
   UpdateTasks tasks = [];
   SetupState? lastSetupState;
   VpnState? lastVpnState;
@@ -53,16 +58,32 @@ class GlobalState {
   // by the tunnel's start time; null while down.
   AccessControlProps? tunnelAccessControl;
   DateTime? tunnelAccessControlStart;
-  // Config applies run one at a time, so a slower one cannot land after a newer one.
-  final setupQueue = SerialQueue();
+  // The one lane for what reads, writes or applies a profile: config applies,
+  // editor saves, subscription updates and the Network Rules bake. A slower
+  // apply cannot land after a newer one, an edit never puts a file back over
+  // one saved meanwhile, and an apply that updates its subscription on the way
+  // runs that inside its own turn.
+  final profileQueue = SerialQueue();
 
   // Counter reading taken when the tunnel came up, so usage can be reported for
   // this session. Null after a cold start into a running tunnel — the baseline
   // is gone with the old isolate, and we say so rather than invent one.
   HealthStats? healthBaseline;
 
-  // Set while a profile apply is rebuilding the core config; see handleFindProxy.
+  // Set while a profile apply is rebuilding the core config: the IP check and
+  // the updater's second try wait for it.
   bool bootstrappingConfig = false;
+
+  // The port last handed to the core, by a config or an update. Whether the
+  // core holds it is the claim in `corePort`.
+  int? listenedPort;
+
+  // Whether the LAN could use the port, as last handed to the core with it.
+  bool? listenedLan;
+
+  // The config last written for the core (config.yaml), which a start
+  // without the app loads; hot changes the core took are written into it.
+  Map<String, dynamic>? startConfig;
 
   // Delay tests in flight. The groups poll waits for them: a re-sort by delay
   // would move a spinning tile, and a new pick would land before its delays.
@@ -173,16 +194,27 @@ class GlobalState {
     timer = null;
   }
 
-  Future<void> handleStart([UpdateTasks? tasks]) async {
+  /// Starts what runs: the core's listeners, which open its [port], then
+  /// the service. False, with nothing started, when the gate refused the
+  /// port.
+  Future<bool> handleStart(PortUse port, [UpdateTasks? tasks]) async {
     final before = startTime;
     startTime ??= DateTime.now();
     commonPrint.log(
       'handleStart startTime: before=$before after=$startTime '
       'tasks=${tasks?.length ?? this.tasks.length}',
     );
-    await coreController.startListener();
+    final (:started, taken: _) = await coreController.startListener(port: port);
+    if (!started) {
+      startTime = before;
+      // Refused, or the core did not answer on its port: its listeners
+      // stay down.
+      await coreController.stopListener();
+      return false;
+    }
     await service?.start();
     unawaited(startUpdateTasks(tasks));
+    return true;
   }
 
   Future<void> updateStartTime() async {
@@ -197,7 +229,11 @@ class GlobalState {
   Future<void> handleStop() async {
     commonPrint.log('handleStop startTime=$startTime');
     startTime = null;
+    // Only the tunnel closes: the core keeps its port (listener.Cleanup),
+    // which stays ours.
     await coreController.stopListener();
+    // :remote closes the core's connections once the tunnel is down
+    // (stopWithCore), whoever asked for the stop.
     await service?.stop();
     stopUpdateTasks();
   }
@@ -215,78 +251,31 @@ class GlobalState {
       context: context,
       dismissible: dismissible,
       child: Builder(
-        builder: (context) {
-          return CommonDialog(
-            title: title ?? appLocalizations.tip,
-            actions: [
-              if (cancelable)
-                TextButton(
-                  onPressed: () {
-                    Navigator.of(context).pop(false);
-                  },
-                  child: Text(cancelText ?? appLocalizations.cancel),
-                ),
-              TextButton(
-                onPressed: () {
-                  Navigator.of(context).pop(true);
-                },
-                child: Text(confirmText ?? appLocalizations.confirm),
-              ),
-            ],
-            child: Container(
-              width: 300,
-              constraints: const BoxConstraints(maxHeight: 200),
-              child: SingleChildScrollView(
-                child: SelectableText.rich(
-                  TextSpan(
-                    style: Theme.of(context).textTheme.labelLarge,
-                    children: [message],
-                  ),
-                  style: const TextStyle(overflow: TextOverflow.visible),
+        builder: (context) => IskraDialog(
+          title: title ?? appLocalizations.tip,
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 200),
+            child: SingleChildScrollView(
+              child: SelectableText.rich(
+                TextSpan(
+                  style: IskraType.bodyS.copyWith(color: context.iskra.text2),
+                  children: [message],
                 ),
               ),
             ),
-          );
-        },
-      ),
-    );
-  }
-
-  Future<bool?> showAllUpdatingMessagesDialog(
-    List<UpdatingMessage> messages,
-  ) async {
-    return await showCommonDialog<bool>(
-      child: Builder(
-        builder: (context) {
-          return CommonDialog(
-            padding: EdgeInsets.zero,
-            title: appLocalizations.tip,
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.of(context).pop(true);
-                },
-                child: Text(appLocalizations.confirm),
+          ),
+          actions: [
+            if (cancelable)
+              IskraButton.text(
+                label: cancelText ?? appLocalizations.cancel,
+                onPressed: () => Navigator.of(context).pop(false),
               ),
-            ],
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              constraints: const BoxConstraints(maxHeight: 200),
-              child: ListView.separated(
-                itemBuilder: (_, index) {
-                  final message = messages[index];
-                  return ListItem(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    title: Text(message.label),
-                    subtitle: Text(message.message),
-                  );
-                },
-                itemCount: messages.length,
-                separatorBuilder: (_, _) => const Divider(height: 0),
-              ),
+            IskraButton.primary(
+              label: confirmText ?? appLocalizations.confirm,
+              onPressed: () => Navigator.of(context).pop(true),
             ),
-          );
-        },
+          ],
+        ),
       ),
     );
   }

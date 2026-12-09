@@ -18,6 +18,7 @@ private object NetworkRulesMethod {
     const val SET_ENABLED = "setEnabled"
     const val GET_STATUS = "getStatus"
     const val REEVALUATE = "reevaluate"
+    const val RESUME_AUTOMATION = "resumeAutomation"
     const val STATUS_CHANGED = "statusChanged"
     const val SWITCH_PROFILE = "switchProfile"
 }
@@ -65,6 +66,11 @@ class NetworkRulesPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 result.success(true)
             }
 
+            NetworkRulesMethod.RESUME_AUTOMATION -> {
+                NetworkRulesController.resumeAutomation()
+                result.success(true)
+            }
+
             else -> result.notImplemented()
         }
     }
@@ -94,6 +100,7 @@ class NetworkRulesPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         "ssid" to status.ssid,
         "decision" to status.decision.name,
         "reason" to status.reason,
-        "overridden" to status.overridden,
+        "ruleId" to status.ruleId,
+        "override" to status.override?.name,
     )
 }

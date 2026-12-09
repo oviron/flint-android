@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flint/core/port_gate.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/core/core.dart';
 import 'package:flint/core/interface.dart';
@@ -24,6 +25,9 @@ class CoreController {
   }
 
   bool get isCompleted => _interface.completer.isCompleted;
+
+  /// See [CoreHandlerInterface.markLost].
+  void markLost() => _interface.markLost();
 
   Future<String> preload() {
     return _interface.preload();
@@ -54,7 +58,7 @@ class CoreController {
   }
 
   Future<void> shutdown(bool isUser) async {
-    await _interface.shutdown(isUser);
+    await _interface.shutdownClosingConnections(isUser);
   }
 
   FutureOr<bool> get isInit => _interface.isInit;
@@ -80,15 +84,45 @@ class CoreController {
     }
   }
 
-  Future<String> updateConfig(UpdateParams updateParams) async {
-    return await _interface.updateConfig(updateParams);
+  /// Hands the core [updateParams]; a new port goes through the gate
+  /// ([port], [throughPortGate]), none when the port stays. `message` is
+  /// null when the gate refused it, or ([lost]) when the core, having taken
+  /// it, did not answer on its port.
+  Future<({String? message, bool taken, bool lost})> updateConfig(
+    UpdateParams updateParams, {
+    PortUse? port,
+  }) async {
+    if (port == null) {
+      return (
+        message: await _interface.updateConfig(updateParams),
+        taken: false,
+        lost: false,
+      );
+    }
+    final (:result, :taken, :lost) = await throughPortGate(
+      port,
+      call: () => _interface.updateConfig(updateParams),
+      ok: (message) => message.isEmpty,
+    );
+    return (message: result, taken: taken, lost: lost);
   }
 
-  Future<String> setupConfig({
+  /// Applies the config written for the core, which opens its [port] with
+  /// it whether the service runs or not; never refused. Refused by the
+  /// core, it runs its default config, which opens none.
+  Future<({String message, bool taken})> setupConfig({
     required SetupParams params,
     required SetupState setupState,
-  }) {
-    return _interface.setupConfig(params);
+    required PortUse port,
+  }) async {
+    final (:result, :taken, lost: _) = await throughPortGate(
+      port,
+      call: () => _interface.setupConfig(params),
+      ok: (message) => message.isEmpty,
+      clearsOnFailure: true,
+      tries: 1,
+    );
+    return (message: result ?? '', taken: taken);
   }
 
   Future<List<Group>> getProxiesGroups({
@@ -205,8 +239,17 @@ class CoreController {
     return _interface.updateExternalProvider(name, type);
   }
 
-  Future<bool> startListener() async {
-    return await _interface.startListener();
+  /// Starts the core's listeners, which open the port of its config
+  /// ([port]); false when the gate refused it.
+  Future<({bool started, bool taken})> startListener({
+    required PortUse port,
+  }) async {
+    final (:result, :taken, lost: _) = await throughPortGate(
+      port,
+      call: _interface.startListener,
+      ok: (started) => started,
+    );
+    return (started: result != null, taken: taken);
   }
 
   Future<bool> stopListener() async {
@@ -233,8 +276,22 @@ class CoreController {
         .toList();
   }
 
-  Future<Map<String, dynamic>> getConfig(int id) async {
-    final profilePath = await appPath.getProfilePath(id.toString());
+  Future<Map<String, dynamic>> getConfig(int id) async =>
+      _readConfig(await appPath.getProfilePath(id.toString()));
+
+  /// [getConfig] for profile text not saved yet.
+  Future<Map<String, dynamic>> getConfigWithData(String data) async {
+    final path = await appPath.tempFilePath;
+    final file = File(path);
+    await file.safeWriteAsString(data);
+    try {
+      return await _readConfig(path);
+    } finally {
+      await file.safeDelete();
+    }
+  }
+
+  Future<Map<String, dynamic>> _readConfig(String profilePath) async {
     final res = await _interface.getConfig(profilePath);
     if (res.isSuccess) {
       final data = Map<String, dynamic>.from(res.data);

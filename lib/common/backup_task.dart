@@ -171,42 +171,59 @@ Future<String> backupTask(
 Future<String> _backupTask<T>(
   VM3<Map<String, dynamic>, Iterable<String>, RootIsolateToken> args,
 ) async {
-  final configMap = args.a;
-  final fileNames = args.b;
-  final token = args.c;
-  BackgroundIsolateBinaryMessenger.ensureInitialized(token);
-  final dbPath = await appPath.databasePath;
-  final configStr = json.encode(configMap);
-  final profilesDir = Directory(await appPath.profilesPath);
-  final scriptsDir = Directory(await appPath.scriptsDirPath);
+  BackgroundIsolateBinaryMessenger.ensureInitialized(args.c);
   final tempZipFilePath = await appPath.tempFilePath;
-  final tempDBFile = File(await appPath.tempFilePath);
-  final tempConfigFile = File(await appPath.tempFilePath);
-  final dbFile = File(dbPath);
+  await writeBackup(
+    tempZipFilePath,
+    homeDirPath: await appPath.homeDirPath,
+    configMap: args.a,
+    fileNames: args.b,
+    tempFilePath: () => appPath.tempFilePath,
+  );
+  return tempZipFilePath;
+}
+
+// What a backup keeps of a profile, by path under the profiles folder: its
+// file and what the app keeps beside it, see [_restoreKeptBeside].
+List<String> profileBackupFiles(int id) => [
+  '$id.yaml',
+  ..._keptBeside(id.toString()),
+];
+
+List<String> _keptBeside(String id) => [
+  originalFileName(id),
+  releasedAppsFileName(id),
+];
+
+// [fileNames] are paths under the profiles and the scripts folders.
+@visibleForTesting
+Future<void> writeBackup(
+  String zipPath, {
+  required String homeDirPath,
+  required Map<String, dynamic> configMap,
+  required Iterable<String> fileNames,
+  required Future<String> Function() tempFilePath,
+}) async {
+  final configStr = json.encode(configMap);
+  final profilesDir = Directory(join(homeDirPath, profilesDirectoryName));
+  final scriptsDir = Directory(join(homeDirPath, 'scripts'));
+  final tempDBFile = File(await tempFilePath());
+  final tempConfigFile = File(await tempFilePath());
+  final dbFile = File(join(homeDirPath, backupDatabaseName));
   if (await dbFile.exists()) {
     await dbFile.copy(tempDBFile.path);
   }
   final encoder = ZipFileEncoder();
-  encoder.create(tempZipFilePath);
+  encoder.create(zipPath);
   await tempConfigFile.writeAsString(configStr);
   await encoder.addFile(tempDBFile, backupDatabaseName);
   await encoder.addFile(tempConfigFile, configJsonName);
-  if (await profilesDir.exists()) {
+  for (final dir in [profilesDir, scriptsDir]) {
+    if (!await dir.exists()) continue;
     await encoder.addDirectory(
-      profilesDir,
+      dir,
       filter: (file, _) {
-        if (!fileNames.contains(basename(file.path))) {
-          return ZipFileOperation.skip;
-        }
-        return ZipFileOperation.include;
-      },
-    );
-  }
-  if (await scriptsDir.exists()) {
-    await encoder.addDirectory(
-      scriptsDir,
-      filter: (file, _) {
-        if (!fileNames.contains(basename(file.path))) {
+        if (!fileNames.contains(relative(file.path, from: dir.path))) {
           return ZipFileOperation.skip;
         }
         return ZipFileOperation.include;
@@ -216,7 +233,6 @@ Future<String> _backupTask<T>(
   await encoder.close();
   await tempConfigFile.safeDelete();
   await tempDBFile.safeDelete();
-  return tempZipFilePath;
 }
 
 Future<MigrationData> restoreTask() async {
@@ -228,9 +244,29 @@ Future<MigrationData> restoreTask() async {
 
 Future<MigrationData> _restoreTask(RootIsolateToken token) async {
   BackgroundIsolateBinaryMessenger.ensureInitialized(token);
-  final backupFilePath = await appPath.backupFilePath;
-  final restoreDirPath = await appPath.restoreDirPath;
-  final homeDirPath = await appPath.homeDirPath;
+  return restoreBackup(
+    await appPath.backupFilePath,
+    restoreDirPath: await appPath.restoreDirPath,
+    homeDirPath: await appPath.homeDirPath,
+  );
+}
+
+Database _openBackupDatabase(String dirPath) => Database(
+  driftDatabase(
+    name: 'database',
+    native: DriftNativeOptions(
+      databaseDirectory: () async => Directory(dirPath),
+    ),
+  ),
+);
+
+@visibleForTesting
+Future<MigrationData> restoreBackup(
+  String backupFilePath, {
+  required String restoreDirPath,
+  required String homeDirPath,
+  Database Function(String dirPath) openDatabase = _openBackupDatabase,
+}) async {
   final zipDecoder = ZipDecoder();
   final input = InputFileStream(backupFilePath);
   final archive = zipDecoder.decodeStream(input);
@@ -271,14 +307,7 @@ Future<MigrationData> _restoreTask(RootIsolateToken token) async {
   if (await databaseUserVersion(backupDatabaseFile) > databaseSchemaVersion) {
     throw appLocalizations.backupFromNewerApp;
   }
-  final database = Database(
-    driftDatabase(
-      name: 'database',
-      native: DriftNativeOptions(
-        databaseDirectory: () async => Directory(restoreDirPath),
-      ),
-    ),
-  );
+  final database = openDatabase(restoreDirPath);
   final results = await Future.wait([
     database.profilesDao.all().get(),
     database.scriptsDao.all().get(),
@@ -301,6 +330,9 @@ Future<MigrationData> _restoreTask(RootIsolateToken token) async {
     ),
   );
   await _copyWithMapList([...profilesMigration, ...scriptsMigration]);
+  for (final profile in profiles) {
+    await _restoreKeptBeside(restoreDirPath, homeDirPath, profile.id);
+  }
   migrationData = migrationData.copyWith(
     profiles: profiles,
     scripts: scripts,
@@ -321,6 +353,22 @@ Future<int> databaseUserVersion(File database) async {
     return bytes.length < 4 ? 0 : ByteData.sublistView(bytes).getInt32(0);
   } finally {
     await file.close();
+  }
+}
+
+// A restored profile file comes with what the app kept beside it: the last
+// download and the apps left to its rules. A backup without them, taken
+// before they were kept, leaves none of this device's to apply to the file.
+Future<void> _restoreKeptBeside(String from, String to, int id) async {
+  for (final name in _keptBeside(id.toString())) {
+    final source = File(join(from, profilesDirectoryName, name));
+    final target = File(join(to, profilesDirectoryName, name));
+    if (await source.exists()) {
+      await target.parent.create(recursive: true);
+      await source.copy(target.path);
+    } else {
+      await target.safeDelete();
+    }
   }
 }
 

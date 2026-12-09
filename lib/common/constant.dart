@@ -24,16 +24,6 @@ final unixSocketPath = '/tmp/FlintSocket_${Random().nextInt(10000)}.sock';
 const helperPort = 47890;
 const maxTextScale = 1.4;
 const minTextScale = 0.8;
-final baseInfoEdgeInsets = EdgeInsets.symmetric(
-  vertical: 16.mAp,
-  horizontal: 16.mAp,
-);
-final listHeaderPadding = EdgeInsets.only(
-  left: 16.mAp,
-  right: 8.mAp,
-  top: 24.mAp,
-  bottom: 8.mAp,
-);
 
 const watchExecution = true;
 
@@ -56,7 +46,6 @@ const profilesDirectoryName = 'profiles';
 const localhost = '127.0.0.1';
 const clashConfigKey = 'clash_config';
 const configKey = 'config';
-const double dialogCommonWidth = 300;
 const repository = 'oviron/flint-android';
 const upstreamRepository = 'chen08209/FlClash';
 const defaultTestUrl = 'https://www.gstatic.com/generate_204';
@@ -100,11 +89,10 @@ const delayMapEquality = MapEquality<String, Map<String, int?>>();
 const stringSetEquality = SetEquality<String>();
 const keyboardModifierListEquality = SetEquality<KeyboardModifier>();
 
-const proxiesListStoreKey = PageStorageKey<String>('proxies_list');
-const toolsStoreKey = PageStorageKey<String>('tools');
-const profilesStoreKey = PageStorageKey<String>('profiles');
-
-const defaultPrimaryColor = 0XFFD8C0C3;
+// The Iskra coral. The accent shipped before it is moved here on upgrade
+// (`migrateLegacyAccent`).
+const defaultPrimaryColor = 0xFFFF9A69;
+const legacyDefaultPrimaryColor = 0XFFD8C0C3;
 
 double getWidgetHeight(num lines) {
   final space = 14.mAp;

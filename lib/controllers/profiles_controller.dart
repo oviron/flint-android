@@ -28,29 +28,29 @@ extension ProfilesControllerExt on AppController {
       }
       try {
         await updateProfile(profile);
-      } catch (e) {
-        commonPrint.log(e.toString(), logLevel: LogLevel.warning);
+      } catch (_) {
+        // The update itself has told the log why, without what it said.
       }
     }
     // A local (file) profile embedding xray providers has no URL to re-pull, so
     // the loop above skips it; re-applying re-runs the provider prefetch.
-    if (await _currentProfileHasXrayProviders()) {
+    final currentId = _ref.read(currentProfileIdProvider);
+    if (currentId != null && await _profileHasXrayProviders(currentId)) {
       applyProfileDebounce(silence: true);
     }
   }
 
-  Future<bool> _currentProfileHasXrayProviders() async {
-    final id = _ref.read(currentProfileIdProvider);
-    if (id == null) return false;
+  Future<bool> _profileHasXrayProviders(int id) async =>
+      (await _proxyProviders(id)).any((p) => p.raw['xray'] != null);
+
+  Future<Iterable<ProviderSpec>> _proxyProviders(int id) async {
     try {
       final raw = await File(
         await appPath.getProfilePath(id.toString()),
       ).readAsString();
-      return ProfileRulesDocument(
-        raw,
-      ).proxyProviders.values.any((p) => p.raw['xray'] != null);
+      return ProfileRulesDocument(raw).proxyProviders.values;
     } catch (_) {
-      return false;
+      return const [];
     }
   }
 
@@ -73,22 +73,32 @@ extension ProfilesControllerExt on AppController {
     }
   }
 
+  // Throws why the update was not kept: the download failed, or the core does
+  // not take it, in which case the profile goes on as it was.
   Future<void> updateProfile(
     Profile profile, {
     bool showLoading = false,
   }) async {
+    // After startup: the core has to be there to say what it thinks of it.
+    Future<String?> update() => _startup.after(
+      () => _ref
+          .read(profileQueueProvider)
+          .run(() => updateProfileChecked(profile.id)),
+    );
+    final refusal = showLoading
+        ? await whileUpdating(profile.id, update)
+        : await update();
+    if (refusal != null) throw refusal;
+  }
+
+  // Shows the profile as updating while [task] runs.
+  Future<T> whileUpdating<T>(int profileId, Future<T> Function() task) async {
+    final updating = isUpdatingProvider(profileUpdatingKey(profileId));
+    _ref.read(updating.notifier).value = true;
     try {
-      if (showLoading) {
-        _ref.read(isUpdatingProvider(profile.updatingKey).notifier).value =
-            true;
-      }
-      final newProfile = await profile.update();
-      _ref.read(profilesProvider.notifier).put(newProfile);
-      if (profile.id == _ref.read(currentProfileIdProvider)) {
-        applyProfileDebounce(silence: true);
-      }
+      return await task();
     } finally {
-      _ref.read(isUpdatingProvider(profile.updatingKey).notifier).value = false;
+      _ref.read(updating.notifier).value = false;
     }
   }
 
@@ -140,7 +150,7 @@ extension ProfilesControllerExt on AppController {
     if (globalState.navigatorKey.currentState?.canPop() ?? false) {
       globalState.navigatorKey.currentState?.popUntil((route) => route.isFirst);
     }
-    toProfiles();
+    toPage(PageLabel.dashboard);
     final profile = await loadingRun(tag: LoadingTag.profiles, () async {
       return await Profile.normal(
         url: url,
@@ -163,7 +173,7 @@ extension ProfilesControllerExt on AppController {
     if (globalState.navigatorKey.currentState?.canPop() ?? false) {
       globalState.navigatorKey.currentState?.popUntil((route) => route.isFirst);
     }
-    toProfiles();
+    toPage(PageLabel.dashboard);
     final profile = await loadingRun(tag: LoadingTag.profiles, () async {
       final bytes = await _quickStartBytes(text);
       if (bytes == null) {
@@ -175,18 +185,67 @@ extension ProfilesControllerExt on AppController {
     }, title: appLocalizations.addProfile);
     if (profile != null) {
       putProfile(profile);
-      await _connectAndVerifyQuickStart(profile);
+      await _connectQuickStart(profile);
     }
   }
 
-  // Quick-start onboarding: a freshly pasted key auto-connects and the 204
-  // honesty gate probes the tunnel, so the user sees a real "verified" (or an
-  // honest failure) instead of a green light that never loads a page.
-  Future<void> _connectAndVerifyQuickStart(Profile profile) async {
+  /// Turns pasted or scanned [raw] text into a saved profile, without moving
+  /// the screen or connecting. Throws [ProfileImportError] when it does not
+  /// import, so onboarding can say which step failed.
+  Future<Profile> importProfileText(String raw) async {
+    final text = raw.trim();
+    try {
+      if (isSubscriptionUrl(text)) {
+        return await Profile.normal(
+          url: text,
+          label: _getLabelFromURL(text),
+        ).update();
+      }
+      final bytes = await _quickStartBytes(text);
+      if (bytes == null) {
+        throw ProfileImportError(appLocalizations.quickStartNoServers);
+      }
+      return await Profile.normal(
+        label: _quickStartLabel(text),
+      ).saveFile(bytes);
+    } on ProfileImportError {
+      rethrow;
+    } on NetworkFailure catch (e) {
+      throw ProfileImportError(e.message, network: true);
+    } catch (e) {
+      throw ProfileImportError(errorText(e));
+    }
+  }
+
+  /// Saves a picked file as a profile; the core checks it. Throws
+  /// [ProfileImportError] with the core's reason.
+  Future<Profile> importProfileFile(Uint8List bytes, String name) async {
+    try {
+      return await Profile.normal(label: name).saveFile(bytes);
+    } catch (e) {
+      throw ProfileImportError(errorText(e));
+    }
+  }
+
+  /// Saves an empty profile for someone who builds the nodes and rules
+  /// themselves.
+  Future<Profile?> addEmptyProfile(String label) async {
+    final profile = await loadingRun(tag: LoadingTag.profiles, () async {
+      return await Profile.normal(
+        label: label,
+      ).saveFile(Uint8List.fromList(utf8.encode('proxies: []\n')));
+    }, title: appLocalizations.addProfile);
+    if (profile != null) putProfile(profile);
+    return profile;
+  }
+
+  // A freshly pasted key connects as soon as the core has taken it; Home
+  // then checks the tunnel and says whether a page loads through it.
+  Future<void> _connectQuickStart(Profile profile) async {
     _ref.read(currentProfileIdProvider.notifier).value = profile.id;
-    await applyProfile(force: true);
+    if (!await applyProfile(force: true)) return;
+    // Home checks the tunnel itself once it is up.
     await updateStatus(true);
-    unawaited(_ref.read(quickStartVerificationProvider.notifier).run());
   }
 
   Future<Uint8List?> _quickStartBytes(String text) async {
@@ -217,19 +276,13 @@ extension ProfilesControllerExt on AppController {
     }
     if (globalState.navigatorKey.currentContext?.mounted != true) return;
     globalState.navigatorKey.currentState?.popUntil((route) => route.isFirst);
-    toProfiles();
+    toPage(PageLabel.dashboard);
     final profile = await loadingRun(tag: LoadingTag.profiles, () async {
       return await Profile.normal(label: platformFile?.name).saveFile(bytes);
     }, title: appLocalizations.addProfile);
     if (profile != null) {
       putProfile(profile);
     }
-  }
-
-  Future<void> addProfileFormQrCode() async {
-    final text = await safeRun(picker.pickerConfigQRCode);
-    if (text == null) return;
-    unawaited(addProfileFromText(text));
   }
 
   void reorder(List<Profile> profiles) {
@@ -244,7 +297,7 @@ extension ProfilesControllerExt on AppController {
         _ref.read(profilesProvider).map((profile) => profile.id),
       );
     } catch (e) {
-      commonPrint.log('releaseProviderCache: $e');
+      commonPrint.log('releaseProviderCache: ${errorText(e)}');
     }
     final profilePath = await appPath.getProfilePath(profileId.toString());
     final profileFile = File(profilePath);
@@ -252,5 +305,24 @@ extension ProfilesControllerExt on AppController {
     if (isExists) {
       await profileFile.safeDelete(recursive: true);
     }
+    for (final path in [
+      await appPath.getOriginalPath(profileId.toString()),
+      await appPath.getReleasedAppsPath(profileId.toString()),
+    ]) {
+      await File(path).safeDelete();
+    }
   }
+}
+
+/// Why pasted or scanned text did not become a profile.
+class ProfileImportError implements Exception {
+  final String reason;
+
+  /// The subscription did not download: a network failure, not the link.
+  final bool network;
+
+  const ProfileImportError(this.reason, {this.network = false});
+
+  @override
+  String toString() => reason;
 }

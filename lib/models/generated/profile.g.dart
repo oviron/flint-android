@@ -30,6 +30,9 @@ _Profile _$ProfileFromJson(Map<String, dynamic> json) => _Profile(
   lastUpdateDate: json['lastUpdateDate'] == null
       ? null
       : DateTime.parse(json['lastUpdateDate'] as String),
+  editedAt: json['editedAt'] == null
+      ? null
+      : DateTime.parse(json['editedAt'] as String),
   autoUpdateDuration: Duration(
     microseconds: (json['autoUpdateDuration'] as num).toInt(),
   ),
@@ -43,9 +46,6 @@ _Profile _$ProfileFromJson(Map<String, dynamic> json) => _Profile(
       (json['selectedMap'] as Map<String, dynamic>?)?.map(
         (k, e) => MapEntry(k, e as String),
       ) ??
-      const {},
-  unfoldSet:
-      (json['unfoldSet'] as List<dynamic>?)?.map((e) => e as String).toSet() ??
       const {},
   overwriteType:
       $enumDecodeNullable(_$OverwriteTypeEnumMap, json['overwriteType']) ??
@@ -68,11 +68,11 @@ Map<String, dynamic> _$ProfileToJson(_Profile instance) => <String, dynamic>{
   'currentGroupName': instance.currentGroupName,
   'url': instance.url,
   'lastUpdateDate': instance.lastUpdateDate?.toIso8601String(),
+  'editedAt': instance.editedAt?.toIso8601String(),
   'autoUpdateDuration': instance.autoUpdateDuration.inMicroseconds,
   'subscriptionInfo': instance.subscriptionInfo,
   'autoUpdate': instance.autoUpdate,
   'selectedMap': instance.selectedMap,
-  'unfoldSet': instance.unfoldSet.toList(),
   'overwriteType': _$OverwriteTypeEnumMap[instance.overwriteType]!,
   'scriptId': instance.scriptId,
   'order': instance.order,

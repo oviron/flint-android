@@ -6,6 +6,7 @@ import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flutter/material.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:intl/intl.dart';
 
 part 'generated/common.freezed.dart';
 part 'generated/common.g.dart';
@@ -19,7 +20,6 @@ abstract class NavigationItem with _$NavigationItem {
     @Default(true) bool keep,
     String? path,
     @Default(true) bool visible,
-    @Default(false) bool isMore,
   }) = _NavigationItem;
 }
 
@@ -69,6 +69,8 @@ abstract class Metadata with _$Metadata {
   const factory Metadata({
     @Default(0) int uid,
     @Default('') String network,
+    // The inbound the core took the connection from: «Tun», «HTTP», …
+    @Default('') String type,
     @Default('') String sourceIP,
     @Default('') String sourcePort,
     @Default('') String destinationIP,
@@ -167,34 +169,11 @@ abstract class Log with _$Log {
 }
 
 @freezed
-abstract class LogsState with _$LogsState {
-  const factory LogsState({
-    @Default([]) List<Log> logs,
-    @Default([]) List<String> keywords,
-    @Default('') String query,
-    @Default(true) bool autoScrollToEnd,
-  }) = _LogsState;
-}
-
-extension LogsStateExt on LogsState {
-  List<Log> get list {
-    final lowQuery = query.toLowerCase();
-    return logs.where((log) {
-      final logLevelName = log.logLevel.name;
-      return {logLevelName}.containsAll(keywords) &&
-          ((log.payload.toLowerCase().contains(lowQuery)) ||
-              logLevelName.contains(lowQuery));
-    }).toList();
-  }
-}
-
-@freezed
 abstract class TrackerInfosState with _$TrackerInfosState {
   const factory TrackerInfosState({
     @Default([]) List<TrackerInfo> trackerInfos,
     @Default([]) List<String> keywords,
     @Default('') String query,
-    @Default(true) bool autoScrollToEnd,
     @Default(ConnectionsSortType.none) ConnectionsSortType sortType,
     @Default('') String processFilter,
   }) = _TrackerInfosState;
@@ -305,7 +284,21 @@ abstract class TrafficShow with _$TrafficShow {
 }
 
 extension TrafficShowExt on TrafficShow {
-  String get show => '$value$unit';
+  /// «4,2 МБ»: the number and the unit as the app's language writes them.
+  String get show {
+    final label = switch (unit.trim()) {
+      'B' => appLocalizations.sizeUnitB,
+      'KB' => appLocalizations.sizeUnitKb,
+      'MB' => appLocalizations.sizeUnitMb,
+      'GB' => appLocalizations.sizeUnitGb,
+      _ => appLocalizations.sizeUnitTb,
+    };
+    final number = NumberFormat(
+      '0.#',
+      Intl.getCurrentLocale(),
+    ).format(double.parse(value));
+    return '$number $label';
+  }
 }
 
 @freezed
@@ -339,6 +332,23 @@ extension GroupsExt on List<Group> {
     final index = indexWhere((element) => element.name == groupName);
     return index != -1 ? this[index] : null;
   }
+
+  /// Whether any group leads to a real server. A profile of only DIRECT,
+  /// REJECT and groups is valid: its traffic follows the rules directly.
+  bool get hasProxy => any(
+    (g) => g.all.any(
+      (p) => !const [
+        'Selector',
+        'URLTest',
+        'Fallback',
+        'LoadBalance',
+        'Relay',
+        'Direct',
+        'Reject',
+        'Pass',
+      ].contains(p.type),
+    ),
+  );
 }
 
 extension GroupExt on Group {
@@ -489,22 +499,6 @@ abstract class Field with _$Field {
     required String value,
     Validator? validator,
   }) = _Field;
-}
-
-class PopupMenuItemData {
-  const PopupMenuItemData({
-    this.icon,
-    required this.label,
-    this.onPressed,
-    this.danger = false,
-    this.subItems = const [],
-  });
-
-  final String label;
-  final VoidCallback? onPressed;
-  final IconData? icon;
-  final bool danger;
-  final List<PopupMenuItemData> subItems;
 }
 
 class CloseWindowIntent extends Intent {

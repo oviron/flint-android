@@ -4,7 +4,6 @@ import 'dart:math';
 import 'dart:ui';
 
 import 'package:flint/common/common.dart';
-import 'package:flint/enum/enum.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -203,15 +202,6 @@ class Utils {
         .map((match) => match.group(1) ?? '')
         .where((item) => item.isNotEmpty)
         .toList();
-  }
-
-  int getProxiesColumns(double viewWidth, ProxiesLayout proxiesLayout) {
-    final columns = max((viewWidth / 250).ceil(), 2);
-    return switch (proxiesLayout) {
-      ProxiesLayout.tight => columns + 1,
-      ProxiesLayout.standard => columns,
-      ProxiesLayout.loose => columns - 1,
-    };
   }
 
   int getProfilesColumns(double viewWidth) {

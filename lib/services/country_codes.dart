@@ -1,5 +1,3 @@
-import 'routing_model.dart';
-
 class CountryEntry {
   final String code;
   final String flag;
@@ -94,13 +92,3 @@ CountryEntry? countryEntry(String code) {
 
 String localeLabel(Map<String, String> labels, String localeCode) =>
     labels[localeCode] ?? labels['en'] ?? '';
-
-RoutingList countryList(String code, {String locale = 'en'}) {
-  final c = countryEntry(code)!;
-  return RoutingList(
-    id: code,
-    name: localeLabel(c.labels, locale),
-    kind: ListKind.country,
-    countryCode: code,
-  );
-}

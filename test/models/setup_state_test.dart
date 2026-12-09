@@ -43,4 +43,18 @@ void main() {
 
     expect(next.needSetup(last), isTrue);
   });
+
+  test('changing the sniffer policy or configuration needs a rebuild', () {
+    final last = stateWith(overrideDns: false, dns: defaultDns);
+    final changes = [
+      const SnifferSettings(policy: SnifferPolicy.replace),
+      const SnifferSettings(config: Sniffer(enable: false)),
+    ];
+
+    for (final sniffer in changes) {
+      final next = last.copyWith(sniffer: sniffer);
+      expect(next.needSetup(last), isTrue);
+      expect(next.needSetup(next.copyWith()), isFalse);
+    }
+  });
 }

@@ -72,4 +72,36 @@ void main() {
     await pending;
     expect(settled, isTrue);
   });
+
+  test('a restart closes every connection before the core stops', () async {
+    final core = _StoppingCore();
+    expect(await core.shutdownClosingConnections(true), isTrue);
+    expect(core.invoked, [ActionMethod.closeAllConnections, 'shutdown']);
+  });
+}
+
+class _StoppingCore extends CoreHandlerInterface {
+  final invoked = <Object>[];
+
+  @override
+  final Completer<dynamic> completer = Completer()..complete();
+
+  @override
+  Future<T?> invoke<T>({
+    required ActionMethod method,
+    dynamic data,
+    Duration? timeout,
+  }) async {
+    invoked.add(method);
+    return true as T;
+  }
+
+  @override
+  Future<bool> shutdown(bool isUser) async {
+    invoked.add('shutdown');
+    return true;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

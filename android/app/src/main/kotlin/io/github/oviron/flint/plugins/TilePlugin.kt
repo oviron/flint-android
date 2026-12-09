@@ -20,8 +20,9 @@ class TilePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         channel.setMethodCallHandler(null)
     }
 
-    fun handleStart() {
-        channel.invokeMethodOnMainThread<Any>("start", null)
+    // [restoring]: a recovery start, which Dart starts without a toast.
+    fun handleStart(restoring: Boolean = false) {
+        channel.invokeMethodOnMainThread<Any>("start", restoring)
     }
 
     fun handleStop() {

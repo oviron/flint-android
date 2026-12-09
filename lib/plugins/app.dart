@@ -12,6 +12,25 @@ class App {
   late MethodChannel methodChannel;
   Function()? onExit;
 
+  void Function(String id)? _onUnderlyingNetwork;
+  var _heardUnderlying = false;
+
+  /// Hears the identity of the networks under the VPN: the one now, which
+  /// was told before anyone listened, then each change.
+  void listenUnderlyingNetwork(void Function(String id) heard) {
+    _onUnderlyingNetwork = heard;
+    _heardUnderlying = false;
+    unawaited(
+      methodChannel
+          .invokeMethod<String>(AppMethod.getUnderlyingNetwork)
+          .then((id) {
+            // A change told meanwhile is newer than this answer.
+            if (!_heardUnderlying && id != null) heard(id);
+          })
+          .catchError((Object _) {}),
+    );
+  }
+
   App._internal() {
     methodChannel = const MethodChannel('$packageName/app');
     methodChannel.setMethodCallHandler((call) async {
@@ -20,6 +39,9 @@ class App {
           if (onExit != null) {
             await onExit!();
           }
+        case AppMethod.underlyingNetwork:
+          _heardUnderlying = true;
+          _onUnderlyingNetwork?.call(call.arguments as String? ?? '');
         default:
           throw MissingPluginException();
       }
@@ -30,6 +52,14 @@ class App {
     _instance ??= App._internal();
     return _instance!;
   }
+
+  /// The ports our running core holds, by the claim kept for its process.
+  Future<List<int>?> getCorePorts() =>
+      methodChannel.invokeListMethod<int>(AppMethod.getCorePorts);
+
+  /// A call made our core open its port: the ports it holds now.
+  Future<void> setCorePorts(Set<int> ports) =>
+      methodChannel.invokeMethod<bool>(AppMethod.setCorePorts, ports.toList());
 
   Future<bool?> moveTaskToBack() async {
     return await methodChannel.invokeMethod<bool>(AppMethod.moveTaskToBack);
@@ -90,7 +120,7 @@ class App {
       );
       return path == null ? null : FileImage(File(path));
     } on Exception catch (e) {
-      commonPrint.log('getPackageIcon $packageName: $e');
+      commonPrint.log('getPackageIcon $packageName: ${errorText(e)}');
       return null;
     }
   }
@@ -159,6 +189,12 @@ class App {
       AppMethod.setPirateIconEnabled,
       enabled,
     );
+  }
+
+  /// Asks once for the exemption from battery optimization; the system's
+  /// dialog, if Android shows one.
+  Future<void> requestBatteryExemption() async {
+    await methodChannel.invokeMethod<bool>(AppMethod.requestBatteryExemption);
   }
 }
 

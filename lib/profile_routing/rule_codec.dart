@@ -1,12 +1,23 @@
+import 'package:collection/collection.dart';
 import 'package:flint/enum/enum.dart';
 
 // A single mihomo `rules:` entry: [TypedRule] when it parses into typed
 // fields, else [PassthroughRule] (logical/nested/odd grammar kept verbatim).
-// Round-trips byte-for-byte for the canonical comma-joined form.
+//
+// Fields are read as the core reads them: the spaces around each are dropped
+// and the type may be in any case. A rule spelled so and not edited is written
+// back as its line was.
 sealed class RoutingRule {
-  const RoutingRule();
+  // The line the rule was read from, when it is not spelled plainly; null for
+  // one made or edited here.
+  final String? source;
 
-  String serialize();
+  const RoutingRule({this.source});
+
+  // The comma-joined form.
+  String get canonical;
+
+  String serialize() => source ?? canonical;
 
   static RoutingRule parse(String line) => _parse(line);
 }
@@ -24,6 +35,7 @@ final class TypedRule extends RoutingRule {
     required this.target,
     this.noResolve = false,
     this.src = false,
+    super.source,
   });
 
   bool get isAppRouting => const {
@@ -51,7 +63,7 @@ final class TypedRule extends RoutingRule {
   );
 
   @override
-  String serialize() => [
+  String get canonical => [
     action.value,
     if (action != RuleAction.MATCH) value,
     target,
@@ -78,7 +90,7 @@ final class PassthroughRule extends RoutingRule {
   const PassthroughRule(this.raw);
 
   @override
-  String serialize() => raw;
+  String get canonical => raw;
 
   @override
   bool operator ==(Object other) =>
@@ -98,10 +110,11 @@ final class AppToSubRuleRoute extends RoutingRule {
   const AppToSubRuleRoute({
     required this.packageName,
     required this.subRuleName,
+    super.source,
   });
 
   @override
-  String serialize() => 'SUB-RULE,(PROCESS-NAME,$packageName),$subRuleName';
+  String get canonical => 'SUB-RULE,(PROCESS-NAME,$packageName),$subRuleName';
 
   @override
   bool operator ==(Object other) =>
@@ -126,13 +139,14 @@ final class SubRuleRoute extends RoutingRule {
     required this.action,
     required this.params,
     required this.subRuleName,
+    super.source,
   });
 
   String get _clause =>
       params.isEmpty ? action.value : '${action.value},$params';
 
   @override
-  String serialize() => 'SUB-RULE,($_clause),$subRuleName';
+  String get canonical => 'SUB-RULE,($_clause),$subRuleName';
 
   @override
   bool operator ==(Object other) =>
@@ -183,6 +197,7 @@ final class LogicalRule extends RoutingRule {
     required this.target,
     this.noResolve = false,
     this.src = false,
+    super.source,
   });
 
   LogicalRule copyWith({
@@ -200,7 +215,7 @@ final class LogicalRule extends RoutingRule {
   );
 
   @override
-  String serialize() {
+  String get canonical {
     final body = clauses.map((c) => '(${c.serialize()})').join(',');
     return [
       op.value,
@@ -248,15 +263,41 @@ const _logical = {
 const _flags = {'src', 'no-resolve'};
 
 RuleAction? _actionOf(String value) {
+  final type = value.toUpperCase();
   for (final a in RuleAction.values) {
-    if (a.value == value) return a;
+    if (a.value == type) return a;
   }
   return null;
 }
 
-RoutingRule _parse(String line) {
-  final fields = _splitTopLevel(line);
+const _regexActions = {
+  RuleAction.DOMAIN_REGEX,
+  RuleAction.PROCESS_NAME_REGEX,
+  RuleAction.PROCESS_PATH_REGEX,
+};
 
+/// A rule line split as the core splits it: its fields without the spaces
+/// around them (commas inside brackets stay in their field), and the
+/// trailing `src` / `no-resolve` options taken off. The one reading of a
+/// rule line every parser here builds on.
+({List<String> fields, bool src, bool noResolve}) splitRuleLine(String line) {
+  // A regex may hold commas (`{1,3}`) and brackets (`[(]`): as the core
+  // reads it, the target is the last field and the regex all between.
+  if (_regexActions.contains(_actionOf(_trim(line.split(',').first)))) {
+    final parts = [for (final p in line.split(',')) _trim(p)];
+    return (
+      fields: parts.length < 3
+          ? parts
+          : [
+              parts.first,
+              parts.sublist(1, parts.length - 1).join(','),
+              parts.last,
+            ],
+      src: false,
+      noResolve: false,
+    );
+  }
+  final fields = _splitTopLevel(line);
   var end = fields.length;
   var src = false;
   var noResolve = false;
@@ -265,43 +306,73 @@ RoutingRule _parse(String line) {
     if (fields[end - 1] == 'no-resolve') noResolve = true;
     end--;
   }
-  final core = fields.sublist(0, end);
+  return (fields: fields.sublist(0, end), src: src, noResolve: noResolve);
+}
+
+/// The rule type a line's first field names, in any letter case, or null.
+RuleAction? ruleActionOf(String value) => _actionOf(value);
+
+RoutingRule _parse(String line) {
+  final (fields: core, :src, :noResolve) = splitRuleLine(line);
 
   final action = core.isEmpty ? null : _actionOf(core.first);
+  final plain = !_spaced.hasMatch(line) && core.firstOrNull == action?.value;
+  final source = plain ? null : line;
   if (action == RuleAction.SUB_RULE && !src && !noResolve) {
-    return _parseSubRule(core) ?? PassthroughRule(line);
+    return _parseSubRule(core, source) ?? PassthroughRule(line);
   }
   if (action == RuleAction.AND ||
       action == RuleAction.OR ||
       action == RuleAction.NOT) {
-    return _parseLogical(action!, core, src: src, noResolve: noResolve) ??
+    return _parseLogical(
+          action!,
+          core,
+          src: src,
+          noResolve: noResolve,
+          source: source,
+        ) ??
         PassthroughRule(line);
   }
   if (action == null || _logical.contains(action)) {
     return PassthroughRule(line);
   }
-  // Defensive: any surviving paren means a nested form we do not model.
-  if (core.any((f) => f.contains('(') || f.contains(')'))) {
-    return PassthroughRule(line);
+  // Split by [splitRuleLine] into the type, the regex and the target.
+  if (_regexActions.contains(action)) {
+    if (core.length != 3) return PassthroughRule(line);
+    return TypedRule(
+      action: action,
+      value: core[1],
+      target: core[2],
+      source: source,
+    );
   }
-
+  // MATCH names only its target, which may hold brackets: `Work (EU)`.
   if (action == RuleAction.MATCH) {
-    if (core.length != 2) return PassthroughRule(line);
+    // The core looks no further than the target.
+    if (core.length < 2) return PassthroughRule(line);
     return TypedRule(
       action: action,
       value: '',
       target: core[1],
       src: src,
       noResolve: noResolve,
+      source: core.length > 2 ? line : source,
     );
   }
+
   if (core.length != 3) return PassthroughRule(line);
+  // Defensive: a paren in the value means a nested form we do not model; the
+  // target is a name, which may hold brackets (`Work (EU)`).
+  if (core[1].contains('(') || core[1].contains(')')) {
+    return PassthroughRule(line);
+  }
   return TypedRule(
     action: action,
     value: core[1],
     target: core[2],
     src: src,
     noResolve: noResolve,
+    source: source,
   );
 }
 
@@ -315,21 +386,69 @@ String? policyTargetOf(RoutingRule r) => switch (r) {
   _ => null,
 };
 
+// The scenario a rule goes on to; null when it ends in a policy.
+String? subRuleOf(RoutingRule r) => switch (r) {
+  AppToSubRuleRoute(:final subRuleName) => subRuleName,
+  SubRuleRoute(:final subRuleName) => subRuleName,
+  PassthroughRule(:final raw) => () {
+    final fields = _splitTopLevel(raw);
+    return fields.length > 1 && _actionOf(fields.first) == RuleAction.SUB_RULE
+        ? fields.last
+        : null;
+  }(),
+  _ => null,
+};
+
+// The lists a rule looks into, also deep inside a condition.
+Iterable<String> listsOfRule(RoutingRule r) => [
+  for (final m in _ruleSet.allMatches(r.canonical)) m.group(1)!,
+];
+
+// [r] looking into the list [to] where it did into [from].
+RoutingRule ruleWithList(RoutingRule r, String from, String to) =>
+    RoutingRule.parse(
+      r.canonical.replaceAllMapped(_ruleSet, (m) {
+        final text = m.group(0)!;
+        return m.group(1) == from
+            ? '${text.substring(0, text.length - from.length)}$to'
+            : text;
+      }),
+    );
+
+final _ruleSet = RegExp(
+  r'(?:^|\() *RULE-SET *, *([^,()]*[^,() ])',
+  caseSensitive: false,
+);
+
+// Where the core finds the target: last for types whose value may hold commas,
+// third otherwise.
 String? _passthroughTarget(String line) {
   final fields = _splitTopLevel(line);
-  var end = fields.length;
-  while (end > 0 && _flags.contains(fields[end - 1])) {
-    end--;
+  if (fields.length < 2) return null;
+  switch (_actionOf(fields.first)) {
+    case RuleAction.SUB_RULE:
+      return null;
+    case RuleAction.MATCH:
+      return fields[1];
+    case RuleAction.AND ||
+        RuleAction.OR ||
+        RuleAction.NOT ||
+        RuleAction.DOMAIN_REGEX ||
+        RuleAction.PROCESS_NAME_REGEX ||
+        RuleAction.PROCESS_PATH_REGEX:
+      return _lastNonFlag(fields);
+    case null:
+      // A type this build does not know; its target comes before any flags.
+      return _lastNonFlag(fields);
+    default:
+      return fields.length < 3 ? null : fields[2];
   }
-  if (end < 2) return null;
-  if (_actionOf(fields.first) == RuleAction.SUB_RULE) return null;
-  return fields[end - 1];
 }
 
 // `SUB-RULE,(<TYPE>,<params>),<name>` with a single flat non-logical clause: a
 // PROCESS-NAME clause is [AppToSubRuleRoute], any other matcher a [SubRuleRoute].
 // Multi-clause/logical/empty payloads return null (stay Passthrough).
-RoutingRule? _parseSubRule(List<String> core) {
+RoutingRule? _parseSubRule(List<String> core, String? source) {
   if (core.length != 3) return null;
   final name = core[2];
   if (name.isEmpty) return null;
@@ -343,9 +462,18 @@ RoutingRule? _parseSubRule(List<String> core) {
   final params = fields.sublist(1).join(',');
   if (params.isEmpty) return null;
   if (action == RuleAction.PROCESS_NAME) {
-    return AppToSubRuleRoute(packageName: params, subRuleName: name);
+    return AppToSubRuleRoute(
+      packageName: params,
+      subRuleName: name,
+      source: source,
+    );
   }
-  return SubRuleRoute(action: action, params: params, subRuleName: name);
+  return SubRuleRoute(
+    action: action,
+    params: params,
+    subRuleName: name,
+    source: source,
+  );
 }
 
 // Recognizes `AND`/`OR`/`NOT,(<clauses>),<target>` with flat `(TYPE,params)`
@@ -356,6 +484,7 @@ LogicalRule? _parseLogical(
   List<String> core, {
   required bool src,
   required bool noResolve,
+  required String? source,
 }) {
   if (core.length != 3) return null;
   final payload = core[1];
@@ -378,6 +507,7 @@ LogicalRule? _parseLogical(
     target: target,
     src: src,
     noResolve: noResolve,
+    source: source,
   );
 }
 
@@ -391,8 +521,8 @@ LogicalClause? _parseClause(String body) {
   return LogicalClause(action: action, params: fields.sublist(1).join(','));
 }
 
-// Split on commas at paren-depth 0 only; preserves bytes (no trimming) so a
-// typed rule re-serializes identically. Nested `(...)` in AND/OR/NOT/SUB-RULE
+// Split on commas at paren-depth 0 only, without the spaces around each field,
+// as the core does. Nested `(...)` in AND/OR/NOT/SUB-RULE
 // stays in one field, which then routes to PassthroughRule.
 List<String> _splitTopLevel(String line) {
   final out = <String>[];
@@ -406,12 +536,24 @@ List<String> _splitTopLevel(String line) {
       if (depth > 0) depth--;
     }
     if (ch == ',' && depth == 0) {
-      out.add(buf.toString());
+      out.add(_trim(buf.toString()));
       buf.clear();
     } else {
       buf.write(ch);
     }
   }
-  out.add(buf.toString());
+  out.add(_trim(buf.toString()));
   return out;
 }
+
+// Spaces only: the core leaves a tab in.
+String _trim(String field) => field.replaceAll(_spaces, '');
+
+final _spaces = RegExp(r'^ +| +$');
+
+// A space beside a comma, a bracket or the end of the line.
+final _spaced = RegExp(r'^ | $|[,(] | [,)]');
+
+// The last field that is not an option; null for a line of options alone.
+String? _lastNonFlag(List<String> fields) =>
+    fields.lastWhereOrNull((f) => !_flags.contains(f));

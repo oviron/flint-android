@@ -4,6 +4,18 @@ Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`
 
 ## [Unreleased]
 
+- **New interface (Iskra):** every screen is redrawn on one design system (graphite surfaces, coral accent, Unbounded, Inter and JetBrains Mono) and regrouped into Home, Servers, Editor, Settings and Diagnostics. The old screens, widgets and their dead code are removed.
+- **First run:** a link on the clipboard is offered on its own; the app connects, checks the connection through the tunnel and says which step failed (link, subscription download, server, internet). Battery optimisation is asked only after a check through the tunnel succeeds.
+- **Editor:** rules, scenarios, lists, nodes, groups, overrides and raw YAML are edited in place of the profile, with minimal YAML patches that keep the order and flags of untouched lines, an undo that restores the file byte for byte, and checks for missing references and group cycles before anything is saved.
+- **Network rules:** a manual choice holds until the network changes, and automation can be resumed from Home and Settings.
+- **Subscriptions under the VPN:** with the VPN on, Flint's own requests (subscriptions, providers, geodata, the connection check) go through the tunnel instead of the local port. Home and the first-run check mark «through the VPN» only when the core saw the app's own request come through the tunnel; a tunnel that passes nothing is said, set up again once and rechecked. A profile whose default route is REJECT (only what its rules allow goes through) is no longer read as «no internet»: Home tests the selected server instead and says the rules block the check.
+- **Port-only mode:** a port another program holds (TCP or UDP, either IP stack) is refused before Flint says the port works, from the app and from the Quick Settings tile.
+- **Recovery:** if the core process dies while the VPN is on, the tunnel comes back on its own (up to three times in ten minutes); after that the power button or Restart brings back the core and the VPN.
+- **Privacy:** error messages and logs no longer carry profile contents, passwords or subscription URLs (links are cut to the host), and unquoted YAML tags that would silently empty a value are refused.
+- **Formatting:** sizes and speeds follow the app language, including the notification.
+- **Removed:** the `hosts` DNS mode.
+- **Sniffer:** enable HTTP, TLS and QUIC domain recognition by default for profiles without a sniffer block. Profiles with their own block keep it by default; a screen of its own (Site detection) changes it.
+
 ## v0.2.8 - 2026-12-09
 
 - **Subscription updates with the VPN on:** Flint's own requests (subscriptions, providers, the connection check) no longer go through the core's local port, which requires a password the app did not send, so they stopped failing with HTTP 407. With the VPN on they enter the tunnel like any other app and follow the profile's rules; with it off they go direct. With the system proxy on, where the port needs no password, they still go through the port as before.

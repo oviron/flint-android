@@ -52,6 +52,20 @@ void main() {
       expect(r.stashInclude, isEmpty);
     });
 
+    test('blacklist -> all keeps no exception, as the switch dialog says', () {
+      // In all mode a bypassed app is written as PROCESS-NAME,DIRECT, so
+      // carrying the exclusions over would keep exceptions the user just
+      // switched away from. They stay in the stash for the way back.
+      final r = switchTunnelMode(
+        current: _model(TunnelMode.blacklist, [_bypass('x'), _via('v')]),
+        stashInclude: const [],
+        stashExclude: const [],
+        newMode: TunnelMode.all,
+      );
+      expect(_pkgs(r.model), ['v']);
+      expect(r.stashExclude, ['x']);
+    });
+
     test('all -> blacklist restores the stashed exclude set as bypass', () {
       final r = switchTunnelMode(
         current: _model(TunnelMode.all, const []),
