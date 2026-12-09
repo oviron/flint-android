@@ -43,6 +43,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.CompletableDeferred
 import io.github.oviron.flint.common.ConfigApplyLock
+import io.github.oviron.flint.common.PendingConfig
 import io.github.oviron.flint.common.trying
 import java.io.File
 
@@ -393,16 +394,12 @@ object State {
         return false
     }
 
-
-
-
-
-    // The port a start opens: [ours] when it was free or ours, [verify] for «Только
-    // порт», whose start is the core answering on it.
+    // The port a start opens: [ours] when it was free or ours, [verify] for «Port only»,
+    // whose start is the core answering on it.
     private data class PortStart(val port: Int, val ours: Boolean, val at: CorePortAt, val verify: Boolean)
 
     // The core opens its port with the config, so the port is tried first unless our
-    // core holds it already (CorePort). «Только порт» is its port: one another program
+    // core holds it already (CorePort). «Port only» is its port: one another program
     // holds is no start, said in a toast as the tile says a start. With the VPN the port
     // is a side door: the start goes on, and the port is not taken as ours.
     // Null for no start.
@@ -411,7 +408,7 @@ object State {
         val (free, at) = withContext(Dispatchers.IO) {
             // The port, LAN and bind address of the very config quickSetup loads.
             val yaml = runCatching {
-                File(GlobalState.application.filesDir, "config.yaml").readText()
+                File(GlobalState.application.filesDir, PendingConfig.NAME).readText()
             }.getOrDefault("")
             val at = corePortAt(yaml, fallbackPort = options.port)
             mayListen(at.port, at.lan, CorePort.owned(), at.bindAddress) to at
@@ -421,7 +418,7 @@ object State {
         return null
     }
 
-    // The core took the config: «Только порт» runs only if the core answers on its port
+    // The core took the config: «Port only» runs only if the core answers on its port
     // (a bind the probe did not try, UDP or IPv6, may have failed); then the port is
     // ours if it was free, and the service starts.
     private suspend fun startOnPort(claim: PortStart, ticket: Long) {

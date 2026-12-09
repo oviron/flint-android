@@ -162,7 +162,7 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
         runStateJob?.cancel()
         runStateJob = launch {
             launch {
-                // «Ждём разрешения Android» / «Восстанавливаем…» on Home.
+                // «Waiting for Android's permission» / «Restoring…» on Home.
                 State.tunnelPhaseFlow.collect {
                     launchAttachedMain {
                         flutterMethodChannel.invokeMethod(

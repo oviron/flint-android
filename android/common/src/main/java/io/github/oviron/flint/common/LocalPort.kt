@@ -7,7 +7,7 @@ import java.net.ServerSocket
 import java.net.Socket
 
 /**
- * Whether «Только порт» may listen on its local port, for a start that runs
+ * Whether «Port only» may listen on its local port, for a start that runs
  * without the app's own check (the tile with the app closed). The core
  * reports a port it could not take only in its log, and runs on all the same.
  */
@@ -43,7 +43,7 @@ object LocalPort {
 
     /**
      * Free where the core serves this device ([coreLoopback]), for TCP: the one refusal
-     * sure enough to make before a start, as a false one would keep «Только порт» from
+     * sure enough to make before a start, as a false one would keep «Port only» from
      * starting at all. A port taken for UDP, on IPv6 or on the LAN's addresses fails the
      * core's bind, which closes its TCP listener too: the start's check that the core
      * answers ([answers]) sees it.

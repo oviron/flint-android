@@ -84,7 +84,7 @@ class CorePortClaimTest {
     }
 
     @Test
-    fun `a tile start of «Только порт» goes on only if the core answers`() {
+    fun `a tile start of «Port only» goes on only if the core answers`() {
         // Run 19: the LAN on, IPv6 held elsewhere; the core's bind failed.
         assertFalse(portStarts(verify = true, answers = false))
         assertTrue(portStarts(verify = true, answers = true))

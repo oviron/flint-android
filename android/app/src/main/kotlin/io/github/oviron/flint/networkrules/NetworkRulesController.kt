@@ -344,9 +344,8 @@ object NetworkRulesController {
         }
     }
 
-    // Records which profile the core runs after a switch to [profileId].
-    // As SetupController does: the core keeps the last profile's connections open
-    // across configs.
+    // Closes the connections of [previous] once the core runs another profile, as
+    // SetupController does: the core keeps them open across configs.
     private suspend fun closeConnectionsAfter(applied: Long?, previous: Long?, profileId: Long) {
         if (previous == null || previous == applied) return
         val close = gson.toJson(
@@ -354,7 +353,6 @@ object NetworkRulesController {
         )
         Service.invokeAction(close, null)
     }
-
 
     // Asks the core to apply config.yaml, which opens its port: through the same claim
     // as the app's calls (CorePort), the port tried first unless ours. Never refused
