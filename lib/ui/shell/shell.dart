@@ -1,16 +1,12 @@
-import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/common.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/iskra/iskra.dart';
-import 'package:flint/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-typedef OnSelected = void Function(int index);
 
 // The bottom bar names the tabs by what they hold: Home, Servers, Settings.
 IskraNavItem _tab(AppLocalizations l10n, PageLabel label) => switch (label) {
@@ -25,14 +21,16 @@ IskraNavItem _tab(AppLocalizations l10n, PageLabel label) => switch (label) {
   _ => IskraNavItem(icon: IskraIcons.settings, label: l10n.tabSettings),
 };
 
-class HomePage extends StatelessWidget {
-  const HomePage({super.key});
+/// The app around its tabs: the pages, the bottom bar, and the back button
+/// that leaves the app from a tab.
+class AppShell extends StatelessWidget {
+  const AppShell({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return HomeBackScopeContainer(
+    return _ShellBack(
       child: Material(
-        color: context.colorScheme.surface,
+        color: context.iskra.bg,
         child: Consumer(
           builder: (context, ref, child) {
             final state = ref.watch(navigationStateProvider);
@@ -43,7 +41,7 @@ class HomePage extends StatelessWidget {
             final bottomNavigationBar = IskraNavBar(
               items: [
                 for (final item in navigationItems)
-                  _tab(context.appLocalizations, item.label),
+                  _tab(AppLocalizations.of(context), item.label),
               ],
               selectedIndex: state.currentIndex,
               onSelected: (index) {
@@ -89,7 +87,7 @@ class HomePage extends StatelessWidget {
                 navigationItems: navigationItems,
                 pageBuilder: (_, index) {
                   final navigationItem = navigationItems[index];
-                  return KeepScope(
+                  return _Keep(
                     keep: navigationItem.keep,
                     child: navigationItem.builder(context),
                   );
@@ -194,27 +192,49 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
   }
 }
 
-class HomeBackScopeContainer extends ConsumerWidget {
+/// Back closes what is open over the tab, or leaves the app from it.
+class _ShellBack extends ConsumerWidget {
   final Widget child;
 
-  const HomeBackScopeContainer({super.key, required this.child});
+  const _ShellBack({required this.child});
 
   @override
-  Widget build(BuildContext context, ref) {
-    return CommonPopScope(
-      onPop: (context) async {
+  Widget build(BuildContext context, WidgetRef ref) {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
         final pageLabel = ref.read(currentPageLabelProvider);
-        final realContext =
-            GlobalObjectKey(pageLabel).currentContext ?? context;
-        final canPop = Navigator.canPop(realContext);
-        if (canPop) {
-          Navigator.of(realContext).pop();
+        final tab = GlobalObjectKey(pageLabel).currentContext ?? context;
+        if (Navigator.canPop(tab)) {
+          Navigator.of(tab).pop();
         } else {
           await appController.handleBackOrExit();
         }
-        return false;
       },
       child: child,
     );
+  }
+}
+
+/// Keeps a tab's state while another is shown, when [keep].
+class _Keep extends StatefulWidget {
+  final bool keep;
+  final Widget child;
+
+  const _Keep({required this.keep, required this.child});
+
+  @override
+  State<_Keep> createState() => _KeepState();
+}
+
+class _KeepState extends State<_Keep> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => widget.keep;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }

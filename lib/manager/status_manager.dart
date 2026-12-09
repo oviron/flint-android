@@ -5,8 +5,8 @@ import 'dart:math';
 import 'package:flint/common/common.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
-import 'package:flint/widgets/fade_box.dart';
-import 'package:flint/widgets/theme.dart';
+import 'package:animations/animations.dart';
+import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -108,78 +108,71 @@ class StatusManagerState extends State<StatusManager> {
                   child: ValueListenableBuilder(
                     valueListenable: _messagesNotifier,
                     builder: (_, messages, _) {
-                      return FadeThroughBox(
-                        alignment: Alignment.centerRight,
+                      final t = context.iskra;
+                      return PageTransitionSwitcher(
+                        transitionBuilder: (child, primary, secondary) =>
+                            FadeThroughTransition(
+                              animation: primary,
+                              secondaryAnimation: secondary,
+                              fillColor: Colors.transparent,
+                              child: Align(
+                                alignment: Alignment.centerRight,
+                                child: child,
+                              ),
+                            ),
                         child: messages.isEmpty
                             ? const SizedBox()
                             : LayoutBuilder(
                                 key: Key(messages.last.id),
                                 builder: (_, constraints) {
+                                  final message = messages.last;
+                                  final action = message.actionState;
                                   return Dismissible(
-                                    key: ValueKey(messages.last.id),
-                                    onDismissed: (_) {
-                                      _cancelMessage(messages.last.id);
-                                    },
-                                    child: Card(
-                                      shape: const RoundedSuperellipseBorder(
-                                        borderRadius: BorderRadius.all(
-                                          Radius.circular(14),
-                                        ),
+                                    key: ValueKey(message.id),
+                                    onDismissed: (_) =>
+                                        _cancelMessage(message.id),
+                                    child: Container(
+                                      width: min(constraints.maxWidth, 500),
+                                      constraints: const BoxConstraints(
+                                        minHeight: 56,
                                       ),
-                                      elevation: 10,
-                                      color: context
-                                          .colorScheme
-                                          .surfaceContainerHigh,
-                                      child: Container(
-                                        width: min(constraints.maxWidth, 500),
-                                        constraints: const BoxConstraints(
-                                          minHeight: 54,
+                                      padding: EdgeInsets.fromLTRB(
+                                        16,
+                                        4,
+                                        action == null ? 16 : 4,
+                                        4,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: t.raised,
+                                        borderRadius: IskraRadius.all(
+                                          IskraRadius.m,
                                         ),
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 16,
-                                          vertical: 8,
-                                        ),
-                                        child: Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            Flexible(
-                                              child: Text(
-                                                messages.last.text,
-                                                maxLines: 3,
-                                                style: context
-                                                    .textTheme
-                                                    .labelLarge
-                                                    ?.copyWith(
-                                                      color: context
-                                                          .colorScheme
-                                                          .onSurfaceVariant,
-                                                    ),
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
+                                        border: Border.all(color: t.lineStrong),
+                                        boxShadow: t.e2,
+                                      ),
+                                      child: Row(
+                                        spacing: 8,
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              message.text,
+                                              maxLines: 3,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: IskraType.bodyS
+                                                  .weight(FontWeight.w500)
+                                                  .copyWith(color: t.text),
                                             ),
-                                            const SizedBox(width: 16),
-                                            if (messages.last.actionState !=
-                                                null)
-                                              CommonMinFilledButtonTheme(
-                                                child: FilledButton.tonal(
-                                                  onPressed: () async {
-                                                    _cancelMessage(
-                                                      messages.last.id,
-                                                    );
-                                                    messages.last.actionState!
-                                                        .action();
-                                                  },
-                                                  child: Text(
-                                                    messages
-                                                        .last
-                                                        .actionState!
-                                                        .actionText,
-                                                  ),
-                                                ),
-                                              ),
-                                          ],
-                                        ),
+                                          ),
+                                          if (action != null)
+                                            IskraButton.text(
+                                              label: action.actionText,
+                                              accent: true,
+                                              onPressed: () {
+                                                _cancelMessage(message.id);
+                                                action.action();
+                                              },
+                                            ),
+                                        ],
                                       ),
                                     ),
                                   );

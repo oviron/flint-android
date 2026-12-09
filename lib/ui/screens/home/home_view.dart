@@ -20,7 +20,7 @@ import 'package:flint/ui/routes.dart';
 import 'package:flint/update/model.dart';
 import 'package:flint/update/providers.dart';
 import 'package:flint/ui/screens/settings/core_version.dart';
-import 'package:flint/views/update_dialog.dart';
+import 'package:flint/ui/screens/settings/update_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

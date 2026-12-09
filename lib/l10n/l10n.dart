@@ -539,6 +539,21 @@ class AppLocalizations {
     );
   }
 
+  /// `Torch`
+  String get scanTorch {
+    return Intl.message('Torch', name: 'scanTorch', desc: '', args: []);
+  }
+
+  /// `From the gallery`
+  String get scanFromGallery {
+    return Intl.message(
+      'From the gallery',
+      name: 'scanFromGallery',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Select all`
   String get selectAll {
     return Intl.message('Select all', name: 'selectAll', desc: '', args: []);
@@ -1049,13 +1064,33 @@ class AppLocalizations {
     return Intl.message('none', name: 'none', desc: '', args: []);
   }
 
-  /// `{count} items have been selected`
-  String selectedCountTitle(Object count) {
+  /// `Previous match`
+  String get codeFindPrevious {
     return Intl.message(
-      '$count items have been selected',
-      name: 'selectedCountTitle',
+      'Previous match',
+      name: 'codeFindPrevious',
       desc: '',
-      args: [count],
+      args: [],
+    );
+  }
+
+  /// `Next match`
+  String get codeFindNext {
+    return Intl.message('Next match', name: 'codeFindNext', desc: '', args: []);
+  }
+
+  /// `Match case`
+  String get codeFindCase {
+    return Intl.message('Match case', name: 'codeFindCase', desc: '', args: []);
+  }
+
+  /// `Regular expression`
+  String get codeFindRegex {
+    return Intl.message(
+      'Regular expression',
+      name: 'codeFindRegex',
+      desc: '',
+      args: [],
     );
   }
 
@@ -1177,26 +1212,6 @@ class AppLocalizations {
   /// `Logs test`
   String get logsTest {
     return Intl.message('Logs test', name: 'logsTest', desc: '', args: []);
-  }
-
-  /// `{label} cannot be empty`
-  String emptyTip(Object label) {
-    return Intl.message(
-      '$label cannot be empty',
-      name: 'emptyTip',
-      desc: '',
-      args: [label],
-    );
-  }
-
-  /// `{label} must be a url`
-  String urlTip(Object label) {
-    return Intl.message(
-      '$label must be a url',
-      name: 'urlTip',
-      desc: '',
-      args: [label],
-    );
   }
 
   /// `No {label} yet`
@@ -1327,16 +1342,6 @@ class AppLocalizations {
   /// `Added rules`
   String get addedRules {
     return Intl.message('Added rules', name: 'addedRules', desc: '', args: []);
-  }
-
-  /// `External fetch`
-  String get externalFetch {
-    return Intl.message(
-      'External fetch',
-      name: 'externalFetch',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Are you sure you want to force crash the core?`

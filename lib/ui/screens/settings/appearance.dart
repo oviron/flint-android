@@ -4,10 +4,10 @@ import 'package:flint/models/models.dart';
 import 'package:flint/providers/pirate_icon.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/iskra/iskra.dart';
-import 'package:flint/widgets/palette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'palette.dart';
 import 'settings_view.dart';
 import 'widgets.dart';
 

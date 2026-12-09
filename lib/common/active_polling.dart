@@ -5,6 +5,7 @@ import 'package:flint/common/print.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flutter/widgets.dart';
 
+// Not a widget: what a screen mixes in to poll while it is shown.
 // Polls on a timer while the app is in the foreground. A timer, not a
 // post-frame callback: a poll that changes nothing draws no frame, and a chain
 // waiting on one stalls. At most one poll runs at a time.
