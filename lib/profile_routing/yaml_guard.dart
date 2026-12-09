@@ -88,3 +88,21 @@ List<String> _anchoredSections(String yaml) {
         key.name,
   ];
 }
+
+/// Where and how [error] broke, without its message, which may quote a value:
+/// a password that begins with `!` is an «undefined tag».
+String yamlErrorText(YamlException error) {
+  final what = [
+    for (final (start, text) in const [
+      ('Undefined tag', 'unknown tag'),
+      ('Undefined alias', 'unknown alias'),
+      ('Duplicate mapping key', 'duplicate key'),
+    ])
+      if (error.message.startsWith(start)) text,
+  ].firstOrNull;
+  final at = error.span?.start;
+  return [
+    'YAML ${what ?? 'syntax error'}',
+    if (at != null) 'line ${at.line + 1}, column ${at.column + 1}',
+  ].join(', ');
+}

@@ -57,10 +57,10 @@ Set<String> releasedApps(
   required String before,
   required String after,
 }) {
-  final now = _appKeys(ProfileRulesDocument(after).rules);
+  final now = _appKeys(liveRules(ProfileRulesDocument(after).rules));
   return {
     ...released,
-    ..._appKeys(ProfileRulesDocument(before).rules),
+    ..._appKeys(liveRules(ProfileRulesDocument(before).rules)),
   }.difference(now);
 }
 
@@ -108,8 +108,12 @@ ReapplyResult reapplyAppRouting({
   final base = original == null ? null : ProfileRulesDocument(original);
   final carry = _Carry(old, next, base, fresh);
 
+  // A line below the MATCH is not an app's route, only what its UDP may come
+  // to: the profile keeps its own.
+  final oldRules = liveRules(old.rules);
+  final baseRules = base == null ? null : liveRules(base.rules);
   final prior = [
-    for (final r in old.rules)
+    for (final r in oldRules)
       if (_appKey(r) != null) r,
   ];
   carry.scenarios([
@@ -123,13 +127,14 @@ ReapplyResult reapplyAppRouting({
   // Taken away here, or in the YAML since the last download.
   final gone = {
     ...released,
-    if (base != null) ..._appKeys(base.rules),
-  }.difference(_appKeys(old.rules));
+    if (baseRules != null) ..._appKeys(baseRules),
+  }.difference(_appKeys(oldRules));
+  final nextRules = liveRules(next.rules);
   final rules = [
-    for (final r in next.rules)
+    for (final r in nextRules)
       if (!gone.contains(_appKey(r))) r,
   ];
-  final dropped = rules.length < next.rules.length;
+  final dropped = rules.length < nextRules.length;
   final index = <String, int>{
     for (final (i, r) in rules.indexed) ?_appKey(r): i,
   };
@@ -146,7 +151,7 @@ ReapplyResult reapplyAppRouting({
       overlaid++;
     } else if (rules[at] != intent) {
       conflicts++;
-    } else if (base == null || base.rules.contains(route)) {
+    } else if (baseRules == null || baseRules.contains(route)) {
       continue;
     }
     placed.add(intent);
@@ -156,6 +161,7 @@ ReapplyResult reapplyAppRouting({
     rules.removeWhere((r) => keys.contains(_appKey(r)));
     _placeApps(rules, placed);
   }
+  rules.addAll(next.rules.skip(nextRules.length));
 
   final apps = _tunnelApps(old, next, base);
   final toAll = apps.include.isEmpty && next.includedPackages.isNotEmpty;
@@ -192,9 +198,7 @@ ReapplyResult reapplyAppRouting({
 
 // Puts [apps] where the editor keeps app routes: below the safety rules, which
 // it keeps first, and the rules for one address on top of the others.
-void _placeApps(List<RoutingRule> rules, List<RoutingRule> apps) {
-  final match = rules.indexWhere(isMatchRule);
-  final live = match == -1 ? rules : rules.sublist(0, match);
+void _placeApps(List<RoutingRule> live, List<RoutingRule> apps) {
   // A safety line below a rule that may take its addresses, or below an app
   // route, keeps its place.
   final tiers = tiersInFile(live, live);
@@ -216,7 +220,7 @@ void _placeApps(List<RoutingRule> rules, List<RoutingRule> apps) {
     ...apps,
     ...rest.skipWhile(isAddressLine),
   ];
-  rules.replaceRange(0, live.length, placed);
+  live.replaceRange(0, live.length, placed);
 }
 
 // Takes rules of the old profile over to the new one, making sure that what

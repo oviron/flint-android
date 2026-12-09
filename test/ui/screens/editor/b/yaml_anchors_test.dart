@@ -123,6 +123,27 @@ void main() {
     debugPrint = debugPrintSynchronously;
   });
 
+  testWidgets('a value taken for a YAML tag is not shown', (tester) async {
+    capture();
+    await pumpEditorScreen(
+      tester,
+      const NodeYamlScreen(
+        profileId: sampleProfileId,
+        nodeName: 'main',
+        proxy: {'name': 'main', 'type': 'trojan'},
+      ),
+      repo: FakeProfileEditRepo(_file),
+    );
+    tester.widget<CodeEditor>(find.byType(CodeEditor)).controller!.text =
+        'name: main\npassword: !!$_secret\n';
+    await tester.pump();
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ошибка YAML: строка 2, столбец 11'), findsOneWidget);
+    expectNoSecret(tester);
+    debugPrint = debugPrintSynchronously;
+  });
+
   test('an edit that fails in any way names no key', () async {
     final repo = FakeProfileEditRepo(_file);
     final result = await repo.edit(

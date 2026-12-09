@@ -235,7 +235,7 @@ class ProfileRulesDocument {
       root = editor.parseAt([]);
     } on YamlException catch (e) {
       throw ProfileRulesWriteException(
-        'config is not valid YAML: ${e.message}',
+        'config is not valid: ${yamlErrorText(e)}',
       );
     }
     if (root is! YamlMap) {

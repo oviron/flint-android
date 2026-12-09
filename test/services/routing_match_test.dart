@@ -716,5 +716,37 @@ dns: {enable: true}
         }
       }
     });
+
+    test('and an app keeps what is below the MATCH for its UDP', () {
+      const lines = [
+        'PROCESS-NAME,org.example,Work',
+        'DOMAIN,example.com,REJECT',
+        'PROCESS-NAME,org.other,Proxy',
+        'MATCH,Proxy',
+        'PROCESS-NAME,org.example,REJECT',
+        'SUB-RULE,(PROCESS-NAME,org.other),work',
+        'MATCH,DIRECT',
+      ];
+      final yaml = fileOf(lines);
+      final m = RoutingModel.fromYaml(yaml);
+      final below = [...lines.skip(3), 'MATCH,Proxy'];
+      expect(written(m.withoutAppRoute('org.example').toYaml(yaml)), [
+        ...lines.skip(1).take(2),
+        ...below,
+      ]);
+      expect(written(m.withoutAppRoutes().toYaml(yaml)), [lines[1], ...below]);
+      expect(written(m.withoutRule(null, m.ruleRef(null, 0)).toYaml(yaml)), [
+        lines[0],
+        lines[2],
+        ...below,
+      ]);
+      for (final a in m.apps) {
+        roundTrip(
+          yaml,
+          (m) => m.withoutAppRoute(a.packageName),
+          (m) => m.withAppRoutesRestored([a]),
+        );
+      }
+    });
   });
 }

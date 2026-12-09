@@ -749,4 +749,57 @@ void main() {
       expect(result.content, fresh);
     });
   });
+
+  group('a line for the UDP of an app, below the MATCH', () {
+    String file(List<String> rules) => [
+      'proxy-groups:',
+      '  - {name: Proxy, type: select, proxies: [DIRECT]}',
+      '  - {name: Work, type: select, proxies: [DIRECT]}',
+      'rules:',
+      for (final r in rules) '  - $r',
+      '',
+    ].join('\n');
+    const route = 'PROCESS-NAME,org.example,Work';
+    const below = ['MATCH,Proxy', 'PROCESS-NAME,org.example,REJECT'];
+    final fresh = file([route, ...below]);
+    List<String> rules(String yaml) => ProfileRulesDocument(yaml).ruleLines;
+
+    test('does not bring back a route that was reset', () {
+      final reset = file(below);
+      final released = releasedApps(const {}, before: fresh, after: reset);
+      expect(released, isNotEmpty);
+      for (final original in [null, fresh]) {
+        final updated = reapplyAppRouting(
+          previous: reset,
+          fresh: fresh,
+          original: original,
+          released: released,
+        ).content;
+        expect(rules(updated), below);
+      }
+    });
+
+    test('stays when the route above it was changed', () {
+      const mine = 'PROCESS-NAME,org.example,Proxy';
+      final updated = reapplyAppRouting(
+        previous: file([mine, ...below]),
+        fresh: fresh,
+        original: fresh,
+      ).content;
+      expect(rules(updated), [mine, ...below]);
+    });
+
+    test('changes nothing in an update that changes nothing', () {
+      for (final original in [null, fresh]) {
+        expect(
+          reapplyAppRouting(
+            previous: fresh,
+            fresh: fresh,
+            original: original,
+          ).content,
+          fresh,
+        );
+      }
+    });
+  });
 }

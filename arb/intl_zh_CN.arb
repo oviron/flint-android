@@ -1052,6 +1052,7 @@
   "edAScenarioAnchors": "此配置的场景使用了 YAML 锚点，请在 YAML 编辑器中修改",
   "edASectionAnchors": "此配置的“{section}”部分使用了 YAML 锚点，请在 YAML 编辑器中修改",
   "edASectionNotWritten": "无法写入“{section}”部分，请在 YAML 编辑器中修改",
+  "edBYamlSyntax": "YAML 错误：第 {line} 行，第 {column} 列",
   "edAOpenYaml": "打开 YAML",
   "edARuleAdded": "规则已添加",
   "edAScenariosHint": "场景是一组独立的规则，可作为应用或规则的「去向」。",

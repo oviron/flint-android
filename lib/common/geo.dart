@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flint/common/constant.dart';
+import 'package:flint/common/error_text.dart';
 import 'package:flint/common/path.dart';
 import 'package:flint/common/print.dart';
 import 'package:flint/enum/enum.dart';
@@ -112,7 +113,10 @@ Future<void> seedGeositeIfMissing() async {
     await file.parent.create(recursive: true);
     await file.writeAsBytes(data.buffer.asUint8List(), flush: true);
   } catch (e) {
-    commonPrint.log('geosite seed: $e', logLevel: LogLevel.warning);
+    commonPrint.log(
+      'geosite seed: ${errorText(e)}',
+      logLevel: LogLevel.warning,
+    );
   }
 }
 

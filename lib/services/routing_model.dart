@@ -1278,8 +1278,9 @@ Map<String?, Set<int>>? _linesGone(
   final gone = <String?, Set<int>>{
     null: {
       ...rules,
-      // What [routes] still holds are the apps deleted.
-      for (final (i, line) in file.indexed)
+      // What [routes] still holds are the apps deleted. Below the MATCH an app
+      // has no route to delete, only what its UDP may come to.
+      for (final (i, line) in liveRules(file).indexed)
         if (routes.containsKey(_packageOf(line))) i,
     },
   };
@@ -1427,6 +1428,10 @@ bool isAddressLine(RoutingRule r) =>
 
 bool isMatchRule(RoutingRule r) =>
     r is TypedRule && r.action == RuleAction.MATCH;
+
+/// The lines of [file] above its MATCH.
+List<RoutingRule> liveRules(List<RoutingRule> file) =>
+    file.takeWhile((r) => !isMatchRule(r)).toList();
 
 // The order the file keeps the chain's rules in; app routes come between
 // priority and policy.

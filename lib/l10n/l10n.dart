@@ -6681,6 +6681,16 @@ class AppLocalizations {
     );
   }
 
+  /// `YAML error: line {line}, column {column}`
+  String edBYamlSyntax(Object line, Object column) {
+    return Intl.message(
+      'YAML error: line $line, column $column',
+      name: 'edBYamlSyntax',
+      desc: '',
+      args: [line, column],
+    );
+  }
+
   /// `Open YAML`
   String get edAOpenYaml {
     return Intl.message('Open YAML', name: 'edAOpenYaml', desc: '', args: []);

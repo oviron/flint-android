@@ -478,7 +478,14 @@ class CompiledYamlScreen extends ConsumerWidget {
     map['name'] = name;
     return (map: map, error: null);
   } on YamlException catch (e) {
-    return (map: null, error: e.message);
+    // Its message may quote a value, such as a password.
+    final at = e.span?.start;
+    return (
+      map: null,
+      error: at == null
+          ? l10n.edBYamlNotMap
+          : l10n.edBYamlSyntax(at.line + 1, at.column + 1),
+    );
   }
 }
 
