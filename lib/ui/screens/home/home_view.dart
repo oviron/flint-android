@@ -519,13 +519,58 @@ class _CheckFailedCard extends ConsumerWidget {
 }
 
 /// «Только порт» could not take its port: another program holds it.
-class _PortTakenCard extends ConsumerWidget {
+class _PortTakenCard extends ConsumerStatefulWidget {
   const _PortTakenCard();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_PortTakenCard> createState() => _PortTakenCardState();
+}
+
+class _PortTakenCardState extends ConsumerState<_PortTakenCard> {
+  /// How often a shown report tries its port again.
+  static const recheckEvery = Duration(seconds: 15);
+
+  Timer? _timer;
+  late final AppLifecycleListener _lifecycle;
+
+  // The report stays only while its cause does: once the other program let
+  // go of the port, it goes.
+  void _recheck() {
+    if (ref.read(portTakenProvider) == null) return;
+    final config = ref.read(patchClashConfigProvider);
+    unawaited(
+      ref.read(portTakenProvider.notifier).recheck(lan: config.allowLan),
+    );
+  }
+
+  void _follow(int? port) {
+    if (port == null) {
+      _timer?.cancel();
+      _timer = null;
+    } else {
+      _timer ??= Timer.periodic(recheckEvery, (_) => _recheck());
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _recheck);
+    _follow(ref.read(portTakenProvider));
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     // Shown while «Только порт» runs too: a new port it was refused.
     final port = ref.watch(portTakenProvider);
+    ref.listen(portTakenProvider, (_, next) => _follow(next));
     if (port == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     return EventCard(

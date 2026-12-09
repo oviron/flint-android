@@ -125,6 +125,35 @@ void main() {
     expect(container.read(portTakenProvider), 7891);
   });
 
+  test('the report goes once its cause does', () async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    corePort = _Claim({});
+    final taken = container.read(portTakenProvider.notifier);
+    final held = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    taken.set(held.port);
+    // Still held: it stays.
+    await taken.recheck();
+    expect(container.read(portTakenProvider), held.port);
+    // The other program let go of it.
+    await held.close();
+    await taken.recheck();
+    expect(container.read(portTakenProvider), isNull);
+    // A start or a change on the port goes through: its report goes, not
+    // another port's.
+    taken.set(7891);
+    taken.worked(7890);
+    expect(container.read(portTakenProvider), 7891);
+    taken.worked(7891);
+    expect(container.read(portTakenProvider), isNull);
+    // The LAN turned is another try.
+    taken.set(7891);
+    container
+        .read(patchClashConfigProvider.notifier)
+        .update((c) => c.copyWith(allowLan: !c.allowLan));
+    expect(container.read(portTakenProvider), isNull);
+  });
+
   test('a late refusal leaves a newer pick to its own try', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);

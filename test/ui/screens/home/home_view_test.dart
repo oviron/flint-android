@@ -200,6 +200,34 @@ void main() {
     expect(find.text('Сменить порт'), findsOneWidget);
   });
 
+  testWidgets('Home tries a reported port again while it shows it', (
+    tester,
+  ) async {
+    final taken = _CountingPortTaken(7891);
+    await pumpHome(
+      tester,
+      const HomeView(),
+      overrides: [
+        ...homeOverrides(vpn: const VpnProps(enable: false)),
+        portTakenProvider.overrideWith(() => taken),
+      ],
+    );
+    expect(find.text('Порт 7891 занят другой программой'), findsOneWidget);
+    expect(taken.rechecks, 0);
+    await tester.pump(const Duration(seconds: 15));
+    expect(taken.rechecks, 1);
+    // Back in the app.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    expect(taken.rechecks, 2);
+    // Found free: the card goes, and with it the tries.
+    taken.set(null);
+    await tester.pump();
+    expect(find.text('Порт 7891 занят другой программой'), findsNothing);
+    await tester.pump(const Duration(seconds: 30));
+    expect(taken.rechecks, 2);
+  });
+
   testWidgets('a port refused while «Только порт» runs is said on Home', (
     tester,
   ) async {
@@ -979,4 +1007,21 @@ void main() {
       });
     }
   });
+}
+
+class _CountingPortTaken extends PortTaken {
+  final int initial;
+  int rechecks = 0;
+
+  _CountingPortTaken(this.initial);
+
+  @override
+  int? build() {
+    super.build();
+    return initial;
+  }
+
+  @override
+  Future<void> recheck({bool lan = false, String bindAddress = '*'}) async =>
+      rechecks++;
 }

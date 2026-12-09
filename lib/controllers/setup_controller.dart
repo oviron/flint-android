@@ -128,8 +128,9 @@ extension SetupControllerExt on AppController {
       updateRunTime,
       updateTraffic,
     ]);
+    // Started, nothing is taken any more.
+    _ref.read(portTakenProvider.notifier).set(started ? null : use.port);
     if (!started) {
-      _ref.read(portTakenProvider.notifier).set(use.port);
       commonPrint.log(
         'port ${use.port} is taken by another program',
         logLevel: LogLevel.warning,
@@ -240,6 +241,8 @@ extension SetupControllerExt on AppController {
     if (message.isNotEmpty) throw message;
     globalState.listenedPort = port;
     globalState.listenedLan = sent.allowLan;
+    // Checked to answer on it, the port works now.
+    if (running && !vpn) _ref.read(portTakenProvider.notifier).worked(port);
     // What the core took, as it was sent, is what a start without the app
     // loads next.
     final start = globalState.startConfig;
