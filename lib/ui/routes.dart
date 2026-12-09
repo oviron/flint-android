@@ -14,7 +14,6 @@ import 'package:flint/ui/screens/editor/b/list_form_screen.dart';
 import 'package:flint/ui/screens/editor/b/nodes_screen.dart';
 import 'package:flint/ui/screens/editor/b/override_screen.dart';
 import 'package:flint/ui/screens/editor/b/yaml_screen.dart';
-import 'package:flint/ui/screens/home/add_sheet.dart';
 import 'package:flint/ui/screens/home/profiles_sheet.dart';
 import 'package:flint/ui/screens/settings/core_version.dart';
 import 'package:flint/ui/screens/settings/logging.dart';
@@ -29,10 +28,6 @@ abstract final class IskraRoutes {
   /// The profiles sheet over Home.
   static Future<void> openProfiles(BuildContext context) =>
       showProfilesSheet(context);
-
-  /// The sheet that adds a profile: clipboard, QR, file, link or empty.
-  static Future<void> openAddProfile(BuildContext context) =>
-      showAddProfileSheet(context);
 
   /// The Servers tab, with whatever sheet or page was over it closed.
   static void openServers(BuildContext context) {
@@ -49,13 +44,6 @@ abstract final class IskraRoutes {
     context,
     DiagnosticsView(initialSegment: segment),
   );
-
-  /// The Settings tab.
-  static void openSettings(BuildContext context) {
-    final container = ProviderScope.containerOf(context, listen: false);
-    Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst);
-    container.read(currentPageLabelProvider.notifier).value = PageLabel.tools;
-  }
 
   /// Settings › Правила по сети.
   static Future<void> openNetworkRules(BuildContext context) =>
