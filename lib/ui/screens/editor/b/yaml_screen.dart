@@ -1,4 +1,5 @@
 import 'package:collection/collection.dart';
+import 'package:flint/common/error_text.dart';
 import 'package:flint/common/yaml.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
@@ -156,11 +157,18 @@ class _YamlEditorScreenState extends State<YamlEditorScreen> {
       _error = null;
     });
     final text = controller.text;
-    final outcome = await save(text, _saved);
+    YamlSave outcome;
+    try {
+      outcome = await save(text, _saved);
+    } on Object catch (e) {
+      // The draft stays, with what went wrong.
+      outcome = YamlSave.failed(errorText(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
     if (!mounted) return _Outcome.failed;
     final error = outcome.error;
     setState(() {
-      _busy = false;
       _error = error;
       if (error == null) _saved = text;
       _shown = _now;
@@ -470,8 +478,9 @@ class CompiledYamlScreen extends ConsumerWidget {
 /// Why [text] would lose a value to a tag, by line; null when it would not.
 String? yamlTagText(AppLocalizations l10n, String text) =>
     switch (yamlTagProblem(text)) {
-      (:final line, empty: true) => l10n.edBYamlEmptyTag(line),
-      (:final line, empty: false) => l10n.edBYamlLocalTag(line),
+      (line: null, empty: _) => l10n.edBYamlUnreadable,
+      (line: final int line, empty: true) => l10n.edBYamlEmptyTag(line),
+      (line: final int line, empty: false) => l10n.edBYamlLocalTag(line),
       null => null,
     };
 
@@ -484,7 +493,7 @@ String? yamlTagText(AppLocalizations l10n, String text) =>
     return (map: null, error: problem);
   }
   try {
-    final doc = loadYaml(text);
+    final doc = loadYaml(withShortCoreTags(text));
     if (doc is! YamlMap) return (map: null, error: l10n.edBYamlNotMap);
     final map = (yamlToDart(doc) as Map).cast<String, dynamic>();
     final name = (map['name'] ?? '').toString().trim();
@@ -501,6 +510,8 @@ String? yamlTagText(AppLocalizations l10n, String text) =>
           ? l10n.edBYamlNotMap
           : l10n.edBYamlSyntax(at.line + 1, at.column + 1),
     );
+  } on Object {
+    return (map: null, error: l10n.edBYamlUnreadable);
   }
 }
 

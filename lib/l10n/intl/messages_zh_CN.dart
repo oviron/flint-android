@@ -1248,6 +1248,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBYamlNotMap": MessageLookupByLibrary.simpleMessage("需要 YAML 映射"),
     "edBYamlSubtitle": MessageLookupByLibrary.simpleMessage("查看和编辑整个配置"),
     "edBYamlSyntax": m121,
+    "edBYamlUnreadable": MessageLookupByLibrary.simpleMessage(
+      "无法读取此 YAML，请用引号括起以“!”开头的值",
+    ),
     "edBYamlUpdateWarning": MessageLookupByLibrary.simpleMessage(
       "通过链接更新会覆盖修改。需要保留的请放到",
     ),

@@ -1599,6 +1599,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Просмотр и правка профиля целиком",
     ),
     "edBYamlSyntax": m121,
+    "edBYamlUnreadable": MessageLookupByLibrary.simpleMessage(
+      "YAML не читается — возьмите значения, начинающиеся с «!», в кавычки",
+    ),
     "edBYamlUpdateWarning": MessageLookupByLibrary.simpleMessage(
       "Обновление по ссылке перезапишет правки. Постоянные — в ",
     ),

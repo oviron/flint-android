@@ -6706,6 +6706,16 @@ class AppLocalizations {
     );
   }
 
+  /// `This YAML cannot be read: put values that begin with “!” in quotes`
+  String get edBYamlUnreadable {
+    return Intl.message(
+      'This YAML cannot be read: put values that begin with “!” in quotes',
+      name: 'edBYamlUnreadable',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Open YAML`
   String get edAOpenYaml {
     return Intl.message('Open YAML', name: 'edAOpenYaml', desc: '', args: []);

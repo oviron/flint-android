@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import 'package:yaml/yaml.dart';
 
 class ProfileRulesWriteException implements Exception {
@@ -113,14 +115,12 @@ String yamlErrorText(YamlException error) {
 /// there is none. A value typed without quotes after a `!` is read as a tag:
 /// `password: !abc`, `password: !!abc` and `password: !!str` all come to an
 /// empty password, in the core too, and what was typed is lost without a
-/// word. Anchors and aliases change nothing of that.
-({int line, bool empty})? yamlTagProblem(String text) {
+/// word. Anchors and aliases change nothing of that. [line] is null when the
+/// parser itself broke on the text, which then cannot be checked.
+({int? line, bool empty})? yamlTagProblem(String text) {
   final YamlNode root;
   try {
-    // This parser knows the long forms of the core tags only short.
-    root = loadYamlNode(
-      text.replaceAllMapped(_longCoreTag, (tag) => '!!${tag[1]}'),
-    );
+    root = loadYamlNode(withShortCoreTags(text));
   } on YamlException catch (e) {
     // A tag the parser does not know, or one that does not fit its value.
     final tag = const [
@@ -132,8 +132,15 @@ String yamlErrorText(YamlException error) {
       'Invalid float scalar',
     ].any(e.message.startsWith);
     return tag ? (line: (e.span?.start.line ?? 0) + 1, empty: false) : null;
+  } on Object {
+    // package:yaml fails on some tagged empty values (`!!int`) with a
+    // RangeError of its own.
+    return (line: null, empty: false);
   }
-  ({int line, bool empty})? find(YamlNode node) {
+  // An alias is the node it names, which may hold the alias itself.
+  final seen = HashSet<YamlNode>.identity();
+  ({int? line, bool empty})? find(YamlNode node) {
+    if (!seen.add(node)) return null;
     final line = node.span.start.line + 1;
     final (:tag, :value) = _properties(node.span.text);
     if (tag != null) {
@@ -165,6 +172,12 @@ String yamlErrorText(YamlException error) {
 }
 
 const _coreTags = {'str', 'int', 'float', 'bool', 'null', 'seq', 'map'};
+
+/// [text] with the long forms of the core tags (`!<tag:yaml.org,2002:str>`)
+/// written short (`!!str`), as package:yaml reads only those; line by line as
+/// it was.
+String withShortCoreTags(String text) =>
+    text.replaceAllMapped(_longCoreTag, (tag) => '!!${tag[1]}');
 
 final _longCoreTag = RegExp('!<tag:yaml\\.org,2002:(${_coreTags.join('|')})>');
 

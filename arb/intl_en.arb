@@ -1055,6 +1055,7 @@
   "edBYamlSyntax": "YAML error: line {line}, column {column}",
   "edBYamlLocalTag": "The value on line {line} begins with “!”: put it in quotes",
   "edBYamlEmptyTag": "Line {line} has a tag and no value after it: add the value in quotes",
+  "edBYamlUnreadable": "This YAML cannot be read: put values that begin with “!” in quotes",
   "edAOpenYaml": "Open YAML",
   "edARuleAdded": "Rule added",
   "edAScenariosHint": "A scenario is a set of rules of its own. It is given to an app or a rule as «Where to».",

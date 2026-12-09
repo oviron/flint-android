@@ -1556,6 +1556,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "View and edit the whole profile",
     ),
     "edBYamlSyntax": m121,
+    "edBYamlUnreadable": MessageLookupByLibrary.simpleMessage(
+      "This YAML cannot be read: put values that begin with “!” in quotes",
+    ),
     "edBYamlUpdateWarning": MessageLookupByLibrary.simpleMessage(
       "An update by link overwrites edits. Lasting ones go in ",
     ),
