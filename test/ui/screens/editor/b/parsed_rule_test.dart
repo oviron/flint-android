@@ -1,5 +1,6 @@
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/profile_routing/profile_references.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -102,4 +103,23 @@ void main() {
       expect(ParsedRule.parseString(line).ruleTarget, codec);
     });
   }
+
+  // A bracket in a regex is part of it, as the core reads the line.
+  for (final line in [
+    r'PROCESS-NAME-REGEX,^foo[(]bar$,DIRECT',
+    r'DOMAIN-REGEX,^foo\(bar,DIRECT',
+  ]) {
+    test('«$line» is a rule to DIRECT for every reader', () {
+      expect(ParsedRule.parseString(line).ruleTarget, 'DIRECT');
+      expect(policyTargetOf(parseRoutingRules([line]).single), 'DIRECT');
+      expect(ruleFormatError(line), isNull);
+    });
+  }
+
+  test('a line of options alone breaks no reader', () {
+    for (final line in ['src', 'no-resolve', 'DOMAIN,src', '']) {
+      expect(ParsedRule.parseString(line).ruleTarget, isNotNull);
+      expect(ruleFormatError(line), line);
+    }
+  });
 }

@@ -431,7 +431,10 @@ abstract class ParsedRule with _$ParsedRule {
     // only trailing `src` / `no-resolve` tokens are options, so a value or a
     // target that merely contains them (src.example.com) stays.
     final (fields: shortSplits, :src, :noResolve) = splitRuleLine(value);
-    if (shortSplits.isEmpty) shortSplits.add('');
+    // A line of options alone («src») names neither a value nor a target.
+    while (shortSplits.length < 2) {
+      shortSplits.add('');
+    }
     final ruleAction = ruleActionOf(shortSplits.first) ?? RuleAction.DOMAIN;
     String? subRule;
     String? ruleTarget;

@@ -69,6 +69,7 @@ Map<String, Set<String>> settingRuleSets(Map<dynamic, dynamic> config) {
 /// target (and a payload, except MATCH), read as the core reads it.
 String? ruleFormatError(String line) {
   final items = splitRuleLine(line).fields;
+  if (items.length < 2) return line;
   final type = items.first.toUpperCase();
   if (type == 'MATCH') {
     return items.length > 1 && items[1].isNotEmpty ? null : line;

@@ -280,6 +280,22 @@ const _regexActions = {
 /// trailing `src` / `no-resolve` options taken off. The one reading of a
 /// rule line every parser here builds on.
 ({List<String> fields, bool src, bool noResolve}) splitRuleLine(String line) {
+  // A regex may hold commas (`{1,3}`) and brackets (`[(]`): as the core
+  // reads it, the target is the last field and the regex all between.
+  if (_regexActions.contains(_actionOf(_trim(line.split(',').first)))) {
+    final parts = [for (final p in line.split(',')) _trim(p)];
+    return (
+      fields: parts.length < 3
+          ? parts
+          : [
+              parts.first,
+              parts.sublist(1, parts.length - 1).join(','),
+              parts.last,
+            ],
+      src: false,
+      noResolve: false,
+    );
+  }
   final fields = _splitTopLevel(line);
   var end = fields.length;
   var src = false;
@@ -319,16 +335,13 @@ RoutingRule _parse(String line) {
   if (action == null || _logical.contains(action)) {
     return PassthroughRule(line);
   }
-  // As the core reads them: a regex may hold commas (`{1,3}`) and parens,
-  // the target is the last field and the regex is everything between.
+  // Split by [splitRuleLine] into the type, the regex and the target.
   if (_regexActions.contains(action)) {
-    // Its fields are trimmed as every other rule's are.
-    final parts = [for (final p in line.split(',')) _trim(p)];
-    if (parts.length < 3) return PassthroughRule(line);
+    if (core.length != 3) return PassthroughRule(line);
     return TypedRule(
       action: action,
-      value: parts.sublist(1, parts.length - 1).join(','),
-      target: parts.last,
+      value: core[1],
+      target: core[2],
       source: source,
     );
   }
