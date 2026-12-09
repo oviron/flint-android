@@ -116,6 +116,50 @@ void main() {
     expect(update.calls, ['cancel']);
   });
 
+  for (final stage in [UpdateStage.idle, UpdateStage.downloading]) {
+    testWidgets(
+      'a phone on its side keeps the buttons in sight (${stage.name})',
+      (tester) async {
+        tester.view.physicalSize = const Size(780, 360) * 3;
+        tester.view.devicePixelRatio = 3;
+        addTearDown(tester.view.reset);
+        await pump(
+          tester,
+          UpdateState(
+            enabled: true,
+            stage: stage,
+            latest: AppRelease(
+              version: _release.version,
+              tagName: _release.tagName,
+              htmlUrl: _release.htmlUrl,
+              notes: [for (var i = 1; i <= 40; i++) '- change $i'].join('\n'),
+              assetName: _release.assetName,
+              downloadUrl: _release.downloadUrl,
+              size: _release.size,
+              sha256: _release.sha256,
+            ),
+            downloadReceived: 1,
+            downloadTotal: 2,
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+        final dialog = tester.getRect(find.byType(IskraDialog));
+        expect(dialog.bottom, lessThanOrEqualTo(screen.height));
+        for (final label
+            in stage == UpdateStage.idle ? ['Later', 'Install'] : ['Cancel']) {
+          final button = tester.getRect(find.text(label));
+          expect(
+            button.bottom,
+            lessThanOrEqualTo(dialog.bottom),
+            reason: label,
+          );
+          expect(find.text(label).hitTestable(), findsOneWidget, reason: label);
+        }
+      },
+    );
+  }
+
   testWidgets('no new version: up to date', (tester) async {
     await pump(tester, const UpdateState(enabled: true));
     expect(find.text('Check for updates'), findsNothing);
