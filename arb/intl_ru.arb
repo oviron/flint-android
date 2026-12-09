@@ -16,7 +16,7 @@
   "download": "Скачивание",
   "settings": "Настройки",
   "language": "Язык",
-  "more": "Еще",
+  "more": "Ещё",
   "about": "О программе",
   "en": "Английский",
   "ja": "Японский",
@@ -201,7 +201,7 @@
   "vpnReestablishing": "Переподключение для применения изменения. Активные соединения ненадолго прервутся.",
   "unknownNetworkError": "Неизвестная сетевая ошибка",
   "restoreException": "Ошибка восстановления",
-  "networkException": "Ошибка сети, проверьте соединение и попробуйте еще раз",
+  "networkException": "Ошибка сети, проверьте соединение и попробуйте ещё раз",
   "serverHttpError": "Сервер ответил HTTP {code}",
   "@serverHttpError": {
     "placeholders": {
@@ -831,6 +831,9 @@
   },
   "homeStepLink": "Ссылка распознана",
   "homeStepLinkFailed": "не распознана",
+  "homeStepLinkTitle": "Ссылка",
+  "homeStepSubscriptionTitle": "Подписка",
+  "homeStepProfileTitle": "Профиль",
   "homeStepPermission": "Разрешение Android",
   "homeStepGranted": "выдано",
   "homeStepNotGranted": "не выдано",

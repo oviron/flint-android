@@ -616,6 +616,36 @@ void main() {
       });
     }
 
+    for (final (error, title, value) in const [
+      (OnboardingError.link, 'Ссылка', 'не распознана'),
+      (OnboardingError.network, 'Подписка', 'не загрузилась'),
+      (OnboardingError.noReply, 'Профиль', 'не применён'),
+    ]) {
+      testWidgets('a failed first step reads «$title $value»', (tester) async {
+        await pumpHome(
+          tester,
+          const HomeView(),
+          overrides: [
+            ...homeOverrides(profiles: const []),
+            onboardingProvider.overrideWith(
+              () => _FixedOnboarding(
+                OnboardingState(
+                  active: true,
+                  error: error,
+                  steps: const {
+                    OnboardingStep.link: OnboardingStepState.failed,
+                  },
+                ),
+              ),
+            ),
+          ],
+        );
+        expect(find.text(title), findsOneWidget);
+        expect(find.text(value), findsOneWidget);
+        expect(find.text('Ссылка распознана'), findsNothing);
+      });
+    }
+
     testWidgets('a port-only start claims no VPN and no permission', (
       tester,
     ) async {

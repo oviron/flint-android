@@ -1771,6 +1771,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeStepLinkNetwork": MessageLookupByLibrary.simpleMessage(
       "not downloaded",
     ),
+    "homeStepLinkTitle": MessageLookupByLibrary.simpleMessage("Link"),
     "homeStepNoAnswer": MessageLookupByLibrary.simpleMessage("no answer"),
     "homeStepNoServers": MessageLookupByLibrary.simpleMessage("no servers"),
     "homeStepNotApplied": MessageLookupByLibrary.simpleMessage("not applied"),
@@ -1780,7 +1781,11 @@ class MessageLookup extends MessageLookupByLibrary {
       "Android permission",
     ),
     "homeStepPortOnly": MessageLookupByLibrary.simpleMessage("port only"),
+    "homeStepProfileTitle": MessageLookupByLibrary.simpleMessage("Profile"),
     "homeStepRunning": MessageLookupByLibrary.simpleMessage("in progress"),
+    "homeStepSubscriptionTitle": MessageLookupByLibrary.simpleMessage(
+      "Subscription",
+    ),
     "homeStepTunnel": MessageLookupByLibrary.simpleMessage("Tunnel"),
     "homeStepTunnelUp": MessageLookupByLibrary.simpleMessage("up"),
     "homeStepWaiting": MessageLookupByLibrary.simpleMessage("waiting"),

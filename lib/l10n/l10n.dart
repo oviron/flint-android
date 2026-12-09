@@ -5072,6 +5072,31 @@ class AppLocalizations {
     );
   }
 
+  /// `Link`
+  String get homeStepLinkTitle {
+    return Intl.message('Link', name: 'homeStepLinkTitle', desc: '', args: []);
+  }
+
+  /// `Subscription`
+  String get homeStepSubscriptionTitle {
+    return Intl.message(
+      'Subscription',
+      name: 'homeStepSubscriptionTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Profile`
+  String get homeStepProfileTitle {
+    return Intl.message(
+      'Profile',
+      name: 'homeStepProfileTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Android permission`
   String get homeStepPermission {
     return Intl.message(

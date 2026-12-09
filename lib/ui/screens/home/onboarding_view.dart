@@ -435,7 +435,15 @@ class OnboardingSteps extends StatelessWidget {
     }
 
     final titles = {
-      OnboardingStep.link: l10n.homeStepLink,
+      // «Ссылка распознана» reads wrong beside a cross.
+      OnboardingStep.link:
+          state.step(OnboardingStep.link) != OnboardingStepState.failed
+          ? l10n.homeStepLink
+          : switch (state.error) {
+              OnboardingError.noReply => l10n.homeStepProfileTitle,
+              OnboardingError.network => l10n.homeStepSubscriptionTitle,
+              _ => l10n.homeStepLinkTitle,
+            },
       OnboardingStep.permission: l10n.homeStepPermission,
       OnboardingStep.tunnel: l10n.homeStepTunnel,
       OnboardingStep.internet: state.portOnly

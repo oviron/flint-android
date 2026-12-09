@@ -1824,6 +1824,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeStepLinkNetwork": MessageLookupByLibrary.simpleMessage(
       "не загрузилась",
     ),
+    "homeStepLinkTitle": MessageLookupByLibrary.simpleMessage("Ссылка"),
     "homeStepNoAnswer": MessageLookupByLibrary.simpleMessage("нет ответа"),
     "homeStepNoServers": MessageLookupByLibrary.simpleMessage("нет серверов"),
     "homeStepNotApplied": MessageLookupByLibrary.simpleMessage("не применён"),
@@ -1833,7 +1834,11 @@ class MessageLookup extends MessageLookupByLibrary {
       "Разрешение Android",
     ),
     "homeStepPortOnly": MessageLookupByLibrary.simpleMessage("только порт"),
+    "homeStepProfileTitle": MessageLookupByLibrary.simpleMessage("Профиль"),
     "homeStepRunning": MessageLookupByLibrary.simpleMessage("выполняется"),
+    "homeStepSubscriptionTitle": MessageLookupByLibrary.simpleMessage(
+      "Подписка",
+    ),
     "homeStepTunnel": MessageLookupByLibrary.simpleMessage("Туннель"),
     "homeStepTunnelUp": MessageLookupByLibrary.simpleMessage("поднят"),
     "homeStepWaiting": MessageLookupByLibrary.simpleMessage("ожидает"),
@@ -1987,7 +1992,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "mixedPort": MessageLookupByLibrary.simpleMessage("Смешанный порт"),
     "monochromeScheme": MessageLookupByLibrary.simpleMessage("Монохром"),
     "monthsAgo": m145,
-    "more": MessageLookupByLibrary.simpleMessage("Еще"),
+    "more": MessageLookupByLibrary.simpleMessage("Ещё"),
     "mtu": MessageLookupByLibrary.simpleMessage("MTU"),
     "name": MessageLookupByLibrary.simpleMessage("Имя"),
     "nameserver": MessageLookupByLibrary.simpleMessage("Сервер имен"),
@@ -1995,7 +2000,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Политика сервера имен",
     ),
     "networkException": MessageLookupByLibrary.simpleMessage(
-      "Ошибка сети, проверьте соединение и попробуйте еще раз",
+      "Ошибка сети, проверьте соединение и попробуйте ещё раз",
     ),
     "networkRulesConditionAnyCellular": MessageLookupByLibrary.simpleMessage(
       "Мобильная сеть",
