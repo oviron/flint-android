@@ -151,6 +151,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
 
   @override
   void dispose() {
+    _listRetry.cancel();
     coreEventManager.removeListener(this);
     _coldQueue.dispose();
     unawaited(coreController.unsubscribeConnections());
@@ -171,6 +172,13 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     }
   }
 
+  // A list of the user's rules whose first download failed is asked for
+  // again (rule_lists.dart).
+  final _listRetry = RuleListRetry(
+    (provider) =>
+        coreController.updateExternalProvider(name: provider, type: 'Rule'),
+  );
+
   @override
   void onLog(Log log) {
     ref.read(logsProvider.notifier).addLog(log);
@@ -179,10 +187,14 @@ class _CoreContainerState extends ConsumerState<CoreManager>
         isRuleListRefreshFailure(log.payload)) {
       return;
     }
-    globalState.showNotifier(switch (ruleListFailure(log.payload)) {
-      (:final list, missing: true, error: _) =>
+    final failure = ruleListFailure(log.payload);
+    if (failure != null && !failure.missing) {
+      _listRetry.failed(failure.provider);
+    }
+    globalState.showNotifier(switch (failure) {
+      (:final list, missing: true, provider: _, error: _) =>
         appLocalizations.ruleListMissing(list),
-      (:final list, :final error, missing: false) =>
+      (:final list, :final error, missing: false, provider: _) =>
         appLocalizations.ruleListFailed(list, error),
       null => log.payload,
     });

@@ -1,3 +1,4 @@
+import 'package:fake_async/fake_async.dart';
 import 'package:flint/common/task.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/rule_lists.dart';
@@ -81,7 +82,12 @@ void main() {
         ruleListFailure(
           'initial rule provider geosite-no-such error: 404 Not Found',
         ),
-        (list: 'geosite-no-such', error: '404 Not Found', missing: true),
+        (
+          provider: 'geosite-no-such',
+          list: 'geosite-no-such',
+          error: '404 Not Found',
+          missing: true,
+        ),
       );
     });
 
@@ -91,7 +97,12 @@ void main() {
           'initial rule provider geoip-ru-flint error: '
           'context deadline exceeded',
         ),
-        (list: 'geoip-ru', error: 'context deadline exceeded', missing: false),
+        (
+          provider: 'geoip-ru-flint',
+          list: 'geoip-ru',
+          error: 'context deadline exceeded',
+          missing: false,
+        ),
       );
     });
 
@@ -111,6 +122,55 @@ void main() {
         isRuleListRefreshFailure('[Provider] subs pull error: 503'),
         isFalse,
       );
+    });
+  });
+
+  group('a list whose first download failed', () {
+    test('is asked for again, further apart, until it loads', () {
+      fakeAsync((async) {
+        final answers = ['timeout', ''];
+        final asked = <(String, Duration)>[];
+        final retry = RuleListRetry((provider) async {
+          asked.add((provider, async.elapsed));
+          return answers.removeAt(0);
+        });
+        retry.failed('geosite-google');
+        retry.failed('geosite-google');
+        async.elapse(const Duration(hours: 1));
+        expect(asked, [
+          ('geosite-google', const Duration(seconds: 30)),
+          ('geosite-google', const Duration(minutes: 2, seconds: 30)),
+        ]);
+      });
+    });
+
+    test('stops at a missing list, after the last try, or when told', () {
+      fakeAsync((async) {
+        var asked = 0;
+        final missing = RuleListRetry((_) async {
+          asked++;
+          return '404 Not Found';
+        });
+        missing.failed('geosite-no-such');
+        async.elapse(const Duration(hours: 1));
+        expect(asked, 1);
+
+        asked = 0;
+        final down = RuleListRetry((_) async {
+          asked++;
+          return 'timeout';
+        });
+        down.failed('geoip-ru');
+        async.elapse(const Duration(hours: 1));
+        expect(asked, 3);
+
+        asked = 0;
+        down
+          ..failed('geoip-cn')
+          ..cancel();
+        async.elapse(const Duration(hours: 1));
+        expect(asked, 0);
+      });
     });
   });
 

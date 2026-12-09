@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flint/enum/enum.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 
@@ -72,11 +74,17 @@ OnDemandLists onDemandLists(
   return (rules: out, providers: providers);
 }
 
-/// What the core said about a list of [onDemandLists] that did not load.
-typedef RuleListFailure = ({String list, String error, bool missing});
+/// What the core said about a list of [onDemandLists] that did not load:
+/// the [provider] it named, the [list] as the user's rule names it.
+typedef RuleListFailure = ({
+  String provider,
+  String list,
+  String error,
+  bool missing,
+});
 
 final _initialFailure = RegExp(
-  r'^initial rule provider ((?:geosite|geoip)-\S+?)(?:-flint)* error: (.+)$',
+  r'^initial rule provider (((?:geosite|geoip)-\S+?)(?:-flint)*) error: (.+)$',
 );
 final _pullFailure = RegExp(
   r'^\[Provider\] (?:geosite|geoip)-\S+ pull error: ',
@@ -87,11 +95,69 @@ final _pullFailure = RegExp(
 RuleListFailure? ruleListFailure(String payload) {
   final match = _initialFailure.firstMatch(payload.trim());
   if (match == null) return null;
-  final error = match[2]!;
-  return (list: match[1]!, error: error, missing: error.startsWith('404 '));
+  final error = match[3]!;
+  return (
+    provider: match[1]!,
+    list: match[2]!,
+    error: error,
+    missing: error.startsWith('404 '),
+  );
 }
 
 /// Whether a core log line is a list failing to refresh: its last copy is
 /// still in use, so it is no news to show.
 bool isRuleListRefreshFailure(String payload) =>
     _pullFailure.hasMatch(payload.trim());
+
+/// Asks the core again for a list whose first download failed: the core
+/// itself would wait a day, and the exit is often only a moment from up.
+/// A few tries, further apart each time, until one loads or the catalogue
+/// turns out not to have it.
+class RuleListRetry {
+  /// Downloads one list; an empty answer when it loaded, else why not.
+  final Future<String> Function(String provider) update;
+  final List<Duration> delays;
+  final _timers = <String, Timer>{};
+
+  RuleListRetry(
+    this.update, {
+    this.delays = const [
+      Duration(seconds: 30),
+      Duration(minutes: 2),
+      Duration(minutes: 10),
+    ],
+  });
+
+  /// [provider] did not load; a retry already under way goes on.
+  void failed(String provider) {
+    if (!_timers.containsKey(provider)) _schedule(provider, 0);
+  }
+
+  void _schedule(String provider, int attempt) {
+    if (attempt >= delays.length) {
+      _timers.remove(provider);
+      return;
+    }
+    _timers[provider] = Timer(delays[attempt], () async {
+      String error;
+      try {
+        error = await update(provider);
+      } catch (e) {
+        error = '$e';
+      }
+      if (!_timers.containsKey(provider)) return;
+      if (error.isEmpty || error.startsWith('404 ')) {
+        _timers.remove(provider);
+      } else {
+        _schedule(provider, attempt + 1);
+      }
+    });
+  }
+
+  void cancel() {
+    for (final timer in _timers.values) {
+      timer.cancel();
+    }
+    _timers.clear();
+  }
+}
