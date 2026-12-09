@@ -2180,6 +2180,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "ruleTarget": MessageLookupByLibrary.simpleMessage("Rule target"),
     "save": MessageLookupByLibrary.simpleMessage("Save"),
     "saveChangesTitle": MessageLookupByLibrary.simpleMessage("Save changes?"),
+    "scanFromGallery": MessageLookupByLibrary.simpleMessage("From the gallery"),
+    "scanTorch": MessageLookupByLibrary.simpleMessage("Torch"),
     "script": MessageLookupByLibrary.simpleMessage("Script"),
     "search": MessageLookupByLibrary.simpleMessage("Search"),
     "selectAll": MessageLookupByLibrary.simpleMessage("Select all"),

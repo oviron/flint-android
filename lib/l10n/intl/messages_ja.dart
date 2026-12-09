@@ -1872,6 +1872,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "ruleTarget": MessageLookupByLibrary.simpleMessage("ルール対象"),
     "save": MessageLookupByLibrary.simpleMessage("保存"),
     "saveChangesTitle": MessageLookupByLibrary.simpleMessage("変更を保存しますか？"),
+    "scanFromGallery": MessageLookupByLibrary.simpleMessage("ギャラリーから"),
+    "scanTorch": MessageLookupByLibrary.simpleMessage("ライト"),
     "script": MessageLookupByLibrary.simpleMessage("スクリプト"),
     "search": MessageLookupByLibrary.simpleMessage("検索"),
     "selectAll": MessageLookupByLibrary.simpleMessage("すべて選択"),

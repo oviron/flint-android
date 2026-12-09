@@ -70,6 +70,8 @@
   "create": "Create",
   "qrNotRecognized": "No QR code found in that image",
   "qrNotImportable": "QR code read, but it is not a subscription, link or config",
+  "scanTorch": "Torch",
+  "scanFromGallery": "From the gallery",
   "selectAll": "Select all",
   "port": "Port",
   "exit": "Exit",

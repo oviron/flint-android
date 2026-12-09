@@ -2259,6 +2259,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "saveChangesTitle": MessageLookupByLibrary.simpleMessage(
       "Сохранить изменения?",
     ),
+    "scanFromGallery": MessageLookupByLibrary.simpleMessage("Из галереи"),
+    "scanTorch": MessageLookupByLibrary.simpleMessage("Фонарик"),
     "script": MessageLookupByLibrary.simpleMessage("Скрипт"),
     "search": MessageLookupByLibrary.simpleMessage("Поиск"),
     "selectAll": MessageLookupByLibrary.simpleMessage("Выбрать все"),

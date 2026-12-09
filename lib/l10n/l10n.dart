@@ -539,6 +539,21 @@ class AppLocalizations {
     );
   }
 
+  /// `Torch`
+  String get scanTorch {
+    return Intl.message('Torch', name: 'scanTorch', desc: '', args: []);
+  }
+
+  /// `From the gallery`
+  String get scanFromGallery {
+    return Intl.message(
+      'From the gallery',
+      name: 'scanFromGallery',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Select all`
   String get selectAll {
     return Intl.message('Select all', name: 'selectAll', desc: '', args: []);

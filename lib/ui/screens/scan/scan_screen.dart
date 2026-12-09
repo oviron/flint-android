@@ -1,21 +1,23 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flint/common/color.dart';
+import 'package:flint/l10n/l10n.dart';
 import 'package:flint/common/picker.dart';
 import 'package:flint/controller.dart';
-import 'package:flint/widgets/activate_box.dart';
+import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
-class ScanPage extends StatefulWidget {
-  const ScanPage({super.key});
+/// The camera over a square window; returns the text of the first QR code
+/// it reads, or of one picked from the gallery.
+class ScanScreen extends StatefulWidget {
+  const ScanScreen({super.key});
 
   @override
-  State<ScanPage> createState() => _ScanPageState();
+  State<ScanScreen> createState() => _ScanScreenState();
 }
 
-class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
+class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
   MobileScannerController controller = MobileScannerController(
     detectionSpeed: DetectionSpeed.noDuplicates,
     formats: const [BarcodeFormat.qrCode],
@@ -93,7 +95,9 @@ class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
       width: sideLength,
       height: sideLength,
     );
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
+      backgroundColor: Colors.black,
       body: Stack(
         children: [
           Center(
@@ -103,72 +107,53 @@ class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
             ),
           ),
           CustomPaint(painter: ScannerOverlay(scanWindow: scanWindow)),
-          AppBar(
-            backgroundColor: Colors.transparent,
-            automaticallyImplyLeading: false,
-            leading: IconButton(
-              style: IconButton.styleFrom(
-                iconSize: 32,
-                foregroundColor: Colors.white,
-              ),
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-              icon: const Icon(Icons.close),
-            ),
-            actions: [
-              ValueListenableBuilder<MobileScannerState>(
-                valueListenable: controller,
-                builder: (context, state, _) {
-                  var icon = const Icon(Icons.flash_off);
-                  var backgroundColor = Colors.black12;
-                  switch (state.torchState) {
-                    case TorchState.off:
-                      icon = const Icon(Icons.flash_off);
-                      backgroundColor = Colors.black12;
-                    case TorchState.on:
-                      icon = const Icon(Icons.flash_on);
-                      backgroundColor = Colors.orange;
-                    case TorchState.unavailable:
-                      icon = const Icon(Icons.flash_off);
-                      backgroundColor = Colors.transparent;
-                    case TorchState.auto:
-                      icon = const Icon(Icons.flash_auto);
-                      backgroundColor = Colors.orange;
-                  }
-                  return Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 8),
-                    child: ActivateBox(
-                      active: state.torchState != TorchState.unavailable,
-                      child: IconButton(
-                        color: Colors.white,
-                        icon: icon,
-                        style: IconButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          backgroundColor: backgroundColor,
-                        ),
-                        onPressed: () => controller.toggleTorch(),
-                      ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Row(
+                children: [
+                  _OnCamera(
+                    child: IskraIconButton(
+                      icon: IskraIcons.close,
+                      tooltip: l10n.actionClose,
+                      onPressed: () => Navigator.of(context).pop(),
                     ),
-                  );
-                },
+                  ),
+                  const Spacer(),
+                  ValueListenableBuilder<MobileScannerState>(
+                    valueListenable: controller,
+                    builder: (_, state, _) {
+                      final torch = state.torchState;
+                      return _OnCamera(
+                        child: IskraIconButton(
+                          icon: IskraIcons.bolt,
+                          tooltip: l10n.scanTorch,
+                          selected: torchLit(torch),
+                          variant: IskraIconButtonVariant.tonal,
+                          onPressed: torch == TorchState.unavailable
+                              ? null
+                              : controller.toggleTorch,
+                        ),
+                      );
+                    },
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-          Container(
-            margin: const EdgeInsets.only(bottom: 32),
+          Align(
             alignment: Alignment.bottomCenter,
-            child: IconButton(
-              color: Colors.white,
-              style: IconButton.styleFrom(
-                foregroundColor: Colors.white,
-                backgroundColor: Colors.grey,
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: IskraSpace.s8),
+                // A QR from the gallery goes back the way a scanned one does.
+                child: IskraButton.secondary(
+                  label: l10n.scanFromGallery,
+                  icon: IskraIcons.file,
+                  large: true,
+                  onPressed: _pickGalleryCode,
+                ),
               ),
-              padding: const EdgeInsets.all(16),
-              iconSize: 32.0,
-              // A QR from the gallery goes back the way a scanned one does.
-              onPressed: _pickGalleryCode,
-              icon: const Icon(Icons.photo_camera_back),
             ),
           ),
         ],
@@ -208,7 +193,7 @@ class ScannerOverlay extends CustomPainter {
       );
 
     final backgroundPaint = Paint()
-      ..color = Colors.black.opacity50
+      ..color = Colors.black.withValues(alpha: 0.5)
       ..style = PaintingStyle.fill
       ..blendMode = BlendMode.dstOut;
 
@@ -239,5 +224,27 @@ class ScannerOverlay extends CustomPainter {
   bool shouldRepaint(ScannerOverlay oldDelegate) {
     return scanWindow != oldDelegate.scanWindow ||
         borderRadius != oldDelegate.borderRadius;
+  }
+}
+
+/// Whether the torch shows as on: lit, or left to the camera.
+bool torchLit(TorchState state) =>
+    state == TorchState.on || state == TorchState.auto;
+
+/// A dark theme for a control over the camera, whatever the app's theme.
+class _OnCamera extends StatelessWidget {
+  final Widget child;
+
+  const _OnCamera({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.iskra;
+    return Theme(
+      data: Theme.of(
+        context,
+      ).copyWith(extensions: [IskraTokens.dark(accent: t.accent)]),
+      child: child,
+    );
   }
 }

@@ -70,6 +70,8 @@
   "create": "作成",
   "qrNotRecognized": "画像からQRコードを検出できませんでした",
   "qrNotImportable": "QRコードは読み取れましたが、サブスクリプション・リンク・設定のいずれでもありません",
+  "scanTorch": "ライト",
+  "scanFromGallery": "ギャラリーから",
   "selectAll": "すべて選択",
   "port": "ポート",
   "exit": "終了",

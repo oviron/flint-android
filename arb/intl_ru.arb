@@ -70,6 +70,8 @@
   "create": "Создать",
   "qrNotRecognized": "На картинке не найден QR-код",
   "qrNotImportable": "QR-код прочитан, но это не подписка, ссылка или конфиг",
+  "scanTorch": "Фонарик",
+  "scanFromGallery": "Из галереи",
   "selectAll": "Выбрать все",
   "port": "Порт",
   "exit": "Выход",
