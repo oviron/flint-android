@@ -91,6 +91,9 @@ class WakeLockModule(private val service: Service) : Module() {
     }
 
     companion object {
-        private const val GRACE_MS = 120_000L
+        // Long enough to finish what was running when the screen went off (a
+        // download, a sync) without keeping the CPU awake for minutes of an
+        // idle pocket; a wake lock held past this is battery spent on nothing.
+        private const val GRACE_MS = 20_000L
     }
 }
