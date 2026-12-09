@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flint/common/common.dart';
 import 'package:path/path.dart';
 import 'package:path_provider/path_provider.dart';
@@ -28,17 +26,6 @@ class AppPath {
   factory AppPath() {
     _instance ??= AppPath._internal();
     return _instance!;
-  }
-
-  String get executableExtension => '';
-
-  String get executableDirPath {
-    final currentExecutablePath = Platform.resolvedExecutable;
-    return dirname(currentExecutablePath);
-  }
-
-  String get corePath {
-    return join(executableDirPath, 'FlintCore$executableExtension');
   }
 
   Future<String> get homeDirPath async {
