@@ -107,21 +107,28 @@ String yamlErrorText(YamlException error) {
   ].join(', ');
 }
 
-/// The line of the first node in [text] that carries a tag of its own
-/// (`!abc`), or null. The parser reads `password: !abc` as an empty value
-/// with that tag: what was typed would be lost without a word.
+/// The line of the first node in [text] that carries a tag (`!abc`,
+/// `!!binary`), or null. A value typed without quotes after a `!` is read as
+/// a tag: `password: !abc` and `password: !!abc` come to an empty password,
+/// in the core too, and what was typed is lost without a word.
 int? localTagLine(String text) {
   final YamlNode root;
   try {
     root = loadYamlNode(text);
-  } on YamlException {
-    return null;
+  } on YamlException catch (e) {
+    // A tag the parser does not know, or one that does not fit its value.
+    final tag = const [
+      'Undefined tag',
+      'Invalid tag',
+      'Invalid null scalar',
+      'Invalid bool scalar',
+      'Invalid int scalar',
+      'Invalid float scalar',
+    ].any(e.message.startsWith);
+    return tag ? (e.span?.start.line ?? 0) + 1 : null;
   }
   int? find(YamlNode node) {
-    final source = node.span.text;
-    if (source.startsWith('!') && !source.startsWith('!!')) {
-      return node.span.start.line + 1;
-    }
+    if (node.span.text.startsWith('!')) return node.span.start.line + 1;
     final children = switch (node) {
       YamlMap(:final nodes) => [
         for (final e in nodes.entries) ...[e.key as YamlNode, e.value],

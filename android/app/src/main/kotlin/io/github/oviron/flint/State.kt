@@ -216,7 +216,7 @@ object State {
             // Dart sets up the start itself; a staged headless start must not linger for a later one.
             pendingSelectedMap = null
             pendingProfileName = null
-            tilePlugin?.handleStart()
+            tilePlugin?.handleStart(restoring)
             return
         }
         runLock.withLock {

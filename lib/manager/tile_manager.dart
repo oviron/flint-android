@@ -26,12 +26,16 @@ class _TileContainerState extends ConsumerState<TileManager> with TileListener {
   bool get isStart => ref.read(isStartProvider);
 
   @override
-  Future<void> onStart() async {
-    if (!isStart || !coreController.isCompleted) {
+  Future<void> onStart({bool restoring = false}) async {
+    if (showsStartTip(
+      isStart: isStart,
+      coreReady: coreController.isCompleted,
+      restoring: restoring,
+    )) {
       unawaited(app?.tip(appLocalizations.startVpn));
     }
     unawaited(appController.ensureStatus(true));
-    super.onStart();
+    super.onStart(restoring: restoring);
   }
 
   @override

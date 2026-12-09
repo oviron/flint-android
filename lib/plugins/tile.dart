@@ -6,7 +6,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 abstract mixin class TileListener {
-  void onStart() {}
+  /// [restoring]: the service brings back a tunnel that died.
+  void onStart({bool restoring = false}) {}
 
   void onStop() {}
 
@@ -28,7 +29,7 @@ class Tile {
     for (final TileListener listener in _listeners) {
       switch (call.method) {
         case 'start':
-          listener.onStart();
+          listener.onStart(restoring: call.arguments == true);
           break;
         case 'stop':
           listener.onStop();
@@ -54,3 +55,11 @@ class Tile {
 }
 
 final tile = system.isAndroid ? Tile.instance : null;
+
+/// Whether a start from the service says «Запуск VPN…»: not for a tunnel that
+/// runs already, nor for a restore, which Home tells of itself.
+bool showsStartTip({
+  required bool isStart,
+  required bool coreReady,
+  required bool restoring,
+}) => !restoring && (!isStart || !coreReady);
