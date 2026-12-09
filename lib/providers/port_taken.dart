@@ -36,3 +36,22 @@ Future<bool> portFree(int port, {bool lan = false}) async {
   }
   return true;
 }
+
+/// Whether «Только порт» may listen on [port]: yes when our own core holds
+/// it already ([owned], the port its running listener took), which no probe
+/// could tell from another program's; else when it is free, tried a few
+/// times ([tries], [wait]) for a core that stopped a moment ago to let go.
+Future<bool> portUsable(
+  int port, {
+  bool lan = false,
+  int? owned,
+  int tries = 4,
+  Duration wait = const Duration(milliseconds: 400),
+}) async {
+  if (owned == port) return true;
+  for (var i = 0; i < tries; i++) {
+    if (i > 0) await Future<void>.delayed(wait);
+    if (await portFree(port, lan: lan)) return true;
+  }
+  return false;
+}

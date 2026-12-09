@@ -98,7 +98,16 @@ extension SetupControllerExt on AppController {
   Future<bool> _portIsFree() async {
     if (_ref.read(vpnSettingProvider).enable) return true;
     final config = _ref.read(patchClashConfigProvider);
-    final free = await portFree(config.mixedPort, lan: config.allowLan);
+    // A port our running core listens on is ours, not taken: as on a switch
+    // from the VPN, which keeps the port, or a profile applied again.
+    final owned = coreController.isCompleted && globalState.listening
+        ? globalState.listenedPort
+        : null;
+    final free = await portUsable(
+      config.mixedPort,
+      lan: config.allowLan,
+      owned: owned,
+    );
     _ref.read(portTakenProvider.notifier).set(free ? null : config.mixedPort);
     if (!free) {
       commonPrint.log(

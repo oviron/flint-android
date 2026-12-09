@@ -74,8 +74,10 @@ class GlobalState {
   // the updater's second try wait for it.
   bool bootstrappingConfig = false;
 
-  // The port the core listens on, as last set by a start or an update.
+  // The port the core listens on, as last set by a start or an update, and
+  // whether its listener runs.
   int? listenedPort;
+  bool listening = false;
 
   // Delay tests in flight. The groups poll waits for them: a re-sort by delay
   // would move a spinning tile, and a new pick would land before its delays.
@@ -194,6 +196,7 @@ class GlobalState {
       'tasks=${tasks?.length ?? this.tasks.length}',
     );
     await coreController.startListener();
+    listening = true;
     await service?.start();
     unawaited(startUpdateTasks(tasks));
   }
@@ -211,6 +214,7 @@ class GlobalState {
     commonPrint.log('handleStop startTime=$startTime');
     startTime = null;
     await coreController.stopListener();
+    listening = false;
     // :remote closes the core's connections once the tunnel is down
     // (stopWithCore), whoever asked for the stop.
     await service?.stop();

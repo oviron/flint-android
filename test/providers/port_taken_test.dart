@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flint/providers/config.dart';
@@ -33,5 +34,42 @@ void main() {
         .read(patchClashConfigProvider.notifier)
         .update((c) => c.copyWith(mixedPort: 7891));
     expect(container.read(portTakenProvider), isNull);
+  });
+
+  group('a port «Только порт» may take', () {
+    const wait = Duration(milliseconds: 20);
+
+    test('our own core holds it: a switch from the VPN keeps it', () async {
+      final ours = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(ours.close);
+      expect(await portUsable(ours.port, owned: ours.port, wait: wait), isTrue);
+    });
+
+    test('another program holds it: refused', () async {
+      final foreign = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(foreign.close);
+      expect(await portUsable(foreign.port, wait: wait), isFalse);
+      // Ours was another port.
+      expect(
+        await portUsable(foreign.port, owned: foreign.port + 1, wait: wait),
+        isFalse,
+      );
+    });
+
+    test('a core that stopped a moment ago lets go of it', () async {
+      final stopping = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      final port = stopping.port;
+      unawaited(
+        Future<void>.delayed(const Duration(milliseconds: 30), stopping.close),
+      );
+      expect(
+        await portUsable(
+          port,
+          tries: 10,
+          wait: const Duration(milliseconds: 20),
+        ),
+        isTrue,
+      );
+    });
   });
 }
