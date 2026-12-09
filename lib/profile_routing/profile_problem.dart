@@ -53,33 +53,36 @@ class Cycle extends ProfileProblem {
   const Cycle(this.names);
 }
 
-/// The first thing that keeps [config] from starting, or null.
-ProfileProblem? firstProfileProblem(Map<dynamic, dynamic> config) {
-  if (firstBadRule(config) case final line?) return BadRule(line);
-  if (config['proxies'] case final List<Object?> proxies) {
-    for (final p in proxies.whereType<Map<dynamic, dynamic>>()) {
-      final found = storedNodeProblem(deepCopyMap(p));
-      if (found != null) {
-        return BadNode('${p['name'] ?? ''}', found.key, found.problem);
-      }
-    }
-  }
-  if (config['rule-providers'] case final Map<Object?, Object?> lists) {
-    for (final MapEntry(:key, :value) in lists.entries) {
-      if (value is! Map) continue;
-      final kind = value['behavior']?.toString().toLowerCase();
-      final section = listKindBlocker(config, '$key', kind);
-      if (section != null) return BadListKind('$key', section);
-    }
-  }
-  if (_badFilter(config) case final bad?) return bad;
-  final missing = missingReferences(config);
-  if (missing.isNotEmpty) return MissingName(missing.first);
-  final cycle = firstCycle(config);
-  return cycle == null ? null : Cycle(cycle);
-}
+/// Everything that keeps [config] from starting, in the order a start
+/// would meet it: rules, nodes, list kinds, filters, missing names, a cycle.
+/// A save compares the whole set before and after, so a problem the file
+/// had already neither blocks a fix nor hides a new one.
+List<ProfileProblem> allProfileProblems(Map<dynamic, dynamic> config) => [
+  for (final line in badRules(config)) BadRule(line),
+  if (config['proxies'] case final List<Object?> proxies)
+    for (final p in proxies.whereType<Map<dynamic, dynamic>>())
+      if (storedNodeProblem(deepCopyMap(p)) case final found?)
+        BadNode('${p['name'] ?? ''}', found.key, found.problem),
+  if (config['rule-providers'] case final Map<Object?, Object?> lists)
+    for (final MapEntry(:key, :value) in lists.entries)
+      if (value is Map)
+        if (listKindBlocker(
+              config,
+              '$key',
+              value['behavior']?.toString().toLowerCase(),
+            )
+            case final section?)
+          BadListKind('$key', section),
+  ..._badFilters(config),
+  for (final name in missingReferences(config)) MissingName(name),
+  if (firstCycle(config) case final cycle?) Cycle(cycle),
+];
 
-BadFilter? _badFilter(Map<dynamic, dynamic> config) {
+/// The first thing that keeps [config] from starting, or null.
+ProfileProblem? firstProfileProblem(Map<dynamic, dynamic> config) =>
+    allProfileProblems(config).firstOrNull;
+
+Iterable<BadFilter> _badFilters(Map<dynamic, dynamic> config) sync* {
   final groups = config['proxy-groups'];
   final subscriptions = config['proxy-providers'];
   final owners = [
@@ -92,10 +95,9 @@ BadFilter? _badFilter(Map<dynamic, dynamic> config) {
   ];
   for (final (:name, :entry) in owners) {
     for (final key in const ['filter', 'exclude-filter']) {
-      if (!isCoreFilter('${entry[key] ?? ''}')) return BadFilter(name, key);
+      if (!isCoreFilter('${entry[key] ?? ''}')) yield BadFilter(name, key);
     }
   }
-  return null;
 }
 
 String profileProblemText(AppLocalizations l10n, ProfileProblem problem) =>

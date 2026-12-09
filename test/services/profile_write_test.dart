@@ -461,4 +461,44 @@ void main() {
       expect(await run(applied: 2, current: 2), isNull);
     });
   });
+
+  group('the whole set of problems', () {
+    // A file and the problems of the config it builds, as the editor checks
+    // them: every one, not the first.
+    Map<String, List<String>> problems = {};
+    Future<String?> save(String next) => writeProfileFile(
+      files: [file],
+      cache: null,
+      write: () async {
+        file.writeAsStringSync(next);
+        return null;
+      },
+      active: () => false,
+      checkBuilt: () async => problems[file.readAsStringSync()] ?? const [],
+      apply: () => fail('not running'),
+      restore: () => fail('not running'),
+      onWritten: () {},
+      onPutBack: () {},
+    );
+
+    test('a new problem beside an old one is refused', () async {
+      file.writeAsStringSync('broken filter');
+      problems = {
+        'broken filter': ['filter'],
+        'broken filter, rule to Gone': ['filter', 'Gone'],
+      };
+      expect(await save('broken filter, rule to Gone'), 'Gone');
+      expect(file.readAsStringSync(), 'broken filter');
+    });
+
+    test('one of two problems is mended on its own', () async {
+      file.writeAsStringSync('two bad nodes');
+      problems = {
+        'two bad nodes': ['node a', 'node b'],
+        'one bad node': ['node b'],
+      };
+      expect(await save('one bad node'), isNull);
+      expect(file.readAsStringSync(), 'one bad node');
+    });
+  });
 }

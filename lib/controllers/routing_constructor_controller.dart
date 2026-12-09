@@ -312,37 +312,43 @@ extension RoutingConstructorController on AppController {
     }
   }
 
-  // What is wrong with the config the profile on disk builds, with the
+  // Everything wrong with the config the profile on disk builds, with the
   // override and the app's own settings in it: what keeps it from starting
-  // that only a start would show ([firstProfileProblem]), the core's verdict
+  // that only a start would show ([allProfileProblems]), the core's verdict
   // (only a geo database problem is let through, as setup does) and the
-  // names it lacks, after converting a subscription split by remarks.
+  // names it lacks. A subscription split by remarks is converted first, on
+  // copies of its files, so the groups it brings count. The whole set is
+  // compared with the file's before ([writeProfileFile]).
   Future<List<String>> _checkBuiltConfig(int profileId) async {
     final config = await getProfile(
       setupState: await _ref.read(setupStateProvider(profileId).future),
       patchConfig: _ref.read(patchClashConfigProvider),
     );
-    final problem = firstProfileProblem(config);
-    if (problem != null && problem is! MissingName) {
-      return [profileProblemText(appLocalizations, problem)];
+    final splits = (await _proxyProviders(profileId)).any(splitsByRemark);
+    if (splits) {
+      await withScratchProviders(
+        config,
+        () => _materializeSubscriptions(
+          config,
+          _ref.read(profilesProvider).getProfile(profileId),
+          preview: true,
+        ),
+      );
     }
     final message = await coreController.validateConfigWithData(
       await encodeYamlTask(config),
     );
-    if (message.isNotEmpty && !isGeoDataWarning(message)) return [message];
-    final missing = await missingInConfig(
-      config,
-      encode: encodeYamlTask,
-      splits: (await _proxyProviders(profileId)).any(splitsByRemark),
-      convert: (config) => _materializeSubscriptions(
+    return [
+      for (final problem in allProfileProblems(config))
+        profileProblemText(appLocalizations, problem),
+      if (message.isNotEmpty && !isGeoDataWarning(message)) message,
+      ...await missingInConfig(
         config,
-        _ref.read(profilesProvider).getProfile(profileId),
-        preview: true,
+        encode: encodeYamlTask,
+        splits: false,
+        convert: (_) async {},
       ),
-    );
-    if (missing.isNotEmpty || problem == null) return missing;
-    // A subscription, list or dialer the rules' targets do not cover.
-    return [profileProblemText(appLocalizations, problem)];
+    ];
   }
 
   // Has the core run the active profile and returns why it does not, or null.

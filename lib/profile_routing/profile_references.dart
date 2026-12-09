@@ -87,21 +87,19 @@ String? ruleFormatError(String line) {
   return target.isEmpty || items[1].isEmpty ? line : null;
 }
 
+/// The rule lines of [config] the core would not load, in order.
+List<String> badRules(Map<dynamic, dynamic> config) => [
+  for (final r in config['rules'] as List<Object?>? ?? const [])
+    ?ruleFormatError('$r'),
+  if (config['sub-rules'] case final Map<Object?, Object?> bodies)
+    for (final body in bodies.values)
+      if (body is List)
+        for (final r in body) ?ruleFormatError('$r'),
+];
+
 /// The first rule line of [config] the core would not load, or null.
-String? firstBadRule(Map<dynamic, dynamic> config) {
-  for (final r in config['rules'] as List<Object?>? ?? const []) {
-    if (ruleFormatError('$r') case final bad?) return bad;
-  }
-  if (config['sub-rules'] case final Map<Object?, Object?> bodies) {
-    for (final body in bodies.values) {
-      if (body is! List) continue;
-      for (final r in body) {
-        if (ruleFormatError('$r') case final bad?) return bad;
-      }
-    }
-  }
-  return null;
-}
+String? firstBadRule(Map<dynamic, dynamic> config) =>
+    badRules(config).firstOrNull;
 
 /// Names [config] refers to that nothing in it defines, in the order found:
 /// rule targets and group members that are neither a builtin policy, a node

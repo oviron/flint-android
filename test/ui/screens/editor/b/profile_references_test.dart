@@ -1,4 +1,5 @@
 import 'package:flint/profile_routing/model_edits.dart';
+import 'package:flint/profile_routing/profile_problem.dart';
 import 'package:flint/profile_routing/profile_references.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -211,5 +212,24 @@ void main() {
       expect(firstCycle(nodes('A')), ['A', 'B', 'A']);
       expect(firstCycle(nodes('DIRECT')), isNull);
     });
+  });
+
+  test('every problem of a config is listed, not the first', () {
+    final problems = allProfileProblems({
+      'proxy-groups': [
+        {
+          'name': 'VPN',
+          'type': 'select',
+          'proxies': ['DIRECT'],
+          'filter': '(',
+        },
+      ],
+      'rules': ['DOMAIN,a.example,Gone', 'MATCH,'],
+    });
+    expect(problems.map((p) => p.runtimeType.toString()), [
+      'BadRule',
+      'BadFilter',
+      'MissingName',
+    ]);
   });
 }
