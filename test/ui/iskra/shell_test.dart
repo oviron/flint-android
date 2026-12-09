@@ -1,10 +1,10 @@
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
-import 'package:flint/pages/home.dart';
+import 'package:flint/ui/shell/shell.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/iskra/iskra.dart';
-import 'package:flint/views/navigation.dart';
+import 'package:flint/ui/shell/tabs.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,7 +42,7 @@ Future<ProviderContainer> _pumpShell(WidgetTester tester) async {
         supportedLocales: AppLocalizations.delegate.supportedLocales,
         locale: const Locale('en'),
         theme: buildIskraTheme(brightness: Brightness.dark),
-        home: const HomePage(),
+        home: const AppShell(),
       ),
     ),
   );
@@ -69,7 +69,7 @@ void main() {
   });
 
   test('Servers is a tab even before any profile exists', () {
-    final items = navigation.getItems();
+    final items = tabItems();
     final proxies = items.singleWhere((e) => e.label == PageLabel.proxies);
     expect(proxies.visible, isTrue);
     expect(items.map((e) => e.label), homeTabs);

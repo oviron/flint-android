@@ -12,13 +12,13 @@ import 'package:flint/providers/vpn_reestablish_signal.dart';
 import 'package:flint/state.dart';
 import 'package:flint/ui/iskra/gallery.dart';
 import 'package:flint/ui/iskra/theme.dart';
+import 'package:flint/ui/shell/shell.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'controller.dart';
-import 'pages/pages.dart';
 
 class Application extends ConsumerStatefulWidget {
   const Application({super.key});
@@ -160,7 +160,7 @@ class ApplicationState extends ConsumerState<Application> {
           home: child!,
         );
       },
-      child: const HomePage(),
+      child: const AppShell(),
     );
   }
 

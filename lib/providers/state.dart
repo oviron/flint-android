@@ -4,7 +4,7 @@ import 'package:flint/core/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/state.dart';
-import 'package:flint/views/navigation.dart';
+import 'package:flint/ui/shell/tabs.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -45,7 +45,7 @@ GroupsState currentGroupsState(Ref ref) {
 
 @riverpod
 NavigationItemsState navigationItemsState(Ref ref) {
-  return NavigationItemsState(value: navigation.getItems());
+  return NavigationItemsState(value: tabItems());
 }
 
 @riverpod
