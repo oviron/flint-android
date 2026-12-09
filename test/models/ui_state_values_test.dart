@@ -76,4 +76,15 @@ void main() {
     expect(picked.copyWith(group: true).testUrl, 'x');
     expect(picked.copyWith(testUrl: null).testUrl, isNull);
   });
+
+  test('equality of generic values is symmetric across type arguments', () {
+    const wide = VM2<num, String>(1, 'a');
+    const narrow = VM2<int, String>(1, 'a');
+    expect(wide == narrow, narrow == wide);
+    expect(wide == narrow, isFalse);
+    final wideResult = Result<num>.success(1);
+    final narrowResult = Result<int>.success(1);
+    expect(wideResult == narrowResult, narrowResult == wideResult);
+    expect(wideResult == narrowResult, isFalse);
+  });
 }

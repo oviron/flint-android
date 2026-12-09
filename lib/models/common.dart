@@ -508,6 +508,7 @@ final class Result<T> {
 
   @override
   bool operator ==(Object other) =>
+      other.runtimeType == runtimeType &&
       other is Result<T> &&
       const DeepCollectionEquality().equals(other.data, data) &&
       other.type == type &&

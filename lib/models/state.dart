@@ -28,6 +28,7 @@ final class VM2<A, B> {
 
   @override
   bool operator ==(Object other) =>
+      other.runtimeType == runtimeType &&
       other is VM2<A, B> &&
       const DeepCollectionEquality().equals(other.a, a) &&
       const DeepCollectionEquality().equals(other.b, b);
