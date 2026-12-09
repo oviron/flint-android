@@ -14,6 +14,8 @@ Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`
 - **Privacy:** error messages and logs no longer carry profile contents, passwords or subscription URLs (links are cut to the host), and unquoted YAML tags that would silently empty a value are refused.
 - **Formatting:** sizes and speeds follow the app language, including the notification.
 - **Removed:** the `hosts` DNS mode.
+- **QR scanner without Google code:** the camera and pictures are read by zxing-cpp through CameraX instead of the bundled ML Kit, which also carried Google's telemetry (datatransport). Of several codes in one frame or picture, the first one Flint can import is used. Without camera access the scanner says so and offers to allow it, or to open Android's settings when Android will no longer ask.
+- **Files through Android's pickers:** opening and saving files (profiles, scripts, providers, backups, logs) uses the system document picker, and a QR picture comes from the photo picker where Android has one. A backup is copied straight from the picked file, without first going through the picker's cache.
 - **Sniffer:** enable HTTP, TLS and QUIC domain recognition by default for profiles without a sniffer block. Profiles with their own block keep it by default; a screen of its own (Site detection) changes it.
 
 ## v0.2.8 - 2026-12-09
