@@ -83,12 +83,8 @@ android {
             useLegacyPackaging = true
         }
         resources {
-            // BouncyCastle data for algorithms AarVerifier never reaches: Picnic
-            // tables and the X.509 path reviewer's messages.
-            excludes += setOf(
-                "org/bouncycastle/pqc/crypto/picnic/**",
-                "org/bouncycastle/x509/CertPathReviewerMessages*",
-            )
+            // BouncyCastle's X.509 path reviewer messages: AarVerifier never reaches them.
+            excludes += "org/bouncycastle/x509/CertPathReviewerMessages*"
         }
     }
 
@@ -154,10 +150,7 @@ dependencies {
     implementation(libs.gson)
     implementation(fileTree("../core/libs") { include("libmihomo-android-v*.aar") })
     // On-device detached OpenPGP + hybrid Ed25519/ML-DSA-65 verification of downloaded wrapper .aar (LibraryPlugin).
-    implementation("org.bouncycastle:bcpg-jdk18on:1.80")
-    implementation("org.bouncycastle:bcprov-jdk18on:1.80")
-    // bcpg 1.80's POM leaves out bcutil, whose classes PGPUtil loads: without it the
-    // OpenPGP check throws NoClassDefFoundError.
-    implementation("org.bouncycastle:bcutil-jdk18on:1.80")
+    implementation(libs.bouncycastle.bcpg)
+    implementation(libs.bouncycastle.bcprov)
     testImplementation(libs.junit)
 }

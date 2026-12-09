@@ -21,10 +21,13 @@ const _hybridPubKeyPath = 'scripts/oviron-signing-hybrid.pub';
 const _libmihomoVersion = '0.3.16';
 const _libmihomoSha256 =
     '3091b1f99550e7a3a5110786573956fd7b61e9e8b9bacf42f30d281be3f4e089';
+// The app's own BouncyCastle is in android/gradle/libs.versions.toml; keep both
+// on one version.
+const _bcprovJar = 'bcprov-jdk18on-1.87.jar';
 const _bcprovUrl =
-    'https://repo1.maven.org/maven2/org/bouncycastle/bcprov-jdk18on/1.80/bcprov-jdk18on-1.80.jar';
+    'https://repo1.maven.org/maven2/org/bouncycastle/bcprov-jdk18on/1.87/$_bcprovJar';
 const _bcprovSha256 =
-    'e8ad209f8c58d291a37ca9750e9e9fac60596956c983e49dd8282381dd8b3249';
+    '12d2d3dd82a9ec15e92ec7c7943ee64f6097c6dc12c07e984f1693b77565b9aa';
 
 class _PinnedAar {
   final String label;
@@ -261,9 +264,7 @@ class Build {
   }
 
   static Future<String> _findOrFetchBcprovJar() async {
-    final cachedTool = File(
-      join(current, '.dart_tool', 'bcprov-jdk18on-1.80.jar'),
-    );
+    final cachedTool = File(join(current, '.dart_tool', _bcprovJar));
     if (cachedTool.existsSync() &&
         await _verifySha256(cachedTool, _bcprovSha256)) {
       return cachedTool.path;
@@ -276,7 +277,7 @@ class Build {
     if (cachesDir.existsSync()) {
       for (final entity in cachesDir.listSync(recursive: true)) {
         if (entity is File &&
-            entity.uri.pathSegments.last == 'bcprov-jdk18on-1.80.jar' &&
+            entity.uri.pathSegments.last == _bcprovJar &&
             await _verifySha256(entity, _bcprovSha256)) {
           return entity.path;
         }
@@ -288,7 +289,7 @@ class Build {
     if (!await _verifySha256(cachedTool, _bcprovSha256)) {
       final actual = await _sha256Hex(cachedTool);
       await cachedTool.delete();
-      throw 'bcprov-jdk18on-1.80.jar SHA-256 mismatch: '
+      throw '$_bcprovJar SHA-256 mismatch: '
           'expected $_bcprovSha256, got $actual';
     }
     return cachedTool.path;
