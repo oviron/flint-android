@@ -13,6 +13,7 @@ class MatchKeeper with WidgetsBindingObserver {
   final CodeLineEditingController code;
   CodeFindOption? _shown;
   double _keyboard = 0;
+  bool _disposed = false;
 
   MatchKeeper(this.find, this.code) {
     find.addListener(_onFind);
@@ -22,6 +23,7 @@ class MatchKeeper with WidgetsBindingObserver {
 
   // Before [find] is disposed of.
   void dispose() {
+    _disposed = true;
     find.removeListener(_onFind);
     WidgetsBinding.instance.removeObserver(this);
   }
@@ -56,7 +58,8 @@ class MatchKeeper with WidgetsBindingObserver {
   void _show() {
     WidgetsBinding.instance
       ..addPostFrameCallback((_) {
-        if (find.value == null) return;
+        // The screen may have closed in the frame that asked.
+        if (_disposed || find.value == null) return;
         final match = find.currentMatchSelection;
         if (match != null) code.makePositionCenterIfInvisible(match.start);
       })
