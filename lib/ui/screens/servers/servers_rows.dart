@@ -1,9 +1,10 @@
+import 'package:flint/common/l10n_labels.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/iskra/iskra.dart';
-import 'package:flint/views/proxies/group_chain.dart';
+import 'package:flint/common/group_chain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

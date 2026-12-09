@@ -7,25 +7,10 @@ import 'package:flint/models/models.dart';
 import 'package:flint/network_rules/now.dart';
 import 'package:flint/ui/iskra/icons.dart';
 
-String modeLabel(AppLocalizations l10n, Mode mode) => switch (mode) {
-  Mode.rule => l10n.homeModeRule,
-  Mode.global => l10n.homeModeGlobal,
-  Mode.direct => l10n.homeModeDirect,
-};
-
 String modeHint(AppLocalizations l10n, Mode mode) => switch (mode) {
   Mode.rule => l10n.homeModeRuleHint,
   Mode.global => l10n.homeModeGlobalHint,
   Mode.direct => l10n.homeModeDirectHint,
-};
-
-/// How a group picks its node, in words: «Вручную», «Резерв».
-String groupTypeLabel(AppLocalizations l10n, GroupType type) => switch (type) {
-  GroupType.Selector => l10n.homeGroupManual,
-  GroupType.URLTest => l10n.homeGroupAuto,
-  GroupType.Fallback => l10n.homeGroupFallback,
-  GroupType.LoadBalance => l10n.homeGroupBalance,
-  GroupType.Relay => l10n.homeGroupRelay,
 };
 
 /// «Wi‑Fi HOME», «мобильная сеть».

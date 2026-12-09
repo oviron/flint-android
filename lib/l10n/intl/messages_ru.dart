@@ -542,7 +542,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "defaultNameserver": MessageLookupByLibrary.simpleMessage(
       "Сервер имен по умолчанию",
     ),
-    "defaultText": MessageLookupByLibrary.simpleMessage("По умолчанию"),
     "delay": MessageLookupByLibrary.simpleMessage("Задержка"),
     "delete": MessageLookupByLibrary.simpleMessage("Удалить"),
     "deleteMultipTip": m3,
@@ -550,11 +549,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "desc": MessageLookupByLibrary.simpleMessage(
       "Android-клиент на основе mihomo. Открытый исходный код, без рекламы и телеметрии.",
     ),
-    "detectionRejected": MessageLookupByLibrary.simpleMessage("REJECT"),
     "detectionTimeout": MessageLookupByLibrary.simpleMessage("таймаут"),
-    "detectionTip": MessageLookupByLibrary.simpleMessage(
-      "Опирается на сторонний API, только для справки",
-    ),
     "developerMode": MessageLookupByLibrary.simpleMessage("Режим разработчика"),
     "developerModeEnableTip": MessageLookupByLibrary.simpleMessage(
       "Режим разработчика активирован.",
@@ -1111,9 +1106,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "findProcessModeStrict": MessageLookupByLibrary.simpleMessage(
       "Только когда нужно правилам",
     ),
-    "forceRestartCoreTip": MessageLookupByLibrary.simpleMessage(
-      "Вы уверены, что хотите принудительно перезапустить ядро?",
-    ),
     "forkOf": m61,
     "fruitSaladScheme": MessageLookupByLibrary.simpleMessage("Фруктовый микс"),
     "geodataLoader": MessageLookupByLibrary.simpleMessage(
@@ -1225,11 +1217,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "YAML-профиль с телефона",
     ),
     "homeFirstConnect": m72,
-    "homeGroupAuto": MessageLookupByLibrary.simpleMessage("Авто"),
-    "homeGroupBalance": MessageLookupByLibrary.simpleMessage("Балансировка"),
-    "homeGroupFallback": MessageLookupByLibrary.simpleMessage("Резерв"),
-    "homeGroupManual": MessageLookupByLibrary.simpleMessage("Вручную"),
-    "homeGroupRelay": MessageLookupByLibrary.simpleMessage("Цепочка"),
     "homeGroupSection": m73,
     "homeGroups": m74,
     "homeLater": MessageLookupByLibrary.simpleMessage("Позже"),
@@ -1261,15 +1248,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeManualVpnOn": MessageLookupByLibrary.simpleMessage(
       "VPN включён вопреки правилу для ",
     ),
-    "homeModeDirect": MessageLookupByLibrary.simpleMessage("Без прокси"),
     "homeModeDirectHint": MessageLookupByLibrary.simpleMessage(
       "Напрямую, туннель остаётся",
     ),
-    "homeModeGlobal": MessageLookupByLibrary.simpleMessage("Всё через прокси"),
     "homeModeGlobalHint": MessageLookupByLibrary.simpleMessage(
       "Через выбранный узел",
     ),
-    "homeModeRule": MessageLookupByLibrary.simpleMessage("По правилам"),
     "homeModeRuleHint": MessageLookupByLibrary.simpleMessage(
       "Как задано в профиле",
     ),
@@ -1397,7 +1381,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "infiniteTime": MessageLookupByLibrary.simpleMessage(
       "Долгосрочное действие",
     ),
-    "intranetIP": MessageLookupByLibrary.simpleMessage("Внутренний IP"),
     "invalidBackupFile": MessageLookupByLibrary.simpleMessage(
       "Неверный файл резервной копии",
     ),
@@ -1501,7 +1484,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "logs": MessageLookupByLibrary.simpleMessage("Логи"),
     "logsTest": MessageLookupByLibrary.simpleMessage("Тест журналов"),
-    "memoryInfo": MessageLookupByLibrary.simpleMessage("Информация о памяти"),
     "messageTest": MessageLookupByLibrary.simpleMessage(
       "Тестирование сообщения",
     ),
@@ -1521,9 +1503,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "nameserverPolicy": MessageLookupByLibrary.simpleMessage(
       "Политика сервера имен",
     ),
-    "networkDetection": MessageLookupByLibrary.simpleMessage(
-      "Обнаружение сети",
-    ),
     "networkException": MessageLookupByLibrary.simpleMessage(
       "Ошибка сети, проверьте соединение и попробуйте еще раз",
     ),
@@ -1542,7 +1521,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "networkRulesTitle": MessageLookupByLibrary.simpleMessage(
       "Правила по сети",
     ),
-    "networkSpeed": MessageLookupByLibrary.simpleMessage("Скорость сети"),
     "neutralScheme": MessageLookupByLibrary.simpleMessage("Нейтральные"),
     "noData": MessageLookupByLibrary.simpleMessage("Нет данных"),
     "noNetwork": MessageLookupByLibrary.simpleMessage("Нет сети"),
@@ -1558,9 +1536,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "nullTip": m92,
     "openSettings": MessageLookupByLibrary.simpleMessage("Открыть настройки"),
     "options": MessageLookupByLibrary.simpleMessage("Опции"),
-    "outboundMode": MessageLookupByLibrary.simpleMessage(
-      "Режим исходящего трафика",
-    ),
     "override": MessageLookupByLibrary.simpleMessage("Переопределить"),
     "overrideDns": MessageLookupByLibrary.simpleMessage("Переопределить DNS"),
     "overrideMode": MessageLookupByLibrary.simpleMessage(
@@ -1596,7 +1571,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "profiles": MessageLookupByLibrary.simpleMessage("Профили"),
     "profilesSort": MessageLookupByLibrary.simpleMessage("Сортировка профилей"),
     "proxies": MessageLookupByLibrary.simpleMessage("Прокси"),
-    "proxyGroup": MessageLookupByLibrary.simpleMessage("Группа прокси"),
     "pruneCache": MessageLookupByLibrary.simpleMessage("Очистить кэш"),
     "qrNotImportable": MessageLookupByLibrary.simpleMessage(
       "QR-код прочитан, но это не подписка, ссылка или конфиг",
@@ -1673,11 +1647,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "resourceUsageWindowDesc": MessageLookupByLibrary.simpleMessage(
       "Время от батареи, которое покрывает отчёт",
     ),
-    "resources": MessageLookupByLibrary.simpleMessage("Ресурсы"),
     "respectRules": MessageLookupByLibrary.simpleMessage("Соблюдение правил"),
-    "restartCoreTip": MessageLookupByLibrary.simpleMessage(
-      "Вы уверены, что хотите перезапустить ядро?",
-    ),
     "restore": MessageLookupByLibrary.simpleMessage("Восстановить"),
     "restoreException": MessageLookupByLibrary.simpleMessage(
       "Ошибка восстановления",
@@ -2843,7 +2813,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "sort": MessageLookupByLibrary.simpleMessage("Сортировка"),
     "source": MessageLookupByLibrary.simpleMessage("Источник"),
     "sourceIp": MessageLookupByLibrary.simpleMessage("Исходный IP"),
-    "srvAllServers": MessageLookupByLibrary.simpleMessage("Все серверы"),
     "srvCollapseAll": MessageLookupByLibrary.simpleMessage(
       "Свернуть все группы",
     ),
@@ -2955,7 +2924,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvTypeSelect": MessageLookupByLibrary.simpleMessage("Вручную"),
     "srvTypeUrlTest": MessageLookupByLibrary.simpleMessage("Авто"),
     "srvUnpinNode": m172,
-    "stackMode": MessageLookupByLibrary.simpleMessage("Режим стека"),
     "standard": MessageLookupByLibrary.simpleMessage("Стандартный"),
     "standardModeDesc": MessageLookupByLibrary.simpleMessage(
       "Стандартный режим, переопределение базовой конфигурации, предоставление возможности простого добавления правил",
@@ -2972,9 +2940,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "submit": MessageLookupByLibrary.simpleMessage("Отправить"),
     "sync": MessageLookupByLibrary.simpleMessage("Синхронизация"),
     "systemProxy": MessageLookupByLibrary.simpleMessage("Системный прокси"),
-    "systemProxyDesc": MessageLookupByLibrary.simpleMessage(
-      "Прикрепить HTTP-прокси к VpnService",
-    ),
     "tab": MessageLookupByLibrary.simpleMessage("Вкладка"),
     "tabHome": MessageLookupByLibrary.simpleMessage("Главная"),
     "tabServers": MessageLookupByLibrary.simpleMessage("Серверы"),
@@ -2990,9 +2955,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "tools": MessageLookupByLibrary.simpleMessage("Инструменты"),
     "tproxyPort": MessageLookupByLibrary.simpleMessage("Tproxy-порт"),
     "traffic": MessageLookupByLibrary.simpleMessage("Трафик"),
-    "trafficUsage": MessageLookupByLibrary.simpleMessage(
-      "Использование трафика",
-    ),
     "transferConfirm": m176,
     "transferFrom": m177,
     "transferSuccess": MessageLookupByLibrary.simpleMessage(
@@ -3056,9 +3018,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "value": MessageLookupByLibrary.simpleMessage("Значение"),
     "vibrantScheme": MessageLookupByLibrary.simpleMessage("Яркие"),
     "vpn": MessageLookupByLibrary.simpleMessage("VPN"),
-    "vpnEnableDesc": MessageLookupByLibrary.simpleMessage(
-      "Автоматически направляет весь системный трафик через VpnService",
-    ),
     "vpnReestablishing": MessageLookupByLibrary.simpleMessage(
       "Переподключение для применения изменения. Активные соединения ненадолго прервутся.",
     ),

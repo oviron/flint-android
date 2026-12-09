@@ -6,26 +6,10 @@ import 'package:flint/common/color.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
-import 'package:flint/views/proxies/group_chain.dart';
+import 'package:flint/common/group_chain.dart';
 import 'package:flint/ui/iskra/tokens.dart';
 import 'package:flutter/widgets.dart';
 import 'package:yaml/yaml.dart';
-
-/// The group type in the user's words.
-String groupTypeLabel(AppLocalizations l10n, GroupType type) => switch (type) {
-  GroupType.Selector => l10n.srvTypeSelect,
-  GroupType.URLTest => l10n.srvTypeUrlTest,
-  GroupType.Fallback => l10n.srvTypeFallback,
-  GroupType.LoadBalance => l10n.srvTypeLoadBalance,
-  GroupType.Relay => l10n.srvTypeRelay,
-};
-
-/// The routing mode in the user's words.
-String modeLabel(AppLocalizations l10n, Mode mode) => switch (mode) {
-  Mode.rule => l10n.srvModeRule,
-  Mode.global => l10n.srvModeGlobal,
-  Mode.direct => l10n.srvModeDirect,
-};
 
 /// The member order in the user's words.
 String sortLabel(AppLocalizations l10n, ProxiesSortType type) => switch (type) {

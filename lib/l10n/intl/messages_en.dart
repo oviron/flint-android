@@ -538,7 +538,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "defaultNameserver": MessageLookupByLibrary.simpleMessage(
       "Default nameserver",
     ),
-    "defaultText": MessageLookupByLibrary.simpleMessage("Default"),
     "delay": MessageLookupByLibrary.simpleMessage("Delay"),
     "delete": MessageLookupByLibrary.simpleMessage("Delete"),
     "deleteMultipTip": m3,
@@ -546,11 +545,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "desc": MessageLookupByLibrary.simpleMessage(
       "Android mihomo proxy client. Open source, no ads, no telemetry.",
     ),
-    "detectionRejected": MessageLookupByLibrary.simpleMessage("REJECT"),
     "detectionTimeout": MessageLookupByLibrary.simpleMessage("timeout"),
-    "detectionTip": MessageLookupByLibrary.simpleMessage(
-      "Relying on third-party api is for reference only",
-    ),
     "developerMode": MessageLookupByLibrary.simpleMessage("Developer mode"),
     "developerModeEnableTip": MessageLookupByLibrary.simpleMessage(
       "Developer mode is enabled.",
@@ -1079,9 +1074,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "findProcessModeStrict": MessageLookupByLibrary.simpleMessage(
       "Only when rules need it",
     ),
-    "forceRestartCoreTip": MessageLookupByLibrary.simpleMessage(
-      "Are you sure you want to force restart the core?",
-    ),
     "forkOf": m61,
     "fruitSaladScheme": MessageLookupByLibrary.simpleMessage("FruitSalad"),
     "geodataLoader": MessageLookupByLibrary.simpleMessage(
@@ -1191,11 +1183,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "A YAML profile from the phone",
     ),
     "homeFirstConnect": m72,
-    "homeGroupAuto": MessageLookupByLibrary.simpleMessage("Auto"),
-    "homeGroupBalance": MessageLookupByLibrary.simpleMessage("Load balance"),
-    "homeGroupFallback": MessageLookupByLibrary.simpleMessage("Fallback"),
-    "homeGroupManual": MessageLookupByLibrary.simpleMessage("Manual"),
-    "homeGroupRelay": MessageLookupByLibrary.simpleMessage("Chain"),
     "homeGroupSection": m73,
     "homeGroups": m74,
     "homeLater": MessageLookupByLibrary.simpleMessage("Later"),
@@ -1225,17 +1212,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeManualVpnOn": MessageLookupByLibrary.simpleMessage(
       "VPN on against the rule for ",
     ),
-    "homeModeDirect": MessageLookupByLibrary.simpleMessage("No proxy"),
     "homeModeDirectHint": MessageLookupByLibrary.simpleMessage(
       "Direct; the tunnel stays up",
-    ),
-    "homeModeGlobal": MessageLookupByLibrary.simpleMessage(
-      "Everything through the proxy",
     ),
     "homeModeGlobalHint": MessageLookupByLibrary.simpleMessage(
       "Through the chosen node",
     ),
-    "homeModeRule": MessageLookupByLibrary.simpleMessage("By rules"),
     "homeModeRuleHint": MessageLookupByLibrary.simpleMessage(
       "As the profile says",
     ),
@@ -1355,7 +1337,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "Include WebDAV credentials in backup",
     ),
     "infiniteTime": MessageLookupByLibrary.simpleMessage("Long term effective"),
-    "intranetIP": MessageLookupByLibrary.simpleMessage("Intranet IP"),
     "invalidBackupFile": MessageLookupByLibrary.simpleMessage(
       "Invalid backup file",
     ),
@@ -1447,7 +1428,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "logs": MessageLookupByLibrary.simpleMessage("Logs"),
     "logsTest": MessageLookupByLibrary.simpleMessage("Logs test"),
-    "memoryInfo": MessageLookupByLibrary.simpleMessage("Memory info"),
     "messageTest": MessageLookupByLibrary.simpleMessage("Message test"),
     "messageTestTip": MessageLookupByLibrary.simpleMessage(
       "This is a message.",
@@ -1467,9 +1447,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "nameserverPolicy": MessageLookupByLibrary.simpleMessage(
       "Nameserver policy",
     ),
-    "networkDetection": MessageLookupByLibrary.simpleMessage(
-      "Network detection",
-    ),
     "networkException": MessageLookupByLibrary.simpleMessage(
       "Network exception, please check your connection and try again",
     ),
@@ -1486,7 +1463,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "Delete this rule?",
     ),
     "networkRulesTitle": MessageLookupByLibrary.simpleMessage("Network rules"),
-    "networkSpeed": MessageLookupByLibrary.simpleMessage("Network speed"),
     "neutralScheme": MessageLookupByLibrary.simpleMessage("Neutral"),
     "noData": MessageLookupByLibrary.simpleMessage("No data"),
     "noNetwork": MessageLookupByLibrary.simpleMessage("No network"),
@@ -1502,7 +1478,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "nullTip": m92,
     "openSettings": MessageLookupByLibrary.simpleMessage("Open settings"),
     "options": MessageLookupByLibrary.simpleMessage("Options"),
-    "outboundMode": MessageLookupByLibrary.simpleMessage("Outbound mode"),
     "override": MessageLookupByLibrary.simpleMessage("Override"),
     "overrideDns": MessageLookupByLibrary.simpleMessage("Override Dns"),
     "overrideMode": MessageLookupByLibrary.simpleMessage("Override mode"),
@@ -1534,7 +1509,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "profiles": MessageLookupByLibrary.simpleMessage("Profiles"),
     "profilesSort": MessageLookupByLibrary.simpleMessage("Profiles sort"),
     "proxies": MessageLookupByLibrary.simpleMessage("Proxies"),
-    "proxyGroup": MessageLookupByLibrary.simpleMessage("Proxy group"),
     "pruneCache": MessageLookupByLibrary.simpleMessage("Prune cache"),
     "qrNotImportable": MessageLookupByLibrary.simpleMessage(
       "QR code read, but it is not a subscription, link or config",
@@ -1615,11 +1589,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "resourceUsageWindowDesc": MessageLookupByLibrary.simpleMessage(
       "Time on battery this report covers",
     ),
-    "resources": MessageLookupByLibrary.simpleMessage("Resources"),
     "respectRules": MessageLookupByLibrary.simpleMessage("Respect rules"),
-    "restartCoreTip": MessageLookupByLibrary.simpleMessage(
-      "Are you sure you want to restart the core?",
-    ),
     "restore": MessageLookupByLibrary.simpleMessage("Restore"),
     "restoreException": MessageLookupByLibrary.simpleMessage(
       "Recovery exception",
@@ -2755,7 +2725,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "sort": MessageLookupByLibrary.simpleMessage("Sort"),
     "source": MessageLookupByLibrary.simpleMessage("Source"),
     "sourceIp": MessageLookupByLibrary.simpleMessage("Source IP"),
-    "srvAllServers": MessageLookupByLibrary.simpleMessage("All servers"),
     "srvCollapseAll": MessageLookupByLibrary.simpleMessage(
       "Collapse all groups",
     ),
@@ -2867,7 +2836,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvTypeSelect": MessageLookupByLibrary.simpleMessage("Manual"),
     "srvTypeUrlTest": MessageLookupByLibrary.simpleMessage("Auto"),
     "srvUnpinNode": m172,
-    "stackMode": MessageLookupByLibrary.simpleMessage("Stack mode"),
     "standard": MessageLookupByLibrary.simpleMessage("Standard"),
     "standardModeDesc": MessageLookupByLibrary.simpleMessage(
       "Standard mode, override basic configuration, provide simple rule addition capability",
@@ -2884,9 +2852,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "submit": MessageLookupByLibrary.simpleMessage("Submit"),
     "sync": MessageLookupByLibrary.simpleMessage("Sync"),
     "systemProxy": MessageLookupByLibrary.simpleMessage("System proxy"),
-    "systemProxyDesc": MessageLookupByLibrary.simpleMessage(
-      "Attach HTTP proxy to VpnService",
-    ),
     "tab": MessageLookupByLibrary.simpleMessage("Tab"),
     "tabHome": MessageLookupByLibrary.simpleMessage("Home"),
     "tabServers": MessageLookupByLibrary.simpleMessage("Servers"),
@@ -2902,7 +2867,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "tools": MessageLookupByLibrary.simpleMessage("Tools"),
     "tproxyPort": MessageLookupByLibrary.simpleMessage("Tproxy Port"),
     "traffic": MessageLookupByLibrary.simpleMessage("Traffic"),
-    "trafficUsage": MessageLookupByLibrary.simpleMessage("Traffic usage"),
     "transferConfirm": m176,
     "transferFrom": m177,
     "transferSuccess": MessageLookupByLibrary.simpleMessage("Data transferred"),
@@ -2958,9 +2922,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "value": MessageLookupByLibrary.simpleMessage("Value"),
     "vibrantScheme": MessageLookupByLibrary.simpleMessage("Vibrant"),
     "vpn": MessageLookupByLibrary.simpleMessage("VPN"),
-    "vpnEnableDesc": MessageLookupByLibrary.simpleMessage(
-      "Auto routes all system traffic through VpnService",
-    ),
     "vpnReestablishing": MessageLookupByLibrary.simpleMessage(
       "Reconnecting to apply the change. Active connections briefly drop.",
     ),

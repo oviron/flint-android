@@ -129,51 +129,6 @@ class AppLocalizations {
     return Intl.message('Logs', name: 'logs', desc: '', args: []);
   }
 
-  /// `Resources`
-  String get resources {
-    return Intl.message('Resources', name: 'resources', desc: '', args: []);
-  }
-
-  /// `Traffic usage`
-  String get trafficUsage {
-    return Intl.message(
-      'Traffic usage',
-      name: 'trafficUsage',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Network speed`
-  String get networkSpeed {
-    return Intl.message(
-      'Network speed',
-      name: 'networkSpeed',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Outbound mode`
-  String get outboundMode {
-    return Intl.message(
-      'Outbound mode',
-      name: 'outboundMode',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Network detection`
-  String get networkDetection {
-    return Intl.message(
-      'Network detection',
-      name: 'networkDetection',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Upload`
   String get upload {
     return Intl.message('Upload', name: 'upload', desc: '', args: []);
@@ -202,11 +157,6 @@ class AppLocalizations {
   /// `Language`
   String get language {
     return Intl.message('Language', name: 'language', desc: '', args: []);
-  }
-
-  /// `Default`
-  String get defaultText {
-    return Intl.message('Default', name: 'defaultText', desc: '', args: []);
   }
 
   /// `More`
@@ -769,16 +719,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Attach HTTP proxy to VpnService`
-  String get systemProxyDesc {
-    return Intl.message(
-      'Attach HTTP proxy to VpnService',
-      name: 'systemProxyDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `TCP concurrent`
   String get tcpConcurrent {
     return Intl.message(
@@ -822,11 +762,6 @@ class AppLocalizations {
   /// `Connections`
   String get connections {
     return Intl.message('Connections', name: 'connections', desc: '', args: []);
-  }
-
-  /// `Intranet IP`
-  String get intranetIP {
-    return Intl.message('Intranet IP', name: 'intranetIP', desc: '', args: []);
   }
 
   /// `Cut`
@@ -887,11 +822,6 @@ class AppLocalizations {
       desc: '',
       args: [],
     );
-  }
-
-  /// `Proxy group`
-  String get proxyGroup {
-    return Intl.message('Proxy group', name: 'proxyGroup', desc: '', args: []);
   }
 
   /// `Go`
@@ -957,16 +887,6 @@ class AppLocalizations {
   /// `Value`
   String get value {
     return Intl.message('Value', name: 'value', desc: '', args: []);
-  }
-
-  /// `Auto routes all system traffic through VpnService`
-  String get vpnEnableDesc {
-    return Intl.message(
-      'Auto routes all system traffic through VpnService',
-      name: 'vpnEnableDesc',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Options`
@@ -1124,11 +1044,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Stack mode`
-  String get stackMode {
-    return Intl.message('Stack mode', name: 'stackMode', desc: '', args: []);
-  }
-
   /// `MTU`
   String get mtu {
     return Intl.message('MTU', name: 'mtu', desc: '', args: []);
@@ -1177,11 +1092,6 @@ class AppLocalizations {
       desc: '',
       args: [],
     );
-  }
-
-  /// `Memory info`
-  String get memoryInfo {
-    return Intl.message('Memory info', name: 'memoryInfo', desc: '', args: []);
   }
 
   /// `Cancel`
@@ -1234,16 +1144,6 @@ class AppLocalizations {
     return Intl.message(
       'The cache is corrupt. Do you want to clear it?',
       name: 'cacheCorrupt',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Relying on third-party api is for reference only`
-  String get detectionTip {
-    return Intl.message(
-      'Relying on third-party api is for reference only',
-      name: 'detectionTip',
       desc: '',
       args: [],
     );
@@ -1539,26 +1439,6 @@ class AppLocalizations {
     return Intl.message(
       'Connecting...',
       name: 'connecting',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Are you sure you want to restart the core?`
-  String get restartCoreTip {
-    return Intl.message(
-      'Are you sure you want to restart the core?',
-      name: 'restartCoreTip',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Are you sure you want to force restart the core?`
-  String get forceRestartCoreTip {
-    return Intl.message(
-      'Are you sure you want to force restart the core?',
-      name: 'forceRestartCoreTip',
       desc: '',
       args: [],
     );
@@ -1974,16 +1854,6 @@ class AppLocalizations {
     return Intl.message(
       'Include WebDAV credentials in backup',
       name: 'includeDavCredsInBackup',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `REJECT`
-  String get detectionRejected {
-    return Intl.message(
-      'REJECT',
-      name: 'detectionRejected',
       desc: '',
       args: [],
     );
@@ -3916,16 +3786,6 @@ class AppLocalizations {
     );
   }
 
-  /// `All servers`
-  String get srvAllServers {
-    return Intl.message(
-      'All servers',
-      name: 'srvAllServers',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Tap a latency to test that node alone.`
   String get srvLatencyHint {
     return Intl.message(
@@ -5078,26 +4938,11 @@ class AppLocalizations {
     );
   }
 
-  /// `By rules`
-  String get homeModeRule {
-    return Intl.message('By rules', name: 'homeModeRule', desc: '', args: []);
-  }
-
   /// `As the profile says`
   String get homeModeRuleHint {
     return Intl.message(
       'As the profile says',
       name: 'homeModeRuleHint',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Everything through the proxy`
-  String get homeModeGlobal {
-    return Intl.message(
-      'Everything through the proxy',
-      name: 'homeModeGlobal',
       desc: '',
       args: [],
     );
@@ -5111,11 +4956,6 @@ class AppLocalizations {
       desc: '',
       args: [],
     );
-  }
-
-  /// `No proxy`
-  String get homeModeDirect {
-    return Intl.message('No proxy', name: 'homeModeDirect', desc: '', args: []);
   }
 
   /// `Direct; the tunnel stays up`
@@ -5321,41 +5161,6 @@ class AppLocalizations {
       desc: '',
       args: [name],
     );
-  }
-
-  /// `Manual`
-  String get homeGroupManual {
-    return Intl.message('Manual', name: 'homeGroupManual', desc: '', args: []);
-  }
-
-  /// `Auto`
-  String get homeGroupAuto {
-    return Intl.message('Auto', name: 'homeGroupAuto', desc: '', args: []);
-  }
-
-  /// `Fallback`
-  String get homeGroupFallback {
-    return Intl.message(
-      'Fallback',
-      name: 'homeGroupFallback',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Load balance`
-  String get homeGroupBalance {
-    return Intl.message(
-      'Load balance',
-      name: 'homeGroupBalance',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Chain`
-  String get homeGroupRelay {
-    return Intl.message('Chain', name: 'homeGroupRelay', desc: '', args: []);
   }
 
   /// `All servers`

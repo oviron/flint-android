@@ -6,7 +6,7 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/network_rules/now.dart';
 import 'package:flint/plugins/service.dart';
-import 'package:flint/views/proxies/group_chain.dart';
+import 'package:flint/common/group_chain.dart';
 
 /// The tunnel as Home names it.
 enum HomeTunnel {

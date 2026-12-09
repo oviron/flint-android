@@ -563,7 +563,7 @@ class _ServerCard extends ConsumerWidget {
     void open() => unawaited(showServerSheet(context));
     if (mode == Mode.direct) {
       return ServerCard(
-        name: l10n.homeModeDirect,
+        name: l10n.srvModeDirect,
         route: [l10n.homeModeDirectHint],
         onTap: open,
       );

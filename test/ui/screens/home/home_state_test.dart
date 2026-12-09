@@ -1,3 +1,4 @@
+import 'package:flint/common/l10n_labels.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';

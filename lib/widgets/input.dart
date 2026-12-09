@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 
 import 'list.dart';
 
-export 'input_add_dialog.dart';
-
 class OptionsDialog<T> extends StatelessWidget {
   final String title;
   final List<T> options;

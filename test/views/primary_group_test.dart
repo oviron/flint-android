@@ -1,6 +1,6 @@
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/common.dart';
-import 'package:flint/views/proxies/group_chain.dart';
+import 'package:flint/common/group_chain.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Group _g(String name, GroupType type, {bool? hidden}) =>
