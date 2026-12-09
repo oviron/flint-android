@@ -340,6 +340,21 @@ void main() {
       expect(find.text('7891'), findsNothing);
     });
 
+    testWidgets('a port refused with Flint off is said here too', (
+      tester,
+    ) async {
+      final container = await pumpSettings(tester, const WorkModeView());
+      final config = container.read(patchClashConfigProvider.notifier);
+      config.update((c) => c.copyWith(mixedPort: 7890));
+      config.update((c) => c.copyWith(mixedPort: 7891));
+      container.read(portTakenProvider.notifier).refuse(7891, listened: 7890);
+      await tester.pump();
+      expect(
+        find.text('Port 7891 is taken by another program'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('before the first connection the logins are not guessed', (
       tester,
     ) async {

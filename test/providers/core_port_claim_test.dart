@@ -114,6 +114,11 @@ void main() {
     (m) => m.isEmpty,
   )).result;
 
+  // A hot change of something else (the log level) while it runs: the core
+  // opens its port again if it could not before.
+  Future<String?> touch({required bool refuse}) async =>
+      update(core.configPort, refuse: refuse);
+
   Future<bool> start({bool refuse = true}) async =>
       (await gate(
         PortUse(core.configPort, refuse: refuse),
@@ -136,19 +141,52 @@ void main() {
     final old = await freePort();
     expect(await setup(old), isTrue);
     final port = await freePort();
-    // Off: the core takes the port for the next start and keeps the old one.
+    // Off: the core takes the port for the next start and keeps the old one,
+    // which alone is ours until the start opens the new one.
     expect(await update(port, refuse: true), '');
     expect(core.socket?.port, old);
-    expect(claim.ports, {old, port});
-    // Back to the old port meanwhile is ours too.
+    expect(claim.ports, {old});
+    // Back to the old port meanwhile: ours, no try.
     expect(await update(old, refuse: true), '');
     expect(await update(port, refuse: true), '');
-    // «Подключить»: the listeners move to the new port, which stays ours.
+    // «Подключить»: the listeners move to the new port, which is ours now.
     expect(await start(), isTrue);
     expect(core.socket?.port, port);
     expect(claim.ports, {port});
     expect(await setup(port), isTrue);
     expect(claim.ports, {port});
+  });
+
+  test(
+    'off, a new port another program takes before the start: refused',
+    () async {
+      final old = await freePort();
+      expect(await setup(old), isTrue);
+      final port = await freePort();
+      expect(await update(port, refuse: true), '');
+      // Hours later, another program takes it.
+      await another(port);
+      expect(await start(), isFalse);
+      expect(core.listening, isFalse);
+      expect(claim.ports, {old});
+    },
+  );
+
+  test('a port the VPN could not take, freed, is taken by the next hot '
+      'change and is ours for «Только порт»', () async {
+    final port = await freePort();
+    await another(port);
+    expect(await setup(port), isFalse);
+    expect(await start(refuse: false), isTrue); // the VPN runs without it
+    expect(claim.ports, isEmpty);
+    // The other program quits; the log level changes.
+    await others.removeLast().close();
+    expect(await touch(refuse: false), '');
+    expect(core.socket?.port, port);
+    expect(claim.ports, {port});
+    // Switched to «Только порт»: the port is ours.
+    core.stop();
+    expect(await start(), isTrue);
   });
 
   test(

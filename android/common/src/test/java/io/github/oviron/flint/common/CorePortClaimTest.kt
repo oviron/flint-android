@@ -27,11 +27,13 @@ class CorePortClaimTest {
     }
 
     @Test
-    fun `a tile start after a port change with the app off takes the new port as ours`() = runTest {
-        // Off, the port went 7890 -> 7891: the core holds 7890 and takes 7891 next.
-        val owned = ownedPorts(CorePortClaim(pid = 4021, ports = setOf(7890, 7891)), remotePid = 4021)
-        assertTrue(mayListen(7891, lan = false, owned = owned) { _, _ -> false })
-        // The start moved the core: 7891 alone is ours.
+    fun `a tile start after a port change with the app off tries the new port`() = runTest {
+        // Off, the port went 7890 -> 7891: the core holds 7890 alone and opens 7891 next.
+        val owned = ownedPorts(CorePortClaim(pid = 4021, ports = setOf(7890)), remotePid = 4021)
+        // Another program took 7891 meanwhile: refused.
+        assertFalse(mayListen(7891, lan = false, owned = owned) { _, _ -> false })
+        // Free, the start moves the core there: 7891 alone is ours.
+        assertTrue(mayListen(7891, lan = false, owned = owned) { _, _ -> true })
         assertEquals(setOf(7891), portsAfter(7891, taken = false))
     }
 

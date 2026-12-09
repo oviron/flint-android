@@ -7,9 +7,10 @@ import 'package:flint/plugins/app.dart';
 
 /// The claim on the ports our core holds. The core opens its port with every
 /// config it takes and keeps it while its process (:remote) lives, the
-/// service on or off; a port change while its listeners are down is taken
-/// for the next start, the old port held meanwhile. Kept on the Android
-/// side, keyed to that process, where the tile reads and writes it too; only
+/// service on or off; a port change while its listeners are down is only
+/// taken for their next start, the old port held meanwhile, and the new one
+/// becomes ours when that start opens it. Kept on the Android side, keyed to
+/// that process, where the tile reads and writes it too; only
 /// [throughPortGate] writes it here, and the process's death clears it.
 abstract interface class CorePortStore {
   /// The ports our running core holds; none when none is known.
@@ -55,9 +56,10 @@ Future<bool> claimPort(
 /// How a call makes our core open its port: [port] (0: none), on every
 /// address when the LAN may use it ([lan]); whether a port another program
 /// holds stops the call ([refuse], «Только порт») or the call goes on
-/// without it (the VPN, a config); and whether the core moves to it at once
-/// ([moves]) or only takes it for the next start of its listeners, the old
-/// port held meanwhile.
+/// without it (the VPN, a config); and whether the call opens it at once
+/// ([moves]) or only hands it to the core for the next start of its
+/// listeners, which opens it and tries it again then: the claim stays as it
+/// is meanwhile.
 class PortUse {
   final int port;
   final bool lan;
@@ -94,7 +96,7 @@ Future<({T? result, bool taken})> throughPortGate<T>(
   if (taken && use.refuse) return (result: null, taken: true);
   final result = await call();
   if (ok(result)) {
-    await _record({if (!use.moves) ...owned, if (port > 0 && !taken) port});
+    if (use.moves) await _record({if (port > 0 && !taken) port});
   } else if (clearsOnFailure) {
     await _record(const {});
   }

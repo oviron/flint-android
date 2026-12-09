@@ -156,7 +156,7 @@ class WorkModeView extends ConsumerWidget {
     // A port refused here (another program holds it) is said where it was
     // picked; the setting is back to the port that runs.
     ref.listen(portTakenProvider, (_, taken) {
-      if (taken == null || !ref.read(isStartProvider)) return;
+      if (taken == null) return;
       showIskraToast(
         context,
         l.homePortTaken(taken),

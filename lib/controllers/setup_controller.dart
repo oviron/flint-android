@@ -156,20 +156,25 @@ extension SetupControllerExt on AppController {
     );
     final port = sent.mixedPort;
     final listened = globalState.listenedPort;
-    // A new port goes through the gate: with its listeners up the core
-    // moves to it at once, else it takes it for their next start. Taken,
-    // «Только порт» keeps the port it has (the update that follows from it
-    // applies whatever else changed meanwhile); with the VPN it goes on.
+    final changed = port != listened;
+    final running = _ref.read(isStartProvider);
+    // With its listeners up, any update may open the port again (a new
+    // number, the LAN's bind address, or a port it could not take before):
+    // through the gate, tried unless ours. With them down, only a new port is
+    // tried, so a taken one is refused at once; the start opens it and tries
+    // it again then. Taken, «Только порт» keeps the port it has (the update
+    // that follows from it applies whatever else changed meanwhile); with the
+    // VPN it goes on.
     final (:message, taken: _) = await coreController.updateConfig(
       sent,
-      port: port == listened
-          ? null
-          : PortUse(
+      port: running || changed
+          ? PortUse(
               port,
               lan: sent.allowLan,
-              refuse: !_ref.read(vpnSettingProvider).enable,
-              moves: _ref.read(isStartProvider),
-            ),
+              refuse: changed && !_ref.read(vpnSettingProvider).enable,
+              moves: running,
+            )
+          : null,
     );
     if (message == null) {
       final taken = _ref.read(portTakenProvider.notifier);
