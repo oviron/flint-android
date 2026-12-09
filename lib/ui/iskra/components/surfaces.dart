@@ -122,7 +122,8 @@ class IskraCardList extends StatelessWidget {
         children: [
           for (var i = 0; i < children.length; i++) ...[
             if (i > 0) Divider(height: 1, thickness: 1, color: t.line),
-            children[i],
+            // A row alone in its list would be read as all around it.
+            Semantics(container: true, child: children[i]),
           ],
         ],
       ),

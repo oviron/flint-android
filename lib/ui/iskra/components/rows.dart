@@ -107,6 +107,10 @@ class IskraRow extends StatelessWidget {
   /// Lets long titles wrap instead of ending in an ellipsis.
   final bool wrapTitle;
 
+  /// Puts [trailing] under a title too long to share the line with it, so
+  /// neither is cut.
+  final bool trailingBelow;
+
   const IskraRow({
     super.key,
     required this.title,
@@ -121,6 +125,7 @@ class IskraRow extends StatelessWidget {
     this.enabled = true,
     this.dragHandle = false,
     this.wrapTitle = true,
+    this.trailingBelow = false,
   });
 
   @override
@@ -148,6 +153,23 @@ class IskraRow extends StatelessWidget {
               : () => trailing.onChanged!(!trailing.value))
         : onTap;
 
+    final main = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: titleStyle,
+          maxLines: wrapTitle ? null : 1,
+          overflow: wrapTitle ? null : TextOverflow.ellipsis,
+        ),
+        if (subtitle != null && subtitle!.isNotEmpty) ...[
+          const SizedBox(height: 2),
+          Text(subtitle!, style: subStyle),
+        ],
+      ],
+    );
+    final below = trailingBelow && trailing != null;
     final children = <Widget>[
       if (dragHandle)
         Padding(
@@ -156,24 +178,16 @@ class IskraRow extends StatelessWidget {
         ),
       if (leading != null) leading! else if (icon != null) _leadingIcon(t),
       Expanded(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: titleStyle,
-              maxLines: wrapTitle ? null : 1,
-              overflow: wrapTitle ? null : TextOverflow.ellipsis,
-            ),
-            if (subtitle != null && subtitle!.isNotEmpty) ...[
-              const SizedBox(height: 2),
-              Text(subtitle!, style: subStyle),
-            ],
-          ],
-        ),
+        child: below
+            ? Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                children: [main, _trailing(context, t, trailing)],
+              )
+            : main,
       ),
-      if (trailing != null) _trailing(context, t, trailing),
+      if (trailing != null && !below) _trailing(context, t, trailing),
     ];
 
     return Semantics(
@@ -276,6 +290,7 @@ class SectionHeader extends StatelessWidget {
           children: [
             Expanded(
               child: Semantics(
+                container: true,
                 header: true,
                 child: Text(
                   IskraType.upper(title),
@@ -315,6 +330,7 @@ class IskraOption extends StatelessWidget {
     final t = context.iskra;
     final radius = IskraRadius.all(IskraRadius.l);
     return Semantics(
+      container: true,
       selected: selected,
       inMutuallyExclusiveGroup: true,
       button: true,

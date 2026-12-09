@@ -119,7 +119,9 @@ class _NetRulesViewState extends ConsumerState<NetRulesView> {
                 final tie = equalNeighbourOf(rules, i);
                 return Padding(
                   key: ValueKey(rules[i].id),
-                  padding: const EdgeInsets.only(bottom: IskraSpace.s3),
+                  padding: EdgeInsets.only(
+                    bottom: i == rules.length - 1 ? 0 : IskraSpace.s3,
+                  ),
                   child: Opacity(
                     opacity: settings.enabled ? 1 : 0.5,
                     child: NetRuleCard(
@@ -153,10 +155,7 @@ class _NetRulesViewState extends ConsumerState<NetRulesView> {
           padded(
             SliverList.list(
               children: [
-                SetHint(
-                  l.setNetOrderHint,
-                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 0),
-                ),
+                SetHint(l.setNetOrderHint),
                 SectionHeader(l.setNetDefaultSection),
                 IskraSegmented<DefaultNetworkAction>(
                   segments: [
@@ -300,11 +299,15 @@ class _NowCard extends ConsumerWidget {
         ],
       ),
     );
-    if (warning == null) return status;
+    final nowCard = Semantics(container: true, child: status);
+    if (warning == null) return nowCard;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: IskraSpace.s3,
-      children: [warning, status],
+      children: [
+        Semantics(container: true, child: warning),
+        nowCard,
+      ],
     );
   }
 }
@@ -400,6 +403,7 @@ class NetRuleCard extends ConsumerWidget {
     return Opacity(
       opacity: rule.enabled ? 1 : 0.6,
       child: Semantics(
+        container: true,
         button: true,
         label: l.setNetRuleEdit(number),
         child: IskraCard(

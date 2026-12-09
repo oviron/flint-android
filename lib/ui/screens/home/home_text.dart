@@ -34,22 +34,16 @@ IskraIcons networkIcon(NetworkSnapshot network) => switch (network.type) {
   NetworkType.ethernet || NetworkType.none => IskraIcons.globe,
 };
 
-/// «10 дн. назад»; null when [time] is unknown.
+/// «10 дней назад»; null when [time] is unknown.
 String? agoText(AppLocalizations l10n, DateTime? time, {DateTime? now}) {
   if (time == null) return null;
   final passed = (now ?? DateTime.now()).difference(time);
-  if (passed.inDays >= 1) return l10n.homeAgoDays(passed.inDays);
-  if (passed.inHours >= 1) return l10n.homeAgoHours(passed.inHours);
-  if (passed.inMinutes >= 1) return l10n.homeAgoMinutes(passed.inMinutes);
+  if (passed.inDays >= 1) return l10n.daysAgo(passed.inDays);
+  if (passed.inHours >= 1) return l10n.hoursAgo(passed.inHours);
+  if (passed.inMinutes >= 1) return l10n.minutesAgo(passed.inMinutes);
   return l10n.homeAgoJustNow;
 }
 
-/// «↓ 12 KB ↑ 3 KB».
-String speedText(Traffic traffic) {
-  String show(num bytes) {
-    final value = bytes.traffic;
-    return '${value.value} ${value.unit}';
-  }
-
-  return '↓ ${show(traffic.down)} ↑ ${show(traffic.up)}';
-}
+/// «↓ 12 КБ ↑ 3 КБ».
+String speedText(Traffic traffic) =>
+    '↓ ${traffic.down.traffic.show} ↑ ${traffic.up.traffic.show}';

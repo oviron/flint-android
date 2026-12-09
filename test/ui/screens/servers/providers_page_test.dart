@@ -72,8 +72,8 @@ void main() {
     expect(find.text('RULES'), findsOneWidget);
     expect(find.text('56 nodes · updated 1 hour ago'), findsOneWidget);
     expect(find.text('72,946 rules · updated 5 hours ago'), findsOneWidget);
-    expect(find.text('4GB of 100GB · 96GB left · 4 %'), findsOneWidget);
-    expect(find.text('↑ 1GB · ↓ 3GB · Long term effective'), findsOneWidget);
+    expect(find.text('4 GB of 100 GB · 96 GB left · 4 %'), findsOneWidget);
+    expect(find.text('↑ 1 GB · ↓ 3 GB · Long term effective'), findsOneWidget);
     // A file provider has nothing to download; the core loads a file into a
     // node provider only.
     expect(find.text('Update'), findsNWidgets(2));
@@ -153,7 +153,7 @@ void main() {
         .read(providerQuotaProvider.notifier)
         .set(7, 'shared', const SubscriptionInfo(total: 100 << 30));
     await tester.pumpAndSettle();
-    expect(find.textContaining('of 100GB'), findsNothing);
+    expect(find.textContaining('of 100 GB'), findsNothing);
   });
 
   testWidgets('a node and a rule provider of one name are two cards', (

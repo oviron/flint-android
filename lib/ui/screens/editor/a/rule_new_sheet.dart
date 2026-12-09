@@ -73,6 +73,11 @@ String presetLabel(AppLocalizations l10n, RulePreset p) => switch (p) {
   RulePreset.blockQuicStunDot => l10n.edAPresetQuic,
 };
 
+IskraIcons presetIcon(RulePreset p) => switch (p) {
+  RulePreset.blockQuicStunDot => IskraIcons.block,
+  _ => IskraIcons.direct,
+};
+
 const _presetOrder = [
   RulePreset.lanDirect,
   RulePreset.bittorrentDirect,
@@ -354,6 +359,11 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
     if (picked != null && mounted) _fill(picked, type);
   }
 
+  Future<void> _pickGroup(RoutingModel model) async {
+    final picked = await pickRuleGroup(context, model);
+    if (picked != null && mounted) setState(() => _dest = picked);
+  }
+
   // Values to choose from instead of typing, for the types that have them.
   Widget? _choices(AppLocalizations l10n) {
     final type =
@@ -424,8 +434,9 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
     final source = _source;
     final draft = _draft;
     final canSave = !_busy && _saved(model) != null;
-    final dests = ruleDestinations(
+    final (routes: dests, :moreGroups) = ruleDestinations(
       model,
+      current: draft.dest,
       scenario: widget.scenario,
       logic: draft.isLogic,
     );
@@ -447,6 +458,7 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
                   for (final p in _presetOrder)
                     IskraChip(
                       label: presetLabel(l10n, p),
+                      icon: presetIcon(p),
                       onTap: () => _leave(p),
                     ),
                 ],
@@ -466,6 +478,7 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
                 ])
                   IskraChip.filter(
                     label: label,
+                    icon: s == source ? IskraIcons.check : null,
                     selected: s == source,
                     onTap: () => _pickSource(s),
                   ),
@@ -502,6 +515,12 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
                         : routeLabel(l10n, d),
                     selected: d == draft.dest,
                     onTap: () => setState(() => _dest = d),
+                  ),
+                if (moreGroups)
+                  IskraChip(
+                    label: l10n.srvGroupsJump,
+                    caret: true,
+                    onTap: () => _pickGroup(model),
                   ),
               ],
             ),

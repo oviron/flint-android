@@ -283,7 +283,17 @@ abstract class TrafficShow with _$TrafficShow {
 }
 
 extension TrafficShowExt on TrafficShow {
-  String get show => '$value$unit';
+  /// «16 МБ»: the unit in the app's language.
+  String get show {
+    final label = switch (unit.trim()) {
+      'B' => appLocalizations.sizeUnitB,
+      'KB' => appLocalizations.sizeUnitKb,
+      'MB' => appLocalizations.sizeUnitMb,
+      'GB' => appLocalizations.sizeUnitGb,
+      _ => appLocalizations.sizeUnitTb,
+    };
+    return '$value $label';
+  }
 }
 
 @freezed

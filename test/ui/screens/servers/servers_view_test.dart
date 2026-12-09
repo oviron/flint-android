@@ -70,6 +70,30 @@ void main() {
     expect(find.text('Test latency · VPN'), findsOneWidget);
   });
 
+  for (final (width, scale) in const [
+    (360.0, 1.0),
+    (411.0, 1.0),
+    (360.0, 2.0),
+  ]) {
+    testWidgets('the chips stay in one row at $width dp, text x$scale', (
+      tester,
+    ) async {
+      await pumpServers(
+        tester,
+        const ServersView(),
+        actions: actions,
+        size: Size(width, 844),
+        textScale: scale,
+      );
+      final rows = {
+        for (final chip in find.byType(IskraChip).evaluate())
+          tester.getCenter(find.byWidget(chip.widget)).dy,
+      };
+      expect(find.byType(IskraChip), findsNWidgets(2));
+      expect(rows, hasLength(1));
+    });
+  }
+
   testWidgets('one group is open at a time and collapse closes it', (
     tester,
   ) async {

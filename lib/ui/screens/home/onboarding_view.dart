@@ -251,7 +251,10 @@ class _Checking extends ConsumerWidget {
         OnboardingSteps(state: state),
         const SizedBox(height: IskraSpace.s2),
         Center(
-          child: IskraButton.text(label: l10n.actionCancel, onPressed: cancel),
+          child: IskraButton.text(
+            label: l10n.homeCancelCheck,
+            onPressed: cancel,
+          ),
         ),
       ],
     );
@@ -342,11 +345,6 @@ class _Failed extends ConsumerWidget {
           large: true,
           expand: true,
           onPressed: () => IskraRoutes.openDiagnostics(context),
-        ),
-        IskraButton.text(
-          label: l10n.homeOtherLink,
-          expand: true,
-          onPressed: flow.edit,
         ),
         later,
       ],
@@ -460,6 +458,9 @@ class _StepRow extends StatelessWidget {
   final String? value;
   final OnboardingStepState state;
 
+  // The least a value gets.
+  static const _valueWidth = 72.0;
+
   const _StepRow({required this.title, this.value, required this.state});
 
   @override
@@ -514,33 +515,49 @@ class _StepRow extends StatelessWidget {
                 child: mark,
               ),
               Expanded(
-                child: Text(
-                  title,
-                  style: IskraType.body
-                      .weight(FontWeight.w500)
-                      .copyWith(
-                        color: state == OnboardingStepState.waiting
-                            ? t.text2
-                            : t.text,
-                      ),
-                ),
-              ),
-              if (value != null)
-                Flexible(
-                  child: Text(
-                    value!,
-                    textAlign: TextAlign.right,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: IskraType.bodyS
-                        .weight(FontWeight.w500)
-                        .copyWith(
-                          color: state == OnboardingStepState.failed
-                              ? t.danger
-                              : t.text2,
+                // The title takes the width it needs and the value what is
+                // left; only large text makes the title wrap.
+                child: LayoutBuilder(
+                  builder: (context, box) => Row(
+                    spacing: IskraSpace.s3,
+                    children: [
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: value == null
+                              ? box.maxWidth
+                              : box.maxWidth - IskraSpace.s3 - _valueWidth,
                         ),
+                        child: Text(
+                          title,
+                          style: IskraType.body
+                              .weight(FontWeight.w500)
+                              .copyWith(
+                                color: state == OnboardingStepState.waiting
+                                    ? t.text2
+                                    : t.text,
+                              ),
+                        ),
+                      ),
+                      if (value != null)
+                        Expanded(
+                          child: Text(
+                            value!,
+                            textAlign: TextAlign.right,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: IskraType.bodyS
+                                .weight(FontWeight.w500)
+                                .copyWith(
+                                  color: state == OnboardingStepState.failed
+                                      ? t.danger
+                                      : t.text2,
+                                ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
+              ),
             ],
           ),
         ),

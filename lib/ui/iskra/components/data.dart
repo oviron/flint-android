@@ -485,6 +485,7 @@ class _CheckRow extends StatelessWidget {
       ),
     };
     return Semantics(
+      container: true,
       button: item.onTap != null,
       child: InkWell(
         onTap: item.onTap,

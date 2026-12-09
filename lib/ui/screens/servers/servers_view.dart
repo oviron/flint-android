@@ -553,63 +553,66 @@ class _Toolbar extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     return Row(
       children: [
+        // One row: on a narrow screen or with large text the chips scroll.
         Expanded(
-          child: Wrap(
-            spacing: IskraSpace.s2,
-            runSpacing: IskraSpace.s2,
-            children: [
-              Builder(
-                builder: (anchor) {
-                  Future<void> pick() async {
-                    final next = await showMenuBelow<Mode>(anchor, [
-                      for (final m in Mode.values)
-                        IskraMenuItem(
-                          value: m,
-                          label: modeLabel(l10n, m),
-                          selected: m == mode,
-                        ),
-                    ]);
-                    if (next != null && next != mode) {
-                      ref.read(serversActionsProvider).changeMode(next);
-                    }
-                  }
-
-                  // The label replaces the chip's semantics, so the tap is
-                  // kept here for TalkBack.
-                  return Semantics(
-                    label: l10n.srvModeChip(modeLabel(l10n, mode)),
-                    excludeSemantics: true,
-                    button: true,
-                    onTap: pick,
-                    child: IskraChip(
-                      label: modeLabel(l10n, mode),
-                      icon: IskraIcons.route,
-                      caret: true,
-                      onTap: pick,
-                    ),
-                  );
-                },
-              ),
-              if (groups.isNotEmpty)
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              spacing: IskraSpace.s2,
+              children: [
                 Builder(
-                  builder: (anchor) => IskraChip(
-                    label: l10n.srvGroupsJump,
-                    caret: true,
-                    onTap: () async {
-                      final name = await showMenuBelow<String>(anchor, [
-                        for (final group in groups)
+                  builder: (anchor) {
+                    Future<void> pick() async {
+                      final next = await showMenuBelow<Mode>(anchor, [
+                        for (final m in Mode.values)
                           IskraMenuItem(
-                            value: group.name,
-                            label: group.name,
-                            subtitle: groupTypeLabel(l10n, group.type),
-                            selected: group.name == open,
+                            value: m,
+                            label: modeLabel(l10n, m),
+                            selected: m == mode,
                           ),
                       ]);
-                      if (name != null) onJump(name);
-                    },
-                  ),
+                      if (next != null && next != mode) {
+                        ref.read(serversActionsProvider).changeMode(next);
+                      }
+                    }
+
+                    // The label replaces the chip's semantics, so the tap is
+                    // kept here for TalkBack.
+                    return Semantics(
+                      label: l10n.srvModeChip(modeLabel(l10n, mode)),
+                      excludeSemantics: true,
+                      button: true,
+                      onTap: pick,
+                      child: IskraChip(
+                        label: modeLabel(l10n, mode),
+                        icon: IskraIcons.route,
+                        caret: true,
+                        onTap: pick,
+                      ),
+                    );
+                  },
                 ),
-            ],
+                if (groups.isNotEmpty)
+                  Builder(
+                    builder: (anchor) => IskraChip(
+                      label: l10n.srvGroupsJump,
+                      caret: true,
+                      onTap: () async {
+                        final name = await showMenuBelow<String>(anchor, [
+                          for (final group in groups)
+                            IskraMenuItem(
+                              value: group.name,
+                              label: group.name,
+                              subtitle: groupTypeLabel(l10n, group.type),
+                              selected: group.name == open,
+                            ),
+                        ]);
+                        if (name != null) onJump(name);
+                      },
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
         if (groups.isNotEmpty)

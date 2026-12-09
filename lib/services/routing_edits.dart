@@ -51,13 +51,17 @@ extension RoutingEdits on RoutingModel {
   ScenarioRule ruleMovedTo(String? scenario, int from, int to) {
     final rest = List.of(rulesIn(scenario));
     final rule = rest.removeAt(from);
-    if (scenario != null || rule is! MatchRule || !isAddressRule(rule)) {
+    if (scenario != null || !isAddressRule(rule)) {
       return rule;
     }
     bool has(Iterable<ScenarioRule> rules, RuleTier tier) =>
         rules.any((r) => ruleTier(r) == tier);
-    if (has(rest.take(to), RuleTier.policy)) return rule.withPriority(false);
-    if (has(rest.skip(to), RuleTier.priority)) return rule.withPriority(true);
+    if (has(rest.take(to), RuleTier.policy)) {
+      return ruleWithPriority(rule, false);
+    }
+    if (has(rest.skip(to), RuleTier.priority)) {
+      return ruleWithPriority(rule, true);
+    }
     return rule;
   }
 

@@ -193,6 +193,11 @@
   "hoursAgo": "{count}時間前",
   "minutesAgo": "{count}分前",
   "justNow": "たった今",
+  "sizeUnitB": "B",
+  "sizeUnitKb": "KB",
+  "sizeUnitMb": "MB",
+  "sizeUnitGb": "GB",
+  "sizeUnitTb": "TB",
   "vpnReestablishing": "変更を適用するため再接続しています。アクティブな接続が一瞬途切れます。",
   "unknownNetworkError": "不明なネットワークエラー",
   "restoreException": "復元例外",
@@ -663,6 +668,7 @@
   "homeConnectManual": "ネットワークが変わるまで手動でオン",
   "homeConnecting": "接続中…",
   "homeCancelConnect": "接続をキャンセル",
+  "homeCancelCheck": "キャンセル",
   "homeConnected": "接続済み",
   "homeCheckingInternet": "インターネットを確認中…",
   "homeVerified": "VPN経由で確認済み",
@@ -741,24 +747,6 @@
     }
   },
   "homeAgoJustNow": "たった今",
-  "homeAgoMinutes": "{count}分前",
-  "@homeAgoMinutes": {
-    "placeholders": {
-      "count": {}
-    }
-  },
-  "homeAgoHours": "{count}時間前",
-  "@homeAgoHours": {
-    "placeholders": {
-      "count": {}
-    }
-  },
-  "homeAgoDays": "{count}日前",
-  "@homeAgoDays": {
-    "placeholders": {
-      "count": {}
-    }
-  },
   "homeApplying": "適用中…",
   "homeAdding": "プロファイルを追加中…",
   "homeProfiles": "プロファイル",
@@ -884,7 +872,6 @@
   },
   "homeApplyingTitle": "適用中…",
   "homeApplyTimeout": "プロファイルが時間内に適用されませんでした",
-  "homeOtherLink": "別のリンク",
   "homeMoveUp": "上へ移動",
   "homeMoveDown": "下へ移動",
   "homeWaitingConsent": "Androidの許可を待っています",
@@ -1303,7 +1290,7 @@
   "setNetRuleInvalid": "ルールを認識できません",
   "setNetRulesEmpty": "ルールはまだありません",
   "setNetRulesEmptyText": "例: 自宅の Wi-Fi では VPN をオフ、モバイル通信ではオン。",
-  "setNetOrderHint": "特定のネットワークが優先されます。同じ場合は上から順です。",
+  "setNetOrderHint": "特定のネットワークが一般的なルールより優先されます。同じ精度の場合は上から順です。",
   "setNetDefaultSection": "どれにも一致しない場合",
   "setNetTurnOn": "オン",
   "setNetTurnOff": "オフ",

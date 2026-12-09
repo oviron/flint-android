@@ -1,4 +1,7 @@
+import 'dart:ui' show Locale;
+
 import 'package:flint/enum/enum.dart';
+import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/override_targets.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
@@ -584,7 +587,11 @@ rules:
     expect((d.h, d.m, d.s), (0, 38, 19));
   });
 
-  test('bytes read as «1.6 KB»', () {
+  test('bytes read as «1.6 KB» in the app\'s language', () async {
+    await AppLocalizations.load(const Locale('en'));
     expect(bytesText(1638), '1.6 KB');
+    await AppLocalizations.load(const Locale('ru'));
+    expect(bytesText(1638), '1.6 КБ');
+    expect(bytesText(16 * 1024 * 1024), '16 МБ');
   });
 }

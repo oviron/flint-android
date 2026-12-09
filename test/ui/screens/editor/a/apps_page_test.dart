@@ -5,7 +5,9 @@ import 'package:flint/models/models.dart';
 import 'package:flint/services/routing_edits.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/screens/editor/a/apps_page.dart';
+import 'package:flint/ui/screens/editor/a/labels.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'harness.dart';
@@ -31,6 +33,41 @@ void main() {
     expect(find.text('Claude'), findsOneWidget);
     expect(find.text('System UI'), findsNothing);
   });
+
+  for (final scale in const [1.0, 2.0]) {
+    testWidgets('names are not cut at 360 dp, text x$scale', (tester) async {
+      const long = 'com.example.android.very.long.package';
+      await pumpEditor(
+        tester,
+        const AppsRoutingPage(profileId: profileId),
+        model: sampleModel.copyWith(tunnelMode: TunnelMode.all),
+        apps: [app('org.example.a', 'A'), app(long, long)],
+        size: const Size(360, 844),
+        textScale: scale,
+      );
+      final row = find.widgetWithText(IskraRow, breakAtDots(long));
+      await tester.scrollUntilVisible(
+        row,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      final title = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: row,
+          matching: find.text(breakAtDots(long), findRichText: true),
+        ),
+      );
+      expect(title.didExceedMaxLines, isFalse);
+      // The pill is under the name, all of it on the screen.
+      final pill = find.descendant(of: row, matching: find.byType(RoutePill));
+      expect(
+        tester.getTopLeft(pill).dy,
+        greaterThanOrEqualTo(
+          tester.getBottomLeft(find.text(breakAtDots(long))).dy,
+        ),
+      );
+    });
+  }
 
   testWidgets('a route applies at once and undo restores it', (tester) async {
     final io = await pumpEditor(

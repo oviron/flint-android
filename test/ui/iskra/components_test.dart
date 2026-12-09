@@ -213,6 +213,7 @@ void main() {
       await pump(tester, const IskraLatency.timeout());
       final text = tester.widget<Text>(find.text('timeout'));
       expect(text.style!.color, IskraTokens.dark().danger);
+      expect(text.style!.fontFamily, IskraFonts.body);
     });
 
     testWidgets('a value shows the number, the unit and its tier colour', (
@@ -232,6 +233,8 @@ void main() {
         );
         expect(rich.text.toPlainText(), '$ms￼ms');
         expect(rich.text.style!.color, color, reason: '$ms ms');
+        expect(rich.text.style!.fontFamily, IskraFonts.body);
+        expect(rich.text.style!.fontSize, 14);
         expect(find.bySemanticsLabel('$ms ms'), findsOneWidget);
       }
     });

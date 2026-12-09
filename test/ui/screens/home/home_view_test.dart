@@ -8,11 +8,13 @@ import 'package:flint/providers/tunnel_phase.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/home/home_view.dart';
 import 'package:flint/ui/screens/home/onboarding_controller.dart';
+import 'package:flint/ui/screens/home/onboarding_view.dart';
 import 'package:flint/update/model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../iskra/iskra_host.dart';
 import 'home_host.dart';
 
 const _verified = NetworkDetectionState(
@@ -57,7 +59,7 @@ void main() {
     expect(find.text('qde-xhttp-2053'), findsOneWidget);
     expect(text('VPN'), findsWidgets);
     expect(text('Mobile.yaml'), findsOneWidget);
-    expect(text('обновлён 10 дн. назад'), findsOneWidget);
+    expect(text('обновлён 10 дней назад'), findsOneWidget);
     // Gone from Home: the speed tiles, the mode segment, «Ещё».
     expect(find.text('Ещё'), findsNothing);
     expect(text('↓'), findsNothing);
@@ -121,6 +123,16 @@ void main() {
       ),
     );
     expect(text('Вручную до смены сети'), findsOneWidget);
+    // What is not shown takes no room between the two.
+    expect(
+      tester.getTopLeft(find.byType(ServerCard)).dy -
+          tester
+              .getBottomLeft(
+                find.widgetWithText(IskraButton, 'Вернуть автоматику'),
+              )
+              .dy,
+      IskraSpace.s3,
+    );
     expect(text('VPN включён вопреки правилу для '), findsOneWidget);
     await tester.tap(find.text('Вернуть автоматику'));
     await tester.pump();
@@ -227,11 +239,63 @@ void main() {
       overrides: homeOverrides(update: update),
     );
     expect(text('0.2.0'), findsWidgets);
-    expect(text('50.0 MB'), findsOneWidget);
+    expect(text('50 МБ'), findsOneWidget);
     await tester.tap(find.text('Позже'));
     await tester.pump();
     expect(update.dismissed, isTrue);
-    expect(text('50.0 MB'), findsNothing);
+    expect(text('50 МБ'), findsNothing);
+  });
+
+  for (final scale in const [1.0, 2.0]) {
+    testWidgets('Home fits 360 dp, text x$scale', (tester) async {
+      await pumpHome(
+        tester,
+        const HomeView(),
+        size: const Size(360, 640),
+        textScale: scale,
+        overrides: homeOverrides(
+          runTime: 14000,
+          detection: _verified,
+          now: const NetworkRulesNow(
+            enabled: true,
+            snapshot: NetworkSnapshot.wifi(ssid: 'AZATOTH HOME'),
+            decision: NetworkDecision.stop,
+            manualOverride: NetworkManualOverride.vpnOn,
+          ),
+        ),
+      );
+      // The profile row can be brought above the bottom edge.
+      await tester.ensureVisible(find.byType(ProfileRow));
+      await tester.pump();
+      expect(tester.getBottomLeft(find.byType(ProfileRow)).dy, lessThan(641));
+    });
+  }
+
+  testWidgets('a screen reader gets the controls one by one', (tester) async {
+    await pumpHome(
+      tester,
+      const HomeView(),
+      overrides: homeOverrides(runTime: 14000, detection: _verified),
+    );
+    expect(
+      pressables().keys,
+      containsAll([
+        'Диагностика',
+        'Отключить',
+        startsWith('Открыть диагностику'),
+        contains('qde-xhttp-2053'),
+        startsWith('Mobile.yaml'),
+      ]),
+    );
+  });
+
+  testWidgets('so it does during onboarding', (tester) async {
+    await pumpHome(
+      tester,
+      const HomeView(),
+      overrides: homeOverrides(profiles: const []),
+    );
+    expect(pressables()['Диагностика'], const Size(48, 48));
   });
 
   testWidgets('no update card while updates are off', (tester) async {
@@ -242,7 +306,7 @@ void main() {
         update: FakeUpdate(const UpdateState(enabled: false, latest: _release)),
       ),
     );
-    expect(text('50.0 MB'), findsNothing);
+    expect(text('50 МБ'), findsNothing);
     expect(find.text('Позже'), findsNothing);
   });
 
@@ -341,7 +405,7 @@ void main() {
         ],
       );
       expect(find.text('Изменить'), findsOneWidget);
-      expect(find.text('Отменить'), findsOneWidget);
+      expect(find.text('Отмена'), findsOneWidget);
     });
 
     testWidgets('without a profile Home offers the clipboard and the input', (
@@ -407,7 +471,7 @@ void main() {
       );
       expect(find.text('Добавьте профиль'), findsOneWidget);
       expect(find.text('vless://typo'), findsOneWidget);
-      expect(find.text('Отменить'), findsOneWidget);
+      expect(find.text('Отмена'), findsOneWidget);
     });
 
     testWidgets('the check shows each step as it goes', (tester) async {
@@ -448,6 +512,48 @@ void main() {
       );
       expect(find.bySemanticsLabel(RegExp('^Туннель, готово')), findsOneWidget);
     });
+
+    for (final scale in const [1.0, 2.0]) {
+      testWidgets('the steps keep to their lines at 360 dp, text x$scale', (
+        tester,
+      ) async {
+        await pumpHome(
+          tester,
+          const HomeView(),
+          size: const Size(360, 800),
+          textScale: scale,
+          overrides: [
+            ...homeOverrides(profiles: const []),
+            onboardingProvider.overrideWith(
+              () => _FixedOnboarding(
+                const OnboardingState(
+                  active: true,
+                  error: OnboardingError.check,
+                  linkValue: 'vless · a-server-with-a-very-long-name',
+                  serverName: 'x',
+                  steps: {
+                    OnboardingStep.link: OnboardingStepState.ok,
+                    OnboardingStep.permission: OnboardingStepState.ok,
+                    OnboardingStep.tunnel: OnboardingStepState.ok,
+                    OnboardingStep.internet: OnboardingStepState.failed,
+                  },
+                ),
+              ),
+            ),
+          ],
+        );
+        await tester.scrollUntilVisible(find.text('Туннель'), 100);
+        // Values end at the card's padding, whatever their length.
+        final end = tester.getTopRight(find.byType(OnboardingSteps)).dx - 16;
+        expect(tester.getTopRight(find.text('поднят')).dx, closeTo(end, 2));
+        // The steps the scroll leaves out of the tree are checked at x1.
+        if (scale == 1) {
+          for (final value in ['выдано', 'нет ответа']) {
+            expect(tester.getTopRight(find.text(value)).dx, closeTo(end, 2));
+          }
+        }
+      });
+    }
 
     testWidgets('a port-only start claims no VPN and no permission', (
       tester,
@@ -561,7 +667,9 @@ void main() {
         expect(find.text(action), findsOneWidget);
         if (error == OnboardingError.check) {
           expect(find.text('Диагностика'), findsOneWidget);
-          expect(find.text('Другая ссылка'), findsOneWidget);
+          // The profile is kept: «Позже» leaves, and Home has the rest.
+          expect(find.text('Позже'), findsOneWidget);
+          expect(find.text('Другая ссылка'), findsNothing);
           expect(text('qde-xhttp не ответил'), findsOneWidget);
         }
       });

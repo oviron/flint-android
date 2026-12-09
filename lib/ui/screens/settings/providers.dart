@@ -6,10 +6,10 @@ import 'dart:io';
 
 import 'package:flint/common/common.dart';
 import 'package:flint/common/dav_client.dart';
-import 'package:flint/core/core.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/plugins/transfer.dart';
+import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -68,16 +68,18 @@ class AutoStart extends Notifier<bool?> {
   }
 }
 
-/// How many rules the profile runs; null when its config cannot be read.
+/// How many rules the profile has, as its editor counts them; null when its
+/// file cannot be read.
 final profileRuleCountProvider = FutureProvider.autoDispose.family<int?, int>((
   ref,
   profileId,
 ) async {
   ref.watch(profileProvider(profileId).select((p) => p?.revision));
   try {
-    final config = await coreController.getConfig(profileId);
-    final rules = config['rules'];
-    return rules is List ? rules.length : 0;
+    final model = await ref
+        .read(profileEditorIoProvider)
+        .readRouting(profileId);
+    return model.globalRules.length;
   } catch (_) {
     return null;
   }

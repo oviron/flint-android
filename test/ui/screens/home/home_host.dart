@@ -130,8 +130,12 @@ Future<ProviderContainer> pumpHome(
   Widget child, {
   List<Override> overrides = const [],
   String? clipboard,
+  Size size = const Size(390, 844),
+  double textScale = 1,
 }) async {
-  tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+  tester.view.physicalSize = size * 3;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   await AppLocalizations.load(const Locale('ru'));

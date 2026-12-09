@@ -230,6 +230,8 @@ Future<FakeEditorIo> pumpEditor(
   bool restricted = false,
   bool warningSeen = true,
   FakeEditorIo? io,
+  Size size = const Size(390, 844),
+  double textScale = 1,
 }) async {
   final fake =
       io ??
@@ -239,7 +241,9 @@ Future<FakeEditorIo> pumpEditor(
         restricted: restricted,
         warningSeen: warningSeen,
       );
-  tester.view.physicalSize = const Size(390, 844) * 3;
+  tester.view.physicalSize = size * 3;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   // A fresh navigator, so nothing a previous pump opened stays on top.

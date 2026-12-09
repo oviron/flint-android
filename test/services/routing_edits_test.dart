@@ -353,6 +353,112 @@ void main() {
     List<String> rules(String yaml) =>
         serializeRoutingRules(ProfileRulesDocument(yaml).rules);
 
+    group('whatever their new target', () {
+      final grouped = file.replaceFirst(
+        'tun:',
+        '  - {name: Media, type: select, proxies: [DIRECT]}\ntun:',
+      );
+      const browser = 'sub-rules:\n  browser: ["MATCH,PROXY"]\n';
+      final base = '$browser$grouped';
+
+      RoutingModel saved(RoutingModel m, String yaml) =>
+          RoutingModel.fromYaml(m.toYaml(yaml));
+
+      for (final dest in const <Destination>[
+        toVpn,
+        toBypass,
+        toBlock,
+        ToScenario('browser'),
+        ToGroup('Media'),
+      ]) {
+        for (final at in const [1, 2]) {
+          test('rule $at sent to ${dest.runtimeType} stays there', () {
+            final m = RoutingModel.fromYaml(base);
+            final ref = m.ruleRef(null, at);
+            expect(ruleTier(ref.rule), RuleTier.priority);
+            final spot = m.ruleSpot(null, at);
+            final routedRef = m
+                .withRuleDestination(null, ref, dest)
+                .ruleRef(null, at);
+
+            final yaml = m.withRuleDestination(null, ref, dest).toYaml(base);
+            final app = rules(
+              yaml,
+            ).indexOf('PROCESS-NAME,org.example.chat,PROXY');
+            // Both, the rule in its new form too, are above the app.
+            expect(app, 3, reason: yaml);
+
+            // Read again and saved with another edit, it is still there.
+            var again = RoutingModel.fromYaml(yaml);
+            expect(again.globalRules, contains(routedRef.rule));
+            again = again.withAppRoute('org.example.mail', toVpn);
+            final later = rules(again.toYaml(yaml));
+            expect(later.indexOf('PROCESS-NAME,org.example.chat,PROXY'), 3);
+
+            // Sent on to a group and to the VPN, it never drops below.
+            var m2 = RoutingModel.fromYaml(yaml);
+            for (final next in const <Destination>[ToGroup('Media'), toVpn]) {
+              final i = m2.globalRules.indexWhere(
+                (r) => ruleTier(r) != RuleTier.policy && isAddressRule(r),
+              );
+              final y = m2.toYaml(yaml);
+              m2 = saved(
+                m2.withRuleDestination(null, m2.ruleRef(null, i), next),
+                y,
+              );
+              expect(
+                rules(
+                  m2.toYaml(y),
+                ).indexOf('PROCESS-NAME,org.example.chat,PROXY'),
+                3,
+              );
+            }
+
+            final undone = RoutingModel.fromYaml(
+              yaml,
+            ).withRuleMoved(null, routedRef, spot, ref.rule);
+            expect(rules(undone.toYaml(yaml)), rules(base));
+          });
+        }
+      }
+
+      test('one below the apps is not lifted over them', () {
+        final m = RoutingModel.fromYaml(base);
+        final at = m.globalRules.indexWhere(
+          (r) => r is MatchRule && r.value == 'late.example.org',
+        );
+        final yaml = m
+            .withRuleDestination(
+              null,
+              m.ruleRef(null, at),
+              const ToGroup('Media'),
+            )
+            .toYaml(base);
+        expect(
+          rules(yaml).indexOf('DOMAIN,late.example.org,Media'),
+          greaterThan(
+            rules(yaml).indexOf('PROCESS-NAME,org.example.chat,PROXY'),
+          ),
+        );
+      });
+
+      test('one sent to a group may be dragged out of there', () {
+        final m = RoutingModel.fromYaml(base);
+        final yaml = m
+            .withRuleDestination(
+              null,
+              m.ruleRef(null, 1),
+              const ToGroup('Media'),
+            )
+            .toYaml(base);
+        final routed = RoutingModel.fromYaml(yaml);
+        final i = routed.globalRules.indexWhere((r) => r is RawScenarioRule);
+        expect(ruleTier(routed.globalRules[i]), RuleTier.priority);
+        final last = routed.globalRules.length - 1;
+        expect(ruleTier(routed.ruleMovedTo(null, i, last)), RuleTier.policy);
+      });
+    });
+
     test('keep their place through a new route and its undo', () {
       final m = RoutingModel.fromYaml(file);
       final ref = m.ruleRef(null, 1);

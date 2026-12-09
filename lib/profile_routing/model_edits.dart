@@ -307,9 +307,11 @@ RoutingModel saveList(RoutingModel m, RoutingList list, {String? originalId}) {
 
 RoutingModel _renameList(RoutingModel m, String from, String to) {
   ScenarioRule ren(ScenarioRule r) => switch (r) {
-    ListRule(:final listId, :final dest) when listId == from => ListRule(
+    final ListRule l when l.listId == from => ListRule(
       listId: to,
-      dest: dest,
+      dest: l.dest,
+      noResolve: l.noResolve,
+      src: l.src,
     ),
     final LogicRule l => LogicRule(
       op: l.op,
@@ -318,7 +320,10 @@ RoutingModel _renameList(RoutingModel m, String from, String to) {
       noResolve: l.noResolve,
       src: l.src,
     ),
-    RawScenarioRule(:final raw) => RawScenarioRule(_renameRaw(raw, from, to)),
+    RawScenarioRule(:final raw, :final priority) => RawScenarioRule(
+      _renameRaw(raw, from, to),
+      priority: priority,
+    ),
     _ => r,
   };
   return m.copyWith(

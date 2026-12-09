@@ -248,9 +248,16 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
     }
   }
 
-  String _memberHint(AppLocalizations l10n, RoutingModel m, String name) {
+  // What a member is: a node by its type, a group, or a built-in way out.
+  String? _memberHint(AppLocalizations l10n, RoutingModel m, String name) {
     final node = m.servers.whereType<NodeSource>().where((s) => s.name == name);
-    return node.isEmpty ? l10n.edBGroupMember : nodeSummary(node.first.proxy);
+    if (node.isNotEmpty) return nodeSummary(node.first.proxy);
+    if (m.groups.any((g) => g.name == name)) return l10n.edBGroupMember;
+    return switch (name) {
+      'DIRECT' => l10n.routeDirect,
+      'REJECT' || 'REJECT-DROP' => l10n.routeBlock,
+      _ => null,
+    };
   }
 
   Future<void> _addMember(AppLocalizations l10n, RoutingModel m) async {

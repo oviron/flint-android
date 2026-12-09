@@ -15,9 +15,18 @@ void main() {
       await ensureInboundAuth(config, systemProxy: false);
       final auth = config['authentication'];
       expect(auth, isA<List<dynamic>>());
-      expect((auth as List<dynamic>).single, startsWith('fl-clash:'));
+      final logins = [for (final e in auth as List<dynamic>) '$e'];
+      expect(logins.first, startsWith('flint:'));
+      // The old login still works, with the same password; it is not shown.
+      expect(logins, hasLength(2));
+      expect(logins.last, logins.first.replaceFirst('flint:', 'fl-clash:'));
+      expect(shownInboundAuth(logins), [logins.first]);
     },
   );
+
+  test('a profile\'s own login is shown whatever its name', () {
+    expect(shownInboundAuth(['fl-clash:a', 'bob:b']), ['fl-clash:a', 'bob:b']);
+  });
 
   test('does not inject auth when systemProxy is on', () async {
     final config = <String, dynamic>{'mixed-port': 7890};

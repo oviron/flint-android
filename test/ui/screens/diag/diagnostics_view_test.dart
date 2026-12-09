@@ -107,7 +107,7 @@ void main() {
     expect(find.text('Перезапустить ядро'), findsOneWidget);
     expect(find.text('Расход ресурсов'), findsOneWidget);
     expect(
-      find.text('Память 497.9 MB · Локальный IP 192.168.1.114'),
+      find.text('Память 497.9 МБ · Локальный IP 192.168.1.114'),
       findsOneWidget,
     );
 
@@ -448,6 +448,25 @@ void main() {
     );
     expect(find.text('line 79'), findsOneWidget);
     expect(find.text('line 0'), findsNothing);
+  });
+
+  testWidgets('turned on, the log opens at its latest line', (tester) async {
+    await pump(
+      tester,
+      segment: DiagSegment.logs,
+      // Rows of unlike heights: where the list ends is not known at once.
+      logs: [
+        for (var i = 0; i < 200; i++)
+          Log.app(i < 190 ? 'line $i' : '${'long ' * 80}line $i'),
+      ],
+    );
+    await tester.tap(find.text('Включить'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('line 199'), findsOneWidget);
+    final position = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    expect(position.pixels, position.maxScrollExtent);
   });
 
   testWidgets('exporting without a debug.log says why', (tester) async {

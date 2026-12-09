@@ -15,6 +15,7 @@ import 'package:flutter/rendering.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../iskra/iskra_host.dart';
 import 'settings_host.dart';
 
 const _home = NetworkRule(
@@ -173,6 +174,31 @@ void main() {
     );
     expect(find.text('Allow'), findsOneWidget);
   });
+
+  testWidgets('a screen reader tells the banner from «Now»', (tester) async {
+    await pump(tester, now: _now(location: true));
+    expect(
+      find.bySemanticsLabel('Location access is needed to see the Wi-Fi name'),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel(RegExp('^Now: ')), findsOneWidget);
+    expect(pressables().keys, contains('Allow'));
+  });
+
+  for (final rules in const [
+    <NetworkRule>[],
+    [_home],
+  ]) {
+    testWidgets('the hint stands off ${rules.length} rules', (tester) async {
+      await pump(tester, rules: rules);
+      final hint = find.textContaining('An exact network beats');
+      final card = find.byType(IskraCard).last;
+      expect(
+        tester.getTopLeft(hint).dy - tester.getBottomLeft(card).dy,
+        IskraSpace.s2,
+      );
+    });
+  }
 
   testWidgets('«If nothing matches» is a segment', (tester) async {
     final container = await pump(tester);

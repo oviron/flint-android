@@ -305,275 +305,269 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m119(name) => "Open group ${name}";
 
-  static String m120(count) => "${count} d ago";
+  static String m120(name) => "Server ${name} didn\'t answer.";
 
-  static String m121(count) => "${count} h ago";
+  static String m121(version) => "Running core ${version} (downloaded).";
 
-  static String m122(count) => "${count} min ago";
-
-  static String m123(name) => "Server ${name} didn\'t answer.";
-
-  static String m124(version) => "Running core ${version} (downloaded).";
-
-  static String m125(next) =>
+  static String m122(next) =>
       "This is the active profile. ${next} becomes active.";
 
-  static String m126(name) => "Delete ${name}?";
+  static String m123(name) => "Delete ${name}?";
 
-  static String m127(name) =>
+  static String m124(name) =>
       "The tunnel came up, but ${name} didn\'t answer. The profile is saved; you can retry later.";
 
-  static String m128(name) =>
+  static String m125(name) =>
       "The proxy port is working, but ${name} didn\'t answer. The profile is saved; you can retry later.";
 
-  static String m129(name) => "First connection to ${name}";
+  static String m126(name) => "First connection to ${name}";
 
-  static String m130(name) => "Group ${name}";
+  static String m127(name) => "Group ${name}";
 
-  static String m131(count) =>
+  static String m128(count) =>
       "${Intl.plural(count, one: '${count} group', other: '${count} groups')}";
 
-  static String m132(name) => "Wi‑Fi ${name}";
+  static String m129(name) => "Wi‑Fi ${name}";
 
-  static String m133(count) =>
+  static String m130(count) =>
       "${Intl.plural(count, one: '${count} node', other: '${count} nodes')}";
 
-  static String m134(port) => "Port ${port} is working";
+  static String m131(port) => "Port ${port} is working";
 
-  static String m135(name) => "Actions for ${name}";
+  static String m132(name) => "Actions for ${name}";
 
-  static String m136(reason, kept) =>
+  static String m133(reason, kept) =>
       "The core didn\'t accept the profile: ${reason} · ${kept} stays";
 
-  static String m137(used, total) => "${used} of ${total}";
+  static String m134(used, total) => "${used} of ${total}";
 
-  static String m138(date) => "until ${date}";
+  static String m135(date) => "until ${date}";
 
-  static String m139(time) => "Tunnel on · ${time}";
+  static String m136(time) => "Tunnel on · ${time}";
 
-  static String m140(reason) => "Not updated: ${reason}";
+  static String m137(reason) => "Not updated: ${reason}";
 
-  static String m141(when) => "updated ${when}";
+  static String m138(when) => "updated ${when}";
 
-  static String m142(when) => "Updated ${when}";
+  static String m139(when) => "Updated ${when}";
 
-  static String m143(count) =>
+  static String m140(count) =>
       "${Intl.plural(count, one: '1 hour ago', other: '${count} hours ago')}";
 
-  static String m144(ip) =>
+  static String m141(ip) =>
       "Checking will send ${ip} to each service below over HTTPS, so it can look up its ownership, risk and network type.";
 
-  static String m145(version) => "Selected ${version} failed to load";
+  static String m142(version) => "Selected ${version} failed to load";
 
-  static String m146(version) => "Selected ${version} did not attach";
+  static String m143(version) => "Selected ${version} did not attach";
 
-  static String m147(count) =>
+  static String m144(count) =>
       "${Intl.plural(count, one: '1 minute ago', other: '${count} minutes ago')}";
 
-  static String m148(count) =>
+  static String m145(count) =>
       "${Intl.plural(count, one: '1 month ago', other: '${count} months ago')}";
 
-  static String m149(label) => "No ${label} yet";
+  static String m146(label) => "No ${label} yet";
 
-  static String m150(name) => "now via ${name}";
+  static String m147(name) => "now via ${name}";
 
-  static String m151(name) => "Pinned ${name}";
+  static String m148(name) => "Pinned ${name}";
 
-  static String m152(count) => "${count} items have been selected";
+  static String m149(count) => "${count} items have been selected";
 
-  static String m153(code) => "Server responded with HTTP ${code}";
+  static String m150(code) => "Server responded with HTTP ${code}";
 
-  static String m154(hex) => "Colour ${hex}";
+  static String m151(hex) => "Colour ${hex}";
 
-  static String m155(version) => "Version ${version}";
+  static String m152(version) => "Version ${version}";
 
-  static String m156(mode, count) => "${mode} · ${count} changed";
+  static String m153(mode, count) => "${mode} · ${count} changed";
 
-  static String m157(host) => "WebDAV: ${host}";
+  static String m154(host) => "WebDAV: ${host}";
 
-  static String m158(version) => "${version} · running";
+  static String m155(version) => "${version} · running";
 
-  static String m159(count) =>
+  static String m156(count) =>
       "${Intl.plural(count, one: 'The 1 key', other: 'All ${count} keys')}";
 
-  static String m160(count, total) => "DNS · ${count} of ${total} ticked";
+  static String m157(count, total) => "DNS · ${count} of ${total} ticked";
 
-  static String m161(count, total) => "${count} of ${total}";
+  static String m158(count, total) => "${count} of ${total}";
 
-  static String m162(mode) =>
+  static String m159(mode) =>
       "The core does not support the «${mode}» mode, so fakeIp runs. Pick a mode.";
 
-  static String m163(mode) => "Own · ${mode}";
+  static String m160(mode) => "Own · ${mode}";
 
-  static String m164(source) =>
+  static String m161(source) =>
       "Source: ${source}. Tap a database to change its address.";
 
-  static String m165(name) => "Update ${name}";
+  static String m162(name) => "Update ${name}";
 
-  static String m166(names) =>
+  static String m163(names) =>
       "«Via VPN» has nowhere to go in profiles without groups: ${names}. Pick «Bypass VPN» or «Block» for a rule of every profile.";
 
-  static String m167(count) =>
+  static String m164(count) =>
       "${Intl.plural(count, one: '1 address', other: '${count} addresses')}";
 
-  static String m168(address) => "Other devices can connect to ${address}";
+  static String m165(address) => "Other devices can connect to ${address}";
 
-  static String m169(level) => "${level}, but no more than chosen above";
+  static String m166(level) => "${level}, but no more than chosen above";
 
-  static String m170(level) => "Core: ${level}";
+  static String m167(level) => "Core: ${level}";
 
-  static String m171(mtu) => "Custom · ${mtu}";
+  static String m168(mtu) => "Custom · ${mtu}";
 
-  static String m172(min, max) => "From ${min} to ${max}";
+  static String m169(min, max) => "From ${min} to ${max}";
 
-  static String m173(condition) => "not ${condition}";
+  static String m170(condition) => "not ${condition}";
 
-  static String m174(network) => "Now: ${network}";
+  static String m171(network) => "Now: ${network}";
 
-  static String m175(action) => "Nothing matched: ${action}";
+  static String m172(action) => "Nothing matched: ${action}";
 
-  static String m176(number, action) => "Rule ${number}: ${action}";
+  static String m173(number, action) => "Rule ${number}: ${action}";
 
-  static String m177(name) => "Profile ${name}";
+  static String m174(name) => "Profile ${name}";
 
-  static String m178(number) => "Edit rule ${number}";
+  static String m175(number) => "Edit rule ${number}";
 
-  static String m179(number) => "Rule ${number}";
+  static String m176(number) => "Rule ${number}";
 
-  static String m180(state) => "On · now: ${state}";
+  static String m177(state) => "On · now: ${state}";
 
-  static String m181(network) => "This network: ${network}";
+  static String m178(network) => "This network: ${network}";
 
-  static String m182(number) =>
+  static String m179(number) =>
       "As specific as rule ${number}: that one is above and checked first";
 
-  static String m183(number) =>
+  static String m180(number) =>
       "As specific as rule ${number}: this one is above and checked first";
 
-  static String m184(ssid) => "Wi-Fi ${ssid}";
+  static String m181(ssid) => "Wi-Fi ${ssid}";
 
-  static String m185(port) =>
+  static String m182(port) =>
       "Flint sets a password itself so other apps cannot use the port unasked. Enter these in the app you set up to use 127.0.0.1:${port}.";
 
-  static String m186(count) => "Selected: ${count}";
+  static String m183(count) => "Selected: ${count}";
 
-  static String m187(time) => "Updated ${time}";
+  static String m184(time) => "Updated ${time}";
 
-  static String m188(count) =>
+  static String m185(count) =>
       "${Intl.plural(count, one: '1 rule', other: '${count} rules')}";
 
-  static String m189(count) =>
+  static String m186(count) =>
       "${Intl.plural(count, one: 'Delete 1 rule?', other: 'Delete ${count} rules?')}";
 
-  static String m190(count) =>
+  static String m187(count) =>
       "${Intl.plural(count, one: '1 rule deleted', other: '${count} rules deleted')}";
 
-  static String m191(name) => "Delete the script «${name}»?";
+  static String m188(name) => "Delete the script «${name}»?";
 
-  static String m192(names) =>
+  static String m189(names) =>
       "The config lacks groups or proxies the rules point to: ${names}";
 
-  static String m193(error) =>
+  static String m190(error) =>
       "The new version of the script failed the check, so the old one stays: ${error}";
 
-  static String m194(count) =>
+  static String m191(count) =>
       "${Intl.plural(count, one: '1 script', other: '${count} scripts')}";
 
-  static String m195(profile) =>
+  static String m192(profile) =>
       "The YAML of ${profile} sets no site detection, so Flint\'s setting runs";
 
-  static String m196(profile) =>
+  static String m193(profile) =>
       "The YAML of ${profile} sets its own site detection, and it runs";
 
-  static String m197(count) => "exceptions: ${count}";
+  static String m194(count) => "exceptions: ${count}";
 
-  static String m198(profile) =>
+  static String m195(profile) =>
       "Site detection is off: the YAML of ${profile} has none either";
 
-  static String m199(profile) =>
+  static String m196(profile) =>
       "The YAML of ${profile} sets its own site detection; Flint replaces it";
 
-  static String m200(ports) => "Ports ${ports}";
+  static String m197(ports) => "Ports ${ports}";
 
-  static String m201(protocol) => "${protocol}: edit ports";
+  static String m198(protocol) => "${protocol}: edit ports";
 
-  static String m202(protocol) => "${protocol} ports";
+  static String m199(protocol) => "${protocol} ports";
 
-  static String m203(profile) =>
+  static String m200(profile) =>
       "The YAML of ${profile} turns site detection off, and Flint leaves it off";
 
-  static String m204(percent) => "Now ${percent}%";
+  static String m201(percent) => "Now ${percent}%";
 
-  static String m205(app) => "From ${app} on this phone";
+  static String m202(app) => "From ${app} on this phone";
 
-  static String m206(stack, mtu) => "Stack ${stack} · MTU ${mtu}";
+  static String m203(stack, mtu) => "Stack ${stack} · MTU ${mtu}";
 
-  static String m207(value) => "Custom: ${value}";
+  static String m204(value) => "Custom: ${value}";
 
-  static String m208(verge, cfw) =>
+  static String m205(verge, cfw) =>
       "Sent when updating subscriptions and providers. Verge is ${verge}, CFW is ${cfw}.";
 
-  static String m209(time) => "Last backup: ${time}";
+  static String m206(time) => "Last backup: ${time}";
 
-  static String m210(port) =>
+  static String m207(port) =>
       "Only apps set up to use 127.0.0.1:${port} go through Flint. Everything else goes direct.";
 
-  static String m211(port) =>
+  static String m208(port) =>
       "All phone traffic goes through Flint. In «Port only» mode only apps set up to use 127.0.0.1:${port} do.";
 
-  static String m212(mode) => "Routing mode: ${mode}";
+  static String m209(mode) => "Routing mode: ${mode}";
 
-  static String m213(count) =>
+  static String m210(count) =>
       "${Intl.plural(count, one: '1 node', other: '${count} nodes')}";
 
-  static String m214(name) => "Pin ${name}";
+  static String m211(name) => "Pin ${name}";
 
-  static String m215(pin) => "pinned ${pin}";
+  static String m212(pin) => "pinned ${pin}";
 
-  static String m216(pin, now) => "pinned ${pin} · going via ${now}";
+  static String m213(pin, now) => "pinned ${pin} · going via ${now}";
 
-  static String m217(name) => "${name} updated";
+  static String m214(name) => "${name} updated";
 
-  static String m218(name) => "${name} loaded from file";
+  static String m215(name) => "${name} loaded from file";
 
-  static String m219(count, n) =>
+  static String m216(count, n) =>
       "${Intl.plural(count, one: '1 node', other: '${n} nodes')}";
 
-  static String m220(used, total, left) => "${used} of ${total} · ${left} left";
+  static String m217(used, total, left) => "${used} of ${total} · ${left} left";
 
-  static String m221(count, n) =>
+  static String m218(count, n) =>
       "${Intl.plural(count, one: '1 rule', other: '${n} rules')}";
 
-  static String m222(ago) => "updated ${ago}";
+  static String m219(ago) => "updated ${ago}";
 
-  static String m223(held, total) =>
+  static String m220(held, total) =>
       "The core took ${held} of ${total} rules, so the file was not loaded and the previous one is back";
 
-  static String m224(count) =>
+  static String m221(count) =>
       "${Intl.plural(count, one: 'in 1 group', other: 'in ${count} groups')}";
 
-  static String m225(order) => "Sort: ${order}";
+  static String m222(order) => "Sort: ${order}";
 
-  static String m226(name) => "Unpin ${name}";
+  static String m223(name) => "Unpin ${name}";
 
-  static String m227(count) =>
+  static String m224(count) =>
       "${Intl.plural(count, one: '1 day left', other: '${count} days left')}";
 
-  static String m228(count) =>
+  static String m225(count) =>
       "${Intl.plural(count, one: '1 hour left', other: '${count} hours left')}";
 
-  static String m229(app) =>
+  static String m226(app) =>
       "Replace all data here with the data from ${app}? Android permissions are granted per app and will be asked again.";
 
-  static String m230(app) => "Transfer from ${app}";
+  static String m227(app) => "Transfer from ${app}";
 
-  static String m231(version) => "Flint ${version} available";
+  static String m228(version) => "Flint ${version} available";
 
-  static String m232(version) => "Update to ${version}";
+  static String m229(version) => "Update to ${version}";
 
-  static String m233(label) => "${label} must be a url";
+  static String m230(label) => "${label} must be a url";
 
-  static String m234(count) =>
+  static String m231(count) =>
       "${Intl.plural(count, one: '1 year ago', other: '${count} years ago')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -1570,10 +1564,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeAddByLink": MessageLookupByLibrary.simpleMessage("Add by link"),
     "homeAddProfile": MessageLookupByLibrary.simpleMessage("Add profile"),
     "homeAdding": MessageLookupByLibrary.simpleMessage("adding a profile…"),
-    "homeAgoDays": m120,
-    "homeAgoHours": m121,
     "homeAgoJustNow": MessageLookupByLibrary.simpleMessage("just now"),
-    "homeAgoMinutes": m122,
     "homeAllServers": MessageLookupByLibrary.simpleMessage("All servers"),
     "homeAllow": MessageLookupByLibrary.simpleMessage("Allow"),
     "homeAppTitle": MessageLookupByLibrary.simpleMessage("Flint"),
@@ -1582,10 +1573,11 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "homeApplying": MessageLookupByLibrary.simpleMessage("applying…"),
     "homeApplyingTitle": MessageLookupByLibrary.simpleMessage("Applying…"),
+    "homeCancelCheck": MessageLookupByLibrary.simpleMessage("Cancel"),
     "homeCancelConnect": MessageLookupByLibrary.simpleMessage(
       "Cancel connecting",
     ),
-    "homeCheckFailedText": m123,
+    "homeCheckFailedText": m120,
     "homeCheckFailedTitle": MessageLookupByLibrary.simpleMessage(
       "The internet doesn\'t work through the VPN",
     ),
@@ -1606,7 +1598,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeConnected": MessageLookupByLibrary.simpleMessage("Connected"),
     "homeConnecting": MessageLookupByLibrary.simpleMessage("Connecting…"),
     "homeCopyLink": MessageLookupByLibrary.simpleMessage("Copy link"),
-    "homeCoreDownloaded": m124,
+    "homeCoreDownloaded": m121,
     "homeCoreFailedTitle": MessageLookupByLibrary.simpleMessage(
       "The core didn\'t start",
     ),
@@ -1616,14 +1608,14 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "homeCoreRestart": MessageLookupByLibrary.simpleMessage("Restart"),
     "homeDelete": MessageLookupByLibrary.simpleMessage("Delete"),
-    "homeDeleteActiveText": m125,
+    "homeDeleteActiveText": m122,
     "homeDeleteLastText": MessageLookupByLibrary.simpleMessage(
       "This is the last profile: the VPN turns off.",
     ),
     "homeDeleteText": MessageLookupByLibrary.simpleMessage(
       "The profile and its file are deleted for good.",
     ),
-    "homeDeleteTitle": m126,
+    "homeDeleteTitle": m123,
     "homeDiagnostics": MessageLookupByLibrary.simpleMessage("Diagnostics"),
     "homeDrag": MessageLookupByLibrary.simpleMessage("Drag"),
     "homeEdit": MessageLookupByLibrary.simpleMessage("Edit"),
@@ -1632,8 +1624,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Build nodes and rules yourself",
     ),
     "homeEmptyProfileName": MessageLookupByLibrary.simpleMessage("New profile"),
-    "homeErrCheckText": m127,
-    "homeErrCheckTextPort": m128,
+    "homeErrCheckText": m124,
+    "homeErrCheckTextPort": m125,
     "homeErrCheckTitle": MessageLookupByLibrary.simpleMessage(
       "The server isn\'t answering",
     ),
@@ -1658,9 +1650,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeFileHint": MessageLookupByLibrary.simpleMessage(
       "A YAML profile from the phone",
     ),
-    "homeFirstConnect": m129,
-    "homeGroupSection": m130,
-    "homeGroups": m131,
+    "homeFirstConnect": m126,
+    "homeGroupSection": m127,
+    "homeGroups": m128,
     "homeLater": MessageLookupByLibrary.simpleMessage("Later"),
     "homeLink": MessageLookupByLibrary.simpleMessage("Link"),
     "homeLinkCopied": MessageLookupByLibrary.simpleMessage("Link copied"),
@@ -1702,7 +1694,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeNetworkCellular": MessageLookupByLibrary.simpleMessage("mobile data"),
     "homeNetworkEthernet": MessageLookupByLibrary.simpleMessage("Ethernet"),
     "homeNetworkNone": MessageLookupByLibrary.simpleMessage("no network"),
-    "homeNetworkWifi": m132,
+    "homeNetworkWifi": m129,
     "homeNetworkWifiUnnamed": MessageLookupByLibrary.simpleMessage("Wi‑Fi"),
     "homeNoGroups": MessageLookupByLibrary.simpleMessage(
       "Groups show up once the profile loads",
@@ -1714,7 +1706,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeNoServersNotice": MessageLookupByLibrary.simpleMessage(
       "The profile has no servers — traffic follows its rules directly",
     ),
-    "homeNodes": m133,
+    "homeNodes": m130,
     "homeOff": MessageLookupByLibrary.simpleMessage("Disconnected"),
     "homeOnboardText": MessageLookupByLibrary.simpleMessage(
       "A subscription or server link. Flint works out the format.",
@@ -1723,7 +1715,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeOpenDiagnostics": MessageLookupByLibrary.simpleMessage(
       "Open diagnostics",
     ),
-    "homeOtherLink": MessageLookupByLibrary.simpleMessage("Another link"),
     "homeOtherWays": MessageLookupByLibrary.simpleMessage("Or another way"),
     "homePasteAndConnect": MessageLookupByLibrary.simpleMessage(
       "Paste and connect",
@@ -1734,14 +1725,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "homePortOnlyLink": MessageLookupByLibrary.simpleMessage(
       "VPN off · “Port only” mode",
     ),
-    "homePortWorks": m134,
-    "homeProfileActions": m135,
-    "homeProfileRefused": m136,
+    "homePortWorks": m131,
+    "homeProfileActions": m132,
+    "homeProfileRefused": m133,
     "homeProfiles": MessageLookupByLibrary.simpleMessage("Profiles"),
     "homeQr": MessageLookupByLibrary.simpleMessage("QR code"),
     "homeQrHint": MessageLookupByLibrary.simpleMessage("Scan with the camera"),
-    "homeQuota": m137,
-    "homeQuotaUntil": m138,
+    "homeQuota": m134,
+    "homeQuotaUntil": m135,
     "homeRestoring": MessageLookupByLibrary.simpleMessage("Restoring…"),
     "homeRestoringHint": MessageLookupByLibrary.simpleMessage(
       "The tunnel dropped; bringing it back",
@@ -1786,12 +1777,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Tap to turn it on until the network changes",
     ),
     "homeTapToConnect": MessageLookupByLibrary.simpleMessage("Tap to connect"),
-    "homeTunnelOnFor": m139,
+    "homeTunnelOnFor": m136,
     "homeUpdate": MessageLookupByLibrary.simpleMessage("Update"),
     "homeUpdateAll": MessageLookupByLibrary.simpleMessage("Update all"),
-    "homeUpdateFailed": m140,
-    "homeUpdatedAgo": m141,
-    "homeUpdatedAgoTitle": m142,
+    "homeUpdateFailed": m137,
+    "homeUpdatedAgo": m138,
+    "homeUpdatedAgoTitle": m139,
     "homeVerified": MessageLookupByLibrary.simpleMessage(
       "Verified through VPN",
     ),
@@ -1804,7 +1795,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeYaml": MessageLookupByLibrary.simpleMessage("YAML"),
     "host": MessageLookupByLibrary.simpleMessage("Host"),
     "hosts": MessageLookupByLibrary.simpleMessage("Hosts"),
-    "hoursAgo": m143,
+    "hoursAgo": m140,
     "import": MessageLookupByLibrary.simpleMessage("Import"),
     "importFile": MessageLookupByLibrary.simpleMessage("Import from file"),
     "importUrl": MessageLookupByLibrary.simpleMessage("Import from URL"),
@@ -1829,7 +1820,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Every service failed to answer",
     ),
     "ipQualityGood": MessageLookupByLibrary.simpleMessage("Good"),
-    "ipQualityIntro": m144,
+    "ipQualityIntro": m141,
     "ipQualityLevel": MessageLookupByLibrary.simpleMessage("Quality"),
     "ipQualityNormal": MessageLookupByLibrary.simpleMessage("Normal"),
     "ipQualityResult": MessageLookupByLibrary.simpleMessage("Result"),
@@ -1873,11 +1864,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "libLoadError": MessageLookupByLibrary.simpleMessage(
       "Failed to load releases",
     ),
-    "libLoadFailed": m145,
+    "libLoadFailed": m142,
     "libNeedsUpdate": MessageLookupByLibrary.simpleMessage(
       "Requires app update",
     ),
-    "libNotAttached": m146,
+    "libNotAttached": m143,
     "libRunning": MessageLookupByLibrary.simpleMessage("Running"),
     "libRunningUnknown": MessageLookupByLibrary.simpleMessage("Cannot tell"),
     "libSwitchBody": MessageLookupByLibrary.simpleMessage(
@@ -1911,10 +1902,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "minimizeOnExit": MessageLookupByLibrary.simpleMessage(
       "Minimize instead of exit",
     ),
-    "minutesAgo": m147,
+    "minutesAgo": m144,
     "mixedPort": MessageLookupByLibrary.simpleMessage("Mixed Port"),
     "monochromeScheme": MessageLookupByLibrary.simpleMessage("Monochrome"),
-    "monthsAgo": m148,
+    "monthsAgo": m145,
     "more": MessageLookupByLibrary.simpleMessage("More"),
     "mtu": MessageLookupByLibrary.simpleMessage("MTU"),
     "name": MessageLookupByLibrary.simpleMessage("Name"),
@@ -1946,7 +1937,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "notSelectedTip": MessageLookupByLibrary.simpleMessage(
       "The current proxy group cannot be selected.",
     ),
-    "nullTip": m149,
+    "nullTip": m146,
     "openSettings": MessageLookupByLibrary.simpleMessage("Open settings"),
     "options": MessageLookupByLibrary.simpleMessage("Options"),
     "override": MessageLookupByLibrary.simpleMessage("Override"),
@@ -1961,9 +1952,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Permission required",
     ),
     "pinAction": MessageLookupByLibrary.simpleMessage("Pin"),
-    "pinNowVia": m150,
+    "pinNowVia": m147,
     "pinUnpin": MessageLookupByLibrary.simpleMessage("Back to auto"),
-    "pinnedNode": m151,
+    "pinnedNode": m148,
     "port": MessageLookupByLibrary.simpleMessage("Port"),
     "powerConnect": MessageLookupByLibrary.simpleMessage("Connect"),
     "powerDisconnect": MessageLookupByLibrary.simpleMessage("Disconnect"),
@@ -2114,13 +2105,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "script": MessageLookupByLibrary.simpleMessage("Script"),
     "search": MessageLookupByLibrary.simpleMessage("Search"),
     "selectAll": MessageLookupByLibrary.simpleMessage("Select all"),
-    "selectedCountTitle": m152,
-    "serverHttpError": m153,
+    "selectedCountTitle": m149,
+    "serverHttpError": m150,
     "setAbout": MessageLookupByLibrary.simpleMessage("About"),
     "setAboutResetText": MessageLookupByLibrary.simpleMessage(
       "Automatic update checks and developer mode go back to their defaults.",
     ),
-    "setAccentColor": m154,
+    "setAccentColor": m151,
     "setAccentCustom": MessageLookupByLibrary.simpleMessage("Custom colour"),
     "setAccentRemove": MessageLookupByLibrary.simpleMessage(
       "Remove this colour",
@@ -2148,7 +2139,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setAllowBypassDesc": MessageLookupByLibrary.simpleMessage(
       "Apps can go around the VPN on their own",
     ),
-    "setAppVersion": m155,
+    "setAppVersion": m152,
     "setAppearance": MessageLookupByLibrary.simpleMessage("Appearance"),
     "setAppearanceResetText": MessageLookupByLibrary.simpleMessage(
       "The theme, accent, background, text size and language go back to their defaults.",
@@ -2157,7 +2148,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setAppsAll": MessageLookupByLibrary.simpleMessage("All apps"),
     "setAppsExcept": MessageLookupByLibrary.simpleMessage("All except"),
     "setAppsSelected": MessageLookupByLibrary.simpleMessage("Selected"),
-    "setAppsSummary": m156,
+    "setAppsSummary": m153,
     "setAsnDesc": MessageLookupByLibrary.simpleMessage("Provider networks"),
     "setAutoRun": MessageLookupByLibrary.simpleMessage(
       "Connect when Flint opens",
@@ -2169,7 +2160,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "And after Flint updates",
     ),
     "setBackup": MessageLookupByLibrary.simpleMessage("Backups"),
-    "setBackupBound": m157,
+    "setBackupBound": m154,
     "setBackupDone": MessageLookupByLibrary.simpleMessage("Backup saved"),
     "setBackupMake": MessageLookupByLibrary.simpleMessage("Make a backup"),
     "setBackupNotBound": MessageLookupByLibrary.simpleMessage(
@@ -2247,7 +2238,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setCoreRestoreBundledDesc": MessageLookupByLibrary.simpleMessage(
       "Flint runs the core that came with the app and reconnects",
     ),
-    "setCoreRunningSummary": m158,
+    "setCoreRunningSummary": m155,
     "setCoreSearching": MessageLookupByLibrary.simpleMessage(
       "Looking for versions…",
     ),
@@ -2333,8 +2324,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "System hosts",
     ),
     "setDnsKeys": MessageLookupByLibrary.simpleMessage("What to override"),
-    "setDnsKeysAll": m159,
-    "setDnsKeysCounter": m160,
+    "setDnsKeysAll": m156,
+    "setDnsKeysCounter": m157,
     "setDnsKeysHint": MessageLookupByLibrary.simpleMessage(
       "Flint replaces only the ticked keys in the profile\'s DNS and takes the rest from the profile. A setting you change is ticked by itself.",
     ),
@@ -2342,7 +2333,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setDnsKeysResetText": MessageLookupByLibrary.simpleMessage(
       "Flint stops overriding the profile\'s DNS keys.",
     ),
-    "setDnsKeysSome": m161,
+    "setDnsKeysSome": m158,
     "setDnsListen": MessageLookupByLibrary.simpleMessage("DNS server address"),
     "setDnsListenInvalid": MessageLookupByLibrary.simpleMessage(
       "Enter an address like 0.0.0.0:1053",
@@ -2356,7 +2347,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setDnsModeRedirHost": MessageLookupByLibrary.simpleMessage(
       "redirHost — real addresses, with the name checked against the rules.",
     ),
-    "setDnsModeUnsupported": m162,
+    "setDnsModeUnsupported": m159,
     "setDnsMore": MessageLookupByLibrary.simpleMessage("More"),
     "setDnsMoreDesc": MessageLookupByLibrary.simpleMessage(
       "Default and proxy servers, policies, the fake-ip filter, rules, system DNS",
@@ -2367,7 +2358,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setDnsOverrideDesc": MessageLookupByLibrary.simpleMessage(
       "Turn off to use the profile\'s DNS",
     ),
-    "setDnsOwn": m163,
+    "setDnsOwn": m160,
     "setDnsPlain": MessageLookupByLibrary.simpleMessage("Plain DNS"),
     "setDnsPolicy": MessageLookupByLibrary.simpleMessage("Name server policy"),
     "setDnsPolicyAdd": MessageLookupByLibrary.simpleMessage("Add an entry"),
@@ -2462,7 +2453,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Less memory, slower loading",
     ),
     "setGeoMissing": MessageLookupByLibrary.simpleMessage("Not downloaded yet"),
-    "setGeoSource": m164,
+    "setGeoSource": m161,
     "setGeoSourceMixed": MessageLookupByLibrary.simpleMessage(
       "Each database has its own source. Tap a database to change its address.",
     ),
@@ -2476,7 +2467,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setGeoSummaryWeekly": MessageLookupByLibrary.simpleMessage(
       "Updated weekly",
     ),
-    "setGeoUpdate": m165,
+    "setGeoUpdate": m162,
     "setGeoUpdateAll": MessageLookupByLibrary.simpleMessage("Update all"),
     "setGeoUpdated": MessageLookupByLibrary.simpleMessage("Databases updated"),
     "setGeoUrl": MessageLookupByLibrary.simpleMessage("Database address"),
@@ -2508,7 +2499,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setGlobalRulesResetText": MessageLookupByLibrary.simpleMessage(
       "All rules for all profiles are deleted.",
     ),
-    "setGlobalVpnNoGroups": m166,
+    "setGlobalVpnNoGroups": m163,
     "setHide": MessageLookupByLibrary.simpleMessage("Hide"),
     "setHideFromRecents": MessageLookupByLibrary.simpleMessage(
       "Hide from recents",
@@ -2518,7 +2509,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "setHosts": MessageLookupByLibrary.simpleMessage("Own addresses (hosts)"),
     "setHostsAdd": MessageLookupByLibrary.simpleMessage("Add an address"),
-    "setHostsCount": m167,
+    "setHostsCount": m164,
     "setHostsHint": MessageLookupByLibrary.simpleMessage(
       "Domain → address. Works while «Own hosts» is on in DNS.",
     ),
@@ -2540,7 +2531,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setLan": MessageLookupByLibrary.simpleMessage(
       "Access from the local network",
     ),
-    "setLanDesc": m168,
+    "setLanDesc": m165,
     "setLanguage": MessageLookupByLibrary.simpleMessage("Language"),
     "setLanguageSystem": MessageLookupByLibrary.simpleMessage("System"),
     "setLogCap": MessageLookupByLibrary.simpleMessage(
@@ -2579,14 +2570,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "setLogSinks": MessageLookupByLibrary.simpleMessage(
       "File and logcat level",
     ),
-    "setLogSinksDesc": m169,
+    "setLogSinksDesc": m166,
     "setLogWarning": MessageLookupByLibrary.simpleMessage("Important"),
     "setLogWarningDesc": MessageLookupByLibrary.simpleMessage("warnings too"),
     "setLogging": MessageLookupByLibrary.simpleMessage("Logging"),
     "setLoggingResetText": MessageLookupByLibrary.simpleMessage(
       "Log levels and destinations go back to their defaults.",
     ),
-    "setLoggingSummary": m170,
+    "setLoggingSummary": m167,
     "setLogin": MessageLookupByLibrary.simpleMessage("Login"),
     "setMinimizeOnBack": MessageLookupByLibrary.simpleMessage(
       "«Back» minimises Flint",
@@ -2602,12 +2593,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Country by IP, MaxMind format",
     ),
     "setMtuCustom": MessageLookupByLibrary.simpleMessage("Custom"),
-    "setMtuCustomValue": m171,
+    "setMtuCustomValue": m168,
     "setMtuEdit": MessageLookupByLibrary.simpleMessage("Edit the custom MTU"),
     "setMtuHint": MessageLookupByLibrary.simpleMessage(
       "Smaller is safer on mobile networks and tunnels, bigger is faster at home.",
     ),
-    "setMtuRange": m172,
+    "setMtuRange": m169,
     "setMtuTitle": MessageLookupByLibrary.simpleMessage("Custom MTU"),
     "setNetActionLeave": MessageLookupByLibrary.simpleMessage(
       "leave the VPN as is",
@@ -2659,13 +2650,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "Matches when the condition is not met",
     ),
     "setNetNone": MessageLookupByLibrary.simpleMessage("No network"),
-    "setNetNot": m173,
-    "setNetNow": m174,
-    "setNetNowDefault": m175,
-    "setNetNowRule": m176,
+    "setNetNot": m170,
+    "setNetNow": m171,
+    "setNetNowDefault": m172,
+    "setNetNowRule": m173,
     "setNetOr": MessageLookupByLibrary.simpleMessage("OR"),
     "setNetOrderHint": MessageLookupByLibrary.simpleMessage(
-      "An exact network wins; when equal, top to bottom.",
+      "An exact network beats a general rule; when equally exact, top to bottom.",
     ),
     "setNetProblemNoConditions": MessageLookupByLibrary.simpleMessage(
       "Add at least one condition.",
@@ -2674,15 +2665,15 @@ class MessageLookup extends MessageLookupByLibrary {
       "The rule changes nothing: pick a VPN action or a profile.",
     ),
     "setNetProfile": MessageLookupByLibrary.simpleMessage("Profile"),
-    "setNetProfileIs": m177,
+    "setNetProfileIs": m174,
     "setNetProfileKeep": MessageLookupByLibrary.simpleMessage("Do not switch"),
     "setNetResume": MessageLookupByLibrary.simpleMessage("Resume automation"),
-    "setNetRuleEdit": m178,
+    "setNetRuleEdit": m175,
     "setNetRuleInvalid": MessageLookupByLibrary.simpleMessage(
       "Rule not recognised",
     ),
     "setNetRuleMatched": MessageLookupByLibrary.simpleMessage("matched"),
-    "setNetRuleN": m179,
+    "setNetRuleN": m176,
     "setNetRuleName": MessageLookupByLibrary.simpleMessage("Name"),
     "setNetRuleNameHint": MessageLookupByLibrary.simpleMessage("Optional"),
     "setNetRuleNew": MessageLookupByLibrary.simpleMessage("New rule"),
@@ -2693,7 +2684,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setNetRulesManualSummary": MessageLookupByLibrary.simpleMessage(
       "On · manual until the network changes",
     ),
-    "setNetRulesOnSummary": m180,
+    "setNetRulesOnSummary": m177,
     "setNetRulesResetText": MessageLookupByLibrary.simpleMessage(
       "The rules stay. The master switch and «If nothing matches» go back to their defaults.",
     ),
@@ -2703,9 +2694,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "setNetRulesWantOff": MessageLookupByLibrary.simpleMessage("VPN off"),
     "setNetRulesWantOn": MessageLookupByLibrary.simpleMessage("VPN on"),
     "setNetSsid": MessageLookupByLibrary.simpleMessage("Network name (SSID)"),
-    "setNetThisNetwork": m181,
-    "setNetTieAfter": m182,
-    "setNetTieBefore": m183,
+    "setNetThisNetwork": m178,
+    "setNetTieAfter": m179,
+    "setNetTieBefore": m180,
     "setNetTurnOff": MessageLookupByLibrary.simpleMessage("Turn off"),
     "setNetTurnOn": MessageLookupByLibrary.simpleMessage("Turn on"),
     "setNetVpn": MessageLookupByLibrary.simpleMessage("VPN"),
@@ -2713,7 +2704,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setNetVpnOff": MessageLookupByLibrary.simpleMessage("VPN off"),
     "setNetVpnOn": MessageLookupByLibrary.simpleMessage("VPN on"),
     "setNetWifi": MessageLookupByLibrary.simpleMessage("Wi-Fi"),
-    "setNetWifiNamed": m184,
+    "setNetWifiNamed": m181,
     "setOff": MessageLookupByLibrary.simpleMessage("Off"),
     "setOn": MessageLookupByLibrary.simpleMessage("On"),
     "setPassphrase": MessageLookupByLibrary.simpleMessage("Password"),
@@ -2747,7 +2738,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setPasswordProfileText": MessageLookupByLibrary.simpleMessage(
       "The profile or its script sets its own logins for the port, and the core uses them instead of Flint\'s password.",
     ),
-    "setPasswordText": m185,
+    "setPasswordText": m182,
     "setPasswordTitle": MessageLookupByLibrary.simpleMessage(
       "Port login and password",
     ),
@@ -2758,7 +2749,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "The port\'s login and password are known after the first connection: the profile, its script or Flint sets them.",
     ),
     "setPick": MessageLookupByLibrary.simpleMessage("Select"),
-    "setPicked": m186,
+    "setPicked": m183,
     "setPirateIcon": MessageLookupByLibrary.simpleMessage("Pirate icon"),
     "setPirateIconDesc": MessageLookupByLibrary.simpleMessage(
       "Captain Flint on the home screen",
@@ -2770,7 +2761,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setProfileNone": MessageLookupByLibrary.simpleMessage(
       "No profile selected",
     ),
-    "setProfileUpdated": m187,
+    "setProfileUpdated": m184,
     "setPureBlack": MessageLookupByLibrary.simpleMessage("Black background"),
     "setPureBlackDesc": MessageLookupByLibrary.simpleMessage(
       "For OLED screens",
@@ -2824,15 +2815,15 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "setRuleDeleted": MessageLookupByLibrary.simpleMessage("Rule deleted"),
     "setRules": MessageLookupByLibrary.simpleMessage("Rules"),
-    "setRulesCount": m188,
-    "setRulesDeleteConfirm": m189,
-    "setRulesDeleted": m190,
+    "setRulesCount": m185,
+    "setRulesDeleteConfirm": m186,
+    "setRulesDeleted": m187,
     "setRulesNone": MessageLookupByLibrary.simpleMessage("No rules"),
-    "setScriptDeleteConfirm": m191,
+    "setScriptDeleteConfirm": m188,
     "setScriptEmptyDownload": MessageLookupByLibrary.simpleMessage(
       "Nothing came from the link",
     ),
-    "setScriptMissingTargets": m192,
+    "setScriptMissingTargets": m189,
     "setScriptName": MessageLookupByLibrary.simpleMessage("Script name"),
     "setScriptNameTaken": MessageLookupByLibrary.simpleMessage(
       "A script with this name exists",
@@ -2843,7 +2834,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setScriptNoUrl": MessageLookupByLibrary.simpleMessage(
       "The script has no link",
     ),
-    "setScriptRefused": m193,
+    "setScriptRefused": m190,
     "setScriptSync": MessageLookupByLibrary.simpleMessage(
       "Update from the link",
     ),
@@ -2853,7 +2844,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setScriptUpdated": MessageLookupByLibrary.simpleMessage("Script updated"),
     "setScripts": MessageLookupByLibrary.simpleMessage("Scripts"),
     "setScriptsAdd": MessageLookupByLibrary.simpleMessage("Add a script"),
-    "setScriptsCount": m194,
+    "setScriptsCount": m191,
     "setScriptsEmpty": MessageLookupByLibrary.simpleMessage("No scripts"),
     "setScriptsEmptyText": MessageLookupByLibrary.simpleMessage(
       "A script changes a profile on every load: it adds rules, groups or nodes. It comes from a file or a link and is turned on in the profile editor, under «Override».",
@@ -2944,8 +2935,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "setSnifferEnableDesc": MessageLookupByLibrary.simpleMessage(
       "Domain rules work even when an app connects by IP: Chrome\'s own DNS, QUIC, HTTP/3",
     ),
-    "setSnifferFromFlint": m195,
-    "setSnifferFromProfile": m196,
+    "setSnifferFromFlint": m192,
+    "setSnifferFromProfile": m193,
     "setSnifferKeep": MessageLookupByLibrary.simpleMessage(
       "Keep the profile\'s",
     ),
@@ -2960,9 +2951,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "substitute the address",
     ),
     "setSnifferMorePureIp": MessageLookupByLibrary.simpleMessage("bare IP"),
-    "setSnifferMoreSkips": m197,
-    "setSnifferNone": m198,
-    "setSnifferOverProfile": m199,
+    "setSnifferMoreSkips": m194,
+    "setSnifferNone": m195,
+    "setSnifferOverProfile": m196,
     "setSnifferOverrideDest": MessageLookupByLibrary.simpleMessage(
       "rewrite the address",
     ),
@@ -2975,8 +2966,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "setSnifferPolicyHint": MessageLookupByLibrary.simpleMessage(
       "Flint leaves the YAML settings alone until you choose to replace them.",
     ),
-    "setSnifferPorts": m200,
-    "setSnifferPortsEdit": m201,
+    "setSnifferPorts": m197,
+    "setSnifferPortsEdit": m198,
     "setSnifferPortsError": MessageLookupByLibrary.simpleMessage(
       "Use ports from 1 to 65535 or ranges like 8080-8880",
     ),
@@ -2986,8 +2977,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "setSnifferPortsHelp": MessageLookupByLibrary.simpleMessage(
       "Comma-separated, for example 80, 8080-8880",
     ),
-    "setSnifferPortsTitle": m202,
-    "setSnifferProfileOff": m203,
+    "setSnifferPortsTitle": m199,
+    "setSnifferProfileOff": m200,
     "setSnifferPureIp": MessageLookupByLibrary.simpleMessage(
       "Detect on bare IP",
     ),
@@ -3045,7 +3036,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setTextScaleSystem": MessageLookupByLibrary.simpleMessage(
       "Now as in the system",
     ),
-    "setTextScaleValue": m204,
+    "setTextScaleValue": m201,
     "setThemeDark": MessageLookupByLibrary.simpleMessage("Dark"),
     "setThemeLight": MessageLookupByLibrary.simpleMessage("Light"),
     "setThemeSystem": MessageLookupByLibrary.simpleMessage("System"),
@@ -3059,20 +3050,20 @@ class MessageLookup extends MessageLookupByLibrary {
       "Move over from another Flint build",
     ),
     "setTransferAction": MessageLookupByLibrary.simpleMessage("Move over"),
-    "setTransferDesc": m205,
+    "setTransferDesc": m202,
     "setTunnel": MessageLookupByLibrary.simpleMessage("Tunnel"),
     "setTunnelResetText": MessageLookupByLibrary.simpleMessage(
       "IPv6, DNS hijacking, VPN bypass, stack, MTU and routing go back to their defaults.",
     ),
-    "setTunnelSummary": m206,
-    "setUaCustomHint": m207,
+    "setTunnelSummary": m203,
+    "setUaCustomHint": m204,
     "setUaCustomTitle": MessageLookupByLibrary.simpleMessage(
       "Custom User-Agent",
     ),
     "setUaEdit": MessageLookupByLibrary.simpleMessage(
       "Edit the custom User-Agent",
     ),
-    "setUaHint": m208,
+    "setUaHint": m205,
     "setUaStandard": MessageLookupByLibrary.simpleMessage("Default"),
     "setUpdatesNeverChecked": MessageLookupByLibrary.simpleMessage(
       "Not checked yet",
@@ -3093,7 +3084,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setWebdavHint": MessageLookupByLibrary.simpleMessage(
       "The backup is kept on your WebDAV server: address, login, password",
     ),
-    "setWebdavLastBackup": m209,
+    "setWebdavLastBackup": m206,
     "setWebdavNotBound": MessageLookupByLibrary.simpleMessage("Not linked"),
     "setWebdavOffline": MessageLookupByLibrary.simpleMessage("No connection"),
     "setWebdavOnline": MessageLookupByLibrary.simpleMessage("Connected"),
@@ -3112,16 +3103,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "setWebdavUser": MessageLookupByLibrary.simpleMessage("Login"),
     "setWorkMode": MessageLookupByLibrary.simpleMessage("Work mode"),
     "setWorkModePort": MessageLookupByLibrary.simpleMessage("Port only"),
-    "setWorkModePortHint": m210,
+    "setWorkModePortHint": m207,
     "setWorkModePortShort": MessageLookupByLibrary.simpleMessage("Port only"),
     "setWorkModeResetText": MessageLookupByLibrary.simpleMessage(
       "The mode, ports, LAN access and system proxy go back to their defaults.",
     ),
     "setWorkModeVpn": MessageLookupByLibrary.simpleMessage("VPN — whole phone"),
-    "setWorkModeVpnHint": m211,
+    "setWorkModeVpnHint": m208,
     "setWorkModeVpnShort": MessageLookupByLibrary.simpleMessage("VPN"),
     "settings": MessageLookupByLibrary.simpleMessage("Settings"),
     "size": MessageLookupByLibrary.simpleMessage("Size"),
+    "sizeUnitB": MessageLookupByLibrary.simpleMessage("B"),
+    "sizeUnitGb": MessageLookupByLibrary.simpleMessage("GB"),
+    "sizeUnitKb": MessageLookupByLibrary.simpleMessage("KB"),
+    "sizeUnitMb": MessageLookupByLibrary.simpleMessage("MB"),
+    "sizeUnitTb": MessageLookupByLibrary.simpleMessage("TB"),
     "socksPort": MessageLookupByLibrary.simpleMessage("Socks Port"),
     "sort": MessageLookupByLibrary.simpleMessage("Sort"),
     "source": MessageLookupByLibrary.simpleMessage("Source"),
@@ -3140,42 +3136,42 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvLatencyHint": MessageLookupByLibrary.simpleMessage(
       "Tap a latency to test that node alone.",
     ),
-    "srvModeChip": m212,
+    "srvModeChip": m209,
     "srvModeDirect": MessageLookupByLibrary.simpleMessage("No proxy"),
     "srvModeGlobal": MessageLookupByLibrary.simpleMessage(
       "Everything via proxy",
     ),
     "srvModeRule": MessageLookupByLibrary.simpleMessage("By rules"),
-    "srvNodeCount": m213,
-    "srvPinNode": m214,
-    "srvPinnedLine": m215,
-    "srvPinnedVia": m216,
+    "srvNodeCount": m210,
+    "srvPinNode": m211,
+    "srvPinnedLine": m212,
+    "srvPinnedVia": m213,
     "srvProviderBusy": MessageLookupByLibrary.simpleMessage(
       "The provider is already updating",
     ),
-    "srvProviderDone": m217,
+    "srvProviderDone": m214,
     "srvProviderFromFile": MessageLookupByLibrary.simpleMessage("From file"),
     "srvProviderInline": MessageLookupByLibrary.simpleMessage(
       "built in, nothing to update",
     ),
-    "srvProviderLoaded": m218,
+    "srvProviderLoaded": m215,
     "srvProviderLocal": MessageLookupByLibrary.simpleMessage(
       "local file, nothing to update",
     ),
     "srvProviderNoAnswer": MessageLookupByLibrary.simpleMessage(
       "The core did not confirm the load, so the file was not loaded",
     ),
-    "srvProviderNodeCount": m219,
+    "srvProviderNodeCount": m216,
     "srvProviderProfileChanged": MessageLookupByLibrary.simpleMessage(
       "The profile changed, so the file was not loaded",
     ),
-    "srvProviderQuota": m220,
-    "srvProviderRuleCount": m221,
+    "srvProviderQuota": m217,
+    "srvProviderRuleCount": m218,
     "srvProviderUpdate": MessageLookupByLibrary.simpleMessage("Update"),
     "srvProviderUpdateNoAnswer": MessageLookupByLibrary.simpleMessage(
       "The core did not confirm the update",
     ),
-    "srvProviderUpdated": m222,
+    "srvProviderUpdated": m219,
     "srvProviders": MessageLookupByLibrary.simpleMessage("Providers"),
     "srvProvidersDone": MessageLookupByLibrary.simpleMessage(
       "Providers updated",
@@ -3202,7 +3198,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvRuleFileNotList": MessageLookupByLibrary.simpleMessage(
       "This is not a rule list in the provider’s format",
     ),
-    "srvRuleFilePartial": m223,
+    "srvRuleFilePartial": m220,
     "srvRuleFileRefused": MessageLookupByLibrary.simpleMessage(
       "The core did not take the file; the previous one is back",
     ),
@@ -3219,11 +3215,11 @@ class MessageLookup extends MessageLookupByLibrary {
       "Search looks through node names in every group.",
     ),
     "srvSearchHint": MessageLookupByLibrary.simpleMessage("Node name"),
-    "srvSearchInGroups": m224,
+    "srvSearchInGroups": m221,
     "srvShowSelected": MessageLookupByLibrary.simpleMessage(
       "Show the selected node",
     ),
-    "srvSort": m225,
+    "srvSort": m222,
     "srvSortDelay": MessageLookupByLibrary.simpleMessage("Latency"),
     "srvSortName": MessageLookupByLibrary.simpleMessage("Name"),
     "srvSortProfile": MessageLookupByLibrary.simpleMessage("As in profile"),
@@ -3236,16 +3232,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvTypeRelay": MessageLookupByLibrary.simpleMessage("Relay"),
     "srvTypeSelect": MessageLookupByLibrary.simpleMessage("Manual"),
     "srvTypeUrlTest": MessageLookupByLibrary.simpleMessage("Auto"),
-    "srvUnpinNode": m226,
+    "srvUnpinNode": m223,
     "standard": MessageLookupByLibrary.simpleMessage("Standard"),
     "startVpn": MessageLookupByLibrary.simpleMessage("Starting VPN..."),
     "status": MessageLookupByLibrary.simpleMessage("Status"),
     "stop": MessageLookupByLibrary.simpleMessage("Stop"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("Stopping VPN..."),
     "style": MessageLookupByLibrary.simpleMessage("Style"),
-    "subDaysLeft": m227,
+    "subDaysLeft": m224,
     "subExpired": MessageLookupByLibrary.simpleMessage("Expired"),
-    "subHoursLeft": m228,
+    "subHoursLeft": m225,
     "submit": MessageLookupByLibrary.simpleMessage("Submit"),
     "sync": MessageLookupByLibrary.simpleMessage("Sync"),
     "systemProxy": MessageLookupByLibrary.simpleMessage("System proxy"),
@@ -3264,8 +3260,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "tools": MessageLookupByLibrary.simpleMessage("Tools"),
     "tproxyPort": MessageLookupByLibrary.simpleMessage("Tproxy Port"),
     "traffic": MessageLookupByLibrary.simpleMessage("Traffic"),
-    "transferConfirm": m229,
-    "transferFrom": m230,
+    "transferConfirm": m226,
+    "transferFrom": m227,
     "transferSuccess": MessageLookupByLibrary.simpleMessage("Data transferred"),
     "undo": MessageLookupByLibrary.simpleMessage("undo"),
     "unknownNetworkError": MessageLookupByLibrary.simpleMessage(
@@ -3273,7 +3269,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "unnamed": MessageLookupByLibrary.simpleMessage("Unnamed"),
     "upToDate": MessageLookupByLibrary.simpleMessage("Up to date"),
-    "updateAvailable": m231,
+    "updateAvailable": m228,
     "updateCheckFailed": MessageLookupByLibrary.simpleMessage(
       "Could not check for updates",
     ),
@@ -3301,11 +3297,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateTapToInstall": MessageLookupByLibrary.simpleMessage(
       "Tap to view and install",
     ),
-    "updateToVersion": m232,
+    "updateToVersion": m229,
     "updates": MessageLookupByLibrary.simpleMessage("Updates"),
     "upload": MessageLookupByLibrary.simpleMessage("Upload"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
-    "urlTip": m233,
+    "urlTip": m230,
     "useHosts": MessageLookupByLibrary.simpleMessage("Use hosts"),
     "useSystemHosts": MessageLookupByLibrary.simpleMessage("Use system hosts"),
     "userAgent": MessageLookupByLibrary.simpleMessage("User-Agent"),
@@ -3319,7 +3315,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "vpnReestablishing": MessageLookupByLibrary.simpleMessage(
       "Reconnecting to apply the change. Active connections briefly drop.",
     ),
-    "yearsAgo": m234,
+    "yearsAgo": m231,
     "zh_CN": MessageLookupByLibrary.simpleMessage("Simplified Chinese"),
   };
 }

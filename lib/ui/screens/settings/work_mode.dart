@@ -148,7 +148,8 @@ class WorkModeView extends ConsumerWidget {
       networkSettingProvider.select((s) => s.bypassDomain),
     );
     final ip = ref.watch(localIpProvider);
-    final applied = ref.watch(appliedPortAuthProvider);
+    final auth = ref.watch(appliedPortAuthProvider);
+    final applied = auth == null ? null : shownInboundAuth(auth);
     final port = config.mixedPort;
     String portValue(int p) => p == 0 ? l.setOff : '$p';
     return SettingsPage(

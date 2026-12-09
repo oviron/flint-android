@@ -149,9 +149,10 @@ Future<void> pumpServers(
   Profile? applied,
   List<ExternalProvider> providers = const [],
   double textScale = 1,
+  Size size = const Size(390, 844),
   Map<String, RuleSetSpec> ruleSets = const {},
 }) async {
-  tester.view.physicalSize = const Size(390, 844);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(

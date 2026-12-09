@@ -1419,6 +1419,31 @@ class AppLocalizations {
     return Intl.message('Just now', name: 'justNow', desc: '', args: []);
   }
 
+  /// `B`
+  String get sizeUnitB {
+    return Intl.message('B', name: 'sizeUnitB', desc: '', args: []);
+  }
+
+  /// `KB`
+  String get sizeUnitKb {
+    return Intl.message('KB', name: 'sizeUnitKb', desc: '', args: []);
+  }
+
+  /// `MB`
+  String get sizeUnitMb {
+    return Intl.message('MB', name: 'sizeUnitMb', desc: '', args: []);
+  }
+
+  /// `GB`
+  String get sizeUnitGb {
+    return Intl.message('GB', name: 'sizeUnitGb', desc: '', args: []);
+  }
+
+  /// `TB`
+  String get sizeUnitTb {
+    return Intl.message('TB', name: 'sizeUnitTb', desc: '', args: []);
+  }
+
   /// `Reconnecting to apply the change. Active connections briefly drop.`
   String get vpnReestablishing {
     return Intl.message(
@@ -4273,6 +4298,11 @@ class AppLocalizations {
     );
   }
 
+  /// `Cancel`
+  String get homeCancelCheck {
+    return Intl.message('Cancel', name: 'homeCancelCheck', desc: '', args: []);
+  }
+
   /// `Connected`
   String get homeConnected {
     return Intl.message('Connected', name: 'homeConnected', desc: '', args: []);
@@ -4616,36 +4646,6 @@ class AppLocalizations {
   /// `just now`
   String get homeAgoJustNow {
     return Intl.message('just now', name: 'homeAgoJustNow', desc: '', args: []);
-  }
-
-  /// `{count} min ago`
-  String homeAgoMinutes(Object count) {
-    return Intl.message(
-      '$count min ago',
-      name: 'homeAgoMinutes',
-      desc: '',
-      args: [count],
-    );
-  }
-
-  /// `{count} h ago`
-  String homeAgoHours(Object count) {
-    return Intl.message(
-      '$count h ago',
-      name: 'homeAgoHours',
-      desc: '',
-      args: [count],
-    );
-  }
-
-  /// `{count} d ago`
-  String homeAgoDays(Object count) {
-    return Intl.message(
-      '$count d ago',
-      name: 'homeAgoDays',
-      desc: '',
-      args: [count],
-    );
   }
 
   /// `applying…`
@@ -5232,16 +5232,6 @@ class AppLocalizations {
     return Intl.message(
       'The profile didn\'t apply in time',
       name: 'homeApplyTimeout',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Another link`
-  String get homeOtherLink {
-    return Intl.message(
-      'Another link',
-      name: 'homeOtherLink',
       desc: '',
       args: [],
     );
@@ -8138,10 +8128,10 @@ class AppLocalizations {
     );
   }
 
-  /// `An exact network wins; when equal, top to bottom.`
+  /// `An exact network beats a general rule; when equally exact, top to bottom.`
   String get setNetOrderHint {
     return Intl.message(
-      'An exact network wins; when equal, top to bottom.',
+      'An exact network beats a general rule; when equally exact, top to bottom.',
       name: 'setNetOrderHint',
       desc: '',
       args: [],

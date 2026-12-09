@@ -1,4 +1,5 @@
 import 'package:flint/common/common.dart';
+import 'package:flint/models/common.dart';
 import 'package:flint/state.dart';
 import 'package:flint/update/model.dart';
 import 'package:flint/update/providers.dart';
@@ -6,8 +7,7 @@ import 'package:flint/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-String _formatMb(int bytes) =>
-    '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+String _formatMb(int bytes) => bytes.traffic.show;
 
 Future<void> showUpdateDialog(BuildContext context) async {
   await globalState.showCommonDialog<void>(

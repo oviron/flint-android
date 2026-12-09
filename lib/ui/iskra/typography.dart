@@ -31,11 +31,11 @@ abstract final class IskraType {
   /// Unbounded 16/22: group names and card titles.
   static final titleS = _display(16, 22, -0.01);
 
-  /// Unbounded 15 with tabular figures: latency and counters.
-  static final num = _display(
-    15,
-    15,
-    -0.01,
+  /// Inter 14 semibold with tabular figures: latency.
+  static final latency = _body(
+    14,
+    14,
+    FontWeight.w600,
   ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 
   /// Inter 16/22 medium: row titles.
@@ -91,6 +91,8 @@ abstract final class IskraType {
       fontFamily: IskraFonts.body,
       fontSize: size,
       height: line / size,
+      // Unset, it would take Material's own spacing from the text around.
+      letterSpacing: 0,
       fontWeight: weight,
       fontVariations: _bodyAxes(size, weight),
     );

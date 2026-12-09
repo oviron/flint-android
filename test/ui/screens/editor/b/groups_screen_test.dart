@@ -57,6 +57,24 @@ void main() {
     expect(find.text('Берёт первый рабочий узел по порядку'), findsOneWidget);
   });
 
+  testWidgets('a member is named for what it is', (tester) async {
+    await pumpEditorScreen(
+      tester,
+      const GroupFormScreen(profileId: sampleProfileId, groupName: 'VPN'),
+      repo: FakeProfileEditRepo(
+        sampleProfile.replaceFirst(
+          'proxies: [qde, ru-up]',
+          'proxies: [qde, DIRECT, REJECT]',
+        ),
+      ),
+    );
+    String? hint(String name) =>
+        tester.widget<IskraRow>(find.widgetWithText(IskraRow, name)).subtitle;
+    expect(hint('qde'), 'группа');
+    expect(hint('DIRECT'), 'Мимо VPN');
+    expect(hint('REJECT'), 'Блок');
+  });
+
   testWidgets('saving writes the mode and members and keeps the test URL', (
     tester,
   ) async {
@@ -126,7 +144,7 @@ void main() {
       find.text('«qde» входит в группы: VPN. Удалить её и убрать из них?'),
       findsOneWidget,
     );
-    await tester.tap(find.text('Отменить'));
+    await tester.tap(find.text('Отмена'));
     await tester.pumpAndSettle();
     expect(repo.writes, 0);
     expect(repo.model.groups.map((g) => g.name), contains('qde'));

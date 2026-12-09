@@ -5,6 +5,7 @@ import 'package:flint/services/routing_edits.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/services/routing_rule_presets.dart';
 import 'package:flint/ui/iskra/iskra.dart';
+import 'package:flint/ui/screens/editor/a/rule_new_sheet.dart';
 import 'package:flint/ui/screens/editor/a/rules_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -37,6 +38,16 @@ Finder _chip(String label) => find.widgetWithText(IskraChip, label);
 
 bool _chipOn(WidgetTester tester, String label) =>
     tester.widget<IskraChip>(_chip(label)).selected;
+
+String _groupsYaml(List<String> groups) => [
+  'proxy-groups:',
+  '  - {name: Proxy, type: select, proxies: [DIRECT]}',
+  for (final g in groups) '  - {name: $g, type: select, proxies: [DIRECT]}',
+  '  - {name: Hidden, type: select, hidden: true, proxies: [DIRECT]}',
+  'rules:',
+  '  - MATCH,Proxy',
+  '',
+].join('\n');
 
 void main() {
   testWidgets('the sheet offers presets, sources, the value and «Куда»', (
@@ -75,6 +86,83 @@ void main() {
       ),
     );
     expect(find.text('Правило добавлено'), findsOneWidget);
+  });
+
+  testWidgets('presets have icons and the source in use a ✓', (tester) async {
+    await _openSheet(tester);
+    IskraIcons? icon(String label) =>
+        tester.widget<IskraChip>(_chip(label)).icon;
+    expect(icon('Локальная сеть'), IskraIcons.direct);
+    expect(icon('QUIC, STUN, DoT'), IskraIcons.block);
+    expect(icon('Адрес'), IskraIcons.check);
+    expect(icon('IP'), isNull);
+    await _tap(tester, _chip('IP'));
+    await tester.pumpAndSettle();
+    expect(icon('Адрес'), isNull);
+    expect(icon('IP'), IskraIcons.check);
+  });
+
+  testWidgets('a rule can go to a group of the profile', (tester) async {
+    final yaml = _groupsYaml(['Auto', 'Media']);
+    final io = FakeEditorIo(RoutingModel.fromYaml(yaml))..yaml = yaml;
+    await pumpEditor(tester, const RulesPage(profileId: profileId), io: io);
+    await tester.tap(find.text('Новое правило'));
+    await tester.pumpAndSettle();
+    // The exit group is «Через VPN», and a hidden one is not for picking.
+    expect(_chip('Proxy'), findsNothing);
+    expect(_chip('Hidden'), findsNothing);
+    expect(_chip('Media'), findsOneWidget);
+
+    await tester.enterText(_field, 'example.space');
+    await tester.pumpAndSettle();
+    await _tap(tester, _chip('Auto'));
+    await tester.pumpAndSettle();
+    expect(_chipOn(tester, 'Auto'), isTrue);
+    await _tap(tester, find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(io.yaml, contains('DOMAIN-SUFFIX,example.space,Auto'));
+    // The list reads it back as a rule, not as a line of the file.
+    expect(find.text('example.\u200Bspace'), findsOneWidget);
+    expect(find.text('Домен и поддомены'), findsOneWidget);
+    expect(find.widgetWithText(RoutePill, 'Auto'), findsOneWidget);
+  });
+
+  for (final scale in const [1.0, 2.0]) {
+    testWidgets('the sheet fits 360 dp, text x$scale', (tester) async {
+      await pumpEditor(
+        tester,
+        Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showNewRuleSheet(context, profileId: profileId),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+        size: const Size(360, 800),
+        textScale: scale,
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      await _tap(tester, _chip('browser-route'));
+      await tester.pumpAndSettle();
+      expect(_chipOn(tester, 'browser-route'), isTrue);
+    });
+  }
+
+  testWidgets('many groups are picked from a list', (tester) async {
+    final yaml = _groupsYaml([for (var i = 1; i <= 8; i++) 'Group $i']);
+    final io = FakeEditorIo(RoutingModel.fromYaml(yaml))..yaml = yaml;
+    await pumpEditor(tester, const RulesPage(profileId: profileId), io: io);
+    await tester.tap(find.text('Новое правило'));
+    await tester.pumpAndSettle();
+    expect(_chip('Group 1'), findsNothing);
+    await _tap(tester, _chip('Группы'));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Group 5'));
+    await tester.pumpAndSettle();
+    expect(_chipOn(tester, 'Group 5'), isTrue);
+    expect(_chip('Group 1'), findsNothing);
   });
 
   testWidgets('an IP is understood as IP', (tester) async {
@@ -232,7 +320,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Выйти без сохранения?'), findsOneWidget);
     expect(find.text('Сохранить изменения?'), findsNothing);
-    await _tap(tester, find.text('Отменить'));
+    await _tap(tester, find.text('Отмена'));
     await tester.pumpAndSettle();
     expect(find.text('a..com'), findsOneWidget);
 

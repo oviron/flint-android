@@ -149,7 +149,7 @@ class _Tokens extends StatelessWidget {
           for (final ms in const [80, 450, 1200])
             Text(
               '$ms ms',
-              style: IskraType.num.copyWith(
+              style: IskraType.latency.copyWith(
                 color: IskraLatencyScale.color(t, ms),
               ),
             ),

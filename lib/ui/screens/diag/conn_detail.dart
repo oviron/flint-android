@@ -370,7 +370,10 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
                       ? l10n.diagNoProfile
                       : process,
                   enabled: process.isNotEmpty && profile != null,
-                  trailing: const IskraTrailing.chevron(),
+                  // A chevron only where the row opens something.
+                  trailing: process.isEmpty || profile == null
+                      ? null
+                      : const IskraTrailing.chevron(),
                   onTap: profile == null
                       ? null
                       : () => ref
