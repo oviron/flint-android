@@ -198,10 +198,19 @@ void _placeApps(List<RoutingRule> rules, List<RoutingRule> apps) {
   // A safety line below a rule that may take its addresses, or below an app
   // route, keeps its place.
   final tiers = fileSafetyTiers(live);
-  bool up(RoutingRule r) =>
-      isSafetyLine(r) && tiers[ruleKey(r)] == RuleTier.safety;
-  final safety = live.where(up).toList();
-  final rest = live.where((r) => !up(r)).toList();
+  final keys = ruleKeys(live);
+  final lifted = {
+    for (final (i, r) in live.indexed)
+      if (isSafetyLine(r) && tiers[keys[i]] == RuleTier.safety) i,
+  };
+  final safety = [
+    for (final (i, r) in live.indexed)
+      if (lifted.contains(i)) r,
+  ];
+  final rest = [
+    for (final (i, r) in live.indexed)
+      if (!lifted.contains(i)) r,
+  ];
   final placed = [
     ...safety,
     ...rest.takeWhile(isAddressLine),

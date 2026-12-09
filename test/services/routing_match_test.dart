@@ -301,4 +301,35 @@ void main() {
     ].join('\n');
     expect(RoutingModel.fromYaml(file).listUsers('ads').chain, isTrue);
   });
+
+  test('a route of another app moves no exception for one address', () {
+    final file = [
+      'proxy-groups:',
+      '  - {name: Proxy, type: select, proxies: [DIRECT]}',
+      'tun: {include-package: [org.example, org.other]}',
+      'rules:',
+      '  - IP-CIDR,203.0.113.7/32,DIRECT,no-resolve',
+      '  - PROCESS-NAME,org.example,REJECT',
+      '  - IP-CIDR,203.0.113.7/32,REJECT,src',
+      '  - IP-CIDR,10.0.0.0/8,DIRECT',
+      '  - IP-CIDR,10.0.0.0/8,Proxy,src',
+      '  - MATCH,Proxy',
+      '',
+    ].join('\n');
+    final rules = serializeRoutingRules(
+      ProfileRulesDocument(
+        RoutingModel.fromYaml(
+          file,
+        ).withAppRoute('org.other', toBlock).toYaml(file),
+      ).rules,
+    );
+    expect(
+      rules.indexOf('IP-CIDR,203.0.113.7/32,DIRECT,no-resolve'),
+      lessThan(rules.indexOf('PROCESS-NAME,org.example,REJECT')),
+    );
+    expect(
+      rules.indexOf('IP-CIDR,10.0.0.0/8,DIRECT'),
+      lessThan(rules.indexOf('IP-CIDR,10.0.0.0/8,Proxy,src')),
+    );
+  });
 }

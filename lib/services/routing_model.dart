@@ -1148,13 +1148,13 @@ String _writeRulesBlock(RoutingModel m, String yaml) {
   // the rules that may take its addresses, whatever its target now
   // ([fileSafetyTiers]); a new one goes up.
   final placed = fileSafetyTiers(ProfileRulesDocument(yaml).rules);
-  for (final r in m.globalRules) {
+  final keys = ruleKeys([
+    for (final r in m.globalRules)
+      _rowsToRules(m, [r]).firstOrNull ?? const PassthroughRule(''),
+  ]);
+  for (final (i, r) in m.globalRules.indexed) {
     final tier = ruleTier(r);
-    final kept = tier == RuleTier.safety
-        ? _rowsToRules(m, [
-            r,
-          ]).map((l) => placed[ruleKey(l)]).nonNulls.firstOrNull
-        : null;
+    final kept = tier == RuleTier.safety ? placed[keys[i]] : null;
     (switch (kept ?? tier) {
       RuleTier.safety => safety,
       RuleTier.priority => priority,
@@ -1177,9 +1177,28 @@ String _writeRulesBlock(RoutingModel m, String yaml) {
 
 /// A rule line without its target: the same rule sent elsewhere.
 String ruleKey(RoutingRule r) => switch (r) {
-  TypedRule(:final action, :final value) => '${action.value},$value',
+  TypedRule(:final action, :final value, :final src, :final noResolve) => [
+    action.value,
+    value,
+    if (src) 'src',
+    if (noResolve) 'no-resolve',
+  ].join(','),
   _ => r.canonical,
 };
+
+/// [ruleKey] of each of [lines], with how many lines before it share it:
+/// two rules for one address stay two.
+List<String> ruleKeys(Iterable<RoutingRule> lines) {
+  final seen = <String, int>{};
+  return [
+    for (final line in lines)
+      () {
+        final key = ruleKey(line);
+        final n = seen[key] = (seen[key] ?? -1) + 1;
+        return '$key#$n';
+      }(),
+  ];
+}
 
 /// Where each line of [lines] (a `rules:` list) that is a safety rule, or
 /// becomes one with another target, stands, by [ruleKey]: on top
@@ -1193,7 +1212,8 @@ Map<String, RuleTier> fileSafetyTiers(List<RoutingRule> lines) {
   // in the top block stay above the app routes, any other goes below them.
   var belowAddress = false;
   var belowPolicy = false;
-  for (final line in lines) {
+  final keys = ruleKeys(lines);
+  for (final (i, line) in lines.indexed) {
     if (isMatchRule(line)) break;
     if (line is AppToSubRuleRoute || (line is TypedRule && line.isAppRouting)) {
       belowPolicy = true;
@@ -1202,7 +1222,7 @@ Map<String, RuleTier> fileSafetyTiers(List<RoutingRule> lines) {
     // Recorded also for a line that becomes a safety rule with «Мимо VPN».
     final asBypass = _modelRow(line, (_) => toBypass) ?? RawScenarioRule(line);
     if (isSafetyRule(asBypass)) {
-      out[ruleKey(line)] = belowPolicy
+      out[keys[i]] = belowPolicy
           ? RuleTier.policy
           : belowAddress
           ? RuleTier.priority
