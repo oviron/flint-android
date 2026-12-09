@@ -109,9 +109,11 @@ String yamlErrorText(YamlException error) {
 
 /// The first node in [text] that carries a tag other than those of the YAML
 /// core schema (`!!str`, `!!int` and the like, which the core reads too), or
-/// one of those with no value after it ([empty]); null when there is none. A value typed without quotes after a `!` is read as a
-/// tag: `password: !abc` and `password: !!abc` come to an empty password, in
-/// the core too, and what was typed is lost without a word.
+/// a scalar with one of those and no value of its own ([empty]); null when
+/// there is none. A value typed without quotes after a `!` is read as a tag:
+/// `password: !abc`, `password: !!abc` and `password: !!str` all come to an
+/// empty password, in the core too, and what was typed is lost without a
+/// word. Anchors and aliases change nothing of that.
 ({int line, bool empty})? yamlTagProblem(String text) {
   final YamlNode root;
   try {
@@ -133,13 +135,18 @@ String yamlErrorText(YamlException error) {
   }
   ({int line, bool empty})? find(YamlNode node) {
     final line = node.span.start.line + 1;
-    switch (_tagOf(node.span.text)) {
-      case (core: false, value: _):
-        return (line: line, empty: false);
-      // `password: !!str` is an empty password: as lost as `!abc`.
-      case (core: true, value: false):
+    final (:tag, :value) = _properties(node.span.text);
+    if (tag != null) {
+      final name = _coreTag.matchAsPrefix(tag)?[1];
+      if (!_coreTags.contains(name)) return (line: line, empty: false);
+      // A quoted or block value is there even when it is empty; `!!null`
+      // means nothing.
+      if (node is YamlScalar &&
+          node.style == ScalarStyle.PLAIN &&
+          value.isEmpty &&
+          name != 'null') {
         return (line: line, empty: true);
-      default:
+      }
     }
     final children = switch (node) {
       YamlMap(:final nodes) => [
@@ -157,21 +164,48 @@ String yamlErrorText(YamlException error) {
   return find(root);
 }
 
-final _tag = RegExp(r'^!(?:!([\w-]*))?');
-
 const _coreTags = {'str', 'int', 'float', 'bool', 'null', 'seq', 'map'};
 
 final _longCoreTag = RegExp('!<tag:yaml\\.org,2002:(${_coreTags.join('|')})>');
 
-// The tag the node written as [source] starts with: whether it is one of the
-// core schema, and whether a value follows it; null without a tag. `!!null`
-// needs none.
-({bool core, bool value})? _tagOf(String source) {
-  final tag = _tag.matchAsPrefix(source);
-  if (tag == null) return null;
-  final name = tag[1];
-  return (
-    core: _coreTags.contains(name),
-    value: name == 'null' || source.substring(tag.end).trim().isNotEmpty,
-  );
+final _coreTag = RegExp(r'!!([\w-]+)$');
+
+// The properties a node written as [source] starts with, as the grammar has
+// them: a tag and an anchor, either first, apart by spaces, line breaks or
+// comments. What follows them is its [value] as written.
+({String? tag, String value}) _properties(String source) {
+  var at = 0;
+  String? tag;
+  bool space(int i) => ' \t\r\n'.contains(source[i]);
+  // Where the token from [start] ends: at a space or a flow indicator; a
+  // verbatim tag (`!<…>`) at its `>`.
+  int end(int start) {
+    if (source.startsWith('!<', start)) {
+      final close = source.indexOf('>', start);
+      return close == -1 ? source.length : close + 1;
+    }
+    var i = start;
+    while (i < source.length && !space(i) && !',[]{}'.contains(source[i])) {
+      i++;
+    }
+    return i;
+  }
+
+  while (true) {
+    while (at < source.length) {
+      if (space(at)) {
+        at++;
+      } else if (source[at] == '#' && (at == 0 || space(at - 1))) {
+        final eol = source.indexOf('\n', at);
+        at = eol == -1 ? source.length : eol;
+      } else {
+        break;
+      }
+    }
+    if (at >= source.length || !'!&'.contains(source[at])) break;
+    final next = end(at);
+    if (source[at] == '!') tag = source.substring(at, next);
+    at = next;
+  }
+  return (tag: tag, value: source.substring(at).trim());
 }

@@ -262,6 +262,30 @@ void main() {
     expect(yamlTagProblem('a: !!str 001234\nb: !!str ""\nc: !!null\n'), isNull);
   });
 
+  test('an anchor next to a tag changes none of it', () {
+    for (final (text, line, empty) in [
+      ('a: 1\npassword: !!str &auth\nb: *auth\n', 2, true),
+      ('a: 1\npassword: &auth !!str\nb: *auth\n', 2, true),
+      ('password: !!str\n  # mine\n  &auth\n', 1, true),
+      ('password: &auth !abc\n', 1, false),
+      ('password: &auth !!abc x\n', 1, false),
+      ('{a: &x !!str , b: 1}\n', 1, true),
+    ]) {
+      expect(yamlTagProblem(text), (line: line, empty: empty), reason: text);
+    }
+    for (final text in [
+      'password: !!str &auth ""\nb: *auth\n',
+      'password: &auth !!str ""\n',
+      "password: !!str &auth ''\n",
+      'password: &auth !!str x\nb: *auth\n',
+      'password: !!str &auth |\n  x\n',
+      'password: &auth\nb: *auth\n',
+      'password: &auth "!x"\n',
+    ]) {
+      expect(yamlTagProblem(text), isNull, reason: text);
+    }
+  });
+
   testWidgets('a password left with only its tag is not saved', (tester) async {
     final repo = FakeProfileEditRepo(sampleProfile);
     await pumpEditorScreen(
