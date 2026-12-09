@@ -14,7 +14,6 @@ import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/editor/a/common.dart';
 import 'package:flint/ui/screens/editor/a/labels.dart';
 import 'package:flint/ui/screens/editor/a/pick_sheet.dart';
-import 'package:flint/ui/screens/editor/a/rule_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -72,6 +71,26 @@ String presetLabel(AppLocalizations l10n, RulePreset p) => switch (p) {
   RulePreset.systemServicesDirect => l10n.edAPresetSystem,
   RulePreset.blockQuicStunDot => l10n.edAPresetQuic,
 };
+
+IskraIcons presetIcon(RulePreset p) => switch (p) {
+  RulePreset.blockQuicStunDot => IskraIcons.block,
+  _ => IskraIcons.direct,
+};
+
+// The profile's groups a rule may be sent to. The exit group is «Через VPN»
+// already, and a hidden group is not for picking.
+List<String> _ruleGroups(RoutingModel m) => [
+  for (final g in m.groups)
+    if (g.name != m.exitGroup &&
+        !switch (g) {
+          SmartGroup(:final hidden) => hidden,
+          RawGroup(:final spec) => spec.hidden,
+        })
+      g.name,
+];
+
+// Past this many groups, they are picked from a list instead of chips.
+const _mostGroupChips = 6;
 
 const _presetOrder = [
   RulePreset.lanDirect,
@@ -354,6 +373,15 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
     if (picked != null && mounted) _fill(picked, type);
   }
 
+  Future<void> _pickGroup(List<String> groups) async {
+    final picked = await showPickSheet(
+      context,
+      title: AppLocalizations.of(context).srvGroupsJump,
+      options: [for (final g in groups) (value: g, label: g)],
+    );
+    if (picked != null && mounted) setState(() => _dest = ToGroup(picked));
+  }
+
   // Values to choose from instead of typing, for the types that have them.
   Widget? _choices(AppLocalizations l10n) {
     final type =
@@ -424,11 +452,17 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
     final source = _source;
     final draft = _draft;
     final canSave = !_busy && _saved(model) != null;
-    final dests = ruleDestinations(
-      model,
-      scenario: widget.scenario,
-      logic: draft.isLogic,
-    );
+    final groups = _ruleGroups(model);
+    final folded = groups.length > _mostGroupChips;
+    final dests = [
+      toVpn,
+      toBypass,
+      toBlock,
+      if (widget.scenario == null && !draft.isLogic)
+        for (final s in model.scenarios) ToScenario(s.name),
+      for (final g in groups)
+        if (!folded || draft.dest == ToGroup(g)) ToGroup(g),
+    ];
     return PopScope(
       canPop: !_dirty,
       onPopInvokedWithResult: (didPop, _) {
@@ -447,6 +481,7 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
                   for (final p in _presetOrder)
                     IskraChip(
                       label: presetLabel(l10n, p),
+                      icon: presetIcon(p),
                       onTap: () => _leave(p),
                     ),
                 ],
@@ -466,6 +501,7 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
                 ])
                   IskraChip.filter(
                     label: label,
+                    icon: s == source ? IskraIcons.check : null,
                     selected: s == source,
                     onTap: () => _pickSource(s),
                   ),
@@ -502,6 +538,12 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
                         : routeLabel(l10n, d),
                     selected: d == draft.dest,
                     onTap: () => setState(() => _dest = d),
+                  ),
+                if (folded)
+                  IskraChip(
+                    label: l10n.srvGroupsJump,
+                    caret: true,
+                    onTap: () => _pickGroup(groups),
                   ),
               ],
             ),

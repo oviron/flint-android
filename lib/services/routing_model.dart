@@ -21,7 +21,8 @@ final class ToVpn extends Destination {
 }
 
 // Through the VPN by a policy of the profile other than its exit: a group, a
-// node. Only apps have it; a rule to such a target stays raw.
+// node. Only apps and a new rule have it; a rule read with such a target
+// stays raw.
 final class ToGroup extends ToVpn {
   final String name;
 
