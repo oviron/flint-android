@@ -70,14 +70,27 @@ class AddProfileSheetBody extends ConsumerStatefulWidget {
 class _AddProfileSheetBodyState extends ConsumerState<AddProfileSheetBody> {
   String? _clipboard;
 
+  // Read again when the person comes back: a link copied in another app
+  // meanwhile shows up.
+  late final AppLifecycleListener _lifecycle;
+
   @override
   void initState() {
     super.initState();
-    unawaited(
-      readImportableClipboard().then((text) {
-        if (mounted) setState(() => _clipboard = text);
-      }),
-    );
+    _lifecycle = AppLifecycleListener(onResume: _readClipboard);
+    _readClipboard();
+  }
+
+  void _readClipboard() => unawaited(
+    readImportableClipboard().then((text) {
+      if (mounted) setState(() => _clipboard = text);
+    }),
+  );
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
   }
 
   void _import(String text) {

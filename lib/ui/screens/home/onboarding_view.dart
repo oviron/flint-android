@@ -42,18 +42,26 @@ class _OnboardingInputState extends ConsumerState<OnboardingInput> {
   late final _controller = TextEditingController(text: widget.text);
   String? _clipboard;
 
+  // Read again when the person comes back: a link copied in another app
+  // meanwhile shows up.
+  late final AppLifecycleListener _lifecycle;
+
   @override
   void initState() {
     super.initState();
-    unawaited(
-      readImportableClipboard().then((text) {
-        if (mounted) setState(() => _clipboard = text);
-      }),
-    );
+    _lifecycle = AppLifecycleListener(onResume: _readClipboard);
+    _readClipboard();
   }
+
+  void _readClipboard() => unawaited(
+    readImportableClipboard().then((text) {
+      if (mounted) setState(() => _clipboard = text);
+    }),
+  );
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _controller.dispose();
     super.dispose();
   }

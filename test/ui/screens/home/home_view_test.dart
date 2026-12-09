@@ -9,6 +9,8 @@ import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/home/home_view.dart';
 import 'package:flint/ui/screens/home/onboarding_controller.dart';
 import 'package:flint/update/model.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'home_host.dart';
@@ -361,6 +363,31 @@ void main() {
       expect(find.text('QR-код'), findsOneWidget);
       expect(find.text('Файл'), findsOneWidget);
       expect(find.byTooltip('Диагностика'), findsOneWidget);
+    });
+
+    testWidgets('a link copied while away shows up on return', (tester) async {
+      await pumpHome(
+        tester,
+        const HomeView(),
+        overrides: homeOverrides(profiles: const []),
+      );
+      await tester.pump();
+      expect(find.text('В буфере есть ссылка'), findsNothing);
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async => call.method == 'Clipboard.getData'
+            ? {'text': 'vless://secret-id@host.example:443#qde-xhttp'}
+            : null,
+      );
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('В буфере есть ссылка'), findsOneWidget);
     });
 
     testWidgets('«Изменить» with profiles reopens the input with a way out', (
