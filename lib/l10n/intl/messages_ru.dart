@@ -410,10 +410,10 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m161(count) => "и ещё ${count}";
 
   static String m162(list, error) =>
-      "Список «${list}» не скачался (${error}): пока его нет, правило ничего не находит";
+      "Список «${list}» не скачался (${error}): пока его нет, правило работает по встроенной базе";
 
   static String m163(list) =>
-      "В каталоге нет списка «${list}»: его правило ничего не находит";
+      "В каталоге нет списка «${list}»: правило работает по встроенной базе";
 
   static String m164(code) => "Сервер ответил HTTP ${code}";
 

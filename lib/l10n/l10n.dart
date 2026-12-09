@@ -10819,20 +10819,20 @@ class AppLocalizations {
     );
   }
 
-  /// `There is no list «{list}» in the catalogue: its rule matches nothing`
+  /// `There is no list «{list}» in the catalogue: the rule uses the built-in database`
   String ruleListMissing(Object list) {
     return Intl.message(
-      'There is no list «$list» in the catalogue: its rule matches nothing',
+      'There is no list «$list» in the catalogue: the rule uses the built-in database',
       name: 'ruleListMissing',
       desc: '',
       args: [list],
     );
   }
 
-  /// `The list «{list}» did not download ({error}): its rule matches nothing until it does`
+  /// `The list «{list}» did not download ({error}): the rule uses the built-in database until it does`
   String ruleListFailed(Object list, Object error) {
     return Intl.message(
-      'The list «$list» did not download ($error): its rule matches nothing until it does',
+      'The list «$list» did not download ($error): the rule uses the built-in database until it does',
       name: 'ruleListFailed',
       desc: '',
       args: [list, error],

@@ -367,9 +367,9 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m161(count) => "ほか ${count} 件";
 
   static String m162(list, error) =>
-      "リスト「${list}」をダウンロードできませんでした (${error}): ダウンロードされるまでこのルールは何にも一致しません";
+      "リスト「${list}」をダウンロードできませんでした (${error}): ダウンロードされるまでルールは内蔵データベースを使います";
 
-  static String m163(list) => "カタログにリスト「${list}」がありません: このルールは何にも一致しません";
+  static String m163(list) => "カタログにリスト「${list}」がありません: ルールは内蔵データベースを使います";
 
   static String m164(code) => "サーバーが HTTP ${code} を返しました";
 
