@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flutter/services.dart';
 
@@ -16,13 +15,8 @@ class System {
 
   bool get isAndroid => Platform.isAndroid;
 
-  Future<int> get version async {
-    final deviceInfo = await DeviceInfoPlugin().deviceInfo;
-    if (Platform.isAndroid) {
-      return (deviceInfo as AndroidDeviceInfo).version.sdkInt;
-    }
-    return 0;
-  }
+  /// The Android API level; 0 elsewhere.
+  Future<int> get version async => await app?.getSdkInt() ?? 0;
 
   Future<void> back() async {
     await app?.moveTaskToBack();

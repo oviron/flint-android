@@ -54,6 +54,7 @@ private object AppMethod {
     const val EXIT = "exit"
     const val UNDERLYING_NETWORK = "underlyingNetwork"
     const val GET_UNDERLYING_NETWORK = "getUnderlyingNetwork"
+    const val GET_SDK_INT = "getSdkInt"
     const val MOVE_TASK_TO_BACK = "moveTaskToBack"
     const val UPDATE_EXCLUDE_FROM_RECENTS = "updateExcludeFromRecents"
     const val INIT_SHORTCUTS = "initShortcuts"
@@ -136,6 +137,7 @@ private fun handleQueryCall(
 ): Boolean {
     val answer: Any? = when (call.method) {
         AppMethod.GET_UNDERLYING_NETWORK -> underlying?.current() ?: ""
+        AppMethod.GET_SDK_INT -> Build.VERSION.SDK_INT
         AppMethod.IS_INSTALLED_APPS_PERMISSION_MISSING -> isInstalledAppsPermissionMissing()
         AppMethod.GET_HEALTH_STATS -> context.healthStatsJson()
         AppMethod.GET_CORE_PORTS -> CorePort.owned().toList()
