@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flint/common/common.dart';
-import 'package:flint/core/interface.dart' show coreNoReply;
 import 'package:flint/enum/enum.dart';
 import 'package:flint/library/model.dart';
 import 'package:flint/library/providers.dart';
@@ -116,65 +115,19 @@ void main() {
   });
 
   group('geo databases', () {
-    Future<String> ok(GeoItem _) async => '';
-
-    test('one database does not postpone the others', () async {
+    test('the core\'s answer is what the page says', () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
-      await updateGeoDatabases(container, [geoItems.last], fetch: ok);
-      expect(container.read(appSettingProvider).lastGeoUpdate, isNull);
-    });
-
-    test('a full update moves the clock', () async {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      await updateGeoDatabases(container, geoItems, fetch: ok);
-      expect(container.read(appSettingProvider).lastGeoUpdate, isNotNull);
-    });
-
-    test('a database found up to date shows when it was checked', () async {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      final checked = <String>[];
-      await updateGeoDatabases(
-        container,
-        geoItems,
-        fetch: (item) async => item == geoItems.first ? '' : 'blocked',
-        checked: (item, _) => checked.add(item.fileName),
+      expect(await runGeoUpdate(container, update: () async => ''), '');
+      expect(
+        await runGeoUpdate(container, update: () async => 'blocked'),
+        'blocked',
       );
-      expect(checked, [geoItems.first.fileName]);
-      final written = DateTime(2026, 12, 1);
-      final now = DateTime(2026, 12, 9);
-      expect(geoUpdatedAt(written, now), now);
-      expect(geoUpdatedAt(now, written), now);
-      expect(geoUpdatedAt(written, null), written);
-    });
-
-    test('no reply of the core is no update', () async {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      final checked = <GeoItem>[];
-      final errors = await updateGeoDatabases(
-        container,
-        geoItems,
-        fetch: (_) async => coreNoReply,
-        checked: (item, _) => checked.add(item),
+      expect(
+        await runGeoUpdate(container, update: () async => throw 'gone'),
+        'gone',
       );
-      expect(errors, hasLength(geoItems.length));
-      expect(checked, isEmpty);
-      expect(container.read(appSettingProvider).lastGeoUpdate, isNull);
-    });
-
-    test('a total failure does not', () async {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      final errors = await updateGeoDatabases(
-        container,
-        geoItems,
-        fetch: (_) async => 'blocked',
-      );
-      expect(errors, hasLength(geoItems.length));
-      expect(container.read(appSettingProvider).lastGeoUpdate, isNull);
+      expect(container.read(isUpdatingProvider(geoUpdatingKey)), isFalse);
     });
   });
 
@@ -388,25 +341,20 @@ void main() {
       addTearDown(container.dispose);
       final gate = Completer<String>();
       var calls = 0;
-      Future<String> slow(GeoItem _) {
+      Future<String> slow() {
         calls++;
         return gate.future;
       }
 
-      final first = updateGeoDatabases(container, [
-        geoItems.first,
-      ], fetch: slow);
+      final first = runGeoUpdate(container, update: slow);
       // Time for an unwatched auto-dispose provider to go away.
       await Future<void>.delayed(Duration.zero);
       await container.pump();
-      await updateGeoDatabases(container, [geoItems.first], fetch: slow);
+      expect(await runGeoUpdate(container, update: slow), isNull);
       expect(calls, 1);
       gate.complete('');
-      await first;
-      expect(
-        container.read(isUpdatingProvider(geoItems.first.updatingKey)),
-        isFalse,
-      );
+      expect(await first, '');
+      expect(container.read(isUpdatingProvider(geoUpdatingKey)), isFalse);
     });
 
     testWidgets('a nested list brings back its default', (tester) async {

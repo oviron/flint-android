@@ -79,7 +79,8 @@ bool profileSetsKey(String profileYaml, String key) => RegExp(
 ).hasMatch(profileYaml);
 
 // The core parses a profile into mihomo's RawConfig, which fills these in when
-// the YAML leaves them out; dropping them lets the app settings apply.
+// the YAML leaves them out; dropping them lets the app settings apply. Of
+// `geox-url`, only the addresses the profile gives stay.
 Map<String, dynamic> dropCoreDefaults(
   Map<String, dynamic> rawConfig,
   String profileYaml,
@@ -95,15 +96,25 @@ Map<String, dynamic> dropCoreDefaults(
       if (!keys.contains(entry.key) || profileSetsKey(profileYaml, entry.key))
         entry.key: entry.value,
   };
-  if (config.containsKey('sniffer')) {
-    try {
-      final source = loadYaml(profileYaml);
-      if (source is! YamlMap || !source.containsKey('sniffer')) {
-        config.remove('sniffer');
-      }
-    } on YamlException {
-      // Keep the block if only the core could parse the profile.
-    }
+  if (!config.containsKey('sniffer') && !config.containsKey('geox-url')) {
+    return config;
+  }
+  final Object? source;
+  try {
+    source = loadYaml(profileYaml);
+  } on YamlException {
+    // Keep the blocks if only the core could parse the profile.
+    return config;
+  }
+  final profile = source is YamlMap ? source : const <Object?, Object?>{};
+  if (!profile.containsKey('sniffer')) config.remove('sniffer');
+  final geoXUrl = config.remove('geox-url');
+  final own = profile['geox-url'];
+  if (geoXUrl is Map && own is Map) {
+    config['geox-url'] = {
+      for (final MapEntry(:key, :value) in geoXUrl.entries)
+        if (own[key] is String && (own[key] as String).isNotEmpty) key: value,
+    };
   }
   return config;
 }
@@ -202,10 +213,15 @@ Future<Map<String, dynamic>> _makeRealProfileTask(
   confineProviders('proxy-providers', 'proxies');
   confineProviders('rule-providers', 'rules');
   _mapAt(rawConfig, 'profile')['store-selected'] = false;
-  rawConfig['geox-url'] = realPatchConfig.geoXUrl.toJson();
-  // One schedule, two timers: ours fires on launch, the core's keeps the
-  // databases fresh while the app is closed. A profile that schedules it
-  // itself keeps its own values; see dropCoreDefaults.
+  // The app's addresses, but for any the profile gives itself.
+  final ownGeoXUrl = rawConfig['geox-url'];
+  rawConfig['geox-url'] = {
+    ...realPatchConfig.geoXUrl.toJson(),
+    if (ownGeoXUrl is Map) ...ownGeoXUrl,
+  };
+  // The core keeps the databases in use fresh on this schedule, the app
+  // open or closed. A profile that schedules it itself keeps its own
+  // values; see dropCoreDefaults.
   final geoHours = data.geoUpdateInterval.duration?.inHours ?? 0;
   rawConfig['geo-auto-update'] ??= geoHours > 0;
   if (geoHours > 0) {

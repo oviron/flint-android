@@ -8,24 +8,26 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HotSwitchTest {
-    // What the core runs, as the steps below leave it.
-    private var running = "A"
+    // config.yaml, as the steps below leave it.
+    private var file = "A"
+    private var before: String? = null
 
     private fun install(config: String): Boolean {
-        running = config
+        before = file
+        file = config
         return true
+    }
+
+    private fun settle(keep: Boolean) {
+        if (!keep) file = before!!
+        before = null
     }
 
     @Test
     fun theBakedProfileIsTakenWhenTheCoreAcceptsIt() = runBlocking {
-        val result = switchWithFallback(
-            listOf("B", "B-previous"),
-            ::install,
-            apply = { it == "B" },
-            restorePrevious = { install("A") },
-        )
+        val result = switchWithFallback(listOf("B", "B-previous"), ::install, apply = { it == "B" }, ::settle)
         assertEquals("B", result.switchedTo)
-        assertEquals("B", running)
+        assertEquals("B", file)
     }
 
     @Test
@@ -35,49 +37,32 @@ class HotSwitchTest {
             listOf("B", "B-previous"),
             ::install,
             apply = { tried += it; it == "B-previous" },
-            restorePrevious = { install("A") },
+            ::settle,
         )
         assertEquals(listOf("B", "B-previous"), tried)
         assertEquals("B-previous", result.switchedTo)
-        assertEquals("B-previous", running)
+        assertEquals("B-previous", file)
     }
 
     @Test
-    fun whenNothingIsTakenThePreviousConfigComesBack() = runBlocking {
-        val result = switchWithFallback(
-            listOf("B", "B-previous"),
-            ::install,
-            apply = { false },
-            restorePrevious = { install("A") },
-        )
+    fun whenNothingIsTakenTheFileHoldsWhatRuns() = runBlocking {
+        val result = switchWithFallback(listOf("B", "B-previous"), ::install, apply = { false }, ::settle)
         assertNull(result.switchedTo)
-        assertTrue(result.keptPrevious)
-        assertEquals("A", running)
+        assertFalse(result.unanswered)
+        assertEquals("A", file)
     }
 
     @Test
-    fun noAnswerStopsTheStep() = runBlocking {
-        var restored = false
+    fun noAnswerStopsTheStepAndPutsTheFileBack() = runBlocking {
+        val tried = mutableListOf<String>()
         val result = switchWithFallback(
             listOf("B", "B-previous"),
             ::install,
-            apply = { null },
-            restorePrevious = { restored = true; true },
+            apply = { tried += it; null },
+            ::settle,
         )
         assertTrue(result.unanswered)
-        assertFalse(restored)
-        assertEquals("B", running)
-    }
-
-    @Test
-    fun withNothingToGoBackToTheSwitchFails() = runBlocking {
-        val result = switchWithFallback(
-            listOf("B"),
-            ::install,
-            apply = { false },
-            restorePrevious = null,
-        )
-        assertNull(result.switchedTo)
-        assertFalse(result.keptPrevious)
+        assertEquals(listOf("B"), tried)
+        assertEquals("A", file)
     }
 }

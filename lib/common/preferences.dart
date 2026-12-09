@@ -75,21 +75,6 @@ class Preferences {
     return preferences?.setString('inboundAuth', value) ?? false;
   }
 
-  /// When geo database [fileName] was last downloaded or found up to date.
-  Future<DateTime?> getGeoChecked(String fileName) async {
-    final preferences = await sharedPreferencesCompleter.future;
-    final ms = preferences?.getInt('geoChecked.$fileName');
-    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
-  }
-
-  Future<void> setGeoChecked(String fileName, DateTime at) async {
-    final preferences = await sharedPreferencesCompleter.future;
-    await preferences?.setInt(
-      'geoChecked.$fileName',
-      at.millisecondsSinceEpoch,
-    );
-  }
-
   Future<String?> getHwid() async {
     final preferences = await sharedPreferencesCompleter.future;
     return preferences?.getString('happHwid');

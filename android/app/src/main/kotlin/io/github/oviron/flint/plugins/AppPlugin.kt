@@ -249,7 +249,8 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
 
             else -> {
                 if (!handleQueryCall(call, result, applicationContext, underlyingNetworks) &&
-                    !handleLauncherIconCall(applicationContext, activityRef?.get(), call, result)
+                    !handleLauncherIconCall(applicationContext, activityRef?.get(), call, result) &&
+                    !handleConfigCall(applicationContext, scope, call, result)
                 ) {
                     result.notImplemented()
                 }
@@ -399,6 +400,7 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        releaseDartConfigHold()
         underlyingNetworks?.stop()
         underlyingNetworks = null
         channel.setMethodCallHandler(null)

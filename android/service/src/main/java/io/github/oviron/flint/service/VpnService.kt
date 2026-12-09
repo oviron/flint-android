@@ -82,9 +82,8 @@ class VpnService : SystemVpnService(), IBaseService,
         if (nextUid == -1) {
             return ""
         }
-        // Emit "uid\npackage" so the core revives metadata.Uid rule matching
-        // (libmihomo >= v0.3.0, bridgeABI 3). firstOrNull guards the Android 11+
-        // empty getPackagesForUid array that .first() would otherwise throw on.
+        // Emit "uid\npackage" so the core revives metadata.Uid rule matching.
+        // firstOrNull guards the empty getPackagesForUid array of Android 11+.
         val packageName = uidPageNameMap.getOrPut(nextUid) {
             runCatching {
                 this.packageManager?.getPackagesForUid(nextUid)?.firstOrNull() ?: ""
@@ -281,7 +280,7 @@ class VpnService : SystemVpnService(), IBaseService,
             }
             establishWithRetry().detachFd()
         }
-        Clash.startTUN(
+        val error = Clash.startTUN(
             fd = fd,
             cb = tunBridge,
             device = "Flint",
@@ -290,6 +289,8 @@ class VpnService : SystemVpnService(), IBaseService,
             dns = options.dns,
             mtu = options.mtu,
         )
+        // The core answers why it could not start the tunnel; the service then stops.
+        if (!error.isNullOrEmpty()) throw IllegalStateException("TUN start failed: $error")
     }
 
     // Other profiles of this user (work, clone) get the VPN proxy too but cannot reach our loopback,
@@ -309,17 +310,17 @@ class VpnService : SystemVpnService(), IBaseService,
         return establish() ?: throw IllegalStateException("Establish VPN rejected by system")
     }
 
-    override suspend fun start(): Boolean = try {
+    override suspend fun start(): String? = try {
         loader.load()
         handleStart(State.options ?: throw IllegalStateException("VPN options missing"))
-        true
+        null
     } catch (e: CancellationException) {
         stop()
         throw e
     } catch (e: Exception) {
         GlobalState.log("VpnService start failed: $e")
         stop()
-        false
+        e.message ?: e.javaClass.simpleName
     }
 
     override fun stop() {

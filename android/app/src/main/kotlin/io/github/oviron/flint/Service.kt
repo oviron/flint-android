@@ -197,6 +197,9 @@ object Service {
         runCatching { delegate.useService { it.requestStop() } }
     }
 
+    // Why :remote's last start failed; null when it did not or did not answer.
+    suspend fun startError(): String? = delegate.useService { it.startError }.getOrNull()
+
     // LoadedCore JSON from :remote; null when it did not answer.
     suspend fun loadedCore(): String? = delegate.useService { it.loadedCore }.getOrNull()
 }

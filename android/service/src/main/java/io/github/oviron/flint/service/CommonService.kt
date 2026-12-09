@@ -50,16 +50,16 @@ class CommonService : Service(), IBaseService,
         return binder
     }
 
-    override suspend fun start(): Boolean = try {
+    override suspend fun start(): String? = try {
         loader.load()
-        true
+        null
     } catch (e: CancellationException) {
         stop()
         throw e
     } catch (e: Exception) {
         GlobalState.log("CommonService start failed: $e")
         stop()
-        false
+        e.message ?: e.javaClass.simpleName
     }
 
     override fun stop() {

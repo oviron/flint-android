@@ -258,6 +258,7 @@ const _$ActionMethodEnumMap = {
   ActionMethod.resetTraffic: 'resetTraffic',
   ActionMethod.resetConnections: 'resetConnections',
   ActionMethod.updateGeoData: 'updateGeoData',
+  ActionMethod.updateGeoDatabases: 'updateGeoDatabases',
   ActionMethod.sideLoadExternalProvider: 'sideLoadExternalProvider',
   ActionMethod.startLog: 'startLog',
   ActionMethod.stopLog: 'stopLog',

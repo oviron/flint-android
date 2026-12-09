@@ -1522,7 +1522,6 @@
   "setStackSystem": "system — 系统网络栈：更快，但在部分固件上会出问题。",
   "setStackMixed": "mixed — TCP 走 system，UDP 走 gvisor。",
   "setStackMips": "mips — mihomo 自带的轻量网络栈（内核默认）：TCP 和 UDP 均由纯 Go 处理，比其他栈更新。",
-  "setStackMipsMissing": "此内核早于 mihomo v1.19.31，没有 mips：改用 {stack} 运行。",
   "setSectionMtu": "MTU",
   "setMtuCustom": "自定义",
   "setMtuCustomValue": "自定义 · {mtu}",
@@ -1778,14 +1777,8 @@
   "setGeositeDesc": "网站分类",
   "setMmdbDesc": "按 IP 判断国家（MaxMind 格式）",
   "setAsnDesc": "运营商网络",
-  "setGeoMissing": "尚未下载",
-  "setGeoUpdate": "更新 {name}",
-  "@setGeoUpdate": {
-    "placeholders": {
-      "name": {}
-    }
-  },
-  "setGeoUpdateAll": "全部更新",
+  "setGeoMissing": "不在设备上，规则需要时会下载",
+  "setGeoUpdateAll": "更新正在使用的",
   "setGeoUpdated": "数据库已更新",
   "setGeoUrl": "数据库地址",
   "setGeoSource": "来源：{source}。点按数据库可更改地址。",
@@ -1795,6 +1788,12 @@
     }
   },
   "setGeoSourceMixed": "每个数据库来源不同。点按数据库可更改地址。",
+  "setGeoImport": "从文件导入 {name}",
+  "setGeoImportWrong": "此文件不是 {name} 数据库",
+  "setGeoImported": "已导入 {name}",
+  "geoRefusedMissing": "设备上没有 {names} 数据库，且无法下载。请连接网络，或在 设置 → 地理数据库 中从文件导入",
+  "geoRefusedUnreadable": "无法读取地理数据库（{message}）。请在 设置 → 地理数据库 中更新",
+  "geoSeedFailed": "无法将地理数据库复制到设备。请释放存储空间后重新启动",
   "setGlobalRulesEmpty": "没有自定义规则",
   "setGlobalRulesEmptyText": "这些规则作用于任何配置之上，更新订阅后也不会丢失。例如：银行网站不走 VPN。",
   "setGlobalRulesAdd": "添加规则",
@@ -2472,5 +2471,8 @@
   "homeErrNetworkTitle": "订阅未能下载",
   "homeStepLinkNetwork": "未下载",
   "diagCoreOwnConnection": "这是内核自身的连接（DNS、列表、订阅）：为其地址添加规则只会切断内核。",
-  "coreServiceDisconnected": "内核进程已停止"
+  "coreServiceDisconnected": "内核进程已停止",
+  "tunnelStartFailed": "隧道未能启动：{error}",
+  "setGeoImportLacks": "此 GeoSite 文件缺少配置使用的类别：{names}",
+  "setGeoImportRefused": "导入的 {name} 无法使用（{reason}），已恢复之前的版本"
 }

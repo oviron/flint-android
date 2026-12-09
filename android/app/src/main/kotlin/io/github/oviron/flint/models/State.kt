@@ -14,6 +14,7 @@ data class SharedState(
     val setupParams: SetupParams? = null,
     val allowLan: Boolean = false,
     val portTakenTip: String = "",
+    val geoSeedFailedTip: String = "",
 )
 
 data class SetupParams(

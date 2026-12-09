@@ -53,6 +53,18 @@ extension SetupControllerExt on AppController {
         if (!_ref.read(initProvider)) {
           return;
         }
+        // No config the core took this session: none goes up before one
+        // is applied, as at the first start.
+        if (globalState.startConfig == null) {
+          await applyProfile(
+            force: true,
+            onConfigApplied: () {
+              _markTunnelState();
+              return _startListening();
+            },
+          );
+          return;
+        }
         _markTunnelState();
         if (!await _startListening()) return;
         applyProfileDebounce(force: true, silence: true);
@@ -171,7 +183,10 @@ extension SetupControllerExt on AppController {
     });
   }
 
-  Future<void> _updateConfig() async {
+  // The core's change and the file written for it are one step under the hold.
+  Future<void> _updateConfig() => _withConfigHold(_updateConfigHeld);
+
+  Future<void> _updateConfigHeld(int? hold) async {
     final updateParams = _ref.read(updateParamsProvider);
     final res = await _requestAdmin(updateParams.tun.enable);
     if (res.isError) return;
@@ -246,13 +261,17 @@ extension SetupControllerExt on AppController {
     // What the core took, as it was sent, is what a start without the app
     // loads next.
     final start = globalState.startConfig;
-    if (start != null) {
-      final next = withHotChanges(start, sent);
-      globalState.startConfig = next;
-      await File(
-        await appPath.configFilePath,
-      ).safeWriteAsStringAtomic(await encodeYamlTask(next));
+    if (start == null) return;
+    // Another profile may have been applied without the app meanwhile (the
+    // network rules' switch): this one's config is not what runs.
+    if (await preferences.getAppliedProfileId() !=
+        globalState.startConfigProfileId) {
+      globalState.startConfig = null;
+      return;
     }
+    final next = withHotChanges(start, sent);
+    globalState.startConfig = next;
+    await _writeStartConfig(hold, await encodeYamlTask(next));
   }
 
   Future<bool> _profileSetsFindProcessMode() async {
@@ -261,6 +280,57 @@ extension SetupControllerExt on AppController {
     final file = File(await appPath.getProfilePath('$profileId'));
     return await file.exists() &&
         profileSetsKey(await file.readAsString(), 'find-process-mode');
+  }
+
+  /// Runs [body] holding the lock on config.yaml and the applied profile
+  /// (lib's PendingConfig) that a start without the app and the network
+  /// rules' switch take too, so a change of what the core runs and what is
+  /// written for it are one step. [body] gets the hold's id; null off Android,
+  /// where the file is written as is.
+  Future<T> _withConfigHold<T>(Future<T> Function(int? hold) body) async {
+    final plugin = app;
+    if (plugin == null) return body(null);
+    final hold = await plugin.holdConfig();
+    try {
+      return await body(hold);
+    } finally {
+      // Nothing when the apply ended it already.
+      await plugin.releaseConfig(hold);
+    }
+  }
+
+  Future<void> _beginConfigApply(int? hold, String yaml) async {
+    if (hold == null) {
+      await File(await appPath.configFilePath).safeWriteAsStringAtomic(yaml);
+    } else if (!await app!.beginConfigApply(hold, yaml)) {
+      throw 'config.yaml: hold $hold is gone';
+    }
+  }
+
+  Future<void> _endConfigApply(
+    int? hold, {
+    required bool keep,
+    bool setApplied = false,
+    int? applied,
+  }) async {
+    if (hold != null) {
+      await app!.endConfigApply(
+        hold,
+        keep: keep,
+        setApplied: setApplied,
+        applied: applied,
+      );
+    } else if (setApplied) {
+      await preferences.setAppliedProfileId(applied);
+    }
+  }
+
+  Future<void> _writeStartConfig(int? hold, String yaml) async {
+    if (hold == null) {
+      await File(await appPath.configFilePath).safeWriteAsStringAtomic(yaml);
+    } else {
+      await app!.writeStartConfig(hold, yaml);
+    }
   }
 
   void addCheckIp() {
@@ -481,15 +551,17 @@ extension SetupControllerExt on AppController {
     final appendSystemDns = networkVM2.a;
     final routeMode = networkVM2.b;
     final service = ProfileSetupService(
-      loadRawProfile: (id) async => rawYaml != null
-          ? dropCoreDefaults(
-              await coreController.getConfigWithData(rawYaml),
-              rawYaml,
-            )
-          : dropCoreDefaults(
-              await coreController.getConfig(id),
-              await File(await appPath.getProfilePath('$id')).readAsString(),
-            ),
+      // One read of the profile for the core's parse and for what it sets
+      // itself, so a save meanwhile cannot mix two versions.
+      loadRawProfile: (id) async {
+        final yaml =
+            rawYaml ??
+            await File(await appPath.getProfilePath('$id')).readAsString();
+        return dropCoreDefaults(
+          await coreController.getConfigWithData(yaml),
+          yaml,
+        );
+      },
       evaluateScript: globalState.handleEvaluate,
       loadScriptContent: (script) async =>
           scriptContents[script.id] ?? await script.content,
@@ -618,60 +690,91 @@ extension SetupControllerExt on AppController {
         : await reserveProviderFiles(profile.id, config);
     try {
       await _materializeSubscriptions(config, profile);
-      final configFilePath = await appPath.configFilePath;
-      final yamlString = await encodeYamlTask(config);
-      await File(configFilePath).safeWriteAsStringAtomic(yamlString);
-      globalState.startConfig = config;
-      final selectedMap = _ref.read(selectedMapProvider);
-      final testUrl = _ref.read(
-        appSettingProvider.select((state) => state.testUrl),
+      // The core downloads a database the config needs and the device lacks
+      // while it parses; offline, that is what refuses the config.
+      final missingGeo = missingGeoItems(
+        geoItemsInUse(config),
+        await appPath.homeDirPath,
       );
-      // The core opens the port with the config, the service on or off.
-      // Taken, it is said in «Только порт»; the core's own try at it fails.
-      final (:message, :taken) = await coreController.setupConfig(
-        setupState: setupState,
-        params: SetupParams(selectedMap: selectedMap, testUrl: testUrl),
-        port: PortUse(
-          port,
-          lan: config['allow-lan'] == true,
-          bindAddress: bindAddressOf(config),
-        ),
-      );
-      if (port > 0 && !_ref.read(vpnSettingProvider).enable) {
-        _ref.read(portTakenProvider.notifier).set(taken ? port : null);
-      }
-      applied = message.isEmpty;
+      // The candidate, the core's answer, keep-or-put-back and the applied
+      // profile are one step under the lock the network rules' switch and a
+      // start without the app take (lib's PendingConfig).
+      final message = await _withConfigHold((hold) async {
+        await _beginConfigApply(hold, await encodeYamlTask(config));
+        var settled = false;
+        try {
+          final selectedMap = _ref.read(selectedMapProvider);
+          final testUrl = _ref.read(
+            appSettingProvider.select((state) => state.testUrl),
+          );
+          // The core opens the port with the config, the service on or off.
+          // Taken, it is said in «Только порт»; the core's own try at it fails.
+          Future<({String message, bool taken})> setup() =>
+              coreController.setupConfig(
+                setupState: setupState,
+                params: SetupParams(selectedMap: selectedMap, testUrl: testUrl),
+                port: PortUse(
+                  port,
+                  lan: config['allow-lan'] == true,
+                  bindAddress: bindAddressOf(config),
+                ),
+              );
+          // No reply: the core may still be on it. Asked again with the
+          // candidate still in place (the lock held), it answers after the
+          // first, so its answer says whether the candidate runs.
+          var answer = await setup();
+          if (answer.message == coreNoReply) {
+            commonPrint.log('setupConfig: no reply, asking again');
+            answer = await setup();
+          }
+          if (port > 0 && !_ref.read(vpnSettingProvider).enable) {
+            _ref
+                .read(portTakenProvider.notifier)
+                .set(answer.taken ? port : null);
+          }
+          applied = answer.message.isEmpty;
+          // A refused config leaves the core on the one it ran, which
+          // config.yaml holds again. No reply says nothing of what it runs:
+          // the file goes back, no profile is recorded, and the next start
+          // applies one first.
+          final unanswered = answer.message == coreNoReply;
+          final previousProfileId = await preferences.getAppliedProfileId();
+          final appliedProfileId = applied
+              ? profile?.id
+              : unanswered
+              ? null
+              : previousProfileId;
+          await _endConfigApply(
+            hold,
+            keep: applied,
+            setApplied: appliedProfileId != previousProfileId,
+            applied: appliedProfileId,
+          );
+          settled = true;
+          if (unanswered) globalState.startConfig = null;
+          // The core keeps open connections across configs, so the last
+          // profile's would go on through its servers.
+          if (previousProfileId != null &&
+              previousProfileId != appliedProfileId) {
+            coreController.closeAllConnections();
+          }
+          return answer.message;
+        } finally {
+          if (!settled) await _endConfigApply(hold, keep: false);
+        }
+      });
       if (applied) {
+        globalState.startConfig = config;
+        globalState.startConfigProfileId = profile?.id;
         globalState.listenedPort = port;
         globalState.listenedLan = config['allow-lan'] == true;
       }
       _ref
           .read(appliedPortAuthProvider.notifier)
           .publish(config, accepted: applied);
-      // Read after the reply, as a background switch may have landed meanwhile.
-      // Any error leaves the core on its default config.
-      final previousProfileId = await preferences.getAppliedProfileId();
-      final appliedProfileId = applied ? profile?.id : null;
-      if (appliedProfileId != previousProfileId) {
-        await preferences.setAppliedProfileId(appliedProfileId);
-      }
-      // The core keeps open connections across configs, so the last profile's
-      // would go on through its servers.
-      if (previousProfileId != null && previousProfileId != appliedProfileId) {
-        coreController.closeAllConnections();
-      }
       if (message.isNotEmpty) {
-        if (!isGeoDataWarning(message)) throw message;
-        // A GeoSite/GeoIP rule couldn't resolve (missing/stale/corrupt database)
-        // and the core fell back to its default; heal the geo data in the
-        // background instead of alarming the user with the raw core error.
-        commonPrint.log(
-          'geo data warning on setup: $message',
-          logLevel: LogLevel.warning,
-        );
-        unawaited(seedGeositeIfMissing().then((_) => updateGeoDatabases()));
+        throw refusalText(appLocalizations, message, missingGeo);
       }
-      // A Geo error leaves the core on a config other than this one.
       if (profile != null && applied) {
         await _claimProviderFiles(profile.id, config);
       }

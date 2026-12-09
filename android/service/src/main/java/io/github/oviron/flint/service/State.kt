@@ -15,6 +15,10 @@ object State {
     @Volatile
     var runTime: Long = 0L
 
+    // Why the last start failed; null after one that worked.
+    @Volatile
+    var startError: String? = null
+
     // True while RemoteService brings a service up itself; anything else that creates one is the system.
     @Volatile
     var starting = false

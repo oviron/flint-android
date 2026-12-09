@@ -2,7 +2,6 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
-import 'package:flint/providers/tun_stack.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -72,7 +71,6 @@ class TunnelView extends ConsumerWidget {
       networkSettingProvider.select((s) => s.routeMode),
     );
     final tun = config.tun;
-    final effectiveStack = ref.watch(effectiveTunStackProvider);
     final customMtu = !mtuPresets.contains(tun.mtu);
     void updateVpn(VpnProps Function(VpnProps) apply) =>
         ref.read(vpnSettingProvider.notifier).update(apply);
@@ -133,8 +131,6 @@ class TunnelView extends ConsumerWidget {
             TunStack.gvisor => l.setStackGvisor,
             TunStack.system => l.setStackSystem,
             TunStack.mixed => l.setStackMixed,
-            TunStack.mips when effectiveStack != TunStack.mips =>
-              l.setStackMipsMissing(effectiveStack.name),
             TunStack.mips => l.setStackMips,
           },
         ),

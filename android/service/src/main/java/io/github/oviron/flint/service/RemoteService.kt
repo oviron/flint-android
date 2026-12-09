@@ -129,14 +129,9 @@ class RemoteService : Service(),
                     }
                 }
                 State.starting = true
-                val started = try {
-                    delegate?.bind()
-                    delegate?.useService(START_TIMEOUT_MS) { service ->
-                        service.start()
-                    }?.getOrNull() == true
-                } finally {
-                    State.starting = false
-                }
+                val error = startDelegate()
+                State.startError = error
+                val started = error == null
                 if (!started) {
                     delegate?.unbind()
                     delegate = null
@@ -151,6 +146,17 @@ class RemoteService : Service(),
                 result.onResult(State.runTime)
             }
         }
+    }
+
+    // Starts the bound service: null when it started, else why not.
+    private suspend fun startDelegate(): String? = try {
+        delegate?.bind()
+        val outcome = delegate?.useService(START_TIMEOUT_MS) { service ->
+            service.start()
+        }
+        if (outcome == null) NO_START else outcome.getOrElse { it.message ?: NO_START }
+    } finally {
+        State.starting = false
     }
 
     private val binder = object : IRemoteInterface.Stub() {
@@ -270,6 +276,8 @@ class RemoteService : Service(),
         }
 
         override fun getLoadedCore(): String = LoadedCore.describe(this@RemoteService)
+
+        override fun getStartError(): String? = State.startError
     }
 
     // More than the run time: the service that runs it is alive, and for the VPN the
@@ -311,3 +319,5 @@ class RemoteService : Service(),
 }
 
 private const val CORE_CALL_MS = 2_000L
+
+private const val NO_START = "the service did not start"

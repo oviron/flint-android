@@ -38,6 +38,11 @@ class _Core extends CoreHandlerInterface {
 }
 
 void main() {
+  test('a profile the core did not answer for is no profile, not an empty '
+      'one: a config without routes would send traffic direct', () async {
+    expect(() => _Core().getConfig('/p.yaml'), throwsA(isA<CoreNoAnswer>()));
+  });
+
   test('a core whose process died is forgotten at once, the dead service '
       'left alone, so the recovery start connects the new one', () async {
     final core = _Core();

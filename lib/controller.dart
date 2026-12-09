@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' show max;
 import 'dart:ui' show PlatformDispatcher;
 import 'dart:typed_data';
 
@@ -12,7 +13,7 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/ingest/normalize.dart';
 import 'package:flint/ingest/pipeline.dart';
 import 'package:flint/ingest/synthesize.dart';
-import 'package:flint/manager/effects/geo_refresh_effect.dart';
+import 'package:flint/library/swap.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/plugins/transfer.dart';
 import 'package:flint/providers/applied_port_auth.dart';
@@ -42,8 +43,9 @@ import 'package:flint/state.dart';
 import 'package:flint/update/providers.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' show join;
+import 'package:path/path.dart' show basename, join;
 
 import 'common/common.dart';
 import 'database/database.dart';
