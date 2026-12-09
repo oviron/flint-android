@@ -369,9 +369,28 @@ class _XhttpReader {
   void _fail(String param, String message) =>
       problems.add(ShareLinkProblem(param, message));
 
+  // The values [param] is given, in order: from the link, or the one value a
+  // VMess profile has.
+  List<String> _values(String param) => all[param] ?? [?q[param]];
+
+  // One parameter's value. Empty repeats say nothing; a repeat with another
+  // value refuses the link rather than pick one of them.
+  String _single(String param) {
+    var value = '';
+    for (final v in _values(param)) {
+      if (v.isEmpty || v == value) continue;
+      if (value.isEmpty) {
+        value = v;
+      } else {
+        _fail(param, '"$v" contradicts "$value"');
+      }
+    }
+    return value;
+  }
+
   Map<String, dynamic> read() {
     Map<String, dynamic>? extra;
-    final raw = q['extra'] ?? '';
+    final raw = _single('extra');
     if (raw.isNotEmpty) {
       try {
         final decoded = jsonDecode(raw);
@@ -395,34 +414,29 @@ class _XhttpReader {
   // than extra, or than itself repeated, refuses the link.
   Map<String, dynamic>? _aliases(Map<String, dynamic>? extra) {
     for (final (param, key, inXmux) in _xhttpAliases) {
-      var raw = '';
-      for (final v in all[param] ?? const <String>[]) {
-        if (v.isEmpty || v == raw) continue;
-        if (raw.isEmpty) {
-          raw = v;
-        } else {
-          _fail(param, '"$v" contradicts "$raw"');
-        }
-      }
+      final raw = _single(param);
       if (raw.isEmpty) continue;
       Object value = raw;
       if (key == 'noGRPCHeader') {
-        switch (raw) {
-          case '0' || 'false':
+        // The flag is read from the first value, as the desktop app does.
+        final first = _values(param).first;
+        switch (first) {
+          case '' || '0' || 'false':
             value = false;
           case '1' || 'true':
             value = true;
           default:
-            _fail(param, 'expected 0 or 1, got "$raw"');
+            _fail(param, 'expected 0 or 1, got "$first"');
             continue;
         }
       } else if (key == 'hKeepAlivePeriod') {
         final trimmed = raw.trim();
-        if (!_wholeNumber.hasMatch(trimmed)) {
+        final n = _wholeNumber.hasMatch(trimmed) ? int.tryParse(trimmed) : null;
+        if (n == null || n.abs() > _maxInt) {
           _fail(param, 'expected a whole number, got "$raw"');
           continue;
         }
-        value = int.parse(trimmed);
+        value = n;
       }
       extra ??= <String, dynamic>{};
       var into = extra;
@@ -448,10 +462,13 @@ class _XhttpReader {
 
   Map<String, dynamic> _opts(Map<String, dynamic>? extra) {
     final opts = <String, dynamic>{
-      'path': q['path']?.isNotEmpty == true ? q['path'] : '/',
+      'path': switch (_single('path')) {
+        '' => '/',
+        final path => path,
+      },
     };
-    var host = q['host'] ?? '';
-    var mode = q['mode'] ?? '';
+    var host = _single('host');
+    var mode = _single('mode');
 
     // Without a pool mihomo opens a connection per session, where Xray applies
     // its xmux defaults; a CDN in front then cuts a long upload. So a link
@@ -467,8 +484,9 @@ class _XhttpReader {
     if (extra != null) {
       // Throne repeats host and mode inside extra.
       String same(String key, String top) {
-        final v = extra[key];
-        if (v == null) return top;
+        if (!extra.containsKey(key)) return top;
+        // An explicit null reads as an empty string, as on the desktop.
+        final v = extra[key] ?? '';
         if (v is! String) {
           _fail('extra.$key', 'expected a string');
           return top;
@@ -497,11 +515,11 @@ class _XhttpReader {
         _fail('extra', 'unsupported fields: ${unsupported.join(', ')}');
       }
       for (final MapEntry(key: from, value: to) in _xhttpExtra.entries) {
+        if (!extra.containsKey(from)) continue;
         final raw = extra[from];
-        if (raw == null) continue;
         if (from == 'noGRPCHeader') {
-          if (raw is bool) {
-            opts[to] = raw;
+          if (raw == null || raw is bool) {
+            opts[to] = raw ?? false;
           } else {
             _fail('extra.$from', 'expected true or false');
           }
@@ -522,7 +540,7 @@ class _XhttpReader {
         opts[to] = v;
       }
       final xmux = extra['xmux'];
-      if (xmux != null) {
+      if (extra.containsKey('xmux')) {
         if (xmux is! Map) {
           _fail('extra.xmux', 'expected an object');
         } else {
@@ -530,9 +548,8 @@ class _XhttpReader {
           // Xray; one with nothing but zeros keeps them.
           final set = <String, dynamic>{};
           for (final MapEntry(key: from, value: to) in _xmuxKeys.entries) {
-            final raw = xmux[from];
-            if (raw == null) continue;
-            final v = _scalar(raw);
+            if (!xmux.containsKey(from)) continue;
+            final v = _scalar(xmux[from]);
             if (v == null || !_isRange(v)) {
               _fail(
                 'extra.xmux.$from',
@@ -542,10 +559,11 @@ class _XhttpReader {
             }
             set[to] = '$v';
           }
-          final keepAlive = xmux['hKeepAlivePeriod'];
-          if (keepAlive != null) {
-            if (keepAlive is num && keepAlive == keepAlive.truncate()) {
-              set['h-keep-alive-period'] = keepAlive.toInt();
+          if (xmux.containsKey('hKeepAlivePeriod')) {
+            // An explicit null is 0, as on the desktop.
+            final keepAlive = _scalar(xmux['hKeepAlivePeriod'] ?? 0);
+            if (keepAlive is int && keepAlive.abs() <= _maxInt) {
+              set['h-keep-alive-period'] = keepAlive;
             } else {
               _fail('extra.xmux.hKeepAlivePeriod', 'expected a whole number');
             }
@@ -561,11 +579,15 @@ class _XhttpReader {
   }
 }
 
-// A plain value of extra: a string, a bool or a number, a whole number as an
-// int (JSON's 1e+06 is 1000000); null for anything else.
+// The largest number the core reads here: Go's int on 32-bit ARM.
+const _maxInt = 0x7fffffff;
+
+// A plain value of extra: a string, a bool or a number, a whole number in
+// the core's bounds as an int (JSON's 1e+06 is 1000000); null for anything
+// else.
 Object? _scalar(Object? v) => switch (v) {
   String() || bool() || int() => v,
-  double() when v == v.truncateToDouble() => v.toInt(),
+  double() when v == v.truncateToDouble() && v.abs() <= _maxInt => v.toInt(),
   double() => v,
   _ => null,
 };
@@ -573,9 +595,10 @@ Object? _scalar(Object? v) => switch (v) {
 // A value of extra as a link writes it: JSON's 1e+06 as 1000000.
 String _plain(Object? v) => '${_scalar(v) ?? v}';
 
-// Whether a value reads as the core's number or range: n or n-m.
+// Whether a value reads as the core's number or range: n or n-m, with
+// n <= m.
 bool _isRange(Object v) => switch (v) {
-  int() => v >= 0,
+  int() => v >= 0 && v <= _maxInt,
   String() => _rangeParts(v)?.every((n) => n >= 0) ?? false,
   _ => false,
 };
@@ -593,14 +616,29 @@ List<int>? _rangeParts(String v) {
   final out = <int>[];
   for (final part in parts) {
     final trimmed = part.trim();
-    if (!_wholeNumber.hasMatch(trimmed)) return null;
-    out.add(int.parse(trimmed));
+    final n = _wholeNumber.hasMatch(trimmed) ? int.tryParse(trimmed) : null;
+    // Past the core's bounds, or a range that runs backwards, the core
+    // refuses.
+    if (n == null || n > _maxInt) return null;
+    out.add(n);
   }
+  if (out.length == 2 && out[0] > out[1]) return null;
   return out;
+}
+
+// A raw `;` in the query splits a parameter where some readers see one and
+// others drop it; only `%3B` means the same everywhere.
+void _refuseRawSemicolon(Uri uri) {
+  if (uri.query.contains(';')) {
+    throw const ShareLinkRefusal([
+      ShareLinkProblem('query', 'a raw ";" in the parameters; write it as %3B'),
+    ]);
+  }
 }
 
 Map<String, dynamic>? _parseVless(String text) {
   final uri = Uri.parse(text);
+  _refuseRawSemicolon(uri);
   final server = uri.host;
   final port = uri.port;
   if (server.isEmpty || port == 0 || uri.userInfo.isEmpty) return null;
@@ -779,6 +817,7 @@ Map<String, dynamic>? ssPlugin(String param) {
 
 Map<String, dynamic>? _parseTrojan(String text) {
   final uri = Uri.parse(text);
+  _refuseRawSemicolon(uri);
   final server = uri.host;
   final port = uri.port;
   if (server.isEmpty || port == 0 || uri.userInfo.isEmpty) return null;
@@ -811,6 +850,7 @@ Map<String, dynamic>? _parseTrojan(String text) {
 
 Map<String, dynamic>? _parseHysteria2(String text) {
   final uri = Uri.parse(text);
+  _refuseRawSemicolon(uri);
   final server = uri.host;
   final port = uri.port;
   if (server.isEmpty || port == 0 || uri.userInfo.isEmpty) return null;

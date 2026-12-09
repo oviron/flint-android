@@ -169,6 +169,39 @@ void main() {
     expect(repo.writes, 0);
   });
 
+  testWidgets('a subscription with refused lines is added and says why', (
+    tester,
+  ) async {
+    const url = 'https://sub.example/s';
+    final repo = FakeProfileEditRepo()
+      ..served[url] =
+          'vless://00000000-0000-4000-8000-000000000009@198.51.100.7:443'
+          '?security=tls&type=tcp#ok\n'
+          'vless://00000000-0000-4000-8000-000000000009@198.51.100.7:443'
+          '?security=tls&type=xhttp&x_padding_bytes=8-1#bad';
+    await pumpEditorScreen(
+      tester,
+      const NodesScreen(profileId: sampleProfileId),
+      repo: repo,
+    );
+    await tester.tap(find.text('Добавить узел'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Вставить ссылку или URL подписки'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), url);
+    await tester.tap(find.text('Добавить'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Некоторые серверы пропущены:\n'
+        'bad: extra.xPaddingBytes: expected a number or a range like 100-1000',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Подписка добавлена'), findsNothing);
+    expect(repo.writes, 1);
+  });
+
   testWidgets('search narrows the list', (tester) async {
     final repo = FakeProfileEditRepo();
     await pumpEditorScreen(

@@ -579,6 +579,42 @@ void main() {
             'type: XHTTP is supported for VLESS only',
         'trojan://pw@a.example:443?type=xhttp':
             'type: XHTTP is supported for VLESS only',
+        '$_xBase&host=a.example&host=b.example':
+            'host: "b.example" contradicts "a.example"',
+        '$_xBase&host=a.example&host=b.example'
+                '&extra=${_extra({'host': 'b.example'})}':
+            'host: "b.example" contradicts "a.example"',
+        '$_xBase&mode=packet-up&mode=stream-up':
+            'mode: "stream-up" contradicts "packet-up"',
+        '$_xBase&extra=${_extra({'xPaddingBytes': '1-2'})}'
+                '&extra=${_extra({'xPaddingBytes': '3-4'})}':
+            'extra: "{"xPaddingBytes":"3-4"}" contradicts',
+        '$_xBase&path=%2Fb': 'path: "/b" contradicts "/x"',
+        '$_xBase&keep_alive_period=99999999999999999999':
+            'keep_alive_period: expected a whole number',
+        '$_xBase&x_padding_bytes=99999999999':
+            'extra.xPaddingBytes: expected a number or a range',
+        '$_xBase&extra=${Uri.encodeQueryComponent('{"scMaxEachPostBytes":1e20}')}':
+            'extra.scMaxEachPostBytes: expected a number or a range',
+        '$_xBase&extra=${Uri.encodeQueryComponent('{"xmux":{"hKeepAlivePeriod":1e20}}')}':
+            'extra.xmux.hKeepAlivePeriod: expected a whole number',
+        '$_xBase&x_padding_bytes=8-1':
+            'extra.xPaddingBytes: expected a number or a range',
+        '$_xBase&max_request_times=900-600':
+            'extra.xmux.hMaxRequestTimes: expected a number or a range',
+        '$_xBase&extra=${_extra({'xPaddingBytes': null})}':
+            'extra.xPaddingBytes: expected a plain value',
+        '$_xBase&extra=${_extra({'xmux': null})}':
+            'extra.xmux: expected an object',
+        '$_xBase&extra=${_extra({
+              'xmux': {'maxConcurrency': null},
+            })}':
+            'extra.xmux.maxConcurrency: expected a number or a range',
+        '$_xBase&host=a.example&extra=${_extra({'host': null})}':
+            'extra.host: "" contradicts "a.example"',
+        '$_xBase&sni=a;b': 'query: a raw ";" in the parameters',
+        'trojan://pw@a.example:443?sni=a;b': 'query: a raw ";"',
+        'hysteria2://pw@a.example:443?sni=a;b': 'query: a raw ";"',
         'vmess://${_b64(jsonEncode({'add': 'a.example', 'port': 443, 'id': 'u', 'net': 'xhttp'}))}':
             'net: transport "xhttp" is not supported',
       };
@@ -606,6 +642,42 @@ void main() {
       expect(res.proxies.map((p) => p['name']), ['ok']);
       expect(res.skipped, 2);
       expect(res.refused, ['bad: x_padding_bytes: "3-4" contradicts "1-2"']);
+    });
+  });
+
+  group('vless xhttp: what the desktop reads alike', () {
+    test('a repeated parameter with the same value is one value', () {
+      final opts = _xOpts('$_xBase&host=a.example&host=a.example#r');
+      expect(opts['host'], 'a.example');
+    });
+
+    test('the flag of no_grpc_header is its first value', () {
+      expect(
+        _xOpts(
+          '$_xBase&no_grpc_header=&no_grpc_header=true#g',
+        )['no-grpc-header'],
+        false,
+      );
+    });
+
+    test('an explicit null reads as the desktop reads it', () {
+      final g = _xOpts('$_xBase&extra=${_extra({'noGRPCHeader': null})}#g');
+      expect(g['no-grpc-header'], false);
+      final h = _xOpts('$_xBase&extra=${_extra({'host': null})}#h');
+      expect(h.containsKey('host'), isFalse);
+      final k = _xOpts(
+        '$_xBase&extra=${_extra({
+          'xmux': {'maxConcurrency': '4', 'hKeepAlivePeriod': null},
+        })}#k',
+      );
+      expect(k['reuse-settings'], {
+        'max-concurrency': '4',
+        'h-keep-alive-period': 0,
+      });
+    });
+
+    test('%3B is a semicolon inside a value', () {
+      expect(_xOpts('$_xBase&host=a%3Bb#s')['host'], 'a;b');
     });
   });
 }

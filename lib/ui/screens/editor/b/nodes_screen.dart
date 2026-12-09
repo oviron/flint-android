@@ -206,11 +206,13 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
     String? title;
     String? disposition;
     Map<String, dynamic>? marker;
+    var refused = const <String>[];
     try {
       final ingested = await _repo.ingest(url);
       title = ingested.meta.title;
       disposition = utils.getFileNameForDisposition(ingested.meta.disposition);
       marker = subscriptionMarker(ingested.normalized);
+      refused = ingested.normalized.refused;
     } catch (_) {}
     final name = deriveSubscriptionName(
       profileTitle: title,
@@ -221,7 +223,7 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
       (m) => addSubscription(m, name: name, url: url, marker: marker).model,
     );
     if (!done) return error;
-    if (mounted) showIskraToast(context, l10n.routingSubscriptionAdded);
+    if (mounted) _showAdded(l10n.routingSubscriptionAdded, refused);
     return null;
   }
 
@@ -238,12 +240,16 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
     if (url == null || url.trim().isEmpty || !mounted) return;
     final resolved = resolveInput(url.trim());
     Map<String, dynamic>? marker;
+    var refused = const <String>[];
     try {
-      marker = subscriptionMarker((await _repo.ingest(resolved)).normalized);
+      final normalized = (await _repo.ingest(resolved)).normalized;
+      marker = subscriptionMarker(normalized);
+      refused = normalized.refused;
     } catch (_) {}
-    final (:error, done: _) = await _edit(
+    final (:error, :done) = await _edit(
       (m) => m.updateSubscription(sub.name, url: resolved, xray: marker),
     );
+    if (done && error == null && mounted) _showAdded(null, refused);
     if (error != null && mounted) {
       showIskraToast(
         context,
@@ -251,6 +257,23 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
         icon: IskraIcons.warning,
         tone: IskraTone.warn,
       );
+    }
+  }
+
+  // Says a subscription was saved ([saved], when there is something to say)
+  // or, over that, which of its lines were refused and why.
+  void _showAdded(String? saved, List<String> refused) {
+    final l10n = AppLocalizations.of(context);
+    final message = refusalMessage(refused, l10n, nothingImported: false);
+    if (message != null) {
+      showIskraToast(
+        context,
+        message,
+        icon: IskraIcons.warning,
+        tone: IskraTone.warn,
+      );
+    } else if (saved != null) {
+      showIskraToast(context, saved);
     }
   }
 
