@@ -272,9 +272,11 @@ class _Status extends ConsumerWidget {
         );
       case HomeTunnel.on:
         final time = utils.getTimeText(ref.watch(runTimeProvider));
-        if (facts.check == HomeCheck.failed) {
+        if (facts.check case HomeCheck.failed || HomeCheck.broken) {
           return StatusBlock(
-            word: l10n.homeNoInternet,
+            word: facts.check == HomeCheck.broken
+                ? l10n.homeTunnelBroken
+                : l10n.homeNoInternet,
             dot: IskraTone.warn,
             hint: l10n.homeTunnelOnFor(time),
             footer: modeBadge,
@@ -286,7 +288,11 @@ class _Status extends ConsumerWidget {
           dot: IskraTone.ok,
           timer: time,
           // No latency here: the node's last measurement is not this check.
-          hint: ok ? l10n.homeVerified : l10n.homeCheckingInternet,
+          hint: switch (facts.check) {
+            HomeCheck.ok => l10n.homeVerified,
+            HomeCheck.around => l10n.homeAnsweredAround,
+            _ => l10n.homeCheckingInternet,
+          },
           hintIcon: ok ? IskraIcons.shieldCheck : null,
           footer: Column(
             mainAxisSize: MainAxisSize.min,

@@ -5,8 +5,10 @@ import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/service.dart';
+import 'package:flint/providers/vpn_reestablish_signal.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/tunnel_phase.dart';
+import 'package:flint/state.dart';
 import 'package:flutter/services.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -369,12 +371,27 @@ class NetworkDetection extends _$NetworkDetection
     commonPrint.log('checkIp start');
     state = state.copyWith(isLoading: true, ipInfo: null);
     _preIsStart = isStart;
-    final res = await request.checkIp(cancelToken: _cancelToken);
+    final (result: res, :route) = await request.checkRoute(
+      cancelToken: _cancelToken,
+    );
     // The outcome only: the address and the place are the person's.
     commonPrint.log('checkIp ${checkIpOutcome(res)}');
     if (gen != _generation) return; // a newer _checkIp() has started
-    state = checkedIp(res);
+    state = checkedIp(res, route: route);
+    // A tunnel up that passes nothing: set it up again, once for this start,
+    // and look again.
+    final started = globalState.startTime;
+    if (route == CheckRoute.tunnelBroken && _reestablished != started) {
+      _reestablished = started;
+      commonPrint.log('tunnel passes no traffic: setting it up again');
+      ref.read(vpnReestablishSignalProvider.notifier).bump();
+      Timer(const Duration(seconds: 6), () {
+        if (ref.mounted) unawaited(_checkIp());
+      });
+    }
   }
+
+  DateTime? _reestablished;
 }
 
 /// How an IP check ended, for the log.
@@ -388,11 +405,16 @@ String checkIpOutcome(Result<IpInfo?> res) => res.isError
 
 /// What a finished IP check leaves. No answer is a result too: the check
 /// failed, it is not still running.
-NetworkDetectionState checkedIp(Result<IpInfo?> res) => NetworkDetectionState(
+/// [route]: how its answer came ([routeOfCheck]).
+NetworkDetectionState checkedIp(
+  Result<IpInfo?> res, {
+  CheckRoute route = CheckRoute.none,
+}) => NetworkDetectionState(
   // A probe that could not go through the tunnel yet has no answer: the
   // apply that blocked it checks again when it is done.
   isLoading: res.isError && res.message == checkIpBusy,
   ipInfo: res.isError ? null : res.data,
+  route: route,
 );
 
 List<Override> buildAppStateOverrides(AppState appState) {

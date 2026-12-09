@@ -24,6 +24,7 @@ import 'home_host.dart';
 const _verified = NetworkDetectionState(
   isLoading: false,
   ipInfo: IpInfo(ip: '45.142.164.71', countryCode: 'NL'),
+  route: CheckRoute.viaCore,
 );
 
 class _SetClock extends Clock {
@@ -118,6 +119,31 @@ void main() {
     // «По правилам» is the usual mode and gets no chip.
     expect(find.text('По правилам'), findsNothing);
   });
+
+  for (final (route, word, hint) in [
+    (CheckRoute.around, 'Подключено', 'Ответ пришёл мимо VPN'),
+    (CheckRoute.tunnelBroken, 'Туннель не пропускает трафик', null),
+  ]) {
+    testWidgets('on: an answer that did not pass the core (${route.name})', (
+      tester,
+    ) async {
+      await pumpHome(
+        tester,
+        const HomeView(),
+        overrides: homeOverrides(
+          runTime: 14000,
+          detection: NetworkDetectionState(
+            isLoading: false,
+            ipInfo: const IpInfo(ip: '203.0.113.9', countryCode: 'RU'),
+            route: route,
+          ),
+        ),
+      );
+      expect(find.text(word), findsOneWidget);
+      expect(text('Проверено через VPN'), findsNothing);
+      if (hint != null) expect(text(hint), findsOneWidget);
+    });
+  }
 
   testWidgets('rule-off: why the VPN is off and what the button does', (
     tester,

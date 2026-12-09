@@ -678,6 +678,8 @@
   "homeConnected": "接続済み",
   "homeCheckingInternet": "インターネットを確認中…",
   "homeVerified": "VPN経由で確認済み",
+  "homeAnsweredAround": "応答は VPN を経由していません",
+  "homeTunnelBroken": "トンネルが通信を通していません",
   "homeNoInternet": "インターネットなし",
   "homeTunnelOnFor": "トンネル稼働中 · {time}",
   "@homeTunnelOnFor": {
@@ -913,6 +915,8 @@
   "edASubscription": "サブスクリプション",
   "edAUpdatedAgo": "{time}に更新",
   "edANeverUpdated": "まだ更新されていません",
+  "edANotUpdated": "更新されませんでした: {reason}",
+  "edANotUpdatedLast": "更新されませんでした: {reason} · 最後の成功 {time}",
   "edAUpdateNow": "今すぐ更新",
   "edAUpdateFailed": "更新できませんでした: {error}",
   "edASubscriptionUrl": "サブスクリプションリンク",

@@ -92,15 +92,15 @@ List<String> profileDetails(
 
 String _bytes(num value) => value.traffic.show;
 
-/// Runs [update] of profile [profileId] and clears the failure of its row
-/// once the whole of it worked: written, and taken by the core when the
-/// profile runs. A refusal, put back, keeps the row's failure.
+/// Runs [update] of profile [profileId] and keeps how it went for its row:
+/// the failure clears once the whole of it worked (written, and taken by the
+/// core when the profile runs); a refusal, put back, is the row's failure.
 Future<String?> clearedOnSuccess(
   ProfileUpdateErrors errors,
   int profileId,
   Future<String?> Function() update,
 ) async {
   final refusal = await update();
-  if (refusal == null) errors.put(profileId, null);
+  errors.put(profileId, refusal == null ? null : shortReason(refusal));
   return refusal;
 }

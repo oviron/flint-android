@@ -678,6 +678,8 @@
   "homeConnected": "已连接",
   "homeCheckingInternet": "正在检查网络…",
   "homeVerified": "已通过 VPN 验证",
+  "homeAnsweredAround": "响应未经过 VPN",
+  "homeTunnelBroken": "隧道没有传输流量",
   "homeNoInternet": "无网络",
   "homeTunnelOnFor": "隧道已开启 · {time}",
   "@homeTunnelOnFor": {
@@ -913,6 +915,8 @@
   "edASubscription": "订阅",
   "edAUpdatedAgo": "{time}更新",
   "edANeverUpdated": "尚未更新",
+  "edANotUpdated": "未更新：{reason}",
+  "edANotUpdatedLast": "未更新：{reason} · 上次成功 {time}",
   "edAUpdateNow": "立即更新",
   "edAUpdateFailed": "更新失败：{error}",
   "edASubscriptionUrl": "订阅链接",

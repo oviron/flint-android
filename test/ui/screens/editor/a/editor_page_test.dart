@@ -1,12 +1,30 @@
 import 'package:flint/ui/screens/editor/a/apps_page.dart';
 import 'package:flint/ui/screens/editor/a/editor_page.dart';
 import 'package:flint/ui/screens/editor/a/rules_page.dart';
+import 'package:flint/ui/screens/home/profile_actions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'harness.dart';
 
 void main() {
+  testWidgets('the subscription row says the last try did not work', (
+    tester,
+  ) async {
+    await pumpEditor(
+      tester,
+      const ProfileEditorPage(profileId: profileId),
+      overrides: [profileUpdateErrorsProvider.overrideWith(_Failed.new)],
+    );
+    expect(
+      find.text(
+        'Не обновилась: Сервер подписки недоступен · '
+        'последняя удачная 10 дней назад',
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('the editor shows the subscription and the five parts', (
     tester,
   ) async {
@@ -207,4 +225,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Ядро не приняло: bad yaml'), findsOneWidget);
   });
+}
+
+class _Failed extends ProfileUpdateErrors {
+  @override
+  Map<int, String> build() => {profileId: 'Сервер подписки недоступен'};
 }

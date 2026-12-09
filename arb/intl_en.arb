@@ -678,6 +678,8 @@
   "homeConnected": "Connected",
   "homeCheckingInternet": "Checking the internet…",
   "homeVerified": "Verified through VPN",
+  "homeAnsweredAround": "The answer came around the VPN",
+  "homeTunnelBroken": "The tunnel passes no traffic",
   "homeNoInternet": "No internet",
   "homeTunnelOnFor": "Tunnel on · {time}",
   "@homeTunnelOnFor": {
@@ -913,6 +915,8 @@
   "edASubscription": "Subscription",
   "edAUpdatedAgo": "Updated {time}",
   "edANeverUpdated": "Not updated yet",
+  "edANotUpdated": "Not updated: {reason}",
+  "edANotUpdatedLast": "Not updated: {reason} · last updated {time}",
   "edAUpdateNow": "Update now",
   "edAUpdateFailed": "Couldn't update: {error}",
   "edASubscriptionUrl": "Subscription link",

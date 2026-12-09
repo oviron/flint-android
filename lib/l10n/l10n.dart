@@ -4338,6 +4338,26 @@ class AppLocalizations {
     );
   }
 
+  /// `The answer came around the VPN`
+  String get homeAnsweredAround {
+    return Intl.message(
+      'The answer came around the VPN',
+      name: 'homeAnsweredAround',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The tunnel passes no traffic`
+  String get homeTunnelBroken {
+    return Intl.message(
+      'The tunnel passes no traffic',
+      name: 'homeTunnelBroken',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `No internet`
   String get homeNoInternet {
     return Intl.message(
@@ -5514,6 +5534,26 @@ class AppLocalizations {
       name: 'edANeverUpdated',
       desc: '',
       args: [],
+    );
+  }
+
+  /// `Not updated: {reason}`
+  String edANotUpdated(Object reason) {
+    return Intl.message(
+      'Not updated: $reason',
+      name: 'edANotUpdated',
+      desc: '',
+      args: [reason],
+    );
+  }
+
+  /// `Not updated: {reason} · last updated {time}`
+  String edANotUpdatedLast(Object reason, Object time) {
+    return Intl.message(
+      'Not updated: $reason · last updated $time',
+      name: 'edANotUpdatedLast',
+      desc: '',
+      args: [reason, time],
     );
   }
 

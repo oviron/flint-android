@@ -4,8 +4,11 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flint/common/http.dart';
 import 'package:flint/common/request.dart';
+import 'package:flint/core/interface.dart' show CoreNoAnswer;
+import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/manager/global_proxy_watchdog_manager.dart';
+import 'package:flint/models/models.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -176,47 +179,66 @@ void main() {
     expect((OwnRoute.tunnel, dropped), (false, 4));
   });
 
-  group('the probe of the GLOBAL watchdog', () {
-    test('a timeout or a broken connection is a failure', () async {
-      final silent = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-      addTearDown(silent.close);
-      final held = <Socket>[];
-      silent.listen(held.add);
-      addTearDown(() {
-        for (final s in held) {
-          s.destroy();
-        }
-      });
-      expect(
-        await probeThroughTunnel(
-          'http://127.0.0.1:${silent.port}/',
-          tunnel: true,
-          timeout: const Duration(milliseconds: 200),
-        ),
-        isFalse,
-      );
-      final closed = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-      final gone = closed.port;
-      await closed.close();
-      expect(
-        await probeThroughTunnel(
-          'http://127.0.0.1:$gone/',
-          tunnel: true,
-          timeout: const Duration(seconds: 1),
-        ),
-        isFalse,
-      );
-    });
+  group('the check of the GLOBAL watchdog', () {
+    const timeout = Duration(milliseconds: 200);
+    Delay delay(int? value) =>
+        Delay(url: 'https://check.example/', name: 'Node', value: value);
 
-    test('without the tunnel it proves nothing', () async {
+    test('is the core\'s own test of the selection', () async {
+      expect(await answers(() async => delay(120), timeout: timeout), isTrue);
+      // A failed test, a timeout of it, no reply of the core.
+      expect(await answers(() async => delay(-1), timeout: timeout), isFalse);
+      expect(await answers(() async => delay(null), timeout: timeout), isFalse);
       expect(
-        await probeThroughTunnel(
-          'http://127.0.0.1:1/',
-          tunnel: false,
-          timeout: const Duration(seconds: 1),
+        await answers(() => Completer<Delay>().future, timeout: timeout),
+        isFalse,
+      );
+      expect(
+        await answers(
+          () async => throw const CoreNoAnswer('getDelay'),
+          timeout: timeout,
         ),
-        isTrue,
+        isFalse,
       );
     });
+  });
+
+  test('a script\'s or another file\'s failure is not a subscription\'s', () {
+    final failure = DioException.connectionError(
+      requestOptions: RequestOptions(path: 'https://script.example/'),
+      reason: 'reset',
+    );
+    expect(
+      describeNetworkError(failure, throughVpn: true),
+      'Ошибка сети, проверьте соединение и попробуйте ещё раз',
+    );
+  });
+
+  group('the check of the route', () {
+    const core = IpInfo(ip: '198.51.100.7', countryCode: 'NL');
+    const same = IpInfo(ip: '198.51.100.7', countryCode: 'NL');
+    const phone = IpInfo(ip: '203.0.113.9', countryCode: 'RU');
+
+    test(
+      'only the app\'s request by the tunnel at the core\'s exit is verified',
+      () {
+        expect(routeOfCheck(core: core, app: same), (same, CheckRoute.viaCore));
+        // Answered, but from another exit: around the VPN.
+        expect(routeOfCheck(core: core, app: phone), (
+          phone,
+          CheckRoute.around,
+        ));
+        expect(routeOfCheck(app: phone), (phone, CheckRoute.around));
+        // The core reaches out, the tunnel passes nothing.
+        expect(routeOfCheck(core: core), (core, CheckRoute.tunnelBroken));
+        expect(routeOfCheck(), (null, CheckRoute.none));
+        // A profile that blocks everything is said so, by the core.
+        final rejected = IpInfo.rejected();
+        expect(routeOfCheck(core: rejected, app: phone), (
+          rejected,
+          CheckRoute.viaCore,
+        ));
+      },
+    );
   });
 }

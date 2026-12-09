@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
@@ -109,9 +108,18 @@ class _GlobalProxyWatchdogManagerState
     _checking = true;
     try {
       final url = ref.read(appSettingProvider).testUrl;
-      final ok = await probeThroughTunnel(
-        url,
-        tunnel: OwnRoute.tunnel,
+      // The core's own test of what GLOBAL has selected: a request of the
+      // app may go around the tunnel, by routes of the person's choosing.
+      final group = ref.read(groupsProvider).getGroup(GroupName.GLOBAL.name);
+      final selected = group?.getCurrentSelectedName(
+        ref.read(selectedMapProvider)[GroupName.GLOBAL.name] ?? '',
+      );
+      if (group == null || selected == null || selected.isEmpty) return;
+      final ok = await answers(
+        () => coreController.getDelay(
+          group.testUrl.takeFirstValid([url]),
+          selected,
+        ),
         timeout: _probeTimeout,
       );
       // The VPN stopped or GLOBAL was left meanwhile: the probe says nothing.
@@ -217,27 +225,16 @@ class _GlobalProxyWatchdogManagerState
   }
 }
 
-/// Whether [url] answers by the app's own route, which with [tunnel] is the
-/// core's: a timeout or a connection broken off is a failure as a bad
-/// answer is. Without the tunnel the route proves nothing of the core.
-Future<bool> probeThroughTunnel(
-  String url, {
-  required bool tunnel,
+/// Whether the core's delay [test] of a proxy says it answers: a delay, not
+/// a failure, a timeout or no reply.
+Future<bool> answers(
+  Future<Delay> Function() test, {
   required Duration timeout,
 }) async {
-  if (!tunnel) return true;
-  final client = HttpClient()..connectionTimeout = timeout;
   try {
-    final request = await client.getUrl(Uri.parse(url)).timeout(timeout);
-    request.followRedirects = false;
-    final response = await request.close().timeout(timeout);
-    await response.drain<void>().timeout(timeout);
-    return response.statusCode >= 200 && response.statusCode < 400;
-  } on TimeoutException {
+    final delay = await test().timeout(timeout);
+    return (delay.value ?? 0) > 0;
+  } on Object {
     return false;
-  } on IOException {
-    return false;
-  } finally {
-    client.close(force: true);
   }
 }

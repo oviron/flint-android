@@ -280,13 +280,17 @@ void main() {
         await clearedOnSuccess(errors, mobile.id, () async => null),
         isNull,
       );
-      // Refused by the core when applied, and put back: the failure stays.
+      // Refused by the core when applied, and put back: the row says so.
       expect(
-        await clearedOnSuccess(errors, blacklist.id, () async => 'refused'),
-        'refused',
+        await clearedOnSuccess(
+          errors,
+          blacklist.id,
+          () async => 'refused\nbody',
+        ),
+        'refused\nbody',
       );
       expect(container.read(profileUpdateErrorsProvider), {
-        blacklist.id: 'HTTP 403',
+        blacklist.id: 'refused',
       });
     });
 

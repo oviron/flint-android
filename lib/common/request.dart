@@ -8,6 +8,7 @@ import 'package:dio/io.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/core/core.dart';
+import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/state.dart';
@@ -44,9 +45,13 @@ class Request {
     }
   }
 
-  Never _throwProfileRequestError(String source, Object error) {
+  Never _throwProfileRequestError(
+    String source,
+    Object error, {
+    required bool subscription,
+  }) {
     commonPrint.log('$source error ${errorText(error)}');
-    final message = describeNetworkError(error, subscription: true);
+    final message = describeNetworkError(error, subscription: subscription);
     if (message == null) throw error;
     throw NetworkFailure(
       message,
@@ -97,25 +102,38 @@ class Request {
     throw appLocalizations.networkException;
   }
 
+  /// [subscription]: the file is a subscription, and its failure is told
+  /// as one.
   Future<Response<Uint8List>> getFileResponseForUrl(
     String url, {
     Map<String, String>? headers,
+    bool subscription = false,
   }) async {
     try {
       return await _fetch<Uint8List>(url, ResponseType.bytes, headers);
     } catch (e) {
-      _throwProfileRequestError('getFileResponseForUrl', e);
+      _throwProfileRequestError(
+        'getFileResponseForUrl',
+        e,
+        subscription: subscription,
+      );
     }
   }
 
+  /// [subscription]: as for [getFileResponseForUrl].
   Future<Response<String>> getTextResponseForUrl(
     String url, {
     Map<String, String>? headers,
+    bool subscription = false,
   }) async {
     try {
       return await _fetch<String>(url, ResponseType.plain, headers);
     } catch (e) {
-      _throwProfileRequestError('getTextResponseForUrl', e);
+      _throwProfileRequestError(
+        'getTextResponseForUrl',
+        e,
+        subscription: subscription,
+      );
     }
   }
 
@@ -172,6 +190,52 @@ class Request {
     }
 
     onNativeProbe?.call(false);
+    return _askSites(cancelToken);
+  }
+
+  /// The exit of the app's own request (with the VPN on, by the tunnel) and
+  /// that of the core's probe, and what they say of the route together
+  /// ([routeOfCheck]).
+  Future<({Result<IpInfo?> result, CheckRoute route})> checkRoute({
+    CancelToken? cancelToken,
+  }) async {
+    if (!appController.isStart || !OwnRoute.tunnel) {
+      final result = await checkIp(cancelToken: cancelToken);
+      return (result: result, route: CheckRoute.none);
+    }
+    final core = coreController
+        .probeCurrentProxyIp(mode: appController.mode.name)
+        .then<IpInfo?>((raw) {
+          if (raw.isEmpty) return null;
+          final data = json.decode(raw) as Map<String, dynamic>;
+          return data['status'] == 'REJECT'
+              ? IpInfo.rejected()
+              : IpInfo.fromIpInfoIoJson(data);
+        })
+        .catchError((Object e) {
+          commonPrint.log('probeCurrentProxyIp failed: ${errorText(e)}');
+          return null;
+        });
+    final app = _askSites(cancelToken);
+    final [coreIp, appAnswer] = await Future.wait<Object?>([core, app]);
+    final answer = appAnswer! as Result<IpInfo?>;
+    if (answer.isError && answer.message == 'cancelled') {
+      return (result: answer, route: CheckRoute.none);
+    }
+    if (globalState.bootstrappingConfig) {
+      return (
+        result: Result<IpInfo?>.error(checkIpBusy),
+        route: CheckRoute.none,
+      );
+    }
+    final (shown, route) = routeOfCheck(
+      core: coreIp as IpInfo?,
+      app: answer.isError ? null : answer.data,
+    );
+    return (result: Result.success(shown), route: route);
+  }
+
+  Future<Result<IpInfo?>> _askSites(CancelToken? cancelToken) async {
     var failureCount = 0;
     final token = cancelToken ?? CancelToken();
     final futures = _ipInfoSources.entries.map((source) async {
@@ -452,4 +516,19 @@ RequestOptions withUserAgent(RequestOptions options, String userAgent) {
   );
   if (!named) options.headers[HttpHeaders.userAgentHeader] = userAgent;
   return options;
+}
+
+/// What an IP check shows, and how its answer came, from the core's exit
+/// ([core], its own probe) and the app's ([app], its request by the tunnel).
+/// Only the app's request tells that the tunnel carries traffic; only the
+/// two exits matching, that it passed the core.
+(IpInfo?, CheckRoute) routeOfCheck({IpInfo? core, IpInfo? app}) {
+  if (core != null && core.isRejected) return (core, CheckRoute.viaCore);
+  if (app == null) {
+    return core == null
+        ? (null, CheckRoute.none)
+        : (core, CheckRoute.tunnelBroken);
+  }
+  if (core != null && core.ip == app.ip) return (app, CheckRoute.viaCore);
+  return (app, CheckRoute.around);
 }

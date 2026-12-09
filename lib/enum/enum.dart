@@ -106,6 +106,23 @@ enum AccessSortType { none, name, time }
 
 enum ProfileType { file, url }
 
+/// How the answer of an IP check came, with the VPN on.
+enum CheckRoute {
+  /// Not known: no answer, or none through a tunnel.
+  none,
+
+  /// The app's own request passed the core: its exit is the core's.
+  viaCore,
+
+  /// The app's own request was answered from another exit than the core's:
+  /// it went around the VPN.
+  around,
+
+  /// The core reaches the internet, the app's own request through the
+  /// tunnel does not.
+  tunnelBroken,
+}
+
 enum ResultType {
   @JsonValue(0)
   success,

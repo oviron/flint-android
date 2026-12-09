@@ -678,6 +678,8 @@
   "homeConnected": "Подключено",
   "homeCheckingInternet": "Проверяем интернет…",
   "homeVerified": "Проверено через VPN",
+  "homeAnsweredAround": "Ответ пришёл мимо VPN",
+  "homeTunnelBroken": "Туннель не пропускает трафик",
   "homeNoInternet": "Нет интернета",
   "homeTunnelOnFor": "Туннель включён · {time}",
   "@homeTunnelOnFor": {
@@ -913,6 +915,8 @@
   "edASubscription": "Подписка",
   "edAUpdatedAgo": "Обновлена {time}",
   "edANeverUpdated": "Ещё не обновлялась",
+  "edANotUpdated": "Не обновилась: {reason}",
+  "edANotUpdatedLast": "Не обновилась: {reason} · последняя удачная {time}",
   "edAUpdateNow": "Обновить сейчас",
   "edAUpdateFailed": "Не обновилась: {error}",
   "edASubscriptionUrl": "Ссылка подписки",
