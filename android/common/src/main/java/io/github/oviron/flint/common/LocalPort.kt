@@ -16,14 +16,19 @@ object LocalPort {
 
     /** Free on the loopback and, when the LAN may use it ([lan]), on every address too. */
     fun free(port: Int, lan: Boolean): Boolean = listOfNotNull(loopback, any.takeIf { lan }).all { address ->
-        runCatching { ServerSocket().use { it.bind(InetSocketAddress(address, port)) } }.isSuccess
+        runCatching {
+            ServerSocket().use {
+                // As the core binds: a port left in TIME_WAIT is free, one listened on is not.
+                it.reuseAddress = true
+                it.bind(InetSocketAddress(address, port))
+            }
+        }.isSuccess
     }
 
     /**
-     * Free now, or within a few tries ([tries], [waitMillis]) for a core that
-     * stopped a moment ago to let go. A stopped core holds no port of its own
-     * (its listener stops with the service), so a port still held is another
-     * program's.
+     * Free now, or within a few tries ([tries], [waitMillis]) for a program that
+     * lets go of it a moment later. Our own core's port is told apart by the claim
+     * (CorePortClaim), not here.
      */
     suspend fun usable(
         port: Int,

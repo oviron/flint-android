@@ -72,8 +72,8 @@ private object AppMethod {
     const val IS_PIRATE_ICON_ENABLED = "isPirateIconEnabled"
     const val SET_PIRATE_ICON_ENABLED = "setPirateIconEnabled"
     const val REQUEST_BATTERY_EXEMPTION = "requestBatteryExemption"
-    const val GET_CORE_PORT = "getCorePort"
-    const val SET_CORE_PORT = "setCorePort"
+    const val GET_CORE_PORTS = "getCorePorts"
+    const val SET_CORE_PORTS = "setCorePorts"
 }
 
 private const val GET_INSTALLED_APPS = "com.android.permission.GET_INSTALLED_APPS"
@@ -116,9 +116,9 @@ private fun handleLauncherIconCall(
             true
         }
 
-        // The app's core took a config: the port it holds now, or none.
-        AppMethod.SET_CORE_PORT -> {
-            CorePort.record(call.arguments as Int?)
+        // A call of the app's made the core open its port: the ports it holds now.
+        AppMethod.SET_CORE_PORTS -> {
+            CorePort.record((call.arguments as List<*>).filterIsInstance<Int>().toSet())
             result.success(true)
             true
         }
@@ -138,7 +138,7 @@ private fun handleQueryCall(
         AppMethod.GET_UNDERLYING_NETWORK -> underlying?.current() ?: ""
         AppMethod.IS_INSTALLED_APPS_PERMISSION_MISSING -> isInstalledAppsPermissionMissing()
         AppMethod.GET_HEALTH_STATS -> context.healthStatsJson()
-        AppMethod.GET_CORE_PORT -> CorePort.owned()
+        AppMethod.GET_CORE_PORTS -> CorePort.owned().toList()
         else -> return false
     }
     result.success(answer)

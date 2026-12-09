@@ -62,8 +62,8 @@ abstract final class AppMethod {
   static const exit = 'exit';
   static const underlyingNetwork = 'underlyingNetwork';
   static const getUnderlyingNetwork = 'getUnderlyingNetwork';
-  static const getCorePort = 'getCorePort';
-  static const setCorePort = 'setCorePort';
+  static const getCorePorts = 'getCorePorts';
+  static const setCorePorts = 'setCorePorts';
   static const requestBatteryExemption = 'requestBatteryExemption';
   static const moveTaskToBack = 'moveTaskToBack';
   static const getPackages = 'getPackages';

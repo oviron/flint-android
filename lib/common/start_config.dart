@@ -13,3 +13,13 @@ Map<String, dynamic> withHotChanges(
   for (final MapEntry(:key, :value) in params.toJson().entries)
     if (key != 'tun' && value != null) key: value,
 };
+
+/// The update the core is sent, and [withHotChanges] writes: one the
+/// profile sets find-process-mode in ([profileSetsFindProcessMode]) leaves
+/// it to the profile, as the core keeps it when an update carries none.
+UpdateParams sentUpdate(
+  UpdateParams params, {
+  required bool profileSetsFindProcessMode,
+}) => profileSetsFindProcessMode
+    ? params.copyWith(findProcessMode: null)
+    : params;

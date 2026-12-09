@@ -40,4 +40,36 @@ void main() {
     // The file it came from is not changed.
     expect(config['mixed-port'], 7890);
   });
+
+  test('a profile\'s find-process-mode survives a hot change, in the file '
+      'a tile start loads', () {
+    const config = <String, dynamic>{
+      'mixed-port': 7890,
+      'find-process-mode': 'always',
+    };
+    // The settings say off; the profile says always.
+    const settings = UpdateParams(
+      tun: Tun(),
+      mixedPort: 7891,
+      allowLan: false,
+      findProcessMode: FindProcessMode.off,
+      mode: Mode.rule,
+      logLevel: LogLevel.info,
+      ipv6: false,
+      tcpConcurrent: false,
+    );
+    final sent = sentUpdate(settings, profileSetsFindProcessMode: true);
+    expect(sent.findProcessMode, isNull);
+    final next = withHotChanges(config, sent);
+    expect(next['find-process-mode'], 'always');
+    expect(next['mixed-port'], 7891);
+    // Without it in the profile, the settings' value goes to both.
+    expect(
+      withHotChanges(
+        config,
+        sentUpdate(settings, profileSetsFindProcessMode: false),
+      )['find-process-mode'],
+      'off',
+    );
+  });
 }

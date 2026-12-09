@@ -1,0 +1,147 @@
+// Who holds our core's local port, and the one way through for the calls
+// that make the core open or move it.
+
+import 'dart:io';
+
+import 'package:flint/plugins/app.dart';
+
+/// The claim on the ports our core holds. The core opens its port with every
+/// config it takes and keeps it while its process (:remote) lives, the
+/// service on or off; a port change while its listeners are down is taken
+/// for the next start, the old port held meanwhile. Kept on the Android
+/// side, keyed to that process, where the tile reads and writes it too; only
+/// [throughPortGate] writes it here, and the process's death clears it.
+abstract interface class CorePortStore {
+  /// The ports our running core holds; none when none is known.
+  Future<Set<int>> owned();
+
+  /// The core holds [ports] now.
+  Future<void> record(Set<int> ports);
+}
+
+class _AppCorePort implements CorePortStore {
+  const _AppCorePort();
+
+  @override
+  Future<Set<int>> owned() async => {...?await app?.getCorePorts()};
+
+  @override
+  Future<void> record(Set<int> ports) async => await app?.setCorePorts(ports);
+}
+
+/// Where the claim is kept; a test hands its own.
+CorePortStore corePort = const _AppCorePort();
+
+/// The ports our core holds by the claim; none when it cannot be read.
+Future<Set<int>> ownedCorePorts() async {
+  try {
+    return await corePort.owned();
+  } on Exception {
+    return const {};
+  }
+}
+
+/// Whether our core may open [port]: ours by the claim, or free
+/// ([portUsable]). Asks only; [throughPortGate] makes a port ours.
+Future<bool> claimPort(
+  int port, {
+  bool lan = false,
+  int tries = 4,
+  Duration wait = const Duration(milliseconds: 400),
+}) async =>
+    (await ownedCorePorts()).contains(port) ||
+    await portUsable(port, lan: lan, tries: tries, wait: wait);
+
+/// How a call makes our core open its port: [port] (0: none), on every
+/// address when the LAN may use it ([lan]); whether a port another program
+/// holds stops the call ([refuse], «Только порт») or the call goes on
+/// without it (the VPN, a config); and whether the core moves to it at once
+/// ([moves]) or only takes it for the next start of its listeners, the old
+/// port held meanwhile.
+class PortUse {
+  final int port;
+  final bool lan;
+  final bool refuse;
+  final bool moves;
+
+  const PortUse(
+    this.port, {
+    this.lan = false,
+    this.refuse = false,
+    this.moves = true,
+  });
+}
+
+/// The one way through for a call that makes our core open or move its
+/// port: the port is tried first unless ours; taken, a call that [PortUse]
+/// says to refuse is not made (`result` null); once the call went through
+/// ([ok]), the claim says what the core holds now. A failed call that leaves
+/// the core on its default config ([clearsOnFailure]) leaves none.
+Future<({T? result, bool taken})> throughPortGate<T>(
+  PortUse use, {
+  required Future<T> Function() call,
+  required bool Function(T result) ok,
+  bool clearsOnFailure = false,
+  int tries = 4,
+  Duration wait = const Duration(milliseconds: 400),
+}) async {
+  final owned = await ownedCorePorts();
+  final port = use.port;
+  final taken =
+      port > 0 &&
+      !owned.contains(port) &&
+      !await portUsable(port, lan: use.lan, tries: tries, wait: wait);
+  if (taken && use.refuse) return (result: null, taken: true);
+  final result = await call();
+  if (ok(result)) {
+    await _record({if (!use.moves) ...owned, if (port > 0 && !taken) port});
+  } else if (clearsOnFailure) {
+    await _record(const {});
+  }
+  return (result: result, taken: taken);
+}
+
+Future<void> _record(Set<int> ports) async {
+  try {
+    await corePort.record(ports);
+  } on Exception {
+    // Unkept, the next call tries its port again.
+  }
+}
+
+/// Whether [port] is free to listen on: on the loopback, and on every
+/// address too when the LAN may use it ([lan]). The core reports a port it
+/// could not take only in its log, and runs on all the same.
+Future<bool> portFree(int port, {bool lan = false}) async {
+  for (final address in [
+    InternetAddress.loopbackIPv4,
+    if (lan) InternetAddress.anyIPv4,
+  ]) {
+    try {
+      final socket = await ServerSocket.bind(address, port);
+      await socket.close();
+    } on SocketException {
+      return false;
+    }
+  }
+  return true;
+}
+
+/// Whether «Только порт» may listen on [port]: yes when our own core holds
+/// it already ([owned], the port its running listener took), which no probe
+/// could tell from another program's; else when it is free, tried a few
+/// times ([tries], [wait]) for a core that stopped a moment ago to let go.
+Future<bool> portUsable(
+  int port, {
+  bool lan = false,
+  int? owned,
+  int tries = 4,
+  Duration wait = const Duration(milliseconds: 400),
+}) async {
+  if (owned == port) return true;
+  for (var i = 0; i < tries; i++) {
+    if (i > 0) await Future<void>.delayed(wait);
+    if (await portFree(port, lan: lan)) return true;
+  }
+  return false;
+}

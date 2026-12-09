@@ -5,13 +5,13 @@ import android.content.Context
 import androidx.core.content.edit
 import io.github.oviron.flint.common.CorePortClaim
 import io.github.oviron.flint.common.GlobalState
-import io.github.oviron.flint.common.ownedPort
+import io.github.oviron.flint.common.ownedPorts
 
-// The claim on the core's port, kept where the app and the tile both read it.
+// The claim on the core's ports, kept where the app and the tile both read it.
 object CorePort {
     private const val PREFS = "core_port"
     private const val PID = "pid"
-    private const val PORT = "port"
+    private const val PORTS = "ports"
 
     private val prefs
         get() = GlobalState.application.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -24,23 +24,24 @@ object CorePort {
             ?.pid
     }
 
-    /** The port our running core holds; null when none is known. */
-    fun owned(): Int? {
-        val claim = prefs.takeIf { it.contains(PID) }?.let {
-            CorePortClaim(it.getInt(PID, 0), it.getInt(PORT, 0))
+    /** The ports our running core holds; none when none is known. */
+    fun owned(): Set<Int> {
+        val claim = prefs.takeIf { it.contains(PID) }?.let { saved ->
+            val ports = saved.getStringSet(PORTS, emptySet()).orEmpty()
+            CorePortClaim(saved.getInt(PID, 0), ports.mapNotNull { it.toIntOrNull() }.toSet())
         }
-        return ownedPort(claim, remotePid())
+        return ownedPorts(claim, remotePid())
     }
 
-    /** The core now holds [port] (found free, or ours), or none (null). */
-    fun record(port: Int?) {
+    /** The core now holds [ports]. */
+    fun record(ports: Set<Int>) {
         val pid = remotePid()
         prefs.edit {
-            if (port == null || port <= 0 || pid == null) {
-                clear()
-            } else {
+            clear()
+            val kept = ports.filter { it > 0 }
+            if (pid != null && kept.isNotEmpty()) {
                 putInt(PID, pid)
-                putInt(PORT, port)
+                putStringSet(PORTS, kept.map { it.toString() }.toSet())
             }
         }
     }

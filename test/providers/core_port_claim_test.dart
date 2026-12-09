@@ -5,40 +5,77 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// The claim as Kotlin keeps it: for the life of the core's process.
 class _Claim implements CorePortStore {
-  int? port;
+  Set<int> ports = {};
 
   @override
-  Future<int?> owned() async => port;
+  Future<Set<int>> owned() async => ports;
 
   @override
-  Future<void> record(int? port) async => this.port = port;
+  Future<void> record(Set<int> ports) async => this.ports = ports;
+}
 
-  // The core's process died: whatever it claimed is gone with it.
-  void processDied() => port = null;
+/// Our core as the reports found it: a config opens its port whether the
+/// service runs or not and keeps it after a stop; an update while its
+/// listeners are down only takes the port for their next start.
+class _Core {
+  ServerSocket? socket;
+  int configPort = 0;
+  bool listening = false;
+
+  Future<void> _bind(int port) async {
+    if (socket?.port == port) return;
+    await socket?.close();
+    socket = null;
+    if (port > 0) {
+      try {
+        socket = await ServerSocket.bind(InternetAddress.loopbackIPv4, port);
+      } on SocketException {
+        // As mihomo: the bind error goes to the log, the core runs on.
+      }
+    }
+  }
+
+  Future<String> setup(int port) async {
+    configPort = port;
+    await _bind(port);
+    return '';
+  }
+
+  Future<String> update(int port) async {
+    configPort = port;
+    if (listening) await _bind(port);
+    return '';
+  }
+
+  Future<bool> startListener() async {
+    listening = true;
+    await _bind(configPort);
+    return true;
+  }
+
+  void stop() => listening = false;
+
+  Future<void> close() async => socket?.close();
 }
 
 void main() {
   late _Claim claim;
-  final sockets = <ServerSocket>[];
+  late _Core core;
+  final others = <ServerSocket>[];
 
   setUp(() {
     claim = _Claim();
     corePort = claim;
+    core = _Core();
   });
 
   tearDown(() async {
-    for (final s in sockets) {
+    await core.close();
+    for (final s in others) {
       await s.close();
     }
-    sockets.clear();
+    others.clear();
   });
-
-  // Something listens on a port: our core, or another program.
-  Future<int> listen([int port = 0]) async {
-    final socket = await ServerSocket.bind(InternetAddress.loopbackIPv4, port);
-    sockets.add(socket);
-    return socket.port;
-  }
 
   Future<int> freePort() async {
     final socket = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
@@ -47,68 +84,144 @@ void main() {
     return port;
   }
 
-  Future<bool> claimed(int port) =>
-      claimPort(port, tries: 1, wait: Duration.zero);
+  // Another program listens on [port].
+  Future<void> another(int port) async =>
+      others.add(await ServerSocket.bind(InternetAddress.loopbackIPv4, port));
 
-  // The core takes a config holding [port] after its claim passed: it opens
-  // the port and the port is ours.
-  Future<void> coreTakes(int port) async {
-    expect(await claimed(port), isTrue);
-    await listen(port);
-    await claim.record(port);
-  }
+  Future<({T? result, bool taken})> gate<T>(
+    PortUse use,
+    Future<T> Function() call,
+    bool Function(T) ok, {
+    bool clearsOnFailure = false,
+  }) => throughPortGate(
+    use,
+    call: call,
+    ok: ok,
+    clearsOnFailure: clearsOnFailure,
+    tries: 1,
+    wait: Duration.zero,
+  );
 
-  test('a fresh launch opens the port, and «Подключить» takes it', () async {
+  Future<bool> setup(int port) async => !(await gate(
+    PortUse(port),
+    () => core.setup(port),
+    (m) => m.isEmpty,
+  )).taken;
+
+  Future<String?> update(int port, {required bool refuse}) async => (await gate(
+    PortUse(port, refuse: refuse, moves: core.listening),
+    () => core.update(port),
+    (m) => m.isEmpty,
+  )).result;
+
+  Future<bool> start({bool refuse = true}) async =>
+      (await gate(
+        PortUse(core.configPort, refuse: refuse),
+        core.startListener,
+        (started) => started,
+      )).result ??
+      false;
+
+  test('a fresh launch, then «Подключить»', () async {
     final port = await freePort();
-    // The launch applies the profile: the core opens the port, service off.
-    await coreTakes(port);
-    // «Подключить» in «Только порт»: the port is ours, not taken.
-    expect(await claimed(port), isTrue);
+    expect(await setup(port), isTrue);
+    expect(core.socket?.port, port);
+    expect(await start(), isTrue);
+    // The start's own apply after it.
+    expect(await setup(port), isTrue);
+    expect(claim.ports, {port});
   });
+
+  test('off, a new port, then a start from the app and its apply', () async {
+    final old = await freePort();
+    expect(await setup(old), isTrue);
+    final port = await freePort();
+    // Off: the core takes the port for the next start and keeps the old one.
+    expect(await update(port, refuse: true), '');
+    expect(core.socket?.port, old);
+    expect(claim.ports, {old, port});
+    // Back to the old port meanwhile is ours too.
+    expect(await update(old, refuse: true), '');
+    expect(await update(port, refuse: true), '');
+    // «Подключить»: the listeners move to the new port, which stays ours.
+    expect(await start(), isTrue);
+    expect(core.socket?.port, port);
+    expect(claim.ports, {port});
+    expect(await setup(port), isTrue);
+    expect(claim.ports, {port});
+  });
+
+  test(
+    'a port taken at launch and freed later starts, and stays ours',
+    () async {
+      final port = await freePort();
+      await another(port);
+      expect(await setup(port), isFalse);
+      expect(claim.ports, isEmpty);
+      // The other program quits.
+      await others.removeLast().close();
+      expect(await start(), isTrue);
+      expect(core.socket?.port, port);
+      // The apply after the start finds the port ours.
+      expect(await setup(port), isTrue);
+    },
+  );
 
   test('the VPN keeps the port for «Только порт»', () async {
     final port = await freePort();
-    await coreTakes(port); // with the VPN
-    // Switched to «Только порт»: the VPN stops, the core keeps the port.
-    expect(await claimed(port), isTrue);
+    expect(await setup(port), isTrue);
+    expect(await start(refuse: false), isTrue); // with the VPN
+    core.stop(); // switched: the VPN stops, the core keeps the port
+    expect(await start(), isTrue);
   });
 
-  test('after a tile start the app takes the port as ours, and a taken '
-      'one is refused on the first try', () async {
+  test('a change to a taken port while it runs is refused at once', () async {
     final port = await freePort();
-    // The tile without the app: Kotlin found it free, the core took it and
-    // the claim was kept.
-    await listen(port);
-    claim.port = port;
-    // The app opens onto the running core.
-    expect(await claimed(port), isTrue);
-    // A port another program holds.
-    final foreign = await listen();
-    expect(await claimed(foreign), isFalse);
+    expect(await setup(port), isTrue);
+    expect(await start(), isTrue);
+    final foreign = await freePort();
+    await another(foreign);
+    expect(await update(foreign, refuse: true), isNull);
+    // Not handed to the core: it stays on its port, which stays ours.
+    expect(core.configPort, port);
+    expect(claim.ports, {port});
   });
 
-  test('once the core process died the port is tried again', () async {
+  test('with the VPN a taken port goes on, and is not ours', () async {
     final port = await freePort();
-    await coreTakes(port);
-    claim.processDied();
-    // Its port went with it, and another program took it meanwhile.
-    await sockets.removeLast().close();
-    await listen(port);
-    expect(await claimed(port), isFalse);
+    expect(await setup(port), isTrue);
+    expect(await start(refuse: false), isTrue);
+    final foreign = await freePort();
+    await another(foreign);
+    expect(await update(foreign, refuse: false), '');
+    expect(claim.ports, isEmpty);
+  });
+
+  test('a config the core refuses leaves no port ours', () async {
+    final port = await freePort();
+    expect(await setup(port), isTrue);
+    await gate(
+      PortUse(port),
+      () async => 'bad config',
+      (m) => m.isEmpty,
+      clearsOnFailure: true,
+    );
+    expect(claim.ports, isEmpty);
   });
 
   test('an unreadable claim is no claim', () async {
     corePort = _Broken();
-    final foreign = await listen();
-    expect(await ownedCorePort(), isNull);
-    expect(await claimed(foreign), isFalse);
+    expect(await ownedCorePorts(), isEmpty);
+    final foreign = await freePort();
+    await another(foreign);
+    expect(await claimPort(foreign, tries: 1, wait: Duration.zero), isFalse);
   });
 }
 
 class _Broken implements CorePortStore {
   @override
-  Future<int?> owned() async => throw Exception('no channel');
+  Future<Set<int>> owned() async => throw Exception('no channel');
 
   @override
-  Future<void> record(int? port) async {}
+  Future<void> record(Set<int> ports) async {}
 }

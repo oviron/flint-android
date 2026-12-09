@@ -6,6 +6,7 @@ import 'dart:ffi' as ffi;
 
 import 'package:animations/animations.dart';
 import 'package:dynamic_color/dynamic_color.dart';
+import 'package:flint/core/port_gate.dart';
 import 'package:flint/common/theme.dart';
 import 'package:flint/core/core.dart';
 import 'package:flint/plugins/service.dart';
@@ -190,16 +191,24 @@ class GlobalState {
     timer = null;
   }
 
-  Future<void> handleStart([UpdateTasks? tasks]) async {
+  /// Starts what runs: the core's listeners, which open its [port], then
+  /// the service. False, with nothing started, when the gate refused the
+  /// port.
+  Future<bool> handleStart(PortUse port, [UpdateTasks? tasks]) async {
     final before = startTime;
     startTime ??= DateTime.now();
     commonPrint.log(
       'handleStart startTime: before=$before after=$startTime '
       'tasks=${tasks?.length ?? this.tasks.length}',
     );
-    await coreController.startListener();
+    final (:started, taken: _) = await coreController.startListener(port: port);
+    if (!started) {
+      startTime = before;
+      return false;
+    }
     await service?.start();
     unawaited(startUpdateTasks(tasks));
+    return true;
   }
 
   Future<void> updateStartTime() async {

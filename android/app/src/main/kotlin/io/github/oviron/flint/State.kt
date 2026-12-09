@@ -14,6 +14,7 @@ import io.github.oviron.flint.common.stepAfterRemoteDeath
 import io.github.oviron.flint.common.isPirateIconEnabled
 import io.github.oviron.flint.common.LifecycleSequencer
 import io.github.oviron.flint.common.mayListen
+import io.github.oviron.flint.common.portsAfter
 import io.github.oviron.flint.common.RecoveryBudget
 import io.github.oviron.flint.common.TunnelPhase
 import io.github.oviron.flint.common.TunnelPhaseTracker
@@ -296,7 +297,7 @@ object State {
     }
 
     private suspend fun setupAndStart(fromTile: Boolean, ticket: Long, restoring: Boolean) {
-        val port = claimPort() ?: return
+        val claim = claimPort() ?: return
         Service.bind()
         syncState()
         if (shouldShowStartToast(fromTile, sharedState.quickTileCollapsePanel, restoring)) {
@@ -321,12 +322,13 @@ object State {
             onStarted = null,
             onResult = {
                 if (it.isEmpty()) {
-                    // The core has taken the config: its port is ours if it was free.
-                    CorePort.record(port.takeIf { p -> p > 0 })
+                    // The core has taken the config and moved to its port: ours if it
+                    // was free.
+                    CorePort.record(portsAfter(claim.first, taken = !claim.second))
                     startService(ticket)
                 } else {
                     // Refused, the core runs its default config, which opens no port.
-                    CorePort.record(null)
+                    CorePort.record(emptySet())
                     GlobalState.application.showToast(it)
                 }
             },
@@ -337,15 +339,13 @@ object State {
     // core holds it already (CorePort). «Только порт» is its port: one another program
     // holds is no start, said in a toast as the tile says a start. With the VPN the port
     // is a side door: the start goes on, and the port is not taken as ours.
-    // Returns the port that becomes ours once the core takes the config (0 for none), or
-    // null for no start.
-    private suspend fun claimPort(): Int? {
-        val options = sharedState.vpnOptions ?: return 0
+    // Returns the port the core opens and whether it is ours, or null for no start.
+    private suspend fun claimPort(): Pair<Int, Boolean>? {
+        val options = sharedState.vpnOptions ?: return 0 to false
         val free = withContext(Dispatchers.IO) {
             mayListen(options.port, sharedState.allowLan, CorePort.owned())
         }
-        if (free) return options.port
-        if (options.enable) return 0
+        if (free || options.enable) return options.port to free
         GlobalState.log("port ${options.port} is taken by another program")
         GlobalState.application.showToast(
             sharedState.portTakenTip.ifEmpty { "Port ${options.port} is taken" },
