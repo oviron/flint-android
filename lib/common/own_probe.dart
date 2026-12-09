@@ -11,12 +11,12 @@ typedef OwnProbe = ({
   IpInfo info,
   int localPort,
   int remotePort,
-  HttpClient client,
+  void Function() close,
 });
 
 /// Asks [sources] (a URL and how to read its JSON) for the exit IP, each on
 /// a connection of its own, and returns the first answer with its connection,
-/// left open for the core to list until the caller closes [OwnProbe.client];
+/// left open for the core to list until the caller closes it ([OwnProbe.close]);
 /// null when none answers within [timeout]. [context] is for TLS. [failed]
 /// hears the kind of each failure ([failureKind]), nothing of where.
 Future<OwnProbe?> probeOwnExit(
@@ -41,7 +41,7 @@ Future<OwnProbe?> probeOwnExit(
         if (answer != null && !first.isCompleted) {
           first.complete(answer);
         } else {
-          answer?.client.close(force: true);
+          answer?.close();
           if (left == 0 && !first.isCompleted) first.complete(null);
         }
       }),
@@ -96,7 +96,7 @@ Future<OwnProbe?> _probe(
       info: info,
       localPort: open.local,
       remotePort: open.remote,
-      client: client,
+      close: () => client.close(force: true),
     );
   } on Object catch (e) {
     failed?.call(failureKind(e));
@@ -164,4 +164,94 @@ bool inTunnelSubnet(String ip) {
     if ((a[bit ~/ 8] & mask) != (b[bit ~/ 8] & mask)) return false;
   }
   return true;
+}
+
+/// The app's own probe ([probe]), by the tunnel, and whether the core
+/// listed its very connection ([coreListsProbe]), which is what proves the
+/// tunnel carried it; null when the list could not be read. The core lists
+/// open connections only: the list ([connections]) is read while the probe
+/// runs, and once it has answered while its connection is still open, which
+/// is closed only after. [log] hears what was not found, by ports only.
+Future<({OwnProbe? probe, bool? seen})> ownCheck({
+  required Future<OwnProbe?> Function(void Function(String kind) failed) probe,
+  required Future<List<TrackerInfo>> Function() connections,
+  required void Function(String line) log,
+  Duration every = const Duration(milliseconds: 40),
+}) async {
+  var probing = true;
+  var listed = true;
+  final seenSoFar = <String, TrackerInfo>{};
+  Future<void> read() async {
+    for (final c in await connections()) {
+      seenSoFar[c.id] = c;
+    }
+  }
+
+  final watching = () async {
+    while (probing && listed) {
+      try {
+        await read();
+      } catch (_) {
+        listed = false;
+      }
+      await Future<void>.delayed(every);
+    }
+  }();
+  final failures = <String>[];
+  final answer = await probe(failures.add).whenComplete(() => probing = false);
+  await watching;
+  if (answer == null) {
+    // What kind of failure, not where: diagnosable, and the person's own.
+    log('checkIp own probe failed: ${failureCounts(failures)}');
+    return (probe: null, seen: null);
+  }
+  bool? seen;
+  try {
+    if (listed) {
+      for (var tries = 0; ; tries++) {
+        await read();
+        if (coreListsProbe(seenSoFar.values.toList(), answer)) {
+          seen = true;
+          break;
+        }
+        if (tries == 2) {
+          seen = false;
+          log(
+            'checkIp probe not listed: port ${answer.localPort}, '
+            '${tunnelPortsTo(seenSoFar.values, answer.remotePort)}',
+          );
+          break;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+    }
+  } catch (_) {
+    seen = null;
+  } finally {
+    answer.close();
+  }
+  return (probe: answer, seen: seen);
+}
+
+/// «core tunnel connections to :443 ×2 from ports 53600, 53602»: what the
+/// core listed by the tunnel to [port], by ports only.
+String tunnelPortsTo(Iterable<TrackerInfo> connections, int port) {
+  final from = [
+    for (final c in connections)
+      if (c.metadata.destinationPort == '$port' &&
+          inTunnelSubnet(c.metadata.sourceIP))
+        c.metadata.sourcePort,
+  ];
+  return 'core tunnel connections to :$port ×${from.length}'
+      '${from.isEmpty ? '' : ' from ports ${from.take(10).join(', ')}'}';
+}
+
+/// «timeout ×3, status 429 ×1»: the kinds of [failures], counted.
+String failureCounts(List<String> failures) {
+  if (failures.isEmpty) return 'none';
+  final counts = <String, int>{};
+  for (final f in failures) {
+    counts[f] = (counts[f] ?? 0) + 1;
+  }
+  return [for (final e in counts.entries) '${e.key} ×${e.value}'].join(', ');
 }

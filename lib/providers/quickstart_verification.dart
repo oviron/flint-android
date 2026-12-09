@@ -6,7 +6,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// [tunnelBroken]: the core reaches out, the app's request through the
 /// tunnel does not.
-enum QuickStartVerifyStatus { idle, verifying, verified, failed, tunnelBroken }
+/// [around]: the page loaded, by another way than the tunnel.
+enum QuickStartVerifyStatus {
+  idle,
+  verifying,
+  verified,
+  failed,
+  tunnelBroken,
+  around,
+}
 
 // Verified only when a real page loaded: a null probe (nothing reachable) or a
 // REJECT default route is an honest failure, never a false green. With the
@@ -23,6 +31,9 @@ QuickStartVerifyStatus decideVerifyStatus(
   }
   if (tunnel && route == CheckRoute.tunnelBroken) {
     return QuickStartVerifyStatus.tunnelBroken;
+  }
+  if (tunnel && route == CheckRoute.around) {
+    return QuickStartVerifyStatus.around;
   }
   if (tunnel && route != CheckRoute.viaCore) {
     return QuickStartVerifyStatus.failed;

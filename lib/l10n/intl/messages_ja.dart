@@ -1462,6 +1462,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "ノードとルールを自分で作る",
     ),
     "homeEmptyProfileName": MessageLookupByLibrary.simpleMessage("新しいプロファイル"),
+    "homeErrAroundText": MessageLookupByLibrary.simpleMessage(
+      "ページは読み込まれましたが、VPN を経由していません。トンネルの経路を確認してください。",
+    ),
     "homeErrCheckText": m131,
     "homeErrCheckTextPort": m132,
     "homeErrCheckTitle": MessageLookupByLibrary.simpleMessage("サーバーが応答しません"),

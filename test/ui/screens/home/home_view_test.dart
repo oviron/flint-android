@@ -836,6 +836,7 @@ void main() {
       (OnboardingError.permission, 'Android не дал включить VPN', 'Разрешить'),
       (OnboardingError.check, 'Сервер не отвечает', 'Повторить'),
       (OnboardingError.tunnel, 'Туннель не пропускает трафик', 'Повторить'),
+      (OnboardingError.around, 'Ответ пришёл мимо VPN', 'Повторить'),
     ]) {
       testWidgets('the ${error.name} failure names its step and its action', (
         tester,

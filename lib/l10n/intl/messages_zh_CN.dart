@@ -1328,6 +1328,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeEmptyProfile": MessageLookupByLibrary.simpleMessage("空配置"),
     "homeEmptyProfileHint": MessageLookupByLibrary.simpleMessage("自行添加节点和规则"),
     "homeEmptyProfileName": MessageLookupByLibrary.simpleMessage("新配置"),
+    "homeErrAroundText": MessageLookupByLibrary.simpleMessage(
+      "页面已加载，但没有经过 VPN：请检查隧道路由。",
+    ),
     "homeErrCheckText": m131,
     "homeErrCheckTextPort": m132,
     "homeErrCheckTitle": MessageLookupByLibrary.simpleMessage("服务器无响应"),

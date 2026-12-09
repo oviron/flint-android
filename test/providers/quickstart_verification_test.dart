@@ -37,11 +37,11 @@ void main() {
         decideVerifyStatus(probe, route: CheckRoute.tunnelBroken, tunnel: true),
         QuickStartVerifyStatus.tunnelBroken,
       );
-      for (final route in [
-        CheckRoute.around,
-        CheckRoute.unconfirmed,
-        CheckRoute.none,
-      ]) {
+      expect(
+        decideVerifyStatus(probe, route: CheckRoute.around, tunnel: true),
+        QuickStartVerifyStatus.around,
+      );
+      for (final route in [CheckRoute.unconfirmed, CheckRoute.none]) {
         expect(
           decideVerifyStatus(probe, route: route, tunnel: true),
           QuickStartVerifyStatus.failed,

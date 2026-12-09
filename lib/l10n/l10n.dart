@@ -5247,6 +5247,16 @@ class AppLocalizations {
     );
   }
 
+  /// `The page loaded, but not through the VPN: check the tunnel's routes.`
+  String get homeErrAroundText {
+    return Intl.message(
+      'The page loaded, but not through the VPN: check the tunnel\'s routes.',
+      name: 'homeErrAroundText',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Allow`
   String get homeAllow {
     return Intl.message('Allow', name: 'homeAllow', desc: '', args: []);

@@ -1670,6 +1670,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Build nodes and rules yourself",
     ),
     "homeEmptyProfileName": MessageLookupByLibrary.simpleMessage("New profile"),
+    "homeErrAroundText": MessageLookupByLibrary.simpleMessage(
+      "The page loaded, but not through the VPN: check the tunnel\'s routes.",
+    ),
     "homeErrCheckText": m131,
     "homeErrCheckTextPort": m132,
     "homeErrCheckTitle": MessageLookupByLibrary.simpleMessage(

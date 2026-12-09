@@ -267,7 +267,7 @@ void main() {
       final probe = (await probeOwnExit({
         'http://127.0.0.1:${site.port}/json': IpInfo.fromIpInfoIoJson,
       }))!;
-      addTearDown(() => probe.client.close(force: true));
+      addTearDown(() => probe.close());
       expect(probe.info.ip, '198.51.100.7');
       expect(probe.localPort, ports.single);
       expect(probe.remotePort, site.port);
@@ -339,7 +339,7 @@ void main() {
       final probe = await probeOwnExit({
         'http://127.0.0.1:${site.port}/json': IpInfo.fromIpInfoIoJson,
       }, timeout: const Duration(seconds: 2));
-      addTearDown(() => probe?.client.close(force: true));
+      addTearDown(() => probe?.close());
       expect(probe?.info.ip, '198.51.100.7');
     });
 
@@ -380,6 +380,73 @@ void main() {
       expect(retriesOwnProbe(core: core), isTrue);
       expect(retriesOwnProbe(), isFalse, reason: 'nothing reaches out');
       expect(retriesOwnProbe(core: IpInfo.rejected()), isFalse);
+    });
+
+    group('the core lists open connections only', () {
+      // A fake core that drops a connection once it is closed.
+      OwnProbe answer({required void Function() close}) => (
+        info: const IpInfo(ip: '198.51.100.7', countryCode: 'NL'),
+        localPort: 53600,
+        remotePort: 443,
+        close: close,
+      );
+      TrackerInfo tunnelConnection(int from) => TrackerInfo(
+        id: '$from',
+        start: DateTime(2026, 12, 9),
+        metadata: Metadata(
+          network: 'tcp',
+          type: 'Tun',
+          sourceIP: '172.19.0.1',
+          sourcePort: '$from',
+          destinationPort: '443',
+        ),
+        chains: const ['node', 'Proxy'],
+        rule: 'Match',
+        rulePayload: '',
+      );
+
+      test('the probe stays open until its connection is found', () async {
+        var open = true;
+        final logged = <String>[];
+        final (:probe, :seen) = await ownCheck(
+          probe: (_) async => answer(close: () => open = false),
+          connections: () async => [if (open) tunnelConnection(53600)],
+          log: logged.add,
+          every: const Duration(milliseconds: 5),
+        );
+        expect(probe, isNotNull);
+        expect(seen, isTrue);
+        expect(open, isFalse, reason: 'closed once found');
+        expect(logged, isEmpty);
+      });
+
+      test('a miss is logged by ports only', () async {
+        final logged = <String>[];
+        final (:probe, :seen) = await ownCheck(
+          probe: (_) async => answer(close: () {}),
+          connections: () async => [
+            tunnelConnection(53601),
+            tunnelConnection(53602),
+          ],
+          log: logged.add,
+          every: const Duration(milliseconds: 5),
+        );
+        expect(seen, isFalse);
+        const line =
+            'checkIp probe not listed: port 53600, '
+            'core tunnel connections to :443 ×2 from ports 53601, 53602';
+        expect(logged, [line]);
+      });
+
+      test('a list that cannot be read proves nothing', () async {
+        final (:probe, :seen) = await ownCheck(
+          probe: (_) async => answer(close: () {}),
+          connections: () async => throw const CoreNoAnswer('getConnections'),
+          log: (_) {},
+          every: const Duration(milliseconds: 5),
+        );
+        expect(seen, isNull);
+      });
     });
 
     test('no answer is no probe', () async {

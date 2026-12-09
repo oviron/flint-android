@@ -1717,6 +1717,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeEmptyProfileName": MessageLookupByLibrary.simpleMessage(
       "Новый профиль",
     ),
+    "homeErrAroundText": MessageLookupByLibrary.simpleMessage(
+      "Страница загрузилась, но не через VPN: проверьте маршруты туннеля.",
+    ),
     "homeErrCheckText": m131,
     "homeErrCheckTextPort": m132,
     "homeErrCheckTitle": MessageLookupByLibrary.simpleMessage(

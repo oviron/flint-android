@@ -855,6 +855,7 @@
   "homeErrCheckTitle": "服务器无响应",
   "homeErrCheckText": "隧道已开启，但 {name} 没有响应。配置已保存，可以稍后重试。",
   "homeErrTunnelText": "内核能连到 {name}，但手机的流量没有通过隧道。",
+  "homeErrAroundText": "页面已加载，但没有经过 VPN：请检查隧道路由。",
   "@homeErrCheckText": {
     "placeholders": {
       "name": {}

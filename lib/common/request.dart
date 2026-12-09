@@ -249,67 +249,11 @@ class Request {
     return (result: result, route: route);
   }
 
-  // The app's own probe, by the tunnel, and whether the core listed its
-  // very connection, which is what proves the tunnel carried it; null when
-  // the list could not be read. The list is read while the probe runs too:
-  // a site that closes the connection on its answer leaves it there only so
-  // long.
-  Future<({OwnProbe? probe, bool? seen})> _ownCheck() async {
-    var probing = true;
-    var listed = true;
-    final connections = <String, TrackerInfo>{};
-    Future<void> read() async {
-      for (final c in await coreController.getConnections()) {
-        connections[c.id] = c;
-      }
-    }
-
-    final watching = () async {
-      while (probing && listed) {
-        try {
-          await read();
-        } catch (_) {
-          listed = false;
-        }
-        await Future<void>.delayed(const Duration(milliseconds: 40));
-      }
-    }();
-    final failures = <String>[];
-    final probe = await probeOwnExit(
-      _ipInfoSources,
-      failed: failures.add,
-    ).whenComplete(() => probing = false);
-    await watching;
-    if (probe == null) {
-      // What kind of failure, not where: diagnosable, and the person's own.
-      commonPrint.log('checkIp own probe failed: ${failureCounts(failures)}');
-      return (probe: null, seen: null);
-    }
-    bool? seen;
-    try {
-      // An answer that keeps its connection open is listed a while yet.
-      if (listed) {
-        await read();
-        for (var tries = 0; ; tries++) {
-          if (coreListsProbe(connections.values.toList(), probe)) {
-            seen = true;
-            break;
-          }
-          if (tries == 2) {
-            seen = false;
-            break;
-          }
-          await Future<void>.delayed(const Duration(milliseconds: 100));
-          await read();
-        }
-      }
-    } catch (_) {
-      seen = null;
-    } finally {
-      probe.client.close(force: true);
-    }
-    return (probe: probe, seen: seen);
-  }
+  Future<({OwnProbe? probe, bool? seen})> _ownCheck() => ownCheck(
+    probe: (failed) => probeOwnExit(_ipInfoSources, failed: failed),
+    connections: coreController.getConnections,
+    log: commonPrint.log,
+  );
 
   // One line for every check, Home's and the onboarding's: the outcome
   // only, as the address and the place are the person's.
@@ -646,13 +590,3 @@ const ownProbeRetryWait = Duration(milliseconds: 1500);
 /// app's probe got no answer while the core reaches out.
 bool retriesOwnProbe({IpInfo? core, OwnProbe? probe}) =>
     probe == null && core != null && !core.isRejected;
-
-/// «timeout ×3, status 429 ×1»: the kinds of [failures], counted.
-String failureCounts(List<String> failures) {
-  if (failures.isEmpty) return 'none';
-  final counts = <String, int>{};
-  for (final f in failures) {
-    counts[f] = (counts[f] ?? 0) + 1;
-  }
-  return [for (final e in counts.entries) '${e.key} ×${e.value}'].join(', ');
-}

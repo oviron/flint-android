@@ -49,6 +49,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
             ref.read(isStartProvider) &&
             ref.read(tunnelPhaseProvider) == TunnelPhase.none,
         onboarding: ref.read(onboardingProvider).active,
+        verified: verifiedThroughVpn(next),
       )) {
         unawaited(app?.requestBatteryExemption());
       }
@@ -181,10 +182,19 @@ bool checkSettled(NetworkDetectionState? prev, NetworkDetectionState next) =>
     prev != null && prev.isLoading && !next.isLoading;
 
 /// Whether to ask for the battery exemption now: a check is done with the
-/// tunnel up, and the first-run check screen is not on (it waits for its own
-/// check, which the dialog would cover).
+/// tunnel up and verified through it ([verified]), and the first-run check
+/// screen is not on (it waits for its own check, which the dialog would
+/// cover). A tunnel that passes nothing, or an answer around it, is no
+/// working VPN to keep alive.
 bool askBatteryNow({
   required bool checkDone,
   required bool started,
   required bool onboarding,
-}) => checkDone && started && !onboarding;
+  required bool verified,
+}) => checkDone && started && !onboarding && verified;
+
+/// The check says the VPN works: its answer passed the core.
+bool verifiedThroughVpn(NetworkDetectionState check) =>
+    check.route == CheckRoute.viaCore &&
+    check.ipInfo != null &&
+    !check.ipInfo!.isRejected;

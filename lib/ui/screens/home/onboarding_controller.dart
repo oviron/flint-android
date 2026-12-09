@@ -38,6 +38,10 @@ enum OnboardingError {
   /// tunnel → «Повторить», «Диагностика».
   tunnel,
 
+  /// The page loaded, by another way than the tunnel → «Повторить»,
+  /// «Диагностика».
+  around,
+
   /// The core did not answer while applying; the profile is kept →
   /// «Повторить».
   noReply,
@@ -390,9 +394,11 @@ class Onboarding extends Notifier<OnboardingState> {
     if (verdict != QuickStartVerifyStatus.verified) {
       state = state.copyWith(
         steps: {OnboardingStep.internet: OnboardingStepState.failed},
-        error: verdict == QuickStartVerifyStatus.tunnelBroken
-            ? OnboardingError.tunnel
-            : OnboardingError.check,
+        error: switch (verdict) {
+          QuickStartVerifyStatus.tunnelBroken => OnboardingError.tunnel,
+          QuickStartVerifyStatus.around => OnboardingError.around,
+          _ => OnboardingError.check,
+        },
       );
       return;
     }
@@ -414,8 +420,11 @@ class Onboarding extends Notifier<OnboardingState> {
         steps: {OnboardingStep.link: OnboardingStepState.running},
       );
       await _apply(run, kept);
-    } else if ((state.error == OnboardingError.check ||
-            state.error == OnboardingError.tunnel) &&
+    } else if (const {
+          OnboardingError.check,
+          OnboardingError.tunnel,
+          OnboardingError.around,
+        }.contains(state.error) &&
         _port.tunnel.isStart) {
       await _verify(run);
     } else {

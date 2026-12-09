@@ -855,6 +855,7 @@
   "homeErrCheckTitle": "Сервер не отвечает",
   "homeErrCheckText": "Туннель поднялся, но {name} не ответил. Профиль сохранён, повторить можно и позже.",
   "homeErrTunnelText": "Ядро достучалось до {name}, но трафик телефона не проходит через туннель.",
+  "homeErrAroundText": "Страница загрузилась, но не через VPN: проверьте маршруты туннеля.",
   "@homeErrCheckText": {
     "placeholders": {
       "name": {}

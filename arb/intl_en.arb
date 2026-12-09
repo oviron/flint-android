@@ -855,6 +855,7 @@
   "homeErrCheckTitle": "The server isn't answering",
   "homeErrCheckText": "The tunnel came up, but {name} didn't answer. The profile is saved; you can retry later.",
   "homeErrTunnelText": "The core reaches {name}, but the phone's traffic does not pass through the tunnel.",
+  "homeErrAroundText": "The page loaded, but not through the VPN: check the tunnel's routes.",
   "@homeErrCheckText": {
     "placeholders": {
       "name": {}
