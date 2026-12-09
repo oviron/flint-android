@@ -13,6 +13,7 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/ingest/normalize.dart';
 import 'package:flint/ingest/pipeline.dart';
 import 'package:flint/ingest/synthesize.dart';
+import 'package:flint/library/swap.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/plugins/transfer.dart';
 import 'package:flint/providers/applied_port_auth.dart';

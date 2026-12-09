@@ -14,13 +14,23 @@ Future<void> applyLibrarySelection({
   required String? dir,
   required bool wasRunning,
 }) async {
-  final svc = service;
-  if (svc == null) return;
+  if (service == null) return;
   if (dir == null) {
     await LibraryPlugin.instance.clearActive(label);
   } else {
     await LibraryPlugin.instance.setActive(label, dir);
   }
+  await recycleRemote(wasRunning: wasRunning);
+}
+
+/// Ends the :remote process and brings up a fresh one, which loads the core
+/// and what it reads from disk anew: a new core version, or a geo database
+/// replaced under a running one (it keeps the file it loaded). With
+/// [wasRunning] the VPN is stopped first, so no foreground tunnel is
+/// orphaned, and started again; the profile is applied either way.
+Future<void> recycleRemote({required bool wasRunning}) async {
+  final svc = service;
+  if (svc == null) return;
   if (wasRunning) {
     await appController.updateStatus(false);
   }

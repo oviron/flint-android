@@ -266,31 +266,47 @@ List<String> parseGeositeCategories(Uint8List data) {
   );
 }
 
-({String hash, List<String> codes})? _parsed;
+// The last file read: its path, size and date, its hash and its categories.
+({String path, int size, DateTime modified, String hash, List<String> codes})?
+_parsed;
 
 /// The categories of the GeoSite file on the device; empty when it is
-/// missing or cannot be read. Keyed by the file's hash: the bundled file's
-/// come from its index, another (updated, imported) is parsed once, both on
-/// a background isolate.
+/// missing or cannot be read. A file seen before (same path, size and date)
+/// is not read again; another is hashed on a background isolate: the
+/// bundled file's come from its index, any other is parsed there.
 Future<List<String>> loadGeositeCategories() async {
   try {
     final file = geoFileOf(geoSite, await appPath.homeDirPath);
     if (!file.existsSync()) return const [];
+    final stat = await file.stat();
+    final parsed = _parsed;
+    if (parsed != null &&
+        parsed.path == file.path &&
+        parsed.size == stat.size &&
+        parsed.modified == stat.modified) {
+      return parsed.codes;
+    }
     final index = await rootBundle.loadString(geositeIndexAsset, cache: false);
     final bundledHash = const LineSplitter()
         .convert(index)
         .firstOrNull
         ?.replaceFirst('# ', '');
-    final parsed = _parsed;
     final read = await compute(_readGeosite, (
       file.path,
       {?bundledHash, ?parsed?.hash},
     ));
-    if (read.codes != null) {
-      _parsed = (hash: read.hash, codes: read.codes!);
-      return read.codes!;
-    }
-    return geositeIndexFor(index, read.hash) ?? parsed!.codes;
+    final codes =
+        read.codes ??
+        geositeIndexFor(index, read.hash) ??
+        (parsed?.hash == read.hash ? parsed!.codes : const <String>[]);
+    _parsed = (
+      path: file.path,
+      size: stat.size,
+      modified: stat.modified,
+      hash: read.hash,
+      codes: codes,
+    );
+    return codes;
   } catch (_) {
     return const [];
   }

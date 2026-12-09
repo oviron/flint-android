@@ -13,9 +13,9 @@ extension GeoControllerExt on AppController {
 
   /// Puts the file at [path] in place of [item] and waits until the core
   /// runs with it: a config that could not download it offline is applied
-  /// again, and a database already loaded is replaced by restarting the
-  /// core, which keeps a loaded one until then. Throws when the file does
-  /// not look like [item].
+  /// again, and a database already loaded is replaced by a fresh :remote, as
+  /// the core keeps a loaded one. Throws when the file does not look like
+  /// [item], or when the core does not take the profile with it.
   Future<void> importGeoDatabase(GeoItem item, String path) async {
     final source = File(path);
     final length = await source.length();
@@ -42,9 +42,16 @@ extension GeoControllerExt on AppController {
     commonPrint.log('geo imported: ${item.label}');
     if (!_ref.read(initProvider)) return;
     if (replacing) {
-      await restartCore();
+      // The core keeps a database it loaded: a fresh :remote loads this one.
+      await recycleRemote(wasRunning: _ref.read(isStartProvider));
     } else {
       await applyProfile(force: true);
     }
+    // In use only once the core took the profile with it.
+    if (_ref.read(coreStatusProvider) != CoreStatus.connected) {
+      throw appLocalizations.coreServiceDisconnected;
+    }
+    final result = _ref.read(profileApplyResultProvider);
+    if (result?.failure case final failure?) throw failure;
   }
 }
