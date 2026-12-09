@@ -88,6 +88,22 @@ class ReleasesClient {
     return (aar: aar, asc: asc, sig: sig);
   }
 
+  /// Removes what [download] put in [tempDirPath] for [rel], finished or
+  /// not: once installed the core lives in its own folder, and the archive
+  /// (tens of MB) is of no further use.
+  static Future<void> discard(LibraryRelease rel, String tempDirPath) async {
+    final aar = '$tempDirPath/${rel.label}-v${rel.version}.aar';
+    for (final path in [aar, '$aar.asc', '$aar.sig']) {
+      for (final file in [File(path), File('$path.part')]) {
+        try {
+          if (await file.exists()) await file.delete();
+        } on FileSystemException {
+          // The cache is the system's to clear as well.
+        }
+      }
+    }
+  }
+
   Future<void> _downloadTo(String url, String dest) async {
     final part = '$dest.part';
     await _dio.download(url, part);

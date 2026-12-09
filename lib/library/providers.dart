@@ -52,15 +52,19 @@ class LibraryController extends Notifier<void> {
 
   Future<void> downloadAndInstall(LibraryRelease rel) async {
     final tmp = (await getTemporaryDirectory()).path;
-    final files = await ReleasesClient().download(rel, tmp);
-    await LibraryPlugin.instance.installFromAar(
-      aarPath: files.aar,
-      ascPath: files.asc,
-      sigPath: files.sig,
-      sha256: rel.sha256,
-      label: rel.label,
-      version: rel.version,
-    );
+    try {
+      final files = await ReleasesClient().download(rel, tmp);
+      await LibraryPlugin.instance.installFromAar(
+        aarPath: files.aar,
+        ascPath: files.asc,
+        sigPath: files.sig,
+        sha256: rel.sha256,
+        label: rel.label,
+        version: rel.version,
+      );
+    } finally {
+      await ReleasesClient.discard(rel, tmp);
+    }
     ref.invalidate(installedLibrariesProvider);
   }
 
