@@ -369,19 +369,6 @@ Future<bool> deleteFromProfile(
     );
     return false;
   }
-  // A group inside other groups leaves them with it: asked, not silent.
-  final holders = group ? groupsHolding(model, name) : const <String>[];
-  if (holders.isNotEmpty) {
-    final ok = await showIskraDialog(
-      context: context,
-      icon: IskraIcons.trash,
-      title: l10n.edBGroupInGroups(name, holders.join(', ')),
-      confirmLabel: l10n.edBDelete,
-      cancelLabel: l10n.actionCancel,
-      danger: true,
-    );
-    if (ok != true || !context.mounted) return false;
-  }
   final next = group ? model.removeGroup(name) : model.removeServer(name);
   // «Через VPN» override rules follow the exit group; deleting it would move
   // them to another group without a word.
@@ -418,6 +405,20 @@ Future<bool> deleteFromProfile(
       onAction: () => showBlockingUse(context, profileId, cascade.use),
     );
     return false;
+  }
+  // Asked only once nothing else stands in the way.
+  // A group inside other groups leaves them with it: asked, not silent.
+  final holders = group ? groupsHolding(model, name) : const <String>[];
+  if (holders.isNotEmpty) {
+    final ok = await showIskraDialog(
+      context: context,
+      icon: IskraIcons.trash,
+      title: l10n.edBGroupInGroups(name, holders.join(', ')),
+      confirmLabel: l10n.edBDelete,
+      cancelLabel: l10n.actionCancel,
+      danger: true,
+    );
+    if (ok != true || !context.mounted) return false;
   }
   // Checked again on the profile as it is at write time.
   return writeUndoable(

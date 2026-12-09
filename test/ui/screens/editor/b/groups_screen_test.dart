@@ -150,6 +150,34 @@ void main() {
     expect(repo.model.groups.map((g) => g.name), contains('qde'));
   });
 
+  testWidgets('a deletion something else blocks is refused before asking', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo('''
+proxies:
+  - {name: n1, type: trojan, server: n1.example, port: 443, password: fake}
+proxy-groups:
+  - {name: Outer, type: select, proxies: [Inner]}
+  - {name: Inner, type: select, proxies: [n1]}
+  - {name: Other, type: select, proxies: [n1]}
+rules:
+  - DOMAIN,a.example,Outer
+  - MATCH,Other
+''');
+    await pumpEditorScreen(
+      tester,
+      const GroupFormScreen(profileId: sampleProfileId, groupName: 'Inner'),
+      repo: repo,
+    );
+    await tester.tap(find.byTooltip('Ещё: дублировать, удалить'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Удалить'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('входит в группы'), findsNothing);
+    expect(find.textContaining('Outer'), findsWidgets);
+    expect(repo.writes, 0);
+  });
+
   testWidgets('Дублировать adds a copy of the group', (tester) async {
     final repo = FakeProfileEditRepo();
     await pumpEditorScreen(

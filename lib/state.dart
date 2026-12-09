@@ -202,10 +202,11 @@ class GlobalState {
     commonPrint.log('handleStop startTime=$startTime');
     startTime = null;
     await coreController.stopListener();
-    // With the VPN off nothing goes on through the core: what it still held
-    // (DNS over HTTPS of the phone, say) would show as live in Diagnostics.
-    await coreController.dropConnections();
     await service?.stop();
+    // With the VPN off nothing goes on through the core: what it still held
+    // would show as live in Diagnostics. After the tunnel is down, so the
+    // phone cannot open a new one through it meanwhile.
+    await coreController.dropConnections();
     stopUpdateTasks();
   }
 
