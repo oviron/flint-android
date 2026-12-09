@@ -38,6 +38,11 @@ class TileFeedbackTest {
     }
 
     @Test
+    fun `a refused start settles the tile as off at once`() {
+        assertEquals(true, tileRefreshesOnRefusedStart())
+    }
+
+    @Test
     fun `subtitle shows the profile name only while running`() {
         assertEquals("Work", tileSubtitle("Work", isRunning = true))
         assertNull(tileSubtitle("Work", isRunning = false))

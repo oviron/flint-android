@@ -20,6 +20,7 @@ import io.github.oviron.flint.common.TunnelPhase
 import io.github.oviron.flint.common.TunnelPhaseTracker
 import io.github.oviron.flint.common.shouldShowStartToast
 import io.github.oviron.flint.common.tileRefreshes
+import io.github.oviron.flint.common.tileRefreshesOnRefusedStart
 import io.github.oviron.flint.common.shouldShowTileActionToast
 import io.github.oviron.flint.models.SharedState
 import io.github.oviron.flint.plugins.AppPlugin
@@ -347,6 +348,7 @@ object State {
         }
         if (free || options.enable) return options.port to free
         GlobalState.log("port ${options.port} is taken by another program")
+        if (tileRefreshesOnRefusedStart()) TileService.refresh()
         GlobalState.application.showToast(
             sharedState.portTakenTip.ifEmpty { "Port ${options.port} is taken" },
         )
