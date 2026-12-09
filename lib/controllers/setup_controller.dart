@@ -183,7 +183,10 @@ extension SetupControllerExt on AppController {
     });
   }
 
-  Future<void> _updateConfig() async {
+  // The core's change and the file written for it are one step under the hold.
+  Future<void> _updateConfig() => _withConfigHold(_updateConfigHeld);
+
+  Future<void> _updateConfigHeld(int? hold) async {
     final updateParams = _ref.read(updateParamsProvider);
     final res = await _requestAdmin(updateParams.tun.enable);
     if (res.isError) return;
@@ -258,11 +261,17 @@ extension SetupControllerExt on AppController {
     // What the core took, as it was sent, is what a start without the app
     // loads next.
     final start = globalState.startConfig;
-    if (start != null) {
-      final next = withHotChanges(start, sent);
-      globalState.startConfig = next;
-      await _writeStartConfig(await encodeYamlTask(next));
+    if (start == null) return;
+    // Another profile may have been applied without the app meanwhile (the
+    // network rules' switch): this one's config is not what runs.
+    if (await preferences.getAppliedProfileId() !=
+        globalState.startConfigProfileId) {
+      globalState.startConfig = null;
+      return;
     }
+    final next = withHotChanges(start, sent);
+    globalState.startConfig = next;
+    await _writeStartConfig(hold, await encodeYamlTask(next));
   }
 
   Future<bool> _profileSetsFindProcessMode() async {
@@ -273,33 +282,55 @@ extension SetupControllerExt on AppController {
         profileSetsKey(await file.readAsString(), 'find-process-mode');
   }
 
-  // lib's PendingConfig on Android; elsewhere the file is written as is.
-  Future<void> _beginConfigApply(String yaml) async {
+  /// Runs [body] holding the lock on config.yaml and the applied profile
+  /// (lib's PendingConfig) that a start without the app and the network
+  /// rules' switch take too, so a change of what the core runs and what is
+  /// written for it are one step. [body] gets the hold's id; null off Android,
+  /// where the file is written as is.
+  Future<T> _withConfigHold<T>(Future<T> Function(int? hold) body) async {
     final plugin = app;
-    if (plugin != null) return plugin.beginConfigApply(yaml);
-    await File(await appPath.configFilePath).safeWriteAsStringAtomic(yaml);
+    if (plugin == null) return body(null);
+    final hold = await plugin.holdConfig();
+    try {
+      return await body(hold);
+    } finally {
+      // Nothing when the apply ended it already.
+      await plugin.releaseConfig(hold);
+    }
   }
 
-  Future<void> _endConfigApply({
+  Future<void> _beginConfigApply(int? hold, String yaml) async {
+    if (hold == null) {
+      await File(await appPath.configFilePath).safeWriteAsStringAtomic(yaml);
+    } else if (!await app!.beginConfigApply(hold, yaml)) {
+      throw 'config.yaml: hold $hold is gone';
+    }
+  }
+
+  Future<void> _endConfigApply(
+    int? hold, {
     required bool keep,
     bool setApplied = false,
     int? applied,
   }) async {
-    final plugin = app;
-    if (plugin != null) {
-      return plugin.endConfigApply(
+    if (hold != null) {
+      await app!.endConfigApply(
+        hold,
         keep: keep,
         setApplied: setApplied,
         applied: applied,
       );
+    } else if (setApplied) {
+      await preferences.setAppliedProfileId(applied);
     }
-    if (setApplied) await preferences.setAppliedProfileId(applied);
   }
 
-  Future<void> _writeStartConfig(String yaml) async {
-    final plugin = app;
-    if (plugin != null) return plugin.writeStartConfig(yaml);
-    await File(await appPath.configFilePath).safeWriteAsStringAtomic(yaml);
+  Future<void> _writeStartConfig(int? hold, String yaml) async {
+    if (hold == null) {
+      await File(await appPath.configFilePath).safeWriteAsStringAtomic(yaml);
+    } else {
+      await app!.writeStartConfig(hold, yaml);
+    }
   }
 
   void addCheckIp() {
@@ -668,56 +699,64 @@ extension SetupControllerExt on AppController {
       // The candidate, the core's answer, keep-or-put-back and the applied
       // profile are one step under the lock the network rules' switch and a
       // start without the app take (lib's PendingConfig).
-      await _beginConfigApply(await encodeYamlTask(config));
-      var settled = false;
-      final String message;
-      try {
-        final selectedMap = _ref.read(selectedMapProvider);
-        final testUrl = _ref.read(
-          appSettingProvider.select((state) => state.testUrl),
-        );
-        // The core opens the port with the config, the service on or off.
-        // Taken, it is said in «Только порт»; the core's own try at it fails.
-        final answer = await coreController.setupConfig(
-          setupState: setupState,
-          params: SetupParams(selectedMap: selectedMap, testUrl: testUrl),
-          port: PortUse(
-            port,
-            lan: config['allow-lan'] == true,
-            bindAddress: bindAddressOf(config),
-          ),
-        );
-        message = answer.message;
-        if (port > 0 && !_ref.read(vpnSettingProvider).enable) {
-          _ref.read(portTakenProvider.notifier).set(answer.taken ? port : null);
+      final message = await _withConfigHold((hold) async {
+        await _beginConfigApply(hold, await encodeYamlTask(config));
+        var settled = false;
+        try {
+          final selectedMap = _ref.read(selectedMapProvider);
+          final testUrl = _ref.read(
+            appSettingProvider.select((state) => state.testUrl),
+          );
+          // The core opens the port with the config, the service on or off.
+          // Taken, it is said in «Только порт»; the core's own try at it fails.
+          final answer = await coreController.setupConfig(
+            setupState: setupState,
+            params: SetupParams(selectedMap: selectedMap, testUrl: testUrl),
+            port: PortUse(
+              port,
+              lan: config['allow-lan'] == true,
+              bindAddress: bindAddressOf(config),
+            ),
+          );
+          if (port > 0 && !_ref.read(vpnSettingProvider).enable) {
+            _ref
+                .read(portTakenProvider.notifier)
+                .set(answer.taken ? port : null);
+          }
+          applied = answer.message.isEmpty;
+          // A refused config leaves the core on the one it ran, which
+          // config.yaml holds again. No reply says nothing of what it runs:
+          // the file goes back, no profile is recorded, and the next start
+          // applies one first.
+          final unanswered = answer.message == coreNoReply;
+          final previousProfileId = await preferences.getAppliedProfileId();
+          final appliedProfileId = applied
+              ? profile?.id
+              : unanswered
+              ? null
+              : previousProfileId;
+          await _endConfigApply(
+            hold,
+            keep: applied,
+            setApplied: appliedProfileId != previousProfileId,
+            applied: appliedProfileId,
+          );
+          settled = true;
+          if (unanswered) globalState.startConfig = null;
+          // The core keeps open connections across configs, so the last
+          // profile's would go on through its servers.
+          if (previousProfileId != null &&
+              previousProfileId != appliedProfileId) {
+            coreController.closeAllConnections();
+          }
+          return answer.message;
+        } finally {
+          if (!settled) await _endConfigApply(hold, keep: false);
         }
-        applied = message.isEmpty;
-        // A refused config leaves the core on the one it ran, which
-        // config.yaml holds again. No reply says nothing of what it runs: the
-        // file goes back and no profile is recorded.
-        final previousProfileId = await preferences.getAppliedProfileId();
-        final appliedProfileId = applied
-            ? profile?.id
-            : message == coreNoReply
-            ? null
-            : previousProfileId;
-        await _endConfigApply(
-          keep: applied,
-          setApplied: appliedProfileId != previousProfileId,
-          applied: appliedProfileId,
-        );
-        settled = true;
-        // The core keeps open connections across configs, so the last
-        // profile's would go on through its servers.
-        if (previousProfileId != null &&
-            previousProfileId != appliedProfileId) {
-          coreController.closeAllConnections();
-        }
-      } finally {
-        if (!settled) await _endConfigApply(keep: false);
-      }
+      });
       if (applied) {
         globalState.startConfig = config;
+        globalState.startConfigProfileId = profile?.id;
         globalState.listenedPort = port;
         globalState.listenedLan = config['allow-lan'] == true;
       }

@@ -13,6 +13,7 @@ import android.widget.Toast
 import androidx.core.content.edit
 import androidx.core.graphics.drawable.toBitmap
 import io.github.oviron.flint.common.GeoSeed
+import io.github.oviron.flint.common.PendingConfig
 import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.models.SharedState
 import io.github.oviron.flint.service.models.AccessControlProps
@@ -62,6 +63,9 @@ fun Context.seedGeoDatabases(): GeoSeed.Result =
     GeoSeed.seedMissing(filesDir) { assets.open("flutter_assets/assets/geo/$it") }.also {
         for ((name, error) in it.failed) GlobalState.log("geo seed $name: $error")
     }
+
+// config.yaml and the applied profile, changed together (PendingConfig).
+fun Context.pendingConfig() = PendingConfig(filesDir) { GlobalState.application.saveAppliedProfileId(it) }
 
 // The profile the core last took, shared with lib/state.dart.
 private const val APPLIED_PROFILE_PREFS_KEY = "flutter.appliedProfileId"

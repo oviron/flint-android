@@ -43,7 +43,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.CompletableDeferred
 import io.github.oviron.flint.common.ConfigApplyLock
-import io.github.oviron.flint.common.PendingConfig
 import io.github.oviron.flint.common.trying
 import java.io.File
 
@@ -306,8 +305,19 @@ object State {
                 pendingProfileName = null
                 val staged = pendingProfileId
                 pendingProfileId = null
-                // Waits for the core outside runLock: a stop must not wait for a start.
-                lifecycle.launch { setupAndStart(fromTile, ticket, restoring, staged) }
+                // PENDING from here: a second tap neither starts again nor reads the
+                // tunnel as off, and a stop cancels this start. The core is waited
+                // for outside runLock, as a stop must not wait for a start.
+                runStateFlow.tryEmit(RunState.PENDING)
+                lifecycle.launch {
+                    // Every way out but the start itself goes back to STOP.
+                    var starting = false
+                    try {
+                        starting = ConfigApplyLock.mutex.withLock { setupLocked(fromTile, ticket, restoring, staged) }
+                    } finally {
+                        if (!starting && runStateFlow.value == RunState.PENDING) runStateFlow.tryEmit(RunState.STOP)
+                    }
+                }
             }
         }
     }
@@ -323,47 +333,51 @@ object State {
         )
     }
 
-    private suspend fun setupAndStart(fromTile: Boolean, ticket: Long, restoring: Boolean, staged: Long?) {
+    // The candidate, the core's answer and keep-or-put-back are one step with the
+    // app's apply and the headless switch. True when the start goes on.
+    private suspend fun setupLocked(fromTile: Boolean, ticket: Long, restoring: Boolean, staged: Long?): Boolean {
+        if (lifecycle.isCancelled(ticket)) return false
         val app = GlobalState.application
-        // The candidate, the core's answer and keep-or-put-back are one step with
-        // the app's apply and the headless switch.
-        ConfigApplyLock.mutex.withLock {
-            if (lifecycle.isCancelled(ticket)) return@withLock
-            val config = PendingConfig(app.filesDir)
-            val seed = withContext(Dispatchers.IO) {
-                config.recover()
-                app.seedGeoDatabases()
-            }
-            if (seed.failed.isNotEmpty()) {
-                app.showToast(sharedState.geoSeedFailedTip.ifEmpty { seed.failed.values.first() })
-                return@withLock
-            }
-            val candidate = staged?.let { File(app.filesDir, "network-rules-cache/$it.yaml") }?.takeIf { it.isFile }
-            val answer = config.trying(candidate, {
-                claimPort()?.let { claim ->
-                    Service.bind()
-                    syncState()
-                    if (shouldShowStartToast(fromTile, sharedState.quickTileCollapsePanel, restoring)) {
-                        app.showToast(sharedState.startTip)
-                    }
-                    val selected = pendingSelectedMap
-                    pendingSelectedMap = null
-                    awaitQuickSetup(app.filesDir, sharedState.setupParams, selected)?.let { Triple(it.isEmpty(), claim, it) }
+        val config = app.pendingConfig()
+        val seed = withContext(Dispatchers.IO) {
+            config.recover()
+            app.seedGeoDatabases()
+        }
+        if (seed.failed.isNotEmpty()) {
+            app.showToast(sharedState.geoSeedFailedTip.ifEmpty { seed.failed.values.first() })
+            return false
+        }
+        val candidate = staged?.let { File(app.filesDir, "network-rules-cache/$it.yaml") }?.takeIf { it.isFile }
+        val answer = config.trying(ConfigApplyLock.nextId(), candidate, staged, {
+            claimPort()?.let { claim ->
+                Service.bind()
+                syncState()
+                if (shouldShowStartToast(fromTile, sharedState.quickTileCollapsePanel, restoring)) {
+                    app.showToast(sharedState.startTip)
                 }
-            }) { it?.first == true }
-            if (answer?.first == true && candidate != null) app.saveAppliedProfileId(staged)
-            when {
-                // No port to start on (said already), or no answer in time.
-                answer == null -> GlobalState.log("quick setup: no start")
-                answer.first -> lifecycle.launch { startOnPort(answer.second, ticket) }
-                else -> {
-                    // Refused, the core opens no port and the tunnel does not start.
-                    CorePort.record(emptySet())
-                    app.showToast(answer.third)
-                }
+                val selected = pendingSelectedMap
+                pendingSelectedMap = null
+                awaitQuickSetup(app.filesDir, sharedState.setupParams, selected)?.let { Triple(it.isEmpty(), claim, it) }
+            }
+        }) { it?.first == true }
+        when {
+            // No port to start on (said already), or no answer in time.
+            answer == null -> GlobalState.log("quick setup: no start")
+            !answer.first -> {
+                // Refused, the core opens no port and the tunnel does not start.
+                CorePort.record(emptySet())
+                app.showToast(answer.third)
+            }
+            // Stopped meanwhile: the port the core opened with the config closes.
+            lifecycle.isCancelled(ticket) -> stopCoreListeners("start-cancelled")
+            else -> {
+                lifecycle.launch { startOnPort(answer.second, ticket) }
+                return true
             }
         }
+        return false
     }
+
 
 
 
@@ -402,10 +416,11 @@ object State {
         if (!portStarts(claim.verify, answers)) {
             CorePort.record(emptySet())
             refusePort(claim.port)
+            if (runStateFlow.value == RunState.PENDING) runStateFlow.tryEmit(RunState.STOP)
             return
         }
         CorePort.record(portsAfter(claim.port, taken = !claim.ours))
-        startService(ticket)
+        startService(ticket, pending = true)
     }
 
     private fun refusePort(port: Int) {
@@ -427,9 +442,10 @@ object State {
         }
     }
 
-    private fun startService(ticket: Long) {
+    // [pending]: a start without the app, PENDING since it began setting up.
+    private fun startService(ticket: Long, pending: Boolean = false) {
         lifecycle.launch {
-            if (!enterPending(ticket)) return@launch
+            if (!enterPending(ticket, pending)) return@launch
             var settled = false
             try {
                 val options = sharedState.vpnOptions ?: return@launch
@@ -449,10 +465,17 @@ object State {
         }
     }
 
-    private suspend fun enterPending(ticket: Long): Boolean = runLock.withLock {
-        dropStaleStartLocked()
-        val ready = !lifecycle.isCancelled(ticket) && runStateFlow.value == RunState.STOP
-        if (ready) runStateFlow.tryEmit(RunState.PENDING)
+    private suspend fun enterPending(ticket: Long, pending: Boolean): Boolean = runLock.withLock {
+        if (!pending) dropStaleStartLocked()
+        val from = if (pending) RunState.PENDING else RunState.STOP
+        val ready = !lifecycle.isCancelled(ticket) && runStateFlow.value == from
+        if (ready) {
+            runStateFlow.tryEmit(RunState.PENDING)
+        } else if (pending && runStateFlow.value == RunState.PENDING) {
+            // Stopped meanwhile: the core's port closes and the state goes back.
+            stopCoreListeners("start-cancelled")
+            runStateFlow.tryEmit(RunState.STOP)
+        }
         ready
     }
 
@@ -466,6 +489,8 @@ object State {
                 if (started) {
                     RecoveryJob.schedule()
                     GlobalState.application.saveTunnelAccessControl(options.accessControlProps)
+                } else {
+                    Service.startError()?.let(::reportStartFailure)
                 }
             }
         } finally {
@@ -473,6 +498,11 @@ object State {
         }
         return started
     }
+
+    // Says why the tunnel did not start (the core could not open it, say): to
+    // the app when it is there, else in a toast.
+    @Volatile
+    var startFailureListener: ((String) -> Unit)? = null
 
     // No reply is not a failed start: the start may still land, so it is cancelled
     // behind itself to leave both processes stopped.
@@ -524,5 +554,22 @@ private suspend fun awaitQuickSetup(
         onStarted = null,
         onResult = { reply.complete(it) },
     )
-    return withTimeoutOrNull(QUICK_SETUP_TIMEOUT_MS) { reply.await() }
+    return withTimeoutOrNull(QUICK_SETUP_TIMEOUT_MS) { reply.await() } ?: run {
+        // Given up on: a late yes opened the port of a config nobody starts.
+        reply.invokeOnCompletion { if (reply.getCompleted().isEmpty()) stopCoreListeners("late-quick-setup") }
+        null
+    }
+}
+
+// Closes the core's listeners, for a config it took that no start follows.
+fun stopCoreListeners(id: String) {
+    CorePort.record(emptySet())
+    State.request {
+        Service.invokeAction(gson.toJson(mapOf("id" to id, "method" to "stopListener", "data" to "")), null)
+    }
+}
+
+private fun reportStartFailure(error: String) {
+    GlobalState.log("start failed: $error")
+    State.startFailureListener?.invoke(error) ?: GlobalState.application.showToast(error)
 }

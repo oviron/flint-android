@@ -201,29 +201,52 @@ class App {
     return [...?(answer?['seeded'] as List?)?.cast<String>()];
   }
 
-  /// Puts [yaml] in place of config.yaml while the core decides on it, and
-  /// holds the lock a start without the app and the network rules' switch
-  /// take, until [endConfigApply]. A candidate left by a process that died
-  /// goes first.
-  Future<void> beginConfigApply(String yaml) =>
-      methodChannel.invokeMethod<bool>(AppMethod.beginConfigApply, yaml);
+  /// Takes the lock on config.yaml and the applied profile that a start
+  /// without the app and the network rules' switch take too, for one change
+  /// of what the core runs: the id of the hold. A candidate left by a process
+  /// that died goes back first.
+  Future<int> holdConfig() async =>
+      (await methodChannel.invokeMethod<int>(AppMethod.holdConfig))!;
 
-  /// Keeps the candidate ([keep]) or puts back what was there, records
-  /// [applied] as the profile the core runs when [setApplied], and frees the
-  /// lock.
-  Future<void> endConfigApply({
+  /// Puts [yaml] in place of config.yaml under hold [id] while the core
+  /// decides on it.
+  Future<bool> beginConfigApply(int id, String yaml) async =>
+      await methodChannel.invokeMethod<bool>(AppMethod.beginConfigApply, {
+        'id': id,
+        'yaml': yaml,
+      }) ??
+      false;
+
+  /// Keeps the candidate of hold [id] ([keep]) with [applied] as the profile
+  /// that runs when [setApplied], or puts back what was there; then lets go.
+  Future<bool> endConfigApply(
+    int id, {
     required bool keep,
     bool setApplied = false,
     int? applied,
-  }) => methodChannel.invokeMethod<bool>(AppMethod.endConfigApply, {
-    'keep': keep,
-    'setApplied': setApplied,
-    'applied': applied,
-  });
+  }) async =>
+      await methodChannel.invokeMethod<bool>(AppMethod.endConfigApply, {
+        'id': id,
+        'keep': keep,
+        'setApplied': setApplied,
+        'applied': applied,
+      }) ??
+      false;
 
-  /// Writes [yaml], a change the core already took, as config.yaml.
-  Future<void> writeStartConfig(String yaml) =>
-      methodChannel.invokeMethod<bool>(AppMethod.writeStartConfig, yaml);
+  /// Writes [yaml], a change the core took under hold [id], as config.yaml.
+  Future<bool> writeStartConfig(int id, String yaml) async =>
+      await methodChannel.invokeMethod<bool>(AppMethod.writeStartConfig, {
+        'id': id,
+        'yaml': yaml,
+      }) ??
+      false;
+
+  /// Lets go of hold [id]; a candidate it never settled goes back.
+  Future<bool> releaseConfig(int id) async =>
+      await methodChannel.invokeMethod<bool>(AppMethod.releaseConfig, {
+        'id': id,
+      }) ??
+      false;
 
   /// Asks once for the exemption from battery optimization; the system's
   /// dialog, if Android shows one.

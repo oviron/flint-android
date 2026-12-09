@@ -227,7 +227,10 @@ abstract class CoreHandlerInterface with CoreInterface {
   @override
   Future<Result<dynamic>> getConfig(String path) async {
     final res = await _invoke(method: ActionMethod.getConfig, data: path);
-    return res ?? Result.success({});
+    // No reply is no profile: an empty one would build a config without
+    // routes, whose unmatched traffic goes direct.
+    if (res == null) throw const CoreNoAnswer('getConfig');
+    return res;
   }
 
   // No reply leaves it unknown which config the core is on, so it is not a

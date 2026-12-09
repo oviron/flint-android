@@ -86,6 +86,9 @@ class GlobalState {
   // one was taken, when a start applies one first.
   Map<String, dynamic>? startConfig;
 
+  // The profile [startConfig] belongs to.
+  int? startConfigProfileId;
+
   // Delay tests in flight. The groups poll waits for them: a re-sort by delay
   // would move a spinning tile, and a new pick would land before its delays.
   int delayTests = 0;

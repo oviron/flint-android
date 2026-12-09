@@ -9,6 +9,7 @@ import io.github.oviron.flint.CorePort
 import io.github.oviron.flint.common.ConfigApplyLock
 import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.PendingConfig
+import io.github.oviron.flint.pendingConfig
 import io.github.oviron.flint.common.LocalPort
 import io.github.oviron.flint.common.allowLanOf
 import io.github.oviron.flint.common.bindAddressOf
@@ -300,25 +301,31 @@ object NetworkRulesController {
             return
         }
         val switched = ConfigApplyLock.mutex.withLock {
-            val config = PendingConfig(app.filesDir)
+            val config = app.pendingConfig()
             val previous = app.appliedProfileId()
+            var id = 0L
             val result = switchWithFallback(
                 candidates,
                 install = { candidate ->
-                    runCatching { config.begin { candidate.copyTo(it, overwrite = true) } }
+                    id = ConfigApplyLock.nextId()
+                    runCatching { config.begin(id) { candidate.copyTo(it, overwrite = true) } }
                         .onFailure { GlobalState.log("network-rules: config swap failed for $profileId: $it") }
                         .isSuccess
                 },
                 apply = { setupConfig("nr-$profileId", selectedMap) },
-                settle = { keep -> if (keep) config.commit() else config.rollback() },
+                // The file and the applied profile change in one step.
+                settle = { keep ->
+                    if (keep) config.commit(id, setApplied = true, applied = profileId) else config.rollback(id)
+                },
             )
             // No answer: what the core runs is not known.
+            if (result.unanswered) app.saveAppliedProfileId(null)
             val applied = when {
                 result.switchedTo != null -> profileId
                 result.unanswered -> null
                 else -> previous
             }
-            recordApplied(applied, previous, profileId)
+            closeConnectionsAfter(applied, previous, profileId)
             if (result.switchedTo == null) {
                 GlobalState.log(
                     "network-rules: core did not take profile $profileId; " +
@@ -338,18 +345,16 @@ object NetworkRulesController {
     }
 
     // Records which profile the core runs after a switch to [profileId].
-    // Under ConfigApplyLock, which the app's apply holds to write it too.
-    private suspend fun recordApplied(applied: Long?, previous: Long?, profileId: Long) {
-        // As SetupController does: the core keeps the last profile's
-        // connections open across configs.
-        if (applied != previous) GlobalState.application.saveAppliedProfileId(applied)
-        if (previous != null && previous != applied) {
-            val close = gson.toJson(
-                mapOf("id" to "nr-close-$profileId", "method" to "closeAllConnections", "data" to ""),
-            )
-            Service.invokeAction(close, null)
-        }
+    // As SetupController does: the core keeps the last profile's connections open
+    // across configs.
+    private suspend fun closeConnectionsAfter(applied: Long?, previous: Long?, profileId: Long) {
+        if (previous == null || previous == applied) return
+        val close = gson.toJson(
+            mapOf("id" to "nr-close-$profileId", "method" to "closeAllConnections", "data" to ""),
+        )
+        Service.invokeAction(close, null)
     }
+
 
     // Asks the core to apply config.yaml, which opens its port: through the same claim
     // as the app's calls (CorePort), the port tried first unless ours. Never refused
@@ -387,13 +392,29 @@ object NetworkRulesController {
         val text = withTimeoutOrNull(REPLY_TIMEOUT_MS) { reply.await() }
         if (text == null) {
             GlobalState.log("network-rules: no answer to $id")
+            // The candidate is put back now; a late yes would leave the core on it.
+            reply.invokeOnCompletion { if (tookConfig(reply.getCompleted())) reconcileLate(id) }
             return null
         }
-        // code 0 with empty data is the core's success for setupConfig.
-        val message = runCatching { JsonParser.parseString(text).asJsonObject }.getOrNull()
-            ?.takeIf { it.get("code")?.asInt == 0 }?.get("data")?.asString
-        if (message != "") GlobalState.log("network-rules: core did not take $id: $message")
-        return message == ""
+        val took = tookConfig(text)
+        if (!took) GlobalState.log("network-rules: core did not take $id: $text")
+        return took
+    }
+
+    // code 0 with empty data is the core's success for setupConfig.
+    private fun tookConfig(reply: String): Boolean =
+        runCatching { JsonParser.parseString(reply).asJsonObject }.getOrNull()
+            ?.takeIf { it.get("code")?.asInt == 0 }?.get("data")?.asString == ""
+
+    // The core took a config after it was given up on: it runs what config.yaml
+    // holds again, under the lock, before anything else is applied.
+    private fun reconcileLate(id: String) {
+        scope.launch {
+            ConfigApplyLock.mutex.withLock {
+                GlobalState.log("network-rules: late yes to $id; the core runs config.yaml again")
+                applyConfig("$id-reconcile", emptyMap())
+            }
+        }
     }
 
     private fun cacheFile(profileId: Long) =

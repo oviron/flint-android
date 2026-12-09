@@ -6,6 +6,7 @@ import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.DocumentsProvider
+import io.github.oviron.flint.common.PendingConfig
 import io.github.oviron.flint.common.isPirateIconEnabled
 import java.io.File
 import java.io.FileNotFoundException
@@ -86,8 +87,17 @@ class FilesProvider : DocumentsProvider() {
     ): ParcelFileDescriptor {
         val file = File(documentId)
         val accessMode = ParcelFileDescriptor.parseMode(mode)
+        if (accessMode != ParcelFileDescriptor.MODE_READ_ONLY && isProtocolFile(file)) {
+            throw FileNotFoundException("${file.name} is written by Flint only")
+        }
         return ParcelFileDescriptor.open(file, accessMode)
     }
+
+    // config.yaml and its transaction (PendingConfig) change only under the app's
+    // lock, with the applied profile; read-only here.
+    private fun isProtocolFile(file: File): Boolean =
+        file.parentFile?.canonicalPath == context?.filesDir?.canonicalPath &&
+            PendingConfig.isProtocolFile(file.name)
 
     private fun includeFile(result: MatrixCursor, file: File) {
         result.newRow().apply {
@@ -96,7 +106,11 @@ class FilesProvider : DocumentsProvider() {
             add(DocumentsContract.Document.COLUMN_SIZE, file.length())
             add(
                 DocumentsContract.Document.COLUMN_FLAGS,
-                DocumentsContract.Document.FLAG_SUPPORTS_WRITE or DocumentsContract.Document.FLAG_SUPPORTS_DELETE
+                if (isProtocolFile(file)) {
+                    0
+                } else {
+                    DocumentsContract.Document.FLAG_SUPPORTS_WRITE or DocumentsContract.Document.FLAG_SUPPORTS_DELETE
+                },
             )
             add(DocumentsContract.Document.COLUMN_MIME_TYPE, getDocumentType(file))
         }

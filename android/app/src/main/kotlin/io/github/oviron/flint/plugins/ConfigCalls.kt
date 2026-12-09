@@ -5,39 +5,71 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel.Result
 import io.github.oviron.flint.common.ConfigApplyLock
 import io.github.oviron.flint.common.GlobalState
-import io.github.oviron.flint.common.PendingConfig
-import io.github.oviron.flint.saveAppliedProfileId
+import io.github.oviron.flint.pendingConfig
 import io.github.oviron.flint.seedGeoDatabases
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 // Mirrored in lib/plugins/method_names.dart (AppMethod).
 private object ConfigMethod {
     const val SEED_GEO_DATABASES = "seedGeoDatabases"
+    const val HOLD_CONFIG = "holdConfig"
     const val BEGIN_CONFIG_APPLY = "beginConfigApply"
     const val END_CONFIG_APPLY = "endConfigApply"
     const val WRITE_START_CONFIG = "writeStartConfig"
+    const val RELEASE_CONFIG = "releaseConfig"
 }
 
-// The owner of ConfigApplyLock while the app's apply holds it across calls.
-private val dartHold = Any()
+// The app's hold on ConfigApplyLock across channel calls: one at a time, named
+// by a transaction id, so a late or repeated call of an earlier one changes
+// nothing. [ops] orders the calls with the engine's detach, which ends a hold
+// the app can no longer finish.
+private object DartHold {
+    val ops = Mutex()
+    var id: Long? = null
+}
 
-private fun pendingConfig(context: Context) = PendingConfig(context.filesDir)
-
-// An engine that goes away mid-apply never said what the core answered: its
-// candidate goes and the lock is free again.
+// Abandons the app's hold when its engine goes: an apply it never settled is
+// rolled back and the lock is free again. Waits for a call in flight.
 fun releaseDartConfigHold() {
-    if (!ConfigApplyLock.mutex.holdsLock(dartHold)) return
-    runCatching { pendingConfig(GlobalState.application).rollback() }
-    ConfigApplyLock.mutex.unlock(dartHold)
+    CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+        DartHold.ops.withLock {
+            val id = DartHold.id ?: return@withLock
+            runCatching { GlobalState.application.pendingConfig().rollback(id) }
+            DartHold.id = null
+            ConfigApplyLock.mutex.unlock(DartHold)
+        }
+    }
 }
 
-// The geo seed and the app's side of the apply protocol (PendingConfig): the
-// candidate config, then the core's answer, then keep or put back with the
-// applied profile, under the lock the headless switch and a start without the
-// app take too. False for any other call.
+// Takes ConfigApplyLock for the app: the id of its hold.
+private suspend fun hold(): Long = DartHold.ops.withLock {
+    ConfigApplyLock.mutex.lock(DartHold)
+    ConfigApplyLock.nextId().also { DartHold.id = it }
+}
+
+// Runs [block] for hold [id] if it is the one open; false when it is not.
+private suspend fun <T> holding(id: Long, block: () -> T): T? = DartHold.ops.withLock {
+    if (DartHold.id != id) null else withContext(NonCancellable) { block() }
+}
+
+private fun release() {
+    DartHold.id = null
+    ConfigApplyLock.mutex.unlock(DartHold)
+}
+
+private fun MethodCall.id(): Long = (argument<Number>("id") ?: -1).toLong()
+
+// The geo seed and the app's side of the apply protocol (PendingConfig), under
+// the lock the headless switch and a start without the app take too: hold it,
+// change the core, then keep or put back the candidate with the applied
+// profile, or write what the core took, and let go. False for any other call.
 fun handleConfigCall(context: Context, scope: CoroutineScope, call: MethodCall, result: Result): Boolean {
     val work: suspend () -> Any? = when (call.method) {
         ConfigMethod.SEED_GEO_DATABASES -> {
@@ -46,43 +78,46 @@ fun handleConfigCall(context: Context, scope: CoroutineScope, call: MethodCall, 
                 mapOf("seeded" to seed.seeded, "failed" to seed.failed)
             }
         }
+        ConfigMethod.HOLD_CONFIG -> { { hold() } }
         ConfigMethod.BEGIN_CONFIG_APPLY -> {
             {
-                ConfigApplyLock.mutex.lock(dartHold)
-                try {
-                    val yaml = call.arguments<String>().orEmpty()
-                    pendingConfig(context).begin { it.writeText(yaml) }
-                } catch (e: Exception) {
-                    ConfigApplyLock.mutex.unlock(dartHold)
-                    throw e
-                }
-                true
+                val yaml = call.argument<String>("yaml").orEmpty()
+                holding(call.id()) { context.pendingConfig().begin(call.id()) { it.writeText(yaml) } } != null
             }
         }
         ConfigMethod.END_CONFIG_APPLY -> {
             {
-                try {
-                    val config = pendingConfig(context)
-                    if (call.argument<Boolean>("keep") == true) config.commit() else config.rollback()
-                    if (call.argument<Boolean>("setApplied") == true) {
-                        GlobalState.application.saveAppliedProfileId(call.argument<Number>("applied")?.toLong())
+                holding(call.id()) {
+                    val config = context.pendingConfig()
+                    try {
+                        if (call.argument<Boolean>("keep") == true) {
+                            config.commit(
+                                call.id(),
+                                setApplied = call.argument<Boolean>("setApplied") == true,
+                                applied = call.argument<Number>("applied")?.toLong(),
+                            )
+                        } else {
+                            config.rollback(call.id())
+                        }
+                    } finally {
+                        release()
                     }
-                } finally {
-                    if (ConfigApplyLock.mutex.holdsLock(dartHold)) ConfigApplyLock.mutex.unlock(dartHold)
-                }
-                true
+                } != null
             }
         }
         ConfigMethod.WRITE_START_CONFIG -> {
             {
-                val yaml = call.arguments<String>().orEmpty()
-                ConfigApplyLock.mutex.lock()
-                try {
-                    pendingConfig(context).write { it.writeText(yaml) }
-                } finally {
-                    ConfigApplyLock.mutex.unlock()
-                }
-                true
+                val yaml = call.argument<String>("yaml").orEmpty()
+                holding(call.id()) { context.pendingConfig().write { it.writeText(yaml) } } != null
+            }
+        }
+        ConfigMethod.RELEASE_CONFIG -> {
+            {
+                holding(call.id()) {
+                    // A candidate never settled goes back.
+                    runCatching { context.pendingConfig().rollback(call.id()) }
+                    release()
+                } != null
             }
         }
         else -> return false
