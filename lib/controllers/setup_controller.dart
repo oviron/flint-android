@@ -186,60 +186,64 @@ extension SetupControllerExt on AppController {
     }
     var noServers = false;
     var onApplied = onConfigApplied;
-    final (:outcome, :fellBack) = await applyUntilSettled(
-      fallbackProfileId: fallbackProfileId,
-      step: (fallback) async =>
-          await loadingRun<ApplyOutcome>(
-            () => applyInTurn(
-              globalState.profileQueue,
-              setup: (onProfile) async {
-                // A group poll that began on the old config must not answer
-                // for this one, neither on screen nor in the check below.
-                _groupsEpoch.replace();
-                try {
-                  await _setupConfig(onApplied, onProfile);
-                } finally {
-                  onApplied = null;
+    // One turn of the lane for every try: a retry with the old scripts and
+    // the fallback come before anything else queued meanwhile.
+    final (:outcome, :fellBack) = await globalState.profileQueue.run(
+      () => applyUntilSettled(
+        fallbackProfileId: fallbackProfileId,
+        step: (fallback) async =>
+            await loadingRun<ApplyOutcome>(
+              () => applyInTurn(
+                globalState.profileQueue,
+                setup: (onProfile) async {
+                  // A group poll that began on the old config must not answer
+                  // for this one, neither on screen nor in the check below.
                   _groupsEpoch.replace();
-                }
-              },
-              check: () async {
-                final groups = await updateGroups();
-                // Only an answer can show the profile has no servers.
-                if (groups == null) throw const CoreNoAnswer('getProxies');
-                await updateProviders();
-                noServers = !groups.hasProxy;
-              },
-              finish: (attempted, failure) {
-                _ref.read(profileApplyResultProvider.notifier).put((
-                  profileId: attempted,
-                  failure: failure,
-                  unanswered: failure == coreNoReply,
-                  noServers: failure == null && noServers,
-                ));
-                return settleApplyStep(
-                  _ref.read(profileSwitchGuardProvider),
-                  _ref.read(scriptRollbacksProvider.notifier),
-                  attempted: attempted,
-                  // Read when settling: another profile may have been picked
-                  // meanwhile, and only the one built is settled.
-                  current: _ref.read(currentProfileIdProvider),
-                  failure: failure,
-                  fallbackProfileId: fallback,
-                  profileIds: _ref.read(profilesProvider).map((p) => p.id),
-                );
-              },
-            ),
-            silence: true,
-            tag: !silence ? LoadingTag.proxies : null,
-          ) ??
-          const ApplyStale(),
-      select: (profileId) {
-        // The fallback is applied right here, not by the change it makes.
-        final switching = _ref.read(selfAppliedSwitchProvider.notifier);
-        if (switching.value != null) switching.value = profileId;
-        _ref.read(currentProfileIdProvider.notifier).value = profileId;
-      },
+                  try {
+                    await _setupConfig(onApplied, onProfile);
+                  } finally {
+                    onApplied = null;
+                    _groupsEpoch.replace();
+                  }
+                },
+                check: () async {
+                  final groups = await updateGroups();
+                  // Only an answer can show the profile has no servers.
+                  if (groups == null) throw const CoreNoAnswer('getProxies');
+                  await updateProviders();
+                  noServers = !groups.hasProxy;
+                },
+                finish: (attempted, failure) {
+                  _ref.read(profileApplyResultProvider.notifier).put((
+                    profileId: attempted,
+                    failure: failure,
+                    unanswered: failure == coreNoReply,
+                    noServers: failure == null && noServers,
+                  ));
+                  return settleApplyStep(
+                    _ref.read(profileSwitchGuardProvider),
+                    _ref.read(scriptRollbacksProvider.notifier),
+                    attempted: attempted,
+                    // Read when settling: another profile may have been picked
+                    // meanwhile, and only the one built is settled.
+                    current: _ref.read(currentProfileIdProvider),
+                    failure: failure,
+                    fallbackProfileId: fallback,
+                    profileIds: _ref.read(profilesProvider).map((p) => p.id),
+                  );
+                },
+              ),
+              silence: true,
+              tag: !silence ? LoadingTag.proxies : null,
+            ) ??
+            const ApplyStale(),
+        select: (profileId) {
+          // The fallback is applied right here, not by the change it makes.
+          final switching = _ref.read(selfAppliedSwitchProvider.notifier);
+          if (switching.value != null) switching.value = profileId;
+          _ref.read(currentProfileIdProvider.notifier).value = profileId;
+        },
+      ),
     );
     switch (outcome) {
       case ApplyDone(:final refusal):

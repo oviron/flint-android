@@ -46,9 +46,12 @@ abstract interface class ProfileEditorIo {
   // Returns why it was not kept, or null.
   Future<String?> updateProfile(int profileId, {String? url});
 
-  // Replaces the profile's file with one the person picks, and applies it
-  // when the profile is in use.
-  Future<FileReplacement> replaceProfileFile(Profile profile);
+  // The text of a file the person picks; null when nothing was picked.
+  Future<String?> pickProfileText();
+
+  // Replaces the profile's file with [yaml], and applies it when the profile
+  // is in use. Returns the core's refusal, or null.
+  Future<String?> replaceProfileYaml(int profileId, String yaml);
 
   // Geo categories of the phone's database; empty when it has none.
   Future<List<String>> geoCategories();
@@ -112,19 +115,14 @@ class _AppProfileEditorIo implements ProfileEditorIo {
       );
 
   @override
-  Future<FileReplacement> replaceProfileFile(Profile profile) async {
-    try {
-      final bytes = (await picker.pickerFile())?.bytes;
-      if (bytes == null) return (replaced: false, error: null);
-      final error = await appController.replaceProfileYaml(
-        profile.id,
-        utf8.decode(bytes),
-      );
-      return (replaced: error == null, error: error);
-    } catch (e) {
-      return (replaced: false, error: '$e');
-    }
+  Future<String?> pickProfileText() async {
+    final bytes = (await picker.pickerFile())?.bytes;
+    return bytes == null ? null : utf8.decode(bytes);
   }
+
+  @override
+  Future<String?> replaceProfileYaml(int profileId, String yaml) =>
+      appController.replaceProfileYaml(profileId, yaml);
 
   @override
   Future<List<String>> geoCategories() => loadGeositeCategories();
@@ -250,12 +248,22 @@ class ProfileRouting extends AsyncNotifier<RoutingModel> {
     }
   }
 
-  // Replaces the whole file with one the person picks.
-  Future<FileReplacement> replaceFile(Profile profile) => _run(() async {
-    final result = await _io.replaceProfileFile(profile);
-    await reload();
-    return result;
-  });
+  // Replaces the whole file with one the person picks. The picker is open
+  // outside the lane, so applies and other writes go on meanwhile.
+  Future<FileReplacement> replaceFile(Profile profile) async {
+    final String? text;
+    try {
+      text = await _io.pickProfileText();
+    } catch (e) {
+      return (replaced: false, error: '$e');
+    }
+    if (text == null) return (replaced: false, error: null);
+    return _run(() async {
+      final error = await _try(() => _io.replaceProfileYaml(profile.id, text!));
+      await reload();
+      return (replaced: error == null, error: error);
+    });
+  }
 
   // Shows the file as it is now, with the changes still on their way to it.
   Future<void> reload() async {

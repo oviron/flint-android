@@ -42,6 +42,21 @@ void main() {
   Future<RoutingModel> shown() =>
       container.read(profileRoutingProvider(profileId).future);
 
+  test('an open file picker holds no other write or apply', () async {
+    container.listen(profileRoutingProvider(profileId), (_, _) {});
+    await shown();
+    io.picking = Completer<void>();
+    io.replacement = (replaced: true, error: null);
+    final replacing = routing().replaceFile(urlProfile());
+    await pumpEventQueue();
+    // A network-rule switch, say, gets the lane while the picker is open.
+    var ran = false;
+    await container.read(profileQueueProvider).run(() async => ran = true);
+    expect(ran, isTrue);
+    io.picking!.complete();
+    expect((await replacing).replaced, isTrue);
+  });
+
   test('a change applies to the file as it is now', () async {
     container.listen(profileRoutingProvider(profileId), (_, _) {});
     await shown();

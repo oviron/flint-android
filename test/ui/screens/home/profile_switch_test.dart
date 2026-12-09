@@ -7,6 +7,7 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/profile_refusal.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flint/providers/script_rollbacks.dart';
 import 'package:flint/ui/screens/home/home_view.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -232,5 +233,39 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  test('a retry and a fallback keep the lane: nothing queued meanwhile '
+      'runs between the tries', () async {
+    final queue = SerialQueue();
+    final order = <String>[];
+    var tries = 0;
+    Future<void>? other;
+    final settled = await queue.run(
+      () => applyUntilSettled(
+        fallbackProfileId: 1,
+        select: (id) => order.add('select $id'),
+        step: (fallback) => applyInTurn(
+          queue,
+          setup: (onProfile) async {
+            onProfile(2);
+            order.add('try ${++tries}');
+            // A picker's write, say, asks for the lane now, from outside.
+            other ??= Zone.root.run(
+              () => queue.run(() async => order.add('other')),
+            );
+          },
+          check: () async {},
+          finish: (_, _) => switch (tries) {
+            1 => const ApplyRetry(),
+            2 => ApplyFallBack(fallback!),
+            _ => const ApplyDone(),
+          },
+        ),
+      ),
+    );
+    await other;
+    expect(settled.fellBack, isTrue);
+    expect(order, ['try 1', 'try 2', 'select 1', 'try 3', 'other']);
   });
 }

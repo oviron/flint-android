@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
@@ -122,9 +124,19 @@ class FakeEditorIo implements ProfileEditorIo {
     return null;
   }
 
+  /// Holds the picker open until it completes, when set.
+  Completer<void>? picking;
+
   @override
-  Future<FileReplacement> replaceProfileFile(Profile profile) async =>
-      replacement;
+  Future<String?> pickProfileText() async {
+    await picking?.future;
+    final r = replacement;
+    return r.replaced || r.error != null ? 'proxies: []' : null;
+  }
+
+  @override
+  Future<String?> replaceProfileYaml(int profileId, String yaml) async =>
+      replacement.error;
 
   @override
   Future<bool> urlWarningSeen() async => warningSeen;
