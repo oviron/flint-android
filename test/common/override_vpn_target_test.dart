@@ -1,6 +1,7 @@
 import 'package:flint/common/task.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/override_targets.dart';
+import 'package:flint/services/routing_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Future<List<String>> _rules(Map<String, dynamic> raw, List<Rule> added) async {
@@ -124,4 +125,39 @@ void main() {
       expect(rules.first, 'DOMAIN,src.example.com,Proxy');
     },
   );
+
+  test('a spare MATCH below the first is not the exit', () {
+    const groups = [
+      {
+        'name': 'PROXY',
+        'type': 'select',
+        'proxies': ['DIRECT'],
+      },
+      {
+        'name': 'Main',
+        'type': 'select',
+        'proxies': ['DIRECT'],
+      },
+      {
+        'name': 'Spare',
+        'type': 'select',
+        'proxies': ['DIRECT'],
+      },
+    ];
+    for (final spare in ['MATCH,Spare', 'MATCH,DIRECT']) {
+      final config = {
+        'proxy-groups': groups,
+        'rules': ['DOMAIN,a.example,DIRECT', 'MATCH,Main', spare],
+      };
+      expect(exitGroupOfConfig(config), 'Main');
+      final yaml = [
+        'proxy-groups:',
+        for (final g in groups)
+          '  - {name: ${g['name']}, type: select, proxies: [DIRECT]}',
+        'rules:',
+        for (final r in config['rules'] as List) '  - $r',
+      ].join('\n');
+      expect(RoutingModel.fromYaml(yaml).exitGroup, 'Main');
+    }
+  });
 }

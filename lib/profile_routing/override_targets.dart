@@ -20,7 +20,8 @@ String? exitGroupOfConfig(Map<dynamic, dynamic> config) {
             hidden: g['hidden'] == true,
           ),
     ],
-    matchTarget: rules.isEmpty ? null : matchTargetOf(rules.last),
+    // The first MATCH ends the rules; lines below it are spares (UDP).
+    matchTarget: rules.map(matchTargetOf).nonNulls.firstOrNull,
     scenarioTargets: [
       if (subRules is Map)
         for (final body in subRules.values)

@@ -277,8 +277,10 @@ extension RoutingEdits on RoutingModel {
 
   // «Everything else» as another model of the profile has it: a destination,
   // a MATCH that names a group, or none at all; for undoing [withFallback].
+  // «Через VPN» comes back to the group it went to: the MATCH names the exit
+  // group (`exitGroupOf`), so taking it away may have moved the exit.
   RoutingModel withFallbackOf(RoutingModel other) => RoutingModel(
-    exitGroup: exitGroup,
+    exitGroup: other.defaultRoute is ToVpn ? other.exitGroup : exitGroup,
     lists: lists,
     scenarios: scenarios,
     apps: apps,
