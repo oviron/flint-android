@@ -307,7 +307,10 @@ RoutingModel _renameList(RoutingModel m, String from, String to) {
       noResolve: l.noResolve,
       src: l.src,
     ),
-    RawScenarioRule(:final raw) => RawScenarioRule(_renameRaw(raw, from, to)),
+    RawScenarioRule(:final raw, :final priority) => RawScenarioRule(
+      _renameRaw(raw, from, to),
+      priority: priority,
+    ),
     _ => r,
   };
   return m.copyWith(

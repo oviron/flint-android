@@ -231,7 +231,10 @@ final class LogicRule extends ScenarioRule {
 final class RawScenarioRule extends ScenarioRule {
   final RoutingRule raw;
 
-  const RawScenarioRule(this.raw);
+  // As [MatchRule.priority], for one address sent to a group.
+  final bool priority;
+
+  const RawScenarioRule(this.raw, {this.priority = false});
 
   @override
   bool operator ==(Object other) =>
@@ -1180,20 +1183,34 @@ enum RuleTier { safety, priority, policy }
 
 RuleTier ruleTier(ScenarioRule r) => isSafetyRule(r)
     ? RuleTier.safety
-    : r is MatchRule && r.priority
+    : _hasPriority(r)
     ? RuleTier.priority
     : RuleTier.policy;
 
+bool _hasPriority(ScenarioRule r) => switch (r) {
+  MatchRule(:final priority) || RawScenarioRule(:final priority) => priority,
+  _ => false,
+};
+
+// [r] above the app routes or not; for a rule [isAddressRule] is true of.
+ScenarioRule ruleWithPriority(ScenarioRule r, bool priority) => switch (r) {
+  MatchRule() => r.withPriority(priority),
+  RawScenarioRule(:final raw) => RawScenarioRule(raw, priority: priority),
+  _ => r,
+};
+
 // Whether a rule is for one address only: an exact domain or a single host.
-bool isAddressRule(ScenarioRule r) =>
-    r is MatchRule &&
-    !r.src &&
-    switch (r.action) {
-      RuleAction.DOMAIN => true,
-      RuleAction.IP_CIDR => r.value.endsWith('/32'),
-      RuleAction.IP_CIDR6 => r.value.endsWith('/128'),
-      _ => false,
-    };
+bool isAddressRule(ScenarioRule r) {
+  final row = readableRule(r);
+  return row is MatchRule &&
+      !row.src &&
+      switch (row.action) {
+        RuleAction.DOMAIN => true,
+        RuleAction.IP_CIDR => row.value.endsWith('/32'),
+        RuleAction.IP_CIDR6 => row.value.endsWith('/128'),
+        _ => false,
+      };
+}
 
 // A safety carve-out is a DIRECT network rule for a reserved/private/loopback
 // range or a single host: an app routed "via VPN" above it would pull LAN /
@@ -1384,9 +1401,7 @@ RoutingModel _read(String raw) {
       final row = _modelRow(r, destOf) ?? RawScenarioRule(r);
       final address = isAddressRule(row);
       top = top && (address || isSafetyRule(row));
-      globalRules.add(
-        top && address ? (row as MatchRule).withPriority(true) : row,
-      );
+      globalRules.add(top && address ? ruleWithPriority(row, true) : row);
     }
   }
 
@@ -1547,19 +1562,28 @@ Destination? ruleDestination(ScenarioRule r) => switch (r) {
 ScenarioRule readableRule(ScenarioRule r) => switch (r) {
   // A country row has no place for `src`.
   RawScenarioRule(raw: TypedRule(action: RuleAction.GEOIP, src: true)) => r,
-  RawScenarioRule(:final raw) => _modelRow(raw, ToGroup.new) ?? r,
+  RawScenarioRule(:final raw, :final priority) => switch (_modelRow(
+    raw,
+    ToGroup.new,
+  )) {
+    final row? => ruleWithPriority(row, priority),
+    null => r,
+  },
   _ => r,
 };
 
 // [r] sent to [dest] instead; a raw rule that is not understood comes back
 // unchanged. A rule to a group comes out as the file reads it, raw: an undo
-// finds it there.
+// finds it there. Either way it stays above the app routes if it was.
 ScenarioRule ruleWithDestination(ScenarioRule r, Destination dest) {
   final row = readableRule(r);
   if (row is RawScenarioRule) return r;
   final routed = _withDestination(row, dest);
   return dest is ToGroup
-      ? RawScenarioRule(_rowsToRules(_noGroups, [routed]).single)
+      ? RawScenarioRule(
+          _rowsToRules(_noGroups, [routed]).single,
+          priority: _hasPriority(routed),
+        )
       : routed;
 }
 
