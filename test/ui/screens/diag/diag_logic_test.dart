@@ -10,6 +10,7 @@ import 'package:flint/services/profile_setup_service.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/diag/diag_logic.dart';
+import 'package:flint/ui/screens/diag/diag_rows.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'diag_fakes.dart';
@@ -595,4 +596,17 @@ rules:
     expect(bytesText(1638), '1,6 КБ');
     expect(bytesText(16 * 1024 * 1024), '16 МБ');
   });
+
+  test(
+    'a connection of this minute reads «только что», not «Только что»',
+    () async {
+      await AppLocalizations.load(const Locale('ru'));
+      final fresh = tracker('a').copyWith(start: DateTime.now());
+      expect(connectionSummary(fresh), contains(' · только что · '));
+      final older = fresh.copyWith(
+        start: DateTime.now().subtract(const Duration(minutes: 1, seconds: 5)),
+      );
+      expect(connectionSummary(older), contains(' · 1 минуту назад · '));
+    },
+  );
 }

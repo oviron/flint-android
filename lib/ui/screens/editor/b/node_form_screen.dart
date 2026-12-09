@@ -37,6 +37,8 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
   final _controllers = <String, TextEditingController>{};
   final _revealed = <String>{};
   final _errors = <String, String>{};
+  final _touched = <String>{};
+  bool _tried = false;
   bool _transportOpen = false;
   bool _extraOpen = false;
   bool _saving = false;
@@ -80,13 +82,27 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
       _model = model;
       _draft = draft;
       _errors.clear();
+      // What a stored node lacks is said at once.
+      _touched
+        ..clear()
+        ..addAll(_original == null ? const [] : nodeProblems(draft).keys);
+      _tried = false;
     });
   }
+
+  // What to say is wrong. A field not filled in yet is not a mistake until
+  // it was edited or the node was to be saved.
+  Map<String, NodeProblem> _problems(NodeDraft d) => {
+    for (final MapEntry(key: id, value: problem) in nodeProblems(d).entries)
+      if (_tried || problem != NodeProblem.required || _touched.contains(id))
+        id: problem,
+  };
 
   void _set(String id, Object? value) {
     setState(() {
       _draft![id] = value;
       _errors.remove(id);
+      _touched.add(id);
     });
   }
 
@@ -108,7 +124,7 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
     if (!portless && (port == null || port < 1 || port > 65535)) {
       _errors['port'] = l10n.edBErrPort;
     }
-    setState(() {});
+    setState(() => _tried = true);
     return _errors.isEmpty && nodeProblems(d).isEmpty;
   }
 
@@ -262,7 +278,7 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
               busy: _saving,
               // A node the core would refuse is not saved: the fields
               // that keep it say why.
-              onPressed: d == null || _saving || nodeProblems(d).isNotEmpty
+              onPressed: d == null || _saving || _problems(d).isNotEmpty
                   ? null
                   : _save,
             ),
@@ -280,7 +296,7 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
     final transport = d.fieldsIn(NodeSection.transport);
     final extra = d.fieldsIn(NodeSection.extra);
     // A problem keeps the section open: it says why saving is off.
-    final problems = nodeProblems(d);
+    final problems = _problems(d);
     final extraOpen = _extraOpen || extra.any((f) => problems[f.id] != null);
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -328,7 +344,7 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
               SelectField(
                 label: _label(l10n, f.id),
                 value: _display(d, f),
-                error: _problemText(l10n, nodeProblems(d)[f.id]),
+                error: _problemText(l10n, problems[f.id]),
                 onTap: () => _pickChoice(l10n, d, f),
               ),
           ],
@@ -390,7 +406,7 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
       controller: _controllers[id],
       mono: mono,
       obscure: secret && !shown,
-      error: _errors[id] ?? _problemText(l10n, nodeProblems(d)[id]),
+      error: _errors[id] ?? _problemText(l10n, _problems(d)[id]),
       keyboardType: keyboardType,
       inputFormatters: keyboardType == TextInputType.number
           ? [FilteringTextInputFormatter.digitsOnly]
@@ -416,7 +432,7 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
     NodeDraft d,
     List<NodeField> tls,
   ) {
-    final problems = nodeProblems(d);
+    final problems = _problems(d);
     final rows = <Widget>[];
     for (final f in tls) {
       if (f.id == 'realityShortId') continue;
@@ -481,7 +497,7 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
     final secret = f.kind == NodeFieldKind.secret;
     return IskraRow(
       title: label,
-      subtitle: _problemText(l10n, nodeProblems(d)[f.id]),
+      subtitle: _problemText(l10n, _problems(d)[f.id]),
       trailing: IskraTrailing.value(
         value.isEmpty
             ? l10n.edBNotSet

@@ -8,6 +8,7 @@ import 'package:flint/library/model.dart';
 import 'package:flint/library/providers.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/network_rules/now.dart';
+import 'package:flint/providers/clock.dart';
 import 'package:flint/providers/core_failure.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/providers/network_state.dart';
@@ -297,7 +298,7 @@ class _Status extends ConsumerWidget {
   }
 }
 
-/// «🇳🇱 45.142.164.71 · ↓ 12 KB ↑ 3 KB ›»: opens diagnostics.
+/// «🇳🇱 45.142.164.71 · ↓ 12 КБ/с ↑ 3 КБ/с ›»: opens diagnostics.
 class _TrafficLine extends ConsumerWidget {
   const _TrafficLine();
 
@@ -307,9 +308,9 @@ class _TrafficLine extends ConsumerWidget {
     final last = ref.watch(
       trafficsProvider.select((s) => s.list.isEmpty ? null : s.list.last),
     );
-    final speed = speedText(last ?? const Traffic());
-    final ip = info == null || info.isRejected ? null : info.ip;
     final l10n = AppLocalizations.of(context);
+    final speed = speedText(l10n, last ?? const Traffic());
+    final ip = info == null || info.isRejected ? null : info.ip;
     return Semantics(
       container: true,
       button: true,
@@ -650,7 +651,11 @@ class _ProfileRow extends ConsumerWidget {
     } else if (error != null) {
       detail = l10n.homeUpdateFailed(error);
     } else {
-      final ago = agoText(l10n, profile?.lastUpdateDate);
+      final ago = agoText(
+        l10n,
+        profile?.lastUpdateDate,
+        now: ref.watch(clockProvider),
+      );
       detail = ago == null ? null : l10n.homeUpdatedAgo(ago);
     }
     return ProfileRow(

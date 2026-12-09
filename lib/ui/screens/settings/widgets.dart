@@ -385,13 +385,16 @@ class SetStringList extends StatelessWidget {
                       ? null
                       : ReorderableDragStartListener(
                           index: i,
-                          child: SizedBox.square(
-                            dimension: IskraSize.touch,
-                            child: Center(
-                              child: IskraIcon(
-                                IskraIcons.drag,
-                                color: t.text3,
-                                semanticLabel: l10n.setReorder,
+                          // For a screen reader the list gives the row itself
+                          // the actions to move it.
+                          child: ExcludeSemantics(
+                            child: SizedBox.square(
+                              dimension: IskraSize.touch,
+                              child: Center(
+                                child: IskraIcon(
+                                  IskraIcons.drag,
+                                  color: t.text3,
+                                ),
                               ),
                             ),
                           ),

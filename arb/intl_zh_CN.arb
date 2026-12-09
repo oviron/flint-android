@@ -198,6 +198,12 @@
   "sizeUnitMb": "MB",
   "sizeUnitGb": "GB",
   "sizeUnitTb": "TB",
+  "speedPerSecond": "{size}/秒",
+  "@speedPerSecond": {
+    "placeholders": {
+      "size": {}
+    }
+  },
   "vpnReestablishing": "正在重新连接以应用更改。当前连接会短暂中断。",
   "unknownNetworkError": "未知网络错误",
   "restoreException": "恢复异常",
@@ -568,7 +574,6 @@
   "diagVpnOff": "VPN 已关闭",
   "diagChecking": "正在检查…",
   "diagNotChecked": "尚未检查",
-  "diagJustNow": "刚刚",
   "diagInternet": "通过 VPN 的互联网",
   "diagExternalIp": "外部 IP",
   "diagDnsTitle": "DNS",
@@ -746,7 +751,6 @@
       "when": {}
     }
   },
-  "homeAgoJustNow": "刚刚",
   "homeApplying": "正在应用…",
   "homeAdding": "正在添加配置…",
   "homeProfiles": "配置",
@@ -831,6 +835,9 @@
   },
   "homeStepLink": "已识别链接",
   "homeStepLinkFailed": "无法识别",
+  "homeStepLinkTitle": "链接",
+  "homeStepSubscriptionTitle": "订阅",
+  "homeStepProfileTitle": "配置",
   "homeStepPermission": "Android 权限",
   "homeStepGranted": "已授予",
   "homeStepNotGranted": "未授予",
@@ -1344,12 +1351,26 @@
   "setSectionAccent": "强调色",
   "setAccentWallpaper": "取自壁纸",
   "setAccentWallpaperDesc": "Material You：颜色取自壁纸",
-  "setAccentColor": "颜色 {hex}",
+  "setAccentColor": "颜色：{name}",
   "@setAccentColor": {
     "placeholders": {
-      "hex": {}
+      "name": {}
     }
   },
+  "setColorCoral": "珊瑚色",
+  "setColorRed": "红色",
+  "setColorOrange": "橙色",
+  "setColorBrown": "棕色",
+  "setColorYellow": "黄色",
+  "setColorGreen": "绿色",
+  "setColorTeal": "青绿色",
+  "setColorLightBlue": "浅蓝色",
+  "setColorBlue": "蓝色",
+  "setColorPurple": "紫色",
+  "setColorPink": "粉色",
+  "setColorGrey": "灰色",
+  "setColorWhite": "白色",
+  "setColorBlack": "黑色",
   "setAccentCustom": "自定义颜色",
   "setSectionScreen": "屏幕",
   "setPureBlack": "纯黑背景",
@@ -1812,7 +1833,6 @@
   "setSectionLinks": "链接",
   "setSourceCode": "源代码",
   "setErrorDuplicate": "该值已存在",
-  "setReorder": "拖动排序",
   "setDnsUsingProfileWithSystem": "正在使用配置中的 DNS，并在末尾追加系统 DNS。",
   "setLogSilentSwitch": "不记录任何内容",
   "setLogSilentDesc": "内核不记录任何内容，包括错误",

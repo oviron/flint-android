@@ -383,7 +383,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m152(code) => "Server responded with HTTP ${code}";
 
-  static String m153(hex) => "Colour ${hex}";
+  static String m153(name) => "Colour: ${name}";
 
   static String m154(version) => "Version ${version}";
 
@@ -521,59 +521,61 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m210(port) =>
       "All phone traffic goes through Flint. In «Port only» mode only apps set up to use 127.0.0.1:${port} do.";
 
-  static String m211(mode) => "Routing mode: ${mode}";
+  static String m211(size) => "${size}/s";
 
-  static String m212(count) =>
+  static String m212(mode) => "Routing mode: ${mode}";
+
+  static String m213(count) =>
       "${Intl.plural(count, one: '1 node', other: '${count} nodes')}";
 
-  static String m213(name) => "Pin ${name}";
+  static String m214(name) => "Pin ${name}";
 
-  static String m214(pin) => "pinned ${pin}";
+  static String m215(pin) => "pinned ${pin}";
 
-  static String m215(pin, now) => "pinned ${pin} · going via ${now}";
+  static String m216(pin, now) => "pinned ${pin} · going via ${now}";
 
-  static String m216(name) => "${name} updated";
+  static String m217(name) => "${name} updated";
 
-  static String m217(name) => "${name} loaded from file";
+  static String m218(name) => "${name} loaded from file";
 
-  static String m218(count, n) =>
+  static String m219(count, n) =>
       "${Intl.plural(count, one: '1 node', other: '${n} nodes')}";
 
-  static String m219(used, total, left) => "${used} of ${total} · ${left} left";
+  static String m220(used, total, left) => "${used} of ${total} · ${left} left";
 
-  static String m220(count, n) =>
+  static String m221(count, n) =>
       "${Intl.plural(count, one: '1 entry', other: '${n} entries')}";
 
-  static String m221(ago) => "updated ${ago}";
+  static String m222(ago) => "updated ${ago}";
 
-  static String m222(held, total) =>
+  static String m223(held, total) =>
       "The core took ${held} of ${total} rules, so the file was not loaded and the previous one is back";
 
-  static String m223(count) =>
+  static String m224(count) =>
       "${Intl.plural(count, one: 'in 1 group', other: 'in ${count} groups')}";
 
-  static String m224(order) => "Sort: ${order}";
+  static String m225(order) => "Sort: ${order}";
 
-  static String m225(name) => "Unpin ${name}";
-
-  static String m226(count) =>
-      "${Intl.plural(count, one: '1 day left', other: '${count} days left')}";
+  static String m226(name) => "Unpin ${name}";
 
   static String m227(count) =>
+      "${Intl.plural(count, one: '1 day left', other: '${count} days left')}";
+
+  static String m228(count) =>
       "${Intl.plural(count, one: '1 hour left', other: '${count} hours left')}";
 
-  static String m228(app) =>
+  static String m229(app) =>
       "Replace all data here with the data from ${app}? Android permissions are granted per app and will be asked again.";
 
-  static String m229(app) => "Transfer from ${app}";
+  static String m230(app) => "Transfer from ${app}";
 
-  static String m230(version) => "Flint ${version} available";
+  static String m231(version) => "Flint ${version} available";
 
-  static String m231(version) => "Update to ${version}";
+  static String m232(version) => "Update to ${version}";
 
-  static String m232(label) => "${label} must be a url";
+  static String m233(label) => "${label} must be a url";
 
-  static String m233(count) =>
+  static String m234(count) =>
       "${Intl.plural(count, one: '1 year ago', other: '${count} years ago')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -764,7 +766,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "diagIpQuality": MessageLookupByLibrary.simpleMessage("IP quality"),
     "diagIpQualityOpen": MessageLookupByLibrary.simpleMessage("open"),
-    "diagJustNow": MessageLookupByLibrary.simpleMessage("just now"),
     "diagLogLevel": m12,
     "diagLogsEmpty": MessageLookupByLibrary.simpleMessage("No log lines yet"),
     "diagLogsEnable": MessageLookupByLibrary.simpleMessage("Turn on"),
@@ -1582,7 +1583,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeAddByLink": MessageLookupByLibrary.simpleMessage("Add by link"),
     "homeAddProfile": MessageLookupByLibrary.simpleMessage("Add profile"),
     "homeAdding": MessageLookupByLibrary.simpleMessage("adding a profile…"),
-    "homeAgoJustNow": MessageLookupByLibrary.simpleMessage("just now"),
     "homeAllServers": MessageLookupByLibrary.simpleMessage("All servers"),
     "homeAllow": MessageLookupByLibrary.simpleMessage("Allow"),
     "homeAppTitle": MessageLookupByLibrary.simpleMessage("Flint"),
@@ -1783,6 +1783,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeStepLinkNetwork": MessageLookupByLibrary.simpleMessage(
       "not downloaded",
     ),
+    "homeStepLinkTitle": MessageLookupByLibrary.simpleMessage("Link"),
     "homeStepNoAnswer": MessageLookupByLibrary.simpleMessage("no answer"),
     "homeStepNoServers": MessageLookupByLibrary.simpleMessage("no servers"),
     "homeStepNotApplied": MessageLookupByLibrary.simpleMessage("not applied"),
@@ -1792,7 +1793,11 @@ class MessageLookup extends MessageLookupByLibrary {
       "Android permission",
     ),
     "homeStepPortOnly": MessageLookupByLibrary.simpleMessage("port only"),
+    "homeStepProfileTitle": MessageLookupByLibrary.simpleMessage("Profile"),
     "homeStepRunning": MessageLookupByLibrary.simpleMessage("in progress"),
+    "homeStepSubscriptionTitle": MessageLookupByLibrary.simpleMessage(
+      "Subscription",
+    ),
     "homeStepTunnel": MessageLookupByLibrary.simpleMessage("Tunnel"),
     "homeStepTunnelUp": MessageLookupByLibrary.simpleMessage("up"),
     "homeStepWaiting": MessageLookupByLibrary.simpleMessage("waiting"),
@@ -1862,7 +1867,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "ipTypeResidential": MessageLookupByLibrary.simpleMessage("Residential"),
     "ipv6": MessageLookupByLibrary.simpleMessage("IPv6"),
     "ja": MessageLookupByLibrary.simpleMessage("Japanese"),
-    "justNow": MessageLookupByLibrary.simpleMessage("Just now"),
+    "justNow": MessageLookupByLibrary.simpleMessage("just now"),
     "key": MessageLookupByLibrary.simpleMessage("Key"),
     "language": MessageLookupByLibrary.simpleMessage("Language"),
     "latencyMeasuring": MessageLookupByLibrary.simpleMessage("measuring"),
@@ -2236,6 +2241,20 @@ class MessageLookup extends MessageLookupByLibrary {
     "setCloseConnectionsDesc": MessageLookupByLibrary.simpleMessage(
       "Open connections drop so new ones go through the new node at once",
     ),
+    "setColorBlack": MessageLookupByLibrary.simpleMessage("black"),
+    "setColorBlue": MessageLookupByLibrary.simpleMessage("blue"),
+    "setColorBrown": MessageLookupByLibrary.simpleMessage("brown"),
+    "setColorCoral": MessageLookupByLibrary.simpleMessage("coral"),
+    "setColorGreen": MessageLookupByLibrary.simpleMessage("green"),
+    "setColorGrey": MessageLookupByLibrary.simpleMessage("grey"),
+    "setColorLightBlue": MessageLookupByLibrary.simpleMessage("light blue"),
+    "setColorOrange": MessageLookupByLibrary.simpleMessage("orange"),
+    "setColorPink": MessageLookupByLibrary.simpleMessage("pink"),
+    "setColorPurple": MessageLookupByLibrary.simpleMessage("purple"),
+    "setColorRed": MessageLookupByLibrary.simpleMessage("red"),
+    "setColorTeal": MessageLookupByLibrary.simpleMessage("teal"),
+    "setColorWhite": MessageLookupByLibrary.simpleMessage("white"),
+    "setColorYellow": MessageLookupByLibrary.simpleMessage("yellow"),
     "setCopied": MessageLookupByLibrary.simpleMessage("Copied"),
     "setCopy": MessageLookupByLibrary.simpleMessage("Copy"),
     "setCore": MessageLookupByLibrary.simpleMessage("Core"),
@@ -2792,7 +2811,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "setRedirPort": MessageLookupByLibrary.simpleMessage("Redir port"),
     "setRemove": MessageLookupByLibrary.simpleMessage("Remove"),
-    "setReorder": MessageLookupByLibrary.simpleMessage("Drag to reorder"),
     "setRestoreAll": MessageLookupByLibrary.simpleMessage("Everything"),
     "setRestoreAllDesc": MessageLookupByLibrary.simpleMessage(
       "Profiles and rules; settings are replaced by the backup\'s",
@@ -3146,6 +3164,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "sort": MessageLookupByLibrary.simpleMessage("Sort"),
     "source": MessageLookupByLibrary.simpleMessage("Source"),
     "sourceIp": MessageLookupByLibrary.simpleMessage("Source IP"),
+    "speedPerSecond": m211,
     "srvCollapseAll": MessageLookupByLibrary.simpleMessage(
       "Collapse all groups",
     ),
@@ -3160,42 +3179,42 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvLatencyHint": MessageLookupByLibrary.simpleMessage(
       "Tap a latency to test that node alone.",
     ),
-    "srvModeChip": m211,
+    "srvModeChip": m212,
     "srvModeDirect": MessageLookupByLibrary.simpleMessage("No proxy"),
     "srvModeGlobal": MessageLookupByLibrary.simpleMessage(
       "Everything via proxy",
     ),
     "srvModeRule": MessageLookupByLibrary.simpleMessage("By rules"),
-    "srvNodeCount": m212,
-    "srvPinNode": m213,
-    "srvPinnedLine": m214,
-    "srvPinnedVia": m215,
+    "srvNodeCount": m213,
+    "srvPinNode": m214,
+    "srvPinnedLine": m215,
+    "srvPinnedVia": m216,
     "srvProviderBusy": MessageLookupByLibrary.simpleMessage(
       "The provider is already updating",
     ),
-    "srvProviderDone": m216,
+    "srvProviderDone": m217,
     "srvProviderFromFile": MessageLookupByLibrary.simpleMessage("From file"),
     "srvProviderInline": MessageLookupByLibrary.simpleMessage(
       "built in, nothing to update",
     ),
-    "srvProviderLoaded": m217,
+    "srvProviderLoaded": m218,
     "srvProviderLocal": MessageLookupByLibrary.simpleMessage(
       "local file, nothing to update",
     ),
     "srvProviderNoAnswer": MessageLookupByLibrary.simpleMessage(
       "The core did not confirm the load, so the file was not loaded",
     ),
-    "srvProviderNodeCount": m218,
+    "srvProviderNodeCount": m219,
     "srvProviderProfileChanged": MessageLookupByLibrary.simpleMessage(
       "The profile changed, so the file was not loaded",
     ),
-    "srvProviderQuota": m219,
-    "srvProviderRuleCount": m220,
+    "srvProviderQuota": m220,
+    "srvProviderRuleCount": m221,
     "srvProviderUpdate": MessageLookupByLibrary.simpleMessage("Update"),
     "srvProviderUpdateNoAnswer": MessageLookupByLibrary.simpleMessage(
       "The core did not confirm the update",
     ),
-    "srvProviderUpdated": m221,
+    "srvProviderUpdated": m222,
     "srvProviders": MessageLookupByLibrary.simpleMessage("Providers"),
     "srvProvidersDone": MessageLookupByLibrary.simpleMessage(
       "Providers updated",
@@ -3222,7 +3241,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvRuleFileNotList": MessageLookupByLibrary.simpleMessage(
       "This is not a rule list in the provider’s format",
     ),
-    "srvRuleFilePartial": m222,
+    "srvRuleFilePartial": m223,
     "srvRuleFileRefused": MessageLookupByLibrary.simpleMessage(
       "The core did not take the file; the previous one is back",
     ),
@@ -3239,11 +3258,11 @@ class MessageLookup extends MessageLookupByLibrary {
       "Search looks through node names in every group.",
     ),
     "srvSearchHint": MessageLookupByLibrary.simpleMessage("Node name"),
-    "srvSearchInGroups": m223,
+    "srvSearchInGroups": m224,
     "srvShowSelected": MessageLookupByLibrary.simpleMessage(
       "Show the selected node",
     ),
-    "srvSort": m224,
+    "srvSort": m225,
     "srvSortDelay": MessageLookupByLibrary.simpleMessage("Latency"),
     "srvSortName": MessageLookupByLibrary.simpleMessage("Name"),
     "srvSortProfile": MessageLookupByLibrary.simpleMessage("As in profile"),
@@ -3256,16 +3275,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvTypeRelay": MessageLookupByLibrary.simpleMessage("Relay"),
     "srvTypeSelect": MessageLookupByLibrary.simpleMessage("Manual"),
     "srvTypeUrlTest": MessageLookupByLibrary.simpleMessage("Auto"),
-    "srvUnpinNode": m225,
+    "srvUnpinNode": m226,
     "standard": MessageLookupByLibrary.simpleMessage("Standard"),
     "startVpn": MessageLookupByLibrary.simpleMessage("Starting VPN..."),
     "status": MessageLookupByLibrary.simpleMessage("Status"),
     "stop": MessageLookupByLibrary.simpleMessage("Stop"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("Stopping VPN..."),
     "style": MessageLookupByLibrary.simpleMessage("Style"),
-    "subDaysLeft": m226,
+    "subDaysLeft": m227,
     "subExpired": MessageLookupByLibrary.simpleMessage("Expired"),
-    "subHoursLeft": m227,
+    "subHoursLeft": m228,
     "submit": MessageLookupByLibrary.simpleMessage("Submit"),
     "sync": MessageLookupByLibrary.simpleMessage("Sync"),
     "systemProxy": MessageLookupByLibrary.simpleMessage("System proxy"),
@@ -3284,8 +3303,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "tools": MessageLookupByLibrary.simpleMessage("Tools"),
     "tproxyPort": MessageLookupByLibrary.simpleMessage("Tproxy Port"),
     "traffic": MessageLookupByLibrary.simpleMessage("Traffic"),
-    "transferConfirm": m228,
-    "transferFrom": m229,
+    "transferConfirm": m229,
+    "transferFrom": m230,
     "transferSuccess": MessageLookupByLibrary.simpleMessage("Data transferred"),
     "undo": MessageLookupByLibrary.simpleMessage("undo"),
     "unknownNetworkError": MessageLookupByLibrary.simpleMessage(
@@ -3293,7 +3312,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "unnamed": MessageLookupByLibrary.simpleMessage("Unnamed"),
     "upToDate": MessageLookupByLibrary.simpleMessage("Up to date"),
-    "updateAvailable": m230,
+    "updateAvailable": m231,
     "updateCheckFailed": MessageLookupByLibrary.simpleMessage(
       "Could not check for updates",
     ),
@@ -3321,11 +3340,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateTapToInstall": MessageLookupByLibrary.simpleMessage(
       "Tap to view and install",
     ),
-    "updateToVersion": m231,
+    "updateToVersion": m232,
     "updates": MessageLookupByLibrary.simpleMessage("Updates"),
     "upload": MessageLookupByLibrary.simpleMessage("Upload"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
-    "urlTip": m232,
+    "urlTip": m233,
     "useHosts": MessageLookupByLibrary.simpleMessage("Use hosts"),
     "useSystemHosts": MessageLookupByLibrary.simpleMessage("Use system hosts"),
     "userAgent": MessageLookupByLibrary.simpleMessage("User-Agent"),
@@ -3339,7 +3358,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "vpnReestablishing": MessageLookupByLibrary.simpleMessage(
       "Reconnecting to apply the change. Active connections briefly drop.",
     ),
-    "yearsAgo": m233,
+    "yearsAgo": m234,
     "zh_CN": MessageLookupByLibrary.simpleMessage("Simplified Chinese"),
   };
 }

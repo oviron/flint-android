@@ -5,6 +5,7 @@ import 'package:flint/library/providers.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/network_rules/now.dart';
 import 'package:flint/plugins/service.dart';
+import 'package:flint/providers/clock.dart';
 import 'package:flint/providers/core_failure.dart';
 import 'package:flint/providers/tunnel_phase.dart';
 import 'package:flint/ui/iskra/iskra.dart';
@@ -24,6 +25,16 @@ const _verified = NetworkDetectionState(
   isLoading: false,
   ipInfo: IpInfo(ip: '45.142.164.71', countryCode: 'NL'),
 );
+
+class _SetClock extends Clock {
+  DateTime time;
+
+  _SetClock(this.time);
+
+  @override
+  DateTime now() => time;
+}
+
 const _failed = NetworkDetectionState(isLoading: false, ipInfo: null);
 
 const _release = AppRelease(
@@ -103,7 +114,7 @@ void main() {
     expect(find.text('00:00:14'), findsOneWidget);
     expect(text('Проверено через VPN'), findsOneWidget);
     expect(text('45.142.164.71'), findsOneWidget);
-    expect(text('↓ 0'), findsOneWidget);
+    expect(text('↓\u00a00\u00a0Б/с'), findsOneWidget);
     // «По правилам» is the usual mode and gets no chip.
     expect(find.text('По правилам'), findsNothing);
   });
@@ -380,6 +391,41 @@ void main() {
     expect(pressables()['Диагностика'], const Size(48, 48));
   });
 
+  testWidgets('the age of the profile goes on while Home is open', (
+    tester,
+  ) async {
+    final clock = _SetClock(mobile.lastUpdateDate!);
+    final container = await pumpHome(
+      tester,
+      const HomeView(),
+      overrides: homeOverrides(clock: () => clock),
+    );
+    expect(text('обновлён только что'), findsOneWidget);
+    clock.time = clock.time.add(const Duration(minutes: 3, seconds: 5));
+    await tester.pump(Clock.step);
+    expect(text('обновлён 3 минуты назад'), findsOneWidget);
+
+    // The profiles sheet goes by the same clock.
+    await tester.tap(find.byType(ProfileRow));
+    await tester.pump(const Duration(seconds: 1));
+    expect(text('Обновлён 3 минуты назад'), findsNWidgets(2));
+    clock.time = clock.time.add(const Duration(minutes: 1));
+    await tester.pump(Clock.step);
+    expect(text('бновлён 4 минуты назад'), findsNWidgets(3));
+
+    // In the background it stands; back on screen it is right at once.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    clock.time = clock.time.add(const Duration(hours: 2));
+    await tester.pump(Clock.step * 3);
+    expect(text('бновлён 4 минуты назад'), findsNWidgets(3));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(text('бновлён 2 часа назад'), findsNWidgets(3));
+
+    await tester.pumpWidget(const SizedBox());
+    container.dispose();
+  });
+
   testWidgets('no update card while updates are off', (tester) async {
     await pumpHome(
       tester,
@@ -649,6 +695,36 @@ void main() {
             expect(tester.getTopRight(find.text(value)).dx, closeTo(end, 2));
           }
         }
+      });
+    }
+
+    for (final (error, title, value) in const [
+      (OnboardingError.link, 'Ссылка', 'не распознана'),
+      (OnboardingError.network, 'Подписка', 'не загрузилась'),
+      (OnboardingError.noReply, 'Профиль', 'не применён'),
+    ]) {
+      testWidgets('a failed first step reads «$title $value»', (tester) async {
+        await pumpHome(
+          tester,
+          const HomeView(),
+          overrides: [
+            ...homeOverrides(profiles: const []),
+            onboardingProvider.overrideWith(
+              () => _FixedOnboarding(
+                OnboardingState(
+                  active: true,
+                  error: error,
+                  steps: const {
+                    OnboardingStep.link: OnboardingStepState.failed,
+                  },
+                ),
+              ),
+            ),
+          ],
+        );
+        expect(find.text(title), findsOneWidget);
+        expect(find.text(value), findsOneWidget);
+        expect(find.text('Ссылка распознана'), findsNothing);
       });
     }
 

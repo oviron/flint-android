@@ -76,9 +76,37 @@ void main() {
       expect(container.read(themeSettingProvider).primaryColor, isNull);
 
       final color = container.read(themeSettingProvider).primaryColors.first;
-      await tester.tap(find.bySemanticsLabel(RegExp(r'^Colour #')).first);
+      await tester.tap(find.bySemanticsLabel(RegExp(r'^Colour: ')).first);
       await tester.pumpAndSettle();
       expect(container.read(themeSettingProvider).primaryColor, color);
+    });
+
+    testWidgets('accents are called by their colours', (tester) async {
+      const added = 0xFF1A73E8;
+      final container = await pumpSettings(
+        tester,
+        const AppearanceView(),
+        locale: const Locale('ru'),
+      );
+      container
+          .read(themeSettingProvider.notifier)
+          .update(
+            (s) => s.copyWith(primaryColors: [...s.primaryColors, added]),
+          );
+      await tester.pumpAndSettle();
+      for (final name in [
+        'коричневый',
+        'голубой',
+        'жёлтый',
+        'серый',
+        'зелёный',
+        'коралловый',
+        'фиолетовый',
+        // One of one's own may have a namesake.
+        'синий #1A73E8',
+      ]) {
+        expect(find.bySemanticsLabel('Цвет: $name'), findsOneWidget);
+      }
     });
 
     testWidgets('a custom text size shows its slider', (tester) async {

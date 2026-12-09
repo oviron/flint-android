@@ -192,12 +192,18 @@
   "daysAgo": "{count, plural, =1{1 day ago} other{{count} days ago}}",
   "hoursAgo": "{count, plural, =1{1 hour ago} other{{count} hours ago}}",
   "minutesAgo": "{count, plural, =1{1 minute ago} other{{count} minutes ago}}",
-  "justNow": "Just now",
+  "justNow": "just now",
   "sizeUnitB": "B",
   "sizeUnitKb": "KB",
   "sizeUnitMb": "MB",
   "sizeUnitGb": "GB",
   "sizeUnitTb": "TB",
+  "speedPerSecond": "{size}/s",
+  "@speedPerSecond": {
+    "placeholders": {
+      "size": {}
+    }
+  },
   "vpnReestablishing": "Reconnecting to apply the change. Active connections briefly drop.",
   "unknownNetworkError": "Unknown network error",
   "restoreException": "Recovery exception",
@@ -568,7 +574,6 @@
   "diagVpnOff": "VPN is off",
   "diagChecking": "checking…",
   "diagNotChecked": "not checked yet",
-  "diagJustNow": "just now",
   "diagInternet": "Internet through VPN",
   "diagExternalIp": "External IP",
   "diagDnsTitle": "DNS",
@@ -746,7 +751,6 @@
       "when": {}
     }
   },
-  "homeAgoJustNow": "just now",
   "homeApplying": "applying…",
   "homeAdding": "adding a profile…",
   "homeProfiles": "Profiles",
@@ -831,6 +835,9 @@
   },
   "homeStepLink": "Link recognised",
   "homeStepLinkFailed": "not recognised",
+  "homeStepLinkTitle": "Link",
+  "homeStepSubscriptionTitle": "Subscription",
+  "homeStepProfileTitle": "Profile",
   "homeStepPermission": "Android permission",
   "homeStepGranted": "granted",
   "homeStepNotGranted": "not granted",
@@ -1344,12 +1351,26 @@
   "setSectionAccent": "Accent",
   "setAccentWallpaper": "From wallpaper",
   "setAccentWallpaperDesc": "Material You: the colour comes from the wallpaper",
-  "setAccentColor": "Colour {hex}",
+  "setAccentColor": "Colour: {name}",
   "@setAccentColor": {
     "placeholders": {
-      "hex": {}
+      "name": {}
     }
   },
+  "setColorCoral": "coral",
+  "setColorRed": "red",
+  "setColorOrange": "orange",
+  "setColorBrown": "brown",
+  "setColorYellow": "yellow",
+  "setColorGreen": "green",
+  "setColorTeal": "teal",
+  "setColorLightBlue": "light blue",
+  "setColorBlue": "blue",
+  "setColorPurple": "purple",
+  "setColorPink": "pink",
+  "setColorGrey": "grey",
+  "setColorWhite": "white",
+  "setColorBlack": "black",
   "setAccentCustom": "Custom colour",
   "setSectionScreen": "Screen",
   "setPureBlack": "Black background",
@@ -1812,7 +1833,6 @@
   "setSectionLinks": "Links",
   "setSourceCode": "Source code",
   "setErrorDuplicate": "This value is already there",
-  "setReorder": "Drag to reorder",
   "setDnsUsingProfileWithSystem": "The profile's DNS is used, with the system DNS added at the end.",
   "setLogSilentSwitch": "Log nothing",
   "setLogSilentDesc": "The core stays silent, even about errors",

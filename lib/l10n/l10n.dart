@@ -1414,9 +1414,9 @@ class AppLocalizations {
     );
   }
 
-  /// `Just now`
+  /// `just now`
   String get justNow {
-    return Intl.message('Just now', name: 'justNow', desc: '', args: []);
+    return Intl.message('just now', name: 'justNow', desc: '', args: []);
   }
 
   /// `B`
@@ -1442,6 +1442,16 @@ class AppLocalizations {
   /// `TB`
   String get sizeUnitTb {
     return Intl.message('TB', name: 'sizeUnitTb', desc: '', args: []);
+  }
+
+  /// `{size}/s`
+  String speedPerSecond(Object size) {
+    return Intl.message(
+      '$size/s',
+      name: 'speedPerSecond',
+      desc: '',
+      args: [size],
+    );
   }
 
   /// `Reconnecting to apply the change. Active connections briefly drop.`
@@ -3411,11 +3421,6 @@ class AppLocalizations {
     );
   }
 
-  /// `just now`
-  String get diagJustNow {
-    return Intl.message('just now', name: 'diagJustNow', desc: '', args: []);
-  }
-
   /// `Internet through VPN`
   String get diagInternet {
     return Intl.message(
@@ -4643,11 +4648,6 @@ class AppLocalizations {
     );
   }
 
-  /// `just now`
-  String get homeAgoJustNow {
-    return Intl.message('just now', name: 'homeAgoJustNow', desc: '', args: []);
-  }
-
   /// `applying…`
   String get homeApplying {
     return Intl.message('applying…', name: 'homeApplying', desc: '', args: []);
@@ -5067,6 +5067,31 @@ class AppLocalizations {
     return Intl.message(
       'not recognised',
       name: 'homeStepLinkFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Link`
+  String get homeStepLinkTitle {
+    return Intl.message('Link', name: 'homeStepLinkTitle', desc: '', args: []);
+  }
+
+  /// `Subscription`
+  String get homeStepSubscriptionTitle {
+    return Intl.message(
+      'Subscription',
+      name: 'homeStepSubscriptionTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Profile`
+  String get homeStepProfileTitle {
+    return Intl.message(
+      'Profile',
+      name: 'homeStepProfileTitle',
       desc: '',
       args: [],
     );
@@ -8443,14 +8468,89 @@ class AppLocalizations {
     );
   }
 
-  /// `Colour {hex}`
-  String setAccentColor(Object hex) {
+  /// `Colour: {name}`
+  String setAccentColor(Object name) {
     return Intl.message(
-      'Colour $hex',
+      'Colour: $name',
       name: 'setAccentColor',
       desc: '',
-      args: [hex],
+      args: [name],
     );
+  }
+
+  /// `coral`
+  String get setColorCoral {
+    return Intl.message('coral', name: 'setColorCoral', desc: '', args: []);
+  }
+
+  /// `red`
+  String get setColorRed {
+    return Intl.message('red', name: 'setColorRed', desc: '', args: []);
+  }
+
+  /// `orange`
+  String get setColorOrange {
+    return Intl.message('orange', name: 'setColorOrange', desc: '', args: []);
+  }
+
+  /// `brown`
+  String get setColorBrown {
+    return Intl.message('brown', name: 'setColorBrown', desc: '', args: []);
+  }
+
+  /// `yellow`
+  String get setColorYellow {
+    return Intl.message('yellow', name: 'setColorYellow', desc: '', args: []);
+  }
+
+  /// `green`
+  String get setColorGreen {
+    return Intl.message('green', name: 'setColorGreen', desc: '', args: []);
+  }
+
+  /// `teal`
+  String get setColorTeal {
+    return Intl.message('teal', name: 'setColorTeal', desc: '', args: []);
+  }
+
+  /// `light blue`
+  String get setColorLightBlue {
+    return Intl.message(
+      'light blue',
+      name: 'setColorLightBlue',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `blue`
+  String get setColorBlue {
+    return Intl.message('blue', name: 'setColorBlue', desc: '', args: []);
+  }
+
+  /// `purple`
+  String get setColorPurple {
+    return Intl.message('purple', name: 'setColorPurple', desc: '', args: []);
+  }
+
+  /// `pink`
+  String get setColorPink {
+    return Intl.message('pink', name: 'setColorPink', desc: '', args: []);
+  }
+
+  /// `grey`
+  String get setColorGrey {
+    return Intl.message('grey', name: 'setColorGrey', desc: '', args: []);
+  }
+
+  /// `white`
+  String get setColorWhite {
+    return Intl.message('white', name: 'setColorWhite', desc: '', args: []);
+  }
+
+  /// `black`
+  String get setColorBlack {
+    return Intl.message('black', name: 'setColorBlack', desc: '', args: []);
   }
 
   /// `Custom colour`
@@ -11561,16 +11661,6 @@ class AppLocalizations {
     return Intl.message(
       'This value is already there',
       name: 'setErrorDuplicate',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Drag to reorder`
-  String get setReorder {
-    return Intl.message(
-      'Drag to reorder',
-      name: 'setReorder',
       desc: '',
       args: [],
     );

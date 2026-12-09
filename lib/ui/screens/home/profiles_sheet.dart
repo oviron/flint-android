@@ -5,6 +5,7 @@ import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/providers/clock.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/providers/profile_refusal.dart';
 import 'package:flint/providers/providers.dart';
@@ -205,7 +206,12 @@ class ProfileTile extends ConsumerWidget {
     final applying = active && ref.watch(loadingProvider(LoadingTag.proxies));
     final details = [
       if (applying) l10n.homeApplyingTitle,
-      ...profileDetails(l10n, profile, stats: stats),
+      ...profileDetails(
+        l10n,
+        profile,
+        stats: stats,
+        now: ref.watch(clockProvider),
+      ),
     ];
     final subStyle = IskraType.caption.copyWith(color: t.text2);
     return Semantics(

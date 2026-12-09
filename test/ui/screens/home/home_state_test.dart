@@ -276,10 +276,10 @@ void main() {
       expect(groupTypeLabel(l10n, GroupType.Fallback), 'Резерв');
     });
 
-    test('speed reads down then up', () {
+    test('speed reads down then up, per second', () {
       expect(
-        speedText(const Traffic(up: 3 * 1024, down: 12 * 1024)),
-        startsWith('↓ 12'),
+        speedText(l10n, const Traffic(up: 3 * 1024, down: 12 * 1024)),
+        '↓\u00a012\u00a0КБ/с ↑\u00a03\u00a0КБ/с',
       );
     });
   });

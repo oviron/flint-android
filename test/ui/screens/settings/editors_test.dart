@@ -214,6 +214,25 @@ void main() {
       expect(pressables()['Add a server']?.height, 56);
     });
 
+    testWidgets('a server is read by its address and can be moved', (
+      tester,
+    ) async {
+      final container = await pumpSettings(tester, const DnsView());
+      container.read(overrideDnsProvider.notifier).value = true;
+      await tester.pumpAndSettle();
+      final servers = container.read(patchClashConfigProvider).dns.nameserver;
+      expect(servers.length, greaterThan(1));
+      for (final server in servers) {
+        final node = find.semantics
+            .byPredicate((n) => n.label.contains(server))
+            .evaluate()
+            .single;
+        expect(node.label, startsWith(server));
+        // The handle is for the finger; here the row has the actions.
+        expect(node.getSemanticsData().customSemanticsActionIds, isNotEmpty);
+      }
+    });
+
     testWidgets('the system DNS can be added to the profile\'s DNS', (
       tester,
     ) async {

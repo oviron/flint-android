@@ -41,9 +41,15 @@ String? agoText(AppLocalizations l10n, DateTime? time, {DateTime? now}) {
   if (passed.inDays >= 1) return l10n.daysAgo(passed.inDays);
   if (passed.inHours >= 1) return l10n.hoursAgo(passed.inHours);
   if (passed.inMinutes >= 1) return l10n.minutesAgo(passed.inMinutes);
-  return l10n.homeAgoJustNow;
+  return l10n.justNow;
 }
 
-/// «↓ 12 КБ ↑ 3 КБ».
-String speedText(Traffic traffic) =>
-    '↓ ${traffic.down.traffic.show} ↑ ${traffic.up.traffic.show}';
+/// «↓ 12 КБ/с ↑ 3 КБ/с»; a narrow screen may break it between the two.
+String speedText(AppLocalizations l10n, Traffic traffic) {
+  String one(String arrow, num bytes) =>
+      '$arrow ${l10n.speedPerSecond(bytes.traffic.show)}'.replaceAll(
+        ' ',
+        '\u00a0',
+      );
+  return '${one('↓', traffic.down)} ${one('↑', traffic.up)}';
+}

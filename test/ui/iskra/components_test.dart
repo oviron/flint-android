@@ -13,30 +13,46 @@ void main() {
     ) async {
       tester.platformDispatcher.textScaleFactorTestValue = scale;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      tester.view.physicalSize = const Size(1200, 400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      const name = 'Mobile.yaml';
       const detail = 'обновлён 17 минут';
-      await tester.pumpWidget(
-        iskraHost(
-          const SizedBox(
-            width: 320,
-            child: ProfileRow(name: 'a-name-of-some-length', detail: detail),
+      Future<(Rect, Rect)> pump(double width) async {
+        await tester.pumpWidget(
+          iskraHost(
+            // Home asks for the height first.
+            IntrinsicHeight(
+              child: SizedBox(
+                width: width,
+                child: const ProfileRow(name: name, detail: detail),
+              ),
+            ),
           ),
-        ),
-      );
-      final line = tester.renderObject<RenderParagraph>(
-        find.descendant(of: find.text(detail), matching: find.byType(RichText)),
-      );
-      if (scale == 1) expect(line.didExceedMaxLines, isFalse);
-      // Under the name, as the two do not share the line.
-      expect(
-        tester.getTopLeft(find.text(detail)).dy,
-        greaterThanOrEqualTo(
-          tester
-              .getBottomLeft(
-                find.textContaining('a-name', findRichText: true).first,
-              )
-              .dy,
-        ),
-      );
+        );
+        final line = tester.renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.text(detail),
+            matching: find.byType(RichText),
+          ),
+        );
+        if (scale == 1) expect(line.didExceedMaxLines, isFalse);
+        return (
+          tester.getRect(find.text(name)),
+          tester.getRect(find.text(detail)),
+        );
+      }
+
+      final row = find.byType(ProfileRow);
+      // Side by side, with a dot between.
+      var (first, second) = await pump(1100);
+      expect(second.left, greaterThan(first.right));
+      expect(row, paintsExactlyCountTimes(#drawParagraph, 3));
+      // One under the other, with no dot left hanging.
+      (first, second) = await pump(340);
+      expect(second.top, first.bottom);
+      expect(second.left, first.left);
+      expect(row, paintsExactlyCountTimes(#drawParagraph, 2));
     });
   }
 

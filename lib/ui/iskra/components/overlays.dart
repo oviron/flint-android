@@ -212,6 +212,7 @@ class IskraSheetState extends State<IskraSheet> {
                           ),
                         Expanded(
                           child: Semantics(
+                            container: true,
                             header: true,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -285,6 +286,9 @@ class IskraSheetState extends State<IskraSheet> {
     );
     if (!widget.guarded) return sheet;
     return GestureDetector(
+      // A screen reader closes the sheet with ×; the drag would make one
+      // node of the whole sheet.
+      excludeFromSemantics: true,
       onVerticalDragUpdate: _pull,
       onVerticalDragEnd: _release,
       onVerticalDragCancel: () => setState(() => _pulled = null),
