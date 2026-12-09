@@ -1,7 +1,6 @@
 import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
-import 'package:flint/providers/app.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

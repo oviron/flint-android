@@ -854,6 +854,7 @@
   "homeErrPermText": "プロファイルは保存済みです。FlintにVPN接続の作成を許可してください。",
   "homeErrCheckTitle": "サーバーが応答しません",
   "homeErrCheckText": "トンネルは起動しましたが、{name} が応答しませんでした。プロファイルは保存済みなので、後で再試行できます。",
+  "homeErrTunnelText": "コアは {name} に到達していますが、端末の通信がトンネルを通っていません。",
   "@homeErrCheckText": {
     "placeholders": {
       "name": {}

@@ -5237,6 +5237,16 @@ class AppLocalizations {
     );
   }
 
+  /// `The core reaches {name}, but the phone's traffic does not pass through the tunnel.`
+  String homeErrTunnelText(Object name) {
+    return Intl.message(
+      'The core reaches $name, but the phone\'s traffic does not pass through the tunnel.',
+      name: 'homeErrTunnelText',
+      desc: '',
+      args: [name],
+    );
+  }
+
   /// `Allow`
   String get homeAllow {
     return Intl.message('Allow', name: 'homeAllow', desc: '', args: []);

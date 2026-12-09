@@ -294,6 +294,10 @@ class _Failed extends ConsumerWidget {
         l10n.homeErrNoReplyTitle,
         l10n.homeErrNoReplyText,
       ),
+      OnboardingError.tunnel => (
+        l10n.homeTunnelBroken,
+        l10n.homeErrTunnelText(name),
+      ),
     };
     final later = IskraButton.text(
       label: l10n.homeLater,
@@ -336,7 +340,7 @@ class _Failed extends ConsumerWidget {
         ),
         later,
       ],
-      OnboardingError.check => [
+      OnboardingError.check || OnboardingError.tunnel => [
         IskraButton.primary(
           label: l10n.homeRetry,
           icon: IskraIcons.refresh,

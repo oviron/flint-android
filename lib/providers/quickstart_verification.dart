@@ -4,7 +4,9 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-enum QuickStartVerifyStatus { idle, verifying, verified, failed }
+/// [tunnelBroken]: the core reaches out, the app's request through the
+/// tunnel does not.
+enum QuickStartVerifyStatus { idle, verifying, verified, failed, tunnelBroken }
 
 // Verified only when a real page loaded: a null probe (nothing reachable) or a
 // REJECT default route is an honest failure, never a false green. With the
@@ -18,6 +20,9 @@ QuickStartVerifyStatus decideVerifyStatus(
   final info = probe.data;
   if (probe.isError || info == null || info.isRejected) {
     return QuickStartVerifyStatus.failed;
+  }
+  if (tunnel && route == CheckRoute.tunnelBroken) {
+    return QuickStartVerifyStatus.tunnelBroken;
   }
   if (tunnel && route != CheckRoute.viaCore) {
     return QuickStartVerifyStatus.failed;

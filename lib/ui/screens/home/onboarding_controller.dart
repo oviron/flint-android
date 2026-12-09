@@ -34,6 +34,10 @@ enum OnboardingError {
   /// The tunnel is up but no page loads → «Повторить», «Диагностика».
   check,
 
+  /// The core reaches out, the phone's traffic does not pass through the
+  /// tunnel → «Повторить», «Диагностика».
+  tunnel,
+
   /// The core did not answer while applying; the profile is kept →
   /// «Повторить».
   noReply,
@@ -130,7 +134,7 @@ abstract class OnboardingPort {
   TunnelControl get tunnel;
 
   /// Probes through the tunnel; true when a page loaded.
-  Future<bool> verify();
+  Future<QuickStartVerifyStatus> verify();
 
   /// Asks Android, once, to let Flint run in the background: after the
   /// consent to the VPN and a check through it, so it covers neither.
@@ -195,12 +199,8 @@ class _AppOnboardingPort implements OnboardingPort {
   TunnelControl get tunnel => _ref.read(tunnelControlProvider);
 
   @override
-  Future<bool> verify() async {
-    final verdict = await _ref
-        .read(quickStartVerificationProvider.notifier)
-        .run();
-    return verdict == QuickStartVerifyStatus.verified;
-  }
+  Future<QuickStartVerifyStatus> verify() =>
+      _ref.read(quickStartVerificationProvider.notifier).run();
 
   @override
   void askBatteryExemption() => unawaited(app?.requestBatteryExemption());
@@ -241,12 +241,16 @@ Future<Activation> settleImported({
   return Activation(failure);
 }
 
-/// «vless · qde-xhttp» for a share link, «https · host» for a subscription.
+/// «vless · qde-xhttp» for a share link, «https · host» for a subscription
+/// (with its own scheme).
 ({String value, String name}) describeImported(String text, Profile profile) {
   final t = text.trim();
   if (isSubscriptionUrl(t)) {
-    final host = Uri.tryParse(t)?.host ?? '';
-    return (value: 'https · $host', name: profile.realLabel);
+    final uri = Uri.tryParse(t);
+    return (
+      value: '${uri?.scheme ?? 'https'} · ${uri?.host ?? ''}',
+      name: profile.realLabel,
+    );
   }
   final link = parseShareLink(t);
   final type = link?['type'] as String?;
@@ -381,12 +385,14 @@ class Onboarding extends Notifier<OnboardingState> {
         OnboardingStep.internet: OnboardingStepState.running,
       },
     );
-    final ok = await _port.verify();
+    final verdict = await _port.verify();
     if (run != _run) return;
-    if (!ok) {
+    if (verdict != QuickStartVerifyStatus.verified) {
       state = state.copyWith(
         steps: {OnboardingStep.internet: OnboardingStepState.failed},
-        error: OnboardingError.check,
+        error: verdict == QuickStartVerifyStatus.tunnelBroken
+            ? OnboardingError.tunnel
+            : OnboardingError.check,
       );
       return;
     }
@@ -408,7 +414,9 @@ class Onboarding extends Notifier<OnboardingState> {
         steps: {OnboardingStep.link: OnboardingStepState.running},
       );
       await _apply(run, kept);
-    } else if (state.error == OnboardingError.check && _port.tunnel.isStart) {
+    } else if ((state.error == OnboardingError.check ||
+            state.error == OnboardingError.tunnel) &&
+        _port.tunnel.isStart) {
       await _verify(run);
     } else {
       await _connect(run);

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flint/controller.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/providers/quickstart_verification.dart';
 import 'package:flint/plugins/service.dart';
 import 'package:flint/providers/tunnel_phase.dart';
 import 'package:flint/ui/screens/home/onboarding_controller.dart';
@@ -82,10 +83,15 @@ class _FakePort implements OnboardingPort {
     );
   }
 
+  // Read before [verdicts]: what the next checks say beyond yes or no.
+  final List<QuickStartVerifyStatus> statuses = [];
+
   @override
-  Future<bool> verify() async {
+  Future<QuickStartVerifyStatus> verify() async {
     verifies++;
-    return verdicts.isEmpty ? true : verdicts.removeAt(0);
+    if (statuses.isNotEmpty) return statuses.removeAt(0);
+    final ok = verdicts.isEmpty ? true : verdicts.removeAt(0);
+    return ok ? QuickStartVerifyStatus.verified : QuickStartVerifyStatus.failed;
   }
 }
 
@@ -168,6 +174,24 @@ void main() {
     expect(port.verifies, 2);
     expect(state().active, isFalse);
   });
+
+  test(
+    'a tunnel that passes nothing is said so, and Retry checks again',
+    () async {
+      port.statuses.addAll([
+        QuickStartVerifyStatus.tunnelBroken,
+        QuickStartVerifyStatus.verified,
+      ]);
+      await flow().submit(_link);
+      expect(state().error, OnboardingError.tunnel);
+      expect(state().step(OnboardingStep.internet), OnboardingStepState.failed);
+      expect(port.batteryAsks, 0);
+      await flow().retry();
+      expect(port.tunnel.starts, 1);
+      expect(port.verifies, 2);
+      expect(state().active, isFalse);
+    },
+  );
 
   test('cancel stops the start and a late answer changes nothing', () async {
     port.tunnel.hold = Completer<bool>();
@@ -395,6 +419,13 @@ void main() {
       Profile.normal(label: 'sub'),
     );
     expect(d.value, 'https · sub.example.com');
+    expect(
+      describeImported(
+        'http://10.0.2.2:8791/test.yaml',
+        Profile.normal(label: 'sub'),
+      ).value,
+      'http · 10.0.2.2',
+    );
   });
 
   group('Home power button', () {

@@ -373,8 +373,6 @@ class NetworkDetection extends _$NetworkDetection
     final (result: res, :route) = await request.checkRoute(
       cancelToken: _cancelToken,
     );
-    // The outcome only: the address and the place are the person's.
-    commonPrint.log('checkIp ${checkIpOutcome(res, route: route)}');
     if (gen != _generation) return; // a newer _checkIp() has started
     state = checkedIp(res, route: route);
     // A tunnel up that passes nothing: set it up again, once a connection.
@@ -386,25 +384,6 @@ class NetworkDetection extends _$NetworkDetection
   }
 }
 
-/// How an IP check ended, for the log: by the route its answer took
-/// ([route]), never «ok» for a tunnel that passed nothing.
-String checkIpOutcome(
-  Result<IpInfo?> res, {
-  CheckRoute route = CheckRoute.none,
-}) => res.isError
-    ? (res.message == checkIpBusy ? 'busy' : 'failed')
-    : switch ((res.data, route)) {
-        (null, _) => 'no answer',
-        (final IpInfo info, _) when info.isRejected => 'blocked',
-        (_, CheckRoute.viaCore) => 'ok via tunnel',
-        (_, CheckRoute.tunnelBroken) => 'tunnel passes no traffic',
-        (_, CheckRoute.around) => 'answered outside VPN',
-        (_, CheckRoute.unconfirmed) => 'answered, route not confirmed',
-        (_, CheckRoute.none) => 'ok',
-      };
-
-/// What a finished IP check leaves. No answer is a result too: the check
-/// failed, it is not still running.
 /// [route]: how its answer came ([routeOfCheck]).
 NetworkDetectionState checkedIp(
   Result<IpInfo?> res, {

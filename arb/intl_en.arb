@@ -854,6 +854,7 @@
   "homeErrPermText": "The profile is saved. Allow Flint to create a VPN connection.",
   "homeErrCheckTitle": "The server isn't answering",
   "homeErrCheckText": "The tunnel came up, but {name} didn't answer. The profile is saved; you can retry later.",
+  "homeErrTunnelText": "The core reaches {name}, but the phone's traffic does not pass through the tunnel.",
   "@homeErrCheckText": {
     "placeholders": {
       "name": {}

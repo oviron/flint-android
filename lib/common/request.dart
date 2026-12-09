@@ -201,6 +201,7 @@ class Request {
   }) async {
     if (!appController.isStart || !OwnRoute.tunnel) {
       final result = await checkIp(cancelToken: cancelToken);
+      _logCheck(result, CheckRoute.none);
       return (result: result, route: CheckRoute.none);
     }
     final core = coreController
@@ -246,18 +247,24 @@ class Request {
       return (result: answer, route: CheckRoute.none);
     }
     if (globalState.bootstrappingConfig) {
-      return (
-        result: Result<IpInfo?>.error(checkIpBusy),
-        route: CheckRoute.none,
-      );
+      final busy = Result<IpInfo?>.error(checkIpBusy);
+      _logCheck(busy, CheckRoute.none);
+      return (result: busy, route: CheckRoute.none);
     }
     final (shown, route) = routeOfCheck(
       core: coreIp as IpInfo?,
       app: answer.isError ? null : answer.data,
       seen: listed ? seen.isNotEmpty : null,
     );
-    return (result: Result.success(shown), route: route);
+    final result = Result.success(shown);
+    _logCheck(result, route);
+    return (result: result, route: route);
   }
+
+  // One line for every check, Home's and the onboarding's: the outcome
+  // only, as the address and the place are the person's.
+  void _logCheck(Result<IpInfo?> result, CheckRoute route) =>
+      commonPrint.log('checkIp ${checkIpOutcome(result, route: route)}');
 
   Set<String> get _probeHosts => {
     for (final url in _ipInfoSources.keys) Uri.parse(url).host,
@@ -579,3 +586,23 @@ Set<String> tunnelProbeConnections(
         c.metadata.specialProxy.isEmpty)
       c.id,
 };
+
+/// How an IP check ended, for the log: by the route its answer took
+/// ([route]), never «ok» for a tunnel that passed nothing.
+String checkIpOutcome(
+  Result<IpInfo?> res, {
+  CheckRoute route = CheckRoute.none,
+}) => res.isError
+    ? (res.message == checkIpBusy ? 'busy' : 'failed')
+    : switch ((res.data, route)) {
+        (null, _) => 'no answer',
+        (final IpInfo info, _) when info.isRejected => 'blocked',
+        (_, CheckRoute.viaCore) => 'ok via tunnel',
+        (_, CheckRoute.tunnelBroken) => 'tunnel passes no traffic',
+        (_, CheckRoute.around) => 'answered outside VPN',
+        (_, CheckRoute.unconfirmed) => 'answered, route not confirmed',
+        (_, CheckRoute.none) => 'ok',
+      };
+
+/// What a finished IP check leaves. No answer is a result too: the check
+/// failed, it is not still running.

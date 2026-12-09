@@ -854,6 +854,7 @@
   "homeErrPermText": "Профиль сохранён. Разрешите Flint создать VPN-подключение.",
   "homeErrCheckTitle": "Сервер не отвечает",
   "homeErrCheckText": "Туннель поднялся, но {name} не ответил. Профиль сохранён, повторить можно и позже.",
+  "homeErrTunnelText": "Ядро достучалось до {name}, но трафик телефона не проходит через туннель.",
   "@homeErrCheckText": {
     "placeholders": {
       "name": {}
