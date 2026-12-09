@@ -169,7 +169,9 @@ Future<ScriptRefreshResult> refreshScript(
 
     if (previous != null) {
       // For the profile in use, through the settings apply that follows.
-      container.read(settingsUndoJournalProvider).record(restore);
+      container
+          .read(settingsUndoJournalProvider)
+          .record(restore, script: script.id);
     }
     final saved = await (save ?? (s, c) => s.save(c))(current, content);
     if (gone()) {
@@ -334,7 +336,7 @@ class _ScriptsSettingsViewState extends ConsumerState<ScriptsSettingsView> {
             .read(scriptsProvider.notifier)
             .put(await script.save(oldContent));
       }
-    });
+    }, script: saved.id);
     next = await next.save(content);
     final url = _editingUrl;
     if (url != null) {

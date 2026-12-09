@@ -197,23 +197,41 @@ class SettingsUndoJournal {
   static const window = Duration(seconds: 5);
 
   final DateTime Function() now;
-  final _pending = <(DateTime, Future<void> Function())>[];
+  final _pending = <_Undo>[];
 
   SettingsUndoJournal({DateTime Function()? now}) : now = now ?? DateTime.now;
 
-  void record(Future<void> Function() undo) => _pending.add((now(), undo));
+  /// [rules] and [script] name what the change touched; such a record goes
+  /// only with a change of the setup that moves them. One that names
+  /// nothing goes with any change.
+  void record(
+    Future<void> Function() undo, {
+    Set<int> rules = const {},
+    int? script,
+  }) => _pending.add((at: now(), undo: undo, rules: rules, script: script));
 
-  /// The undos recorded within [window]; older ones are dropped.
-  List<Future<void> Function()> take() {
+  /// The undos recorded within [window] for a change of [rules] or
+  /// [script] (the setup's, as just seen); older ones are dropped, the rest
+  /// wait for their own change.
+  List<Future<void> Function()> take({Set<int> rules = const {}, int? script}) {
     final since = now().subtract(window);
-    final taken = [
-      for (final (at, undo) in _pending)
-        if (!at.isBefore(since)) undo,
-    ];
-    _pending.clear();
-    return taken;
+    _pending.removeWhere((u) => u.at.isBefore(since));
+    bool ours(_Undo u) =>
+        (u.rules.isEmpty && u.script == null) ||
+        u.rules.any(rules.contains) ||
+        (u.script != null && u.script == script);
+    final taken = _pending.where(ours).toList();
+    _pending.removeWhere(ours);
+    return [for (final u in taken) u.undo];
   }
 }
+
+typedef _Undo = ({
+  DateTime at,
+  Future<void> Function() undo,
+  Set<int> rules,
+  int? script,
+});
 
 final settingsUndoJournalProvider = Provider<SettingsUndoJournal>(
   (ref) => SettingsUndoJournal(),
@@ -276,11 +294,14 @@ class ColdApplyQueue {
   void changed() {
     final now = ColdSettings.read(read);
     final setup = read(currentSetupStateProvider);
-    // A record of the journal belongs to a change of the rules or scripts:
-    // an edit of the profile alone does not take it along.
+    // A record of the journal goes with the change of its own rules or
+    // script: an edit of the profile alone takes none along.
+    final moved = storedChange(_lastSetup, setup);
     final undos = profileEditOnly(_lastSetup, setup)
         ? const <Future<void> Function()>[]
-        : read(settingsUndoJournalProvider).take();
+        : read(
+            settingsUndoJournalProvider,
+          ).take(rules: moved.rules, script: moved.script);
     _lastSetup = setup;
     // A take-back moving the settings is not a change of its own: [run]
     // applies after it. A database change (rules, scripts) brings undos.
@@ -293,6 +314,10 @@ class ColdApplyQueue {
     _timer?.cancel();
     _timer = Timer(delay, run);
   }
+
+  /// Notes the profile's setup as it is now, also after a change that needs
+  /// no apply of its own (a switch to another profile).
+  void seen() => _lastSetup = read(currentSetupStateProvider);
 
   /// Applies what is queued; also called by [changed] after [delay]. All
   /// queued changes go to the core at once; when it refuses them, they are
@@ -392,6 +417,25 @@ ClashConfig _cold(ClashConfig patch) => patch.copyWith(
   tcpConcurrent: defaultClashConfig.tcpConcurrent,
   mixedPort: defaultClashConfig.mixedPort,
 );
+
+/// The rules (by ID) and the script that differ between [previous] and
+/// [next]: what a settings change of the database moved.
+({Set<int> rules, int? script}) storedChange(
+  SetupState? previous,
+  SetupState? next,
+) {
+  final before = {for (final r in previous?.addedRules ?? const <Rule>[]) r};
+  final after = {for (final r in next?.addedRules ?? const <Rule>[]) r};
+  return (
+    rules: {
+      for (final r in before.difference(after)) r.id,
+      for (final r in after.difference(before)) r.id,
+    },
+    script: previous?.script == next?.script
+        ? null
+        : next?.script?.id ?? previous?.script?.id,
+  );
+}
 
 /// Whether [next] differs from [previous] only by an edit of the profile
 /// itself (its file, its override mode), which applies itself: its rules

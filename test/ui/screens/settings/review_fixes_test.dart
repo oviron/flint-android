@@ -1087,6 +1087,40 @@ void main() {
       expect(profileEditOnly(setup, setup), isFalse);
     });
 
+    test('a record goes only with the change of its own rule or script', () {
+      final journal = SettingsUndoJournal();
+      journal.record(() async {}, script: 5);
+      journal.record(() async {}, rules: {7});
+      // Another profile's edit, another script: neither record is theirs.
+      expect(journal.take(script: 6), isEmpty);
+      expect(journal.take(rules: {7}), hasLength(1));
+      expect(journal.take(script: 5), hasLength(1));
+      expect(journal.take(), isEmpty);
+    });
+
+    test('a change of the setup names the rules and the script it moved', () {
+      const rule = Rule(id: 7, value: 'DOMAIN,a.example,DIRECT');
+      const setup = SetupState(
+        profileId: 1,
+        profileLastUpdateDate: 1,
+        overwriteType: OverwriteType.standard,
+        addedRules: [rule],
+        script: null,
+        overrideDns: false,
+        dns: defaultDns,
+        dnsOverrideKeys: {},
+      );
+      final moved = storedChange(
+        setup,
+        setup.copyWith(
+          addedRules: [rule.copyWith(value: 'DOMAIN,b.example,DIRECT')],
+        ),
+      );
+      expect(moved.rules, {7});
+      expect(moved.script, isNull);
+      expect(storedChange(setup, setup).rules, isEmpty);
+    });
+
     test('an old record does not ride along with a later change', () {
       var now = DateTime(2026);
       final journal = SettingsUndoJournal(now: () => now);
@@ -1222,7 +1256,7 @@ void main() {
       expect(result.outcome, ScriptRefresh.updated);
       // The apply queue takes the record with the change and runs it on a
       // refusal.
-      final undos = container.read(settingsUndoJournalProvider).take();
+      final undos = container.read(settingsUndoJournalProvider).take(script: 1);
       expect(undos, hasLength(1));
       await undos.single();
       expect(written, ['new', 'old']);

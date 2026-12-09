@@ -70,10 +70,10 @@ class _CoreContainerState extends ConsumerState<CoreManager>
           globalState.showNotifier(appLocalizations.setChangeRefused),
       needed: () => globalState.profileQueue.run(appController.needSetup),
     );
-    ref.listenManual(
-      coldConfigInputsProvider,
-      (prev, next) => reapplyOnColdChange(prev, next, _coldQueue.changed),
-    );
+    ref.listenManual(coldConfigInputsProvider, (prev, next) {
+      reapplyOnColdChange(prev, next, _coldQueue.changed);
+      _coldQueue.seen();
+    });
     ref.listenManual(
       appSettingProvider.select((state) => state.inAppLogsEnabled),
       (prev, next) {

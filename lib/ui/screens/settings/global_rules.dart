@@ -43,7 +43,7 @@ void putGlobalRule(ProviderContainer container, Rule rule) {
     } else {
       notifier.put(before);
     }
-  });
+  }, rules: {rule.id});
   notifier.put(rule);
 }
 
@@ -59,7 +59,7 @@ void deleteGlobalRules(ProviderContainer container, Set<int> ids) {
     for (final rule in removed) {
       notifier.put(rule);
     }
-  });
+  }, rules: ids);
   notifier.delAll(ids);
 }
 
