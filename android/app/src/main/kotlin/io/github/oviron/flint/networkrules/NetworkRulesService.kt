@@ -5,7 +5,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
-import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import io.github.oviron.flint.AppIconHelper
@@ -37,17 +36,15 @@ class NetworkRulesService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private fun buildNotification(): Notification {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val manager = getSystemService(NotificationManager::class.java)
-            if (manager?.getNotificationChannel(CHANNEL) == null) {
-                manager?.createNotificationChannel(
-                    NotificationChannel(
-                        CHANNEL,
-                        getString(R.string.network_rules_channel),
-                        NotificationManager.IMPORTANCE_LOW,
-                    ),
-                )
-            }
+        val manager = getSystemService(NotificationManager::class.java)
+        if (manager?.getNotificationChannel(CHANNEL) == null) {
+            manager?.createNotificationChannel(
+                NotificationChannel(
+                    CHANNEL,
+                    getString(R.string.network_rules_channel),
+                    NotificationManager.IMPORTANCE_LOW,
+                ),
+            )
         }
         val open = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(AppIconHelper.statusIconRes(isPirateIconEnabled()))

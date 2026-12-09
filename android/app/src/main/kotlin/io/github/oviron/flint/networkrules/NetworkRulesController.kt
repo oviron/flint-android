@@ -29,7 +29,7 @@ import io.github.oviron.flint.common.networkrules.rebaseOnNetworkChange
 import io.github.oviron.flint.common.networkrules.NetworkSnapshot
 import io.github.oviron.flint.common.networkrules.RulesMirror
 import io.github.oviron.flint.common.networkrules.switchWithFallback
-import com.google.gson.Gson
+import io.github.oviron.flint.common.gson
 import com.google.gson.JsonParser
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -357,7 +357,7 @@ object NetworkRulesController {
             // connections open across configs.
             if (applied != previous) GlobalState.application.saveAppliedProfileId(applied)
             if (previous != null && previous != applied) {
-                val close = Gson().toJson(
+                val close = gson.toJson(
                     mapOf("id" to "nr-close-$profileId", "method" to "closeAllConnections", "data" to ""),
                 )
                 Service.invokeAction(close, null)
@@ -386,8 +386,8 @@ object NetworkRulesController {
     }
 
     private suspend fun applyConfig(id: String, selectedMap: Map<String, String>): Boolean? {
-        val data = Gson().toJson(mapOf("selected-map" to selectedMap))
-        val envelope = Gson().toJson(
+        val data = gson.toJson(mapOf("selected-map" to selectedMap))
+        val envelope = gson.toJson(
             mapOf("id" to id, "method" to "setupConfig", "data" to data),
         )
         val reply = CompletableDeferred<String>()

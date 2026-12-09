@@ -8,7 +8,7 @@ import io.github.oviron.flint.common.Components
 import io.github.oviron.flint.common.PendingCalls
 import io.github.oviron.flint.invokeMethodOnMainThread
 import io.github.oviron.flint.models.SharedState
-import com.google.gson.Gson
+import io.github.oviron.flint.common.gson
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -141,7 +141,7 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
             result.error("NULL_ARG", "syncState expects a String payload", null)
             return
         }
-        State.sharedState = Gson().fromJson(data, SharedState::class.java)
+        State.sharedState = gson.fromJson(data, SharedState::class.java)
         launch {
             State.syncState()
             launchAttachedMain { result.success("") }
