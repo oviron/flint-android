@@ -608,6 +608,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "diagCloseAll": MessageLookupByLibrary.simpleMessage("全部关闭"),
     "diagCloseConnection": MessageLookupByLibrary.simpleMessage("关闭连接"),
     "diagConnectionClosed": MessageLookupByLibrary.simpleMessage("连接已关闭"),
+    "diagCoreOwnConnection": MessageLookupByLibrary.simpleMessage(
+      "这是内核自身的连接（DNS、列表、订阅）：为其地址添加规则只会切断内核。",
+    ),
     "diagDnsClear": MessageLookupByLibrary.simpleMessage("清除 DNS 日志"),
     "diagDnsEmptyText": MessageLookupByLibrary.simpleMessage(
       "核心开始解析域名后，查询会显示在这里。",

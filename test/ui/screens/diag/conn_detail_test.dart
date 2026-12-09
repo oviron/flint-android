@@ -247,6 +247,21 @@ void main() {
     });
   }
 
+  testWidgets('the core\'s own connection offers no rule for its address', (
+    tester,
+  ) async {
+    final own = tracker(
+      'a',
+      ip: '9.9.9.9',
+      port: '443',
+    ).copyWith(rule: 'InType', rulePayload: 'INNER');
+    await pumpDetail(tester, own);
+    expect(find.textContaining('соединение самого ядра'), findsOneWidget);
+    await tester.tap(find.text('Блок'));
+    await tester.pumpAndSettle();
+    expect(source.writes, 0);
+  });
+
   testWidgets('a rule saved behind one that cannot be judged says so', (
     tester,
   ) async {

@@ -13899,6 +13899,16 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `This is the core's own connection (DNS, lists, subscriptions): a rule for its address would only cut the core off.`
+  String get diagCoreOwnConnection {
+    return Intl.message(
+      'This is the core\'s own connection (DNS, lists, subscriptions): a rule for its address would only cut the core off.',
+      name: 'diagCoreOwnConnection',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

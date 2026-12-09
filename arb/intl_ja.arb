@@ -2415,5 +2415,6 @@
   "edATypeIp6": "IPv6 範囲",
   "edBGroupInGroups": "「{name}」はグループ {groups} に含まれています。削除してそこから外しますか?",
   "homeErrNetworkTitle": "サブスクリプションを取得できません",
-  "homeStepLinkNetwork": "取得できません"
+  "homeStepLinkNetwork": "取得できません",
+  "diagCoreOwnConnection": "これはコア自身の接続です(DNS、リスト、サブスクリプション)。このアドレスのルールはコアを遮断するだけです。"
 }

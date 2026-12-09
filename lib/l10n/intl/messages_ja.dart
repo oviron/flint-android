@@ -637,6 +637,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "diagCloseAll": MessageLookupByLibrary.simpleMessage("すべて閉じる"),
     "diagCloseConnection": MessageLookupByLibrary.simpleMessage("接続を閉じる"),
     "diagConnectionClosed": MessageLookupByLibrary.simpleMessage("接続を閉じました"),
+    "diagCoreOwnConnection": MessageLookupByLibrary.simpleMessage(
+      "これはコア自身の接続です(DNS、リスト、サブスクリプション)。このアドレスのルールはコアを遮断するだけです。",
+    ),
     "diagDnsClear": MessageLookupByLibrary.simpleMessage("DNS ログを消去"),
     "diagDnsEmptyText": MessageLookupByLibrary.simpleMessage(
       "コアが名前を解決するとクエリが表示されます。",

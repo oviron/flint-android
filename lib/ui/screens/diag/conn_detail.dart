@@ -231,11 +231,13 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
     // Outside «По правилам» the core ignores the profile's rules, so a rule
     // for this address would claim an effect it does not have.
     final mode = ref.watch(patchClashConfigProvider.select((c) => c.mode));
-    final modeNote = switch (mode) {
-      Mode.rule => null,
-      Mode.global => l10n.diagModeGlobal,
-      Mode.direct => l10n.diagModeDirect,
-    };
+    final modeNote = isCoreOwn(_info)
+        ? l10n.diagCoreOwnConnection
+        : switch (mode) {
+            Mode.rule => null,
+            Mode.global => l10n.diagModeGlobal,
+            Mode.direct => l10n.diagModeDirect,
+          };
     final kind = routeKindOf(_info);
     final process = _info.metadata.process;
     final rule = addressRuleFor(_info);

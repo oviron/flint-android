@@ -710,6 +710,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "diagConnectionClosed": MessageLookupByLibrary.simpleMessage(
       "Соединение закрыто",
     ),
+    "diagCoreOwnConnection": MessageLookupByLibrary.simpleMessage(
+      "Это соединение самого ядра (DNS, списки, подписки): правило для его адреса только отрежет ядро.",
+    ),
     "diagDnsClear": MessageLookupByLibrary.simpleMessage("Очистить журнал DNS"),
     "diagDnsEmptyText": MessageLookupByLibrary.simpleMessage(
       "Запросы появятся, когда ядро начнёт разрешать имена.",

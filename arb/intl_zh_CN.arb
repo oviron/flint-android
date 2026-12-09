@@ -2415,5 +2415,6 @@
   "edATypeIp6": "IPv6 段",
   "edBGroupInGroups": "「{name}」属于分组：{groups}。删除它并从这些分组中移除吗？",
   "homeErrNetworkTitle": "订阅未能下载",
-  "homeStepLinkNetwork": "未下载"
+  "homeStepLinkNetwork": "未下载",
+  "diagCoreOwnConnection": "这是内核自身的连接（DNS、列表、订阅）：为其地址添加规则只会切断内核。"
 }

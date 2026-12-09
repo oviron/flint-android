@@ -705,6 +705,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "diagConnectionClosed": MessageLookupByLibrary.simpleMessage(
       "Connection closed",
     ),
+    "diagCoreOwnConnection": MessageLookupByLibrary.simpleMessage(
+      "This is the core\'s own connection (DNS, lists, subscriptions): a rule for its address would only cut the core off.",
+    ),
     "diagDnsClear": MessageLookupByLibrary.simpleMessage("Clear the DNS log"),
     "diagDnsEmptyText": MessageLookupByLibrary.simpleMessage(
       "Queries show up once the core resolves names.",

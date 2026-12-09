@@ -2415,5 +2415,6 @@
   "edATypeIp6": "Диапазон IPv6",
   "edBGroupInGroups": "«{name}» входит в группы: {groups}. Удалить её и убрать из них?",
   "homeErrNetworkTitle": "Подписка не загрузилась",
-  "homeStepLinkNetwork": "не загрузилась"
+  "homeStepLinkNetwork": "не загрузилась",
+  "diagCoreOwnConnection": "Это соединение самого ядра (DNS, списки, подписки): правило для его адреса только отрежет ядро."
 }
