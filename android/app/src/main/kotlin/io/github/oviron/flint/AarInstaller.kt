@@ -43,16 +43,6 @@ object AarInstaller {
         val sig: File? = null,
     )
 
-    internal fun requiresHybridSig(version: String): Boolean {
-        val parts = version.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
-        val minParts = listOf(0, 3, 16)
-        for (i in minParts.indices) {
-            val v = parts.getOrElse(i) { 0 }
-            if (v != minParts[i]) return v > minParts[i]
-        }
-        return true
-    }
-
     fun install(context: Context, spec: InstallSpec): File {
         verify(context, spec)
         val libsRoot = File(context.filesDir, "libs").apply { mkdirs() }
@@ -82,9 +72,10 @@ object AarInstaller {
                 "SHA-256 mismatch: expected ${spec.expectedSha256}, got $sha"
             !verifyDetached(context, spec.aar, spec.asc) ->
                 "GPG signature verification failed"
-            spec.version.isNotEmpty() && requiresHybridSig(spec.version) && spec.sig == null ->
+            // Every core the app can run (bridge ABI 4, v0.3.17 on) is signed twice.
+            spec.sig == null ->
                 "Hybrid .aar.sig is required for v${spec.version}"
-            spec.sig != null && !verifyHybridDetached(context, spec.aar, spec.sig) ->
+            !verifyHybridDetached(context, spec.aar, spec.sig) ->
                 "Hybrid Ed25519 + ML-DSA-65 signature verification failed"
             else -> null
         }

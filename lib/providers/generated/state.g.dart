@@ -269,7 +269,7 @@ final class VpnStateProvider
   }
 }
 
-String _$vpnStateHash() => r'e7259866eb9e079ae58515842c48996c1027e6b6';
+String _$vpnStateHash() => r'45e0de7fbbdd85de246101fa45f4101a6a7701bc';
 
 @ProviderFor(navigationState)
 const navigationStateProvider = NavigationStateProvider._();
@@ -1228,7 +1228,7 @@ final class SharedStateProvider
   }
 }
 
-String _$sharedStateHash() => r'dc0119ee0ac4c13594cc7adf059f80ba9f76c622';
+String _$sharedStateHash() => r'19efae99061f03924068a619f8c8f5f9688798f3';
 
 @ProviderFor(overlayTopOffset)
 const overlayTopOffsetProvider = OverlayTopOffsetProvider._();

@@ -43,7 +43,8 @@ class ReleasesClient {
 
       final tag = r['tag_name'] as String;
       final version = tag.startsWith('v') ? tag.substring(1) : tag;
-      if (requiresHybridSig(version) && sig == null) continue;
+      // Every core the app can run (bridge ABI 4, v0.3.17 on) is signed twice.
+      if (sig == null) continue;
 
       final metaRes = await _dio.get<String>(
         meta['browser_download_url'] as String,
@@ -63,7 +64,7 @@ class ReleasesClient {
           abis: ((m['abis'] as List?) ?? const []).cast<String>(),
           aarUrl: aar['browser_download_url'] as String,
           ascUrl: asc['browser_download_url'] as String,
-          sigUrl: sig?['browser_download_url'] as String?,
+          sigUrl: sig['browser_download_url'] as String,
           sha256: m['sha256'] as String? ?? '',
         ),
       );

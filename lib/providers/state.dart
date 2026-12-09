@@ -12,7 +12,6 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'app.dart';
 import 'config.dart';
 import 'database.dart';
-import 'tun_stack.dart';
 
 part 'generated/state.g.dart';
 
@@ -114,7 +113,7 @@ VpnState vpnState(Ref ref) {
   );
   final realTun = tun.getRealTun(routeMode);
   return VpnState(
-    stack: ref.watch(effectiveTunStackProvider),
+    stack: tun.stack,
     vpnProps: vpnProps,
     captureAll: captureAll,
     routeAddress: realTun.routeAddress,
@@ -318,7 +317,9 @@ SharedState sharedState(Ref ref) {
   final port = ref.watch(
     patchClashConfigProvider.select((state) => state.mixedPort),
   );
-  final stack = ref.watch(effectiveTunStackProvider).name;
+  final stack = ref
+      .watch(patchClashConfigProvider.select((state) => state.tun.stack))
+      .name;
   final allowLan = ref.watch(
     patchClashConfigProvider.select((state) => state.allowLan),
   );

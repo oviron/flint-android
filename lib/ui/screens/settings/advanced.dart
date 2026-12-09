@@ -3,7 +3,6 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/providers/providers.dart';
-import 'package:flint/providers/tun_stack.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -81,10 +80,7 @@ class AdvancedView extends ConsumerWidget {
             row(
               IskraIcons.route,
               l.setTunnel,
-              l.setTunnelSummary(
-                ref.watch(effectiveTunStackProvider).name,
-                patch.tun.mtu,
-              ),
+              l.setTunnelSummary(patch.tun.stack.name, patch.tun.mtu),
               const TunnelView(),
             ),
             row(

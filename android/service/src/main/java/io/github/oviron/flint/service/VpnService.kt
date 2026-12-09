@@ -82,9 +82,8 @@ class VpnService : SystemVpnService(), IBaseService,
         if (nextUid == -1) {
             return ""
         }
-        // Emit "uid\npackage" so the core revives metadata.Uid rule matching
-        // (libmihomo >= v0.3.0, bridgeABI 3). firstOrNull guards the Android 11+
-        // empty getPackagesForUid array that .first() would otherwise throw on.
+        // Emit "uid\npackage" so the core revives metadata.Uid rule matching.
+        // firstOrNull guards the empty getPackagesForUid array of Android 11+.
         val packageName = uidPageNameMap.getOrPut(nextUid) {
             runCatching {
                 this.packageManager?.getPackagesForUid(nextUid)?.firstOrNull() ?: ""

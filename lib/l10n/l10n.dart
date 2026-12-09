@@ -9652,16 +9652,6 @@ class AppLocalizations {
     );
   }
 
-  /// `This core is older than mihomo v1.19.31 and has no mips: {stack} runs instead.`
-  String setStackMipsMissing(Object stack) {
-    return Intl.message(
-      'This core is older than mihomo v1.19.31 and has no mips: $stack runs instead.',
-      name: 'setStackMipsMissing',
-      desc: '',
-      args: [stack],
-    );
-  }
-
   /// `MTU`
   String get setSectionMtu {
     return Intl.message('MTU', name: 'setSectionMtu', desc: '', args: []);
