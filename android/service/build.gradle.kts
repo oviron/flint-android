@@ -33,9 +33,9 @@ kotlin {
 
 
 dependencies {
-    implementation(project(":core"))
     implementation(project(":common"))
     implementation(libs.gson)
     implementation(libs.androidx.core)
+    implementation(libs.kotlinx.coroutines.android)
     compileOnly(fileTree("../core/libs") { include("libmihomo-android-v*.aar") })
 }

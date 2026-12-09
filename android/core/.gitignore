@@ -1,2 +1,3 @@
-/build
+# Not a Gradle module: where setup.dart puts the pinned libmihomo .aar that
+# app and service read through fileTree.
 /libs
