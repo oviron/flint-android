@@ -31,7 +31,7 @@ void main() {
     expect(find.text('Mobile.yaml'), findsOneWidget);
     expect(find.text('Updated 10 days ago'), findsOneWidget);
     expect(find.text('Selected · 9 changed'), findsOneWidget);
-    expect(find.text('36'), findsOneWidget);
+    expect(find.text('36 rules'), findsOneWidget);
     expect(find.text('0.2.7'), findsOneWidget);
   });
 

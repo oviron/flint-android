@@ -183,7 +183,7 @@ class _ProfileCard extends ConsumerWidget {
           title: l.setRules,
           trailing: rules == null
               ? const IskraTrailing.chevron()
-              : IskraTrailing.value('$rules'),
+              : IskraTrailing.value(l.setRulesCount(rules)),
           onTap: () => IskraRoutes.openRulesEditor(context, profile.id),
         ),
       ],
