@@ -330,6 +330,39 @@ void main() {
     expect(pressables()['Clear'], const Size(48, 44));
   });
 
+  testWidgets('only nodes are counted as nodes', (tester) async {
+    await pumpServers(
+      tester,
+      const ServersView(),
+      actions: actions,
+      groups: const [
+        ...fixtureGroups,
+        Group(
+          hidden: false,
+          name: 'mixed',
+          type: GroupType.Fallback,
+          all: [
+            Proxy(name: 'DIRECT', type: 'Direct'),
+            Proxy(name: 'auto', type: 'Fallback'),
+            Proxy(name: 'own-a', type: 'Vless'),
+            Proxy(name: 'REJECT', type: 'Reject'),
+          ],
+        ),
+      ],
+    );
+    expect(_head(tester, 'mixed').summary, '1 node');
+    await tester.tap(find.byTooltip('Search'));
+    await tester.pumpAndSettle();
+    // A node of two groups is one node.
+    await tester.enterText(find.byType(EditableText), 'own-a');
+    await tester.pumpAndSettle();
+    expect(find.text('1 node in 2 groups'), findsOneWidget);
+    await tester.enterText(find.byType(EditableText), 'DIRECT');
+    await tester.pumpAndSettle();
+    expect(find.textContaining(' node'), findsNothing);
+    expect(_memberFinder('DIRECT'), findsOneWidget);
+  });
+
   testWidgets('search finds nodes in every group and pins from there', (
     tester,
   ) async {

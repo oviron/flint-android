@@ -1,5 +1,6 @@
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/common.dart';
+import 'package:flint/profile_routing/target_validation.dart';
 
 /// The group the dashboard node pill targets: the first visible selectable
 /// group (selector or computed-selected), else the first visible group, else
@@ -30,6 +31,13 @@ List<String> resolveChain(List<Group> groups, String start) {
   }
   return out;
 }
+
+/// The nodes among the [members] of groups: not the [groups] they hold, nor
+/// DIRECT and the like.
+Set<String> nodesAmong(Iterable<String> members, Set<String> groups) => {
+  for (final name in members)
+    if (!groups.contains(name) && !isBuiltinTarget(name)) name,
+};
 
 /// The url a chain's last hop is measured under: that of the group that
 /// picked it, which a nested group's own url can differ from.

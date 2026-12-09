@@ -1,5 +1,8 @@
+import 'package:flint/common/group_chain.dart';
 import 'package:flint/common/navigator.dart';
 import 'package:flint/l10n/l10n.dart';
+import 'package:flint/models/common.dart';
+import 'package:flint/providers/providers.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/editor/b/common.dart';
@@ -20,16 +23,27 @@ String groupModeLabel(AppLocalizations l10n, ServerGroup g) => switch (g) {
   RawGroup(:final spec) => spec.type,
 };
 
-/// «3 узла» or «из подписки blanc».
-String groupSourceLabel(AppLocalizations l10n, ServerGroup g) {
-  final (members, use) = switch (g) {
+/// «3 узла · 1 группа», «из подписки blanc». [groups] are the profile's
+/// groups; [running] is what the core has in this one, the nodes of its
+/// subscriptions too, when the profile is in use.
+String groupSourceLabel(
+  AppLocalizations l10n,
+  ServerGroup g, {
+  required Set<String> groups,
+  Iterable<String>? running,
+}) {
+  final (listed, use) = switch (g) {
     SmartGroup(:final members, :final use) => (members, use),
     RawGroup(:final spec) => (spec.proxies, spec.use),
   };
-  if (members.isEmpty && use.isNotEmpty) {
-    return l10n.edBFromSubscription(use.join(', '));
-  }
-  return l10n.edBNodeCount(members.length);
+  final members = running ?? listed;
+  final nodes = nodesAmong(members, groups).length;
+  final nested = members.where(groups.contains).length;
+  return [
+    if (nodes > 0 || (nested == 0 && use.isEmpty)) l10n.edBNodeCount(nodes),
+    if (nested > 0) l10n.edBGroupCount(nested),
+    if (use.isNotEmpty) l10n.edBFromSubscription(use.join(', ')),
+  ].join(' · ');
 }
 
 /// «Группы»: the profile's groups in file order, each with how it picks a
@@ -77,6 +91,10 @@ class _GroupsScreenState extends ConsumerState<GroupsScreen> {
     final l10n = AppLocalizations.of(context);
     final m = _model;
     final groups = m?.groups ?? const <ServerGroup>[];
+    final names = {for (final g in groups) g.name};
+    final running = ref.watch(currentProfileIdProvider) == widget.profileId
+        ? ref.watch(groupsProvider)
+        : const <Group>[];
     return IskraScaffold(
       appBar: IskraAppBar(
         title: l10n.edBGroupsTitle,
@@ -120,7 +138,15 @@ class _GroupsScreenState extends ConsumerState<GroupsScreen> {
                         _GroupRow(
                           name: g.name,
                           mode: groupModeLabel(l10n, g),
-                          source: groupSourceLabel(l10n, g),
+                          source: groupSourceLabel(
+                            l10n,
+                            g,
+                            groups: names,
+                            running: running
+                                .getGroup(g.name)
+                                ?.all
+                                .map((proxy) => proxy.name),
+                          ),
                           onTap: () => _open(g),
                         ),
                     ],

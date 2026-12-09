@@ -1,3 +1,4 @@
+import 'package:flint/common/group_chain.dart';
 import 'package:flint/common/l10n_labels.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
@@ -100,7 +101,13 @@ class ServersSearchResults extends StatelessWidget {
         ],
       );
     }
-    final nodes = hits.fold<int>(0, (sum, group) => sum + group.all.length);
+    final nodes = nodesAmong(
+      [
+        for (final group in hits)
+          for (final proxy in group.all) proxy.name,
+      ],
+      {for (final group in all) group.name},
+    ).length;
     final names = {for (final group in visible) group.name};
     final hint = IskraType.caption.copyWith(color: t.text2);
     final media = MediaQuery.of(context);
@@ -117,10 +124,13 @@ class ServersSearchResults extends StatelessWidget {
             0,
           ),
           sliver: SliverToBoxAdapter(
-            child: Text(
-              '${l10n.srvNodeCount(nodes)} ${l10n.srvSearchInGroups(hits.length)}',
-              style: hint,
-            ),
+            // Found groups alone are no nodes to count.
+            child: nodes == 0
+                ? const SizedBox.shrink()
+                : Text(
+                    '${l10n.srvNodeCount(nodes)} ${l10n.srvSearchInGroups(hits.length)}',
+                    style: hint,
+                  ),
           ),
         ),
         for (final group in hits) ..._groupSlivers(context, group, names, text),

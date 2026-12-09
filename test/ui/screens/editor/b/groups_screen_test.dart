@@ -1,3 +1,6 @@
+import 'package:flint/enum/enum.dart';
+import 'package:flint/models/models.dart';
+import 'package:flint/providers/providers.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/editor/b/group_form_screen.dart';
@@ -31,8 +34,42 @@ void main() {
     expect(find.text('Авто'), findsNWidgets(2));
     expect(find.text('Резерв'), findsOneWidget);
     expect(find.text('из подписки blanc'), findsOneWidget);
-    expect(find.text('2 узла'), findsNWidgets(2));
+    // Groups are not counted as nodes.
+    expect(find.text('1 узел · 1 группа'), findsOneWidget);
+    expect(find.text('1 узел'), findsOneWidget);
+    expect(find.text('2 узла'), findsOneWidget);
     expect(find.byTooltip('Создать группу'), findsOneWidget);
+  });
+
+  testWidgets('a profile in use counts the nodes of its subscriptions', (
+    tester,
+  ) async {
+    Group group(String name, List<String> members) => Group(
+      type: GroupType.Selector,
+      name: name,
+      all: [for (final m in members) Proxy(name: m, type: 'Vless')],
+    );
+    await pumpEditorScreen(
+      tester,
+      const GroupsScreen(profileId: sampleProfileId),
+      repo: FakeProfileEditRepo(
+        sampleProfile.replaceFirst(
+          'proxies: [qde, ru-up]',
+          'proxies: [DIRECT, qde, ru-up, REJECT]',
+        ),
+      ),
+      overrides: [
+        currentProfileIdProvider.overrideWithBuild((_, _) => sampleProfileId),
+        groupsProvider.overrideWithBuild(
+          (_, _) => [
+            group('VPN', ['DIRECT', 'qde', 'ru-up', 'REJECT']),
+            group('Blanc', ['b-1', 'b-2', 'b-3']),
+          ],
+        ),
+      ],
+    );
+    expect(find.text('3 узла · из подписки blanc'), findsOneWidget);
+    expect(find.text('1 узел · 1 группа'), findsOneWidget);
   });
 
   testWidgets('the form shows the mode with a line on what it does', (

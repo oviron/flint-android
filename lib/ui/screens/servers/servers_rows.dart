@@ -114,7 +114,10 @@ class GroupHead extends ConsumerWidget {
           ? l10n.srvPinnedLine(route.pin)
           : l10n.srvPinnedVia(route.pin, route.choice);
     } else if (route.choice.isEmpty) {
-      summary = l10n.srvNodeCount(group.all.length);
+      final groups = {for (final g in all) g.name};
+      summary = l10n.srvNodeCount(
+        nodesAmong(group.all.map((proxy) => proxy.name), groups).length,
+      );
     } else {
       summary = null;
     }
