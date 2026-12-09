@@ -1,6 +1,6 @@
 [versions]
 agp = "8.12.2"
-minSdk = "23"
+minSdk = "29"
 targetSdk = "37"
 compileSdk = "37"
 ndkVersion = "28.0.13004108"

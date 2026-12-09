@@ -554,6 +554,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "backupFromNewerApp": MessageLookupByLibrary.simpleMessage(
       "该备份来自更新版本的应用，请先更新本应用",
     ),
+    "backupUnsupported": MessageLookupByLibrary.simpleMessage(
+      "该备份来自 FlClash 或 Flint 无法恢复的其他应用",
+    ),
     "bind": MessageLookupByLibrary.simpleMessage("绑定"),
     "bypassDomain": MessageLookupByLibrary.simpleMessage("排除域名"),
     "cacheCorrupt": MessageLookupByLibrary.simpleMessage("缓存已损坏，是否清空？"),
@@ -1615,7 +1618,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "quickTileNotAdded": MessageLookupByLibrary.simpleMessage("未添加磁贴"),
     "quickTileTitle": MessageLookupByLibrary.simpleMessage("快捷设置磁贴"),
     "rainbowScheme": MessageLookupByLibrary.simpleMessage("彩虹"),
-    "redirPort": MessageLookupByLibrary.simpleMessage("Redir端口"),
     "redo": MessageLookupByLibrary.simpleMessage("重做"),
     "refresh": MessageLookupByLibrary.simpleMessage("刷新"),
     "releases": MessageLookupByLibrary.simpleMessage("Releases"),
@@ -2176,7 +2178,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "setProfileUpdated": m191,
     "setPureBlack": MessageLookupByLibrary.simpleMessage("纯黑背景"),
     "setPureBlackDesc": MessageLookupByLibrary.simpleMessage("适合 OLED 屏幕"),
-    "setRedirPort": MessageLookupByLibrary.simpleMessage("Redir 端口"),
     "setRemove": MessageLookupByLibrary.simpleMessage("移除"),
     "setRestoreAll": MessageLookupByLibrary.simpleMessage("全部"),
     "setRestoreAllDesc": MessageLookupByLibrary.simpleMessage(
@@ -2368,7 +2369,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "setTile": MessageLookupByLibrary.simpleMessage("快捷设置图块"),
     "setTileResetText": MessageLookupByLibrary.simpleMessage("点按图块后将再次收起通知栏。"),
     "setTitle": MessageLookupByLibrary.simpleMessage("设置"),
-    "setTproxyPort": MessageLookupByLibrary.simpleMessage("TProxy 端口"),
     "setTransfer": MessageLookupByLibrary.simpleMessage("从另一个 Flint 版本迁移"),
     "setTransferAction": MessageLookupByLibrary.simpleMessage("迁移"),
     "setTransferDesc": m209,
@@ -2548,7 +2548,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "toggle": MessageLookupByLibrary.simpleMessage("切换"),
     "tonalSpotScheme": MessageLookupByLibrary.simpleMessage("调性点缀"),
     "tools": MessageLookupByLibrary.simpleMessage("工具"),
-    "tproxyPort": MessageLookupByLibrary.simpleMessage("Tproxy端口"),
     "traffic": MessageLookupByLibrary.simpleMessage("流量"),
     "transferConfirm": m234,
     "transferFrom": m235,

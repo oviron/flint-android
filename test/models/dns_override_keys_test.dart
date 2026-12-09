@@ -13,12 +13,12 @@ void main() {
       expect(defaultClashConfig.dnsOverrideKeys, isEmpty);
     });
 
-    test('a config saved before the key set existed overrides every key', () {
+    test('a config without the key set overrides no DNS key', () {
       final saved = _saved(defaultClashConfig)..remove('dns-override-keys');
 
       final config = ClashConfig.fromJson(saved);
 
-      expect(config.dnsOverrideKeys, allDnsKeys);
+      expect(config.dnsOverrideKeys, isEmpty);
     });
 
     test('a saved key set survives a round trip', () {

@@ -68,7 +68,6 @@ abstract final class AppMethod {
   static const requestBatteryExemption = 'requestBatteryExemption';
   static const moveTaskToBack = 'moveTaskToBack';
   static const getPackages = 'getPackages';
-  static const getChinaPackageNames = 'getChinaPackageNames';
   static const requestLocalNetworkPermission = 'requestLocalNetworkPermission';
   static const openFile = 'openFile';
   static const getPackageIcon = 'getPackageIcon';

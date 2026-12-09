@@ -11,7 +11,7 @@
 <p>
   <a href="https://github.com/oviron/flint-android/releases/latest"><img src="https://img.shields.io/github/v/release/oviron/flint-android?style=flat-square&color=FF6B00&logo=github" alt="Latest Release"></a>
   <a href="https://github.com/oviron/flint-android/actions/workflows/build.yaml"><img src="https://img.shields.io/github/actions/workflow/status/oviron/flint-android/build.yaml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=CI" alt="CI Status"></a>
-  <a href="https://github.com/oviron/flint-android/releases/latest"><img src="https://img.shields.io/badge/Android-7.0%2B%20(API%2024%E2%80%9337)-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 7.0+"></a>
+  <a href="https://github.com/oviron/flint-android/releases/latest"><img src="https://img.shields.io/badge/Android-10%2B%20(API%2029%E2%80%9337)-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 10+"></a>
   <a href="https://github.com/oviron/libmihomo-android"><img src="https://img.shields.io/badge/core-mihomo%20v1.19.34%20JNI-162B3D?style=flat-square" alt="mihomo JNI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/oviron/flint-android?style=flat-square&color=2B6CB0" alt="GPL-3.0 License"></a>
 </p>
@@ -72,6 +72,8 @@ Looking for macOS, Windows, or Linux? See the companion desktop client: **[oviro
 - **Material You & Captain Flint icon:** adaptive light/dark/AMOLED themes, dynamic colors, multi-language localization (`en`, `ru`, `ja`, `zh_CN`), and an optional **Captain Flint** pirate icon in *Theme* settings applied across the launcher (including Material You monochrome), splash screen, Quick Settings tile, widget, shortcut, Recents, and notifications where supported by the OS.
 
 ## Install
+
+Flint needs Android 10 (API 29) or newer; Android 7–9 devices stay on the last release that supported them (see the [changelog](CHANGELOG.md)).
 
 Download the APK matching your device ABI from [GitHub Releases](https://github.com/oviron/flint-android/releases/latest) (subsequent releases update in-app automatically):
 

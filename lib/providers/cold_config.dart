@@ -121,14 +121,6 @@ final _fields = <_Field>[
     (r, v) => _patch(r, (p) => p.copyWith(socksPort: v as int)),
   ),
   _Field(
-    (s) => s.patch.redirPort,
-    (r, v) => _patch(r, (p) => p.copyWith(redirPort: v as int)),
-  ),
-  _Field(
-    (s) => s.patch.tproxyPort,
-    (r, v) => _patch(r, (p) => p.copyWith(tproxyPort: v as int)),
-  ),
-  _Field(
     (s) => s.overrideDns,
     (r, v) => r(overrideDnsProvider.notifier).value = v as bool,
   ),
