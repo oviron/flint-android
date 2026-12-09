@@ -1057,6 +1057,36 @@ void main() {
       expect(c.read(patchClashConfigProvider).dns.listen, defaultDns.listen);
     });
 
+    test('an edit of the profile alone leaves the record of a setting', () {
+      const setup = SetupState(
+        profileId: 1,
+        profileLastUpdateDate: 1,
+        overwriteType: OverwriteType.standard,
+        addedRules: [],
+        script: null,
+        overrideDns: false,
+        dns: defaultDns,
+        dnsOverrideKeys: {},
+      );
+      // The file of the profile was edited: its own apply follows.
+      expect(
+        profileEditOnly(setup, setup.copyWith(profileLastUpdateDate: 2)),
+        isTrue,
+      );
+      // A rule for all profiles came with it: the record is that rule's.
+      expect(
+        profileEditOnly(
+          setup,
+          setup.copyWith(
+            profileLastUpdateDate: 2,
+            addedRules: const [Rule(id: 7, value: 'DOMAIN,a.example,DIRECT')],
+          ),
+        ),
+        isFalse,
+      );
+      expect(profileEditOnly(setup, setup), isFalse);
+    });
+
     test('an old record does not ride along with a later change', () {
       var now = DateTime(2026);
       final journal = SettingsUndoJournal(now: () => now);

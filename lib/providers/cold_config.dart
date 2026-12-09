@@ -7,6 +7,7 @@
 import 'dart:async';
 
 import 'package:collection/collection.dart';
+import 'package:flint/common/constant.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
@@ -254,6 +255,9 @@ class ColdApplyQueue {
 
   final _items = <ColdChange>[];
   ColdSettings _last;
+
+  /// The profile's setup as last seen.
+  SetupState? _lastSetup;
   Timer? _timer;
   bool _running = false;
   bool _tookBack = false;
@@ -265,12 +269,19 @@ class ColdApplyQueue {
     required this.onRolledBack,
     this.delay = const Duration(milliseconds: 600),
     this.needed,
-  }) : _last = ColdSettings.read(read);
+  }) : _last = ColdSettings.read(read),
+       _lastSetup = read(currentSetupStateProvider);
 
   /// Called when the cold inputs changed.
   void changed() {
     final now = ColdSettings.read(read);
-    final undos = read(settingsUndoJournalProvider).take();
+    final setup = read(currentSetupStateProvider);
+    // A record of the journal belongs to a change of the rules or scripts:
+    // an edit of the profile alone does not take it along.
+    final undos = profileEditOnly(_lastSetup, setup)
+        ? const <Future<void> Function()>[]
+        : read(settingsUndoJournalProvider).take();
+    _lastSetup = setup;
     // A take-back moving the settings is not a change of its own: [run]
     // applies after it. A database change (rules, scripts) brings undos.
     if (_tookBack && undos.isEmpty && _sameFields(now, _last)) {
@@ -381,3 +392,15 @@ ClashConfig _cold(ClashConfig patch) => patch.copyWith(
   tcpConcurrent: defaultClashConfig.tcpConcurrent,
   mixedPort: defaultClashConfig.mixedPort,
 );
+
+/// Whether [next] differs from [previous] only by an edit of the profile
+/// itself (its file, its override mode), which applies itself: its rules
+/// and script stay as they were.
+bool profileEditOnly(SetupState? previous, SetupState? next) =>
+    previous != null &&
+    next != null &&
+    previous.profileId == next.profileId &&
+    (previous.profileLastUpdateDate != next.profileLastUpdateDate ||
+        previous.overwriteType != next.overwriteType) &&
+    ruleListEquality.equals(previous.addedRules, next.addedRules) &&
+    previous.script == next.script;
