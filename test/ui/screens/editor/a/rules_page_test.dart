@@ -2,7 +2,10 @@ import 'dart:async';
 
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
+import 'package:flint/profile_routing/rule_codec.dart';
+import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/services/routing_model.dart';
+import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/editor/a/rules_page.dart';
 import 'package:flint/ui/screens/editor/a/scenario_page.dart';
 import 'package:flutter/material.dart';
@@ -61,6 +64,107 @@ void main() {
     await tester.tap(find.text('Удалить правило'));
     await tester.pumpAndSettle();
     expect(io.model.globalRules, hasLength(2));
+  });
+
+  group('a rule to a group', () {
+    const yaml =
+        'proxy-groups:\n'
+        '  - {name: Proxy, type: select, proxies: [DIRECT]}\n'
+        '  - {name: Auto, type: url-test, proxies: [DIRECT]}\n'
+        '  - {name: Media, type: select, proxies: [DIRECT]}\n'
+        'rule-providers:\n'
+        '  tg: {type: http, behavior: ipcidr, url: "https://l.example/tg", path: ./tg}\n'
+        'sub-rules:\n'
+        '  browser: ["MATCH,Proxy"]\n'
+        'rules:\n'
+        '  - DOMAIN-SUFFIX,a.example,Auto\n'
+        '  - RULE-SET,tg,Auto,no-resolve\n'
+        '  - MATCH,Proxy\n';
+
+    Future<FakeEditorIo> open(WidgetTester tester, [String file = yaml]) async {
+      final io = FakeEditorIo(RoutingModel.fromYaml(file))..yaml = file;
+      await pumpEditor(tester, const RulesPage(profileId: profileId), io: io);
+      return io;
+    }
+
+    List<String> rules(FakeEditorIo io) =>
+        serializeRoutingRules(ProfileRulesDocument(io.yaml!).rules);
+
+    for (final (label, line) in const [
+      ('Через VPN', 'DOMAIN-SUFFIX,a.example,Proxy'),
+      ('Мимо VPN', 'DOMAIN-SUFFIX,a.example,DIRECT'),
+      ('Media', 'DOMAIN-SUFFIX,a.example,Media'),
+      ('browser', 'SUB-RULE,(DOMAIN-SUFFIX,a.example),browser'),
+    ]) {
+      testWidgets('goes to «$label» from its pill, and back', (tester) async {
+        final io = await open(tester);
+        await tester.tap(find.widgetWithText(RoutePill, 'Auto').first);
+        await tester.pumpAndSettle();
+        // Every route a new rule has; the one in use is chosen.
+        for (final route in ['Блокировать', 'Media', 'browser']) {
+          expect(find.widgetWithText(IskraRow, route), findsOneWidget);
+        }
+        final auto = find.widgetWithText(IskraRow, 'Auto').last;
+        expect(tester.widget<IskraRow>(auto).selected, isTrue);
+
+        await tester.tap(find.widgetWithText(IskraRow, label).last);
+        await tester.pumpAndSettle();
+        expect(rules(io), contains(line));
+        expect(find.text('a.example → $label'), findsOneWidget);
+
+        await tester.tap(find.text('Отменить'));
+        await tester.pumpAndSettle();
+        expect(rules(io), rules(FakeEditorIo(io.model)..yaml = yaml));
+      });
+    }
+
+    testWidgets('a list keeps its no-resolve wherever it goes', (tester) async {
+      final io = await open(tester);
+      await tester.tap(find.widgetWithText(RoutePill, 'Auto').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(IskraRow, 'Мимо VPN').last);
+      await tester.pumpAndSettle();
+      expect(rules(io), contains('RULE-SET,tg,DIRECT,no-resolve'));
+      await tester.tap(find.text('Отменить'));
+      await tester.pumpAndSettle();
+      expect(rules(io), contains('RULE-SET,tg,Auto,no-resolve'));
+    });
+
+    testWidgets('an ordinary rule goes to a group, and back', (tester) async {
+      final file = yaml.replaceFirst('a.example,Auto', 'a.example,DIRECT');
+      final io = await open(tester, file);
+      await tester.tap(find.widgetWithText(RoutePill, 'Мимо VPN'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(IskraRow, 'Media').last);
+      await tester.pumpAndSettle();
+      expect(rules(io), contains('DOMAIN-SUFFIX,a.example,Media'));
+      await tester.tap(find.text('Отменить'));
+      await tester.pumpAndSettle();
+      expect(rules(io), contains('DOMAIN-SUFFIX,a.example,DIRECT'));
+    });
+
+    testWidgets('a profile of many groups offers them in a list', (
+      tester,
+    ) async {
+      final more = [
+        for (var i = 0; i < 8; i++)
+          '  - {name: G$i, type: select, proxies: [DIRECT]}\n',
+      ].join();
+      final io = await open(
+        tester,
+        yaml.replaceFirst('rule-providers:', '${more}rule-providers:'),
+      );
+      await tester.tap(find.widgetWithText(RoutePill, 'Auto').first);
+      await tester.pumpAndSettle();
+      expect(find.text('G5'), findsNothing);
+      await tester.tap(find.widgetWithText(IskraRow, 'Группы'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('G5'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('G5'));
+      await tester.pumpAndSettle();
+      expect(rules(io), contains('DOMAIN-SUFFIX,a.example,G5'));
+    });
   });
 
   testWidgets('«Всё остальное» changes the terminal MATCH', (tester) async {

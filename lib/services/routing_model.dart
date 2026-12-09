@@ -104,15 +104,26 @@ sealed class ScenarioRule {
 final class ListRule extends ScenarioRule {
   final String listId;
   final Destination dest;
+  final bool noResolve;
+  final bool src;
 
-  const ListRule({required this.listId, required this.dest});
+  const ListRule({
+    required this.listId,
+    required this.dest,
+    this.noResolve = false,
+    this.src = false,
+  });
 
   @override
   bool operator ==(Object other) =>
-      other is ListRule && other.listId == listId && other.dest == dest;
+      other is ListRule &&
+      other.listId == listId &&
+      other.dest == dest &&
+      other.noResolve == noResolve &&
+      other.src == src;
 
   @override
-  int get hashCode => Object.hash(listId, dest);
+  int get hashCode => Object.hash(listId, dest, noResolve, src);
 }
 
 final class CountryRule extends ScenarioRule {
@@ -1075,12 +1086,15 @@ ProviderSpec _listToProvider(RoutingList l, ProviderSpec? existing) {
 List<RoutingRule> _rowsToRules(RoutingModel m, List<ScenarioRule> rows) => [
   for (final row in rows)
     switch (row) {
-      ListRule(:final listId, :final dest) => _ruleFor(
-        m,
-        RuleAction.RULE_SET,
-        listId,
-        dest,
-      ),
+      ListRule(:final listId, :final dest, :final noResolve, :final src) =>
+        _ruleFor(
+          m,
+          RuleAction.RULE_SET,
+          listId,
+          dest,
+          noResolve: noResolve,
+          src: src,
+        ),
       CountryRule(:final countryCode, :final dest, :final noResolve) =>
         _ruleFor(m, RuleAction.GEOIP, countryCode, dest, noResolve: noResolve),
       MatchRule(
@@ -1472,7 +1486,6 @@ ScenarioRule? _modelRow(RoutingRule r, Destination? Function(String) destOf) {
     }
     // Rows that hold no such flag keep it in the value.
     final held = switch (r.action) {
-      RuleAction.RULE_SET => !src && !noResolve,
       RuleAction.GEOIP => !src,
       _ => true,
     };
@@ -1499,7 +1512,12 @@ ScenarioRule _matcherRow(
   bool noResolve = false,
   bool src = false,
 }) => switch (action) {
-  RuleAction.RULE_SET => ListRule(listId: value, dest: dest),
+  RuleAction.RULE_SET => ListRule(
+    listId: value,
+    dest: dest,
+    noResolve: noResolve,
+    src: src,
+  ),
   RuleAction.GEOIP => CountryRule(
     countryCode: value,
     dest: dest,
@@ -1524,40 +1542,72 @@ Destination? ruleDestination(ScenarioRule r) => switch (r) {
   RawScenarioRule() => null,
 };
 
-// [r] sent to [dest] instead; a raw rule comes back unchanged.
-ScenarioRule ruleWithDestination(ScenarioRule r, Destination dest) =>
-    switch (r) {
-      ListRule(:final listId) => ListRule(listId: listId, dest: dest),
-      CountryRule(:final countryCode, :final noResolve) => CountryRule(
-        countryCode: countryCode,
-        dest: dest,
-        noResolve: noResolve,
-      ),
-      MatchRule(
-        :final action,
-        :final value,
-        :final noResolve,
-        :final src,
-        :final priority,
-      ) =>
-        MatchRule(
-          action: action,
-          value: value,
-          dest: dest,
-          noResolve: noResolve,
-          src: src,
-          priority: priority,
-        ),
-      LogicRule(:final op, :final clauses, :final noResolve, :final src) =>
-        LogicRule(
-          op: op,
-          clauses: clauses,
-          dest: dest,
-          noResolve: noResolve,
-          src: src,
-        ),
-      RawScenarioRule() => r,
-    };
+// A rule kept raw because it goes to another group or a node, as the row it
+// is but for that; any other rule as it is.
+ScenarioRule readableRule(ScenarioRule r) => switch (r) {
+  // A country row has no place for `src`.
+  RawScenarioRule(raw: TypedRule(action: RuleAction.GEOIP, src: true)) => r,
+  RawScenarioRule(:final raw) => _modelRow(raw, ToGroup.new) ?? r,
+  _ => r,
+};
+
+// [r] sent to [dest] instead; a raw rule that is not understood comes back
+// unchanged. A rule to a group comes out as the file reads it, raw: an undo
+// finds it there.
+ScenarioRule ruleWithDestination(ScenarioRule r, Destination dest) {
+  final row = readableRule(r);
+  if (row is RawScenarioRule) return r;
+  final routed = _withDestination(row, dest);
+  return dest is ToGroup
+      ? RawScenarioRule(_rowsToRules(_noGroups, [routed]).single)
+      : routed;
+}
+
+// For writing rows that name their group themselves.
+const _noGroups = RoutingModel(
+  exitGroup: '',
+  lists: [],
+  scenarios: [],
+  apps: [],
+);
+
+ScenarioRule _withDestination(ScenarioRule r, Destination dest) => switch (r) {
+  ListRule(:final listId, :final noResolve, :final src) => ListRule(
+    listId: listId,
+    dest: dest,
+    noResolve: noResolve,
+    src: src,
+  ),
+  CountryRule(:final countryCode, :final noResolve) => CountryRule(
+    countryCode: countryCode,
+    dest: dest,
+    noResolve: noResolve,
+  ),
+  MatchRule(
+    :final action,
+    :final value,
+    :final noResolve,
+    :final src,
+    :final priority,
+  ) =>
+    MatchRule(
+      action: action,
+      value: value,
+      dest: dest,
+      noResolve: noResolve,
+      src: src,
+      priority: priority,
+    ),
+  LogicRule(:final op, :final clauses, :final noResolve, :final src) =>
+    LogicRule(
+      op: op,
+      clauses: clauses,
+      dest: dest,
+      noResolve: noResolve,
+      src: src,
+    ),
+  RawScenarioRule() => r,
+};
 
 ScenarioRule _renameDestScenario(ScenarioRule r, String from, String to) {
   if (ruleDestination(r) case ToScenario(:final name) when name == from) {

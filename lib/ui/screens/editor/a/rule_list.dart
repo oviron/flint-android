@@ -6,6 +6,7 @@ import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/editor/a/app_route_sheet.dart';
 import 'package:flint/ui/screens/editor/a/common.dart';
 import 'package:flint/ui/screens/editor/a/labels.dart';
+import 'package:flint/ui/screens/editor/a/pick_sheet.dart';
 import 'package:flutter/material.dart';
 
 // The rules of the profile's chain ([scenario] null) or of a scenario, top to
@@ -242,7 +243,7 @@ class _RuleRow extends StatelessWidget {
       case _DeleteRule():
         _delete(context);
       case _RouteRule(:final dest):
-        if (dest != ruleDestination(rule)) _route(context, dest);
+        if (dest != _ruleRoute(rule)) _route(context, dest);
       case null:
         break;
     }
@@ -252,7 +253,7 @@ class _RuleRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = context.iskra;
-    final dest = ruleDestination(rule);
+    final dest = _ruleRoute(rule);
     final raw = switch (rule) {
       RawScenarioRule(:final raw) => policyTargetOf(raw),
       _ => null,
@@ -268,6 +269,13 @@ class _RuleRow extends StatelessWidget {
       ].join(' · '),
       onTap: () => _open(context),
       trailing: switch ((dest, raw)) {
+        (ToGroup(:final name), _) => IskraTrailing.widget(
+          RoutePill(
+            kind: RouteKind.scenario,
+            label: name,
+            onTap: () => _open(context),
+          ),
+        ),
         (final Destination d, _) => IskraTrailing.widget(
           routePill(d, onTap: () => _open(context)),
         ),
@@ -350,19 +358,63 @@ final class _DeleteRule extends _RuleSheetResult {
   const _DeleteRule();
 }
 
+// Where a rule sends traffic, a group included; null for a line the editor
+// does not understand.
+Destination? _ruleRoute(ScenarioRule r) => ruleDestination(readableRule(r));
+
 // Routes a rule may take: scenarios only from the profile's chain, and not
-// for a rule of several conditions.
-List<Destination> ruleDestinations(
+// for a rule of several conditions. Past [_mostGroups] groups only the one in
+// use is among them; [pickRuleGroup] offers the rest.
+({List<Destination> routes, bool moreGroups}) ruleDestinations(
   RoutingModel model, {
+  required Destination? current,
   String? scenario,
   bool logic = false,
-}) => [
-  toVpn,
-  toBypass,
-  if (scenario == null && !logic)
-    for (final s in model.scenarios) ToScenario(s.name),
-  toBlock,
+}) {
+  final groups = _ruleGroups(model);
+  final more = groups.length > _mostGroups;
+  return (
+    routes: [
+      toVpn,
+      toBypass,
+      toBlock,
+      if (scenario == null && !logic)
+        for (final s in model.scenarios) ToScenario(s.name),
+      for (final g in groups)
+        if (!more || current == ToGroup(g)) ToGroup(g),
+      // A hidden group or a node the file names.
+      if (current case ToGroup(:final name) when !groups.contains(name))
+        current,
+    ],
+    moreGroups: more,
+  );
+}
+
+const _mostGroups = 6;
+
+// The profile's groups a rule may be sent to. The exit group is «Через VPN»
+// already, and a hidden group is not for picking.
+List<String> _ruleGroups(RoutingModel m) => [
+  for (final g in m.groups)
+    if (g.name != m.exitGroup &&
+        !switch (g) {
+          SmartGroup(:final hidden) => hidden,
+          RawGroup(:final spec) => spec.hidden,
+        })
+      g.name,
 ];
+
+Future<Destination?> pickRuleGroup(
+  BuildContext context,
+  RoutingModel model,
+) async {
+  final picked = await showPickSheet(
+    context,
+    title: AppLocalizations.of(context).srvGroupsJump,
+    options: [for (final g in _ruleGroups(model)) (value: g, label: g)],
+  );
+  return picked == null ? null : ToGroup(picked);
+}
 
 // A rule's sheet: where it sends traffic, and delete.
 Future<_RuleSheetResult?> _showRuleSheet(
@@ -372,7 +424,13 @@ Future<_RuleSheetResult?> _showRuleSheet(
   required String? scenario,
 }) {
   final l10n = AppLocalizations.of(context);
-  final dest = ruleDestination(rule);
+  final dest = _ruleRoute(rule);
+  final (:routes, :moreGroups) = ruleDestinations(
+    model,
+    current: dest,
+    scenario: scenario,
+    logic: readableRule(rule) is LogicRule,
+  );
   return showIskraSheet<_RuleSheetResult>(
     context: context,
     title: _plainTitle(l10n, rule, model, localeCode(context)),
@@ -380,16 +438,25 @@ Future<_RuleSheetResult?> _showRuleSheet(
     builder: (sheetContext) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (dest != null)
+        if (dest != null) ...[
           DestinationOptions(
-            options: ruleDestinations(
-              model,
-              scenario: scenario,
-              logic: rule is LogicRule,
-            ),
+            options: routes,
             selected: dest,
             onSelected: (d) => Navigator.of(sheetContext).pop(_RouteRule(d)),
           ),
+          if (moreGroups)
+            IskraRow(
+              title: l10n.srvGroupsJump,
+              icon: IskraIcons.route,
+              iconStyle: IskraRowIcon.plain,
+              trailing: const IskraTrailing.chevron(),
+              onTap: () async {
+                final group = await pickRuleGroup(sheetContext, model);
+                if (group == null || !sheetContext.mounted) return;
+                Navigator.of(sheetContext).pop(_RouteRule(group));
+              },
+            ),
+        ],
         IskraRow(
           title: l10n.edADeleteRule,
           icon: IskraIcons.trash,

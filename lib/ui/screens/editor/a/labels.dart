@@ -117,18 +117,10 @@ String ruleTitle(
   MatchRule(:final value) => breakAtDots(value),
   LogicRule(:final clauses) =>
     clauses.map((c) => breakAtDots(_clauseValue(c))).join(' · '),
-  RawScenarioRule(:final raw) => switch (raw) {
-    // A rule to a group: its row shows the group on its own.
-    TypedRule(action: RuleAction.RULE_SET, :final value) => _listName(
-      model,
-      value,
-    ),
-    TypedRule(action: RuleAction.GEOIP, :final value) => countryLabel(
-      value,
-      locale,
-    ),
-    TypedRule(:final value) when value.isNotEmpty => breakAtDots(value),
-    _ => raw.serialize(),
+  // A rule to a group: its row shows the group on its own.
+  RawScenarioRule(:final raw) => switch (readableRule(r)) {
+    RawScenarioRule() => raw.serialize(),
+    final row => ruleTitle(l10n, row, model, locale),
   },
 };
 
@@ -139,10 +131,10 @@ String ruleSubtitle(AppLocalizations l10n, ScenarioRule r) => switch (r) {
   MatchRule(:final action) => ruleTypeLabel(l10n, action),
   LogicRule(:final op) =>
     '${l10n.edATypeComposite} · ${logicOpLabel(l10n, op)}',
-  RawScenarioRule(raw: TypedRule(:final action, :final value))
-      when value.isNotEmpty =>
-    ruleTypeLabel(l10n, action),
-  RawScenarioRule() => l10n.edATypeOther,
+  RawScenarioRule() => switch (readableRule(r)) {
+    RawScenarioRule() => l10n.edATypeOther,
+    final row => ruleSubtitle(l10n, row),
+  },
 };
 
 String _listName(RoutingModel model, String id) {
