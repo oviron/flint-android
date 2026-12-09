@@ -3226,6 +3226,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Nothing to update: these providers are built in or local files`
+  String get srvProvidersNothing {
+    return Intl.message(
+      'Nothing to update: these providers are built in or local files',
+      name: 'srvProvidersNothing',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Some providers did not update`
   String get srvProvidersFailed {
     return Intl.message(

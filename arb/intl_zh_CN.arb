@@ -537,6 +537,7 @@
     }
   },
   "srvProvidersDone": "提供者已更新",
+  "srvProvidersNothing": "没有可更新的内容：这些提供者是内置的或本地文件",
   "srvProvidersFailed": "部分提供者未能更新",
   "srvLatencyHint": "点按延迟即可单独测试该节点。",
   "srvShowSelected": "显示所选节点",

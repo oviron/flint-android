@@ -3281,6 +3281,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Providers come from the profile. Remaining traffic shows when a provider reports it.",
     ),
     "srvProvidersNodes": MessageLookupByLibrary.simpleMessage("Nodes"),
+    "srvProvidersNothing": MessageLookupByLibrary.simpleMessage(
+      "Nothing to update: these providers are built in or local files",
+    ),
     "srvProvidersRules": MessageLookupByLibrary.simpleMessage("Rules"),
     "srvProvidersUpdateAll": MessageLookupByLibrary.simpleMessage("Update all"),
     "srvRoute": MessageLookupByLibrary.simpleMessage("Current route"),

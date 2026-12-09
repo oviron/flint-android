@@ -2763,6 +2763,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "プロバイダーはプロファイルから取得されます。残りの通信量はプロバイダーが報告する場合に表示されます。",
     ),
     "srvProvidersNodes": MessageLookupByLibrary.simpleMessage("ノード"),
+    "srvProvidersNothing": MessageLookupByLibrary.simpleMessage(
+      "更新するものはありません。これらのプロバイダーは組み込みかローカルファイルです",
+    ),
     "srvProvidersRules": MessageLookupByLibrary.simpleMessage("ルール"),
     "srvProvidersUpdateAll": MessageLookupByLibrary.simpleMessage("すべて更新"),
     "srvRoute": MessageLookupByLibrary.simpleMessage("現在の経路"),

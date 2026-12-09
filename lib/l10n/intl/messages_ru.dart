@@ -3356,6 +3356,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Провайдеры приходят из профиля. Остаток трафика показывается, если провайдер его сообщает.",
     ),
     "srvProvidersNodes": MessageLookupByLibrary.simpleMessage("Узлы"),
+    "srvProvidersNothing": MessageLookupByLibrary.simpleMessage(
+      "Обновлять нечего: эти провайдеры встроенные или из локальных файлов",
+    ),
     "srvProvidersRules": MessageLookupByLibrary.simpleMessage("Правила"),
     "srvProvidersUpdateAll": MessageLookupByLibrary.simpleMessage(
       "Обновить все",

@@ -537,6 +537,7 @@
     }
   },
   "srvProvidersDone": "Providers updated",
+  "srvProvidersNothing": "Nothing to update: these providers are built in or local files",
   "srvProvidersFailed": "Some providers did not update",
   "srvLatencyHint": "Tap a latency to test that node alone.",
   "srvShowSelected": "Show the selected node",

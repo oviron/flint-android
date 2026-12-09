@@ -537,6 +537,7 @@
     }
   },
   "srvProvidersDone": "プロバイダーを更新しました",
+  "srvProvidersNothing": "更新するものはありません。これらのプロバイダーは組み込みかローカルファイルです",
   "srvProvidersFailed": "一部のプロバイダーを更新できませんでした",
   "srvLatencyHint": "遅延をタップすると、そのノードだけをテストします。",
   "srvShowSelected": "選択中のノードを表示",

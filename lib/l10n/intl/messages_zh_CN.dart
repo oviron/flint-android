@@ -2481,6 +2481,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "提供者来自配置。提供者报告剩余流量时才会显示。",
     ),
     "srvProvidersNodes": MessageLookupByLibrary.simpleMessage("节点"),
+    "srvProvidersNothing": MessageLookupByLibrary.simpleMessage(
+      "没有可更新的内容：这些提供者是内置的或本地文件",
+    ),
     "srvProvidersRules": MessageLookupByLibrary.simpleMessage("规则"),
     "srvProvidersUpdateAll": MessageLookupByLibrary.simpleMessage("全部更新"),
     "srvRoute": MessageLookupByLibrary.simpleMessage("当前路由"),

@@ -188,6 +188,22 @@ void main() {
     expect(find.text('Providers updated'), findsOneWidget);
   });
 
+  testWidgets('update all with nothing to fetch says so', (tester) async {
+    final inline = _rules.copyWith(name: 'ads', vehicleType: 'Inline');
+    final file = _rules.copyWith(name: 'local', vehicleType: 'File');
+    await pump(tester, [inline, file]);
+    await tester.tap(find.text('Update all'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Nothing to update: these providers are built in or local files',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Providers updated'), findsNothing);
+    expect(actions.calls.where((c) => c.startsWith('updateAll')), isEmpty);
+  });
+
   testWidgets('a profile without providers says where they come from', (
     tester,
   ) async {
