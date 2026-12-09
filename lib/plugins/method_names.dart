@@ -62,6 +62,7 @@ abstract final class AppMethod {
   static const exit = 'exit';
   static const underlyingNetwork = 'underlyingNetwork';
   static const getUnderlyingNetwork = 'getUnderlyingNetwork';
+  static const getSdkInt = 'getSdkInt';
   static const getCorePorts = 'getCorePorts';
   static const setCorePorts = 'setCorePorts';
   static const requestBatteryExemption = 'requestBatteryExemption';

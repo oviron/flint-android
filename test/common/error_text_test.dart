@@ -161,6 +161,21 @@ void main() {
     );
   });
 
+  // Release builds obfuscate type names, so none is shown.
+  test('an error of the code is told by a fixed name', () {
+    expect(errorText(ArgumentError.value(_secret, 'p')), 'Invalid argument');
+    expect(errorText(RangeError.index(3, [1])), 'Invalid argument');
+    expect(
+      errorText(_thrownBy(() => jsonEncode({'a': _Holder(_secret)}))),
+      'Value not encodable as JSON',
+    );
+    expect(
+      errorText(_thrownBy(() => (Object() as dynamic).missing())),
+      'Missing method',
+    );
+    expect(errorText(AssertionError(_secret)), 'Internal error');
+  });
+
   test('a refusal to write a section is read back from its text', () {
     for (final anchors in [true, false]) {
       final text = errorText(YamlSectionException('proxies', anchors: anchors));

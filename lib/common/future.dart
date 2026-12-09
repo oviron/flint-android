@@ -13,7 +13,7 @@ extension FutureExt<T> on Future<T> {
         if (onTimeout != null) {
           return onTimeout();
         } else {
-          throw TimeoutException('${tag ?? runtimeType} timeout');
+          throw TimeoutException('${tag ?? 'operation'} timeout');
         }
       },
     );

@@ -62,6 +62,10 @@ class App {
   Future<void> setCorePorts(Set<int> ports) =>
       methodChannel.invokeMethod<bool>(AppMethod.setCorePorts, ports.toList());
 
+  /// The Android API level the app runs on.
+  Future<int> getSdkInt() async =>
+      await methodChannel.invokeMethod<int>(AppMethod.getSdkInt) ?? 0;
+
   Future<bool?> moveTaskToBack() async {
     return await methodChannel.invokeMethod<bool>(AppMethod.moveTaskToBack);
   }

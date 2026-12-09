@@ -147,6 +147,9 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView>
   Duration get pollInterval => const Duration(seconds: 1);
 
   @override
+  String get pollName => 'Diagnostics';
+
+  @override
   Future<void> poll() async {
     // Memory shows under Connections only; elsewhere it is not read.
     if (_segment == DiagSegment.connections && _ticks++ % 2 == 0) {

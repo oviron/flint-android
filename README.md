@@ -114,7 +114,7 @@ cd flint-android
 dart setup.dart android          # all 3 ABIs; add --arch arm64 for a single ABI
 ```
 
-The script downloads the pinned `libmihomo-android-<version>.aar` into `android/core/libs/`, verifies its SHA-256 checksum, OpenPGP signature (`scripts/oviron-signing.pub.asc`) and hybrid Ed25519 + ML-DSA-65 signature (`scripts/oviron-signing-hybrid.pub`), and builds split APKs into `dist/`. Without the release signing key these are **Flint Dev** (`io.github.oviron.flint.dev`) builds.
+The script downloads the pinned `libmihomo-android-<version>.aar` into `android/core/libs/`, verifies its SHA-256 checksum, OpenPGP signature (`android/app/src/main/assets/oviron-signing.pub.asc`) and hybrid Ed25519 + ML-DSA-65 signature (`android/app/src/main/assets/oviron-signing-hybrid.pub`), and builds split APKs into `dist/`. Without the release signing key these are **Flint Dev** (`io.github.oviron.flint.dev`) builds.
 
 **Pre-commit hook** (runs `dart format` and `flutter analyze --fatal-infos` on staged Dart files):
 

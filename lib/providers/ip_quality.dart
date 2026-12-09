@@ -51,7 +51,7 @@ class IpQualityCheck extends Notifier<IpQualityCheckState> {
       state = IpQualityChecked(report);
     } catch (e) {
       if (token.isCancelled) return;
-      commonPrint.log('IP quality check failed: ${e.runtimeType}');
+      commonPrint.log('IP quality check failed: ${errorText(e)}');
       state = const IpQualityIdle();
     }
   }
