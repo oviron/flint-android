@@ -9,11 +9,6 @@ import 'package:flutter/foundation.dart';
 /// setupConfig's answer when the core did not reply at all.
 const coreNoReply = 'No reply from the core';
 
-/// Whether [message] is the core's answer to an action it does not have: one
-/// built before the action, kept by its bridge ABI (libmihomo's action.go).
-bool isUnknownCoreMethod(String message) =>
-    message.startsWith('unknown method');
-
 /// The core did not answer a read: unlike an empty answer, it says nothing
 /// about the profile.
 class CoreNoAnswer implements Exception {
@@ -262,8 +257,7 @@ abstract class CoreHandlerInterface with CoreInterface {
   }
 
   // Every database the running config uses, one at a time with the core's
-  // own schedule; '' when done. A core before libmihomo v0.3.17 does not
-  // have it ([isUnknownCoreMethod]).
+  // own schedule; '' when done.
   @override
   Future<String> updateGeoDatabases() async {
     final result = await _invoke<Result<dynamic>>(
@@ -447,8 +441,8 @@ abstract class CoreHandlerInterface with CoreInterface {
 
 /// The core's answer to updateGeoDatabases as the app says it: '' when every
 /// database in use was checked, else what failed. The core answers a list of
-/// `{type, file, updated, error}`, one per database; an error code (an
-/// older core's `unknown method` too) carries its message.
+/// `{type, file, updated, error}`, one per database; an error code carries
+/// its message.
 String geoUpdateAnswer(Result<dynamic> result) {
   if (result.isError) return result.message;
   final files = result.data;

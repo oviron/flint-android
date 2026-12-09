@@ -19,7 +19,6 @@ import io.github.oviron.flint.common.AccessControlMode
 import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.Logger
 import io.github.oviron.flint.common.modules.moduleLoader
-import io.github.oviron.flint.common.tunStartError
 import io.github.oviron.flint.service.models.VpnOptions
 import io.github.oviron.flint.service.models.getIpv4RouteAddress
 import io.github.oviron.flint.service.models.getIpv6RouteAddress
@@ -288,7 +287,7 @@ class VpnService : SystemVpnService(), IBaseService,
             }
             establishWithRetry().detachFd()
         }
-        val answer: Any? = Clash.startTUN(
+        val error = Clash.startTUN(
             fd = fd,
             cb = tunBridge,
             device = "Flint",
@@ -297,7 +296,8 @@ class VpnService : SystemVpnService(), IBaseService,
             dns = options.dns,
             mtu = options.mtu,
         )
-        tunStartError(answer)?.let { throw IllegalStateException("TUN start failed: $it") }
+        // The core answers why it could not start the tunnel; the service then stops.
+        if (!error.isNullOrEmpty()) throw IllegalStateException("TUN start failed: $error")
     }
 
     // Other profiles of this user (work, clone) get the VPN proxy too but cannot reach our loopback,
