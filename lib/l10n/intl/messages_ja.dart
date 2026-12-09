@@ -2612,6 +2612,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "setStackGvisor": MessageLookupByLibrary.simpleMessage(
       "gvisor — 独自のネットワークスタック: 互換性は高いが遅め。",
     ),
+    "setStackMips": MessageLookupByLibrary.simpleMessage(
+      "mips — mihomo 独自の軽量スタック（コアの既定）: TCP と UDP を純 Go で処理、ほかより新しい。",
+    ),
     "setStackMixed": MessageLookupByLibrary.simpleMessage(
       "mixed — TCP は system、UDP は gvisor。",
     ),

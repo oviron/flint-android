@@ -3191,6 +3191,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "setStackGvisor": MessageLookupByLibrary.simpleMessage(
       "gvisor — свой сетевой стек: совместимее, но медленнее.",
     ),
+    "setStackMips": MessageLookupByLibrary.simpleMessage(
+      "mips — собственный лёгкий стек mihomo, его выбор по умолчанию: TCP и UDP на чистом Go, новее остальных.",
+    ),
     "setStackMixed": MessageLookupByLibrary.simpleMessage(
       "mixed — TCP через system, UDP через gvisor.",
     ),

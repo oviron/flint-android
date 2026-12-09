@@ -3108,6 +3108,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "setStackGvisor": MessageLookupByLibrary.simpleMessage(
       "gvisor — its own network stack: more compatible, but slower.",
     ),
+    "setStackMips": MessageLookupByLibrary.simpleMessage(
+      "mips — mihomo\'s own light stack, the core\'s default: TCP and UDP in pure Go, newer than the rest.",
+    ),
     "setStackMixed": MessageLookupByLibrary.simpleMessage(
       "mixed — TCP through system, UDP through gvisor.",
     ),

@@ -131,6 +131,7 @@ class TunnelView extends ConsumerWidget {
             TunStack.gvisor => l.setStackGvisor,
             TunStack.system => l.setStackSystem,
             TunStack.mixed => l.setStackMixed,
+            TunStack.mips => l.setStackMips,
           },
         ),
         SectionHeader(l.setSectionMtu),

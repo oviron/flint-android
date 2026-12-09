@@ -9622,6 +9622,16 @@ class AppLocalizations {
     );
   }
 
+  /// `mips — mihomo's own light stack, the core's default: TCP and UDP in pure Go, newer than the rest.`
+  String get setStackMips {
+    return Intl.message(
+      'mips — mihomo\'s own light stack, the core\'s default: TCP and UDP in pure Go, newer than the rest.',
+      name: 'setStackMips',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `MTU`
   String get setSectionMtu {
     return Intl.message('MTU', name: 'setSectionMtu', desc: '', args: []);

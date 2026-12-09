@@ -145,7 +145,14 @@ Future<Map<String, dynamic>> _makeRealProfileTask(
   tun['enable'] = realPatchConfig.tun.enable;
   tun['device'] = realPatchConfig.tun.device;
   tun['dns-hijack'] = realPatchConfig.tun.dnsHijack;
-  tun['stack'] = realPatchConfig.tun.stack.name;
+  // The tunnel takes its stack from the VPN options, not from this key. A core
+  // before mihomo v1.19.31 refuses `mips` here, and with it the whole config,
+  // so mips is left to the core's own default (mips from v1.19.31 on).
+  if (realPatchConfig.tun.stack == TunStack.mips) {
+    tun.remove('stack');
+  } else {
+    tun['stack'] = realPatchConfig.tun.stack.name;
+  }
   tun['route-address'] = realPatchConfig.tun.routeAddress;
   tun['auto-route'] = realPatchConfig.tun.autoRoute;
   rawConfig['geodata-loader'] = realPatchConfig.geodataLoader.name;

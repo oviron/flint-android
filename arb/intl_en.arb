@@ -1516,6 +1516,7 @@
   "setStackGvisor": "gvisor — its own network stack: more compatible, but slower.",
   "setStackSystem": "system — the system's stack: faster, but fails on some firmware.",
   "setStackMixed": "mixed — TCP through system, UDP through gvisor.",
+  "setStackMips": "mips — mihomo's own light stack, the core's default: TCP and UDP in pure Go, newer than the rest.",
   "setSectionMtu": "MTU",
   "setMtuCustom": "Custom",
   "setMtuCustomValue": "Custom · {mtu}",

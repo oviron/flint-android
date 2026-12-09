@@ -2346,6 +2346,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "setStackGvisor": MessageLookupByLibrary.simpleMessage(
       "gvisor — 自带网络栈：兼容性更好，但更慢。",
     ),
+    "setStackMips": MessageLookupByLibrary.simpleMessage(
+      "mips — mihomo 自带的轻量网络栈（内核默认）：TCP 和 UDP 均由纯 Go 处理，比其他栈更新。",
+    ),
     "setStackMixed": MessageLookupByLibrary.simpleMessage(
       "mixed — TCP 走 system，UDP 走 gvisor。",
     ),
