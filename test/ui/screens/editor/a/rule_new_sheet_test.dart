@@ -5,6 +5,7 @@ import 'package:flint/services/routing_edits.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/services/routing_rule_presets.dart';
 import 'package:flint/ui/iskra/iskra.dart';
+import 'package:flint/ui/screens/editor/a/rule_new_sheet.dart';
 import 'package:flint/ui/screens/editor/a/rules_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -125,6 +126,29 @@ void main() {
     expect(find.text('Домен и поддомены'), findsOneWidget);
     expect(find.widgetWithText(RoutePill, 'Auto'), findsOneWidget);
   });
+
+  for (final scale in const [1.0, 2.0]) {
+    testWidgets('the sheet fits 360 dp, text x$scale', (tester) async {
+      await pumpEditor(
+        tester,
+        Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showNewRuleSheet(context, profileId: profileId),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+        size: const Size(360, 800),
+        textScale: scale,
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      await _tap(tester, _chip('browser-route'));
+      await tester.pumpAndSettle();
+      expect(_chipOn(tester, 'browser-route'), isTrue);
+    });
+  }
 
   testWidgets('many groups are picked from a list', (tester) async {
     final yaml = _groupsYaml([for (var i = 1; i <= 8; i++) 'Group $i']);
