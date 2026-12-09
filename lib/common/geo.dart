@@ -1,33 +1,61 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flint/common/constant.dart';
+import 'package:crypto/crypto.dart';
 import 'package:flint/common/path.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart';
 
-// One geo database. Filenames are scrambled (MMDB=GEOIP.metadb, ASN=ASN.mmdb),
-// so the config key is explicit, never derived from the name.
+/// One geo database: [names] are those the core finds it under, in any
+/// case (mihomo constant/path.go), the first the one it creates. Lib's
+/// GeoKind (Kotlin) holds the same, for the seed and the transfer.
 class GeoItem {
   final String label;
   final String key;
-  final String fileName;
+  final List<String> names;
 
-  const GeoItem({
-    required this.label,
-    required this.key,
-    required this.fileName,
-  });
+  const GeoItem({required this.label, required this.key, required this.names});
+
+  bool matches(String name) =>
+      names.any((n) => n.toLowerCase() == name.toLowerCase());
 }
 
-const geoMmdb = GeoItem(label: 'MMDB', fileName: MMDB, key: 'mmdb');
-const geoSite = GeoItem(label: 'GEOSITE', fileName: GEOSITE, key: 'geosite');
-const geoAsn = GeoItem(label: 'ASN', fileName: ASN, key: 'asn');
-const geoIpDat = GeoItem(label: 'GEOIP', fileName: GEOIP, key: 'geoip');
+const geoMmdb = GeoItem(
+  label: 'MMDB',
+  key: 'mmdb',
+  names: ['geoip.metadb', 'Country.mmdb', 'geoip.db'],
+);
+const geoSite = GeoItem(
+  label: 'GEOSITE',
+  key: 'geosite',
+  names: ['GeoSite.dat'],
+);
+const geoAsn = GeoItem(label: 'ASN', key: 'asn', names: ['ASN.mmdb']);
+const geoIpDat = GeoItem(label: 'GEOIP', key: 'geoip', names: ['GeoIP.dat']);
 
 const geoItems = <GeoItem>[geoIpDat, geoSite, geoMmdb, geoAsn];
+
+/// The file of [item] the core reads in [homeDir]: the first of its names
+/// there, as the core walks the directory, else the one it would create.
+File geoFileOf(GeoItem item, String homeDir) {
+  final found = Directory(homeDir).existsSync()
+      ? (Directory(homeDir)
+                .listSync()
+                .whereType<File>()
+                .map((f) => basename(f.path))
+                .where(item.matches)
+                .toList()
+              ..sort())
+            .firstOrNull
+      : null;
+  return File(join(homeDir, found ?? item.names.first));
+}
+
+/// The geo database [name] is a file of, if any.
+GeoItem? geoItemNamed(String name) =>
+    geoItems.where((item) => item.matches(name)).firstOrNull;
 
 /// The databases [config], a config built for the core, makes it load: the
 /// ones it downloads when missing while it parses the config. A rule
@@ -114,7 +142,7 @@ final _geoRule = RegExp(
 /// The databases of [used] that are not on the device in [homeDir].
 Set<GeoItem> missingGeoItems(Iterable<GeoItem> used, String homeDir) => {
   for (final item in used)
-    if (!_present(File(join(homeDir, item.fileName)))) item,
+    if (!_present(geoFileOf(item, homeDir))) item,
 };
 
 bool _present(File file) => file.existsSync() && file.lengthSync() > 0;
@@ -156,16 +184,16 @@ String refusalText(
 /// The category index shipped beside the bundled GEOSITE.dat.
 const geositeIndexAsset = 'assets/geo/categories.txt';
 
-/// The category index of a GEOSITE.dat: a first line with the size of the
-/// file it was made from, then one category per line.
+/// The category index of a GeoSite file: a first line with the SHA-256 of
+/// the file it was made from, then one category per line.
 String geositeIndexOf(Uint8List data) =>
-    '# ${data.length}\n${parseGeositeCategories(data).join('\n')}\n';
+    '# ${sha256.convert(data)}\n${parseGeositeCategories(data).join('\n')}\n';
 
-/// The categories of [index] when it was made from a file of [length]
-/// bytes, else null.
-List<String>? geositeIndexFor(String index, int length) {
+/// The categories of [index] when it was made from the file whose SHA-256 is
+/// [hash], else null.
+List<String>? geositeIndexFor(String index, String hash) {
   final lines = const LineSplitter().convert(index);
-  if (lines.isEmpty || lines.first != '# $length') return null;
+  if (lines.isEmpty || lines.first != '# $hash') return null;
   return [
     for (final line in lines.skip(1))
       if (line.isNotEmpty) line,
@@ -226,34 +254,43 @@ List<String> parseGeositeCategories(Uint8List data) {
   return codes;
 }
 
-List<String> _parseGeositeFile(String path) =>
-    parseGeositeCategories(File(path).readAsBytesSync());
+// Off the UI isolate: the file's hash, and its categories unless [known]
+// (the bundled index's or the last parse's) already holds them.
+({String hash, List<String>? codes}) _readGeosite((String, Set<String>) args) {
+  final (path, known) = args;
+  final data = File(path).readAsBytesSync();
+  final hash = sha256.convert(data).toString();
+  return (
+    hash: hash,
+    codes: known.contains(hash) ? null : parseGeositeCategories(data),
+  );
+}
 
-({int length, DateTime modified, List<String> codes})? _parsed;
+({String hash, List<String> codes})? _parsed;
 
-/// The categories of the GEOSITE.dat on the device; empty when it is missing
-/// or cannot be read. The bundled file's come from its index; another
-/// (updated, imported) file is parsed once on a background isolate.
+/// The categories of the GeoSite file on the device; empty when it is
+/// missing or cannot be read. Keyed by the file's hash: the bundled file's
+/// come from its index, another (updated, imported) is parsed once, both on
+/// a background isolate.
 Future<List<String>> loadGeositeCategories() async {
   try {
-    final file = File(join(await appPath.homeDirPath, GEOSITE));
+    final file = geoFileOf(geoSite, await appPath.homeDirPath);
     if (!file.existsSync()) return const [];
-    final length = await file.length();
-    final modified = await file.lastModified();
-    final bundled = geositeIndexFor(
-      await rootBundle.loadString(geositeIndexAsset, cache: false),
-      length,
-    );
-    if (bundled != null) return bundled;
+    final index = await rootBundle.loadString(geositeIndexAsset, cache: false);
+    final bundledHash = const LineSplitter()
+        .convert(index)
+        .firstOrNull
+        ?.replaceFirst('# ', '');
     final parsed = _parsed;
-    if (parsed != null &&
-        parsed.length == length &&
-        parsed.modified == modified) {
-      return parsed.codes;
+    final read = await compute(_readGeosite, (
+      file.path,
+      {?bundledHash, ?parsed?.hash},
+    ));
+    if (read.codes != null) {
+      _parsed = (hash: read.hash, codes: read.codes!);
+      return read.codes!;
     }
-    final codes = await compute(_parseGeositeFile, file.path);
-    _parsed = (length: length, modified: modified, codes: codes);
-    return codes;
+    return geositeIndexFor(index, read.hash) ?? parsed!.codes;
   } catch (_) {
     return const [];
   }

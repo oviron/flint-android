@@ -2,11 +2,12 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flint/common/constant.dart';
+import 'package:crypto/crypto.dart';
 import 'package:flint/common/geo.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' show basename;
 
 // A minimal GeoSite entry: GeoSite { string country_code = 1 } wrapped in the
 // GeoSiteList { repeated GeoSite entry = 1 } stream. No domain payload.
@@ -194,15 +195,25 @@ void main() {
     });
   });
 
-  test('missingGeoItems names what the device lacks', () {
+  test('files are found by the core\'s names, in any case', () {
     final home = Directory.systemTemp.createTempSync('geo');
     addTearDown(() => home.deleteSync(recursive: true));
-    File('${home.path}/$GEOSITE').writeAsStringSync('x');
-    File('${home.path}/$ASN').writeAsStringSync('');
-    expect(missingGeoItems({geoSite, geoAsn, geoMmdb}, home.path), {
+    // What the core creates, before anything is there.
+    expect(basename(geoFileOf(geoIpDat, home.path).path), 'GeoIP.dat');
+    expect(basename(geoFileOf(geoMmdb, home.path).path), 'geoip.metadb');
+    File('${home.path}/GEOSITE.dat').writeAsStringSync('x');
+    File('${home.path}/ASN.mmdb').writeAsStringSync('');
+    File('${home.path}/Country.mmdb').writeAsStringSync('x');
+    File('${home.path}/geoip.db').writeAsStringSync('x');
+    expect(basename(geoFileOf(geoSite, home.path).path), 'GEOSITE.dat');
+    // The first by name, as the core walks the directory.
+    expect(basename(geoFileOf(geoMmdb, home.path).path), 'Country.mmdb');
+    expect(missingGeoItems({geoSite, geoAsn, geoMmdb, geoIpDat}, home.path), {
       geoAsn,
-      geoMmdb,
+      geoIpDat,
     });
+    expect(geoItemNamed('GeoIP.DAT'), geoIpDat);
+    expect(geoItemNamed('config.yaml'), isNull);
   });
 
   group('refusalText', () {
@@ -243,14 +254,17 @@ void main() {
     test('ships with its category index', () {
       final data = dat.readAsBytesSync();
       if (autoUpdateGoldenFiles) index.writeAsStringSync(geositeIndexOf(data));
-      final categories = geositeIndexFor(index.readAsStringSync(), data.length);
+      final categories = geositeIndexFor(
+        index.readAsStringSync(),
+        sha256.convert(data).toString(),
+      );
       expect(categories, parseGeositeCategories(data));
       expect(categories, contains('category-ru'));
     });
 
     test('an index of another file is not used', () {
-      expect(geositeIndexFor(index.readAsStringSync(), 1), isNull);
-      expect(geositeIndexFor('', 0), isNull);
+      expect(geositeIndexFor(index.readAsStringSync(), 'other'), isNull);
+      expect(geositeIndexFor('', ''), isNull);
     });
 
     test('is told from the other databases', () {

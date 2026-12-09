@@ -13,7 +13,6 @@ import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
 import 'package:permission_handler/permission_handler.dart';
 
 import 'logic.dart';
@@ -100,23 +99,16 @@ final profileSnifferProvider = FutureProvider.autoDispose<ProfileSniffer?>((
   }
 });
 
-/// When a geo database was last brought up to date: the core does not write
-/// a file that has not changed, so a check that found it current counts too.
-DateTime geoUpdatedAt(DateTime written, DateTime? checked) =>
-    checked != null && checked.isAfter(written) ? checked : written;
-
-/// Size and age of a downloaded geo database; null when it is missing.
+/// Size and age of a geo database on the device; null when it is missing.
+/// The core restarts its date when a check finds it current.
 final geoFileInfoProvider = FutureProvider.autoDispose
-    .family<FileInfo?, String>((ref, fileName) async {
+    .family<FileInfo?, GeoItem>((ref, item) async {
       try {
-        final file = File(p.join(await appPath.homeDirPath, fileName));
+        final file = geoFileOf(item, await appPath.homeDirPath);
         if (!await file.exists()) return null;
         return FileInfo(
           size: await file.length(),
-          lastModified: geoUpdatedAt(
-            await file.lastModified(),
-            await preferences.getGeoChecked(fileName),
-          ),
+          lastModified: await file.lastModified(),
         );
       } catch (_) {
         return null;

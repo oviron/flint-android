@@ -43,7 +43,7 @@ import 'package:flint/update/providers.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' show join;
+import 'package:path/path.dart' show basename, join;
 
 import 'common/common.dart';
 import 'database/database.dart';

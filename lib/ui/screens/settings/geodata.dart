@@ -5,6 +5,7 @@ import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flutter/material.dart';
@@ -67,8 +68,9 @@ Future<String?> runGeoUpdate(
     container.read(key.notifier).value = false;
     hold.close();
     for (final item in geoItems) {
-      container.invalidate(geoFileInfoProvider(item.fileName));
+      container.invalidate(geoFileInfoProvider(item));
     }
+    container.invalidate(geoCategoriesProvider);
   }
 }
 
@@ -100,7 +102,9 @@ class _GeodataViewState extends ConsumerState<GeodataView> {
     if (path == null) return;
     try {
       await appController.importGeoDatabase(item, path);
-      container.invalidate(geoFileInfoProvider(item.fileName));
+      container
+        ..invalidate(geoFileInfoProvider(item))
+        ..invalidate(geoCategoriesProvider);
       if (mounted) showIskraToast(context, l.setGeoImported(item.label));
     } catch (e) {
       if (!mounted) return;
@@ -221,7 +225,7 @@ class _GeoRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
-    final info = ref.watch(geoFileInfoProvider(item.fileName)).value;
+    final info = ref.watch(geoFileInfoProvider(item)).value;
     final detail = info == null
         ? l.setGeoMissing
         : '${info.size.traffic.show} · ${info.lastModified.lastUpdateTimeDesc}';

@@ -128,14 +128,6 @@ void main() {
       );
       expect(container.read(isUpdatingProvider(geoUpdatingKey)), isFalse);
     });
-
-    test('a database found up to date shows when it was checked', () {
-      final written = DateTime(2026, 12, 1);
-      final now = DateTime(2026, 12, 9);
-      expect(geoUpdatedAt(written, now), now);
-      expect(geoUpdatedAt(now, written), now);
-      expect(geoUpdatedAt(written, null), written);
-    });
   });
 
   group('Work mode', () {

@@ -8,35 +8,39 @@ import java.io.InputStream
 // starts: the app's start and one without the app (the tile, a boot) both do it.
 // The core downloads the others when a profile needs them.
 object GeoSeed {
-    // Under flutter_assets/assets/geo in the APK, named as the core expects.
-    val BUNDLED = listOf("GEOIP.metadb", "GEOSITE.dat")
+    // Under flutter_assets/assets/geo in the APK, by the name the copy gets.
+    val BUNDLED = mapOf(GeoKind.MMDB to "GEOIP.metadb", GeoKind.GEOSITE to "GEOSITE.dat")
 
-    // Copies each of [names] missing or empty in [dir] from [open], streamed into
-    // a temporary file renamed over it, so the core never reads a partial one.
-    // Returns the names copied. One that fails goes to [failed] and the rest go on;
-    // the core then downloads it when a profile needs it.
+    // What a seed did: the files copied and, by name, why one could not be.
+    data class Result(val seeded: List<String>, val failed: Map<String, String>)
+
+    // Copies each of [bundled] the core finds nothing (or an empty file) for in
+    // [dir] from [open], streamed into a temporary file renamed over it, so the
+    // core never reads a partial one. A copy that fails (a full storage) leaves
+    // nothing behind and is in the result; the start then says so.
     @Synchronized
     fun seedMissing(
         dir: File,
-        names: List<String> = BUNDLED,
-        failed: (String, IOException) -> Unit = { _, _ -> },
+        bundled: Map<GeoKind, String> = BUNDLED,
         open: (String) -> InputStream,
-    ): List<String> {
+    ): Result {
         dir.mkdirs()
         val seeded = mutableListOf<String>()
-        for (name in names) {
-            val target = File(dir, name)
-            if (target.isFile && target.length() > 0) continue
+        val failed = mutableMapOf<String, String>()
+        for ((kind, name) in bundled) {
+            val present = kind.file(dir)
+            if (present.isFile && present.length() > 0) continue
+            present.delete()
             val tmp = File(dir, "$name.seed")
             try {
                 open(name).use { input -> tmp.outputStream().use { input.copyTo(it) } }
-                if (!tmp.renameTo(target)) throw IOException("cannot rename $tmp")
+                if (!tmp.renameTo(File(dir, name))) throw IOException("cannot rename $tmp")
                 seeded += name
             } catch (e: IOException) {
                 tmp.delete()
-                failed(name, e)
+                failed[name] = e.message ?: e.javaClass.simpleName
             }
         }
-        return seeded
+        return Result(seeded, failed)
     }
 }

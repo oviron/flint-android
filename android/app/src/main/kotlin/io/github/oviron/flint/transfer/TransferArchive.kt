@@ -3,6 +3,7 @@ package io.github.oviron.flint.transfer
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.os.Build
+import io.github.oviron.flint.common.GeoKind
 import org.json.JSONObject
 import java.io.File
 import java.util.zip.ZipEntry
@@ -15,9 +16,6 @@ object TransferArchive {
     private const val PREFIX = "flutter."
     private val extraKeys = setOf("happHwid", "inboundAuth")
     private const val SNAPSHOT_PREFIX = "groupsSnapshot."
-    // The bundled databases as updated, and those the core downloaded for a profile,
-    // so the other build runs the same rules offline.
-    private val geoFiles = listOf("GEOIP.metadb", "ASN.mmdb", "GEOIP.dat", "GEOSITE.dat")
 
     fun write(context: Context, target: File) {
         val home = context.filesDir
@@ -41,8 +39,11 @@ object TransferArchive {
                 }
             }
             zip.putBytes("transfer.json", JSONObject().put("prefs", extras).toString().toByteArray())
-            for (name in geoFiles) {
-                File(home, name).takeIf { it.isFile }?.let { zip.putFile(name, it) }
+            // The bundled databases as updated and those the core downloaded for a
+            // profile, under the names the core reads, so the other build runs the
+            // same rules offline.
+            for (kind in GeoKind.entries) {
+                kind.file(home).takeIf { it.isFile }?.let { zip.putFile(it.name, it) }
             }
             // Profiles hold the shared provider cache too, so nothing is fetched again.
             for (dir in listOf("profiles", "scripts")) {
