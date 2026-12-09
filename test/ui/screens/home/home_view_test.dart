@@ -3,6 +3,7 @@ import 'package:flint/library/providers.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/network_rules/now.dart';
 import 'package:flint/plugins/service.dart';
+import 'package:flint/providers/clock.dart';
 import 'package:flint/providers/core_failure.dart';
 import 'package:flint/providers/tunnel_phase.dart';
 import 'package:flint/ui/iskra/iskra.dart';
@@ -21,6 +22,16 @@ const _verified = NetworkDetectionState(
   isLoading: false,
   ipInfo: IpInfo(ip: '45.142.164.71', countryCode: 'NL'),
 );
+
+class _SetClock extends Clock {
+  DateTime time;
+
+  _SetClock(this.time);
+
+  @override
+  DateTime now() => time;
+}
+
 const _failed = NetworkDetectionState(isLoading: false, ipInfo: null);
 
 const _release = AppRelease(
@@ -296,6 +307,41 @@ void main() {
       overrides: homeOverrides(profiles: const []),
     );
     expect(pressables()['Диагностика'], const Size(48, 48));
+  });
+
+  testWidgets('the age of the profile goes on while Home is open', (
+    tester,
+  ) async {
+    final clock = _SetClock(mobile.lastUpdateDate!);
+    final container = await pumpHome(
+      tester,
+      const HomeView(),
+      overrides: homeOverrides(clock: () => clock),
+    );
+    expect(text('обновлён только что'), findsOneWidget);
+    clock.time = clock.time.add(const Duration(minutes: 3, seconds: 5));
+    await tester.pump(Clock.step);
+    expect(text('обновлён 3 минуты назад'), findsOneWidget);
+
+    // The profiles sheet goes by the same clock.
+    await tester.tap(find.byType(ProfileRow));
+    await tester.pump(const Duration(seconds: 1));
+    expect(text('Обновлён 3 минуты назад'), findsNWidgets(2));
+    clock.time = clock.time.add(const Duration(minutes: 1));
+    await tester.pump(Clock.step);
+    expect(text('бновлён 4 минуты назад'), findsNWidgets(3));
+
+    // In the background it stands; back on screen it is right at once.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    clock.time = clock.time.add(const Duration(hours: 2));
+    await tester.pump(Clock.step * 3);
+    expect(text('бновлён 4 минуты назад'), findsNWidgets(3));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(text('бновлён 2 часа назад'), findsNWidgets(3));
+
+    await tester.pumpWidget(const SizedBox());
+    container.dispose();
   });
 
   testWidgets('no update card while updates are off', (tester) async {

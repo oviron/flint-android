@@ -8,6 +8,7 @@ import 'package:flint/library/model.dart';
 import 'package:flint/library/providers.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/network_rules/now.dart';
+import 'package:flint/providers/clock.dart';
 import 'package:flint/providers/core_failure.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/providers/network_state.dart';
@@ -657,7 +658,11 @@ class _ProfileRow extends ConsumerWidget {
     } else if (error != null) {
       detail = l10n.homeUpdateFailed(error);
     } else {
-      final ago = agoText(l10n, profile?.lastUpdateDate);
+      final ago = agoText(
+        l10n,
+        profile?.lastUpdateDate,
+        now: ref.watch(clockProvider),
+      );
       detail = ago == null ? null : l10n.homeUpdatedAgo(ago);
     }
     return ProfileRow(

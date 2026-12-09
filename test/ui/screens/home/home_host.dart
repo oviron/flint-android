@@ -3,6 +3,7 @@ import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/network_rules/now.dart';
 import 'package:flint/network_rules/plugin.dart';
+import 'package:flint/providers/clock.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/providers/network_state.dart';
 import 'package:flint/providers/providers.dart';
@@ -87,6 +88,12 @@ class FakeRuleStatus extends LastNetworkRuleStatus {
   Future<void> resumeAutomation() async => resumed = true;
 }
 
+/// A clock that stands, with no timer to outlive a test.
+class StillClock extends Clock {
+  @override
+  DateTime build() => now();
+}
+
 /// The overrides every Home test starts from: two profiles, the groups
 /// above, rules off and no update.
 List<Override> homeOverrides({
@@ -99,7 +106,9 @@ List<Override> homeOverrides({
   FakeUpdate? update,
   FakeRuleStatus? ruleStatus,
   List<Group>? groupList,
+  Clock Function() clock = StillClock.new,
 }) => [
+  clockProvider.overrideWith(clock),
   profilesStreamProvider.overrideWithValue(
     AsyncData(profiles ?? [mobile, blacklist]),
   ),
