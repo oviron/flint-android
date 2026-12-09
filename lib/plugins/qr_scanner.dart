@@ -84,12 +84,15 @@ class QrScanner {
   Future<void> setTorch(bool on) =>
       _channel.invokeMethod<void>(QrMethod.setTorch, on);
 
-  /// Reads codes only under the scan window: the share of the upright
-  /// picture's width and height it covers, around the center.
-  Future<void> setWindow(Size share) => _channel.invokeMethod<void>(
-    QrMethod.setWindow,
-    [share.width, share.height],
-  );
+  /// The camera's picture fills [screen], centered; codes are read only
+  /// under the square window of [side] in its middle. The camera starts
+  /// once this is known.
+  Future<void> setWindow(Size screen, double side) =>
+      _channel.invokeMethod<void>(QrMethod.setWindow, [
+        screen.width,
+        screen.height,
+        side,
+      ]);
 
   /// Every QR code in the picture at [uri].
   Future<List<String>> decodeImage(String uri) async =>

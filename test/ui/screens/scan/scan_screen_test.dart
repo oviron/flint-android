@@ -32,7 +32,7 @@ class FakeQrScanner implements QrScanner {
   Future<void> setTorch(bool on) async => calls.add('torch $on');
 
   @override
-  Future<void> setWindow(Size share) async => calls.add('window');
+  Future<void> setWindow(Size screen, double side) async => calls.add('window');
 
   @override
   Future<List<String>> decodeImage(String uri) async => const [];
@@ -98,26 +98,6 @@ void main() {
     expect(torchLit(TorchState.unavailable), isFalse);
   });
 
-  test('the window covers the same share of the picture as of the screen', () {
-    // A 720x1280 picture covers a 400x800 screen at 0.625: the 250 px
-    // window is 400 px of the picture.
-    final share = scanWindowShare(
-      screen: const Size(400, 800),
-      upright: const Size(720, 1280),
-      side: 250,
-    );
-    expect(share.width, closeTo(400 / 720, 1e-9));
-    expect(share.height, closeTo(400 / 1280, 1e-9));
-    expect(
-      scanWindowShare(
-        screen: const Size(400, 800),
-        upright: const Size(10, 10),
-        side: 4000,
-      ),
-      const Size(1, 1),
-    );
-  });
-
   test('the plugin events are read, and unknown ones dropped', () {
     expect(
       (QrEvent.parse({
@@ -151,7 +131,7 @@ void main() {
   });
 
   group('the controller', () {
-    test('asks once, starts, and turns the picture upright', () async {
+    test('asks once, starts, and learns how to show the picture', () async {
       final controller = ScanController(scanner: scanner);
       await controller.start();
       expect(android.asked, 1);
@@ -159,7 +139,8 @@ void main() {
       expect(controller.value.textureId, 7);
       scanner.feed.add(const QrPreview(Size(1280, 720), 1));
       await Future<void>.delayed(Duration.zero);
-      expect(controller.value.uprightSize, const Size(720, 1280));
+      expect(controller.value.previewSize, const Size(1280, 720));
+      expect(controller.value.turns, 1);
       await controller.stop();
       expect(controller.value.isRunning, isFalse);
       expect(controller.value.textureId, isNull);
@@ -344,6 +325,45 @@ void main() {
     await tester.tap(find.text('Allow'));
     await tester.pumpAndSettle();
     expect(find.text('No access to the camera'), findsNothing);
-    expect(scanner.calls, ['start']);
+    // The window is known before the camera starts.
+    expect(scanner.calls.where((c) => c != 'window'), ['start']);
+    expect(scanner.calls.first, 'window');
+  });
+
+  testWidgets('a picture being read keeps the camera off and its code out', (
+    tester,
+  ) async {
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final picked = Completer<String?>();
+    const files = MethodChannel('io.github.oviron.flint/file');
+    const qr = MethodChannel('io.github.oviron.flint/qr');
+    messenger.setMockMethodCallHandler(files, (_) => picked.future);
+    messenger.setMockMethodCallHandler(qr, (call) async {
+      if (call.method == 'decodeImage') return ['https://example.com/picture'];
+      return null;
+    });
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(files, null);
+      messenger.setMockMethodCallHandler(qr, null);
+    });
+    String? result;
+    var returned = 0;
+    await openScreen(tester, (text) {
+      result = text;
+      returned++;
+    });
+    await tester.tap(find.text('From the gallery'));
+    await tester.pump();
+    expect(scanner.calls.last, 'stop');
+    // Back from the picker the app resumes; the camera stays off.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    scanner.feed.add(const QrCodes(['https://example.com/camera']));
+    await tester.pump();
+    expect(scanner.calls.last, 'stop');
+    picked.complete('content://picture');
+    await tester.pumpAndSettle();
+    expect(result, 'https://example.com/picture');
+    expect(returned, 1);
   });
 }

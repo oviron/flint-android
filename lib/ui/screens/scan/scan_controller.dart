@@ -1,6 +1,4 @@
 import 'dart:async';
-import 'dart:math';
-
 import 'package:flint/plugins/qr_scanner.dart';
 import 'package:flutter/widgets.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -43,13 +41,6 @@ class ScanState {
     this.error,
   });
 
-  /// The picture's size once turned upright.
-  Size? get uprightSize {
-    final size = previewSize;
-    if (size == null) return null;
-    return turns.isOdd ? size.flipped : size;
-  }
-
   ScanState copyWith({
     bool? isStarting,
     bool? isRunning,
@@ -80,22 +71,6 @@ bool scannerMayStart(ScanState state) => !state.isStarting && !state.isRunning;
 /// Whether the torch shows as on.
 bool torchLit(TorchState state) => state == TorchState.on;
 
-/// The share of the upright picture's width and height under a centered
-/// square window of [side], when the picture covers [screen] and is
-/// centered on it.
-Size scanWindowShare({
-  required Size screen,
-  required Size upright,
-  required double side,
-}) {
-  final scale = max(
-    screen.width / upright.width,
-    screen.height / upright.height,
-  );
-  final pixels = side / scale;
-  return Size(min(1, pixels / upright.width), min(1, pixels / upright.height));
-}
-
 /// Runs the scanning camera for one screen: asks for it, starts and stops
 /// it as the screen comes and goes, and passes on the codes it reads.
 class ScanController extends ValueNotifier<ScanState> {
@@ -111,7 +86,7 @@ class ScanController extends ValueNotifier<ScanState> {
   // answer is read, so going back to the screen does not ask again.
   bool _asked = false;
   bool _disposed = false;
-  Size? _window;
+  (Size, double)? _window;
 
   ScanController({QrScanner scanner = const QrScanner()})
     : _scanner = scanner,
@@ -148,11 +123,11 @@ class ScanController extends ValueNotifier<ScanState> {
     await _scanner.setTorch(!torchLit(value.torch));
   }
 
-  /// Reads only under the window: see [scanWindowShare].
-  void setWindow(Size share) {
-    if (share == _window) return;
-    _window = share;
-    unawaited(_scanner.setWindow(share));
+  /// See [QrScanner.setWindow].
+  void setWindow(Size screen, double side) {
+    if (_window == (screen, side)) return;
+    _window = (screen, side);
+    unawaited(_scanner.setWindow(screen, side));
   }
 
   Future<void> _settle() async {
@@ -196,7 +171,7 @@ class ScanController extends ValueNotifier<ScanState> {
         return true;
       }
       final window = _window;
-      if (window != null) await _scanner.setWindow(window);
+      if (window != null) await _scanner.setWindow(window.$1, window.$2);
       final id = await _scanner.start();
       if (_disposed) {
         await _scanner.stop();

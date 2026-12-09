@@ -7,14 +7,13 @@ private const val QUARTER_TURN = 90
 data class FrameCrop(val left: Int, val top: Int, val width: Int, val height: Int)
 
 /**
- * The part of a [width] x [height] frame under the scan window, which covers
- * [windowX] of the upright picture's width and [windowY] of its height and
- * sits in its center. The frame turned by [rotationDegrees] is the upright
- * picture, so a frame on its side takes the two shares the other way round.
+ * The part of [frame] under the scan window, which covers [windowX] of the
+ * upright picture's width and [windowY] of its height and sits in its
+ * center. The frame turned by [rotationDegrees] is the upright picture, so a
+ * frame on its side takes the two shares the other way round.
  */
 fun centeredCrop(
-    width: Int,
-    height: Int,
+    frame: FrameCrop,
     rotationDegrees: Int,
     windowX: Double,
     windowY: Double,
@@ -22,9 +21,9 @@ fun centeredCrop(
     val sideways = rotationDegrees % (2 * QUARTER_TURN) != 0
     val shareX = (if (sideways) windowY else windowX).coerceIn(0.0, 1.0)
     val shareY = (if (sideways) windowX else windowY).coerceIn(0.0, 1.0)
-    val w = (width * shareX).toInt().coerceIn(1, width)
-    val h = (height * shareY).toInt().coerceIn(1, height)
-    return FrameCrop((width - w) / 2, (height - h) / 2, w, h)
+    val w = (frame.width * shareX).toInt().coerceIn(1, frame.width)
+    val h = (frame.height * shareY).toInt().coerceIn(1, frame.height)
+    return FrameCrop(frame.left + (frame.width - w) / 2, frame.top + (frame.height - h) / 2, w, h)
 }
 
 /**

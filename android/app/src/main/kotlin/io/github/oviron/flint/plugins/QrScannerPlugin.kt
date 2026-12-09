@@ -8,6 +8,7 @@ import android.graphics.Rect
 import android.hardware.display.DisplayManager
 import android.net.Uri
 import android.os.Build
+import android.util.Rational
 import android.util.Size
 import android.view.Display
 import android.view.Surface
@@ -16,7 +17,10 @@ import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
+import androidx.camera.core.SurfaceRequest
 import androidx.camera.core.TorchState
+import androidx.camera.core.UseCaseGroup
+import androidx.camera.core.ViewPort
 import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
@@ -31,6 +35,7 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.view.TextureRegistry
 import io.github.oviron.flint.common.Components
+import io.github.oviron.flint.common.FrameCrop
 import io.github.oviron.flint.common.centeredCrop
 import io.github.oviron.flint.common.previewQuarterTurns
 import io.github.oviron.flint.common.sampleSizeFor
@@ -43,6 +48,7 @@ import kotlinx.coroutines.withContext
 import zxingcpp.BarcodeReader
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import kotlin.math.roundToInt
 
 // Method names mirrored in lib/plugins/method_names.dart.
 private object QrMethod {
@@ -57,6 +63,20 @@ private object QrMethod {
 // or paper, and cheap to read several times a second.
 private val ANALYSIS_SIZE = Size(1280, 720)
 private val PREVIEW_SIZE = Size(1920, 1080)
+
+/**
+ * The screen the camera's picture fills, [width] by [height], and the side of
+ * the square scan window in its middle, in the same units.
+ */
+private data class ScanWindow(val width: Double, val height: Double, val side: Double) {
+    val shareX get() = side / width
+    val shareY get() = side / height
+
+    // Hundredths keep the screen's shape closely enough.
+    fun aspect() = Rational(hundredths(width), hundredths(height))
+
+    private fun hundredths(value: Double) = (value * 100).roundToInt().coerceAtLeast(1)
+}
 
 // A picked picture is read at most this large on its longer side.
 private const val IMAGE_MAX_SIDE = 2048
@@ -78,9 +98,10 @@ class QrScannerPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
     private var sink: EventChannel.EventSink? = null
     private var session: Session? = null
 
-    // The share of the upright picture, across and down, under the scan window.
+    // The screen the picture fills and the scan window on it, as the app
+    // last set them; the camera is bound only once they are known.
     @Volatile
-    private var window = 1.0 to 1.0
+    private var window: ScanWindow? = null
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         applicationContext = binding.applicationContext
@@ -120,8 +141,13 @@ class QrScannerPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
             }
 
             QrMethod.SET_WINDOW -> {
-                val share = call.arguments as List<*>
-                window = (share[0] as Number).toDouble() to (share[1] as Number).toDouble()
+                val args = call.arguments as List<*>
+                window = ScanWindow(
+                    (args[0] as Number).toDouble(),
+                    (args[1] as Number).toDouble(),
+                    (args[2] as Number).toDouble(),
+                )
+                session?.bindIfChanged()
                 result.success(null)
             }
 
@@ -152,11 +178,16 @@ class QrScannerPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
         val future = ProcessCameraProvider.getInstance(applicationContext)
         future.addListener({
             if (session !== current) return@addListener
-            runCatching { current.bind(future.get()) }.onFailure {
-                emit(mapOf("type" to "error", "message" to it.toString()))
-                stop()
-            }
+            runCatching {
+                current.provider = future.get()
+                current.bindIfChanged()
+            }.onFailure(::fail)
         }, ContextCompat.getMainExecutor(applicationContext))
+    }
+
+    private fun fail(error: Throwable) {
+        emit(mapOf("type" to "error", "message" to error.toString()))
+        stop()
     }
 
     private fun stop() {
@@ -169,66 +200,93 @@ class QrScannerPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
         private val owner: LifecycleOwner,
         val producer: TextureRegistry.SurfaceProducer,
     ) : DisplayManager.DisplayListener {
+        private val main = ContextCompat.getMainExecutor(applicationContext)
         private val analysisExecutor: ExecutorService = Executors.newSingleThreadExecutor()
         private val reader = BarcodeReader(
             BarcodeReader.Options(formats = setOf(BarcodeReader.Format.QR_CODE), tryRotate = true),
         )
-        private var provider: ProcessCameraProvider? = null
-        private var preview: Preview? = null
-        private var analysis: ImageAnalysis? = null
+        private val preview = Preview.Builder().setResolutionSelector(selector(PREVIEW_SIZE)).build()
+        private val analysis = ImageAnalysis.Builder()
+            .setResolutionSelector(selector(ANALYSIS_SIZE))
+            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+            .build()
+        var provider: ProcessCameraProvider? = null
         private var frame: Size? = null
+
+        // What the use cases were last bound for: the window and the
+        // display's rotation.
+        private var bound: Pair<ScanWindow, Int>? = null
+        private var released = false
         var camera: Camera? = null
             private set
 
         @Volatile
         private var found = false
 
-        fun bind(provider: ProcessCameraProvider) {
-            this.provider = provider
-            val rotation = displayRotation()
-            val preview = Preview.Builder()
-                .setResolutionSelector(selector(PREVIEW_SIZE))
-                .setTargetRotation(rotation)
-                .build()
-            val analysis = ImageAnalysis.Builder()
-                .setResolutionSelector(selector(ANALYSIS_SIZE))
-                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                .setTargetRotation(rotation)
-                .build()
-            preview.setSurfaceProvider(ContextCompat.getMainExecutor(applicationContext)) { request ->
-                val size = request.resolution
-                producer.setSize(size.width, size.height)
-                request.provideSurface(
-                    producer.surface,
-                    ContextCompat.getMainExecutor(applicationContext),
-                ) {}
-                frame = size
-                reportPreview()
-            }
+        init {
+            preview.setSurfaceProvider(main, ::provideSurface)
             analysis.setAnalyzer(analysisExecutor, ::analyze)
             producer.setCallback(object : TextureRegistry.SurfaceProducer.Callback {
                 // The engine made a new surface (back from the background):
                 // the preview has to be pointed at it again.
                 override fun onSurfaceAvailable() {
-                    if (session !== this@Session) return
-                    this@Session.preview?.let { rebindPreview(it) }
+                    if (session === this@Session) rebind()
                 }
             })
-            provider.unbindAll()
-            camera = provider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
-            this.preview = preview
-            this.analysis = analysis
-            camera?.cameraInfo?.torchState?.observe(owner) { reportTorch() }
-            reportTorch()
-            reportPreview()
             displayManager().registerDisplayListener(this, null)
         }
 
-        private fun rebindPreview(preview: Preview) {
+        // A request that comes after the session ended gets no surface: the
+        // producer is gone.
+        private fun provideSurface(request: SurfaceRequest) {
+            if (released || session !== this) {
+                request.willNotProvideSurface()
+                return
+            }
+            val size = request.resolution
+            producer.setSize(size.width, size.height)
+            request.provideSurface(producer.surface, main) {}
+            frame = size
+            reportPreview()
+        }
+
+        /**
+         * Binds the camera once the window is known, and again when the
+         * window or the display's rotation changes: the use cases share one
+         * view port, the part of the picture the screen shows, so the preview
+         * and the frames that are read agree whatever their own sizes.
+         */
+        fun bindIfChanged() {
+            val window = window ?: return
+            if (released || provider == null) return
+            if (bound == window to displayRotation()) return
+            rebind()
+        }
+
+        private fun rebind() {
             val provider = provider ?: return
-            val analysis = analysis ?: return
-            provider.unbind(preview)
-            camera = provider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
+            val window = window ?: return
+            if (released) return
+            runCatching {
+                val rotation = displayRotation()
+                preview.targetRotation = rotation
+                analysis.targetRotation = rotation
+                val viewPort = ViewPort.Builder(window.aspect(), rotation)
+                    .setScaleType(ViewPort.FILL_CENTER)
+                    .build()
+                val group = UseCaseGroup.Builder()
+                    .setViewPort(viewPort)
+                    .addUseCase(preview)
+                    .addUseCase(analysis)
+                    .build()
+                camera?.cameraInfo?.torchState?.removeObservers(owner)
+                provider.unbindAll()
+                camera = provider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, group)
+                bound = window to rotation
+                camera?.cameraInfo?.torchState?.observe(owner) { reportTorch() }
+                reportTorch()
+                reportPreview()
+            }.onFailure(::fail)
         }
 
         private fun selector(size: Size) = ResolutionSelector.Builder()
@@ -238,12 +296,18 @@ class QrScannerPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
             )
             .build()
 
+        // The frame's crop is the view port, what the screen shows; the scan
+        // window is cut from its middle.
         private fun analyze(image: ImageProxy) {
             image.use {
-                if (found) return
-                val (shareX, shareY) = window
+                val window = window
+                if (found || window == null) return
+                val visible = it.cropRect
                 val crop = centeredCrop(
-                    it.width, it.height, it.imageInfo.rotationDegrees, shareX, shareY,
+                    FrameCrop(visible.left, visible.top, visible.width(), visible.height()),
+                    it.imageInfo.rotationDegrees,
+                    window.shareX,
+                    window.shareY,
                 )
                 it.setCropRect(Rect(crop.left, crop.top, crop.left + crop.width, crop.top + crop.height))
                 val codes = runCatching { reader.read(it) }.getOrDefault(emptyList())
@@ -287,9 +351,7 @@ class QrScannerPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
         }
 
         override fun onDisplayChanged(displayId: Int) {
-            val rotation = displayRotation()
-            preview?.targetRotation = rotation
-            analysis?.targetRotation = rotation
+            bindIfChanged()
             reportPreview()
         }
 
@@ -298,10 +360,12 @@ class QrScannerPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
         override fun onDisplayRemoved(displayId: Int) = Unit
 
         fun release() {
+            released = true
             displayManager().unregisterDisplayListener(this)
             camera?.cameraInfo?.torchState?.removeObservers(owner)
-            analysis?.clearAnalyzer()
-            provider?.let { p -> listOfNotNull(preview, analysis).forEach { p.unbind(it) } }
+            preview.setSurfaceProvider(null)
+            analysis.clearAnalyzer()
+            provider?.unbind(preview, analysis)
             producer.setCallback(null)
             producer.release()
             // A frame being read finishes first; the reader goes with the executor.

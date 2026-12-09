@@ -29,6 +29,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
 
   StreamSubscription<List<String>>? _subscription;
   bool _handled = false;
+  bool _picking = false;
 
   @override
   void initState() {
@@ -41,16 +42,32 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
   // Of several codes in a frame, the first this app can import; any code
   // still goes back, for the caller to say why it is of no use.
   void _handleCodes(List<String> values) {
-    if (_handled || !mounted) return;
-    _handled = true;
-    unawaited(controller.stop());
-    Navigator.pop<String>(context, firstIngestable(values) ?? values.first);
+    if (_picking) return;
+    _finish(firstIngestable(values) ?? values.first);
   }
 
+  // The camera stays off while a picture is picked and read, so its code
+  // and the picture's cannot both go back.
   Future<void> _pickGalleryCode() async {
-    final text = await appController.safeRun(picker.pickerConfigQRCode);
-    if (text == null || text.isEmpty || !mounted) return;
+    if (_picking || _handled) return;
+    _picking = true;
+    try {
+      await controller.stop();
+      final text = await appController.safeRun(picker.pickerConfigQRCode);
+      if (text != null && text.isNotEmpty) _finish(text);
+    } finally {
+      _picking = false;
+      if (!_handled && mounted) unawaited(controller.start());
+    }
+  }
+
+  // The one way a code leaves the screen: once, and only while the screen
+  // is the one on top.
+  void _finish(String text) {
+    if (_handled || !mounted) return;
+    if (ModalRoute.of(context)?.isCurrent == false) return;
     _handled = true;
+    unawaited(controller.stop());
     Navigator.pop<String>(context, text);
   }
 
@@ -62,9 +79,10 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
       case AppLifecycleState.hidden:
       case AppLifecycleState.paused:
         return;
-      // Back from Android's camera question or from the background.
+      // Back from Android's camera question or from the background; not
+      // while a picture is picked.
       case AppLifecycleState.resumed:
-        if (!_handled) unawaited(controller.start());
+        if (!_handled && !_picking) unawaited(controller.start());
       case AppLifecycleState.inactive:
         unawaited(controller.stop());
     }
@@ -79,6 +97,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
       width: sideLength,
       height: sideLength,
     );
+    controller.setWindow(screen, sideLength);
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: Colors.black,
@@ -86,19 +105,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
         children: [
           ValueListenableBuilder<ScanState>(
             valueListenable: controller,
-            builder: (context, state, _) {
-              final upright = state.uprightSize;
-              if (upright != null) {
-                controller.setWindow(
-                  scanWindowShare(
-                    screen: screen,
-                    upright: upright,
-                    side: sideLength,
-                  ),
-                );
-              }
-              return _Preview(state: state);
-            },
+            builder: (context, state, _) => _Preview(state: state),
           ),
           CustomPaint(painter: ScannerOverlay(scanWindow: scanWindow)),
           ValueListenableBuilder<ScanState>(
