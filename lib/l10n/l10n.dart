@@ -3089,12 +3089,12 @@ class AppLocalizations {
     );
   }
 
-  /// `{count, plural, =1{1 rule} other{{n} rules}}`
+  /// `{count, plural, =1{1 entry} other{{n} entries}}`
   String srvProviderRuleCount(num count, Object n) {
     return Intl.plural(
       count,
-      one: '1 rule',
-      other: '$n rules',
+      one: '1 entry',
+      other: '$n entries',
       name: 'srvProviderRuleCount',
       desc: '',
       args: [count, n],
@@ -5612,10 +5612,10 @@ class AppLocalizations {
     );
   }
 
-  /// `When it updates, its scenarios, lists and groups are replaced; app routes stay. Add rules that must survive this in More → Override.`
+  /// `When it updates, the nodes, groups, rules, scenarios and lists from the subscription are replaced along with your edits; app routes stay. Add rules that must survive this in More → Override.`
   String get edAUrlWarnText {
     return Intl.message(
-      'When it updates, its scenarios, lists and groups are replaced; app routes stay. Add rules that must survive this in More → Override.',
+      'When it updates, the nodes, groups, rules, scenarios and lists from the subscription are replaced along with your edits; app routes stay. Add rules that must survive this in More → Override.',
       name: 'edAUrlWarnText',
       desc: '',
       args: [],

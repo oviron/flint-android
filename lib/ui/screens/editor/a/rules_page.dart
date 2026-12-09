@@ -341,12 +341,12 @@ String listLines(
     'classical' => l10n.edAListMixed,
     _ => l10n.edAListDomains,
   };
-  // A pasted list carries its rules; the core knows the size of the others.
+  // A pasted list carries its entries; the core knows the size of the others.
   final size = l.kind == ListKind.paste ? l.payload.length : count;
   final users = m.listUsers(l.id);
   final where = [if (users.chain) l10n.edAListInRules, ...users.scenarios];
   return [
-    [kind, if (size != null) l10n.edARulesCount(size)].join(' · '),
+    [kind, if (size != null) l10n.edBEntryCount(size)].join(' · '),
     [
       switch (l) {
         RoutingList(kind: ListKind.paste) => l10n.edAListPasted,

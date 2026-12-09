@@ -488,7 +488,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m217(used, total, left) => "${total} 中 ${used} · 残り ${left}";
 
-  static String m218(count, n) => "${Intl.plural(count, other: '${n} ルール')}";
+  static String m218(count, n) => "${Intl.plural(count, other: '${n} 件のエントリ')}";
 
   static String m219(ago) => "${ago}に更新";
 
@@ -1011,7 +1011,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edAUpdatedAgo": m54,
     "edAUrlInvalid": MessageLookupByLibrary.simpleMessage("リンクではありません"),
     "edAUrlWarnText": MessageLookupByLibrary.simpleMessage(
-      "更新するとシナリオ、リスト、グループは置き換えられ、アプリのルートは残ります。残したいルールは「詳細 → 上書き」に追加してください。",
+      "更新すると、サブスクリプションのノード、グループ、ルール、シナリオ、リストは編集内容ごと置き換えられ、アプリのルートは残ります。残したいルールは「詳細 → 上書き」に追加してください。",
     ),
     "edAUrlWarnTitle": MessageLookupByLibrary.simpleMessage(
       "サブスクリプションは一部の編集を置き換えます",

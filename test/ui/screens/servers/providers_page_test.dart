@@ -71,7 +71,7 @@ void main() {
     expect(find.text('NODES'), findsOneWidget);
     expect(find.text('RULES'), findsOneWidget);
     expect(find.text('56 nodes · updated 1 hour ago'), findsOneWidget);
-    expect(find.text('72,946 rules · updated 5 hours ago'), findsOneWidget);
+    expect(find.text('72,946 entries · updated 5 hours ago'), findsOneWidget);
     expect(find.text('4 GB of 100 GB · 96 GB left · 4 %'), findsOneWidget);
     expect(find.text('↑ 1 GB · ↓ 3 GB · Long term effective'), findsOneWidget);
     // A file provider has nothing to download; the core loads a file into a

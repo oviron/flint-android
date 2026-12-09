@@ -539,7 +539,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "${used} из ${total} · осталось ${left}";
 
   static String m218(count, n) =>
-      "${Intl.plural(count, one: '${n} правило', few: '${n} правила', many: '${n} правил', other: '${n} правила')}";
+      "${Intl.plural(count, one: '${n} запись', few: '${n} записи', many: '${n} записей', other: '${n} записи')}";
 
   static String m219(ago) => "обновлён ${ago}";
 
@@ -1178,7 +1178,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edAUpdatedAgo": m54,
     "edAUrlInvalid": MessageLookupByLibrary.simpleMessage("Это не ссылка"),
     "edAUrlWarnText": MessageLookupByLibrary.simpleMessage(
-      "При обновлении её сценарии, списки и группы заменятся, маршруты приложений останутся. Правила, которые должны это пережить, добавляйте в Дополнительно → Переопределение.",
+      "При обновлении узлы, группы, правила, сценарии и списки из подписки заменятся вместе с вашими правками, маршруты приложений останутся. Правила, которые должны это пережить, добавляйте в Дополнительно → Переопределение.",
     ),
     "edAUrlWarnTitle": MessageLookupByLibrary.simpleMessage(
       "Подписка заменит часть правок",

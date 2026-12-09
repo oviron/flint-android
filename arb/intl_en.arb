@@ -490,7 +490,7 @@
       "n": {}
     }
   },
-  "srvProviderRuleCount": "{count, plural, =1{1 rule} other{{n} rules}}",
+  "srvProviderRuleCount": "{count, plural, =1{1 entry} other{{n} entries}}",
   "@srvProviderRuleCount": {
     "placeholders": {
       "count": {},
@@ -920,7 +920,7 @@
   "edAFileChanged": "Changed {time}",
   "edAReplaceFile": "Replace file",
   "edAUrlWarnTitle": "The subscription replaces some edits",
-  "edAUrlWarnText": "When it updates, its scenarios, lists and groups are replaced; app routes stay. Add rules that must survive this in More → Override.",
+  "edAUrlWarnText": "When it updates, the nodes, groups, rules, scenarios and lists from the subscription are replaced along with your edits; app routes stay. Add rules that must survive this in More → Override.",
   "edAGotIt": "Got it",
   "edAOverride": "Override",
   "edAApps": "Apps",

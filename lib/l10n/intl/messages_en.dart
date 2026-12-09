@@ -536,7 +536,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m217(used, total, left) => "${used} of ${total} · ${left} left";
 
   static String m218(count, n) =>
-      "${Intl.plural(count, one: '1 rule', other: '${n} rules')}";
+      "${Intl.plural(count, one: '1 entry', other: '${n} entries')}";
 
   static String m219(ago) => "updated ${ago}";
 
@@ -1147,7 +1147,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edAUpdatedAgo": m54,
     "edAUrlInvalid": MessageLookupByLibrary.simpleMessage("This isn\'t a link"),
     "edAUrlWarnText": MessageLookupByLibrary.simpleMessage(
-      "When it updates, its scenarios, lists and groups are replaced; app routes stay. Add rules that must survive this in More → Override.",
+      "When it updates, the nodes, groups, rules, scenarios and lists from the subscription are replaced along with your edits; app routes stay. Add rules that must survive this in More → Override.",
     ),
     "edAUrlWarnTitle": MessageLookupByLibrary.simpleMessage(
       "The subscription replaces some edits",

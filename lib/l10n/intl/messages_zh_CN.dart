@@ -467,7 +467,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m217(used, total, left) =>
       "已用 ${used} / 共 ${total} · 剩余 ${left}";
 
-  static String m218(count, n) => "${Intl.plural(count, other: '${n} 条规则')}";
+  static String m218(count, n) => "${Intl.plural(count, other: '${n} 个条目')}";
 
   static String m219(ago) => "${ago}更新";
 
@@ -940,7 +940,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edAUpdatedAgo": m54,
     "edAUrlInvalid": MessageLookupByLibrary.simpleMessage("这不是链接"),
     "edAUrlWarnText": MessageLookupByLibrary.simpleMessage(
-      "更新时，其场景、列表和分组会被替换，应用路由会保留。需要保留的规则请添加到「更多 → 覆写」。",
+      "更新时，订阅中的节点、分组、规则、场景和列表会连同您的修改一起被替换，应用路由会保留。需要保留的规则请添加到「更多 → 覆写」。",
     ),
     "edAUrlWarnTitle": MessageLookupByLibrary.simpleMessage("订阅会替换部分修改"),
     "edAUsedBy": m55,

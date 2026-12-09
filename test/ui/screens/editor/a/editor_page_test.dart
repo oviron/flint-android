@@ -39,7 +39,10 @@ void main() {
     );
     expect(find.text('Подписка заменит часть правок'), findsOneWidget);
     expect(
-      find.textContaining('маршруты приложений останутся'),
+      find.textContaining(
+        'узлы, группы, правила, сценарии и списки из подписки заменятся '
+        'вместе с вашими правками, маршруты приложений останутся',
+      ),
       findsOneWidget,
     );
 

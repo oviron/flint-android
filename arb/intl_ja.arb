@@ -490,7 +490,7 @@
       "n": {}
     }
   },
-  "srvProviderRuleCount": "{count, plural, other{{n} ルール}}",
+  "srvProviderRuleCount": "{count, plural, other{{n} 件のエントリ}}",
   "@srvProviderRuleCount": {
     "placeholders": {
       "count": {},
@@ -920,7 +920,7 @@
   "edAFileChanged": "{time}に変更",
   "edAReplaceFile": "ファイルを置き換え",
   "edAUrlWarnTitle": "サブスクリプションは一部の編集を置き換えます",
-  "edAUrlWarnText": "更新するとシナリオ、リスト、グループは置き換えられ、アプリのルートは残ります。残したいルールは「詳細 → 上書き」に追加してください。",
+  "edAUrlWarnText": "更新すると、サブスクリプションのノード、グループ、ルール、シナリオ、リストは編集内容ごと置き換えられ、アプリのルートは残ります。残したいルールは「詳細 → 上書き」に追加してください。",
   "edAGotIt": "OK",
   "edAOverride": "上書き",
   "edAApps": "アプリ",

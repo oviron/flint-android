@@ -490,7 +490,7 @@
       "n": {}
     }
   },
-  "srvProviderRuleCount": "{count, plural, other{{n} 条规则}}",
+  "srvProviderRuleCount": "{count, plural, other{{n} 个条目}}",
   "@srvProviderRuleCount": {
     "placeholders": {
       "count": {},
@@ -920,7 +920,7 @@
   "edAFileChanged": "{time}修改",
   "edAReplaceFile": "替换文件",
   "edAUrlWarnTitle": "订阅会替换部分修改",
-  "edAUrlWarnText": "更新时，其场景、列表和分组会被替换，应用路由会保留。需要保留的规则请添加到「更多 → 覆写」。",
+  "edAUrlWarnText": "更新时，订阅中的节点、分组、规则、场景和列表会连同您的修改一起被替换，应用路由会保留。需要保留的规则请添加到「更多 → 覆写」。",
   "edAGotIt": "知道了",
   "edAOverride": "覆写",
   "edAApps": "应用",
