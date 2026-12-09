@@ -13,13 +13,13 @@ import '../finders.dart';
 
 void main() {
   late CodeLineEditingController code;
-  late CodeFindController find_;
+  late IskraFindController find_;
 
   setUp(() {
     code = CodeLineEditingController.fromText(
       'const main = (config) => {\n  return config;\n}',
     );
-    find_ = CodeFindController(code);
+    find_ = IskraFindController(code);
   });
 
   tearDown(() {

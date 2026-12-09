@@ -3,6 +3,8 @@ import 'package:flint/ui/iskra/iskra.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:re_editor/re_editor.dart';
 
+import 'find_controller.dart';
+
 /// Keeps the match a search stops at in view where the editor does not: while
 /// the code has the focus, and when the keyboard comes up over it.
 class MatchKeeper with WidgetsBindingObserver {
@@ -67,7 +69,7 @@ class MatchKeeper with WidgetsBindingObserver {
 /// The search over the code: which match of how many, previous, next and
 /// close; the text with «Aa» (case) and «.*» (regex).
 class CodeFindPanel extends StatelessWidget implements PreferredSizeWidget {
-  final CodeFindController controller;
+  final IskraFindController controller;
 
   static const double height = 116;
 
@@ -84,9 +86,15 @@ class CodeFindPanel extends StatelessWidget implements PreferredSizeWidget {
     final t = context.iskra;
     final l10n = AppLocalizations.of(context);
     final result = value.result;
-    final found = result == null
+    // A big document waits for Enter, and its search takes a moment.
+    final found = value.searching
+        ? '…'
+        : controller.awaitsSubmit
+        ? ''
+        : result == null
         ? l10n.none
-        : '${result.index + 1}/${result.matches.length}';
+        : '${result.index + 1}/${result.matches.length}'
+              '${controller.capped ? '+' : ''}';
     return Container(
       height: height,
       // The line under it takes the last pixel.
@@ -130,7 +138,7 @@ class CodeFindPanel extends StatelessWidget implements PreferredSizeWidget {
           Row(
             spacing: 4,
             children: [
-              Expanded(child: _field(t, result != null)),
+              Expanded(child: _field(t)),
               _Toggle(
                 text: 'Aa',
                 label: l10n.codeFindCase,
@@ -150,7 +158,7 @@ class CodeFindPanel extends StatelessWidget implements PreferredSizeWidget {
     );
   }
 
-  Widget _field(IskraTokens t, bool found) {
+  Widget _field(IskraTokens t) {
     final style = IskraType.mono.copyWith(color: t.text);
     return SizedBox(
       height: 44,
@@ -182,10 +190,10 @@ class CodeFindPanel extends StatelessWidget implements PreferredSizeWidget {
             borderSide: BorderSide(color: t.accent, width: 2),
           ),
         ),
-        // Enter goes on to the next match and keeps the keyboard up.
+        // Enter searches a big document, then goes on to the next match;
+        // the keyboard stays up.
         onSubmitted: (_) {
-          if (!found) return;
-          controller.nextMatch();
+          controller.submit();
           controller.findInputFocusNode.requestFocus();
         },
       ),

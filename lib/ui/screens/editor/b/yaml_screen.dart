@@ -82,7 +82,7 @@ class YamlEditorScreen extends StatefulWidget {
 
 class _YamlEditorScreenState extends State<YamlEditorScreen> {
   CodeLineEditingController? _controller;
-  CodeFindController? _find;
+  IskraFindController? _find;
   String _saved = '';
   String? _error;
   bool _busy = false;
@@ -105,7 +105,7 @@ class _YamlEditorScreenState extends State<YamlEditorScreen> {
     setState(() {
       _saved = text;
       _controller = controller;
-      _find = CodeFindController(controller);
+      _find = IskraFindController(controller);
     });
     if (widget.section case final section?) _openAt(section, text);
   }

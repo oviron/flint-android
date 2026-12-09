@@ -6,12 +6,16 @@ import 'dart:io';
 
 import 'package:archive/archive_io.dart';
 import 'package:drift/drift.dart';
+import 'package:drift/native.dart' show SqliteException;
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flint/common/app_localizations.dart';
 import 'package:flint/common/constant.dart';
+import 'package:flint/common/error_text.dart';
 import 'package:flint/common/file.dart';
 import 'package:flint/common/migration.dart';
 import 'package:flint/common/path.dart';
+import 'package:flint/common/print.dart';
+import 'package:flint/enum/enum.dart';
 import 'package:flint/database/database.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/network_rules/model.dart';
@@ -103,7 +107,10 @@ enum BackupRefusal { invalid, unsupported, fromNewerApp }
 class BackupRefusedException implements Exception {
   final BackupRefusal reason;
 
-  const BackupRefusedException(this.reason);
+  /// What went wrong, for the log; the person is told [message] only.
+  final String? detail;
+
+  const BackupRefusedException(this.reason, {this.detail});
 
   String get message => switch (reason) {
     BackupRefusal.invalid => appLocalizations.invalidBackupFile,
@@ -112,19 +119,50 @@ class BackupRefusedException implements Exception {
   };
 
   @override
-  String toString() => 'BackupRefusedException(${reason.name})';
+  String toString() =>
+      ['BackupRefusedException(${reason.name})', ?detail].join(': ');
 }
 
-Future<MigrationData> restoreTask() async {
+/// Runs [step] on the archive at [path], downloaded or picked for a restore,
+/// and deletes the archive and its decrypted copy however it ends.
+Future<T> withBackupArchive<T>(String path, Future<T> Function() step) async {
   try {
-    return await compute<RootIsolateToken, MigrationData>(
-      _restoreTask,
-      RootIsolateToken.instance!,
-    );
+    return await step();
+  } finally {
+    // Each on its own, and never in place of what [step] threw.
+    await _deleteQuietly(path);
+    await _deleteQuietly(decryptedBackupPath(path));
+  }
+}
+
+Future<void> _deleteQuietly(String path) async {
+  try {
+    await File(path).safeDelete();
+  } catch (e) {
+    commonPrint.log('backup cleanup: ${errorText(e)}');
+  }
+}
+
+/// Runs [task] with a refusal turned into what the person is told; its
+/// detail goes to the log.
+Future<T> tellingRefusal<T>(Future<T> Function() task) async {
+  try {
+    return await task();
   } on BackupRefusedException catch (e) {
+    if (e.detail != null) commonPrint.log('$e', logLevel: LogLevel.warning);
     throw e.message;
   }
 }
+
+/// Where the archive at [path] is decrypted to.
+String decryptedBackupPath(String path) => '$path.dec';
+
+Future<MigrationData> restoreTask() => tellingRefusal(
+  () => compute<RootIsolateToken, MigrationData>(
+    _restoreTask,
+    RootIsolateToken.instance!,
+  ),
+);
 
 Future<MigrationData> _restoreTask(RootIsolateToken token) async {
   BackgroundIsolateBinaryMessenger.ensureInitialized(token);
@@ -158,6 +196,36 @@ Future<MigrationData> restoreBackup(
   final dir = Directory(restoreDirPath);
   if (await dir.exists()) await dir.delete(recursive: true);
   await dir.create(recursive: true);
+  try {
+    return await _readBackup(
+      backupFilePath,
+      restoreDirPath: restoreDirPath,
+      homeDirPath: homeDirPath,
+      openDatabase: openDatabase,
+    );
+  } on FormatException catch (e) {
+    // A damaged archive, or a config that is not UTF-8 JSON: the parser's
+    // words are for the log, not the person.
+    throw _invalid(e);
+  } on SqliteException catch (e) {
+    if (!_damagedDatabase(e.resultCode)) rethrow;
+    throw _invalid(e);
+  }
+}
+
+BackupRefusedException _invalid(Object error) =>
+    BackupRefusedException(BackupRefusal.invalid, detail: errorText(error));
+
+// SQLITE_CORRUPT and SQLITE_NOTADB; a full disk or a file that does not
+// open is a real error, not a bad backup.
+bool _damagedDatabase(int resultCode) => resultCode == 11 || resultCode == 26;
+
+Future<MigrationData> _readBackup(
+  String backupFilePath, {
+  required String restoreDirPath,
+  required String homeDirPath,
+  required Database Function(String dirPath) openDatabase,
+}) async {
   final canonicalRestoreDir = canonicalize(restoreDirPath);
   final input = InputFileStream(backupFilePath);
   try {
@@ -172,7 +240,10 @@ Future<MigrationData> restoreBackup(
             '$canonicalRestoreDir${Platform.pathSeparator}',
           ) &&
           outPath != canonicalRestoreDir) {
-        throw 'Invalid zip entry: path traversal detected in "${file.name}"';
+        throw BackupRefusedException(
+          BackupRefusal.invalid,
+          detail: 'Zip entry outside the restore folder: "${file.name}"',
+        );
       }
       final parent = Directory(dirname(outPath));
       if (!await parent.exists()) {
@@ -185,8 +256,6 @@ Future<MigrationData> restoreBackup(
         await outputStream.close();
       }
     }
-  } on ArchiveException {
-    throw const BackupRefusedException(BackupRefusal.invalid);
   } finally {
     await input.close();
   }
@@ -194,13 +263,28 @@ Future<MigrationData> restoreBackup(
   if (!await restoreConfigFile.exists()) {
     throw const BackupRefusedException(BackupRefusal.invalid);
   }
-  final restoreConfigMap =
-      json.decode(await restoreConfigFile.readAsString())
-          as Map<String, Object?>?;
-  if (restoreConfigMap == null || !isSupportedBackupConfig(restoreConfigMap)) {
+  // Bytes, not readAsString: text that is not UTF-8 is a damaged backup,
+  // not a file error.
+  final restoreConfigMap = json.decode(
+    utf8.decode(await restoreConfigFile.readAsBytes()),
+  );
+  if (restoreConfigMap is! Map<String, Object?>) {
+    throw const BackupRefusedException(
+      BackupRefusal.invalid,
+      detail: 'config is not a JSON object',
+    );
+  }
+  if (!isSupportedBackupConfig(restoreConfigMap)) {
     throw const BackupRefusedException(BackupRefusal.unsupported);
   }
-  MigrationData migrationData = MigrationData(configMap: restoreConfigMap);
+  // The config the restore applies is checked before any data moves.
+  migrateBackupConfig(restoreConfigMap);
+  try {
+    Config.fromJson(restoreConfigMap);
+  } catch (e) {
+    throw _invalid(e);
+  }
+  final migrationData = MigrationData(configMap: restoreConfigMap);
   final backupDatabaseFile = File(join(restoreDirPath, backupDatabaseName));
   if (!await backupDatabaseFile.exists()) {
     return migrationData;
@@ -214,13 +298,18 @@ Future<MigrationData> restoreBackup(
     throw const BackupRefusedException(BackupRefusal.unsupported);
   }
   final database = openDatabase(restoreDirPath);
-  final results = await Future.wait([
-    database.profilesDao.all().get(),
-    database.scriptsDao.all().get(),
-    database.rules.all().map((item) => item.toRule()).get(),
-    database.profileRuleLinks.all().map((item) => item.toLink()).get(),
-    database.networkRulesDao.watchAll().first,
-  ]);
+  final List<List<Object>> results;
+  try {
+    results = await Future.wait([
+      database.profilesDao.all().get(),
+      database.scriptsDao.all().get(),
+      database.rules.all().map((item) => item.toRule()).get(),
+      database.profileRuleLinks.all().map((item) => item.toLink()).get(),
+      database.networkRulesDao.watchAll().first,
+    ]);
+  } finally {
+    await database.close();
+  }
   final profiles = results[0].cast<Profile>();
   final scripts = results[1].cast<Script>();
   final profilesMigration = profiles.map(
@@ -239,15 +328,13 @@ Future<MigrationData> restoreBackup(
   for (final profile in profiles) {
     await _restoreKeptBeside(restoreDirPath, homeDirPath, profile.id);
   }
-  migrationData = migrationData.copyWith(
+  return migrationData.copyWith(
     profiles: profiles,
     scripts: scripts,
     rules: results[2].cast<Rule>(),
     links: results[3].cast<ProfileRuleLink>(),
     networkRules: results[4].cast<NetworkRule>(),
   );
-  await database.close();
-  return migrationData;
 }
 
 /// The schema version drift keeps in the SQLite header, read without opening it.

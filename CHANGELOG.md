@@ -23,6 +23,7 @@ Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`
 - **QR scanner without Google code:** codes are read by zxing-cpp through CameraX instead of ML Kit and its telemetry; without camera access the scanner offers to allow it.
 - **Files through Android's pickers:** files are opened and saved through the system document picker, QR pictures come from the photo picker, and a file too large for memory is refused with its limit.
 - **Backups:** only Flint backups restore (a FlClash backup is refused with a message), and a backup with a damaged file is refused before anything is restored.
+- **Editor search on big files:** a file over 5,000 lines is searched on Enter, away from the UI, and at most 10,000 matches are counted, so a 40,000-line profile no longer freezes the editor.
 - **Files provider:** the «Flint» folder in the system file picker opens only files inside the app's own folder.
 - **Privacy:** errors and logs no longer carry profile contents, passwords or subscription URLs, and unquoted YAML tags that would silently empty a value are refused.
 - **Formatting:** sizes and speeds follow the app language, including the notification.

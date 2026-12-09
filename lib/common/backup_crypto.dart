@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:cryptography/cryptography.dart';
+import 'package:flint/common/backup_task.dart';
 import 'package:flutter/foundation.dart';
 
 /// Magic header identifying client-side encrypted Flint backup files.
@@ -208,7 +209,10 @@ Future<bool> decryptBackupFileIfNeeded(
     return false;
   }
   if (!format.encrypted) {
-    throw const BackupCryptoException('Unrecognized backup file format.');
+    throw const BackupRefusedException(
+      BackupRefusal.invalid,
+      detail: 'Unrecognized backup file format',
+    );
   }
   final passphrase = await requestPassphrase();
   if (passphrase == null || passphrase.isEmpty) {
@@ -219,8 +223,9 @@ Future<bool> decryptBackupFileIfNeeded(
   final encrypted = await File(inputPath).readAsBytes();
   final plaintext = await decryptBackupBytes(encrypted, passphrase);
   if (!isZipArchiveBytes(plaintext)) {
-    throw const BackupCryptoException(
-      'Decrypted backup is not a valid ZIP archive.',
+    throw const BackupRefusedException(
+      BackupRefusal.invalid,
+      detail: 'Decrypted backup is not a ZIP archive',
     );
   }
   await File(outputPath).writeAsBytes(plaintext, flush: true);

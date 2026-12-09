@@ -350,9 +350,9 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m161(count) => "另有 ${count} 个";
 
   static String m162(list, error) =>
-      "列表「${list}」下载失败（${error}）：下载成功前该规则不会匹配任何内容";
+      "列表「${list}」下载失败（${error}）：下载成功前，该规则使用内置数据库";
 
-  static String m163(list) => "目录中没有列表「${list}」：该规则不会匹配任何内容";
+  static String m163(list) => "目录中没有列表「${list}」：该规则使用内置数据库";
 
   static String m164(code) => "服务器返回 HTTP ${code}";
 

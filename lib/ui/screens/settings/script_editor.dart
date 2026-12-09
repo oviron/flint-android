@@ -50,7 +50,7 @@ class _ScriptEditorScreenState extends State<ScriptEditorScreen> {
     ..addListener(_changed);
   late final _code = CodeLineEditingController.fromText(widget.content)
     ..addListener(_changed);
-  late final _find = CodeFindController(_code);
+  late final _find = IskraFindController(_code);
 
   // What the title, «Сохранить» and the menu show; the editor also notifies
   // moves of the cursor, which change none of them.

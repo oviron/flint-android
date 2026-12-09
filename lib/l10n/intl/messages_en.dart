@@ -409,10 +409,10 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m161(count) => "and ${count} more";
 
   static String m162(list, error) =>
-      "The list «${list}» did not download (${error}): its rule matches nothing until it does";
+      "The list «${list}» did not download (${error}): the rule uses the built-in database until it does";
 
   static String m163(list) =>
-      "There is no list «${list}» in the catalogue: its rule matches nothing";
+      "There is no list «${list}» in the catalogue: the rule uses the built-in database";
 
   static String m164(code) => "Server responded with HTTP ${code}";
 

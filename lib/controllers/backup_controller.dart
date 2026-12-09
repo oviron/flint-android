@@ -99,7 +99,7 @@ extension BackupControllerExt on AppController {
       if (option == RestoreOption.onlyProfiles || configMap == null) {
         return;
       }
-      migrateBackupConfig(configMap);
+      // Migrated and checked by restoreTask before any data moved.
       final config = Config.fromJson(configMap);
       _ref.read(patchClashConfigProvider.notifier).value =
           config.patchClashConfig;
