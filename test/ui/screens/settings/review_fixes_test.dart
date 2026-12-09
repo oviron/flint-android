@@ -941,6 +941,43 @@ void main() {
         .read(patchClashConfigProvider.notifier)
         .update((s) => s.copyWith(hosts: {'a.example': '1.1.1.1'}));
 
+    test(
+      'an edit of the profile that applied itself is not applied again',
+      () async {
+        final c = ProviderContainer();
+        addTearDown(c.dispose);
+        var applies = 0;
+        var stillNeeded = false;
+        final q = ColdApplyQueue(
+          read: c.read,
+          apply: () async {
+            applies++;
+            return true;
+          },
+          applyFinal: () async => true,
+          onRolledBack: () {},
+          delay: const Duration(days: 1),
+          needed: () async => stillNeeded,
+        );
+        addTearDown(q.dispose);
+        // An editor saved the profile: no setting moved, nothing journaled.
+        q.changed();
+        await q.run();
+        expect(applies, 0);
+        // The same, while the core does not run the profile as it is now.
+        stillNeeded = true;
+        q.changed();
+        await q.run();
+        expect(applies, 1);
+        // A settings change always goes to the core.
+        stillNeeded = false;
+        hosts(c);
+        q.changed();
+        await q.run();
+        expect(applies, 2);
+      },
+    );
+
     for (final order in ['hosts first', 'bad DNS first']) {
       test(
         'hosts and a bad DNS together: only the DNS goes back ($order)',

@@ -159,7 +159,7 @@ abstract class ProfileEditRepo {
     required SetupState Function(SetupState current) candidate,
     required Future<void> Function() store,
     required Future<void> Function() revert,
-  }) async {
+  }) => queue.run(() async {
     final refusal = await configRefusal(
       build: () => buildConfig(profileId, candidate),
       describe: (problem) => profileProblemText(appLocalizations, problem),
@@ -168,7 +168,7 @@ abstract class ProfileEditRepo {
     if (refusal.isNotEmpty) return refusal;
     await store();
     return applyOverride(profileId, revert);
-  }
+  });
 
   /// The config the profile gives with [change] made to its setup, rules
   /// and script applied.
@@ -289,15 +289,16 @@ class AppProfileEditRepo extends ProfileEditRepo {
     int profileId,
     Future<void> Function() revert,
   ) async {
-    _ref.invalidate(addedRuleStreamProvider(profileId));
+    await _settled(profileId);
     if (profileId != _ref.read(currentProfileIdProvider)) return null;
     final runs = await applyOrRevert(
-      apply: () => appController.applyProfile(stopOnFailure: false),
-      revert: revert,
-      applyAgain: () {
-        _ref.invalidate(addedRuleStreamProvider(profileId));
-        return appController.applyProfile(force: true);
+      apply: () =>
+          appController.applyProfile(force: true, stopOnFailure: false),
+      revert: () async {
+        await revert();
+        await _settled(profileId);
       },
+      applyAgain: () => appController.applyProfile(force: true),
     );
     return runs ? null : appLocalizations.edBApplyRefused;
   }
@@ -334,28 +335,30 @@ class AppProfileEditRepo extends ProfileEditRepo {
       database.rulesDao.allProfileAddedRules(profileId).get();
 
   @override
-  Future<void> deleteOverrideRules(int profileId, List<int> ruleIds) async {
-    await database.rulesDao.delRules(ruleIds);
-    await _applyOverride(profileId);
-  }
+  Future<void> deleteOverrideRules(int profileId, List<int> ruleIds) =>
+      queue.run(() async {
+        await database.rulesDao.delRules(ruleIds);
+        await _applyOverride(profileId);
+      });
 
   @override
   Future<void> restoreOverrideRules(
     int profileId,
     List<({Rule rule, int index})> rules,
-  ) async {
+  ) => queue.run(() async {
     final ordered = List.of(rules)..sort((a, b) => a.index - b.index);
     for (final r in ordered) {
       await putProfileRuleAt(database.rulesDao, profileId, r.rule, r.index);
     }
     await _applyOverride(profileId);
-  }
+  });
 
   @override
-  Future<void> placeOverrideRule(int profileId, int ruleId, int index) async {
-    await moveProfileRule(database.rulesDao, profileId, ruleId, index);
-    await _applyOverride(profileId);
-  }
+  Future<void> placeOverrideRule(int profileId, int ruleId, int index) =>
+      queue.run(() async {
+        await moveProfileRule(database.rulesDao, profileId, ruleId, index);
+        await _applyOverride(profileId);
+      });
 
   @override
   Future<String?> setGlobalRuleEnabled(
@@ -365,8 +368,10 @@ class AppProfileEditRepo extends ProfileEditRepo {
   ) async {
     final dao = database.rulesDao;
     if (!enabled) {
-      await dao.putDisabledLink(profileId, rule.id);
-      await _applyOverride(profileId);
+      await queue.run(() async {
+        await dao.putDisabledLink(profileId, rule.id);
+        await _applyOverride(profileId);
+      });
       return null;
     }
     return changeOverride(
@@ -379,10 +384,16 @@ class AppProfileEditRepo extends ProfileEditRepo {
   }
 
   Future<void> _applyOverride(int profileId) async {
-    // The setup state reads the rules from their own stream: refresh it so
-    // the apply sees what was just stored.
+    await _settled(profileId);
+    if (profileId != _ref.read(currentProfileIdProvider)) return;
+    await appController.applyProfile(force: true);
+  }
+
+  // The setup state reads the rules from their own stream: refresh it and
+  // wait for it, so the apply sees what was just stored.
+  Future<void> _settled(int profileId) async {
     _ref.invalidate(addedRuleStreamProvider(profileId));
-    await appController.applyProfile();
+    await _ref.read(setupStateProvider(profileId).future);
   }
 }
 

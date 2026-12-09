@@ -68,6 +68,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
       applyFinal: () => appController.applyProfile(force: true, silence: true),
       onRolledBack: () =>
           globalState.showNotifier(appLocalizations.setChangeRefused),
+      needed: () => globalState.profileQueue.run(appController.needSetup),
     );
     ref.listenManual(
       coldConfigInputsProvider,

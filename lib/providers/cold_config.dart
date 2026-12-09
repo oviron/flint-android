@@ -246,6 +246,12 @@ class ColdApplyQueue {
   final void Function() onRolledBack;
   final Duration delay;
 
+  /// Whether the profile still needs applying, asked in the profile lane
+  /// before a batch with no settings change in it: an edit of the profile
+  /// (a file, an override, a subscription update) applies itself, and once
+  /// it has, there is nothing left to apply here.
+  final Future<bool> Function()? needed;
+
   final _items = <ColdChange>[];
   ColdSettings _last;
   Timer? _timer;
@@ -258,6 +264,7 @@ class ColdApplyQueue {
     required this.applyFinal,
     required this.onRolledBack,
     this.delay = const Duration(milliseconds: 600),
+    this.needed,
   }) : _last = ColdSettings.read(read);
 
   /// Called when the cold inputs changed.
@@ -286,6 +293,10 @@ class ColdApplyQueue {
       while (_items.isNotEmpty) {
         final batch = [..._items];
         _items.clear();
+        final profileOnly = batch.every(
+          (c) => c.undos.isEmpty && _sameFields(c.before, c.after),
+        );
+        if (profileOnly && needed != null && !await needed!()) continue;
         if (await apply()) continue;
         await _isolate(batch);
       }
