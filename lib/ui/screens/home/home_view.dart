@@ -524,10 +524,9 @@ class _PortTakenCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Shown while «Только порт» runs too: a new port it was refused.
     final port = ref.watch(portTakenProvider);
-    if (port == null || ref.watch(isStartProvider)) {
-      return const SizedBox.shrink();
-    }
+    if (port == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     return EventCard(
       kind: EventKind.error,

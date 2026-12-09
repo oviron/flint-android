@@ -15,6 +15,17 @@ class PortTaken extends Notifier<int?> {
   }
 
   void set(int? port) => state = port;
+
+  /// A new [port] for «Только порт» while it runs, which another program
+  /// holds: the setting goes back to the port the core listens on
+  /// ([listened]), so what is kept and shown is what runs, and [port] is
+  /// reported.
+  void refuse(int port, {required int listened}) {
+    ref
+        .read(patchClashConfigProvider.notifier)
+        .update((c) => c.copyWith(mixedPort: listened));
+    state = port;
+  }
 }
 
 final portTakenProvider = NotifierProvider<PortTaken, int?>(PortTaken.new);

@@ -200,6 +200,20 @@ void main() {
     expect(find.text('Сменить порт'), findsOneWidget);
   });
 
+  testWidgets('a port refused while «Только порт» runs is said on Home', (
+    tester,
+  ) async {
+    await pumpHome(
+      tester,
+      const HomeView(),
+      overrides: [
+        ...homeOverrides(runTime: 14000, vpn: const VpnProps(enable: false)),
+        portTakenProvider.overrideWithBuild((_, _) => 7891),
+      ],
+    );
+    expect(find.text('Порт 7891 занят другой программой'), findsOneWidget);
+  });
+
   testWidgets('rule-off: why the VPN is off and what the button does', (
     tester,
   ) async {

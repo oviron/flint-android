@@ -8,6 +8,7 @@ import 'package:flint/library/model.dart';
 import 'package:flint/library/providers.dart';
 import 'package:flint/profile_routing/profile_references.dart';
 import 'package:flint/providers/applied_port_auth.dart';
+import 'package:flint/providers/port_taken.dart';
 import 'package:flint/manager/effects/vpn_reestablish_effect.dart';
 import 'package:flint/manager/network_rules_bridge.dart';
 import 'package:flint/providers/cold_config.dart';
@@ -315,6 +316,28 @@ void main() {
       }, accepted: true);
       await tester.pumpAndSettle();
       expect(find.text('From the profile'), findsOneWidget);
+    });
+
+    testWidgets('a port refused while «Только порт» runs is said here', (
+      tester,
+    ) async {
+      final container = await pumpSettings(
+        tester,
+        const WorkModeView(),
+        overrides: {isStartProvider: isStartProvider.overrideWithValue(true)},
+      );
+      final config = container.read(patchClashConfigProvider.notifier);
+      config.update((c) => c.copyWith(mixedPort: 7890));
+      config.update((c) => c.copyWith(mixedPort: 7891));
+      container.read(portTakenProvider.notifier).refuse(7891, listened: 7890);
+      await tester.pump();
+      expect(
+        find.text('Port 7891 is taken by another program'),
+        findsOneWidget,
+      );
+      // The row shows the port that runs, not the one refused.
+      expect(find.text('7890'), findsWidgets);
+      expect(find.text('7891'), findsNothing);
     });
 
     testWidgets('before the first connection the logins are not guessed', (

@@ -36,6 +36,21 @@ void main() {
     expect(container.read(portTakenProvider), isNull);
   });
 
+  test('a taken port refused while it runs keeps the one that runs', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final config = container.read(patchClashConfigProvider.notifier);
+    config.update((c) => c.copyWith(mixedPort: 7890));
+    // The setting was changed to a port another program holds.
+    config.update((c) => c.copyWith(mixedPort: 7891));
+    container.read(portTakenProvider.notifier).refuse(7891, listened: 7890);
+    expect(container.read(patchClashConfigProvider).mixedPort, 7890);
+    expect(container.read(portTakenProvider), 7891);
+    // Another port later is a new try.
+    config.update((c) => c.copyWith(mixedPort: 7892));
+    expect(container.read(portTakenProvider), isNull);
+  });
+
   group('a port «Только порт» may take', () {
     const wait = Duration(milliseconds: 20);
 

@@ -96,7 +96,10 @@ extension SetupControllerExt on AppController {
   /// Whether «Только порт» may listen on its port now: true with the VPN,
   /// which does not live by it. A port another program holds is reported.
   Future<bool> _portIsFree() async {
-    if (_ref.read(vpnSettingProvider).enable) return true;
+    if (_ref.read(vpnSettingProvider).enable) {
+      _ref.read(portTakenProvider.notifier).set(null);
+      return true;
+    }
     final config = _ref.read(patchClashConfigProvider);
     // A port our running core listens on is ours, not taken: as on a switch
     // from the VPN, which keeps the port, or a profile applied again.
@@ -122,13 +125,17 @@ extension SetupControllerExt on AppController {
     debouncer.call(FunctionTag.updateConfig, () async {
       await safeRun(() async {
         final updateParams = _ref.read(updateParamsProvider);
-        // A new port of «Только порт» while it runs: taken, it stays on the
-        // one it has.
+        // A new port of «Только порт» while it runs: taken, the setting
+        // goes back to the one the core has; the update that follows from
+        // it applies whatever else changed meanwhile.
         final listened = globalState.listenedPort;
         if (_ref.read(isStartProvider) &&
             listened != null &&
             updateParams.mixedPort != listened &&
             !await _portIsFree()) {
+          _ref
+              .read(portTakenProvider.notifier)
+              .refuse(updateParams.mixedPort, listened: listened);
           return;
         }
         final res = await _requestAdmin(updateParams.tun.enable);

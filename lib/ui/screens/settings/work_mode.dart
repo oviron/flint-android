@@ -2,6 +2,7 @@ import 'package:flint/common/common.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/applied_port_auth.dart';
+import 'package:flint/providers/port_taken.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flutter/material.dart';
@@ -152,6 +153,17 @@ class WorkModeView extends ConsumerWidget {
     final applied = auth == null ? null : shownInboundAuth(auth);
     final port = config.mixedPort;
     String portValue(int p) => p == 0 ? l.setOff : '$p';
+    // A port refused here (another program holds it) is said where it was
+    // picked; the setting is back to the port that runs.
+    ref.listen(portTakenProvider, (_, taken) {
+      if (taken == null || !ref.read(isStartProvider)) return;
+      showIskraToast(
+        context,
+        l.homePortTaken(taken),
+        icon: IskraIcons.warning,
+        tone: IskraTone.warn,
+      );
+    });
     return SettingsPage(
       title: l.setWorkMode,
       onReset: () => resetWorkMode(ref),
