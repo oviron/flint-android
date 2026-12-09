@@ -135,8 +135,12 @@ fun Context.receiveBroadcastFlow(
             trySend(intent)
         }
     }
-    registerReceiverCompat(receiver, filter)
-    awaitClose { unregisterReceiver(receiver) }
+    // On the application context: a service that is destroyed takes the
+    // receivers registered on it along, and unregistering then throws.
+    val context = applicationContext ?: this@receiveBroadcastFlow
+    context.registerReceiverCompat(receiver, filter)
+    val unregister = OneShotRelease { context.unregisterReceiver(receiver) }
+    awaitClose { unregister.run() }
 }
 
 
