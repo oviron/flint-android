@@ -218,8 +218,14 @@ void main() {
     await fill('Название', 'shadow');
     await fill('Адрес', '192.0.2.1');
     await fill('Пароль', 'made-up');
+    // Not a mistake until it is to be saved.
+    expect(find.text('Нужно для этого протокола'), findsNothing);
+    await fill('Порт', '443');
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
     expect(find.text('Нужно для этого протокола'), findsOneWidget);
     expect(canSave(), isFalse);
+    expect(repo.writes, 0);
 
     // Saving on the way out does not get around it.
     await tester.state<NavigatorState>(find.byType(Navigator).first).maybePop();
@@ -245,6 +251,42 @@ void main() {
     await tester.tap(find.text('Сохранить'));
     await tester.pumpAndSettle();
     expect(_node(repo, 'shadow')['cipher'], 'aes-128-gcm');
+  });
+
+  testWidgets('a new node is not called wrong before it is filled in', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo();
+    await pumpEditorScreen(
+      tester,
+      const NodeFormScreen(profileId: sampleProfileId),
+      repo: repo,
+    );
+    const needed = 'Нужно для этого протокола';
+    final uuid = find.descendant(
+      of: _field('UUID'),
+      matching: find.byType(TextField),
+    );
+    expect(find.text(needed), findsNothing);
+    await tester.enterText(uuid, 'a');
+    await tester.pump();
+    expect(find.text(needed), findsNothing);
+    // Filled in and emptied again, it is.
+    await tester.enterText(uuid, '');
+    await tester.pump();
+    expect(find.text(needed), findsOneWidget);
+    expect(repo.writes, 0);
+  });
+
+  testWidgets('a stored node says at once what it lacks', (tester) async {
+    await pumpEditorScreen(
+      tester,
+      const NodeFormScreen(profileId: sampleProfileId, nodeName: 'ru-up'),
+      repo: FakeProfileEditRepo(
+        sampleProfile.replaceFirst(', password: fake}', '}'),
+      ),
+    );
+    expect(find.text('Нужно для этого протокола'), findsOneWidget);
   });
 
   testWidgets('a malformed Reality key is not saved', (tester) async {
