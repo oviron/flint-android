@@ -330,11 +330,19 @@ class IskraChip extends StatelessWidget {
         child: body,
       ),
     );
+    // A choice that cannot be made now is dimmed like a switch that cannot
+    // be turned, not drawn as if a tap would make it.
+    final disabled =
+        onTap == null &&
+        !selected &&
+        (kind == IskraChipKind.choice || kind == IskraChipKind.filter);
+    if (disabled) body = Opacity(opacity: 0.45, child: body);
     // The 4 px above and below are transparent but take the touch too, so
     // the chip and its × are 48 px tall to the finger.
     return Semantics(
       container: true,
       button: onTap != null,
+      enabled: disabled ? false : null,
       selected: selected,
       label: label,
       child: GestureDetector(

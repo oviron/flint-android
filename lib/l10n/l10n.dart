@@ -4028,10 +4028,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Adds the rule «{rule}» to {profile} and applies it at once. You can undo it.`
+  /// `Adds the rule “{rule}” to {profile} and applies it at once. You can undo it.`
   String diagAddRuleHint(Object rule, Object profile) {
     return Intl.message(
-      'Adds the rule «$rule» to $profile and applies it at once. You can undo it.',
+      'Adds the rule “$rule” to $profile and applies it at once. You can undo it.',
       name: 'diagAddRuleHint',
       desc: '',
       args: [rule, profile],
@@ -4203,10 +4203,10 @@ class AppLocalizations {
     );
   }
 
-  /// `It would not take effect: «{rule}» comes first. Change or remove that rule in the profile or in Override.`
+  /// `It would not take effect: “{rule}” comes first. Change or remove that rule in the profile or in Override.`
   String diagRuleShadowed(Object rule) {
     return Intl.message(
-      'It would not take effect: «$rule» comes first. Change or remove that rule in the profile or in Override.',
+      'It would not take effect: “$rule” comes first. Change or remove that rule in the profile or in Override.',
       name: 'diagRuleShadowed',
       desc: '',
       args: [rule],
@@ -4223,30 +4223,30 @@ class AppLocalizations {
     );
   }
 
-  /// `In «All through proxy» mode the profile's rules do not apply. Add a rule for this address in «By rules» mode.`
+  /// `In “All through proxy” mode the profile's rules do not apply. Add a rule for this address in “By rules” mode.`
   String get diagModeGlobal {
     return Intl.message(
-      'In «All through proxy» mode the profile\'s rules do not apply. Add a rule for this address in «By rules» mode.',
+      'In “All through proxy” mode the profile\'s rules do not apply. Add a rule for this address in “By rules” mode.',
       name: 'diagModeGlobal',
       desc: '',
       args: [],
     );
   }
 
-  /// `In «No proxy» mode the profile's rules do not apply. Add a rule for this address in «By rules» mode.`
+  /// `In “No proxy” mode the profile's rules do not apply. Add a rule for this address in “By rules” mode.`
   String get diagModeDirect {
     return Intl.message(
-      'In «No proxy» mode the profile\'s rules do not apply. Add a rule for this address in «By rules» mode.',
+      'In “No proxy” mode the profile\'s rules do not apply. Add a rule for this address in “By rules” mode.',
       name: 'diagModeDirect',
       desc: '',
       args: [],
     );
   }
 
-  /// `Rule saved, but «{rule}» comes first and may catch this address.`
+  /// `Rule saved, but “{rule}” comes first and may catch this address.`
   String diagRuleMaybe(Object rule) {
     return Intl.message(
-      'Rule saved, but «$rule» comes first and may catch this address.',
+      'Rule saved, but “$rule” comes first and may catch this address.',
       name: 'diagRuleMaybe',
       desc: '',
       args: [rule],
@@ -4293,20 +4293,20 @@ class AppLocalizations {
     );
   }
 
-  /// `Adds the rule «{rule}» to the Override of {profile}, so it survives subscription updates, and applies it at once. You can undo it.`
+  /// `Adds the rule “{rule}” to the Override of {profile}, so it survives subscription updates, and applies it at once. You can undo it.`
   String diagAddRuleHintOverride(Object rule, Object profile) {
     return Intl.message(
-      'Adds the rule «$rule» to the Override of $profile, so it survives subscription updates, and applies it at once. You can undo it.',
+      'Adds the rule “$rule” to the Override of $profile, so it survives subscription updates, and applies it at once. You can undo it.',
       name: 'diagAddRuleHintOverride',
       desc: '',
       args: [rule, profile],
     );
   }
 
-  /// `Adds the rule «{rule}» to the file of {profile} and applies it at once. Its override script builds the config, so the rule lasts until the next subscription update. You can undo it.`
+  /// `Adds the rule “{rule}” to the file of {profile} and applies it at once. Its override script builds the config, so the rule lasts until the next subscription update. You can undo it.`
   String diagAddRuleHintUntilUpdate(Object rule, Object profile) {
     return Intl.message(
-      'Adds the rule «$rule» to the file of $profile and applies it at once. Its override script builds the config, so the rule lasts until the next subscription update. You can undo it.',
+      'Adds the rule “$rule” to the file of $profile and applies it at once. Its override script builds the config, so the rule lasts until the next subscription update. You can undo it.',
       name: 'diagAddRuleHintUntilUpdate',
       desc: '',
       args: [rule, profile],
@@ -6164,10 +6164,10 @@ class AppLocalizations {
     );
   }
 
-  /// `The profile has both «only these» and «except these» apps. It works as «only these» without the excluded ones. Fix it to edit.`
+  /// `The profile has both “only these” and “except these” apps. It works as “only these” without the excluded ones. Fix it to edit.`
   String get edABothText {
     return Intl.message(
-      'The profile has both «only these» and «except these» apps. It works as «only these» without the excluded ones. Fix it to edit.',
+      'The profile has both “only these” and “except these” apps. It works as “only these” without the excluded ones. Fix it to edit.',
       name: 'edABothText',
       desc: '',
       args: [],
@@ -6371,10 +6371,10 @@ class AppLocalizations {
     return Intl.message('No rules yet', name: 'edANoRules', desc: '', args: []);
   }
 
-  /// `Everything goes where «Everything else» says.`
+  /// `Everything goes where “Everything else” says.`
   String get edANoRulesText {
     return Intl.message(
-      'Everything goes where «Everything else» says.',
+      'Everything goes where “Everything else” says.',
       name: 'edANoRulesText',
       desc: '',
       args: [],
@@ -6666,10 +6666,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Doesn't fit «{type}»`
+  /// `Doesn't fit “{type}”`
   String edAValueNotType(Object type) {
     return Intl.message(
-      'Doesn\'t fit «$type»',
+      'Doesn\'t fit “$type”',
       name: 'edAValueNotType',
       desc: '',
       args: [type],
@@ -6706,10 +6706,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Any address with «{word}»`
+  /// `Any address with “{word}”`
   String edAHelpKeyword(Object word) {
     return Intl.message(
-      'Any address with «$word»',
+      'Any address with “$word”',
       name: 'edAHelpKeyword',
       desc: '',
       args: [word],
@@ -6951,10 +6951,10 @@ class AppLocalizations {
     return Intl.message('Rule added', name: 'edARuleAdded', desc: '', args: []);
   }
 
-  /// `A scenario is a set of rules of its own. It is given to an app or a rule as «Where to».`
+  /// `A scenario is a set of rules of its own. It is given to an app or a rule as “Where to”.`
   String get edAScenariosHint {
     return Intl.message(
-      'A scenario is a set of rules of its own. It is given to an app or a rule as «Where to».',
+      'A scenario is a set of rules of its own. It is given to an app or a rule as “Where to”.',
       name: 'edAScenariosHint',
       desc: '',
       args: [],
@@ -7043,10 +7043,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Change in «Apps»`
+  /// `Change in “Apps”`
   String get edAChangeInApps {
     return Intl.message(
-      'Change in «Apps»',
+      'Change in “Apps”',
       name: 'edAChangeInApps',
       desc: '',
       args: [],
@@ -7063,10 +7063,10 @@ class AppLocalizations {
     );
   }
 
-  /// `«{name}» and its rules will be deleted.`
+  /// `“{name}” and its rules will be deleted.`
   String edADeleteScenarioText(Object name) {
     return Intl.message(
-      '«$name» and its rules will be deleted.',
+      '“$name” and its rules will be deleted.',
       name: 'edADeleteScenarioText',
       desc: '',
       args: [name],
@@ -7093,10 +7093,10 @@ class AppLocalizations {
     );
   }
 
-  /// `A list is a set of domains or IPs from a link. Rules use it through «From a list».`
+  /// `A list is a set of domains or IPs from a link. Rules use it through “From a list”.`
   String get edAListsHint {
     return Intl.message(
-      'A list is a set of domains or IPs from a link. Rules use it through «From a list».',
+      'A list is a set of domains or IPs from a link. Rules use it through “From a list”.',
       name: 'edAListsHint',
       desc: '',
       args: [],
@@ -7423,10 +7423,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Past the server, but still inside the VPN tunnel. The «{mode}» mode takes an app out of it.`
+  /// `Past the server, but still inside the VPN tunnel. The “{mode}” mode takes an app out of it.`
   String edARouteDirectlyHint(Object mode) {
     return Intl.message(
-      'Past the server, but still inside the VPN tunnel. The «$mode» mode takes an app out of it.',
+      'Past the server, but still inside the VPN tunnel. The “$mode” mode takes an app out of it.',
       name: 'edARouteDirectlyHint',
       desc: '',
       args: [mode],
@@ -7453,10 +7453,10 @@ class AppLocalizations {
     );
   }
 
-  /// `As the rules and «Everything else» decide`
+  /// `As the rules and “Everything else” decide`
   String get edARouteByRulesHint {
     return Intl.message(
-      'As the rules and «Everything else» decide',
+      'As the rules and “Everything else” decide',
       name: 'edARouteByRulesHint',
       desc: '',
       args: [],
@@ -7483,10 +7483,10 @@ class AppLocalizations {
     );
   }
 
-  /// `{count, plural, =1{1 app now goes} other{{count} apps now go}} through «{group}»: the scenario or group is gone from the subscription`
+  /// `{count, plural, =1{1 app now goes} other{{count} apps now go}} through “{group}”: the scenario or group is gone from the subscription`
   String edAAppsRerouted(num count, Object group) {
     return Intl.message(
-      '${Intl.plural(count, one: '1 app now goes', other: '$count apps now go')} through «$group»: the scenario or group is gone from the subscription',
+      '${Intl.plural(count, one: '1 app now goes', other: '$count apps now go')} through “$group”: the scenario or group is gone from the subscription',
       name: 'edAAppsRerouted',
       desc: '',
       args: [count, group],
@@ -7858,10 +7858,10 @@ class AppLocalizations {
     );
   }
 
-  /// `All phone traffic goes through Flint. In «Port only» mode only apps set up to use 127.0.0.1:{port} do.`
+  /// `All phone traffic goes through Flint. In “Port only” mode only apps set up to use 127.0.0.1:{port} do.`
   String setWorkModeVpnHint(Object port) {
     return Intl.message(
-      'All phone traffic goes through Flint. In «Port only» mode only apps set up to use 127.0.0.1:$port do.',
+      'All phone traffic goes through Flint. In “Port only” mode only apps set up to use 127.0.0.1:$port do.',
       name: 'setWorkModeVpnHint',
       desc: '',
       args: [port],
@@ -8198,10 +8198,10 @@ class AppLocalizations {
     return Intl.message('Select all', name: 'setSelectAll', desc: '', args: []);
   }
 
-  /// `The rules stay. The master switch and «If nothing matches» go back to their defaults.`
+  /// `The rules stay. The master switch and “If nothing matches” go back to their defaults.`
   String get setNetRulesResetText {
     return Intl.message(
-      'The rules stay. The master switch and «If nothing matches» go back to their defaults.',
+      'The rules stay. The master switch and “If nothing matches” go back to their defaults.',
       name: 'setNetRulesResetText',
       desc: '',
       args: [],
@@ -9148,10 +9148,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Merge adds the backup's profiles, scripts and rules to the current ones. Replace deletes the current ones. When restoring «Everything», settings come from the backup either way.`
+  /// `Merge adds the backup's profiles, scripts and rules to the current ones. Replace deletes the current ones. When restoring “Everything”, settings come from the backup either way.`
   String get setRestoreHint {
     return Intl.message(
-      'Merge adds the backup\'s profiles, scripts and rules to the current ones. Replace deletes the current ones. When restoring «Everything», settings come from the backup either way.',
+      'Merge adds the backup\'s profiles, scripts and rules to the current ones. Replace deletes the current ones. When restoring “Everything”, settings come from the backup either way.',
       name: 'setRestoreHint',
       desc: '',
       args: [],
@@ -9502,10 +9502,10 @@ class AppLocalizations {
     return Intl.message('Behaviour', name: 'setBehavior', desc: '', args: []);
   }
 
-  /// `Node switch, «Back»`
+  /// `Node switch, “Back”`
   String get setBehaviorDesc {
     return Intl.message(
-      'Node switch, «Back»',
+      'Node switch, “Back”',
       name: 'setBehaviorDesc',
       desc: '',
       args: [],
@@ -9532,10 +9532,10 @@ class AppLocalizations {
     return Intl.message('Developer', name: 'setDeveloper', desc: '', args: []);
   }
 
-  /// `Developer mode turns off and this row leaves «Advanced».`
+  /// `Developer mode turns off and this row leaves “Advanced”.`
   String get setDeveloperResetText {
     return Intl.message(
-      'Developer mode turns off and this row leaves «Advanced».',
+      'Developer mode turns off and this row leaves “Advanced”.',
       name: 'setDeveloperResetText',
       desc: '',
       args: [],
@@ -9817,10 +9817,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Not used while «Bypass private networks» is chosen`
+  /// `Not used while “Bypass private networks” is chosen`
   String get setRouteAddressOff {
     return Intl.message(
-      'Not used while «Bypass private networks» is chosen',
+      'Not used while “Bypass private networks” is chosen',
       name: 'setRouteAddressOff',
       desc: '',
       args: [],
@@ -10464,10 +10464,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Answer from «Core › Own addresses»`
+  /// `Answer from “Core › Own addresses”`
   String get setDnsUseHostsDesc {
     return Intl.message(
-      'Answer from «Core › Own addresses»',
+      'Answer from “Core › Own addresses”',
       name: 'setDnsUseHostsDesc',
       desc: '',
       args: [],
@@ -10819,20 +10819,20 @@ class AppLocalizations {
     );
   }
 
-  /// `There is no list «{list}» in the catalogue: the rule uses the built-in database`
+  /// `There is no list “{list}” in the catalogue: the rule uses the built-in database`
   String ruleListMissing(Object list) {
     return Intl.message(
-      'There is no list «$list» in the catalogue: the rule uses the built-in database',
+      'There is no list “$list” in the catalogue: the rule uses the built-in database',
       name: 'ruleListMissing',
       desc: '',
       args: [list],
     );
   }
 
-  /// `The list «{list}» did not download ({error}): the rule uses the built-in database until it does`
+  /// `The list “{list}” did not download ({error}): the rule uses the built-in database until it does`
   String ruleListFailed(Object list, Object error) {
     return Intl.message(
-      'The list «$list» did not download ($error): the rule uses the built-in database until it does',
+      'The list “$list” did not download ($error): the rule uses the built-in database until it does',
       name: 'ruleListFailed',
       desc: '',
       args: [list, error],
@@ -10989,10 +10989,10 @@ class AppLocalizations {
     return Intl.message('Always', name: 'setFindAlways', desc: '', args: []);
   }
 
-  /// `«Always» costs battery. A mode set in the profile wins.`
+  /// `“Always” costs battery. A mode set in the profile wins.`
   String get setFindHint {
     return Intl.message(
-      '«Always» costs battery. A mode set in the profile wins.',
+      '“Always” costs battery. A mode set in the profile wins.',
       name: 'setFindHint',
       desc: '',
       args: [],
@@ -11121,10 +11121,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Domain → address. Works while «Own hosts» is on in DNS.`
+  /// `Domain → address. Works while “Own hosts” is on in DNS.`
   String get setHostsHint {
     return Intl.message(
-      'Domain → address. Works while «Own hosts» is on in DNS.',
+      'Domain → address. Works while “Own hosts” is on in DNS.',
       name: 'setHostsHint',
       desc: '',
       args: [],
@@ -11581,10 +11581,10 @@ class AppLocalizations {
     );
   }
 
-  /// `A script changes a profile on every load: it adds rules, groups or nodes. It comes from a file or a link and is turned on in the profile editor, under «Override».`
+  /// `A script changes a profile on every load: it adds rules, groups or nodes. It comes from a file or a link and is turned on in the profile editor, under “Override”.`
   String get setScriptsEmptyText {
     return Intl.message(
-      'A script changes a profile on every load: it adds rules, groups or nodes. It comes from a file or a link and is turned on in the profile editor, under «Override».',
+      'A script changes a profile on every load: it adds rules, groups or nodes. It comes from a file or a link and is turned on in the profile editor, under “Override”.',
       name: 'setScriptsEmptyText',
       desc: '',
       args: [],
@@ -11601,10 +11601,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Turned on in the profile editor, under «Override».`
+  /// `Turned on in the profile editor, under “Override”.`
   String get setScriptsHint {
     return Intl.message(
-      'Turned on in the profile editor, under «Override».',
+      'Turned on in the profile editor, under “Override”.',
       name: 'setScriptsHint',
       desc: '',
       args: [],
@@ -11621,10 +11621,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Delete the script «{name}»?`
+  /// `Delete the script “{name}”?`
   String setScriptDeleteConfirm(Object name) {
     return Intl.message(
-      'Delete the script «$name»?',
+      'Delete the script “$name”?',
       name: 'setScriptDeleteConfirm',
       desc: '',
       args: [name],
@@ -11691,10 +11691,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Closing connections, «Back» and hiding from recents go back to their defaults.`
+  /// `Closing connections, “Back” and hiding from recents go back to their defaults.`
   String get setBehaviorResetText {
     return Intl.message(
-      'Closing connections, «Back» and hiding from recents go back to their defaults.',
+      'Closing connections, “Back” and hiding from recents go back to their defaults.',
       name: 'setBehaviorResetText',
       desc: '',
       args: [],
@@ -11731,10 +11731,10 @@ class AppLocalizations {
     );
   }
 
-  /// `«Back» minimises Flint`
+  /// `“Back” minimises Flint`
   String get setMinimizeOnBack {
     return Intl.message(
-      '«Back» minimises Flint',
+      '“Back” minimises Flint',
       name: 'setMinimizeOnBack',
       desc: '',
       args: [],
@@ -11871,10 +11871,10 @@ class AppLocalizations {
     return Intl.message('In-app log', name: 'setLogInApp', desc: '', args: []);
   }
 
-  /// `Recent events show in Diagnostics, the «Logs» tab`
+  /// `Recent events show in Diagnostics, the “Logs” tab`
   String get setLogInAppDesc {
     return Intl.message(
-      'Recent events show in Diagnostics, the «Logs» tab',
+      'Recent events show in Diagnostics, the “Logs” tab',
       name: 'setLogInAppDesc',
       desc: '',
       args: [],
@@ -11921,10 +11921,10 @@ class AppLocalizations {
     );
   }
 
-  /// `The core writes no more than «How much to log» allows.`
+  /// `The core writes no more than “How much to log” allows.`
   String get setLogCap {
     return Intl.message(
-      'The core writes no more than «How much to log» allows.',
+      'The core writes no more than “How much to log” allows.',
       name: 'setLogCap',
       desc: '',
       args: [],
@@ -12255,10 +12255,10 @@ class AppLocalizations {
     );
   }
 
-  /// `A server list is empty, so the profile's or the default servers are used instead. Add a server here or under «More».`
+  /// `A server list is empty, so the profile's or the default servers are used instead. Add a server here or under “More”.`
   String get setDnsServersEmptyWarning {
     return Intl.message(
-      'A server list is empty, so the profile\'s or the default servers are used instead. Add a server here or under «More».',
+      'A server list is empty, so the profile\'s or the default servers are used instead. Add a server here or under “More”.',
       name: 'setDnsServersEmptyWarning',
       desc: '',
       args: [],
@@ -12275,10 +12275,10 @@ class AppLocalizations {
     );
   }
 
-  /// `The core does not support the «{mode}» mode, so fakeIp runs. Pick a mode.`
+  /// `The core does not support the “{mode}” mode, so fakeIp runs. Pick a mode.`
   String setDnsModeUnsupported(Object mode) {
     return Intl.message(
-      'The core does not support the «$mode» mode, so fakeIp runs. Pick a mode.',
+      'The core does not support the “$mode” mode, so fakeIp runs. Pick a mode.',
       name: 'setDnsModeUnsupported',
       desc: '',
       args: [mode],
@@ -12629,10 +12629,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Can't delete: «Everything else» points to the group`
+  /// `Can't delete: “Everything else” points to the group`
   String get edBBlockedGroupFallback {
     return Intl.message(
-      'Can\'t delete: «Everything else» points to the group',
+      'Can\'t delete: “Everything else” points to the group',
       name: 'edBBlockedGroupFallback',
       desc: '',
       args: [],
@@ -12669,10 +12669,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Can't delete: {name} is used in «Everything else»`
+  /// `Can't delete: {name} is used in “Everything else”`
   String edBBlockedServerFallback(Object name) {
     return Intl.message(
-      'Can\'t delete: $name is used in «Everything else»',
+      'Can\'t delete: $name is used in “Everything else”',
       name: 'edBBlockedServerFallback',
       desc: '',
       args: [name],
@@ -14125,20 +14125,20 @@ class AppLocalizations {
     return Intl.message('Also nodes', name: 'edBAlsoNodes', desc: '', args: []);
   }
 
-  /// `Can't delete: «Via VPN» rules in Override go through group {group}`
+  /// `Can't delete: “Via VPN” rules in Override go through group {group}`
   String edBBlockedVpnRules(Object group) {
     return Intl.message(
-      'Can\'t delete: «Via VPN» rules in Override go through group $group',
+      'Can\'t delete: “Via VPN” rules in Override go through group $group',
       name: 'edBBlockedVpnRules',
       desc: '',
       args: [group],
     );
   }
 
-  /// `nothing in the profile is called «{name}»`
+  /// `nothing in the profile is called “{name}”`
   String edBMissingReference(Object name) {
     return Intl.message(
-      'nothing in the profile is called «$name»',
+      'nothing in the profile is called “$name”',
       name: 'edBMissingReference',
       desc: '',
       args: [name],
@@ -14165,10 +14165,10 @@ class AppLocalizations {
     );
   }
 
-  /// `the rule «{line}» has no target`
+  /// `the rule “{line}” has no target`
   String edBBadRule(Object line) {
     return Intl.message(
-      'the rule «$line» has no target',
+      'the rule “$line” has no target',
       name: 'edBBadRule',
       desc: '',
       args: [line],
@@ -14235,20 +14235,20 @@ class AppLocalizations {
     );
   }
 
-  /// `node «{name}», {key}: {reason}`
+  /// `node “{name}”, {key}: {reason}`
   String edBBadNode(Object key, Object name, Object reason) {
     return Intl.message(
-      'node «$name», $key: $reason',
+      'node “$name”, $key: $reason',
       name: 'edBBadNode',
       desc: '',
       args: [key, name, reason],
     );
   }
 
-  /// `the list «{name}» has a type the {section} settings do not take`
+  /// `the list “{name}” has a type the {section} settings do not take`
   String edBBadListKind(Object name, Object section) {
     return Intl.message(
-      'the list «$name» has a type the $section settings do not take',
+      'the list “$name” has a type the $section settings do not take',
       name: 'edBBadListKind',
       desc: '',
       args: [name, section],
@@ -14295,10 +14295,10 @@ class AppLocalizations {
     );
   }
 
-  /// `«{name}», {key}: the regular expression has an error`
+  /// `“{name}”, {key}: the regular expression has an error`
   String edBBadFilter(Object key, Object name) {
     return Intl.message(
-      '«$name», $key: the regular expression has an error',
+      '“$name”, $key: the regular expression has an error',
       name: 'edBBadFilter',
       desc: '',
       args: [key, name],
@@ -14325,10 +14325,10 @@ class AppLocalizations {
     );
   }
 
-  /// `«Via VPN» has nowhere to go in profiles without groups: {names}. Pick «Bypass VPN» or «Block» for a rule of every profile.`
+  /// `“Via VPN” has nowhere to go in profiles without groups: {names}. Pick “Bypass VPN” or “Block” for a rule of every profile.`
   String setGlobalVpnNoGroups(String names) {
     return Intl.message(
-      '«Via VPN» has nowhere to go in profiles without groups: $names. Pick «Bypass VPN» or «Block» for a rule of every profile.',
+      '“Via VPN” has nowhere to go in profiles without groups: $names. Pick “Bypass VPN” or “Block” for a rule of every profile.',
       name: 'setGlobalVpnNoGroups',
       desc: '',
       args: [names],
@@ -14340,10 +14340,10 @@ class AppLocalizations {
     return Intl.message('IPv6 range', name: 'edATypeIp6', desc: '', args: []);
   }
 
-  /// `«{name}» is in the groups {groups}. Delete it and take it out of them?`
+  /// `“{name}” is in the groups {groups}. Delete it and take it out of them?`
   String edBGroupInGroups(String name, String groups) {
     return Intl.message(
-      '«$name» is in the groups $groups. Delete it and take it out of them?',
+      '“$name” is in the groups $groups. Delete it and take it out of them?',
       name: 'edBGroupInGroups',
       desc: '',
       args: [name, groups],

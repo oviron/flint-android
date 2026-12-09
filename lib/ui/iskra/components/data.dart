@@ -406,11 +406,17 @@ class CheckListCard extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
-            child: Row(
-              spacing: 12,
-              children: [
-                Expanded(
-                  child: Column(
+            // Side by side while both fit; with large text on a narrow
+            // screen the action goes under, so the title keeps its words.
+            child: SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -425,9 +431,9 @@ class CheckListCard extends StatelessWidget {
                         ),
                     ],
                   ),
-                ),
-                ?action,
-              ],
+                  ?action,
+                ],
+              ),
             ),
           ),
           for (var i = 0; i < items.length; i++) ...[
