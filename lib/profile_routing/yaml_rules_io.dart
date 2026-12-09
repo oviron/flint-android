@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:flint/common/yaml.dart';
 import 'package:yaml/yaml.dart';
 import 'package:yaml_edit/yaml_edit.dart';
@@ -40,6 +41,41 @@ class ProfileRulesDocument {
     final editor = _mapEditor();
     editor.update(['rules'], serializeRoutingRules(rules));
     return _render(editor);
+  }
+
+  /// The file without the rule lines numbered [gone]: where each stands on a
+  /// line of its own, the rest of the text is left exactly as it is.
+  String withoutRuleLines(Set<int> gone) {
+    if (gone.isEmpty) return raw;
+    final left = [
+      for (final (i, line) in ruleLines.indexed)
+        if (!gone.contains(i)) line,
+    ];
+    final text = raw.split('\n');
+    if (_root?['rules'] case final YamlList rules when left.isNotEmpty) {
+      final at = {for (final i in gone) rules.nodes[i].span.start.line};
+      final cut = [
+        for (final (i, line) in text.indexed)
+          if (!at.contains(i)) line,
+      ].join('\n');
+      final own = at.every((i) => _listItem.hasMatch(text[i]));
+      if (own &&
+          const ListEquality<String>().equals(
+            ProfileRulesDocument(cut).ruleLines,
+            left,
+          )) {
+        return cut;
+      }
+    }
+    return withRules([for (final line in left) PassthroughRule(line)]);
+  }
+
+  static final _listItem = RegExp(r'^\s*-\s');
+
+  /// The file with rule [line] put in as the [at]th.
+  String withRuleLine(int at, String line) {
+    if (ruleLines.isEmpty) return withRules([PassthroughRule(line)]);
+    return _render(_mapEditor()..insertIntoList(['rules'], at, line));
   }
 
   // tun.exclude-package: the blacklist (these bypass the tunnel).

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:collection/collection.dart';
 import 'package:flint/common/constant.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/profile_routing/exit_group.dart';
@@ -98,16 +99,17 @@ class RoutingList {
 }
 
 sealed class ScenarioRule {
-  // Where the file had this very line when it was read: its number, and its
-  // tier if it is of a kind that goes on top (see [tiersInFile]). A save keeps
-  // it there even beside a twin; null for a new rule. It says where the rule
-  // stands, not what it is: equality leaves it out.
+  // Where the file had this very line when it was read: the lines of its
+  // `rules:`, which of them it was, and its tier if it is of a kind that goes
+  // on top (see [tiersInFile]). A save keeps it there even beside a twin; null
+  // for a new rule. It says where the rule stands, not what it is: equality
+  // leaves it out.
   final RuleOrigin? origin;
 
   const ScenarioRule({this.origin});
 }
 
-typedef RuleOrigin = ({int line, RuleTier? tier});
+typedef RuleOrigin = ({List<String> file, int line, RuleTier? tier});
 
 final class ListRule extends ScenarioRule {
   final String listId;
@@ -139,11 +141,13 @@ final class CountryRule extends ScenarioRule {
   final String countryCode;
   final Destination dest;
   final bool noResolve;
+  final bool src;
 
   const CountryRule({
     required this.countryCode,
     required this.dest,
     this.noResolve = true,
+    this.src = false,
     super.origin,
   });
 
@@ -152,10 +156,11 @@ final class CountryRule extends ScenarioRule {
       other is CountryRule &&
       other.countryCode == countryCode &&
       other.dest == dest &&
-      other.noResolve == noResolve;
+      other.noResolve == noResolve &&
+      other.src == src;
 
   @override
-  int get hashCode => Object.hash(countryCode, dest, noResolve);
+  int get hashCode => Object.hash(countryCode, dest, noResolve, src);
 }
 
 final class MatchRule extends ScenarioRule {
@@ -892,6 +897,19 @@ List<ServerGroup> _dropGroupRef(
 }
 
 String _write(RoutingModel m, String base) {
+  final out = _writeAllButRules(m, base);
+  final was = _read(base);
+  final edit = _lineEdit(m, was, ProfileRulesDocument(base).ruleLines);
+  if (edit == null) return _writeRulesBlock(m, out);
+  // With nothing else changed the rest of the file stays as it is written.
+  final rest = _writeAllButRules(was, base) == out ? base : out;
+  final doc = ProfileRulesDocument(rest);
+  return edit.back == null
+      ? doc.withoutRuleLines(edit.gone)
+      : doc.withRuleLine(edit.back!.line, edit.back!.file[edit.back!.line]);
+}
+
+String _writeAllButRules(RoutingModel m, String base) {
   var out = _writeServers(m, base);
 
   final baseProviders = ProfileRulesDocument(out).ruleProviders;
@@ -905,8 +923,7 @@ String _write(RoutingModel m, String base) {
   out = ProfileRulesDocument(
     out,
   ).withSubRules({for (final s in m.scenarios) s.name: _scenarioToRules(m, s)});
-  out = _writeTunnelPackages(m, out);
-  return _writeRulesBlock(m, out);
+  return _writeTunnelPackages(m, out);
 }
 
 // Whitelist fail-closed sentinel: kept in `include-package` when no app is routed
@@ -1111,8 +1128,20 @@ List<RoutingRule> _rowsToRules(RoutingModel m, List<ScenarioRule> rows) => [
           noResolve: noResolve,
           src: src,
         ),
-      CountryRule(:final countryCode, :final dest, :final noResolve) =>
-        _ruleFor(m, RuleAction.GEOIP, countryCode, dest, noResolve: noResolve),
+      CountryRule(
+        :final countryCode,
+        :final dest,
+        :final noResolve,
+        :final src,
+      ) =>
+        _ruleFor(
+          m,
+          RuleAction.GEOIP,
+          countryCode,
+          dest,
+          noResolve: noResolve,
+          src: src,
+        ),
       MatchRule(
         :final action,
         :final value,
@@ -1156,7 +1185,7 @@ List<RoutingRule> _scenarioToRules(RoutingModel m, Scenario s) {
 String _writeRulesBlock(RoutingModel m, String yaml) {
   final doc = ProfileRulesDocument(yaml);
   return doc.withRules([
-    ..._linesLeft(m, doc.rules) ?? _linesByTier(m, doc.rules),
+    ..._linesByTier(m, doc.rules),
     if (m.defaultRoute case final def?)
       TypedRule(action: RuleAction.MATCH, value: '', target: _targetOf(m, def)),
     if (m.terminalRaw case final t?) t,
@@ -1192,35 +1221,66 @@ List<RoutingRule> _linesByTier(RoutingModel m, List<RoutingRule> file) {
   ];
 }
 
-// The lines of [file] above its MATCH that [m] still has, in the file's own
-// order, when all [m] did to them was delete some: a deletion never changes
-// which of the rest wins. Null after any other edit.
-List<RoutingRule>? _linesLeft(RoutingModel m, List<RoutingRule> file) {
-  final match = file.indexWhere(isMatchRule);
-  final live = match == -1 ? file : file.sublist(0, match);
-  final left = <int>{};
-  var last = -1;
-  for (final r in m.globalRules) {
-    final line = r.origin?.line;
-    if (line == null || line <= last || line >= live.length) return null;
-    if (live[line].canonical != _rowsToRules(m, [r]).single.canonical) {
-      return null;
+// What [m] did to the file's rule [lines], which read as [was], if it was no
+// more than deleting some or taking one deletion back: then no other line
+// moves, so which of them wins stays the same. Null after any other edit.
+({Set<int> gone, RuleOrigin? back})? _lineEdit(
+  RoutingModel m,
+  RoutingModel was,
+  List<String> lines,
+) {
+  final routes = {for (final a in was.apps) a.packageName: a.dest};
+  if (m.exitGroup != was.exitGroup ||
+      m.tunnelMode != was.tunnelMode ||
+      m.defaultRoute != was.defaultRoute ||
+      m.terminalRaw != was.terminalRaw ||
+      !const ListEquality<RoutingRule>().equals(m.afterMatch, was.afterMatch) ||
+      m.apps.any((a) => routes.remove(a.packageName) != a.dest)) {
+    return null;
+  }
+  // [routes] now holds the apps deleted.
+  final gone = _rowsGone(m.globalRules, was.globalRules);
+  if (gone != null && (gone.isNotEmpty || routes.isNotEmpty)) {
+    return (
+      gone: {
+        ...gone,
+        for (final (i, line) in lines.indexed)
+          if (routes.containsKey(_packageOf(RoutingRule.parse(line)))) i,
+      },
+      back: null,
+    );
+  }
+  if (routes.isNotEmpty) return null;
+  for (final (i, r) in m.globalRules.indexed) {
+    final origin = r.origin;
+    if (origin == null) continue;
+    final file = [...origin.file]..removeAt(origin.line);
+    final rest = [...m.globalRules]..removeAt(i);
+    if (const ListEquality<String>().equals(file, lines) &&
+        (_rowsGone(rest, was.globalRules)?.isEmpty ?? false)) {
+      return (gone: const {}, back: origin);
     }
-    left.add(last = line);
   }
-  final apps = {
-    for (final a in m.apps) a.packageName: ?_appRule(m, a)?.canonical,
-  };
-  final lines = {for (final r in live) r.canonical};
-  if (!lines.containsAll(apps.values)) return null;
-  for (final (i, r) in live.indexed) {
-    if (apps.containsKey(_packageOf(r))) left.add(i);
+  return null;
+}
+
+// The lines of the rows [was] has and [now] does not; null when [now] is not
+// what is left of [was].
+Set<int>? _rowsGone(List<ScenarioRule> now, List<ScenarioRule> was) {
+  final gone = <int>{};
+  var next = 0;
+  for (final r in was) {
+    final line = r.origin!.line;
+    if (next < now.length &&
+        now[next].origin?.line == line &&
+        now[next] == r &&
+        _hasPriority(now[next]) == _hasPriority(r)) {
+      next++;
+    } else {
+      gone.add(line);
+    }
   }
-  if (left.length == live.length) return null;
-  return [
-    for (final (i, r) in live.indexed)
-      if (left.contains(i)) r,
-  ];
+  return next == now.length ? gone : null;
 }
 
 // The app a line of the chain routes; null for any other line.
@@ -1530,13 +1590,14 @@ RoutingModel _read(String raw) {
 
   // The first MATCH is the terminal: what is below it is only for UDP that one
   // cannot carry.
-  final allRules = doc.rules;
+  final lines = doc.ruleLines;
+  final allRules = parseRoutingRules(lines);
   final match = allRules.indexWhere(isMatchRule);
   final terminal = match == -1 ? null : allRules[match] as TypedRule;
   final topRules = match == -1 ? allRules : allRules.sublist(0, match);
   final afterMatch = [
     if (match != -1)
-      for (final line in doc.ruleLines.skip(match + 1)) PassthroughRule(line),
+      for (final line in lines.skip(match + 1)) PassthroughRule(line),
   ];
   // Only a terminal MATCH to a base policy (exit/DIRECT/REJECT) is the modeled
   // default route; a non-policy MATCH,<group> is kept verbatim (terminalRaw) and
@@ -1564,6 +1625,7 @@ RoutingModel _read(String raw) {
       appByPkg[r.value] = destOf(r.target) ?? ToGroup(r.target);
     } else {
       final row = _withOrigin(_modelRow(r, destOf) ?? RawScenarioRule(r), (
+        file: lines,
         line: i,
         tier: placedTiers[i],
       ));
@@ -1667,20 +1729,13 @@ ScenarioRule? _modelRow(RoutingRule r, Destination? Function(String) destOf) {
     while (fields.length > 1 && {'src', 'no-resolve'}.contains(fields.last)) {
       fields.removeLast() == 'src' ? src = true : noResolve = true;
     }
-    // Rows that hold no such flag keep it in the value.
-    final held = switch (r.action) {
-      RuleAction.GEOIP => !src,
-      _ => true,
-    };
-    return held
-        ? _matcherRow(
-            r.action,
-            fields.join(','),
-            dest,
-            noResolve: noResolve,
-            src: src,
-          )
-        : _matcherRow(r.action, r.params, dest);
+    return _matcherRow(
+      r.action,
+      fields.join(','),
+      dest,
+      noResolve: noResolve,
+      src: src,
+    );
   }
   if (r is! TypedRule || r.action == RuleAction.MATCH) return null;
   final d = destOf(r.target);
@@ -1705,6 +1760,7 @@ ScenarioRule _matcherRow(
     countryCode: value,
     dest: dest,
     noResolve: noResolve,
+    src: src,
   ),
   _ => MatchRule(
     action: action,
@@ -1728,8 +1784,6 @@ Destination? ruleDestination(ScenarioRule r) => switch (r) {
 // A rule kept raw because it goes to another group or a node, as the row it
 // is but for that; any other rule as it is.
 ScenarioRule readableRule(ScenarioRule r) => switch (r) {
-  // A country row has no place for `src`.
-  RawScenarioRule(raw: TypedRule(action: RuleAction.GEOIP, src: true)) => r,
   RawScenarioRule(:final raw, :final priority) => switch (_modelRow(
     raw,
     ToGroup.new,
@@ -1767,12 +1821,14 @@ ScenarioRule _withOrigin(ScenarioRule r, RuleOrigin? origin) => switch (r) {
       src: src,
       origin: origin,
     ),
-  CountryRule(:final countryCode, :final dest, :final noResolve) => CountryRule(
-    countryCode: countryCode,
-    dest: dest,
-    noResolve: noResolve,
-    origin: origin,
-  ),
+  CountryRule(:final countryCode, :final dest, :final noResolve, :final src) =>
+    CountryRule(
+      countryCode: countryCode,
+      dest: dest,
+      noResolve: noResolve,
+      src: src,
+      origin: origin,
+    ),
   MatchRule(
     :final action,
     :final value,
@@ -1827,10 +1883,11 @@ ScenarioRule _withDestination(ScenarioRule r, Destination dest) => switch (r) {
     noResolve: noResolve,
     src: src,
   ),
-  CountryRule(:final countryCode, :final noResolve) => CountryRule(
+  CountryRule(:final countryCode, :final noResolve, :final src) => CountryRule(
     countryCode: countryCode,
     dest: dest,
     noResolve: noResolve,
+    src: src,
   ),
   MatchRule(
     :final action,

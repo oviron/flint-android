@@ -401,8 +401,7 @@ void main() {
   });
 
   group('a deletion leaves every other line where it was', () {
-    List<String> written(String yaml) =>
-        serializeRoutingRules(ProfileRulesDocument(yaml).rules);
+    List<String> written(String yaml) => ProfileRulesDocument(yaml).ruleLines;
     String fileOf(List<String> lines) => [
       'proxy-groups:',
       '  - {name: Proxy, type: select, proxies: [DIRECT]}',
@@ -423,38 +422,83 @@ void main() {
       'AND,((NETWORK,udp),(DST-PORT,443)),REJECT',
     ];
 
-    for (final safety in const [
-      'GEOIP,private,DIRECT',
-      'GEOIP,private,DIRECT,no-resolve',
-      'GEOIP,LAN,DIRECT,no-resolve',
-      'IP-CIDR,10.0.0.0/8,DIRECT',
-      'IP-CIDR,192.168.0.0/16,DIRECT,no-resolve',
-      'IP-CIDR,127.0.0.0/8,DIRECT,no-resolve',
-      'IP-CIDR,192.168.1.10/32,DIRECT',
-      'IP-CIDR,203.0.113.7/32,DIRECT,no-resolve',
-      'IP-CIDR6,fc00::/7,DIRECT,no-resolve',
-      'IP-CIDR6,2001:db8::1/128,DIRECT',
-      'DOMAIN,localhost,DIRECT',
-      'DOMAIN-SUFFIX,local,DIRECT',
-      'GEOSITE,private,DIRECT',
-      'RULE-SET,private,DIRECT',
-    ]) {
+    // Every type with a plain value, with each of the options it may carry.
+    const values = {
+      'GEOIP': ['private', 'LAN', 'RU'],
+      'IP-CIDR': [
+        '10.0.0.0/8',
+        '127.0.0.0/8',
+        '192.168.1.10/32',
+        '203.0.113.7/32',
+        '203.0.113.0/24',
+      ],
+      'IP-CIDR6': ['fc00::/7', '2001:db8::1/128'],
+      'IP-SUFFIX': ['0.0.0.1/8'],
+      'IP-ASN': ['64500'],
+      'SRC-GEOIP': ['private'],
+      'SRC-IP-CIDR': ['192.168.0.0/16'],
+      'RULE-SET': ['private'],
+      'DOMAIN': ['localhost'],
+      'DOMAIN-SUFFIX': ['local'],
+      'DOMAIN-KEYWORD': ['lan'],
+      'GEOSITE': ['private'],
+      'DST-PORT': ['53'],
+      'NETWORK': ['udp'],
+      'UID': ['10001'],
+      'PROCESS-NAME-REGEX': ['org[.].*'],
+    };
+    const flagless = {'DOMAIN-REGEX', 'PROCESS-NAME-REGEX'};
+    final kinds = [
+      for (final MapEntry(key: type, value: list) in values.entries)
+        for (final value in list)
+          for (final flags in [
+            '',
+            if (!flagless.contains(type)) ...[
+              ',src',
+              ',no-resolve',
+              ',src,no-resolve',
+              ',no-resolve,src',
+            ],
+          ])
+            for (final target in ['DIRECT', 'Work'])
+              '$type,$value,$target$flags',
+      for (final flags in ['', ',src', ',no-resolve'])
+        for (final payload in const [
+          'AND,((GEOIP,private),(NETWORK,udp))',
+          'AND,((IP-CIDR,10.0.0.0/8,src),(DST-PORT,53))',
+          'OR,((IP-CIDR,10.0.0.0/8,no-resolve),(DOMAIN,localhost))',
+          'OR,((AND,((GEOIP,lan),(NETWORK,tcp))),(GEOIP,private))',
+          'NOT,((GEOIP,private))',
+          'NOT,((GEOIP,private,no-resolve))',
+        ])
+          '$payload,DIRECT$flags',
+      for (final clause in const [
+        'GEOIP,private',
+        'GEOIP,private,src',
+        'GEOIP,private,no-resolve',
+        'IP-CIDR,10.0.0.0/8,src,no-resolve',
+        'RULE-SET,private,src',
+      ])
+        'SUB-RULE,($clause),work',
+      'SUB-RULE,(AND,((GEOIP,private),(NETWORK,udp))),work',
+      'GEOIP,private,DIRECT,odd',
+    ];
+
+    for (final safety in kinds) {
       test(safety, () {
-        // Every order of up to two other lines among up to three twins.
-        final files = <List<String>>{};
-        for (final a in others) {
-          for (final b in others) {
-            for (var mask = 1; mask < 8; mask++) {
-              files.add([
-                if (mask & 1 != 0) safety,
-                a,
-                if (mask & 2 != 0) safety,
-                if (b != a) b,
-                if (mask & 4 != 0) safety,
-              ]);
-            }
-          }
-        }
+        // Each two other lines in turn, with twins around and between them.
+        final files = [
+          for (final (i, a) in others.indexed)
+            for (final b in [others[(i + 1) % others.length]])
+              for (final mask in [2, 3, 5, 6, 7])
+                [
+                  if (mask & 1 != 0) safety,
+                  a,
+                  if (mask & 2 != 0) safety,
+                  b,
+                  if (mask & 4 != 0) safety,
+                ],
+        ];
         for (final lines in files) {
           final yaml = fileOf(lines);
           final m = RoutingModel.fromYaml(yaml);
@@ -489,39 +533,134 @@ void main() {
       });
     }
 
-    test('also when the save adds a line for a tunnel app without one', () {
+    test('also one for a tunnel app the file has no line for', () {
+      const safety = 'GEOIP,private,DIRECT,no-resolve';
+      const block = 'PROCESS-NAME,org.example,REJECT';
+      const wide = 'DOMAIN-SUFFIX,example.com,REJECT';
+      final yaml =
+          'tun: {include-package: [org.example, org.added]}\n'
+          '${fileOf([wide, safety, block, safety])}';
+      final m = RoutingModel.fromYaml(yaml);
+      List<String> without(int i) =>
+          written(m.withoutRule(null, m.ruleRef(null, i)).toYaml(yaml));
+      expect(without(1), [wide, block, safety, 'MATCH,Proxy']);
+      expect(without(2), [wide, safety, block, 'MATCH,Proxy']);
+      final app = m.copyWith(
+        apps: [
+          for (final a in m.apps)
+            if (a.packageName != 'org.added') a,
+        ],
+      );
+      expect(written(app.toYaml(yaml)), [
+        wide,
+        safety,
+        block,
+        safety,
+        'MATCH,Proxy',
+      ]);
+    });
+
+    test('with another edit a twin still keeps its side of the app', () {
       const safety = 'GEOIP,private,DIRECT,no-resolve';
       const block = 'PROCESS-NAME,org.example,REJECT';
       const added = 'PROCESS-NAME,org.added,Proxy';
       final yaml =
-          'tun: {include-package: [org.example, org.added]}\n'
+          'tun: {include-package: [org.example]}\n'
           '${fileOf([safety, block, safety])}';
-      final m = RoutingModel.fromYaml(yaml);
+      final m = RoutingModel.fromYaml(yaml).withAppRoute('org.added', toVpn);
       List<String> without(int i) =>
           written(m.withoutRule(null, m.ruleRef(null, i)).toYaml(yaml));
       expect(without(0), [block, added, safety, 'MATCH,Proxy']);
       expect(without(1), [safety, block, added, 'MATCH,Proxy']);
     });
 
-    for (final safety in const [
-      'GEOIP,private,DIRECT,no-resolve',
-      'IP-CIDR,10.0.0.0/8,DIRECT',
-      'IP-CIDR6,fc00::/7,DIRECT,no-resolve',
-    ]) {
-      test('and undoing it brings the line back: $safety', () {
-        final lines = [safety, 'PROCESS-NAME,org.example,REJECT', safety];
+    test('and the rest of the text byte for byte', () {
+      const yaml = '''
+# mine
+proxy-groups:
+  - {name: Proxy, type: select, proxies: [DIRECT]} # the exit
+sub-rules: {work: ["GEOIP,private,DIRECT,src"]}
+rules:
+  # home
+  - "IP-CIDR, 192.168.0.0/16, DIRECT, src"   # lan
+  # apps
+  - PROCESS-NAME,org.example,REJECT
+
+  - 'DOMAIN-REGEX,^a\\/b\$,REJECT'
+  - geoip,private,DIRECT,no-resolve,src # last
+  - MATCH,Proxy,no-resolve
+dns: {enable: true}
+''';
+      final m = RoutingModel.fromYaml(yaml);
+      for (final (i, r) in m.globalRules.indexed) {
+        final line = r.origin!.file[r.origin!.line];
+        expect(
+          m.withoutRule(null, m.ruleRef(null, i)).toYaml(yaml),
+          [
+            for (final l in yaml.split('\n'))
+              if (!l.contains(line)) l,
+          ].join('\n'),
+          reason: line,
+        );
+      }
+    });
+
+    test('in a list written on one line too', () {
+      const yaml =
+          'proxy-groups: [{name: Proxy, type: select, proxies: [DIRECT]}]\n'
+          "rules: ['GEOIP,private,DIRECT,src', 'PROCESS-NAME,a.b,REJECT', "
+          "'GEOIP,private,DIRECT,src', 'MATCH,Proxy']\n";
+      final m = RoutingModel.fromYaml(yaml);
+      expect(written(m.withoutRule(null, m.ruleRef(null, 0)).toYaml(yaml)), [
+        'PROCESS-NAME,a.b,REJECT',
+        'GEOIP,private,DIRECT,src',
+        'MATCH,Proxy',
+      ]);
+    });
+
+    test('and undoing it brings the line back there', () {
+      for (final safety in kinds) {
+        final lines = [safety, others[4], others[0], safety, others[3]];
         final yaml = fileOf(lines);
         final m = RoutingModel.fromYaml(yaml);
-        for (final i in [0, 1]) {
+        for (var i = 0; i < m.globalRules.length; i++) {
           final ref = m.ruleRef(null, i);
           final spot = m.ruleSpot(null, i);
           final gone = m.withoutRule(null, ref).toYaml(yaml);
           final back = RoutingModel.fromYaml(
             gone,
           ).withRuleAt(null, spot, ref.rule).toYaml(gone);
-          expect(written(back), [...lines, 'MATCH,Proxy']);
+          expect(written(back), [
+            ...lines,
+            'MATCH,Proxy',
+          ], reason: '$lines, line ${ref.rule.origin!.line}');
         }
-      });
-    }
+      }
+    });
+
+    test('in a scenario too', () {
+      for (final safety in kinds) {
+        final lines = [safety, ...others.skip(2), safety];
+        final yaml = [
+          'proxy-groups:',
+          '  - {name: Proxy, type: select, proxies: [DIRECT]}',
+          '  - {name: Work, type: select, proxies: [DIRECT]}',
+          'sub-rules:',
+          '  work:',
+          for (final l in lines) "    - '$l'",
+          "rules: ['MATCH,Proxy']",
+          '',
+        ].join('\n');
+        final m = RoutingModel.fromYaml(yaml);
+        for (var i = 0; i < lines.length; i++) {
+          final next = m.withoutRule('work', m.ruleRef('work', i)).toYaml(yaml);
+          expect(
+            serializeRoutingRules(ProfileRulesDocument(next).subRules['work']!),
+            serializeRoutingRules(parseRoutingRules([...lines]..removeAt(i))),
+            reason: '$lines without line $i',
+          );
+        }
+      }
+    });
   });
 }
