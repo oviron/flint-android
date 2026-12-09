@@ -213,6 +213,23 @@ void main() {
     expect(r.serialize(), 'IP-CIDR,10.0.0.0/8,DIRECT,no-resolve');
   });
 
+  test('a target named like an option stays the target', () {
+    final r = RoutingRule.parse('GEOSITE,google,src,no-resolve') as TypedRule;
+    expect(r.value, 'google');
+    expect(r.target, 'src');
+    expect(r.noResolve, true);
+    expect(r.src, false);
+    expect(splitRuleLine('GEOSITE,google,src').fields, [
+      'GEOSITE',
+      'google',
+      'src',
+    ]);
+    expect(splitRuleLine('MATCH,src').fields, ['MATCH', 'src']);
+    final logic =
+        RoutingRule.parse('AND,((DOMAIN,a.example)),no-resolve') as LogicalRule;
+    expect(logic.target, 'no-resolve');
+  });
+
   test('unknown action is Passthrough', () {
     expect(RoutingRule.parse('FOO-BAR,x,y'), isA<PassthroughRule>());
   });

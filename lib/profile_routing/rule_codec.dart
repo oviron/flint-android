@@ -298,10 +298,14 @@ const _regexActions = {
     );
   }
   final fields = _splitTopLevel(line);
+  // The options come after the fields every rule has (the type, the value
+  // and the target; MATCH has no value), so a target named `src` stays one.
+  final mandatory =
+      fields.isNotEmpty && _actionOf(fields.first) == RuleAction.MATCH ? 2 : 3;
   var end = fields.length;
   var src = false;
   var noResolve = false;
-  while (end > 0 && _flags.contains(fields[end - 1])) {
+  while (end > mandatory && _flags.contains(fields[end - 1])) {
     if (fields[end - 1] == 'src') src = true;
     if (fields[end - 1] == 'no-resolve') noResolve = true;
     end--;
@@ -554,6 +558,15 @@ final _spaces = RegExp(r'^ +| +$');
 // A space beside a comma, a bracket or the end of the line.
 final _spaced = RegExp(r'^ | $|[,(] | [,)]');
 
-// The last field that is not an option; null for a line of options alone.
-String? _lastNonFlag(List<String> fields) =>
-    fields.lastWhereOrNull((f) => !_flags.contains(f));
+// The target: the last field that is not an option, the options coming
+// only after the type, the value and the target, so a target named `src`
+// stays one. Null for a line of options alone.
+String? _lastNonFlag(List<String> fields) {
+  var end = fields.length;
+  while (end > 3 && _flags.contains(fields[end - 1])) {
+    end--;
+  }
+  return end >= 3
+      ? fields[end - 1]
+      : fields.take(end).lastWhereOrNull((f) => !_flags.contains(f));
+}
