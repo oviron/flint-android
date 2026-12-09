@@ -48,10 +48,13 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
         unawaited(app?.requestBatteryExemption());
       }
     });
-    // First run: once its check screen is done with.
-    ref.listenManual(onboardingProvider.select((s) => s.active), (prev, next) {
+    // First run: once its own check has passed; a cancel asks nothing.
+    ref.listenManual(onboardingProvider.select(onboardingChecked), (
+      prev,
+      next,
+    ) {
       if (askBatteryNow(
-        checkDone: prev == true && !next,
+        checkDone: prev == false && next,
         started: ref.read(isStartProvider),
         onboarding: false,
       )) {
@@ -193,3 +196,7 @@ bool askBatteryNow({
   required bool started,
   required bool onboarding,
 }) => checkDone && started && !onboarding;
+
+/// Whether the first-run check of the internet has passed.
+bool onboardingChecked(OnboardingState s) =>
+    s.steps[OnboardingStep.internet] == OnboardingStepState.ok;
