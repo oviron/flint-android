@@ -181,6 +181,44 @@ void main() {
       await tester.tapAt(Offset(chip.right - 10, chip.bottom - 1));
       expect(events, ['tap', 'remove', 'remove']);
     });
+
+    testWidgets('a choice that cannot be made is dimmed, a made one is not', (
+      tester,
+    ) async {
+      double opacityOf(String label) {
+        final faded = find.ancestor(
+          of: find.text(label),
+          matching: find.byType(Opacity),
+        );
+        return faded.evaluate().isEmpty
+            ? 1
+            : tester.widget<Opacity>(faded.first).opacity;
+      }
+
+      await tester.pumpWidget(
+        iskraHost(
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IskraChip.choice(label: 'Open', selected: false, onTap: () {}),
+              const IskraChip.choice(
+                label: 'Closed',
+                selected: false,
+                onTap: null,
+              ),
+              const IskraChip.choice(
+                label: 'Made',
+                selected: true,
+                onTap: null,
+              ),
+            ],
+          ),
+        ),
+      );
+      expect(opacityOf('Open'), 1);
+      expect(opacityOf('Closed'), lessThan(1));
+      expect(opacityOf('Made'), 1);
+    });
   });
 
   group('PowerButton', () {
