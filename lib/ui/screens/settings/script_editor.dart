@@ -5,7 +5,6 @@ import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/ui/code_editor/code_editor.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -29,7 +28,7 @@ class ScriptEditorScreen extends StatefulWidget {
   final VoidCallback onLocalImport;
 
   /// Picks the file «Из файла» loads; the system's picker when null.
-  final Future<PlatformFile?> Function()? pickFile;
+  final Future<PickedFile?> Function()? pickFile;
 
   const ScriptEditorScreen({
     super.key,
@@ -77,11 +76,17 @@ class _ScriptEditorScreenState extends State<ScriptEditorScreen> {
   }
 
   Future<void> _fromFile() async {
-    final file = await (widget.pickFile ?? picker.pickerFile)();
+    final PickedFile? file;
+    try {
+      file = await (widget.pickFile ?? picker.pickFile)();
+    } catch (e) {
+      if (mounted) _fail(errorText(e));
+      return;
+    }
     if (file == null || !mounted) return;
     final String text;
     try {
-      text = utf8.decode(file.bytes?.toList() ?? const []);
+      text = utf8.decode(file.bytes);
     } on FormatException catch (e) {
       _fail(errorText(e));
       return;

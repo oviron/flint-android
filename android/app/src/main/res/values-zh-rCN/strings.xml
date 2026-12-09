@@ -10,4 +10,7 @@
     <string name="transfer_message">将全部配置和设置交给 %1$s？其现有数据将被替换。</string>
     <string name="transfer_confirm">迁移</string>
     <string name="transfer_progress">正在打包数据…</string>
+    <string name="file_saved">已保存</string>
+    <string name="file_save_failed">无法保存文件</string>
+    <string name="file_pick_lost">选择文件时 Flint 已关闭，请重新选择。</string>
 </resources>
