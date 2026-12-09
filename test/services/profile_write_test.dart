@@ -539,4 +539,48 @@ void main() {
       expect(missingReferences(c), isEmpty);
     });
   });
+
+  test(
+    'a save that mends one of two circles through a group is kept',
+    () async {
+      Map<String, dynamic> config(Map<String, List<String>> g) => {
+        'proxy-groups': [
+          for (final MapEntry(:key, :value) in g.entries)
+            {'name': key, 'type': 'select', 'proxies': value},
+        ],
+      };
+      final files = {
+        'two circles': config({
+          'A': ['B'],
+          'B': ['A', 'C'],
+          'C': ['A'],
+        }),
+        'one circle': config({
+          'A': ['B'],
+          'B': ['C'],
+          'C': ['A'],
+        }),
+      };
+      file.writeAsStringSync('two circles');
+      final refusal = await writeProfileFile(
+        files: [file],
+        cache: null,
+        write: () async {
+          file.writeAsStringSync('one circle');
+          return null;
+        },
+        active: () => false,
+        checkBuilt: () async => [
+          for (final c in allCycles(files[file.readAsStringSync()]!))
+            c.join(' → '),
+        ],
+        apply: () => fail('not running'),
+        restore: () => fail('not running'),
+        onWritten: () {},
+        onPutBack: () {},
+      );
+      expect(refusal, isNull);
+      expect(file.readAsStringSync(), 'one circle');
+    },
+  );
 }
