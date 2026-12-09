@@ -113,7 +113,7 @@ cd flint-android
 dart setup.dart android          # все 3 ABI; --arch arm64 для одного ABI
 ```
 
-Скрипт скачивает закреплённую версию `libmihomo-android-<version>.aar` в `android/core/libs/`, проверяет её SHA-256, подпись OpenPGP (`scripts/oviron-signing.pub.asc`) и гибридную подпись Ed25519 + ML-DSA-65 (`scripts/oviron-signing-hybrid.pub`) и собирает split-APK в `dist/`. Без релизного ключа подписи это сборки **Flint Dev** (`io.github.oviron.flint.dev`).
+Скрипт скачивает закреплённую версию `libmihomo-android-<version>.aar` в `android/core/libs/`, проверяет её SHA-256, подпись OpenPGP (`android/app/src/main/assets/oviron-signing.pub.asc`) и гибридную подпись Ed25519 + ML-DSA-65 (`android/app/src/main/assets/oviron-signing-hybrid.pub`) и собирает split-APK в `dist/`. Без релизного ключа подписи это сборки **Flint Dev** (`io.github.oviron.flint.dev`).
 
 **Pre-commit хук** (запускает `dart format` и `flutter analyze --fatal-infos` на staged-файлах):
 

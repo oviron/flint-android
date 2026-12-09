@@ -15,8 +15,10 @@ import 'package:yaml/yaml.dart';
 // provide.
 
 const _signerFpr = '1139C91B6525883E6783DCF04A94DA488A4C5033';
-const _signerPubKeyPath = 'scripts/oviron-signing.pub.asc';
-const _hybridPubKeyPath = 'scripts/oviron-signing-hybrid.pub';
+// The app ships the same keys to check downloaded cores: one copy, in its assets.
+const _signerPubKeyPath = 'android/app/src/main/assets/oviron-signing.pub.asc';
+const _hybridPubKeyPath =
+    'android/app/src/main/assets/oviron-signing-hybrid.pub';
 
 const _libmihomoVersion = '0.3.16';
 const _libmihomoSha256 =
