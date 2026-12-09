@@ -1053,6 +1053,7 @@
   "edASectionAnchors": "Раздел «{section}» этого профиля использует якоря YAML — измените его в редакторе YAML",
   "edASectionNotWritten": "Не удалось записать раздел «{section}» — измените его в редакторе YAML",
   "edBYamlSyntax": "Ошибка YAML: строка {line}, столбец {column}",
+  "edBYamlLocalTag": "Значение в строке {line} начинается с «!» — возьмите его в кавычки",
   "edAOpenYaml": "Открыть YAML",
   "edARuleAdded": "Правило добавлено",
   "edAScenariosHint": "Сценарий — свой набор правил. Его назначают приложению или правилу как «Куда».",

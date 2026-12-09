@@ -6,6 +6,7 @@ import 'package:flint/pages/editor/context_menu_controller.dart';
 import 'package:flint/pages/editor/find_panel.dart';
 import 'package:flint/profile_routing/group_spec.dart';
 import 'package:flint/profile_routing/model_edits.dart';
+import 'package:flint/profile_routing/yaml_guard.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
@@ -417,6 +418,9 @@ class ProfileYamlScreen extends ConsumerWidget {
       load: () => repo.readYaml(profileId),
       section: section,
       save: (text, base) async {
+        if (localTagLine(text) case final line?) {
+          return YamlSave.failed(l10n.edBYamlLocalTag(line));
+        }
         // Replaces the file only if it is still what the editor opened, so
         // a subscription update meanwhile is not lost.
         final result = await repo.edit(profileId, (current) {
@@ -468,6 +472,9 @@ class CompiledYamlScreen extends ConsumerWidget {
   String text,
   AppLocalizations l10n,
 ) {
+  if (localTagLine(text) case final line?) {
+    return (map: null, error: l10n.edBYamlLocalTag(line));
+  }
   try {
     final doc = loadYaml(text);
     if (doc is! YamlMap) return (map: null, error: l10n.edBYamlNotMap);

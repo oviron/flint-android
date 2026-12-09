@@ -1053,6 +1053,7 @@
   "edASectionAnchors": "The “{section}” section of this profile uses YAML anchors. Change it in the YAML editor",
   "edASectionNotWritten": "The “{section}” section couldn't be written. Change it in the YAML editor",
   "edBYamlSyntax": "YAML error: line {line}, column {column}",
+  "edBYamlLocalTag": "The value on line {line} begins with “!”: put it in quotes",
   "edAOpenYaml": "Open YAML",
   "edARuleAdded": "Rule added",
   "edAScenariosHint": "A scenario is a set of rules of its own. It is given to an app or a rule as «Where to».",

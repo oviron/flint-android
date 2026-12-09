@@ -1053,6 +1053,7 @@
   "edASectionAnchors": "このプロファイルの「{section}」は YAML のアンカーを使っています。YAML エディターで変更してください",
   "edASectionNotWritten": "「{section}」を書き込めませんでした。YAML エディターで変更してください",
   "edBYamlSyntax": "YAML エラー: {line} 行 {column} 列",
+  "edBYamlLocalTag": "{line} 行目の値は「!」で始まっています。引用符で囲んでください",
   "edAOpenYaml": "YAML を開く",
   "edARuleAdded": "ルールを追加しました",
   "edAScenariosHint": "シナリオは独自のルールの集まりです。アプリやルールの「行き先」として指定します。",

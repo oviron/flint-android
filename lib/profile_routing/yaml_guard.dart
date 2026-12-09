@@ -106,3 +106,34 @@ String yamlErrorText(YamlException error) {
     if (at != null) 'line ${at.line + 1}, column ${at.column + 1}',
   ].join(', ');
 }
+
+/// The line of the first node in [text] that carries a tag of its own
+/// (`!abc`), or null. The parser reads `password: !abc` as an empty value
+/// with that tag: what was typed would be lost without a word.
+int? localTagLine(String text) {
+  final YamlNode root;
+  try {
+    root = loadYamlNode(text);
+  } on YamlException {
+    return null;
+  }
+  int? find(YamlNode node) {
+    final source = node.span.text;
+    if (source.startsWith('!') && !source.startsWith('!!')) {
+      return node.span.start.line + 1;
+    }
+    final children = switch (node) {
+      YamlMap(:final nodes) => [
+        for (final e in nodes.entries) ...[e.key as YamlNode, e.value],
+      ],
+      YamlList(:final nodes) => nodes,
+      _ => const <YamlNode>[],
+    };
+    for (final child in children) {
+      if (find(child) case final line?) return line;
+    }
+    return null;
+  }
+
+  return find(root);
+}

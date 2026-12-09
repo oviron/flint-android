@@ -1,6 +1,10 @@
 import 'package:flint/common/error_text.dart';
 import 'package:flint/common/measure.dart';
 import 'package:flint/common/theme.dart';
+import 'package:flint/common/yaml.dart';
+import 'package:flint/profile_routing/profile_patch.dart';
+import 'package:flint/profile_routing/yaml_guard.dart';
+import 'package:flint/services/routing_model.dart';
 import 'package:flint/state.dart';
 import 'package:flint/ui/screens/editor/b/node_form_screen.dart';
 import 'package:flint/ui/screens/editor/b/nodes_screen.dart';
@@ -9,6 +13,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:re_editor/re_editor.dart';
+import 'package:yaml/yaml.dart';
 
 import 'fakes.dart';
 
@@ -142,6 +147,72 @@ void main() {
     expect(find.text('Ошибка YAML: строка 2, столбец 11'), findsOneWidget);
     expectNoSecret(tester);
     debugPrint = debugPrintSynchronously;
+  });
+
+  for (final (name, screen) in [
+    (
+      'a node',
+      const NodeYamlScreen(
+        profileId: sampleProfileId,
+        nodeName: 'main',
+        proxy: {'name': 'main', 'type': 'trojan'},
+      ),
+    ),
+    ('the profile', const ProfileYamlScreen(profileId: sampleProfileId)),
+  ]) {
+    testWidgets('$name with a value read as a tag is not saved', (
+      tester,
+    ) async {
+      capture();
+      final repo = FakeProfileEditRepo(_file);
+      await pumpEditorScreen(tester, screen, repo: repo);
+      const typed = 'name: main\ntype: trojan\npassword: !$_secret\n';
+      final code = tester.widget<CodeEditor>(find.byType(CodeEditor));
+      code.controller!.text = typed;
+      await tester.pump();
+      await tester.tap(find.text('Сохранить'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Значение в строке 3 начинается с «!» — возьмите его в кавычки',
+        ),
+        findsOneWidget,
+      );
+      expect(code.controller!.text, typed);
+      expect(repo.yaml, _file);
+      expectNoSecret(tester);
+      debugPrint = debugPrintSynchronously;
+    });
+  }
+
+  test('a value that begins with «!» is quoted when the form writes it', () {
+    for (final value in ['!$_secret', '!!x', '! x', '&x', '*x', '#x']) {
+      final m = RoutingModel.fromYaml(sampleProfile);
+      final node = m.servers.whereType<NodeSource>().last;
+      final next = m.updateNode(node.name, {...node.proxy, 'password': value});
+      final written = patchProfile(
+        sampleProfile,
+        before: m.sectionsToYaml(sampleProfile),
+        after: next.sectionsToYaml(sampleProfile),
+      );
+      expect(localTagLine(written), isNull);
+      final back = RoutingModel.fromYaml(written);
+      expect(
+        back.servers.whereType<NodeSource>().last.proxy['password'],
+        value,
+      );
+      // And as the YAML of the node shows it.
+      expect(
+        (loadYaml(yaml.encode({'password': value})) as Map)['password'],
+        value,
+      );
+    }
+  });
+
+  test('a quoted value or a known tag is read as written', () {
+    expect(localTagLine('a: "!x"\nb: \'!y\'\nc: !!str 5\nd: x !y\n'), isNull);
+    expect(localTagLine('a: 1\nb: [1, !x 2]\n'), 2);
+    expect(localTagLine('a: |\n  !x\n'), isNull);
   });
 
   test('an edit that fails in any way names no key', () async {

@@ -6691,6 +6691,16 @@ class AppLocalizations {
     );
   }
 
+  /// `The value on line {line} begins with “!”: put it in quotes`
+  String edBYamlLocalTag(Object line) {
+    return Intl.message(
+      'The value on line $line begins with “!”: put it in quotes',
+      name: 'edBYamlLocalTag',
+      desc: '',
+      args: [line],
+    );
+  }
+
   /// `Open YAML`
   String get edAOpenYaml {
     return Intl.message('Open YAML', name: 'edAOpenYaml', desc: '', args: []);
