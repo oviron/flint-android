@@ -1,11 +1,45 @@
 import 'package:flint/ui/iskra/gallery.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'iskra_host.dart';
 
 void main() {
+  for (final scale in const [1.0, 2.0]) {
+    testWidgets('the profile row keeps its detail whole, text x$scale', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      const detail = 'обновлён 17 минут';
+      await tester.pumpWidget(
+        iskraHost(
+          const SizedBox(
+            width: 320,
+            child: ProfileRow(name: 'a-name-of-some-length', detail: detail),
+          ),
+        ),
+      );
+      final line = tester.renderObject<RenderParagraph>(
+        find.descendant(of: find.text(detail), matching: find.byType(RichText)),
+      );
+      if (scale == 1) expect(line.didExceedMaxLines, isFalse);
+      // Under the name, as the two do not share the line.
+      expect(
+        tester.getTopLeft(find.text(detail)).dy,
+        greaterThanOrEqualTo(
+          tester
+              .getBottomLeft(
+                find.textContaining('a-name', findRichText: true).first,
+              )
+              .dy,
+        ),
+      );
+    });
+  }
+
   group('IskraSegmented', () {
     testWidgets('reports the tapped option and ignores the current one', (
       tester,

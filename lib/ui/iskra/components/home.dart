@@ -710,6 +710,7 @@ class ProfileRow extends StatelessWidget {
     return Semantics(
       container: true,
       button: onTap != null,
+      label: [name, ?detail].join(' · '),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
@@ -723,28 +724,42 @@ class ProfileRow extends StatelessWidget {
                 spacing: 10,
                 children: [
                   IskraIcon(IskraIcons.layers, size: 20, color: t.text2),
+                  // A detail that does not fit beside the name goes under it.
                   Expanded(
-                    child: Text.rich(
-                      TextSpan(
+                    child: ExcludeSemantics(
+                      child: Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          TextSpan(
-                            text: name,
+                          Text.rich(
+                            TextSpan(
+                              text: name,
+                              children: [
+                                if (detail != null)
+                                  TextSpan(
+                                    text: ' · ',
+                                    style: IskraType.bodyS.copyWith(
+                                      color: error ? t.danger : t.text2,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: IskraType.body
                                 .weight(FontWeight.w600)
                                 .copyWith(color: t.text),
                           ),
                           if (detail != null)
-                            TextSpan(
-                              text: ' · $detail',
-                              style: TextStyle(
+                            Text(
+                              detail!,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: IskraType.bodyS.copyWith(
                                 color: error ? t.danger : t.text2,
                               ),
                             ),
                         ],
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: IskraType.bodyS.copyWith(color: t.text2),
                     ),
                   ),
                   Container(
