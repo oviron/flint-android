@@ -11,16 +11,35 @@ import 'package:intl/intl.dart';
 part 'generated/common.freezed.dart';
 part 'generated/common.g.dart';
 
-@freezed
-abstract class NavigationItem with _$NavigationItem {
-  const factory NavigationItem({
-    required Icon icon,
-    required PageLabel label,
-    required WidgetBuilder builder,
-    @Default(true) bool keep,
-    String? path,
-    @Default(true) bool visible,
-  }) = _NavigationItem;
+final class NavigationItem {
+  final Icon icon;
+  final PageLabel label;
+  final WidgetBuilder builder;
+  final bool keep;
+  final String? path;
+  final bool visible;
+
+  const NavigationItem({
+    required this.icon,
+    required this.label,
+    required this.builder,
+    this.keep = true,
+    this.path,
+    this.visible = true,
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      other is NavigationItem &&
+      other.icon == icon &&
+      other.label == label &&
+      other.builder == builder &&
+      other.keep == keep &&
+      other.path == path &&
+      other.visible == visible;
+
+  @override
+  int get hashCode => Object.hash(icon, label, builder, keep, path, visible);
 }
 
 @freezed
@@ -168,15 +187,30 @@ abstract class Log with _$Log {
   factory Log.fromJson(Map<String, Object?> json) => _$LogFromJson(json);
 }
 
-@freezed
-abstract class TrackerInfosState with _$TrackerInfosState {
-  const factory TrackerInfosState({
-    @Default([]) List<TrackerInfo> trackerInfos,
-    @Default([]) List<String> keywords,
-    @Default('') String query,
-    @Default(ConnectionsSortType.none) ConnectionsSortType sortType,
-    @Default('') String processFilter,
-  }) = _TrackerInfosState;
+final class TrackerInfosState {
+  final List<TrackerInfo> trackerInfos;
+  final String query;
+  final ConnectionsSortType sortType;
+  final String processFilter;
+
+  const TrackerInfosState({
+    this.trackerInfos = const [],
+    this.query = '',
+    this.sortType = ConnectionsSortType.none,
+    this.processFilter = '',
+  });
+
+  TrackerInfosState copyWith({
+    List<TrackerInfo>? trackerInfos,
+    String? query,
+    ConnectionsSortType? sortType,
+    String? processFilter,
+  }) => TrackerInfosState(
+    trackerInfos: trackerInfos ?? this.trackerInfos,
+    query: query ?? this.query,
+    sortType: sortType ?? this.sortType,
+    processFilter: processFilter ?? this.processFilter,
+  );
 }
 
 extension TrackerInfosStateExt on TrackerInfosState {
@@ -201,7 +235,6 @@ extension TrackerInfosStateExt on TrackerInfosState {
       final matchesProcessFilter =
           effectiveProcessFilter.isEmpty || process == effectiveProcessFilter;
       return matchesProcessFilter &&
-          {...chains, process}.containsAll(keywords) &&
           (networkText.contains(lowerQuery) ||
               hostText.contains(lowerQuery) ||
               destinationIPText.contains(lowQuery) ||
@@ -235,10 +268,20 @@ abstract class DAVProps with _$DAVProps {
       _$DAVPropsFromJson(json);
 }
 
-@freezed
-abstract class FileInfo with _$FileInfo {
-  const factory FileInfo({required int size, required DateTime lastModified}) =
-      _FileInfo;
+final class FileInfo {
+  final int size;
+  final DateTime lastModified;
+
+  const FileInfo({required this.size, required this.lastModified});
+
+  @override
+  bool operator ==(Object other) =>
+      other is FileInfo &&
+      other.size == size &&
+      other.lastModified == lastModified;
+
+  @override
+  int get hashCode => Object.hash(size, lastModified);
 }
 
 extension FileInfoExt on FileInfo {
@@ -277,10 +320,18 @@ extension TrafficExt on Traffic {
   num get speed => up + down;
 }
 
-@freezed
-abstract class TrafficShow with _$TrafficShow {
-  const factory TrafficShow({required String value, required String unit}) =
-      _TrafficShow;
+final class TrafficShow {
+  final String value;
+  final String unit;
+
+  const TrafficShow({required this.value, required this.unit});
+
+  @override
+  bool operator ==(Object other) =>
+      other is TrafficShow && other.value == value && other.unit == unit;
+
+  @override
+  int get hashCode => Object.hash(value, unit);
 }
 
 extension TrafficShowExt on TrafficShow {
@@ -362,10 +413,18 @@ extension GroupExt on Group {
   }
 }
 
-@freezed
-abstract class IpInfo with _$IpInfo {
-  const factory IpInfo({required String ip, required String countryCode}) =
-      _IpInfo;
+final class IpInfo {
+  final String ip;
+  final String countryCode;
+
+  const IpInfo({required this.ip, required this.countryCode});
+
+  @override
+  bool operator ==(Object other) =>
+      other is IpInfo && other.ip == ip && other.countryCode == countryCode;
+
+  @override
+  int get hashCode => Object.hash(ip, countryCode);
 
   // Sentinel for default-route REJECT, emitted by libmihomo's probe action.
   // Not an ISO-3166 code; longer than 2 chars to rule out any collision.
@@ -440,24 +499,24 @@ extension IpInfoStatus on IpInfo {
   bool get isRejected => countryCode == IpInfo.rejectedCountryCode;
 }
 
-typedef Validator = String? Function(String? value);
+final class Result<T> {
+  final T? data;
+  final ResultType type;
+  final String message;
 
-@freezed
-abstract class Field with _$Field {
-  const factory Field({
-    required String label,
-    required String value,
-    Validator? validator,
-  }) = _Field;
-}
+  const Result({required this.data, required this.type, required this.message});
 
-@freezed
-abstract class Result<T> with _$Result<T> {
-  const factory Result({
-    required T? data,
-    required ResultType type,
-    required String message,
-  }) = _Result;
+  @override
+  bool operator ==(Object other) =>
+      other.runtimeType == runtimeType &&
+      other is Result<T> &&
+      const DeepCollectionEquality().equals(other.data, data) &&
+      other.type == type &&
+      other.message == message;
+
+  @override
+  int get hashCode =>
+      Object.hash(const DeepCollectionEquality().hash(data), type, message);
 
   factory Result.success(T data) =>
       Result(data: data, type: ResultType.success, message: '');
@@ -573,10 +632,18 @@ extension ScriptExt on Script {
   }
 }
 
-@freezed
-abstract class DelayState with _$DelayState {
-  const factory DelayState({required int delay, required bool group}) =
-      _DelayState;
+final class DelayState {
+  final int delay;
+  final bool group;
+
+  const DelayState({required this.delay, required this.group});
+
+  @override
+  bool operator ==(Object other) =>
+      other is DelayState && other.delay == delay && other.group == group;
+
+  @override
+  int get hashCode => Object.hash(delay, group);
 }
 
 extension DelayStateExt on DelayState {
@@ -599,10 +666,18 @@ extension DelayStateExt on DelayState {
   }
 }
 
-@freezed
-abstract class UpdatingMessage with _$UpdatingMessage {
-  const factory UpdatingMessage({
-    required String label,
-    required String message,
-  }) = _UpdatingMessage;
+final class UpdatingMessage {
+  final String label;
+  final String message;
+
+  const UpdatingMessage({required this.label, required this.message});
+
+  @override
+  bool operator ==(Object other) =>
+      other is UpdatingMessage &&
+      other.label == label &&
+      other.message == message;
+
+  @override
+  int get hashCode => Object.hash(label, message);
 }

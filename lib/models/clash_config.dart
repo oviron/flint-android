@@ -407,17 +407,57 @@ abstract class GeoXUrl with _$GeoXUrl {
   }
 }
 
-@freezed
-abstract class ParsedRule with _$ParsedRule {
-  const factory ParsedRule({
-    required RuleAction ruleAction,
-    String? content,
-    String? ruleTarget,
-    String? ruleProvider,
-    String? subRule,
-    @Default(false) bool noResolve,
-    @Default(false) bool src,
-  }) = _ParsedRule;
+final class ParsedRule {
+  final RuleAction ruleAction;
+  final String? content;
+  final String? ruleTarget;
+  final String? ruleProvider;
+  final String? subRule;
+  final bool noResolve;
+  final bool src;
+
+  const ParsedRule({
+    required this.ruleAction,
+    this.content,
+    this.ruleTarget,
+    this.ruleProvider,
+    this.subRule,
+    this.noResolve = false,
+    this.src = false,
+  });
+
+  // Only the target changes: the rule as written, sent elsewhere.
+  ParsedRule copyWith({required String? ruleTarget}) => ParsedRule(
+    ruleAction: ruleAction,
+    content: content,
+    ruleTarget: ruleTarget,
+    ruleProvider: ruleProvider,
+    subRule: subRule,
+    noResolve: noResolve,
+    src: src,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is ParsedRule &&
+      other.ruleAction == ruleAction &&
+      other.content == content &&
+      other.ruleTarget == ruleTarget &&
+      other.ruleProvider == ruleProvider &&
+      other.subRule == subRule &&
+      other.noResolve == noResolve &&
+      other.src == src;
+
+  @override
+  int get hashCode => Object.hash(
+    ruleAction,
+    content,
+    ruleTarget,
+    ruleProvider,
+    subRule,
+    noResolve,
+    src,
+  );
 
   factory ParsedRule.parseString(String value) {
     // Read by the rule codec, as the core reads a line: fields trimmed,
