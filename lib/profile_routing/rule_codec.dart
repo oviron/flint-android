@@ -360,12 +360,12 @@ RoutingRule _parse(String line) {
     );
   }
 
-  // Defensive: any surviving paren means a nested form we do not model.
-  if (core.any((f) => f.contains('(') || f.contains(')'))) {
+  if (core.length != 3) return PassthroughRule(line);
+  // Defensive: a paren in the value means a nested form we do not model; the
+  // target is a name, which may hold brackets (`Work (EU)`).
+  if (core[1].contains('(') || core[1].contains(')')) {
     return PassthroughRule(line);
   }
-
-  if (core.length != 3) return PassthroughRule(line);
   return TypedRule(
     action: action,
     value: core[1],

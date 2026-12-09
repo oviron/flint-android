@@ -200,4 +200,23 @@ void main() {
       );
     },
   );
+
+  test('an app or a rule sent to a group with brackets reads back', () {
+    final file = [
+      'proxy-groups:',
+      '  - {name: PROXY, type: select, proxies: [DIRECT]}',
+      '  - {name: Work (EU), type: select, proxies: [DIRECT]}',
+      'tun: {include-package: [com.android.chrome]}',
+      'rules:',
+      '  - PROCESS-NAME,com.android.chrome,Work (EU)',
+      '  - DOMAIN,a.example,Work (EU)',
+      '  - MATCH,PROXY',
+      '',
+    ].join('\n');
+    final m = RoutingModel.fromYaml(file);
+    expect(m.appRoute('com.android.chrome'), const ToGroup('Work (EU)'));
+    final rule = parseRoutingRules(['DOMAIN,a.example,Work (EU)']).single;
+    expect(rule, isA<TypedRule>());
+    expect(policyTargetOf(rule), 'Work (EU)');
+  });
 }
