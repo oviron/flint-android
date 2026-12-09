@@ -65,10 +65,10 @@ String blockedMessage(
   required bool group,
   required String name,
 }) => switch (use) {
-  RuleUse(:final number) =>
+  RuleUse(:final shown) =>
     group
-        ? l10n.edBBlockedGroupRule(number)
-        : l10n.edBBlockedServerRule(name, number),
+        ? l10n.edBBlockedGroupRule(shown)
+        : l10n.edBBlockedServerRule(name, shown),
   ScenarioUse(:final scenario) =>
     group
         ? l10n.edBBlockedGroupScenario(scenario)

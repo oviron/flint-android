@@ -188,12 +188,25 @@ sealed class BlockingUse {
   const BlockingUse();
 }
 
-/// A top-level rule targets it; [number] counts from 1 in `rules:`.
+/// A top-level rule targets it; [number] counts from 1 in `rules:`, where
+/// the editor goes, and [shown] counts it among the rules the person sees
+/// (the app routes are on «Приложения»).
 final class RuleUse extends BlockingUse {
   final int number;
+  final int shown;
 
-  const RuleUse(this.number);
+  const RuleUse(this.number, {int? shown}) : shown = shown ?? number;
+
+  /// The use of rule [i] (from 0) of [rules], a `rules:` list.
+  factory RuleUse.at(List<RoutingRule> rules, int i) => RuleUse(
+    i + 1,
+    shown: 1 + rules.take(i).where((r) => !isAppRouteLine(r)).length,
+  );
 }
+
+/// Whether [r] is an app's route, shown on «Приложения», not in the rules.
+bool isAppRouteLine(RoutingRule r) =>
+    r is AppToSubRuleRoute || (r is TypedRule && r.isAppRouting);
 
 /// A rule inside a scenario (`sub-rules`) targets it.
 final class ScenarioUse extends BlockingUse {
@@ -250,7 +263,7 @@ BlockingUse? blockingUse(RoutingModel m, String yaml, String name) {
     final r = rules[i];
     final terminal =
         i == rules.length - 1 && r is TypedRule && r.action == RuleAction.MATCH;
-    return terminal ? const FallbackUse() : RuleUse(i + 1);
+    return terminal ? const FallbackUse() : RuleUse.at(rules, i);
   }
   for (final e in doc.subRules.entries) {
     if (e.value.any((r) => policyTargetOf(r) == name)) {
@@ -415,7 +428,7 @@ BlockingUse? listRenameBlocker(String yaml, String id) {
   final doc = ProfileRulesDocument(yaml);
   final rules = doc.rules;
   for (var i = 0; i < rules.length; i++) {
-    if (hit(rules[i])) return RuleUse(i + 1);
+    if (hit(rules[i])) return RuleUse.at(rules, i);
   }
   for (final e in doc.subRules.entries) {
     if (e.value.any(hit)) return ScenarioUse(e.key);
