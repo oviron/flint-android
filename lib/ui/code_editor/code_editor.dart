@@ -7,8 +7,11 @@ import 'package:re_highlight/languages/javascript.dart';
 import 'package:re_highlight/languages/json.dart';
 import 'package:re_highlight/languages/yaml.dart';
 
+import 'find_controller.dart';
 import 'find_panel.dart';
 import 'selection_menu.dart';
+
+export 'find_controller.dart' show IskraFindController;
 
 /// The code editor of the app: YAML, JavaScript or JSON in the Iskra colours,
 /// with line numbers, folds, the search panel and the selection menu. The
@@ -16,7 +19,7 @@ import 'selection_menu.dart';
 /// with `find.findMode()`.
 class IskraCodeEditor extends StatefulWidget {
   final CodeLineEditingController controller;
-  final CodeFindController find;
+  final IskraFindController find;
   final bool readOnly;
   final Language language;
 
@@ -99,8 +102,7 @@ class _IskraCodeEditorState extends State<IskraCodeEditor> {
         autofocus: false,
         autocompleteSymbols: !widget.readOnly,
         toolbarController: _menu,
-        findBuilder: (_, controller, _) =>
-            CodeFindPanel(controller: controller),
+        findBuilder: (_, _, _) => CodeFindPanel(controller: widget.find),
         padding: const EdgeInsets.fromLTRB(0, 8, 12, 8),
         indicatorBuilder: (_, editing, chunk, notifier) => Row(
           children: [
