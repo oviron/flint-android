@@ -856,6 +856,9 @@
   "homeErrCheckText": "隧道已开启，但 {name} 没有响应。配置已保存，可以稍后重试。",
   "homeErrTunnelText": "内核能连到 {name}，但手机的流量没有通过隧道。",
   "homeErrAroundText": "页面已加载，但没有经过 VPN：请检查隧道路由。",
+  "homePortTaken": "端口 {port} 已被其他程序占用",
+  "homeChangePort": "更换端口",
+  "homePortTakenText": "请在工作模式中选择其他端口，或关闭占用它的程序。",
   "@homeErrCheckText": {
     "placeholders": {
       "name": {}

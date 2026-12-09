@@ -7,6 +7,7 @@ import 'package:flint/network_rules/now.dart';
 import 'package:flint/plugins/service.dart';
 import 'package:flint/providers/clock.dart';
 import 'package:flint/providers/core_failure.dart';
+import 'package:flint/providers/port_taken.dart';
 import 'package:flint/providers/tunnel_phase.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/home/home_view.dart';
@@ -144,6 +145,21 @@ void main() {
       if (hint != null) expect(text(hint), findsOneWidget);
     });
   }
+
+  testWidgets('a port another program holds is said, with a way to change it', (
+    tester,
+  ) async {
+    await pumpHome(
+      tester,
+      const HomeView(),
+      overrides: [
+        ...homeOverrides(vpn: const VpnProps(enable: false)),
+        portTakenProvider.overrideWithBuild((_, _) => 7890),
+      ],
+    );
+    expect(find.text('Порт 7890 занят другой программой'), findsOneWidget);
+    expect(find.text('Сменить порт'), findsOneWidget);
+  });
 
   testWidgets('rule-off: why the VPN is off and what the button does', (
     tester,

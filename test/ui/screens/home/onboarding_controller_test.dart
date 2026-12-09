@@ -64,6 +64,9 @@ class _FakePort implements OnboardingPort {
   int batteryAsks = 0;
 
   @override
+  int? portTaken;
+
+  @override
   void askBatteryExemption() => batteryAsks++;
 
   bool activateKept = false;
@@ -208,6 +211,21 @@ void main() {
       },
     );
   }
+
+  test(
+    'a port another program holds is said so, and asks for nothing',
+    () async {
+      port.tunnel
+        ..vpnEnabled = false
+        ..up = false;
+      port.portTaken = 7890;
+      await flow().submit(_link);
+      expect(state().error, OnboardingError.port);
+      expect(state().reason, '7890');
+      expect(port.verifies, 0);
+      expect(port.batteryAsks, 0);
+    },
+  );
 
   test('cancel stops the start and a late answer changes nothing', () async {
     port.tunnel.hold = Completer<bool>();

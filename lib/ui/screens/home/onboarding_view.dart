@@ -302,6 +302,10 @@ class _Failed extends ConsumerWidget {
         l10n.homeAnsweredAround,
         l10n.homeErrAroundText,
       ),
+      OnboardingError.port => (
+        l10n.homePortTaken(int.tryParse(state.reason ?? '') ?? 0),
+        l10n.homePortTakenText,
+      ),
     };
     final later = IskraButton.text(
       label: l10n.homeLater,
@@ -323,6 +327,22 @@ class _Failed extends ConsumerWidget {
             expand: true,
             onPressed: () => unawaited(flow.cancel()),
           ),
+      ],
+      OnboardingError.port => [
+        IskraButton.primary(
+          label: l10n.homeChangePort,
+          large: true,
+          expand: true,
+          onPressed: () => IskraRoutes.openWorkMode(context),
+        ),
+        IskraButton.secondary(
+          label: l10n.homeRetry,
+          icon: IskraIcons.refresh,
+          large: true,
+          expand: true,
+          onPressed: () => unawaited(flow.retry()),
+        ),
+        later,
       ],
       OnboardingError.permission => [
         IskraButton.primary(

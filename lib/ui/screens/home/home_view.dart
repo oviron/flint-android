@@ -12,6 +12,7 @@ import 'package:flint/providers/clock.dart';
 import 'package:flint/providers/core_failure.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/providers/network_state.dart';
+import 'package:flint/providers/port_taken.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/tunnel_phase.dart';
 import 'package:flint/ui/iskra/iskra.dart';
@@ -93,6 +94,7 @@ class _HomeBody extends ConsumerWidget {
                     const _Gapped(child: CoreFailedCard()),
                     const _Gapped(child: _CheckFailedCard()),
                     const _Gapped(child: _CoreProblemCard()),
+                    const _Gapped(child: _PortTakenCard()),
                     const _Gapped(child: _UpdateCard()),
                     // While the core is down, picking a server changes
                     // nothing; the profile stays at hand.
@@ -504,6 +506,31 @@ class _CheckFailedCard extends ConsumerWidget {
           label: l10n.homeDiagnostics,
           variant: IskraButtonVariant.text,
           onPressed: () => IskraRoutes.openDiagnostics(context),
+        ),
+      ],
+    );
+  }
+}
+
+/// «Только порт» could not take its port: another program holds it.
+class _PortTakenCard extends ConsumerWidget {
+  const _PortTakenCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final port = ref.watch(portTakenProvider);
+    if (port == null || ref.watch(isStartProvider)) {
+      return const SizedBox.shrink();
+    }
+    final l10n = AppLocalizations.of(context);
+    return EventCard(
+      kind: EventKind.error,
+      title: l10n.homePortTaken(port),
+      text: l10n.homePortTakenText,
+      actions: [
+        EventAction(
+          label: l10n.homeChangePort,
+          onPressed: () => IskraRoutes.openWorkMode(context),
         ),
       ],
     );

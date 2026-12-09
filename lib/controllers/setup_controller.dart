@@ -39,6 +39,8 @@ extension SetupControllerExt on AppController {
     // A stop asked for is final; a start clears it once the tunnel is up.
     if (!isStart) globalState.tunnelLostToCrash = false;
     if (isStart) {
+      // «Только порт» is its port: one another program holds is no start.
+      if (!await _portIsFree()) return;
       await coreController.pendingTrafficReset;
       if (!isInit) {
         final res = await tryStartCore(true);
@@ -91,10 +93,35 @@ extension SetupControllerExt on AppController {
     return setupState.needSetup(globalState.lastSetupState) == true;
   }
 
+  /// Whether «Только порт» may listen on its port now: true with the VPN,
+  /// which does not live by it. A port another program holds is reported.
+  Future<bool> _portIsFree() async {
+    if (_ref.read(vpnSettingProvider).enable) return true;
+    final config = _ref.read(patchClashConfigProvider);
+    final free = await portFree(config.mixedPort, lan: config.allowLan);
+    _ref.read(portTakenProvider.notifier).set(free ? null : config.mixedPort);
+    if (!free) {
+      commonPrint.log(
+        'port ${config.mixedPort} is taken by another program',
+        logLevel: LogLevel.warning,
+      );
+    }
+    return free;
+  }
+
   Future<void> updateConfigDebounce() async {
     debouncer.call(FunctionTag.updateConfig, () async {
       await safeRun(() async {
         final updateParams = _ref.read(updateParamsProvider);
+        // A new port of «Только порт» while it runs: taken, it stays on the
+        // one it has.
+        final listened = globalState.listenedPort;
+        if (_ref.read(isStartProvider) &&
+            listened != null &&
+            updateParams.mixedPort != listened &&
+            !await _portIsFree()) {
+          return;
+        }
         final res = await _requestAdmin(updateParams.tun.enable);
         if (res.isError) {
           return;
@@ -107,6 +134,7 @@ extension SetupControllerExt on AppController {
               : params,
         );
         if (message.isNotEmpty) throw message;
+        globalState.listenedPort = params.mixedPort;
       });
     });
   }
@@ -486,6 +514,9 @@ extension SetupControllerExt on AppController {
         params: SetupParams(selectedMap: selectedMap, testUrl: testUrl),
       );
       applied = message.isEmpty;
+      if (applied) {
+        globalState.listenedPort = (config['mixed-port'] as num?)?.toInt();
+      }
       _ref
           .read(appliedPortAuthProvider.notifier)
           .publish(config, accepted: applied);

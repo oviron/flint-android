@@ -856,6 +856,9 @@
   "homeErrCheckText": "トンネルは起動しましたが、{name} が応答しませんでした。プロファイルは保存済みなので、後で再試行できます。",
   "homeErrTunnelText": "コアは {name} に到達していますが、端末の通信がトンネルを通っていません。",
   "homeErrAroundText": "ページは読み込まれましたが、VPN を経由していません。トンネルの経路を確認してください。",
+  "homePortTaken": "ポート {port} は別のプログラムが使用中です",
+  "homeChangePort": "ポートを変更",
+  "homePortTakenText": "動作モードで別のポートを選ぶか、使用中のプログラムを閉じてください。",
   "@homeErrCheckText": {
     "placeholders": {
       "name": {}

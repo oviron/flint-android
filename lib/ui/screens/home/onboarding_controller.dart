@@ -9,6 +9,7 @@ import 'package:flint/controller.dart';
 import 'package:flint/ingest/normalize.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
+import 'package:flint/providers/port_taken.dart';
 import 'package:flint/providers/profile_refusal.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/quickstart_verification.dart';
@@ -41,6 +42,10 @@ enum OnboardingError {
   /// The page loaded, by another way than the tunnel → «Повторить»,
   /// «Диагностика».
   around,
+
+  /// «Только порт» could not take its port, another program holds it →
+  /// «Сменить порт».
+  port,
 
   /// The core did not answer while applying; the profile is kept →
   /// «Повторить».
@@ -137,6 +142,9 @@ abstract class OnboardingPort {
 
   TunnelControl get tunnel;
 
+  /// The port «Только порт» found taken, if it did.
+  int? get portTaken;
+
   /// Probes through the tunnel; true when a page loaded.
   Future<QuickStartVerifyStatus> verify();
 
@@ -201,6 +209,9 @@ class _AppOnboardingPort implements OnboardingPort {
 
   @override
   TunnelControl get tunnel => _ref.read(tunnelControlProvider);
+
+  @override
+  int? get portTaken => _ref.read(portTakenProvider);
 
   @override
   Future<QuickStartVerifyStatus> verify() =>
@@ -371,9 +382,13 @@ class Onboarding extends Notifier<OnboardingState> {
     final up = await _port.tunnel.start();
     if (run != _run) return;
     if (!up) {
+      final taken = _port.portTaken;
       state = state.copyWith(
         steps: {OnboardingStep.permission: OnboardingStepState.failed},
-        error: OnboardingError.permission,
+        error: taken != null && !_port.tunnel.vpnEnabled
+            ? OnboardingError.port
+            : OnboardingError.permission,
+        reason: taken?.toString(),
       );
       return;
     }

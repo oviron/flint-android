@@ -74,6 +74,9 @@ class GlobalState {
   // the updater's second try wait for it.
   bool bootstrappingConfig = false;
 
+  // The port the core listens on, as last set by a start or an update.
+  int? listenedPort;
+
   // Delay tests in flight. The groups poll waits for them: a re-sort by delay
   // would move a spinning tile, and a new pick would land before its delays.
   int delayTests = 0;

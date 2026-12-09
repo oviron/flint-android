@@ -5257,6 +5257,36 @@ class AppLocalizations {
     );
   }
 
+  /// `Port {port} is taken by another program`
+  String homePortTaken(Object port) {
+    return Intl.message(
+      'Port $port is taken by another program',
+      name: 'homePortTaken',
+      desc: '',
+      args: [port],
+    );
+  }
+
+  /// `Change the port`
+  String get homeChangePort {
+    return Intl.message(
+      'Change the port',
+      name: 'homeChangePort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose another port in the work mode, or close the program that holds it.`
+  String get homePortTakenText {
+    return Intl.message(
+      'Choose another port in the work mode, or close the program that holds it.',
+      name: 'homePortTakenText',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Allow`
   String get homeAllow {
     return Intl.message('Allow', name: 'homeAllow', desc: '', args: []);
