@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flint/common/common.dart';
+import 'package:flint/core/interface.dart' show coreNoReply;
 import 'package:flint/enum/enum.dart';
 import 'package:flint/library/model.dart';
 import 'package:flint/library/providers.dart';
@@ -145,6 +146,21 @@ void main() {
       expect(geoUpdatedAt(written, now), now);
       expect(geoUpdatedAt(now, written), now);
       expect(geoUpdatedAt(written, null), written);
+    });
+
+    test('no reply of the core is no update', () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final checked = <GeoItem>[];
+      final errors = await updateGeoDatabases(
+        container,
+        geoItems,
+        fetch: (_) async => coreNoReply,
+        checked: (item, _) => checked.add(item),
+      );
+      expect(errors, hasLength(geoItems.length));
+      expect(checked, isEmpty);
+      expect(container.read(appSettingProvider).lastGeoUpdate, isNull);
     });
 
     test('a total failure does not', () async {

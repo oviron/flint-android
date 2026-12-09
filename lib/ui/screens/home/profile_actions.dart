@@ -7,31 +7,16 @@ import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
-import 'package:flint/providers/database.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'home_text.dart';
 
 /// The last failed update of each subscription, shown on its row until the
 /// next update works, from wherever it was run: Home, the editor, the
-/// automatic one.
+/// automatic one ([clearedOnSuccess]).
 class ProfileUpdateErrors extends Notifier<Map<int, String>> {
   @override
-  Map<int, String> build() {
-    ref.listen(profilesProvider, (before, now) {
-      final was = {for (final p in before ?? const <Profile>[]) p.id: p};
-      for (final profile in now) {
-        final updated = profile.lastUpdateDate;
-        final earlier = was[profile.id]?.lastUpdateDate;
-        if (updated != null &&
-            (earlier == null || updated.isAfter(earlier)) &&
-            state.containsKey(profile.id)) {
-          put(profile.id, null);
-        }
-      }
-    });
-    return const {};
-  }
+  Map<int, String> build() => const {};
 
   void put(int profileId, String? reason) {
     final next = {...state};
@@ -106,3 +91,16 @@ List<String> profileDetails(
 }
 
 String _bytes(num value) => value.traffic.show;
+
+/// Runs [update] of profile [profileId] and clears the failure of its row
+/// once the whole of it worked: written, and taken by the core when the
+/// profile runs. A refusal, put back, keeps the row's failure.
+Future<String?> clearedOnSuccess(
+  ProfileUpdateErrors errors,
+  int profileId,
+  Future<String?> Function() update,
+) async {
+  final refusal = await update();
+  if (refusal == null) errors.put(profileId, null);
+  return refusal;
+}

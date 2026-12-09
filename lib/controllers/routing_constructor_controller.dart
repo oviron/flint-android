@@ -236,26 +236,30 @@ extension RoutingConstructorController on AppController {
     Object? failure;
     final asked =
         url ?? _ref.read(profilesProvider).getProfile(profileId)?.url ?? '';
-    final refusal = await updateStoredProfile(
-      url: url,
-      stored: () => _ref.read(profilesProvider).getProfile(profileId),
-      put: putProfile,
-      download: (profile) async {
-        try {
-          return await profile.update();
-        } catch (e) {
-          failure = e;
-          rethrow;
-        }
-      },
-      save: ({required write, required onWritten, required onPutBack}) =>
-          _writeProfile(
-            profileId,
-            write: write,
-            onWritten: onWritten,
-            onPutBack: onPutBack,
-          ),
-      gone: appLocalizations.edANotFound,
+    final refusal = await clearedOnSuccess(
+      _ref.read(profileUpdateErrorsProvider.notifier),
+      profileId,
+      () => updateStoredProfile(
+        url: url,
+        stored: () => _ref.read(profilesProvider).getProfile(profileId),
+        put: putProfile,
+        download: (profile) async {
+          try {
+            return await profile.update();
+          } catch (e) {
+            failure = e;
+            rethrow;
+          }
+        },
+        save: ({required write, required onWritten, required onPutBack}) =>
+            _writeProfile(
+              profileId,
+              write: write,
+              onWritten: onWritten,
+              onPutBack: onPutBack,
+            ),
+        gone: appLocalizations.edANotFound,
+      ),
     );
     // To Diagnostics → Logs; also for an update from the editor.
     if (refusal != null) {

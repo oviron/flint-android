@@ -34,18 +34,19 @@ class Request {
     );
   }
 
-  /// Drops the connections kept open: one made before the VPN came up, or
-  /// while it ran, would go on by the route it was made on.
+  /// Lets go of the connections kept open, as one made before the VPN came
+  /// up, or while it ran, would go on by the route it was made on. New
+  /// requests get new ones; a request under way ends on its own.
   void dropConnections() {
     for (final client in [dio, _clashDio]) {
-      client.httpClientAdapter.close(force: true);
+      client.httpClientAdapter.close();
       client.httpClientAdapter = IOHttpClientAdapter();
     }
   }
 
   Never _throwProfileRequestError(String source, Object error) {
     commonPrint.log('$source error ${errorText(error)}');
-    final message = describeNetworkError(error);
+    final message = describeNetworkError(error, subscription: true);
     if (message == null) throw error;
     throw NetworkFailure(
       message,
@@ -165,6 +166,9 @@ class Request {
       // While a config is applied the fallback below goes direct, and its
       // answer would pass for the tunnel's: say there is none yet.
       if (globalState.bootstrappingConfig) return Result.error(checkIpBusy);
+      // Without the tunnel («Только порт») the sites below see the phone's
+      // own address, which is not the one of the proxy.
+      if (!OwnRoute.tunnel) return Result.success(null);
     }
 
     onNativeProbe?.call(false);
@@ -311,38 +315,48 @@ class NetworkFailure implements Exception {
 /// for a deliberate cancel, which callers handle by type — everything else
 /// (including connectionError, the everyday "no internet" case, which used to
 /// surface as a raw DioException dump) reads as a human sentence.
-String? describeNetworkError(Object error, {bool? throughVpn}) {
+String? describeNetworkError(
+  Object error, {
+  bool subscription = false,
+  bool? throughVpn,
+}) {
   // Through the VPN the phone's network is the tunnel's, which the core
-  // answers for: a connection it could not take on to the server breaks off,
-  // and the server is what is out of reach, not the phone's network.
-  String lost() =>
-      (throughVpn ?? (appController.isAttach && appController.isStart))
+  // answers for: a connection to a subscription it could not take on to the
+  // server breaks off, before an answer or during TLS, and the server is what
+  // is out of reach, not the phone's network.
+  String lost() => subscription && (throughVpn ?? OwnRoute.tunnel)
       ? appLocalizations.subscriptionUnreachable
       : appLocalizations.networkException;
-  if (error is TimeoutException ||
-      error is SocketException ||
-      error is HttpException) {
-    return lost();
-  }
-  if (error is TlsException) return appLocalizations.networkException;
+  String? broke(Object? cause) => switch (cause) {
+    TimeoutException() || SocketException() || HttpException() => lost(),
+    TlsException() when _brokeOff(cause) => lost(),
+    TlsException() => appLocalizations.networkException,
+    _ => null,
+  };
+  if (broke(error) case final text?) return text;
   if (error is! DioException) {
     return appLocalizations.unknownNetworkError;
   }
   return switch (error.type) {
     DioExceptionType.cancel => null,
-    DioExceptionType.unknown => switch (error.error) {
-      SocketException() || HttpException() || TimeoutException() => lost(),
-      TlsException() => appLocalizations.networkException,
-      _ => appLocalizations.unknownNetworkError,
-    },
+    DioExceptionType.unknown =>
+      broke(error.error) ?? appLocalizations.unknownNetworkError,
     DioExceptionType.badResponse => _describeBadResponse(error),
     DioExceptionType.connectionTimeout ||
     DioExceptionType.sendTimeout ||
     DioExceptionType.receiveTimeout ||
-    DioExceptionType.connectionError => lost(),
+    DioExceptionType.connectionError => broke(error.error) ?? lost(),
     DioExceptionType.badCertificate => appLocalizations.networkException,
   };
 }
+
+// A TLS failure that is the connection breaking off, not a certificate
+// refused: a handshake the other side closed.
+bool _brokeOff(TlsException error) =>
+    error is! CertificateException &&
+    !'${error.osError?.message ?? ''} ${error.message}'.toUpperCase().contains(
+      'CERTIFICATE',
+    );
 
 const _networkErrorBodyPreviewLimit = 200;
 

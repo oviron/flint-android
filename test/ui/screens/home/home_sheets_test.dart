@@ -1,6 +1,5 @@
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
-import 'package:flint/providers/database.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/home/home_view.dart';
 import 'package:flint/ui/screens/home/profile_actions.dart';
@@ -270,25 +269,22 @@ void main() {
       });
     });
 
-    test('an update that works anywhere clears the failure of its row', () {
-      final profiles = _Profiles([mobile, blacklist]);
-      final container = ProviderContainer(
-        overrides: [profilesProvider.overrideWith(() => profiles)],
-      );
+    test('a row\'s failure clears once the whole update worked', () async {
+      final container = ProviderContainer();
       addTearDown(container.dispose);
-      container.read(profilesProvider);
-      container.read(profileUpdateErrorsProvider.notifier)
+      final errors = container.read(profileUpdateErrorsProvider.notifier)
         ..put(mobile.id, 'Ошибка сети')
         ..put(blacklist.id, 'HTTP 403');
-      // As the editor's update saves the profile it downloaded.
-      profiles.replace([
-        mobile.copyWith(
-          lastUpdateDate: mobile.lastUpdateDate!.add(
-            const Duration(minutes: 1),
-          ),
-        ),
-        blacklist,
-      ]);
+      // From the editor, say: written and taken by the core.
+      expect(
+        await clearedOnSuccess(errors, mobile.id, () async => null),
+        isNull,
+      );
+      // Refused by the core when applied, and put back: the failure stays.
+      expect(
+        await clearedOnSuccess(errors, blacklist.id, () async => 'refused'),
+        'refused',
+      );
       expect(container.read(profileUpdateErrorsProvider), {
         blacklist.id: 'HTTP 403',
       });
@@ -314,15 +310,4 @@ void main() {
       expect(lines.last, 'Обновлён 2 дня назад');
     });
   });
-}
-
-class _Profiles extends Profiles {
-  final List<Profile> initial;
-
-  _Profiles(this.initial);
-
-  @override
-  List<Profile> build() => initial;
-
-  void replace(List<Profile> next) => state = next;
 }

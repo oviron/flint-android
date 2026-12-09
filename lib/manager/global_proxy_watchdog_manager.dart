@@ -108,9 +108,14 @@ class _GlobalProxyWatchdogManagerState
     }
     _checking = true;
     try {
-      final port = ref.read(patchClashConfigProvider).mixedPort;
       final url = ref.read(appSettingProvider).testUrl;
-      final ok = await _probeMixedPort(port: port, url: url);
+      final ok = await probeThroughTunnel(
+        url,
+        tunnel: OwnRoute.tunnel,
+        timeout: _probeTimeout,
+      );
+      // The VPN stopped or GLOBAL was left meanwhile: the probe says nothing.
+      if (!_enabled) return;
       if (ok) {
         if (_failureCount > 0) {
           _log('global watchdog recovered after $_failureCount failed checks');
@@ -131,24 +136,6 @@ class _GlobalProxyWatchdogManagerState
       _log('global watchdog error: ${errorText(e)}');
     } finally {
       _checking = false;
-    }
-  }
-
-  Future<bool> _probeMixedPort({required int port, required String url}) async {
-    // The probe takes the app's route: the tunnel, which the core carries to
-    // GLOBAL. Without the VPN that route proves nothing of the core.
-    if (!ref.read(vpnSettingProvider).enable) return true;
-    final client = HttpClient()..connectionTimeout = _probeTimeout;
-    try {
-      final request = await client
-          .getUrl(Uri.parse(url))
-          .timeout(_probeTimeout);
-      request.followRedirects = false;
-      final response = await request.close().timeout(_probeTimeout);
-      await response.drain<void>().timeout(_probeTimeout);
-      return response.statusCode >= 200 && response.statusCode < 400;
-    } finally {
-      client.close(force: true);
     }
   }
 
@@ -227,5 +214,30 @@ class _GlobalProxyWatchdogManagerState
   void _log(String message) {
     commonPrint.log(message);
     ref.read(logsProvider.notifier).addLog(Log.app(message));
+  }
+}
+
+/// Whether [url] answers by the app's own route, which with [tunnel] is the
+/// core's: a timeout or a connection broken off is a failure as a bad
+/// answer is. Without the tunnel the route proves nothing of the core.
+Future<bool> probeThroughTunnel(
+  String url, {
+  required bool tunnel,
+  required Duration timeout,
+}) async {
+  if (!tunnel) return true;
+  final client = HttpClient()..connectionTimeout = timeout;
+  try {
+    final request = await client.getUrl(Uri.parse(url)).timeout(timeout);
+    request.followRedirects = false;
+    final response = await request.close().timeout(timeout);
+    await response.drain<void>().timeout(timeout);
+    return response.statusCode >= 200 && response.statusCode < 400;
+  } on TimeoutException {
+    return false;
+  } on IOException {
+    return false;
+  } finally {
+    client.close(force: true);
   }
 }
