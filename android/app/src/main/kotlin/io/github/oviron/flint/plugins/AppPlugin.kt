@@ -117,6 +117,23 @@ private fun handleLauncherIconCall(
     }
 }
 
+// Calls that only read something now; false for any other.
+private fun handleQueryCall(
+    call: MethodCall,
+    result: Result,
+    context: Context,
+    underlying: UnderlyingNetworkWatcher?,
+): Boolean {
+    val answer: Any? = when (call.method) {
+        AppMethod.GET_UNDERLYING_NETWORK -> underlying?.current() ?: ""
+        AppMethod.IS_INSTALLED_APPS_PERMISSION_MISSING -> isInstalledAppsPermissionMissing()
+        AppMethod.GET_HEALTH_STATS -> context.healthStatsJson()
+        else -> return false
+    }
+    result.success(answer)
+    return true
+}
+
 class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware {
     private lateinit var applicationContext: Context
 
@@ -243,10 +260,6 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
 
     override fun onMethodCall(call: MethodCall, result: Result) {
         when (call.method) {
-            AppMethod.GET_UNDERLYING_NETWORK -> {
-                result.success(underlyingNetworks?.current() ?: "")
-            }
-
             AppMethod.MOVE_TASK_TO_BACK -> {
                 activityRef?.get()?.moveTaskToBack(true)
                 result.success(true)
@@ -271,10 +284,6 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
 
             AppMethod.REQUEST_LOCAL_NETWORK_PERMISSION -> {
                 requestLocalNetworkPermission { result.success(it) }
-            }
-
-            AppMethod.IS_INSTALLED_APPS_PERMISSION_MISSING -> {
-                result.success(isInstalledAppsPermissionMissing())
             }
 
             AppMethod.GET_CHINA_PACKAGE_NAMES -> {
@@ -320,10 +329,6 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
                 result.success(dir.absolutePath)
             }
 
-            AppMethod.GET_HEALTH_STATS -> {
-                result.success(applicationContext.healthStatsJson())
-            }
-
             AppMethod.REQUEST_ADD_TILE -> {
                 val label = call.arguments<String>().orEmpty()
                 QuickTile.requestAdd(activityRef?.get(), label) { code ->
@@ -332,7 +337,9 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
             }
 
             else -> {
-                if (!handleLauncherIconCall(applicationContext, activityRef?.get(), call, result)) {
+                if (!handleQueryCall(call, result, applicationContext, underlyingNetworks) &&
+                    !handleLauncherIconCall(applicationContext, activityRef?.get(), call, result)
+                ) {
                     result.notImplemented()
                 }
             }
