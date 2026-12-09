@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flint/profile_routing/node_draft.dart';
 import 'package:flint/common/l10n_labels.dart';
 import 'package:flint/common/future.dart';
 import 'package:flint/enum/enum.dart';
@@ -101,8 +102,21 @@ void main() {
     );
     expect(
       memberNote(const Proxy(name: 'own-a', type: 'Vless'), fixtureGroups),
-      'Vless',
+      'VLESS',
     );
+    // Named as in the editor, whose file says `vless` or `ss`.
+    for (final (core, file, label) in const [
+      ('Vless', 'vless', 'VLESS'),
+      ('Vmess', 'vmess', 'VMess'),
+      ('Shadowsocks', 'ss', 'Shadowsocks'),
+      ('Socks5', 'socks5', 'SOCKS5'),
+      ('Tuic', 'tuic', 'TUIC'),
+      ('AnyTLS', 'anytls', 'AnyTLS'),
+    ]) {
+      expect(nodeTypeLabel(core), label);
+      expect(nodeTypeLabel(file), label);
+    }
+    expect(nodeTypeLabel('Direct'), 'Direct');
     expect(
       memberNote(const Proxy(name: 'own', type: 'Fallback'), fixtureGroups),
       isNull,

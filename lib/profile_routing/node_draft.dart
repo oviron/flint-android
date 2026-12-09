@@ -497,17 +497,19 @@ String nodeTypeLabel(String type) => switch (type.toLowerCase()) {
   'vless' => 'VLESS',
   'vmess' => 'VMess',
   'trojan' => 'Trojan',
-  'ss' => 'Shadowsocks',
-  'ssr' => 'ShadowsocksR',
+  'ss' || 'shadowsocks' => 'Shadowsocks',
+  'ssr' || 'shadowsocksr' => 'ShadowsocksR',
   'hysteria2' => 'Hysteria2',
   'hysteria' => 'Hysteria',
   'tuic' => 'TUIC',
   'wireguard' => 'WireGuard',
   'socks5' => 'SOCKS5',
   'http' => 'HTTP',
+  'ssh' => 'SSH',
   'anytls' => 'AnyTLS',
   '' => '',
-  _ => type.toUpperCase(),
+  // The core's own names («Snell», «Direct») have their case already.
+  final lower => type == lower ? type.toUpperCase() : type,
 };
 
 /// «VLESS · 45.142.164.71»: a node's protocol and address.

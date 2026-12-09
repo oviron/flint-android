@@ -3,6 +3,7 @@ import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/profile_routing/node_draft.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
@@ -204,7 +205,7 @@ class _MemberRow extends ConsumerWidget {
     return MemberRow(
       name: proxy.name,
       note: nested == null
-          ? proxy.type
+          ? nodeTypeLabel(proxy.type)
           : [
               groupTypeLabel(l10n, nested.type),
               if (nested.realNow.isNotEmpty) nested.realNow,

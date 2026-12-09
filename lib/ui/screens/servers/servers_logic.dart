@@ -7,6 +7,7 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/common/group_chain.dart';
+import 'package:flint/profile_routing/node_draft.dart';
 import 'package:flint/ui/iskra/tokens.dart';
 import 'package:flutter/widgets.dart';
 import 'package:yaml/yaml.dart';
@@ -88,7 +89,7 @@ GroupRoute routeOf(
 /// a node's protocol.
 String? memberNote(Proxy proxy, List<Group> all) {
   if (all.getGroup(proxy.name) == null) {
-    return proxy.type.isEmpty ? null : proxy.type;
+    return proxy.type.isEmpty ? null : nodeTypeLabel(proxy.type);
   }
   final hops = resolveChain(all, proxy.name).skip(1);
   return hops.isEmpty ? null : '→ ${hops.join(' → ')}';
