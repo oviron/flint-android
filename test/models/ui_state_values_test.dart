@@ -61,9 +61,9 @@ void main() {
     expect(kept.overwriteType, OverwriteType.script);
     expect(setup().copyWith(profileId: null).profileId, isNull);
     expect(setup().copyWith(), setup());
-    final off = setup().copyWith(onDemandLists: false);
-    expect(off, isNot(setup()));
-    expect(off.copyWith(), off);
+    final on = setup().copyWith(onDemandLists: true);
+    expect(on, isNot(setup()));
+    expect(on.copyWith(), on);
 
     const checked = NetworkDetectionState(
       isLoading: false,

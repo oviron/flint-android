@@ -2158,7 +2158,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setOn": MessageLookupByLibrary.simpleMessage("开"),
     "setOnDemandLists": MessageLookupByLibrary.simpleMessage("按需列表"),
     "setOnDemandListsDesc": MessageLookupByLibrary.simpleMessage(
-      "你的 GEOSITE 和 GEOIP 规则各自通过配置的出口下载一个小列表，而不是读取地理数据库",
+      "关闭：规则读取地理数据库。开启：在你的每条简单 GEOSITE 和 GEOIP 规则前加入一个通过配置出口组下载的小列表；数据库规则保留在其后，以防列表为空。配置自身的规则以及 AND、OR、NOT 和 SUB-RULE 中的条件保持不变",
     ),
     "setPassphrase": MessageLookupByLibrary.simpleMessage("密码"),
     "setPassphraseBackupText": MessageLookupByLibrary.simpleMessage(

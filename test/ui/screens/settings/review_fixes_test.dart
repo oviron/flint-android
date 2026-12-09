@@ -709,6 +709,10 @@ void main() {
       (c) => patch(c, (s) => s.copyWith(hosts: {'a.example': '1.1.1.1'})),
     );
     expectApply(
+      'the lists on demand',
+      (c) => patch(c, (s) => s.copyWith(onDemandLists: true)),
+    );
+    expectApply(
       'the SOCKS port',
       (c) => patch(c, (s) => s.copyWith(socksPort: 7891)),
     );
@@ -1117,6 +1121,24 @@ void main() {
       final patch = c.read(patchClashConfigProvider);
       expect(patch.dns.listen, defaultDns.listen);
       expect(patch.hosts, {'a.example': '1.1.1.1'});
+    });
+
+    test('a refused switch of the lists on demand is taken back', () async {
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      var rolled = 0;
+      final q = queue(
+        c,
+        rolledBack: () => rolled++,
+        refuse: () => c.read(patchClashConfigProvider).onDemandLists,
+      );
+      c
+          .read(patchClashConfigProvider.notifier)
+          .update((s) => s.copyWith(onDemandLists: true));
+      q.changed();
+      await q.run();
+      expect(c.read(patchClashConfigProvider).onDemandLists, isFalse);
+      expect(rolled, 1);
     });
 
     test('a refused rule or script change is undone', () async {

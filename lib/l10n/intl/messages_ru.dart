@@ -2903,7 +2903,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Списки по требованию",
     ),
     "setOnDemandListsDesc": MessageLookupByLibrary.simpleMessage(
-      "Ваши правила GEOSITE и GEOIP скачивают по небольшому списку через выход профиля, а не читают геобазы",
+      "Выключено: правила читают геобазы. Включено: перед каждым вашим простым правилом GEOSITE и GEOIP встаёт небольшой список, скачанный через группу выхода профиля; правило по базе остаётся за ним на случай, если список пуст. Правила профиля и условия внутри AND, OR, NOT и SUB-RULE не меняются",
     ),
     "setPassphrase": MessageLookupByLibrary.simpleMessage("Пароль"),
     "setPassphraseBackupText": MessageLookupByLibrary.simpleMessage(

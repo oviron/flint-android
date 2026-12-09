@@ -105,6 +105,10 @@ final _fields = <_Field>[
     (r, v) => _patch(r, (p) => p.copyWith(hosts: v as Map<String, String>)),
   ),
   _Field(
+    (s) => s.patch.onDemandLists,
+    (r, v) => _patch(r, (p) => p.copyWith(onDemandLists: v as bool)),
+  ),
+  _Field(
     (s) => s.patch.geoXUrl,
     (r, v) => _patch(r, (p) => p.copyWith(geoXUrl: v as GeoXUrl)),
   ),

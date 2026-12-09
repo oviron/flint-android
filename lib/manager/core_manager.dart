@@ -90,6 +90,9 @@ class _CoreContainerState extends ConsumerState<CoreManager>
         globalState.showNotifier(reason);
       }
     });
+    ref.listenManual(isStartProvider, (prev, next) {
+      if (next && prev != true) _checkListsAfterConnect();
+    });
     ref.listenManual(coreStatusProvider, (prev, next) {
       if (next == CoreStatus.connected) {
         unawaited(_applyLogSettings());
@@ -151,7 +154,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
 
   @override
   void dispose() {
-    _listRetry.cancel();
+    _listCheck?.cancel();
     coreEventManager.removeListener(this);
     _coldQueue.dispose();
     unawaited(coreController.unsubscribeConnections());
@@ -172,31 +175,49 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     }
   }
 
-  // A list of the user's rules whose first download failed is asked for
-  // again (rule_lists.dart).
-  final _listRetry = RuleListRetry(
-    (provider) =>
-        coreController.updateExternalProvider(name: provider, type: 'Rule'),
-  );
-
   @override
   void onLog(Log log) {
     ref.read(logsProvider.notifier).addLog(log);
-    if (log.logLevel != LogLevel.error ||
-        _isProbeNoise(log.payload) ||
-        isRuleListRefreshFailure(log.payload)) {
-      return;
+    if (log.logLevel == LogLevel.error &&
+        !_isProbeNoise(log.payload) &&
+        !isRuleListFailure(log.payload)) {
+      globalState.showNotifier(log.payload);
     }
-    final failure = ruleListFailure(log.payload);
-    if (failure != null && !failure.missing) {
-      _listRetry.failed(failure.provider);
-    }
-    globalState.showNotifier(switch (failure) {
-      (:final list, missing: true, provider: _, error: _) =>
-        appLocalizations.ruleListMissing(list),
-      (:final list, :final error, missing: false, provider: _) =>
-        appLocalizations.ruleListFailed(list, error),
-      null => log.payload,
+  }
+
+  // The lists of the user's geo rules that did not load, asked for once
+  // more a while after each connect, when the exit has had time to come
+  // up; what still fails is said once.
+  Timer? _listCheck;
+
+  void _checkListsAfterConnect() {
+    _listCheck?.cancel();
+    _listCheck = Timer(const Duration(seconds: 15), () async {
+      if (!mounted || !ref.read(isStartProvider)) return;
+      if (!ref.read(patchClashConfigProvider).onDemandLists) return;
+      try {
+        final providers = await coreController.getExternalProviders();
+        final empty = await retryEmptyLists(
+          [
+            for (final p in providers)
+              if (p.type == 'Rule')
+                (name: p.name, vehicleType: p.vehicleType, count: p.count),
+          ],
+          (name) =>
+              coreController.updateExternalProvider(name: name, type: 'Rule'),
+        );
+        if (empty.isEmpty || !mounted) return;
+        globalState.showNotifier(
+          [
+            for (final (:name, :error) in empty)
+              isMissingList(error)
+                  ? appLocalizations.ruleListMissing(name)
+                  : appLocalizations.ruleListFailed(name, error),
+          ].join('\n'),
+        );
+      } catch (e) {
+        commonPrint.log('rule lists check: ${errorText(e)}');
+      }
     });
   }
 

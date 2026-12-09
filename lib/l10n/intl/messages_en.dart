@@ -2820,7 +2820,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setOn": MessageLookupByLibrary.simpleMessage("On"),
     "setOnDemandLists": MessageLookupByLibrary.simpleMessage("Lists on demand"),
     "setOnDemandListsDesc": MessageLookupByLibrary.simpleMessage(
-      "Your GEOSITE and GEOIP rules each download a small list through the profile\'s exit instead of reading the geo databases",
+      "Off: rules read the geo databases. On: before each of your plain GEOSITE and GEOIP rules goes a small list downloaded through the profile\'s exit group; the database rule stays behind it in case the list is empty. Rules of the profile and conditions inside AND, OR, NOT and SUB-RULE are left as they are",
     ),
     "setPassphrase": MessageLookupByLibrary.simpleMessage("Password"),
     "setPassphraseBackupText": MessageLookupByLibrary.simpleMessage(

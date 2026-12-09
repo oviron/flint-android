@@ -2403,7 +2403,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setOn": MessageLookupByLibrary.simpleMessage("オン"),
     "setOnDemandLists": MessageLookupByLibrary.simpleMessage("オンデマンドリスト"),
     "setOnDemandListsDesc": MessageLookupByLibrary.simpleMessage(
-      "GEOSITE と GEOIP のルールは、ジオデータベースを読む代わりに、プロファイルの出口経由で小さなリストをそれぞれダウンロードします",
+      "オフ: ルールはジオデータベースを読みます。オン: あなたの単純な GEOSITE と GEOIP の各ルールの前に、プロファイルの出口グループ経由でダウンロードした小さなリストが入ります。リストが空の場合に備えて、データベースのルールはその後ろに残ります。プロファイルのルールと AND、OR、NOT、SUB-RULE 内の条件は変更されません",
     ),
     "setPassphrase": MessageLookupByLibrary.simpleMessage("パスワード"),
     "setPassphraseBackupText": MessageLookupByLibrary.simpleMessage(

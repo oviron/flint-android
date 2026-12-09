@@ -1,4 +1,3 @@
-import 'package:fake_async/fake_async.dart';
 import 'package:flint/common/task.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/rule_lists.dart';
@@ -13,33 +12,40 @@ Map<String, Object?> _list(String kind, String name, String behavior) => {
   'format': 'mrs',
   'url': '$_catalogue$kind/$name.mrs',
   'interval': 86400,
-  'proxy': 'PROXY',
+  'proxy': 'Exit',
 };
 
 void main() {
   group('onDemandLists', () {
-    test('GEOSITE and GEOIP rules become rule sets of the catalogue', () {
+    test('a list goes before each GEOSITE and GEOIP rule, which stays', () {
       final lists = onDemandLists(const [
         'GEOSITE,google,PROXY',
         'GEOIP,CN,DIRECT',
         'geosite,Category-Ads-All,REJECT',
         'GEOIP,ru,DIRECT,no-resolve',
-        'GEOSITE,geolocation-!cn,PROXY',
         'GEOIP,LAN,DIRECT',
+        'AND,((GEOSITE,google),(NETWORK,UDP)),REJECT',
         'DOMAIN-SUFFIX,example.com,DIRECT',
         'GEOSITE,google,DIRECT',
-      ], proxy: 'PROXY');
+      ], exit: 'Exit');
 
       expect(lists.rules, const [
         'RULE-SET,geosite-google,PROXY',
+        'GEOSITE,google,PROXY',
         'RULE-SET,geoip-cn,DIRECT,no-resolve',
+        'GEOIP,CN,DIRECT',
         'RULE-SET,geosite-category-ads-all,REJECT',
+        // An empty list falls through to the database rule, not to MATCH.
+        'geosite,Category-Ads-All,REJECT',
         'RULE-SET,geoip-ru,DIRECT,no-resolve',
-        'RULE-SET,geosite-geolocation-!cn,PROXY',
+        'GEOIP,ru,DIRECT,no-resolve',
         // The core answers LAN itself; the catalogue has no such list.
         'GEOIP,LAN,DIRECT',
+        // Conditions inside logic rules are left as written.
+        'AND,((GEOSITE,google),(NETWORK,UDP)),REJECT',
         'DOMAIN-SUFFIX,example.com,DIRECT',
         'RULE-SET,geosite-google,DIRECT',
+        'GEOSITE,google,DIRECT',
       ]);
       expect(lists.providers, {
         'geosite-google': _list('geosite', 'google', 'domain'),
@@ -50,166 +56,115 @@ void main() {
           'domain',
         ),
         'geoip-ru': _list('geoip', 'ru', 'ipcidr'),
-        'geosite-geolocation-!cn': _list(
-          'geosite',
-          'geolocation-!cn',
-          'domain',
-        ),
       });
     });
 
-    test('a provider of the profile under the same name keeps it', () {
+    test('a name the profile uses is never taken, whatever it holds', () {
       final lists = onDemandLists(
         const ['GEOSITE,google,PROXY', 'GEOIP,cn,DIRECT'],
-        proxy: 'PROXY',
-        taken: {
-          'geosite-google': {'url': 'https://lists.example/google.yaml'},
-          // The same list: shared, not renamed.
-          'geoip-cn': {'url': '${_catalogue}geoip/cn.mrs'},
-        },
+        exit: 'Exit',
+        taken: const ['geosite-google', 'geosite-google-flint', 'geoip-cn'],
       );
       expect(lists.rules, const [
-        'RULE-SET,geosite-google-flint,PROXY',
-        'RULE-SET,geoip-cn,DIRECT,no-resolve',
+        'RULE-SET,geosite-google-flint-flint,PROXY',
+        'GEOSITE,google,PROXY',
+        'RULE-SET,geoip-cn-flint,DIRECT,no-resolve',
+        'GEOIP,cn,DIRECT',
       ]);
-      expect(lists.providers.keys, ['geosite-google-flint', 'geoip-cn']);
+      expect(lists.providers.keys, [
+        'geosite-google-flint-flint',
+        'geoip-cn-flint',
+      ]);
+    });
+
+    test('without an exit group to download through, no list', () {
+      for (final exit in [null, 'REJECT', 'DIRECT', 'reject-drop']) {
+        final lists = onDemandLists(const ['GEOSITE,google,PROXY'], exit: exit);
+        expect(lists.rules, const ['GEOSITE,google,PROXY'], reason: exit);
+        expect(lists.providers, isEmpty, reason: exit);
+      }
     });
   });
 
-  group('what the core says about a list', () {
-    test('one the catalogue lacks', () {
+  group('the core\'s word on a list', () {
+    test('failure lines of a list are not shown as they are', () {
       expect(
-        ruleListFailure(
+        isRuleListFailure(
           'initial rule provider geosite-no-such error: 404 Not Found',
-        ),
-        (
-          provider: 'geosite-no-such',
-          list: 'geosite-no-such',
-          error: '404 Not Found',
-          missing: true,
-        ),
-      );
-    });
-
-    test('one that did not download', () {
-      expect(
-        ruleListFailure(
-          'initial rule provider geoip-ru-flint error: '
-          'context deadline exceeded',
-        ),
-        (
-          provider: 'geoip-ru-flint',
-          list: 'geoip-ru',
-          error: 'context deadline exceeded',
-          missing: false,
-        ),
-      );
-    });
-
-    test('other lines are not about a list', () {
-      expect(ruleListFailure('initial rule provider ads error: x'), isNull);
-      expect(ruleListFailure('dial tcp: i/o timeout'), isNull);
-    });
-
-    test('a refresh that failed keeps the last copy and says nothing', () {
-      expect(
-        isRuleListRefreshFailure(
-          '[Provider] geosite-google pull error: 503 Service Unavailable',
         ),
         isTrue,
       );
       expect(
-        isRuleListRefreshFailure('[Provider] subs pull error: 503'),
-        isFalse,
+        isRuleListFailure(
+          '[Provider] geosite-google pull error: 503 Service Unavailable',
+        ),
+        isTrue,
       );
-    });
-  });
-
-  group('a list whose first download failed', () {
-    test('is asked for again, further apart, until it loads', () {
-      fakeAsync((async) {
-        final answers = ['timeout', ''];
-        final asked = <(String, Duration)>[];
-        final retry = RuleListRetry((provider) async {
-          asked.add((provider, async.elapsed));
-          return answers.removeAt(0);
-        });
-        retry.failed('geosite-google');
-        retry.failed('geosite-google');
-        async.elapse(const Duration(hours: 1));
-        expect(asked, [
-          ('geosite-google', const Duration(seconds: 30)),
-          ('geosite-google', const Duration(minutes: 2, seconds: 30)),
-        ]);
-      });
+      expect(isRuleListFailure('initial rule provider ads error: x'), isFalse);
+      expect(isRuleListFailure('[Provider] subs pull error: 503'), isFalse);
     });
 
-    test('stops at a missing list, after the last try, or when told', () {
-      fakeAsync((async) {
-        var asked = 0;
-        final missing = RuleListRetry((_) async {
-          asked++;
-          return '404 Not Found';
-        });
-        missing.failed('geosite-no-such');
-        async.elapse(const Duration(hours: 1));
-        expect(asked, 1);
-
-        asked = 0;
-        final down = RuleListRetry((_) async {
-          asked++;
-          return 'timeout';
-        });
-        down.failed('geoip-ru');
-        async.elapse(const Duration(hours: 1));
-        expect(asked, 3);
-
-        asked = 0;
-        down
-          ..failed('geoip-cn')
-          ..cancel();
-        async.elapse(const Duration(hours: 1));
-        expect(asked, 0);
-      });
+    test('an empty list is asked for once more, others are not', () async {
+      final asked = <String>[];
+      final left = await retryEmptyLists(
+        const [
+          (name: 'geosite-google', vehicleType: 'HTTP', count: 0),
+          (name: 'geosite-no-such', vehicleType: 'HTTP', count: 0),
+          (name: 'geoip-ru', vehicleType: 'HTTP', count: 120),
+          (name: 'ads', vehicleType: 'HTTP', count: 0),
+          (name: 'geosite-own', vehicleType: 'File', count: 0),
+        ],
+        (name) async {
+          asked.add(name);
+          return name == 'geosite-no-such' ? '404 Not Found' : '';
+        },
+      );
+      expect(asked, ['geosite-google', 'geosite-no-such']);
+      expect(left, [(name: 'geosite-no-such', error: '404 Not Found')]);
+      expect(isMissingList(left.single.error), isTrue);
+      expect(isMissingList('context deadline exceeded'), isFalse);
     });
   });
 
   group('the config built', () {
-    Future<Map<String, dynamic>> build({required bool onDemand}) =>
-        makeRealProfileTask(
-          MakeRealProfileState(
-            profilesPath: '/profiles',
-            rawConfig: {
-              'proxies': [
-                {'name': 'node', 'type': 'socks5'},
-              ],
-              'proxy-groups': [
-                {
-                  'name': 'Exit',
-                  'type': 'select',
-                  'proxies': ['node'],
-                },
-              ],
-              'rules': ['GEOSITE,youtube,Exit', 'MATCH,Exit'],
+    Future<Map<String, dynamic>> build({
+      bool onDemand = true,
+      Map<String, Object?>? ruleProviders,
+    }) => makeRealProfileTask(
+      MakeRealProfileState(
+        profilesPath: '/profiles',
+        rawConfig: {
+          'proxies': [
+            {'name': 'node', 'type': 'socks5'},
+          ],
+          'proxy-groups': [
+            {
+              'name': 'Exit',
+              'type': 'select',
+              'proxies': ['node'],
             },
-            realPatchConfig: defaultClashConfig.copyWith(
-              onDemandLists: onDemand,
-            ),
-            overrideDns: false,
-            appendSystemDns: false,
-            addedRules: const [
-              Rule(id: 1, value: 'GEOSITE,google,@VPN'),
-              Rule(id: 2, value: 'GEOIP,ru,DIRECT'),
-            ],
-            defaultUA: 'ua',
-          ),
-        );
+          ],
+          'rule-providers': ?ruleProviders,
+          'rules': ['GEOSITE,youtube,Exit', 'MATCH,Exit'],
+        },
+        realPatchConfig: defaultClashConfig.copyWith(onDemandLists: onDemand),
+        overrideDns: false,
+        appendSystemDns: false,
+        addedRules: const [
+          Rule(id: 1, value: 'GEOSITE,google,@VPN'),
+          Rule(id: 2, value: 'GEOIP,ru,DIRECT'),
+        ],
+        defaultUA: 'ua',
+      ),
+    );
 
-    test('rewrites the user\'s rules, never the profile\'s', () async {
-      final config = await build(onDemand: true);
+    test('adds lists to the user\'s rules, never the profile\'s', () async {
+      final config = await build();
       expect(config['rules'], [
         'RULE-SET,geosite-google,Exit',
+        'GEOSITE,google,Exit',
         'RULE-SET,geoip-ru,DIRECT,no-resolve',
+        'GEOIP,ru,DIRECT',
         'IN-TYPE,INNER,DIRECT',
         'GEOSITE,youtube,Exit',
         'MATCH,Exit',
@@ -223,7 +178,32 @@ void main() {
       expect(google['path'], startsWith('/profiles/providers/rules/'));
     });
 
-    test('off: the rules read the geo databases', () async {
+    test('a provider of the profile keeps its name and content', () async {
+      final config = await build(
+        ruleProviders: {
+          'geoip-ru': {
+            'type': 'http',
+            'behavior': 'ipcidr',
+            'url': 'https://lists.example/ru.yaml',
+          },
+        },
+      );
+      final providers = config['rule-providers'] as Map;
+      expect(
+        (providers['geoip-ru'] as Map)['url'],
+        'https://lists.example/ru.yaml',
+      );
+      expect(
+        (providers['geoip-ru-flint'] as Map)['url'],
+        '${_catalogue}geoip/ru.mrs',
+      );
+      expect(
+        config['rules'],
+        contains('RULE-SET,geoip-ru-flint,DIRECT,no-resolve'),
+      );
+    });
+
+    test('off: the rules read the geo databases alone', () async {
       final config = await build(onDemand: false);
       expect(config['rules'], [
         'GEOSITE,google,Exit',

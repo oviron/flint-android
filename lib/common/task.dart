@@ -366,20 +366,24 @@ Future<Map<String, dynamic>> _makeRealProfileTask(
   return Map<String, dynamic>.from(rawConfig);
 }
 
-// The user's GEOSITE and GEOIP rules as lists downloaded on demand, when
-// that is on; the profile's own rules stay as written.
+// The user's GEOSITE and GEOIP rules with lists downloaded on demand before
+// them, when that is on; the profile's own rules stay as written.
 List<String> _withOnDemandLists(
   MakeRealProfileState data,
   Map<dynamic, dynamic> rawConfig,
   List<String> addedRules,
 ) {
   if (!data.realPatchConfig.onDemandLists) return addedRules;
-  final ruleProviders = _mapAt(rawConfig, 'rule-providers');
+  final own = rawConfig['rule-providers'];
+  // A malformed block is the core's to refuse, not ours to replace.
+  if (own != null && own is! Map) return addedRules;
   final lists = onDemandLists(
     addedRules,
-    proxy: exitGroupOfConfig(rawConfig) ?? 'DIRECT',
-    taken: ruleProviders,
+    exit: exitGroupOfConfig(rawConfig),
+    taken: own is Map ? own.keys : const [],
   );
+  if (lists.providers.isEmpty) return lists.rules;
+  final ruleProviders = _mapAt(rawConfig, 'rule-providers');
   for (final MapEntry(key: name, value: provider) in lists.providers.entries) {
     // In the cache every profile shares: offline, the last copy is used.
     provider['path'] = providerCachePath(
@@ -391,7 +395,6 @@ List<String> _withOnDemandLists(
     );
     ruleProviders[name] = provider;
   }
-  if (ruleProviders.isEmpty) rawConfig.remove('rule-providers');
   return lists.rules;
 }
 

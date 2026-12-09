@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flint/enum/enum.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 
@@ -9,23 +7,43 @@ import 'package:flint/profile_routing/rule_codec.dart';
 const ruleListCatalogue =
     'https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/';
 
-/// Rules turned into rule sets of the catalogue, and the providers they name.
+/// Rules with lists of the catalogue added, and the providers they name.
 typedef OnDemandLists = ({
   List<String> rules,
   Map<String, Map<String, Object?>> providers,
 });
 
-/// Turns the `GEOSITE` and `GEOIP` rules among [rules] into `RULE-SET` rules
-/// over lists the core downloads one by one, a few kilobytes each, through
-/// [proxy], instead of reading the whole databases. A `GEOIP` rule gets
-/// `no-resolve`: an address rule must not cost a DNS lookup of every name.
-/// `GEOIP,LAN` stays: the core answers it without a database. A name of
-/// [taken] is not reused for another list.
+// Targets of the core itself: not a group to download through.
+const _notAnExit = {'DIRECT', 'REJECT', 'REJECT-DROP', 'PASS', 'COMPATIBLE'};
+
+/// Puts before each plain `GEOSITE` and `GEOIP` rule of [rules] a `RULE-SET`
+/// rule over a list the core downloads, a few kilobytes each, through
+/// [exit], the profile's exit group. A `GEOIP` list gets `no-resolve`: an
+/// address rule must not cost a DNS lookup of every name.
+///
+/// The original rule stays right after its list, with the same target: a
+/// list that is empty (not downloaded yet, missing from the catalogue, the
+/// exit down) matches nothing, and the database rule still holds, so a
+/// `GEOSITE,category-ads-all,REJECT` never falls through to `MATCH`.
+///
+/// Left as written: `GEOIP,LAN`, which the core answers without a
+/// database; rules inside `AND`/`OR`/`NOT` and `SUB-RULE`; and every rule
+/// when there is no exit group to download through, as a list is never
+/// fetched past the user's own servers. Note the core puts the groups'
+/// picks back only after the providers loaded, so a first download may go
+/// through the exit's first server rather than the one picked.
+///
+/// A list never takes a name of [taken], the profile's own providers.
 OnDemandLists onDemandLists(
   Iterable<String> rules, {
-  required String proxy,
-  Map<Object?, Object?> taken = const {},
+  required String? exit,
+  Iterable<Object?> taken = const [],
 }) {
+  if (exit == null || _notAnExit.contains(exit.toUpperCase())) {
+    return (rules: [...rules], providers: const {});
+  }
+  final reserved = {for (final name in taken) '$name'};
+  final names = <String, String>{};
   final out = <String>[];
   final providers = <String, Map<String, Object?>>{};
   for (final rule in rules) {
@@ -33,131 +51,87 @@ OnDemandLists onDemandLists(
     final action = fields.isEmpty ? null : ruleActionOf(fields.first);
     final list = fields.length == 3 ? fields[1].toLowerCase() : '';
     final geoip = action == RuleAction.GEOIP;
-    if ((action != RuleAction.GEOSITE && !geoip) ||
-        list.isEmpty ||
-        (geoip && list == 'lan')) {
-      out.add(rule);
-      continue;
+    if ((action == RuleAction.GEOSITE || geoip) &&
+        list.isNotEmpty &&
+        !(geoip && list == 'lan')) {
+      final kind = geoip ? 'geoip' : 'geosite';
+      final name = names.putIfAbsent('$kind/$list', () {
+        var name = '$kind-$list';
+        while (reserved.contains(name)) {
+          name = '$name-flint';
+        }
+        reserved.add(name);
+        providers[name] = {
+          'type': 'http',
+          'behavior': geoip ? 'ipcidr' : 'domain',
+          'format': 'mrs',
+          'url': '$ruleListCatalogue$kind/$list.mrs',
+          'interval': 86400,
+          'proxy': exit,
+        };
+        return name;
+      });
+      out.add(
+        [
+          'RULE-SET',
+          name,
+          fields[2],
+          if (geoip || noResolve) 'no-resolve',
+          if (src) 'src',
+        ].join(','),
+      );
     }
-    final kind = geoip ? 'geoip' : 'geosite';
-    final url = '$ruleListCatalogue$kind/$list.mrs';
-    var name = '$kind-$list';
-    // A provider of the profile's own under that name keeps it.
-    bool ownTaken(String name) => switch (taken[name]) {
-      null => false,
-      final Map<Object?, Object?> own => own['url'] != url,
-      _ => true,
-    };
-    while (ownTaken(name)) {
-      name = '$name-flint';
-    }
-    providers[name] = {
-      'type': 'http',
-      'behavior': geoip ? 'ipcidr' : 'domain',
-      'format': 'mrs',
-      'url': url,
-      'interval': 86400,
-      // Fetched through the exit: the catalogue's host is not reachable
-      // from every network.
-      'proxy': proxy,
-    };
-    out.add(
-      [
-        'RULE-SET',
-        name,
-        fields[2],
-        if (geoip || noResolve) 'no-resolve',
-        if (src) 'src',
-      ].join(','),
-    );
+    out.add(rule);
   }
   return (rules: out, providers: providers);
 }
 
-/// What the core said about a list of [onDemandLists] that did not load:
-/// the [provider] it named, the [list] as the user's rule names it.
-typedef RuleListFailure = ({
-  String provider,
-  String list,
-  String error,
-  bool missing,
-});
+final _ownList = RegExp(r'^(geosite|geoip)-[^\s,]+$');
 
-final _initialFailure = RegExp(
-  r'^initial rule provider (((?:geosite|geoip)-\S+?)(?:-flint)*) error: (.+)$',
-);
-final _pullFailure = RegExp(
-  r'^\[Provider\] (?:geosite|geoip)-\S+ pull error: ',
+/// Whether [provider] is a name [onDemandLists] gives (a provider of the
+/// profile's own may look the same).
+bool isOnDemandListName(String provider) => _ownList.hasMatch(provider);
+
+final _listFailure = RegExp(
+  r'^(?:initial rule provider (?:geosite|geoip)-\S+ error: '
+  r'|\[Provider\] (?:geosite|geoip)-\S+ pull error: )',
 );
 
-/// The list a core log line says could not be loaded, and why; [missing]
-/// when the catalogue has no such list. Null for any other line.
-RuleListFailure? ruleListFailure(String payload) {
-  final match = _initialFailure.firstMatch(payload.trim());
-  if (match == null) return null;
-  final error = match[3]!;
-  return (
-    provider: match[1]!,
-    list: match[2]!,
-    error: error,
-    missing: error.startsWith('404 '),
-  );
-}
+/// Whether a core log line is a list failing to download. The lists are
+/// checked after each connect (CoreManager), which says what failed once;
+/// a failed daily refresh keeps the last copy. Either way the line is no
+/// news to show.
+bool isRuleListFailure(String payload) => _listFailure.hasMatch(payload.trim());
 
-/// Whether a core log line is a list failing to refresh: its last copy is
-/// still in use, so it is no news to show.
-bool isRuleListRefreshFailure(String payload) =>
-    _pullFailure.hasMatch(payload.trim());
+/// Whether a download error is the catalogue saying it has no such list.
+bool isMissingList(String error) => error.trimLeft().startsWith('404');
 
-/// Asks the core again for a list whose first download failed: the core
-/// itself would wait a day, and the exit is often only a moment from up.
-/// A few tries, further apart each time, until one loads or the catalogue
-/// turns out not to have it.
-class RuleListRetry {
-  /// Downloads one list; an empty answer when it loaded, else why not.
-  final Future<String> Function(String provider) update;
-  final List<Duration> delays;
-  final _timers = <String, Timer>{};
+/// A rule provider as the core reports it.
+typedef CoreRuleProvider = ({String name, String vehicleType, int count});
 
-  RuleListRetry(
-    this.update, {
-    this.delays = const [
-      Duration(seconds: 30),
-      Duration(minutes: 2),
-      Duration(minutes: 10),
-    ],
-  });
+/// A list that is still empty after one more download, and why.
+typedef EmptyList = ({String name, String error});
 
-  /// [provider] did not load; a retry already under way goes on.
-  void failed(String provider) {
-    if (!_timers.containsKey(provider)) _schedule(provider, 0);
-  }
-
-  void _schedule(String provider, int attempt) {
-    if (attempt >= delays.length) {
-      _timers.remove(provider);
-      return;
+/// Asks the core once more for each list of [onDemandLists] that is empty
+/// (its first download failed: often the exit was not up yet, and the core
+/// itself would wait a day) and returns those still empty. Read from the
+/// core, not from its log, which only runs while the app shows logs.
+Future<List<EmptyList>> retryEmptyLists(
+  Iterable<CoreRuleProvider> providers,
+  Future<String> Function(String name) update,
+) async {
+  final left = <EmptyList>[];
+  for (final p in providers) {
+    if (p.vehicleType != 'HTTP' || p.count > 0 || !isOnDemandListName(p.name)) {
+      continue;
     }
-    _timers[provider] = Timer(delays[attempt], () async {
-      String error;
-      try {
-        error = await update(provider);
-      } catch (e) {
-        error = '$e';
-      }
-      if (!_timers.containsKey(provider)) return;
-      if (error.isEmpty || error.startsWith('404 ')) {
-        _timers.remove(provider);
-      } else {
-        _schedule(provider, attempt + 1);
-      }
-    });
-  }
-
-  void cancel() {
-    for (final timer in _timers.values) {
-      timer.cancel();
+    String error;
+    try {
+      error = await update(p.name);
+    } catch (e) {
+      error = '$e';
     }
-    _timers.clear();
+    if (error.isNotEmpty) left.add((name: p.name, error: error));
   }
+  return left;
 }

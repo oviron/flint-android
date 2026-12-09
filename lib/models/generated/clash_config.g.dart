@@ -375,7 +375,7 @@ _ClashConfig _$ClashConfigFromJson(Map<String, dynamic> json) => _ClashConfig(
   sniffer: json['sniffer'] == null
       ? const SnifferSettings()
       : SnifferSettings.fromJson(json['sniffer'] as Map<String, dynamic>),
-  onDemandLists: json['on-demand-lists'] as bool? ?? true,
+  onDemandLists: json['on-demand-lists'] as bool? ?? false,
   geoXUrl: json['geox-url'] == null
       ? defaultGeoXUrl
       : GeoXUrl.safeFormJson(json['geox-url'] as Map<String, Object?>?),

@@ -405,7 +405,7 @@ final class SetupState {
     required this.dns,
     required this.dnsOverrideKeys,
     this.sniffer = const SnifferSettings(),
-    this.onDemandLists = true,
+    this.onDemandLists = false,
   });
 
   SetupState copyWith({
