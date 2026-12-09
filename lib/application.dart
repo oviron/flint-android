@@ -8,16 +8,17 @@ import 'package:flint/manager/manager.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flint/providers/vpn_reestablish_signal.dart';
 import 'package:flint/state.dart';
 import 'package:flint/ui/iskra/gallery.dart';
 import 'package:flint/ui/iskra/theme.dart';
+import 'package:flint/ui/shell/shell.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'controller.dart';
-import 'pages/pages.dart';
 
 class Application extends ConsumerStatefulWidget {
   const Application({super.key});
@@ -54,6 +55,14 @@ class ApplicationState extends ConsumerState<Application> {
   @override
   void initState() {
     super.initState();
+    // Another network under the VPN: a tunnel that passes nothing may be set
+    // up again once more.
+    // The VPN's list of kinds may stay the same: the check looks again too.
+    app?.listenUnderlyingNetwork((id) {
+      if (ref.read(tunnelRecreateProvider.notifier).underlying(id)) {
+        appController.addCheckIp();
+      }
+    });
     WidgetsBinding.instance.addPostFrameCallback((timeStamp) async {
       try {
         await appController.attach(ref);
@@ -151,7 +160,7 @@ class ApplicationState extends ConsumerState<Application> {
           home: child!,
         );
       },
-      child: const HomePage(),
+      child: const AppShell(),
     );
   }
 

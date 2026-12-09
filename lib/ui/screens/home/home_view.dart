@@ -12,6 +12,7 @@ import 'package:flint/providers/clock.dart';
 import 'package:flint/providers/core_failure.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/providers/network_state.dart';
+import 'package:flint/providers/port_taken.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/tunnel_phase.dart';
 import 'package:flint/ui/iskra/iskra.dart';
@@ -19,7 +20,7 @@ import 'package:flint/ui/routes.dart';
 import 'package:flint/update/model.dart';
 import 'package:flint/update/providers.dart';
 import 'package:flint/ui/screens/settings/core_version.dart';
-import 'package:flint/views/update_dialog.dart';
+import 'package:flint/ui/screens/settings/update_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -93,6 +94,7 @@ class _HomeBody extends ConsumerWidget {
                     const _Gapped(child: CoreFailedCard()),
                     const _Gapped(child: _CheckFailedCard()),
                     const _Gapped(child: _CoreProblemCard()),
+                    const _Gapped(child: _PortTakenCard()),
                     const _Gapped(child: _UpdateCard()),
                     // While the core is down, picking a server changes
                     // nothing; the profile stays at hand.
@@ -272,9 +274,11 @@ class _Status extends ConsumerWidget {
         );
       case HomeTunnel.on:
         final time = utils.getTimeText(ref.watch(runTimeProvider));
-        if (facts.check == HomeCheck.failed) {
+        if (facts.check case HomeCheck.failed || HomeCheck.broken) {
           return StatusBlock(
-            word: l10n.homeNoInternet,
+            word: facts.check == HomeCheck.broken
+                ? l10n.homeTunnelBroken
+                : l10n.homeNoInternet,
             dot: IskraTone.warn,
             hint: l10n.homeTunnelOnFor(time),
             footer: modeBadge,
@@ -286,7 +290,12 @@ class _Status extends ConsumerWidget {
           dot: IskraTone.ok,
           timer: time,
           // No latency here: the node's last measurement is not this check.
-          hint: ok ? l10n.homeVerified : l10n.homeCheckingInternet,
+          hint: switch (facts.check) {
+            HomeCheck.ok => l10n.homeVerified,
+            HomeCheck.around => l10n.homeAnsweredAround,
+            HomeCheck.unconfirmed => l10n.homeRouteUnconfirmed,
+            _ => l10n.homeCheckingInternet,
+          },
           hintIcon: ok ? IskraIcons.shieldCheck : null,
           footer: Column(
             mainAxisSize: MainAxisSize.min,
@@ -477,7 +486,9 @@ class _CheckFailedCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final facts = _Facts.watch(ref);
-    if (facts.tunnel != HomeTunnel.on || facts.check != HomeCheck.failed) {
+    final broken = facts.check == HomeCheck.broken;
+    if (facts.tunnel != HomeTunnel.on ||
+        !(broken || facts.check == HomeCheck.failed)) {
       return const SizedBox.shrink();
     }
     final l10n = AppLocalizations.of(context);
@@ -485,7 +496,11 @@ class _CheckFailedCard extends ConsumerWidget {
     return EventCard(
       kind: EventKind.warning,
       title: l10n.homeCheckFailedTitle,
-      text: server == null ? null : l10n.homeCheckFailedText(server.name),
+      text: switch (server) {
+        null => null,
+        final s when broken => l10n.homeErrTunnelText(s.name),
+        final s => l10n.homeCheckFailedText(s.name),
+      },
       actions: [
         EventAction(
           label: l10n.homeRetry,
@@ -497,6 +512,30 @@ class _CheckFailedCard extends ConsumerWidget {
           label: l10n.homeDiagnostics,
           variant: IskraButtonVariant.text,
           onPressed: () => IskraRoutes.openDiagnostics(context),
+        ),
+      ],
+    );
+  }
+}
+
+/// «Только порт» could not take its port: another program holds it.
+class _PortTakenCard extends ConsumerWidget {
+  const _PortTakenCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Shown while «Только порт» runs too: a new port it was refused.
+    final port = ref.watch(portTakenProvider);
+    if (port == null) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    return EventCard(
+      kind: EventKind.error,
+      title: l10n.homePortTaken(port),
+      text: l10n.homePortTakenText,
+      actions: [
+        EventAction(
+          label: l10n.homeChangePort,
+          onPressed: () => IskraRoutes.openWorkMode(context),
         ),
       ],
     );
@@ -614,8 +653,13 @@ class _ServerCard extends ConsumerWidget {
       );
     }
     final info = ref.watch(networkDetectionProvider.select((s) => s.ipInfo));
+    // The country of the core's exit, not of an answer around it.
+    final route = ref.watch(networkDetectionProvider.select((s) => s.route));
     final checked =
-        ref.watch(isStartProvider) && info != null && !info.isRejected;
+        ref.watch(isStartProvider) &&
+        info != null &&
+        !info.isRejected &&
+        (route == CheckRoute.viaCore || route == CheckRoute.tunnelBroken);
     return ServerCard(
       name: server.name,
       flag:

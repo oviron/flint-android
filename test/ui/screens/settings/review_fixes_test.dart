@@ -2,11 +2,13 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flint/common/common.dart';
+import 'package:flint/core/interface.dart' show coreNoReply;
 import 'package:flint/enum/enum.dart';
 import 'package:flint/library/model.dart';
 import 'package:flint/library/providers.dart';
 import 'package:flint/profile_routing/profile_references.dart';
 import 'package:flint/providers/applied_port_auth.dart';
+import 'package:flint/providers/port_taken.dart';
 import 'package:flint/manager/effects/vpn_reestablish_effect.dart';
 import 'package:flint/manager/network_rules_bridge.dart';
 import 'package:flint/providers/cold_config.dart';
@@ -129,6 +131,39 @@ void main() {
       expect(container.read(appSettingProvider).lastGeoUpdate, isNotNull);
     });
 
+    test('a database found up to date shows when it was checked', () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final checked = <String>[];
+      await updateGeoDatabases(
+        container,
+        geoItems,
+        fetch: (item) async => item == geoItems.first ? '' : 'blocked',
+        checked: (item, _) => checked.add(item.fileName),
+      );
+      expect(checked, [geoItems.first.fileName]);
+      final written = DateTime(2026, 12, 1);
+      final now = DateTime(2026, 12, 9);
+      expect(geoUpdatedAt(written, now), now);
+      expect(geoUpdatedAt(now, written), now);
+      expect(geoUpdatedAt(written, null), written);
+    });
+
+    test('no reply of the core is no update', () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final checked = <GeoItem>[];
+      final errors = await updateGeoDatabases(
+        container,
+        geoItems,
+        fetch: (_) async => coreNoReply,
+        checked: (item, _) => checked.add(item),
+      );
+      expect(errors, hasLength(geoItems.length));
+      expect(checked, isEmpty);
+      expect(container.read(appSettingProvider).lastGeoUpdate, isNull);
+    });
+
     test('a total failure does not', () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
@@ -248,6 +283,7 @@ void main() {
       final auth = container.read(appliedPortAuthProvider.notifier);
       expect(container.read(appliedPortAuthProvider), isNull);
       auth.publish(const {
+        'mixed-port': 7890,
         'authentication': ['alice:a'],
       }, accepted: true);
       expect(container.read(appliedPortAuthProvider), ['alice:a']);
@@ -258,6 +294,10 @@ void main() {
       expect(container.read(appliedPortAuthProvider), isNull);
       auth.publish(const {'mixed-port': 7890}, accepted: true);
       expect(container.read(appliedPortAuthProvider), isEmpty);
+      // No profile yet: the core runs no port, and its logins say nothing
+      // of those the port will take.
+      auth.publish(const <String, dynamic>{}, accepted: true);
+      expect(container.read(appliedPortAuthProvider), isNull);
       expect(isFlintAuthentication(['fl-clash:x'], 'fl-clash'), isTrue);
       expect(
         isFlintAuthentication(['fl-clash:x', 'bob:y'], 'fl-clash'),
@@ -271,17 +311,62 @@ void main() {
       final container = await pumpSettings(tester, const WorkModeView());
       expect(find.text('After connecting'), findsOneWidget);
       container.read(appliedPortAuthProvider.notifier).publish(const {
+        'mixed-port': 7890,
         'authentication': ['alice:a'],
       }, accepted: true);
       await tester.pumpAndSettle();
       expect(find.text('From the profile'), findsOneWidget);
     });
 
+    testWidgets('a port refused while «Только порт» runs is said here', (
+      tester,
+    ) async {
+      final container = await pumpSettings(
+        tester,
+        const WorkModeView(),
+        overrides: {isStartProvider: isStartProvider.overrideWithValue(true)},
+      );
+      final config = container.read(patchClashConfigProvider.notifier);
+      config.update((c) => c.copyWith(mixedPort: 7890));
+      config.update((c) => c.copyWith(mixedPort: 7891));
+      container.read(portTakenProvider.notifier).refuse(7891, listened: 7890);
+      await tester.pump();
+      expect(
+        find.text('Port 7891 is taken by another program'),
+        findsOneWidget,
+      );
+      // The row shows the port that runs, not the one refused.
+      expect(find.text('7890'), findsWidgets);
+      expect(find.text('7891'), findsNothing);
+    });
+
+    testWidgets('a port refused with Flint off is said here too', (
+      tester,
+    ) async {
+      final container = await pumpSettings(tester, const WorkModeView());
+      final config = container.read(patchClashConfigProvider.notifier);
+      config.update((c) => c.copyWith(mixedPort: 7890));
+      config.update((c) => c.copyWith(mixedPort: 7891));
+      container.read(portTakenProvider.notifier).refuse(7891, listened: 7890);
+      await tester.pump();
+      expect(
+        find.text('Port 7891 is taken by another program'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('before the first connection the logins are not guessed', (
       tester,
     ) async {
-      await pumpSettings(tester, const WorkModeView());
+      final container = await pumpSettings(tester, const WorkModeView());
       expect(find.text('After connecting'), findsOneWidget);
+      // The core's config without a profile opens no port: not «Not needed».
+      container
+          .read(appliedPortAuthProvider.notifier)
+          .publish(const <String, dynamic>{}, accepted: true);
+      await tester.pumpAndSettle();
+      expect(find.text('After connecting'), findsOneWidget);
+      expect(find.text('Not needed'), findsNothing);
     });
 
     testWidgets('Flint\'s own login reads as set', (tester) async {

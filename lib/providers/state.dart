@@ -4,7 +4,7 @@ import 'package:flint/core/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/state.dart';
-import 'package:flint/views/navigation.dart';
+import 'package:flint/ui/shell/tabs.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -45,7 +45,7 @@ GroupsState currentGroupsState(Ref ref) {
 
 @riverpod
 NavigationItemsState navigationItemsState(Ref ref) {
-  return NavigationItemsState(value: navigation.getItems());
+  return NavigationItemsState(value: tabItems());
 }
 
 @riverpod
@@ -319,6 +319,9 @@ SharedState sharedState(Ref ref) {
       (state) => VM2(state.tun.stack.name, state.mixedPort),
     ),
   );
+  final allowLan = ref.watch(
+    patchClashConfigProvider.select((state) => state.allowLan),
+  );
   final routeMode = ref.watch(
     networkSettingProvider.select((state) => state.routeMode),
   );
@@ -347,6 +350,8 @@ SharedState sharedState(Ref ref) {
     startTip: appLocalizations.startVpn,
     quickTileCollapsePanel: quickTileCollapsePanel,
     locale: locale,
+    allowLan: allowLan,
+    portTakenTip: appLocalizations.homePortTaken(port),
     setupParams: SetupParams(selectedMap: selectedMap, testUrl: testUrl),
     vpnOptions: VpnOptions(
       enable: vpnSetting.enable,

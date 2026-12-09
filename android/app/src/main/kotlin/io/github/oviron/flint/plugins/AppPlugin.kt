@@ -16,7 +16,9 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.ContextCompat.getSystemService
 import io.github.oviron.flint.AppIconHelper
 import io.github.oviron.flint.AutoStartReceiver
+import io.github.oviron.flint.CorePort
 import io.github.oviron.flint.common.Components
+import io.github.oviron.flint.invokeMethodOnMainThread
 import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.isPirateIconEnabled
 import io.github.oviron.flint.QuickTile
@@ -50,6 +52,8 @@ import java.util.zip.ZipFile
 // as the Dart-side rename, or the bridge silently breaks.
 private object AppMethod {
     const val EXIT = "exit"
+    const val UNDERLYING_NETWORK = "underlyingNetwork"
+    const val GET_UNDERLYING_NETWORK = "getUnderlyingNetwork"
     const val MOVE_TASK_TO_BACK = "moveTaskToBack"
     const val UPDATE_EXCLUDE_FROM_RECENTS = "updateExcludeFromRecents"
     const val INIT_SHORTCUTS = "initShortcuts"
@@ -68,6 +72,8 @@ private object AppMethod {
     const val IS_PIRATE_ICON_ENABLED = "isPirateIconEnabled"
     const val SET_PIRATE_ICON_ENABLED = "setPirateIconEnabled"
     const val REQUEST_BATTERY_EXEMPTION = "requestBatteryExemption"
+    const val GET_CORE_PORTS = "getCorePorts"
+    const val SET_CORE_PORTS = "setCorePorts"
 }
 
 private const val GET_INSTALLED_APPS = "com.android.permission.GET_INSTALLED_APPS"
@@ -110,8 +116,33 @@ private fun handleLauncherIconCall(
             true
         }
 
+        // A call of the app's made the core open its port: the ports it holds now.
+        AppMethod.SET_CORE_PORTS -> {
+            CorePort.record((call.arguments as List<*>).filterIsInstance<Int>().toSet())
+            result.success(true)
+            true
+        }
+
         else -> false
     }
+}
+
+// Calls that only read something now; false for any other.
+private fun handleQueryCall(
+    call: MethodCall,
+    result: Result,
+    context: Context,
+    underlying: UnderlyingNetworkWatcher?,
+): Boolean {
+    val answer: Any? = when (call.method) {
+        AppMethod.GET_UNDERLYING_NETWORK -> underlying?.current() ?: ""
+        AppMethod.IS_INSTALLED_APPS_PERMISSION_MISSING -> isInstalledAppsPermissionMissing()
+        AppMethod.GET_HEALTH_STATS -> context.healthStatsJson()
+        AppMethod.GET_CORE_PORTS -> CorePort.owned().toList()
+        else -> return false
+    }
+    result.success(answer)
+    return true
 }
 
 class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware {
@@ -129,6 +160,8 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
         get() = activityRef?.get()
 
     private lateinit var channel: MethodChannel
+
+    private var underlyingNetworks: UnderlyingNetworkWatcher? = null
 
     private lateinit var scope: CoroutineScope
 
@@ -264,10 +297,6 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
                 requestLocalNetworkPermission { result.success(it) }
             }
 
-            AppMethod.IS_INSTALLED_APPS_PERMISSION_MISSING -> {
-                result.success(isInstalledAppsPermissionMissing())
-            }
-
             AppMethod.GET_CHINA_PACKAGE_NAMES -> {
                 scope.launch {
                     result.success(getChinaPackageNames())
@@ -311,10 +340,6 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
                 result.success(dir.absolutePath)
             }
 
-            AppMethod.GET_HEALTH_STATS -> {
-                result.success(applicationContext.healthStatsJson())
-            }
-
             AppMethod.REQUEST_ADD_TILE -> {
                 val label = call.arguments<String>().orEmpty()
                 QuickTile.requestAdd(activityRef?.get(), label) { code ->
@@ -323,7 +348,9 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
             }
 
             else -> {
-                if (!handleLauncherIconCall(applicationContext, activityRef?.get(), call, result)) {
+                if (!handleQueryCall(call, result, applicationContext, underlyingNetworks) &&
+                    !handleLauncherIconCall(applicationContext, activityRef?.get(), call, result)
+                ) {
                     result.notImplemented()
                 }
             }
@@ -560,9 +587,14 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
         channel =
             MethodChannel(flutterPluginBinding.binaryMessenger, "${Components.PACKAGE_NAME}/app")
         channel.setMethodCallHandler(this)
+        underlyingNetworks = UnderlyingNetworkWatcher(applicationContext) { id ->
+            channel.invokeMethodOnMainThread<Any>(AppMethod.UNDERLYING_NETWORK, id)
+        }.also { it.start() }
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        underlyingNetworks?.stop()
+        underlyingNetworks = null
         channel.setMethodCallHandler(null)
         scope.cancel()
         // Drop the cached package list; engine may reattach to a different

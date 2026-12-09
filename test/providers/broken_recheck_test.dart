@@ -1,0 +1,40 @@
+import 'package:fake_async/fake_async.dart';
+import 'package:flint/enum/enum.dart';
+import 'package:flint/models/models.dart';
+import 'package:flint/providers/providers.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  const broken = NetworkDetectionState(
+    isLoading: false,
+    ipInfo: IpInfo(ip: '203.0.113.9', countryCode: 'RU'),
+    route: CheckRoute.tunnelBroken,
+  );
+
+  test('a tunnel that passes nothing is checked again now and then', () {
+    fakeAsync((async) {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final detection = container.read(networkDetectionProvider.notifier);
+      expect(detection.recheckDue, isFalse);
+      detection.value = broken;
+      expect(detection.recheckDue, isTrue);
+      // The quiet check keeps what is shown until its own answer comes.
+      async.elapse(NetworkDetection.brokenRecheckEvery);
+      expect(container.read(networkDetectionProvider), broken);
+    });
+  });
+
+  test('an answer that passes, or a new check, ends the rechecks', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final detection = container.read(networkDetectionProvider.notifier);
+    detection.value = broken;
+    detection.value = broken.copyWith(route: CheckRoute.viaCore);
+    expect(detection.recheckDue, isFalse);
+    detection.value = broken;
+    detection.recheck();
+    expect(detection.recheckDue, isFalse);
+  });
+}

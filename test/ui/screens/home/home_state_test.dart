@@ -97,23 +97,54 @@ void main() {
   });
 
   group('check', () {
-    test('an answer with an IP is verified, a REJECT route is not', () {
-      expect(
-        homeCheck(
-          const NetworkDetectionState(
-            isLoading: false,
-            ipInfo: IpInfo(ip: '1.2.3.4', countryCode: 'NL'),
+    test(
+      'an answer that passed the core is verified, a REJECT route is not',
+      () {
+        expect(
+          homeCheck(
+            const NetworkDetectionState(
+              isLoading: false,
+              ipInfo: IpInfo(ip: '1.2.3.4', countryCode: 'NL'),
+              route: CheckRoute.viaCore,
+            ),
           ),
-        ),
-        HomeCheck.ok,
-      );
-      expect(
-        homeCheck(
-          NetworkDetectionState(isLoading: false, ipInfo: IpInfo.rejected()),
-        ),
-        HomeCheck.failed,
-      );
-    });
+          HomeCheck.ok,
+        );
+        // An answer not confirmed to have passed the core is not «verified».
+        for (final (route, check) in [
+          (CheckRoute.around, HomeCheck.around),
+          (CheckRoute.unconfirmed, HomeCheck.unconfirmed),
+          (CheckRoute.none, HomeCheck.unconfirmed),
+        ]) {
+          expect(
+            homeCheck(
+              NetworkDetectionState(
+                isLoading: false,
+                ipInfo: const IpInfo(ip: '1.2.3.4', countryCode: 'NL'),
+                route: route,
+              ),
+            ),
+            check,
+          );
+        }
+        expect(
+          homeCheck(
+            const NetworkDetectionState(
+              isLoading: false,
+              ipInfo: IpInfo(ip: '1.2.3.4', countryCode: 'NL'),
+              route: CheckRoute.tunnelBroken,
+            ),
+          ),
+          HomeCheck.broken,
+        );
+        expect(
+          homeCheck(
+            NetworkDetectionState(isLoading: false, ipInfo: IpInfo.rejected()),
+          ),
+          HomeCheck.failed,
+        );
+      },
+    );
 
     test('no answer while loading is still checking', () {
       expect(
@@ -137,6 +168,7 @@ void main() {
         homeCheck(
           checkedIp(
             Result.success(const IpInfo(ip: '1.2.3.4', countryCode: 'NL')),
+            route: CheckRoute.viaCore,
           ),
         ),
         HomeCheck.ok,

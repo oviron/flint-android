@@ -41,6 +41,11 @@ extension SetupControllerExt on AppController {
     if (isStart) {
       await coreController.pendingTrafficReset;
       if (!isInit) {
+        // «Только порт» is its port: one another program holds is no start.
+        // Asked again at every start. The first start of a launch asks
+        // nothing here: its profile is applied whatever the port, and the
+        // listeners' start decides on the config it applied.
+        if (!await _portIsFree()) return;
         final res = await tryStartCore(true);
         if (res) {
           return;
@@ -49,7 +54,7 @@ extension SetupControllerExt on AppController {
           return;
         }
         _markTunnelState();
-        await globalState.handleStart([updateRunTime, updateTraffic]);
+        if (!await _startListening()) return;
         applyProfileDebounce(force: true, silence: true);
       } else {
         globalState.needInitStatus = false;
@@ -57,7 +62,7 @@ extension SetupControllerExt on AppController {
           force: true,
           onConfigApplied: () {
             _markTunnelState();
-            return globalState.handleStart([updateRunTime, updateTraffic]);
+            return _startListening();
           },
         );
       }
@@ -91,27 +96,133 @@ extension SetupControllerExt on AppController {
     return setupState.needSetup(globalState.lastSetupState) == true;
   }
 
+  /// The `bind-address` of the config the core runs: the one applied here,
+  /// else the file it loads (a start from the tile before the app).
+  Future<String> _bindAddress() async {
+    final applied = globalState.startConfig;
+    if (applied != null) return bindAddressOf(applied);
+    try {
+      final file = File(await appPath.configFilePath);
+      return await file.exists()
+          ? bindAddressOfYaml(await file.readAsString())
+          : '*';
+    } on FileSystemException {
+      return '*';
+    }
+  }
+
+  // The listeners open the port the core's config has: «Только порт» does
+  // not start on one another program holds.
+  Future<bool> _startListening() async {
+    final config = _ref.read(patchClashConfigProvider);
+    final vpn = _ref.read(vpnSettingProvider).enable;
+    final use = PortUse(
+      globalState.listenedPort ?? config.mixedPort,
+      lan: config.allowLan,
+      bindAddress: await _bindAddress(),
+      refuse: !vpn,
+    );
+    final started = await globalState.handleStart(use, [
+      updateRunTime,
+      updateTraffic,
+    ]);
+    if (!started) {
+      _ref.read(portTakenProvider.notifier).set(use.port);
+      commonPrint.log(
+        'port ${use.port} is taken by another program',
+        logLevel: LogLevel.warning,
+      );
+    }
+    return started;
+  }
+
+  /// Whether «Только порт» may listen on its port now: true with the VPN,
+  /// which does not live by it. A port another program holds is reported.
+  Future<bool> _portIsFree() async {
+    if (_ref.read(vpnSettingProvider).enable) {
+      _ref.read(portTakenProvider.notifier).set(null);
+      return true;
+    }
+    final config = _ref.read(patchClashConfigProvider);
+    // A port our core holds is ours, not taken: as on a switch from the VPN,
+    // a start after the launch opened it, or one after the tile's.
+    final free = await claimPort(
+      config.mixedPort,
+      lan: config.allowLan,
+      bindAddress: await _bindAddress(),
+    );
+    _ref.read(portTakenProvider.notifier).set(free ? null : config.mixedPort);
+    if (!free) {
+      commonPrint.log(
+        'port ${config.mixedPort} is taken by another program',
+        logLevel: LogLevel.warning,
+      );
+    }
+    return free;
+  }
+
   Future<void> updateConfigDebounce() async {
     debouncer.call(FunctionTag.updateConfig, () async {
-      await safeRun(() async {
-        final updateParams = _ref.read(updateParamsProvider);
-        final res = await _requestAdmin(updateParams.tun.enable);
-        if (res.isError) {
-          return;
-        }
-        final realTunEnable = _ref.read(realTunEnableProvider);
-        final params = updateParams.copyWith.tun(enable: realTunEnable);
-        final message = await coreController.updateConfig(
-          await _profileSetsFindProcessMode()
-              ? params.copyWith(findProcessMode: null)
-              : params,
-        );
-        if (message.isNotEmpty) throw message;
-      });
+      // In turn with a profile's apply, which writes the same file.
+      await safeRun(() => globalState.profileQueue.run(_updateConfig));
     });
   }
 
-  // The core leaves find-process-mode alone when the update carries none.
+  Future<void> _updateConfig() async {
+    final updateParams = _ref.read(updateParamsProvider);
+    final res = await _requestAdmin(updateParams.tun.enable);
+    if (res.isError) return;
+    final realTunEnable = _ref.read(realTunEnableProvider);
+    final sent = sentUpdate(
+      updateParams.copyWith.tun(enable: realTunEnable),
+      profileSetsFindProcessMode: await _profileSetsFindProcessMode(),
+    );
+    final port = sent.mixedPort;
+    final listened = globalState.listenedPort;
+    final changed = port != listened;
+    final running = _ref.read(isStartProvider);
+    // With its listeners up, any update may open the port again (a new
+    // number, the LAN's bind address, or a port it could not take before):
+    // through the gate, tried unless ours. With them down, only a new port is
+    // tried, so a taken one is refused at once; the start opens it and tries
+    // it again then. Taken, «Только порт» keeps the port it has (the update
+    // that follows from it applies whatever else changed meanwhile); with the
+    // VPN it goes on.
+    final (:message, taken: _) = await coreController.updateConfig(
+      sent,
+      port: running || changed
+          ? PortUse(
+              port,
+              lan: sent.allowLan,
+              bindAddress: await _bindAddress(),
+              refuse: changed && !_ref.read(vpnSettingProvider).enable,
+              moves: running,
+            )
+          : null,
+    );
+    if (message == null) {
+      final taken = _ref.read(portTakenProvider.notifier);
+      if (listened == null) {
+        taken.set(port);
+      } else {
+        taken.refuse(port, listened: listened);
+      }
+      return;
+    }
+    if (message.isNotEmpty) throw message;
+    globalState.listenedPort = port;
+    // What the core took, as it was sent, is what a start without the app
+    // loads next.
+    final start = globalState.startConfig;
+    if (start != null) {
+      final next = withHotChanges(start, sent);
+      globalState.startConfig = next;
+      await File(
+        await appPath.configFilePath,
+      ).safeWriteAsStringAtomic(await encodeYamlTask(next));
+    }
+  }
+
   Future<bool> _profileSetsFindProcessMode() async {
     final profileId = _ref.read(currentProfileIdProvider);
     if (profileId == null) return false;
@@ -125,9 +236,12 @@ extension SetupControllerExt on AppController {
   }
 
   void tryCheckIp() {
+    // No answer, or a tunnel that passed nothing: back in the app, look again.
     final isTimeout = _ref.read(
       networkDetectionProvider.select(
-        (state) => state.ipInfo == null && state.isLoading == false,
+        (state) =>
+            (state.ipInfo == null && state.isLoading == false) ||
+            state.route == CheckRoute.tunnelBroken,
       ),
     );
     if (!isTimeout) {
@@ -464,6 +578,7 @@ extension SetupControllerExt on AppController {
       config,
       systemProxy: _ref.read(vpnSettingProvider).systemProxy,
     );
+    final port = (config['mixed-port'] as num?)?.toInt() ?? 0;
     // Before materializing: a subscription's cached copy is its failover.
     var applied = false;
     final releaseCache = profile == null
@@ -474,15 +589,27 @@ extension SetupControllerExt on AppController {
       final configFilePath = await appPath.configFilePath;
       final yamlString = await encodeYamlTask(config);
       await File(configFilePath).safeWriteAsStringAtomic(yamlString);
+      globalState.startConfig = config;
       final selectedMap = _ref.read(selectedMapProvider);
       final testUrl = _ref.read(
         appSettingProvider.select((state) => state.testUrl),
       );
-      final message = await coreController.setupConfig(
+      // The core opens the port with the config, the service on or off.
+      // Taken, it is said in «Только порт»; the core's own try at it fails.
+      final (:message, :taken) = await coreController.setupConfig(
         setupState: setupState,
         params: SetupParams(selectedMap: selectedMap, testUrl: testUrl),
+        port: PortUse(
+          port,
+          lan: config['allow-lan'] == true,
+          bindAddress: bindAddressOf(config),
+        ),
       );
+      if (port > 0 && !_ref.read(vpnSettingProvider).enable) {
+        _ref.read(portTakenProvider.notifier).set(taken ? port : null);
+      }
       applied = message.isEmpty;
+      if (applied) globalState.listenedPort = port;
       _ref
           .read(appliedPortAuthProvider.notifier)
           .publish(config, accepted: applied);

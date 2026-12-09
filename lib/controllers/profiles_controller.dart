@@ -28,8 +28,8 @@ extension ProfilesControllerExt on AppController {
       }
       try {
         await updateProfile(profile);
-      } catch (e) {
-        commonPrint.log(errorText(e), logLevel: LogLevel.warning);
+      } catch (_) {
+        // The update itself has told the log why, without what it said.
       }
     }
     // A local (file) profile embedding xray providers has no URL to re-pull, so

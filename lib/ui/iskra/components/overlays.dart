@@ -443,53 +443,76 @@ class IskraDialog extends StatelessWidget {
         side: BorderSide(color: t.line),
         borderRadius: IskraRadius.all(IskraRadius.xl),
       ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (icon != null) ...[
-              Container(
-                width: 48,
-                height: 48,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: danger ? t.dangerSoft : t.accentSoft,
-                  borderRadius: IskraRadius.all(IskraRadius.m),
-                ),
-                child: IskraIcon(
-                  icon!,
-                  color: danger ? t.danger : t.accentText,
+      // As wide as the screen lets it, up to 560 (Material's widest
+      // dialog), so the actions can sit at the end of a full row. On a short
+      // screen (a phone on its side) what is above them scrolls, and they
+      // stay in sight.
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (icon != null) ...[
+                        Container(
+                          width: 48,
+                          height: 48,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: danger ? t.dangerSoft : t.accentSoft,
+                            borderRadius: IskraRadius.all(IskraRadius.m),
+                          ),
+                          child: IskraIcon(
+                            icon!,
+                            color: danger ? t.danger : t.accentText,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          title,
+                          style: IskraType.title.copyWith(color: t.text),
+                        ),
+                      ),
+                      if (text != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          text!,
+                          style: IskraType.bodyS.copyWith(color: t.text2),
+                        ),
+                      ],
+                      if (content != null) ...[
+                        const SizedBox(height: 12),
+                        content!,
+                      ],
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 16),
-            ],
-            Semantics(
-              header: true,
-              child: Text(
-                title,
-                style: IskraType.title.copyWith(color: t.text),
-              ),
-            ),
-            if (text != null) ...[
-              const SizedBox(height: 8),
-              Text(text!, style: IskraType.bodyS.copyWith(color: t.text2)),
-            ],
-            if (content != null) ...[const SizedBox(height: 12), content!],
-            if (actions.isNotEmpty) ...[
-              const SizedBox(height: 20),
-              Transform.translate(
-                offset: const Offset(8, 0),
-                child: Wrap(
-                  alignment: WrapAlignment.end,
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: actions,
+              if (actions.isNotEmpty) ...[
+                const SizedBox(height: 20),
+                Transform.translate(
+                  offset: const Offset(8, 0),
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: actions,
+                  ),
                 ),
-              ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

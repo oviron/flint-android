@@ -2,9 +2,12 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flint/ingest/init.dart';
-import 'package:flint/pages/error.dart';
+import 'package:flint/l10n/l10n.dart';
 import 'package:flint/state.dart';
+import 'package:flint/ui/iskra/theme.dart';
+import 'package:flint/ui/screens/init_error.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'application.dart';
@@ -26,6 +29,13 @@ Future<void> main() async {
   } catch (e, s) {
     return runApp(
       MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: buildIskraTheme(brightness: Brightness.dark),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+        ],
         home: InitErrorScreen(error: e, stack: s),
       ),
     );

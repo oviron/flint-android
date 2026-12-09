@@ -1,10 +1,12 @@
 package io.github.oviron.flint
 
 import android.annotation.SuppressLint
+import android.content.ComponentName
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
+import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.QuickAction
 import io.github.oviron.flint.common.isPirateIconEnabled
 import io.github.oviron.flint.common.quickIntent
@@ -81,5 +83,20 @@ class TileService : TileService() {
     override fun onStopListening() {
         scope?.cancel()
         super.onStopListening()
+    }
+
+    companion object {
+        // A tile that stopped listening mid-change would show «Unavailable»
+        // until the shade opens again: have the system bind it for the state
+        // the change ended in.
+        fun refresh() {
+            val app = GlobalState.application
+            runCatching {
+                android.service.quicksettings.TileService.requestListeningState(
+                    app,
+                    ComponentName(app, TileService::class.java),
+                )
+            }.onFailure { GlobalState.log("Tile refresh failed: $it") }
+        }
     }
 }

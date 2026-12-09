@@ -539,6 +539,21 @@ class AppLocalizations {
     );
   }
 
+  /// `Torch`
+  String get scanTorch {
+    return Intl.message('Torch', name: 'scanTorch', desc: '', args: []);
+  }
+
+  /// `From the gallery`
+  String get scanFromGallery {
+    return Intl.message(
+      'From the gallery',
+      name: 'scanFromGallery',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Select all`
   String get selectAll {
     return Intl.message('Select all', name: 'selectAll', desc: '', args: []);
@@ -1049,13 +1064,33 @@ class AppLocalizations {
     return Intl.message('none', name: 'none', desc: '', args: []);
   }
 
-  /// `{count} items have been selected`
-  String selectedCountTitle(Object count) {
+  /// `Previous match`
+  String get codeFindPrevious {
     return Intl.message(
-      '$count items have been selected',
-      name: 'selectedCountTitle',
+      'Previous match',
+      name: 'codeFindPrevious',
       desc: '',
-      args: [count],
+      args: [],
+    );
+  }
+
+  /// `Next match`
+  String get codeFindNext {
+    return Intl.message('Next match', name: 'codeFindNext', desc: '', args: []);
+  }
+
+  /// `Match case`
+  String get codeFindCase {
+    return Intl.message('Match case', name: 'codeFindCase', desc: '', args: []);
+  }
+
+  /// `Regular expression`
+  String get codeFindRegex {
+    return Intl.message(
+      'Regular expression',
+      name: 'codeFindRegex',
+      desc: '',
+      args: [],
     );
   }
 
@@ -1177,26 +1212,6 @@ class AppLocalizations {
   /// `Logs test`
   String get logsTest {
     return Intl.message('Logs test', name: 'logsTest', desc: '', args: []);
-  }
-
-  /// `{label} cannot be empty`
-  String emptyTip(Object label) {
-    return Intl.message(
-      '$label cannot be empty',
-      name: 'emptyTip',
-      desc: '',
-      args: [label],
-    );
-  }
-
-  /// `{label} must be a url`
-  String urlTip(Object label) {
-    return Intl.message(
-      '$label must be a url',
-      name: 'urlTip',
-      desc: '',
-      args: [label],
-    );
   }
 
   /// `No {label} yet`
@@ -1327,16 +1342,6 @@ class AppLocalizations {
   /// `Added rules`
   String get addedRules {
     return Intl.message('Added rules', name: 'addedRules', desc: '', args: []);
-  }
-
-  /// `External fetch`
-  String get externalFetch {
-    return Intl.message(
-      'External fetch',
-      name: 'externalFetch',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Are you sure you want to force crash the core?`
@@ -1496,6 +1501,16 @@ class AppLocalizations {
       name: 'serverHttpError',
       desc: '',
       args: [code],
+    );
+  }
+
+  /// `The subscription server can't be reached`
+  String get subscriptionUnreachable {
+    return Intl.message(
+      'The subscription server can\'t be reached',
+      name: 'subscriptionUnreachable',
+      desc: '',
+      args: [],
     );
   }
 
@@ -3216,6 +3231,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Nothing to update: these providers are built in or local files`
+  String get srvProvidersNothing {
+    return Intl.message(
+      'Nothing to update: these providers are built in or local files',
+      name: 'srvProvidersNothing',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Some providers did not update`
   String get srvProvidersFailed {
     return Intl.message(
@@ -4328,6 +4353,36 @@ class AppLocalizations {
     );
   }
 
+  /// `The answer came around the VPN`
+  String get homeAnsweredAround {
+    return Intl.message(
+      'The answer came around the VPN',
+      name: 'homeAnsweredAround',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The route is not confirmed`
+  String get homeRouteUnconfirmed {
+    return Intl.message(
+      'The route is not confirmed',
+      name: 'homeRouteUnconfirmed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The tunnel passes no traffic`
+  String get homeTunnelBroken {
+    return Intl.message(
+      'The tunnel passes no traffic',
+      name: 'homeTunnelBroken',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `No internet`
   String get homeNoInternet {
     return Intl.message(
@@ -5147,6 +5202,26 @@ class AppLocalizations {
     );
   }
 
+  /// `around the VPN`
+  String get homeStepAround {
+    return Intl.message(
+      'around the VPN',
+      name: 'homeStepAround',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `passes no traffic`
+  String get homeStepTunnelBroken {
+    return Intl.message(
+      'passes no traffic',
+      name: 'homeStepTunnelBroken',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `The link isn't recognised`
   String get homeErrLinkTitle {
     return Intl.message(
@@ -5194,6 +5269,56 @@ class AppLocalizations {
       name: 'homeErrCheckText',
       desc: '',
       args: [name],
+    );
+  }
+
+  /// `The core reaches {name}, but the phone's traffic does not pass through the tunnel.`
+  String homeErrTunnelText(Object name) {
+    return Intl.message(
+      'The core reaches $name, but the phone\'s traffic does not pass through the tunnel.',
+      name: 'homeErrTunnelText',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `The page loaded, but not through the VPN: check the tunnel's routes.`
+  String get homeErrAroundText {
+    return Intl.message(
+      'The page loaded, but not through the VPN: check the tunnel\'s routes.',
+      name: 'homeErrAroundText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Port {port} is taken by another program`
+  String homePortTaken(Object port) {
+    return Intl.message(
+      'Port $port is taken by another program',
+      name: 'homePortTaken',
+      desc: '',
+      args: [port],
+    );
+  }
+
+  /// `Change the port`
+  String get homeChangePort {
+    return Intl.message(
+      'Change the port',
+      name: 'homeChangePort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose another port in the work mode, or close the program that holds it.`
+  String get homePortTakenText {
+    return Intl.message(
+      'Choose another port in the work mode, or close the program that holds it.',
+      name: 'homePortTakenText',
+      desc: '',
+      args: [],
     );
   }
 
@@ -5504,6 +5629,26 @@ class AppLocalizations {
       name: 'edANeverUpdated',
       desc: '',
       args: [],
+    );
+  }
+
+  /// `Not updated: {reason}`
+  String edANotUpdated(Object reason) {
+    return Intl.message(
+      'Not updated: $reason',
+      name: 'edANotUpdated',
+      desc: '',
+      args: [reason],
+    );
+  }
+
+  /// `Not updated: {reason} · last updated {time}`
+  String edANotUpdatedLast(Object reason, Object time) {
+    return Intl.message(
+      'Not updated: $reason · last updated $time',
+      name: 'edANotUpdatedLast',
+      desc: '',
+      args: [reason, time],
     );
   }
 

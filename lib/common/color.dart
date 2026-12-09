@@ -11,16 +11,8 @@ extension ColorExtension on Color {
     return withAlpha(153);
   }
 
-  Color get opacity50 {
-    return withAlpha(128);
-  }
-
   Color get opacity38 {
     return withAlpha(97);
-  }
-
-  Color get opacity30 {
-    return withAlpha(77);
   }
 
   Color get opacity12 {

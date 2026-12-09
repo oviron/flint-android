@@ -5,9 +5,12 @@ import 'package:flint/ui/routes.dart';
 import 'package:flint/ui/screens/editor/a/apps_page.dart';
 import 'package:flint/ui/screens/editor/a/common.dart';
 import 'package:flint/ui/screens/editor/a/rule_list.dart';
+import 'package:flint/ui/screens/editor/b/common.dart';
+import 'package:flint/ui/screens/editor/b/profile_edit_repo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../b/fakes.dart' show FakeProfileEditRepo;
 import 'harness.dart';
 
 // Rule 1 is a safety rule, 2 and 3 are apps, 4..63 are the chain, 64 MATCH.
@@ -123,6 +126,48 @@ void main() {
     await tester.pump(Spotlight.duration);
     await tester.pumpAndSettle();
     expect(_lit(tester), isEmpty);
+  });
+
+  testWidgets('«Показать» on a blocked deletion lands on the rule', (
+    tester,
+  ) async {
+    // Rule 58 of the file, far down the list, sends to the group VIDEO.
+    final file = _file
+        .replaceFirst(
+          '  - {name: PROXY',
+          '  - {name: VIDEO, type: select, proxies: [DIRECT]}\n  - {name: PROXY',
+        )
+        .replaceFirst('site58.example,DIRECT', 'site58.example,VIDEO');
+    final repo = FakeProfileEditRepo(file);
+    final io = FakeEditorIo(RoutingModel.fromYaml(file), apps: sampleApps)
+      ..yaml = file;
+    await pumpEditor(
+      tester,
+      Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => deleteFromProfile(
+              context,
+              repo,
+              profileId,
+              name: 'VIDEO',
+              group: true,
+            ),
+            child: const Text('delete'),
+          ),
+        ),
+      ),
+      io: io,
+      overrides: [profileEditRepoProvider.overrideWithValue(repo)],
+    );
+    await tester.tap(find.text('delete'));
+    await tester.pumpAndSettle();
+    expect(repo.writes, 0);
+    await tester.tap(find.text('Показать'));
+    await tester.pumpAndSettle();
+    expect(_lit(tester), ['site58.example']);
+    final row = find.byWidgetPredicate((w) => w is Spotlight && w.on);
+    expect(row.hitTestable(), findsOneWidget);
   });
 
   testWidgets('a rule that is gone just opens the rules', (tester) async {

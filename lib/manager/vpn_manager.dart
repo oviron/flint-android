@@ -28,6 +28,8 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
   Timer? _debounce;
   bool _reestablishing = false;
   bool _forceReestablish = false;
+  // Set up once more whatever the settings: the tunnel passed nothing.
+  bool _recreate = false;
 
   @override
   void initState() {
@@ -40,11 +42,17 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
     ref.listenManual(vpnReestablishSignalProvider, (prev, next) {
       if (prev != next) _schedule(force: true);
     });
+    ref.listenManual(tunnelRecreateProvider, (prev, next) {
+      if (prev == next) return;
+      _recreate = true;
+      _schedule(force: true);
+    });
     // A stop drops the pending change and a start takes it in.
     ref.listenManual(isStartProvider, (prev, next) {
       if (prev == next) return;
       _debounce?.cancel();
       _forceReestablish = false;
+      _recreate = false;
     });
   }
 
@@ -64,7 +72,7 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
 
   bool get _dirty => shouldRunVpnReestablish(
     isStarted: ref.read(isStartProvider),
-    forceReestablish: _forceReestablish && _appsChanged,
+    forceReestablish: (_forceReestablish && _appsChanged) || _recreate,
     currentVpnState: ref.read(vpnStateProvider),
     lastVpnState: globalState.lastVpnState,
   );
@@ -73,6 +81,7 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
     if (_reestablishing || !_dirty) return;
     _reestablishing = true;
     _forceReestablish = false;
+    _recreate = false;
     try {
       globalState.showNotifier(appLocalizations.vpnReestablishing);
       await globalState.statusQueue.run(() async {

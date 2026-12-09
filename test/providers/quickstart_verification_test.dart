@@ -1,3 +1,4 @@
+import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/quickstart_verification.dart';
 import 'dart:async';
@@ -24,6 +25,33 @@ void main() {
       expect(decideVerifyStatus(probe), QuickStartVerifyStatus.failed);
     });
 
+    test('with the tunnel up, only an answer that passed the core', () {
+      final probe = Result<IpInfo?>.success(
+        const IpInfo(ip: '203.0.113.7', countryCode: 'US'),
+      );
+      expect(
+        decideVerifyStatus(probe, route: CheckRoute.viaCore, tunnel: true),
+        QuickStartVerifyStatus.verified,
+      );
+      expect(
+        decideVerifyStatus(probe, route: CheckRoute.tunnelBroken, tunnel: true),
+        QuickStartVerifyStatus.tunnelBroken,
+      );
+      expect(
+        decideVerifyStatus(probe, route: CheckRoute.around, tunnel: true),
+        QuickStartVerifyStatus.around,
+      );
+      for (final route in [CheckRoute.unconfirmed, CheckRoute.none]) {
+        expect(
+          decideVerifyStatus(probe, route: route, tunnel: true),
+          QuickStartVerifyStatus.failed,
+          reason: route.name,
+        );
+      }
+      // «Только порт»: the core's own answer is the check.
+      expect(decideVerifyStatus(probe), QuickStartVerifyStatus.verified);
+    });
+
     test('a probe error is a failure', () {
       final probe = Result<IpInfo?>.error('boom');
       expect(decideVerifyStatus(probe), QuickStartVerifyStatus.failed);
@@ -39,7 +67,9 @@ void main() {
           quickStartProbeProvider.overrideWithValue(() {
             final c = Completer<Result<IpInfo?>>();
             probes.add(c);
-            return c.future;
+            return c.future.then(
+              (result) => (result: result, route: CheckRoute.none),
+            );
           }),
         ],
       );

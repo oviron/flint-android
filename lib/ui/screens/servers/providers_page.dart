@@ -26,6 +26,16 @@ class _ProvidersPageState extends ConsumerState<ProvidersPage> {
 
   Future<void> _updateAll(List<ExternalProvider> providers) async {
     final l10n = AppLocalizations.of(context);
+    // Built in or from a file: there is nothing to fetch, so nothing updated.
+    if (!providers.any(canUpdate)) {
+      showIskraToast(
+        context,
+        l10n.srvProvidersNothing,
+        icon: IskraIcons.info,
+        tone: IskraTone.neutral,
+      );
+      return;
+    }
     setState(() => _updatingAll = true);
     final messages = await ref
         .read(serversActionsProvider)

@@ -209,6 +209,9 @@ class _RingPainter extends CustomPainter {
   bool shouldRepaint(_RingPainter old) => old.track != track || old.arc != arc;
 }
 
+// A line of [IskraType.title], the status word.
+const double _wordLine = 26;
+
 /// The status under the power button: a word with a dot, the timer, a
 /// check line and an optional footer (the IP and traffic line).
 class StatusBlock extends StatelessWidget {
@@ -254,16 +257,26 @@ class StatusBlock extends StatelessWidget {
         children: [
           Row(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 10,
             children: [
+              // Beside the first line of a word that wraps, not halfway
+              // down it.
               if (dot != null)
-                IskraDot(tone: dot!, large: true, pulse: dotPulse),
+                SizedBox(
+                  height: MediaQuery.textScalerOf(context).scale(_wordLine),
+                  child: Center(
+                    child: IskraDot(tone: dot!, large: true, pulse: dotPulse),
+                  ),
+                ),
               // A long word («Ждём разрешения Android») wraps instead of
-              // overflowing.
+              // overflowing, its box as wide as its longest line, so the
+              // dot stays by the text.
               Flexible(
                 child: Text(
                   word,
                   textAlign: TextAlign.center,
+                  textWidthBasis: TextWidthBasis.longestLine,
                   style: IskraType.title.copyWith(color: t.text),
                 ),
               ),

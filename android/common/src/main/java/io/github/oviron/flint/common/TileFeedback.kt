@@ -13,3 +13,12 @@ fun shouldShowStartToast(fromTile: Boolean, collapsePanel: Boolean, restoring: B
 
 fun tileSubtitle(profileName: String, isRunning: Boolean): String? =
     profileName.takeIf { isRunning && it.isNotBlank() }
+
+// A tile is told of a run state once it settled: mid-change it would show
+// «Unavailable» and keep it while nobody looks.
+fun tileRefreshes(pending: Boolean): Boolean = !pending
+
+// A start refused before it began (its port taken) changes no run state, so
+// nothing else tells a tile that was not listening; it is told it settled, off,
+// rather than show «Unavailable» until the shade binds it again.
+fun tileRefreshesOnRefusedStart(): Boolean = tileRefreshes(pending = false)

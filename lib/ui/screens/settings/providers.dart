@@ -100,6 +100,11 @@ final profileSnifferProvider = FutureProvider.autoDispose<ProfileSniffer?>((
   }
 });
 
+/// When a geo database was last brought up to date: the core does not write
+/// a file that has not changed, so a check that found it current counts too.
+DateTime geoUpdatedAt(DateTime written, DateTime? checked) =>
+    checked != null && checked.isAfter(written) ? checked : written;
+
 /// Size and age of a downloaded geo database; null when it is missing.
 final geoFileInfoProvider = FutureProvider.autoDispose
     .family<FileInfo?, String>((ref, fileName) async {
@@ -108,7 +113,10 @@ final geoFileInfoProvider = FutureProvider.autoDispose
         if (!await file.exists()) return null;
         return FileInfo(
           size: await file.length(),
-          lastModified: await file.lastModified(),
+          lastModified: geoUpdatedAt(
+            await file.lastModified(),
+            await preferences.getGeoChecked(fileName),
+          ),
         );
       } catch (_) {
         return null;

@@ -5,8 +5,11 @@ import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/service.dart';
+import 'package:flint/providers/vpn_reestablish_signal.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/tunnel_phase.dart';
+import 'package:flint/state.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -319,6 +322,11 @@ class NetworkDetection extends _$NetworkDetection
   bool? _preIsStart;
   CancelToken? _cancelToken;
   int _generation = 0;
+  Timer? _brokenRecheck;
+
+  /// How often a tunnel that passes nothing is checked again, so the state
+  /// clears by itself once traffic goes through.
+  static const brokenRecheckEvery = Duration(seconds: 12);
 
   @override
   NetworkDetectionState build() {
@@ -332,8 +340,28 @@ class NetworkDetection extends _$NetworkDetection
     ref.listen(tunnelPhaseProvider, (prev, next) {
       if (prev != next && next == TunnelPhase.none) recheck();
     });
+    // While the tunnel passes nothing, look again now and then, keeping
+    // what is shown until the answer differs.
+    listenSelf((_, next) => _followBroken(next));
+    ref.onDispose(() => _brokenRecheck?.cancel());
     return const NetworkDetectionState(isLoading: true, ipInfo: null);
   }
+
+  void _followBroken(NetworkDetectionState now) {
+    if (now.isLoading || now.route != CheckRoute.tunnelBroken) {
+      _brokenRecheck?.cancel();
+      _brokenRecheck = null;
+      return;
+    }
+    _brokenRecheck ??= Timer(brokenRecheckEvery, () {
+      _brokenRecheck = null;
+      unawaited(_checkIp(quiet: true));
+    });
+  }
+
+  /// Whether a tunnel that passes nothing is due to be checked again.
+  @visibleForTesting
+  bool get recheckDue => _brokenRecheck?.isActive ?? false;
 
   void _drop() {
     _generation++;
@@ -354,7 +382,8 @@ class NetworkDetection extends _$NetworkDetection
     }, duration: commonDuration);
   }
 
-  Future<void> _checkIp() async {
+  /// A [quiet] check keeps the last answer on screen until its own comes.
+  Future<void> _checkIp({bool quiet = false}) async {
     final isInit = ref.read(initProvider);
     if (!isInit) return;
     final isStart = ref.read(isStartProvider);
@@ -367,22 +396,37 @@ class NetworkDetection extends _$NetworkDetection
     _cancelToken?.cancel();
     _cancelToken = CancelToken();
     commonPrint.log('checkIp start');
-    state = state.copyWith(isLoading: true, ipInfo: null);
+    if (!quiet) state = state.copyWith(isLoading: true, ipInfo: null);
     _preIsStart = isStart;
-    final res = await request.checkIp(cancelToken: _cancelToken);
-    commonPrint.log('checkIp res: $res');
+    final ranUnder = globalState.startTime;
+    final (result: res, :route) = await request.checkRoute(
+      cancelToken: _cancelToken,
+    );
     if (gen != _generation) return; // a newer _checkIp() has started
-    state = checkedIp(res);
+    state = checkedIp(res, route: route, ranUnder: ranUnder);
+    // The same answer again changes no state, so nothing else would.
+    _followBroken(state);
+    // A tunnel up that passes nothing: set it up again, once a connection.
+    // The tunnel that comes up is checked again (applyRunState).
+    if (route == CheckRoute.tunnelBroken &&
+        ref.read(tunnelRecreateProvider.notifier).ask()) {
+      commonPrint.log('tunnel passes no traffic: setting it up again');
+    }
   }
 }
 
-/// What a finished IP check leaves. No answer is a result too: the check
-/// failed, it is not still running.
-NetworkDetectionState checkedIp(Result<IpInfo?> res) => NetworkDetectionState(
+/// [route]: how its answer came ([routeOfCheck]).
+NetworkDetectionState checkedIp(
+  Result<IpInfo?> res, {
+  CheckRoute route = CheckRoute.none,
+  DateTime? ranUnder,
+}) => NetworkDetectionState(
   // A probe that could not go through the tunnel yet has no answer: the
   // apply that blocked it checks again when it is done.
   isLoading: res.isError && res.message == checkIpBusy,
   ipInfo: res.isError ? null : res.data,
+  route: route,
+  ranUnder: ranUnder,
 );
 
 List<Override> buildAppStateOverrides(AppState appState) {

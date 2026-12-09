@@ -309,8 +309,12 @@ void main() {
   });
 
   test('a value the parser breaks on is refused, not thrown', () {
-    for (final text in ['a: !!int\n', 'a: 1\nb: !!float\n']) {
-      expect(yamlTagProblem(text), (line: null, empty: false), reason: text);
+    for (final (text, line) in [
+      ('a: !!int\n', 1),
+      ('a: 1\nb: !!float # empty\n', 2),
+      ('a: 1\nb: [1, !!int ]\n', 2),
+    ]) {
+      expect(yamlTagProblem(text), (line: line, empty: true), reason: text);
     }
   });
 
@@ -368,6 +372,30 @@ void main() {
     expectNoSecret(tester);
   });
 
+  testWidgets('a refusal goes once the draft is the saved text again', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo(sampleProfile);
+    await pumpEditorScreen(
+      tester,
+      const ProfileYamlScreen(profileId: sampleProfileId),
+      repo: repo,
+    );
+    final code = tester.widget<CodeEditor>(find.byType(CodeEditor));
+    code.controller!.text = 'a: !abc\n$sampleProfile';
+    await tester.pump();
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(find.text('Не сохранено'), findsOneWidget);
+    // Still a draft of its own: the reason stays.
+    code.controller!.text = 'b: !abc\n$sampleProfile';
+    await tester.pumpAndSettle();
+    expect(find.text('Не сохранено'), findsOneWidget);
+    code.controller!.text = sampleProfile;
+    await tester.pumpAndSettle();
+    expect(find.text('Не сохранено'), findsNothing);
+  });
+
   testWidgets('a node whose value the parser breaks on is not saved', (
     tester,
   ) async {
@@ -387,9 +415,7 @@ void main() {
     await tester.tap(find.text('Сохранить'));
     await tester.pumpAndSettle();
     expect(
-      find.text(
-        'YAML не читается — возьмите значения, начинающиеся с «!», в кавычки',
-      ),
+      find.text('В строке 3 после тега нет значения — допишите его в кавычках'),
       findsOneWidget,
     );
     expect(repo.yaml, _file);
@@ -398,12 +424,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Сохранить'));
     await tester.pumpAndSettle();
-    expect(
-      find.text(
-        'YAML не читается — возьмите значения, начинающиеся с «!», в кавычки',
-      ),
-      findsNothing,
-    );
+    expect(find.textContaining('после тега'), findsNothing);
   });
 
   testWidgets('a profile with tags of the core schema saves unchanged', (

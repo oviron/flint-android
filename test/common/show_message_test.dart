@@ -1,0 +1,56 @@
+import 'package:flint/state.dart';
+import 'package:flint/ui/iskra/iskra.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../ui/iskra/iskra_host.dart';
+
+void main() {
+  Future<Future<bool?>> ask(
+    WidgetTester tester, {
+    bool cancelable = true,
+  }) async {
+    late Future<bool?> answer;
+    await tester.pumpWidget(
+      iskraHost(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => answer = globalState.showMessage(
+              context: context,
+              title: 'External link',
+              message: const TextSpan(text: 'https://example.test'),
+              confirmText: 'Go',
+              cancelable: cancelable,
+            ),
+            child: const Text('ask'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('ask'));
+    await tester.pumpAndSettle();
+    return answer;
+  }
+
+  testWidgets('a message asks in an Iskra dialog and says the answer', (
+    tester,
+  ) async {
+    var answer = await ask(tester);
+    expect(find.byType(IskraDialog), findsOneWidget);
+    expect(find.text('External link'), findsOneWidget);
+    expect(find.text('https://example.test'), findsOneWidget);
+    await tester.tap(find.text('Go'));
+    await tester.pumpAndSettle();
+    expect(await answer, isTrue);
+
+    answer = await ask(tester);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(await answer, isFalse);
+  });
+
+  testWidgets('one that is not to be cancelled has one button', (tester) async {
+    await ask(tester, cancelable: false);
+    expect(find.byType(IskraButton), findsOneWidget);
+  });
+}

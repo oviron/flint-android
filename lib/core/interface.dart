@@ -247,7 +247,8 @@ abstract class CoreHandlerInterface with CoreInterface {
           method: ActionMethod.updateGeoData,
           data: json.encode(params),
         ) ??
-        '';
+        // No reply is no update.
+        coreNoReply;
   }
 
   @override

@@ -13,10 +13,15 @@ import io.github.oviron.flint.common.RemoteDeathStep
 import io.github.oviron.flint.common.stepAfterRemoteDeath
 import io.github.oviron.flint.common.isPirateIconEnabled
 import io.github.oviron.flint.common.LifecycleSequencer
+import io.github.oviron.flint.common.bindAddressOf
+import io.github.oviron.flint.common.mayListen
+import io.github.oviron.flint.common.portsAfter
 import io.github.oviron.flint.common.RecoveryBudget
 import io.github.oviron.flint.common.TunnelPhase
 import io.github.oviron.flint.common.TunnelPhaseTracker
 import io.github.oviron.flint.common.shouldShowStartToast
+import io.github.oviron.flint.common.tileRefreshes
+import io.github.oviron.flint.common.tileRefreshesOnRefusedStart
 import io.github.oviron.flint.common.shouldShowTileActionToast
 import io.github.oviron.flint.models.SharedState
 import io.github.oviron.flint.plugins.AppPlugin
@@ -25,10 +30,13 @@ import io.github.oviron.flint.service.models.NotificationParams
 import io.github.oviron.flint.service.models.VpnOptions
 import com.google.gson.Gson
 import io.flutter.embedding.engine.FlutterEngine
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.io.File
 
 private const val NATIVE_PREFS = "native_state"
 private const val BATTERY_EXEMPTION_ASKED = "battery_exemption_asked"
@@ -97,6 +105,7 @@ object State {
         GlobalState.launch {
             runStateFlow.collect {
                 VpnWidget.refresh()
+                if (tileRefreshes(pending = it == RunState.PENDING)) TileService.refresh()
                 tunnelPhase.runStateChanged(
                     started = it == RunState.START,
                     pending = it == RunState.PENDING,
@@ -291,6 +300,7 @@ object State {
     }
 
     private suspend fun setupAndStart(fromTile: Boolean, ticket: Long, restoring: Boolean) {
+        val claim = claimPort() ?: return
         Service.bind()
         syncState()
         if (shouldShowStartToast(fromTile, sharedState.quickTileCollapsePanel, restoring)) {
@@ -315,12 +325,40 @@ object State {
             onStarted = null,
             onResult = {
                 if (it.isEmpty()) {
+                    // The core has taken the config and moved to its port: ours if it
+                    // was free.
+                    CorePort.record(portsAfter(claim.first, taken = !claim.second))
                     startService(ticket)
                 } else {
+                    // Refused, the core runs its default config, which opens no port.
+                    CorePort.record(emptySet())
                     GlobalState.application.showToast(it)
                 }
             },
         )
+    }
+
+    // The core opens its port with the config, so the port is tried first unless our
+    // core holds it already (CorePort). «Только порт» is its port: one another program
+    // holds is no start, said in a toast as the tile says a start. With the VPN the port
+    // is a side door: the start goes on, and the port is not taken as ours.
+    // Returns the port the core opens and whether it is ours, or null for no start.
+    private suspend fun claimPort(): Pair<Int, Boolean>? {
+        val options = sharedState.vpnOptions ?: return 0 to false
+        val free = withContext(Dispatchers.IO) {
+            // Where the config quickSetup loads binds the port.
+            val yaml = runCatching {
+                File(GlobalState.application.filesDir, "config.yaml").readText()
+            }.getOrDefault("")
+            mayListen(options.port, sharedState.allowLan, CorePort.owned(), bindAddressOf(yaml))
+        }
+        if (free || options.enable) return options.port to free
+        GlobalState.log("port ${options.port} is taken by another program")
+        if (tileRefreshesOnRefusedStart()) TileService.refresh()
+        GlobalState.application.showToast(
+            sharedState.portTakenTip.ifEmpty { "Port ${options.port} is taken" },
+        )
+        return null
     }
 
     // The consent phase shows only while Android's dialog is really up.

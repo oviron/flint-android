@@ -8,6 +8,7 @@ import 'package:flint/providers/providers.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
+import 'package:flint/ui/screens/home/profile_actions.dart';
 import 'package:flint/ui/screens/editor/a/common.dart';
 import 'package:flint/ui/screens/editor/a/labels.dart';
 import 'package:flutter/material.dart';
@@ -246,12 +247,22 @@ class _ProfileEditorPageState extends ConsumerState<ProfileEditorPage> {
   Widget _subscriptionRow(AppLocalizations l10n, Profile profile) {
     final updating = ref.watch(isUpdatingProvider(profile.updatingKey));
     final updated = profile.lastUpdateDate;
+    // The last try that did not work, until one does.
+    final failed = ref.watch(
+      profileUpdateErrorsProvider.select((e) => e[profile.id]),
+    );
     return IskraRow(
       icon: IskraIcons.link,
       title: l10n.edASubscription,
-      subtitle: updated == null
-          ? l10n.edANeverUpdated
-          : l10n.edAUpdatedAgo(updated.lastUpdateTimeDesc),
+      subtitle: switch ((failed, updated)) {
+        (final String why, final DateTime at) => l10n.edANotUpdatedLast(
+          why,
+          at.lastUpdateTimeDesc,
+        ),
+        (final String why, null) => l10n.edANotUpdated(why),
+        (null, final DateTime at) => l10n.edAUpdatedAgo(at.lastUpdateTimeDesc),
+        (null, null) => l10n.edANeverUpdated,
+      },
       onTap: () => _editUrl(profile),
       trailing: IskraTrailing.widget(
         updating

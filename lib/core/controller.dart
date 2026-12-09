@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flint/core/port_gate.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/core/core.dart';
 import 'package:flint/core/interface.dart';
@@ -83,15 +84,43 @@ class CoreController {
     }
   }
 
-  Future<String> updateConfig(UpdateParams updateParams) async {
-    return await _interface.updateConfig(updateParams);
+  /// Hands the core [updateParams]; a new port goes through the gate
+  /// ([port], [throughPortGate]), none when the port stays. `message` is
+  /// null when the gate refused it.
+  Future<({String? message, bool taken})> updateConfig(
+    UpdateParams updateParams, {
+    PortUse? port,
+  }) async {
+    if (port == null) {
+      return (
+        message: await _interface.updateConfig(updateParams),
+        taken: false,
+      );
+    }
+    final (:result, :taken) = await throughPortGate(
+      port,
+      call: () => _interface.updateConfig(updateParams),
+      ok: (message) => message.isEmpty,
+    );
+    return (message: result, taken: taken);
   }
 
-  Future<String> setupConfig({
+  /// Applies the config written for the core, which opens its [port] with
+  /// it whether the service runs or not; never refused. Refused by the
+  /// core, it runs its default config, which opens none.
+  Future<({String message, bool taken})> setupConfig({
     required SetupParams params,
     required SetupState setupState,
-  }) {
-    return _interface.setupConfig(params);
+    required PortUse port,
+  }) async {
+    final (:result, :taken) = await throughPortGate(
+      port,
+      call: () => _interface.setupConfig(params),
+      ok: (message) => message.isEmpty,
+      clearsOnFailure: true,
+      tries: 1,
+    );
+    return (message: result ?? '', taken: taken);
   }
 
   Future<List<Group>> getProxiesGroups({
@@ -208,8 +237,17 @@ class CoreController {
     return _interface.updateExternalProvider(name, type);
   }
 
-  Future<bool> startListener() async {
-    return await _interface.startListener();
+  /// Starts the core's listeners, which open the port of its config
+  /// ([port]); false when the gate refused it.
+  Future<({bool started, bool taken})> startListener({
+    required PortUse port,
+  }) async {
+    final (:result, :taken) = await throughPortGate(
+      port,
+      call: _interface.startListener,
+      ok: (started) => started,
+    );
+    return (started: result != null, taken: taken);
   }
 
   Future<bool> stopListener() async {

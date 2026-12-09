@@ -501,22 +501,6 @@ abstract class Field with _$Field {
   }) = _Field;
 }
 
-class PopupMenuItemData {
-  const PopupMenuItemData({
-    this.icon,
-    required this.label,
-    this.onPressed,
-    this.danger = false,
-    this.subItems = const [],
-  });
-
-  final String label;
-  final VoidCallback? onPressed;
-  final IconData? icon;
-  final bool danger;
-  final List<PopupMenuItemData> subItems;
-}
-
 class CloseWindowIntent extends Intent {
   const CloseWindowIntent();
 }

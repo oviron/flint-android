@@ -5,7 +5,7 @@ import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/ingest/normalize.dart';
 import 'package:flint/l10n/l10n.dart';
-import 'package:flint/pages/scan.dart';
+import 'package:flint/ui/screens/scan/scan_screen.dart';
 import 'package:flint/state.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
@@ -44,7 +44,7 @@ String clipboardPreview(AppLocalizations l10n, String text) {
 
 /// Opens the camera and returns the text of a scanned code.
 Future<String?> scanCode(BuildContext context) =>
-    BaseNavigator.push<String>(context, const ScanPage());
+    BaseNavigator.push<String>(context, const ScanScreen());
 
 /// A pasted or scanned key goes through the same checked first connection
 /// as onboarding; a subscription address is only added, as before.

@@ -3,13 +3,12 @@ import 'package:flint/common/error_text.dart';
 import 'package:flint/common/yaml.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
-import 'package:flint/pages/editor/context_menu_controller.dart';
-import 'package:flint/pages/editor/find_panel.dart';
 import 'package:flint/profile_routing/group_spec.dart';
 import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/profile_routing/yaml_guard.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/services/routing_model.dart';
+import 'package:flint/ui/code_editor/code_editor.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
 import 'package:flint/ui/screens/editor/b/common.dart';
@@ -19,7 +18,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:re_editor/re_editor.dart';
-import 'package:re_highlight/languages/yaml.dart';
 import 'package:yaml/yaml.dart';
 
 enum _YamlMenu { undo, redo, copy, export, delete }
@@ -85,8 +83,6 @@ class YamlEditorScreen extends StatefulWidget {
 class _YamlEditorScreenState extends State<YamlEditorScreen> {
   CodeLineEditingController? _controller;
   CodeFindController? _find;
-  MatchKeeper? _matches;
-  late final _toolbar = ContextMenuControllerImpl(widget.save == null);
   String _saved = '';
   String? _error;
   bool _busy = false;
@@ -111,7 +107,6 @@ class _YamlEditorScreenState extends State<YamlEditorScreen> {
       _controller = controller;
       _find = CodeFindController(controller);
     });
-    _matches = MatchKeeper(_find!, controller);
     if (widget.section case final section?) _openAt(section, text);
   }
 
@@ -135,14 +130,17 @@ class _YamlEditorScreenState extends State<YamlEditorScreen> {
   // The editor also notifies selection moves, some while it builds; only a
   // change of «edited or not» or of the undo history redraws the page.
   void _changed() {
-    if (_now == _shown) return;
-    setState(() => _shown = _now);
+    // The draft is the saved text again: what was refused is gone.
+    final refused = !_dirty && _error != null;
+    if (_now == _shown && !refused) return;
+    setState(() {
+      _shown = _now;
+      if (refused) _error = null;
+    });
   }
 
   @override
   void dispose() {
-    _toolbar.hide(context);
-    _matches?.dispose();
     _find?.dispose();
     _controller?.dispose();
     super.dispose();
@@ -317,90 +315,15 @@ class _YamlEditorScreenState extends State<YamlEditorScreen> {
                       child: SaveErrorCard(_error, profileId: widget.profileId),
                     ),
                   Expanded(
-                    child: _Code(
+                    child: IskraCodeEditor(
                       controller: controller,
                       find: find,
-                      toolbar: _toolbar,
+                      language: Language.yaml,
                       readOnly: _readOnly,
                     ),
                   ),
                 ],
               ),
-      ),
-    );
-  }
-}
-
-class _Code extends StatelessWidget {
-  final CodeLineEditingController controller;
-  final CodeFindController find;
-  final SelectionToolbarController toolbar;
-  final bool readOnly;
-
-  const _Code({
-    required this.controller,
-    required this.find,
-    required this.toolbar,
-    required this.readOnly,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.iskra;
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: IskraSpace.pageX),
-      decoration: BoxDecoration(
-        color: t.surface,
-        borderRadius: IskraRadius.all(IskraRadius.m),
-        border: Border.all(color: t.line),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: CodeEditor(
-        controller: controller,
-        findController: find,
-        readOnly: readOnly,
-        autofocus: false,
-        toolbarController: toolbar,
-        findBuilder: (context, controller, readOnly) =>
-            FindPanel(controller: controller, readOnly: readOnly),
-        padding: const EdgeInsets.fromLTRB(0, 8, 12, 8),
-        indicatorBuilder: (context, editing, chunk, notifier) => Row(
-          children: [
-            DefaultCodeLineNumber(
-              controller: editing,
-              notifier: notifier,
-              textStyle: IskraType.monoS.copyWith(color: t.text3),
-            ),
-            DefaultCodeChunkIndicator(
-              width: 16,
-              controller: chunk,
-              notifier: notifier,
-            ),
-          ],
-        ),
-        style: CodeEditorStyle(
-          fontSize: IskraType.monoS.fontSize,
-          fontFamily: IskraFonts.mono,
-          textColor: t.text,
-          backgroundColor: t.surface,
-          cursorColor: t.accent,
-          selectionColor: t.accentSoft,
-          codeTheme: CodeHighlightTheme(
-            languages: {'yaml': CodeHighlightThemeMode(mode: langYaml)},
-            theme: {
-              'root': TextStyle(color: t.text),
-              'attr': TextStyle(color: t.tokKey),
-              'string': TextStyle(color: t.tokStr),
-              'number': TextStyle(color: t.tokNum),
-              'literal': TextStyle(color: t.tokBool),
-              'bullet': TextStyle(color: t.tokPunct),
-              'meta': TextStyle(color: t.tokPunct),
-              'punctuation': TextStyle(color: t.tokPunct),
-              'comment': TextStyle(color: t.text3),
-              'type': TextStyle(color: t.tokPunct),
-            },
-          ),
-        ),
       ),
     );
   }

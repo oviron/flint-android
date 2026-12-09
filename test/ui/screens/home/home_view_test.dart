@@ -7,6 +7,7 @@ import 'package:flint/network_rules/now.dart';
 import 'package:flint/plugins/service.dart';
 import 'package:flint/providers/clock.dart';
 import 'package:flint/providers/core_failure.dart';
+import 'package:flint/providers/port_taken.dart';
 import 'package:flint/providers/tunnel_phase.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/home/home_view.dart';
@@ -24,6 +25,7 @@ import 'home_host.dart';
 const _verified = NetworkDetectionState(
   isLoading: false,
   ipInfo: IpInfo(ip: '45.142.164.71', countryCode: 'NL'),
+  route: CheckRoute.viaCore,
 );
 
 class _SetClock extends Clock {
@@ -117,6 +119,99 @@ void main() {
     expect(text('↓\u00a00\u00a0Б/с'), findsOneWidget);
     // «По правилам» is the usual mode and gets no chip.
     expect(find.text('По правилам'), findsNothing);
+  });
+
+  for (final (route, word, hint) in [
+    (CheckRoute.around, 'Подключено', 'Ответ пришёл мимо VPN'),
+    (CheckRoute.tunnelBroken, 'Туннель не пропускает трафик', null),
+  ]) {
+    testWidgets('on: an answer that did not pass the core (${route.name})', (
+      tester,
+    ) async {
+      await pumpHome(
+        tester,
+        const HomeView(),
+        overrides: homeOverrides(
+          runTime: 14000,
+          detection: NetworkDetectionState(
+            isLoading: false,
+            ipInfo: const IpInfo(ip: '203.0.113.9', countryCode: 'RU'),
+            route: route,
+          ),
+        ),
+      );
+      expect(find.text(word), findsOneWidget);
+      expect(text('Проверено через VPN'), findsNothing);
+      if (hint != null) expect(text(hint), findsOneWidget);
+    });
+  }
+
+  testWidgets('a tunnel that passes nothing: the card, the dot by the word', (
+    tester,
+  ) async {
+    await pumpHome(
+      tester,
+      const HomeView(),
+      overrides: homeOverrides(
+        runTime: 41000,
+        detection: const NetworkDetectionState(
+          isLoading: false,
+          ipInfo: IpInfo(ip: '203.0.113.9', countryCode: 'RU'),
+          route: CheckRoute.tunnelBroken,
+        ),
+      ),
+    );
+    // As «Нет интернета»: what failed, with «Повторить» and «Диагностика».
+    expect(find.text('Интернет через VPN не работает'), findsOneWidget);
+    expect(
+      find.text(
+        'Ядро достучалось до qde-xhttp-2053, но трафик телефона не проходит '
+        'через туннель.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Повторить'), findsOneWidget);
+    expect(find.text('Диагностика'), findsOneWidget);
+    // The word wraps; the dot stays beside its first line.
+    final word = tester.getRect(find.text('Туннель не пропускает трафик'));
+    final dot = tester.getRect(
+      find.descendant(
+        of: find.byType(StatusBlock),
+        matching: find.byType(IskraDot),
+      ),
+    );
+    expect(word.height, greaterThan(40));
+    expect(dot.center.dy, closeTo(word.top + 13, 2));
+    expect(word.left - dot.right, closeTo(10, 1));
+  });
+
+  testWidgets('a port another program holds is said, with a way to change it', (
+    tester,
+  ) async {
+    await pumpHome(
+      tester,
+      const HomeView(),
+      overrides: [
+        ...homeOverrides(vpn: const VpnProps(enable: false)),
+        portTakenProvider.overrideWithBuild((_, _) => 7890),
+      ],
+    );
+    expect(find.text('Порт 7890 занят другой программой'), findsOneWidget);
+    expect(find.text('Сменить порт'), findsOneWidget);
+  });
+
+  testWidgets('a port refused while «Только порт» runs is said on Home', (
+    tester,
+  ) async {
+    await pumpHome(
+      tester,
+      const HomeView(),
+      overrides: [
+        ...homeOverrides(runTime: 14000, vpn: const VpnProps(enable: false)),
+        portTakenProvider.overrideWithBuild((_, _) => 7891),
+      ],
+    );
+    expect(find.text('Порт 7891 занят другой программой'), findsOneWidget);
   });
 
   testWidgets('rule-off: why the VPN is off and what the button does', (
@@ -698,6 +793,40 @@ void main() {
       });
     }
 
+    for (final (error, value) in const [
+      (OnboardingError.check, 'нет ответа'),
+      (OnboardingError.around, 'мимо VPN'),
+      (OnboardingError.tunnel, 'не пропускает трафик'),
+    ]) {
+      testWidgets('the internet step says what the card says: $value', (
+        tester,
+      ) async {
+        await pumpHome(
+          tester,
+          const HomeView(),
+          overrides: [
+            ...homeOverrides(profiles: const []),
+            onboardingProvider.overrideWith(
+              () => _FixedOnboarding(
+                OnboardingState(
+                  active: true,
+                  error: error,
+                  steps: const {
+                    OnboardingStep.link: OnboardingStepState.ok,
+                    OnboardingStep.permission: OnboardingStepState.ok,
+                    OnboardingStep.tunnel: OnboardingStepState.ok,
+                    OnboardingStep.internet: OnboardingStepState.failed,
+                  },
+                ),
+              ),
+            ),
+          ],
+        );
+        await tester.scrollUntilVisible(find.text(value), 100);
+        expect(find.text(value), findsOneWidget);
+      });
+    }
+
     for (final (error, title, value) in const [
       (OnboardingError.link, 'Ссылка', 'не распознана'),
       (OnboardingError.network, 'Подписка', 'не загрузилась'),
@@ -809,6 +938,8 @@ void main() {
       (OnboardingError.link, 'Ссылка не распознана', 'Изменить'),
       (OnboardingError.permission, 'Android не дал включить VPN', 'Разрешить'),
       (OnboardingError.check, 'Сервер не отвечает', 'Повторить'),
+      (OnboardingError.tunnel, 'Туннель не пропускает трафик', 'Повторить'),
+      (OnboardingError.around, 'Ответ пришёл мимо VPN', 'Повторить'),
     ]) {
       testWidgets('the ${error.name} failure names its step and its action', (
         tester,

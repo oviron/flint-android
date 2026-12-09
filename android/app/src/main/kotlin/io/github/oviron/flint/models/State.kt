@@ -12,6 +12,8 @@ data class SharedState(
     val locale: String? = null,
     val vpnOptions: VpnOptions? = null,
     val setupParams: SetupParams? = null,
+    val allowLan: Boolean = false,
+    val portTakenTip: String = "",
 )
 
 data class SetupParams(

@@ -269,6 +269,41 @@ void main() {
       });
     });
 
+    test('a row\'s failure clears once the whole update worked', () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final errors = container.read(profileUpdateErrorsProvider.notifier)
+        ..put(mobile.id, 'Ошибка сети')
+        ..put(blacklist.id, 'HTTP 403');
+      // From the editor, say: written and taken by the core.
+      expect(
+        await clearedOnSuccess(errors, mobile.id, () async => null),
+        isNull,
+      );
+      // Refused by the core when applied, and put back: the row says so.
+      expect(
+        await clearedOnSuccess(
+          errors,
+          blacklist.id,
+          () async => 'refused\nbody',
+        ),
+        'refused\nbody',
+      );
+      expect(container.read(profileUpdateErrorsProvider), {
+        blacklist.id: 'refused',
+      });
+      // A new link that does not work leaves the profile, and its row, as it was.
+      await clearedOnSuccess(
+        errors,
+        blacklist.id,
+        () async => 'bad link',
+        newLink: true,
+      );
+      expect(container.read(profileUpdateErrorsProvider), {
+        blacklist.id: 'refused',
+      });
+    });
+
     test('details: counts, quota, when updated', () {
       final now = DateTime(2026, 12, 8);
       final profile = mobile.copyWith(

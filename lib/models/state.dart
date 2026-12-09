@@ -82,6 +82,9 @@ abstract class NetworkDetectionState with _$NetworkDetectionState {
   const factory NetworkDetectionState({
     required bool isLoading,
     required IpInfo? ipInfo,
+    @Default(CheckRoute.none) CheckRoute route,
+    // The start of the service the check ran under; null without one.
+    DateTime? ranUnder,
   }) = _NetworkDetectionState;
 }
 
@@ -156,6 +159,11 @@ abstract class SharedState with _$SharedState {
     // The language picked in the app, for the notification; null is the
     // system's.
     String? locale,
+    // For a start without the app (the tile): whether the LAN may use the
+    // port, so it is checked on every address, and what to say when
+    // another program holds it.
+    @Default(false) bool allowLan,
+    @Default('') String portTakenTip,
   }) = _SharedState;
 
   factory SharedState.fromJson(Map<String, Object?> json) =>

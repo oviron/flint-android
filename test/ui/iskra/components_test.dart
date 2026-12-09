@@ -486,6 +486,39 @@ void main() {
     expect(await second, isTrue);
   });
 
+  for (final width in [390.0, 800.0]) {
+    testWidgets('a dialog\'s actions sit at its end (width $width)', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width, 800) * 3;
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        iskraHost(
+          IskraDialog(
+            title: 'Update',
+            // Wider than the actions: the row is as wide as the dialog.
+            text: List.filled(20, 'What changed in this version.').join(' '),
+            actions: [IskraButton.primary(label: 'OK', onPressed: () {})],
+          ),
+        ),
+      );
+      final frame = tester.getRect(
+        find
+            .descendant(
+              of: find.byType(IskraDialog),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      final ok = tester.getRect(find.text('OK'));
+      expect(ok.left, greaterThan(frame.center.dx));
+      expect(frame.right - ok.right, lessThan(48));
+      // No wider than Material's widest dialog on a wide screen.
+      expect(frame.width, lessThanOrEqualTo(560));
+    });
+  }
+
   testWidgets('the gallery builds every component', (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.75;

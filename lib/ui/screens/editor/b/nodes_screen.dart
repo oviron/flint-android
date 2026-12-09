@@ -2,7 +2,7 @@ import 'package:flint/common/common.dart';
 import 'package:flint/ingest/normalize.dart';
 import 'package:flint/ingest/registry.dart';
 import 'package:flint/l10n/l10n.dart';
-import 'package:flint/pages/scan.dart';
+import 'package:flint/ui/screens/scan/scan_screen.dart';
 import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/profile_routing/node_draft.dart';
 import 'package:flint/services/quickstart_config_service.dart';
@@ -143,7 +143,7 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
       case NodeAddChoice.qr:
         final code = await BaseNavigator.push<String>(
           context,
-          const ScanPage(),
+          const ScanScreen(),
         );
         if (code == null || !mounted) return;
         final error = await _import(code);

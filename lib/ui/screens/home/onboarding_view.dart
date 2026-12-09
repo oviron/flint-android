@@ -294,6 +294,18 @@ class _Failed extends ConsumerWidget {
         l10n.homeErrNoReplyTitle,
         l10n.homeErrNoReplyText,
       ),
+      OnboardingError.tunnel => (
+        l10n.homeTunnelBroken,
+        l10n.homeErrTunnelText(name),
+      ),
+      OnboardingError.around => (
+        l10n.homeAnsweredAround,
+        l10n.homeErrAroundText,
+      ),
+      OnboardingError.port => (
+        l10n.homePortTaken(int.tryParse(state.reason ?? '') ?? 0),
+        l10n.homePortTakenText,
+      ),
     };
     final later = IskraButton.text(
       label: l10n.homeLater,
@@ -316,6 +328,22 @@ class _Failed extends ConsumerWidget {
             onPressed: () => unawaited(flow.cancel()),
           ),
       ],
+      OnboardingError.port => [
+        IskraButton.primary(
+          label: l10n.homeChangePort,
+          large: true,
+          expand: true,
+          onPressed: () => IskraRoutes.openWorkMode(context),
+        ),
+        IskraButton.secondary(
+          label: l10n.homeRetry,
+          icon: IskraIcons.refresh,
+          large: true,
+          expand: true,
+          onPressed: () => unawaited(flow.retry()),
+        ),
+        later,
+      ],
       OnboardingError.permission => [
         IskraButton.primary(
           label: l10n.homeAllow,
@@ -336,7 +364,9 @@ class _Failed extends ConsumerWidget {
         ),
         later,
       ],
-      OnboardingError.check => [
+      OnboardingError.check ||
+      OnboardingError.tunnel ||
+      OnboardingError.around => [
         IskraButton.primary(
           label: l10n.homeRetry,
           icon: IskraIcons.refresh,
@@ -428,8 +458,13 @@ class OnboardingSteps extends StatelessWidget {
           l10n.homeStepNotGranted,
         (OnboardingStep.tunnel, OnboardingStepState.ok) =>
           state.portOnly ? l10n.homeStepPortOnly : l10n.homeStepTunnelUp,
+        // As the card above says it.
         (OnboardingStep.internet, OnboardingStepState.failed) =>
-          l10n.homeStepNoAnswer,
+          switch (state.error) {
+            OnboardingError.around => l10n.homeStepAround,
+            OnboardingError.tunnel => l10n.homeStepTunnelBroken,
+            _ => l10n.homeStepNoAnswer,
+          },
         _ => null,
       };
     }
