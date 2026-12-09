@@ -49,4 +49,33 @@ class CorePortClaimTest {
         assertEquals(emptySet<Int>(), portsAfter(7890, taken = true))
         assertEquals(emptySet<Int>(), portsAfter(0, taken = false))
     }
+
+    @Test
+    fun `a profile network rules switch to is read for its port and the LAN`() {
+        val yaml = "mixed-port: 7891\nallow-lan: true\nproxies:\n  - {name: a, port: 443}\n"
+        assertEquals(7891, mixedPortOf(yaml))
+        assertTrue(allowLanOf(yaml))
+        // Only the top level counts: a server's port is not the core's.
+        assertEquals(0, mixedPortOf("proxies:\n  - name: a\n    mixed-port: 1\n"))
+        assertFalse(allowLanOf("allow-lan: false\n"))
+    }
+
+    @Test
+    fun `a switch by network rules keeps the claim with what the core runs`() = runTest {
+        // The app's config holds 7890; a rule switches to a profile on 7891.
+        val owned = setOf(7890)
+        val free = mayListen(7891, lan = false, owned = owned) { _, _ -> true }
+        assertEquals(setOf(7891), portsAfterConfig(7891, taken = !free, took = true))
+        // Another program holds 7891: the core runs the profile without it.
+        val held = mayListen(7891, lan = false, owned = owned) { _, _ -> false }
+        assertEquals(emptySet<Int>(), portsAfterConfig(7891, taken = !held, took = true))
+        // Refused, the core runs its defaults, which open no port.
+        assertEquals(emptySet<Int>(), portsAfterConfig(7891, taken = false, took = false))
+        // No answer: nothing is known, the claim stays.
+        assertEquals(null, portsAfterConfig(7891, taken = false, took = null))
+        // The profile on our own port: no try, still ours.
+        var probed = 0
+        assertTrue(mayListen(7890, lan = false, owned = owned) { _, _ -> probed++; false })
+        assertEquals(0, probed)
+    }
 }

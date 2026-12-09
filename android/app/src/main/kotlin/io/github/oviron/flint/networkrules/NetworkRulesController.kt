@@ -5,7 +5,13 @@ import android.os.SystemClock
 import io.github.oviron.flint.RunState
 import io.github.oviron.flint.Service
 import io.github.oviron.flint.State
+import io.github.oviron.flint.CorePort
 import io.github.oviron.flint.common.GlobalState
+import io.github.oviron.flint.common.LocalPort
+import io.github.oviron.flint.common.allowLanOf
+import io.github.oviron.flint.common.mayListen
+import io.github.oviron.flint.common.mixedPortOf
+import io.github.oviron.flint.common.portsAfterConfig
 import io.github.oviron.flint.appliedProfileId
 import io.github.oviron.flint.saveAppliedProfileId
 import io.github.oviron.flint.common.networkrules.ManualOverride
@@ -33,6 +39,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
@@ -357,9 +364,26 @@ object NetworkRulesController {
         }
     }
 
-    // Asks the core to apply config.yaml. True when it took it, false when it
-    // refused, null when it gave no answer in time.
+    // Asks the core to apply config.yaml, which opens its port: through the same claim
+    // as the app's calls (CorePort), the port tried first unless ours. Never refused
+    // for it: a taken port is only not ours. True when the core took the config,
+    // false when it refused, null when it gave no answer in time.
     private suspend fun setupConfig(id: String, selectedMap: Map<String, String>): Boolean? {
+        val yaml = runCatching {
+            File(GlobalState.application.filesDir, CONFIG_FILE).readText()
+        }.getOrDefault("")
+        val port = mixedPortOf(yaml)
+        val taken = port > 0 && !withContext(Dispatchers.IO) {
+            mayListen(port, allowLanOf(yaml), CorePort.owned()) { p, lan ->
+                LocalPort.usable(p, lan, tries = 1)
+            }
+        }
+        val took = applyConfig(id, selectedMap)
+        portsAfterConfig(port, taken, took)?.let(CorePort::record)
+        return took
+    }
+
+    private suspend fun applyConfig(id: String, selectedMap: Map<String, String>): Boolean? {
         val data = Gson().toJson(mapOf("selected-map" to selectedMap))
         val envelope = Gson().toJson(
             mapOf("id" to id, "method" to "setupConfig", "data" to data),
