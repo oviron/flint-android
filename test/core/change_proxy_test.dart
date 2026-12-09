@@ -25,4 +25,16 @@ void main() {
     );
     expect(changeProxyOutcome(null), coreNoReply);
   });
+
+  test('a refusal sent with a success code is still a refusal', () {
+    expect(
+      changeProxyOutcome(
+        const ActionResult(
+          method: ActionMethod.changeProxy,
+          data: 'proxy not found',
+        ),
+      ),
+      'proxy not found',
+    );
+  });
 }

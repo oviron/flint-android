@@ -286,4 +286,19 @@ void main() {
       );
     });
   });
+
+  test('a list sent to a group still shows where it is used', () {
+    final file = [
+      'proxy-groups:',
+      '  - {name: PROXY, type: select, proxies: [DIRECT]}',
+      '  - {name: Work, type: select, proxies: [DIRECT]}',
+      'rule-providers:',
+      '  ads: {type: inline, behavior: domain, payload: [a.example]}',
+      'rules:',
+      '  - RULE-SET,ads,Work',
+      '  - MATCH,PROXY',
+      '',
+    ].join('\n');
+    expect(RoutingModel.fromYaml(file).listUsers('ads').chain, isTrue);
+  });
 }

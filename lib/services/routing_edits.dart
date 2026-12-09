@@ -243,7 +243,11 @@ extension RoutingEdits on RoutingModel {
 
   // Where list [id] is used: in the profile's chain and in which scenarios.
   ({bool chain, List<String> scenarios}) listUsers(String id) {
-    bool hit(ScenarioRule r) => r is ListRule && r.listId == id;
+    // A list rule sent to a group of the profile is kept raw; it counts too.
+    bool hit(ScenarioRule r) => switch (readableRule(r)) {
+      ListRule(:final listId) => listId == id,
+      _ => false,
+    };
     return (
       chain: globalRules.any(hit),
       scenarios: [

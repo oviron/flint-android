@@ -205,6 +205,8 @@ CoreLib? get coreLib => system.isAndroid ? CoreLib() : null;
 /// its message, not with a bool.
 String changeProxyOutcome(ActionResult? result) => switch (result) {
   null => coreNoReply,
-  ActionResult(code: ResultType.success) => '',
+  // Like setupConfig, a refusal may come as text with a success code.
+  ActionResult(code: ResultType.success, :final data) =>
+    data is String ? data : '',
   ActionResult(:final data) => '$data'.isEmpty ? 'set proxy failed' : '$data',
 };
