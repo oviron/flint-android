@@ -24,6 +24,13 @@ class ScanScreen extends StatefulWidget {
   State<ScanScreen> createState() => _ScanScreenState();
 }
 
+/// The side of the square scan window on [screen]: two thirds of its
+/// width, at most 400. In landscape a share of the height bounds it too, so
+/// the window stays clear of the close button above it and of the gallery
+/// button below it.
+double scanWindowSide(Size screen) =>
+    min(400, min(screen.width * 0.67, screen.height * 0.4));
+
 class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
   late final ScanController controller = widget.controller ?? ScanController();
 
@@ -91,7 +98,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final screen = MediaQuery.sizeOf(context);
-    final double sideLength = min(400, screen.width * 0.67);
+    final sideLength = scanWindowSide(screen);
     final scanWindow = Rect.fromCenter(
       center: screen.center(Offset.zero),
       width: sideLength,
