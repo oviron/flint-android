@@ -197,6 +197,9 @@ extension CommonControllerExt on AppController {
           globalState.showMessage(
             title: title ?? appLocalizations.tip,
             message: TextSpan(text: errorText(e)),
+            // A report, not a question: one button to close it.
+            confirmText: appLocalizations.actionClose,
+            cancelable: false,
           ),
         );
       }
