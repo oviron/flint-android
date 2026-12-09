@@ -21,7 +21,6 @@ class _Cached<T> {
 class AppPath {
   static AppPath? _instance;
   final _dataDir = _Cached(getApplicationSupportDirectory);
-  final _downloadDir = _Cached(getDownloadsDirectory);
   final _tempDir = _Cached(getTemporaryDirectory);
 
   AppPath._internal();
@@ -40,11 +39,6 @@ class AppPath {
 
   String get corePath {
     return join(executableDirPath, 'FlintCore$executableExtension');
-  }
-
-  Future<String?> get downloadDirPath async {
-    final directory = await _downloadDir.value;
-    return directory?.path;
   }
 
   Future<String> get homeDirPath async {

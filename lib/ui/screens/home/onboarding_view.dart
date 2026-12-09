@@ -76,11 +76,10 @@ class _OnboardingInputState extends ConsumerState<OnboardingInput> {
 
   // A file goes through the same steps as a link, named after the file.
   Future<void> _file() async {
-    final file = await appController.safeRun(picker.pickerFile);
-    final bytes = file?.bytes;
-    if (file == null || bytes == null) return;
+    final file = await appController.safeRun(picker.pickFile);
+    if (file == null) return;
     unawaited(
-      ref.read(onboardingProvider.notifier).submitFile(bytes, file.name),
+      ref.read(onboardingProvider.notifier).submitFile(file.bytes, file.name),
     );
   }
 

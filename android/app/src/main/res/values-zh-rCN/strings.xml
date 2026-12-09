@@ -12,4 +12,7 @@
     <string name="transfer_progress">正在打包数据…</string>
     <string name="recovery_failed_title">VPN 未能恢复</string>
     <string name="recovery_failed_text">点按以重新连接。</string>
+    <string name="file_saved">已保存</string>
+    <string name="file_save_failed">无法保存文件</string>
+    <string name="file_pick_lost">选择文件时 Flint 已关闭，请重新选择。</string>
 </resources>

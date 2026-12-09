@@ -12,4 +12,7 @@
     <string name="transfer_progress">Packing data…</string>
     <string name="recovery_failed_title">VPN did not come back</string>
     <string name="recovery_failed_text">Tap to connect again.</string>
+    <string name="file_saved">Saved</string>
+    <string name="file_save_failed">Could not save the file</string>
+    <string name="file_pick_lost">Flint was closed while the file was being picked. Pick it again.</string>
 </resources>
