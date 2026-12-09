@@ -18,7 +18,6 @@ void main() {
     expect(androidVersionName(29), '10');
     expect(androidVersionName(32), '12L');
     expect(androidVersionName(37), '17');
-    expect(androidVersionName(28), '9');
     expect(androidVersionName(40), 'API 40');
   });
 

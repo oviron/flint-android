@@ -72,9 +72,9 @@ class ReleasesClient {
     return out;
   }
 
-  // Downloads .aar + .asc (and .sig when present) into [tempDirPath] via a
-  // .part temp + atomic rename.
-  Future<({String aar, String asc, String? sig})> download(
+  // Downloads .aar, .asc and .sig into [tempDirPath] via a .part temp +
+  // atomic rename.
+  Future<({String aar, String asc, String sig})> download(
     LibraryRelease rel,
     String tempDirPath,
   ) async {
@@ -83,11 +83,8 @@ class ReleasesClient {
     final asc = '$aar.asc';
     await _downloadTo(rel.aarUrl, aar);
     await _downloadTo(rel.ascUrl, asc);
-    String? sig;
-    if (rel.sigUrl != null) {
-      sig = '$aar.sig';
-      await _downloadTo(rel.sigUrl!, sig);
-    }
+    final sig = '$aar.sig';
+    await _downloadTo(rel.sigUrl, sig);
     return (aar: aar, asc: asc, sig: sig);
   }
 

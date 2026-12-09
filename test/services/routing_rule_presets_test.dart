@@ -3,7 +3,7 @@ import 'package:flint/services/routing_model.dart';
 import 'package:flint/services/routing_rule_presets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// Minimal Part I envelope: inline proxy + a single exit group, no routing yet.
+// Minimal seed envelope: inline proxy + a single exit group, no routing yet.
 const _envelope = '''
 proxies:
   - {name: node-a, type: ss, server: a.example, port: 443}

@@ -43,9 +43,10 @@ Future<void> recycleRemote({required bool wasRunning}) async {
   } finally {
     svc.swapInProgress = false;
   }
-  // The fresh :remote holds no core state: a plain rebind left initClash
-  // unsent and every setupConfig answered "not initialized". Reconnect and
-  // init it the way a core restart does, which also restarts the tunnel.
+  // The fresh :remote holds no core state: a plain rebind would leave
+  // initClash unsent and every setupConfig answering "not initialized".
+  // Reconnect and init it the way a core restart does, which also restarts
+  // the tunnel.
   await appController.restartCore(wasRunning);
 }
 

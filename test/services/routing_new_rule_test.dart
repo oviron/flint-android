@@ -218,8 +218,8 @@ rules:
     }
 
     test('replacing a MATCH to another group leaves a single MATCH', () {
-      // Regression: copyWith(defaultRoute:) kept the old MATCH,Final under the
-      // new MATCH, so the editor showed one target while the file held two.
+      // The old MATCH,Final goes: kept under the new MATCH, the editor would
+      // show one target while the file held two.
       const profile = '''
 proxies: []
 proxy-groups:

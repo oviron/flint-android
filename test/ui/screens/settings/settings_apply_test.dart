@@ -230,7 +230,7 @@ void main() {
     expect(find.text('Remove this colour'), findsNothing);
   });
 
-  group('round 2', () {
+  group('Port logins and list editors', () {
     test('the port logins are those the core accepted', () {
       final container = ProviderContainer();
       addTearDown(container.dispose);
@@ -714,7 +714,7 @@ void main() {
     });
   });
 
-  group('round 6', () {
+  group('What a setting restarts', () {
     const setup = SetupState(
       profileId: 1,
       profileLastUpdateDate: 0,
@@ -904,7 +904,7 @@ void main() {
     );
   });
 
-  group('round 8', () {
+  group('DNS modes', () {
     testWidgets('only the DNS modes the core takes are offered', (
       tester,
     ) async {
@@ -932,7 +932,7 @@ void main() {
     });
   });
 
-  group('round 9', () {
+  group('Edits the core refuses', () {
     test('a rule the core would refuse is caught before saving', () {
       expect(ruleValueValid('IP-CIDR,10.0.0.0/33,DIRECT'), isFalse);
       expect(ruleValueValid('IP-CIDR,10.0.0.0/8,DIRECT'), isTrue);
@@ -1202,7 +1202,7 @@ void main() {
     expect(listenAddressValid('0.0.0.0'), isFalse);
   });
 
-  group('round 11', () {
+  group('Renamed groups and DNS keys', () {
     final group = {
       'name': 'Proxy',
       'type': 'select',
@@ -1379,7 +1379,7 @@ void main() {
     });
   });
 
-  group('round 12', () {
+  group('Script rollbacks per profile', () {
     test(
       'a profile not in use keeps the way back until it is applied',
       () async {
@@ -1481,7 +1481,7 @@ void main() {
     );
   });
 
-  group('round 13', () {
+  group('Script rollbacks across restarts', () {
     test('the way back survives a restart', () async {
       final store = _MemoryRollbackStore();
       final before = ProviderContainer(
@@ -1626,7 +1626,7 @@ void main() {
     });
   });
 
-  group('round 14', () {
+  group('Background switches', () {
     ProviderContainer container() {
       final c = ProviderContainer(
         overrides: [
@@ -1749,7 +1749,7 @@ void main() {
     });
   });
 
-  group('round 15', () {
+  group('Refused network-rule switches', () {
     // What a network-rule switch runs through: the bridge handler, then
     // one apply that settles itself, with a core that refuses profile 2
     // unless its old script is back.

@@ -2,7 +2,7 @@ import 'package:flint/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('Dns.proxyServerNameserverPolicy (#20 GUI-editable)', () {
+  group('Dns.proxyServerNameserverPolicy', () {
     test('defaults to an empty map, never null', () {
       expect(const Dns().proxyServerNameserverPolicy, <String, String>{});
     });

@@ -426,8 +426,7 @@ String? _packageOf(RoutingRule r) => switch (r) {
 
 // A bypassed app leaves the tunnel at the OS level in whitelist and blacklist
 // mode (tun include/exclude-package), so it needs no rule there. All mode has no
-// per-app OS exception, so the bypass is an in-tunnel PROCESS-NAME,DIRECT rule;
-// without it the route was dropped on every save.
+// per-app OS exception, so the bypass is an in-tunnel PROCESS-NAME,DIRECT rule.
 RoutingRule? _appRule(RoutingModel m, AppAssignment a) => switch (a.dest) {
   ToScenario(:final name) => AppToSubRuleRoute(
     packageName: a.packageName,
