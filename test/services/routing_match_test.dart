@@ -399,4 +399,129 @@ void main() {
       ]);
     });
   });
+
+  group('a deletion leaves every other line where it was', () {
+    List<String> written(String yaml) =>
+        serializeRoutingRules(ProfileRulesDocument(yaml).rules);
+    String fileOf(List<String> lines) => [
+      'proxy-groups:',
+      '  - {name: Proxy, type: select, proxies: [DIRECT]}',
+      '  - {name: Work, type: select, proxies: [DIRECT]}',
+      'rules:',
+      for (final l in lines) "  - '$l'",
+      "  - 'MATCH,Proxy'",
+      '',
+    ].join('\n');
+
+    const others = [
+      'PROCESS-NAME,org.example,REJECT',
+      'SUB-RULE,(PROCESS-NAME,org.other),work',
+      'IP-CIDR,192.168.1.10/32,Proxy,no-resolve',
+      'IP-CIDR,192.168.0.0/16,Work',
+      'DOMAIN-SUFFIX,example.com,REJECT',
+      'RULE-SET,lan,REJECT',
+      'AND,((NETWORK,udp),(DST-PORT,443)),REJECT',
+    ];
+
+    for (final safety in const [
+      'GEOIP,private,DIRECT',
+      'GEOIP,private,DIRECT,no-resolve',
+      'GEOIP,LAN,DIRECT,no-resolve',
+      'IP-CIDR,10.0.0.0/8,DIRECT',
+      'IP-CIDR,192.168.0.0/16,DIRECT,no-resolve',
+      'IP-CIDR,127.0.0.0/8,DIRECT,no-resolve',
+      'IP-CIDR,192.168.1.10/32,DIRECT',
+      'IP-CIDR,203.0.113.7/32,DIRECT,no-resolve',
+      'IP-CIDR6,fc00::/7,DIRECT,no-resolve',
+      'IP-CIDR6,2001:db8::1/128,DIRECT',
+      'DOMAIN,localhost,DIRECT',
+      'DOMAIN-SUFFIX,local,DIRECT',
+      'GEOSITE,private,DIRECT',
+      'RULE-SET,private,DIRECT',
+    ]) {
+      test(safety, () {
+        // Every order of up to two other lines among up to three twins.
+        final files = <List<String>>{};
+        for (final a in others) {
+          for (final b in others) {
+            for (var mask = 1; mask < 8; mask++) {
+              files.add([
+                if (mask & 1 != 0) safety,
+                a,
+                if (mask & 2 != 0) safety,
+                if (b != a) b,
+                if (mask & 4 != 0) safety,
+              ]);
+            }
+          }
+        }
+        for (final lines in files) {
+          final yaml = fileOf(lines);
+          final m = RoutingModel.fromYaml(yaml);
+          for (var i = 0; i < m.globalRules.length; i++) {
+            final line = m.globalRules[i].origin!.line;
+            expect(
+              written(m.withoutRule(null, m.ruleRef(null, i)).toYaml(yaml)),
+              [...lines]
+                ..removeAt(line)
+                ..add('MATCH,Proxy'),
+              reason: '$lines without line $line',
+            );
+          }
+          for (final app in m.apps) {
+            final rest = m.copyWith(
+              apps: [
+                for (final a in m.apps)
+                  if (a != app) a,
+              ],
+            );
+            expect(
+              written(rest.toYaml(yaml)),
+              [
+                for (final l in lines)
+                  if (!l.contains(app.packageName)) l,
+                'MATCH,Proxy',
+              ],
+              reason: '$lines without ${app.packageName}',
+            );
+          }
+        }
+      });
+    }
+
+    test('also when the save adds a line for a tunnel app without one', () {
+      const safety = 'GEOIP,private,DIRECT,no-resolve';
+      const block = 'PROCESS-NAME,org.example,REJECT';
+      const added = 'PROCESS-NAME,org.added,Proxy';
+      final yaml =
+          'tun: {include-package: [org.example, org.added]}\n'
+          '${fileOf([safety, block, safety])}';
+      final m = RoutingModel.fromYaml(yaml);
+      List<String> without(int i) =>
+          written(m.withoutRule(null, m.ruleRef(null, i)).toYaml(yaml));
+      expect(without(0), [block, added, safety, 'MATCH,Proxy']);
+      expect(without(1), [safety, block, added, 'MATCH,Proxy']);
+    });
+
+    for (final safety in const [
+      'GEOIP,private,DIRECT,no-resolve',
+      'IP-CIDR,10.0.0.0/8,DIRECT',
+      'IP-CIDR6,fc00::/7,DIRECT,no-resolve',
+    ]) {
+      test('and undoing it brings the line back: $safety', () {
+        final lines = [safety, 'PROCESS-NAME,org.example,REJECT', safety];
+        final yaml = fileOf(lines);
+        final m = RoutingModel.fromYaml(yaml);
+        for (final i in [0, 1]) {
+          final ref = m.ruleRef(null, i);
+          final spot = m.ruleSpot(null, i);
+          final gone = m.withoutRule(null, ref).toYaml(yaml);
+          final back = RoutingModel.fromYaml(
+            gone,
+          ).withRuleAt(null, spot, ref.rule).toYaml(gone);
+          expect(written(back), [...lines, 'MATCH,Proxy']);
+        }
+      });
+    }
+  });
 }

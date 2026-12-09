@@ -98,8 +98,16 @@ class RoutingList {
 }
 
 sealed class ScenarioRule {
-  const ScenarioRule();
+  // Where the file had this very line when it was read: its number, and its
+  // tier if it is of a kind that goes on top (see [tiersInFile]). A save keeps
+  // it there even beside a twin; null for a new rule. It says where the rule
+  // stands, not what it is: equality leaves it out.
+  final RuleOrigin? origin;
+
+  const ScenarioRule({this.origin});
 }
+
+typedef RuleOrigin = ({int line, RuleTier? tier});
 
 final class ListRule extends ScenarioRule {
   final String listId;
@@ -112,6 +120,7 @@ final class ListRule extends ScenarioRule {
     required this.dest,
     this.noResolve = false,
     this.src = false,
+    super.origin,
   });
 
   @override
@@ -135,6 +144,7 @@ final class CountryRule extends ScenarioRule {
     required this.countryCode,
     required this.dest,
     this.noResolve = true,
+    super.origin,
   });
 
   @override
@@ -160,11 +170,6 @@ final class MatchRule extends ScenarioRule {
   // It says where the rule stands, not what it is: equality leaves it out.
   final bool priority;
 
-  // Where the file had this very line when it was read (see [tiersInFile]),
-  // so a save keeps it there even beside a twin; null for a new rule. Like
-  // [priority], equality leaves it out.
-  final RuleTier? placed;
-
   const MatchRule({
     required this.action,
     required this.value,
@@ -172,7 +177,7 @@ final class MatchRule extends ScenarioRule {
     this.noResolve = false,
     this.src = false,
     this.priority = false,
-    this.placed,
+    super.origin,
   });
 
   MatchRule withPriority(bool priority) => MatchRule(
@@ -182,17 +187,7 @@ final class MatchRule extends ScenarioRule {
     noResolve: noResolve,
     src: src,
     priority: priority,
-    placed: placed,
-  );
-
-  MatchRule withPlaced(RuleTier? placed) => MatchRule(
-    action: action,
-    value: value,
-    dest: dest,
-    noResolve: noResolve,
-    src: src,
-    priority: priority,
-    placed: placed,
+    origin: origin,
   );
 
   @override
@@ -221,6 +216,7 @@ final class LogicRule extends ScenarioRule {
     required this.dest,
     this.noResolve = false,
     this.src = false,
+    super.origin,
   });
 
   @override
@@ -251,7 +247,7 @@ final class RawScenarioRule extends ScenarioRule {
   // As [MatchRule.priority], for one address sent to a group.
   final bool priority;
 
-  const RawScenarioRule(this.raw, {this.priority = false});
+  const RawScenarioRule(this.raw, {this.priority = false, super.origin});
 
   @override
   bool operator ==(Object other) =>
@@ -1158,42 +1154,81 @@ List<RoutingRule> _scenarioToRules(RoutingModel m, Scenario s) {
 // overrides policy but never the safety rules (LAN/loopback/anti-leak) nor a
 // rule for one address put above it, and MATCH can only ever be last.
 String _writeRulesBlock(RoutingModel m, String yaml) {
+  final doc = ProfileRulesDocument(yaml);
+  return doc.withRules([
+    ..._linesLeft(m, doc.rules) ?? _linesByTier(m, doc.rules),
+    if (m.defaultRoute case final def?)
+      TypedRule(action: RuleAction.MATCH, value: '', target: _targetOf(m, def)),
+    if (m.terminalRaw case final t?) t,
+    ...m.afterMatch,
+  ]);
+}
+
+List<RoutingRule> _linesByTier(RoutingModel m, List<RoutingRule> file) {
   final safety = <ScenarioRule>[];
   final priority = <ScenarioRule>[];
   final policy = <ScenarioRule>[];
   // A safety rule the file has keeps its place among the app routes and
   // the rules that may take its addresses, whatever its target now
-  // ([fileSafetyTiers]); a new one goes up.
-  final placed = tiersInFile(ProfileRulesDocument(yaml).rules, [
+  // ([tiersInFile]); a new one goes up.
+  final placed = tiersInFile(file, [
     for (final r in m.globalRules)
       _rowsToRules(m, [r]).firstOrNull ?? const PassthroughRule(''),
   ]);
   for (final (i, r) in m.globalRules.indexed) {
     final tier = ruleTier(r);
-    final kept = tier != RuleTier.safety
-        ? null
-        : r is MatchRule && r.placed != null
-        ? r.placed
-        : placed[i];
+    final kept = tier == RuleTier.safety ? r.origin?.tier ?? placed[i] : null;
     (switch (kept ?? tier) {
       RuleTier.safety => safety,
       RuleTier.priority => priority,
       RuleTier.policy => policy,
     }).add(r);
   }
-  final next = <RoutingRule>[
+  return [
     ..._rowsToRules(m, safety),
     ..._rowsToRules(m, priority),
-    for (final a in m.apps)
-      if (_appRule(m, a) case final rule?) rule,
+    for (final a in m.apps) ?_appRule(m, a),
     ..._rowsToRules(m, policy),
-    if (m.defaultRoute case final def?)
-      TypedRule(action: RuleAction.MATCH, value: '', target: _targetOf(m, def)),
-    if (m.terminalRaw case final t?) t,
-    ...m.afterMatch,
   ];
-  return ProfileRulesDocument(yaml).withRules(next);
 }
+
+// The lines of [file] above its MATCH that [m] still has, in the file's own
+// order, when all [m] did to them was delete some: a deletion never changes
+// which of the rest wins. Null after any other edit.
+List<RoutingRule>? _linesLeft(RoutingModel m, List<RoutingRule> file) {
+  final match = file.indexWhere(isMatchRule);
+  final live = match == -1 ? file : file.sublist(0, match);
+  final left = <int>{};
+  var last = -1;
+  for (final r in m.globalRules) {
+    final line = r.origin?.line;
+    if (line == null || line <= last || line >= live.length) return null;
+    if (live[line].canonical != _rowsToRules(m, [r]).single.canonical) {
+      return null;
+    }
+    left.add(last = line);
+  }
+  final apps = {
+    for (final a in m.apps) a.packageName: ?_appRule(m, a)?.canonical,
+  };
+  final lines = {for (final r in live) r.canonical};
+  if (!lines.containsAll(apps.values)) return null;
+  for (final (i, r) in live.indexed) {
+    if (apps.containsKey(_packageOf(r))) left.add(i);
+  }
+  if (left.length == live.length) return null;
+  return [
+    for (final (i, r) in live.indexed)
+      if (left.contains(i)) r,
+  ];
+}
+
+// The app a line of the chain routes; null for any other line.
+String? _packageOf(RoutingRule r) => switch (r) {
+  AppToSubRuleRoute(:final packageName) => packageName,
+  TypedRule(action: RuleAction.PROCESS_NAME, :final value) => value,
+  _ => null,
+};
 
 /// A rule line without its target: the same rule sent elsewhere.
 String ruleKey(RoutingRule r) => switch (r) {
@@ -1320,7 +1355,11 @@ bool _hasPriority(ScenarioRule r) => switch (r) {
 // [r] above the app routes or not; for a rule [isAddressRule] is true of.
 ScenarioRule ruleWithPriority(ScenarioRule r, bool priority) => switch (r) {
   MatchRule() => r.withPriority(priority),
-  RawScenarioRule(:final raw) => RawScenarioRule(raw, priority: priority),
+  RawScenarioRule(:final raw, :final origin) => RawScenarioRule(
+    raw,
+    priority: priority,
+    origin: origin,
+  ),
   _ => r,
 };
 
@@ -1524,8 +1563,10 @@ RoutingModel _read(String raw) {
       top = false;
       appByPkg[r.value] = destOf(r.target) ?? ToGroup(r.target);
     } else {
-      final read = _modelRow(r, destOf) ?? RawScenarioRule(r);
-      final row = read is MatchRule ? read.withPlaced(placedTiers[i]) : read;
+      final row = _withOrigin(_modelRow(r, destOf) ?? RawScenarioRule(r), (
+        line: i,
+        tier: placedTiers[i],
+      ));
       final address = isAddressRule(row);
       top = top && (address || isSafetyRule(row));
       globalRules.add(top && address ? ruleWithPriority(row, true) : row);
@@ -1693,7 +1734,7 @@ ScenarioRule readableRule(ScenarioRule r) => switch (r) {
     raw,
     ToGroup.new,
   )) {
-    final row? => ruleWithPriority(row, priority),
+    final row? => _withOrigin(ruleWithPriority(row, priority), r.origin),
     null => r,
   },
   _ => r,
@@ -1706,13 +1747,70 @@ ScenarioRule ruleWithDestination(ScenarioRule r, Destination dest) {
   final row = readableRule(r);
   if (row is RawScenarioRule) return r;
   final routed = _withDestination(row, dest);
-  return dest is ToGroup
-      ? RawScenarioRule(
-          _rowsToRules(_noGroups, [routed]).single,
-          priority: _hasPriority(routed),
-        )
-      : routed;
+  return _withOrigin(
+    dest is ToGroup
+        ? RawScenarioRule(
+            _rowsToRules(_noGroups, [routed]).single,
+            priority: _hasPriority(routed),
+          )
+        : routed,
+    r.origin,
+  );
 }
+
+ScenarioRule _withOrigin(ScenarioRule r, RuleOrigin? origin) => switch (r) {
+  ListRule(:final listId, :final dest, :final noResolve, :final src) =>
+    ListRule(
+      listId: listId,
+      dest: dest,
+      noResolve: noResolve,
+      src: src,
+      origin: origin,
+    ),
+  CountryRule(:final countryCode, :final dest, :final noResolve) => CountryRule(
+    countryCode: countryCode,
+    dest: dest,
+    noResolve: noResolve,
+    origin: origin,
+  ),
+  MatchRule(
+    :final action,
+    :final value,
+    :final dest,
+    :final noResolve,
+    :final src,
+    :final priority,
+  ) =>
+    MatchRule(
+      action: action,
+      value: value,
+      dest: dest,
+      noResolve: noResolve,
+      src: src,
+      priority: priority,
+      origin: origin,
+    ),
+  LogicRule(
+    :final op,
+    :final clauses,
+    :final dest,
+    :final noResolve,
+    :final src,
+  ) =>
+    LogicRule(
+      op: op,
+      clauses: clauses,
+      dest: dest,
+      noResolve: noResolve,
+      src: src,
+      origin: origin,
+    ),
+  RawScenarioRule(:final raw, :final priority) => RawScenarioRule(
+    raw,
+    priority: priority,
+    origin: origin,
+  ),
+};
 
 // For writing rows that name their group themselves.
 const _noGroups = RoutingModel(
@@ -1740,7 +1838,6 @@ ScenarioRule _withDestination(ScenarioRule r, Destination dest) => switch (r) {
     :final noResolve,
     :final src,
     :final priority,
-    :final placed,
   ) =>
     MatchRule(
       action: action,
@@ -1749,7 +1846,6 @@ ScenarioRule _withDestination(ScenarioRule r, Destination dest) => switch (r) {
       noResolve: noResolve,
       src: src,
       priority: priority,
-      placed: placed,
     ),
   LogicRule(:final op, :final clauses, :final noResolve, :final src) =>
     LogicRule(
