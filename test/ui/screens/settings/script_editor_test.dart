@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flint/ui/code_editor/code_editor.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/ui/iskra/iskra.dart';
@@ -19,7 +22,10 @@ void main() {
     mayLeave = true;
   });
 
-  Future<void> pump(WidgetTester tester) async {
+  Future<void> pump(
+    WidgetTester tester, {
+    Future<PlatformFile?> Function()? pickFile,
+  }) async {
     await tester.pumpWidget(
       iskraHost(
         Builder(
@@ -36,6 +42,7 @@ void main() {
                   },
                   onRemoteDownload: (_) {},
                   onLocalImport: () {},
+                  pickFile: pickFile,
                 ),
               ),
             ),
@@ -121,4 +128,49 @@ void main() {
     await tester.pumpAndSettle();
     expect(code(tester).text, 'const main = (config) => config;');
   });
+
+  testWidgets('the title follows the name as it is typed', (tester) async {
+    await pump(tester);
+    final field = find.descendant(
+      of: find.byType(IskraTextField),
+      matching: find.byType(TextField),
+    );
+    for (final name in ['M', 'My', 'MyScript']) {
+      await tester.enterText(field, name);
+      await tester.pump();
+      expect(
+        find.descendant(
+          of: find.byType(IskraAppBar),
+          matching: find.text(name),
+        ),
+        findsOneWidget,
+        reason: name,
+      );
+    }
+  });
+
+  for (final (bytes, shown) in [
+    (Uint8List.fromList('// from a file'.codeUnits), '// from a file'),
+    (Uint8List.fromList([0xff, 0xfe, 0x00]), null),
+  ]) {
+    testWidgets(
+      'a file ${shown == null ? 'not in UTF-8 is refused' : 'loads'}',
+      (tester) async {
+        await pump(
+          tester,
+          pickFile: () async =>
+              PlatformFile(name: 'x.js', size: bytes.length, bytes: bytes),
+        );
+        await tester.tap(find.byTooltip('More'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Import from file'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(code(tester).text, shown ?? 'const main = (config) => config;');
+        if (shown == null) {
+          expect(find.byType(SnackBar), findsOneWidget);
+        }
+      },
+    );
+  }
 }

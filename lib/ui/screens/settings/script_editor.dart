@@ -5,6 +5,7 @@ import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/ui/code_editor/code_editor.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -27,6 +28,9 @@ class ScriptEditorScreen extends StatefulWidget {
   final ValueChanged<String> onRemoteDownload;
   final VoidCallback onLocalImport;
 
+  /// Picks the file «Из файла» loads; the system's picker when null.
+  final Future<PlatformFile?> Function()? pickFile;
+
   const ScriptEditorScreen({
     super.key,
     required this.title,
@@ -35,6 +39,7 @@ class ScriptEditorScreen extends StatefulWidget {
     required this.onLeave,
     required this.onRemoteDownload,
     required this.onLocalImport,
+    this.pickFile,
   });
 
   @override
@@ -48,14 +53,15 @@ class _ScriptEditorScreenState extends State<ScriptEditorScreen> {
     ..addListener(_changed);
   late final _find = CodeFindController(_code);
 
-  // What «Сохранить» and the menu show; the editor also notifies moves of
-  // the cursor, which change neither.
-  (bool, bool, bool) _shown = (false, false, false);
+  // What the title, «Сохранить» and the menu show; the editor also notifies
+  // moves of the cursor, which change none of them.
+  late (bool, bool, bool, String) _shown = _now;
 
-  (bool, bool, bool) get _now => (
+  (bool, bool, bool, String) get _now => (
     _code.text != widget.content || _title.text != widget.title,
     _code.canUndo,
     _code.canRedo,
+    _title.text,
   );
 
   void _changed() {
@@ -71,9 +77,16 @@ class _ScriptEditorScreenState extends State<ScriptEditorScreen> {
   }
 
   Future<void> _fromFile() async {
-    final file = await picker.pickerFile();
-    if (file == null) return;
-    _code.text = utf8.decode(file.bytes?.toList() ?? const []);
+    final file = await (widget.pickFile ?? picker.pickerFile)();
+    if (file == null || !mounted) return;
+    final String text;
+    try {
+      text = utf8.decode(file.bytes?.toList() ?? const []);
+    } on FormatException catch (e) {
+      _fail(errorText(e));
+      return;
+    }
+    _code.text = text;
     widget.onLocalImport();
   }
 
@@ -123,7 +136,7 @@ class _ScriptEditorScreenState extends State<ScriptEditorScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final (dirty, canUndo, canRedo) = _now;
+    final (dirty, canUndo, canRedo, _) = _now;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
