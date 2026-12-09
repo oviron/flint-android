@@ -85,6 +85,8 @@ android {
         resources {
             // BouncyCastle's X.509 path reviewer messages: AarVerifier never reaches them.
             excludes += "org/bouncycastle/x509/CertPathReviewerMessages*"
+            // bcprov, bcpg and bcutil each carry the same BouncyCastle licence.
+            pickFirsts += "META-INF/LICENSE.md"
         }
     }
 
