@@ -30,6 +30,10 @@ jobs:
           channel: stable
           flutter-version: 3.50.2
           cache: true
+      # The formatter's style follows the language version in pubspec.yaml,
+      # which it reads from the package config pub get writes.
+      - name: Flutter pub get
+        run: flutter pub get
       - name: Dart format check
         run: dart format --output=none --set-exit-if-changed .
 
