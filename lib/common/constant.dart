@@ -5,7 +5,6 @@ import 'dart:ui';
 import 'package:collection/collection.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
-import 'package:material_ui/material_ui.dart';
 
 const appName = 'Flint';
 const coreName = 'clash.meta';
@@ -23,8 +22,6 @@ const minTextScale = 0.8;
 
 const watchExecution = true;
 
-final defaultTextScaleFactor =
-    WidgetsBinding.instance.platformDispatcher.textScaleFactor;
 const profileRequestTimeoutDuration = Duration(seconds: 30);
 const profileValidationTimeoutDuration = Duration(seconds: 15);
 const animateDuration = Duration(milliseconds: 100);
