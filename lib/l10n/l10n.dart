@@ -13874,6 +13874,11 @@ class AppLocalizations {
       args: [names],
     );
   }
+
+  /// `IPv6 range`
+  String get edATypeIp6 {
+    return Intl.message('IPv6 range', name: 'edATypeIp6', desc: '', args: []);
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

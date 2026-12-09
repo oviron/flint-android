@@ -2,6 +2,7 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/database.dart';
+import 'package:flint/ui/screens/editor/a/labels.dart';
 import 'package:flint/ui/screens/editor/b/override_rule_sheet.dart';
 import 'package:flint/ui/screens/editor/b/override_screen.dart';
 import 'package:flutter/material.dart';
@@ -558,5 +559,15 @@ void main() {
       overrideRuleText(l10n, 'DOMAIN,a.example,DIRECT'),
       'DOMAIN,a.example,DIRECT',
     );
+  });
+
+  test('every rule type of the override has a label of its own', () async {
+    final l10n = await AppLocalizations.load(const Locale('ru'));
+    final labels = [
+      for (final a in RuleAction.addedRuleActions) ruleTypeLabel(l10n, a),
+    ];
+    expect(labels.toSet(), hasLength(labels.length));
+    expect(ruleTypeLabel(l10n, RuleAction.IP_CIDR6), 'Диапазон IPv6');
+    expect(ruleTypeLabel(l10n, RuleAction.OR), 'Любое условие');
   });
 }

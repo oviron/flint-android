@@ -2431,5 +2431,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "edATypeIp6": "IPv6 range"
 }

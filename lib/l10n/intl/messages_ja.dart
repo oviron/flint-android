@@ -993,6 +993,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edATypeDomain": MessageLookupByLibrary.simpleMessage("ドメイン"),
     "edATypeGeosite": MessageLookupByLibrary.simpleMessage("ジオカテゴリ"),
     "edATypeIp": MessageLookupByLibrary.simpleMessage("IP 範囲"),
+    "edATypeIp6": MessageLookupByLibrary.simpleMessage("IPv6 範囲"),
     "edATypeIpSuffix": MessageLookupByLibrary.simpleMessage("IP サフィックス"),
     "edATypeKeyword": MessageLookupByLibrary.simpleMessage("アドレス内の語"),
     "edATypeList": MessageLookupByLibrary.simpleMessage("リスト"),

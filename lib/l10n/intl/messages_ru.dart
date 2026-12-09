@@ -1154,6 +1154,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edATypeDomain": MessageLookupByLibrary.simpleMessage("Домен"),
     "edATypeGeosite": MessageLookupByLibrary.simpleMessage("Гео-категория"),
     "edATypeIp": MessageLookupByLibrary.simpleMessage("Диапазон IP"),
+    "edATypeIp6": MessageLookupByLibrary.simpleMessage("Диапазон IPv6"),
     "edATypeIpSuffix": MessageLookupByLibrary.simpleMessage("IP-суффикс"),
     "edATypeKeyword": MessageLookupByLibrary.simpleMessage("Слово в адресе"),
     "edATypeList": MessageLookupByLibrary.simpleMessage("Список"),

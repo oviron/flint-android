@@ -192,10 +192,13 @@ class _IskraTextFieldState extends State<IskraTextField> {
                     ),
                   ),
                 ),
+                // A long type («Составное · ИЛИ») shortens, not overflows.
                 if (widget.typeChip != null)
-                  _TypeChip(
-                    label: widget.typeChip!,
-                    onTap: widget.onTypeChipTap,
+                  Flexible(
+                    child: _TypeChip(
+                      label: widget.typeChip!,
+                      onTap: widget.onTypeChipTap,
+                    ),
                   ),
                 ?widget.trailing,
               ],
@@ -271,11 +274,15 @@ class _TypeChip extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             spacing: 4,
             children: [
-              Text(
-                label,
-                style: IskraType.caption
-                    .weight(FontWeight.w600)
-                    .copyWith(color: t.text, height: 1.2),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: IskraType.caption
+                      .weight(FontWeight.w600)
+                      .copyWith(color: t.text, height: 1.2),
+                ),
               ),
               if (onTap != null)
                 IskraIcon(IskraIcons.unfold, size: 16, color: t.text2),

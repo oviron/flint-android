@@ -50,7 +50,8 @@ String ruleTypeLabel(AppLocalizations l10n, RuleAction type) => switch (type) {
   RuleAction.DOMAIN_WILDCARD => l10n.edATypeWildcard,
   RuleAction.DOMAIN_REGEX => l10n.edATypeRegex,
   RuleAction.GEOSITE => l10n.edATypeGeosite,
-  RuleAction.IP_CIDR || RuleAction.IP_CIDR6 => l10n.edATypeIp,
+  RuleAction.IP_CIDR => l10n.edATypeIp,
+  RuleAction.IP_CIDR6 => l10n.edATypeIp6,
   RuleAction.SRC_IP_CIDR => l10n.edATypeSrcIp,
   RuleAction.GEOIP => l10n.edATypeCountry,
   RuleAction.IP_ASN => l10n.edATypeAsn,
@@ -69,7 +70,7 @@ String ruleTypeLabel(AppLocalizations l10n, RuleAction type) => switch (type) {
   RuleAction.PROCESS_PATH_WILDCARD => l10n.edATypeAppPathWildcard,
   RuleAction.PROCESS_PATH_REGEX => l10n.edATypeAppPathRegex,
   RuleAction.UID => l10n.edATypeUid,
-  RuleAction.AND || RuleAction.OR || RuleAction.NOT => l10n.edATypeComposite,
+  RuleAction.AND || RuleAction.OR || RuleAction.NOT => logicOpLabel(l10n, type),
   _ => type.value,
 };
 

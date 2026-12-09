@@ -923,6 +923,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edATypeDomain": MessageLookupByLibrary.simpleMessage("域名"),
     "edATypeGeosite": MessageLookupByLibrary.simpleMessage("地理分类"),
     "edATypeIp": MessageLookupByLibrary.simpleMessage("IP 段"),
+    "edATypeIp6": MessageLookupByLibrary.simpleMessage("IPv6 段"),
     "edATypeIpSuffix": MessageLookupByLibrary.simpleMessage("IP 后缀"),
     "edATypeKeyword": MessageLookupByLibrary.simpleMessage("地址中的词"),
     "edATypeList": MessageLookupByLibrary.simpleMessage("列表"),
