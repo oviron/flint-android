@@ -190,25 +190,6 @@ class ProfileAddedRules extends _$ProfileAddedRules with AsyncNotifierMixin {
     value = List<Rule>.from(value.where((item) => !ruleIds.contains(item.id)));
     database.rulesDao.delRules(ruleIds);
   }
-
-  void order(int oldIndex, int newIndex) {
-    int insertIndex = newIndex;
-    if (oldIndex < newIndex) {
-      insertIndex -= 1;
-    }
-    final nextItems = List<Rule>.from(value);
-    final item = nextItems.removeAt(oldIndex);
-    nextItems.insert(insertIndex, item);
-    value = nextItems;
-    final preOrder = nextItems.safeGet(insertIndex - 1)?.order;
-    final nextOrder = nextItems.safeGet(insertIndex + 1)?.order;
-    final newOrder = indexing.generateKeyBetween(nextOrder, preOrder)!;
-    database.rulesDao.orderProfileAddedRule(
-      profileId,
-      ruleId: item.id,
-      order: newOrder,
-    );
-  }
 }
 
 @riverpod

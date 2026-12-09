@@ -88,9 +88,7 @@ extension InitControllerExt on AppController {
     // The resync runs even when the one-shot flag is spent: the flag decides
     // whether to auto-start, never whether to look at what the service is
     // actually doing.
-    if (system.isAndroid) {
-      await syncRunState();
-    }
+    await syncRunState();
     if (!globalState.needInitStatus) {
       commonPrint.log('init status cancel');
       return;

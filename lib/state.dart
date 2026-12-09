@@ -13,10 +13,9 @@ import 'package:flint/plugins/service.dart';
 import 'package:flint/providers/app.dart';
 import 'package:flint/providers/config.dart';
 import 'package:flint/providers/database.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_js/flutter_js.dart';
-import 'package:material_color_utilities/palettes/core_palette.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -35,13 +34,13 @@ class GlobalState {
   Timer? timer;
   bool isPre = true;
   bool isCanary = false;
-  late final String coreSHA256;
   late final PackageInfo packageInfo;
   late Measure measure;
   late CommonTheme theme;
   late Color accentColor;
   bool needInitStatus = true;
-  CorePalette? corePalette;
+  // The primary color of the wallpaper palette, per brightness.
+  ({Color light, Color dark})? wallpaperPrimary;
   DateTime? startTime;
   // Start/stop requests run in call order: a stop's awaits overlapping the next
   // start's could otherwise reach the service after it.
@@ -101,7 +100,6 @@ class GlobalState {
   }
 
   Future<ProviderContainer> init(int version) async {
-    coreSHA256 = const String.fromEnvironment('CORE_SHA256');
     isPre = const String.fromEnvironment('APP_ENV') != 'stable';
     isCanary = const String.fromEnvironment('APP_ENV') == 'canary';
     await _initDynamicColor();
@@ -110,7 +108,13 @@ class GlobalState {
 
   Future<void> _initDynamicColor() async {
     try {
-      corePalette = await DynamicColorPlugin.getCorePalette();
+      final palette = await DynamicColorPlugin.getCorePalette();
+      if (palette != null) {
+        wallpaperPrimary = (
+          light: palette.toColorScheme().primary,
+          dark: palette.toColorScheme(brightness: Brightness.dark).primary,
+        );
+      }
       accentColor =
           await DynamicColorPlugin.getAccentColor() ??
           const Color(defaultPrimaryColor);

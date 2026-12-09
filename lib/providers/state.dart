@@ -1,11 +1,10 @@
-import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/core/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/state.dart';
 import 'package:flint/ui/shell/tabs.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -240,11 +239,11 @@ ColorScheme genColorScheme(
   );
   if (color == null && (ignoreConfig == true || vm2.a == null)) {
     return ColorScheme.fromSeed(
-      seedColor:
-          globalState.corePalette
-              ?.toColorScheme(brightness: brightness)
-              .primary ??
-          globalState.accentColor,
+      seedColor: switch (globalState.wallpaperPrimary) {
+        null => globalState.accentColor,
+        final wallpaper when brightness == Brightness.dark => wallpaper.dark,
+        final wallpaper => wallpaper.light,
+      },
       brightness: brightness,
       dynamicSchemeVariant: vm2.b,
     );

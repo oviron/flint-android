@@ -31,12 +31,13 @@ import 'package:flint/ui/screens/settings/settings_view.dart';
 import 'package:flint/ui/screens/settings/work_mode.dart';
 import 'package:flint/ui/screens/diag/diag_logic.dart';
 import 'package:flint/ui/screens/diag/diagnostics_view.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'settings_host.dart';
+import '../../finders.dart';
 
 class _FakeScripts extends Scripts {
   final List<Script> initial;
@@ -173,7 +174,7 @@ void main() {
           ),
         },
       );
-      await tester.tap(find.byTooltip('More'));
+      await tester.tap(findTooltip('More'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Reset').last);
       await tester.pumpAndSettle();
@@ -369,7 +370,7 @@ void main() {
           resetTo: const ['default'],
         ),
       );
-      await tester.tap(find.byTooltip('More'));
+      await tester.tap(findTooltip('More'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Reset').last);
       await tester.pumpAndSettle();
@@ -404,7 +405,7 @@ void main() {
         'a.example': '1.1.1.1',
         'b.example': '2.2.2.2,3.3.3.3',
       });
-      await tester.tap(find.byTooltip('Remove').first);
+      await tester.tap(findTooltip('Remove').first);
       await tester.pumpAndSettle();
       expect(writes.last, {'b.example': '2.2.2.2,3.3.3.3'});
     });
@@ -550,7 +551,7 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.byType(IskraAppBar),
-          matching: find.byTooltip('More'),
+          matching: findTooltip('More'),
         ),
       );
       await tester.pumpAndSettle();

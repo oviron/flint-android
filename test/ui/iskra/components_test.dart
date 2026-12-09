@@ -1,10 +1,11 @@
 import 'package:flint/ui/iskra/gallery.dart';
 import 'package:flint/ui/iskra/iskra.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'iskra_host.dart';
+import '../finders.dart';
 
 void main() {
   for (final scale in const [1.0, 2.0]) {
@@ -101,7 +102,7 @@ void main() {
       );
       expect(
         tester.getSemantics(find.bySemanticsLabel('Two')),
-        containsSemantics(
+        isSemantics(
           label: 'Two',
           isSelected: true,
           isButton: true,
@@ -422,11 +423,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Port'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Back'));
+      await tester.tap(findTooltip('Back'));
       await tester.pumpAndSettle();
       expect(find.text('Open more'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Close'));
+      await tester.tap(findTooltip('Close'));
       await tester.pumpAndSettle();
       await closed;
       expect(find.text('New rule'), findsNothing);

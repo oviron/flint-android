@@ -10,11 +10,11 @@ part of '../network_rules_settings.dart';
 // ignore_for_file: type=lint, type=warning
 
 @ProviderFor(NetworkRulesSettings)
-const networkRulesSettingsProvider = NetworkRulesSettingsProvider._();
+final networkRulesSettingsProvider = NetworkRulesSettingsProvider._();
 
 final class NetworkRulesSettingsProvider
     extends $NotifierProvider<NetworkRulesSettings, NetworkRulesProps> {
-  const NetworkRulesSettingsProvider._()
+  NetworkRulesSettingsProvider._()
     : super(
         from: null,
         argument: null,
@@ -48,8 +48,7 @@ abstract class _$NetworkRulesSettings extends $Notifier<NetworkRulesProps> {
   NetworkRulesProps build();
   @$mustCallSuper
   @override
-  void runBuild() {
-    final created = build();
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<NetworkRulesProps, NetworkRulesProps>;
     final element =
         ref.element
@@ -59,6 +58,6 @@ abstract class _$NetworkRulesSettings extends $Notifier<NetworkRulesProps> {
               Object?,
               Object?
             >;
-    element.handleValue(ref, created);
+    return element.handleCreate(ref, build);
   }
 }

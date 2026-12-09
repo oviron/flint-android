@@ -20,10 +20,11 @@ import 'package:flint/ui/screens/settings/providers.dart';
 import 'package:flint/ui/screens/settings/scripts.dart';
 import 'package:flint/ui/screens/settings/sniffer.dart';
 import 'package:flint/ui/screens/settings/tile.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'settings_host.dart';
+import '../../finders.dart';
 
 class _FakeGlobalRules extends GlobalRules {
   final List<Rule> initial;
@@ -410,7 +411,10 @@ void main() {
       );
       expect(find.text('Update the ones in use'), findsOneWidget);
       // A row offers its file in place of a download.
-      expect(find.byTooltip('Import ASN from a file'), findsOneWidget);
+      expect(
+        findTooltip('Import ASN from a file', skipOffstage: false),
+        findsOneWidget,
+      );
     });
   });
 
@@ -445,7 +449,7 @@ void main() {
         },
       );
       expect(find.text(rule.value), findsOneWidget);
-      await tester.tap(find.byTooltip('Delete'));
+      await tester.tap(findTooltip('Delete'));
       await tester.pumpAndSettle();
       expect(find.text(rule.value), findsNothing);
       // Hidden only: the database keeps it and its profile links.
@@ -484,9 +488,9 @@ void main() {
       );
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Delete'));
+      await tester.tap(findTooltip('Delete'));
       await tester.pumpAndSettle();
-      await tester.pageBack();
+      await tester.tap(findTooltip('Back'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
@@ -519,7 +523,7 @@ void main() {
       await tester.tap(find.text(b.value));
       await tester.pumpAndSettle();
       expect(find.text('Selected: 2'), findsOneWidget);
-      await tester.tap(find.byTooltip('Delete selected'));
+      await tester.tap(findTooltip('Delete selected'));
       await tester.pumpAndSettle();
       expect(find.text('Delete 2 rules?'), findsOneWidget);
       await tester.tap(find.text('Delete').last);
@@ -541,7 +545,7 @@ void main() {
           globalRulesProvider: globalRulesProvider.overrideWith(() => fake),
         },
       );
-      await tester.tap(find.byTooltip('Delete'));
+      await tester.tap(findTooltip('Delete'));
       await tester.pumpAndSettle();
       await tester.pump(const Duration(seconds: 9));
       await tester.pumpAndSettle();

@@ -1,6 +1,6 @@
 import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'models.dart';

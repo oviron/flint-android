@@ -6,7 +6,7 @@ import 'package:flint/ui/screens/editor/a/rules_page.dart';
 import 'package:flint/ui/screens/editor/a/scenario_page.dart';
 import 'package:flint/ui/screens/editor/b/profile_edit_repo.dart';
 import 'package:flint/ui/screens/editor/b/yaml_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:re_editor/re_editor.dart';
 

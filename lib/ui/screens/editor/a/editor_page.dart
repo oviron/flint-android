@@ -11,7 +11,7 @@ import 'package:flint/ui/routes.dart';
 import 'package:flint/ui/screens/home/profile_actions.dart';
 import 'package:flint/ui/screens/editor/a/common.dart';
 import 'package:flint/ui/screens/editor/a/labels.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 // The profile editor: where the profile comes from, then its five parts.

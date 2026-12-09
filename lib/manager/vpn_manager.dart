@@ -8,7 +8,7 @@ import 'package:flint/models/models.dart';
 import 'package:flint/providers/state.dart';
 import 'package:flint/providers/vpn_reestablish_signal.dart';
 import 'package:flint/state.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class VpnManager extends ConsumerStatefulWidget {

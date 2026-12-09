@@ -3,11 +3,12 @@ import 'dart:async';
 import 'package:flint/plugins/qr_scanner.dart';
 import 'package:flint/ui/screens/scan/scan_controller.dart';
 import 'package:flint/ui/screens/scan/scan_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../iskra/iskra_host.dart';
+import '../../finders.dart';
 
 /// The camera plugin, as far as the screen can tell.
 class FakeQrScanner implements QrScanner {
@@ -43,7 +44,8 @@ class FakeQrScanner implements QrScanner {
 const _permissions = MethodChannel('flutter.baseflow.com/permissions/methods');
 
 /// Android's answers about the camera: [answer] to the question, then
-/// [status] when only read. Counts the questions in [asked].
+/// [status] when only read, which as on Android 11+ never says permanently
+/// denied. Counts the questions in [asked].
 class FakeAndroid {
   int answer = 1; // granted
   int? status;
@@ -59,7 +61,8 @@ class FakeAndroid {
               await holdAnswer?.future;
               return {1: answer};
             case 'checkPermissionStatus':
-              return status ?? answer;
+              final read = status ?? answer;
+              return read == 4 ? 0 : read;
             case 'openAppSettings':
               return true;
           }
@@ -204,6 +207,25 @@ void main() {
       },
     );
 
+    test(
+      'a camera refused for good stays so when the screen comes back',
+      () async {
+        android.answer = 4; // permanently denied
+        final controller = ScanController(scanner: scanner);
+        await controller.start();
+        expect(controller.value.canAsk, isFalse);
+        // Back from the background: only the status is read, and it says denied.
+        await controller.stop();
+        await controller.start();
+        expect(controller.value.canAsk, isFalse);
+        // Allowed in Android's settings meanwhile.
+        android.status = 1;
+        await controller.start();
+        expect(controller.value.isRunning, isTrue);
+        controller.dispose();
+      },
+    );
+
     test('a camera that starts after the screen is gone is stopped', () async {
       scanner.holdStart = Completer<void>();
       final controller = ScanController(scanner: scanner);
@@ -284,14 +306,14 @@ void main() {
 
   testWidgets('it has a way out, the torch and the gallery', (tester) async {
     await openScreen(tester);
-    expect(find.byTooltip('Torch'), findsOneWidget);
+    expect(findTooltip('Torch'), findsOneWidget);
     expect(find.text('From the gallery'), findsOneWidget);
     expect(find.byType(Texture), findsNothing, reason: 'no picture yet');
     scanner.feed.add(const QrPreview(Size(1280, 720), 1));
     await tester.pumpAndSettle();
     expect(find.byType(Texture), findsOneWidget);
     expect(scanner.calls, contains('window'));
-    await tester.tap(find.byTooltip('Close'));
+    await tester.tap(findTooltip('Close'));
     await tester.pumpAndSettle();
     expect(scanner.calls.last, 'stop');
   });

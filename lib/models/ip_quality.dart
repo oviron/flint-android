@@ -1,21 +1,70 @@
 import 'package:flint/enum/enum.dart';
-import 'package:freezed_annotation/freezed_annotation.dart';
 
-part 'generated/ip_quality.freezed.dart';
+final class IpQuality {
+  final String ip;
+  final IpQualitySource source;
+  final IpType type;
+  final String? organization;
+  final int? asn;
+  final bool isProxy;
+  final bool isVpn;
+  final bool isTor;
+  final bool isAbuser;
 
-@freezed
-abstract class IpQuality with _$IpQuality {
-  const factory IpQuality({
-    required String ip,
-    required IpQualitySource source,
-    required IpType type,
-    String? organization,
-    int? asn,
-    @Default(false) bool isProxy,
-    @Default(false) bool isVpn,
-    @Default(false) bool isTor,
-    @Default(false) bool isAbuser,
-  }) = _IpQuality;
+  const IpQuality({
+    required this.ip,
+    required this.source,
+    required this.type,
+    this.organization,
+    this.asn,
+    this.isProxy = false,
+    this.isVpn = false,
+    this.isTor = false,
+    this.isAbuser = false,
+  });
+
+  IpQuality copyWith({
+    bool? isProxy,
+    bool? isVpn,
+    bool? isTor,
+    bool? isAbuser,
+  }) => IpQuality(
+    ip: ip,
+    source: source,
+    type: type,
+    organization: organization,
+    asn: asn,
+    isProxy: isProxy ?? this.isProxy,
+    isVpn: isVpn ?? this.isVpn,
+    isTor: isTor ?? this.isTor,
+    isAbuser: isAbuser ?? this.isAbuser,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is IpQuality &&
+      other.ip == ip &&
+      other.source == source &&
+      other.type == type &&
+      other.organization == organization &&
+      other.asn == asn &&
+      other.isProxy == isProxy &&
+      other.isVpn == isVpn &&
+      other.isTor == isTor &&
+      other.isAbuser == isAbuser;
+
+  @override
+  int get hashCode => Object.hash(
+    ip,
+    source,
+    type,
+    organization,
+    asn,
+    isProxy,
+    isVpn,
+    isTor,
+    isAbuser,
+  );
 }
 
 extension IpQualityExt on IpQuality {

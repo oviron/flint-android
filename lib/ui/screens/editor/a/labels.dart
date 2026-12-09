@@ -1,6 +1,7 @@
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
+import 'package:flint/profile_routing/rule_source.dart';
 import 'package:flint/services/country_codes.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
@@ -72,6 +73,14 @@ String ruleTypeLabel(AppLocalizations l10n, RuleAction type) => switch (type) {
   RuleAction.UID => l10n.edATypeUid,
   RuleAction.AND || RuleAction.OR || RuleAction.NOT => logicOpLabel(l10n, type),
   _ => type.value,
+};
+
+String ruleSourceLabel(AppLocalizations l10n, RuleSource s) => switch (s) {
+  RuleSource.address => l10n.edASrcAddress,
+  RuleSource.ip => 'IP',
+  RuleSource.list => l10n.edASrcList,
+  RuleSource.app => l10n.edATypeApp,
+  RuleSource.composite => l10n.edATypeComposite,
 };
 
 String logicOpLabel(AppLocalizations l10n, RuleAction op) => switch (op) {

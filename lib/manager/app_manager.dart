@@ -15,7 +15,7 @@ import 'package:flint/state.dart';
 import 'package:flint/update/providers.dart';
 import 'package:flint/common/active_polling.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class AppStateManager extends ConsumerStatefulWidget {
@@ -127,13 +127,11 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
           appController.clearDelay();
         }
         appController.tryCheckIp();
-        if (system.isAndroid) {
-          appController.tryStartCore();
-          // Pick up a location grant/revoke made in system Settings while we
-          // were backgrounded, so the network-rules banner never lies.
-          ref.read(locationPermissionProvider.notifier).refresh();
-          unawaited(ref.read(appUpdateProvider.notifier).maybeAutoCheck());
-        }
+        appController.tryStartCore();
+        // Pick up a location grant/revoke made in system Settings while we
+        // were backgrounded, so the network-rules banner never lies.
+        ref.read(locationPermissionProvider.notifier).refresh();
+        unawaited(ref.read(appUpdateProvider.notifier).maybeAutoCheck());
       });
     } else {
       globalState.stopUpdateTasks();

@@ -10,11 +10,12 @@ import 'package:flint/ui/screens/editor/b/list_form_screen.dart';
 import 'package:flint/ui/screens/editor/b/node_form_screen.dart';
 import 'package:flint/ui/screens/editor/b/nodes_screen.dart';
 import 'package:flint/ui/screens/editor/b/yaml_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:re_editor/re_editor.dart';
 
 import 'fakes.dart';
+import '../../../finders.dart';
 
 const _oneNode = '''
 proxies:
@@ -85,7 +86,7 @@ void main() {
       ),
       repo,
     );
-    await tester.tap(find.byTooltip('Ещё'));
+    await tester.tap(findTooltip('Ещё'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Удалить'));
     await tester.pumpAndSettle();
@@ -101,7 +102,7 @@ void main() {
       const NodesScreen(profileId: sampleProfileId),
       repo: repo,
     );
-    await tester.tap(find.byTooltip('Дублировать ru-up'));
+    await tester.tap(findTooltip('Дублировать ru-up'));
     await tester.pumpAndSettle();
     // A subscription update lands meanwhile.
     repo.yaml = repo.yaml.replaceFirst('mode: rule', 'mode: rule\nipv6: true');
@@ -120,7 +121,7 @@ void main() {
       const NodesScreen(profileId: sampleProfileId),
       repo,
     );
-    await tester.tap(find.byTooltip('Дублировать ru-up'));
+    await tester.tap(findTooltip('Дублировать ru-up'));
     await tester.pumpAndSettle();
     tester.state<NavigatorState>(find.byType(Navigator)).pop();
     await tester.pumpAndSettle();
@@ -140,7 +141,7 @@ void main() {
       const NodesScreen(profileId: sampleProfileId),
       repo: repo,
     );
-    await tester.tap(find.byTooltip('Ещё: only'));
+    await tester.tap(findTooltip('Ещё: only'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Удалить'));
     await tester.pumpAndSettle();
@@ -187,7 +188,7 @@ void main() {
       '  - {name: fresh, type: ss, server: f.example.com, port: 1, '
           'cipher: aes-128-gcm, password: p}\nproxy-providers:',
     );
-    await tester.tap(find.byTooltip('Дублировать ru-up'));
+    await tester.tap(findTooltip('Дублировать ru-up'));
     await tester.pumpAndSettle();
     expect(
       repo.model.servers.map((s) => s.name),
@@ -433,7 +434,7 @@ void main() {
         const GroupFormScreen(profileId: sampleProfileId, groupName: 'VPN'),
         repo: repo,
       );
-      await tester.tap(find.byTooltip('Ещё: дублировать, удалить'));
+      await tester.tap(findTooltip('Ещё: дублировать, удалить'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Удалить'));
       await tester.pumpAndSettle();
@@ -455,7 +456,7 @@ void main() {
     final code = tester.widget<CodeEditor>(find.byType(CodeEditor)).controller!;
     code.text = 'mode: global\n';
     await tester.pump();
-    await tester.tap(find.byTooltip('Ещё: копировать, экспорт'));
+    await tester.tap(findTooltip('Ещё: копировать, экспорт'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Шаг назад'));
     await tester.pumpAndSettle();
@@ -481,7 +482,7 @@ rules:
       const NodesScreen(profileId: sampleProfileId),
       repo: repo,
     );
-    await tester.tap(find.byTooltip('Ещё: A'));
+    await tester.tap(findTooltip('Ещё: A'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Удалить'));
     await tester.pumpAndSettle();
@@ -571,7 +572,7 @@ rules:
         const GroupFormScreen(profileId: sampleProfileId, groupName: 'VPN'),
         repo: repo,
       );
-      await tester.tap(find.byTooltip('Ещё: дублировать, удалить'));
+      await tester.tap(findTooltip('Ещё: дублировать, удалить'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Удалить'));
       await tester.pumpAndSettle();
@@ -586,7 +587,7 @@ rules:
         const NodesScreen(profileId: sampleProfileId),
         repo: repo,
       );
-      await tester.tap(find.byTooltip('Ещё: A'));
+      await tester.tap(findTooltip('Ещё: A'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Удалить'));
       await tester.pumpAndSettle();
@@ -617,7 +618,7 @@ rules:
       const NodesScreen(profileId: sampleProfileId),
       repo: repo,
     );
-    await tester.tap(find.byTooltip('Дублировать A'));
+    await tester.tap(findTooltip('Дублировать A'));
     await tester.pumpAndSettle();
     expect(repo.model.servers.map((s) => s.name), contains('A-2'));
     expect(repo.yaml, contains('PROCESS-NAME,com.android.chrome,Work'));
@@ -657,7 +658,7 @@ rules:
       const NodesScreen(profileId: sampleProfileId),
       repo: repo,
     );
-    await tester.tap(find.byTooltip('Дублировать A'));
+    await tester.tap(findTooltip('Дублировать A'));
     await tester.pumpAndSettle();
     final names = [
       for (final s in repo.model.servers.whereType<NodeSource>()) s.name,
@@ -722,7 +723,7 @@ rules:
       ),
     );
     expect(field().obscureText, isTrue);
-    await tester.tap(find.byTooltip('Показать Публичный ключ'));
+    await tester.tap(findTooltip('Показать Публичный ключ'));
     await tester.pump();
     expect(field().obscureText, isFalse);
   });

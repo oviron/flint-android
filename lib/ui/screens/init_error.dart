@@ -1,6 +1,6 @@
 import 'package:flint/common/error_text.dart';
 import 'package:flint/ui/iskra/iskra.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 /// What a start that failed shows: the error and where it came from, to

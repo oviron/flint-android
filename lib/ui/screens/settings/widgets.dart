@@ -1,7 +1,7 @@
 import 'package:flint/common/common.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/ui/iskra/iskra.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'logic.dart';
@@ -370,10 +370,10 @@ class SetStringList extends StatelessWidget {
             physics: const NeverScrollableScrollPhysics(),
             buildDefaultDragHandles: false,
             itemCount: items.length,
-            onReorder: (from, to) {
+            onReorderItem: (from, to) {
               final next = [...items];
               final item = next.removeAt(from);
-              next.insert(to > from ? to - 1 : to, item);
+              next.insert(to, item);
               onChanged(next);
             },
             itemBuilder: (_, i) => Column(

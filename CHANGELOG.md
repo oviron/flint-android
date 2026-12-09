@@ -13,6 +13,7 @@ Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`
 - **Subscriptions under the VPN:** with the VPN on, Flint's own requests (subscriptions, providers, geodata, the connection check) go through the tunnel instead of the local port. Home and the first-run check mark «through the VPN» only when the core saw the app's own request come through the tunnel; a tunnel that passes nothing is said, set up again once and rechecked. A profile whose default route is REJECT (only what its rules allow goes through) is no longer read as «no internet»: Home tests the selected server instead and says the rules block the check.
 - **Port-only mode:** a port another program holds (TCP or UDP, either IP stack) is refused before Flint says the port works, from the app and from the Quick Settings tile.
 - **Recovery:** if the core process dies while the VPN is on, the tunnel comes back on its own (up to three times in ten minutes); after that the power button or Restart brings back the core and the VPN.
+- **Files provider:** the «Flint» folder in the system file picker opens only files inside the app's own files folder; a path that leads out of it (`..`, a symbolic link, another absolute path) is refused.
 - **Privacy:** error messages and logs no longer carry profile contents, passwords or subscription URLs (links are cut to the host), and unquoted YAML tags that would silently empty a value are refused.
 - **Formatting:** sizes and speeds follow the app language, including the notification.
 - **Removed:** the `hosts` DNS mode.
@@ -27,6 +28,8 @@ Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`
 - **TUN stack:** `mips`, the core's own light stack and mihomo's default, can be picked in Settings; `mixed` stays the default for now..
 - **Recovery:** a tunnel restore that Android does not let start in the background now leaves a notification; tapping it connects again.
 - **Removed:** the `keep-alive-interval` setting the app wrote into every config: on Android the core turns TCP keep-alive off and never read it.
+- **Backups:** a backup with a damaged file inside is refused before anything is restored, instead of restoring part of it over the current profiles.
+- **Toolchain:** built with Flutter 3.50 (Dart 3.14), Android Gradle Plugin 9.3 and Gradle 9.5; Dart and Android libraries updated to their current releases, among them riverpod 3.5, drift 2.35, dio 5.11, permission_handler 13 and re_editor 0.10.
 
 ## v0.2.8 - 2026-12-09
 

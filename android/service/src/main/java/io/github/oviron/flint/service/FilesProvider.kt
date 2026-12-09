@@ -6,6 +6,7 @@ import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.DocumentsProvider
+import io.github.oviron.flint.common.DocumentRoot
 import io.github.oviron.flint.common.PendingConfig
 import io.github.oviron.flint.common.isPirateIconEnabled
 import java.io.File
@@ -33,6 +34,11 @@ class FilesProvider : DocumentsProvider() {
         )
     }
 
+    // Only what is under the app's files folder is a document: an ID is a path,
+    // and one that leads out of it (`..`, a link) names nothing.
+    private val documents: DocumentRoot
+        get() = DocumentRoot(context?.filesDir ?: throw FileNotFoundException("No files folder"))
+
     override fun onCreate(): Boolean {
         return true
     }
@@ -50,7 +56,7 @@ class FilesProvider : DocumentsProvider() {
                 add(DocumentsContract.Root.COLUMN_ICON, icon)
                 add(DocumentsContract.Root.COLUMN_TITLE, "Flint")
                 add(DocumentsContract.Root.COLUMN_SUMMARY, "Data")
-                add(DocumentsContract.Root.COLUMN_DOCUMENT_ID, "/")
+                add(DocumentsContract.Root.COLUMN_DOCUMENT_ID, DocumentRoot.ROOT_ID)
             }
         }
     }
@@ -62,12 +68,9 @@ class FilesProvider : DocumentsProvider() {
         sortOrder: String?
     ): Cursor {
         val result = MatrixCursor(resolveDocumentProjection(projection))
-        val parentFile = if (parentDocumentId == "/") {
-            context?.filesDir
-        } else {
-            File(parentDocumentId)
-        } ?: throw FileNotFoundException("Parent directory not found")
-        parentFile.listFiles()?.forEach { file ->
+        val documents = documents
+        val parentFile = documents.resolve(parentDocumentId)
+        parentFile.listFiles()?.filter(documents::contains)?.forEach { file ->
             includeFile(result, file)
         }
         return result
@@ -75,17 +78,21 @@ class FilesProvider : DocumentsProvider() {
 
     override fun queryDocument(documentId: String, projection: Array<String>?): Cursor {
         val result = MatrixCursor(resolveDocumentProjection(projection))
-        val file = File(documentId)
-        includeFile(result, file)
+        val file = documents.resolve(documentId)
+        // The row keeps the ID asked for, which the resolved path may spell otherwise.
+        includeFile(result, if (documentId == DocumentRoot.ROOT_ID) file else File(documentId))
         return result
     }
+
+    override fun isChildDocument(parentDocumentId: String, documentId: String): Boolean =
+        documents.isChild(parentDocumentId, documentId)
 
     override fun openDocument(
         documentId: String,
         mode: String,
         signal: CancellationSignal?
     ): ParcelFileDescriptor {
-        val file = File(documentId)
+        val file = documents.resolve(documentId)
         val accessMode = ParcelFileDescriptor.parseMode(mode)
         if (accessMode != ParcelFileDescriptor.MODE_READ_ONLY && isProtocolFile(file)) {
             throw FileNotFoundException("${file.name} is written by Flint only")
@@ -101,7 +108,7 @@ class FilesProvider : DocumentsProvider() {
 
     private fun includeFile(result: MatrixCursor, file: File) {
         result.newRow().apply {
-            add(DocumentsContract.Document.COLUMN_DOCUMENT_ID, file.absolutePath)
+            add(DocumentsContract.Document.COLUMN_DOCUMENT_ID, documents.idOf(file))
             add(DocumentsContract.Document.COLUMN_DISPLAY_NAME, file.name)
             add(DocumentsContract.Document.COLUMN_SIZE, file.length())
             add(

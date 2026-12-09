@@ -1,5 +1,5 @@
 import 'package:flint/l10n/l10n.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:re_editor/re_editor.dart';
 
 typedef _Action = ({String label, VoidCallback run});

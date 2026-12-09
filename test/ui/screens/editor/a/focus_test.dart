@@ -7,7 +7,7 @@ import 'package:flint/ui/screens/editor/a/common.dart';
 import 'package:flint/ui/screens/editor/a/rule_list.dart';
 import 'package:flint/ui/screens/editor/b/common.dart';
 import 'package:flint/ui/screens/editor/b/profile_edit_repo.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../b/fakes.dart' show FakeProfileEditRepo;

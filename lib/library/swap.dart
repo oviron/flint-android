@@ -58,7 +58,7 @@ Future<void> gcInstalledLibraries(String label, {int keep = 2}) async {
       (await plugin.listInstalled()).where((e) => e.label == label).toList()
         ..sort((a, b) => _compareVersion(b.version, a.version));
   final active = (await plugin.activeDirs())[label];
-  final keepers = <String>{if (active != null) active};
+  final keepers = <String>{?active};
   for (final e in installed) {
     if (keepers.length >= keep) break;
     keepers.add(e.dir);

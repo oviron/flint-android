@@ -1,6 +1,6 @@
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/ui/iskra/iskra.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:re_editor/re_editor.dart';
 
 /// Keeps the match a search stops at in view where the editor does not: while

@@ -5,11 +5,12 @@ import 'package:flint/ui/code_editor/code_editor.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/settings/script_editor.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:re_editor/re_editor.dart';
 
 import '../../iskra/iskra_host.dart';
+import '../../finders.dart';
 
 void main() {
   late List<(String, String)> saved;
@@ -106,7 +107,7 @@ void main() {
   testWidgets('leaving asks first and stays when told to', (tester) async {
     await pump(tester);
     mayLeave = false;
-    await tester.tap(find.byTooltip('Back'));
+    await tester.tap(findTooltip('Back'));
     await tester.pumpAndSettle();
     expect(left, [('tidy', 'const main = (config) => config;')]);
     expect(find.byType(ScriptEditorScreen), findsOneWidget);
@@ -122,7 +123,7 @@ void main() {
     await pump(tester);
     code(tester).text = 'x';
     await tester.pump();
-    await tester.tap(find.byTooltip('More'));
+    await tester.tap(findTooltip('More'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Step back'));
     await tester.pumpAndSettle();
@@ -160,7 +161,7 @@ void main() {
           tester,
           pickFile: () async => PickedFile(name: 'x.js', bytes: bytes),
         );
-        await tester.tap(find.byTooltip('More'));
+        await tester.tap(findTooltip('More'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Import from file'));
         await tester.pumpAndSettle();
@@ -177,7 +178,7 @@ void main() {
     tester,
   ) async {
     await pump(tester, pickFile: () async => throw 'too large');
-    await tester.tap(find.byTooltip('More'));
+    await tester.tap(findTooltip('More'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Import from file'));
     await tester.pumpAndSettle();

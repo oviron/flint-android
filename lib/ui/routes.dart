@@ -20,7 +20,7 @@ import 'package:flint/ui/screens/settings/logging.dart';
 import 'package:flint/ui/screens/settings/net_rules.dart';
 import 'package:flint/ui/screens/settings/scripts.dart';
 import 'package:flint/ui/screens/settings/work_mode.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The destinations one screen opens in another group's part of the app.

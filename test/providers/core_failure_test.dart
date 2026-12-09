@@ -2,7 +2,7 @@ import 'package:flint/l10n/l10n.dart';
 import 'package:flint/plugins/service.dart';
 import 'package:flint/providers/core_failure.dart';
 import 'package:flint/providers/tunnel_phase.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

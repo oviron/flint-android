@@ -7,7 +7,7 @@ import 'package:flint/profile_routing/rule_input.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/editor/a/labels.dart';
 import 'package:flint/ui/screens/editor/b/common.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Where an override rule sends traffic, in words: [overrideVpnTarget] is
 /// «Через VPN»; any other policy keeps its name.

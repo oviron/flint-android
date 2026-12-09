@@ -22,6 +22,7 @@ analyzer:
     - test/generated_migrations/**
     - build/**
     - plugins/**
+    - android/**
 
 linter:
   rules:
@@ -30,7 +31,6 @@ linter:
     require_trailing_commas: true
 
     # Safety — null and async correctness
-    avoid_returning_null_for_future: true
     cancel_subscriptions: true
     close_sinks: true
     no_adjacent_strings_in_list: true

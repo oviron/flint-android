@@ -1,9 +1,10 @@
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/screens/editor/b/nodes_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fakes.dart';
+import '../../../finders.dart';
 
 const _link =
     'vless://00000000-0000-4000-8000-000000000009@198.51.100.7:443'
@@ -38,7 +39,7 @@ void main() {
       const NodesScreen(profileId: sampleProfileId),
       repo: repo,
     );
-    await tester.tap(find.byTooltip('Дублировать ru-up'));
+    await tester.tap(findTooltip('Дублировать ru-up'));
     await tester.pumpAndSettle();
     expect(find.text('ru-up-2'), findsOneWidget);
     expect(repo.model.servers.map((s) => s.name), contains('ru-up-2'));
@@ -64,7 +65,7 @@ void main() {
       const NodesScreen(profileId: sampleProfileId),
       repo: repo,
     );
-    await tester.tap(find.byTooltip('Ещё: ru-up'));
+    await tester.tap(findTooltip('Ещё: ru-up'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Удалить'));
     await tester.pumpAndSettle();
@@ -85,7 +86,7 @@ void main() {
       const NodesScreen(profileId: sampleProfileId),
       repo: repo,
     );
-    await tester.tap(find.byTooltip('Ещё: ru-up'));
+    await tester.tap(findTooltip('Ещё: ru-up'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Удалить'));
     await tester.pumpAndSettle();
@@ -148,7 +149,7 @@ void main() {
       const NodesScreen(profileId: sampleProfileId),
       repo: repo,
     );
-    await tester.tap(find.byTooltip('Поиск'));
+    await tester.tap(findTooltip('Поиск'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'trojan');
     await tester.pumpAndSettle();

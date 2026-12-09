@@ -48,10 +48,7 @@ IpQualityReport aggregateIpQuality(
   String ip,
   List<IpQualitySourceResult> results,
 ) {
-  final answers = [
-    for (final result in results)
-      if (result.answer case final answer?) answer,
-  ];
+  final answers = [for (final result in results) ?result.answer];
   if (answers.isEmpty) {
     return (ip: ip, verdict: null, results: results);
   }

@@ -10,11 +10,11 @@ part of '../network_state.dart';
 // ignore_for_file: type=lint, type=warning
 
 @ProviderFor(CurrentNetworkSnapshot)
-const currentNetworkSnapshotProvider = CurrentNetworkSnapshotProvider._();
+final currentNetworkSnapshotProvider = CurrentNetworkSnapshotProvider._();
 
 final class CurrentNetworkSnapshotProvider
     extends $NotifierProvider<CurrentNetworkSnapshot, NetworkSnapshot> {
-  const CurrentNetworkSnapshotProvider._()
+  CurrentNetworkSnapshotProvider._()
     : super(
         from: null,
         argument: null,
@@ -48,8 +48,7 @@ abstract class _$CurrentNetworkSnapshot extends $Notifier<NetworkSnapshot> {
   NetworkSnapshot build();
   @$mustCallSuper
   @override
-  void runBuild() {
-    final created = build();
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<NetworkSnapshot, NetworkSnapshot>;
     final element =
         ref.element
@@ -59,7 +58,7 @@ abstract class _$CurrentNetworkSnapshot extends $Notifier<NetworkSnapshot> {
               Object?,
               Object?
             >;
-    element.handleValue(ref, created);
+    return element.handleCreate(ref, build);
   }
 }
 
@@ -67,7 +66,7 @@ abstract class _$CurrentNetworkSnapshot extends $Notifier<NetworkSnapshot> {
 /// "current network -> decision" status line.
 
 @ProviderFor(LastNetworkRuleStatus)
-const lastNetworkRuleStatusProvider = LastNetworkRuleStatusProvider._();
+final lastNetworkRuleStatusProvider = LastNetworkRuleStatusProvider._();
 
 /// Latest decision + reason pushed by the resident service, for the editor's
 /// "current network -> decision" status line.
@@ -75,7 +74,7 @@ final class LastNetworkRuleStatusProvider
     extends $NotifierProvider<LastNetworkRuleStatus, NetworkRuleStatus?> {
   /// Latest decision + reason pushed by the resident service, for the editor's
   /// "current network -> decision" status line.
-  const LastNetworkRuleStatusProvider._()
+  LastNetworkRuleStatusProvider._()
     : super(
         from: null,
         argument: null,
@@ -112,8 +111,7 @@ abstract class _$LastNetworkRuleStatus extends $Notifier<NetworkRuleStatus?> {
   NetworkRuleStatus? build();
   @$mustCallSuper
   @override
-  void runBuild() {
-    final created = build();
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<NetworkRuleStatus?, NetworkRuleStatus?>;
     final element =
         ref.element
@@ -123,14 +121,14 @@ abstract class _$LastNetworkRuleStatus extends $Notifier<NetworkRuleStatus?> {
               Object?,
               Object?
             >;
-    element.handleValue(ref, created);
+    return element.handleCreate(ref, build);
   }
 }
 
 /// What network rules are doing now, for Home and the rules page.
 
 @ProviderFor(networkRulesNow)
-const networkRulesNowProvider = NetworkRulesNowProvider._();
+final networkRulesNowProvider = NetworkRulesNowProvider._();
 
 /// What network rules are doing now, for Home and the rules page.
 
@@ -139,7 +137,7 @@ final class NetworkRulesNowProvider
         $FunctionalProvider<NetworkRulesNow, NetworkRulesNow, NetworkRulesNow>
     with $Provider<NetworkRulesNow> {
   /// What network rules are doing now, for Home and the rules page.
-  const NetworkRulesNowProvider._()
+  NetworkRulesNowProvider._()
     : super(
         from: null,
         argument: null,

@@ -12,7 +12,7 @@ import 'package:flint/providers/database.dart';
 import 'package:flint/providers/script_rollbacks.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/iskra/iskra.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'script_editor.dart';

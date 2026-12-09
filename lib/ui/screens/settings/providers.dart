@@ -26,6 +26,7 @@ final batteryExemptionProvider = NotifierProvider<BatteryExemption, bool?>(
 class BatteryExemption extends Notifier<bool?> {
   @override
   bool? build() {
+    // The permission plugin is Android only; tests run on the host.
     if (system.isAndroid) unawaited(refresh());
     return null;
   }

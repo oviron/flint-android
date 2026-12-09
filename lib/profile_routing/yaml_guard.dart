@@ -139,7 +139,8 @@ String yamlErrorText(YamlException error) {
     final at = lines.indexWhere(_emptyCoreTag.hasMatch);
     return at == -1 ? (line: null, empty: false) : (line: at + 1, empty: true);
   }
-  // An alias is the node it names, which may hold the alias itself.
+  // An alias is the node it names, so a node can be reached more than once;
+  // each is looked at once.
   final seen = HashSet<YamlNode>.identity();
   ({int? line, bool empty})? find(YamlNode node) {
     if (!seen.add(node)) return null;

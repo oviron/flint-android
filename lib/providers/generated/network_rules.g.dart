@@ -11,7 +11,7 @@ part of '../network_rules.dart';
 /// Live stream of all rules sorted by priority. UI / engine listen here.
 
 @ProviderFor(networkRulesStream)
-const networkRulesStreamProvider = NetworkRulesStreamProvider._();
+final networkRulesStreamProvider = NetworkRulesStreamProvider._();
 
 /// Live stream of all rules sorted by priority. UI / engine listen here.
 
@@ -26,7 +26,7 @@ final class NetworkRulesStreamProvider
         $FutureModifier<List<NetworkRule>>,
         $StreamProvider<List<NetworkRule>> {
   /// Live stream of all rules sorted by priority. UI / engine listen here.
-  const NetworkRulesStreamProvider._()
+  NetworkRulesStreamProvider._()
     : super(
         from: null,
         argument: null,
@@ -56,12 +56,12 @@ String _$networkRulesStreamHash() =>
     r'9e585a656fe433479d28a5ec584a7be079372fc4';
 
 @ProviderFor(networkRulesBakeInputs)
-const networkRulesBakeInputsProvider = NetworkRulesBakeInputsProvider._();
+final networkRulesBakeInputsProvider = NetworkRulesBakeInputsProvider._();
 
 final class NetworkRulesBakeInputsProvider
     extends $FunctionalProvider<AsyncValue<int>, int, FutureOr<int>>
     with $FutureModifier<int>, $FutureProvider<int> {
-  const NetworkRulesBakeInputsProvider._()
+  NetworkRulesBakeInputsProvider._()
     : super(
         from: null,
         argument: null,
@@ -93,7 +93,7 @@ String _$networkRulesBakeInputsHash() =>
 /// needs to keep watching even when no UI page is mounted.
 
 @ProviderFor(NetworkRulesRepo)
-const networkRulesRepoProvider = NetworkRulesRepoProvider._();
+final networkRulesRepoProvider = NetworkRulesRepoProvider._();
 
 /// Repository facade with CRUD + reorder. keepAlive because the engine
 /// needs to keep watching even when no UI page is mounted.
@@ -101,7 +101,7 @@ final class NetworkRulesRepoProvider
     extends $NotifierProvider<NetworkRulesRepo, List<NetworkRule>> {
   /// Repository facade with CRUD + reorder. keepAlive because the engine
   /// needs to keep watching even when no UI page is mounted.
-  const NetworkRulesRepoProvider._()
+  NetworkRulesRepoProvider._()
     : super(
         from: null,
         argument: null,
@@ -137,8 +137,7 @@ abstract class _$NetworkRulesRepo extends $Notifier<List<NetworkRule>> {
   List<NetworkRule> build();
   @$mustCallSuper
   @override
-  void runBuild() {
-    final created = build();
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<List<NetworkRule>, List<NetworkRule>>;
     final element =
         ref.element
@@ -148,6 +147,6 @@ abstract class _$NetworkRulesRepo extends $Notifier<List<NetworkRule>> {
               Object?,
               Object?
             >;
-    element.handleValue(ref, created);
+    return element.handleCreate(ref, build);
   }
 }

@@ -151,27 +151,45 @@ Future<MigrationData> restoreBackup(
   required String homeDirPath,
   Database Function(String dirPath) openDatabase = _openBackupDatabase,
 }) async {
-  final zipDecoder = ZipDecoder();
-  final input = InputFileStream(backupFilePath);
-  final archive = zipDecoder.decodeStream(input);
+  // Each entry is checked against its size and CRC as it is written out, and
+  // a broken one refuses the whole backup. Entries land in the restore
+  // folder only, emptied first; the working files are copied over once every
+  // entry has been read.
   final dir = Directory(restoreDirPath);
+  if (await dir.exists()) await dir.delete(recursive: true);
   await dir.create(recursive: true);
-  for (final file in archive.files) {
-    final outPath = canonicalize(join(restoreDirPath, file.name));
-    final canonicalRestoreDir = canonicalize(restoreDirPath);
-    if (!outPath.startsWith('$canonicalRestoreDir${Platform.pathSeparator}') &&
-        outPath != canonicalRestoreDir) {
-      throw 'Invalid zip entry: path traversal detected in "${file.name}"';
+  final canonicalRestoreDir = canonicalize(restoreDirPath);
+  final input = InputFileStream(backupFilePath);
+  try {
+    final archive = ZipDecoder().decodeStream(
+      input,
+      verify: true,
+      throwOnError: true,
+    );
+    for (final file in archive.files) {
+      final outPath = canonicalize(join(restoreDirPath, file.name));
+      if (!outPath.startsWith(
+            '$canonicalRestoreDir${Platform.pathSeparator}',
+          ) &&
+          outPath != canonicalRestoreDir) {
+        throw 'Invalid zip entry: path traversal detected in "${file.name}"';
+      }
+      final parent = Directory(dirname(outPath));
+      if (!await parent.exists()) {
+        await parent.create(recursive: true);
+      }
+      final outputStream = OutputFileStream(outPath);
+      try {
+        file.writeContent(outputStream);
+      } finally {
+        await outputStream.close();
+      }
     }
-    final parent = Directory(dirname(outPath));
-    if (!await parent.exists()) {
-      await parent.create(recursive: true);
-    }
-    final outputStream = OutputFileStream(outPath);
-    file.writeContent(outputStream);
-    await outputStream.close();
+  } on ArchiveException {
+    throw const BackupRefusedException(BackupRefusal.invalid);
+  } finally {
+    await input.close();
   }
-  await input.close();
   final restoreConfigFile = File(join(restoreDirPath, configJsonName));
   if (!await restoreConfigFile.exists()) {
     throw const BackupRefusedException(BackupRefusal.invalid);

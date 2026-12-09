@@ -1,11 +1,12 @@
 import 'package:flint/ui/code_editor/find_panel.dart';
 import 'package:flint/ui/screens/editor/b/editor_more_screen.dart';
 import 'package:flint/ui/screens/editor/b/yaml_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:re_editor/re_editor.dart';
 
 import 'fakes.dart';
+import '../../../finders.dart';
 
 CodeLineEditingController _code(WidgetTester tester) =>
     tester.widget<CodeEditor>(find.byType(CodeEditor)).controller!;
@@ -62,7 +63,7 @@ void main() {
         repo: FakeProfileEditRepo(),
       );
       expect(find.text('Mobile.yaml · правка'), findsOneWidget);
-      expect(find.byTooltip('Найти'), findsOneWidget);
+      expect(findTooltip('Найти'), findsOneWidget);
       expect(
         find.textContaining('Обновление по ссылке перезапишет правки.'),
         findsOneWidget,
@@ -108,7 +109,7 @@ void main() {
             ].join('\n'),
           ),
         );
-        await tester.tap(find.byTooltip('Найти'));
+        await tester.tap(findTooltip('Найти'));
         await tester.pump();
         return tester
             .stateList<ScrollableState>(find.byType(Scrollable))

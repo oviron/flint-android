@@ -147,7 +147,7 @@ bool isAddressRoutingRule(RoutingRule rule) =>
 /// rules of this run there (`RuleTier.priority`), so an edit elsewhere in
 /// the profile does not move them under the app routes.
 bool isAboveAppRoutes(RoutingRule rule) =>
-    isSafetyRoutingRule(rule) || isAddressRoutingRule(rule);
+    isSafetyLine(rule) || isAddressRoutingRule(rule);
 
 /// What [placeAddressRule] did: the new rules, where [line] stands, and the
 /// line it replaced there.

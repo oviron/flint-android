@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'home_host.dart';
+import '../../finders.dart';
 
 void main() {
   group('server sheet', () {
@@ -37,11 +38,11 @@ void main() {
       await pumpHome(tester, const HomeView(), overrides: homeOverrides());
       await tester.tap(find.text('qde-xhttp-2053'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Открыть группу auto'));
+      await tester.tap(findTooltip('Открыть группу auto'));
       await tester.pumpAndSettle();
       expect(find.text('backup'), findsOneWidget);
       expect(find.text('Авто · qde-xhttp-2053'), findsOneWidget);
-      await tester.tap(find.byTooltip('Назад'));
+      await tester.tap(findTooltip('Назад'));
       await tester.pumpAndSettle();
       expect(find.text('МАРШРУТ'), findsOneWidget);
     });
@@ -75,10 +76,10 @@ void main() {
       );
       await tester.tap(find.text('qde-xhttp-2053'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Открыть группу auto'));
+      await tester.tap(findTooltip('Открыть группу auto'));
       await tester.pumpAndSettle();
-      expect(find.byTooltip('Закрепить'), findsWidgets);
-      expect(find.byTooltip('Вернуть авто'), findsWidgets);
+      expect(findTooltip('Закрепить'), findsWidgets);
+      expect(findTooltip('Вернуть авто'), findsWidgets);
       expect(text('Закреплён backup'), findsOneWidget);
     });
 
@@ -103,7 +104,7 @@ void main() {
       );
       await tester.tap(find.text('qde-xhttp-2053'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Открыть группу udp'));
+      await tester.tap(findTooltip('Открыть группу udp'));
       await tester.pumpAndSettle();
       expect(find.text('node-0'), findsOneWidget);
       expect(find.text('node-299'), findsNothing);
@@ -131,7 +132,7 @@ void main() {
     ) async {
       await open(tester);
       expect(find.text('Профили'), findsOneWidget);
-      expect(find.byTooltip('Обновить все'), findsOneWidget);
+      expect(findTooltip('Обновить все'), findsOneWidget);
       expect(find.text('Blacklist.yaml'), findsOneWidget);
       expect(text('10 групп · 24 узла'), findsNWidgets(2));
       expect(text('Обновлён 10 дней назад'), findsNWidgets(2));
@@ -164,7 +165,7 @@ void main() {
       tester,
     ) async {
       await open(tester);
-      await tester.tap(find.byTooltip('Действия с Mobile.yaml'));
+      await tester.tap(findTooltip('Действия с Mobile.yaml'));
       await tester.pumpAndSettle();
       for (final item in [
         'Изменить',

@@ -7,7 +7,7 @@ import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/diag/conn_detail.dart';
 import 'package:flint/ui/screens/diag/diag_source.dart';
 import 'package:flint/ui/screens/diag/resources_view.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

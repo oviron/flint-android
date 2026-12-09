@@ -70,7 +70,7 @@ class LibraryPlugin {
         .invokeMethod<String>(LibraryMethod.installFromAar, {
           'aarPath': aarPath,
           'ascPath': ascPath,
-          if (sigPath != null) 'sigPath': sigPath,
+          'sigPath': ?sigPath,
           'sha256': sha256,
           'label': label,
           'version': version,

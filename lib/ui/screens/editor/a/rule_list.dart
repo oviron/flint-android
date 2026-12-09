@@ -7,7 +7,7 @@ import 'package:flint/ui/screens/editor/a/app_route_sheet.dart';
 import 'package:flint/ui/screens/editor/a/common.dart';
 import 'package:flint/ui/screens/editor/a/labels.dart';
 import 'package:flint/ui/screens/editor/a/pick_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 // The rules of the profile's chain ([scenario] null) or of a scenario, top to
 // bottom. Dragging reorders, a swipe deletes, the pill or a tap opens the
@@ -132,8 +132,7 @@ class _RuleListState extends State<RuleList> {
           SliverReorderableList(
             itemCount: shown.length,
             itemBuilder: row,
-            onReorder: (from, to) {
-              if (to > from) to -= 1;
+            onReorderItem: (from, to) {
               if (to != from) _move(from, to);
             },
             proxyDecorator: (child, _, _) => Material(
