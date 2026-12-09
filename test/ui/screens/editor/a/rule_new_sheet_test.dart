@@ -7,11 +7,12 @@ import 'package:flint/services/routing_rule_presets.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/editor/a/rule_new_sheet.dart';
 import 'package:flint/ui/screens/editor/a/rules_page.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../iskra/iskra_host.dart';
 import 'harness.dart';
+import '../../../finders.dart';
 
 Future<FakeEditorIo> _openSheet(
   WidgetTester tester, {
@@ -314,7 +315,7 @@ void main() {
     final io = await _openSheet(tester);
     await tester.enterText(_field, 'example.org');
     await tester.pumpAndSettle();
-    await _tap(tester, find.byTooltip('Закрыть'));
+    await _tap(tester, findTooltip('Закрыть'));
     await tester.pumpAndSettle();
     expect(find.text('Сохранить изменения?'), findsOneWidget);
     await _tap(tester, find.text('Не сохранять'));
@@ -327,7 +328,7 @@ void main() {
     final io = await _openSheet(tester);
     await tester.enterText(_field, 'a..com');
     await tester.pumpAndSettle();
-    await _tap(tester, find.byTooltip('Закрыть'));
+    await _tap(tester, findTooltip('Закрыть'));
     await tester.pumpAndSettle();
     expect(find.text('Выйти без сохранения?'), findsOneWidget);
     expect(find.text('Сохранить изменения?'), findsNothing);
@@ -335,7 +336,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('a..com'), findsOneWidget);
 
-    await _tap(tester, find.byTooltip('Закрыть'));
+    await _tap(tester, findTooltip('Закрыть'));
     await tester.pumpAndSettle();
     await _tap(tester, find.text('Не сохранять'));
     await tester.pumpAndSettle();
@@ -549,7 +550,7 @@ void main() {
     await _tap(tester, find.text('Точнее'));
     await tester.pumpAndSettle();
     expect(find.text('Порт: 99999 — От 1 до 65535'), findsOneWidget);
-    await _tap(tester, find.byTooltip('Убрать порт и сеть'));
+    await _tap(tester, findTooltip('Убрать порт и сеть'));
     await tester.pumpAndSettle();
     expect(find.text('Порт, сеть, способ сравнения'), findsOneWidget);
     expect(_chipOn(tester, 'browser-route'), isTrue);

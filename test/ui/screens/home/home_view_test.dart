@@ -16,12 +16,13 @@ import 'package:flint/ui/screens/home/onboarding_controller.dart';
 import 'package:flint/ui/screens/home/onboarding_view.dart';
 import 'package:flint/ui/screens/home/tunnel_control.dart';
 import 'package:flint/update/model.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../iskra/iskra_host.dart';
 import 'home_host.dart';
+import '../../finders.dart';
 
 const _verified = NetworkDetectionState(
   isLoading: false,
@@ -91,7 +92,7 @@ void main() {
   ) async {
     await pumpHome(tester, const HomeView(), overrides: homeOverrides());
     expect(find.text('Flint'), findsOneWidget);
-    expect(find.byTooltip('Диагностика'), findsOneWidget);
+    expect(findTooltip('Диагностика'), findsOneWidget);
     expect(_power(tester).state, PowerState.off);
     expect(find.text('Отключено'), findsOneWidget);
     expect(find.text('Нажмите, чтобы подключиться'), findsOneWidget);
@@ -731,7 +732,7 @@ void main() {
       expect(find.text('ИЛИ ДРУГИМ СПОСОБОМ'), findsOneWidget);
       expect(find.text('QR-код'), findsOneWidget);
       expect(find.text('Файл'), findsOneWidget);
-      expect(find.byTooltip('Диагностика'), findsOneWidget);
+      expect(findTooltip('Диагностика'), findsOneWidget);
     });
 
     testWidgets('a link copied while away shows up on return', (tester) async {

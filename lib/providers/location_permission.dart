@@ -32,8 +32,16 @@ LocationPermissionState _mapDenied(PermissionStatus status) {
   }
 }
 
+bool _allowed(PermissionStatus status) =>
+    status.isGranted || status.isLimited || status.isProvisional;
+
 @Riverpod(keepAlive: true)
 class LocationPermission extends _$LocationPermission {
+  // Android said it will not ask again. Only the answer to a request says
+  // so: a status read reports such a permission as merely denied, so the
+  // refusal holds until a read finds the permission granted.
+  bool _refused = false;
+
   @override
   LocationPermissionState build() {
     // Reconcile with the OS as soon as the provider is created so the stored
@@ -46,10 +54,13 @@ class LocationPermission extends _$LocationPermission {
   /// app resume; build() already calls it once on creation.
   Future<void> refresh() async {
     final status = await _foreground.status;
-    if (!(status.isGranted || status.isLimited || status.isProvisional)) {
-      state = _mapDenied(status);
+    if (!_allowed(status)) {
+      state = _refused
+          ? LocationPermissionState.permanentlyDenied
+          : _mapDenied(status);
       return;
     }
+    _refused = false;
     final service = await _foreground.serviceStatus;
     state = service == ServiceStatus.disabled
         ? LocationPermissionState.serviceDisabled
@@ -59,7 +70,8 @@ class LocationPermission extends _$LocationPermission {
   /// Trigger the system foreground-permission dialog, then re-evaluate
   /// (which also folds in the location-service toggle).
   Future<LocationPermissionState> request() async {
-    await _foreground.request();
+    final answer = await _foreground.request();
+    if (!_allowed(answer)) _refused = answer.isPermanentlyDenied;
     await refresh();
     return state;
   }

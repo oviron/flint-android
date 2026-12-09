@@ -63,8 +63,7 @@ final runningRuleSetsProvider = FutureProvider<Map<String, RuleSetSpec>>((
   }
   return {
     for (final p in providers)
-      if (p.type == 'Rule')
-        if (ruleSetSpec(config, p.name) case final spec?) p.name: spec,
+      if (p.type == 'Rule') p.name: ?ruleSetSpec(config, p.name),
   };
 });
 

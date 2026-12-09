@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 // Drives VPN-route bookkeeping (local IP / check-ip) on connectivity changes.
 class ConnectivityManager extends StatefulWidget {

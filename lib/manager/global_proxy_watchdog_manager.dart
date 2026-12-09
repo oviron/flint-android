@@ -6,7 +6,7 @@ import 'package:flint/core/core.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class GlobalProxyWatchdogManager extends ConsumerStatefulWidget {

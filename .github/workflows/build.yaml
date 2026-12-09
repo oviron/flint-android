@@ -28,8 +28,12 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.35.7
+          flutter-version: 3.50.2
           cache: true
+      # The formatter's style follows the language version in pubspec.yaml,
+      # which it reads from the package config pub get writes.
+      - name: Flutter pub get
+        run: flutter pub get
       - name: Dart format check
         run: dart format --output=none --set-exit-if-changed .
 
@@ -42,7 +46,7 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.35.7
+          flutter-version: 3.50.2
           cache: true
       - name: Flutter pub get
         run: flutter pub get
@@ -65,7 +69,7 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.35.7
+          flutter-version: 3.50.2
           cache: true
       - name: Flutter pub get
         run: flutter pub get
@@ -103,7 +107,7 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.35.7
+          flutter-version: 3.50.2
           cache: true
       - name: Flutter pub get
         run: flutter pub get
@@ -151,7 +155,7 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.35.7
+          flutter-version: 3.50.2
           cache: true
       - name: Flutter pub get
         run: flutter pub get
@@ -193,6 +197,50 @@ jobs:
         uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  minified:
+    # R8 shrinks only release builds, which pull requests otherwise never
+    # make: one arm64 release APK (a dev build, no signing keys), then
+    # scripts/check_minified.sh on what R8 made of it. Booting the APK on
+    # an emulator stays with the tagged release build.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Setup Java
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          build-scan-publish: false
+      - name: Cache Android NDK
+        id: ndk-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: /usr/local/lib/android/sdk/ndk/28.2.13676358
+          key: ndk-28.2.13676358-${{ runner.os }}
+          restore-keys: |
+            ndk-28.2.13676358-
+      - name: Install Android NDK
+        if: steps.ndk-cache.outputs.cache-hit != 'true'
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.2.13676358"
+      - name: Setup Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: true
+      - name: Flutter pub get
+        run: flutter pub get
+      - name: Release build (arm64)
+        run: dart setup.dart android --arch arm64
+      - name: Check what R8 made
+        run: bash scripts/check_minified.sh
 
   build:
     # Pull requests get lint+secrets only (under 5 min). Full APK matrix runs
@@ -260,21 +308,21 @@ jobs:
         id: ndk-cache
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: /usr/local/lib/android/sdk/ndk/28.0.13004108
-          key: ndk-28.0.13004108-${{ runner.os }}
+          path: /usr/local/lib/android/sdk/ndk/28.2.13676358
+          key: ndk-28.2.13676358-${{ runner.os }}
           restore-keys: |
-            ndk-28.0.13004108-
+            ndk-28.2.13676358-
 
       - name: Install Android NDK
         if: steps.ndk-cache.outputs.cache-hit != 'true'
         run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.0.13004108"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.2.13676358"
 
       - name: Setup Flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.35.7
+          flutter-version: 3.50.2
           cache: true
 
       - name: Get Flutter Dependency
@@ -302,6 +350,10 @@ jobs:
             "$ZIPALIGN" -P 16 -c -v 4 "$apk" 2>&1 | grep -E "\.so .* (BAD|OK)" || true
             "$ZIPALIGN" -P 16 -c 4 "$apk" || { echo "FAILED: native .so libs in $apk are not 16-KB aligned"; exit 1; }
           done
+
+      - name: Check what R8 made
+        if: startsWith(matrix.platform,'android')
+        run: bash scripts/check_minified.sh
 
       - name: APK size budget
         if: startsWith(matrix.platform,'android')

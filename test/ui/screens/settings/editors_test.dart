@@ -1,11 +1,12 @@
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/screens/settings/dns.dart';
 import 'package:flint/ui/screens/settings/widgets.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../iskra/iskra_host.dart';
 import 'settings_host.dart';
+import '../../finders.dart';
 
 Finder _field(int i) => find.byType(TextField).at(i);
 
@@ -74,10 +75,10 @@ void main() {
 
     testWidgets('a password can be shown', (tester) async {
       await open(tester, const [SetField(label: 'P', obscure: true)], () async {
-        expect(find.byTooltip('Show'), findsOneWidget);
-        await tester.tap(find.byTooltip('Show'));
+        expect(findTooltip('Show'), findsOneWidget);
+        await tester.tap(findTooltip('Show'));
         await tester.pump();
-        expect(find.byTooltip('Hide'), findsOneWidget);
+        expect(findTooltip('Hide'), findsOneWidget);
         await tester.enterText(_field(0), 'x');
       });
     });
@@ -171,7 +172,7 @@ void main() {
 
     testWidgets('a value is removed', (tester) async {
       final writes = await pump(tester);
-      await tester.tap(find.byTooltip('Remove').at(1));
+      await tester.tap(findTooltip('Remove').at(1));
       await tester.pumpAndSettle();
       expect(writes.last, ['one', 'three']);
     });
@@ -195,7 +196,7 @@ void main() {
       final container = await pumpSettings(tester, const DnsView());
       container.read(overrideDnsProvider.notifier).value = true;
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('More'));
+      await tester.tap(findTooltip('More'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Reset').last);
       await tester.pumpAndSettle();

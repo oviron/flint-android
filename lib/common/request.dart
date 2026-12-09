@@ -13,7 +13,7 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/state.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/painting.dart';
 
 /// [Request.checkIp]'s error while a config is being applied: try again
 /// once it is.
@@ -380,6 +380,7 @@ String? describeNetworkError(
     DioExceptionType.connectionTimeout ||
     DioExceptionType.sendTimeout ||
     DioExceptionType.receiveTimeout ||
+    DioExceptionType.transformTimeout ||
     DioExceptionType.connectionError => broke(error.error) ?? lost(),
     DioExceptionType.badCertificate => appLocalizations.networkException,
   };

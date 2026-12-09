@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of '../ip_quality.dart';
@@ -9,6 +9,7 @@ part of '../ip_quality.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -25,16 +26,21 @@ $IpQualityCopyWith<IpQuality> get copyWith => _$IpQualityCopyWithImpl<IpQuality>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is IpQuality&&(identical(other.ip, ip) || other.ip == ip)&&(identical(other.source, source) || other.source == source)&&(identical(other.type, type) || other.type == type)&&(identical(other.organization, organization) || other.organization == organization)&&(identical(other.asn, asn) || other.asn == asn)&&(identical(other.isProxy, isProxy) || other.isProxy == isProxy)&&(identical(other.isVpn, isVpn) || other.isVpn == isVpn)&&(identical(other.isTor, isTor) || other.isTor == isTor)&&(identical(other.isAbuser, isAbuser) || other.isAbuser == isAbuser));
+  final _this = this as IpQuality;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is IpQuality&&(identical(other.ip, _this.ip) || other.ip == _this.ip)&&(identical(other.source, _this.source) || other.source == _this.source)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.organization, _this.organization) || other.organization == _this.organization)&&(identical(other.asn, _this.asn) || other.asn == _this.asn)&&(identical(other.isProxy, _this.isProxy) || other.isProxy == _this.isProxy)&&(identical(other.isVpn, _this.isVpn) || other.isVpn == _this.isVpn)&&(identical(other.isTor, _this.isTor) || other.isTor == _this.isTor)&&(identical(other.isAbuser, _this.isAbuser) || other.isAbuser == _this.isAbuser));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,ip,source,type,organization,asn,isProxy,isVpn,isTor,isAbuser);
+int get hashCode {
+  final _this = this as IpQuality;
+  return Object.hash(runtimeType,_this.ip,_this.source,_this.type,_this.organization,_this.asn,_this.isProxy,_this.isVpn,_this.isTor,_this.isAbuser);
+}
 
 @override
 String toString() {
-  return 'IpQuality(ip: $ip, source: $source, type: $type, organization: $organization, asn: $asn, isProxy: $isProxy, isVpn: $isVpn, isTor: $isTor, isAbuser: $isAbuser)';
+  final _this = this as IpQuality;
+  return 'IpQuality(ip: ${_this.ip}, source: ${_this.source}, type: ${_this.type}, organization: ${_this.organization}, asn: ${_this.asn}, isProxy: ${_this.isProxy}, isVpn: ${_this.isVpn}, isTor: ${_this.isTor}, isAbuser: ${_this.isAbuser})';
 }
 
 
@@ -63,7 +69,7 @@ class _$IpQualityCopyWithImpl<$Res>
 /// Create a copy of IpQuality
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? ip = null,Object? source = null,Object? type = null,Object? organization = freezed,Object? asn = freezed,Object? isProxy = null,Object? isVpn = null,Object? isTor = null,Object? isAbuser = null,}) {
-  return _then(_self.copyWith(
+  return _then(IpQuality(
 ip: null == ip ? _self.ip : ip // ignore: cast_nullable_to_non_nullable
 as String,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
 as IpQualitySource,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
@@ -237,16 +243,18 @@ _$IpQualityCopyWith<_IpQuality> get copyWith => __$IpQualityCopyWithImpl<_IpQual
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _IpQuality&&(identical(other.ip, ip) || other.ip == ip)&&(identical(other.source, source) || other.source == source)&&(identical(other.type, type) || other.type == type)&&(identical(other.organization, organization) || other.organization == organization)&&(identical(other.asn, asn) || other.asn == asn)&&(identical(other.isProxy, isProxy) || other.isProxy == isProxy)&&(identical(other.isVpn, isVpn) || other.isVpn == isVpn)&&(identical(other.isTor, isTor) || other.isTor == isTor)&&(identical(other.isAbuser, isAbuser) || other.isAbuser == isAbuser));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _IpQuality&&(identical(other.ip, ip) || other.ip == ip)&&(identical(other.source, source) || other.source == source)&&(identical(other.type, type) || other.type == type)&&(identical(other.organization, organization) || other.organization == organization)&&(identical(other.asn, asn) || other.asn == asn)&&(identical(other.isProxy, isProxy) || other.isProxy == isProxy)&&(identical(other.isVpn, isVpn) || other.isVpn == isVpn)&&(identical(other.isTor, isTor) || other.isTor == isTor)&&(identical(other.isAbuser, isAbuser) || other.isAbuser == isAbuser));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,ip,source,type,organization,asn,isProxy,isVpn,isTor,isAbuser);
+int get hashCode {
+    return Object.hash(runtimeType,ip,source,type,organization,asn,isProxy,isVpn,isTor,isAbuser);
+}
 
 @override
 String toString() {
-  return 'IpQuality(ip: $ip, source: $source, type: $type, organization: $organization, asn: $asn, isProxy: $isProxy, isVpn: $isVpn, isTor: $isTor, isAbuser: $isAbuser)';
+    return 'IpQuality(ip: $ip, source: $source, type: $type, organization: $organization, asn: $asn, isProxy: $isProxy, isVpn: $isVpn, isTor: $isTor, isAbuser: $isAbuser)';
 }
 
 

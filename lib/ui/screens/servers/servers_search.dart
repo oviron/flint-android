@@ -3,7 +3,7 @@ import 'package:flint/common/l10n_labels.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/ui/iskra/iskra.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'servers_logic.dart';
 import 'servers_rows.dart';

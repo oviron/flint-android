@@ -6,7 +6,7 @@ import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/editor/a/apps_page.dart';
 import 'package:flint/ui/screens/editor/a/common.dart';
 import 'package:flint/ui/screens/editor/a/labels.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 // A picked route; null leaves the app to the rules.
 typedef AppRoutePick = ({Destination? dest});

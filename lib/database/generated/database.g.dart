@@ -2312,7 +2312,7 @@ final class $$ScriptsTableReferences
   static MultiTypedResultKey<$ProfilesTable, List<RawProfile>>
   _profilesRefsTable(_$Database db) => MultiTypedResultKey.fromTable(
     db.profiles,
-    aliasName: $_aliasNameGenerator(db.scripts.id, db.profiles.scriptId),
+    aliasName: 'scripts__id__profiles__script_id',
   );
 
   $$ProfilesTableProcessedTableManager get profilesRefs {
@@ -2497,7 +2497,7 @@ class $$ScriptsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$ScriptsTable, RawScript>(table),
                   $$ScriptsTableReferences(db, table, e),
                 ),
               )
@@ -2510,18 +2510,19 @@ class $$ScriptsTableTableManager
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (profilesRefs)
-                    await $_getPrefetchedData<
+                    await $_getPrefetchedDataByColumns<
                       RawScript,
                       $ScriptsTable,
-                      RawProfile
+                      RawProfile,
+                      $ProfilesTable
                     >(
                       currentTable: table,
                       referencedTable: $$ScriptsTableReferences
                           ._profilesRefsTable(db),
                       managerFromTypedResult: (p0) =>
                           $$ScriptsTableReferences(db, table, p0).profilesRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.scriptId == item.id),
+                      currentColumn: 'id',
+                      referencedColumn: 'script_id',
                       typedResults: items,
                     ),
                 ];
@@ -2587,9 +2588,8 @@ final class $$ProfilesTableReferences
     extends BaseReferences<_$Database, $ProfilesTable, RawProfile> {
   $$ProfilesTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static $ScriptsTable _scriptIdTable(_$Database db) => db.scripts.createAlias(
-    $_aliasNameGenerator(db.profiles.scriptId, db.scripts.id),
-  );
+  static $ScriptsTable _scriptIdTable(_$Database db) =>
+      db.scripts.createAlias('profiles__script_id__scripts__id');
 
   $$ScriptsTableProcessedTableManager? get scriptId {
     final $_column = $_itemColumn<int>('script_id');
@@ -2608,10 +2608,7 @@ final class $$ProfilesTableReferences
   static MultiTypedResultKey<$ProfileRuleLinksTable, List<RawProfileRuleLink>>
   _profileRuleLinksRefsTable(_$Database db) => MultiTypedResultKey.fromTable(
     db.profileRuleLinks,
-    aliasName: $_aliasNameGenerator(
-      db.profiles.id,
-      db.profileRuleLinks.profileId,
-    ),
+    aliasName: 'profiles__id__profile_rule_mapping__profile_id',
   );
 
   $$ProfileRuleLinksTableProcessedTableManager get profileRuleLinksRefs {
@@ -2631,10 +2628,7 @@ final class $$ProfilesTableReferences
   static MultiTypedResultKey<$NetworkRulesTable, List<RawNetworkRule>>
   _networkRulesRefsTable(_$Database db) => MultiTypedResultKey.fromTable(
     db.networkRules,
-    aliasName: $_aliasNameGenerator(
-      db.profiles.id,
-      db.networkRules.actionProfileId,
-    ),
+    aliasName: 'profiles__id__network_rules__action_profile_id',
   );
 
   $$NetworkRulesTableProcessedTableManager get networkRulesRefs {
@@ -3172,7 +3166,7 @@ class $$ProfilesTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$ProfilesTable, RawProfile>(table),
                   $$ProfilesTableReferences(db, table, e),
                 ),
               )
@@ -3224,10 +3218,11 @@ class $$ProfilesTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (profileRuleLinksRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           RawProfile,
                           $ProfilesTable,
-                          RawProfileRuleLink
+                          RawProfileRuleLink,
+                          $ProfileRuleLinksTable
                         >(
                           currentTable: table,
                           referencedTable: $$ProfilesTableReferences
@@ -3238,17 +3233,16 @@ class $$ProfilesTableTableManager
                                 table,
                                 p0,
                               ).profileRuleLinksRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.profileId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'profile_id',
                           typedResults: items,
                         ),
                       if (networkRulesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           RawProfile,
                           $ProfilesTable,
-                          RawNetworkRule
+                          RawNetworkRule,
+                          $NetworkRulesTable
                         >(
                           currentTable: table,
                           referencedTable: $$ProfilesTableReferences
@@ -3259,10 +3253,8 @@ class $$ProfilesTableTableManager
                                 table,
                                 p0,
                               ).networkRulesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.actionProfileId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'action_profile_id',
                           typedResults: items,
                         ),
                     ];
@@ -3303,7 +3295,7 @@ final class $$RulesTableReferences
   static MultiTypedResultKey<$ProfileRuleLinksTable, List<RawProfileRuleLink>>
   _profileRuleLinksRefsTable(_$Database db) => MultiTypedResultKey.fromTable(
     db.profileRuleLinks,
-    aliasName: $_aliasNameGenerator(db.rules.id, db.profileRuleLinks.ruleId),
+    aliasName: 'rules__id__profile_rule_mapping__rule_id',
   );
 
   $$ProfileRuleLinksTableProcessedTableManager get profileRuleLinksRefs {
@@ -3460,8 +3452,10 @@ class $$RulesTableTableManager
                   RulesCompanion.insert(id: id, value: value),
           withReferenceMapper: (p0) => p0
               .map(
-                (e) =>
-                    (e.readTable(table), $$RulesTableReferences(db, table, e)),
+                (e) => (
+                  e.readTable<$RulesTable, RawRule>(table),
+                  $$RulesTableReferences(db, table, e),
+                ),
               )
               .toList(),
           prefetchHooksCallback: ({profileRuleLinksRefs = false}) {
@@ -3474,10 +3468,11 @@ class $$RulesTableTableManager
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (profileRuleLinksRefs)
-                    await $_getPrefetchedData<
+                    await $_getPrefetchedDataByColumns<
                       RawRule,
                       $RulesTable,
-                      RawProfileRuleLink
+                      RawProfileRuleLink,
+                      $ProfileRuleLinksTable
                     >(
                       currentTable: table,
                       referencedTable: $$RulesTableReferences
@@ -3487,8 +3482,8 @@ class $$RulesTableTableManager
                         table,
                         p0,
                       ).profileRuleLinksRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.ruleId == item.id),
+                      currentColumn: 'id',
+                      referencedColumn: 'rule_id',
                       typedResults: items,
                     ),
                 ];
@@ -3542,9 +3537,7 @@ final class $$ProfileRuleLinksTableReferences
   );
 
   static $ProfilesTable _profileIdTable(_$Database db) =>
-      db.profiles.createAlias(
-        $_aliasNameGenerator(db.profileRuleLinks.profileId, db.profiles.id),
-      );
+      db.profiles.createAlias('profile_rule_mapping__profile_id__profiles__id');
 
   $$ProfilesTableProcessedTableManager? get profileId {
     final $_column = $_itemColumn<int>('profile_id');
@@ -3560,9 +3553,8 @@ final class $$ProfileRuleLinksTableReferences
     );
   }
 
-  static $RulesTable _ruleIdTable(_$Database db) => db.rules.createAlias(
-    $_aliasNameGenerator(db.profileRuleLinks.ruleId, db.rules.id),
-  );
+  static $RulesTable _ruleIdTable(_$Database db) =>
+      db.rules.createAlias('profile_rule_mapping__rule_id__rules__id');
 
   $$RulesTableProcessedTableManager get ruleId {
     final $_column = $_itemColumn<int>('rule_id')!;
@@ -3850,7 +3842,9 @@ class $$ProfileRuleLinksTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$ProfileRuleLinksTable, RawProfileRuleLink>(
+                    table,
+                  ),
                   $$ProfileRuleLinksTableReferences(db, table, e),
                 ),
               )
@@ -3959,9 +3953,7 @@ final class $$NetworkRulesTableReferences
   $$NetworkRulesTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $ProfilesTable _actionProfileIdTable(_$Database db) =>
-      db.profiles.createAlias(
-        $_aliasNameGenerator(db.networkRules.actionProfileId, db.profiles.id),
-      );
+      db.profiles.createAlias('network_rules__action_profile_id__profiles__id');
 
   $$ProfilesTableProcessedTableManager? get actionProfileId {
     final $_column = $_itemColumn<int>('action_profile_id');
@@ -4239,7 +4231,7 @@ class $$NetworkRulesTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$NetworkRulesTable, RawNetworkRule>(table),
                   $$NetworkRulesTableReferences(db, table, e),
                 ),
               )
@@ -4322,19 +4314,69 @@ class $DatabaseManager {
 mixin _$ProfilesDaoMixin on DatabaseAccessor<Database> {
   $ScriptsTable get scripts => attachedDatabase.scripts;
   $ProfilesTable get profiles => attachedDatabase.profiles;
+  ProfilesDaoManager get managers => ProfilesDaoManager(this);
 }
+
+class ProfilesDaoManager {
+  final _$ProfilesDaoMixin _db;
+  ProfilesDaoManager(this._db);
+  $$ScriptsTableTableManager get scripts =>
+      $$ScriptsTableTableManager(_db.attachedDatabase, _db.scripts);
+  $$ProfilesTableTableManager get profiles =>
+      $$ProfilesTableTableManager(_db.attachedDatabase, _db.profiles);
+}
+
 mixin _$ScriptsDaoMixin on DatabaseAccessor<Database> {
   $ScriptsTable get scripts => attachedDatabase.scripts;
+  ScriptsDaoManager get managers => ScriptsDaoManager(this);
 }
+
+class ScriptsDaoManager {
+  final _$ScriptsDaoMixin _db;
+  ScriptsDaoManager(this._db);
+  $$ScriptsTableTableManager get scripts =>
+      $$ScriptsTableTableManager(_db.attachedDatabase, _db.scripts);
+}
+
 mixin _$RulesDaoMixin on DatabaseAccessor<Database> {
   $RulesTable get rules => attachedDatabase.rules;
   $ScriptsTable get scripts => attachedDatabase.scripts;
   $ProfilesTable get profiles => attachedDatabase.profiles;
   $ProfileRuleLinksTable get profileRuleLinks =>
       attachedDatabase.profileRuleLinks;
+  RulesDaoManager get managers => RulesDaoManager(this);
 }
+
+class RulesDaoManager {
+  final _$RulesDaoMixin _db;
+  RulesDaoManager(this._db);
+  $$RulesTableTableManager get rules =>
+      $$RulesTableTableManager(_db.attachedDatabase, _db.rules);
+  $$ScriptsTableTableManager get scripts =>
+      $$ScriptsTableTableManager(_db.attachedDatabase, _db.scripts);
+  $$ProfilesTableTableManager get profiles =>
+      $$ProfilesTableTableManager(_db.attachedDatabase, _db.profiles);
+  $$ProfileRuleLinksTableTableManager get profileRuleLinks =>
+      $$ProfileRuleLinksTableTableManager(
+        _db.attachedDatabase,
+        _db.profileRuleLinks,
+      );
+}
+
 mixin _$NetworkRulesDaoMixin on DatabaseAccessor<Database> {
   $ScriptsTable get scripts => attachedDatabase.scripts;
   $ProfilesTable get profiles => attachedDatabase.profiles;
   $NetworkRulesTable get networkRules => attachedDatabase.networkRules;
+  NetworkRulesDaoManager get managers => NetworkRulesDaoManager(this);
+}
+
+class NetworkRulesDaoManager {
+  final _$NetworkRulesDaoMixin _db;
+  NetworkRulesDaoManager(this._db);
+  $$ScriptsTableTableManager get scripts =>
+      $$ScriptsTableTableManager(_db.attachedDatabase, _db.scripts);
+  $$ProfilesTableTableManager get profiles =>
+      $$ProfilesTableTableManager(_db.attachedDatabase, _db.profiles);
+  $$NetworkRulesTableTableManager get networkRules =>
+      $$NetworkRulesTableTableManager(_db.attachedDatabase, _db.networkRules);
 }

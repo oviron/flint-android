@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of '../state.dart';
@@ -9,6 +9,7 @@ part of '../state.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -25,16 +26,21 @@ $VM2CopyWith<A, B, VM2<A, B>> get copyWith => _$VM2CopyWithImpl<A, B, VM2<A, B>>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is VM2<A, B>&&const DeepCollectionEquality().equals(other.a, a)&&const DeepCollectionEquality().equals(other.b, b));
+  final _this = this as VM2<A, B>;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is VM2<A, B>&&const DeepCollectionEquality().equals(other.a, _this.a)&&const DeepCollectionEquality().equals(other.b, _this.b));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(a),const DeepCollectionEquality().hash(b));
+int get hashCode {
+  final _this = this as VM2<A, B>;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.a),const DeepCollectionEquality().hash(_this.b));
+}
 
 @override
 String toString() {
-  return 'VM2<$A, $B>(a: $a, b: $b)';
+  final _this = this as VM2<A, B>;
+  return 'VM2<$A, $B>(a: ${_this.a}, b: ${_this.b})';
 }
 
 
@@ -63,9 +69,9 @@ class _$VM2CopyWithImpl<A,B,$Res>
 /// Create a copy of VM2
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? a = freezed,Object? b = freezed,}) {
-  return _then(_self.copyWith(
-a: freezed == a ? _self.a : a // ignore: cast_nullable_to_non_nullable
-as A,b: freezed == b ? _self.b : b // ignore: cast_nullable_to_non_nullable
+  return _then(VM2(
+freezed == a ? _self.a : a // ignore: cast_nullable_to_non_nullable
+as A,freezed == b ? _self.b : b // ignore: cast_nullable_to_non_nullable
 as B,
   ));
 }
@@ -223,16 +229,18 @@ _$VM2CopyWith<A, B, _VM2<A, B>> get copyWith => __$VM2CopyWithImpl<A, B, _VM2<A,
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _VM2<A, B>&&const DeepCollectionEquality().equals(other.a, a)&&const DeepCollectionEquality().equals(other.b, b));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _VM2<A, B>&&const DeepCollectionEquality().equals(other.a, a)&&const DeepCollectionEquality().equals(other.b, b));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(a),const DeepCollectionEquality().hash(b));
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(a),const DeepCollectionEquality().hash(b));
+}
 
 @override
 String toString() {
-  return 'VM2<$A, $B>(a: $a, b: $b)';
+    return 'VM2<$A, $B>(a: $a, b: $b)';
 }
 
 
@@ -285,16 +293,21 @@ $VM3CopyWith<A, B, C, VM3<A, B, C>> get copyWith => _$VM3CopyWithImpl<A, B, C, V
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is VM3<A, B, C>&&const DeepCollectionEquality().equals(other.a, a)&&const DeepCollectionEquality().equals(other.b, b)&&const DeepCollectionEquality().equals(other.c, c));
+  final _this = this as VM3<A, B, C>;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is VM3<A, B, C>&&const DeepCollectionEquality().equals(other.a, _this.a)&&const DeepCollectionEquality().equals(other.b, _this.b)&&const DeepCollectionEquality().equals(other.c, _this.c));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(a),const DeepCollectionEquality().hash(b),const DeepCollectionEquality().hash(c));
+int get hashCode {
+  final _this = this as VM3<A, B, C>;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.a),const DeepCollectionEquality().hash(_this.b),const DeepCollectionEquality().hash(_this.c));
+}
 
 @override
 String toString() {
-  return 'VM3<$A, $B, $C>(a: $a, b: $b, c: $c)';
+  final _this = this as VM3<A, B, C>;
+  return 'VM3<$A, $B, $C>(a: ${_this.a}, b: ${_this.b}, c: ${_this.c})';
 }
 
 
@@ -323,10 +336,10 @@ class _$VM3CopyWithImpl<A,B,C,$Res>
 /// Create a copy of VM3
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? a = freezed,Object? b = freezed,Object? c = freezed,}) {
-  return _then(_self.copyWith(
-a: freezed == a ? _self.a : a // ignore: cast_nullable_to_non_nullable
-as A,b: freezed == b ? _self.b : b // ignore: cast_nullable_to_non_nullable
-as B,c: freezed == c ? _self.c : c // ignore: cast_nullable_to_non_nullable
+  return _then(VM3(
+freezed == a ? _self.a : a // ignore: cast_nullable_to_non_nullable
+as A,freezed == b ? _self.b : b // ignore: cast_nullable_to_non_nullable
+as B,freezed == c ? _self.c : c // ignore: cast_nullable_to_non_nullable
 as C,
   ));
 }
@@ -485,16 +498,18 @@ _$VM3CopyWith<A, B, C, _VM3<A, B, C>> get copyWith => __$VM3CopyWithImpl<A, B, C
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _VM3<A, B, C>&&const DeepCollectionEquality().equals(other.a, a)&&const DeepCollectionEquality().equals(other.b, b)&&const DeepCollectionEquality().equals(other.c, c));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _VM3<A, B, C>&&const DeepCollectionEquality().equals(other.a, a)&&const DeepCollectionEquality().equals(other.b, b)&&const DeepCollectionEquality().equals(other.c, c));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(a),const DeepCollectionEquality().hash(b),const DeepCollectionEquality().hash(c));
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(a),const DeepCollectionEquality().hash(b),const DeepCollectionEquality().hash(c));
+}
 
 @override
 String toString() {
-  return 'VM3<$A, $B, $C>(a: $a, b: $b, c: $c)';
+    return 'VM3<$A, $B, $C>(a: $a, b: $b, c: $c)';
 }
 
 
@@ -548,16 +563,21 @@ $InitStateCopyWith<InitState> get copyWith => _$InitStateCopyWithImpl<InitState>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is InitState&&(identical(other.config, config) || other.config == config)&&const DeepCollectionEquality().equals(other.profiles, profiles));
+  final _this = this as InitState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is InitState&&(identical(other.config, _this.config) || other.config == _this.config)&&const DeepCollectionEquality().equals(other.profiles, _this.profiles));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,config,const DeepCollectionEquality().hash(profiles));
+int get hashCode {
+  final _this = this as InitState;
+  return Object.hash(runtimeType,_this.config,const DeepCollectionEquality().hash(_this.profiles));
+}
 
 @override
 String toString() {
-  return 'InitState(config: $config, profiles: $profiles)';
+  final _this = this as InitState;
+  return 'InitState(config: ${_this.config}, profiles: ${_this.profiles})';
 }
 
 
@@ -586,7 +606,7 @@ class _$InitStateCopyWithImpl<$Res>
 /// Create a copy of InitState
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? config = null,Object? profiles = null,}) {
-  return _then(_self.copyWith(
+  return _then(InitState(
 config: null == config ? _self.config : config // ignore: cast_nullable_to_non_nullable
 as Config,profiles: null == profiles ? _self.profiles : profiles // ignore: cast_nullable_to_non_nullable
 as List<Profile>,
@@ -739,7 +759,7 @@ return $default(_that.config,_that.profiles);case _:
 
 
 class _InitState implements InitState {
-  const _InitState({required this.config, required final  List<Profile> profiles}): _profiles = profiles;
+  const _InitState({required this.config, required  List<Profile> profiles}): _profiles = profiles;
   
 
 @override final  Config config;
@@ -761,16 +781,18 @@ _$InitStateCopyWith<_InitState> get copyWith => __$InitStateCopyWithImpl<_InitSt
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _InitState&&(identical(other.config, config) || other.config == config)&&const DeepCollectionEquality().equals(other._profiles, _profiles));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _InitState&&(identical(other.config, config) || other.config == config)&&const DeepCollectionEquality().equals(other.profiles, _profiles));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,config,const DeepCollectionEquality().hash(_profiles));
+int get hashCode {
+    return Object.hash(runtimeType,config,const DeepCollectionEquality().hash(_profiles));
+}
 
 @override
 String toString() {
-  return 'InitState(config: $config, profiles: $profiles)';
+    return 'InitState(config: $config, profiles: $profiles)';
 }
 
 
@@ -832,16 +854,21 @@ $CommonMessageCopyWith<CommonMessage> get copyWith => _$CommonMessageCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CommonMessage&&(identical(other.id, id) || other.id == id)&&(identical(other.text, text) || other.text == text)&&(identical(other.duration, duration) || other.duration == duration)&&(identical(other.actionState, actionState) || other.actionState == actionState));
+  final _this = this as CommonMessage;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CommonMessage&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.text, _this.text) || other.text == _this.text)&&(identical(other.duration, _this.duration) || other.duration == _this.duration)&&(identical(other.actionState, _this.actionState) || other.actionState == _this.actionState));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,text,duration,actionState);
+int get hashCode {
+  final _this = this as CommonMessage;
+  return Object.hash(runtimeType,_this.id,_this.text,_this.duration,_this.actionState);
+}
 
 @override
 String toString() {
-  return 'CommonMessage(id: $id, text: $text, duration: $duration, actionState: $actionState)';
+  final _this = this as CommonMessage;
+  return 'CommonMessage(id: ${_this.id}, text: ${_this.text}, duration: ${_this.duration}, actionState: ${_this.actionState})';
 }
 
 
@@ -870,7 +897,7 @@ class _$CommonMessageCopyWithImpl<$Res>
 /// Create a copy of CommonMessage
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? text = null,Object? duration = null,Object? actionState = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(CommonMessage(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,text: null == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
 as String,duration: null == duration ? _self.duration : duration // ignore: cast_nullable_to_non_nullable
@@ -1046,16 +1073,18 @@ _$CommonMessageCopyWith<_CommonMessage> get copyWith => __$CommonMessageCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CommonMessage&&(identical(other.id, id) || other.id == id)&&(identical(other.text, text) || other.text == text)&&(identical(other.duration, duration) || other.duration == duration)&&(identical(other.actionState, actionState) || other.actionState == actionState));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CommonMessage&&(identical(other.id, id) || other.id == id)&&(identical(other.text, text) || other.text == text)&&(identical(other.duration, duration) || other.duration == duration)&&(identical(other.actionState, actionState) || other.actionState == actionState));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,text,duration,actionState);
+int get hashCode {
+    return Object.hash(runtimeType,id,text,duration,actionState);
+}
 
 @override
 String toString() {
-  return 'CommonMessage(id: $id, text: $text, duration: $duration, actionState: $actionState)';
+    return 'CommonMessage(id: $id, text: $text, duration: $duration, actionState: $actionState)';
 }
 
 
@@ -1122,16 +1151,21 @@ $MessageActionStateCopyWith<MessageActionState> get copyWith => _$MessageActionS
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MessageActionState&&(identical(other.actionText, actionText) || other.actionText == actionText)&&(identical(other.action, action) || other.action == action));
+  final _this = this as MessageActionState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MessageActionState&&(identical(other.actionText, _this.actionText) || other.actionText == _this.actionText)&&(identical(other.action, _this.action) || other.action == _this.action));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,actionText,action);
+int get hashCode {
+  final _this = this as MessageActionState;
+  return Object.hash(runtimeType,_this.actionText,_this.action);
+}
 
 @override
 String toString() {
-  return 'MessageActionState(actionText: $actionText, action: $action)';
+  final _this = this as MessageActionState;
+  return 'MessageActionState(actionText: ${_this.actionText}, action: ${_this.action})';
 }
 
 
@@ -1160,7 +1194,7 @@ class _$MessageActionStateCopyWithImpl<$Res>
 /// Create a copy of MessageActionState
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? actionText = null,Object? action = null,}) {
-  return _then(_self.copyWith(
+  return _then(MessageActionState(
 actionText: null == actionText ? _self.actionText : actionText // ignore: cast_nullable_to_non_nullable
 as String,action: null == action ? _self.action : action // ignore: cast_nullable_to_non_nullable
 as VoidCallback,
@@ -1320,16 +1354,18 @@ _$MessageActionStateCopyWith<_MessageActionState> get copyWith => __$MessageActi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MessageActionState&&(identical(other.actionText, actionText) || other.actionText == actionText)&&(identical(other.action, action) || other.action == action));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MessageActionState&&(identical(other.actionText, actionText) || other.actionText == actionText)&&(identical(other.action, action) || other.action == action));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,actionText,action);
+int get hashCode {
+    return Object.hash(runtimeType,actionText,action);
+}
 
 @override
 String toString() {
-  return 'MessageActionState(actionText: $actionText, action: $action)';
+    return 'MessageActionState(actionText: $actionText, action: $action)';
 }
 
 
@@ -1371,8 +1407,7 @@ as VoidCallback,
 /// @nodoc
 mixin _$NetworkDetectionState {
 
- bool get isLoading; IpInfo? get ipInfo; CheckRoute get route;// The start of the service the check ran under; null without one.
- DateTime? get ranUnder;
+ bool get isLoading; IpInfo? get ipInfo; CheckRoute get route; DateTime? get ranUnder;
 /// Create a copy of NetworkDetectionState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1383,16 +1418,21 @@ $NetworkDetectionStateCopyWith<NetworkDetectionState> get copyWith => _$NetworkD
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is NetworkDetectionState&&(identical(other.isLoading, isLoading) || other.isLoading == isLoading)&&(identical(other.ipInfo, ipInfo) || other.ipInfo == ipInfo)&&(identical(other.route, route) || other.route == route)&&(identical(other.ranUnder, ranUnder) || other.ranUnder == ranUnder));
+  final _this = this as NetworkDetectionState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is NetworkDetectionState&&(identical(other.isLoading, _this.isLoading) || other.isLoading == _this.isLoading)&&(identical(other.ipInfo, _this.ipInfo) || other.ipInfo == _this.ipInfo)&&(identical(other.route, _this.route) || other.route == _this.route)&&(identical(other.ranUnder, _this.ranUnder) || other.ranUnder == _this.ranUnder));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,isLoading,ipInfo,route,ranUnder);
+int get hashCode {
+  final _this = this as NetworkDetectionState;
+  return Object.hash(runtimeType,_this.isLoading,_this.ipInfo,_this.route,_this.ranUnder);
+}
 
 @override
 String toString() {
-  return 'NetworkDetectionState(isLoading: $isLoading, ipInfo: $ipInfo, route: $route, ranUnder: $ranUnder)';
+  final _this = this as NetworkDetectionState;
+  return 'NetworkDetectionState(isLoading: ${_this.isLoading}, ipInfo: ${_this.ipInfo}, route: ${_this.route}, ranUnder: ${_this.ranUnder})';
 }
 
 
@@ -1421,7 +1461,7 @@ class _$NetworkDetectionStateCopyWithImpl<$Res>
 /// Create a copy of NetworkDetectionState
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? isLoading = null,Object? ipInfo = freezed,Object? route = null,Object? ranUnder = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(NetworkDetectionState(
 isLoading: null == isLoading ? _self.isLoading : isLoading // ignore: cast_nullable_to_non_nullable
 as bool,ipInfo: freezed == ipInfo ? _self.ipInfo : ipInfo // ignore: cast_nullable_to_non_nullable
 as IpInfo?,route: null == route ? _self.route : route // ignore: cast_nullable_to_non_nullable
@@ -1585,7 +1625,6 @@ class _NetworkDetectionState implements NetworkDetectionState {
 @override final  bool isLoading;
 @override final  IpInfo? ipInfo;
 @override@JsonKey() final  CheckRoute route;
-// The start of the service the check ran under; null without one.
 @override final  DateTime? ranUnder;
 
 /// Create a copy of NetworkDetectionState
@@ -1598,16 +1637,18 @@ _$NetworkDetectionStateCopyWith<_NetworkDetectionState> get copyWith => __$Netwo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _NetworkDetectionState&&(identical(other.isLoading, isLoading) || other.isLoading == isLoading)&&(identical(other.ipInfo, ipInfo) || other.ipInfo == ipInfo)&&(identical(other.route, route) || other.route == route)&&(identical(other.ranUnder, ranUnder) || other.ranUnder == ranUnder));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NetworkDetectionState&&(identical(other.isLoading, isLoading) || other.isLoading == isLoading)&&(identical(other.ipInfo, ipInfo) || other.ipInfo == ipInfo)&&(identical(other.route, route) || other.route == route)&&(identical(other.ranUnder, ranUnder) || other.ranUnder == ranUnder));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,isLoading,ipInfo,route,ranUnder);
+int get hashCode {
+    return Object.hash(runtimeType,isLoading,ipInfo,route,ranUnder);
+}
 
 @override
 String toString() {
-  return 'NetworkDetectionState(isLoading: $isLoading, ipInfo: $ipInfo, route: $route, ranUnder: $ranUnder)';
+    return 'NetworkDetectionState(isLoading: $isLoading, ipInfo: $ipInfo, route: $route, ranUnder: $ranUnder)';
 }
 
 
@@ -1674,16 +1715,21 @@ $NavigationStateCopyWith<NavigationState> get copyWith => _$NavigationStateCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is NavigationState&&(identical(other.pageLabel, pageLabel) || other.pageLabel == pageLabel)&&const DeepCollectionEquality().equals(other.navigationItems, navigationItems)&&(identical(other.locale, locale) || other.locale == locale)&&(identical(other.currentIndex, currentIndex) || other.currentIndex == currentIndex));
+  final _this = this as NavigationState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is NavigationState&&(identical(other.pageLabel, _this.pageLabel) || other.pageLabel == _this.pageLabel)&&const DeepCollectionEquality().equals(other.navigationItems, _this.navigationItems)&&(identical(other.locale, _this.locale) || other.locale == _this.locale)&&(identical(other.currentIndex, _this.currentIndex) || other.currentIndex == _this.currentIndex));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,pageLabel,const DeepCollectionEquality().hash(navigationItems),locale,currentIndex);
+int get hashCode {
+  final _this = this as NavigationState;
+  return Object.hash(runtimeType,_this.pageLabel,const DeepCollectionEquality().hash(_this.navigationItems),_this.locale,_this.currentIndex);
+}
 
 @override
 String toString() {
-  return 'NavigationState(pageLabel: $pageLabel, navigationItems: $navigationItems, locale: $locale, currentIndex: $currentIndex)';
+  final _this = this as NavigationState;
+  return 'NavigationState(pageLabel: ${_this.pageLabel}, navigationItems: ${_this.navigationItems}, locale: ${_this.locale}, currentIndex: ${_this.currentIndex})';
 }
 
 
@@ -1712,7 +1758,7 @@ class _$NavigationStateCopyWithImpl<$Res>
 /// Create a copy of NavigationState
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? pageLabel = null,Object? navigationItems = null,Object? locale = freezed,Object? currentIndex = null,}) {
-  return _then(_self.copyWith(
+  return _then(NavigationState(
 pageLabel: null == pageLabel ? _self.pageLabel : pageLabel // ignore: cast_nullable_to_non_nullable
 as PageLabel,navigationItems: null == navigationItems ? _self.navigationItems : navigationItems // ignore: cast_nullable_to_non_nullable
 as List<NavigationItem>,locale: freezed == locale ? _self.locale : locale // ignore: cast_nullable_to_non_nullable
@@ -1858,7 +1904,7 @@ return $default(_that.pageLabel,_that.navigationItems,_that.locale,_that.current
 
 
 class _NavigationState implements NavigationState {
-  const _NavigationState({required this.pageLabel, required final  List<NavigationItem> navigationItems, required this.locale, required this.currentIndex}): _navigationItems = navigationItems;
+  const _NavigationState({required this.pageLabel, required  List<NavigationItem> navigationItems, required this.locale, required this.currentIndex}): _navigationItems = navigationItems;
   
 
 @override final  PageLabel pageLabel;
@@ -1882,16 +1928,18 @@ _$NavigationStateCopyWith<_NavigationState> get copyWith => __$NavigationStateCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _NavigationState&&(identical(other.pageLabel, pageLabel) || other.pageLabel == pageLabel)&&const DeepCollectionEquality().equals(other._navigationItems, _navigationItems)&&(identical(other.locale, locale) || other.locale == locale)&&(identical(other.currentIndex, currentIndex) || other.currentIndex == currentIndex));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NavigationState&&(identical(other.pageLabel, pageLabel) || other.pageLabel == pageLabel)&&const DeepCollectionEquality().equals(other.navigationItems, _navigationItems)&&(identical(other.locale, locale) || other.locale == locale)&&(identical(other.currentIndex, currentIndex) || other.currentIndex == currentIndex));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,pageLabel,const DeepCollectionEquality().hash(_navigationItems),locale,currentIndex);
+int get hashCode {
+    return Object.hash(runtimeType,pageLabel,const DeepCollectionEquality().hash(_navigationItems),locale,currentIndex);
+}
 
 @override
 String toString() {
-  return 'NavigationState(pageLabel: $pageLabel, navigationItems: $navigationItems, locale: $locale, currentIndex: $currentIndex)';
+    return 'NavigationState(pageLabel: $pageLabel, navigationItems: $navigationItems, locale: $locale, currentIndex: $currentIndex)';
 }
 
 
@@ -1946,16 +1994,21 @@ $GroupsStateCopyWith<GroupsState> get copyWith => _$GroupsStateCopyWithImpl<Grou
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GroupsState&&const DeepCollectionEquality().equals(other.value, value));
+  final _this = this as GroupsState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GroupsState&&const DeepCollectionEquality().equals(other.value, _this.value));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(value));
+int get hashCode {
+  final _this = this as GroupsState;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.value));
+}
 
 @override
 String toString() {
-  return 'GroupsState(value: $value)';
+  final _this = this as GroupsState;
+  return 'GroupsState(value: ${_this.value})';
 }
 
 
@@ -1984,7 +2037,7 @@ class _$GroupsStateCopyWithImpl<$Res>
 /// Create a copy of GroupsState
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? value = null,}) {
-  return _then(_self.copyWith(
+  return _then(GroupsState(
 value: null == value ? _self.value : value // ignore: cast_nullable_to_non_nullable
 as List<Group>,
   ));
@@ -2127,7 +2180,7 @@ return $default(_that.value);case _:
 
 
 class _GroupsState implements GroupsState {
-  const _GroupsState({required final  List<Group> value}): _value = value;
+  const _GroupsState({required  List<Group> value}): _value = value;
   
 
  final  List<Group> _value;
@@ -2148,16 +2201,18 @@ _$GroupsStateCopyWith<_GroupsState> get copyWith => __$GroupsStateCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GroupsState&&const DeepCollectionEquality().equals(other._value, _value));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GroupsState&&const DeepCollectionEquality().equals(other.value, _value));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_value));
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_value));
+}
 
 @override
 String toString() {
-  return 'GroupsState(value: $value)';
+    return 'GroupsState(value: $value)';
 }
 
 
@@ -2209,16 +2264,21 @@ $NavigationItemsStateCopyWith<NavigationItemsState> get copyWith => _$Navigation
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is NavigationItemsState&&const DeepCollectionEquality().equals(other.value, value));
+  final _this = this as NavigationItemsState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is NavigationItemsState&&const DeepCollectionEquality().equals(other.value, _this.value));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(value));
+int get hashCode {
+  final _this = this as NavigationItemsState;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.value));
+}
 
 @override
 String toString() {
-  return 'NavigationItemsState(value: $value)';
+  final _this = this as NavigationItemsState;
+  return 'NavigationItemsState(value: ${_this.value})';
 }
 
 
@@ -2247,7 +2307,7 @@ class _$NavigationItemsStateCopyWithImpl<$Res>
 /// Create a copy of NavigationItemsState
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? value = null,}) {
-  return _then(_self.copyWith(
+  return _then(NavigationItemsState(
 value: null == value ? _self.value : value // ignore: cast_nullable_to_non_nullable
 as List<NavigationItem>,
   ));
@@ -2390,7 +2450,7 @@ return $default(_that.value);case _:
 
 
 class _NavigationItemsState implements NavigationItemsState {
-  const _NavigationItemsState({required final  List<NavigationItem> value}): _value = value;
+  const _NavigationItemsState({required  List<NavigationItem> value}): _value = value;
   
 
  final  List<NavigationItem> _value;
@@ -2411,16 +2471,18 @@ _$NavigationItemsStateCopyWith<_NavigationItemsState> get copyWith => __$Navigat
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _NavigationItemsState&&const DeepCollectionEquality().equals(other._value, _value));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NavigationItemsState&&const DeepCollectionEquality().equals(other.value, _value));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_value));
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_value));
+}
 
 @override
 String toString() {
-  return 'NavigationItemsState(value: $value)';
+    return 'NavigationItemsState(value: $value)';
 }
 
 
@@ -2472,16 +2534,21 @@ $ProxyStateCopyWith<ProxyState> get copyWith => _$ProxyStateCopyWithImpl<ProxySt
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProxyState&&(identical(other.isStart, isStart) || other.isStart == isStart)&&(identical(other.systemProxy, systemProxy) || other.systemProxy == systemProxy)&&const DeepCollectionEquality().equals(other.bassDomain, bassDomain)&&(identical(other.port, port) || other.port == port));
+  final _this = this as ProxyState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProxyState&&(identical(other.isStart, _this.isStart) || other.isStart == _this.isStart)&&(identical(other.systemProxy, _this.systemProxy) || other.systemProxy == _this.systemProxy)&&const DeepCollectionEquality().equals(other.bassDomain, _this.bassDomain)&&(identical(other.port, _this.port) || other.port == _this.port));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,isStart,systemProxy,const DeepCollectionEquality().hash(bassDomain),port);
+int get hashCode {
+  final _this = this as ProxyState;
+  return Object.hash(runtimeType,_this.isStart,_this.systemProxy,const DeepCollectionEquality().hash(_this.bassDomain),_this.port);
+}
 
 @override
 String toString() {
-  return 'ProxyState(isStart: $isStart, systemProxy: $systemProxy, bassDomain: $bassDomain, port: $port)';
+  final _this = this as ProxyState;
+  return 'ProxyState(isStart: ${_this.isStart}, systemProxy: ${_this.systemProxy}, bassDomain: ${_this.bassDomain}, port: ${_this.port})';
 }
 
 
@@ -2510,7 +2577,7 @@ class _$ProxyStateCopyWithImpl<$Res>
 /// Create a copy of ProxyState
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? isStart = null,Object? systemProxy = null,Object? bassDomain = null,Object? port = null,}) {
-  return _then(_self.copyWith(
+  return _then(ProxyState(
 isStart: null == isStart ? _self.isStart : isStart // ignore: cast_nullable_to_non_nullable
 as bool,systemProxy: null == systemProxy ? _self.systemProxy : systemProxy // ignore: cast_nullable_to_non_nullable
 as bool,bassDomain: null == bassDomain ? _self.bassDomain : bassDomain // ignore: cast_nullable_to_non_nullable
@@ -2656,7 +2723,7 @@ return $default(_that.isStart,_that.systemProxy,_that.bassDomain,_that.port);cas
 
 
 class _ProxyState implements ProxyState {
-  const _ProxyState({required this.isStart, required this.systemProxy, required final  List<String> bassDomain, required this.port}): _bassDomain = bassDomain;
+  const _ProxyState({required this.isStart, required this.systemProxy, required  List<String> bassDomain, required this.port}): _bassDomain = bassDomain;
   
 
 @override final  bool isStart;
@@ -2680,16 +2747,18 @@ _$ProxyStateCopyWith<_ProxyState> get copyWith => __$ProxyStateCopyWithImpl<_Pro
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProxyState&&(identical(other.isStart, isStart) || other.isStart == isStart)&&(identical(other.systemProxy, systemProxy) || other.systemProxy == systemProxy)&&const DeepCollectionEquality().equals(other._bassDomain, _bassDomain)&&(identical(other.port, port) || other.port == port));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProxyState&&(identical(other.isStart, isStart) || other.isStart == isStart)&&(identical(other.systemProxy, systemProxy) || other.systemProxy == systemProxy)&&const DeepCollectionEquality().equals(other.bassDomain, _bassDomain)&&(identical(other.port, port) || other.port == port));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,isStart,systemProxy,const DeepCollectionEquality().hash(_bassDomain),port);
+int get hashCode {
+    return Object.hash(runtimeType,isStart,systemProxy,const DeepCollectionEquality().hash(_bassDomain),port);
+}
 
 @override
 String toString() {
-  return 'ProxyState(isStart: $isStart, systemProxy: $systemProxy, bassDomain: $bassDomain, port: $port)';
+    return 'ProxyState(isStart: $isStart, systemProxy: $systemProxy, bassDomain: $bassDomain, port: $port)';
 }
 
 
@@ -2744,16 +2813,21 @@ $SelectedProxyStateCopyWith<SelectedProxyState> get copyWith => _$SelectedProxyS
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SelectedProxyState&&(identical(other.proxyName, proxyName) || other.proxyName == proxyName)&&(identical(other.group, group) || other.group == group)&&(identical(other.testUrl, testUrl) || other.testUrl == testUrl));
+  final _this = this as SelectedProxyState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SelectedProxyState&&(identical(other.proxyName, _this.proxyName) || other.proxyName == _this.proxyName)&&(identical(other.group, _this.group) || other.group == _this.group)&&(identical(other.testUrl, _this.testUrl) || other.testUrl == _this.testUrl));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,proxyName,group,testUrl);
+int get hashCode {
+  final _this = this as SelectedProxyState;
+  return Object.hash(runtimeType,_this.proxyName,_this.group,_this.testUrl);
+}
 
 @override
 String toString() {
-  return 'SelectedProxyState(proxyName: $proxyName, group: $group, testUrl: $testUrl)';
+  final _this = this as SelectedProxyState;
+  return 'SelectedProxyState(proxyName: ${_this.proxyName}, group: ${_this.group}, testUrl: ${_this.testUrl})';
 }
 
 
@@ -2782,7 +2856,7 @@ class _$SelectedProxyStateCopyWithImpl<$Res>
 /// Create a copy of SelectedProxyState
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? proxyName = null,Object? group = null,Object? testUrl = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(SelectedProxyState(
 proxyName: null == proxyName ? _self.proxyName : proxyName // ignore: cast_nullable_to_non_nullable
 as String,group: null == group ? _self.group : group // ignore: cast_nullable_to_non_nullable
 as bool,testUrl: freezed == testUrl ? _self.testUrl : testUrl // ignore: cast_nullable_to_non_nullable
@@ -2944,16 +3018,18 @@ _$SelectedProxyStateCopyWith<_SelectedProxyState> get copyWith => __$SelectedPro
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SelectedProxyState&&(identical(other.proxyName, proxyName) || other.proxyName == proxyName)&&(identical(other.group, group) || other.group == group)&&(identical(other.testUrl, testUrl) || other.testUrl == testUrl));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SelectedProxyState&&(identical(other.proxyName, proxyName) || other.proxyName == proxyName)&&(identical(other.group, group) || other.group == group)&&(identical(other.testUrl, testUrl) || other.testUrl == testUrl));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,proxyName,group,testUrl);
+int get hashCode {
+    return Object.hash(runtimeType,proxyName,group,testUrl);
+}
 
 @override
 String toString() {
-  return 'SelectedProxyState(proxyName: $proxyName, group: $group, testUrl: $testUrl)';
+    return 'SelectedProxyState(proxyName: $proxyName, group: $group, testUrl: $testUrl)';
 }
 
 
@@ -2996,13 +3072,7 @@ as String?,
 /// @nodoc
 mixin _$VpnState {
 
- TunStack get stack; VpnProps get vpnProps;// Global mode captures every app (empty ACL). Part of the tun identity so
-// toggling Global re-establishes the tunnel to apply the new app list.
- bool get captureAll;// Establish-only OS route table + system-proxy bypass list, baked into
-// VpnService.Builder; changing them must re-establish, not just hot-apply.
- List<String> get routeAddress; List<String> get bypassDomain;// Establish-only tun MTU (baked into VpnService.Builder.setMtu + passed to
-// startTUN); a change must re-establish, not just hot-apply.
- int get mtu;
+ TunStack get stack; VpnProps get vpnProps; bool get captureAll; List<String> get routeAddress; List<String> get bypassDomain; int get mtu;
 /// Create a copy of VpnState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -3013,16 +3083,21 @@ $VpnStateCopyWith<VpnState> get copyWith => _$VpnStateCopyWithImpl<VpnState>(thi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is VpnState&&(identical(other.stack, stack) || other.stack == stack)&&(identical(other.vpnProps, vpnProps) || other.vpnProps == vpnProps)&&(identical(other.captureAll, captureAll) || other.captureAll == captureAll)&&const DeepCollectionEquality().equals(other.routeAddress, routeAddress)&&const DeepCollectionEquality().equals(other.bypassDomain, bypassDomain)&&(identical(other.mtu, mtu) || other.mtu == mtu));
+  final _this = this as VpnState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is VpnState&&(identical(other.stack, _this.stack) || other.stack == _this.stack)&&(identical(other.vpnProps, _this.vpnProps) || other.vpnProps == _this.vpnProps)&&(identical(other.captureAll, _this.captureAll) || other.captureAll == _this.captureAll)&&const DeepCollectionEquality().equals(other.routeAddress, _this.routeAddress)&&const DeepCollectionEquality().equals(other.bypassDomain, _this.bypassDomain)&&(identical(other.mtu, _this.mtu) || other.mtu == _this.mtu));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,stack,vpnProps,captureAll,const DeepCollectionEquality().hash(routeAddress),const DeepCollectionEquality().hash(bypassDomain),mtu);
+int get hashCode {
+  final _this = this as VpnState;
+  return Object.hash(runtimeType,_this.stack,_this.vpnProps,_this.captureAll,const DeepCollectionEquality().hash(_this.routeAddress),const DeepCollectionEquality().hash(_this.bypassDomain),_this.mtu);
+}
 
 @override
 String toString() {
-  return 'VpnState(stack: $stack, vpnProps: $vpnProps, captureAll: $captureAll, routeAddress: $routeAddress, bypassDomain: $bypassDomain, mtu: $mtu)';
+  final _this = this as VpnState;
+  return 'VpnState(stack: ${_this.stack}, vpnProps: ${_this.vpnProps}, captureAll: ${_this.captureAll}, routeAddress: ${_this.routeAddress}, bypassDomain: ${_this.bypassDomain}, mtu: ${_this.mtu})';
 }
 
 
@@ -3051,7 +3126,7 @@ class _$VpnStateCopyWithImpl<$Res>
 /// Create a copy of VpnState
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? stack = null,Object? vpnProps = null,Object? captureAll = null,Object? routeAddress = null,Object? bypassDomain = null,Object? mtu = null,}) {
-  return _then(_self.copyWith(
+  return _then(VpnState(
 stack: null == stack ? _self.stack : stack // ignore: cast_nullable_to_non_nullable
 as TunStack,vpnProps: null == vpnProps ? _self.vpnProps : vpnProps // ignore: cast_nullable_to_non_nullable
 as VpnProps,captureAll: null == captureAll ? _self.captureAll : captureAll // ignore: cast_nullable_to_non_nullable
@@ -3208,19 +3283,13 @@ return $default(_that.stack,_that.vpnProps,_that.captureAll,_that.routeAddress,_
 
 
 class _VpnState implements VpnState {
-  const _VpnState({required this.stack, required this.vpnProps, this.captureAll = false, final  List<String> routeAddress = const [], final  List<String> bypassDomain = const [], this.mtu = 1400}): _routeAddress = routeAddress,_bypassDomain = bypassDomain;
+  const _VpnState({required this.stack, required this.vpnProps, this.captureAll = false,  List<String> routeAddress = const [],  List<String> bypassDomain = const [], this.mtu = 1400}): _routeAddress = routeAddress,_bypassDomain = bypassDomain;
   
 
 @override final  TunStack stack;
 @override final  VpnProps vpnProps;
-// Global mode captures every app (empty ACL). Part of the tun identity so
-// toggling Global re-establishes the tunnel to apply the new app list.
 @override@JsonKey() final  bool captureAll;
-// Establish-only OS route table + system-proxy bypass list, baked into
-// VpnService.Builder; changing them must re-establish, not just hot-apply.
  final  List<String> _routeAddress;
-// Establish-only OS route table + system-proxy bypass list, baked into
-// VpnService.Builder; changing them must re-establish, not just hot-apply.
 @override@JsonKey() List<String> get routeAddress {
   if (_routeAddress is EqualUnmodifiableListView) return _routeAddress;
   // ignore: implicit_dynamic_type
@@ -3234,8 +3303,6 @@ class _VpnState implements VpnState {
   return EqualUnmodifiableListView(_bypassDomain);
 }
 
-// Establish-only tun MTU (baked into VpnService.Builder.setMtu + passed to
-// startTUN); a change must re-establish, not just hot-apply.
 @override@JsonKey() final  int mtu;
 
 /// Create a copy of VpnState
@@ -3248,16 +3315,18 @@ _$VpnStateCopyWith<_VpnState> get copyWith => __$VpnStateCopyWithImpl<_VpnState>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _VpnState&&(identical(other.stack, stack) || other.stack == stack)&&(identical(other.vpnProps, vpnProps) || other.vpnProps == vpnProps)&&(identical(other.captureAll, captureAll) || other.captureAll == captureAll)&&const DeepCollectionEquality().equals(other._routeAddress, _routeAddress)&&const DeepCollectionEquality().equals(other._bypassDomain, _bypassDomain)&&(identical(other.mtu, mtu) || other.mtu == mtu));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _VpnState&&(identical(other.stack, stack) || other.stack == stack)&&(identical(other.vpnProps, vpnProps) || other.vpnProps == vpnProps)&&(identical(other.captureAll, captureAll) || other.captureAll == captureAll)&&const DeepCollectionEquality().equals(other.routeAddress, _routeAddress)&&const DeepCollectionEquality().equals(other.bypassDomain, _bypassDomain)&&(identical(other.mtu, mtu) || other.mtu == mtu));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,stack,vpnProps,captureAll,const DeepCollectionEquality().hash(_routeAddress),const DeepCollectionEquality().hash(_bypassDomain),mtu);
+int get hashCode {
+    return Object.hash(runtimeType,stack,vpnProps,captureAll,const DeepCollectionEquality().hash(_routeAddress),const DeepCollectionEquality().hash(_bypassDomain),mtu);
+}
 
 @override
 String toString() {
-  return 'VpnState(stack: $stack, vpnProps: $vpnProps, captureAll: $captureAll, routeAddress: $routeAddress, bypassDomain: $bypassDomain, mtu: $mtu)';
+    return 'VpnState(stack: $stack, vpnProps: $vpnProps, captureAll: $captureAll, routeAddress: $routeAddress, bypassDomain: $bypassDomain, mtu: $mtu)';
 }
 
 
@@ -3313,12 +3382,7 @@ $VpnPropsCopyWith<$Res> get vpnProps {
 /// @nodoc
 mixin _$SharedState {
 
- SetupParams? get setupParams; VpnOptions? get vpnOptions; String get stopTip; String get startTip; String get currentProfileName; String get stopText; bool get quickTileCollapsePanel;// The language picked in the app, for the notification; null is the
-// system's.
- String? get locale;// For a start without the app (the tile): whether the LAN may use the
-// port, so it is checked on every address, and what to say when
-// another program holds it.
- bool get allowLan; String get portTakenTip;
+ SetupParams? get setupParams; VpnOptions? get vpnOptions; String get stopTip; String get startTip; String get currentProfileName; String get stopText; bool get quickTileCollapsePanel; String? get locale; bool get allowLan; String get portTakenTip;
 /// Create a copy of SharedState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -3331,16 +3395,21 @@ $SharedStateCopyWith<SharedState> get copyWith => _$SharedStateCopyWithImpl<Shar
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SharedState&&(identical(other.setupParams, setupParams) || other.setupParams == setupParams)&&(identical(other.vpnOptions, vpnOptions) || other.vpnOptions == vpnOptions)&&(identical(other.stopTip, stopTip) || other.stopTip == stopTip)&&(identical(other.startTip, startTip) || other.startTip == startTip)&&(identical(other.currentProfileName, currentProfileName) || other.currentProfileName == currentProfileName)&&(identical(other.stopText, stopText) || other.stopText == stopText)&&(identical(other.quickTileCollapsePanel, quickTileCollapsePanel) || other.quickTileCollapsePanel == quickTileCollapsePanel)&&(identical(other.locale, locale) || other.locale == locale)&&(identical(other.allowLan, allowLan) || other.allowLan == allowLan)&&(identical(other.portTakenTip, portTakenTip) || other.portTakenTip == portTakenTip));
+  final _this = this as SharedState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SharedState&&(identical(other.setupParams, _this.setupParams) || other.setupParams == _this.setupParams)&&(identical(other.vpnOptions, _this.vpnOptions) || other.vpnOptions == _this.vpnOptions)&&(identical(other.stopTip, _this.stopTip) || other.stopTip == _this.stopTip)&&(identical(other.startTip, _this.startTip) || other.startTip == _this.startTip)&&(identical(other.currentProfileName, _this.currentProfileName) || other.currentProfileName == _this.currentProfileName)&&(identical(other.stopText, _this.stopText) || other.stopText == _this.stopText)&&(identical(other.quickTileCollapsePanel, _this.quickTileCollapsePanel) || other.quickTileCollapsePanel == _this.quickTileCollapsePanel)&&(identical(other.locale, _this.locale) || other.locale == _this.locale)&&(identical(other.allowLan, _this.allowLan) || other.allowLan == _this.allowLan)&&(identical(other.portTakenTip, _this.portTakenTip) || other.portTakenTip == _this.portTakenTip));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,setupParams,vpnOptions,stopTip,startTip,currentProfileName,stopText,quickTileCollapsePanel,locale,allowLan,portTakenTip);
+int get hashCode {
+  final _this = this as SharedState;
+  return Object.hash(runtimeType,_this.setupParams,_this.vpnOptions,_this.stopTip,_this.startTip,_this.currentProfileName,_this.stopText,_this.quickTileCollapsePanel,_this.locale,_this.allowLan,_this.portTakenTip);
+}
 
 @override
 String toString() {
-  return 'SharedState(setupParams: $setupParams, vpnOptions: $vpnOptions, stopTip: $stopTip, startTip: $startTip, currentProfileName: $currentProfileName, stopText: $stopText, quickTileCollapsePanel: $quickTileCollapsePanel, locale: $locale, allowLan: $allowLan, portTakenTip: $portTakenTip)';
+  final _this = this as SharedState;
+  return 'SharedState(setupParams: ${_this.setupParams}, vpnOptions: ${_this.vpnOptions}, stopTip: ${_this.stopTip}, startTip: ${_this.startTip}, currentProfileName: ${_this.currentProfileName}, stopText: ${_this.stopText}, quickTileCollapsePanel: ${_this.quickTileCollapsePanel}, locale: ${_this.locale}, allowLan: ${_this.allowLan}, portTakenTip: ${_this.portTakenTip})';
 }
 
 
@@ -3369,7 +3438,7 @@ class _$SharedStateCopyWithImpl<$Res>
 /// Create a copy of SharedState
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? setupParams = freezed,Object? vpnOptions = freezed,Object? stopTip = null,Object? startTip = null,Object? currentProfileName = null,Object? stopText = null,Object? quickTileCollapsePanel = null,Object? locale = freezed,Object? allowLan = null,Object? portTakenTip = null,}) {
-  return _then(_self.copyWith(
+  return _then(SharedState(
 setupParams: freezed == setupParams ? _self.setupParams : setupParams // ignore: cast_nullable_to_non_nullable
 as SetupParams?,vpnOptions: freezed == vpnOptions ? _self.vpnOptions : vpnOptions // ignore: cast_nullable_to_non_nullable
 as VpnOptions?,stopTip: null == stopTip ? _self.stopTip : stopTip // ignore: cast_nullable_to_non_nullable
@@ -3555,12 +3624,7 @@ class _SharedState implements SharedState {
 @override final  String currentProfileName;
 @override final  String stopText;
 @override@JsonKey() final  bool quickTileCollapsePanel;
-// The language picked in the app, for the notification; null is the
-// system's.
 @override final  String? locale;
-// For a start without the app (the tile): whether the LAN may use the
-// port, so it is checked on every address, and what to say when
-// another program holds it.
 @override@JsonKey() final  bool allowLan;
 @override@JsonKey() final  String portTakenTip;
 
@@ -3577,16 +3641,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SharedState&&(identical(other.setupParams, setupParams) || other.setupParams == setupParams)&&(identical(other.vpnOptions, vpnOptions) || other.vpnOptions == vpnOptions)&&(identical(other.stopTip, stopTip) || other.stopTip == stopTip)&&(identical(other.startTip, startTip) || other.startTip == startTip)&&(identical(other.currentProfileName, currentProfileName) || other.currentProfileName == currentProfileName)&&(identical(other.stopText, stopText) || other.stopText == stopText)&&(identical(other.quickTileCollapsePanel, quickTileCollapsePanel) || other.quickTileCollapsePanel == quickTileCollapsePanel)&&(identical(other.locale, locale) || other.locale == locale)&&(identical(other.allowLan, allowLan) || other.allowLan == allowLan)&&(identical(other.portTakenTip, portTakenTip) || other.portTakenTip == portTakenTip));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SharedState&&(identical(other.setupParams, setupParams) || other.setupParams == setupParams)&&(identical(other.vpnOptions, vpnOptions) || other.vpnOptions == vpnOptions)&&(identical(other.stopTip, stopTip) || other.stopTip == stopTip)&&(identical(other.startTip, startTip) || other.startTip == startTip)&&(identical(other.currentProfileName, currentProfileName) || other.currentProfileName == currentProfileName)&&(identical(other.stopText, stopText) || other.stopText == stopText)&&(identical(other.quickTileCollapsePanel, quickTileCollapsePanel) || other.quickTileCollapsePanel == quickTileCollapsePanel)&&(identical(other.locale, locale) || other.locale == locale)&&(identical(other.allowLan, allowLan) || other.allowLan == allowLan)&&(identical(other.portTakenTip, portTakenTip) || other.portTakenTip == portTakenTip));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,setupParams,vpnOptions,stopTip,startTip,currentProfileName,stopText,quickTileCollapsePanel,locale,allowLan,portTakenTip);
+int get hashCode {
+    return Object.hash(runtimeType,setupParams,vpnOptions,stopTip,startTip,currentProfileName,stopText,quickTileCollapsePanel,locale,allowLan,portTakenTip);
+}
 
 @override
 String toString() {
-  return 'SharedState(setupParams: $setupParams, vpnOptions: $vpnOptions, stopTip: $stopTip, startTip: $startTip, currentProfileName: $currentProfileName, stopText: $stopText, quickTileCollapsePanel: $quickTileCollapsePanel, locale: $locale, allowLan: $allowLan, portTakenTip: $portTakenTip)';
+    return 'SharedState(setupParams: $setupParams, vpnOptions: $vpnOptions, stopTip: $stopTip, startTip: $startTip, currentProfileName: $currentProfileName, stopText: $stopText, quickTileCollapsePanel: $quickTileCollapsePanel, locale: $locale, allowLan: $allowLan, portTakenTip: $portTakenTip)';
 }
 
 
@@ -3671,16 +3737,21 @@ $ComputeGroupsStateCopyWith<ComputeGroupsState> get copyWith => _$ComputeGroupsS
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ComputeGroupsState&&(identical(other.proxiesData, proxiesData) || other.proxiesData == proxiesData)&&(identical(other.sortType, sortType) || other.sortType == sortType)&&const DeepCollectionEquality().equals(other.delayMap, delayMap)&&const DeepCollectionEquality().equals(other.selectedMap, selectedMap)&&(identical(other.defaultTestUrl, defaultTestUrl) || other.defaultTestUrl == defaultTestUrl));
+  final _this = this as ComputeGroupsState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ComputeGroupsState&&(identical(other.proxiesData, _this.proxiesData) || other.proxiesData == _this.proxiesData)&&(identical(other.sortType, _this.sortType) || other.sortType == _this.sortType)&&const DeepCollectionEquality().equals(other.delayMap, _this.delayMap)&&const DeepCollectionEquality().equals(other.selectedMap, _this.selectedMap)&&(identical(other.defaultTestUrl, _this.defaultTestUrl) || other.defaultTestUrl == _this.defaultTestUrl));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,proxiesData,sortType,const DeepCollectionEquality().hash(delayMap),const DeepCollectionEquality().hash(selectedMap),defaultTestUrl);
+int get hashCode {
+  final _this = this as ComputeGroupsState;
+  return Object.hash(runtimeType,_this.proxiesData,_this.sortType,const DeepCollectionEquality().hash(_this.delayMap),const DeepCollectionEquality().hash(_this.selectedMap),_this.defaultTestUrl);
+}
 
 @override
 String toString() {
-  return 'ComputeGroupsState(proxiesData: $proxiesData, sortType: $sortType, delayMap: $delayMap, selectedMap: $selectedMap, defaultTestUrl: $defaultTestUrl)';
+  final _this = this as ComputeGroupsState;
+  return 'ComputeGroupsState(proxiesData: ${_this.proxiesData}, sortType: ${_this.sortType}, delayMap: ${_this.delayMap}, selectedMap: ${_this.selectedMap}, defaultTestUrl: ${_this.defaultTestUrl})';
 }
 
 
@@ -3709,7 +3780,7 @@ class _$ComputeGroupsStateCopyWithImpl<$Res>
 /// Create a copy of ComputeGroupsState
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? proxiesData = null,Object? sortType = null,Object? delayMap = null,Object? selectedMap = null,Object? defaultTestUrl = null,}) {
-  return _then(_self.copyWith(
+  return _then(ComputeGroupsState(
 proxiesData: null == proxiesData ? _self.proxiesData : proxiesData // ignore: cast_nullable_to_non_nullable
 as ProxiesData,sortType: null == sortType ? _self.sortType : sortType // ignore: cast_nullable_to_non_nullable
 as ProxiesSortType,delayMap: null == delayMap ? _self.delayMap : delayMap // ignore: cast_nullable_to_non_nullable
@@ -3865,7 +3936,7 @@ return $default(_that.proxiesData,_that.sortType,_that.delayMap,_that.selectedMa
 
 
 class _ComputeGroupsState implements ComputeGroupsState {
-  const _ComputeGroupsState({required this.proxiesData, required this.sortType, required final  DelayMap delayMap, required final  Map<String, String> selectedMap, required this.defaultTestUrl}): _delayMap = delayMap,_selectedMap = selectedMap;
+  const _ComputeGroupsState({required this.proxiesData, required this.sortType, required  DelayMap delayMap, required  Map<String, String> selectedMap, required this.defaultTestUrl}): _delayMap = delayMap,_selectedMap = selectedMap;
   
 
 @override final  ProxiesData proxiesData;
@@ -3896,16 +3967,18 @@ _$ComputeGroupsStateCopyWith<_ComputeGroupsState> get copyWith => __$ComputeGrou
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ComputeGroupsState&&(identical(other.proxiesData, proxiesData) || other.proxiesData == proxiesData)&&(identical(other.sortType, sortType) || other.sortType == sortType)&&const DeepCollectionEquality().equals(other._delayMap, _delayMap)&&const DeepCollectionEquality().equals(other._selectedMap, _selectedMap)&&(identical(other.defaultTestUrl, defaultTestUrl) || other.defaultTestUrl == defaultTestUrl));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ComputeGroupsState&&(identical(other.proxiesData, proxiesData) || other.proxiesData == proxiesData)&&(identical(other.sortType, sortType) || other.sortType == sortType)&&const DeepCollectionEquality().equals(other.delayMap, _delayMap)&&const DeepCollectionEquality().equals(other.selectedMap, _selectedMap)&&(identical(other.defaultTestUrl, defaultTestUrl) || other.defaultTestUrl == defaultTestUrl));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,proxiesData,sortType,const DeepCollectionEquality().hash(_delayMap),const DeepCollectionEquality().hash(_selectedMap),defaultTestUrl);
+int get hashCode {
+    return Object.hash(runtimeType,proxiesData,sortType,const DeepCollectionEquality().hash(_delayMap),const DeepCollectionEquality().hash(_selectedMap),defaultTestUrl);
+}
 
 @override
 String toString() {
-  return 'ComputeGroupsState(proxiesData: $proxiesData, sortType: $sortType, delayMap: $delayMap, selectedMap: $selectedMap, defaultTestUrl: $defaultTestUrl)';
+    return 'ComputeGroupsState(proxiesData: $proxiesData, sortType: $sortType, delayMap: $delayMap, selectedMap: $selectedMap, defaultTestUrl: $defaultTestUrl)';
 }
 
 
@@ -3970,16 +4043,21 @@ $MakeRealProfileStateCopyWith<MakeRealProfileState> get copyWith => _$MakeRealPr
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MakeRealProfileState&&(identical(other.profilesPath, profilesPath) || other.profilesPath == profilesPath)&&const DeepCollectionEquality().equals(other.rawConfig, rawConfig)&&(identical(other.realPatchConfig, realPatchConfig) || other.realPatchConfig == realPatchConfig)&&(identical(other.overrideDns, overrideDns) || other.overrideDns == overrideDns)&&(identical(other.appendSystemDns, appendSystemDns) || other.appendSystemDns == appendSystemDns)&&const DeepCollectionEquality().equals(other.addedRules, addedRules)&&(identical(other.defaultUA, defaultUA) || other.defaultUA == defaultUA)&&(identical(other.geoUpdateInterval, geoUpdateInterval) || other.geoUpdateInterval == geoUpdateInterval));
+  final _this = this as MakeRealProfileState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MakeRealProfileState&&(identical(other.profilesPath, _this.profilesPath) || other.profilesPath == _this.profilesPath)&&const DeepCollectionEquality().equals(other.rawConfig, _this.rawConfig)&&(identical(other.realPatchConfig, _this.realPatchConfig) || other.realPatchConfig == _this.realPatchConfig)&&(identical(other.overrideDns, _this.overrideDns) || other.overrideDns == _this.overrideDns)&&(identical(other.appendSystemDns, _this.appendSystemDns) || other.appendSystemDns == _this.appendSystemDns)&&const DeepCollectionEquality().equals(other.addedRules, _this.addedRules)&&(identical(other.defaultUA, _this.defaultUA) || other.defaultUA == _this.defaultUA)&&(identical(other.geoUpdateInterval, _this.geoUpdateInterval) || other.geoUpdateInterval == _this.geoUpdateInterval));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,profilesPath,const DeepCollectionEquality().hash(rawConfig),realPatchConfig,overrideDns,appendSystemDns,const DeepCollectionEquality().hash(addedRules),defaultUA,geoUpdateInterval);
+int get hashCode {
+  final _this = this as MakeRealProfileState;
+  return Object.hash(runtimeType,_this.profilesPath,const DeepCollectionEquality().hash(_this.rawConfig),_this.realPatchConfig,_this.overrideDns,_this.appendSystemDns,const DeepCollectionEquality().hash(_this.addedRules),_this.defaultUA,_this.geoUpdateInterval);
+}
 
 @override
 String toString() {
-  return 'MakeRealProfileState(profilesPath: $profilesPath, rawConfig: $rawConfig, realPatchConfig: $realPatchConfig, overrideDns: $overrideDns, appendSystemDns: $appendSystemDns, addedRules: $addedRules, defaultUA: $defaultUA, geoUpdateInterval: $geoUpdateInterval)';
+  final _this = this as MakeRealProfileState;
+  return 'MakeRealProfileState(profilesPath: ${_this.profilesPath}, rawConfig: ${_this.rawConfig}, realPatchConfig: ${_this.realPatchConfig}, overrideDns: ${_this.overrideDns}, appendSystemDns: ${_this.appendSystemDns}, addedRules: ${_this.addedRules}, defaultUA: ${_this.defaultUA}, geoUpdateInterval: ${_this.geoUpdateInterval})';
 }
 
 
@@ -4008,7 +4086,7 @@ class _$MakeRealProfileStateCopyWithImpl<$Res>
 /// Create a copy of MakeRealProfileState
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? profilesPath = null,Object? rawConfig = null,Object? realPatchConfig = null,Object? overrideDns = null,Object? appendSystemDns = null,Object? addedRules = null,Object? defaultUA = null,Object? geoUpdateInterval = null,}) {
-  return _then(_self.copyWith(
+  return _then(MakeRealProfileState(
 profilesPath: null == profilesPath ? _self.profilesPath : profilesPath // ignore: cast_nullable_to_non_nullable
 as String,rawConfig: null == rawConfig ? _self.rawConfig : rawConfig // ignore: cast_nullable_to_non_nullable
 as Map<String, dynamic>,realPatchConfig: null == realPatchConfig ? _self.realPatchConfig : realPatchConfig // ignore: cast_nullable_to_non_nullable
@@ -4167,7 +4245,7 @@ return $default(_that.profilesPath,_that.rawConfig,_that.realPatchConfig,_that.o
 
 
 class _MakeRealProfileState implements MakeRealProfileState {
-  const _MakeRealProfileState({required this.profilesPath, required final  Map<String, dynamic> rawConfig, required this.realPatchConfig, required this.overrideDns, required this.appendSystemDns, required final  List<Rule> addedRules, required this.defaultUA, this.geoUpdateInterval = GeoUpdateInterval.off}): _rawConfig = rawConfig,_addedRules = addedRules;
+  const _MakeRealProfileState({required this.profilesPath, required  Map<String, dynamic> rawConfig, required this.realPatchConfig, required this.overrideDns, required this.appendSystemDns, required  List<Rule> addedRules, required this.defaultUA, this.geoUpdateInterval = GeoUpdateInterval.off}): _rawConfig = rawConfig,_addedRules = addedRules;
   
 
 @override final  String profilesPath;
@@ -4201,16 +4279,18 @@ _$MakeRealProfileStateCopyWith<_MakeRealProfileState> get copyWith => __$MakeRea
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MakeRealProfileState&&(identical(other.profilesPath, profilesPath) || other.profilesPath == profilesPath)&&const DeepCollectionEquality().equals(other._rawConfig, _rawConfig)&&(identical(other.realPatchConfig, realPatchConfig) || other.realPatchConfig == realPatchConfig)&&(identical(other.overrideDns, overrideDns) || other.overrideDns == overrideDns)&&(identical(other.appendSystemDns, appendSystemDns) || other.appendSystemDns == appendSystemDns)&&const DeepCollectionEquality().equals(other._addedRules, _addedRules)&&(identical(other.defaultUA, defaultUA) || other.defaultUA == defaultUA)&&(identical(other.geoUpdateInterval, geoUpdateInterval) || other.geoUpdateInterval == geoUpdateInterval));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MakeRealProfileState&&(identical(other.profilesPath, profilesPath) || other.profilesPath == profilesPath)&&const DeepCollectionEquality().equals(other.rawConfig, _rawConfig)&&(identical(other.realPatchConfig, realPatchConfig) || other.realPatchConfig == realPatchConfig)&&(identical(other.overrideDns, overrideDns) || other.overrideDns == overrideDns)&&(identical(other.appendSystemDns, appendSystemDns) || other.appendSystemDns == appendSystemDns)&&const DeepCollectionEquality().equals(other.addedRules, _addedRules)&&(identical(other.defaultUA, defaultUA) || other.defaultUA == defaultUA)&&(identical(other.geoUpdateInterval, geoUpdateInterval) || other.geoUpdateInterval == geoUpdateInterval));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,profilesPath,const DeepCollectionEquality().hash(_rawConfig),realPatchConfig,overrideDns,appendSystemDns,const DeepCollectionEquality().hash(_addedRules),defaultUA,geoUpdateInterval);
+int get hashCode {
+    return Object.hash(runtimeType,profilesPath,const DeepCollectionEquality().hash(_rawConfig),realPatchConfig,overrideDns,appendSystemDns,const DeepCollectionEquality().hash(_addedRules),defaultUA,geoUpdateInterval);
+}
 
 @override
 String toString() {
-  return 'MakeRealProfileState(profilesPath: $profilesPath, rawConfig: $rawConfig, realPatchConfig: $realPatchConfig, overrideDns: $overrideDns, appendSystemDns: $appendSystemDns, addedRules: $addedRules, defaultUA: $defaultUA, geoUpdateInterval: $geoUpdateInterval)';
+    return 'MakeRealProfileState(profilesPath: $profilesPath, rawConfig: $rawConfig, realPatchConfig: $realPatchConfig, overrideDns: $overrideDns, appendSystemDns: $appendSystemDns, addedRules: $addedRules, defaultUA: $defaultUA, geoUpdateInterval: $geoUpdateInterval)';
 }
 
 
@@ -4278,16 +4358,21 @@ $MigrationDataCopyWith<MigrationData> get copyWith => _$MigrationDataCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MigrationData&&const DeepCollectionEquality().equals(other.configMap, configMap)&&const DeepCollectionEquality().equals(other.rules, rules)&&const DeepCollectionEquality().equals(other.scripts, scripts)&&const DeepCollectionEquality().equals(other.profiles, profiles)&&const DeepCollectionEquality().equals(other.links, links)&&const DeepCollectionEquality().equals(other.networkRules, networkRules));
+  final _this = this as MigrationData;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MigrationData&&const DeepCollectionEquality().equals(other.configMap, _this.configMap)&&const DeepCollectionEquality().equals(other.rules, _this.rules)&&const DeepCollectionEquality().equals(other.scripts, _this.scripts)&&const DeepCollectionEquality().equals(other.profiles, _this.profiles)&&const DeepCollectionEquality().equals(other.links, _this.links)&&const DeepCollectionEquality().equals(other.networkRules, _this.networkRules));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(configMap),const DeepCollectionEquality().hash(rules),const DeepCollectionEquality().hash(scripts),const DeepCollectionEquality().hash(profiles),const DeepCollectionEquality().hash(links),const DeepCollectionEquality().hash(networkRules));
+int get hashCode {
+  final _this = this as MigrationData;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.configMap),const DeepCollectionEquality().hash(_this.rules),const DeepCollectionEquality().hash(_this.scripts),const DeepCollectionEquality().hash(_this.profiles),const DeepCollectionEquality().hash(_this.links),const DeepCollectionEquality().hash(_this.networkRules));
+}
 
 @override
 String toString() {
-  return 'MigrationData(configMap: $configMap, rules: $rules, scripts: $scripts, profiles: $profiles, links: $links, networkRules: $networkRules)';
+  final _this = this as MigrationData;
+  return 'MigrationData(configMap: ${_this.configMap}, rules: ${_this.rules}, scripts: ${_this.scripts}, profiles: ${_this.profiles}, links: ${_this.links}, networkRules: ${_this.networkRules})';
 }
 
 
@@ -4316,7 +4401,7 @@ class _$MigrationDataCopyWithImpl<$Res>
 /// Create a copy of MigrationData
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? configMap = freezed,Object? rules = null,Object? scripts = null,Object? profiles = null,Object? links = null,Object? networkRules = null,}) {
-  return _then(_self.copyWith(
+  return _then(MigrationData(
 configMap: freezed == configMap ? _self.configMap : configMap // ignore: cast_nullable_to_non_nullable
 as Map<String, Object?>?,rules: null == rules ? _self.rules : rules // ignore: cast_nullable_to_non_nullable
 as List<Rule>,scripts: null == scripts ? _self.scripts : scripts // ignore: cast_nullable_to_non_nullable
@@ -4464,7 +4549,7 @@ return $default(_that.configMap,_that.rules,_that.scripts,_that.profiles,_that.l
 
 
 class _MigrationData implements MigrationData {
-  const _MigrationData({final  Map<String, Object?>? configMap, final  List<Rule> rules = const [], final  List<Script> scripts = const [], final  List<Profile> profiles = const [], final  List<ProfileRuleLink> links = const [], final  List<NetworkRule> networkRules = const []}): _configMap = configMap,_rules = rules,_scripts = scripts,_profiles = profiles,_links = links,_networkRules = networkRules;
+  const _MigrationData({ Map<String, Object?>? configMap,  List<Rule> rules = const [],  List<Script> scripts = const [],  List<Profile> profiles = const [],  List<ProfileRuleLink> links = const [],  List<NetworkRule> networkRules = const []}): _configMap = configMap,_rules = rules,_scripts = scripts,_profiles = profiles,_links = links,_networkRules = networkRules;
   
 
  final  Map<String, Object?>? _configMap;
@@ -4522,16 +4607,18 @@ _$MigrationDataCopyWith<_MigrationData> get copyWith => __$MigrationDataCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MigrationData&&const DeepCollectionEquality().equals(other._configMap, _configMap)&&const DeepCollectionEquality().equals(other._rules, _rules)&&const DeepCollectionEquality().equals(other._scripts, _scripts)&&const DeepCollectionEquality().equals(other._profiles, _profiles)&&const DeepCollectionEquality().equals(other._links, _links)&&const DeepCollectionEquality().equals(other._networkRules, _networkRules));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MigrationData&&const DeepCollectionEquality().equals(other.configMap, _configMap)&&const DeepCollectionEquality().equals(other.rules, _rules)&&const DeepCollectionEquality().equals(other.scripts, _scripts)&&const DeepCollectionEquality().equals(other.profiles, _profiles)&&const DeepCollectionEquality().equals(other.links, _links)&&const DeepCollectionEquality().equals(other.networkRules, _networkRules));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_configMap),const DeepCollectionEquality().hash(_rules),const DeepCollectionEquality().hash(_scripts),const DeepCollectionEquality().hash(_profiles),const DeepCollectionEquality().hash(_links),const DeepCollectionEquality().hash(_networkRules));
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_configMap),const DeepCollectionEquality().hash(_rules),const DeepCollectionEquality().hash(_scripts),const DeepCollectionEquality().hash(_profiles),const DeepCollectionEquality().hash(_links),const DeepCollectionEquality().hash(_networkRules));
+}
 
 @override
 String toString() {
-  return 'MigrationData(configMap: $configMap, rules: $rules, scripts: $scripts, profiles: $profiles, links: $links, networkRules: $networkRules)';
+    return 'MigrationData(configMap: $configMap, rules: $rules, scripts: $scripts, profiles: $profiles, links: $links, networkRules: $networkRules)';
 }
 
 
@@ -4588,16 +4675,21 @@ $SetupStateCopyWith<SetupState> get copyWith => _$SetupStateCopyWithImpl<SetupSt
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SetupState&&(identical(other.profileId, profileId) || other.profileId == profileId)&&(identical(other.profileLastUpdateDate, profileLastUpdateDate) || other.profileLastUpdateDate == profileLastUpdateDate)&&(identical(other.overwriteType, overwriteType) || other.overwriteType == overwriteType)&&const DeepCollectionEquality().equals(other.addedRules, addedRules)&&(identical(other.script, script) || other.script == script)&&(identical(other.overrideDns, overrideDns) || other.overrideDns == overrideDns)&&(identical(other.dns, dns) || other.dns == dns)&&const DeepCollectionEquality().equals(other.dnsOverrideKeys, dnsOverrideKeys)&&(identical(other.sniffer, sniffer) || other.sniffer == sniffer));
+  final _this = this as SetupState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SetupState&&(identical(other.profileId, _this.profileId) || other.profileId == _this.profileId)&&(identical(other.profileLastUpdateDate, _this.profileLastUpdateDate) || other.profileLastUpdateDate == _this.profileLastUpdateDate)&&(identical(other.overwriteType, _this.overwriteType) || other.overwriteType == _this.overwriteType)&&const DeepCollectionEquality().equals(other.addedRules, _this.addedRules)&&(identical(other.script, _this.script) || other.script == _this.script)&&(identical(other.overrideDns, _this.overrideDns) || other.overrideDns == _this.overrideDns)&&(identical(other.dns, _this.dns) || other.dns == _this.dns)&&const DeepCollectionEquality().equals(other.dnsOverrideKeys, _this.dnsOverrideKeys)&&(identical(other.sniffer, _this.sniffer) || other.sniffer == _this.sniffer));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,profileId,profileLastUpdateDate,overwriteType,const DeepCollectionEquality().hash(addedRules),script,overrideDns,dns,const DeepCollectionEquality().hash(dnsOverrideKeys),sniffer);
+int get hashCode {
+  final _this = this as SetupState;
+  return Object.hash(runtimeType,_this.profileId,_this.profileLastUpdateDate,_this.overwriteType,const DeepCollectionEquality().hash(_this.addedRules),_this.script,_this.overrideDns,_this.dns,const DeepCollectionEquality().hash(_this.dnsOverrideKeys),_this.sniffer);
+}
 
 @override
 String toString() {
-  return 'SetupState(profileId: $profileId, profileLastUpdateDate: $profileLastUpdateDate, overwriteType: $overwriteType, addedRules: $addedRules, script: $script, overrideDns: $overrideDns, dns: $dns, dnsOverrideKeys: $dnsOverrideKeys, sniffer: $sniffer)';
+  final _this = this as SetupState;
+  return 'SetupState(profileId: ${_this.profileId}, profileLastUpdateDate: ${_this.profileLastUpdateDate}, overwriteType: ${_this.overwriteType}, addedRules: ${_this.addedRules}, script: ${_this.script}, overrideDns: ${_this.overrideDns}, dns: ${_this.dns}, dnsOverrideKeys: ${_this.dnsOverrideKeys}, sniffer: ${_this.sniffer})';
 }
 
 
@@ -4626,7 +4718,7 @@ class _$SetupStateCopyWithImpl<$Res>
 /// Create a copy of SetupState
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? profileId = freezed,Object? profileLastUpdateDate = freezed,Object? overwriteType = null,Object? addedRules = null,Object? script = freezed,Object? overrideDns = null,Object? dns = null,Object? dnsOverrideKeys = null,Object? sniffer = null,}) {
-  return _then(_self.copyWith(
+  return _then(SetupState(
 profileId: freezed == profileId ? _self.profileId : profileId // ignore: cast_nullable_to_non_nullable
 as int?,profileLastUpdateDate: freezed == profileLastUpdateDate ? _self.profileLastUpdateDate : profileLastUpdateDate // ignore: cast_nullable_to_non_nullable
 as int?,overwriteType: null == overwriteType ? _self.overwriteType : overwriteType // ignore: cast_nullable_to_non_nullable
@@ -4807,7 +4899,7 @@ return $default(_that.profileId,_that.profileLastUpdateDate,_that.overwriteType,
 
 
 class _SetupState implements SetupState {
-  const _SetupState({required this.profileId, required this.profileLastUpdateDate, required this.overwriteType, required final  List<Rule> addedRules, required this.script, required this.overrideDns, required this.dns, required final  Set<String> dnsOverrideKeys, this.sniffer = const SnifferSettings()}): _addedRules = addedRules,_dnsOverrideKeys = dnsOverrideKeys;
+  const _SetupState({required this.profileId, required this.profileLastUpdateDate, required this.overwriteType, required  List<Rule> addedRules, required this.script, required this.overrideDns, required this.dns, required  Set<String> dnsOverrideKeys, this.sniffer = const SnifferSettings()}): _addedRules = addedRules,_dnsOverrideKeys = dnsOverrideKeys;
   
 
 @override final  int? profileId;
@@ -4842,16 +4934,18 @@ _$SetupStateCopyWith<_SetupState> get copyWith => __$SetupStateCopyWithImpl<_Set
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SetupState&&(identical(other.profileId, profileId) || other.profileId == profileId)&&(identical(other.profileLastUpdateDate, profileLastUpdateDate) || other.profileLastUpdateDate == profileLastUpdateDate)&&(identical(other.overwriteType, overwriteType) || other.overwriteType == overwriteType)&&const DeepCollectionEquality().equals(other._addedRules, _addedRules)&&(identical(other.script, script) || other.script == script)&&(identical(other.overrideDns, overrideDns) || other.overrideDns == overrideDns)&&(identical(other.dns, dns) || other.dns == dns)&&const DeepCollectionEquality().equals(other._dnsOverrideKeys, _dnsOverrideKeys)&&(identical(other.sniffer, sniffer) || other.sniffer == sniffer));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SetupState&&(identical(other.profileId, profileId) || other.profileId == profileId)&&(identical(other.profileLastUpdateDate, profileLastUpdateDate) || other.profileLastUpdateDate == profileLastUpdateDate)&&(identical(other.overwriteType, overwriteType) || other.overwriteType == overwriteType)&&const DeepCollectionEquality().equals(other.addedRules, _addedRules)&&(identical(other.script, script) || other.script == script)&&(identical(other.overrideDns, overrideDns) || other.overrideDns == overrideDns)&&(identical(other.dns, dns) || other.dns == dns)&&const DeepCollectionEquality().equals(other.dnsOverrideKeys, _dnsOverrideKeys)&&(identical(other.sniffer, sniffer) || other.sniffer == sniffer));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,profileId,profileLastUpdateDate,overwriteType,const DeepCollectionEquality().hash(_addedRules),script,overrideDns,dns,const DeepCollectionEquality().hash(_dnsOverrideKeys),sniffer);
+int get hashCode {
+    return Object.hash(runtimeType,profileId,profileLastUpdateDate,overwriteType,const DeepCollectionEquality().hash(_addedRules),script,overrideDns,dns,const DeepCollectionEquality().hash(_dnsOverrideKeys),sniffer);
+}
 
 @override
 String toString() {
-  return 'SetupState(profileId: $profileId, profileLastUpdateDate: $profileLastUpdateDate, overwriteType: $overwriteType, addedRules: $addedRules, script: $script, overrideDns: $overrideDns, dns: $dns, dnsOverrideKeys: $dnsOverrideKeys, sniffer: $sniffer)';
+    return 'SetupState(profileId: $profileId, profileLastUpdateDate: $profileLastUpdateDate, overwriteType: $overwriteType, addedRules: $addedRules, script: $script, overrideDns: $overrideDns, dns: $dns, dnsOverrideKeys: $dnsOverrideKeys, sniffer: $sniffer)';
 }
 
 

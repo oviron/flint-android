@@ -1,7 +1,7 @@
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/providers/location_permission.dart';
 import 'package:flint/ui/iskra/iskra.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -36,6 +36,11 @@ Future<bool> ensureLocationForSsid(BuildContext context, WidgetRef ref) async {
       if (!context.mounted) return false;
       if (result == LocationPermissionState.serviceDisabled) {
         await _openSettingsDialog(context, l.locationServicesDisabled);
+        return false;
+      }
+      // Android will not ask again, and may not have shown anything.
+      if (result == LocationPermissionState.permanentlyDenied) {
+        await _openSettingsDialog(context, l.locationPermissionExplanation);
         return false;
       }
       if (result != LocationPermissionState.granted) return false;

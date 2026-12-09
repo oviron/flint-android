@@ -6,7 +6,7 @@ import 'package:flint/plugins/app.dart';
 import 'package:flint/plugins/tile.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/vpn_reestablish_signal.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class TileManager extends ConsumerStatefulWidget {

@@ -520,15 +520,11 @@ void main() {
                   if (a != app) a,
               ],
             );
-            expect(
-              written(rest.toYaml(yaml)),
-              [
-                for (final l in lines)
-                  if (!l.contains(app.packageName)) l,
-                'MATCH,Proxy',
-              ],
-              reason: '$lines without ${app.packageName}',
-            );
+            expect(written(rest.toYaml(yaml)), [
+              for (final l in lines)
+                if (!l.contains(app.packageName)) l,
+              'MATCH,Proxy',
+            ], reason: '$lines without ${app.packageName}');
           }
         }
       });

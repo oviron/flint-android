@@ -4,7 +4,7 @@ import 'package:flint/profile_routing/rule_input.dart';
 import 'package:flint/profile_routing/rule_source.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/editor/a/labels.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 // Pieces of the «new rule» sheet that hold no state of their own.

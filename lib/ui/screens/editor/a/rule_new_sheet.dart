@@ -20,7 +20,7 @@ import 'package:flint/ui/screens/editor/a/rule_new_fields.dart';
 import 'package:flint/ui/screens/editor/a/rule_new_presets.dart';
 import 'package:flint/ui/screens/editor/a/rule_list.dart';
 import 'package:flint/ui/yaml_refusal.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 // «Новое правило»: one sheet for every kind of rule. The value field works

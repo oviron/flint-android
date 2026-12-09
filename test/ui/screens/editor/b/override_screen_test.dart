@@ -5,11 +5,12 @@ import 'package:flint/providers/database.dart';
 import 'package:flint/ui/screens/editor/a/labels.dart';
 import 'package:flint/ui/screens/editor/b/override_rule_sheet.dart';
 import 'package:flint/ui/screens/editor/b/override_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fakes.dart';
+import '../../../finders.dart';
 
 /// The profile's own rules, as the fake repo stores them.
 class _Rules extends ProfileAddedRules {
@@ -70,7 +71,7 @@ Future<ProviderContainer> _pump(
     repo: repo,
     profiles: [profile],
     overrides: [
-      profileAddedRulesProvider.overrideWith(() => _Rules(repo)),
+      profileAddedRulesProvider.overrideWith2((_) => _Rules(repo)),
       scriptsProvider.overrideWith(() => _Scripts(scripts)),
       globalRulesProvider.overrideWith(_GlobalRules.new),
     ],
@@ -274,7 +275,7 @@ void main() {
         Rule(id: 2, value: 'DOMAIN,a.example,REJECT'),
       ],
     );
-    await tester.tap(find.byTooltip('Ещё: a.example').last);
+    await tester.tap(findTooltip('Ещё: a.example').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Выше'));
     await tester.pumpAndSettle();
@@ -314,7 +315,7 @@ void main() {
         globalRulesProvider.overrideWith(
           () => _GlobalRules([const Rule(id: 3, value: 'GEOIP,LAN,DIRECT')]),
         ),
-        profileDisabledRuleIdsProvider.overrideWith(_Disabled.new),
+        profileDisabledRuleIdsProvider.overrideWith2((_) => _Disabled()),
       ],
     );
     expect(find.text('Mobile.yaml · для этого профиля'), findsOneWidget);
@@ -538,7 +539,7 @@ void main() {
           globalRulesProvider.overrideWith(
             () => _GlobalRules([const Rule(id: 3, value: 'GEOIP,LAN,Gone')]),
           ),
-          profileDisabledRuleIdsProvider.overrideWith(() => _Disabled([3])),
+          profileDisabledRuleIdsProvider.overrideWith2((_) => _Disabled([3])),
         ],
       );
       await tester.tap(find.text('GEOIP,LAN,Gone'));

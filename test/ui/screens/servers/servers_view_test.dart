@@ -5,13 +5,14 @@ import 'package:flint/ui/screens/servers/providers_page.dart';
 import 'package:flint/ui/screens/servers/servers_view.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/screens/servers/servers_search.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../iskra/iskra_host.dart';
 import 'servers_fixtures.dart';
+import '../../finders.dart';
 
 MemberRow _member(WidgetTester tester, String name) => tester.widget<MemberRow>(
   find.byWidgetPredicate((w) => w is MemberRow && w.name == name),
@@ -121,7 +122,7 @@ void main() {
     expect(_memberFinder('udp'), findsNothing);
     expect(find.text('Test latency · qde'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Collapse all groups'));
+    await tester.tap(findTooltip('Collapse all groups'));
     await tester.pumpAndSettle();
     expect(_head(tester, 'qde').expanded, isFalse);
     expect(find.byType(MemberRow), findsNothing);
@@ -163,7 +164,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: _memberFinder('qde-xhttp'),
-        matching: find.byTooltip('Pin qde-xhttp'),
+        matching: findTooltip('Pin qde-xhttp'),
       ),
     );
     await tester.pump();
@@ -296,7 +297,7 @@ void main() {
 
   testWidgets('the sort menu changes the order', (tester) async {
     await pumpServers(tester, const ServersView(), actions: actions);
-    await tester.tap(find.byTooltip('Sort: as in profile'));
+    await tester.tap(findTooltip('Sort: as in profile'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Latency'));
     await tester.pumpAndSettle();
@@ -328,7 +329,7 @@ void main() {
 
   testWidgets('a nested group opens from its chevron', (tester) async {
     await pumpServers(tester, const ServersView(), actions: actions);
-    await tester.tap(find.byTooltip('Open group auto'));
+    await tester.tap(findTooltip('Open group auto'));
     await tester.pumpAndSettle();
     expect(_head(tester, 'auto').expanded, isTrue);
   });
@@ -338,7 +339,7 @@ void main() {
   ) async {
     await pumpServers(tester, asTab(const ServersView()), actions: actions);
     expect(pressables()['Search'], const Size(48, 48));
-    await tester.tap(find.byTooltip('Search'));
+    await tester.tap(findTooltip('Search'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(EditableText), 'xhttp');
     await tester.pumpAndSettle();
@@ -367,7 +368,7 @@ void main() {
       ],
     );
     expect(_head(tester, 'mixed').summary, '1 node');
-    await tester.tap(find.byTooltip('Search'));
+    await tester.tap(findTooltip('Search'));
     await tester.pumpAndSettle();
     // A node of two groups is one node.
     await tester.enterText(find.byType(EditableText), 'own-a');
@@ -383,7 +384,7 @@ void main() {
     tester,
   ) async {
     await pumpServers(tester, const ServersView(), actions: actions);
-    await tester.tap(find.byTooltip('Search'));
+    await tester.tap(findTooltip('Search'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(EditableText), 'XHTTP');
     await tester.pumpAndSettle();
@@ -397,7 +398,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: _memberFinder('ru-xhttp'),
-        matching: find.byTooltip('Pin ru-xhttp'),
+        matching: findTooltip('Pin ru-xhttp'),
       ),
     );
     await tester.pump();
@@ -407,7 +408,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Nothing found'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Close search'));
+    await tester.tap(findTooltip('Close search'));
     await tester.pumpAndSettle();
     expect(find.text('Servers'), findsOneWidget);
   });
@@ -441,7 +442,7 @@ void main() {
 
   testWidgets('the header opens the providers', (tester) async {
     await pumpServers(tester, const ServersView(), actions: actions);
-    await tester.tap(find.byTooltip('Providers'));
+    await tester.tap(findTooltip('Providers'));
     await tester.pumpAndSettle();
     expect(find.byType(ProvidersPage), findsOneWidget);
   });
@@ -453,7 +454,7 @@ void main() {
     final container = ProviderScope.containerOf(
       tester.element(find.byType(ServersView)),
     );
-    await tester.tap(find.byTooltip('Search'));
+    await tester.tap(findTooltip('Search'));
     await tester.pumpAndSettle();
     // The home screen hears the same back press; handleBackOrExit leaves the
     // app alone while this block is up.
@@ -492,8 +493,8 @@ void main() {
     await tester.tap(find.text('→ qde-xhttp-2053'));
     await tester.pumpAndSettle();
     // Each pin names its node, as the screen reader says it.
-    expect(find.byTooltip('Pin qde-xhttp'), findsOneWidget);
-    expect(find.byTooltip('Pin qde-up'), findsOneWidget);
+    expect(findTooltip('Pin qde-xhttp'), findsOneWidget);
+    expect(findTooltip('Pin qde-up'), findsOneWidget);
     expect(
       tappable(find.bySemanticsLabel(RegExp('Pin qde-xhttp')).first),
       isTrue,
@@ -594,7 +595,7 @@ void main() {
       ),
     );
     expect(_memberFinder('n180'), findsNothing);
-    await tester.tap(find.byTooltip('Show the selected node'));
+    await tester.tap(findTooltip('Show the selected node'));
     await tester.pumpAndSettle();
     expectOnScreen(tester, 'n180');
   });
@@ -654,7 +655,7 @@ void main() {
         ),
       ],
     );
-    await tester.tap(find.byTooltip('Search'));
+    await tester.tap(findTooltip('Search'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(EditableText), 'node');
     await tester.pumpAndSettle();
@@ -679,7 +680,7 @@ void main() {
       matching: find.byType(InkWell),
     );
     expect(tester.getSize(link.first).height, greaterThanOrEqualTo(48));
-    await tester.tap(find.byTooltip('Search'));
+    await tester.tap(findTooltip('Search'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(EditableText), 'x');
     await tester.pumpAndSettle();

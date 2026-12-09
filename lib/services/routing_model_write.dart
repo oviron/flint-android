@@ -322,7 +322,7 @@ String _writeRulesBlock(RoutingModel m, String yaml) {
     ..._linesByTier(m, doc.rules),
     if (m.defaultRoute case final def?)
       TypedRule(action: RuleAction.MATCH, value: '', target: _targetOf(m, def)),
-    if (m.terminalRaw case final t?) t,
+    ?m.terminalRaw,
     ...m.afterMatch,
   ]);
 }

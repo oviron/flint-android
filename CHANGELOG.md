@@ -25,6 +25,8 @@ Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`
 - **TUN stack:** `mips`, the core's own light stack and mihomo's default, can be picked in Settings; `mixed` stays the default for now. A core older than mihomo v1.19.31 has no `mips`: it runs `mixed`, and Settings says so.
 - **Recovery:** a tunnel restore that Android does not let start in the background now leaves a notification; tapping it connects again.
 - **Removed:** the `keep-alive-interval` setting the app wrote into every config: on Android the core turns TCP keep-alive off and never read it.
+- **Backups:** a backup with a damaged file inside is refused before anything is restored, instead of restoring part of it over the current profiles.
+- **Toolchain:** built with Flutter 3.50 (Dart 3.14), Android Gradle Plugin 9.3 and Gradle 9.5; Dart and Android libraries updated to their current releases, among them riverpod 3.5, drift 2.35, dio 5.11, permission_handler 13 and re_editor 0.10.
 
 ## v0.2.8 - 2026-12-09
 

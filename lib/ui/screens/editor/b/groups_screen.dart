@@ -9,7 +9,7 @@ import 'package:flint/ui/screens/editor/b/common.dart';
 import 'package:flint/ui/screens/editor/b/group_form_screen.dart';
 import 'package:flint/ui/screens/editor/b/profile_edit_repo.dart';
 import 'package:flint/ui/screens/editor/b/yaml_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// «Авто», «Резерв», «Вручную», or the raw mihomo type of a group the form

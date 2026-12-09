@@ -3,7 +3,7 @@ import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/settings/update_dialog.dart';
 import 'package:flint/update/model.dart';
 import 'package:flint/update/providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';

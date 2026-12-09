@@ -14,7 +14,7 @@ import 'package:flint/ui/screens/editor/a/labels.dart';
 import 'package:flint/ui/screens/editor/a/rule_list.dart';
 import 'package:flint/ui/screens/editor/a/rule_new_sheet.dart';
 import 'package:flint/ui/screens/editor/a/scenario_page.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 enum RulesSegment { rules, scenarios, lists }

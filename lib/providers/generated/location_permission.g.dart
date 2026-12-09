@@ -10,11 +10,11 @@ part of '../location_permission.dart';
 // ignore_for_file: type=lint, type=warning
 
 @ProviderFor(LocationPermission)
-const locationPermissionProvider = LocationPermissionProvider._();
+final locationPermissionProvider = LocationPermissionProvider._();
 
 final class LocationPermissionProvider
     extends $NotifierProvider<LocationPermission, LocationPermissionState> {
-  const LocationPermissionProvider._()
+  LocationPermissionProvider._()
     : super(
         from: null,
         argument: null,
@@ -48,8 +48,7 @@ abstract class _$LocationPermission extends $Notifier<LocationPermissionState> {
   LocationPermissionState build();
   @$mustCallSuper
   @override
-  void runBuild() {
-    final created = build();
+  WhenComplete runBuild() {
     final ref =
         this.ref as $Ref<LocationPermissionState, LocationPermissionState>;
     final element =
@@ -60,6 +59,6 @@ abstract class _$LocationPermission extends $Notifier<LocationPermissionState> {
               Object?,
               Object?
             >;
-    element.handleValue(ref, created);
+    return element.handleCreate(ref, build);
   }
 }

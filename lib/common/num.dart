@@ -4,7 +4,7 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/models/common.dart';
 import 'package:flint/state.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 extension NumExt on num {
   String fixed({int decimals = 2}) {

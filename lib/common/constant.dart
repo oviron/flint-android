@@ -5,7 +5,7 @@ import 'dart:ui';
 import 'package:collection/collection.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const appName = 'Flint';
 const coreName = 'clash.meta';

@@ -11,7 +11,7 @@ import 'package:flint/ui/screens/editor/b/override_rule_sheet.dart';
 import 'package:flint/ui/screens/editor/b/profile_edit_repo.dart';
 import 'package:flint/ui/screens/editor/b/yaml_screen.dart';
 import 'package:flint/common/navigator.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 enum _RuleMenu { edit, up, down, delete }

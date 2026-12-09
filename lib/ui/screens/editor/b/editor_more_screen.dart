@@ -6,7 +6,7 @@ import 'package:flint/ui/routes.dart';
 import 'package:flint/ui/screens/editor/b/profile_edit_repo.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/database.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// «Дополнительно» of the profile editor: the rare things in one page.

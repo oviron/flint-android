@@ -4,10 +4,11 @@ import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/screens/settings/dns.dart';
 import 'package:flint/ui/screens/settings/tunnel.dart';
 import 'package:flint/ui/screens/settings/work_mode.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'settings_host.dart';
+import '../../finders.dart';
 
 Future<void> _type(WidgetTester tester, String text) async {
   await tester.enterText(find.byType(TextField).first, text);
@@ -80,7 +81,7 @@ void main() {
           .read(vpnSettingProvider.notifier)
           .update((s) => s.copyWith(enable: false, allowBypass: true));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('More'));
+      await tester.tap(findTooltip('More'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Reset').last);
       await tester.pumpAndSettle();
@@ -171,7 +172,7 @@ void main() {
       expect(config.dnsOverrideKeys, {'enhanced-mode'});
       expect(find.text('1 of ${allDnsKeys.length}'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Remove').first);
+      await tester.tap(findTooltip('Remove').first);
       await tester.pumpAndSettle();
       expect(container.read(patchClashConfigProvider).dns.nameserver, [
         'https://94.140.14.14/dns-query',
@@ -189,7 +190,7 @@ void main() {
       expect(container.read(patchClashConfigProvider).dnsOverrideKeys, {
         'listen',
       });
-      await tester.tap(find.byTooltip('More'));
+      await tester.tap(findTooltip('More'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Select all'));
       await tester.pumpAndSettle();

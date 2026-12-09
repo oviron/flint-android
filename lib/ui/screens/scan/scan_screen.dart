@@ -7,7 +7,7 @@ import 'package:flint/controller.dart';
 import 'package:flint/ingest/normalize.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/scan/scan_controller.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 export 'package:flint/ui/screens/scan/scan_controller.dart'
     show scannerMayStart, torchLit;

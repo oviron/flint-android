@@ -10,13 +10,14 @@ import 'package:flint/ui/screens/settings/net_rule_draft.dart';
 import 'package:flint/ui/screens/settings/net_rules.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../iskra/iskra_host.dart';
 import 'settings_host.dart';
+import '../../finders.dart';
 
 const _home = NetworkRule(
   id: 1,
@@ -386,9 +387,9 @@ void main() {
         find.text('As specific as rule 1: that one is above and checked first'),
         findsOneWidget,
       );
-      expect(find.byTooltip('Check later'), findsOneWidget);
-      expect(find.byTooltip('Check earlier'), findsOneWidget);
-      await tester.tap(find.byTooltip('Check later'));
+      expect(findTooltip('Check later'), findsOneWidget);
+      expect(findTooltip('Check earlier'), findsOneWidget);
+      await tester.tap(findTooltip('Check later'));
       await tester.pumpAndSettle();
       expect(repo.reorders.single, [2, 1, 3]);
     });

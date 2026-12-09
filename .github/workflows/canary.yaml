@@ -41,7 +41,7 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.35.7
+          flutter-version: 3.50.2
           cache: true
       - name: Flutter pub get
         run: flutter pub get
@@ -107,21 +107,21 @@ jobs:
         id: ndk-cache
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: /usr/local/lib/android/sdk/ndk/28.0.13004108
-          key: ndk-28.0.13004108-${{ runner.os }}
+          path: /usr/local/lib/android/sdk/ndk/28.2.13676358
+          key: ndk-28.2.13676358-${{ runner.os }}
           restore-keys: |
-            ndk-28.0.13004108-
+            ndk-28.2.13676358-
 
       - name: Install Android NDK
         if: steps.ndk-cache.outputs.cache-hit != 'true'
         run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.0.13004108"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.2.13676358"
 
       - name: Setup Flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.35.7
+          flutter-version: 3.50.2
           cache: true
 
       - name: Get Flutter Dependency

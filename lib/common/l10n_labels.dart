@@ -1,7 +1,7 @@
 import 'package:flint/common/app_localizations.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 // Typed labels for enum-driven UI. These used to be dynamic
 // Intl.message('${e.name}...') lookups, which no static tool could tie back

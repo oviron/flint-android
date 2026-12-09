@@ -5,7 +5,7 @@ import 'package:flint/profile_routing/yaml_guard.dart';
 import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 // What the app's editors cannot write, only the profile's YAML can change:

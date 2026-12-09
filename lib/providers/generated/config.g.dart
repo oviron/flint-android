@@ -10,11 +10,11 @@ part of '../config.dart';
 // ignore_for_file: type=lint, type=warning
 
 @ProviderFor(AppSetting)
-const appSettingProvider = AppSettingProvider._();
+final appSettingProvider = AppSettingProvider._();
 
 final class AppSettingProvider
     extends $NotifierProvider<AppSetting, AppSettingProps> {
-  const AppSettingProvider._()
+  AppSettingProvider._()
     : super(
         from: null,
         argument: null,
@@ -47,8 +47,7 @@ abstract class _$AppSetting extends $Notifier<AppSettingProps> {
   AppSettingProps build();
   @$mustCallSuper
   @override
-  void runBuild() {
-    final created = build();
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<AppSettingProps, AppSettingProps>;
     final element =
         ref.element
@@ -58,15 +57,15 @@ abstract class _$AppSetting extends $Notifier<AppSettingProps> {
               Object?,
               Object?
             >;
-    element.handleValue(ref, created);
+    return element.handleCreate(ref, build);
   }
 }
 
 @ProviderFor(VpnSetting)
-const vpnSettingProvider = VpnSettingProvider._();
+final vpnSettingProvider = VpnSettingProvider._();
 
 final class VpnSettingProvider extends $NotifierProvider<VpnSetting, VpnProps> {
-  const VpnSettingProvider._()
+  VpnSettingProvider._()
     : super(
         from: null,
         argument: null,
@@ -99,8 +98,7 @@ abstract class _$VpnSetting extends $Notifier<VpnProps> {
   VpnProps build();
   @$mustCallSuper
   @override
-  void runBuild() {
-    final created = build();
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<VpnProps, VpnProps>;
     final element =
         ref.element
@@ -110,16 +108,16 @@ abstract class _$VpnSetting extends $Notifier<VpnProps> {
               Object?,
               Object?
             >;
-    element.handleValue(ref, created);
+    return element.handleCreate(ref, build);
   }
 }
 
 @ProviderFor(NetworkSetting)
-const networkSettingProvider = NetworkSettingProvider._();
+final networkSettingProvider = NetworkSettingProvider._();
 
 final class NetworkSettingProvider
     extends $NotifierProvider<NetworkSetting, NetworkProps> {
-  const NetworkSettingProvider._()
+  NetworkSettingProvider._()
     : super(
         from: null,
         argument: null,
@@ -152,8 +150,7 @@ abstract class _$NetworkSetting extends $Notifier<NetworkProps> {
   NetworkProps build();
   @$mustCallSuper
   @override
-  void runBuild() {
-    final created = build();
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<NetworkProps, NetworkProps>;
     final element =
         ref.element
@@ -163,16 +160,16 @@ abstract class _$NetworkSetting extends $Notifier<NetworkProps> {
               Object?,
               Object?
             >;
-    element.handleValue(ref, created);
+    return element.handleCreate(ref, build);
   }
 }
 
 @ProviderFor(ThemeSetting)
-const themeSettingProvider = ThemeSettingProvider._();
+final themeSettingProvider = ThemeSettingProvider._();
 
 final class ThemeSettingProvider
     extends $NotifierProvider<ThemeSetting, ThemeProps> {
-  const ThemeSettingProvider._()
+  ThemeSettingProvider._()
     : super(
         from: null,
         argument: null,
@@ -205,8 +202,7 @@ abstract class _$ThemeSetting extends $Notifier<ThemeProps> {
   ThemeProps build();
   @$mustCallSuper
   @override
-  void runBuild() {
-    final created = build();
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<ThemeProps, ThemeProps>;
     final element =
         ref.element
@@ -216,16 +212,16 @@ abstract class _$ThemeSetting extends $Notifier<ThemeProps> {
               Object?,
               Object?
             >;
-    element.handleValue(ref, created);
+    return element.handleCreate(ref, build);
   }
 }
 
 @ProviderFor(CurrentProfileId)
-const currentProfileIdProvider = CurrentProfileIdProvider._();
+final currentProfileIdProvider = CurrentProfileIdProvider._();
 
 final class CurrentProfileIdProvider
     extends $NotifierProvider<CurrentProfileId, int?> {
-  const CurrentProfileIdProvider._()
+  CurrentProfileIdProvider._()
     : super(
         from: null,
         argument: null,
@@ -258,8 +254,7 @@ abstract class _$CurrentProfileId extends $Notifier<int?> {
   int? build();
   @$mustCallSuper
   @override
-  void runBuild() {
-    final created = build();
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<int?, int?>;
     final element =
         ref.element
@@ -269,16 +264,16 @@ abstract class _$CurrentProfileId extends $Notifier<int?> {
               Object?,
               Object?
             >;
-    element.handleValue(ref, created);
+    return element.handleCreate(ref, build);
   }
 }
 
 @ProviderFor(DavSetting)
-const davSettingProvider = DavSettingProvider._();
+final davSettingProvider = DavSettingProvider._();
 
 final class DavSettingProvider
     extends $NotifierProvider<DavSetting, DAVProps?> {
-  const DavSettingProvider._()
+  DavSettingProvider._()
     : super(
         from: null,
         argument: null,
@@ -311,8 +306,7 @@ abstract class _$DavSetting extends $Notifier<DAVProps?> {
   DAVProps? build();
   @$mustCallSuper
   @override
-  void runBuild() {
-    final created = build();
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<DAVProps?, DAVProps?>;
     final element =
         ref.element
@@ -322,15 +316,15 @@ abstract class _$DavSetting extends $Notifier<DAVProps?> {
               Object?,
               Object?
             >;
-    element.handleValue(ref, created);
+    return element.handleCreate(ref, build);
   }
 }
 
 @ProviderFor(OverrideDns)
-const overrideDnsProvider = OverrideDnsProvider._();
+final overrideDnsProvider = OverrideDnsProvider._();
 
 final class OverrideDnsProvider extends $NotifierProvider<OverrideDns, bool> {
-  const OverrideDnsProvider._()
+  OverrideDnsProvider._()
     : super(
         from: null,
         argument: null,
@@ -363,8 +357,7 @@ abstract class _$OverrideDns extends $Notifier<bool> {
   bool build();
   @$mustCallSuper
   @override
-  void runBuild() {
-    final created = build();
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<bool, bool>;
     final element =
         ref.element
@@ -374,16 +367,16 @@ abstract class _$OverrideDns extends $Notifier<bool> {
               Object?,
               Object?
             >;
-    element.handleValue(ref, created);
+    return element.handleCreate(ref, build);
   }
 }
 
 @ProviderFor(ProxiesStyleSetting)
-const proxiesStyleSettingProvider = ProxiesStyleSettingProvider._();
+final proxiesStyleSettingProvider = ProxiesStyleSettingProvider._();
 
 final class ProxiesStyleSettingProvider
     extends $NotifierProvider<ProxiesStyleSetting, ProxiesStyleProps> {
-  const ProxiesStyleSettingProvider._()
+  ProxiesStyleSettingProvider._()
     : super(
         from: null,
         argument: null,
@@ -417,8 +410,7 @@ abstract class _$ProxiesStyleSetting extends $Notifier<ProxiesStyleProps> {
   ProxiesStyleProps build();
   @$mustCallSuper
   @override
-  void runBuild() {
-    final created = build();
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<ProxiesStyleProps, ProxiesStyleProps>;
     final element =
         ref.element
@@ -428,16 +420,16 @@ abstract class _$ProxiesStyleSetting extends $Notifier<ProxiesStyleProps> {
               Object?,
               Object?
             >;
-    element.handleValue(ref, created);
+    return element.handleCreate(ref, build);
   }
 }
 
 @ProviderFor(PatchClashConfig)
-const patchClashConfigProvider = PatchClashConfigProvider._();
+final patchClashConfigProvider = PatchClashConfigProvider._();
 
 final class PatchClashConfigProvider
     extends $NotifierProvider<PatchClashConfig, ClashConfig> {
-  const PatchClashConfigProvider._()
+  PatchClashConfigProvider._()
     : super(
         from: null,
         argument: null,
@@ -470,8 +462,7 @@ abstract class _$PatchClashConfig extends $Notifier<ClashConfig> {
   ClashConfig build();
   @$mustCallSuper
   @override
-  void runBuild() {
-    final created = build();
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<ClashConfig, ClashConfig>;
     final element =
         ref.element
@@ -481,16 +472,16 @@ abstract class _$PatchClashConfig extends $Notifier<ClashConfig> {
               Object?,
               Object?
             >;
-    element.handleValue(ref, created);
+    return element.handleCreate(ref, build);
   }
 }
 
 @ProviderFor(_config)
-const configProvider = _ConfigProvider._();
+final configProvider = _ConfigProvider._();
 
 final class _ConfigProvider extends $FunctionalProvider<Config, Config, Config>
     with $Provider<Config> {
-  const _ConfigProvider._()
+  _ConfigProvider._()
     : super(
         from: null,
         argument: null,
