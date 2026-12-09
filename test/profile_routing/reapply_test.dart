@@ -532,12 +532,13 @@ void main() {
           previous: saved,
           fresh: theirs,
         ).content;
+        // `late` stays below GEOIP,RU, which may take its addresses.
         expect(ProfileRulesDocument(updated).ruleLines, [
           lan,
-          late,
           address,
           'PROCESS-NAME,org.web,PROXY',
           'GEOIP,RU,DIRECT',
+          late,
           'MATCH,PROXY',
         ]);
         expect(

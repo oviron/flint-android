@@ -166,4 +166,38 @@ void main() {
       isNull,
     );
   });
+
+  test(
+    'a safety rule below a wider route stays below it; a new one goes up',
+    () {
+      final file = [
+        'proxy-groups:',
+        '  - {name: PROXY, type: select, proxies: [DIRECT]}',
+        'tun: {include-package: [org.web]}',
+        'rules:',
+        '  - IP-CIDR,10.1.0.0/16,PROXY,no-resolve',
+        '  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve',
+        '  - MATCH,PROXY',
+        '',
+      ].join('\n');
+      final routed = RoutingModel.fromYaml(file)
+          .withAppRoute('org.web', toBlock)
+          .withRuleAdded(
+            null,
+            const MatchRule(
+              action: RuleAction.IP_CIDR,
+              value: '192.168.0.0/16',
+              dest: toBypass,
+            ),
+          );
+      final rules = serializeRoutingRules(
+        ProfileRulesDocument(routed.toYaml(file)).rules,
+      );
+      expect(rules.first, startsWith('IP-CIDR,192.168.0.0/16,DIRECT'));
+      expect(
+        rules.indexOf('IP-CIDR,10.1.0.0/16,PROXY,no-resolve'),
+        lessThan(rules.indexOf('IP-CIDR,10.0.0.0/8,DIRECT,no-resolve')),
+      );
+    },
+  );
 }

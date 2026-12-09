@@ -195,8 +195,12 @@ ReapplyResult reapplyAppRouting({
 void _placeApps(List<RoutingRule> rules, List<RoutingRule> apps) {
   final match = rules.indexWhere(isMatchRule);
   final live = match == -1 ? rules : rules.sublist(0, match);
-  final safety = live.where(isSafetyLine).toList();
-  final rest = live.where((r) => !isSafetyLine(r)).toList();
+  // A safety line below a rule that may take its addresses keeps its place.
+  final stay = safetyLinesBelowAddressRules(live);
+  bool up(RoutingRule r) =>
+      isSafetyLine(r) && !stay.contains(serializeRoutingRules([r]).single);
+  final safety = live.where(up).toList();
+  final rest = live.where((r) => !up(r)).toList();
   final placed = [
     ...safety,
     ...rest.takeWhile(isAddressLine),

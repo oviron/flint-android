@@ -1126,8 +1126,21 @@ String _writeRulesBlock(RoutingModel m, String yaml) {
   final safety = <ScenarioRule>[];
   final priority = <ScenarioRule>[];
   final policy = <ScenarioRule>[];
+  // A safety rule the file has below a rule that may take its addresses
+  // (an IP rule, a list, a composite) stays below it: a wider route the
+  // person put first (`IP-CIDR,10.1.0.0/16,Proxy` above
+  // `IP-CIDR,10.0.0.0/8,DIRECT`) would otherwise lose its traffic. A new
+  // one, or one already up there, goes up.
+  final stay = safetyLinesBelowAddressRules(ProfileRulesDocument(yaml).rules);
   for (final r in m.globalRules) {
-    (switch (ruleTier(r)) {
+    final tier = ruleTier(r);
+    final kept =
+        tier == RuleTier.safety &&
+        _rowsToRules(m, [
+          r,
+        ]).any((l) => stay.contains(serializeRoutingRules([l]).single));
+    (switch (tier) {
+      RuleTier.safety when kept => policy,
       RuleTier.safety => safety,
       RuleTier.priority => priority,
       RuleTier.policy => policy,
@@ -1146,6 +1159,44 @@ String _writeRulesBlock(RoutingModel m, String yaml) {
   ];
   return ProfileRulesDocument(yaml).withRules(next);
 }
+
+/// The safety lines among [lines] (a `rules:` list) that stand below a line
+/// that may take their addresses; they keep their place when the rules are
+/// ordered for app routes.
+Set<String> safetyLinesBelowAddressRules(List<RoutingRule> lines) {
+  final out = <String>{};
+  var passed = false;
+  for (final line in lines) {
+    if (isMatchRule(line)) break;
+    if (isSafetyLine(line)) {
+      if (passed) out.add(serializeRoutingRules([line]).single);
+      continue;
+    }
+    final row = _modelRow(line, (_) => toVpn) ?? RawScenarioRule(line);
+    if (_mayTakeAddresses(row)) passed = true;
+  }
+  return out;
+}
+
+// Whether a rule may match a connection to an address: anything but a rule
+// on domains or on the app.
+bool _mayTakeAddresses(ScenarioRule r) => switch (r) {
+  MatchRule(:final action) => !const {
+    RuleAction.DOMAIN,
+    RuleAction.DOMAIN_SUFFIX,
+    RuleAction.DOMAIN_KEYWORD,
+    RuleAction.DOMAIN_WILDCARD,
+    RuleAction.DOMAIN_REGEX,
+    RuleAction.GEOSITE,
+    RuleAction.PROCESS_NAME,
+    RuleAction.PROCESS_NAME_WILDCARD,
+    RuleAction.PROCESS_NAME_REGEX,
+    RuleAction.PROCESS_PATH,
+    RuleAction.PROCESS_PATH_WILDCARD,
+    RuleAction.PROCESS_PATH_REGEX,
+  }.contains(action),
+  _ => true,
+};
 
 // [isSafetyRule] and [isAddressRule] for a line as it is in the file.
 bool isSafetyLine(RoutingRule r) => isSafetyRule(
