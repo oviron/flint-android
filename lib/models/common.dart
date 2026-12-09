@@ -6,6 +6,7 @@ import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flutter/material.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:intl/intl.dart';
 
 part 'generated/common.freezed.dart';
 part 'generated/common.g.dart';
@@ -283,7 +284,7 @@ abstract class TrafficShow with _$TrafficShow {
 }
 
 extension TrafficShowExt on TrafficShow {
-  /// «16 МБ»: the unit in the app's language.
+  /// «4,2 МБ»: the number and the unit as the app's language writes them.
   String get show {
     final label = switch (unit.trim()) {
       'B' => appLocalizations.sizeUnitB,
@@ -292,7 +293,11 @@ extension TrafficShowExt on TrafficShow {
       'GB' => appLocalizations.sizeUnitGb,
       _ => appLocalizations.sizeUnitTb,
     };
-    return '$value $label';
+    final number = NumberFormat(
+      '0.#',
+      Intl.getCurrentLocale(),
+    ).format(double.parse(value));
+    return '$number $label';
   }
 }
 

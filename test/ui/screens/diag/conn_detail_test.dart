@@ -80,7 +80,7 @@ void main() {
     expect(find.text('Цепочка'), findsOneWidget);
     expect(find.text('DIRECT'), findsOneWidget);
     expect(find.text('не определено'), findsOneWidget);
-    expect(find.text('↑ 1.6 КБ · ↓ 4.9 КБ'), findsOneWidget);
+    expect(find.text('↑ 1,6 КБ · ↓ 4,9 КБ'), findsOneWidget);
     expect(find.text('ЭТОТ АДРЕС'), findsOneWidget);
     expect(
       find.text(

@@ -591,7 +591,7 @@ rules:
     await AppLocalizations.load(const Locale('en'));
     expect(bytesText(1638), '1.6 KB');
     await AppLocalizations.load(const Locale('ru'));
-    expect(bytesText(1638), '1.6 КБ');
+    expect(bytesText(1638), '1,6 КБ');
     expect(bytesText(16 * 1024 * 1024), '16 МБ');
   });
 }

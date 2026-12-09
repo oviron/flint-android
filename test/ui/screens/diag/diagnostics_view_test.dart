@@ -107,7 +107,7 @@ void main() {
     expect(find.text('Перезапустить ядро'), findsOneWidget);
     expect(find.text('Расход ресурсов'), findsOneWidget);
     expect(
-      find.text('Память 497.9 МБ · Локальный IP 192.168.1.114'),
+      find.text('Память 497,9 МБ · Локальный IP 192.168.1.114'),
       findsOneWidget,
     );
 
