@@ -21,7 +21,6 @@
 -keep interface io.github.oviron.libmihomo.TunInterface { *; }
 -keep interface io.github.oviron.libmihomo.InvokeInterface { *; }
 -keep class io.github.oviron.libmihomo.Clash { *; }
--keep class io.github.oviron.libmihomo.Clash$Companion { *; }
 
 # BouncyCastle (AarVerifier): only the lightweight API is used, which R8 can follow
 # without keeps (checked by running AarVerifierTest on R8 output). Silence its
