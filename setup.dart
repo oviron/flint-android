@@ -18,9 +18,10 @@ const _signerFpr = '1139C91B6525883E6783DCF04A94DA488A4C5033';
 const _signerPubKeyPath = 'scripts/oviron-signing.pub.asc';
 const _hybridPubKeyPath = 'scripts/oviron-signing-hybrid.pub';
 
-const _libmihomoVersion = '0.3.16';
+const _libmihomoVersion = '0.3.17';
+// TODO(release): the SHA-256 of libmihomo-android-v0.3.17.aar once it is published.
 const _libmihomoSha256 =
-    '3091b1f99550e7a3a5110786573956fd7b61e9e8b9bacf42f30d281be3f4e089';
+    '0000000000000000000000000000000000000000000000000000000000000000';
 const _bcprovUrl =
     'https://repo1.maven.org/maven2/org/bouncycastle/bcprov-jdk18on/1.80/bcprov-jdk18on-1.80.jar';
 const _bcprovSha256 =
