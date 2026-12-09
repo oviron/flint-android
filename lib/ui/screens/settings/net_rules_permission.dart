@@ -38,6 +38,11 @@ Future<bool> ensureLocationForSsid(BuildContext context, WidgetRef ref) async {
         await _openSettingsDialog(context, l.locationServicesDisabled);
         return false;
       }
+      // Android will not ask again, and may not have shown anything.
+      if (result == LocationPermissionState.permanentlyDenied) {
+        await _openSettingsDialog(context, l.locationPermissionExplanation);
+        return false;
+      }
       if (result != LocationPermissionState.granted) return false;
       await _ensureBackground(context, notifier);
       return true;

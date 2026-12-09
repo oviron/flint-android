@@ -44,7 +44,8 @@ class FakeQrScanner implements QrScanner {
 const _permissions = MethodChannel('flutter.baseflow.com/permissions/methods');
 
 /// Android's answers about the camera: [answer] to the question, then
-/// [status] when only read. Counts the questions in [asked].
+/// [status] when only read, which as on Android 11+ never says permanently
+/// denied. Counts the questions in [asked].
 class FakeAndroid {
   int answer = 1; // granted
   int? status;
@@ -60,7 +61,8 @@ class FakeAndroid {
               await holdAnswer?.future;
               return {1: answer};
             case 'checkPermissionStatus':
-              return status ?? answer;
+              final read = status ?? answer;
+              return read == 4 ? 0 : read;
             case 'openAppSettings':
               return true;
           }
@@ -201,6 +203,25 @@ void main() {
         expect(controller.value.canAsk, isFalse);
         await controller.askAgain();
         expect(android.asked, 2);
+        controller.dispose();
+      },
+    );
+
+    test(
+      'a camera refused for good stays so when the screen comes back',
+      () async {
+        android.answer = 4; // permanently denied
+        final controller = ScanController(scanner: scanner);
+        await controller.start();
+        expect(controller.value.canAsk, isFalse);
+        // Back from the background: only the status is read, and it says denied.
+        await controller.stop();
+        await controller.start();
+        expect(controller.value.canAsk, isFalse);
+        // Allowed in Android's settings meanwhile.
+        android.status = 1;
+        await controller.start();
+        expect(controller.value.isRunning, isTrue);
         controller.dispose();
       },
     );

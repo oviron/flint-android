@@ -85,6 +85,9 @@ class ScanController extends ValueNotifier<ScanState> {
   // Android's question is asked once per screen; after that only the
   // answer is read, so going back to the screen does not ask again.
   bool _asked = false;
+  // Android said it will not ask again. Only the answer to a question says
+  // so: a status read reports such a camera as merely denied.
+  bool _refused = false;
   bool _disposed = false;
   (Size, double)? _window;
 
@@ -154,17 +157,15 @@ class ScanController extends ValueNotifier<ScanState> {
       final status = _asked
           ? await Permission.camera.status
           : await Permission.camera.request();
+      if (!_asked) _refused = status.isPermanentlyDenied;
       _asked = true;
       if (!status.isGranted) {
         _set(
-          value.copyWith(
-            isStarting: false,
-            denied: true,
-            canAsk: !status.isPermanentlyDenied,
-          ),
+          value.copyWith(isStarting: false, denied: true, canAsk: !_refused),
         );
         return false;
       }
+      _refused = false;
       // Left while Android asked: the camera is not wanted any more.
       if (!_wanted || _disposed) {
         _set(value.copyWith(isStarting: false, denied: false));
