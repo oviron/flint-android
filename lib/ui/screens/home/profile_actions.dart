@@ -89,7 +89,4 @@ List<String> profileDetails(
   return lines;
 }
 
-String _bytes(num value) {
-  final shown = value.traffic;
-  return '${shown.value} ${shown.unit}';
-}
+String _bytes(num value) => value.traffic.show;

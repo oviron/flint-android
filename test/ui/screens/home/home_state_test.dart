@@ -248,15 +248,19 @@ void main() {
   });
 
   group('words', () {
-    test('time since an update is short', () {
+    test('time since an update is in words', () {
       final now = DateTime(2026, 12, 8, 12);
       expect(
         agoText(l10n, now.subtract(const Duration(days: 10)), now: now),
-        '10 дн. назад',
+        '10 дней назад',
       );
       expect(
         agoText(l10n, now.subtract(const Duration(hours: 3)), now: now),
-        '3 ч назад',
+        '3 часа назад',
+      );
+      expect(
+        agoText(l10n, now.subtract(const Duration(minutes: 1)), now: now),
+        '1 минуту назад',
       );
       expect(agoText(l10n, now, now: now), 'только что');
       expect(agoText(l10n, null, now: now), isNull);

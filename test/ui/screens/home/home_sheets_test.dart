@@ -134,7 +134,7 @@ void main() {
       expect(find.byTooltip('Обновить все'), findsOneWidget);
       expect(find.text('Blacklist.yaml'), findsOneWidget);
       expect(text('10 групп · 24 узла'), findsNWidgets(2));
-      expect(text('Обновлён 10 дн. назад'), findsNWidgets(2));
+      expect(text('Обновлён 10 дней назад'), findsNWidgets(2));
       expect(find.text('Не обновился: HTTP 403'), findsOneWidget);
       expect(find.bySemanticsLabel('Активный'), findsOneWidget);
       expect(find.bySemanticsLabel('Перетащить'), findsWidgets);
@@ -286,7 +286,7 @@ void main() {
       );
       expect(lines.first, '1 группа · 3 узла');
       expect(lines[1], contains('из'));
-      expect(lines.last, 'Обновлён 2 дн. назад');
+      expect(lines.last, 'Обновлён 2 дня назад');
     });
   });
 }

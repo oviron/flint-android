@@ -193,6 +193,11 @@
   "hoursAgo": "{count, plural, =1{1 hour ago} other{{count} hours ago}}",
   "minutesAgo": "{count, plural, =1{1 minute ago} other{{count} minutes ago}}",
   "justNow": "Just now",
+  "sizeUnitB": "B",
+  "sizeUnitKb": "KB",
+  "sizeUnitMb": "MB",
+  "sizeUnitGb": "GB",
+  "sizeUnitTb": "TB",
   "vpnReestablishing": "Reconnecting to apply the change. Active connections briefly drop.",
   "unknownNetworkError": "Unknown network error",
   "restoreException": "Recovery exception",
@@ -742,24 +747,6 @@
     }
   },
   "homeAgoJustNow": "just now",
-  "homeAgoMinutes": "{count} min ago",
-  "@homeAgoMinutes": {
-    "placeholders": {
-      "count": {}
-    }
-  },
-  "homeAgoHours": "{count} h ago",
-  "@homeAgoHours": {
-    "placeholders": {
-      "count": {}
-    }
-  },
-  "homeAgoDays": "{count} d ago",
-  "@homeAgoDays": {
-    "placeholders": {
-      "count": {}
-    }
-  },
   "homeApplying": "applying…",
   "homeAdding": "adding a profile…",
   "homeProfiles": "Profiles",
@@ -1303,7 +1290,7 @@
   "setNetRuleInvalid": "Rule not recognised",
   "setNetRulesEmpty": "No rules yet",
   "setNetRulesEmptyText": "For example: turn the VPN off on home Wi-Fi and on in mobile data.",
-  "setNetOrderHint": "An exact network wins; when equal, top to bottom.",
+  "setNetOrderHint": "The order does not matter: an exact network beats a general rule.",
   "setNetDefaultSection": "If nothing matches",
   "setNetTurnOn": "Turn on",
   "setNetTurnOff": "Turn off",

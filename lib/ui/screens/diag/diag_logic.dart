@@ -385,7 +385,4 @@ bool isFakeIp(String address) {
 }
 
 /// Bytes as «1.6 KB».
-String bytesText(num bytes) {
-  final t = bytes.traffic;
-  return '${t.value} ${t.unit}';
-}
+String bytesText(num bytes) => bytes.traffic.show;

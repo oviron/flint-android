@@ -185,6 +185,21 @@ void main() {
     expect(pressables().keys, contains('Allow'));
   });
 
+  for (final rules in const [
+    <NetworkRule>[],
+    [_home],
+  ]) {
+    testWidgets('the hint stands off ${rules.length} rules', (tester) async {
+      await pump(tester, rules: rules);
+      final hint = find.textContaining('The order does not matter');
+      final card = find.byType(IskraCard).last;
+      expect(
+        tester.getTopLeft(hint).dy - tester.getBottomLeft(card).dy,
+        IskraSpace.s2,
+      );
+    });
+  }
+
   testWidgets('«If nothing matches» is a segment', (tester) async {
     final container = await pump(tester);
     await tester.tap(find.text('Turn on'));
