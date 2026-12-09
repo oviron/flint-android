@@ -3,6 +3,7 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
+import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/diag/conn_detail.dart';
 import 'package:flint/ui/screens/diag/diag_source.dart';
 import 'package:flint/ui/screens/diag/resources_view.dart';
@@ -79,7 +80,7 @@ void main() {
     expect(find.text('Цепочка'), findsOneWidget);
     expect(find.text('DIRECT'), findsOneWidget);
     expect(find.text('не определено'), findsOneWidget);
-    expect(find.text('↑ 1.6 KB · ↓ 4.9 KB'), findsOneWidget);
+    expect(find.text('↑ 1.6 КБ · ↓ 4.9 КБ'), findsOneWidget);
     expect(find.text('ЭТОТ АДРЕС'), findsOneWidget);
     expect(
       find.text(
@@ -403,6 +404,9 @@ void main() {
       ),
       findsOneWidget,
     );
+    // It opens nothing, so it has no chevron.
+    final row = find.widgetWithText(IskraRow, 'Маршрут приложения');
+    expect(tester.widget<IskraRow>(row).trailing, isNull);
   });
 
   testWidgets('a known app names it under its route', (tester) async {
@@ -463,7 +467,7 @@ void main() {
       );
       expect(find.text('38 мин 19 с'), findsOneWidget);
       expect(find.text('0 с'), findsOneWidget);
-      expect(find.text('↓ 8 GB\n↑ 5 GB'), findsOneWidget);
+      expect(find.text('↓ 8 ГБ\n↑ 5 ГБ'), findsOneWidget);
       expect(find.text('15 ч 58 мин'), findsOneWidget);
       expect(find.text('Почему VPN почти не виден в батарее'), findsOneWidget);
     });

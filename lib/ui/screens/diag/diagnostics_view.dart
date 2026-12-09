@@ -99,7 +99,14 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView>
     _requests = ref.read(requestsProvider).list;
     _logs = ref.read(logsProvider).list;
     // Opened on Logs (from Logging): show the latest lines, not the oldest.
-    if (_segment == DiagSegment.logs) _scrollToEnd();
+    if (_segment == DiagSegment.logs) unawaited(_scrollToEnd());
+    // Turned on here, the lines there already are shown from the latest too.
+    ref.listenManual(appSettingProvider.select((s) => s.inAppLogsEnabled), (
+      _,
+      on,
+    ) {
+      if (on) unawaited(_scrollToEnd());
+    });
     ref.listenManual(requestsProvider, (_, _) => _follow());
     ref.listenManual(logsProvider, (_, _) => _follow());
   }
@@ -121,7 +128,7 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView>
         _logs = logs;
       });
       if (newLogs && _segment == DiagSegment.logs && _autoScroll) {
-        _scrollToEnd();
+        unawaited(_scrollToEnd());
       }
     });
   }
@@ -203,15 +210,21 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView>
       _segment = segment;
       _awayFromNewest = false;
     });
-    if (segment == DiagSegment.logs && _autoScroll) _scrollToEnd();
+    if (segment == DiagSegment.logs) unawaited(_scrollToEnd());
     unawaited(_refresh());
   }
 
-  void _scrollToEnd() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+  // The rows are built as they come into view, so where the list ends is a
+  // guess until they are: jumps again until it is there.
+  Future<void> _scrollToEnd() async {
+    for (var i = 0; i < 10; i++) {
+      await WidgetsBinding.instance.endOfFrame;
       if (!mounted || !_scroll.hasClients) return;
-      _scroll.jumpTo(_scroll.position.maxScrollExtent);
-    });
+      if (_segment != DiagSegment.logs || !_autoScroll) return;
+      final position = _scroll.position;
+      if (position.pixels >= position.maxScrollExtent) return;
+      _scroll.jumpTo(position.maxScrollExtent);
+    }
   }
 
   Future<void> _closeShown(List<TrackerInfo> shown) async {
@@ -726,7 +739,7 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView>
               selected: _autoScroll,
               onPressed: () {
                 setState(() => _autoScroll = !_autoScroll);
-                if (_autoScroll) _scrollToEnd();
+                unawaited(_scrollToEnd());
               },
             ),
             IskraMenuButton<_LogAction>(
