@@ -52,14 +52,19 @@ class CoreLib extends CoreHandlerInterface {
     dynamic data,
     Duration? timeout,
   }) async {
-    final id = '${method.name}#${utils.id}';
-    final result = await service
-        ?.invokeAction(Action(id: id, method: method, data: data))
-        .withTimeout(onTimeout: () => null);
+    final result = await _call(method, data);
     if (result == null) {
       return null;
     }
     return parseResult<T>(result);
+  }
+
+  // The core's whole reply, its code included; null without one.
+  Future<ActionResult?> _call(ActionMethod method, dynamic data) async {
+    final id = '${method.name}#${utils.id}';
+    return service
+        ?.invokeAction(Action(id: id, method: method, data: data))
+        .withTimeout(onTimeout: () => null);
   }
 
   @override
@@ -128,14 +133,15 @@ class CoreLib extends CoreHandlerInterface {
 
   @override
   Future<String> changeProxy(ChangeProxyParams changeProxyParams) async {
-    final ok = await invoke<bool>(
-      method: ActionMethod.changeProxy,
-      data: json.encode({
-        'group-name': changeProxyParams.groupName,
-        'proxy-name': changeProxyParams.proxyName,
-      }),
+    return changeProxyOutcome(
+      await _call(
+        ActionMethod.changeProxy,
+        json.encode({
+          'group-name': changeProxyParams.groupName,
+          'proxy-name': changeProxyParams.proxyName,
+        }),
+      ),
     );
-    return ok == true ? '' : 'set proxy failed';
   }
 
   @override
@@ -193,3 +199,12 @@ class CoreLib extends CoreHandlerInterface {
 }
 
 CoreLib? get coreLib => system.isAndroid ? CoreLib() : null;
+
+/// What a `changeProxy` reply means: '' when the core switched, else why
+/// not. The core answers success with an empty string and a refusal with
+/// its message, not with a bool.
+String changeProxyOutcome(ActionResult? result) => switch (result) {
+  null => coreNoReply,
+  ActionResult(code: ResultType.success) => '',
+  ActionResult(:final data) => '$data'.isEmpty ? 'set proxy failed' : '$data',
+};
