@@ -266,6 +266,72 @@ void main() {
       await expectLater(restoreApart(zip), invalid);
     });
 
+    Future<String> zipWith(Map<String, List<int>> entries) async {
+      final zip = join(root.path, 'backup.zip');
+      final archive = Archive();
+      entries.forEach(
+        (name, bytes) => archive.addFile(ArchiveFile.bytes(name, bytes)),
+      );
+      await File(zip).writeAsBytes(ZipEncoder().encode(archive));
+      return zip;
+    }
+
+    test('a config that is not UTF-8', () async {
+      final zip = await zipWith({
+        'config.json': [0x7B, 0xFF, 0xFE, 0x7D],
+      });
+      await expectLater(restoreApart(zip), invalid);
+    });
+
+    test('a config the app cannot read, before any data moves', () async {
+      await Directory(join(home, 'profiles')).create(recursive: true);
+      await writeProfile();
+      final zip = await backUp(
+        ['1.yaml'],
+        configMap: const {'version': preferencesVersion, 'themeProps': 5},
+      );
+      await profileFile(home, '1.yaml').writeAsString('mixed-port: 7890\n');
+
+      await expectLater(restoreApart(zip), invalid);
+      expect(
+        profileFile(home, '1.yaml').readAsStringSync(),
+        'mixed-port: 7890\n',
+      );
+    });
+
+    test('a database that is not one', () async {
+      final zip = await zipWith({
+        'config.json': utf8.encode(jsonEncode({'version': preferencesVersion})),
+        'database.sqlite': List.filled(4096, 0x01)
+          ..setRange(60, 64, [0, 0, 0, 0]),
+      });
+      await expectLater(restoreApart(zip), invalid);
+    });
+
+    test(
+      'a database that does not open is an error, not a bad backup',
+      () async {
+        final zip = await zipWith({
+          'config.json': utf8.encode(
+            jsonEncode({'version': preferencesVersion}),
+          ),
+          'database.sqlite': List.filled(100, 0),
+        });
+        await expectLater(
+          restoreBackup(
+            zip,
+            restoreDirPath: join(root.path, 'restore'),
+            homeDirPath: home,
+            openDatabase: (_) => throw SqliteException(
+              extendedResultCode: 14,
+              message: 'cannot open',
+            ),
+          ),
+          throwsA(isA<SqliteException>()),
+        );
+      },
+    );
+
     test('tells the person the refusal, not the parser', () async {
       await AppLocalizations.load(const Locale('en'));
       await expectLater(
@@ -317,6 +383,19 @@ void main() {
       );
       expectGone();
     });
+
+    test('a file that does not delete leaves the failure as it was', () async {
+      final locked = Directory(join(root.path, 'locked'))..createSync();
+      final inside = join(locked.path, 'backup.zip');
+      File(inside).writeAsStringSync('archive');
+      await Process.run('chmod', ['500', locked.path]);
+      addTearDown(() => Process.run('chmod', ['700', locked.path]));
+
+      await expectLater(
+        withBackupArchive<void>(inside, () => throw StateError('restore')),
+        throwsA(isA<StateError>()),
+      );
+    }, testOn: '!windows');
 
     test('failed', () async {
       await expectLater(

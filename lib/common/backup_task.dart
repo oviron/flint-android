@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:archive/archive_io.dart';
 import 'package:drift/drift.dart';
+import 'package:drift/native.dart' show SqliteException;
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flint/common/app_localizations.dart';
 import 'package:flint/common/constant.dart';
@@ -128,8 +129,17 @@ Future<T> withBackupArchive<T>(String path, Future<T> Function() step) async {
   try {
     return await step();
   } finally {
+    // Each on its own, and never in place of what [step] threw.
+    await _deleteQuietly(path);
+    await _deleteQuietly(decryptedBackupPath(path));
+  }
+}
+
+Future<void> _deleteQuietly(String path) async {
+  try {
     await File(path).safeDelete();
-    await File(decryptedBackupPath(path)).safeDelete();
+  } catch (e) {
+    commonPrint.log('backup cleanup: ${errorText(e)}');
   }
 }
 
@@ -193,16 +203,22 @@ Future<MigrationData> restoreBackup(
       homeDirPath: homeDirPath,
       openDatabase: openDatabase,
     );
-  } on BackupRefusedException {
-    rethrow;
-  } on FileSystemException {
-    rethrow;
-  } catch (e) {
-    // A damaged archive, config or database: the parser's words are for
-    // the log, not the person.
-    throw BackupRefusedException(BackupRefusal.invalid, detail: errorText(e));
+  } on FormatException catch (e) {
+    // A damaged archive, or a config that is not UTF-8 JSON: the parser's
+    // words are for the log, not the person.
+    throw _invalid(e);
+  } on SqliteException catch (e) {
+    if (!_damagedDatabase(e.resultCode)) rethrow;
+    throw _invalid(e);
   }
 }
+
+BackupRefusedException _invalid(Object error) =>
+    BackupRefusedException(BackupRefusal.invalid, detail: errorText(error));
+
+// SQLITE_CORRUPT and SQLITE_NOTADB; a full disk or a file that does not
+// open is a real error, not a bad backup.
+bool _damagedDatabase(int resultCode) => resultCode == 11 || resultCode == 26;
 
 Future<MigrationData> _readBackup(
   String backupFilePath, {
@@ -224,7 +240,10 @@ Future<MigrationData> _readBackup(
             '$canonicalRestoreDir${Platform.pathSeparator}',
           ) &&
           outPath != canonicalRestoreDir) {
-        throw 'Invalid zip entry: path traversal detected in "${file.name}"';
+        throw BackupRefusedException(
+          BackupRefusal.invalid,
+          detail: 'Zip entry outside the restore folder: "${file.name}"',
+        );
       }
       final parent = Directory(dirname(outPath));
       if (!await parent.exists()) {
@@ -244,11 +263,26 @@ Future<MigrationData> _readBackup(
   if (!await restoreConfigFile.exists()) {
     throw const BackupRefusedException(BackupRefusal.invalid);
   }
-  final restoreConfigMap =
-      json.decode(await restoreConfigFile.readAsString())
-          as Map<String, Object?>?;
-  if (restoreConfigMap == null || !isSupportedBackupConfig(restoreConfigMap)) {
+  // Bytes, not readAsString: text that is not UTF-8 is a damaged backup,
+  // not a file error.
+  final restoreConfigMap = json.decode(
+    utf8.decode(await restoreConfigFile.readAsBytes()),
+  );
+  if (restoreConfigMap is! Map<String, Object?>) {
+    throw const BackupRefusedException(
+      BackupRefusal.invalid,
+      detail: 'config is not a JSON object',
+    );
+  }
+  if (!isSupportedBackupConfig(restoreConfigMap)) {
     throw const BackupRefusedException(BackupRefusal.unsupported);
+  }
+  // The config the restore applies is checked before any data moves.
+  migrateBackupConfig(restoreConfigMap);
+  try {
+    Config.fromJson(restoreConfigMap);
+  } catch (e) {
+    throw _invalid(e);
   }
   final migrationData = MigrationData(configMap: restoreConfigMap);
   final backupDatabaseFile = File(join(restoreDirPath, backupDatabaseName));
