@@ -20,7 +20,8 @@ class Picker {
       return await Files.instance.open(maxBytes: maxPickedBytes);
     } on PlatformException catch (e) {
       if (e.code == Files.tooLarge) {
-        throw appLocalizations.fileTooLarge(maxPickedBytes.traffic.show);
+        final limit = Files.refusedLimit(e, maxPickedBytes);
+        throw appLocalizations.fileTooLarge(limit.traffic.show);
       }
       rethrow;
     }

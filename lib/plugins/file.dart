@@ -18,11 +18,19 @@ class Files {
 
   static const tooLarge = 'tooLarge';
 
+  /// The limit a [tooLarge] refusal names: on a phone with a small heap the
+  /// native side holds less in memory than [asked].
+  static int refusedLimit(PlatformException e, int asked) {
+    final limit = e.details;
+    return limit is int && limit < asked ? limit : asked;
+  }
+
   static final Files instance = Files._();
 
   /// A file the user picks: its name and bytes; null if they went back.
-  /// A file over [maxBytes] is refused with a [PlatformException] coded
-  /// [tooLarge], read no further than that.
+  /// A file over [maxBytes], or over what the phone's heap allows, is
+  /// refused with a [PlatformException] coded [tooLarge] that names the
+  /// limit (see [refusedLimit]), read no further than that.
   Future<PickedFile?> open({required int maxBytes}) async {
     final picked = await _channel.invokeMapMethod<String, Object?>(
       FileMethod.open,
