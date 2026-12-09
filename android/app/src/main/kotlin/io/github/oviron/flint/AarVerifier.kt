@@ -31,10 +31,10 @@ internal class AarVerifier(
                 "SHA-256 mismatch: expected $expectedSha256, got $sha"
             !asc.isFile -> "GPG signature is missing"
             !verifyDetached(aar, asc) -> "GPG signature verification failed"
-            sig == null && version.isNotEmpty() && requiresHybridSig(version) ->
-                "Hybrid .aar.sig is required for v$version"
-            sig != null && !sig.isFile -> "Hybrid .aar.sig is missing"
-            sig != null && !verifyHybridDetached(aar, sig) ->
+            // Every core the app can run (bridge ABI 4, v0.3.17 on) is signed twice.
+            sig == null -> "Hybrid .aar.sig is required for v$version"
+            !sig.isFile -> "Hybrid .aar.sig is missing"
+            !verifyHybridDetached(aar, sig) ->
                 "Hybrid Ed25519 + ML-DSA-65 signature verification failed"
             else -> null
         }
@@ -80,18 +80,6 @@ internal class AarVerifier(
         private const val HYBRID_SIG_VERSION = "v1"
         private const val ED25519_PREFIX = "ed25519:"
         private const val MLDSA65_PREFIX = "mldsa65:"
-
-        // Wrappers from v0.3.16 on are published with a hybrid .sig; one without it is
-        // refused rather than checked by GPG alone.
-        fun requiresHybridSig(version: String): Boolean {
-            val parts = version.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
-            val minParts = listOf(0, 3, 16)
-            for (i in minParts.indices) {
-                val v = parts.getOrElse(i) { 0 }
-                if (v != minParts[i]) return v > minParts[i]
-            }
-            return true
-        }
 
         private fun parseHybridLines(lines: List<String>, requireVersion: Boolean): Pair<ByteArray, ByteArray>? {
             val nonEmpty = lines.map { it.trim() }.filter { it.isNotEmpty() }

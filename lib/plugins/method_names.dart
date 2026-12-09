@@ -15,6 +15,7 @@ abstract final class ServiceMethod {
   static const crash = 'crash';
   static const runState = 'runState';
   static const tunnelPhase = 'tunnelPhase';
+  static const startFailed = 'startFailed';
 }
 
 abstract final class LibraryMethod {
@@ -83,6 +84,12 @@ abstract final class AppMethod {
   static const requestAddTile = 'requestAddTile';
   static const isPirateIconEnabled = 'isPirateIconEnabled';
   static const setPirateIconEnabled = 'setPirateIconEnabled';
+  static const seedGeoDatabases = 'seedGeoDatabases';
+  static const holdConfig = 'holdConfig';
+  static const beginConfigApply = 'beginConfigApply';
+  static const endConfigApply = 'endConfigApply';
+  static const writeStartConfig = 'writeStartConfig';
+  static const releaseConfig = 'releaseConfig';
 }
 
 abstract final class FileMethod {

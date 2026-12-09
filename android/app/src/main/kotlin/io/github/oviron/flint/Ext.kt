@@ -1,6 +1,7 @@
 package io.github.oviron.flint
 
 import android.app.Application
+import android.content.Context
 import android.content.Context.MODE_PRIVATE
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -11,6 +12,8 @@ import android.os.Looper
 import android.widget.Toast
 import androidx.core.content.edit
 import androidx.core.graphics.drawable.toBitmap
+import io.github.oviron.flint.common.GeoSeed
+import io.github.oviron.flint.common.PendingConfig
 import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.models.SharedState
 import io.github.oviron.flint.service.models.AccessControlProps
@@ -22,6 +25,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import java.io.FileOutputStream
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
@@ -54,6 +58,16 @@ fun Application.saveTunnelAccessControl(props: AccessControlProps) {
     }
 }
 
+// The geo databases the APK carries, copied where the core reads them when
+// missing; the core's init goes after it. Blocking: call it off the main thread.
+fun Context.seedGeoDatabases(): GeoSeed.Result =
+    GeoSeed.seedMissing(filesDir) { assets.open("flutter_assets/assets/geo/$it") }.also {
+        for ((name, error) in it.failed) GlobalState.log("geo seed $name: $error")
+    }
+
+// config.yaml and the applied profile, changed together (PendingConfig).
+fun Context.pendingConfig() = PendingConfig(filesDir) { GlobalState.application.saveAppliedProfileId(it) }
+
 // The profile the core last took, shared with lib/state.dart.
 private const val APPLIED_PROFILE_PREFS_KEY = "flutter.appliedProfileId"
 
@@ -62,10 +76,11 @@ fun Application.appliedProfileId(): Long? =
         if (contains(APPLIED_PROFILE_PREFS_KEY)) getLong(APPLIED_PROFILE_PREFS_KEY, 0) else null
     }
 
+// Written to disk before it returns: config.yaml's transaction ends only after it.
 fun Application.saveAppliedProfileId(profileId: Long?) {
-    getSharedPreferences(SHARED_PREFS_NAME, MODE_PRIVATE).edit {
-        if (profileId == null) remove(APPLIED_PROFILE_PREFS_KEY) else putLong(APPLIED_PROFILE_PREFS_KEY, profileId)
-    }
+    val prefs = getSharedPreferences(SHARED_PREFS_NAME, MODE_PRIVATE).edit()
+    if (profileId == null) prefs.remove(APPLIED_PROFILE_PREFS_KEY) else prefs.putLong(APPLIED_PROFILE_PREFS_KEY, profileId)
+    if (!prefs.commit()) throw IOException("cannot save the applied profile")
 }
 
 private var lastToast: Toast? = null

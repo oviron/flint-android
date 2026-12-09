@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flint/common/common.dart';
+import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/method_names.dart';
 import 'package:material_ui/material_ui.dart';
@@ -185,6 +186,67 @@ class App {
       enabled,
     );
   }
+
+  /// Copies the geo databases the APK carries where the core reads them,
+  /// those missing only. Throws when one cannot be copied (a full storage).
+  Future<List<String>> seedGeoDatabases() async {
+    final answer = await methodChannel.invokeMapMethod<String, Object?>(
+      AppMethod.seedGeoDatabases,
+    );
+    final failed = (answer?['failed'] as Map?) ?? const {};
+    if (failed.isNotEmpty) {
+      commonPrint.log('geo seed: $failed', logLevel: LogLevel.warning);
+      throw appLocalizations.geoSeedFailed;
+    }
+    return [...?(answer?['seeded'] as List?)?.cast<String>()];
+  }
+
+  /// Takes the lock on config.yaml and the applied profile that a start
+  /// without the app and the network rules' switch take too, for one change
+  /// of what the core runs: the id of the hold. A candidate left by a process
+  /// that died goes back first.
+  Future<int> holdConfig() async =>
+      (await methodChannel.invokeMethod<int>(AppMethod.holdConfig))!;
+
+  /// Puts [yaml] in place of config.yaml under hold [id] while the core
+  /// decides on it.
+  Future<bool> beginConfigApply(int id, String yaml) async =>
+      await methodChannel.invokeMethod<bool>(AppMethod.beginConfigApply, {
+        'id': id,
+        'yaml': yaml,
+      }) ??
+      false;
+
+  /// Keeps the candidate of hold [id] ([keep]) with [applied] as the profile
+  /// that runs when [setApplied], or puts back what was there; then lets go.
+  Future<bool> endConfigApply(
+    int id, {
+    required bool keep,
+    bool setApplied = false,
+    int? applied,
+  }) async =>
+      await methodChannel.invokeMethod<bool>(AppMethod.endConfigApply, {
+        'id': id,
+        'keep': keep,
+        'setApplied': setApplied,
+        'applied': applied,
+      }) ??
+      false;
+
+  /// Writes [yaml], a change the core took under hold [id], as config.yaml.
+  Future<bool> writeStartConfig(int id, String yaml) async =>
+      await methodChannel.invokeMethod<bool>(AppMethod.writeStartConfig, {
+        'id': id,
+        'yaml': yaml,
+      }) ??
+      false;
+
+  /// Lets go of hold [id]; a candidate it never settled goes back.
+  Future<bool> releaseConfig(int id) async =>
+      await methodChannel.invokeMethod<bool>(AppMethod.releaseConfig, {
+        'id': id,
+      }) ??
+      false;
 
   /// Asks once for the exemption from battery optimization; the system's
   /// dialog, if Android shows one.

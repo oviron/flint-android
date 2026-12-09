@@ -8,8 +8,7 @@ import 'package:flint/core/core.dart';
 import 'package:flint/core/interface.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
-import 'package:flutter/services.dart';
-import 'package:path/path.dart';
+import 'package:flint/plugins/app.dart';
 
 class CoreController {
   static CoreController? _instance;
@@ -33,24 +32,11 @@ class CoreController {
     return _interface.preload();
   }
 
-  static Future<void> initGeo() async {
-    final homePath = await appPath.homeDirPath;
-    final homeDir = Directory(homePath);
-    final isExists = await homeDir.exists();
-    if (!isExists) {
-      await homeDir.create(recursive: true);
-    }
-    const geoFileNameList = [MMDB, GEOIP, GEOSITE, ASN];
-    for (final geoFileName in geoFileNameList) {
-      final geoFile = File(join(homePath, geoFileName));
-      if (await geoFile.exists()) continue;
-      final data = await rootBundle.load('assets/data/$geoFileName');
-      await geoFile.writeAsBytes(data.buffer.asUint8List(), flush: true);
-    }
-  }
-
   Future<bool> init(int version) async {
-    await initGeo();
+    // The core reads the databases while it applies a config; without them
+    // it does not start (said by what throws).
+    final seeded = await app?.seedGeoDatabases() ?? const [];
+    if (seeded.isNotEmpty) commonPrint.log('geo seeded: ${seeded.join(', ')}');
     final homeDirPath = await appPath.homeDirPath;
     return await _interface.init(
       InitParams(homeDir: homeDirPath, version: version),
@@ -214,9 +200,9 @@ class CoreController {
     return ExternalProvider.fromJson(json.decode(raw));
   }
 
-  Future<String> updateGeoData(UpdateGeoDataParams params) {
-    return _interface.updateGeoData(params);
-  }
+  /// Brings the databases of the running config up to date; '' when done,
+  /// else why not.
+  Future<String> updateGeoDatabases() => _interface.updateGeoDatabases();
 
   Future<String> probeCurrentProxyIp({String mode = ''}) {
     return _interface.probeCurrentProxyIp(mode: mode);
@@ -240,7 +226,9 @@ class CoreController {
   }
 
   /// Starts the core's listeners, which open the port of its config
-  /// ([port]); false when the gate refused it.
+  /// ([port]); false when the gate refused it, the core said no or did not
+  /// answer. «Только порт» is checked to answer on its port too
+  /// ([PortUse.verify]).
   Future<({bool started, bool taken})> startListener({
     required PortUse port,
   }) async {
@@ -249,7 +237,8 @@ class CoreController {
       call: _interface.startListener,
       ok: (started) => started,
     );
-    return (started: result != null, taken: taken);
+    // No answer in time is no start: the listeners may be down.
+    return (started: result == true, taken: taken);
   }
 
   Future<bool> stopListener() async {

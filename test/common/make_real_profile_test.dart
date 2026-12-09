@@ -25,6 +25,46 @@ Future<Map<String, dynamic>> _build(
 }
 
 void main() {
+  group('geox-url', () {
+    // What the core's RawConfig carries: mihomo's address for every database.
+    const coreDefaults = {
+      'geox-url': {
+        'geoip': 'https://core.example/geoip.dat',
+        'mmdb': 'https://core.example/geoip.metadb',
+        'asn': 'https://core.example/asn.mmdb',
+        'geosite': 'https://core.example/geosite.dat',
+      },
+    };
+
+    test('a profile without it gets the app\'s addresses', () async {
+      final config = await _build(
+        dropCoreDefaults(coreDefaults, 'mode: rule\n'),
+      );
+      expect(config['geox-url'], defaultGeoXUrl.toJson());
+    });
+
+    test('an address the profile gives wins, field by field', () async {
+      const yaml = '''
+geox-url:
+  mmdb: https://profile.example/country.mmdb
+  geosite: ""
+''';
+      final config = await _build(
+        dropCoreDefaults({
+          'geox-url': {
+            ...coreDefaults['geox-url']!,
+            'mmdb': 'https://profile.example/country.mmdb',
+            'geosite': '',
+          },
+        }, yaml),
+      );
+      expect(config['geox-url'], {
+        ...defaultGeoXUrl.toJson(),
+        'mmdb': 'https://profile.example/country.mmdb',
+      });
+    });
+  });
+
   group('keys the core fills in when the profile leaves them out', () {
     const coreDefaults = {
       'find-process-mode': 'strict',

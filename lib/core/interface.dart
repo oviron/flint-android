@@ -64,6 +64,8 @@ mixin CoreInterface {
 
   Future<String> updateGeoData(UpdateGeoDataParams params);
 
+  Future<String> updateGeoDatabases();
+
   Future<String> sideLoadExternalProvider({
     required String providerName,
     required String data,
@@ -166,7 +168,10 @@ abstract class CoreHandlerInterface with CoreInterface {
 
   Future<T> parseResult<T>(ActionResult result) async {
     return switch (result.method) {
-      ActionMethod.getConfig => result.toResult as T,
+      // Their data is an error message when the code says so.
+      ActionMethod.getConfig ||
+      ActionMethod.getCountryCode ||
+      ActionMethod.updateGeoDatabases => result.toResult as T,
       _ => result.data as T,
     };
   }
@@ -222,7 +227,10 @@ abstract class CoreHandlerInterface with CoreInterface {
   @override
   Future<Result<dynamic>> getConfig(String path) async {
     final res = await _invoke(method: ActionMethod.getConfig, data: path);
-    return res ?? Result.success({});
+    // No reply is no profile: an empty one would build a config without
+    // routes, whose unmatched traffic goes direct.
+    if (res == null) throw const CoreNoAnswer('getConfig');
+    return res;
   }
 
   // No reply leaves it unknown which config the core is on, so it is not a
@@ -249,6 +257,16 @@ abstract class CoreHandlerInterface with CoreInterface {
         ) ??
         // No reply is no update.
         coreNoReply;
+  }
+
+  // Every database the running config uses, one at a time with the core's
+  // own schedule; '' when done.
+  @override
+  Future<String> updateGeoDatabases() async {
+    final result = await _invoke<Result<dynamic>>(
+      method: ActionMethod.updateGeoDatabases,
+    );
+    return result == null ? coreNoReply : geoUpdateAnswer(result);
   }
 
   @override
@@ -339,11 +357,22 @@ abstract class CoreHandlerInterface with CoreInterface {
 
   @override
   Future<String> getCountryCode(String ip) async {
-    return await _invoke<String>(
-          method: ActionMethod.getCountryCode,
-          data: ip,
-        ) ??
-        '';
+    final result = await _invoke<Result<dynamic>>(
+      method: ActionMethod.getCountryCode,
+      data: ip,
+    );
+    // A core without a readable MMDB says why instead of a code.
+    if (result == null || result.isError) {
+      if (result != null) {
+        commonPrint.log(
+          'getCountryCode: ${result.message}',
+          logLevel: LogLevel.warning,
+        );
+      }
+      return '';
+    }
+    final code = result.data;
+    return code is String ? code : '';
   }
 
   @override
@@ -411,4 +440,19 @@ abstract class CoreHandlerInterface with CoreInterface {
   Future<bool> clearDnsQueries() async {
     return await _invoke<bool>(method: ActionMethod.clearDnsQueries) ?? false;
   }
+}
+
+/// The core's answer to updateGeoDatabases as the app says it: '' when every
+/// database in use was checked, else what failed. The core answers a list of
+/// `{type, file, updated, error}`, one per database; an error code carries
+/// its message.
+String geoUpdateAnswer(Result<dynamic> result) {
+  if (result.isError) return result.message;
+  final files = result.data;
+  if (files is! List) return '';
+  return [
+    for (final file in files)
+      if (file is Map && '${file['error'] ?? ''}'.isNotEmpty)
+        '${file['type']}: ${file['error']}',
+  ].join('\n');
 }

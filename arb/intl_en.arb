@@ -1519,12 +1519,6 @@
   "setStackSystem": "system — the system's stack: faster, but fails on some firmware.",
   "setStackMixed": "mixed — TCP through system, UDP through gvisor.",
   "setStackMips": "mips — mihomo's own light stack, the core's default: TCP and UDP in pure Go, newer than the rest.",
-  "setStackMipsMissing": "This core is older than mihomo v1.19.31 and has no mips: {stack} runs instead.",
-  "@setStackMipsMissing": {
-    "placeholders": {
-      "stack": {}
-    }
-  },
   "setSectionMtu": "MTU",
   "setMtuCustom": "Custom",
   "setMtuCustomValue": "Custom · {mtu}",
@@ -1780,14 +1774,8 @@
   "setGeositeDesc": "Site categories",
   "setMmdbDesc": "Country by IP, MaxMind format",
   "setAsnDesc": "Provider networks",
-  "setGeoMissing": "Not downloaded yet",
-  "setGeoUpdate": "Update {name}",
-  "@setGeoUpdate": {
-    "placeholders": {
-      "name": {}
-    }
-  },
-  "setGeoUpdateAll": "Update all",
+  "setGeoMissing": "Not on the device; downloaded when a rule needs it",
+  "setGeoUpdateAll": "Update the ones in use",
   "setGeoUpdated": "Databases updated",
   "setGeoUrl": "Database address",
   "setGeoSource": "Source: {source}. Tap a database to change its address.",
@@ -1797,6 +1785,37 @@
     }
   },
   "setGeoSourceMixed": "Each database has its own source. Tap a database to change its address.",
+  "setGeoImport": "Import {name} from a file",
+  "@setGeoImport": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "setGeoImportWrong": "This file is not a {name} database",
+  "@setGeoImportWrong": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "setGeoImported": "{name} imported",
+  "@setGeoImported": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "geoRefusedMissing": "The {names} database is not on the device and could not be downloaded. Connect to the internet or import it from a file in Settings → Geo databases",
+  "@geoRefusedMissing": {
+    "placeholders": {
+      "names": {}
+    }
+  },
+  "geoRefusedUnreadable": "A geo database could not be read ({message}). Update the databases in Settings → Geo databases",
+  "@geoRefusedUnreadable": {
+    "placeholders": {
+      "message": {}
+    }
+  },
+  "geoSeedFailed": "The geo databases could not be copied to the device. Free some storage and start again",
   "setGlobalRulesEmpty": "No rules of your own",
   "setGlobalRulesEmptyText": "These rules apply over any profile and survive subscription updates. For example: the bank's site goes around the VPN.",
   "setGlobalRulesAdd": "Add a rule",
@@ -2491,5 +2510,24 @@
   "homeErrNetworkTitle": "The subscription did not download",
   "homeStepLinkNetwork": "not downloaded",
   "diagCoreOwnConnection": "This is the core's own connection (DNS, lists, subscriptions): a rule for its address would only cut the core off.",
-  "coreServiceDisconnected": "The core's process stopped"
+  "coreServiceDisconnected": "The core's process stopped",
+  "tunnelStartFailed": "The tunnel did not start: {error}",
+  "@tunnelStartFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "setGeoImportLacks": "This GeoSite file lacks categories the profile uses: {names}",
+  "@setGeoImportLacks": {
+    "placeholders": {
+      "names": {}
+    }
+  },
+  "setGeoImportRefused": "The imported {name} did not work ({reason}); the previous one is back",
+  "@setGeoImportRefused": {
+    "placeholders": {
+      "name": {},
+      "reason": {}
+    }
+  }
 }

@@ -1519,7 +1519,6 @@
   "setStackSystem": "system — システムのスタック: 速いが一部のファームウェアで不具合あり。",
   "setStackMixed": "mixed — TCP は system、UDP は gvisor。",
   "setStackMips": "mips — mihomo 独自の軽量スタック（コアの既定）: TCP と UDP を純 Go で処理、ほかより新しい。",
-  "setStackMipsMissing": "このコアは mihomo v1.19.31 より古く mips がありません: 代わりに {stack} で動作します。",
   "setSectionMtu": "MTU",
   "setMtuCustom": "カスタム",
   "setMtuCustomValue": "カスタム · {mtu}",
@@ -1775,14 +1774,8 @@
   "setGeositeDesc": "サイトのカテゴリ",
   "setMmdbDesc": "IP から国 (MaxMind 形式)",
   "setAsnDesc": "プロバイダーのネットワーク",
-  "setGeoMissing": "未ダウンロード",
-  "setGeoUpdate": "{name} を更新",
-  "@setGeoUpdate": {
-    "placeholders": {
-      "name": {}
-    }
-  },
-  "setGeoUpdateAll": "すべて更新",
+  "setGeoMissing": "端末にありません。ルールが必要とするときにダウンロードされます",
+  "setGeoUpdateAll": "使用中のものを更新",
   "setGeoUpdated": "データベースを更新しました",
   "setGeoUrl": "データベースのアドレス",
   "setGeoSource": "取得元: {source}。データベースをタップするとアドレスを変更できます。",
@@ -1792,6 +1785,12 @@
     }
   },
   "setGeoSourceMixed": "データベースごとに取得元が異なります。タップするとアドレスを変更できます。",
+  "setGeoImport": "{name} をファイルからインポート",
+  "setGeoImportWrong": "このファイルは {name} データベースではありません",
+  "setGeoImported": "{name} をインポートしました",
+  "geoRefusedMissing": "{names} データベースが端末になく、ダウンロードできませんでした。インターネットに接続するか、設定 → ジオデータでファイルからインポートしてください",
+  "geoRefusedUnreadable": "ジオデータベースを読み込めませんでした（{message}）。設定 → ジオデータで更新してください",
+  "geoSeedFailed": "ジオデータベースを端末にコピーできませんでした。空き容量を確保してから再度開始してください",
   "setGlobalRulesEmpty": "独自のルールはありません",
   "setGlobalRulesEmptyText": "これらのルールはどのプロファイルにも優先して適用され、サブスクリプションを更新しても消えません。例: 銀行のサイトは VPN を通さない。",
   "setGlobalRulesAdd": "ルールを追加",
@@ -2469,5 +2468,8 @@
   "homeErrNetworkTitle": "サブスクリプションを取得できません",
   "homeStepLinkNetwork": "取得できません",
   "diagCoreOwnConnection": "これはコア自身の接続です(DNS、リスト、サブスクリプション)。このアドレスのルールはコアを遮断するだけです。",
-  "coreServiceDisconnected": "コアのプロセスが停止しました"
+  "coreServiceDisconnected": "コアのプロセスが停止しました",
+  "tunnelStartFailed": "トンネルを開始できませんでした: {error}",
+  "setGeoImportLacks": "この GeoSite ファイルにはプロファイルが使うカテゴリがありません: {names}",
+  "setGeoImportRefused": "インポートした {name} は動作しませんでした ({reason})。以前のものに戻しました"
 }

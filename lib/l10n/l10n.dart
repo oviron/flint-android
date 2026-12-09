@@ -9662,16 +9662,6 @@ class AppLocalizations {
     );
   }
 
-  /// `This core is older than mihomo v1.19.31 and has no mips: {stack} runs instead.`
-  String setStackMipsMissing(Object stack) {
-    return Intl.message(
-      'This core is older than mihomo v1.19.31 and has no mips: $stack runs instead.',
-      name: 'setStackMipsMissing',
-      desc: '',
-      args: [stack],
-    );
-  }
-
   /// `MTU`
   String get setSectionMtu {
     return Intl.message('MTU', name: 'setSectionMtu', desc: '', args: []);
@@ -11361,30 +11351,20 @@ class AppLocalizations {
     );
   }
 
-  /// `Not downloaded yet`
+  /// `Not on the device; downloaded when a rule needs it`
   String get setGeoMissing {
     return Intl.message(
-      'Not downloaded yet',
+      'Not on the device; downloaded when a rule needs it',
       name: 'setGeoMissing',
       desc: '',
       args: [],
     );
   }
 
-  /// `Update {name}`
-  String setGeoUpdate(Object name) {
-    return Intl.message(
-      'Update $name',
-      name: 'setGeoUpdate',
-      desc: '',
-      args: [name],
-    );
-  }
-
-  /// `Update all`
+  /// `Update the ones in use`
   String get setGeoUpdateAll {
     return Intl.message(
-      'Update all',
+      'Update the ones in use',
       name: 'setGeoUpdateAll',
       desc: '',
       args: [],
@@ -11426,6 +11406,66 @@ class AppLocalizations {
     return Intl.message(
       'Each database has its own source. Tap a database to change its address.',
       name: 'setGeoSourceMixed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Import {name} from a file`
+  String setGeoImport(Object name) {
+    return Intl.message(
+      'Import $name from a file',
+      name: 'setGeoImport',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `This file is not a {name} database`
+  String setGeoImportWrong(Object name) {
+    return Intl.message(
+      'This file is not a $name database',
+      name: 'setGeoImportWrong',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `{name} imported`
+  String setGeoImported(Object name) {
+    return Intl.message(
+      '$name imported',
+      name: 'setGeoImported',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `The {names} database is not on the device and could not be downloaded. Connect to the internet or import it from a file in Settings → Geo databases`
+  String geoRefusedMissing(Object names) {
+    return Intl.message(
+      'The $names database is not on the device and could not be downloaded. Connect to the internet or import it from a file in Settings → Geo databases',
+      name: 'geoRefusedMissing',
+      desc: '',
+      args: [names],
+    );
+  }
+
+  /// `A geo database could not be read ({message}). Update the databases in Settings → Geo databases`
+  String geoRefusedUnreadable(Object message) {
+    return Intl.message(
+      'A geo database could not be read ($message). Update the databases in Settings → Geo databases',
+      name: 'geoRefusedUnreadable',
+      desc: '',
+      args: [message],
+    );
+  }
+
+  /// `The geo databases could not be copied to the device. Free some storage and start again`
+  String get geoSeedFailed {
+    return Intl.message(
+      'The geo databases could not be copied to the device. Free some storage and start again',
+      name: 'geoSeedFailed',
       desc: '',
       args: [],
     );
@@ -14317,6 +14357,36 @@ class AppLocalizations {
       name: 'coreServiceDisconnected',
       desc: '',
       args: [],
+    );
+  }
+
+  /// `The tunnel did not start: {error}`
+  String tunnelStartFailed(Object error) {
+    return Intl.message(
+      'The tunnel did not start: $error',
+      name: 'tunnelStartFailed',
+      desc: '',
+      args: [error],
+    );
+  }
+
+  /// `This GeoSite file lacks categories the profile uses: {names}`
+  String setGeoImportLacks(Object names) {
+    return Intl.message(
+      'This GeoSite file lacks categories the profile uses: $names',
+      name: 'setGeoImportLacks',
+      desc: '',
+      args: [names],
+    );
+  }
+
+  /// `The imported {name} did not work ({reason}); the previous one is back`
+  String setGeoImportRefused(Object name, Object reason) {
+    return Intl.message(
+      'The imported $name did not work ($reason); the previous one is back',
+      name: 'setGeoImportRefused',
+      desc: '',
+      args: [name, reason],
     );
   }
 }

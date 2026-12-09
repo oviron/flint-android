@@ -19,4 +19,6 @@ interface IRemoteInterface {
     boolean isTunnelUp();
     void requestStop();
     String getLoadedCore();
+    // Why the last start failed, or null.
+    String getStartError();
 }

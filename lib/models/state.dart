@@ -301,6 +301,9 @@ abstract class SharedState with _$SharedState {
     // another program holds it.
     @Default(false) bool allowLan,
     @Default('') String portTakenTip,
+    // What a start without the app says when the bundled geo databases cannot
+    // be copied (a full storage).
+    @Default('') String geoSeedFailedTip,
   }) = _SharedState;
 
   factory SharedState.fromJson(Map<String, Object?> json) =>

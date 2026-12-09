@@ -37,6 +37,7 @@ private object ServiceMethod {
     const val CRASH = "crash"
     const val RUN_STATE = "runState"
     const val TUNNEL_PHASE = "tunnelPhase"
+    const val START_FAILED = "startFailed"
 }
 
 class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
@@ -55,10 +56,14 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
             flutterPluginBinding.binaryMessenger, "${Components.PACKAGE_NAME}/service"
         )
         flutterMethodChannel.setMethodCallHandler(this)
+        State.startFailureListener = { error ->
+            launchAttachedMain { flutterMethodChannel.invokeMethod(ServiceMethod.START_FAILED, error) }
+        }
     }
 
     override fun onDetachedFromEngine(flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
         attached = false
+        State.startFailureListener = null
         appContext = null
         pendingCalls.failAll()
         runStateJob?.cancel()

@@ -27,7 +27,8 @@ interface IBaseService {
         }
     }
 
-    suspend fun start(): Boolean
+    // Null when it started, else why not.
+    suspend fun start(): String?
 
     fun stop()
 }

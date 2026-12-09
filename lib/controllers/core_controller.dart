@@ -1,13 +1,23 @@
 part of '../controller.dart';
 
 extension CoreControllerExt on AppController {
-  Future<void> _initCore() async {
+  /// False when the core could not be set up (the bundled geo databases
+  /// could not be copied): nothing is applied or started then, and Home says
+  /// why.
+  Future<bool> _initCore() async {
     final isInit = await coreController.isInit;
     final version = _ref.read(versionProvider);
-    if (!isInit) {
-      await coreController.init(version);
-    } else {
+    if (isInit) {
       await updateGroups();
+      return true;
+    }
+    try {
+      await coreController.init(version);
+      return true;
+    } catch (e) {
+      _ref.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
+      _ref.read(coreFailureProvider.notifier).report(errorText(e));
+      return false;
     }
   }
 
@@ -55,7 +65,7 @@ extension CoreControllerExt on AppController {
     await _connectCore();
     // Nothing to set up or start without it; Home says why.
     if (_ref.read(coreStatusProvider) != CoreStatus.connected) return;
-    await _initCore();
+    if (!await _initCore()) return;
     if (start || _ref.read(isStartProvider)) {
       await updateStatus(true, isInit: true);
     } else {

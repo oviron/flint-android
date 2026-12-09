@@ -89,9 +89,12 @@ class AarVerifierTest {
     }
 
     @Test
-    fun `an older version passes on GPG alone`() {
+    fun `GPG alone is not enough for any version`() {
         val files = signed(data)
-        assertNull(test.verifier.reject(files.aar, files.asc, null, sha256(data), "0.3.15"))
+        assertEquals(
+            "Hybrid .aar.sig is required for v0.3.15",
+            test.verifier.reject(files.aar, files.asc, null, sha256(data), "0.3.15"),
+        )
     }
 
     @Test
@@ -128,14 +131,6 @@ class AarVerifierTest {
         val files = signed(data)
         files.sig.writeText(files.sig.readText().replaceFirst("v1", "v2"))
         assertFalse(test.verifier.reject(files.aar, files.asc, files.sig, sha256(data), VERSION) == null)
-    }
-
-    @Test
-    fun `the hybrid signature is required from v0_3_16 on`() {
-        assertFalse(AarVerifier.requiresHybridSig("0.3.15"))
-        assertTrue(AarVerifier.requiresHybridSig("0.3.16"))
-        assertTrue(AarVerifier.requiresHybridSig("0.4.0-rc1"))
-        assertTrue(AarVerifier.requiresHybridSig("1.0.0"))
     }
 
     // The bundled wrapper setup.dart fetched (android/core/libs), checked against the

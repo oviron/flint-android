@@ -343,8 +343,8 @@ extension RoutingConstructorController on AppController {
   // Everything wrong with the config the profile on disk builds, with the
   // override and the app's own settings in it: what keeps it from starting
   // that only a start would show ([allProfileProblems]), the core's verdict
-  // (only a geo database problem is let through, as setup does) and the
-  // names it lacks. A subscription split by remarks is converted first, on
+  // (but for a geo database it could not load, which says nothing of the
+  // file: the start downloads it or says so) and the names it lacks. A subscription split by remarks is converted first, on
   // copies of its files, so the groups it brings count. The whole set is
   // compared with the file's before ([writeProfileFile]).
   Future<List<String>> _checkBuiltConfig(int profileId) async {
@@ -359,7 +359,7 @@ extension RoutingConstructorController on AppController {
     return [
       for (final problem in allProfileProblems(config))
         profileProblemText(appLocalizations, problem),
-      if (message.isNotEmpty && !isGeoDataWarning(message)) message,
+      if (message.isNotEmpty && !isGeoDataError(message)) message,
       ...await missingInConfig(
         config,
         encode: encodeYamlTask,

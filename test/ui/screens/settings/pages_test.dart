@@ -409,7 +409,12 @@ void main() {
         container.read(appSettingProvider).geoUpdateInterval,
         GeoUpdateInterval.daily,
       );
-      expect(find.text('Update all'), findsOneWidget);
+      expect(find.text('Update the ones in use'), findsOneWidget);
+      // A row offers its file in place of a download.
+      expect(
+        findTooltip('Import ASN from a file', skipOffstage: false),
+        findsOneWidget,
+      );
     });
   });
 

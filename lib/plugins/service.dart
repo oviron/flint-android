@@ -32,6 +32,9 @@ abstract mixin class ServiceListener {
   void onRunStateChanged(DateTime? startTime) {}
 
   void onTunnelPhaseChanged(TunnelPhase phase) {}
+
+  /// The tunnel did not start, and [error] says why.
+  void onStartFailed(String error) {}
 }
 
 class Service {
@@ -83,6 +86,12 @@ class Service {
           final phase = TunnelPhase.parse(call.arguments);
           for (final listener in _listeners) {
             listener.onTunnelPhaseChanged(phase);
+          }
+          break;
+        case ServiceMethod.startFailed:
+          final error = call.arguments as String? ?? '';
+          for (final listener in _listeners) {
+            listener.onStartFailed(error);
           }
           break;
         default:

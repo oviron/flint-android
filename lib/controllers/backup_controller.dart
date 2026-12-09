@@ -132,12 +132,18 @@ extension BackupControllerExt on AppController {
       }
     }
     final home = await appPath.homeDirPath;
-    for (final name in [MMDB, ASN, GEOIP, GEOSITE]) {
-      final file = File(join(restoreDirPath, name));
-      if (!await file.exists()) continue;
+    for (final file in Directory(restoreDirPath).listSync().whereType<File>()) {
+      final name = basename(file.path);
+      final item = geoItemNamed(name);
+      if (item == null) continue;
       // A rename keeps the copy the core has mapped intact until it reloads.
       final copy = await file.copy(join(home, '$name.transfer'));
       await copy.rename(join(home, name));
+      // Another file of the kind would shadow it or be read in its place.
+      for (final other in Directory(home).listSync().whereType<File>()) {
+        final otherName = basename(other.path);
+        if (otherName != name && item.matches(otherName)) await other.delete();
+      }
     }
     await importProviderCache(
       await appPath.getProvidersRootPath(),
