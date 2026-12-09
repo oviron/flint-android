@@ -1516,6 +1516,12 @@
   "setStackSystem": "system — the system's stack: faster, but fails on some firmware.",
   "setStackMixed": "mixed — TCP through system, UDP through gvisor.",
   "setStackMips": "mips — mihomo's own light stack, the core's default: TCP and UDP in pure Go, newer than the rest.",
+  "setStackMipsMissing": "This core is older than mihomo v1.19.31 and has no mips: {stack} runs instead.",
+  "@setStackMipsMissing": {
+    "placeholders": {
+      "stack": {}
+    }
+  },
   "setSectionMtu": "MTU",
   "setMtuCustom": "Custom",
   "setMtuCustomValue": "Custom · {mtu}",

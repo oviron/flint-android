@@ -1516,6 +1516,7 @@
   "setStackSystem": "system — стек системы: быстрее, но на некоторых прошивках сбоит.",
   "setStackMixed": "mixed — TCP через system, UDP через gvisor.",
   "setStackMips": "mips — собственный лёгкий стек mihomo, его выбор по умолчанию: TCP и UDP на чистом Go, новее остальных.",
+  "setStackMipsMissing": "Это ядро старше mihomo v1.19.31, в нём нет mips: работает {stack}.",
   "setSectionMtu": "MTU",
   "setMtuCustom": "Своё",
   "setMtuCustomValue": "Своё · {mtu}",
