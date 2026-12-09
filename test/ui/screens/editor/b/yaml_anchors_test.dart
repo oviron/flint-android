@@ -224,19 +224,54 @@ void main() {
 
   test('a value in quotes is read as written, a tag anywhere is refused', () {
     expect(localTagLine('a: "!x"\nb: \'!y\'\nd: x !y\ne: |\n  !x\n'), isNull);
+    // The tags of the core schema, which the core reads too.
+    expect(
+      localTagLine(
+        'a: !!str 5\nb: !!str\nc: !!int 7\nd: !!float 1.5\ne: !!bool true\n'
+        'f: !!null\ng: !!seq [1]\nh: !!map {i: 1}\n'
+        'j: !<tag:yaml.org,2002:str> 8\n',
+      ),
+      isNull,
+    );
     for (final (text, line) in [
       ('a: 1\nb: [1, !x 2]\n', 2),
       ('a: 1\nb: !!abc\n', 2),
       ('a: 1\nb: !!$_secret x\n', 2),
       ('a: 1\n\nb: !!binary abc\n', 3),
-      ('a: !!str 5\n', 1),
       ('a: !!int x\n', 1),
       ('a: !<tag:x> y\n', 1),
+      ('a: !<tag:yaml.org,2002:binary> y\n', 1),
+      ('a: !abc\n', 1),
+      ('a: !! x\n', 1),
+      ('a: ! x\n', 1),
       ('a: !e!x y\n', 1),
-      ('!!map {a: 1}\n', 1),
     ]) {
       expect(localTagLine(text), line, reason: text);
     }
+  });
+
+  testWidgets('a profile with tags of the core schema saves unchanged', (
+    tester,
+  ) async {
+    final tagged = sampleProfile.replaceFirst(
+      'proxies:',
+      'x-imported: {name: !!str 7, port: !!int 443, on: !!bool true}\nproxies:',
+    );
+    expect(tagged, isNot(sampleProfile));
+    final repo = FakeProfileEditRepo(tagged);
+    await pumpEditorScreen(
+      tester,
+      const ProfileYamlScreen(profileId: sampleProfileId),
+      repo: repo,
+    );
+    final edited = tagged.replaceFirst('x-imported:', '# mine\nx-imported:');
+    tester.widget<CodeEditor>(find.byType(CodeEditor)).controller!.text =
+        edited;
+    await tester.pump();
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(find.text('Не сохранено'), findsNothing);
+    expect(repo.yaml, edited);
   });
 
   testWidgets('a profile whose password would come out empty is not saved', (

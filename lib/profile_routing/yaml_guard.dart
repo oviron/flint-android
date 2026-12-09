@@ -107,14 +107,18 @@ String yamlErrorText(YamlException error) {
   ].join(', ');
 }
 
-/// The line of the first node in [text] that carries a tag (`!abc`,
-/// `!!binary`), or null. A value typed without quotes after a `!` is read as
-/// a tag: `password: !abc` and `password: !!abc` come to an empty password,
-/// in the core too, and what was typed is lost without a word.
+/// The line of the first node in [text] that carries a tag other than those
+/// of the YAML core schema (`!!str`, `!!int` and the like, which the core
+/// reads too), or null. A value typed without quotes after a `!` is read as a
+/// tag: `password: !abc` and `password: !!abc` come to an empty password, in
+/// the core too, and what was typed is lost without a word.
 int? localTagLine(String text) {
   final YamlNode root;
   try {
-    root = loadYamlNode(text);
+    // This parser knows the long forms of the core tags only short.
+    root = loadYamlNode(
+      text.replaceAllMapped(_longCoreTag, (tag) => '!!${tag[1]}'),
+    );
   } on YamlException catch (e) {
     // A tag the parser does not know, or one that does not fit its value.
     final tag = const [
@@ -128,7 +132,7 @@ int? localTagLine(String text) {
     return tag ? (e.span?.start.line ?? 0) + 1 : null;
   }
   int? find(YamlNode node) {
-    if (node.span.text.startsWith('!')) return node.span.start.line + 1;
+    if (_foreignTag(node.span.text)) return node.span.start.line + 1;
     final children = switch (node) {
       YamlMap(:final nodes) => [
         for (final e in nodes.entries) ...[e.key as YamlNode, e.value],
@@ -143,4 +147,18 @@ int? localTagLine(String text) {
   }
 
   return find(root);
+}
+
+final _tag = RegExp(r'^!(?:!([\w-]*))?');
+
+const _coreTags = {'str', 'int', 'float', 'bool', 'null', 'seq', 'map'};
+
+final _longCoreTag = RegExp('!<tag:yaml\\.org,2002:(${_coreTags.join('|')})>');
+
+// Whether the node written as [source] starts with a tag outside the core
+// schema.
+bool _foreignTag(String source) {
+  final tag = _tag.matchAsPrefix(source);
+  if (tag == null) return false;
+  return !_coreTags.contains(tag[1]);
 }
