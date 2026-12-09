@@ -125,7 +125,7 @@ class NetworkRulesEngineTest {
     fun codecParsesMirrorAndAppliesDecision() {
         val json = """
             {"version":1,"enabled":true,"defaultAction":"turnOff",
-             "rules":[{"id":1,"name":"Home","action":"turnOff","priority":0,"enabled":true,
+             "rules":[{"id":1,"name":"Home","actionVpn":"turnOff","priority":0,"enabled":true,
                        "conditions":[{"kind":"wifi_named","ssid":"Home"}]}]}
         """.trimIndent()
         val mirror = NetworkRulesCodec.parse(json)
@@ -142,7 +142,7 @@ class NetworkRulesEngineTest {
     fun codecSkipsUnknownConditionKind() {
         val json = """
             {"enabled":true,"defaultAction":"leaveAsIs",
-             "rules":[{"id":1,"action":"turnOn","priority":0,"enabled":true,
+             "rules":[{"id":1,"actionVpn":"turnOn","priority":0,"enabled":true,
                        "conditions":[{"kind":"future_geofence","lat":1,"lon":2}]}]}
         """.trimIndent()
         val mirror = NetworkRulesCodec.parse(json)

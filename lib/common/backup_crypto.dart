@@ -51,7 +51,8 @@ bool isZipArchiveBytes(Uint8List bytes) {
 }
 
 /// Reads up to 8 header bytes from [filePath] to detect whether it is an
-/// encrypted Flint backup (`FLINTBK1`) or a legacy plaintext ZIP (`PK\x03\x04`).
+/// encrypted Flint backup (`FLINTBK1`) or a plain ZIP (`PK\x03\x04`), as file
+/// backups and transfers are written.
 Future<({bool encrypted, bool zip})> detectBackupFormat(String filePath) async {
   final file = File(filePath);
   final raf = await file.open();
@@ -192,7 +193,7 @@ Future<void> encryptBackupFile(
 }
 
 /// Decrypts [inputPath] to [outputPath] if it is encrypted (`FLINTBK1`),
-/// or copies/leaves it untouched if it is a legacy plaintext ZIP (`PK\x03\x04`).
+/// or copies/leaves it untouched if it is a plain ZIP (`PK\x03\x04`).
 /// Returns `true` if decryption was performed, `false` if it was plaintext ZIP.
 Future<bool> decryptBackupFileIfNeeded(
   String inputPath,
