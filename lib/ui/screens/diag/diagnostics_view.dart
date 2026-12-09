@@ -673,7 +673,7 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView>
                     .update((s) => s.copyWith(inAppLogsEnabled: true)),
               ),
               IskraButton.text(
-                label: l10n.loggingTitle,
+                label: l10n.setLogging,
                 onPressed: () => unawaited(IskraRoutes.openLogging(context)),
               ),
             ],
@@ -746,7 +746,7 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView>
                 const IskraMenuItem.separator(),
                 IskraMenuItem(
                   value: _LogAction.logging,
-                  label: l10n.loggingTitle,
+                  label: l10n.setLogging,
                   icon: IskraIcons.settings,
                 ),
               ],

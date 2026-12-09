@@ -2,10 +2,10 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/ui/screens/home/home_view.dart';
 import 'package:flint/ui/screens/servers/servers_view.dart';
+import 'package:flint/ui/screens/settings/settings_view.dart';
 import 'package:flutter/material.dart';
 
 import 'profiles/profiles.dart';
-import 'tools.dart';
 
 /// The tabs of the bottom bar, in order: Home, Servers, Settings. Every other
 /// page is pushed over them.
@@ -45,7 +45,8 @@ class Navigation {
       NavigationItem(
         icon: const Icon(Icons.construction),
         label: PageLabel.tools,
-        builder: (_) => const ToolsView(key: GlobalObjectKey(PageLabel.tools)),
+        builder: (_) =>
+            const SettingsView(key: GlobalObjectKey(PageLabel.tools)),
       ),
     ];
   }

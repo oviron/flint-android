@@ -5,8 +5,12 @@ extension SetupControllerExt on AppController {
     if (!_ref.read(initProvider)) {
       return;
     }
-    _ref.read(delayDataSourceProvider.notifier).value = {};
+    _resetForSetup();
     applyProfile(force: true);
+  }
+
+  void _resetForSetup() {
+    _ref.read(delayDataSourceProvider.notifier).value = {};
     _ref.read(logsProvider.notifier).value = FixedList(500);
     _ref.read(requestsProvider.notifier).value = FixedList(500);
   }
@@ -42,14 +46,17 @@ extension SetupControllerExt on AppController {
         if (!_ref.read(initProvider)) {
           return;
         }
+        _markTunnelState();
         await globalState.handleStart([updateRunTime, updateTraffic]);
         applyProfileDebounce(force: true, silence: true);
       } else {
         globalState.needInitStatus = false;
         await applyProfile(
           force: true,
-          onConfigApplied: () =>
-              globalState.handleStart([updateRunTime, updateTraffic]),
+          onConfigApplied: () {
+            _markTunnelState();
+            return globalState.handleStart([updateRunTime, updateTraffic]);
+          },
         );
       }
     } else {
@@ -127,6 +134,15 @@ extension SetupControllerExt on AppController {
     _ref.read(checkIpNumProvider.notifier).add();
   }
 
+  // The tunnel takes its VpnOptions when it is established, not when a config
+  // is applied; noting them only here lets VpnManager see a later change of
+  // the system proxy, IPv6, MTU and the like and re-establish for it.
+  void _markTunnelState() {
+    if (system.isAndroid) {
+      globalState.lastVpnState = _ref.read(vpnStateProvider);
+    }
+  }
+
   void applyProfileDebounce({bool silence = false, bool force = false}) {
     debouncer.call(FunctionTag.applyProfile, (silence, force) {
       applyProfile(silence: silence, force: force);
@@ -149,68 +165,89 @@ extension SetupControllerExt on AppController {
     });
   }
 
-  /// Applies the current profile; true when the core took it. A switch the
-  /// core refuses goes back to the last profile that worked. A failure with
-  /// nothing to go back to stops the tunnel unless [stopOnFailure] is false,
-  /// for a caller that puts the previous profile back and reports it itself.
+  /// Builds and applies the current profile; true when the profile chosen
+  /// at the start is what runs. A refused profile whose refreshed scripts
+  /// can go back is tried again with them. A switch the app did not ask for
+  /// (network rules) names the profile that ran before as
+  /// [fallbackProfileId], applied next in the same step with the tunnel up.
+  /// Otherwise a refused switch goes back to the last profile that worked.
+  /// A failure with nothing to go back to stops the tunnel unless
+  /// [stopOnFailure] is off, for a caller that puts the previous state back
+  /// and reports it itself (`ColdApplyQueue`, a profile edit).
   Future<bool> applyProfile({
     bool silence = false,
     bool force = false,
     Future<void> Function()? onConfigApplied,
     bool stopOnFailure = true,
+    int? fallbackProfileId,
   }) async {
     if (!force && !await needSetup()) {
       return true;
     }
     var noServers = false;
-    final outcome = await loadingRun<ApplyOutcome>(
-      () => applyInTurn(
-        globalState.setupQueue,
-        setup: (onProfile) async {
-          // A group poll that began on the old config must not answer for
-          // this one, neither on screen nor in the check below.
-          _groupsEpoch.replace();
-          try {
-            await _setupConfig(onConfigApplied, onProfile);
-          } finally {
-            _groupsEpoch.replace();
-          }
-        },
-        check: () async {
-          final groups = await updateGroups();
-          // Only an answer can show the profile has no servers.
-          if (groups == null) throw const CoreNoAnswer('getProxies');
-          await updateProviders();
-          noServers = !groups.hasProxy;
-        },
-        finish: (attempted, failure) {
-          _ref.read(profileApplyResultProvider.notifier).put((
-            profileId: attempted,
-            failure: failure,
-            unanswered: failure == coreNoReply,
-            noServers: failure == null && noServers,
-          ));
-          return _ref
-              .read(profileSwitchGuardProvider)
-              .finish(
-                attempted: attempted,
-                current: _ref.read(currentProfileIdProvider),
-                failure: failure,
-                unanswered: failure == coreNoReply,
-                profileIds: _ref.read(profilesProvider).map((p) => p.id),
-              );
-        },
-      ),
-      silence: true,
-      tag: !silence ? LoadingTag.proxies : null,
+    var onApplied = onConfigApplied;
+    final (:outcome, :fellBack) = await applyUntilSettled(
+      fallbackProfileId: fallbackProfileId,
+      step: (fallback) async =>
+          await loadingRun<ApplyOutcome>(
+            () => applyInTurn(
+              globalState.setupQueue,
+              setup: (onProfile) async {
+                // A group poll that began on the old config must not answer
+                // for this one, neither on screen nor in the check below.
+                _groupsEpoch.replace();
+                try {
+                  await _setupConfig(onApplied, onProfile);
+                } finally {
+                  onApplied = null;
+                  _groupsEpoch.replace();
+                }
+              },
+              check: () async {
+                final groups = await updateGroups();
+                // Only an answer can show the profile has no servers.
+                if (groups == null) throw const CoreNoAnswer('getProxies');
+                await updateProviders();
+                noServers = !groups.hasProxy;
+              },
+              finish: (attempted, failure) {
+                _ref.read(profileApplyResultProvider.notifier).put((
+                  profileId: attempted,
+                  failure: failure,
+                  unanswered: failure == coreNoReply,
+                  noServers: failure == null && noServers,
+                ));
+                return settleApplyStep(
+                  _ref.read(profileSwitchGuardProvider),
+                  _ref.read(scriptRollbacksProvider.notifier),
+                  attempted: attempted,
+                  // Read when settling: another profile may have been picked
+                  // meanwhile, and only the one built is settled.
+                  current: _ref.read(currentProfileIdProvider),
+                  failure: failure,
+                  fallbackProfileId: fallback,
+                  profileIds: _ref.read(profilesProvider).map((p) => p.id),
+                );
+              },
+            ),
+            silence: true,
+            tag: !silence ? LoadingTag.proxies : null,
+          ) ??
+          const ApplyStale(),
+      select: (profileId) {
+        // The fallback is applied right here, not by the change it makes.
+        final switching = _ref.read(selfAppliedSwitchProvider.notifier);
+        if (switching.value != null) switching.value = profileId;
+        _ref.read(currentProfileIdProvider.notifier).value = profileId;
+      },
     );
-    if (outcome == null) return false;
     switch (outcome) {
       case ApplyDone(:final refusal):
         // Valid and taken by the core, just without a server to go through.
         if (noServers) {
           globalState.showNotifier(appLocalizations.homeNoServersNotice);
         }
+        if (fellBack) return false;
         if (refusal != null) {
           final kept =
               _ref.read(profilesProvider).getProfile(refusal.kept)?.realLabel ??
@@ -223,7 +260,7 @@ extension SetupControllerExt on AppController {
           );
         }
         return true;
-      case ApplyStale():
+      case ApplyStale() || ApplyRetry() || ApplyFallBack():
         return false;
       case ApplyUnanswered():
         // The profile stays selected and the tunnel as it is; applying it
@@ -244,12 +281,34 @@ extension SetupControllerExt on AppController {
     }
   }
 
-  // The config the core runs for a profile; with [rawYaml], for that text
-  // in place of the saved file.
+  /// Switches to [profileId] for the network rules: choosing it and
+  /// applying it are one step, and should the core refuse it,
+  /// [fallbackProfileId] is applied in the same step with the tunnel kept
+  /// up. True when [profileId] is what runs.
+  Future<bool> switchProfile(int profileId, {int? fallbackProfileId}) async {
+    final switching = _ref.read(selfAppliedSwitchProvider.notifier);
+    switching.value = profileId;
+    try {
+      _ref.read(currentProfileIdProvider.notifier).value = profileId;
+      if (!_ref.read(initProvider)) return false;
+      _resetForSetup();
+      return await applyProfile(
+        force: true,
+        fallbackProfileId: fallbackProfileId,
+      );
+    } finally {
+      switching.value = null;
+    }
+  }
+
+  /// The config the core runs for a profile; with [rawYaml], for that text
+  /// in place of the saved file. [scriptContents] stands in for the saved
+  /// content of the scripts it names, by script ID.
   Future<Map<String, dynamic>> getProfile({
     required SetupState setupState,
     required ClashConfig patchConfig,
     String? rawYaml,
+    Map<int, String> scriptContents = const {},
   }) async {
     if (setupState.profileId == null) {
       return {};
@@ -273,7 +332,8 @@ extension SetupControllerExt on AppController {
               await File(await appPath.getProfilePath('$id')).readAsString(),
             ),
       evaluateScript: globalState.handleEvaluate,
-      loadScriptContent: (script) => script.content,
+      loadScriptContent: (script) async =>
+          scriptContents[script.id] ?? await script.content,
     );
     return service.buildConfig(
       ProfileSetupRequest(
@@ -291,7 +351,10 @@ extension SetupControllerExt on AppController {
     );
   }
 
-  Future<Map<String, dynamic>> getProfileWithId(int profileId) async {
+  Future<Map<String, dynamic>> getProfileWithId(
+    int profileId, {
+    Map<int, String> scriptContents = const {},
+  }) async {
     var res = <String, dynamic>{};
     try {
       final setupState = await _ref.read(setupStateProvider(profileId).future);
@@ -299,6 +362,7 @@ extension SetupControllerExt on AppController {
       res = await getProfile(
         setupState: setupState,
         patchConfig: patchClashConfig,
+        scriptContents: scriptContents,
       );
     } catch (e) {
       globalState.showNotifier(e.toString());
@@ -377,7 +441,6 @@ extension SetupControllerExt on AppController {
       // it before snapshotting sharedState, or a just-edited (invalidated) set
       // reads a stale `.value` and the tunnel re-establishes with the old list.
       accessControl = await _ref.read(effectiveAccessControlProvider.future);
-      globalState.lastVpnState = _ref.read(vpnStateProvider);
       unawaited(preferences.saveShareState(this.sharedState));
     }
     final config = await getProfile(
@@ -407,6 +470,9 @@ extension SetupControllerExt on AppController {
         params: SetupParams(selectedMap: selectedMap, testUrl: testUrl),
       );
       applied = message.isEmpty;
+      _ref
+          .read(appliedPortAuthProvider.notifier)
+          .publish(config, accepted: applied);
       // Read after the reply, as a background switch may have landed meanwhile.
       // Any error leaves the core on its default config.
       final previousProfileId = await preferences.getAppliedProfileId();
@@ -646,7 +712,8 @@ Future<ApplyOutcome> applyInTurn(
   SerialQueue queue, {
   required Future<void> Function(void Function(int? profileId) onProfile) setup,
   required Future<void> Function() check,
-  required ApplyOutcome Function(int? attempted, String? failure) finish,
+  required FutureOr<ApplyOutcome> Function(int? attempted, String? failure)
+  finish,
 }) => queue.run(() async {
   int? attempted;
   String? failure;

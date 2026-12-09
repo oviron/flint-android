@@ -1,0 +1,1715 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flint/common/common.dart';
+import 'package:flint/enum/enum.dart';
+import 'package:flint/library/model.dart';
+import 'package:flint/library/providers.dart';
+import 'package:flint/profile_routing/target_validation.dart';
+import 'package:flint/providers/applied_port_auth.dart';
+import 'package:flint/manager/effects/vpn_reestablish_effect.dart';
+import 'package:flint/manager/network_rules_bridge.dart';
+import 'package:flint/providers/cold_config.dart';
+import 'package:flint/models/models.dart';
+import 'package:flint/providers/database.dart';
+import 'package:flint/providers/providers.dart';
+import 'package:flint/providers/profile_refusal.dart';
+import 'package:flint/providers/script_rollbacks.dart';
+import 'package:flint/ui/iskra/iskra.dart';
+import 'package:flint/ui/screens/settings/appearance.dart';
+import 'package:flint/ui/screens/settings/backup.dart';
+import 'package:flint/ui/screens/settings/providers.dart';
+import 'package:flint/ui/screens/settings/core_version.dart';
+import 'package:flint/ui/screens/settings/dns.dart';
+import 'package:flint/ui/screens/settings/geodata.dart';
+import 'package:flint/ui/screens/settings/logging.dart';
+import 'package:flint/ui/screens/settings/logic.dart';
+import 'package:flint/ui/screens/settings/widgets.dart';
+import 'package:flint/ui/screens/settings/scripts.dart';
+import 'package:flint/ui/screens/settings/settings_view.dart';
+import 'package:flint/ui/screens/settings/work_mode.dart';
+import 'package:flint/ui/screens/diag/diag_logic.dart';
+import 'package:flint/ui/screens/diag/diagnostics_view.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'settings_host.dart';
+
+class _FakeScripts extends Scripts {
+  final List<Script> initial;
+  final List<int> deleted;
+
+  _FakeScripts(this.initial, this.deleted);
+
+  @override
+  Stream<List<Script>> build() => Stream.value(initial);
+
+  @override
+  void put(Script script) => value = [...value, script];
+
+  @override
+  void del(int id) {
+    deleted.add(id);
+    value = [
+      for (final s in value)
+        if (s.id != id) s,
+    ];
+  }
+}
+
+class _MemoryRollbackStore implements ScriptRollbackStore {
+  Map<int, ScriptRollback> records;
+
+  _MemoryRollbackStore([this.records = const {}]);
+
+  @override
+  Future<Map<int, ScriptRollback>> load() async => records;
+
+  @override
+  Future<void> save(Map<int, ScriptRollback> records) async =>
+      this.records = records;
+}
+
+class _FakeLibrary extends LibraryController {
+  final resets = <String>[];
+
+  @override
+  Future<void> resetToBundled(String label, {required bool wasRunning}) async {
+    resets.add(label);
+  }
+}
+
+void main() {
+  group('Logging', () {
+    testWidgets('the core can be told to log nothing', (tester) async {
+      final container = await pumpSettings(tester, const LoggingView());
+      await tester.tap(find.text('Log nothing'));
+      await tester.pumpAndSettle();
+      expect(
+        container.read(patchClashConfigProvider).logLevel,
+        LogLevel.silent,
+      );
+    });
+
+    testWidgets('logcat can be silenced too', (tester) async {
+      final container = await pumpSettings(tester, const LoggingView());
+      await tester.tap(find.text('File and logcat level'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Nothing').first);
+      await tester.pumpAndSettle();
+      expect(container.read(appSettingProvider).logcatLevel, LogLevel.silent);
+    });
+
+    testWidgets('«Open the logs» opens the logs', (tester) async {
+      await pumpSettings(tester, const LoggingView());
+      await tester.tap(find.text('Open the logs'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      final diag = tester.widget<DiagnosticsView>(find.byType(DiagnosticsView));
+      expect(diag.initialSegment, DiagSegment.logs);
+    });
+  });
+
+  group('geo databases', () {
+    Future<String> ok(GeoItem _) async => '';
+
+    test('one database does not postpone the others', () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      await updateGeoDatabases(container, [geoItems.last], fetch: ok);
+      expect(container.read(appSettingProvider).lastGeoUpdate, isNull);
+    });
+
+    test('a full update moves the clock', () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      await updateGeoDatabases(container, geoItems, fetch: ok);
+      expect(container.read(appSettingProvider).lastGeoUpdate, isNotNull);
+    });
+
+    test('a total failure does not', () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final errors = await updateGeoDatabases(
+        container,
+        geoItems,
+        fetch: (_) async => 'blocked',
+      );
+      expect(errors, hasLength(geoItems.length));
+      expect(container.read(appSettingProvider).lastGeoUpdate, isNull);
+    });
+  });
+
+  group('Work mode', () {
+    testWidgets('a profile with its own logins shows those', (tester) async {
+      await pumpSettings(
+        tester,
+        const WorkModeView(),
+        overrides: {
+          appliedPortAuthProvider: appliedPortAuthProvider.overrideWithBuild(
+            (_, _) => ['alice:s3cret'],
+          ),
+        },
+      );
+      expect(find.text('From the profile'), findsOneWidget);
+      await tester.tap(find.text('Password'));
+      await tester.pumpAndSettle();
+      expect(find.text('alice'), findsOneWidget);
+      expect(find.text('s3cret'), findsOneWidget);
+    });
+
+    testWidgets('without a local address the port is named alone', (
+      tester,
+    ) async {
+      final container = await pumpSettings(tester, const WorkModeView());
+      container.read(localIpProvider.notifier).value = '';
+      await tester.pumpAndSettle();
+      expect(find.text('Other devices can connect to 7890'), findsOneWidget);
+    });
+  });
+
+  group('Core version', () {
+    testWidgets('⋮ «Reset» asks once', (tester) async {
+      final library = _FakeLibrary();
+      await pumpSettings(
+        tester,
+        const CoreVersionView(),
+        overrides: {
+          activeLibraryDirsProvider: activeLibraryDirsProvider.overrideWith(
+            (_) async => const {kLibMihomo: '/libs/mihomo-v0.3.15'},
+          ),
+          libraryControllerProvider: libraryControllerProvider.overrideWith(
+            () => library,
+          ),
+        },
+      );
+      await tester.tap(find.byTooltip('More'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reset').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reset').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Switch core version'), findsNothing);
+      expect(library.resets, [kLibMihomo]);
+    });
+
+    testWidgets('no releases say so instead of an empty card', (tester) async {
+      await pumpSettings(tester, const CoreVersionView());
+      expect(
+        find.text('No other versions for this phone yet.'),
+        findsOneWidget,
+      );
+    });
+  });
+
+  testWidgets('connecting at boot says it also follows an update', (
+    tester,
+  ) async {
+    await pumpSettings(tester, const SettingsView());
+    expect(find.text('And after Flint updates'), findsOneWidget);
+  });
+
+  testWidgets('accent swatches can be tapped by TalkBack', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pumpSettings(tester, const AppearanceView());
+    final node = tester.getSemantics(
+      find.bySemanticsLabel(RegExp(r'^Colour #')).first,
+    );
+    expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+    handle.dispose();
+  });
+
+  testWidgets('an added colour can be removed alone', (tester) async {
+    final container = await pumpSettings(tester, const AppearanceView());
+    const custom = 0xFF123456;
+    container
+        .read(themeSettingProvider.notifier)
+        .update(
+          (s) => s.copyWith(
+            primaryColor: custom,
+            primaryColors: [...defaultPrimaryColors, custom],
+          ),
+        );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove this colour'));
+    await tester.pumpAndSettle();
+    final theme = container.read(themeSettingProvider);
+    expect(theme.primaryColors, defaultPrimaryColors);
+    expect(theme.primaryColor, defaultPrimaryColor);
+    expect(find.text('Remove this colour'), findsNothing);
+  });
+
+  group('round 2', () {
+    test('the port logins are those the core accepted', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final auth = container.read(appliedPortAuthProvider.notifier);
+      expect(container.read(appliedPortAuthProvider), isNull);
+      auth.publish(const {
+        'authentication': ['alice:a'],
+      }, accepted: true);
+      expect(container.read(appliedPortAuthProvider), ['alice:a']);
+      // A refused config is not shown, and the last one is gone with it.
+      auth.publish(const {
+        'authentication': ['bob:b'],
+      }, accepted: false);
+      expect(container.read(appliedPortAuthProvider), isNull);
+      auth.publish(const {'mixed-port': 7890}, accepted: true);
+      expect(container.read(appliedPortAuthProvider), isEmpty);
+      expect(isFlintAuthentication(['fl-clash:x'], 'fl-clash'), isTrue);
+      expect(
+        isFlintAuthentication(['fl-clash:x', 'bob:y'], 'fl-clash'),
+        isFalse,
+      );
+    });
+
+    testWidgets('the page follows a config the core accepts later', (
+      tester,
+    ) async {
+      final container = await pumpSettings(tester, const WorkModeView());
+      expect(find.text('After connecting'), findsOneWidget);
+      container.read(appliedPortAuthProvider.notifier).publish(const {
+        'authentication': ['alice:a'],
+      }, accepted: true);
+      await tester.pumpAndSettle();
+      expect(find.text('From the profile'), findsOneWidget);
+    });
+
+    testWidgets('before the first connection the logins are not guessed', (
+      tester,
+    ) async {
+      await pumpSettings(tester, const WorkModeView());
+      expect(find.text('After connecting'), findsOneWidget);
+    });
+
+    testWidgets('Flint\'s own login reads as set', (tester) async {
+      await pumpSettings(
+        tester,
+        const WorkModeView(),
+        overrides: {
+          appliedPortAuthProvider: appliedPortAuthProvider.overrideWithBuild(
+            (_, _) => ['fl-clash:abc'],
+          ),
+        },
+      );
+      expect(find.text('Set'), findsOneWidget);
+    });
+
+    test('a download in flight is not started twice', () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final gate = Completer<String>();
+      var calls = 0;
+      Future<String> slow(GeoItem _) {
+        calls++;
+        return gate.future;
+      }
+
+      final first = updateGeoDatabases(container, [
+        geoItems.first,
+      ], fetch: slow);
+      // Time for an unwatched auto-dispose provider to go away.
+      await Future<void>.delayed(Duration.zero);
+      await container.pump();
+      await updateGeoDatabases(container, [geoItems.first], fetch: slow);
+      expect(calls, 1);
+      gate.complete('');
+      await first;
+      expect(
+        container.read(isUpdatingProvider(geoItems.first.updatingKey)),
+        isFalse,
+      );
+    });
+
+    testWidgets('a nested list brings back its default', (tester) async {
+      final writes = <List<String>>[];
+      await pumpSettings(
+        tester,
+        SetListEditorPage(
+          title: 'list',
+          items: const ['mine'],
+          onChanged: writes.add,
+          addLabel: 'Add',
+          fieldLabel: 'Value',
+          resetTo: const ['default'],
+        ),
+      );
+      await tester.tap(find.byTooltip('More'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reset').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reset').last);
+      await tester.pumpAndSettle();
+      expect(writes.last, ['default']);
+      expect(find.text('default'), findsOneWidget);
+    });
+
+    testWidgets('hosts keep several values and lose only the removed one', (
+      tester,
+    ) async {
+      final writes = <Map<String, String>>[];
+      await pumpSettings(
+        tester,
+        SetMapEditorPage(
+          title: 'hosts',
+          map: const {'a.example': '1.1.1.1'},
+          onChanged: writes.add,
+          addLabel: 'Add',
+          keyLabel: 'Key',
+          valueLabel: 'Value',
+        ),
+      );
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).at(0), 'b.example');
+      await tester.enterText(find.byType(TextField).at(1), '2.2.2.2, 3.3.3.3');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(writes.last, {
+        'a.example': '1.1.1.1',
+        'b.example': '2.2.2.2,3.3.3.3',
+      });
+      await tester.tap(find.byTooltip('Remove').first);
+      await tester.pumpAndSettle();
+      expect(writes.last, {'b.example': '2.2.2.2,3.3.3.3'});
+    });
+  });
+
+  group('script reset', () {
+    final scripts = [
+      Script(id: 1, label: 'a', lastUpdateTime: DateTime(2026)),
+      Script(id: 2, label: 'b', lastUpdateTime: DateTime(2026)),
+    ];
+
+    test('drops every record before touching any file', () async {
+      final deleted = <int>[];
+      final container = ProviderContainer(
+        overrides: [
+          scriptsProvider.overrideWith(() => _FakeScripts(scripts, deleted)),
+        ],
+      );
+      addTearDown(container.dispose);
+      final keep = container.listen(scriptsProvider, (_, _) {});
+      addTearDown(keep.close);
+      await container.read(scriptsProvider.future);
+      final files = Completer<void>();
+      final reset = deleteScripts(
+        container,
+        scripts,
+        clearFiles: (_) => files.future,
+      );
+      // The files are still being cleared; the records are all gone.
+      expect(deleted, [1, 2]);
+      expect(container.read(scriptsProvider).value, isEmpty);
+      files.complete();
+      await reset;
+    });
+
+    Future<ProviderContainer> container0(List<int> deleted) async {
+      final fake = _FakeScripts(scripts, deleted);
+      final container = ProviderContainer(
+        overrides: [scriptsProvider.overrideWith(() => fake)],
+      );
+      addTearDown(container.dispose);
+      final keep = container.listen(scriptsProvider, (_, _) {});
+      addTearDown(keep.close);
+      await container.read(scriptsProvider.future);
+      return container;
+    }
+
+    for (final stage in ['download', 'save']) {
+      test('a reset during the $stage of a refresh wins', () async {
+        final deleted = <int>[];
+        final cleared = <int>[];
+        final container = await container0(deleted);
+        final gate = Completer<void>();
+        final refresh = refreshScript(
+          container,
+          scripts.first,
+          urlOf: (_) async => 'https://scripts.example/a.js',
+          download: (_) async {
+            if (stage == 'download') await gate.future;
+            return 'new';
+          },
+          contentOf: (_) async => 'old',
+          check: (_, _) async => null,
+          save: (s, _) async {
+            if (stage == 'save') await gate.future;
+            return s;
+          },
+          clearFiles: (id) async => cleared.add(id),
+        );
+        await Future<void>.delayed(Duration.zero);
+        await deleteScripts(container, scripts, clearFiles: (_) async {});
+        gate.complete();
+        expect((await refresh).outcome, ScriptRefresh.gone);
+        expect(container.read(scriptsProvider).value, isEmpty);
+        // A file written after the reset is taken back out.
+        expect(cleared, stage == 'save' ? [1] : isEmpty);
+      });
+    }
+
+    test('a manual save during a refresh is not overwritten', () async {
+      final container = await container0([]);
+      final gate = Completer<void>();
+      var saved = 0;
+      final refresh = refreshScript(
+        container,
+        scripts.first,
+        urlOf: (_) async => 'https://scripts.example/a.js',
+        download: (_) async {
+          await gate.future;
+          return 'from the link';
+        },
+        contentOf: (_) async => 'old',
+        check: (_, _) async => null,
+        save: (s, _) async {
+          saved++;
+          return s.copyWith(label: 'overwritten');
+        },
+      );
+      await Future<void>.delayed(Duration.zero);
+      markScriptChanged(container, scripts.first.id);
+      gate.complete();
+      expect((await refresh).outcome, ScriptRefresh.gone);
+      expect(saved, 0);
+      expect(container.read(scriptsProvider).value!.map((s) => s.label), [
+        'a',
+        'b',
+      ]);
+    });
+
+    test('a new version the core refuses keeps the old script', () async {
+      final container = await container0([]);
+      var saved = 0;
+      final result = await refreshScript(
+        container,
+        scripts.first,
+        urlOf: (_) async => 'https://scripts.example/a.js',
+        download: (_) async => 'broken',
+        contentOf: (_) async => 'old',
+        check: (_, content) async =>
+            content == 'broken' ? 'proxy group has no proxies' : null,
+        save: (s, _) async {
+          saved++;
+          return s;
+        },
+      );
+      expect(result.outcome, ScriptRefresh.refused);
+      expect(result.error, 'proxy group has no proxies');
+      expect(saved, 0);
+      expect(container.read(scriptsProvider).value, scripts);
+    });
+
+    testWidgets('⋮ «Reset» deletes all scripts', (tester) async {
+      final deleted = <int>[];
+      await pumpSettings(
+        tester,
+        const ScriptsSettingsView(),
+        overrides: {
+          scriptsProvider: scriptsProvider.overrideWith(
+            () => _FakeScripts(scripts, deleted),
+          ),
+        },
+      );
+      await tester.tap(
+        find.descendant(
+          of: find.byType(IskraAppBar),
+          matching: find.byTooltip('More'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reset').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reset').last);
+      await tester.pumpAndSettle();
+      expect(deleted, [1, 2]);
+      expect(find.text('No scripts'), findsOneWidget);
+    });
+  });
+
+  testWidgets('a linked WebDAV shows when the last backup was made', (
+    tester,
+  ) async {
+    final container = await pumpSettings(
+      tester,
+      const BackupView(),
+      overrides: {
+        davLastBackupProvider: davLastBackupProvider.overrideWith(
+          (_) async => DateTime.now().subtract(const Duration(days: 2)),
+        ),
+      },
+    );
+    container.read(davSettingProvider.notifier).value = const DAVProps(
+      uri: 'https://dav.example',
+      user: 'me',
+      password: 'p',
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Last backup: 2 days ago'), findsOneWidget);
+    // Let the connection check of the made-up server time out.
+    await tester.pump(const Duration(minutes: 2));
+  });
+
+  group('settings reach the running core', () {
+    const setup = SetupState(
+      profileId: 1,
+      profileLastUpdateDate: 0,
+      overwriteType: OverwriteType.standard,
+      addedRules: [],
+      script: null,
+      overrideDns: false,
+      dns: defaultDns,
+      dnsOverrideKeys: {},
+    );
+
+    ProviderContainer containerWith(SetupState? state) {
+      final container = ProviderContainer(
+        overrides: [currentSetupStateProvider.overrideWithValue(state)],
+      );
+      addTearDown(container.dispose);
+      return container;
+    }
+
+    void expectApply(
+      String what,
+      void Function(ProviderContainer c) change, {
+      bool apply = true,
+    }) {
+      test('$what ${apply ? 'is' : 'is not'} applied again', () {
+        final container = containerWith(setup);
+        final before = container.read(coldConfigInputsProvider);
+        change(container);
+        expect(
+          needsColdApply(before, container.read(coldConfigInputsProvider)),
+          apply,
+        );
+      });
+    }
+
+    void patch(ProviderContainer c, ClashConfig Function(ClashConfig) f) =>
+        c.read(patchClashConfigProvider.notifier).update(f);
+
+    expectApply(
+      'a DNS server',
+      (c) => patch(
+        c,
+        (s) => s.withDns(s.dns.copyWith(nameserver: ['tls://dns.example'])),
+      ),
+    );
+    expectApply(
+      'the own DNS switch',
+      (c) => c.read(overrideDnsProvider.notifier).value = true,
+    );
+    expectApply(
+      'the system DNS',
+      (c) => c
+          .read(networkSettingProvider.notifier)
+          .update((s) => s.copyWith(appendSystemDns: true)),
+    );
+    expectApply(
+      'a sniffer protocol',
+      (c) => patch(
+        c,
+        (s) =>
+            s.copyWith(sniffer: toggleSniffProtocol(s.sniffer, 'QUIC', false)),
+      ),
+    );
+    expectApply(
+      'hosts',
+      (c) => patch(c, (s) => s.copyWith(hosts: {'a.example': '1.1.1.1'})),
+    );
+    expectApply(
+      'the SOCKS port',
+      (c) => patch(c, (s) => s.copyWith(socksPort: 7891)),
+    );
+    expectApply(
+      'geo database addresses',
+      (c) => patch(
+        c,
+        (s) => s.copyWith(
+          geoXUrl: s.geoXUrl.copyWith(mmdb: 'https://geo.example/c.mmdb'),
+        ),
+      ),
+    );
+    expectApply(
+      'the subscription User-Agent',
+      (c) => c
+          .read(appSettingProvider.notifier)
+          .update((s) => s.copyWith(userAgent: 'MyClient/1.0')),
+    );
+    // Hot settings go through updateConfig, not a full apply.
+    expectApply(
+      'the routing mode',
+      (c) => patch(c, (s) => s.copyWith(mode: Mode.global)),
+      apply: false,
+    );
+    expectApply(
+      'the MTU',
+      (c) => patch(c, (s) => s.copyWith.tun(mtu: 1500)),
+      apply: false,
+    );
+
+    test('rules for all profiles and scripts are applied again', () {
+      final before = containerWith(setup).read(coldConfigInputsProvider);
+      final rules = containerWith(
+        setup.copyWith(addedRules: [const Rule(id: 1, value: 'MATCH,DIRECT')]),
+      ).read(coldConfigInputsProvider);
+      expect(needsColdApply(before, rules), isTrue);
+      final script = containerWith(
+        setup.copyWith(overwriteType: OverwriteType.script),
+      ).read(coldConfigInputsProvider);
+      expect(needsColdApply(before, script), isTrue);
+    });
+
+    test('a new profile is left to its own switch', () {
+      final before = containerWith(setup).read(coldConfigInputsProvider);
+      final other = containerWith(
+        setup.copyWith(profileId: 2),
+      ).read(coldConfigInputsProvider);
+      expect(needsColdApply(before, other), isFalse);
+      final none = containerWith(null).read(coldConfigInputsProvider);
+      expect(needsColdApply(none, before), isFalse);
+    });
+  });
+
+  group('round 6', () {
+    const setup = SetupState(
+      profileId: 1,
+      profileLastUpdateDate: 0,
+      overwriteType: OverwriteType.standard,
+      addedRules: [],
+      script: null,
+      overrideDns: false,
+      dns: defaultDns,
+      dnsOverrideKeys: {},
+    );
+
+    ProviderContainer container() {
+      final c = ProviderContainer(
+        overrides: [currentSetupStateProvider.overrideWithValue(setup)],
+      );
+      addTearDown(c.dispose);
+      return c;
+    }
+
+    // Each setting is the tunnel's (re-established by VpnManager when the
+    // VpnState differs from the one the tunnel was made with), the core's
+    // (a full apply), or both.
+    final cases = <String, (void Function(ProviderContainer), bool, bool)>{
+      'system proxy': (
+        (c) => c
+            .read(vpnSettingProvider.notifier)
+            .update((s) => s.copyWith(systemProxy: true)),
+        true,
+        true,
+      ),
+      'IPv6 of the tunnel': (
+        (c) => c
+            .read(vpnSettingProvider.notifier)
+            .update((s) => s.copyWith(ipv6: true)),
+        true,
+        false,
+      ),
+      'MTU': (
+        (c) => c
+            .read(patchClashConfigProvider.notifier)
+            .update((s) => s.copyWith.tun(mtu: 1500)),
+        true,
+        false,
+      ),
+      'stack': (
+        (c) => c
+            .read(patchClashConfigProvider.notifier)
+            .update((s) => s.copyWith.tun(stack: TunStack.gvisor)),
+        true,
+        false,
+      ),
+      'routing': (
+        (c) => c
+            .read(networkSettingProvider.notifier)
+            .update((s) => s.copyWith(routeMode: RouteMode.bypassPrivate)),
+        true,
+        false,
+      ),
+      'DNS hijacking': (
+        (c) => c
+            .read(vpnSettingProvider.notifier)
+            .update((s) => s.copyWith(dnsHijacking: false)),
+        true,
+        false,
+      ),
+      'apps': (
+        (c) => c
+            .read(vpnSettingProvider.notifier)
+            .update(
+              (s) => s.copyWith(
+                accessControlProps: const AccessControlProps(enable: true),
+              ),
+            ),
+        true,
+        false,
+      ),
+      'a DNS server': (
+        (c) => c
+            .read(patchClashConfigProvider.notifier)
+            .update(
+              (s) => s.withDns(s.dns.copyWith(nameserver: ['tls://d.example'])),
+            ),
+        false,
+        true,
+      ),
+      'hosts': (
+        (c) => c
+            .read(patchClashConfigProvider.notifier)
+            .update((s) => s.copyWith(hosts: {'a.example': '1.1.1.1'})),
+        false,
+        true,
+      ),
+    };
+    for (final MapEntry(key: what, value: (change, tunnel, core))
+        in cases.entries) {
+      test('$what: tunnel $tunnel, core $core', () {
+        final c = container();
+        final vpn = c.read(vpnStateProvider);
+        final cold = c.read(coldConfigInputsProvider);
+        change(c);
+        expect(c.read(vpnStateProvider) != vpn, tunnel);
+        expect(needsColdApply(cold, c.read(coldConfigInputsProvider)), core);
+        // The tunnel is re-established against the state it was made with.
+        expect(
+          shouldRunVpnReestablish(
+            isStarted: true,
+            forceReestablish: false,
+            currentVpnState: c.read(vpnStateProvider),
+            lastVpnState: vpn,
+          ),
+          tunnel,
+        );
+      });
+    }
+
+    test('an emptied server list holds nothing back', () async {
+      final c = container();
+      var applies = 0;
+      final sub = c.listen(
+        coldConfigInputsProvider,
+        (p, n) => reapplyOnColdChange(p, n, () => applies++),
+      );
+      addTearDown(sub.close);
+      c.read(overrideDnsProvider.notifier).value = true;
+      await c.pump();
+      expect(applies, 1);
+      void servers(List<String> list) => c
+          .read(patchClashConfigProvider.notifier)
+          .update((s) => s.withDns(s.dns.copyWith(defaultNameserver: list)));
+      // The build puts other servers in place of an emptied list, so the
+      // change goes out like any other.
+      servers([]);
+      await c.pump();
+      expect(applies, 2);
+      servers(['8.8.8.8']);
+      await c.pump();
+      expect(applies, 3);
+    });
+
+    test('the hot settings are left to updateConfig', () async {
+      final c = container();
+      var applies = 0;
+      final sub = c.listen(
+        coldConfigInputsProvider,
+        (p, n) => reapplyOnColdChange(p, n, () => applies++),
+      );
+      addTearDown(sub.close);
+      c
+          .read(patchClashConfigProvider.notifier)
+          .update((s) => s.copyWith(mode: Mode.global, allowLan: true));
+      await c.pump();
+      expect(applies, 0);
+      c
+          .read(patchClashConfigProvider.notifier)
+          .update((s) => s.copyWith(hosts: {'b.example': '2.2.2.2'}));
+      await c.pump();
+      expect(applies, 1);
+    });
+  });
+
+  testWidgets('an emptied server list is flagged on the DNS page', (
+    tester,
+  ) async {
+    final container = await pumpSettings(tester, const DnsView());
+    container.read(overrideDnsProvider.notifier).value = true;
+    container
+        .read(patchClashConfigProvider.notifier)
+        .update((s) => s.withDns(s.dns.copyWith(nameserver: const [])));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('A server list is empty', findRichText: true),
+      findsOneWidget,
+    );
+    // Toggling something else afterwards still builds with servers.
+    container
+        .read(patchClashConfigProvider.notifier)
+        .update((s) => s.withDns(s.dns.copyWith(preferH3: true)));
+    final keys = container.read(patchClashConfigProvider).dnsOverrideKeys;
+    expect(keys, containsAll(['nameserver', 'prefer-h3']));
+    expect(
+      container
+          .read(patchClashConfigProvider)
+          .dns
+          .withServersFilled()
+          .nameserver,
+      defaultDns.nameserver,
+    );
+  });
+
+  group('round 8', () {
+    testWidgets('only the DNS modes the core takes are offered', (
+      tester,
+    ) async {
+      final container = await pumpSettings(tester, const DnsView());
+      container.read(overrideDnsProvider.notifier).value = true;
+      container
+          .read(patchClashConfigProvider.notifier)
+          .update(
+            (s) => s.copyWith(dns: s.dns.copyWith(enhancedMode: DnsMode.hosts)),
+          );
+      await tester.pumpAndSettle();
+      expect(find.text('hosts'), findsNothing);
+      expect(
+        find.text(
+          'The core does not support the «hosts» mode, so fakeIp runs. Pick a mode.',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('normal'));
+      await tester.pumpAndSettle();
+      expect(
+        container.read(patchClashConfigProvider).dns.enhancedMode,
+        DnsMode.normal,
+      );
+    });
+  });
+
+  group('round 9', () {
+    test('a rule the core would refuse is caught before saving', () {
+      expect(ruleValueValid('IP-CIDR,10.0.0.0/33,DIRECT'), isFalse);
+      expect(ruleValueValid('IP-CIDR,10.0.0.0/8,DIRECT'), isTrue);
+      expect(ruleValueValid('DOMAIN-SUFFIX,bank.example,DIRECT'), isTrue);
+      expect(ruleValueValid('MATCH,DIRECT'), isTrue);
+      expect(ruleContentValid(RuleAction.IP_CIDR, '10.0.0.0/33'), isFalse);
+    });
+
+    // A core that refuses a DNS server listening on «bad».
+    ColdApplyQueue queue(
+      ProviderContainer c, {
+      void Function()? rolledBack,
+      Future<void> Function()? slow,
+      List<String>? log,
+      bool Function()? refuse,
+    }) {
+      Future<bool> core() async {
+        await slow?.call();
+        log?.add('apply');
+        final bad =
+            c.read(patchClashConfigProvider).dns.listen == 'bad' ||
+            (refuse?.call() ?? false);
+        return !bad;
+      }
+
+      final q = ColdApplyQueue(
+        read: c.read,
+        apply: core,
+        applyFinal: () async {
+          log?.add('final');
+          return core();
+        },
+        onRolledBack: rolledBack ?? () {},
+        delay: const Duration(days: 1),
+      );
+      addTearDown(q.dispose);
+      return q;
+    }
+
+    void dnsListen(ProviderContainer c, String v) => c
+        .read(patchClashConfigProvider.notifier)
+        .update((s) => s.withDns(s.dns.copyWith(listen: v)));
+    void hosts(ProviderContainer c) => c
+        .read(patchClashConfigProvider.notifier)
+        .update((s) => s.copyWith(hosts: {'a.example': '1.1.1.1'}));
+
+    for (final order in ['hosts first', 'bad DNS first']) {
+      test(
+        'hosts and a bad DNS together: only the DNS goes back ($order)',
+        () async {
+          final c = ProviderContainer();
+          addTearDown(c.dispose);
+          var rolled = 0;
+          final q = queue(c, rolledBack: () => rolled++);
+          if (order == 'hosts first') {
+            hosts(c);
+            q.changed();
+            dnsListen(c, 'bad');
+            q.changed();
+          } else {
+            dnsListen(c, 'bad');
+            q.changed();
+            hosts(c);
+            q.changed();
+          }
+          await q.run();
+          final patch = c.read(patchClashConfigProvider);
+          expect(patch.dns.listen, defaultDns.listen);
+          expect(patch.hosts, {'a.example': '1.1.1.1'});
+          expect(rolled, 1);
+        },
+      );
+    }
+
+    test('an edit made while the first apply runs keeps its own', () async {
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      final gate = Completer<void>();
+      var waited = false;
+      final q = queue(
+        c,
+        slow: () async {
+          if (!waited) {
+            waited = true;
+            await gate.future;
+          }
+        },
+      );
+      dnsListen(c, 'bad');
+      q.changed();
+      final running = q.run();
+      // The second edit lands while the core is still answering the first.
+      hosts(c);
+      q.changed();
+      gate.complete();
+      await running;
+      final patch = c.read(patchClashConfigProvider);
+      expect(patch.dns.listen, defaultDns.listen);
+      expect(patch.hosts, {'a.example': '1.1.1.1'});
+    });
+
+    test('a refused rule or script change is undone', () async {
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      var undone = 0;
+      final q = queue(c, refuse: () => undone == 0);
+      c.read(settingsUndoJournalProvider).record(() async => undone++);
+      q.changed();
+      await q.run();
+      expect(undone, 1);
+    });
+
+    test('a refused setting does not undo a rule saved with it', () async {
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      var undone = 0;
+      final q = queue(c);
+      c.read(settingsUndoJournalProvider).record(() async => undone++);
+      dnsListen(c, 'bad');
+      q.changed();
+      await q.run();
+      expect(undone, 0);
+      expect(c.read(patchClashConfigProvider).dns.listen, defaultDns.listen);
+    });
+
+    test('an old record does not ride along with a later change', () {
+      var now = DateTime(2026);
+      final journal = SettingsUndoJournal(now: () => now);
+      journal.record(() async {});
+      now = now.add(const Duration(seconds: 6));
+      expect(journal.take(), isEmpty);
+      journal.record(() async {});
+      expect(journal.take(), hasLength(1));
+    });
+  });
+
+  test('DNS servers are checked as they are typed', () {
+    expect(dnsServerValid('https://9.9.9.9/dns-query'), isTrue);
+    expect(dnsServerValid('tls://dns.example'), isTrue);
+    expect(dnsServerValid('8.8.8.8'), isTrue);
+    expect(dnsServerValid('system://'), isTrue);
+    expect(dnsServerValid('ftp://dns.example'), isFalse);
+    expect(dnsServerValid('not a server'), isFalse);
+    expect(dnsBootstrapValid('1.1.1.1'), isTrue);
+    expect(dnsBootstrapValid('dns.example'), isFalse);
+    expect(dnsBootstrapValid('https://1.1.1.1/dns-query'), isTrue);
+    expect(listenAddressValid('0.0.0.0:1053'), isTrue);
+    expect(listenAddressValid('0.0.0.0'), isFalse);
+  });
+
+  group('round 11', () {
+    final group = {
+      'name': 'Proxy',
+      'type': 'select',
+      'proxies': ['DIRECT'],
+    };
+
+    test('a renamed group left in rules is found', () {
+      expect(
+        unresolvedReferences({
+          'proxy-groups': [
+            {...group, 'name': 'Main'},
+          ],
+          'rules': ['DOMAIN,a.example,Proxy', 'MATCH,DIRECT'],
+        }),
+        ['Proxy'],
+      );
+      expect(
+        unresolvedReferences({
+          'proxy-groups': [
+            group,
+            {
+              'name': 'Auto',
+              'type': 'url-test',
+              'proxies': ['Proxy', 'gone'],
+            },
+          ],
+          'rules': ['MATCH,Proxy'],
+        }),
+        ['gone'],
+      );
+      expect(
+        unresolvedReferences({
+          'proxy-groups': [group],
+          'rules': ['MATCH,Proxy'],
+        }),
+        isEmpty,
+      );
+    });
+
+    test(
+      'a refreshed script renaming a group is refused before it is kept',
+      () async {
+        final profile = testProfile.copyWith(
+          overwriteType: OverwriteType.script,
+          scriptId: 7,
+        );
+        final container = ProviderContainer(
+          overrides: [
+            profilesProvider.overrideWithBuild((_, _) => [profile]),
+          ],
+        );
+        addTearDown(container.dispose);
+        final script = Script(
+          id: 7,
+          label: 's',
+          lastUpdateTime: DateTime(2026),
+        );
+        final error = await checkScriptForProfiles(
+          container,
+          script,
+          'renames',
+          loadConfig: (_) async => {
+            'proxy-groups': [group],
+            'rules': ['MATCH,Proxy'],
+          },
+          // Valid JavaScript that renames the group the rule points to.
+          evaluate: (_, config) async => {
+            ...config,
+            'proxy-groups': [
+              {...group, 'name': 'Main'},
+            ],
+          },
+          validate: (_) async => '',
+        );
+        expect(error, contains('Proxy'));
+      },
+    );
+
+    test('a refreshed script the core then refuses comes back', () async {
+      final container = ProviderContainer(
+        overrides: [
+          profilesProvider.overrideWithBuild((_, _) => const []),
+          scriptsProvider.overrideWith(
+            () => _FakeScripts([
+              Script(id: 1, label: 'a', lastUpdateTime: DateTime(2026)),
+            ], []),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      final keep = container.listen(scriptsProvider, (_, _) {});
+      addTearDown(keep.close);
+      await container.read(scriptsProvider.future);
+      final written = <String>[];
+      final result = await refreshScript(
+        container,
+        container.read(scriptsProvider).value!.single,
+        urlOf: (_) async => 'https://scripts.example/a.js',
+        download: (_) async => 'new',
+        contentOf: (_) async => 'old',
+        check: (_, _) async => null,
+        save: (s, c) async {
+          written.add(c);
+          return s;
+        },
+      );
+      expect(result.outcome, ScriptRefresh.updated);
+      // The apply queue takes the record with the change and runs it on a
+      // refusal.
+      final undos = container.read(settingsUndoJournalProvider).take();
+      expect(undos, hasLength(1));
+      await undos.single();
+      expect(written, ['new', 'old']);
+    });
+
+    test('taking back one DNS key keeps another changed with it', () async {
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      final q = ColdApplyQueue(
+        read: c.read,
+        apply: () async => !c
+            .read(patchClashConfigProvider)
+            .dns
+            .nameserverPolicy
+            .containsKey('bad'),
+        applyFinal: () async => true,
+        onRolledBack: () {},
+        delay: const Duration(days: 1),
+      );
+      addTearDown(q.dispose);
+      c
+          .read(patchClashConfigProvider.notifier)
+          .update(
+            (s) => s.withDns(s.dns.copyWith(nameserverPolicy: {'bad': 'x'})),
+          );
+      q.changed();
+      c
+          .read(patchClashConfigProvider.notifier)
+          .update((s) => s.withDns(s.dns.copyWith(preferH3: true)));
+      q.changed();
+      await q.run();
+      final dns = c.read(patchClashConfigProvider).dns;
+      expect(dns.nameserverPolicy, isEmpty);
+      expect(dns.preferH3, isTrue);
+    });
+
+    test('bootstrap servers may use DoH or DoT to an IP', () {
+      expect(dnsBootstrapValid('https://1.1.1.1/dns-query'), isTrue);
+      expect(dnsBootstrapValid('tls://1.1.1.1'), isTrue);
+      expect(dnsBootstrapValid('https://dns.example/dns-query'), isFalse);
+    });
+
+    testWidgets('restored redir and tproxy ports can be freed', (tester) async {
+      final container = await pumpSettings(tester, const WorkModeView());
+      expect(find.text('Redir port'), findsNothing);
+      container
+          .read(patchClashConfigProvider.notifier)
+          .update((s) => s.copyWith(redirPort: 7892));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Redir port'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '0');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(container.read(patchClashConfigProvider).redirPort, 0);
+    });
+
+    testWidgets('a map entry saved and edited reaches the setting', (
+      tester,
+    ) async {
+      final writes = <Map<String, String>>[];
+      await pumpSettings(
+        tester,
+        SetMapEditorPage(
+          title: 'hosts',
+          map: const {'a.example': '1.1.1.1'},
+          onChanged: writes.add,
+          addLabel: 'Add',
+          keyLabel: 'Key',
+          valueLabel: 'Value',
+        ),
+      );
+      await tester.tap(find.text('a.example'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).at(1), '9.9.9.9');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(writes.last, {'a.example': '9.9.9.9'});
+    });
+  });
+
+  group('round 12', () {
+    test(
+      'a profile not in use keeps the way back until it is applied',
+      () async {
+        var restored = 0;
+        final container = ProviderContainer(
+          overrides: [
+            scriptRollbackStoreProvider.overrideWithValue(
+              _MemoryRollbackStore(),
+            ),
+            scriptRestorerProvider.overrideWithValue(
+              (_, _) async => restored++,
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+        final rollbacks = container.read(scriptRollbacksProvider.notifier);
+        rollbacks.register(7, {1, 2}, 'old');
+        // Profile 1 is in use and the core takes it with the new version.
+        rollbacks.applied(1);
+        expect(container.read(scriptRollbacksProvider)[7]!.profileIds, {2});
+        // Another profile is refused for its own reasons: nothing to put back.
+        expect(await rollbacks.restoreFor(3), isFalse);
+        // Profile 2 is switched to later and refused: the old version returns.
+        expect(await rollbacks.restoreFor(2), isTrue);
+        expect(restored, 1);
+        expect(container.read(scriptRollbacksProvider), isEmpty);
+      },
+    );
+
+    test(
+      'a refresh keeps a way back for each profile using the script',
+      () async {
+        final active = testProfile.copyWith(
+          overwriteType: OverwriteType.script,
+          scriptId: 1,
+        );
+        const idle = Profile(
+          id: 2,
+          autoUpdateDuration: Duration.zero,
+          overwriteType: OverwriteType.script,
+          scriptId: 1,
+        );
+        final written = <String>[];
+        final container = ProviderContainer(
+          overrides: [
+            profilesProvider.overrideWithBuild((_, _) => [active, idle]),
+            scriptRollbackStoreProvider.overrideWithValue(
+              _MemoryRollbackStore(),
+            ),
+            scriptRestorerProvider.overrideWithValue(
+              (_, content) async => written.add(content),
+            ),
+            scriptsProvider.overrideWith(
+              () => _FakeScripts([
+                Script(id: 1, label: 'a', lastUpdateTime: DateTime(2026)),
+              ], []),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+        final keep = container.listen(scriptsProvider, (_, _) {});
+        addTearDown(keep.close);
+        await container.read(scriptsProvider.future);
+        final checked = <int>[];
+        await refreshScript(
+          container,
+          container.read(scriptsProvider).value!.single,
+          urlOf: (_) async => 'https://scripts.example/a.js',
+          download: (_) async => 'new',
+          contentOf: (_) async => 'old',
+          // The pre-check builds every user, active or not.
+          check: (s, c) => checkScriptForProfiles(
+            container,
+            s,
+            c,
+            loadConfig: (id) async {
+              checked.add(id);
+              return {
+                'rules': ['MATCH,DIRECT'],
+              };
+            },
+            evaluate: (_, config) async => config,
+            validate: (_) async => '',
+          ),
+          save: (s, c) async {
+            written.add(c);
+            return s;
+          },
+        );
+        expect(checked, [1, 2]);
+        expect(container.read(scriptRollbacksProvider)[1]!.profileIds, {1, 2});
+        container.read(scriptRollbacksProvider.notifier).applied(1);
+        expect(
+          await container.read(scriptRollbacksProvider.notifier).restoreFor(2),
+          isTrue,
+        );
+        expect(written, ['new', 'old']);
+      },
+    );
+  });
+
+  group('round 13', () {
+    test('the way back survives a restart', () async {
+      final store = _MemoryRollbackStore();
+      final before = ProviderContainer(
+        overrides: [scriptRollbackStoreProvider.overrideWithValue(store)],
+      );
+      before.read(scriptRollbacksProvider.notifier).register(7, {2}, 'old');
+      await before.read(scriptRollbacksProvider.notifier).settled;
+      before.dispose();
+      expect(store.records[7]!.profileIds, {2});
+
+      final restored = <(int, String)>[];
+      final after = ProviderContainer(
+        overrides: [
+          scriptRollbackStoreProvider.overrideWithValue(store),
+          scriptRestorerProvider.overrideWithValue(
+            (id, content) async => restored.add((id, content)),
+          ),
+        ],
+      );
+      addTearDown(after.dispose);
+      final rollbacks = after.read(scriptRollbacksProvider.notifier);
+      expect(await rollbacks.restoreFor(2), isTrue);
+      expect(restored, [(7, 'old')]);
+      await rollbacks.settled;
+      expect(store.records, isEmpty);
+    });
+
+    test('what this run settled wins over the saved records', () async {
+      final store = _MemoryRollbackStore({
+        7: const ScriptRollback(profileIds: {1, 2}, content: 'old'),
+        8: const ScriptRollback(profileIds: {2}, content: 'old'),
+      });
+      final c = ProviderContainer(
+        overrides: [scriptRollbackStoreProvider.overrideWithValue(store)],
+      );
+      addTearDown(c.dispose);
+      final rollbacks = c.read(scriptRollbacksProvider.notifier)
+        ..clear(8)
+        ..applied(1);
+      await rollbacks.settled;
+      expect(c.read(scriptRollbacksProvider).keys, [7]);
+      expect(c.read(scriptRollbacksProvider)[7]!.profileIds, {2});
+    });
+
+    test('the file keeps the records between runs', () async {
+      final dir = await Directory.systemTemp.createTemp('rollbacks');
+      addTearDown(() => dir.delete(recursive: true));
+      final store = FileScriptRollbackStore(directory: () async => dir.path);
+      await store.save({
+        7: const ScriptRollback(profileIds: {1, 2}, content: 'a = 1;'),
+      });
+      final read = await store.load();
+      expect(read[7]!.profileIds, {1, 2});
+      expect(read[7]!.content, 'a = 1;');
+      await store.save(const {});
+      expect(await store.load(), isEmpty);
+    });
+
+    test('a profile the service switches to is built with the old script '
+        'when the new one is refused', () async {
+      var script = 'new';
+      final c = ProviderContainer(
+        overrides: [
+          scriptRollbackStoreProvider.overrideWithValue(_MemoryRollbackStore()),
+          scriptRestorerProvider.overrideWithValue(
+            (_, content) async => script = content,
+          ),
+        ],
+      );
+      addTearDown(c.dispose);
+      final rollbacks = c.read(scriptRollbacksProvider.notifier)
+        ..register(7, {2}, 'old');
+      var checks = 0;
+      Future<Map<String, dynamic>> build(int id, Map<int, String> scripts) =>
+          Future.value({
+            'script': scripts[7] ?? script,
+            'rules': ['MATCH,DIRECT'],
+          });
+      Future<String?> check(Map<String, dynamic> config) async {
+        checks++;
+        return config['script'] == 'new' ? 'refused' : null;
+      }
+
+      // A profile with nothing unproven is not checked.
+      final other = await buildProvenProfile(
+        3,
+        build: build,
+        rollbacks: rollbacks,
+        check: check,
+      );
+      expect(other.config['script'], 'new');
+      expect(other.previous, isNull);
+      expect(checks, 0);
+      final baked = await buildProvenProfile(
+        2,
+        build: build,
+        rollbacks: rollbacks,
+        check: check,
+      );
+      expect(checks, 1);
+      expect(baked.config['script'], 'old');
+      expect(baked.previous, isNull);
+      expect(c.read(scriptRollbacksProvider), isEmpty);
+    });
+
+    test('a script that leaves no servers is refused', () async {
+      final profile = testProfile.copyWith(
+        overwriteType: OverwriteType.script,
+        scriptId: 7,
+      );
+      final c = ProviderContainer(
+        overrides: [
+          profilesProvider.overrideWithBuild((_, _) => [profile]),
+        ],
+      );
+      addTearDown(c.dispose);
+      final script = Script(id: 7, label: 's', lastUpdateTime: DateTime(2026));
+      Future<String?> run(Map<String, dynamic> raw) => checkScriptForProfiles(
+        c,
+        script,
+        'filters',
+        loadConfig: (_) async => raw,
+        evaluate: (_, config) async => {...config, 'proxies': const []},
+        validate: (_) async => '',
+      );
+      expect(
+        await run({
+          'proxies': [
+            {'name': 'a', 'type': 'socks5', 'server': 'a.example', 'port': 1},
+          ],
+          'rules': ['MATCH,DIRECT'],
+        }),
+        appLocalizations.setScriptNoProxies,
+      );
+      // A profile that had none to begin with is no worse for it.
+      expect(
+        await run({
+          'rules': ['MATCH,DIRECT'],
+        }),
+        isNull,
+      );
+    });
+  });
+
+  group('round 14', () {
+    ProviderContainer container() {
+      final c = ProviderContainer(
+        overrides: [
+          scriptRollbackStoreProvider.overrideWithValue(_MemoryRollbackStore()),
+          scriptRestorerProvider.overrideWithValue((_, _) async {}),
+        ],
+      );
+      addTearDown(c.dispose);
+      return c;
+    }
+
+    test('a profile that passes the check is baked with its previous scripts '
+        'beside it, for the service to fall back on', () async {
+      final c = container();
+      final rollbacks = c.read(scriptRollbacksProvider.notifier)
+        ..register(7, {2}, 'old');
+      final baked = await buildProvenProfile(
+        2,
+        build: (id, scripts) async => {'script': scripts[7] ?? 'new'},
+        rollbacks: rollbacks,
+        check: (_) async => null,
+      );
+      expect(baked.config['script'], 'new');
+      expect(baked.previous!['script'], 'old');
+      // Nothing is decided yet: the record waits for a real apply.
+      expect(c.read(scriptRollbacksProvider)[7]!.profileIds, {2});
+    });
+
+    test('A applied while B is chosen settles A only', () async {
+      final c = container();
+      final rollbacks = c.read(scriptRollbacksProvider.notifier)
+        ..register(7, {2}, 'old');
+      // Profile 1 was being applied when profile 2 was picked.
+      expect(
+        await settleProfileApply(
+          rollbacks,
+          accepted: true,
+          builtProfileId: 1,
+          selectedProfileId: 2,
+        ),
+        ApplyFollowUp.done,
+      );
+      expect(c.read(scriptRollbacksProvider)[7]!.profileIds, {2});
+      // Profile 2's own apply is refused: its old script is still at hand.
+      expect(
+        await settleProfileApply(
+          rollbacks,
+          accepted: false,
+          builtProfileId: 2,
+          selectedProfileId: 2,
+        ),
+        ApplyFollowUp.retry,
+      );
+      expect(c.read(scriptRollbacksProvider), isEmpty);
+    });
+
+    test(
+      'a refused profile no longer chosen leaves the next apply be',
+      () async {
+        final c = container();
+        final rollbacks = c.read(scriptRollbacksProvider.notifier)
+          ..register(7, {1}, 'old')
+          ..register(8, {2}, 'old');
+        expect(
+          await settleProfileApply(
+            rollbacks,
+            accepted: false,
+            builtProfileId: 1,
+            selectedProfileId: 2,
+            fallbackProfileId: 3,
+          ),
+          ApplyFollowUp.superseded,
+        );
+        // Its own script went back; profile 2's record is untouched.
+        expect(c.read(scriptRollbacksProvider).keys, [8]);
+      },
+    );
+
+    test('a background switch refused even on old scripts goes back to the '
+        'profile before', () async {
+      final c = container();
+      final rollbacks = c.read(scriptRollbacksProvider.notifier);
+      expect(
+        await settleProfileApply(
+          rollbacks,
+          accepted: false,
+          builtProfileId: 2,
+          selectedProfileId: 2,
+          fallbackProfileId: 1,
+        ),
+        ApplyFollowUp.fallBack,
+      );
+      // Chosen by hand, with nothing to go back to: the tunnel stops.
+      expect(
+        await settleProfileApply(
+          rollbacks,
+          accepted: false,
+          builtProfileId: 2,
+          selectedProfileId: 2,
+        ),
+        ApplyFollowUp.stop,
+      );
+    });
+
+    test('a rule set the config no longer has is found', () {
+      expect(
+        unresolvedReferences({
+          'rule-providers': {'ads-v2': <String, dynamic>{}},
+          'rules': ['RULE-SET,ads,REJECT', 'MATCH,DIRECT'],
+        }),
+        ['ads'],
+      );
+      expect(
+        unresolvedReferences({
+          'rule-providers': {'ads': <String, dynamic>{}},
+          'rules': ['RULE-SET,ads,REJECT', 'MATCH,DIRECT'],
+        }),
+        isEmpty,
+      );
+    });
+  });
+
+  group('round 15', () {
+    // What a network-rule switch runs through: the bridge handler, then
+    // one apply that settles itself, with a core that refuses profile 2
+    // unless its old script is back.
+    Future<
+      ({List<int> attempts, int switches, int current, bool vpnOn, bool ok})
+    >
+    switchTo(int target, {bool withRecord = false}) async {
+      final c = ProviderContainer(
+        overrides: [
+          scriptRollbackStoreProvider.overrideWithValue(_MemoryRollbackStore()),
+          scriptRestorerProvider.overrideWithValue((_, _) async {}),
+        ],
+      );
+      addTearDown(c.dispose);
+      var restored = false;
+      final rollbacks = c.read(scriptRollbacksProvider.notifier);
+      if (withRecord) {
+        rollbacks.register(7, {2}, 'old');
+        c.listen(scriptRollbacksProvider, (_, next) {
+          if (next.isEmpty) restored = true;
+        });
+      }
+      var current = 1;
+      var vpnOn = true;
+      var switches = 0;
+      final attempts = <int>[];
+      var ok = false;
+      await switchForNetworkRule(
+        target,
+        current: current,
+        lastApplied: () async => 1,
+        switchProfile: (id, {fallbackProfileId}) async {
+          switches++;
+          current = id;
+          final guard = ProfileSwitchGuard();
+          final settled = await applyUntilSettled(
+            step: (fallback) async {
+              attempts.add(current);
+              final accepted = current != 2 || restored;
+              return settleApplyStep(
+                guard,
+                rollbacks,
+                attempted: current,
+                current: current,
+                failure: accepted ? null : 'refused',
+                fallbackProfileId: fallback,
+                profileIds: const [1, 2],
+              );
+            },
+            select: (id) => current = id,
+            fallbackProfileId: fallbackProfileId,
+          );
+          if (settled.outcome is ApplyStop) vpnOn = false;
+          return ok = settled.outcome is ApplyDone && !settled.fellBack;
+        },
+      );
+      return (
+        attempts: attempts,
+        switches: switches,
+        current: current,
+        vpnOn: vpnOn,
+        ok: ok,
+      );
+    }
+
+    test('a refused network-rule switch brings the profile before back '
+        'in the same apply, with the tunnel up', () async {
+      final r = await switchTo(2);
+      expect(r.switches, 1);
+      expect(r.attempts, [2, 1]);
+      expect(r.current, 1);
+      expect(r.vpnOn, isTrue);
+      expect(r.ok, isFalse);
+    });
+
+    test(
+      'a refused switch with a refreshed script tries the old one first',
+      () async {
+        final r = await switchTo(2, withRecord: true);
+        expect(r.switches, 1);
+        expect(r.attempts, [2, 2]);
+        expect(r.current, 2);
+        expect(r.vpnOn, isTrue);
+        expect(r.ok, isTrue);
+      },
+    );
+
+    test('a switch to the profile in use does nothing', () async {
+      final r = await switchTo(1);
+      expect(r.switches, 0);
+    });
+
+    test('the choice a switch makes is not applied a second time', () {
+      // No switch in flight: every change is applied.
+      expect(needsFullSetup(1, 2, null), isTrue);
+      expect(needsFullSetup(1, null, null), isTrue);
+      // Switching to 2, or back to 1 after a refusal: applied by the switch.
+      expect(needsFullSetup(1, 2, 2), isFalse);
+      expect(needsFullSetup(1, null, 2), isFalse);
+      expect(needsFullSetup(2, 1, 1), isFalse);
+      // Another profile picked by hand meanwhile still gets its apply.
+      expect(needsFullSetup(2, 3, 2), isTrue);
+    });
+  });
+}

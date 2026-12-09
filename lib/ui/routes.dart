@@ -16,14 +16,14 @@ import 'package:flint/ui/screens/editor/a/editor_page.dart';
 import 'package:flint/ui/screens/editor/a/rules_page.dart';
 import 'package:flint/ui/screens/home/add_sheet.dart';
 import 'package:flint/ui/screens/home/profiles_sheet.dart';
-import 'package:flint/views/config/network.dart';
+import 'package:flint/ui/screens/settings/core_version.dart';
+import 'package:flint/ui/screens/settings/logging.dart';
+import 'package:flint/ui/screens/settings/net_rules.dart';
+import 'package:flint/ui/screens/settings/scripts.dart';
+import 'package:flint/ui/screens/settings/work_mode.dart';
 import 'package:flint/views/profiles/edit.dart';
 import 'package:flint/views/profiles/overwrite.dart';
 import 'package:flint/views/profiles/routing_constructor.dart';
-import 'package:flint/views/setting/library_version.dart';
-import 'package:flint/views/setting/logging.dart';
-import 'package:flint/views/setting/network_rules.dart';
-import 'package:flint/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -53,27 +53,32 @@ abstract final class IskraRoutes {
     DiagnosticsView(initialSegment: segment),
   );
 
-  /// Owned by group 5.
+  /// The Settings tab.
+  static void openSettings(BuildContext context) {
+    final container = ProviderScope.containerOf(context, listen: false);
+    Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst);
+    container.read(currentPageLabelProvider.notifier).value = PageLabel.tools;
+  }
+
+  /// Settings › Правила по сети.
   static Future<void> openNetworkRules(BuildContext context) =>
-      BaseNavigator.push<void>(context, const NetworkRulesView());
+      BaseNavigator.push<void>(context, const NetRulesView());
 
-  /// Owned by group 5.
+  /// Settings › Режим работы.
   static Future<void> openWorkMode(BuildContext context) =>
-      BaseNavigator.push<void>(
-        context,
-        BaseScaffold(
-          title: appLocalizations.vpnSettings,
-          body: const NetworkListView(),
-        ),
-      );
+      BaseNavigator.push<void>(context, const WorkModeView());
 
-  /// Owned by group 5.
+  /// Settings › Ядро › Версия ядра.
   static Future<void> openCoreVersion(BuildContext context) =>
-      BaseNavigator.push<void>(context, const LibraryVersionView());
+      BaseNavigator.push<void>(context, const CoreVersionView());
 
-  /// Owned by group 5.
+  /// Settings › Логирование.
   static Future<void> openLogging(BuildContext context) =>
       BaseNavigator.push<void>(context, const LoggingView());
+
+  /// Settings › Скрипты.
+  static Future<void> openScripts(BuildContext context) =>
+      BaseNavigator.push<void>(context, const ScriptsSettingsView());
 
   /// The profile editor: subscription, apps, rules, nodes, groups, more.
   static Future<void> openProfileEditor(BuildContext context, int profileId) =>

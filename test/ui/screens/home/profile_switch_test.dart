@@ -160,9 +160,12 @@ void main() {
     // took it, traffic follows the rules directly.
     test('only DIRECT, REJECT or groups, or no groups, is no server', () {
       expect(const <Group>[].hasProxy, isFalse);
-      expect([
-        g('Chain', [('hop', 'Relay')]),
-      ].hasProxy, isFalse);
+      expect(
+        [
+          g('Chain', [('hop', 'Relay')]),
+        ].hasProxy,
+        isFalse,
+      );
       expect(
         [
           g('GLOBAL', [('DIRECT', 'Direct'), ('REJECT', 'Reject')]),

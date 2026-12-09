@@ -186,10 +186,29 @@ abstract class SnifferSettings with _$SnifferSettings {
     @JsonKey(unknownEnumValue: SnifferPolicy.keepProfile)
     SnifferPolicy policy,
     @Default(Sniffer()) Sniffer config,
+    // Protocols switched off on the sniffer screen. Their ports stay in
+    // [config] so switching one back on restores them.
+    @Default({}) @JsonKey(name: 'off-protocols') Set<String> offProtocols,
   }) = _SnifferSettings;
 
   factory SnifferSettings.fromJson(Map<String, Object?> json) =>
       _$SnifferSettingsFromJson(json);
+}
+
+extension SnifferSettingsCore on SnifferSettings {
+  /// The `sniffer:` block for the core: [SnifferSettings.config] without the
+  /// protocols switched off.
+  Map<String, dynamic> toCoreJson() {
+    final json = config.toJson();
+    final sniff = json['sniff'];
+    if (sniff is Map && offProtocols.isNotEmpty) {
+      json['sniff'] = {
+        for (final e in sniff.entries)
+          if (!offProtocols.contains(e.key)) e.key: e.value,
+      };
+    }
+    return json;
+  }
 }
 
 @freezed
@@ -306,6 +325,28 @@ abstract class Dns with _$Dns {
 }
 
 final Set<String> allDnsKeys = Set.unmodifiable(defaultDns.toJson().keys);
+
+/// The server lists of [dns] the core cannot run with empty.
+Set<String> emptyDnsServerKeys(Dns dns) => {
+  if (dns.nameserver.isEmpty) 'nameserver',
+  if (dns.defaultNameserver.isEmpty) 'default-nameserver',
+};
+
+extension DnsServersExt on Dns {
+  /// This DNS with a mode the core does not take (`hosts`, offered by older
+  /// builds) put back to the default fake-ip.
+  Dns supportedByCore() => enhancedMode == DnsMode.hosts
+      ? copyWith(enhancedMode: DnsMode.fakeIp)
+      : this;
+
+  /// This DNS with an emptied server list put back to the default one.
+  Dns withServersFilled() => copyWith(
+    nameserver: nameserver.isEmpty ? defaultDns.nameserver : nameserver,
+    defaultNameserver: defaultNameserver.isEmpty
+        ? defaultDns.defaultNameserver
+        : defaultNameserver,
+  );
+}
 
 const _dnsOverrideKeysJson = 'dns-override-keys';
 

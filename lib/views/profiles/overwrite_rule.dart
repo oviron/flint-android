@@ -1,4 +1,5 @@
 import 'package:flint/common/common.dart';
+import 'package:flint/ui/screens/settings/logic.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/clash_config.dart';
 import 'package:flint/state.dart';
@@ -217,6 +218,14 @@ class _AddOrEditRuleDialogState extends State<AddOrEditRuleDialog> {
                       return appLocalizations.emptyTip(
                         appLocalizations.content,
                       );
+                    }
+                    // The core refuses what does not fit the rule type,
+                    // such as an IP-CIDR with a /33 prefix.
+                    if (!ruleContentValid(
+                      _ruleAction,
+                      _contentController.text,
+                    )) {
+                      return appLocalizations.setRuleContentInvalid;
                     }
                     return null;
                   },

@@ -43,6 +43,20 @@ class ApplyStale extends ApplyOutcome {
   const ApplyStale();
 }
 
+/// The core refused a profile whose refreshed scripts are now back: apply
+/// it again.
+class ApplyRetry extends ApplyOutcome {
+  const ApplyRetry();
+}
+
+/// The core refused a switch the app made itself: apply [profileId], the
+/// profile that ran before, in the same step.
+class ApplyFallBack extends ApplyOutcome {
+  final int profileId;
+
+  const ApplyFallBack(this.profileId);
+}
+
 /// The core refused a switch: select [keep] again.
 class ApplyRollback extends ApplyOutcome {
   final int keep;

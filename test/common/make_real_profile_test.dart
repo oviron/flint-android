@@ -8,13 +8,14 @@ Future<Map<String, dynamic>> _build(
   bool appendSystemDns = false,
   ClashConfig realPatchConfig = defaultClashConfig,
   GeoUpdateInterval geoUpdateInterval = GeoUpdateInterval.off,
+  bool overrideDns = false,
 }) {
   return makeRealProfileTask(
     MakeRealProfileState(
       profilesPath: '/profiles',
       rawConfig: rawConfig,
       realPatchConfig: realPatchConfig,
-      overrideDns: false,
+      overrideDns: overrideDns,
       appendSystemDns: appendSystemDns,
       addedRules: const [],
       defaultUA: 'ua',
@@ -91,6 +92,65 @@ tun:
       );
 
       expect(config['find-process-mode'], 'always');
+    });
+  });
+
+  test('a DNS mode the core does not take is sent as fake-ip', () async {
+    final config = await _build(
+      {'mode': 'rule'},
+      realPatchConfig: defaultClashConfig.copyWith(
+        dns: defaultDns.copyWith(enhancedMode: DnsMode.hosts),
+      ),
+    );
+    expect((config['dns'] as Map)['enhanced-mode'], 'fake-ip');
+  });
+
+  group('an emptied DNS server list', () {
+    final profileDns = {
+      'dns': {
+        'enable': true,
+        'nameserver': ['https://profile.example/dns-query'],
+        'default-nameserver': ['192.0.2.53'],
+      },
+    };
+
+    test('a partial override keeps the profile\'s list', () async {
+      final config = await _build(
+        profileDns,
+        overrideDns: true,
+        realPatchConfig: defaultClashConfig.copyWith(
+          dns: defaultDns.copyWith(defaultNameserver: const []),
+          dnsOverrideKeys: {'default-nameserver', 'nameserver'},
+        ),
+      );
+      final dns = config['dns'] as Map;
+      expect(dns['default-nameserver'], ['192.0.2.53']);
+      expect(dns['nameserver'], defaultDns.nameserver);
+    });
+
+    test('a full override falls back to Flint\'s default', () async {
+      final config = await _build(
+        profileDns,
+        overrideDns: true,
+        realPatchConfig: defaultClashConfig.copyWith(
+          dns: defaultDns.copyWith(nameserver: const []),
+          dnsOverrideKeys: {...allDnsKeys},
+        ),
+      );
+      expect((config['dns'] as Map)['nameserver'], defaultDns.nameserver);
+    });
+
+    test('a profile without DNS never gets an empty list', () async {
+      final config = await _build(
+        {'mode': 'rule'},
+        realPatchConfig: defaultClashConfig.copyWith(
+          dns: defaultDns.copyWith(nameserver: const []),
+        ),
+      );
+      expect((config['dns'] as Map)['nameserver'], [
+        ...defaultDns.nameserver,
+        'system://',
+      ]);
     });
   });
 
@@ -193,6 +253,20 @@ tun:
         expect(sniffer, isNot(contains('policy')));
       },
     );
+
+    test('a protocol switched off does not reach the core', () async {
+      final config = await _build(
+        {'mode': 'rule'},
+        realPatchConfig: ClashConfig.fromJson({
+          'sniffer': {
+            'policy': 'replace',
+            'off-protocols': ['QUIC'],
+          },
+        }),
+      );
+      final sniff = (config['sniffer'] as Map<String, dynamic>)['sniff'] as Map;
+      expect(sniff.keys, unorderedEquals(['HTTP', 'TLS']));
+    });
 
     test('disabled leaves a present or absent profile sniffer alone', () async {
       final disabled = ClashConfig.fromJson({

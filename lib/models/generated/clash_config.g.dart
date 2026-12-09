@@ -140,12 +140,18 @@ _SnifferSettings _$SnifferSettingsFromJson(Map<String, dynamic> json) =>
       config: json['config'] == null
           ? const Sniffer()
           : Sniffer.fromJson(json['config'] as Map<String, dynamic>),
+      offProtocols:
+          (json['off-protocols'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toSet() ??
+          const {},
     );
 
 Map<String, dynamic> _$SnifferSettingsToJson(_SnifferSettings instance) =>
     <String, dynamic>{
       'policy': _$SnifferPolicyEnumMap[instance.policy]!,
       'config': instance.config,
+      'off-protocols': instance.offProtocols.toList(),
     };
 
 const _$SnifferPolicyEnumMap = {

@@ -19,6 +19,7 @@ class IskraSheetPage {
   /// Icon buttons in the header before the close button, e.g. «Обновить
   /// все».
   final List<Widget> actions;
+
   /// Sits before the title, e.g. the plate of the app the sheet is about.
   final Widget? leading;
 

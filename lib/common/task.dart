@@ -156,7 +156,7 @@ Future<Map<String, dynamic>> _makeRealProfileTask(
   if (snifferSettings.config.enable &&
       (snifferSettings.policy == SnifferPolicy.replace ||
           !rawConfig.containsKey('sniffer'))) {
-    rawConfig['sniffer'] = snifferSettings.config.toJson();
+    rawConfig['sniffer'] = snifferSettings.toCoreJson();
   }
   final sniffer = rawConfig['sniffer'];
   final sniff = sniffer is Map ? sniffer['sniff'] : null;
@@ -226,13 +226,16 @@ Future<Map<String, dynamic>> _makeRealProfileTask(
   final isEnableDns = dnsConfig['enable'] == true;
   const systemDns = 'system://';
   if (overrideDns || !isEnableDns) {
+    // An emptied server list never reaches the core, which refuses it: a
+    // partial override keeps the profile's list, a full one Flint's default.
+    final ownDns = realPatchConfig.dns;
+    final emptyLists = emptyDnsServerKeys(ownDns);
+    final filled = ownDns.withServersFilled();
     final dns = switch (!isEnableDns) {
-      true => realPatchConfig.dns.copyWith(
-        nameserver: [...realPatchConfig.dns.nameserver, systemDns],
-      ),
-      false => realPatchConfig.dns,
+      true => filled.copyWith(nameserver: [...filled.nameserver, systemDns]),
+      false => filled,
     };
-    final appDns = dns.toJson()
+    final appDns = dns.supportedByCore().toJson()
       ..['nameserver-policy'] = {
         for (final entry in dns.nameserverPolicy.entries)
           entry.key: entry.value.splitByMultipleSeparators,
@@ -246,6 +249,7 @@ Future<Map<String, dynamic>> _makeRealProfileTask(
       dnsConfig = rawConfig['dns'] = appDns;
     } else {
       for (final key in keys) {
+        if (emptyLists.contains(key)) continue;
         if (appDns.containsKey(key)) dnsConfig[key] = appDns[key];
       }
     }
