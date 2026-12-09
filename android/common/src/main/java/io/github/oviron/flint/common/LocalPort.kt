@@ -1,11 +1,13 @@
 package io.github.oviron.flint.common
 
 import kotlinx.coroutines.delay
-import java.net.DatagramSocket
 import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
+import java.net.StandardProtocolFamily
+import java.net.StandardSocketOptions
+import java.nio.channels.DatagramChannel
 
 /**
  * Whether «Только порт» may listen on its local port, for a start that runs
@@ -42,9 +44,12 @@ object LocalPort {
                 it.reuseAddress = true
                 it.bind(InetSocketAddress(address, port))
             }
-            DatagramSocket(null).use {
-                // Not shared: a port another program holds for UDP is taken.
-                it.reuseAddress = false
+            // A socket of the address's own family: a dual-stack one would take an
+            // IPv4 wildcard for both stacks. Not shared: a port another program holds
+            // for UDP is taken.
+            val family = if (address is Inet6Address) StandardProtocolFamily.INET6 else StandardProtocolFamily.INET
+            DatagramChannel.open(family).use {
+                it.setOption(StandardSocketOptions.SO_REUSEADDR, false)
                 it.bind(InetSocketAddress(address, port))
             }
         }
@@ -52,10 +57,17 @@ object LocalPort {
         bound.isSuccess || (address is Inet6Address && noIPv6(bound.exceptionOrNull()))
     }
 
-    // The system has no IPv6 (EAFNOSUPPORT, EADDRNOTAVAIL); anything else on it is a port taken.
+    // The system has no IPv6 (EAFNOSUPPORT, EADDRNOTAVAIL, no IPv6 channel); anything else
+    // on it is a port taken.
     private fun noIPv6(error: Throwable?): Boolean {
         val text = error?.message.orEmpty()
-        return listOf("EAFNOSUPPORT", "EADDRNOTAVAIL", "not supported", "Cannot assign requested address")
+        return listOf(
+            "EAFNOSUPPORT",
+            "EADDRNOTAVAIL",
+            "not supported",
+            "not available",
+            "Cannot assign requested address",
+        )
             .any { text.contains(it, ignoreCase = true) }
     }
 
