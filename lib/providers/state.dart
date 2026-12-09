@@ -369,11 +369,6 @@ SharedState sharedState(Ref ref) {
 }
 
 @riverpod
-double overlayTopOffset(Ref ref) {
-  return kToolbarHeight.toDouble();
-}
-
-@riverpod
 Profile? profile(Ref ref, int? profileId) {
   return ref.watch(
     profilesProvider.select((state) => state.getProfile(profileId)),

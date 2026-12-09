@@ -121,7 +121,7 @@ class ApplicationState extends ConsumerState<Application> {
   }
 
   Widget _buildApp({required Widget child}) {
-    return StatusManager(child: ThemeManager(child: child));
+    return ThemeManager(child: child);
   }
 
   @override

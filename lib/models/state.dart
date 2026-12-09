@@ -49,20 +49,6 @@ final class VM3<A, B, C> {
   const VM3(this.a, this.b, this.c);
 }
 
-final class CommonMessage {
-  final String id;
-  final String text;
-  final Duration duration;
-  final MessageActionState? actionState;
-
-  const CommonMessage({
-    required this.id,
-    required this.text,
-    this.duration = const Duration(seconds: 3),
-    this.actionState,
-  });
-}
-
 final class MessageActionState {
   final String actionText;
   final VoidCallback action;
