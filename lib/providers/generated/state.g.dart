@@ -987,7 +987,7 @@ final class GenColorSchemeProvider
   }
 }
 
-String _$genColorSchemeHash() => r'25f648db7c33ac00e7152f3d304da372a4de9fdd';
+String _$genColorSchemeHash() => r'751b5ab321f772de86de10acb55f0fb405bbd8a5';
 
 final class GenColorSchemeFamily extends $Family
     with

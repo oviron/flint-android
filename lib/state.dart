@@ -34,7 +34,6 @@ class GlobalState {
   Timer? timer;
   bool isPre = true;
   bool isCanary = false;
-  late final String coreSHA256;
   late final PackageInfo packageInfo;
   late Measure measure;
   late CommonTheme theme;
@@ -97,7 +96,6 @@ class GlobalState {
   }
 
   Future<ProviderContainer> init(int version) async {
-    coreSHA256 = const String.fromEnvironment('CORE_SHA256');
     isPre = const String.fromEnvironment('APP_ENV') != 'stable';
     isCanary = const String.fromEnvironment('APP_ENV') == 'canary';
     await _initDynamicColor();

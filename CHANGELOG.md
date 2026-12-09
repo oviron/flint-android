@@ -13,6 +13,7 @@ Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`
 - **Subscriptions under the VPN:** with the VPN on, Flint's own requests (subscriptions, providers, geodata, the connection check) go through the tunnel instead of the local port. Home and the first-run check mark «through the VPN» only when the core saw the app's own request come through the tunnel; a tunnel that passes nothing is said, set up again once and rechecked. A profile whose default route is REJECT (only what its rules allow goes through) is no longer read as «no internet»: Home tests the selected server instead and says the rules block the check.
 - **Port-only mode:** a port another program holds (TCP or UDP, either IP stack) is refused before Flint says the port works, from the app and from the Quick Settings tile.
 - **Recovery:** if the core process dies while the VPN is on, the tunnel comes back on its own (up to three times in ten minutes); after that the power button or Restart brings back the core and the VPN.
+- **Files provider:** the «Flint» folder in the system file picker opens only files inside the app's own files folder; a path that leads out of it (`..`, a symbolic link, another absolute path) is refused.
 - **Privacy:** error messages and logs no longer carry profile contents, passwords or subscription URLs (links are cut to the host), and unquoted YAML tags that would silently empty a value are refused.
 - **Formatting:** sizes and speeds follow the app language, including the notification.
 - **Removed:** the `hosts` DNS mode.

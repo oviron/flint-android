@@ -1,10 +1,8 @@
 // ignore_for_file: constant_identifier_names
 
-import 'dart:math';
 import 'dart:ui';
 
 import 'package:collection/collection.dart';
-import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,8 +18,6 @@ const canaryPackageName = '$packageName.canary';
 const flintPackageNames = {packageName, canaryPackageName, '$packageName.dev'};
 // The package of this running build, set at startup from PackageInfo.
 String runningPackageName = packageName;
-final unixSocketPath = '/tmp/FlintSocket_${Random().nextInt(10000)}.sock';
-const helperPort = 47890;
 const maxTextScale = 1.4;
 const minTextScale = 0.8;
 
@@ -29,10 +25,8 @@ const watchExecution = true;
 
 final defaultTextScaleFactor =
     WidgetsBinding.instance.platformDispatcher.textScaleFactor;
-const httpTimeoutDuration = Duration(milliseconds: 5000);
 const profileRequestTimeoutDuration = Duration(seconds: 30);
 const profileValidationTimeoutDuration = Duration(seconds: 15);
-const moreDuration = Duration(milliseconds: 100);
 const animateDuration = Duration(milliseconds: 100);
 const midDuration = Duration(milliseconds: 200);
 const commonDuration = Duration(milliseconds: 300);
@@ -41,7 +35,6 @@ const MMDB = 'GEOIP.metadb';
 const ASN = 'ASN.mmdb';
 const GEOIP = 'GEOIP.dat';
 const GEOSITE = 'GEOSITE.dat';
-const double kHeaderHeight = 0;
 const profilesDirectoryName = 'profiles';
 const localhost = '127.0.0.1';
 const configKey = 'config';
@@ -65,42 +58,18 @@ final commonFilter = ImageFilter.blur(
 );
 
 const listEquality = ListEquality();
-const navigationItemListEquality = ListEquality<NavigationItem>();
 const trackerInfoListEquality = ListEquality<TrackerInfo>();
-const stringListEquality = ListEquality<String>();
-const intListEquality = ListEquality<int>();
 const logListEquality = ListEquality<Log>();
-const groupListEquality = ListEquality<Group>();
 const ruleListEquality = ListEquality<Rule>();
 const scriptListEquality = ListEquality<Script>();
-const externalProviderListEquality = ListEquality<ExternalProvider>();
-const packageListEquality = ListEquality<Package>();
 const profileListEquality = ListEquality<Profile>();
-const stringAndStringMapEquality = MapEquality<String, String>();
-const stringAndStringMapEntryListEquality =
-    ListEquality<MapEntry<String, String>>();
-const stringAndStringMapEntryIterableEquality =
-    IterableEquality<MapEntry<String, String>>();
-const stringAndObjectMapEntryIterableEquality =
-    IterableEquality<MapEntry<String, Object?>>();
-const delayMapEquality = MapEquality<String, Map<String, int?>>();
-const stringSetEquality = SetEquality<String>();
 
 // The Iskra coral. The accent shipped before it is moved here on upgrade
 // (`migrateLegacyAccent`).
 const defaultPrimaryColor = 0xFFFF9A69;
 const legacyDefaultPrimaryColor = 0XFFD8C0C3;
 
-double getWidgetHeight(num lines) {
-  final space = 14.mAp;
-  return max(lines * (80.ap + space) - space, 0);
-}
-
 const maxLength = 1000;
-
-const mainIsolate = 'FlintMainIsolate';
-
-const serviceIsolate = 'FlintServiceIsolate';
 
 const defaultPrimaryColors = [
   0xFF795548,

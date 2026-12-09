@@ -303,7 +303,7 @@ final class ProfileAddedRulesProvider
   }
 }
 
-String _$profileAddedRulesHash() => r'4155448335cf14a8928db6adf68e59572aa4ce47';
+String _$profileAddedRulesHash() => r'af8b43f44e92f49229d1066b3e2a7cb343a3c24e';
 
 final class ProfileAddedRulesFamily extends $Family
     with

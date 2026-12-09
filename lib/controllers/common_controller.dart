@@ -67,8 +67,7 @@ extension CommonControllerExt on AppController {
         addCheckIp();
       }
       // A start request may find the tunnel up, so only a new one is read.
-      if (system.isAndroid &&
-          globalState.tunnelAccessControlStart != startTime) {
+      if (globalState.tunnelAccessControlStart != startTime) {
         globalState.tunnelAccessControlStart = startTime;
         globalState.tunnelAccessControl = null;
         unawaited(

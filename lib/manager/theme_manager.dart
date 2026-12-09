@@ -18,9 +18,6 @@ class ThemeManager extends ConsumerWidget {
   const ThemeManager({super.key, required this.child});
 
   Widget _buildSystemUi(Widget child) {
-    if (!system.isAndroid) {
-      return child;
-    }
     return AnnotatedRegion<SystemUiMode>(
       sized: false,
       value: SystemUiMode.edgeToEdge,
