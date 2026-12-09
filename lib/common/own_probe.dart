@@ -5,11 +5,10 @@ import 'dart:io';
 import 'package:flint/models/models.dart';
 
 /// An answer of the app's own probe, and the connection it came by: the
-/// local address and port the phone gave it and the port it went to, which
-/// the core lists for a connection that came in by the tunnel.
+/// local port the phone gave it and the port it went to, which the core
+/// lists for a connection that came in by the tunnel.
 typedef OwnProbe = ({
   IpInfo info,
-  String localAddress,
   int localPort,
   int remotePort,
   HttpClient client,
@@ -59,8 +58,9 @@ Future<OwnProbe?> _probe(
   void Function(String kind)? failed,
 }) async {
   final client = HttpClient(context: context)..connectionTimeout = timeout;
-  Socket? socket;
-  // Opened here, so the probe knows its connection; by the phone's route.
+  ({int local, int remote})? ports;
+  // Opened here, so the probe knows its connection, read as soon as it is
+  // connected, before anything of it is read; by the phone's route.
   client
     ..findProxy = ((_) => 'DIRECT')
     ..connectionFactory = (uri, _, _) async {
@@ -72,7 +72,10 @@ Future<OwnProbe?> _probe(
             )
           : await Socket.startConnect(uri.host, uri.port);
       return ConnectionTask.fromSocket(
-        task.socket.then((s) => socket = s),
+        task.socket.then((s) {
+          ports = (local: s.port, remote: s.remotePort);
+          return s;
+        }),
         task.cancel,
       );
     };
@@ -82,19 +85,17 @@ Future<OwnProbe?> _probe(
       ..followRedirects = false
       ..headers.set(HttpHeaders.acceptHeader, 'application/json');
     final response = await request.close().timeout(timeout);
-    final body = await utf8.decodeStream(response).timeout(timeout);
-    final open = socket;
+    final open = ports;
     if (response.statusCode != HttpStatus.ok || open == null) {
       failed?.call('status ${response.statusCode}');
       client.close(force: true);
       return null;
     }
-    final info = read((json.decode(body) as Map).cast<String, dynamic>());
+    final info = read(await _jsonOf(response, timeout));
     return (
       info: info,
-      localAddress: open.address.address,
-      localPort: open.port,
-      remotePort: open.remotePort,
+      localPort: open.local,
+      remotePort: open.remote,
       client: client,
     );
   } on Object catch (e) {
@@ -102,6 +103,21 @@ Future<OwnProbe?> _probe(
     client.close(force: true);
     return null;
   }
+}
+
+// The answer's JSON: a site that closes the connection early on its answer
+// leaves a whole answer all the same.
+Future<Map<String, dynamic>> _jsonOf(
+  HttpClientResponse response,
+  Duration timeout,
+) async {
+  final bytes = <int>[];
+  try {
+    await response.forEach(bytes.addAll).timeout(timeout);
+  } on Object {
+    if (bytes.isEmpty) rethrow;
+  }
+  return (json.decode(utf8.decode(bytes)) as Map).cast<String, dynamic>();
 }
 
 /// The kind of a probe's failure, nothing of where it went.
@@ -115,26 +131,37 @@ String failureKind(Object error) => switch (error) {
   _ => 'other',
 };
 
-/// Whether the core lists [probe]'s own connection among [connections]: the
-/// same local address and port it came from, to the same port. Any other
-/// connection, a parallel probe's or one to the same site, proves nothing.
-bool coreListsProbe(List<TrackerInfo> connections, OwnProbe probe) {
-  final from = InternetAddress.tryParse(probe.localAddress);
-  if (from == null) return false;
-  return connections.any((c) {
-    final m = c.metadata;
-    final source = InternetAddress.tryParse(m.sourceIP);
-    return source != null &&
-        source.rawAddress.length == from.rawAddress.length &&
-        _same(source.rawAddress, from.rawAddress) &&
-        m.sourcePort == '${probe.localPort}' &&
-        m.destinationPort == '${probe.remotePort}';
-  });
-}
+/// Whether the core lists [probe]'s own connection among [connections]: from
+/// the tunnel's address with the same local port, to the same port. Any
+/// other connection, a parallel probe's or one to the same site, proves
+/// nothing. The phone's own view of the socket's local address is not asked:
+/// the tunnel's subnet is the core's to tell.
+bool coreListsProbe(List<TrackerInfo> connections, OwnProbe probe) =>
+    connections.any((c) {
+      final m = c.metadata;
+      return m.sourcePort == '${probe.localPort}' &&
+          m.destinationPort == '${probe.remotePort}' &&
+          inTunnelSubnet(m.sourceIP);
+    });
 
-bool _same(List<int> a, List<int> b) {
-  for (var i = 0; i < a.length; i++) {
-    if (a[i] != b[i]) return false;
+// The tunnel's addresses (VpnService): 172.19.0.1/30 and fdfe:dcba:9876::1/126.
+final _tunnel4 = InternetAddress('172.19.0.0');
+final _tunnel6 = InternetAddress('fdfe:dcba:9876::');
+
+/// Whether [ip] is in the tunnel's subnet, so a connection from it came in
+/// by the tunnel.
+bool inTunnelSubnet(String ip) {
+  final address = InternetAddress.tryParse(ip);
+  if (address == null) return false;
+  final (net, prefix) = address.type == InternetAddressType.IPv4
+      ? (_tunnel4, 30)
+      : (_tunnel6, 126);
+  if (address.type != net.type) return false;
+  final a = address.rawAddress;
+  final b = net.rawAddress;
+  for (var bit = 0; bit < prefix; bit++) {
+    final mask = 0x80 >> (bit % 8);
+    if ((a[bit ~/ 8] & mask) != (b[bit ~/ 8] & mask)) return false;
   }
   return true;
 }

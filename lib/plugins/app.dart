@@ -12,6 +12,9 @@ class App {
   late MethodChannel methodChannel;
   Function()? onExit;
 
+  /// Hears the identity of the networks under the VPN when it changes.
+  void Function(String id)? onUnderlyingNetwork;
+
   App._internal() {
     methodChannel = const MethodChannel('$packageName/app');
     methodChannel.setMethodCallHandler((call) async {
@@ -20,6 +23,8 @@ class App {
           if (onExit != null) {
             await onExit!();
           }
+        case AppMethod.underlyingNetwork:
+          onUnderlyingNetwork?.call(call.arguments as String? ?? '');
         default:
           throw MissingPluginException();
       }

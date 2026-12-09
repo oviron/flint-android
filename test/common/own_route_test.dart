@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flint/common/http.dart';
 import 'package:flint/common/own_probe.dart';
@@ -12,10 +11,7 @@ import 'package:flint/l10n/l10n.dart';
 import 'package:flint/manager/effects/vpn_reestablish_effect.dart';
 import 'package:flint/manager/global_proxy_watchdog_manager.dart';
 import 'package:flint/models/models.dart';
-import 'package:flint/network_rules/model.dart';
-import 'package:flint/providers/network_state.dart';
 import 'package:flint/providers/vpn_reestablish_signal.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -283,7 +279,7 @@ void main() {
             metadata: Metadata(
               network: 'tcp',
               type: 'Tun',
-              sourceIP: probe.localAddress,
+              sourceIP: '172.19.0.1',
               sourcePort: '$from',
               destinationPort: '${probe.remotePort}',
               // No sniffer, plain DNS: no host name to go by.
@@ -305,6 +301,46 @@ void main() {
         isFalse,
       );
       expect(coreListsProbe(const [], probe), isFalse);
+      // The same ports, but not from the tunnel: not by the tunnel.
+      final elsewhere = listed('lan', from: probe.localPort);
+      expect(
+        coreListsProbe([
+          elsewhere.copyWith(
+            metadata: elsewhere.metadata.copyWith(sourceIP: '192.168.1.5'),
+          ),
+        ], probe),
+        isFalse,
+      );
+    });
+
+    test('the tunnel\'s subnet is the tunnel\'s addresses', () {
+      for (final ip in ['172.19.0.1', '172.19.0.2', 'fdfe:dcba:9876::1']) {
+        expect(inTunnelSubnet(ip), isTrue, reason: ip);
+      }
+      for (final ip in ['172.19.0.5', '10.0.2.15', 'fe80::1', '', 'x']) {
+        expect(inTunnelSubnet(ip), isFalse, reason: ip);
+      }
+    });
+
+    test('an answer cut off after its body is still an answer', () async {
+      final site = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(site.close);
+      site.listen((socket) {
+        socket.listen((_) async {
+          socket.write(
+            'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n'
+            'Content-Length: 400\r\n\r\n'
+            '{"ip": "198.51.100.7", "country": "NL"}',
+          );
+          await socket.flush();
+          socket.destroy();
+        });
+      });
+      final probe = await probeOwnExit({
+        'http://127.0.0.1:${site.port}/json': IpInfo.fromIpInfoIoJson,
+      }, timeout: const Duration(seconds: 2));
+      addTearDown(() => probe?.client.close(force: true));
+      expect(probe?.info.ip, '198.51.100.7');
     });
 
     test('a failure is told by its kind, and once more is tried', () async {
@@ -359,33 +395,18 @@ void main() {
     });
   });
 
-  test('the VPN\'s own coming and going is no other network', () {
-    const wifi = ConnectivityResult.wifi;
-    const vpn = ConnectivityResult.vpn;
-    // As in run 10: setting the tunnel up again.
-    final seen = [
-      [wifi, vpn],
-      [wifi],
-      [wifi, vpn],
-    ].map(underlyingNetworks).toList();
-    expect(seen.every((under) => setEquals(under, seen.first)), isTrue);
-    expect(
-      setEquals(
-        underlyingNetworks([ConnectivityResult.mobile, vpn]),
-        underlyingNetworks([wifi, vpn]),
-      ),
-      isFalse,
-    );
-  });
-
-  test('another network the service reports is a new connection', () {
+  test('another network under the VPN is a new connection, the VPN\'s own '
+      'coming and going none', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);
     final recreate = container.read(tunnelRecreateProvider.notifier);
+    recreate.underlying('100');
     expect(recreate.ask(), isTrue);
-    container
-        .read(currentNetworkSnapshotProvider.notifier)
-        .update(const NetworkSnapshot.cellular());
+    // Setting the tunnel up again: the networks under it stay as they are.
+    recreate.underlying('100');
+    expect(recreate.ask(), isFalse);
+    // Wi-Fi to another Wi-Fi: the same kind, another network.
+    recreate.underlying('101');
     expect(recreate.ask(), isTrue);
     expect(recreate.ask(), isFalse);
   });

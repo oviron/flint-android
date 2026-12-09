@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat.getSystemService
 import io.github.oviron.flint.AppIconHelper
 import io.github.oviron.flint.AutoStartReceiver
 import io.github.oviron.flint.common.Components
+import io.github.oviron.flint.invokeMethodOnMainThread
 import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.isPirateIconEnabled
 import io.github.oviron.flint.QuickTile
@@ -50,6 +51,7 @@ import java.util.zip.ZipFile
 // as the Dart-side rename, or the bridge silently breaks.
 private object AppMethod {
     const val EXIT = "exit"
+    const val UNDERLYING_NETWORK = "underlyingNetwork"
     const val MOVE_TASK_TO_BACK = "moveTaskToBack"
     const val UPDATE_EXCLUDE_FROM_RECENTS = "updateExcludeFromRecents"
     const val INIT_SHORTCUTS = "initShortcuts"
@@ -129,6 +131,8 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
         get() = activityRef?.get()
 
     private lateinit var channel: MethodChannel
+
+    private var underlyingNetworks: UnderlyingNetworkWatcher? = null
 
     private lateinit var scope: CoroutineScope
 
@@ -560,9 +564,14 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
         channel =
             MethodChannel(flutterPluginBinding.binaryMessenger, "${Components.PACKAGE_NAME}/app")
         channel.setMethodCallHandler(this)
+        underlyingNetworks = UnderlyingNetworkWatcher(applicationContext) { id ->
+            channel.invokeMethodOnMainThread<Any>(AppMethod.UNDERLYING_NETWORK, id)
+        }.also { it.start() }
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        underlyingNetworks?.stop()
+        underlyingNetworks = null
         channel.setMethodCallHandler(null)
         scope.cancel()
         // Drop the cached package list; engine may reattach to a different
