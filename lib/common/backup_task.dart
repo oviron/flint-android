@@ -96,11 +96,34 @@ Future<void> writeBackup(
   await tempDBFile.safeDelete();
 }
 
+/// Why a backup is not restored. Thrown from the restore isolate, where the
+/// app's strings are not loaded; [restoreTask] turns it into the message.
+enum BackupRefusal { invalid, unsupported, fromNewerApp }
+
+class BackupRefusedException implements Exception {
+  final BackupRefusal reason;
+
+  const BackupRefusedException(this.reason);
+
+  String get message => switch (reason) {
+    BackupRefusal.invalid => appLocalizations.invalidBackupFile,
+    BackupRefusal.unsupported => appLocalizations.backupUnsupported,
+    BackupRefusal.fromNewerApp => appLocalizations.backupFromNewerApp,
+  };
+
+  @override
+  String toString() => 'BackupRefusedException(${reason.name})';
+}
+
 Future<MigrationData> restoreTask() async {
-  return await compute<RootIsolateToken, MigrationData>(
-    _restoreTask,
-    RootIsolateToken.instance!,
-  );
+  try {
+    return await compute<RootIsolateToken, MigrationData>(
+      _restoreTask,
+      RootIsolateToken.instance!,
+    );
+  } on BackupRefusedException catch (e) {
+    throw e.message;
+  }
 }
 
 Future<MigrationData> _restoreTask(RootIsolateToken token) async {
@@ -151,13 +174,13 @@ Future<MigrationData> restoreBackup(
   await input.close();
   final restoreConfigFile = File(join(restoreDirPath, configJsonName));
   if (!await restoreConfigFile.exists()) {
-    throw appLocalizations.invalidBackupFile;
+    throw const BackupRefusedException(BackupRefusal.invalid);
   }
   final restoreConfigMap =
       json.decode(await restoreConfigFile.readAsString())
           as Map<String, Object?>?;
   if (restoreConfigMap == null || !isSupportedBackupConfig(restoreConfigMap)) {
-    throw appLocalizations.backupUnsupported;
+    throw const BackupRefusedException(BackupRefusal.unsupported);
   }
   MigrationData migrationData = MigrationData(configMap: restoreConfigMap);
   final backupDatabaseFile = File(join(restoreDirPath, backupDatabaseName));
@@ -166,11 +189,11 @@ Future<MigrationData> restoreBackup(
   }
   final schema = await databaseUserVersion(backupDatabaseFile);
   if (schema > databaseSchemaVersion) {
-    throw appLocalizations.backupFromNewerApp;
+    throw const BackupRefusedException(BackupRefusal.fromNewerApp);
   }
   // 0: an empty file, as the backup of a database never opened.
   if (schema != 0 && schema < oldestDatabaseSchemaVersion) {
-    throw appLocalizations.backupUnsupported;
+    throw const BackupRefusedException(BackupRefusal.unsupported);
   }
   final database = openDatabase(restoreDirPath);
   final results = await Future.wait([

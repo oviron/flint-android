@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:drift/native.dart';
 import 'package:flint/common/app_localizations.dart';
@@ -152,9 +153,29 @@ void main() {
   });
 
   group('a backup no Flint release wrote is refused, not half restored', () {
-    setUpAll(() => AppLocalizations.load(const Locale('en')));
+    // In an isolate of its own, as restoreTask runs it: the app's strings
+    // are not loaded there.
+    Future<MigrationData> restoreApart(String zip) {
+      final restoreDir = join(root.path, 'restore');
+      final to = home;
+      return Isolate.run(
+        () => restoreBackup(
+          zip,
+          restoreDirPath: restoreDir,
+          homeDirPath: to,
+          openDatabase: (dir) =>
+              Database(NativeDatabase(File(join(dir, 'database.sqlite')))),
+        ),
+      );
+    }
 
-    Matcher refused() => throwsA(appLocalizations.backupUnsupported);
+    final refused = throwsA(
+      isA<BackupRefusedException>().having(
+        (e) => e.reason,
+        'reason',
+        BackupRefusal.unsupported,
+      ),
+    );
 
     test('a FlClash config: no version, 0 or 1', () async {
       await Directory(join(home, 'profiles')).create(recursive: true);
@@ -165,7 +186,7 @@ void main() {
         <String, dynamic>{'version': 1},
       ]) {
         final zip = await backUp(['1.yaml'], configMap: config);
-        await expectLater(restoreTo(zip, home), refused(), reason: '$config');
+        await expectLater(restoreApart(zip), refused, reason: '$config');
       }
     });
 
@@ -179,7 +200,15 @@ void main() {
       await file.writeAsBytes(bytes);
       final zip = await backUp(['1.yaml']);
 
-      await expectLater(restoreTo(zip, home), refused());
+      await expectLater(restoreApart(zip), refused);
+    });
+
+    test('says why in the app\'s language', () async {
+      await AppLocalizations.load(const Locale('en'));
+      expect(
+        const BackupRefusedException(BackupRefusal.unsupported).message,
+        appLocalizations.backupUnsupported,
+      );
     });
   });
 }
