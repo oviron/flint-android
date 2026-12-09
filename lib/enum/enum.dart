@@ -2,7 +2,6 @@
 
 import 'package:flint/common/color.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 enum GroupType {
@@ -154,21 +153,6 @@ enum DnsMode {
 // Which DNS block the core actually ends up with, as decided by
 // _makeRealProfileTask. Drives the subtitle under the override switch.
 enum DnsSource { appOverride, appFallback, profile }
-
-enum KeyboardModifier {
-  alt([PhysicalKeyboardKey.altLeft, PhysicalKeyboardKey.altRight]),
-  capsLock([PhysicalKeyboardKey.capsLock]),
-  control([PhysicalKeyboardKey.controlLeft, PhysicalKeyboardKey.controlRight]),
-  fn([PhysicalKeyboardKey.fn]),
-  meta([PhysicalKeyboardKey.metaLeft, PhysicalKeyboardKey.metaRight]),
-  shift([PhysicalKeyboardKey.shiftLeft, PhysicalKeyboardKey.shiftRight]);
-
-  final List<PhysicalKeyboardKey> physicalKeys;
-
-  const KeyboardModifier(this.physicalKeys);
-}
-
-enum HotAction { start, view, mode, proxy, tun }
 
 enum FontFamily {
   jetBrainsMono('JetBrainsMono'),

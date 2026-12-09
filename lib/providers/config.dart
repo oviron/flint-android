@@ -63,14 +63,6 @@ class OverrideDns extends _$OverrideDns with AutoDisposeNotifierMixin {
 }
 
 @riverpod
-class HotKeyActions extends _$HotKeyActions with AutoDisposeNotifierMixin {
-  @override
-  List<HotKeyAction> build() {
-    return [];
-  }
-}
-
-@riverpod
 class ProxiesStyleSetting extends _$ProxiesStyleSetting
     with AutoDisposeNotifierMixin {
   @override
@@ -97,7 +89,6 @@ Config _config(Ref ref) {
   final currentProfileId = ref.watch(currentProfileIdProvider);
   final davProps = ref.watch(davSettingProvider);
   final overrideDns = ref.watch(overrideDnsProvider);
-  final hotKeyActions = ref.watch(hotKeyActionsProvider);
   final proxiesStyleProps = ref.watch(proxiesStyleSettingProvider);
   final patchClashConfig = ref.watch(patchClashConfigProvider);
   final networkRulesProps = ref.watch(networkRulesSettingsProvider);
@@ -109,7 +100,6 @@ Config _config(Ref ref) {
     currentProfileId: currentProfileId,
     davProps: davProps,
     overrideDns: overrideDns,
-    hotKeyActions: hotKeyActions,
     proxiesStyleProps: proxiesStyleProps,
     patchClashConfig: patchClashConfig,
     networkRulesProps: networkRulesProps,
@@ -127,7 +117,6 @@ List<Override> buildConfigOverrides(Config config) {
     ),
     davSettingProvider.overrideWithBuild((_, _) => config.davProps),
     overrideDnsProvider.overrideWithBuild((_, _) => config.overrideDns),
-    hotKeyActionsProvider.overrideWithBuild((_, _) => config.hotKeyActions),
     proxiesStyleSettingProvider.overrideWithBuild(
       (_, _) => config.proxiesStyleProps,
     ),

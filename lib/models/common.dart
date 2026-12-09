@@ -363,44 +363,6 @@ extension GroupExt on Group {
 }
 
 @freezed
-abstract class ColorSchemes with _$ColorSchemes {
-  const factory ColorSchemes({
-    ColorScheme? lightColorScheme,
-    ColorScheme? darkColorScheme,
-  }) = _ColorSchemes;
-}
-
-extension ColorSchemesExt on ColorSchemes {
-  ColorScheme getColorSchemeForBrightness(
-    Brightness brightness,
-    DynamicSchemeVariant schemeVariant,
-  ) {
-    if (brightness == Brightness.dark) {
-      return darkColorScheme != null
-          ? ColorScheme.fromSeed(
-              seedColor: darkColorScheme!.primary,
-              brightness: Brightness.dark,
-              dynamicSchemeVariant: schemeVariant,
-            )
-          : ColorScheme.fromSeed(
-              seedColor: const Color(defaultPrimaryColor),
-              brightness: Brightness.dark,
-              dynamicSchemeVariant: schemeVariant,
-            );
-    }
-    return lightColorScheme != null
-        ? ColorScheme.fromSeed(
-            seedColor: lightColorScheme!.primary,
-            dynamicSchemeVariant: schemeVariant,
-          )
-        : ColorScheme.fromSeed(
-            seedColor: const Color(defaultPrimaryColor),
-            dynamicSchemeVariant: schemeVariant,
-          );
-  }
-}
-
-@freezed
 abstract class IpInfo with _$IpInfo {
   const factory IpInfo({required String ip, required String countryCode}) =
       _IpInfo;
@@ -478,18 +440,6 @@ extension IpInfoStatus on IpInfo {
   bool get isRejected => countryCode == IpInfo.rejectedCountryCode;
 }
 
-@freezed
-abstract class HotKeyAction with _$HotKeyAction {
-  const factory HotKeyAction({
-    required HotAction action,
-    int? key,
-    @Default({}) Set<KeyboardModifier> modifiers,
-  }) = _HotKeyAction;
-
-  factory HotKeyAction.fromJson(Map<String, Object?> json) =>
-      _$HotKeyActionFromJson(json);
-}
-
 typedef Validator = String? Function(String? value);
 
 @freezed
@@ -499,10 +449,6 @@ abstract class Field with _$Field {
     required String value,
     Validator? validator,
   }) = _Field;
-}
-
-class CloseWindowIntent extends Intent {
-  const CloseWindowIntent();
 }
 
 @freezed
