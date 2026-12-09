@@ -413,6 +413,9 @@ Future<SetupState> setupState(Ref ref, int? profileId) async {
   final sniffer = ref.watch(
     patchClashConfigProvider.select((state) => state.sniffer),
   );
+  final onDemandLists = ref.watch(
+    patchClashConfigProvider.select((state) => state.onDemandLists),
+  );
   final script = await ref.watch(scriptProvider(scriptId).future);
   final overrideDns = ref.watch(overrideDnsProvider);
   final List<Rule> addedRules = profileId != null
@@ -428,6 +431,7 @@ Future<SetupState> setupState(Ref ref, int? profileId) async {
     dns: dns,
     dnsOverrideKeys: dnsOverrideKeys,
     sniffer: sniffer,
+    onDemandLists: onDemandLists,
   );
 }
 

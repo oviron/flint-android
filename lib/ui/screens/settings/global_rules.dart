@@ -4,6 +4,7 @@ import 'package:flint/common/common.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/cold_config.dart';
+import 'package:flint/providers/config.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/profile_routing/override_targets.dart';
 import 'package:flint/ui/iskra/iskra.dart';
@@ -215,6 +216,10 @@ class _GlobalRulesViewState extends ConsumerState<GlobalRulesView> {
             ? ListView(
                 children: [
                   IskraLargeTitle(l.setGlobalRules),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: IskraSpace.pageX),
+                    child: OnDemandListsCard(),
+                  ),
                   Padding(
                     padding: const EdgeInsets.only(top: 48),
                     child: EmptyState(
@@ -239,9 +244,15 @@ class _GlobalRulesViewState extends ConsumerState<GlobalRulesView> {
                   IskraSpace.pageX,
                   96,
                 ),
-                header: SetHint(
-                  l.setGlobalRulesHint,
-                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+                header: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const OnDemandListsCard(),
+                    SetHint(
+                      l.setGlobalRulesHint,
+                      padding: const EdgeInsets.fromLTRB(4, 12, 4, 12),
+                    ),
+                  ],
                 ),
                 buildDefaultDragHandles: false,
                 itemCount: rules.length,
@@ -303,6 +314,32 @@ class _GlobalRulesViewState extends ConsumerState<GlobalRulesView> {
                   );
                 },
               ),
+      ),
+    );
+  }
+}
+
+/// «Lists on demand»: the user's GEOSITE and GEOIP rules read small lists of
+/// the catalogue instead of the geo databases (rule_lists.dart).
+class OnDemandListsCard extends ConsumerWidget {
+  const OnDemandListsCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final on = ref.watch(
+      patchClashConfigProvider.select((c) => c.onDemandLists),
+    );
+    return IskraCard(
+      child: IskraRow(
+        title: l.setOnDemandLists,
+        subtitle: l.setOnDemandListsDesc,
+        trailing: IskraTrailing.switcher(
+          value: on,
+          onChanged: (v) => ref
+              .read(patchClashConfigProvider.notifier)
+              .update((s) => s.copyWith(onDemandLists: v)),
+        ),
       ),
     );
   }

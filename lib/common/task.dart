@@ -6,6 +6,7 @@ import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/override_targets.dart';
+import 'package:flint/profile_routing/rule_lists.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart';
@@ -375,10 +376,42 @@ Future<Map<String, dynamic>> _makeRealProfileTask(
         logLevel: LogLevel.warning,
       );
     }
-    rules = [...finalAddedRules, ...rules];
+    rules = [..._withOnDemandLists(data, rawConfig, finalAddedRules), ...rules];
   }
   rawConfig['rules'] = rules;
   return Map<String, dynamic>.from(rawConfig);
+}
+
+// The user's GEOSITE and GEOIP rules with lists downloaded on demand before
+// them, when that is on; the profile's own rules stay as written.
+List<String> _withOnDemandLists(
+  MakeRealProfileState data,
+  Map<dynamic, dynamic> rawConfig,
+  List<String> addedRules,
+) {
+  if (!data.realPatchConfig.onDemandLists) return addedRules;
+  final own = rawConfig['rule-providers'];
+  // A malformed block is the core's to refuse, not ours to replace.
+  if (own != null && own is! Map) return addedRules;
+  final lists = onDemandLists(
+    addedRules,
+    exit: exitGroupOfConfig(rawConfig),
+    taken: own is Map ? own.keys : const [],
+  );
+  if (lists.providers.isEmpty) return lists.rules;
+  final ruleProviders = _mapAt(rawConfig, 'rule-providers');
+  for (final MapEntry(key: name, value: provider) in lists.providers.entries) {
+    // In the cache every profile shares: offline, the last copy is used.
+    provider['path'] = providerCachePath(
+      join(data.profilesPath, 'providers'),
+      'rules',
+      name,
+      provider,
+      userAgent: rawConfig['global-ua'],
+    );
+    ruleProviders[name] = provider;
+  }
+  return lists.rules;
 }
 
 Map<dynamic, dynamic> _mapAt(Map<dynamic, dynamic> config, String key) {

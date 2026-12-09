@@ -395,6 +395,8 @@ final class SetupState {
   final Dns dns;
   final Set<String> dnsOverrideKeys;
   final SnifferSettings sniffer;
+  // Switching the lists on demand rewrites the user's geo rules.
+  final bool onDemandLists;
 
   const SetupState({
     required this.profileId,
@@ -406,6 +408,7 @@ final class SetupState {
     required this.dns,
     required this.dnsOverrideKeys,
     this.sniffer = const SnifferSettings(),
+    this.onDemandLists = false,
   });
 
   SetupState copyWith({
@@ -415,6 +418,7 @@ final class SetupState {
     List<Rule>? addedRules,
     Object? script = _keep,
     SnifferSettings? sniffer,
+    bool? onDemandLists,
   }) => SetupState(
     profileId: identical(profileId, _keep) ? this.profileId : profileId as int?,
     profileLastUpdateDate: identical(profileLastUpdateDate, _keep)
@@ -427,6 +431,7 @@ final class SetupState {
     dns: dns,
     dnsOverrideKeys: dnsOverrideKeys,
     sniffer: sniffer ?? this.sniffer,
+    onDemandLists: onDemandLists ?? this.onDemandLists,
   );
 
   @override
@@ -443,7 +448,8 @@ final class SetupState {
         other.dnsOverrideKeys,
         dnsOverrideKeys,
       ) &&
-      other.sniffer == sniffer;
+      other.sniffer == sniffer &&
+      other.onDemandLists == onDemandLists;
 
   @override
   int get hashCode => Object.hash(
@@ -456,6 +462,7 @@ final class SetupState {
     dns,
     const SetEquality<String>().hash(dnsOverrideKeys),
     sniffer,
+    onDemandLists,
   );
 }
 
@@ -497,6 +504,9 @@ extension SetupStateExt on SetupState {
       return true;
     }
     if (sniffer != lastSetupState.sniffer) {
+      return true;
+    }
+    if (onDemandLists != lastSetupState.onDemandLists) {
       return true;
     }
     if (!const SetEquality<String>().equals(

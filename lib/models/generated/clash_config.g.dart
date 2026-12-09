@@ -375,6 +375,7 @@ _ClashConfig _$ClashConfigFromJson(Map<String, dynamic> json) => _ClashConfig(
   sniffer: json['sniffer'] == null
       ? const SnifferSettings()
       : SnifferSettings.fromJson(json['sniffer'] as Map<String, dynamic>),
+  onDemandLists: json['on-demand-lists'] as bool? ?? false,
   geoXUrl: json['geox-url'] == null
       ? defaultGeoXUrl
       : GeoXUrl.safeFormJson(json['geox-url'] as Map<String, Object?>?),
@@ -411,6 +412,7 @@ Map<String, dynamic> _$ClashConfigToJson(_ClashConfig instance) =>
       'dns': instance.dns,
       'dns-override-keys': instance.dnsOverrideKeys.toList(),
       'sniffer': instance.sniffer,
+      'on-demand-lists': instance.onDemandLists,
       'geox-url': instance.geoXUrl,
       'geodata-loader': _$GeodataLoaderEnumMap[instance.geodataLoader]!,
       'proxy-groups': instance.proxyGroups,

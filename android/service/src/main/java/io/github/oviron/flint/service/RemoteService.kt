@@ -1,9 +1,11 @@
 package io.github.oviron.flint.service
 
+import android.annotation.SuppressLint
 import android.app.Service
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.os.Build
 import android.os.IBinder
 import android.os.Process
 import androidx.core.content.getSystemService
@@ -15,6 +17,7 @@ import io.github.oviron.flint.common.ServiceDelegate
 import io.github.oviron.flint.common.buildHostLogAction
 import io.github.oviron.flint.common.chunkedForAidl
 import io.github.oviron.flint.common.intent
+import io.github.oviron.flint.common.isOwnVpnNetwork
 import io.github.oviron.flint.common.stopWithCore
 import io.github.oviron.flint.service.State.delegate
 import io.github.oviron.flint.service.models.NotificationParams
@@ -287,14 +290,20 @@ class RemoteService : Service(),
         return State.options?.enable != true || ownVpnNetworkUp()
     }
 
+    // ownerUid is read only from Android 11 on: isOwnVpnNetwork checks the version.
+    @SuppressLint("NewApi")
     private fun ownVpnNetworkUp(): Boolean {
         val connectivity = getSystemService<ConnectivityManager>() ?: return true
         val uid = Process.myUid()
         @Suppress("DEPRECATION") // allNetworks: the one call that lists a VPN network not in use by this process.
         return connectivity.allNetworks.any { network ->
-            connectivity.getNetworkCapabilities(network)?.let {
-                it.hasTransport(NetworkCapabilities.TRANSPORT_VPN) && it.ownerUid == uid
-            } == true
+            val caps = connectivity.getNetworkCapabilities(network) ?: return@any false
+            isOwnVpnNetwork(
+                Build.VERSION.SDK_INT,
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN),
+                { caps.ownerUid },
+                uid,
+            )
         }
     }
 
