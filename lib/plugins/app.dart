@@ -90,7 +90,7 @@ class App {
       );
       return path == null ? null : FileImage(File(path));
     } on Exception catch (e) {
-      commonPrint.log('getPackageIcon $packageName: $e');
+      commonPrint.log('getPackageIcon $packageName: ${errorText(e)}');
       return null;
     }
   }

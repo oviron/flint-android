@@ -1043,6 +1043,8 @@
   "edANoScenarioForCombined": "複合ルールはシナリオに送れません",
   "edASaveFailed": "コアが受け付けませんでした: {error}",
   "edAScenarioAnchors": "このプロファイルのシナリオは YAML のアンカーを使っています。YAML エディターで変更してください",
+  "edASectionAnchors": "このプロファイルの「{section}」は YAML のアンカーを使っています。YAML エディターで変更してください",
+  "edASectionNotWritten": "「{section}」を書き込めませんでした。YAML エディターで変更してください",
   "edAOpenYaml": "YAML を開く",
   "edARuleAdded": "ルールを追加しました",
   "edAScenariosHint": "シナリオは独自のルールの集まりです。アプリやルールの「行き先」として指定します。",

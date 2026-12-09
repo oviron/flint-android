@@ -164,7 +164,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
       coreController.setLogFilePath(join(dir, 'debug.log'));
     } catch (e) {
       commonPrint.log(
-        'log file path init failed: $e',
+        'log file path init failed: ${errorText(e)}',
         logLevel: LogLevel.warning,
       );
     }

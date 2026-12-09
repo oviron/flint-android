@@ -9,6 +9,7 @@ export 'context.dart';
 export 'converter.dart';
 export 'country_code_cache.dart';
 export 'datetime.dart';
+export 'error_text.dart';
 export 'file.dart';
 export 'fixed.dart';
 export 'function.dart';

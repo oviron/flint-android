@@ -90,7 +90,7 @@ class CoreLib extends CoreHandlerInterface {
       if (decoded is Map) data = Map<String, dynamic>.from(decoded);
     } catch (e) {
       commonPrint.log(
-        '[CoreLib] getProxies decode failed: $e',
+        '[CoreLib] getProxies decode failed: ${errorText(e)}',
         logLevel: LogLevel.warning,
       );
       throw const CoreNoAnswer('getProxies');

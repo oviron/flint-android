@@ -4,9 +4,17 @@ extension InitControllerExt on AppController {
   Future<void> _init() async {
     FlutterError.onError = (details) {
       commonPrint.log(
-        'exception: ${details.exception} stack: ${details.stack}',
+        'exception: ${errorText(details.exception)} stack: ${details.stack}',
         logLevel: LogLevel.warning,
       );
+    };
+    // Left unhandled, the engine writes the whole text to the system log.
+    PlatformDispatcher.instance.onError = (error, stack) {
+      commonPrint.log(
+        'exception: ${errorText(error)} stack: $stack',
+        logLevel: LogLevel.warning,
+      );
+      return true;
     };
     unawaited(autoUpdateProfiles());
     await _handleFailedPreference();

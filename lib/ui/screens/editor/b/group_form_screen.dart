@@ -381,7 +381,7 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
         IskraSpace.s6,
       ),
       children: [
-        SaveErrorCard(_saveError),
+        SaveErrorCard(_saveError, profileId: widget.profileId),
         IskraTextField(
           label: l10n.edBFieldName,
           controller: _name,

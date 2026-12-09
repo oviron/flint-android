@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flint/common/error_text.dart';
 import 'package:flint/common/print.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flutter/widgets.dart';
@@ -65,7 +66,7 @@ mixin ActivePollingMixin<T extends StatefulWidget>
       await poll();
     } catch (e) {
       commonPrint.log(
-        '$runtimeType poll failed: $e',
+        '$runtimeType poll failed: ${errorText(e)}',
         logLevel: LogLevel.warning,
       );
     } finally {

@@ -176,16 +176,16 @@ extension CommonControllerExt on AppController {
       return res;
     } catch (e, s) {
       commonPrint.log(
-        '$title ===> $e, $s',
+        '$title ===> ${errorText(e)}, $s',
         logLevel: rethrowOnError ? LogLevel.error : LogLevel.warning,
       );
       if (silence) {
-        globalState.showNotifier(e.toString());
+        globalState.showNotifier(errorText(e));
       } else {
         unawaited(
           globalState.showMessage(
             title: title ?? appLocalizations.tip,
-            message: TextSpan(text: e.toString()),
+            message: TextSpan(text: errorText(e)),
           ),
         );
       }

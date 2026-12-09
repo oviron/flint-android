@@ -62,7 +62,7 @@ extension ProxiesControllerExt on AppController {
       // A profile without groups lands here on every poll: report the change once.
       if (_groupsEpoch.isCurrent(read) &&
           _ref.read(groupsProvider).isNotEmpty) {
-        commonPrint.log('updateGroups error: $e');
+        commonPrint.log('updateGroups error: ${errorText(e)}');
         _ref.read(groupsProvider.notifier).value = [];
       }
       return const [];
@@ -246,7 +246,7 @@ extension ProxiesControllerExt on AppController {
           )
           .catchError((e) {
             commonPrint.log(
-              'testGroups failed: $e',
+              'testGroups failed: ${errorText(e)}',
               logLevel: LogLevel.warning,
             );
             return const <Delay>[];

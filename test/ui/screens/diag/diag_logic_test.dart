@@ -131,8 +131,9 @@ rules:
         unplaceAddressRule(after.rules, line, placed.replaced, placed.index),
       );
       expect(lines(undone), lines(profile));
-      // Byte for byte what the same writer makes of the untouched profile.
-      expect(undone, doc.withRules(doc.rules));
+      // Byte for byte what the same writer makes of the profile's own rules.
+      final rewritten = ProfileRulesDocument(doc.withRules(const []));
+      expect(undone, rewritten.withRules(doc.rules));
     });
 
     test('a block replaces a bypass set for the address in an earlier visit, '

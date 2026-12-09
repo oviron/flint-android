@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show PlatformDispatcher;
 import 'dart:typed_data';
 
 import 'package:flint/common/read_epoch.dart';

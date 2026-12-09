@@ -1,0 +1,90 @@
+import 'package:yaml/yaml.dart';
+
+class ProfileRulesWriteException implements Exception {
+  final String message;
+
+  const ProfileRulesWriteException(this.message);
+
+  @override
+  String toString() => 'ProfileRulesWriteException: $message';
+}
+
+/// The profile file could not be changed in [section], a top-level key; with
+/// [anchors], for the YAML anchors in it. Its [message] holds nothing of the
+/// file, and names the two wherever a refusal is passed on as text: [of]
+/// reads them back.
+class YamlSectionException extends ProfileRulesWriteException {
+  final String section;
+  final bool anchors;
+
+  const YamlSectionException._(
+    super.message,
+    this.section, {
+    required this.anchors,
+  });
+
+  factory YamlSectionException(String section, {required bool anchors}) =>
+      YamlSectionException._(
+        '${anchors ? _anchors : _other}$section',
+        section,
+        anchors: anchors,
+      );
+
+  static const _anchors = 'YAML section with anchors: ';
+  static const _other = 'YAML section not written: ';
+
+  static YamlSectionException? of(String? error) {
+    if (error == null) return null;
+    for (final prefix in const [_anchors, _other]) {
+      if (!error.startsWith(prefix)) continue;
+      return YamlSectionException(
+        error.substring(prefix.length),
+        anchors: prefix == _anchors,
+      );
+    }
+    return null;
+  }
+}
+
+/// Runs [write], a change of [section] of the file [yaml]. What yaml_edit
+/// throws holds the file, keys and all, in its text: none of it gets out.
+T writingSection<T>(String yaml, String section, T Function() write) {
+  try {
+    return write();
+  } on ProfileRulesWriteException {
+    rethrow;
+  } catch (_) {
+    final anchored = _anchoredSections(yaml);
+    throw YamlSectionException(
+      anchored.isEmpty || anchored.contains(section) ? section : anchored.first,
+      anchors: anchored.isNotEmpty,
+    );
+  }
+}
+
+final _anchor = RegExp(r'(?:[:?-]\s+|[\[{]\s*|,\s+)[&*][^\s,\[\]{}]');
+
+// The top-level keys whose text has an anchor or an alias, in file order.
+List<String> _anchoredSections(String yaml) {
+  final YamlNode root;
+  try {
+    root = loadYamlNode(yaml);
+  } on YamlException {
+    return const [];
+  }
+  if (root is! YamlMap) return const [];
+  final keys = [
+    for (final key in root.nodes.keys.cast<YamlNode>())
+      (name: '${key.value}', at: key.span.start.offset),
+  ]..sort((a, b) => a.at - b.at);
+  return [
+    for (final (i, key) in keys.indexed)
+      if (_anchor.hasMatch(
+        yaml.substring(
+          key.at,
+          i + 1 < keys.length ? keys[i + 1].at : yaml.length,
+        ),
+      ))
+        key.name,
+  ];
+}

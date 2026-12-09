@@ -6,6 +6,9 @@ import 'package:yaml_edit/yaml_edit.dart';
 import 'group_spec.dart';
 import 'provider_spec.dart';
 import 'rule_codec.dart';
+import 'yaml_guard.dart';
+
+export 'yaml_guard.dart' show ProfileRulesWriteException, YamlSectionException;
 
 // yaml_edit rewrites a block whole: comments inside it are best-effort, but
 // keys/ordering/comments outside the block survive.
@@ -37,10 +40,31 @@ class ProfileRulesDocument {
   }
 
   // Throws ProfileRulesWriteException when the root is not a YAML map.
-  String withRules(List<RoutingRule> rules) {
+  String withRules(List<RoutingRule> rules) =>
+      _withSection('rules', serializeRoutingRules(rules));
+
+  // The file with [value] as its top-level [section], or without it when
+  // [value] is null; as it is when it has that already. Throws
+  // [YamlSectionException] when yaml_edit cannot write it.
+  String _withSection(String section, Object? value) {
     final editor = _mapEditor();
-    editor.update(['rules'], serializeRoutingRules(rules));
-    return _render(editor);
+    return writingSection(raw, section, () {
+      final root = editor.parseAt([]) as YamlMap;
+      final has = root.containsKey(section);
+      if (value == null) {
+        if (!has) return raw;
+        editor.remove([section]);
+      } else if (has &&
+          const DeepCollectionEquality().equals(
+            yamlToDart(root[section]),
+            value,
+          )) {
+        return raw;
+      } else {
+        editor.update([section], value);
+      }
+      return _render(editor);
+    });
   }
 
   /// The file without the lines numbered [gone] of its rules, or of
@@ -121,44 +145,15 @@ class ProfileRulesDocument {
     return out;
   }
 
-  /// Throws [ScenarioAnchorsException] when anchors keep the block from being
-  /// written.
-  String withSubRules(Map<String, List<RoutingRule>> subRules) {
-    final editor = _mapEditor();
-    final root = editor.parseAt([]) as YamlMap;
-    try {
-      if (subRules.isEmpty) {
-        if (root.containsKey('sub-rules')) editor.remove(['sub-rules']);
-      } else {
-        editor.update(
-          ['sub-rules'],
-          {
+  String withSubRules(Map<String, List<RoutingRule>> subRules) => _withSection(
+    'sub-rules',
+    subRules.isEmpty
+        ? null
+        : {
             for (final e in subRules.entries)
               e.key: serializeRoutingRules(e.value),
           },
-        );
-      }
-    } catch (_) {
-      // yaml_edit refuses with the whole file in its message.
-      if (_anchorsIn('sub-rules')) throw const ScenarioAnchorsException();
-      rethrow;
-    }
-    return _render(editor);
-  }
-
-  // Whether the text of top-level [section] has an anchor or an alias.
-  bool _anchorsIn(String section) {
-    final keys = [
-      for (final key in _root!.nodes.keys.cast<YamlNode>())
-        (name: '${key.value}', at: key.span.start.offset),
-    ]..sort((a, b) => a.at - b.at);
-    final i = keys.indexWhere((k) => k.name == section);
-    if (i == -1) return false;
-    final end = i + 1 < keys.length ? keys[i + 1].at : raw.length;
-    return _anchor.hasMatch(raw.substring(keys[i].at, end));
-  }
-
-  static final _anchor = RegExp(r'[\s\[{,][&*][^\s,\[\]{}]');
+  );
 
   List<String> get proxyNames {
     final node = _root?['proxies'];
@@ -178,16 +173,8 @@ class ProfileRulesDocument {
     ];
   }
 
-  String withProxies(List<Map<String, dynamic>> proxies) {
-    final editor = _mapEditor();
-    final root = editor.parseAt([]) as YamlMap;
-    if (proxies.isEmpty) {
-      if (root.containsKey('proxies')) editor.remove(['proxies']);
-      return _render(editor);
-    }
-    editor.update(['proxies'], proxies);
-    return _render(editor);
-  }
+  String withProxies(List<Map<String, dynamic>> proxies) =>
+      _withSection('proxies', proxies.isEmpty ? null : proxies);
 
   List<GroupSpec> get proxyGroups {
     final node = _root?['proxy-groups'];
@@ -198,11 +185,8 @@ class ProfileRulesDocument {
     ];
   }
 
-  String withProxyGroups(List<GroupSpec> groups) {
-    final editor = _mapEditor();
-    editor.update(['proxy-groups'], [for (final g in groups) g.raw]);
-    return _render(editor);
-  }
+  String withProxyGroups(List<GroupSpec> groups) =>
+      _withSection('proxy-groups', [for (final g in groups) g.raw]);
 
   Map<String, ProviderSpec> get proxyProviders => _providers('proxy-providers');
 
@@ -227,19 +211,13 @@ class ProfileRulesDocument {
   String withRuleProviders(Map<String, ProviderSpec> providers) =>
       _withProviders('rule-providers', providers);
 
-  String _withProviders(String key, Map<String, ProviderSpec> providers) {
-    final editor = _mapEditor();
-    final root = editor.parseAt([]) as YamlMap;
-    if (providers.isEmpty) {
-      if (root.containsKey(key)) editor.remove([key]);
-      return _render(editor);
-    }
-    editor.update(
-      [key],
-      {for (final e in providers.entries) e.key: e.value.raw},
-    );
-    return _render(editor);
-  }
+  String _withProviders(String key, Map<String, ProviderSpec> providers) =>
+      _withSection(
+        key,
+        providers.isEmpty
+            ? null
+            : {for (final e in providers.entries) e.key: e.value.raw},
+      );
 
   // yaml_edit emits `/` as YAML-1.1 `\/` in double-quoted scalars; mihomo's Go
   // yaml.v3 rejects `\/` (unknown escape) though it decodes to the same `/`.
@@ -281,36 +259,18 @@ class ProfileRulesDocument {
 
   String _withTunPackages(String key, List<String> packages) {
     final editor = _mapEditor();
-    final root = editor.parseAt([]) as YamlMap;
-    final tun = root['tun'];
-    if (packages.isEmpty) {
-      if (tun is YamlMap && tun.containsKey(key)) {
-        editor.remove(['tun', key]);
+    return writingSection(raw, 'tun', () {
+      final tun = (editor.parseAt([]) as YamlMap)['tun'];
+      if (packages.isEmpty) {
+        if (tun is YamlMap && tun.containsKey(key)) {
+          editor.remove(['tun', key]);
+        }
+      } else if (tun is YamlMap) {
+        editor.update(['tun', key], packages);
+      } else {
+        editor.update(['tun'], {key: packages});
       }
       return _render(editor);
-    }
-    if (tun is YamlMap) {
-      editor.update(['tun', key], packages);
-    } else {
-      editor.update(['tun'], {key: packages});
-    }
-    return _render(editor);
+    });
   }
-}
-
-class ProfileRulesWriteException implements Exception {
-  final String message;
-
-  const ProfileRulesWriteException(this.message);
-
-  @override
-  String toString() => 'ProfileRulesWriteException: $message';
-}
-
-/// The scenarios (`sub-rules`) share lines through YAML anchors, which the
-/// editor cannot write; the file is left as it is. [code] is its message.
-class ScenarioAnchorsException extends ProfileRulesWriteException {
-  static const code = 'the scenarios (sub-rules) use YAML anchors';
-
-  const ScenarioAnchorsException() : super(code);
 }

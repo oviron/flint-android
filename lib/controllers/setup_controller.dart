@@ -378,7 +378,7 @@ extension SetupControllerExt on AppController {
         scriptContents: scriptContents,
       );
     } catch (e) {
-      globalState.showNotifier(e.toString());
+      globalState.showNotifier(errorText(e));
     }
     return res;
   }
@@ -394,7 +394,7 @@ extension SetupControllerExt on AppController {
         config,
       );
     } catch (e) {
-      commonPrint.log('reserveProviderCache: $e');
+      commonPrint.log('reserveProviderCache: ${errorText(e)}');
       return () {};
     }
   }
@@ -411,7 +411,7 @@ extension SetupControllerExt on AppController {
         _ref.read(profilesProvider).map((profile) => profile.id),
       );
     } catch (e) {
-      commonPrint.log('claimProviderCache: $e');
+      commonPrint.log('claimProviderCache: ${errorText(e)}');
     }
   }
 
@@ -627,7 +627,7 @@ extension SetupControllerExt on AppController {
           proxies = _uniqueProxyNames(ingested.normalized.proxies);
         }
       } catch (e) {
-        commonPrint.log('provider $key materialize failed: $e');
+        commonPrint.log('provider $key materialize failed: ${errorText(e)}');
       }
     }
 
@@ -744,7 +744,7 @@ Future<ApplyOutcome> applyInTurn(
     await setup((id) => attempted = id);
     await check();
   } catch (e) {
-    failure = e.toString();
+    failure = errorText(e);
   }
   return finish(attempted, failure);
 });

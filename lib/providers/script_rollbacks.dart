@@ -136,7 +136,7 @@ class ScriptRollbacks extends Notifier<Map<int, ScriptRollback>> {
     try {
       saved = await ref.read(scriptRollbackStoreProvider).load();
     } catch (e) {
-      commonPrint.log('script rollbacks not read: $e');
+      commonPrint.log('script rollbacks not read: ${errorText(e)}');
       return;
     }
     final merged = <int, ScriptRollback>{
@@ -159,7 +159,7 @@ class ScriptRollbacks extends Notifier<Map<int, ScriptRollback>> {
       try {
         await store.save(next);
       } catch (e) {
-        commonPrint.log('script rollbacks not saved: $e');
+        commonPrint.log('script rollbacks not saved: ${errorText(e)}');
       }
     });
   }

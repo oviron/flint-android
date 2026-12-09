@@ -172,7 +172,7 @@ class _EditorPageState extends ConsumerState<EditorPage> {
       widget.onRemoteDownload?.call(url);
     } catch (e) {
       if (!mounted) return;
-      globalState.showNotifier(e.toString());
+      globalState.showNotifier(errorText(e));
     }
   }
 

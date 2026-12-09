@@ -290,7 +290,7 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
         IskraSpace.s6,
       ),
       children: [
-        SaveErrorCard(_saveError),
+        SaveErrorCard(_saveError, profileId: widget.profileId),
         _textField(l10n, d, 'name'),
         const SizedBox(height: IskraSpace.s3),
         _textField(l10n, d, 'server', mono: true),

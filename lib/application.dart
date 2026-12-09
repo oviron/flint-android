@@ -59,7 +59,7 @@ class ApplicationState extends ConsumerState<Application> {
         await appController.attach(ref);
       } catch (e, s) {
         commonPrint.log(
-          'AppController.attach failed: $e\n$s',
+          'AppController.attach failed: ${errorText(e)}\n$s',
           logLevel: LogLevel.error,
         );
         return;

@@ -69,7 +69,7 @@ Future<List<String>> updateGeoDatabases(
           errors.add('${item.label}: $message');
         }
       } catch (e) {
-        errors.add('${item.label}: $e');
+        errors.add('${item.label}: ${errorText(e)}');
       } finally {
         container.read(key.notifier).value = false;
         hold.close();

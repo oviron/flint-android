@@ -1,0 +1,136 @@
+import 'package:flint/common/error_text.dart';
+import 'package:flint/common/measure.dart';
+import 'package:flint/common/theme.dart';
+import 'package:flint/state.dart';
+import 'package:flint/ui/screens/editor/b/node_form_screen.dart';
+import 'package:flint/ui/screens/editor/b/nodes_screen.dart';
+import 'package:flint/ui/screens/editor/b/yaml_screen.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:re_editor/re_editor.dart';
+
+import 'fakes.dart';
+
+const _secret = 's3cr3t-k3y';
+
+const _message =
+    'Раздел «proxies» этого профиля использует якоря YAML — '
+    'измените его в редакторе YAML';
+
+// The second node is the first one's copy through an anchor.
+final _lines = [
+  for (var i = 0; i < 200; i++) '# filler $i',
+  'proxies:',
+  '  - &main',
+  '    {name: main, type: trojan, server: main.example, port: 443, password: $_secret}',
+  '  - {name: spare, type: trojan, server: spare.example, port: 443, password: $_secret}',
+  'backup: *main',
+  'proxy-groups:',
+  '  - {name: Proxy, type: select, proxies: [spare]}',
+  'rules:',
+  '  - MATCH,Proxy',
+  '',
+];
+final _file = _lines.join('\n');
+
+void main() {
+  // Everything printed to the log while a test runs.
+  final logged = <String>[];
+
+  void capture() {
+    final print = debugPrint;
+    logged.clear();
+    debugPrint = (text, {wrapWidth}) => logged.add(text ?? '');
+    addTearDown(() => debugPrint = print);
+  }
+
+  // What is on screen and in the log names no key; fields that hold one are
+  // not messages.
+  void expectNoSecret(WidgetTester tester) {
+    final shown = [
+      for (final t in tester.widgetList<Text>(find.byType(Text)))
+        t.data ?? t.textSpan?.toPlainText() ?? '',
+    ];
+    expect([...shown, ...logged].where((t) => t.contains(_secret)), isEmpty);
+  }
+
+  Future<void> openYaml(WidgetTester tester) async {
+    // What the app works out at its start.
+    final context = tester.element(find.byType(Scaffold).first);
+    globalState
+      ..measure = Measure.of(context, 1)
+      ..theme = CommonTheme.of(context, 1);
+    await tester.tap(find.text('Открыть YAML'));
+    for (var i = 0; i < 15; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(ProfileYamlScreen), findsOneWidget);
+    expect(
+      tester
+          .widget<CodeEditor>(find.byType(CodeEditor))
+          .controller!
+          .selection
+          .start
+          .index,
+      _lines.indexOf('proxies:'),
+    );
+  }
+
+  testWidgets('a node that cannot be deleted says where to do it', (
+    tester,
+  ) async {
+    capture();
+    final repo = FakeProfileEditRepo(_file);
+    await pumpEditorScreen(
+      tester,
+      const NodesScreen(profileId: sampleProfileId),
+      repo: repo,
+    );
+    await tester.tap(find.byTooltip('Ещё: main'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Удалить'));
+    await tester.pumpAndSettle();
+    expect(find.text(_message), findsOneWidget);
+    expect(repo.yaml, _file);
+    expectNoSecret(tester);
+    expect(tester.takeException(), isNull);
+    await openYaml(tester);
+    debugPrint = debugPrintSynchronously;
+  });
+
+  testWidgets('so does the form of a node', (tester) async {
+    capture();
+    final repo = FakeProfileEditRepo(_file);
+    await pumpEditorScreen(
+      tester,
+      const NodeFormScreen(profileId: sampleProfileId, nodeName: 'main'),
+      repo: repo,
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'main.example'),
+      'new.example',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(find.text('Не сохранено'), findsOneWidget);
+    expect(find.text(_message), findsOneWidget);
+    expect(repo.yaml, _file);
+    expectNoSecret(tester);
+    expect(tester.takeException(), isNull);
+    await openYaml(tester);
+    debugPrint = debugPrintSynchronously;
+  });
+
+  test('an edit that fails in any way names no key', () async {
+    final repo = FakeProfileEditRepo(_file);
+    final result = await repo.edit(
+      sampleProfileId,
+      (yaml) => throw ArgumentError.value(yaml, 'yaml'),
+    );
+    expect(result.error, isNotNull);
+    expect(result.error, isNot(contains(_secret)));
+    expect(result.error, errorText(ArgumentError('')));
+  });
+}

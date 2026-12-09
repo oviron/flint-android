@@ -127,7 +127,12 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
   String? _kindBlocked(AppLocalizations l10n, String yaml) {
     final id = _original?.id;
     if (id == null) return null;
-    final doc = loadYaml(yaml);
+    final Object? doc;
+    try {
+      doc = loadYaml(yaml);
+    } on YamlException {
+      return null;
+    }
     if (doc is! Map) return null;
     final section = listKindBlocker(doc, id, _behavior);
     return section == null
@@ -392,7 +397,7 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
         IskraSpace.s6,
       ),
       children: [
-        SaveErrorCard(_saveError),
+        SaveErrorCard(_saveError, profileId: widget.profileId),
         IskraTextField(
           label: l10n.edBFieldName,
           controller: _name,

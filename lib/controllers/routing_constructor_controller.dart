@@ -311,7 +311,7 @@ extension RoutingConstructorController on AppController {
         profileId,
       );
     } catch (e) {
-      commonPrint.log('holdProviderCache: $e');
+      commonPrint.log('holdProviderCache: ${errorText(e)}');
       return null;
     }
   }

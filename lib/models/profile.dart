@@ -268,7 +268,7 @@ extension ProfileExtension on Profile {
         );
       }
     } catch (e) {
-      commonPrint.log('dangling-target check failed: $e');
+      commonPrint.log('dangling-target check failed: ${errorText(e)}');
     }
   }
 
@@ -303,7 +303,7 @@ extension ProfileExtension on Profile {
       }
       return Uint8List.fromList(utf8.encode(result.content));
     } catch (e) {
-      commonPrint.log('reapply app-routing failed: $e');
+      commonPrint.log('reapply app-routing failed: ${errorText(e)}');
       return freshBytes;
     }
   }

@@ -5,7 +5,6 @@ import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
-import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/services/profile_queue.dart';
 import 'package:flint/services/routing_edits.dart';
 import 'package:flint/services/routing_model.dart';
@@ -291,10 +290,8 @@ class ProfileRouting extends AsyncNotifier<RoutingModel> {
   Future<String?> _try(Future<String?> Function() task) async {
     try {
       return await task();
-    } on ProfileRulesWriteException catch (e) {
-      return e.message;
     } catch (e) {
-      return '$e';
+      return errorText(e);
     }
   }
 
@@ -305,7 +302,7 @@ class ProfileRouting extends AsyncNotifier<RoutingModel> {
     try {
       text = await _io.pickProfileText();
     } catch (e) {
-      return (replaced: false, error: '$e');
+      return (replaced: false, error: errorText(e));
     }
     if (text == null) return (replaced: false, error: null);
     return _run(() async {

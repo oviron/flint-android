@@ -3,6 +3,7 @@ import 'package:flint/common/yaml.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/ingest/normalize.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
+import 'package:flint/profile_routing/yaml_guard.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:yaml/yaml.dart';
@@ -505,6 +506,12 @@ bool sameEntry(Map<String, dynamic>? entry, Map<String, dynamic>? now) =>
   final copyName = uniqueName(name, taken);
   final copy = (yamlToDart(proxies[at]) as Map).cast<String, dynamic>()
     ..['name'] = copyName;
-  final editor = YamlEditor(yaml)..insertIntoList(['proxies'], at + 1, copy);
-  return (yaml: editor.toString(), name: copyName);
+  final copied = writingSection(
+    yaml,
+    'proxies',
+    () => (YamlEditor(
+      yaml,
+    )..insertIntoList(['proxies'], at + 1, copy)).toString(),
+  );
+  return (yaml: copied, name: copyName);
 }

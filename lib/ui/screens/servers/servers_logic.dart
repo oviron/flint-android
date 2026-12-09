@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flint/common/color.dart';
+import 'package:flint/common/error_text.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
@@ -124,7 +125,7 @@ Future<List<UpdatingMessage>> updateEveryProvider(
       try {
         message = await update(provider);
       } catch (e) {
-        message = '$e';
+        message = errorText(e);
       }
       if (message.isNotEmpty) {
         messages.add(UpdatingMessage(label: provider.name, message: message));
@@ -430,7 +431,7 @@ class ProviderLocks {
     try {
       done.complete(await task());
     } catch (e) {
-      done.complete('$e');
+      done.complete(errorText(e));
     } finally {
       onBusy(false);
       _running.removeWhere((held, _) => held == key);

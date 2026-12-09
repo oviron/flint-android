@@ -18,6 +18,7 @@ import 'package:flint/ui/screens/editor/a/common.dart';
 import 'package:flint/ui/screens/editor/a/labels.dart';
 import 'package:flint/ui/screens/editor/a/pick_sheet.dart';
 import 'package:flint/ui/screens/editor/a/rule_list.dart';
+import 'package:flint/ui/yaml_refusal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -437,7 +438,7 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
     final source = _source;
     final draft = _draft;
     final canSave = !_busy && _saved(model) != null;
-    final anchors = _error == ScenarioAnchorsException.code;
+    final refusal = YamlSectionException.of(_error);
     final (routes: dests, :moreGroups) = ruleDestinations(
       model,
       current: draft.dest,
@@ -538,15 +539,18 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
             _more ? _moreCard(l10n) : _moreRow(l10n),
           if (_error != null)
             Text(
-              anchors ? l10n.edAScenarioAnchors : l10n.edASaveFailed(_error!),
+              refusal == null
+                  ? l10n.edASaveFailed(_error!)
+                  : yamlRefusalText(l10n, refusal),
               style: IskraType.bodyS.copyWith(color: context.iskra.danger),
             ),
-          if (anchors)
+          if (refusal != null)
             IskraButton.secondary(
               label: l10n.edAOpenYaml,
               expand: true,
-              onPressed: () =>
-                  unawaited(openScenarioYaml(context, widget.profileId)),
+              onPressed: () => unawaited(
+                openYamlSection(context, widget.profileId, refusal.section),
+              ),
             ),
           IskraButton.primary(
             label: l10n.actionSave,

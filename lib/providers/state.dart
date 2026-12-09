@@ -439,7 +439,7 @@ Future<DnsSource?> dnsSource(Ref ref) async {
     try {
       profileConfig = await coreController.getConfig(profile.id);
     } catch (e) {
-      commonPrint.log('dnsSource: yaml read failed: $e');
+      commonPrint.log('dnsSource: yaml read failed: ${errorText(e)}');
     }
   }
 
@@ -465,7 +465,9 @@ Future<AccessControlProps> effectiveAccessControl(Ref ref) async {
     try {
       profileConfig = await coreController.getConfig(profile.id);
     } catch (e) {
-      commonPrint.log('effectiveAccessControl: yaml read failed: $e');
+      commonPrint.log(
+        'effectiveAccessControl: yaml read failed: ${errorText(e)}',
+      );
     }
   }
 

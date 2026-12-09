@@ -3,6 +3,7 @@ import 'package:flint/common/yaml.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/clash_config.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
+import 'package:flint/profile_routing/yaml_guard.dart';
 import 'package:yaml/yaml.dart';
 import 'package:yaml_edit/yaml_edit.dart';
 
@@ -19,7 +20,7 @@ const _eq = DeepCollectionEquality();
 /// (`proxy-groups`) and lists (`rule-providers`) are taken from [after].
 /// Rules are never rewritten from the model: a renamed node, group
 /// ([renamed]) or list ([renamedLists]) is renamed in the rule lines that
-/// name it.
+/// name it. Throws [YamlSectionException] for a section it cannot write.
 String patchProfile(
   String yaml, {
   required String before,
@@ -33,13 +34,21 @@ String patchProfile(
   final text = renamed.isEmpty && renamedLists.isEmpty
       ? yaml
       : _patchRules(yaml, renamed, renamedLists);
-  final file = _root(text)!;
+  // A rename inside quotes may leave text that does not parse.
+  final file = _root(text);
+  if (file == null) throw YamlSectionException('rules', anchors: false);
   final editor = YamlEditor(text);
+  void write(String section, void Function() sync) =>
+      writingSection(text, section, sync);
   for (final section in const ['proxies', 'proxy-groups']) {
-    _syncList(editor, file, section, was, now, renamed);
+    write(section, () => _syncList(editor, file, section, was, now, renamed));
   }
-  _syncMap(editor, file, 'proxy-providers', was, now, renamed);
-  _syncMap(editor, file, 'rule-providers', was, now, renamedLists);
+  for (final (section, renames) in [
+    ('proxy-providers', renamed),
+    ('rule-providers', renamedLists),
+  ]) {
+    write(section, () => _syncMap(editor, file, section, was, now, renames));
+  }
   return _unescapeSlashes(text, editor.toString());
 }
 

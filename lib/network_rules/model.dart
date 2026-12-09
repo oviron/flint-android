@@ -107,7 +107,7 @@ sealed class NetworkCondition {
           NetworkCondition.fromJson(json['condition'] as Map<String, dynamic>),
         );
       default:
-        throw FormatException('Unknown NetworkCondition kind: $kind in $json');
+        throw FormatException('Unknown NetworkCondition kind: $kind');
     }
   }
 }
@@ -307,7 +307,7 @@ class NetworkConditionListCodec {
     if (raw.isEmpty) return const [];
     final decoded = jsonDecode(raw);
     if (decoded is! List) {
-      throw FormatException('Expected JSON array of conditions, got: $raw');
+      throw const FormatException('Expected JSON array of conditions');
     }
     // Skip unknown entries individually so one bad record (e.g. a future
     // version's condition kind) can't wipe every rule from the UI.
@@ -316,7 +316,9 @@ class NetworkConditionListCodec {
       try {
         result.add(NetworkCondition.fromJson(entry as Map<String, dynamic>));
       } catch (e) {
-        commonPrint.log('network-rules: skipping unknown condition $entry: $e');
+        commonPrint.log(
+          'network-rules: skipping unknown condition: ${errorText(e)}',
+        );
       }
     }
     return List.unmodifiable(result);

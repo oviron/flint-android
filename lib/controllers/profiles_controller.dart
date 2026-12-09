@@ -29,7 +29,7 @@ extension ProfilesControllerExt on AppController {
       try {
         await updateProfile(profile);
       } catch (e) {
-        commonPrint.log(e.toString(), logLevel: LogLevel.warning);
+        commonPrint.log(errorText(e), logLevel: LogLevel.warning);
       }
     }
     // A local (file) profile embedding xray providers has no URL to re-pull, so
@@ -213,7 +213,7 @@ extension ProfilesControllerExt on AppController {
     } on NetworkFailure catch (e) {
       throw ProfileImportError(e.message, network: true);
     } catch (e) {
-      throw ProfileImportError(e.toString());
+      throw ProfileImportError(errorText(e));
     }
   }
 
@@ -223,7 +223,7 @@ extension ProfilesControllerExt on AppController {
     try {
       return await Profile.normal(label: name).saveFile(bytes);
     } catch (e) {
-      throw ProfileImportError(e.toString());
+      throw ProfileImportError(errorText(e));
     }
   }
 
@@ -297,7 +297,7 @@ extension ProfilesControllerExt on AppController {
         _ref.read(profilesProvider).map((profile) => profile.id),
       );
     } catch (e) {
-      commonPrint.log('releaseProviderCache: $e');
+      commonPrint.log('releaseProviderCache: ${errorText(e)}');
     }
     final profilePath = await appPath.getProfilePath(profileId.toString());
     final profileFile = File(profilePath);

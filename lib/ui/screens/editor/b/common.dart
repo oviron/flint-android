@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flint/common/navigator.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/profile_routing/override_targets.dart';
 import 'package:flint/profile_routing/profile_patch.dart';
 import 'package:flint/profile_routing/profile_problem.dart';
+import 'package:flint/profile_routing/yaml_guard.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
@@ -11,6 +14,7 @@ import 'package:flint/ui/routes.dart';
 import 'package:flint/ui/screens/editor/b/node_form_screen.dart';
 import 'package:flint/ui/screens/editor/b/profile_edit_repo.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/ui/yaml_refusal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,9 +35,9 @@ void showCoreRefusal(BuildContext context, String error) {
 
 /// Tells why an edit was not written: the core's refusal or the reason the
 /// change itself gave.
-void showEditRefusal(BuildContext context, ProfileEdit edit) {
+void showEditRefusal(BuildContext context, int profileId, ProfileEdit edit) {
   final error = edit.error;
-  if (error == null) return;
+  if (error == null || showYamlRefusal(context, profileId, error)) return;
   if (edit.byCore) return showCoreRefusal(context, error);
   showIskraToast(
     context,
@@ -43,7 +47,8 @@ void showEditRefusal(BuildContext context, ProfileEdit edit) {
   );
 }
 
-/// The reason an edit was not written, for a form to keep on screen.
+/// The reason an edit was not written, for a form to keep on screen in a
+/// [SaveErrorCard].
 String? editRefusalText(AppLocalizations l10n, ProfileEdit edit) {
   final error = edit.error;
   if (error == null) return null;
@@ -287,7 +292,7 @@ Future<bool> writeUndoableYaml(
   final messenger = ScaffoldMessenger.of(context);
   final result = await repo.edit(profileId, change);
   if (result.error != null) {
-    if (context.mounted) showEditRefusal(context, result);
+    if (context.mounted) showEditRefusal(context, profileId, result);
     return false;
   }
   if (!result.written) return false;
@@ -454,18 +459,32 @@ Future<bool> deleteFromProfile(
 class SaveErrorCard extends StatelessWidget {
   final String? error;
 
-  const SaveErrorCard(this.error, {super.key});
+  /// The profile, for what can be changed in its YAML only.
+  final int? profileId;
+
+  const SaveErrorCard(this.error, {super.key, this.profileId});
 
   @override
   Widget build(BuildContext context) {
     final text = error;
     if (text == null) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    final refusal = YamlSectionException.of(text);
+    final id = profileId;
     return Padding(
       padding: const EdgeInsets.only(bottom: IskraSpace.s3),
       child: EventCard(
         kind: EventKind.error,
-        title: AppLocalizations.of(context).edBNotSavedTitle,
-        text: text,
+        title: l10n.edBNotSavedTitle,
+        text: refusal == null ? text : yamlRefusalText(l10n, refusal),
+        actions: [
+          if (refusal != null && id != null)
+            EventAction(
+              label: l10n.edAOpenYaml,
+              onPressed: () =>
+                  unawaited(openYamlSection(context, id, refusal.section)),
+            ),
+        ],
       ),
     );
   }

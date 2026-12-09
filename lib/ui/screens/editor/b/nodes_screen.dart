@@ -13,6 +13,7 @@ import 'package:flint/ui/screens/editor/b/node_add_sheet.dart';
 import 'package:flint/ui/screens/editor/b/node_form_screen.dart';
 import 'package:flint/ui/screens/editor/b/profile_edit_repo.dart';
 import 'package:flint/ui/screens/editor/b/yaml_screen.dart';
+import 'package:flint/ui/yaml_refusal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -47,15 +48,19 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
     if (mounted) setState(() => _model = model);
   }
 
-  /// Applies [change] to the profile as it is now; the reason it was not
-  /// written, or null.
-  Future<String?> _edit(
+  /// Applies [change] to the profile as it is now. False with the reason it
+  /// was not written, or without one when that was told already.
+  Future<({bool done, String? error})> _edit(
     RoutingModel? Function(RoutingModel model) change,
   ) async {
     final l10n = AppLocalizations.of(context);
     final result = await editModel(_repo, widget.profileId, change);
     if (result.written) _reload();
-    return editRefusalText(l10n, result);
+    if (mounted && showYamlRefusal(context, widget.profileId, result.error)) {
+      return (done: false, error: null);
+    }
+    final error = editRefusalText(l10n, result);
+    return (done: error == null, error: error);
   }
 
   void _reload() {
@@ -171,8 +176,8 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
       return l10n.routingImportFailed;
     }
     if (normalized.proxies.isEmpty) return l10n.routingImportFailed;
-    final error = await _edit((m) => addNodes(m, normalized.proxies));
-    if (error != null) return error;
+    final (:done, :error) = await _edit((m) => addNodes(m, normalized.proxies));
+    if (!done) return error;
     if (!mounted) return null;
     showIskraToast(
       context,
@@ -205,10 +210,10 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
       dispositionFilename: disposition,
       url: url,
     );
-    final error = await _edit(
+    final (:done, :error) = await _edit(
       (m) => addSubscription(m, name: name, url: url, marker: marker).model,
     );
-    if (error != null) return error;
+    if (!done) return error;
     if (mounted) showIskraToast(context, l10n.routingSubscriptionAdded);
     return null;
   }
@@ -229,7 +234,7 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
     try {
       marker = subscriptionMarker((await _repo.ingest(resolved)).normalized);
     } catch (_) {}
-    final error = await _edit(
+    final (:error, done: _) = await _edit(
       (m) => m.updateSubscription(sub.name, url: resolved, xray: marker),
     );
     if (error != null && mounted) {

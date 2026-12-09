@@ -93,11 +93,9 @@ void main() {
         expect(
           () => edit().toYaml(_file),
           throwsA(
-            isA<ScenarioAnchorsException>().having(
-              (e) => '$e',
-              'text',
-              isNot(contains('example')),
-            ),
+            isA<YamlSectionException>()
+                .having((e) => e.section, 'section', 'sub-rules')
+                .having((e) => '$e', 'text', isNot(contains('example'))),
           ),
         );
       });

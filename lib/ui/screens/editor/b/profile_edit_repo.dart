@@ -11,7 +11,6 @@ import 'package:flint/profile_routing/checked_write.dart';
 import 'package:flint/profile_routing/override_order.dart';
 import 'package:flint/profile_routing/profile_patch.dart';
 import 'package:flint/profile_routing/profile_problem.dart';
-import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/services/profile_queue.dart';
@@ -81,8 +80,8 @@ abstract class ProfileEditRepo {
       next = change(before);
     } on EditRefused catch (e) {
       return ProfileEdit(error: e.message, before: before, after: before);
-    } on ProfileRulesWriteException catch (e) {
-      return ProfileEdit(error: e.message, before: before, after: before);
+    } catch (e) {
+      return ProfileEdit(error: errorText(e), before: before, after: before);
     }
     if (next == null || next == before) {
       return ProfileEdit(before: before, after: before);

@@ -1043,6 +1043,8 @@
   "edANoScenarioForCombined": "Составное правило нельзя отправить в сценарий",
   "edASaveFailed": "Ядро не приняло: {error}",
   "edAScenarioAnchors": "Сценарии этого профиля используют якоря YAML — измените их в редакторе YAML",
+  "edASectionAnchors": "Раздел «{section}» этого профиля использует якоря YAML — измените его в редакторе YAML",
+  "edASectionNotWritten": "Не удалось записать раздел «{section}» — измените его в редакторе YAML",
   "edAOpenYaml": "Открыть YAML",
   "edARuleAdded": "Правило добавлено",
   "edAScenariosHint": "Сценарий — свой набор правил. Его назначают приложению или правилу как «Куда».",

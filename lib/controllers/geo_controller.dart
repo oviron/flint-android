@@ -21,7 +21,7 @@ extension GeoControllerExt on AppController {
         }
       } catch (e) {
         commonPrint.log(
-          'geo update ${item.label}: $e',
+          'geo update ${item.label}: ${errorText(e)}',
           logLevel: LogLevel.warning,
         );
       }

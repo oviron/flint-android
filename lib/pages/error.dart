@@ -1,3 +1,4 @@
+import 'package:flint/common/error_text.dart';
 import 'package:flint/common/color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -55,7 +56,7 @@ class InitErrorScreen extends StatelessWidget {
                   border: Border.all(color: colorScheme.error.opacity50),
                 ),
                 child: SelectableText(
-                  error.toString(),
+                  errorText(error),
                   style: TextStyle(
                     color: colorScheme.onErrorContainer,
                     fontWeight: FontWeight.w600,
@@ -108,7 +109,8 @@ class InitErrorScreen extends StatelessWidget {
   }
 
   void _copyToClipboard(BuildContext context) {
-    final text = '=== ERROR ===\n$error\n\n=== STACK TRACE ===\n$stack';
+    final text =
+        '=== ERROR ===\n${errorText(error)}\n\n=== STACK TRACE ===\n$stack';
     Clipboard.setData(ClipboardData(text: text));
 
     ScaffoldMessenger.of(context).showSnackBar(

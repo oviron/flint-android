@@ -103,7 +103,7 @@ Future<String?> checkScriptForProfiles(
       );
       if (problem != null) return problem;
     } catch (e) {
-      return '$e';
+      return errorText(e);
     }
   }
   return null;
@@ -281,7 +281,7 @@ class _ScriptsSettingsViewState extends ConsumerState<ScriptsSettingsView> {
           break;
       }
     } catch (e) {
-      _toast('$e', error: true);
+      _toast(errorText(e), error: true);
     }
   }
 

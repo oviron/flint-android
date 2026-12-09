@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flint/common/error_text.dart';
 import 'package:flint/common/file.dart';
 import 'package:flint/common/provider_cache.dart';
 import 'package:flint/profile_routing/profile_references.dart';
@@ -53,7 +54,7 @@ Future<String?> writeProfileFile({
     try {
       return await step();
     } catch (e) {
-      return '$e';
+      return errorText(e);
     }
   }
 
@@ -61,7 +62,7 @@ Future<String?> writeProfileFile({
     try {
       return await checkBuilt();
     } catch (e) {
-      return ['$e'];
+      return [errorText(e)];
     }
   }
 
@@ -155,7 +156,7 @@ Future<String?> runOnCore(
   try {
     await setup();
   } catch (e) {
-    return '$e';
+    return errorText(e);
   }
   // Another profile was picked meanwhile; that one is not this edit's.
   if (currentId() != profileId) return null;

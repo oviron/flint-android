@@ -35,7 +35,7 @@ final profileUpdateErrorsProvider =
 
 /// One line of an error, short enough for a row.
 String shortReason(Object error) {
-  final line = error.toString().trim().split('\n').first;
+  final line = errorText(error).trim().split('\n').first;
   return line.length > 80 ? '${line.substring(0, 80)}…' : line;
 }
 

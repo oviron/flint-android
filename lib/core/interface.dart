@@ -139,13 +139,13 @@ abstract class CoreHandlerInterface with CoreInterface {
       await completer.future.timeout(const Duration(seconds: 10));
     } catch (e) {
       commonPrint.log(
-        'Invoke pre ${method.name} timeout $e',
+        'Invoke pre ${method.name} timeout ${errorText(e)}',
         logLevel: LogLevel.error,
       );
       return null;
     }
     if (kDebugMode && watchExecution) {
-      commonPrint.log('Invoke ${method.name} ${DateTime.now()} $data');
+      commonPrint.log('Invoke ${method.name} ${DateTime.now()}');
     }
 
     return await utils.handleWatch(

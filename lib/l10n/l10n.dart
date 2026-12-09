@@ -6636,6 +6636,26 @@ class AppLocalizations {
     );
   }
 
+  /// `The “{section}” section of this profile uses YAML anchors. Change it in the YAML editor`
+  String edASectionAnchors(Object section) {
+    return Intl.message(
+      'The “$section” section of this profile uses YAML anchors. Change it in the YAML editor',
+      name: 'edASectionAnchors',
+      desc: '',
+      args: [section],
+    );
+  }
+
+  /// `The “{section}” section couldn't be written. Change it in the YAML editor`
+  String edASectionNotWritten(Object section) {
+    return Intl.message(
+      'The “$section” section couldn\'t be written. Change it in the YAML editor',
+      name: 'edASectionNotWritten',
+      desc: '',
+      args: [section],
+    );
+  }
+
   /// `Open YAML`
   String get edAOpenYaml {
     return Intl.message('Open YAML', name: 'edAOpenYaml', desc: '', args: []);

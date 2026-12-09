@@ -1,3 +1,4 @@
+import 'package:flint/common/error_text.dart';
 import 'package:flint/profile_routing/profile_problem.dart';
 
 /// Why the config [build] gives would not start, or '': a [ProfileProblem],
@@ -12,7 +13,7 @@ Future<String> configRefusal({
     final problem = firstProfileProblem(config);
     return problem == null ? await validate(config) : describe(problem);
   } catch (e) {
-    return '$e';
+    return errorText(e);
   }
 }
 

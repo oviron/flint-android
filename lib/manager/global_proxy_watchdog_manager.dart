@@ -128,7 +128,7 @@ class _GlobalProxyWatchdogManagerState
         await _trySwitchGlobalProxy(url);
       }
     } catch (e) {
-      _log('global watchdog error: $e');
+      _log('global watchdog error: ${errorText(e)}');
     } finally {
       _checking = false;
     }
@@ -217,7 +217,7 @@ class _GlobalProxyWatchdogManagerState
       appController.setDelay(delay);
       return delay;
     } catch (e) {
-      _log('global watchdog candidate $proxyName failed: $e');
+      _log('global watchdog candidate $proxyName failed: ${errorText(e)}');
       return null;
     }
   }

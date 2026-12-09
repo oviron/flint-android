@@ -48,6 +48,9 @@ class YamlEditorScreen extends StatefulWidget {
   /// [base] is the text as last loaded or saved here.
   final Future<YamlSave> Function(String text, String base)? save;
 
+  /// The profile the text is a part of, to open its whole YAML from here.
+  final int? profileId;
+
   /// The top-level key to open the text at.
   final String? section;
 
@@ -66,6 +69,7 @@ class YamlEditorScreen extends StatefulWidget {
     required this.subtitle,
     required this.load,
     this.save,
+    this.profileId,
     this.section,
     this.banner,
     this.onExport,
@@ -298,17 +302,10 @@ class _YamlEditorScreenState extends State<YamlEditorScreen> {
                     ),
                   if (_error != null)
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        IskraSpace.pageX,
-                        0,
-                        IskraSpace.pageX,
-                        IskraSpace.s3,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: IskraSpace.pageX,
                       ),
-                      child: EventCard(
-                        kind: EventKind.error,
-                        title: l10n.edBNotSavedTitle,
-                        text: _error,
-                      ),
+                      child: SaveErrorCard(_error, profileId: widget.profileId),
                     ),
                   Expanded(
                     child: _Code(
@@ -512,6 +509,7 @@ class NodeYamlScreen extends ConsumerWidget {
     return YamlEditorScreen(
       title: nodeName ?? l10n.edBNewNode,
       subtitle: l10n.edBNodeYamlSubtitle,
+      profileId: profileId,
       load: () async => yaml.encode(proxy),
       save: (text, _) async {
         final parsed = parseYamlMap(text, l10n);
@@ -579,6 +577,7 @@ class GroupYamlScreen extends ConsumerWidget {
     return YamlEditorScreen(
       title: group.name,
       subtitle: l10n.edBGroupYamlSubtitle,
+      profileId: profileId,
       load: () async => yaml.encode(raw),
       save: (text, _) async {
         final parsed = parseYamlMap(text, l10n);

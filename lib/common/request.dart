@@ -38,7 +38,7 @@ class Request {
   }
 
   Never _throwProfileRequestError(String source, Object error) {
-    commonPrint.log('$source error ${error.toString()}');
+    commonPrint.log('$source error ${errorText(error)}');
     final message = describeNetworkError(error);
     if (message == null) throw error;
     throw NetworkFailure(message);
@@ -151,7 +151,7 @@ class Request {
           return Result.success(IpInfo.fromIpInfoIoJson(data));
         }
       } catch (e) {
-        commonPrint.log('probeCurrentProxyIp fallback: $e');
+        commonPrint.log('probeCurrentProxyIp fallback: ${errorText(e)}');
       }
       // While a config is applied the fallback below goes direct, and its
       // answer would pass for the tunnel's: say there is none yet.

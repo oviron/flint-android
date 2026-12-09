@@ -81,7 +81,7 @@ class _CoreVersionViewState extends ConsumerState<CoreVersionView> {
       if (mounted) {
         showIskraToast(
           context,
-          '$e',
+          errorText(e),
           icon: IskraIcons.error,
           tone: IskraTone.danger,
         );

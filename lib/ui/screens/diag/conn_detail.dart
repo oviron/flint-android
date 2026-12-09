@@ -8,6 +8,7 @@ import 'package:flint/profile_routing/override_targets.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
+import 'package:flint/ui/yaml_refusal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -82,6 +83,7 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
     RuleVerdict? verdict;
     // What went wrong, as the person reads it; null when the rule holds.
     String? notice;
+    String? refused;
     try {
       final routes = await source.profileRoutes(profileId);
       if (dest is! ToBypass &&
@@ -146,6 +148,7 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
             );
           }
         }
+        refused = error;
         final v = verdict;
         notice = switch ((v, error)) {
           (RuleVerdict(:final String shadow), _) => l10n.diagRuleShadowed(
@@ -158,7 +161,8 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
         };
       }
     } catch (e) {
-      notice = l10n.diagRuleFailed('$e');
+      refused = errorText(e);
+      notice = l10n.diagRuleFailed(refused);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -166,6 +170,7 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
     if (failure == null && mounted) setState(() => _added = dest);
     if (!host.mounted) return;
     if (failure != null) {
+      if (showYamlRefusal(host, profileId, refused)) return;
       showIskraToast(
         host,
         failure,
@@ -185,7 +190,7 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
           ? l10n.diagRuleAddedUntilUpdate(rule.value)
           : l10n.diagRuleAdded(rule.value),
       onUndo: () => unawaited(
-        _undo(host, l10n, takeBack).then((undone) {
+        _undo(host, l10n, profileId, takeBack).then((undone) {
           if (!undone || !mounted) return;
           setState(() => _added = null);
         }),
@@ -196,6 +201,7 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
   static Future<bool> _undo(
     BuildContext host,
     AppLocalizations l10n,
+    int profileId,
     Future<String?> Function()? takeBack,
   ) async {
     if (takeBack == null) return false;
@@ -203,9 +209,11 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
     try {
       error = await takeBack();
     } catch (e) {
-      error = '$e';
+      error = errorText(e);
     }
-    if (error != null && host.mounted) {
+    if (error != null &&
+        host.mounted &&
+        !showYamlRefusal(host, profileId, error)) {
       showIskraToast(
         host,
         l10n.diagUndoFailed(error),

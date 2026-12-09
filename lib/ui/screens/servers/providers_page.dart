@@ -210,7 +210,7 @@ class ProviderCard extends ConsumerWidget {
       if (result == null) return;
       message = result;
     } catch (e) {
-      message = '$e';
+      message = errorText(e);
     }
     if (!context.mounted) return;
     _report(context, message, l10n.srvProviderLoaded(provider.name));
