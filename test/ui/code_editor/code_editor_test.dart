@@ -4,6 +4,7 @@ import 'package:flint/ui/code_editor/find_panel.dart';
 import 'package:flint/ui/code_editor/selection_menu.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:re_editor/re_editor.dart';
 
@@ -70,6 +71,51 @@ void main() {
     expect(theme['number']!.color, t.tokNum);
     expect(theme['comment']!.color, t.text3);
   });
+
+  testWidgets(
+    'a hardware keyboard moves, jumps and selects on Android',
+    (tester) async {
+      await pump(tester, Language.javaScript);
+      await tester.tap(find.byType(CodeEditor));
+      await tester.pump();
+      code.selection = const CodeLineSelection.collapsed(index: 1, offset: 5);
+
+      Future<void> press(LogicalKeyboardKey key, {bool ctrl = false}) async {
+        if (ctrl) await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+        await tester.sendKeyEvent(key);
+        if (ctrl) await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+        await tester.pump();
+      }
+
+      await press(LogicalKeyboardKey.end);
+      expect(code.selection.extentIndex, 1);
+      expect(code.selection.extentOffset, '  return config;'.length);
+      await press(LogicalKeyboardKey.home);
+      // Home goes to the code first, past the indent.
+      expect(code.selection.extentOffset, 2);
+      await press(LogicalKeyboardKey.arrowUp);
+      expect(code.selection.extentIndex, 0);
+      await press(LogicalKeyboardKey.end, ctrl: true);
+      expect(code.selection.extentIndex, 2);
+      expect(code.selection.extentOffset, 1);
+      await press(LogicalKeyboardKey.home, ctrl: true);
+      expect(
+        code.selection,
+        const CodeLineSelection.collapsed(index: 0, offset: 0),
+      );
+      await press(LogicalKeyboardKey.keyA, ctrl: true);
+      expect(code.selection.baseIndex, 0);
+      expect(code.selection.baseOffset, 0);
+      expect(code.selection.extentIndex, 2);
+      expect(code.selection.extentOffset, 1);
+      // The text is as it was.
+      expect(code.text, 'const main = (config) => {\n  return config;\n}');
+      // The cursor's blink on Android starts after a moment.
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pumpWidget(const SizedBox());
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
 
   testWidgets('the search finds, steps and takes its options', (tester) async {
     await pump(tester, Language.javaScript);

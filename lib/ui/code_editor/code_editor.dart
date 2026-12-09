@@ -41,26 +41,33 @@ class _IskraCodeEditorState extends State<IskraCodeEditor> {
   void initState() {
     super.initState();
     _matches = MatchKeeper(widget.find, widget.controller);
-    _focus.onKeyEvent = _arrows;
+    _focus.onKeyEvent = _keys;
   }
 
-  // A hardware keyboard's arrows move the cursor: on Android the editor
-  // itself takes only Backspace and Enter.
-  KeyEventResult _arrows(FocusNode _, KeyEvent event) {
-    if (!HardwareKeyboard.instance.logicalKeysPressed.contains(
-      event.logicalKey,
-    )) {
+  // A hardware keyboard moves the cursor and selects: on Android the editor
+  // itself takes only Backspace and Enter. The arrows, Home and End (with
+  // Ctrl, the start and end of the text) and Ctrl+A.
+  KeyEventResult _keys(FocusNode _, KeyEvent event) {
+    final keyboard = HardwareKeyboard.instance;
+    if (!keyboard.logicalKeysPressed.contains(event.logicalKey)) {
       return KeyEventResult.ignored;
     }
-    final direction = switch (event.logicalKey) {
-      LogicalKeyboardKey.arrowUp => AxisDirection.up,
-      LogicalKeyboardKey.arrowDown => AxisDirection.down,
-      LogicalKeyboardKey.arrowLeft => AxisDirection.left,
-      LogicalKeyboardKey.arrowRight => AxisDirection.right,
+    final c = widget.controller;
+    final ctrl = keyboard.isControlPressed || keyboard.isMetaPressed;
+    final VoidCallback? run = switch (event.logicalKey) {
+      LogicalKeyboardKey.arrowUp => () => c.moveCursor(AxisDirection.up),
+      LogicalKeyboardKey.arrowDown => () => c.moveCursor(AxisDirection.down),
+      LogicalKeyboardKey.arrowLeft => () => c.moveCursor(AxisDirection.left),
+      LogicalKeyboardKey.arrowRight => () => c.moveCursor(AxisDirection.right),
+      LogicalKeyboardKey.home =>
+        ctrl ? c.moveCursorToPageStart : c.moveCursorToLineStart,
+      LogicalKeyboardKey.end =>
+        ctrl ? c.moveCursorToPageEnd : c.moveCursorToLineEnd,
+      LogicalKeyboardKey.keyA when ctrl => c.selectAll,
       _ => null,
     };
-    if (direction == null) return KeyEventResult.ignored;
-    widget.controller.moveCursor(direction);
+    if (run == null) return KeyEventResult.ignored;
+    run();
     return KeyEventResult.handled;
   }
 
