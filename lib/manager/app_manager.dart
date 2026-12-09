@@ -49,7 +49,11 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
             ref.read(isStartProvider) &&
             ref.read(tunnelPhaseProvider) == TunnelPhase.none,
         onboarding: ref.read(onboardingProvider).active,
-        verified: checkWorked(next, vpn: ref.read(vpnSettingProvider).enable),
+        verified: checkWorked(
+          next,
+          vpn: ref.read(vpnSettingProvider).enable,
+          started: globalState.startTime,
+        ),
       )) {
         unawaited(app?.requestBatteryExemption());
       }
@@ -194,10 +198,19 @@ bool askBatteryNow({
 }) => checkDone && started && !onboarding && verified;
 
 /// The check says what runs works: with the VPN ([vpn]), its answer passed
-/// the core; in «Только порт», the core answered through the port. The same
-/// rule the onboarding's check keeps.
-bool checkWorked(NetworkDetectionState check, {required bool vpn}) {
+/// the core; in «Только порт», the core answered through the port, which a
+/// check by the tunnel does not tell. The same rule the onboarding's check
+/// keeps. Only a check of the start that runs ([started]) counts: one that
+/// ran under the mode before a switch tells nothing of this one.
+bool checkWorked(
+  NetworkDetectionState check, {
+  required bool vpn,
+  required DateTime? started,
+}) {
   final info = check.ipInfo;
   if (info == null || info.isRejected) return false;
-  return !vpn || check.route == CheckRoute.viaCore;
+  if (started == null || check.ranUnder != started) return false;
+  return vpn
+      ? check.route == CheckRoute.viaCore
+      : check.route == CheckRoute.none;
 }

@@ -83,6 +83,8 @@ abstract class NetworkDetectionState with _$NetworkDetectionState {
     required bool isLoading,
     required IpInfo? ipInfo,
     @Default(CheckRoute.none) CheckRoute route,
+    // The start of the service the check ran under; null without one.
+    DateTime? ranUnder,
   }) = _NetworkDetectionState;
 }
 

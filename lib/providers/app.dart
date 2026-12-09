@@ -8,6 +8,7 @@ import 'package:flint/plugins/service.dart';
 import 'package:flint/providers/vpn_reestablish_signal.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/tunnel_phase.dart';
+import 'package:flint/state.dart';
 import 'package:flutter/services.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -370,11 +371,12 @@ class NetworkDetection extends _$NetworkDetection
     commonPrint.log('checkIp start');
     state = state.copyWith(isLoading: true, ipInfo: null);
     _preIsStart = isStart;
+    final ranUnder = globalState.startTime;
     final (result: res, :route) = await request.checkRoute(
       cancelToken: _cancelToken,
     );
     if (gen != _generation) return; // a newer _checkIp() has started
-    state = checkedIp(res, route: route);
+    state = checkedIp(res, route: route, ranUnder: ranUnder);
     // A tunnel up that passes nothing: set it up again, once a connection.
     // The tunnel that comes up is checked again (applyRunState).
     if (route == CheckRoute.tunnelBroken &&
@@ -388,12 +390,14 @@ class NetworkDetection extends _$NetworkDetection
 NetworkDetectionState checkedIp(
   Result<IpInfo?> res, {
   CheckRoute route = CheckRoute.none,
+  DateTime? ranUnder,
 }) => NetworkDetectionState(
   // A probe that could not go through the tunnel yet has no answer: the
   // apply that blocked it checks again when it is done.
   isLoading: res.isError && res.message == checkIpBusy,
   ipInfo: res.isError ? null : res.data,
   route: route,
+  ranUnder: ranUnder,
 );
 
 List<Override> buildAppStateOverrides(AppState appState) {

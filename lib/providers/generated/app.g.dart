@@ -1611,7 +1611,7 @@ final class NetworkDetectionProvider
   }
 }
 
-String _$networkDetectionHash() => r'88c34a9ac2c16c847608c67bdc056ac278becc25';
+String _$networkDetectionHash() => r'c54b2661721ae9b0162be680477ac1973ed79dbe';
 
 abstract class _$NetworkDetection extends $Notifier<NetworkDetectionState> {
   NetworkDetectionState build();

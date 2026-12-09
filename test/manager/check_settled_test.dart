@@ -55,14 +55,19 @@ void main() {
       ),
       isFalse,
     );
+    final start = DateTime(2026, 12, 9, 8);
     NetworkDetectionState checked(CheckRoute route, {IpInfo? info}) =>
         NetworkDetectionState(
           isLoading: false,
           ipInfo: info ?? const IpInfo(ip: '198.51.100.7', countryCode: 'NL'),
           route: route,
+          ranUnder: start,
         );
     // With the VPN: only an answer that passed the core.
-    expect(checkWorked(checked(CheckRoute.viaCore), vpn: true), isTrue);
+    expect(
+      checkWorked(checked(CheckRoute.viaCore), vpn: true, started: start),
+      isTrue,
+    );
     for (final route in [
       CheckRoute.tunnelBroken,
       CheckRoute.around,
@@ -70,19 +75,47 @@ void main() {
       CheckRoute.none,
     ]) {
       expect(
-        checkWorked(checked(route), vpn: true),
+        checkWorked(checked(route), vpn: true, started: start),
         isFalse,
         reason: route.name,
       );
     }
     // «Только порт»: the core's answer through the port, as the check has it.
-    expect(checkWorked(checked(CheckRoute.none), vpn: false), isTrue);
+    expect(
+      checkWorked(checked(CheckRoute.none), vpn: false, started: start),
+      isTrue,
+    );
+    // A check by the tunnel, its answer come in after a switch to «Только
+    // порт»: it tells nothing of the port.
+    for (final route in [
+      CheckRoute.viaCore,
+      CheckRoute.around,
+      CheckRoute.tunnelBroken,
+      CheckRoute.unconfirmed,
+    ]) {
+      expect(
+        checkWorked(checked(route), vpn: false, started: start),
+        isFalse,
+        reason: route.name,
+      );
+    }
+    // Nor a check of an earlier start, or of none.
+    final later = start.add(const Duration(minutes: 1));
+    expect(
+      checkWorked(checked(CheckRoute.viaCore), vpn: true, started: later),
+      isFalse,
+    );
+    expect(
+      checkWorked(checked(CheckRoute.viaCore), vpn: true, started: null),
+      isFalse,
+    );
     // Never on a failure, in either mode.
     for (final vpn in [true, false]) {
       expect(
         checkWorked(
           checked(CheckRoute.viaCore, info: IpInfo.rejected()),
           vpn: vpn,
+          started: start,
         ),
         isFalse,
       );
@@ -90,6 +123,7 @@ void main() {
         checkWorked(
           const NetworkDetectionState(isLoading: false, ipInfo: null),
           vpn: vpn,
+          started: start,
         ),
         isFalse,
       );

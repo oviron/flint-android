@@ -2211,7 +2211,8 @@ as  Function(),
 /// @nodoc
 mixin _$NetworkDetectionState {
 
- bool get isLoading; IpInfo? get ipInfo; CheckRoute get route;
+ bool get isLoading; IpInfo? get ipInfo; CheckRoute get route;// The start of the service the check ran under; null without one.
+ DateTime? get ranUnder;
 /// Create a copy of NetworkDetectionState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2222,16 +2223,16 @@ $NetworkDetectionStateCopyWith<NetworkDetectionState> get copyWith => _$NetworkD
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is NetworkDetectionState&&(identical(other.isLoading, isLoading) || other.isLoading == isLoading)&&(identical(other.ipInfo, ipInfo) || other.ipInfo == ipInfo)&&(identical(other.route, route) || other.route == route));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is NetworkDetectionState&&(identical(other.isLoading, isLoading) || other.isLoading == isLoading)&&(identical(other.ipInfo, ipInfo) || other.ipInfo == ipInfo)&&(identical(other.route, route) || other.route == route)&&(identical(other.ranUnder, ranUnder) || other.ranUnder == ranUnder));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,isLoading,ipInfo,route);
+int get hashCode => Object.hash(runtimeType,isLoading,ipInfo,route,ranUnder);
 
 @override
 String toString() {
-  return 'NetworkDetectionState(isLoading: $isLoading, ipInfo: $ipInfo, route: $route)';
+  return 'NetworkDetectionState(isLoading: $isLoading, ipInfo: $ipInfo, route: $route, ranUnder: $ranUnder)';
 }
 
 
@@ -2242,7 +2243,7 @@ abstract mixin class $NetworkDetectionStateCopyWith<$Res>  {
   factory $NetworkDetectionStateCopyWith(NetworkDetectionState value, $Res Function(NetworkDetectionState) _then) = _$NetworkDetectionStateCopyWithImpl;
 @useResult
 $Res call({
- bool isLoading, IpInfo? ipInfo, CheckRoute route
+ bool isLoading, IpInfo? ipInfo, CheckRoute route, DateTime? ranUnder
 });
 
 
@@ -2259,12 +2260,13 @@ class _$NetworkDetectionStateCopyWithImpl<$Res>
 
 /// Create a copy of NetworkDetectionState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? isLoading = null,Object? ipInfo = freezed,Object? route = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? isLoading = null,Object? ipInfo = freezed,Object? route = null,Object? ranUnder = freezed,}) {
   return _then(_self.copyWith(
 isLoading: null == isLoading ? _self.isLoading : isLoading // ignore: cast_nullable_to_non_nullable
 as bool,ipInfo: freezed == ipInfo ? _self.ipInfo : ipInfo // ignore: cast_nullable_to_non_nullable
 as IpInfo?,route: null == route ? _self.route : route // ignore: cast_nullable_to_non_nullable
-as CheckRoute,
+as CheckRoute,ranUnder: freezed == ranUnder ? _self.ranUnder : ranUnder // ignore: cast_nullable_to_non_nullable
+as DateTime?,
   ));
 }
 /// Create a copy of NetworkDetectionState
@@ -2361,10 +2363,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool isLoading,  IpInfo? ipInfo,  CheckRoute route)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool isLoading,  IpInfo? ipInfo,  CheckRoute route,  DateTime? ranUnder)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _NetworkDetectionState() when $default != null:
-return $default(_that.isLoading,_that.ipInfo,_that.route);case _:
+return $default(_that.isLoading,_that.ipInfo,_that.route,_that.ranUnder);case _:
   return orElse();
 
 }
@@ -2382,10 +2384,10 @@ return $default(_that.isLoading,_that.ipInfo,_that.route);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool isLoading,  IpInfo? ipInfo,  CheckRoute route)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool isLoading,  IpInfo? ipInfo,  CheckRoute route,  DateTime? ranUnder)  $default,) {final _that = this;
 switch (_that) {
 case _NetworkDetectionState():
-return $default(_that.isLoading,_that.ipInfo,_that.route);case _:
+return $default(_that.isLoading,_that.ipInfo,_that.route,_that.ranUnder);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -2402,10 +2404,10 @@ return $default(_that.isLoading,_that.ipInfo,_that.route);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool isLoading,  IpInfo? ipInfo,  CheckRoute route)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool isLoading,  IpInfo? ipInfo,  CheckRoute route,  DateTime? ranUnder)?  $default,) {final _that = this;
 switch (_that) {
 case _NetworkDetectionState() when $default != null:
-return $default(_that.isLoading,_that.ipInfo,_that.route);case _:
+return $default(_that.isLoading,_that.ipInfo,_that.route,_that.ranUnder);case _:
   return null;
 
 }
@@ -2417,12 +2419,14 @@ return $default(_that.isLoading,_that.ipInfo,_that.route);case _:
 
 
 class _NetworkDetectionState implements NetworkDetectionState {
-  const _NetworkDetectionState({required this.isLoading, required this.ipInfo, this.route = CheckRoute.none});
+  const _NetworkDetectionState({required this.isLoading, required this.ipInfo, this.route = CheckRoute.none, this.ranUnder});
   
 
 @override final  bool isLoading;
 @override final  IpInfo? ipInfo;
 @override@JsonKey() final  CheckRoute route;
+// The start of the service the check ran under; null without one.
+@override final  DateTime? ranUnder;
 
 /// Create a copy of NetworkDetectionState
 /// with the given fields replaced by the non-null parameter values.
@@ -2434,16 +2438,16 @@ _$NetworkDetectionStateCopyWith<_NetworkDetectionState> get copyWith => __$Netwo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _NetworkDetectionState&&(identical(other.isLoading, isLoading) || other.isLoading == isLoading)&&(identical(other.ipInfo, ipInfo) || other.ipInfo == ipInfo)&&(identical(other.route, route) || other.route == route));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _NetworkDetectionState&&(identical(other.isLoading, isLoading) || other.isLoading == isLoading)&&(identical(other.ipInfo, ipInfo) || other.ipInfo == ipInfo)&&(identical(other.route, route) || other.route == route)&&(identical(other.ranUnder, ranUnder) || other.ranUnder == ranUnder));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,isLoading,ipInfo,route);
+int get hashCode => Object.hash(runtimeType,isLoading,ipInfo,route,ranUnder);
 
 @override
 String toString() {
-  return 'NetworkDetectionState(isLoading: $isLoading, ipInfo: $ipInfo, route: $route)';
+  return 'NetworkDetectionState(isLoading: $isLoading, ipInfo: $ipInfo, route: $route, ranUnder: $ranUnder)';
 }
 
 
@@ -2454,7 +2458,7 @@ abstract mixin class _$NetworkDetectionStateCopyWith<$Res> implements $NetworkDe
   factory _$NetworkDetectionStateCopyWith(_NetworkDetectionState value, $Res Function(_NetworkDetectionState) _then) = __$NetworkDetectionStateCopyWithImpl;
 @override @useResult
 $Res call({
- bool isLoading, IpInfo? ipInfo, CheckRoute route
+ bool isLoading, IpInfo? ipInfo, CheckRoute route, DateTime? ranUnder
 });
 
 
@@ -2471,12 +2475,13 @@ class __$NetworkDetectionStateCopyWithImpl<$Res>
 
 /// Create a copy of NetworkDetectionState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? isLoading = null,Object? ipInfo = freezed,Object? route = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? isLoading = null,Object? ipInfo = freezed,Object? route = null,Object? ranUnder = freezed,}) {
   return _then(_NetworkDetectionState(
 isLoading: null == isLoading ? _self.isLoading : isLoading // ignore: cast_nullable_to_non_nullable
 as bool,ipInfo: freezed == ipInfo ? _self.ipInfo : ipInfo // ignore: cast_nullable_to_non_nullable
 as IpInfo?,route: null == route ? _self.route : route // ignore: cast_nullable_to_non_nullable
-as CheckRoute,
+as CheckRoute,ranUnder: freezed == ranUnder ? _self.ranUnder : ranUnder // ignore: cast_nullable_to_non_nullable
+as DateTime?,
   ));
 }
 
