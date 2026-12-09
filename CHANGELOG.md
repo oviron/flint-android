@@ -4,6 +4,7 @@ Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`
 
 ## [Unreleased]
 
+- **Android 10 or newer required:** the minimum is now Android 10 (API 29). Android 7–9 devices cannot install this release; they stay on the previous one, which gets no further updates.
 - **New interface (Iskra):** every screen is redrawn on one design system (graphite surfaces, coral accent, Unbounded, Inter and JetBrains Mono) and regrouped into Home, Servers, Editor, Settings and Diagnostics. The old screens, widgets and their dead code are removed.
 - **First run:** a link on the clipboard is offered on its own; the app connects, checks the connection through the tunnel and says which step failed (link, subscription download, server, internet). Battery optimisation is asked only after a check through the tunnel succeeds.
 - **Editor:** rules, scenarios, lists, nodes, groups, overrides and raw YAML are edited in place of the profile, with minimal YAML patches that keep the order and flags of untouched lines, an undo that restores the file byte for byte, and checks for missing references and group cycles before anything is saved.

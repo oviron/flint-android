@@ -2,8 +2,6 @@ package io.github.oviron.flint.transfer
 
 import android.content.Context
 import android.content.pm.PackageManager
-import android.os.Build
-import java.security.MessageDigest
 
 // The other local builds of this app: the CI release, the CI canary and a build
 // from the dev machine. The first one installed, in this order, is the sibling.
@@ -34,21 +32,10 @@ object Siblings {
         return pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString()
     }
 
-    private fun signedByUs(pm: PackageManager, packageName: String): Boolean {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            return certs.any {
-                pm.hasSigningCertificate(packageName, it.hexToBytes(), PackageManager.CERT_INPUT_SHA256)
-            }
+    private fun signedByUs(pm: PackageManager, packageName: String): Boolean =
+        certs.any {
+            pm.hasSigningCertificate(packageName, it.hexToBytes(), PackageManager.CERT_INPUT_SHA256)
         }
-        @Suppress("DEPRECATION")
-        val signatures = pm.getPackageInfo(packageName, PackageManager.GET_SIGNATURES).signatures
-            ?: return false
-        val digests = signatures.map { it.toByteArray().sha256() }
-        return digests.isNotEmpty() && digests.all { it in certs }
-    }
-
-    private fun ByteArray.sha256(): String =
-        MessageDigest.getInstance("SHA-256").digest(this).joinToString("") { "%02x".format(it) }
 
     private fun String.hexToBytes(): ByteArray =
         chunked(2).map { it.toInt(16).toByte() }.toByteArray()

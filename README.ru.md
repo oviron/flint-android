@@ -11,7 +11,7 @@
 <p>
   <a href="https://github.com/oviron/flint-android/releases/latest"><img src="https://img.shields.io/github/v/release/oviron/flint-android?style=flat-square&color=FF6B00&logo=github" alt="Последний релиз"></a>
   <a href="https://github.com/oviron/flint-android/actions/workflows/build.yaml"><img src="https://img.shields.io/github/actions/workflow/status/oviron/flint-android/build.yaml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=CI" alt="Статус CI"></a>
-  <a href="https://github.com/oviron/flint-android/releases/latest"><img src="https://img.shields.io/badge/Android-7.0%2B%20(API%2024%E2%80%9337)-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 7.0+"></a>
+  <a href="https://github.com/oviron/flint-android/releases/latest"><img src="https://img.shields.io/badge/Android-10%2B%20(API%2029%E2%80%9337)-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 10+"></a>
   <a href="https://github.com/oviron/libmihomo-android"><img src="https://img.shields.io/badge/core-mihomo%20v1.19.34%20JNI-162B3D?style=flat-square" alt="mihomo JNI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/oviron/flint-android?style=flat-square&color=2B6CB0" alt="Лицензия GPL-3.0"></a>
 </p>
@@ -71,6 +71,8 @@ Flint запускает [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo)
 - **Material You и иконка «Капитан Флинт»:** светлая, тёмная и чисто-чёрная AMOLED-темы, динамические цвета, локализация (`ru`, `en`, `ja`, `zh_CN`), а также опциональная пиратская иконка в настройках темы — для лаунчера (включая монохром Material You), заставки, плитки быстрых настроек, виджета, ярлыка, Recents и уведомлений (где позволяет оболочка).
 
 ## Установка
+
+Нужен Android 10 (API 29) или новее; на Android 7–9 остаётся последний релиз, который их поддерживал (см. [CHANGELOG](CHANGELOG.md)).
 
 Скачайте APK под архитектуру вашего устройства из [последнего релиза на GitHub](https://github.com/oviron/flint-android/releases/latest) (дальнейшие версии обновляются прямо из приложения):
 
