@@ -1228,7 +1228,7 @@ final class SharedStateProvider
   }
 }
 
-String _$sharedStateHash() => r'a6edfce30604b830a3a3b50c875f3a957be99974';
+String _$sharedStateHash() => r'f1854f8315b9963a31f77cbbc059cf73a02e2248';
 
 @ProviderFor(overlayTopOffset)
 const overlayTopOffsetProvider = OverlayTopOffsetProvider._();

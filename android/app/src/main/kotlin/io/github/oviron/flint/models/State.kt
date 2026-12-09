@@ -9,6 +9,7 @@ data class SharedState(
     val currentProfileName: String = "Flint",
     val stopText: String = "Stop",
     val quickTileCollapsePanel: Boolean = true,
+    val locale: String? = null,
     val vpnOptions: VpnOptions? = null,
     val setupParams: SetupParams? = null,
 )

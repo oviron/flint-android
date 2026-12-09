@@ -12,6 +12,7 @@ import androidx.core.content.getSystemService
 import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.QuickAction
 import io.github.oviron.flint.common.activeLaunchIntent
+import io.github.oviron.flint.common.appLocale
 import io.github.oviron.flint.common.isPirateIconEnabled
 import io.github.oviron.flint.common.quickIntent
 import io.github.oviron.flint.common.receiveBroadcastFlow
@@ -41,7 +42,7 @@ data class ExtendedNotificationParams(
 
 fun NotificationParams.toExtended(pirateIcon: Boolean): ExtendedNotificationParams =
     ExtendedNotificationParams(
-        title, stopText, Clash.getSpeedTrafficText(), pirateIcon
+        title, stopText, Clash.getSpeedTrafficText(appLocale(locale)), pirateIcon
     )
 
 class NotificationModule(private val service: Service) : Module() {

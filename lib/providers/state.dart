@@ -310,6 +310,7 @@ SharedState sharedState(Ref ref) {
   final quickTileCollapsePanel = ref.watch(
     appSettingProvider.select((state) => state.quickTileCollapsePanel),
   );
+  final locale = ref.watch(appSettingProvider.select((state) => state.locale));
   final bypassDomain = ref.watch(
     networkSettingProvider.select((state) => state.bypassDomain),
   );
@@ -345,6 +346,7 @@ SharedState sharedState(Ref ref) {
     stopTip: appLocalizations.stopVpn,
     startTip: appLocalizations.startVpn,
     quickTileCollapsePanel: quickTileCollapsePanel,
+    locale: locale,
     setupParams: SetupParams(selectedMap: selectedMap, testUrl: testUrl),
     vpnOptions: VpnOptions(
       enable: vpnSetting.enable,

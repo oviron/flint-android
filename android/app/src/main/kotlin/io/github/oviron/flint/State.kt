@@ -283,6 +283,7 @@ object State {
                 title = sharedState.currentProfileName,
                 stopText = sharedState.stopText,
                 pirateIcon = GlobalState.application.isPirateIconEnabled(),
+                locale = sharedState.locale,
             )
         )
     }
