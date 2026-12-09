@@ -1444,6 +1444,16 @@ class AppLocalizations {
     return Intl.message('TB', name: 'sizeUnitTb', desc: '', args: []);
   }
 
+  /// `{size}/s`
+  String speedPerSecond(Object size) {
+    return Intl.message(
+      '$size/s',
+      name: 'speedPerSecond',
+      desc: '',
+      args: [size],
+    );
+  }
+
   /// `Reconnecting to apply the change. Active connections briefly drop.`
   String get vpnReestablishing {
     return Intl.message(

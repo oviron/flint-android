@@ -308,7 +308,7 @@ class _Status extends ConsumerWidget {
   }
 }
 
-/// «🇳🇱 45.142.164.71 · ↓ 12 KB ↑ 3 KB ›»: opens diagnostics.
+/// «🇳🇱 45.142.164.71 · ↓ 12 КБ/с ↑ 3 КБ/с ›»: opens diagnostics.
 class _TrafficLine extends ConsumerWidget {
   const _TrafficLine();
 
@@ -318,9 +318,9 @@ class _TrafficLine extends ConsumerWidget {
     final last = ref.watch(
       trafficsProvider.select((s) => s.list.isEmpty ? null : s.list.last),
     );
-    final speed = speedText(last ?? const Traffic());
-    final ip = info == null || info.isRejected ? null : info.ip;
     final l10n = AppLocalizations.of(context);
+    final speed = speedText(l10n, last ?? const Traffic());
+    final ip = info == null || info.isRejected ? null : info.ip;
     return Semantics(
       container: true,
       button: true,

@@ -198,6 +198,12 @@
   "sizeUnitMb": "MB",
   "sizeUnitGb": "GB",
   "sizeUnitTb": "TB",
+  "speedPerSecond": "{size}/s",
+  "@speedPerSecond": {
+    "placeholders": {
+      "size": {}
+    }
+  },
   "vpnReestablishing": "Reconnecting to apply the change. Active connections briefly drop.",
   "unknownNetworkError": "Unknown network error",
   "restoreException": "Recovery exception",

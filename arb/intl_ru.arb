@@ -198,6 +198,12 @@
   "sizeUnitMb": "МБ",
   "sizeUnitGb": "ГБ",
   "sizeUnitTb": "ТБ",
+  "speedPerSecond": "{size}/с",
+  "@speedPerSecond": {
+    "placeholders": {
+      "size": {}
+    }
+  },
   "vpnReestablishing": "Переподключение для применения изменения. Активные соединения ненадолго прервутся.",
   "unknownNetworkError": "Неизвестная сетевая ошибка",
   "restoreException": "Ошибка восстановления",

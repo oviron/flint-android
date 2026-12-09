@@ -198,6 +198,12 @@
   "sizeUnitMb": "MB",
   "sizeUnitGb": "GB",
   "sizeUnitTb": "TB",
+  "speedPerSecond": "{size}/秒",
+  "@speedPerSecond": {
+    "placeholders": {
+      "size": {}
+    }
+  },
   "vpnReestablishing": "正在重新连接以应用更改。当前连接会短暂中断。",
   "unknownNetworkError": "未知网络错误",
   "restoreException": "恢复异常",

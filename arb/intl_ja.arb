@@ -198,6 +198,12 @@
   "sizeUnitMb": "MB",
   "sizeUnitGb": "GB",
   "sizeUnitTb": "TB",
+  "speedPerSecond": "{size}/秒",
+  "@speedPerSecond": {
+    "placeholders": {
+      "size": {}
+    }
+  },
   "vpnReestablishing": "変更を適用するため再接続しています。アクティブな接続が一瞬途切れます。",
   "unknownNetworkError": "不明なネットワークエラー",
   "restoreException": "復元例外",
