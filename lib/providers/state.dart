@@ -5,7 +5,7 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/state.dart';
 import 'package:flint/ui/shell/tabs.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 

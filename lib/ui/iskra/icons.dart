@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The Iskra icon set: a 24 grid, stroke 2, round caps and joins, no fill.
 /// The SVG fragments are copied from the design's `icons.md`.

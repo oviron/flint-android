@@ -2,7 +2,7 @@ import 'package:flint/ui/screens/editor/a/apps_page.dart';
 import 'package:flint/ui/screens/editor/a/editor_page.dart';
 import 'package:flint/ui/screens/editor/a/rules_page.dart';
 import 'package:flint/ui/screens/home/profile_actions.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'harness.dart';

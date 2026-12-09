@@ -12,7 +12,7 @@ import 'package:flint/providers/config.dart';
 import 'package:flint/providers/network_rules.dart';
 import 'package:flint/providers/network_rules_settings.dart';
 import 'package:flint/providers/network_state.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class NetworkRulesBridge extends ConsumerStatefulWidget {

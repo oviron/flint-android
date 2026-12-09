@@ -16,7 +16,7 @@ import 'package:flint/ui/screens/home/onboarding_controller.dart';
 import 'package:flint/ui/screens/home/onboarding_view.dart';
 import 'package:flint/ui/screens/home/tunnel_control.dart';
 import 'package:flint/update/model.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

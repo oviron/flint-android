@@ -5,7 +5,7 @@ import 'package:flint/ui/code_editor/code_editor.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/settings/script_editor.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:re_editor/re_editor.dart';
 

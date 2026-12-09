@@ -15,7 +15,7 @@ import 'package:flint/state.dart';
 import 'package:flint/update/providers.dart';
 import 'package:flint/common/active_polling.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class AppStateManager extends ConsumerStatefulWidget {

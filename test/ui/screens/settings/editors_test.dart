@@ -1,7 +1,7 @@
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/screens/settings/dns.dart';
 import 'package:flint/ui/screens/settings/widgets.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../iskra/iskra_host.dart';

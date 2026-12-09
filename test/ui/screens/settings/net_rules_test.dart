@@ -10,7 +10,7 @@ import 'package:flint/ui/screens/settings/net_rule_draft.dart';
 import 'package:flint/ui/screens/settings/net_rules.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';

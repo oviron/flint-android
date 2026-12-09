@@ -14,7 +14,7 @@ Pull requests without DCO sign-off on all commits cannot be merged.
 
 ## Development Setup
 
-- **Flutter:** stable channel (`3.50+`, Dart `^3.12.0`, see `pubspec.yaml`)
+- **Flutter:** stable channel (`3.50+`, Dart `^3.11.0`, see `pubspec.yaml`)
 - **Android SDK:** API 37 (`compileSdk 37`, `minSdk 29`) and NDK 28
 - **Native core:** `dart setup.dart android` downloads and verifies the pinned `libmihomo-android` `.aar` (SHA-256 + OpenPGP signature via `android/app/src/main/assets/oviron-signing.pub.asc`)
 

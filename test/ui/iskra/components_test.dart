@@ -1,6 +1,6 @@
 import 'package:flint/ui/iskra/gallery.dart';
 import 'package:flint/ui/iskra/iskra.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -101,7 +101,7 @@ void main() {
       );
       expect(
         tester.getSemantics(find.bySemanticsLabel('Two')),
-        containsSemantics(
+        isSemantics(
           label: 'Two',
           isSelected: true,
           isButton: true,

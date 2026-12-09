@@ -1,7 +1,7 @@
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/editor/a/common.dart';
 import 'package:flint/l10n/l10n.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 typedef PickOption = ({String value, String label});
 

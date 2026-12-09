@@ -10,7 +10,7 @@ import 'package:flint/ui/screens/editor/b/list_form_screen.dart';
 import 'package:flint/ui/screens/editor/b/node_form_screen.dart';
 import 'package:flint/ui/screens/editor/b/nodes_screen.dart';
 import 'package:flint/ui/screens/editor/b/yaml_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:re_editor/re_editor.dart';
 

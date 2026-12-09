@@ -7,7 +7,7 @@ import 'package:flint/services/routing_rule_presets.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/editor/a/rule_new_sheet.dart';
 import 'package:flint/ui/screens/editor/a/rules_page.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../iskra/iskra_host.dart';

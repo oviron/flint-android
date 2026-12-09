@@ -9,7 +9,7 @@ import 'package:flint/ui/screens/settings/net_rule_draft.dart';
 import 'package:flint/ui/screens/settings/scripts.dart';
 import 'package:flint/ui/screens/settings/settings_view.dart';
 import 'package:flint/ui/screens/settings/tunnel.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

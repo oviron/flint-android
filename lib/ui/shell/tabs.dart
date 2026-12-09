@@ -3,7 +3,7 @@ import 'package:flint/models/models.dart';
 import 'package:flint/ui/screens/home/home_view.dart';
 import 'package:flint/ui/screens/servers/servers_view.dart';
 import 'package:flint/ui/screens/settings/settings_view.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The tabs of the bottom bar, in order: Home, Servers, Settings. Every other
 /// page is pushed over them through `IskraRoutes`.
