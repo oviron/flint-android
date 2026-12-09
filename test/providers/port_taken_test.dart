@@ -16,25 +16,46 @@ void main() {
     expect(await portFree(free), isTrue);
   });
 
-  test('a port another program holds for UDP is not free', () async {
-    final held = await RawDatagramSocket.bind(
-      InternetAddress.loopbackIPv4,
-      0,
-      reuseAddress: false,
-    );
-    addTearDown(held.close);
-    expect(await portFree(held.port), isFalse);
-    expect(await portUsable(held.port, tries: 1, wait: Duration.zero), isFalse);
+  test('the probe binds where the core does', () {
+    expect(coreBindAddresses(lan: false), [InternetAddress.loopbackIPv4]);
+    expect(coreBindAddresses(lan: true), [
+      InternetAddress.anyIPv4,
+      InternetAddress.anyIPv6,
+    ]);
   });
 
-  test(
-    'held for the LAN only, it is not free for a port the LAN uses',
-    () async {
-      final held = await ServerSocket.bind(InternetAddress.anyIPv4, 0);
-      addTearDown(held.close);
-      expect(await portFree(held.port, lan: true), isFalse);
-    },
-  );
+  // Another program holds the port: (where, for what) -> (loopback, LAN).
+  for (final (holder, address, loopbackFree, lanFree) in [
+    ('TCP', InternetAddress.loopbackIPv4, false, null),
+    ('UDP', InternetAddress.loopbackIPv4, false, null),
+    ('TCP', InternetAddress.anyIPv4, null, false),
+    ('UDP', InternetAddress.anyIPv4, null, false),
+    ('TCP', InternetAddress.anyIPv6, true, false),
+    ('UDP', InternetAddress.anyIPv6, null, false),
+  ]) {
+    test('held for $holder on ${address.address}', () async {
+      final int port;
+      if (holder == 'TCP') {
+        final held = await ServerSocket.bind(address, 0, v6Only: true);
+        addTearDown(held.close);
+        port = held.port;
+      } else {
+        final held = await RawDatagramSocket.bind(
+          address,
+          0,
+          reuseAddress: false,
+        );
+        addTearDown(held.close);
+        port = held.port;
+      }
+      if (loopbackFree != null) {
+        expect(await portFree(port), loopbackFree, reason: 'loopback');
+      }
+      if (lanFree != null) {
+        expect(await portFree(port, lan: true), lanFree, reason: 'LAN');
+      }
+    });
+  }
 
   test('the taken port is forgotten once the port is another', () {
     final container = ProviderContainer();

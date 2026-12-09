@@ -35,6 +35,37 @@ class LocalPortTest {
     }
 
     @Test
+    fun `the probe binds where the core does`() {
+        assertEquals(listOf(InetAddress.getByName("127.0.0.1")), LocalPort.coreBindAddresses(lan = false))
+        assertEquals(
+            listOf(InetAddress.getByName("0.0.0.0"), InetAddress.getByName("::")),
+            LocalPort.coreBindAddresses(lan = true),
+        )
+    }
+
+    @Test
+    fun `held for UDP on the LAN, it is not free for a port the LAN uses`() {
+        DatagramSocket(InetSocketAddress(InetAddress.getByName("0.0.0.0"), 0)).use { held ->
+            assertFalse(LocalPort.free(held.localPort, lan = true))
+        }
+    }
+
+    @Test
+    fun `held for UDP on IPv6, it is not free for a port the LAN uses`() {
+        DatagramSocket(InetSocketAddress(InetAddress.getByName("::"), 0)).use { held ->
+            assertFalse(LocalPort.free(held.localPort, lan = true))
+        }
+    }
+
+    @Test
+    fun `held for TCP on IPv6, it is not free for a port the LAN uses`() {
+        ServerSocket().use { held ->
+            held.bind(InetSocketAddress(InetAddress.getByName("::"), 0))
+            assertFalse(LocalPort.free(held.localPort, lan = true))
+        }
+    }
+
+    @Test
     fun `a port let go of is free`() {
         val port = ServerSocket().use { held ->
             held.bind(InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0))

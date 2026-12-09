@@ -111,17 +111,21 @@ Future<void> _record(Set<int> ports) async {
   }
 }
 
-/// Whether [port] is free to listen on: on the loopback, and on every
-/// address too when the LAN may use it ([lan]); for TCP and UDP both, as the
-/// core's mixed port takes SOCKS UDP on it too. The core reports a port it
+/// Where the core binds its mixed port: 127.0.0.1 alone, or with the LAN
+/// ([lan]) the wildcard of both stacks (mihomo's ":port", dual-stack where
+/// the system has IPv6). TCP and UDP (SOCKS UDP) on each.
+List<InternetAddress> coreBindAddresses({required bool lan}) => lan
+    ? [InternetAddress.anyIPv4, InternetAddress.anyIPv6]
+    : [InternetAddress.loopbackIPv4];
+
+/// Whether [port] is free to listen on where the core binds it
+/// ([coreBindAddresses]), for TCP and UDP both. The core reports a port it
 /// could not take only in its log, and runs on all the same.
 Future<bool> portFree(int port, {bool lan = false}) async {
-  for (final address in [
-    InternetAddress.loopbackIPv4,
-    if (lan) InternetAddress.anyIPv4,
-  ]) {
+  for (final address in coreBindAddresses(lan: lan)) {
     try {
-      final tcp = await ServerSocket.bind(address, port);
+      // IPv6 apart from IPv4, each checked on its own address.
+      final tcp = await ServerSocket.bind(address, port, v6Only: true);
       await tcp.close();
       // Not shared: a port another program holds for UDP is taken.
       final udp = await RawDatagramSocket.bind(
@@ -130,12 +134,22 @@ Future<bool> portFree(int port, {bool lan = false}) async {
         reuseAddress: false,
       );
       udp.close();
-    } on SocketException {
+    } on SocketException catch (e) {
+      // A system without IPv6: the core binds IPv4 alone.
+      if (address.type == InternetAddressType.IPv6 && _noIPv6(e)) continue;
       return false;
     }
   }
   return true;
 }
+
+// EAFNOSUPPORT and EADDRNOTAVAIL on Linux and Android, macOS, Windows: the
+// system has no IPv6. Anything else on it is a port taken.
+bool _noIPv6(SocketException e) => const {
+  97, 99, //
+  47, 49,
+  10047, 10049,
+}.contains(e.osError?.errorCode);
 
 /// Whether «Только порт» may listen on [port]: yes when our own core holds
 /// it already ([owned], the port its running listener took), which no probe

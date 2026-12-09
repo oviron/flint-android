@@ -2,6 +2,7 @@ package io.github.oviron.flint.common
 
 import kotlinx.coroutines.delay
 import java.net.DatagramSocket
+import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
@@ -13,14 +14,20 @@ import java.net.ServerSocket
  */
 object LocalPort {
     private val loopback = InetAddress.getByName("127.0.0.1")
-    private val any = InetAddress.getByName("0.0.0.0")
+    private val anyV4 = InetAddress.getByName("0.0.0.0")
+    private val anyV6 = InetAddress.getByName("::")
 
     /**
-     * Free on the loopback and, when the LAN may use it ([lan]), on every address too;
-     * for TCP and UDP both, as the core's mixed port takes SOCKS UDP on it too.
+     * Where the core binds its mixed port: 127.0.0.1 alone, or with the LAN ([lan]) the
+     * wildcard of both stacks (mihomo's ":port", dual-stack where the system has IPv6).
+     * TCP and UDP (SOCKS UDP) on each.
      */
-    fun free(port: Int, lan: Boolean): Boolean = listOfNotNull(loopback, any.takeIf { lan }).all { address ->
-        runCatching {
+    fun coreBindAddresses(lan: Boolean): List<InetAddress> =
+        if (lan) listOf(anyV4, anyV6) else listOf(loopback)
+
+    /** Free where the core binds it ([coreBindAddresses]), for TCP and UDP both. */
+    fun free(port: Int, lan: Boolean): Boolean = coreBindAddresses(lan).all { address ->
+        val bound = runCatching {
             ServerSocket().use {
                 // As the core binds: a port left in TIME_WAIT is free, one listened on is not.
                 it.reuseAddress = true
@@ -31,7 +38,16 @@ object LocalPort {
                 it.reuseAddress = false
                 it.bind(InetSocketAddress(address, port))
             }
-        }.isSuccess
+        }
+        // A system without IPv6: the core binds IPv4 alone.
+        bound.isSuccess || (address is Inet6Address && noIPv6(bound.exceptionOrNull()))
+    }
+
+    // The system has no IPv6 (EAFNOSUPPORT, EADDRNOTAVAIL); anything else on it is a port taken.
+    private fun noIPv6(error: Throwable?): Boolean {
+        val text = error?.message.orEmpty()
+        return listOf("EAFNOSUPPORT", "EADDRNOTAVAIL", "not supported", "Cannot assign requested address")
+            .any { text.contains(it, ignoreCase = true) }
     }
 
     /**
