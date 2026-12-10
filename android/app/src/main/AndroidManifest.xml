@@ -114,24 +114,14 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Starts, stops or toggles the tunnel for the tile, the widget, the
+             notification and the launcher shortcut, which all start it as the
+             app (PendingIntent, LauncherApps.startShortcut); no other app may. -->
         <activity
             android:name=".TempActivity"
             android:excludeFromRecents="true"
-            android:exported="true"
-            android:theme="@android:style/Theme.NoDisplay">
-            <intent-filter>
-                <category android:name="android.intent.category.DEFAULT" />
-                <action android:name="${applicationId}.action.START" />
-            </intent-filter>
-            <intent-filter>
-                <category android:name="android.intent.category.DEFAULT" />
-                <action android:name="${applicationId}.action.STOP" />
-            </intent-filter>
-            <intent-filter>
-                <category android:name="android.intent.category.DEFAULT" />
-                <action android:name="${applicationId}.action.TOGGLE" />
-            </intent-filter>
-        </activity>
+            android:exported="false"
+            android:theme="@android:style/Theme.NoDisplay" />
 
         <activity
             android:name=".transfer.ExportActivity"
