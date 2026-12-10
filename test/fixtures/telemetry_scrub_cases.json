@@ -330,5 +330,21 @@
   {
     "input": "at Tunnel.run(Tunnel.kt:42) ok",
     "expected": "at Tunnel.run(Tunnel.kt:42) ok"
+  },
+  {
+    "input": "[TCP] dial 🇳🇱 Amsterdam (Home Office) | Residential Fiber | WireGuard over TCP | Backup for office laptops and phones | Primary EU relay 01 10.0.0.2:5555 --> nas:443 error: EOF",
+    "expected": "[TCP] dial <name> <ip>:5555 --> <host>:443 error: EOF"
+  },
+  {
+    "input": "[TCP] 10.0.0.2:5555 --> nas:443 match DomainSuffix(пример.рф) using 🇳🇱 Amsterdam (Home Office) | Residential Fiber | WireGuard over TCP | Backup for office laptops and phones | Primary EU relay 01",
+    "expected": "[TCP] <ip>:5555 --> <host>:443 match DomainSuffix(пример.рф) using <name>"
+  },
+  {
+    "input": "[ICMP] icmp 10.0.0.2 --> 198.51.100.1 using fake ping echo",
+    "expected": "[ICMP] icmp <ip> --> <ip> using fake ping echo"
+  },
+  {
+    "input": "java.lang.IllegalStateException: lookup table[index] is empty",
+    "expected": "java.lang.IllegalStateException: lookup table[index] is empty"
   }
 ]

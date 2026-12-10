@@ -27,6 +27,11 @@ const _fileExtensions =
 // Extensions that are also top-level domains (.rs, .cc, .py) are not here.
 const _sourceExtensions = 'kt|kts|java|dart|go|c|cpp|h|m|swift|js|ts';
 
+// A rule's payload or a destination inside a lookbehind, which must be
+// bounded: 512 is far beyond what the core writes, so ICU counting code points
+// and Dart counting UTF-16 units never reach it.
+const _token = r'[^\x00-\x20\x7F]{1,512}';
+
 // Words that follow `lookup` in errors and are not hosts.
 const _notHosts =
     'failed|error|timeout|timed|is|was|of|for|on|in|to|the|a|an|localhost';
@@ -116,9 +121,9 @@ final _rules = <(RegExp, String)>[
       r'(?<=(?:^|[^A-Za-z0-9_])(?:dial (?:tcp|udp)[46]?|lookup) {1,4})'
       r'(?![<\[])(?!(?:'
       '$_notHosts'
-      r')(?![A-Za-z0-9._-]|[^\x00-\x7F]))'
+      r')(?![A-Za-z0-9._\[(-]|[^\x00-\x7F]))'
       r'(?=(?:[A-Za-z0-9._-]|[^\x00-\x7F])*[A-Za-z])'
-      r'[A-Za-z0-9](?:[A-Za-z0-9._-]|[^\x00-\x7F]){0,252}(?![A-Za-z0-9._-]|[^\x00-\x7F])',
+      r'[A-Za-z0-9](?:[A-Za-z0-9._-]|[^\x00-\x7F])*(?![A-Za-z0-9._\[(-]|[^\x00-\x7F])',
     ),
     '<host>',
   ),
@@ -132,24 +137,26 @@ final _rules = <(RegExp, String)>[
   (RegExp(r'(?<=resolve host ")(?![<\[])[^"\r\n]{1,253}(?=")'), '<host>'),
   // Names of proxies and groups in the core's lines: `dial <proxy> (match …)`,
   // `] dial <proxy> <source>[(app, uid=…)] --> …`, and the chain after
-  // `match <rule> using`, `doesn't match any rule using` and `--> <dst> using`.
+  // `match <rule> using`, `doesn't match any rule using` and `--> <dst>:<port>
+  // using`. No length limits outside lookbehinds: ICU counts code points, Dart
+  // UTF-16 units.
   (
     RegExp(
-      r'(?<=(?:^|[^A-Za-z0-9_])dial )(?!(?:tcp|udp)[46]?[ :])[^\r\n]{1,128}?(?= \(match )',
+      r'(?<=(?:^|[^A-Za-z0-9_])dial )(?!(?:tcp|udp)[46]?[ :])[^\r\n]+?(?= \(match )',
     ),
     '<name>',
   ),
   (
     RegExp(
-      r'(?<=\] dial )(?!<name>)[^\r\n]{1,128}?'
+      r'(?<=\] dial )(?!<name>)[^\r\n]+?'
       r'(?= [^ \t\r\n(]+(?:\([^)\r\n]{0,256}\))? --> )',
     ),
     '<name>',
   ),
   (
     RegExp(
-      r"(?<=(?: match [^ \t\r\n]{1,128}| doesn't match any rule|--> [^ \t\r\n]{1,256}) using )"
-      r'[^\r\n]{1,256}',
+      "(?<=(?: match $_token| doesn't match any rule|--> $_token:[0-9]{1,5}) using )"
+      r'[^\r\n]+',
     ),
     '<name>',
   ),
