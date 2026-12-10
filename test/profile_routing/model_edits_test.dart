@@ -1,5 +1,6 @@
 import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/profile_routing/profile_edit.dart';
+import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/services/rule_place.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -166,7 +167,7 @@ rules:
       );
       expect(next.lists.single.id, 'ru-blocked');
       expect(next.lists.single.behavior, 'ipcidr');
-      final yaml = next.toYaml(_profile);
+      final yaml = next.patchOnto(_profile);
       expect(yaml, contains('RULE-SET,ru-blocked,'));
       expect(yaml, isNot(contains('RULE-SET,ru,')));
       expect(listUses(RoutingModel.fromYaml(yaml), 'ru-blocked'), hasLength(2));
@@ -193,7 +194,7 @@ rules:
         ),
       );
       expect(next.lists.map((l) => l.id), ['ru', 'mine']);
-      expect(next.toYaml(_profile), contains('type: inline'));
+      expect(next.patchOnto(_profile), contains('type: inline'));
     });
 
     test('the format follows the link', () {
@@ -335,17 +336,20 @@ sub-rules:
       model,
       auto.copyWith(members: const [], use: ['blanc']),
       original: 'auto',
-    ).toYaml(_profile);
+    ).patchOnto(_profile);
     final read = RoutingModel.fromYaml(toSub).groups[1] as SmartGroup;
     expect(read.members, isEmpty);
     expect(read.use, ['blanc']);
-    expect(toSub, isNot(contains('proxies: [a, c]')));
+    expect(
+      ProfileRulesDocument(toSub).proxyGroups[1].raw,
+      isNot(contains('proxies')),
+    );
 
     final back = saveGroup(
       RoutingModel.fromYaml(toSub),
       read.copyWith(members: const ['a'], use: const []),
       original: 'auto',
-    ).toYaml(toSub);
+    ).patchOnto(toSub);
     final again = RoutingModel.fromYaml(back).groups[1] as SmartGroup;
     expect(again.members, ['a']);
     expect(again.use, isEmpty);
@@ -400,7 +404,7 @@ rules:
       (m.groups[1] as SmartGroup).copyWith(hidden: true),
       original: 'VPN',
     );
-    expect(RoutingModel.fromYaml(hidden.toYaml(yaml)).exitGroup, 'VPN');
+    expect(RoutingModel.fromYaml(hidden.patchOnto(yaml)).exitGroup, 'VPN');
   });
 
   test('deleting a node leaves a group that takes all proxies by filter', () {
@@ -420,7 +424,7 @@ rules:
     expect(next.groups.map((g) => g.name), ['VPN', 'Auto']);
     expect((next.groups.first as SmartGroup).members, ['Home', 'Auto']);
     expect(cascadeBlockingUse(m, next, yaml, 'Spare'), isNull);
-    final out = next.toYaml(yaml);
+    final out = next.patchOnto(yaml);
     expect(out, contains('include-all-proxies: true'));
     final read = RoutingModel.fromYaml(out);
     expect((read.groups.first as SmartGroup).members, ['Home', 'Auto']);

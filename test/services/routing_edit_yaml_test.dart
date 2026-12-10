@@ -1,4 +1,5 @@
 import 'package:flint/enum/enum.dart';
+import 'package:flint/profile_routing/profile_edit.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/services/routing_edits.dart';
 import 'package:flint/services/routing_model.dart';
@@ -45,7 +46,7 @@ dns: {enable: true} # kept
 // The file an editor/a edit leaves: [change] made to the routing of [yaml]
 // and written into it the way the editor writes.
 String _edited(String yaml, RoutingModel? Function(RoutingModel m) change) =>
-    change(RoutingModel.fromYaml(yaml))!.toYaml(yaml);
+    patchModel(yaml, change)!;
 
 final _model = RoutingModel.fromYaml(_profile);
 
@@ -112,6 +113,28 @@ void main() {
       expect(_edited(_profile, change), expected[name], reason: name);
     });
   }
+
+  test('an edit of a node leaves the routing as it is written', () {
+    // Rules the model would order otherwise, and apps in a flow list.
+    const file = '''
+proxies:
+  - {name: node-a, type: trojan, server: a.example.com, port: 443, password: fake}
+proxy-groups:
+  - {name: VPN, type: select, proxies: [node-a]}
+tun: {include-package: [org.example.chat]}
+rules:
+  - GEOIP,RU,DIRECT
+  - PROCESS-NAME,org.example.chat,VPN
+  - MATCH,VPN
+''';
+    final node = (_model.servers.first as NodeSource).proxy;
+    final out = _edited(
+      file,
+      (m) => m.updateNode('node-a', {...node, 'port': 8443}),
+    );
+    expect(out, contains('port: 8443'));
+    expect(out, endsWith(file.substring(file.indexOf('proxy-groups:'))));
+  });
 
   group('is refused, the file left as it is,', () {
     test('when the file is not a map', () {

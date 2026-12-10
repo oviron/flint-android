@@ -63,7 +63,7 @@ void main() {
     };
     for (final MapEntry(key: name, value: edited) in edits.entries) {
       test('$name is saved and leaves the scenarios as written', () {
-        final next = edited.toYaml(_file);
+        final next = edited.patchOnto(_file);
         expect(next, isNot(_file));
         expect(next, contains(_scenarios));
         expect(
@@ -91,7 +91,7 @@ void main() {
     for (final MapEntry(key: name, value: edit) in refused.entries) {
       test('$name is refused, without the file in the reason', () {
         expect(
-          () => edit().toYaml(_file),
+          () => edit().patchOnto(_file),
           throwsA(
             isA<YamlSectionException>()
                 .having((e) => e.section, 'section', 'sub-rules')

@@ -78,7 +78,7 @@ void main() {
       'round-trips servers and groups, preserving the raw provider group',
       () {
         final model = RoutingModel.fromYaml(_withServers);
-        final out = model.toYaml(_withServers);
+        final out = model.patchOnto(_withServers);
         final back = RoutingModel.fromYaml(out);
 
         expect(
@@ -137,7 +137,7 @@ rules:
         ],
       );
 
-      final out = withNode.toYaml(envelope);
+      final out = withNode.patchOnto(envelope);
       final doc = ProfileRulesDocument(out);
       expect(
         doc.proxies.map((p) => p['name']).toSet(),
@@ -164,7 +164,7 @@ rules:
           ),
         ],
       );
-      final doc = ProfileRulesDocument(model.toYaml(envelope));
+      final doc = ProfileRulesDocument(model.patchOnto(envelope));
       expect(
         doc.proxyGroups.firstWhere((g) => g.name == 'Backup').type,
         'fallback',

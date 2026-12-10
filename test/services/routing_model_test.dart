@@ -169,97 +169,99 @@ void main() {
     });
   });
 
-  group('RoutingModel.toYaml round-trips through the bridge', () {
-    test('re-reading a materialized model yields the same overlay', () {
-      final model = RoutingModel.fromYaml(_reference);
-      final out = model.toYaml(_reference);
-      final back = RoutingModel.fromYaml(out);
+  group(
+    'a routing model written into a profile round-trips through the bridge',
+    () {
+      test('re-reading a materialized model yields the same overlay', () {
+        final model = RoutingModel.fromYaml(_reference);
+        final out = model.patchOnto(_reference);
+        final back = RoutingModel.fromYaml(out);
 
-      expect(back.exitGroup, model.exitGroup);
-      expect(
-        back.lists.map((l) => l.id).toSet(),
-        model.lists.map((l) => l.id).toSet(),
-      );
-      expect(back.defaultRoute, model.defaultRoute);
-      expect(
-        {for (final a in back.apps) a.packageName: a.dest},
-        {for (final a in model.apps) a.packageName: a.dest},
-      );
-      final browser = back.scenarios.firstWhere(
-        (s) => s.name == 'browser-route',
-      );
-      expect(browser.defaultDest, toVpn);
-      expect((browser.rules.first as ListRule).listId, 'ru-blocked-domains');
-      expect(browser.rules.whereType<CountryRule>().single.countryCode, 'RU');
-    });
+        expect(back.exitGroup, model.exitGroup);
+        expect(
+          back.lists.map((l) => l.id).toSet(),
+          model.lists.map((l) => l.id).toSet(),
+        );
+        expect(back.defaultRoute, model.defaultRoute);
+        expect(
+          {for (final a in back.apps) a.packageName: a.dest},
+          {for (final a in model.apps) a.packageName: a.dest},
+        );
+        final browser = back.scenarios.firstWhere(
+          (s) => s.name == 'browser-route',
+        );
+        expect(browser.defaultDest, toVpn);
+        expect((browser.rules.first as ListRule).listId, 'ru-blocked-domains');
+        expect(browser.rules.whereType<CountryRule>().single.countryCode, 'RU');
+      });
 
-    test('preserves everything the model does not manage', () {
-      final out = RoutingModel.fromYaml(_reference).toYaml(_reference);
-      // DNS, sniffer, the server mesh, and proxy-providers are untouched.
-      expect(out, contains('enhanced-mode: fake-ip'));
-      expect(out, contains('sniffer:'));
-      expect(out, contains('sub-one'));
-      final groups = ProfileRulesDocument(out).proxyGroups.map((g) => g.name);
-      expect(groups, containsAll(['VPN', 'Auto']));
-      // Anti-loop DIRECT rules and the SponsorBlock carveout survive.
-      final rules = ProfileRulesDocument(out).rules.map((r) => r.serialize());
-      expect(rules, contains('GEOIP,private,DIRECT,no-resolve'));
-      expect(rules, contains('DOMAIN-SUFFIX,sponsor.ajay.app,DIRECT'));
-      // A top-level RULE-SET,...,REJECT is not special-cased; it round-trips as-is.
-      expect(rules, contains('RULE-SET,ads,REJECT'));
-      // Fail-closed stays terminal.
-      expect(rules.last, 'MATCH,REJECT');
-    });
+      test('preserves everything the model does not manage', () {
+        final out = RoutingModel.fromYaml(_reference).patchOnto(_reference);
+        // DNS, sniffer, the server mesh, and proxy-providers are untouched.
+        expect(out, contains('enhanced-mode: fake-ip'));
+        expect(out, contains('sniffer:'));
+        expect(out, contains('sub-one'));
+        final groups = ProfileRulesDocument(out).proxyGroups.map((g) => g.name);
+        expect(groups, containsAll(['VPN', 'Auto']));
+        // Anti-loop DIRECT rules and the SponsorBlock carveout survive.
+        final rules = ProfileRulesDocument(out).rules.map((r) => r.serialize());
+        expect(rules, contains('GEOIP,private,DIRECT,no-resolve'));
+        expect(rules, contains('DOMAIN-SUFFIX,sponsor.ajay.app,DIRECT'));
+        // A top-level RULE-SET,...,REJECT is not special-cased; it round-trips as-is.
+        expect(rules, contains('RULE-SET,ads,REJECT'));
+        // Fail-closed stays terminal.
+        expect(rules.last, 'MATCH,REJECT');
+      });
 
-    test('global rules round-trip, add, and stay editable', () {
-      final model = RoutingModel.fromYaml(_reference);
-      // Add a typed matcher rule to the editable global chain.
-      final edited = model.copyWith(
-        globalRules: [
-          ...model.globalRules,
-          const MatchRule(
-            action: RuleAction.DOMAIN,
-            value: 'extra.example',
-            dest: toVpn,
+      test('global rules round-trip, add, and stay editable', () {
+        final model = RoutingModel.fromYaml(_reference);
+        // Add a typed matcher rule to the editable global chain.
+        final edited = model.copyWith(
+          globalRules: [
+            ...model.globalRules,
+            const MatchRule(
+              action: RuleAction.DOMAIN,
+              value: 'extra.example',
+              dest: toVpn,
+            ),
+          ],
+        );
+        final out = edited.patchOnto(_reference);
+        final back = RoutingModel.fromYaml(out);
+        // The added matcher and the recognized ads->block rule both survive.
+        expect(
+          back.globalRules.whereType<MatchRule>().map((m) => m.value),
+          contains('extra.example'),
+        );
+        expect(
+          back.globalRules.whereType<ListRule>().any(
+            (l) => l.listId == 'ads' && l.dest == toBlock,
           ),
-        ],
-      );
-      final out = edited.toYaml(_reference);
-      final back = RoutingModel.fromYaml(out);
-      // The added matcher and the recognized ads->block rule both survive.
-      expect(
-        back.globalRules.whereType<MatchRule>().map((m) => m.value),
-        contains('extra.example'),
-      );
-      expect(
-        back.globalRules.whereType<ListRule>().any(
-          (l) => l.listId == 'ads' && l.dest == toBlock,
-        ),
-        isTrue,
-      );
-      // It emits as a real rule, before the per-app rules and terminal.
-      final rules = ProfileRulesDocument(out).rules.map((r) => r.serialize());
-      expect(rules, contains('DOMAIN,extra.example,VPN'));
-      expect(rules, contains('RULE-SET,ads,REJECT'));
-      expect(rules.last, 'MATCH,REJECT');
-    });
+          isTrue,
+        );
+        // It emits as a real rule, before the per-app rules and terminal.
+        final rules = ProfileRulesDocument(out).rules.map((r) => r.serialize());
+        expect(rules, contains('DOMAIN,extra.example,VPN'));
+        expect(rules, contains('RULE-SET,ads,REJECT'));
+        expect(rules.last, 'MATCH,REJECT');
+      });
 
-    test('is idempotent (materialize twice is stable)', () {
-      final once = RoutingModel.fromYaml(_reference).toYaml(_reference);
-      final twice = RoutingModel.fromYaml(once).toYaml(once);
-      expect(
-        RoutingModel.fromYaml(twice).apps.length,
-        RoutingModel.fromYaml(once).apps.length,
-      );
-      expect(
-        ProfileRulesDocument(twice).rules.map((r) => r.serialize()),
-        ProfileRulesDocument(once).rules.map((r) => r.serialize()),
-      );
-    });
+      test('is idempotent (materialize twice is stable)', () {
+        final once = RoutingModel.fromYaml(_reference).patchOnto(_reference);
+        final twice = RoutingModel.fromYaml(once).patchOnto(once);
+        expect(
+          RoutingModel.fromYaml(twice).apps.length,
+          RoutingModel.fromYaml(once).apps.length,
+        );
+        expect(
+          ProfileRulesDocument(twice).rules.map((r) => r.serialize()),
+          ProfileRulesDocument(once).rules.map((r) => r.serialize()),
+        );
+      });
 
-    test('materializes a from-zero seed onto a minimal envelope', () {
-      // A seed envelope: inline proxies + a single exit group, no routing.
-      const envelope = '''
+      test('materializes a from-zero seed onto a minimal envelope', () {
+        // A seed envelope: inline proxies + a single exit group, no routing.
+        const envelope = '''
 proxies:
   - {name: node-a, type: ss, server: a.example, port: 443}
 proxy-groups:
@@ -268,40 +270,40 @@ proxy-groups:
     proxies: [node-a]
     url: http://cp.cloudflare.com/generate_204
 ''';
-      const seed = RoutingModel(
-        exitGroup: 'PROXY',
-        lists: [
-          RoutingList(
-            id: 'ads',
-            name: 'Ads',
-            kind: ListKind.url,
-            url: 'https://example/ads.mrs',
-            behavior: 'domain',
-            format: 'mrs',
-          ),
-        ],
-        scenarios: [],
-        apps: [AppAssignment(packageName: 'com.example.app', dest: toVpn)],
-        defaultRoute: toBlock,
-      );
+        const seed = RoutingModel(
+          exitGroup: 'PROXY',
+          lists: [
+            RoutingList(
+              id: 'ads',
+              name: 'Ads',
+              kind: ListKind.url,
+              url: 'https://example/ads.mrs',
+              behavior: 'domain',
+              format: 'mrs',
+            ),
+          ],
+          scenarios: [],
+          apps: [AppAssignment(packageName: 'com.example.app', dest: toVpn)],
+          defaultRoute: toBlock,
+        );
 
-      final out = seed.toYaml(envelope);
-      final back = RoutingModel.fromYaml(out);
-      expect(back.exitGroup, 'PROXY');
-      expect(back.defaultRoute, toBlock);
-      expect(back.lists.single.id, 'ads');
-      expect(ProfileRulesDocument(out).includedPackages, ['com.example.app']);
-      expect(
-        ProfileRulesDocument(out).rules.map((r) => r.serialize()).last,
-        'MATCH,REJECT',
-      );
-      // The envelope's nodes and exit group are intact.
-      expect(out, contains('node-a'));
-      expect(ProfileRulesDocument(out).proxyGroups.single.name, 'PROXY');
-    });
+        final out = seed.patchOnto(envelope);
+        final back = RoutingModel.fromYaml(out);
+        expect(back.exitGroup, 'PROXY');
+        expect(back.defaultRoute, toBlock);
+        expect(back.lists.single.id, 'ads');
+        expect(ProfileRulesDocument(out).includedPackages, ['com.example.app']);
+        expect(
+          ProfileRulesDocument(out).rules.map((r) => r.serialize()).last,
+          'MATCH,REJECT',
+        );
+        // The envelope's nodes and exit group are intact.
+        expect(out, contains('node-a'));
+        expect(ProfileRulesDocument(out).proxyGroups.single.name, 'PROXY');
+      });
 
-    test('a full-tunnel seed round-trips as MATCH,<exit>', () {
-      const envelope = '''
+      test('a full-tunnel seed round-trips as MATCH,<exit>', () {
+        const envelope = '''
 proxies:
   - {name: node-a, type: ss, server: a.example, port: 443}
 proxy-groups:
@@ -309,20 +311,21 @@ proxy-groups:
     type: url-test
     proxies: [node-a]
 ''';
-      const fullTunnel = RoutingModel(
-        exitGroup: 'PROXY',
-        lists: [],
-        scenarios: [],
-        apps: [],
-        defaultRoute: toVpn,
-      );
-      final out = fullTunnel.toYaml(envelope);
-      expect(ProfileRulesDocument(out).rules.map((r) => r.serialize()), [
-        'MATCH,PROXY',
-      ]);
-      expect(RoutingModel.fromYaml(out).defaultRoute, toVpn);
-    });
-  });
+        const fullTunnel = RoutingModel(
+          exitGroup: 'PROXY',
+          lists: [],
+          scenarios: [],
+          apps: [],
+          defaultRoute: toVpn,
+        );
+        final out = fullTunnel.patchOnto(envelope);
+        expect(ProfileRulesDocument(out).rules.map((r) => r.serialize()), [
+          'MATCH,PROXY',
+        ]);
+        expect(RoutingModel.fromYaml(out).defaultRoute, toVpn);
+      });
+    },
+  );
 
   // A1 deltas: provider-backed (use/filter) groups are the user's PRIMARY
   // topology and must be human-editable SmartGroups (not raw); logic rules stay
@@ -367,7 +370,7 @@ rules:
     });
 
     test('use/filter/interval/lazy round-trip', () {
-      final out = model.toYaml(meshProfile);
+      final out = model.patchOnto(meshProfile);
       final back = RoutingModel.fromYaml(out);
       final fast = back.groups.whereType<SmartGroup>().firstWhere(
         (g) => g.name == 'Fast',
@@ -390,7 +393,7 @@ proxy-groups:
 rules:
   - MATCH,VPN
 ''';
-      final out = RoutingModel.fromYaml(eager).toYaml(eager);
+      final out = RoutingModel.fromYaml(eager).patchOnto(eager);
 
       expect(
         RoutingModel.fromYaml(out).groups.whereType<SmartGroup>().first.lazy,
@@ -409,7 +412,7 @@ rules:
               g,
         ],
       );
-      final back = RoutingModel.fromYaml(edited.toYaml(meshProfile));
+      final back = RoutingModel.fromYaml(edited.patchOnto(meshProfile));
       final fast = back.groups.whereType<SmartGroup>().firstWhere(
         (g) => g.name == 'Fast',
       );
@@ -427,7 +430,7 @@ rules:
       // They are typed now, not stashed in `extra`.
       expect(auto.extra.containsKey('hidden'), isFalse);
       expect(auto.extra.containsKey('url'), isFalse);
-      final back = RoutingModel.fromYaml(model.toYaml(_reference));
+      final back = RoutingModel.fromYaml(model.patchOnto(_reference));
       final auto2 = back.groups.whereType<SmartGroup>().firstWhere(
         (g) => g.name == 'Auto',
       );
@@ -444,13 +447,13 @@ rules:
         ],
       );
       final autoCleared = RoutingModel.fromYaml(
-        cleared.toYaml(_reference),
+        cleared.patchOnto(_reference),
       ).groups.whereType<SmartGroup>().firstWhere((g) => g.name == 'Auto');
       expect(autoCleared.hidden, isFalse);
     });
 
     test('a pure use-group does not gain a spurious empty proxies key', () {
-      final out = model.toYaml(meshProfile);
+      final out = model.patchOnto(meshProfile);
       final fast = ProfileRulesDocument(
         out,
       ).proxyGroups.firstWhere((g) => g.name == 'Fast');
@@ -473,7 +476,7 @@ rules:
     });
 
     test('a LogicRule round-trips byte-exact and re-adds', () {
-      final out = model.toYaml(meshProfile);
+      final out = model.patchOnto(meshProfile);
       final rules = ProfileRulesDocument(out).rules.map((r) => r.serialize());
       expect(
         rules,
@@ -512,7 +515,7 @@ rules:
           .copyWith(
             apps: [const AppAssignment(packageName: 'com.a', dest: toBypass)],
           )
-          .toYaml(y);
+          .patchOnto(y);
       expect(ProfileRulesDocument(out).excludedPackages, ['com.a']);
       expect(ProfileRulesDocument(out).includedPackages, isEmpty);
     });
@@ -530,7 +533,7 @@ rules:
       final byPkg = {for (final a in model.apps) a.packageName: a};
       expect(byPkg['com.a']?.dest, toBypass);
       expect(byPkg['com.b']?.dest, toBypass);
-      final out = model.toYaml(y);
+      final out = model.patchOnto(y);
       expect(ProfileRulesDocument(out).excludedPackages, ['com.a', 'com.b']);
     });
 
@@ -568,7 +571,7 @@ rules:
       // com.b is in the tunnel via include-package but has no rule: keep membership.
       expect(byPkg['com.b']?.dest, toVpn);
       // Round-trip must not strip com.b from include-package.
-      final out = RoutingModel.fromYaml(y).toYaml(y);
+      final out = RoutingModel.fromYaml(y).patchOnto(y);
       expect(
         ProfileRulesDocument(out).includedPackages,
         containsAll(['com.a', 'com.b']),
@@ -603,7 +606,7 @@ rules:
 ''';
       // Remove the only exception: the mode must NOT silently flip to whitelist.
       final emptied = RoutingModel.fromYaml(y).copyWith(apps: const []);
-      final out = emptied.toYaml(y);
+      final out = emptied.patchOnto(y);
       expect(ProfileRulesDocument(out).excludedPackages, isNotEmpty);
       final back = RoutingModel.fromYaml(out);
       expect(back.tunnelMode, TunnelMode.blacklist);
@@ -620,7 +623,7 @@ rules:
   - MATCH,PROXY
 ''';
       final emptied = RoutingModel.fromYaml(y).copyWith(apps: const []);
-      final out = emptied.toYaml(y);
+      final out = emptied.patchOnto(y);
       // Empty non-bypass set must NOT remove include-package (that captures all
       // apps). A sentinel keeps the tunnel closed.
       expect(ProfileRulesDocument(out).includedPackages, isNotEmpty);
@@ -647,7 +650,9 @@ rules:
 
     test('a canary build writes its own package, not the stable one', () {
       runningPackageName = 'io.github.oviron.flint.canary';
-      final out = RoutingModel.fromYaml(y).copyWith(apps: const []).toYaml(y);
+      final out = RoutingModel.fromYaml(
+        y,
+      ).copyWith(apps: const []).patchOnto(y);
       expect(ProfileRulesDocument(out).excludedPackages, [
         'io.github.oviron.flint.canary',
       ]);
@@ -735,7 +740,7 @@ rules:
       );
       expect(vpn2.members, isNot(contains('Fast')));
       // The written config carries no dangling reference either.
-      final out = model.removeServer('node-a').toYaml(meshProfile);
+      final out = model.removeServer('node-a').patchOnto(meshProfile);
       final vpnSpec = ProfileRulesDocument(
         out,
       ).proxyGroups.firstWhere((g) => g.name == 'VPN');
@@ -795,10 +800,10 @@ rules:
           ),
         ],
       );
-      final first = pasted.toYaml(_reference);
+      final first = pasted.patchOnto(_reference);
 
       final reread = RoutingModel.fromYaml(first);
-      final second = reread.removeList('ads').toYaml(first);
+      final second = reread.removeList('ads').patchOnto(first);
 
       final mine = reread.lists.singleWhere((l) => l.id == 'mine');
       expect(mine.kind, ListKind.paste);
@@ -819,7 +824,7 @@ rules:
   - RULE-SET,local,DIRECT
   - MATCH,DIRECT
 ''';
-      final written = RoutingModel.fromYaml(base).toYaml(base);
+      final written = RoutingModel.fromYaml(base).patchOnto(base);
 
       final local = ProfileRulesDocument(written).ruleProviders['local']!;
       expect(local.type, 'file');
@@ -830,7 +835,7 @@ rules:
     test('a removed list stays removed after a write and a re-read', () {
       final written = RoutingModel.fromYaml(
         _reference,
-      ).removeList('ads').toYaml(_reference);
+      ).removeList('ads').patchOnto(_reference);
 
       expect(
         ProfileRulesDocument(written).ruleProviders,
@@ -894,7 +899,7 @@ rules:
       expect(vpn.members, contains('node-a'));
       // The written config carries no empty group.
       final groups = ProfileRulesDocument(
-        after.toYaml(multiGroupProfile),
+        after.patchOnto(multiGroupProfile),
       ).proxyGroups;
       expect(groups.where((g) => g.proxies.isEmpty && g.use.isEmpty), isEmpty);
     });
@@ -995,7 +1000,7 @@ rules:
         (s) => s.name == 'node-a',
       );
       final edited = {...nodeA.proxy, 'server': 'b.example', 'port': 8443};
-      final out = m.updateNode('node-a', edited).toYaml(meshProfile);
+      final out = m.updateNode('node-a', edited).patchOnto(meshProfile);
       final p = ProfileRulesDocument(
         out,
       ).proxies.firstWhere((x) => x['name'] == 'node-a');
@@ -1021,7 +1026,7 @@ rules:
       final m = RoutingModel.fromYaml(meshProfile);
       final out = m
           .updateSubscription('govpn', url: 'https://new.example/g.yaml')
-          .toYaml(meshProfile);
+          .patchOnto(meshProfile);
       expect(
         ProfileRulesDocument(out).proxyProviders['govpn']!.url,
         'https://new.example/g.yaml',
@@ -1032,14 +1037,14 @@ rules:
       final m = RoutingModel.fromYaml(meshProfile);
       final on = m
           .updateSubscription('govpn', xray: const {'groups': 'by-remark'})
-          .toYaml(meshProfile);
+          .patchOnto(meshProfile);
       expect(ProfileRulesDocument(on).proxyProviders['govpn']!.raw['xray'], {
         'groups': 'by-remark',
       });
       // A later update with no marker must drop it, not keep the prior one.
       final off = RoutingModel.fromYaml(
         on,
-      ).updateSubscription('govpn').toYaml(meshProfile);
+      ).updateSubscription('govpn').patchOnto(meshProfile);
       expect(
         ProfileRulesDocument(
           off,
@@ -1079,8 +1084,8 @@ proxy-providers:
       );
     });
 
-    test('toYaml emits the xray marker for an xray subscription', () {
-      final out = RoutingModel.fromYaml(withXray).toYaml(withXray);
+    test('the xray marker is written for an xray subscription', () {
+      final out = RoutingModel.fromYaml(withXray).patchOnto(withXray);
       expect(
         ProfileRulesDocument(out).proxyProviders['happ-sub']!.raw['xray'],
         isNotNull,
@@ -1099,7 +1104,7 @@ proxy-providers:
           ),
         ],
       );
-      final back = RoutingModel.fromYaml(edited.toYaml(_reference));
+      final back = RoutingModel.fromYaml(edited.patchOnto(_reference));
       expect(subNamed(back, 'added-xray').xray, isNotNull);
     });
   });

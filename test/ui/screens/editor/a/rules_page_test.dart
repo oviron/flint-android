@@ -215,7 +215,7 @@ rules:
     await tester.tap(find.text('Блокировать'));
     await tester.pumpAndSettle();
     expect(io.model.defaultRoute, toBlock);
-    expect(io.model.toYaml('rules: []\n'), contains('MATCH,REJECT'));
+    expect(io.model.patchOnto('rules: []\n'), contains('MATCH,REJECT'));
 
     await tester.tap(find.text('Отменить'));
     await tester.pumpAndSettle();
@@ -450,7 +450,7 @@ rules:
   ) async {
     final io = FakeEditorIo(sampleModel);
     io.yaml = 'rules: []\n';
-    io.model = RoutingModel.fromYaml(io.yaml = sampleModel.toYaml(io.yaml!));
+    io.model = RoutingModel.fromYaml(io.yaml = sampleModel.patchOnto(io.yaml!));
     await pumpEditor(tester, const RulesPage(profileId: profileId), io: io);
     await tester.tap(find.text('Новое правило'));
     await tester.pumpAndSettle();

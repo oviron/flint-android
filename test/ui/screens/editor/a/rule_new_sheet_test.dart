@@ -401,7 +401,7 @@ void main() {
     await _tap(tester, find.text('Сохранить'));
     await tester.pumpAndSettle();
     expect(
-      io.model.toYaml('rules: []\n'),
+      io.model.patchOnto('rules: []\n'),
       contains('DOMAIN-SUFFIX,example.org,PROXY'),
     );
   });
@@ -572,7 +572,7 @@ void main() {
     await _tap(tester, find.text('Сохранить'));
     await tester.pumpAndSettle();
     expect(
-      io.model.toYaml('rules: []\n'),
+      io.model.patchOnto('rules: []\n'),
       contains(
         'AND,((DOMAIN-SUFFIX,example.org),(DST-PORT,443),(NETWORK,TCP)),REJECT',
       ),

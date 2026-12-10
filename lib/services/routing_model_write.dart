@@ -2,37 +2,54 @@ part of 'routing_model.dart';
 
 // Writing a routing model onto the profile it was read from.
 
-String _write(RoutingModel m, String base) {
-  final was = _read(base);
-  final gone = _linesGone(m, was, ProfileRulesDocument(base).rules);
-  if (gone == null) {
-    final out = _writeSections(m, base, was);
-    return _writeRulesBlock(m, _writeTunnelPackages(m, out));
-  }
-  // What else did not change stays as it is written.
-  final others = _writeNamed(m, base);
-  var out = others == _writeNamed(was, base) ? base : others;
-  if (m.apps.length != was.apps.length) out = _writeTunnelPackages(m, out);
-  for (final MapEntry(key: list, value: lines) in gone.entries) {
-    out = ProfileRulesDocument(out).withoutRuleLines(lines, scenario: list);
-  }
-  return out;
-}
-
-// All but the rules and the apps of the tunnel, onto [base], which reads as
-// [was]. Scenarios that did not change stay as they are written.
-String _writeSections(RoutingModel m, String base, RoutingModel was) {
-  final out = _writeNamed(m, base);
-  if (m.exitGroup == was.exitGroup &&
-      const ListEquality<Scenario>(
-        _SameScenario(),
-      ).equals(m.scenarios, was.scenarios)) {
+/// [file], which reads as [was] but for its servers, groups and lists, with
+/// the rules, the scenarios and the tunnel's apps of [now]: the routing half
+/// of [patchModel]. What the edit left alone stays as it is written. Lines it
+/// only took out go and every other line stays where it is, so which rule
+/// wins stays the same; a section it changed otherwise is written from
+/// [now], its rules by [RuleTier].
+String patchRouting(
+  String file, {
+  required RoutingModel was,
+  required RoutingModel now,
+}) {
+  final rules = ProfileRulesDocument(file).rules;
+  final gone = _linesGone(now, was, rules);
+  if (gone != null) {
+    var out = _samePackages(now, was) ? file : _writeTunnelPackages(now, file);
+    for (final MapEntry(key: list, value: lines) in gone.entries) {
+      out = ProfileRulesDocument(out).withoutRuleLines(lines, scenario: list);
+    }
     return out;
   }
-  return ProfileRulesDocument(
-    out,
-  ).withSubRules({for (final s in m.scenarios) s.name: _scenarioToRules(m, s)});
+  var out = file;
+  if (now.exitGroup != was.exitGroup ||
+      !const ListEquality<Scenario>(
+        _SameScenario(),
+      ).equals(now.scenarios, was.scenarios)) {
+    out = ProfileRulesDocument(out).withSubRules({
+      for (final s in now.scenarios) s.name: _scenarioToRules(now, s),
+    });
+  }
+  if (!_samePackages(now, was)) out = _writeTunnelPackages(now, out);
+  final written = _rulesBlock(now, rules);
+  if (const ListEquality<String>().equals(
+    serializeRoutingRules(written),
+    serializeRoutingRules(_rulesBlock(was, rules)),
+  )) {
+    return out;
+  }
+  return ProfileRulesDocument(out).withRules(written);
 }
+
+// Whether the tunnel's apps of [a] are written as those of [b].
+bool _samePackages(RoutingModel a, RoutingModel b) =>
+    a.tunnelMode == b.tunnelMode &&
+    a.degenerateBoth == b.degenerateBoth &&
+    const ListEquality<(String, Destination)>().equals(
+      [for (final x in a.apps) (x.packageName, x.dest)],
+      [for (final x in b.apps) (x.packageName, x.dest)],
+    );
 
 class _SameScenario extends DefaultEquality<Scenario> {
   const _SameScenario();
@@ -316,16 +333,14 @@ List<RoutingRule> _scenarioToRules(RoutingModel m, Scenario s) {
 // addresses, then per-app, then policy, then the terminal MATCH. Per-app
 // overrides policy but never the safety rules (LAN/loopback/anti-leak) nor a
 // rule for one address put above it, and MATCH can only ever be last.
-String _writeRulesBlock(RoutingModel m, String yaml) {
-  final doc = ProfileRulesDocument(yaml);
-  return doc.withRules([
-    ..._linesByTier(m, doc.rules),
-    if (m.defaultRoute case final def?)
-      TypedRule(action: RuleAction.MATCH, value: '', target: _targetOf(m, def)),
-    ?m.terminalRaw,
-    ...m.afterMatch,
-  ]);
-}
+// [file] is the file's rules, which keep their safety rules in place.
+List<RoutingRule> _rulesBlock(RoutingModel m, List<RoutingRule> file) => [
+  ..._linesByTier(m, file),
+  if (m.defaultRoute case final def?)
+    TypedRule(action: RuleAction.MATCH, value: '', target: _targetOf(m, def)),
+  ?m.terminalRaw,
+  ...m.afterMatch,
+];
 
 List<RoutingRule> _linesByTier(RoutingModel m, List<RoutingRule> file) {
   final safety = <ScenarioRule>[];

@@ -77,7 +77,7 @@ class FakeEditorIo implements ProfileEditorIo {
     }
     writes.add(next);
     if (yaml case final base?) {
-      model = RoutingModel.fromYaml(yaml = next.toYaml(base));
+      model = RoutingModel.fromYaml(yaml = next.patchOnto(base));
     } else {
       model = next;
     }

@@ -1,3 +1,4 @@
+import 'package:flint/services/routing_edits.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -20,7 +21,10 @@ rules:
   - PROCESS-NAME,com.foo,PROXY
   - MATCH,PROXY
 ''';
-    final out = RoutingModel.fromYaml(profile).toYaml(profile);
+    // Any edit that writes the rules puts them in that order.
+    final out = RoutingModel.fromYaml(
+      profile,
+    ).withAppRoute('com.bar', toBlock).patchOnto(profile);
     final iLan = out.indexOf('IP-CIDR,192.168.0.0/16,DIRECT');
     final iGeoPriv = out.indexOf('GEOIP,private,DIRECT');
     final iApp = out.indexOf('PROCESS-NAME,com.foo,PROXY');
@@ -49,7 +53,7 @@ rules:
   - PROCESS-NAME,com.foo,PROXY
   - MATCH,PROXY
 ''';
-    final out = RoutingModel.fromYaml(profile).toYaml(profile);
+    final out = RoutingModel.fromYaml(profile).patchOnto(profile);
     expect(
       out.indexOf('45.142.164.71/32'),
       lessThan(out.indexOf('PROCESS-NAME,com.foo')),
@@ -66,8 +70,8 @@ rules:
   - GEOIP,RU,DIRECT
   - MATCH,PROXY
 ''';
-    final once = RoutingModel.fromYaml(profile).toYaml(profile);
-    final twice = RoutingModel.fromYaml(once).toYaml(once);
+    final once = RoutingModel.fromYaml(profile).patchOnto(profile);
+    final twice = RoutingModel.fromYaml(once).patchOnto(once);
     expect(twice, once);
   });
 }

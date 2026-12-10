@@ -17,9 +17,7 @@ sub-rules:
     - DOMAIN-SUFFIX,bank.example,DIRECT
     - MATCH,VPN
 tun:
-  include-package:
-    - org.example.chat
-    - org.example.mail
+  include-package: [org.example.chat, org.example.mail]
 rules:
   - "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve"
   - "DOMAIN,one.example.org,DIRECT"
@@ -49,9 +47,7 @@ sub-rules:
     - DOMAIN-SUFFIX,bank.example,DIRECT
     - MATCH,VPN
 tun:
-  include-package:
-    - org.example.chat
-    - org.example.mail
+  include-package: [org.example.chat, org.example.mail]
 rules:
   - "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve"
   - "DOMAIN,one.example.org,DIRECT"
@@ -81,9 +77,7 @@ sub-rules:
     - DOMAIN-SUFFIX,bank.example,DIRECT
     - MATCH,VPN
 tun:
-  include-package:
-    - org.example.chat
-    - org.example.mail
+  include-package: [org.example.chat, org.example.mail]
 rules:
   - "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve"
   - "DOMAIN,one.example.org,DIRECT"
@@ -114,9 +108,7 @@ sub-rules:
     - "DOMAIN,pay.example,DIRECT"
     - "MATCH,VPN"
 tun:
-  include-package:
-    - org.example.chat
-    - org.example.mail
+  include-package: [org.example.chat, org.example.mail]
 rules:
   # safety first
   - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
@@ -146,9 +138,7 @@ sub-rules:
     - DOMAIN-SUFFIX,bank.example,DIRECT
     - MATCH,VPN
 tun:
-  include-package:
-    - org.example.chat
-    - org.example.mail
+  include-package: [org.example.chat, org.example.mail]
 rules:
   - "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve"
   - "GEOIP,private,DIRECT,no-resolve"
@@ -178,9 +168,7 @@ sub-rules:
     - DOMAIN-SUFFIX,bank.example,DIRECT
     - MATCH,VPN
 tun:
-  include-package:
-    - org.example.chat
-    - org.example.mail
+  include-package: [org.example.chat, org.example.mail]
 rules:
   - "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve"
   - "DOMAIN,one.example.org,DIRECT"
@@ -209,9 +197,7 @@ sub-rules:
     - DOMAIN-SUFFIX,bank.example,DIRECT
     - MATCH,VPN
 tun:
-  include-package:
-    - org.example.chat
-    - org.example.mail
+  include-package: [org.example.chat, org.example.mail]
 rules:
   - "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve"
   - "DOMAIN,one.example.org,DIRECT"
@@ -327,9 +313,7 @@ sub-rules:
     - DOMAIN-SUFFIX,bank.example,DIRECT
     - MATCH,VPN
 tun:
-  include-package:
-    - org.example.chat
-    - org.example.mail
+  include-package: [org.example.chat, org.example.mail]
 rules:
   - "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve"
   - "DOMAIN,one.example.org,DIRECT"
@@ -358,9 +342,7 @@ sub-rules:
     - DOMAIN-SUFFIX,bank.example,DIRECT
     - MATCH,VPN
 tun:
-  include-package:
-    - org.example.chat
-    - org.example.mail
+  include-package: [org.example.chat, org.example.mail]
 rules:
   - "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve"
   - "DOMAIN,one.example.org,DIRECT"
@@ -543,9 +525,7 @@ sub-rules:
     - DOMAIN-SUFFIX,bank.example,DIRECT
     - MATCH,VPN
 tun:
-  include-package:
-    - org.example.chat
-    - org.example.mail
+  include-package: [org.example.chat, org.example.mail]
 rules:
   - "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve"
   - "DOMAIN,one.example.org,DIRECT"
@@ -574,9 +554,7 @@ sub-rules:
     - DOMAIN-SUFFIX,bank.example,DIRECT
     - MATCH,VPN
 tun:
-  include-package:
-    - org.example.chat
-    - org.example.mail
+  include-package: [org.example.chat, org.example.mail]
 rules:
   - "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve"
   - "DOMAIN,one.example.org,DIRECT"
@@ -607,9 +585,7 @@ sub-rules:
   games:
     - "MATCH,VPN"
 tun:
-  include-package:
-    - org.example.chat
-    - org.example.mail
+  include-package: [org.example.chat, org.example.mail]
 rules:
   # safety first
   - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
@@ -670,9 +646,7 @@ sub-rules:
     - "DOMAIN-SUFFIX,bank.example,DIRECT"
     - "MATCH,DIRECT"
 tun:
-  include-package:
-    - org.example.chat
-    - org.example.mail
+  include-package: [org.example.chat, org.example.mail]
 rules:
   # safety first
   - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
@@ -701,9 +675,7 @@ sub-rules:
     - "RULE-SET,ads,REJECT"
     - "DOMAIN-SUFFIX,bank.example,DIRECT"
 tun:
-  include-package:
-    - org.example.chat
-    - org.example.mail
+  include-package: [org.example.chat, org.example.mail]
 rules:
   # safety first
   - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
@@ -733,9 +705,7 @@ sub-rules:
     - DOMAIN-SUFFIX,bank.example,DIRECT
     - MATCH,VPN
 tun:
-  include-package:
-    - org.example.chat
-    - org.example.mail
+  include-package: [org.example.chat, org.example.mail]
 rules:
   # safety first
   - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve

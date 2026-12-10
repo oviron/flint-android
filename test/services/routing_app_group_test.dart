@@ -17,7 +17,7 @@ const _file =
     '  - MATCH,PROXY\n';
 
 List<String> _rules(RoutingModel m) =>
-    serializeRoutingRules(ProfileRulesDocument(m.toYaml(_file)).rules);
+    serializeRoutingRules(ProfileRulesDocument(m.patchOnto(_file)).rules);
 
 void main() {
   final model = RoutingModel.fromYaml(_file);
@@ -34,7 +34,9 @@ void main() {
   });
 
   test('it enters the tunnel like any app sent through the VPN', () {
-    final yaml = model.withAppRoute('org.example.chat', toBypass).toYaml(_file);
+    final yaml = model
+        .withAppRoute('org.example.chat', toBypass)
+        .patchOnto(_file);
     final packages = ProfileRulesDocument(yaml).includedPackages;
     expect(packages, contains('org.example.mail'));
     expect(packages, isNot(contains('org.example.chat')));

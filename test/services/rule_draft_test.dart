@@ -190,7 +190,7 @@ void main() {
           dest: toBlock,
         ),
       )!;
-      final yaml = m.toYaml('rules: []\n');
+      final yaml = m.patchOnto('rules: []\n');
       final ip = noResolve ? '10.0.0.0/8,no-resolve' : '10.0.0.0/8';
       expect(yaml, contains('AND,((IP-CIDR,$ip),(DST-PORT,443)),REJECT'));
       expect(RoutingModel.fromYaml(yaml).globalRules, m.globalRules);
@@ -208,7 +208,7 @@ void main() {
         ),
       )!;
       expect(
-        m.toYaml('rules: []\n'),
+        m.patchOnto('rules: []\n'),
         contains('${type.value},example.org,PROXY'),
       );
     }
@@ -250,7 +250,7 @@ void main() {
         input: 'org.example.chat',
       ),
     )!;
-    final yaml = m.toYaml('rules: []\n');
+    final yaml = m.patchOnto('rules: []\n');
     expect(
       yaml.indexOf('PROCESS-NAME,org.example.chat,PROXY'),
       lessThan(yaml.indexOf('DOMAIN-SUFFIX,example.org,DIRECT')),
@@ -292,7 +292,7 @@ void main() {
             noResolve: noResolve,
             dest: toBlock,
           ),
-        )!.toYaml('rules: []\n');
+        )!.patchOnto('rules: []\n');
         expect(
           yaml,
           contains(

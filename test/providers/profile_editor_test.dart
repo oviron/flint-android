@@ -100,7 +100,7 @@ void main() {
 
   test('the screen shows the rules as the file orders them', () async {
     io.yaml = 'rules: []\n';
-    io.model = RoutingModel.fromYaml(io.yaml = sampleModel.toYaml(io.yaml!));
+    io.model = RoutingModel.fromYaml(io.yaml = sampleModel.patchOnto(io.yaml!));
     container.listen(profileRoutingProvider(profileId), (_, _) {});
     final before = (await shown()).globalRules;
     await routing().apply((m) => m.withPreset(RulePreset.lanDirect).model);

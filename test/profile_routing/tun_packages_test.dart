@@ -130,7 +130,7 @@ void main() {
       const doc = 'tun:\n  enable: true\n';
       final out = RoutingModel.fromYaml(
         doc,
-      ).copyWith(tunnelMode: TunnelMode.all).toYaml(doc);
+      ).copyWith(tunnelMode: TunnelMode.all).patchOnto(doc);
       final back = ProfileRulesDocument(out);
       expect(back.includedPackages, isEmpty);
       expect(back.excludedPackages, isEmpty);
@@ -140,7 +140,7 @@ void main() {
       const doc = 'tun:\n  enable: true\n';
       final out = RoutingModel.fromYaml(
         doc,
-      ).copyWith(tunnelMode: TunnelMode.all).toYaml(doc);
+      ).copyWith(tunnelMode: TunnelMode.all).patchOnto(doc);
       expect(RoutingModel.fromYaml(out).tunnelMode, TunnelMode.all);
     });
 
@@ -162,7 +162,7 @@ rules:
       final m = RoutingModel.fromYaml(allModeProfile);
       expect(m.tunnelMode, TunnelMode.all);
       expect(m.apps.single.dest, toBypass);
-      final out = m.toYaml(allModeProfile);
+      final out = m.patchOnto(allModeProfile);
       final back = ProfileRulesDocument(out);
       expect(
         back.rules.map((r) => r.serialize()),
@@ -183,7 +183,7 @@ rules:
           AppAssignment(packageName: 'com.bank.app', dest: toBypass),
         ],
       );
-      final out = m.toYaml(doc);
+      final out = m.patchOnto(doc);
       expect(
         ProfileRulesDocument(out).rules.map((r) => r.serialize()),
         contains('PROCESS-NAME,com.bank.app,DIRECT'),
@@ -226,7 +226,7 @@ rules:
       final normalized = RoutingModel.fromYaml(
         doc,
       ).copyWith(tunnelMode: TunnelMode.whitelist, degenerateBoth: false);
-      final back = ProfileRulesDocument(normalized.toYaml(doc));
+      final back = ProfileRulesDocument(normalized.patchOnto(doc));
       expect(back.includedPackages, ['com.a']);
       expect(back.excludedPackages, isEmpty);
     });

@@ -175,7 +175,7 @@ void main() {
         );
         final yaml = base
             .updateNode(name, draft.toProxy())
-            .toYaml('mode: rule\nproxies:\n  - ${_flow(entry.value)}\n');
+            .patchOnto('mode: rule\nproxies:\n  - ${_flow(entry.value)}\n');
         final read = RoutingModel.fromYaml(
           yaml,
         ).servers.whereType<NodeSource>().single.proxy;

@@ -19,7 +19,7 @@ extension RoutingConstructorController on AppController {
   // Materializes [model] onto the live profile (rest preserved) and hot-applies
   // on the active profile. Returns a validation error (file untouched) or null.
   Future<String?> writeRoutingModel(int profileId, RoutingModel model) =>
-      writeRoutingText(profileId, model.toYaml);
+      writeRoutingText(profileId, model.patchOnto);
 
   // [writeRoutingModel] for the text [edit] makes of the file.
   Future<String?> writeRoutingText(

@@ -5,6 +5,7 @@ import 'package:flint/common/constant.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/profile_routing/exit_group.dart';
 import 'package:flint/profile_routing/group_spec.dart';
+import 'package:flint/profile_routing/profile_edit.dart';
 import 'package:flint/profile_routing/provider_spec.dart';
 import 'package:flint/profile_routing/rule_input.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
@@ -63,11 +64,12 @@ class RoutingModel {
   // Never throws on a malformed file; yields an empty overlay.
   static RoutingModel fromYaml(String raw) => _read(raw);
 
-  // Touches only managed blocks; unmanaged YAML (DNS/sniffer/mesh/comments) round-trips verbatim.
-  String toYaml(String base) => _write(this, base);
+  /// [yaml] with this model in place of the one it reads as, written as
+  /// [patchModel] writes every edit: only what differs is written.
+  String patchOnto(String yaml) => patchModel(yaml, (_) => this)!;
 
-  /// [toYaml] as far as servers, groups and lists go: what [patchProfile]
-  /// takes of it.
+  /// The servers, groups and lists of this model on [base]: what
+  /// [patchProfile] compares.
   String sectionsToYaml(String base) => _writeNamed(this, base);
 
   RoutingModel copyWith({

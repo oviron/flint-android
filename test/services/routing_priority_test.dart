@@ -28,10 +28,10 @@ void main() {
 
     test('stay there when the editor writes the profile', () {
       final m = RoutingModel.fromYaml(file);
-      expect(rules(m.toYaml(file)), rules(file));
+      expect(rules(m.patchOnto(file)), rules(file));
 
       // Any edit, also one that adds an app.
-      final app = m.withAppRoute('org.example.mail', toBlock).toYaml(file);
+      final app = m.withAppRoute('org.example.mail', toBlock).patchOnto(file);
       expect(rules(app), [
         'IP-CIDR,192.168.0.0/16,DIRECT,no-resolve',
         diag,
@@ -53,7 +53,7 @@ void main() {
           '  - GEOIP,RU,DIRECT\n'
           '  - MATCH,PROXY\n';
       final m = RoutingModel.fromYaml(plain);
-      expect(rules(m.withAppRoute('org.x', toBlock).toYaml(plain)), [
+      expect(rules(m.withAppRoute('org.x', toBlock).patchOnto(plain)), [
         diag,
         'PROCESS-NAME,org.x,REJECT',
         'GEOIP,RU,DIRECT',
@@ -70,8 +70,11 @@ void main() {
           '  - $diag\n'
           '  - PROCESS-NAME,org.x,PROXY\n'
           '  - MATCH,PROXY\n';
-      expect(rules(RoutingModel.fromYaml(broad).toYaml(broad)), [
+      // Once an edit writes the rules.
+      final m = RoutingModel.fromYaml(broad);
+      expect(rules(m.withAppRoute('org.y', toBlock).patchOnto(broad)), [
         'PROCESS-NAME,org.x,PROXY',
+        'PROCESS-NAME,org.y,REJECT',
         'GEOIP,RU,DIRECT',
         diag,
         'MATCH,PROXY',

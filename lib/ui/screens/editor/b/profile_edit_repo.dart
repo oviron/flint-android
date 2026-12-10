@@ -15,6 +15,7 @@ import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/services/profile_queue.dart';
 import 'package:flint/services/routing_model.dart';
+import 'package:flint/services/routing_undo.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -65,17 +66,21 @@ abstract class ProfileEditRepo implements ProfileFileEditor {
     );
   });
 
-  /// Puts [previous] back if the file is still [expected]; false when it
-  /// changed since, the reason when the core refused, null when restored.
+  /// Takes back the edit that turned [previous] into [expected], as every
+  /// undo does ([undoneFile]): only while the file is still [expected], as
+  /// these edits have no model change to make again on a newer file.
+  /// [changed] when it changed since; the reason when the core refused.
   Future<({bool changed, String? error})> restore(
     int profileId, {
     required String expected,
     required String previous,
   }) => queue.run(() async {
-    if (await readYaml(profileId) != expected) {
-      return (changed: true, error: null);
-    }
-    return (changed: false, error: await writeChecked(profileId, previous));
+    final undone = undoneFile(await readYaml(profileId), (
+      before: previous,
+      after: expected,
+    ), null);
+    if (undone == null) return (changed: true, error: null);
+    return (changed: false, error: await writeChecked(profileId, undone));
   });
 
   /// The config the core runs for this profile, overrides included.
