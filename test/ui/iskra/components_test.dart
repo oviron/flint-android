@@ -667,6 +667,28 @@ void main() {
       );
     });
 
+    testWidgets('a one-line title is cut and keeps its pill beside', (
+      tester,
+    ) async {
+      await pumpAt(
+        tester,
+        const IskraRow(
+          title: 'a-very-long-subscription-name.example.com',
+          wrapTitle: false,
+          trailing: IskraTrailing.widget(RoutePill(kind: RouteKind.direct)),
+        ),
+        width: 300,
+        scale: 1.3,
+      );
+      final title = tester.getRect(
+        find.text('a-very-long-subscription-name.example.com'),
+      );
+      final pill = tester.getRect(find.byType(RoutePill));
+      expect(pill.left, greaterThan(title.left));
+      expect(pill.top, lessThan(title.bottom));
+      expect(tester.takeException(), isNull);
+    });
+
     Widget card() => CheckListCard(
       title: 'Проверка',
       subtitle: 'только что',

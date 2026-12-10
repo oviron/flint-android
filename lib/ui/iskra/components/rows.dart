@@ -191,9 +191,10 @@ class IskraRow extends StatelessWidget {
     }
 
     final Widget row;
-    if (trailing is _WidgetTrailing && !trailingBelow) {
+    if (trailing is _WidgetTrailing && !trailingBelow && wrapTitle) {
       // A pill or a button beside a title or subtitle whose longest word no
       // longer fits next to it would break that word: it goes under instead.
+      // A one-line title is cut with an ellipsis and keeps it beside.
       row = Row(
         spacing: 14,
         children: [
