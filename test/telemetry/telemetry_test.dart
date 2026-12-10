@@ -55,6 +55,21 @@ void main() {
     });
   });
 
+  test('apply says when the native side refused the answer', () async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          if (call.method == 'releaseInfo') return {'enabled': true};
+          throw PlatformException(code: 'boom');
+        });
+    final t = Telemetry.forTest();
+    expect(await t.apply(crashes: false, stats: true), isFalse);
+  });
+
+  test('apply is true when the native side took the answer', () async {
+    final t = Telemetry.forTest();
+    expect(await t.apply(crashes: false, stats: true), isTrue);
+  });
+
   test('with statistics allowed, events go with their labels only', () async {
     final t = Telemetry.forTest();
     await t.apply(crashes: false, stats: true);

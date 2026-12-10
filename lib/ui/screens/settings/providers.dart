@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:flint/common/common.dart';
 import 'package:flint/common/dav_client.dart';
+import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/plugins/transfer.dart';
@@ -123,7 +124,8 @@ final profileRuleCountProvider = FutureProvider.autoDispose.family<int?, int>((
         .read(profileEditorIoProvider)
         .readRouting(profileId);
     return model.globalRules.length;
-  } catch (_) {
+  } on Exception catch (e) {
+    commonPrint.log('routing rules unreadable: $e', logLevel: LogLevel.warning);
     return null;
   }
 });
@@ -138,7 +140,8 @@ final profileSnifferProvider = FutureProvider.autoDispose<ProfileSniffer?>((
   try {
     final path = await appPath.getProfilePath(profile.id.toString());
     return profileSnifferOf(await File(path).readAsString());
-  } catch (_) {
+  } on Exception catch (e) {
+    commonPrint.log('profile unreadable: $e', logLevel: LogLevel.warning);
     return null;
   }
 });
@@ -154,7 +157,8 @@ final geoFileInfoProvider = FutureProvider.autoDispose
           size: await file.length(),
           lastModified: await file.lastModified(),
         );
-      } catch (_) {
+      } on FileSystemException catch (e) {
+        commonPrint.log('geo file unreadable: $e', logLevel: LogLevel.warning);
         return null;
       }
     });

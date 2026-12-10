@@ -123,21 +123,30 @@ class Telemetry {
 
   /// Applies the person's answer, null where they have not been asked; the
   /// native side keeps it for every process. Called at launch and on every
-  /// change.
-  Future<void> apply({required bool? crashes, required bool? stats}) async {
-    if (!await available()) return;
+  /// change. False when the native side did not take it, so a caller can
+  /// avoid showing a state that is not in force.
+  Future<bool> apply({required bool? crashes, required bool? stats}) async {
+    if (!await available()) return true;
     _crashes = crashes == true;
     _stats = stats == true;
-    await _invoke<void>(
-      'applyConsent',
-      args: {'crashes': crashes, 'stats': stats},
-    );
+    try {
+      await _invoke<void>(
+        'applyConsent',
+        args: {'crashes': crashes, 'stats': stats},
+        rethrow_: true,
+      );
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
     if (_crashes && !_sentryStarted) {
       await _startSentry();
     } else if (!_crashes && _sentryStarted) {
       _sentryStarted = false;
       await Sentry.close();
     }
+    return true;
   }
 
   Future<void> _startSentry() async {

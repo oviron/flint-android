@@ -49,18 +49,30 @@ abstract class ServersActions {
   });
 }
 
+/// The config the core runs, parsed; null (and logged) when it cannot be
+/// read or is not valid YAML.
+Future<Object?> _readRunningConfig() async {
+  try {
+    return loadYaml(await File(await appPath.configFilePath).readAsString());
+  } on FileSystemException catch (e) {
+    commonPrint.log(
+      'running config unreadable: $e',
+      logLevel: LogLevel.warning,
+    );
+  } on YamlException catch (e) {
+    commonPrint.log('running config invalid: $e', logLevel: LogLevel.warning);
+  }
+  return null;
+}
+
 /// How the core reads each rule provider, from the config it runs; read
 /// again whenever the provider list is.
 final runningRuleSetsProvider = FutureProvider<Map<String, RuleSetSpec>>((
   ref,
 ) async {
   final providers = ref.watch(providersProvider);
-  Object? config;
-  try {
-    config = loadYaml(await File(await appPath.configFilePath).readAsString());
-  } catch (_) {
-    return const {};
-  }
+  final config = await _readRunningConfig();
+  if (config == null) return const {};
   return {
     for (final p in providers)
       if (p.type == 'Rule') p.name: ?ruleSetSpec(config, p.name),
@@ -213,14 +225,7 @@ class _AppServersActions extends ServersActions {
   }) async {
     final file = File(provider.path!);
     final l10n = appLocalizations;
-    Object? config;
-    try {
-      config = loadYaml(
-        await File(await appPath.configFilePath).readAsString(),
-      );
-    } catch (_) {
-      config = null;
-    }
+    final config = await _readRunningConfig();
     return importRuleFile(
       bytes: bytes,
       spec: ruleSetSpec(config, provider.name),
