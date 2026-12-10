@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flint/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -37,7 +39,22 @@ class IskraScaffold extends StatelessWidget {
       backgroundColor: t.bg,
       appBar: appBar,
       resizeToAvoidBottomInset: resizeToAvoidBottomInset,
-      floatingActionButton: fab,
+      // The scaffold lets a FAB be as wide as the screen and keeps only its
+      // right margin: a long label in a large font would push it past the
+      // left edge instead of ending in an ellipsis.
+      floatingActionButton: fab == null
+          ? null
+          : ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: math.max(
+                  0,
+                  MediaQuery.sizeOf(context).width -
+                      MediaQuery.paddingOf(context).horizontal -
+                      2 * kFloatingActionButtonMargin,
+                ),
+              ),
+              child: fab,
+            ),
       bottomNavigationBar: bottom,
       body: padded
           ? Padding(
