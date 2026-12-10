@@ -23,6 +23,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // The service logs through android.util.Log, which the JVM tests only have as stubs.
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 kotlin {
@@ -38,4 +42,6 @@ dependencies {
     implementation(libs.androidx.core)
     implementation(libs.kotlinx.coroutines.android)
     compileOnly(fileTree("../core/libs") { include("libmihomo-android-v*.aar") })
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }
