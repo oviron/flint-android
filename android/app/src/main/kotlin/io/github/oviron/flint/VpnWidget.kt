@@ -44,7 +44,7 @@ class VpnWidget : AppWidgetProvider() {
         }
 
         private fun views(context: Context): RemoteViews {
-            val runState = State.runStateFlow.value
+            val runState = State.runState
             val status = when (runState) {
                 RunState.START -> R.string.widget_on
                 RunState.PENDING -> R.string.widget_pending

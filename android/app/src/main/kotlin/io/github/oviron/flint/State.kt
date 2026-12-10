@@ -1,107 +1,66 @@
 package io.github.oviron.flint
 
-import android.app.Activity
-import android.content.Context
-import android.content.Intent
 import android.net.VpnService
-import android.os.PowerManager
-import android.provider.Settings
-import androidx.core.content.edit
-import androidx.core.net.toUri
 import io.github.oviron.flint.common.GlobalState
+import io.github.oviron.flint.common.HandedOver
 import io.github.oviron.flint.common.RemoteDeathStep
+import io.github.oviron.flint.common.RunCause
 import io.github.oviron.flint.common.stepAfterRemoteDeath
 import io.github.oviron.flint.common.isPirateIconEnabled
 import io.github.oviron.flint.common.LifecycleSequencer
-import io.github.oviron.flint.common.CorePortAt
-import io.github.oviron.flint.common.corePortAt
-import io.github.oviron.flint.common.LocalPort
-import io.github.oviron.flint.common.mayListen
-import io.github.oviron.flint.common.portStarts
-import io.github.oviron.flint.common.portsAfter
 import io.github.oviron.flint.common.RecoveryBudget
 import io.github.oviron.flint.common.TunnelPhase
 import io.github.oviron.flint.common.TunnelPhaseTracker
-import io.github.oviron.flint.common.shouldShowStartToast
 import io.github.oviron.flint.common.tileRefreshes
-import io.github.oviron.flint.common.tileRefreshesOnRefusedStart
-import io.github.oviron.flint.common.shouldShowTileActionToast
-import io.github.oviron.flint.models.SetupParams
 import io.github.oviron.flint.models.SharedState
 import io.github.oviron.flint.plugins.AppPlugin
 import io.github.oviron.flint.plugins.TilePlugin
 import io.github.oviron.flint.service.models.NotificationParams
 import io.github.oviron.flint.service.models.VpnOptions
-import io.github.oviron.flint.common.gson
 import io.flutter.embedding.engine.FlutterEngine
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.CompletableDeferred
-import io.github.oviron.flint.common.ConfigApplyLock
-import io.github.oviron.flint.common.PendingConfig
-import io.github.oviron.flint.common.SharedFiles
-import io.github.oviron.flint.common.trying
-import java.io.File
-
-private const val NATIVE_PREFS = "native_state"
-private const val BATTERY_EXEMPTION_ASKED = "battery_exemption_asked"
-
-// Asked once, when the app says so: after the first check of a started tunnel, so
-// the system dialog does not cover it. OEM battery savers otherwise kill the tunnel.
-fun requestBatteryExemptionOnce(activity: Activity) {
-    val app = GlobalState.application
-    val prefs = app.getSharedPreferences(NATIVE_PREFS, Context.MODE_PRIVATE)
-    if (prefs.getBoolean(BATTERY_EXEMPTION_ASKED, false)) return
-    val power = app.getSystemService(PowerManager::class.java) ?: return
-    if (power.isIgnoringBatteryOptimizations(app.packageName)) return
-    val intent = Intent(
-        Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-        "package:${app.packageName}".toUri(),
-    )
-    activity.runOnUiThread {
-        runCatching { activity.startActivity(intent) }
-            .onSuccess { prefs.edit { putBoolean(BATTERY_EXEMPTION_ASKED, true) } }
-            .onFailure { GlobalState.log("Battery exemption request failed: $it") }
-    }
-}
 
 // A restore that has not settled by then stops being shown as one.
 private const val RESTORE_PHASE_MS = 30_000L
-
-// The core may download a geo database while it parses the config (90 s each).
-private const val QUICK_SETUP_TIMEOUT_MS = 5 * 60_000L
 
 enum class RunState {
     START, PENDING, STOP
 }
 
+// A run state and who brought it about: the start or stop it settles, or the
+// stop that cancelled a start.
+data class RunTransition(val state: RunState, val cause: RunCause)
+
 // The locks of the UI process and their order. A coroutine holding one takes
 // only a lock below it; work that needs another lock is launched apart
 // (LifecycleSequencer.launch), and a launched coroutine waiting for a lock does
 // not hold its parent's.
-//   NetworkRulesController.hotMutex: one hot switch at a time.
+//   ProfileApplier.hotMutex: one hot switch at a time.
 //     → ConfigApplyLock.mutex: config.yaml, the applied profile and the core's
 //       answer, for the app's apply, a start without the app and a hot switch.
 //   State.runLock (LifecycleSequencer.lock): starts and stops. Never held together
 //     with ConfigApplyLock.mutex: a start sets up the core in a coroutine of its
-//     own, and the setup commits the start in another.
+//     own (HeadlessStart), and the setup commits the start in another.
 //   NetworkRulesController.mutex: the controller's own fields; a leaf, never
 //     held across a State call or another lock.
-//   NetworkRulesController.hotSeq is no lock: a counter that drops a hot switch
+//   ProfileApplier.hotSeq is no lock: a counter that drops a hot switch
 //     superseded before its turn.
 object State {
 
-    private val lifecycle = LifecycleSequencer(GlobalState)
+    internal val lifecycle = LifecycleSequencer(GlobalState)
 
     private val runLock = lifecycle.lock
 
     // A tunnel that dies on every start pauses instead of looping.
     private val recoveryBudget = RecoveryBudget(maxAttempts = 3, windowMs = 10 * 60_000L)
+
+    // Who asked for a start or stop that went to Dart, for Dart's call back.
+    private val handedOver = HandedOver()
 
     // Written under runLock; ServicePlugin reads it without.
     @Volatile
@@ -115,10 +74,20 @@ object State {
             VpnWidget.refresh()
         }
 
-    // Counts headless setups, so a late answer to one is told from a newer start.
-    private var setupGeneration = 0L
+    private val transitions = MutableStateFlow(RunTransition(RunState.STOP, RunCause.System))
 
-    val runStateFlow: MutableStateFlow<RunState> = MutableStateFlow(RunState.STOP)
+    // Emits only a change of state, each with its cause.
+    val runStateFlow: StateFlow<RunTransition> = transitions
+
+    val runState: RunState
+        get() = transitions.value.state
+
+    // A repeat of the state would read as a second toggle, so only a change is one.
+    // A request handed to Dart that way is done with once the tunnel settles.
+    private fun emit(state: RunState, cause: RunCause) {
+        val before = transitions.getAndUpdate { if (it.state == state) it else RunTransition(state, cause) }
+        if (before.state != state && state != RunState.PENDING) handedOver.settled(start = state == RunState.START)
+    }
 
     // What a tunnel that is not up yet waits for: Android's consent, or a restore after a drop.
     val tunnelPhaseFlow: MutableStateFlow<TunnelPhase> = MutableStateFlow(TunnelPhase.NONE)
@@ -130,17 +99,22 @@ object State {
         GlobalState.launch {
             runStateFlow.collect {
                 VpnWidget.refresh()
-                if (it == RunState.START) RecoveryNotice.cancel()
-                if (tileRefreshes(pending = it == RunState.PENDING)) TileService.refresh()
+                if (it.state == RunState.START) RecoveryNotice.cancel()
+                if (tileRefreshes(pending = it.state == RunState.PENDING)) TileService.refresh()
                 tunnelPhase.runStateChanged(
-                    started = it == RunState.START,
-                    pending = it == RunState.PENDING,
+                    started = it.state == RunState.START,
+                    pending = it.state == RunState.PENDING,
                 )
             }
         }
     }
 
+    // A request handed to an engine that goes is not Dart's to answer.
     var flutterEngine: FlutterEngine? = null
+        set(value) {
+            field = value
+            handedOver.clear()
+        }
 
     val appPlugin: AppPlugin?
         get() = flutterEngine?.plugin<AppPlugin>()
@@ -153,16 +127,16 @@ object State {
         lifecycle.launch { action() }
     }
 
-    suspend fun handleToggleAction(fromTile: Boolean = false) {
+    suspend fun handleToggleAction(cause: RunCause) {
         // A UI process started without Flutter reads STOP until it asks the service.
         if (flutterEngine == null) handleSyncState()
         var action: (suspend () -> Unit)?
         runLock.withLock {
             dropStaleStartLocked()
-            action = when (runStateFlow.value) {
+            action = when (runState) {
                 RunState.PENDING -> null
-                RunState.START -> suspend { handleStopServiceAction(fromTile) }
-                RunState.STOP -> suspend { handleStartServiceAction(fromTile) }
+                RunState.START -> suspend { handleStopServiceAction(cause) }
+                RunState.STOP -> suspend { handleStartServiceAction(cause) }
             }
         }
         action?.invoke()
@@ -171,11 +145,11 @@ object State {
     suspend fun handleSyncState() {
         runLock.withLock {
             // Only startService leaves PENDING outside the lock, while it waits for VPN consent.
-            if (runStateFlow.value == RunState.PENDING) return
+            if (runState == RunState.PENDING) return
             // Neither call throws; no answer reads as 0, a stopped tunnel.
             Service.bind()
             runTime = Service.getRunTime()
-            runStateFlow.tryEmit(if (runTime == 0L) RunState.STOP else RunState.START)
+            emit(if (runTime == 0L) RunState.STOP else RunState.START, RunCause.System)
         }
     }
 
@@ -183,8 +157,8 @@ object State {
     suspend fun handleRemoteDied() {
         val lost = runLock.withLock {
             runTime = 0
-            (runStateFlow.value == RunState.START).also {
-                if (it) runStateFlow.tryEmit(RunState.STOP)
+            (runState == RunState.START).also {
+                if (it) emit(RunState.STOP, RunCause.System)
             }
         }
         when (stepAfterRemoteDeath(lost) { recoveryBudget.tryAcquire() }) {
@@ -197,7 +171,7 @@ object State {
     // True when a recovery start went out. A stop since the job fired has disarmed it.
     suspend fun handleRecoveryCheck(): Boolean {
         handleSyncState()
-        val lost = runLock.withLock { runStateFlow.value == RunState.STOP && RecoveryJob.isArmed }
+        val lost = runLock.withLock { runState == RunState.STOP && RecoveryJob.isArmed }
         return lost && recoverTunnel()
     }
 
@@ -225,83 +199,92 @@ object State {
             delay(RESTORE_PHASE_MS)
             tunnelPhase.restoreTimedOut(restore)
         }
-        handleStartServiceAction(restoring = true)
+        handleStartServiceAction(RunCause.System, restoring = true)
     }
 
     // A START left behind by a service that died unseen would reject every later start.
     private suspend fun dropStaleStartLocked() {
-        if (runStateFlow.value != RunState.START) return
+        if (runState != RunState.START) return
         Service.bind()
         runTime = Service.queryRunTime() ?: return
-        if (runTime == 0L) runStateFlow.tryEmit(RunState.STOP)
+        if (runTime == 0L) emit(RunState.STOP, RunCause.System)
     }
 
     // With Flutter attached, Dart queues the request and checks the state when it runs;
     // checking here would drop a start that follows a stop Dart has not run yet.
-    // [restoring]: a recovery start, which shows no toast.
-    suspend fun handleStartServiceAction(fromTile: Boolean = false, restoring: Boolean = false) {
+    // [restoring]: a recovery start, or a rebuild, which shows no toast.
+    suspend fun handleStartServiceAction(cause: RunCause, restoring: Boolean = false) {
         if (flutterEngine != null) {
             // Dart sets up the start itself; a staged headless start must not linger for a later one.
             StagedStart.clear()
-            tilePlugin?.handleStart(restoring)
+            tilePlugin?.handleStart(restoring, handedOver.handOver(start = true, cause = cause))
             return
         }
         runLock.withLock {
             dropStaleStartLocked()
-            if (runStateFlow.value != RunState.STOP) {
+            if (runState != RunState.STOP) {
                 // Staged for this start, which does not happen: not for a later one.
                 StagedStart.clear()
                 return
             }
-            startServiceWithPref(fromTile, restoring)
+            startServiceWithPref(cause, restoring)
         }
     }
 
     // session is the run time a service-destroyed report belongs to; 0 when the stop is not such a report.
-    suspend fun handleStopServiceAction(fromTile: Boolean = false, session: Long = 0L) {
+    suspend fun handleStopServiceAction(cause: RunCause, session: Long = 0L) {
         if (session == 0L) tunnelPhase.cancelRestore()
         runLock.withLock {
             val stale = session != 0L && session != runTime
             // A revoke disarms recovery; a late report about an earlier tunnel must not
             // stop or disarm the one running now. A fresh UI process knows no tunnel.
-            if (session != 0L && (!stale || runStateFlow.value != RunState.START)) RecoveryJob.cancel()
+            if (session != 0L && (!stale || runState != RunState.START)) RecoveryJob.cancel()
             if (stale) return
             if (flutterEngine != null) {
                 // A headless start still setting up is ours to cancel: Dart does not know it.
-                lifecycle.cancelStarts()
-                tilePlugin?.handleStop()
+                lifecycle.cancelStarts(cause)
+                tilePlugin?.handleStop(handedOver.handOver(start = false, cause = cause))
                 return
             }
             // A profile staged for a start the stop cancels is not for a later one.
             StagedStart.clear()
             // A stop during PENDING still cancels the start that is waiting to commit.
-            if (runStateFlow.value == RunState.STOP) {
+            if (runState == RunState.STOP) {
                 return
             }
-            if (shouldShowTileActionToast(fromTile, sharedState.quickTileCollapsePanel)) {
-                GlobalState.application.showToast(sharedState.stopTip)
-            }
-            handleStopService()
+            RunToasts.stopping(cause)
+            stopService(cause)
         }
     }
 
-    fun handleStartService() {
+    // A network rule's profile switch handed to Dart, which may stop and start the
+    // tunnel for it: the number Dart's calls name it by.
+    fun handOverRebuild(cause: RunCause): Long = handedOver.handOverRebuild(cause)
+
+    // Dart's start, its own or for the request it names ([request], handed over).
+    fun handleStartService(request: Long? = null) {
         val ticket = lifecycle.startTicket()
+        val cause = handedOver.claim(request, start = true)
         val appPlugin = flutterEngine?.plugin<AppPlugin>()
         if (appPlugin != null) {
             appPlugin.requestStartPermissions {
-                startService(ticket)
+                startService(ticket, cause)
             }
             return
         }
-        startService(ticket)
+        startService(ticket, cause)
     }
 
-    private fun startServiceWithPref(fromTile: Boolean, restoring: Boolean) {
+    // Dart's stop, its own or for the request it names.
+    fun handleStopService(request: Long? = null) {
+        stopService(handedOver.claim(request, start = false))
+    }
+
+    private fun startServiceWithPref(cause: RunCause, restoring: Boolean) {
         val ticket = lifecycle.startTicket()
         lifecycle.launch {
             runLock.withLock {
-                if (lifecycle.isCancelled(ticket) || runStateFlow.value != RunState.STOP) {
+                if (lifecycle.isCancelled(ticket) || runState != RunState.STOP) {
                     return@launch
                 }
                 // All of what was staged at once: a refused start later drops only
@@ -311,18 +294,24 @@ object State {
                 // PENDING from here: a second tap neither starts again nor reads the
                 // tunnel as off, and a stop cancels this start. The core is waited
                 // for outside runLock, as a stop must not wait for a start.
-                runStateFlow.tryEmit(RunState.PENDING)
+                emit(RunState.PENDING, cause)
                 lifecycle.launch {
                     // Every way out but the start itself goes back to STOP.
                     var starting = false
                     try {
-                        starting = ConfigApplyLock.mutex.withLock { setupLocked(fromTile, ticket, restoring, staged) }
+                        starting = HeadlessStart.setUp(cause, ticket, restoring, staged)
                     } finally {
-                        if (!starting && runStateFlow.value == RunState.PENDING) runStateFlow.tryEmit(RunState.STOP)
+                        if (!starting) settleRefusedStart(ticket, cause)
                     }
                 }
             }
         }
+    }
+
+    // A start without the app that will not go on: back from PENDING, unless a stop
+    // has settled the state since.
+    internal fun settleRefusedStart(ticket: Long, cause: RunCause) {
+        if (runState == RunState.PENDING) emit(RunState.STOP, lifecycle.endedBy(ticket, cause))
     }
 
     suspend fun syncState() {
@@ -334,115 +323,6 @@ object State {
                 locale = sharedState.locale,
                 liveUpdate = sharedState.liveUpdate,
             )
-        )
-    }
-
-    // The candidate, the core's answer and keep-or-put-back are one step with the
-    // app's apply and the headless switch. True when the start goes on.
-    private suspend fun setupLocked(fromTile: Boolean, ticket: Long, restoring: Boolean, staged: Staged): Boolean {
-        if (lifecycle.isCancelled(ticket)) return false
-        val generation = ++setupGeneration
-        val app = GlobalState.application
-        val config = app.pendingConfig()
-        val seed = withContext(Dispatchers.IO) {
-            config.recover()
-            app.seedGeoDatabases()
-        }
-        if (seed.failed.isNotEmpty()) {
-            app.showToast(sharedState.geoSeedFailedTip.ifEmpty { seed.failed.values.first() })
-            return false
-        }
-        val stagedId = staged.profileId
-        val candidate = stagedId?.let { SharedFiles.networkRulesCacheFile(app.filesDir, it) }?.takeIf { it.isFile }
-        val answer = config.trying(ConfigApplyLock.nextId(), candidate, stagedId, {
-            claimPort()?.let { claim ->
-                Service.bind()
-                syncState()
-                if (shouldShowStartToast(fromTile, sharedState.quickTileCollapsePanel, restoring)) {
-                    app.showToast(sharedState.startTip)
-                }
-                val selected = staged.selectedMap
-                awaitQuickSetup(app.filesDir, sharedState.setupParams, selected) {
-                    // Only if no start came since and nothing runs: a newer one owns the port.
-                    request {
-                        ConfigApplyLock.mutex.withLock {
-                            if (setupGeneration == generation && runStateFlow.value == RunState.STOP) {
-                                closeCoreListeners("late-quick-setup")
-                            }
-                        }
-                    }
-                }?.let { Triple(it.isEmpty(), claim, it) }
-            }
-        }) { it?.first == true }
-        // The core runs the staged profile now, tunnel or not: what a later start
-        // without the app reads goes with it, its apps and picks with its config.
-        if (candidate != null && answer?.first == true && flutterEngine == null) {
-            app.saveSharedState(sharedState)
-        }
-        when {
-            // No port to start on (said already), or no answer in time.
-            answer == null -> GlobalState.log("quick setup: no start")
-            !answer.first -> {
-                // Refused, the core opens no port and the tunnel does not start.
-                CorePort.record(emptySet())
-                app.showToast(answer.third)
-            }
-            // Stopped meanwhile: the port the core opened with the config closes.
-            lifecycle.isCancelled(ticket) -> closeCoreListeners("start-cancelled")
-            else -> {
-                lifecycle.launch { startOnPort(answer.second, ticket) }
-                return true
-            }
-        }
-        return false
-    }
-
-    // The port a start opens: [ours] when it was free or ours, [verify] for «Port only»,
-    // whose start is the core answering on it.
-    private data class PortStart(val port: Int, val ours: Boolean, val at: CorePortAt, val verify: Boolean)
-
-    // The core opens its port with the config, so the port is tried first unless our
-    // core holds it already (CorePort). «Port only» is its port: one another program
-    // holds is no start, said in a toast as the tile says a start. With the VPN the port
-    // is a side door: the start goes on, and the port is not taken as ours.
-    // Null for no start.
-    private suspend fun claimPort(): PortStart? {
-        val options = sharedState.vpnOptions ?: return PortStart(0, false, CorePortAt(0, false, "*"), verify = false)
-        val (free, at) = withContext(Dispatchers.IO) {
-            // The port, LAN and bind address of the very config quickSetup loads.
-            val yaml = runCatching {
-                File(GlobalState.application.filesDir, PendingConfig.NAME).readText()
-            }.getOrDefault("")
-            val at = corePortAt(yaml, fallbackPort = options.port)
-            mayListen(at.port, at.lan, CorePort.owned(), at.bindAddress) to at
-        }
-        if (free || options.enable) return PortStart(at.port, free, at, verify = !options.enable)
-        refusePort(at.port)
-        return null
-    }
-
-    // The core took the config: «Port only» runs only if the core answers on its port
-    // (a bind the probe did not try, UDP or IPv6, may have failed); then the port is
-    // ours if it was free, and the service starts.
-    private suspend fun startOnPort(claim: PortStart, ticket: Long) {
-        val answers = !claim.verify || claim.port <= 0 || withContext(Dispatchers.IO) {
-            LocalPort.answers(claim.port, claim.at.lan, claim.at.bindAddress)
-        }
-        if (!portStarts(claim.verify, answers)) {
-            CorePort.record(emptySet())
-            refusePort(claim.port)
-            if (runStateFlow.value == RunState.PENDING) runStateFlow.tryEmit(RunState.STOP)
-            return
-        }
-        CorePort.record(portsAfter(claim.port, taken = !claim.ours))
-        startService(ticket, pending = true)
-    }
-
-    private fun refusePort(port: Int) {
-        GlobalState.log("port $port is taken by another program")
-        if (tileRefreshesOnRefusedStart()) TileService.refresh()
-        GlobalState.application.showToast(
-            sharedState.portTakenTip.ifEmpty { "Port $port is taken" },
         )
     }
 
@@ -458,9 +338,9 @@ object State {
     }
 
     // [pending]: a start without the app, PENDING since it began setting up.
-    private fun startService(ticket: Long, pending: Boolean = false) {
+    internal fun startService(ticket: Long, cause: RunCause, pending: Boolean = false) {
         lifecycle.launch {
-            if (!enterPending(ticket, pending)) return@launch
+            if (!enterPending(ticket, cause, pending)) return@launch
             var settled = false
             try {
                 val options = sharedState.vpnOptions ?: return@launch
@@ -469,33 +349,33 @@ object State {
                 if (options.enable && !prepareVpn()) return@launch
                 runLock.withLock {
                     settled = true
-                    commitStartLocked(ticket, options)
+                    commitStartLocked(ticket, cause, options)
                 }
             } finally {
                 // Once settled, a PENDING seen here belongs to a later stop.
-                if (!settled && runStateFlow.value == RunState.PENDING) {
-                    runStateFlow.tryEmit(RunState.STOP)
+                if (!settled && runState == RunState.PENDING) {
+                    emit(RunState.STOP, lifecycle.endedBy(ticket, cause))
                 }
             }
         }
     }
 
-    private suspend fun enterPending(ticket: Long, pending: Boolean): Boolean = runLock.withLock {
+    private suspend fun enterPending(ticket: Long, cause: RunCause, pending: Boolean): Boolean = runLock.withLock {
         if (!pending) dropStaleStartLocked()
         val from = if (pending) RunState.PENDING else RunState.STOP
-        val ready = !lifecycle.isCancelled(ticket) && runStateFlow.value == from
+        val ready = !lifecycle.isCancelled(ticket) && runState == from
         if (ready) {
-            runStateFlow.tryEmit(RunState.PENDING)
-        } else if (pending && runStateFlow.value == RunState.PENDING) {
+            emit(RunState.PENDING, cause)
+        } else if (pending && runState == RunState.PENDING) {
             // Stopped meanwhile: the core's port closes and the state goes back.
             closeCoreListeners("start-cancelled")
-            runStateFlow.tryEmit(RunState.STOP)
+            emit(RunState.STOP, lifecycle.endedBy(ticket, cause))
         }
         ready
     }
 
     // A stop requested while the consent dialog was open has cancelled the ticket.
-    private suspend fun commitStartLocked(ticket: Long, options: VpnOptions): Boolean {
+    private suspend fun commitStartLocked(ticket: Long, cause: RunCause, options: VpnOptions): Boolean {
         var started = false
         try {
             if (!lifecycle.isCancelled(ticket)) {
@@ -505,11 +385,11 @@ object State {
                     RecoveryJob.schedule()
                     GlobalState.application.saveTunnelAccessControl(options.accessControlProps)
                 } else {
-                    Service.startError()?.let(::reportStartFailure)
+                    Service.startError()?.let(RunToasts::startFailed)
                 }
             }
         } finally {
-            runStateFlow.tryEmit(if (started) RunState.START else RunState.STOP)
+            if (started) emit(RunState.START, cause) else emit(RunState.STOP, lifecycle.endedBy(ticket, cause))
         }
         return started
     }
@@ -528,18 +408,18 @@ object State {
         return 0L
     }
 
-    fun handleStopService() {
-        lifecycle.cancelStarts()
+    private fun stopService(cause: RunCause) {
+        lifecycle.cancelStarts(cause)
         // A stop from Dart ends a restore too, even with nothing running yet.
         tunnelPhase.cancelRestore()
         lifecycle.launch {
             runLock.withLock {
                 RecoveryJob.cancel()
-                if (runStateFlow.value != RunState.START) {
+                if (runState != RunState.START) {
                     return@launch
                 }
                 try {
-                    runStateFlow.tryEmit(RunState.PENDING)
+                    emit(RunState.PENDING, cause)
                     // Only a stop known to have happened is STOP: one :remote did not
                     // confirm is asked about once more (a fresh :remote, bound if the
                     // old one died, runs nothing). Still unknown, or still running, it
@@ -551,52 +431,14 @@ object State {
                     }
                     if (after == 0L) {
                         runTime = 0
-                        runStateFlow.tryEmit(RunState.STOP)
+                        emit(RunState.STOP, cause)
                     } else {
                         GlobalState.log("Stop not confirmed by :remote; the tunnel is taken as running")
                     }
                 } finally {
-                    if (runStateFlow.value == RunState.PENDING) {
-                        runStateFlow.tryEmit(RunState.START)
-                    }
+                    if (runState == RunState.PENDING) emit(RunState.START, cause)
                 }
             }
         }
     }
-}
-
-// Inits the core with config.yaml in [home] and waits for its answer: '' when it
-// took the config, else why not; null without an answer in time. [selected], a
-// staged headless start's picks, stands in for the saved ones.
-private suspend fun awaitQuickSetup(
-    home: File,
-    params: SetupParams?,
-    selected: Map<String, String>?,
-    onLateYes: () -> Unit,
-): String? {
-    val initParams = mapOf("home-dir" to home.path, "version" to android.os.Build.VERSION.SDK_INT)
-    val effective = if (selected != null && params != null) params.copy(selectedMap = selected) else params
-    val reply = CompletableDeferred<String>()
-    Service.quickSetup(
-        gson.toJson(initParams),
-        gson.toJson(effective),
-        onStarted = null,
-        onResult = { reply.complete(it) },
-    )
-    return withTimeoutOrNull(QUICK_SETUP_TIMEOUT_MS) { reply.await() } ?: run {
-        // Given up on: a late yes opened the port of a config nobody starts.
-        reply.invokeOnCompletion { if (reply.getCompleted().isEmpty()) onLateYes() }
-        null
-    }
-}
-
-// Closes the core's listeners, for a config it took that no start follows.
-suspend fun closeCoreListeners(id: String) {
-    CorePort.record(emptySet())
-    Service.invokeAction(gson.toJson(mapOf("id" to id, "method" to "stopListener", "data" to "")), null)
-}
-
-private fun reportStartFailure(error: String) {
-    GlobalState.log("start failed: $error")
-    State.startFailureListener?.invoke(error) ?: GlobalState.application.showToast(error)
 }

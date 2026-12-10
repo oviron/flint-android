@@ -53,9 +53,16 @@ object Service {
     suspend fun isTunnelUp(): Boolean =
         delegate.useService(TUNNEL_QUERY_MS) { it.isTunnelUp }.getOrNull() == true
 
-    suspend fun invokeAction(data: String, cb: ((result: String) -> Unit)?): Result<Unit> {
+    // [entered] runs once a binder takes the call, so a caller can tell a call that
+    // never left from one that timed out on its way (deliveryOf).
+    suspend fun invokeAction(
+        data: String,
+        cb: ((result: String) -> Unit)?,
+        entered: () -> Unit = {},
+    ): Result<Unit> {
         val res = mutableListOf<ByteArray>()
         return delegate.useService {
+            entered()
             it.invokeAction(
                 data, object : ICallbackInterface.Stub() {
                     override fun onResult(
@@ -78,9 +85,11 @@ object Service {
         setupParamsString: String,
         onStarted: (() -> Unit)?,
         onResult: ((result: String) -> Unit)?,
+        entered: () -> Unit = {},
     ): Result<Unit> {
         val res = mutableListOf<ByteArray>()
         return delegate.useService {
+            entered()
             it.quickSetup(
                 initParamsString,
                 setupParamsString,

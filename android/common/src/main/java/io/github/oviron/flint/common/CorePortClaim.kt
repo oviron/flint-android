@@ -78,3 +78,22 @@ fun corePortAt(yaml: String, fallbackPort: Int): CorePortAt = CorePortAt(
     lan = allowLanOf(yaml),
     bindAddress = bindAddressOf(yaml),
 )
+
+/**
+ * The port a start without the app opens: [ours] when it was free or ours already,
+ * [verify] for «Port only», whose start is the core answering on it.
+ */
+data class PortStart(val port: Int, val ours: Boolean, val at: CorePortAt, val verify: Boolean) {
+    companion object {
+        /** No port settings to go by: nothing to try or check. */
+        val NONE = PortStart(0, false, CorePortAt(0, false, "*"), verify = false)
+    }
+}
+
+/**
+ * Whether a start goes on with the port at [at] ([free]: free or ours). «Port only»
+ * is its port: one another program holds is no start (null). With the VPN ([vpn]) the
+ * port is a side door: the start goes on, and the port is not taken as ours.
+ */
+fun portStartOf(at: CorePortAt, free: Boolean, vpn: Boolean): PortStart? =
+    if (free || vpn) PortStart(at.port, free, at, verify = !vpn) else null

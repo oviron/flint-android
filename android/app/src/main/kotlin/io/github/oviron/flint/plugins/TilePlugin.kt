@@ -20,13 +20,17 @@ class TilePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         channel.setMethodCallHandler(null)
     }
 
-    // [restoring]: a recovery start, which Dart starts without a toast.
-    fun handleStart(restoring: Boolean = false) {
+    // [restoring]: a recovery start, which Dart starts without a toast. [request]
+    // numbers the start for Dart to echo in its own start (State.handleStartService);
+    // tile.dart reads the arguments as the boolean alone, so the number goes along
+    // only once it reads {restoring, request}.
+    fun handleStart(restoring: Boolean, request: Long) {
         channel.invokeMethodOnMainThread<Any>("start", restoring)
     }
 
-    fun handleStop() {
-        channel.invokeMethodOnMainThread<Any>("stop", null)
+    // [request]: for Dart to echo in its stop; tile.dart ignores the arguments of a stop.
+    fun handleStop(request: Long) {
+        channel.invokeMethodOnMainThread<Any>("stop", request)
     }
 
 

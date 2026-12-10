@@ -13,13 +13,23 @@ class LifecycleSequencer(private val scope: CoroutineScope) {
     val lock = Mutex()
     private val stops = AtomicLong()
 
+    @Volatile
+    private var cancelledBy: RunCause = RunCause.System
+
     fun startTicket(): Long = stops.get()
 
     fun isCancelled(ticket: Long): Boolean = ticket != stops.get()
 
-    fun cancelStarts() {
+    // [by]: who asked for the stop, which then owns the state a cancelled start
+    // ends in; :remote's stops carry none.
+    fun cancelStarts(by: RunCause = RunCause.System) {
+        cancelledBy = by
         stops.incrementAndGet()
     }
+
+    // Who brought about the state a start with [ticket], asked for by [cause],
+    // ends in: the stop that cancelled it, else the start's own cause.
+    fun endedBy(ticket: Long, cause: RunCause): RunCause = if (isCancelled(ticket)) cancelledBy else cause
 
     // Runs up to the first suspension on the caller's thread, so a block that begins with
     // lock.withLock queues on the fair mutex before this returns.

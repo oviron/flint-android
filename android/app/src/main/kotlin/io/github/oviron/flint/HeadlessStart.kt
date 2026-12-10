@@ -1,0 +1,131 @@
+package io.github.oviron.flint
+
+import io.github.oviron.flint.common.ConfigApplyLock
+import io.github.oviron.flint.common.CoreAnswer
+import io.github.oviron.flint.common.GlobalState
+import io.github.oviron.flint.common.LocalPort
+import io.github.oviron.flint.common.PortClaim
+import io.github.oviron.flint.common.PortStart
+import io.github.oviron.flint.common.RunCause
+import io.github.oviron.flint.common.SharedFiles
+import io.github.oviron.flint.common.gson
+import io.github.oviron.flint.common.portStartOf
+import io.github.oviron.flint.common.settleUnder
+import io.github.oviron.flint.common.portStarts
+import io.github.oviron.flint.common.tileRefreshesOnRefusedStart
+import io.github.oviron.flint.common.trying
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+// A start without the app sets up the core itself before State starts the
+// service: the staged or saved profile goes in, the port is claimed, the core
+// is asked to take the config, and its port is checked. With the app, Dart
+// does all of this, and State only starts the service.
+internal object HeadlessStart {
+
+    // Counts headless setups, so a late answer to one is told from a newer start.
+    private var setupGeneration = 0L
+
+    // The candidate, the core's answer and keep-or-put-back are one step with the
+    // app's apply and the headless switch. True when the start goes on; when it
+    // does not, PENDING goes back within the same step, so the repair of a late
+    // yes finds the start over and closes the port it opened.
+    suspend fun setUp(cause: RunCause, ticket: Long, restoring: Boolean, staged: Staged): Boolean =
+        settleUnder(ConfigApplyLock.mutex, { setupLocked(cause, ticket, restoring, staged) }) {
+            State.settleRefusedStart(ticket, cause)
+        }
+
+    private suspend fun setupLocked(cause: RunCause, ticket: Long, restoring: Boolean, staged: Staged): Boolean {
+        val lifecycle = State.lifecycle
+        if (lifecycle.isCancelled(ticket)) return false
+        val generation = ++setupGeneration
+        val app = GlobalState.application
+        val config = app.pendingConfig()
+        val seed = withContext(Dispatchers.IO) {
+            config.recover()
+            app.seedGeoDatabases()
+        }
+        if (seed.failed.isNotEmpty()) {
+            RunToasts.geoSeedFailed(seed.failed)
+            return false
+        }
+        val stagedId = staged.profileId
+        val candidate = stagedId?.let { SharedFiles.networkRulesCacheFile(app.filesDir, it) }?.takeIf { it.isFile }
+        val outcome = config.trying(ConfigApplyLock.nextId(), candidate, stagedId, {
+            claimPort()?.let { start ->
+                Service.bind()
+                State.syncState()
+                RunToasts.starting(cause, restoring)
+                // The staged picks are in the shared state already (withStaged).
+                val ask = CoreApply.quickSetup(app.filesDir, State.sharedState.setupParams)
+                start to CoreApply.applier.apply(ask, PortClaim(start.at, start.ours)) {
+                    // A late yes opened the port of a config nobody starts. Only if no
+                    // start came since and nothing runs: a newer one owns the port.
+                    if (setupGeneration == generation && State.runState == RunState.STOP) {
+                        closeCoreListeners("late-quick-setup")
+                    }
+                }
+            }
+        }) { it?.second == CoreAnswer.Took }
+        val answer = outcome?.second
+        // The core runs the staged profile now, tunnel or not: what a later start
+        // without the app reads goes with it, its apps and picks with its config.
+        if (candidate != null && answer == CoreAnswer.Took && State.flutterEngine == null) {
+            app.saveSharedState(State.sharedState)
+        }
+        when {
+            // No port to start on (said already), no core to ask, or no answer in time.
+            outcome == null || answer == CoreAnswer.None || answer == CoreAnswer.NotSent ->
+                GlobalState.log("quick setup: no start")
+            // Refused, the core opens no port and the tunnel does not start.
+            answer is CoreAnswer.Refused -> RunToasts.refused(answer.reason)
+            // Stopped meanwhile: the port the core opened with the config closes.
+            lifecycle.isCancelled(ticket) -> closeCoreListeners("start-cancelled")
+            else -> {
+                lifecycle.launch { startOnPort(outcome.first, ticket, cause) }
+                return true
+            }
+        }
+        return false
+    }
+
+    // «Port only» is its port: one another program holds is no start, said in a
+    // toast as the tile says a start. Null for no start.
+    private suspend fun claimPort(): PortStart? {
+        val options = State.sharedState.vpnOptions ?: return PortStart.NONE
+        // The port, LAN and bind address of the very config quickSetup loads.
+        val claim = CoreApply.applier.claim(fallbackPort = options.port)
+        return portStartOf(claim.at, claim.free, options.enable) ?: run {
+            refusePort(claim.at.port)
+            null
+        }
+    }
+
+    // The core took the config: «Port only» runs only if the core answers on its port
+    // (a bind the probe did not try, UDP or IPv6, may have failed); then the service
+    // starts.
+    private suspend fun startOnPort(claim: PortStart, ticket: Long, cause: RunCause) {
+        val answers = !claim.verify || claim.port <= 0 || withContext(Dispatchers.IO) {
+            LocalPort.answers(claim.port, claim.at.lan, claim.at.bindAddress)
+        }
+        if (!portStarts(claim.verify, answers)) {
+            CorePort.record(emptySet())
+            refusePort(claim.port)
+            State.settleRefusedStart(ticket, cause)
+            return
+        }
+        State.startService(ticket, cause, pending = true)
+    }
+
+    private fun refusePort(port: Int) {
+        GlobalState.log("port $port is taken by another program")
+        if (tileRefreshesOnRefusedStart()) TileService.refresh()
+        RunToasts.portTaken(port)
+    }
+}
+
+// Closes the core's listeners, for a config it took that no start follows.
+suspend fun closeCoreListeners(id: String) {
+    CorePort.record(emptySet())
+    Service.invokeAction(gson.toJson(mapOf("id" to id, "method" to "stopListener", "data" to "")), null)
+}
