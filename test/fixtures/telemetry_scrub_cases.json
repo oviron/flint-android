@@ -277,10 +277,58 @@
   },
   {
     "input": "lookup worKstation on resolver",
-    "expected": "lookup worKstation on resolver"
+    "expected": "lookup <host> on resolver"
   },
   {
     "input": "élookup nas",
     "expected": "élookup <host>"
+  },
+  {
+    "input": "[TCP] 10.0.0.2:5555 --> nas:443 using My VPN[Home NL]",
+    "expected": "[TCP] <ip>:5555 --> <host>:443 using <name>"
+  },
+  {
+    "input": "[TCP] 10.0.0.2:5555 --> nas:443 doesn't match any rule using Home-NL",
+    "expected": "[TCP] <ip>:5555 --> <host>:443 doesn't match any rule using <name>"
+  },
+  {
+    "input": "[TCP] dial Home-NL 10.0.0.2:5555(org.example.app, uid=10234) --> nas:443 error: EOF",
+    "expected": "[TCP] dial <name> <ip>:5555(<host>, uid=10234) --> <host>:443 error: EOF"
+  },
+  {
+    "input": "[TCP] dial Home (NL) 10.0.0.2:5555 --> nas:443 error: EOF",
+    "expected": "[TCP] dial <name> <ip>:5555 --> <host>:443 error: EOF"
+  },
+  {
+    "input": "connect Office.rs.:443 failed",
+    "expected": "connect <host>:443 failed"
+  },
+  {
+    "input": "java.net.UnknownHostException: Unable to resolve host \"in\": No address associated with hostname",
+    "expected": "java.net.UnknownHostException: Unable to resolve host \"<host>\": No address associated with hostname"
+  },
+  {
+    "input": "日志https://vpn.example.org/sub?a=abc",
+    "expected": "日志<url>"
+  },
+  {
+    "input": "Key: short-secret",
+    "expected": "Key: short-secret"
+  },
+  {
+    "input": "dial tcp proxy﻿:443",
+    "expected": "dial tcp <host>:443"
+  },
+  {
+    "input": "dial tcp nas:443: proxy returned HTTP status 502 (match Foo)",
+    "expected": "dial tcp <host>:443: proxy returned HTTP status 502 (match Foo)"
+  },
+  {
+    "input": "IllegalStateException: expected state OPEN --> CLOSED",
+    "expected": "IllegalStateException: expected state OPEN --> CLOSED"
+  },
+  {
+    "input": "at Tunnel.run(Tunnel.kt:42) ok",
+    "expected": "at Tunnel.run(Tunnel.kt:42) ok"
   }
 ]
