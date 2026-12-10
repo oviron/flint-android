@@ -1,6 +1,7 @@
 package io.github.oviron.flint
 
 import io.github.oviron.flint.common.GlobalState
+import io.github.oviron.flint.common.RunCause
 import io.github.oviron.flint.common.shouldShowStartToast
 import io.github.oviron.flint.common.shouldShowTileActionToast
 
@@ -8,14 +9,14 @@ import io.github.oviron.flint.common.shouldShowTileActionToast
 // says its own. The texts come from the app through the shared state.
 internal object RunToasts {
 
-    fun starting(fromTile: Boolean, restoring: Boolean) {
+    fun starting(cause: RunCause, restoring: Boolean) {
         val state = State.sharedState
-        if (shouldShowStartToast(fromTile, state.quickTileCollapsePanel, restoring)) show(state.startTip)
+        if (shouldShowStartToast(cause == RunCause.Tile, state.quickTileCollapsePanel, restoring)) show(state.startTip)
     }
 
-    fun stopping(fromTile: Boolean) {
+    fun stopping(cause: RunCause) {
         val state = State.sharedState
-        if (shouldShowTileActionToast(fromTile, state.quickTileCollapsePanel)) show(state.stopTip)
+        if (shouldShowTileActionToast(cause == RunCause.Tile, state.quickTileCollapsePanel)) show(state.stopTip)
     }
 
     fun portTaken(port: Int) = show(State.sharedState.portTakenTip.ifEmpty { "Port $port is taken" })

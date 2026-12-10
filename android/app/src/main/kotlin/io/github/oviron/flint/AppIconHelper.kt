@@ -125,7 +125,7 @@ object AppIconHelper {
             val rootsUri = DocumentsContract.buildRootsUri("${context.packageName}.files")
             context.contentResolver.notifyChange(rootsUri, null)
         }
-        if (State.runStateFlow.value == RunState.START) {
+        if (State.runState == RunState.START) {
             GlobalState.launch { State.syncState() }
         }
     }

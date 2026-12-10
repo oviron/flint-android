@@ -1,11 +1,13 @@
 package io.github.oviron.flint.networkrules
 
 import android.content.Context
-import android.os.SystemClock
 import io.github.oviron.flint.RunState
+import io.github.oviron.flint.RunTransition
 import io.github.oviron.flint.State
 import io.github.oviron.flint.common.GlobalState
+import io.github.oviron.flint.common.RunCause
 import io.github.oviron.flint.common.SharedFiles
+import io.github.oviron.flint.common.networkrules.EngineProfile
 import io.github.oviron.flint.common.networkrules.ManualOverride
 import io.github.oviron.flint.common.networkrules.NetworkDecision
 import io.github.oviron.flint.common.networkrules.NetworkResolution
@@ -15,8 +17,10 @@ import io.github.oviron.flint.common.networkrules.NetworkRuleType
 import io.github.oviron.flint.common.networkrules.actuation
 import io.github.oviron.flint.common.networkrules.decideManualSwitch
 import io.github.oviron.flint.common.networkrules.engineDesire
-import io.github.oviron.flint.common.networkrules.overrideAfterManualToggle
+import io.github.oviron.flint.common.networkrules.engineProfileApplied
+import io.github.oviron.flint.common.networkrules.overrideAfterTransition
 import io.github.oviron.flint.common.networkrules.rebaseOnNetworkChange
+import io.github.oviron.flint.common.networkrules.seen
 import io.github.oviron.flint.common.networkrules.NetworkSnapshot
 import io.github.oviron.flint.common.networkrules.RulesMirror
 import kotlinx.coroutines.CoroutineScope
@@ -30,6 +34,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicLong
 
 // [decision] is what the rules want, applied unless [override] is set; [ruleId]
 // is the matched rule, null when the default action applies.
@@ -48,11 +53,13 @@ data class NetworkRulesStatus(
 // profile a rule picks goes through ProfileApplier.
 // A manual toggle against the rules, either way, or a manual profile pick wins
 // until the network actually changes (keyed by networkKey) or the person
-// resumes automation.
+// resumes automation. What is manual is told by who asked (RunCause), not by
+// when: the engine's own requests carry its decision number.
 object NetworkRulesController {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val mutex = Mutex()
+    private val decisions = AtomicLong()
 
     private var observer: NetworkRulesObserver? = null
     private var runStateJob: Job? = null
@@ -62,11 +69,10 @@ object NetworkRulesController {
     private var manualOverride: ManualOverride? = null
     // What the engine wants on the current network; null = leave as is.
     private var engineDesired: Boolean? = null
-    // The profile the engine last applied via the FOREGROUND path; null after a
-    // headless apply (Dart's activeProfileId is then stale and unattributable).
-    // Manual-switch detection only arms while this is non-null.
-    private var lastEngineProfileId: Long? = null
-    private var engineGuardUntil: Long = 0
+    // The profile the engine last handed to Dart; null after a headless apply
+    // (Dart's activeProfileId is then stale and unattributable). Manual-switch
+    // detection only arms while this is non-null.
+    private var engineProfile: EngineProfile? = null
 
     @Volatile
     private var lastSnapshot: NetworkSnapshot? = null
@@ -113,8 +119,7 @@ object NetworkRulesController {
     private fun resetLocked() {
         manualOverride = null
         engineDesired = null
-        lastEngineProfileId = null
-        engineGuardUntil = 0
+        engineProfile = null
         currentKey = NO_NETWORK
         ProfileApplier.reset()
         lastSnapshot = null
@@ -137,51 +142,37 @@ object NetworkRulesController {
                 manualOverride = null
                 // Forget the manual profile pick too, or detection would pin it
                 // again at once; the next foreground apply re-arms it.
-                lastEngineProfileId = null
+                engineProfile = null
             }
             val snapshot = lastSnapshot ?: return@launch
             onSnapshot(snapshot, lastSnapshotKey)
         }
     }
 
-    // The stop and start of a tunnel ProfileApplier rebuilds are the engine's,
-    // not a toggle by hand: the guard covers [extraMs] more than usual.
-    internal suspend fun guardFor(extraMs: Long) {
-        mutex.withLock { engineGuardUntil = SystemClock.elapsedRealtime() + extraMs + GUARD_MS }
-    }
-
     private suspend fun onSnapshot(snapshot: NetworkSnapshot, key: Long) {
         val resolution: NetworkResolution
         val override: ManualOverride?
+        val active: Long?
         mutex.withLock {
             // Under the mutex, so a reset queued by stop() cannot clear a newer one.
             lastSnapshot = snapshot
             lastSnapshotKey = key
             val mirror = readMirror()
+            active = mirror.activeProfileId
             // Rules turned off: a hot switch they queued must not land after.
             if (!mirror.enabled) ProfileApplier.dropQueued()
             if (key != currentKey) {
                 manualOverride = null
                 currentKey = key
-                lastEngineProfileId = rebaseOnNetworkChange(
-                    lastEngineProfileId,
-                    mirror.activeProfileId,
-                    engineGuardUntil,
-                    SystemClock.elapsedRealtime(),
-                )
+                engineProfile = rebaseOnNetworkChange(engineProfile, active)
             }
             resolution = NetworkRulesEngine.resolveFull(mirror, snapshot)
             engineDesired = engineDesire(resolution.decision)
-            // A foreground-applied profile is echoed back as activeProfileId; a
-            // divergence (outside the guard window) is the user switching by
-            // hand -> pin this network so the engine stops fighting on it.
-            val manualProfile = decideManualSwitch(
-                mirror.activeProfileId,
-                lastEngineProfileId,
-                engineGuardUntil,
-                SystemClock.elapsedRealtime(),
-            )
-            if (manualProfile != null && manualOverride == null) {
+            // A profile handed to Dart is echoed back as activeProfileId; another
+            // one is the user switching by hand -> pin this network so the engine
+            // stops fighting on it.
+            engineProfile = engineProfile.seen(active)
+            if (decideManualSwitch(active, engineProfile) != null && manualOverride == null) {
                 manualOverride = ManualOverride.PROFILE
             }
             override = manualOverride
@@ -196,58 +187,48 @@ object NetworkRulesController {
                 override,
             ),
         )
-        if (override == null) actuate(resolution)
+        if (override == null) actuate(resolution, active)
     }
 
-    // Sets the guard window atomically under the mutex, then
-    // performs the (suspending) State call OUTSIDE the lock so we never hold our
-    // mutex across State.runLock. The emission that results lands inside the
-    // guard window and is classified as engine-initiated, not a manual toggle.
-    private suspend fun actuate(resolution: NetworkResolution) {
+    // Each action carries this decision's number as its cause, so the run state it
+    // brings about, however late, is not taken for a toggle by hand. The State
+    // call runs OUTSIDE the mutex, never held across State.runLock.
+    private suspend fun actuate(resolution: NetworkResolution, active: Long?) {
+        val cause = RunCause.Engine(decisions.incrementAndGet())
         ProfileApplier.decided(resolution)
         val foreground = profileSwitchListener
-        val runState = State.runStateFlow.value
+        val runState = State.runState
         val running = runState == RunState.START
         // A profile target applies only when the core is, or is about to be, up.
         val profileTarget = resolution.profileId
             ?.takeIf { running || resolution.decision == NetworkDecision.START }
-        var startAction: (suspend () -> Unit)? = null
-        mutex.withLock {
-            startAction = when (actuation(resolution.decision, running, runState == RunState.PENDING)) {
-                NetworkDecision.START -> State::handleStartServiceAction
-                NetworkDecision.STOP -> State::handleStopServiceAction
-                else -> null
-            }
-            if (startAction != null) {
-                engineGuardUntil = SystemClock.elapsedRealtime() + GUARD_MS
-            }
-            if (profileTarget != null) {
-                // Only a foreground apply is attributable to the engine (Dart
-                // echoes it back via activeProfileId); a headless apply is not,
-                // so disarm manual detection until the next foreground apply.
-                lastEngineProfileId = if (foreground != null) profileTarget else null
-                engineGuardUntil = SystemClock.elapsedRealtime() + GUARD_MS
-            }
-        }
-        // File IO + binder calls run OUTSIDE the mutex (never held across State).
         if (profileTarget != null) {
-            ProfileApplier.apply(profileTarget, foreground, running, resolution)
+            // Only a foreground apply is attributable to the engine (Dart
+            // echoes it back via activeProfileId); a headless apply is not,
+            // so disarm manual detection until the next foreground apply.
+            mutex.withLock {
+                engineProfile = if (foreground != null) engineProfileApplied(profileTarget, active) else null
+            }
+            // File IO + binder calls run OUTSIDE the mutex (never held across State).
+            ProfileApplier.apply(profileTarget, foreground, running, resolution, cause)
         }
         // A tunnel already down here must stay down, not come back through recovery.
         if (resolution.decision == NetworkDecision.STOP) State.disarmRecovery()
-        startAction?.invoke()
+        when (actuation(resolution.decision, running, runState == RunState.PENDING)) {
+            NetworkDecision.START -> State.handleStartServiceAction(cause)
+            NetworkDecision.STOP -> State.handleStopServiceAction(cause)
+            else -> Unit
+        }
     }
 
-    // A run-state flip outside the engine's own guard window is manual: against
-    // what the engine wants it overrides the rules on this network, back to it
-    // it hands the tunnel back (overrideAfterManualToggle). Guard read +
-    // override write are under the mutex so they are atomic w.r.t. actuate().
-    private suspend fun onRunStateChanged(state: RunState) {
-        if (state == RunState.PENDING) return
-        val running = state == RunState.START
+    // A run state the engine did not bring about is manual: against what the
+    // engine wants it overrides the rules on this network, back to it it hands
+    // the tunnel back (overrideAfterTransition).
+    private suspend fun onRunStateChanged(transition: RunTransition) {
+        if (transition.state == RunState.PENDING) return
+        val running = transition.state == RunState.START
         val changed = mutex.withLock {
-            if (SystemClock.elapsedRealtime() < engineGuardUntil) return@withLock null
-            val next = overrideAfterManualToggle(manualOverride, running, engineDesired)
+            val next = overrideAfterTransition(manualOverride, running, engineDesired, transition.cause)
             if (next == manualOverride) return@withLock null
             manualOverride = next
             status?.copy(override = next)
@@ -292,6 +273,5 @@ object NetworkRulesController {
         statusListener?.invoke(next)
     }
 
-    private const val GUARD_MS = 6000L
     private const val NO_NETWORK = Long.MIN_VALUE
 }

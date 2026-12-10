@@ -12,8 +12,12 @@ import io.github.oviron.flint.common.CoreAnswer
 import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.SharedFiles
 import io.github.oviron.flint.common.gson
+import io.github.oviron.flint.common.RunCause
 import io.github.oviron.flint.common.networkrules.NetworkDecision
 import io.github.oviron.flint.common.networkrules.NetworkResolution
+import io.github.oviron.flint.common.networkrules.Rebuild
+import io.github.oviron.flint.common.networkrules.RebuildTarget
+import io.github.oviron.flint.common.networkrules.rebuildTunnel
 import io.github.oviron.flint.common.networkrules.switchWithFallback
 import io.github.oviron.flint.parseAccessControl
 import io.github.oviron.flint.pendingConfig
@@ -23,13 +27,11 @@ import io.github.oviron.flint.supersedesRebuild
 import io.github.oviron.flint.tunnelAccessControl
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.atomic.AtomicLong
 
@@ -72,12 +74,13 @@ internal object ProfileApplier {
         foreground: ((Long) -> Unit)?,
         running: Boolean,
         resolution: NetworkResolution,
+        cause: RunCause.Engine,
     ) {
         when {
             foreground != null -> foreground(profileTarget)
             running && resolution.decision != NetworkDecision.STOP &&
                 cacheFile(profileTarget).isFile &&
-                needsNewTunnel(resolution.accessControl) -> restartWithProfile(profileTarget, resolution)
+                needsNewTunnel(resolution.accessControl) -> restartWithProfile(profileTarget, resolution, cause)
             running -> applyProfileHot(
                 profileTarget,
                 resolution.selectedMap,
@@ -169,37 +172,36 @@ internal object ProfileApplier {
         }
     }
 
-    // A running tunnel keeps the apps it was built with, so a switch to a
-    // profile with other apps, without the app, builds a new tunnel with that
-    // profile: stop, stage it, start as a start without the app does. Once
-    // the stop is asked, the start follows whatever cancels this coroutine,
-    // or the VPN the rule wants on would stay off.
-    private suspend fun restartWithProfile(profileId: Long, resolution: NetworkResolution) =
-        withContext(NonCancellable) {
-            // Off already, by hand say: the rule does not turn it back on here.
-            if (State.flutterEngine != null || State.runStateFlow.value != RunState.START) return@withContext
-            // The stop and the start are the engine's, not a toggle by hand.
-            NetworkRulesController.guardFor(RESTART_STOP_MS)
-            State.handleStopServiceAction()
-            val stopped = withTimeoutOrNull(RESTART_STOP_MS) {
-                State.runStateFlow.first { it == RunState.STOP }
-            }
-            if (stopped == null) {
-                GlobalState.log("network-rules: tunnel did not stop for profile $profileId, leaving it")
-                return@withContext
-            }
+    // A switch to a profile with other apps, without the app, builds a new
+    // tunnel with that profile (rebuildTunnel), staged for the start.
+    private suspend fun restartWithProfile(profileId: Long, resolution: NetworkResolution, cause: RunCause.Engine) {
+        val result = rebuildTunnel(StateTunnel, cause, RESTART_STOP_MS) {
             // A newer decision that turns the VPN off or picks another profile came
             // while the tunnel stopped: it, not this one, says what runs. One that
             // leaves the VPN as it is does not stop the rebuild.
-            if (supersedesRebuild(latestResolution, profileId)) {
-                GlobalState.log("network-rules: a newer decision came, not restarting for profile $profileId")
-                return@withContext
-            }
-            StagedStart.stage(Staged.of(profileId, resolution))
-            NetworkRulesController.guardFor(0)
-            // No start toast: the tunnel was on and stays on.
-            State.handleStartServiceAction(restoring = true)
+            val superseded = supersedesRebuild(latestResolution, profileId)
+            if (!superseded) StagedStart.stage(Staged.of(profileId, resolution))
+            !superseded
         }
+        when (result) {
+            Rebuild.NOT_STOPPED -> GlobalState.log("network-rules: tunnel did not stop for profile $profileId, leaving it")
+            Rebuild.SUPERSEDED -> GlobalState.log("network-rules: a newer decision came, not restarting for profile $profileId")
+            Rebuild.LEFT, Rebuild.RESTARTED -> Unit
+        }
+    }
+
+    // The run-state machine as a rebuild sees it.
+    private object StateTunnel : RebuildTarget {
+        override fun isUpWithoutApp() = State.flutterEngine == null && State.runState == RunState.START
+
+        override suspend fun stop(cause: RunCause) = State.handleStopServiceAction(cause)
+
+        override suspend fun awaitStopped(timeoutMs: Long) =
+            withTimeoutOrNull(timeoutMs) { State.runStateFlow.first { it.state == RunState.STOP } } != null
+
+        // As a recovery: no start toast.
+        override suspend fun start(cause: RunCause) = State.handleStartServiceAction(cause, restoring = true)
+    }
 
     // Whether the running tunnel was built with other apps than [staged] puts in
     // it. An unknown set changes nothing: the tunnel stays as it is.

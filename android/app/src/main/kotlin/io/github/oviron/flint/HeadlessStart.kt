@@ -6,6 +6,7 @@ import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.LocalPort
 import io.github.oviron.flint.common.PortClaim
 import io.github.oviron.flint.common.PortStart
+import io.github.oviron.flint.common.RunCause
 import io.github.oviron.flint.common.SharedFiles
 import io.github.oviron.flint.common.gson
 import io.github.oviron.flint.common.portStartOf
@@ -27,10 +28,10 @@ internal object HeadlessStart {
 
     // The candidate, the core's answer and keep-or-put-back are one step with the
     // app's apply and the headless switch. True when the start goes on.
-    suspend fun setUp(fromTile: Boolean, ticket: Long, restoring: Boolean, staged: Staged): Boolean =
-        ConfigApplyLock.mutex.withLock { setupLocked(fromTile, ticket, restoring, staged) }
+    suspend fun setUp(cause: RunCause, ticket: Long, restoring: Boolean, staged: Staged): Boolean =
+        ConfigApplyLock.mutex.withLock { setupLocked(cause, ticket, restoring, staged) }
 
-    private suspend fun setupLocked(fromTile: Boolean, ticket: Long, restoring: Boolean, staged: Staged): Boolean {
+    private suspend fun setupLocked(cause: RunCause, ticket: Long, restoring: Boolean, staged: Staged): Boolean {
         val lifecycle = State.lifecycle
         if (lifecycle.isCancelled(ticket)) return false
         val generation = ++setupGeneration
@@ -50,12 +51,12 @@ internal object HeadlessStart {
             claimPort()?.let { start ->
                 Service.bind()
                 State.syncState()
-                RunToasts.starting(fromTile, restoring)
+                RunToasts.starting(cause, restoring)
                 val ask = CoreApply.quickSetup(app.filesDir, State.sharedState.setupParams, staged.selectedMap)
                 start to CoreApply.applier.apply(ask, PortClaim(start.at, start.ours)) {
                     // A late yes opened the port of a config nobody starts. Only if no
                     // start came since and nothing runs: a newer one owns the port.
-                    if (setupGeneration == generation && State.runStateFlow.value == RunState.STOP) {
+                    if (setupGeneration == generation && State.runState == RunState.STOP) {
                         closeCoreListeners("late-quick-setup")
                     }
                 }
@@ -75,7 +76,7 @@ internal object HeadlessStart {
             // Stopped meanwhile: the port the core opened with the config closes.
             lifecycle.isCancelled(ticket) -> closeCoreListeners("start-cancelled")
             else -> {
-                lifecycle.launch { startOnPort(outcome.first, ticket) }
+                lifecycle.launch { startOnPort(outcome.first, ticket, cause) }
                 return true
             }
         }
@@ -97,17 +98,17 @@ internal object HeadlessStart {
     // The core took the config: «Port only» runs only if the core answers on its port
     // (a bind the probe did not try, UDP or IPv6, may have failed); then the service
     // starts.
-    private suspend fun startOnPort(claim: PortStart, ticket: Long) {
+    private suspend fun startOnPort(claim: PortStart, ticket: Long, cause: RunCause) {
         val answers = !claim.verify || claim.port <= 0 || withContext(Dispatchers.IO) {
             LocalPort.answers(claim.port, claim.at.lan, claim.at.bindAddress)
         }
         if (!portStarts(claim.verify, answers)) {
             CorePort.record(emptySet())
             refusePort(claim.port)
-            State.settleRefusedStart()
+            State.settleRefusedStart(ticket, cause)
             return
         }
-        State.startService(ticket, pending = true)
+        State.startService(ticket, cause, pending = true)
     }
 
     private fun refusePort(port: Int) {

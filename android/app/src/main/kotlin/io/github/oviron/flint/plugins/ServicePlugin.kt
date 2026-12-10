@@ -172,8 +172,8 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
                     }
                 }
             }
-            State.runStateFlow.filter { it != RunState.PENDING }.collect {
-                val runTime = if (it == RunState.START) State.runTime else 0L
+            State.runStateFlow.filter { it.state != RunState.PENDING }.collect {
+                val runTime = if (it.state == RunState.START) State.runTime else 0L
                 launchAttachedMain {
                     flutterMethodChannel.invokeMethod(ServiceMethod.RUN_STATE, runTime)
                 }

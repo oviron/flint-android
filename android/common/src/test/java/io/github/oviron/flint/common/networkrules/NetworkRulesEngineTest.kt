@@ -377,28 +377,49 @@ class NetworkRulesEngineTest {
 
     @Test
     fun manualSwitchArmsOnlyAfterAForegroundApply() {
+        val echoed = EngineProfile(id = 7, from = 6, echoed = true)
         // No prior foreground apply: unarmed, never a manual switch.
-        assertNull(decideManualSwitch(active = 7, lastEngineProfileId = null, guardUntil = 0, now = 100))
+        assertNull(decideManualSwitch(active = 7, engine = null))
         // Active equals what the engine applied: not manual.
-        assertNull(decideManualSwitch(active = 7, lastEngineProfileId = 7, guardUntil = 0, now = 100))
-        // Divergent but inside the guard window: engine-attributed, not manual.
-        assertNull(decideManualSwitch(active = 8, lastEngineProfileId = 7, guardUntil = 200, now = 100))
+        assertNull(decideManualSwitch(active = 7, engine = echoed))
         // Null active (headless apply): unattributable, not manual.
-        assertNull(decideManualSwitch(active = null, lastEngineProfileId = 7, guardUntil = 200, now = 300))
-        // Divergent, armed, outside the window: the user switched by hand.
-        assertEquals(8L, decideManualSwitch(active = 8, lastEngineProfileId = 7, guardUntil = 200, now = 300))
+        assertNull(decideManualSwitch(active = null, engine = echoed))
+        // Divergent after Dart echoed the engine's pick: the user switched by hand.
+        assertEquals(8L, decideManualSwitch(active = 8, engine = echoed))
+    }
+
+    @Test
+    fun anApplyDartHasNotEchoedIsNoManualPickHoweverLongItTakes() {
+        // The engine handed profile 7 to Dart while 6 ran.
+        val handed = engineProfileApplied(target = 7, active = 6)
+        assertEquals(EngineProfile(id = 7, from = 6, echoed = false), handed)
+        // The mirror still shows 6, a second or a minute later: not a pick.
+        assertNull(decideManualSwitch(active = 6, engine = handed))
+        assertEquals(handed, handed.seen(active = 6))
+        // A profile that is neither is the person's.
+        assertEquals(8L, decideManualSwitch(active = 8, engine = handed))
+        // The echo arrives: from then on a change is the person's.
+        val echoed = handed.seen(active = 7)
+        assertEquals(true, echoed?.echoed)
+        assertNull(decideManualSwitch(active = 7, engine = echoed))
+        assertEquals(6L, decideManualSwitch(active = 6, engine = echoed))
+        // Handed while the mirror already shows it: echoed at once.
+        assertEquals(true, engineProfileApplied(target = 7, active = 7).echoed)
     }
 
     @Test
     fun aNewNetworkTakesTheActiveProfileAsItsBaseline() {
+        val echoed = EngineProfile(id = 7, from = 6, echoed = true)
         // A switch made on the old network is not carried over as manual.
-        assertEquals(8L, rebaseOnNetworkChange(lastEngineProfileId = 7, active = 8, guardUntil = 200, now = 300))
-        assertNull(decideManualSwitch(active = 8, lastEngineProfileId = 8, guardUntil = 200, now = 300))
-        // Inside the guard window Dart has not echoed the engine's apply yet: keep it.
-        assertEquals(7L, rebaseOnNetworkChange(lastEngineProfileId = 7, active = 6, guardUntil = 200, now = 100))
+        val rebased = rebaseOnNetworkChange(echoed, active = 8)
+        assertEquals(EngineProfile(id = 8, from = 8, echoed = true), rebased)
+        assertNull(decideManualSwitch(active = 8, engine = rebased))
+        // Dart has not echoed the engine's apply yet: keep waiting for it.
+        val handed = EngineProfile(id = 7, from = 6, echoed = false)
+        assertEquals(handed, rebaseOnNetworkChange(handed, active = 6))
         // Unarmed stays unarmed, and no active profile disarms.
-        assertNull(rebaseOnNetworkChange(lastEngineProfileId = null, active = 8, guardUntil = 0, now = 300))
-        assertNull(rebaseOnNetworkChange(lastEngineProfileId = 7, active = null, guardUntil = 200, now = 300))
+        assertNull(rebaseOnNetworkChange(null, active = 8))
+        assertNull(rebaseOnNetworkChange(echoed, active = null))
     }
 
     @Test
