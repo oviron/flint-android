@@ -106,10 +106,7 @@ class LatencyText extends StatelessWidget {
     final numStyle = IskraType.latency;
     final unitStyle = IskraType.label.copyWith(letterSpacing: 0, height: 1);
     final Widget content = switch (latency) {
-      LatencyUntested() => Text(
-        '—',
-        style: numStyle.copyWith(color: t.latNone),
-      ),
+      LatencyUntested() => Text('—', style: numStyle.copyWith(color: t.text2)),
       LatencyMeasuring() => Row(
         mainAxisSize: MainAxisSize.min,
         spacing: 6,
@@ -119,13 +116,13 @@ class LatencyText extends StatelessWidget {
             l10n.latencyMeasuring,
             style: IskraType.caption
                 .weight(FontWeight.w500)
-                .copyWith(color: t.latNone, height: 1),
+                .copyWith(color: t.text2, height: 1),
           ),
         ],
       ),
       LatencyTimeout() => Text(
         l10n.latencyTimeout,
-        style: numStyle.copyWith(color: t.latBad),
+        style: numStyle.copyWith(color: t.danger),
       ),
       LatencyMs(:final value) => Text.rich(
         TextSpan(
@@ -158,7 +155,10 @@ class LatencyText extends StatelessWidget {
         onTap: onTap,
         radius: 28,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+          constraints: const BoxConstraints(
+            minHeight: IskraSize.touch,
+            minWidth: IskraSize.touch,
+          ),
           child: Center(widthFactor: 1, child: content),
         ),
       ),
@@ -315,7 +315,7 @@ class AccordionGroup extends StatelessWidget {
                 ),
                 if (latency != null) LatencyText(latency!, onTap: onLatencyTap),
                 SizedBox.square(
-                  dimension: 48,
+                  dimension: IskraSize.touch,
                   child: AnimatedRotation(
                     turns: expanded ? 0.5 : 0,
                     duration: duration,
@@ -445,11 +445,7 @@ class MemberRow extends StatelessWidget {
             child: Text(
               flag!,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 18,
-                height: 1,
-                fontFamily: IskraFonts.emoji,
-              ),
+              style: IskraType.flag,
             ),
           ),
         Expanded(

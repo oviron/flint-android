@@ -3,40 +3,11 @@ import 'dart:io';
 
 import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:intl/intl.dart';
 
 part 'generated/common.freezed.dart';
 part 'generated/common.g.dart';
-
-final class NavigationItem {
-  final Icon icon;
-  final PageLabel label;
-  final WidgetBuilder builder;
-  final bool keep;
-  final bool visible;
-
-  const NavigationItem({
-    required this.icon,
-    required this.label,
-    required this.builder,
-    this.keep = true,
-    this.visible = true,
-  });
-
-  @override
-  bool operator ==(Object other) =>
-      other is NavigationItem &&
-      other.icon == icon &&
-      other.label == label &&
-      other.builder == builder &&
-      other.keep == keep &&
-      other.visible == visible;
-
-  @override
-  int get hashCode => Object.hash(icon, label, builder, keep, visible);
-}
 
 @freezed
 abstract class Package with _$Package {

@@ -193,17 +193,6 @@ class IskraChip extends StatelessWidget {
   /// A trailing caret for chips that open a menu.
   final bool caret;
 
-  const IskraChip({
-    super.key,
-    required this.label,
-    this.icon,
-    this.kind = IskraChipKind.filter,
-    this.selected = false,
-    this.onTap,
-    this.onRemove,
-    this.caret = false,
-  });
-
   /// A multi-select chip.
   const IskraChip.filter({
     super.key,
@@ -214,6 +203,17 @@ class IskraChip extends StatelessWidget {
     this.caret = false,
   }) : kind = IskraChipKind.filter,
        onRemove = null;
+
+  /// A chip that opens a menu: a trailing caret, never selected.
+  const IskraChip.menu({
+    super.key,
+    required this.label,
+    this.icon,
+    required this.onTap,
+  }) : kind = IskraChipKind.filter,
+       selected = false,
+       onRemove = null,
+       caret = true;
 
   /// A single-select chip.
   const IskraChip.choice({

@@ -41,6 +41,15 @@ abstract final class IskraType {
   /// Inter 16/22 medium: row titles.
   static final bodyL = _body(16, 22, FontWeight.w500);
 
+  /// Inter 17/24 medium: what is typed into a field, and a card's name. Keeps
+  /// the optical size of [body].
+  static final lead = body
+      .weight(FontWeight.w500)
+      .copyWith(fontSize: 17, height: 24 / 17);
+
+  /// Inter 16/22 regular: Material's `bodyLarge`.
+  static final bodyM = body.copyWith(fontSize: 16, height: 22 / 16);
+
   /// Inter 15/21: running text.
   static final body = _body(15, 21, FontWeight.w400);
 
@@ -69,6 +78,36 @@ abstract final class IskraType {
     fontFamily: IskraFonts.mono,
     fontSize: 13,
     height: 20 / 13,
+  );
+
+  /// JetBrains Mono 16/24: what is typed into a field of addresses.
+  static const monoL = TextStyle(
+    fontFamily: IskraFonts.mono,
+    fontSize: 16,
+    height: 24 / 16,
+  );
+
+  /// Unbounded 28/34 medium, tabular: the running timer.
+  static final timer = display.copyWith(
+    fontSize: 28,
+    height: 34 / 28,
+    fontWeight: FontWeight.w500,
+    fontVariations: const [FontVariation('wght', 500)],
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
+
+  /// A flag in a list row, 18 on a line of its own height.
+  static const flag = TextStyle(
+    fontFamily: IskraFonts.emoji,
+    fontSize: 18,
+    height: 1,
+  );
+
+  /// A flag on a card's plate.
+  static const flagL = TextStyle(
+    fontFamily: IskraFonts.emoji,
+    fontSize: 24,
+    height: 1,
   );
 
   /// Section headers are written in capitals.
@@ -131,7 +170,7 @@ TextTheme buildIskraTextTheme({required Color text, required Color text2}) {
     titleLarge: c(IskraType.title),
     titleMedium: c(IskraType.bodyL),
     titleSmall: c(IskraType.bodyS.weight(FontWeight.w600)),
-    bodyLarge: c(IskraType.body.copyWith(fontSize: 16, height: 22 / 16)),
+    bodyLarge: c(IskraType.bodyM),
     bodyMedium: c(IskraType.bodyS),
     bodySmall: c(IskraType.caption, text2),
     labelLarge: c(IskraType.body.weight(FontWeight.w600)),

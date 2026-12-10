@@ -2,6 +2,16 @@ import 'package:material_ui/material_ui.dart';
 
 import '../tokens.dart';
 
+// The switch: a 52×32 pill with a 2 px border; the thumb grows from 16 (off)
+// to 24 (on) and sits 6 or 2 px in from the border, so it is centred.
+const _trackWidth = 52.0;
+const _trackHeight = 32.0;
+const _trackBorder = 2.0;
+const _thumbOff = 16.0;
+const _thumbOn = 24.0;
+const _thumbInsetOff = 6.0;
+const _thumbInsetOn = 2.0;
+
 /// The Iskra switch (`.switch`), 52×32; null [onChanged] disables it.
 class IskraSwitch extends StatelessWidget {
   final bool value;
@@ -24,23 +34,26 @@ class IskraSwitch extends StatelessWidget {
     final duration = IskraMotion.reduced(context)
         ? Duration.zero
         : IskraMotion.fast;
-    final thumb = value ? 24.0 : 16.0;
+    final thumb = value ? _thumbOn : _thumbOff;
     final track = AnimatedContainer(
       duration: duration,
       curve: IskraMotion.ease,
-      width: 52,
-      height: 32,
+      width: _trackWidth,
+      height: _trackHeight,
       decoration: BoxDecoration(
         color: value ? t.accent : t.raised,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: value ? t.accent : t.control, width: 2),
+        borderRadius: BorderRadius.circular(_trackHeight / 2),
+        border: Border.all(
+          color: value ? t.accent : t.control,
+          width: _trackBorder,
+        ),
       ),
       child: AnimatedAlign(
         duration: duration,
         curve: IskraMotion.ease,
         alignment: value ? Alignment.centerRight : Alignment.centerLeft,
         child: Padding(
-          padding: EdgeInsets.all(value ? 2 : 6),
+          padding: EdgeInsets.all(value ? _thumbInsetOn : _thumbInsetOff),
           child: AnimatedContainer(
             duration: duration,
             width: thumb,

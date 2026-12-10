@@ -219,7 +219,7 @@ class _IskraDotState extends State<IskraDot>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1200),
+    duration: IskraMotion.spin,
   );
 
   @override
@@ -386,35 +386,4 @@ class IskraDashedBorderPainter extends CustomPainter {
       old.color != color ||
       old.radius != radius ||
       old.strokeWidth != strokeWidth;
-}
-
-/// Step indicator for long flows (`.steps`).
-class IskraSteps extends StatelessWidget {
-  final int count;
-
-  /// Steps up to and including this index are lit.
-  final int current;
-
-  const IskraSteps({super.key, required this.count, required this.current});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.iskra;
-    return Row(
-      children: [
-        for (var i = 0; i < count; i++) ...[
-          if (i > 0) const SizedBox(width: 6),
-          Expanded(
-            child: Container(
-              height: 4,
-              decoration: BoxDecoration(
-                color: i <= current ? t.accent : t.raised,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
 }

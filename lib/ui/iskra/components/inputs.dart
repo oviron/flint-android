@@ -120,13 +120,8 @@ class _IskraTextFieldState extends State<IskraTextField> {
         ? t.accent
         : t.line;
     final thick = hasError || focused;
-    final inputStyle =
-        (widget.mono
-                ? IskraType.mono.copyWith(fontSize: 16, height: 24 / 16)
-                : IskraType.body
-                      .weight(FontWeight.w500)
-                      .copyWith(fontSize: 17, height: 24 / 17))
-            .copyWith(color: widget.enabled ? t.text : t.text3);
+    final inputStyle = (widget.mono ? IskraType.monoL : IskraType.lead)
+        .copyWith(color: widget.enabled ? t.text : t.text3);
     final helper = widget.error ?? widget.helper;
 
     return Column(
@@ -257,7 +252,10 @@ class _TypeChip extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+          constraints: const BoxConstraints(
+            minHeight: IskraSize.touch,
+            minWidth: IskraSize.touch,
+          ),
           // The chip takes the same tap, so it would be read twice.
           child: ExcludeSemantics(
             child: Center(widthFactor: 1, child: _chip(t)),
@@ -363,7 +361,7 @@ class _IskraSearchFieldState extends State<IskraSearchField> {
     final style = IskraType.body.copyWith(color: t.text);
     return AnimatedContainer(
       duration: IskraMotion.fast,
-      height: IskraSize.control,
+      height: IskraSize.touch,
       padding: EdgeInsets.only(left: focused ? 15 : 16),
       decoration: BoxDecoration(
         color: t.surface,

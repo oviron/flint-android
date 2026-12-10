@@ -2,7 +2,6 @@ import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
-import 'package:flint/models/models.dart';
 import 'package:flint/ui/shell/shell.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/iskra/iskra.dart';
@@ -13,24 +12,21 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// Every page the app knows, each a placeholder naming its label.
-List<NavigationItem> _allPages() => [
-  for (final label in PageLabel.values)
-    NavigationItem(
-      icon: const Icon(Icons.circle),
-      label: label,
-      builder: (_) => Center(child: Text('page:${label.name}')),
+// The pages are placeholders naming their label, so the shell runs without
+// the app's screens.
+final _tabs = [
+  for (final tab in shellTabs)
+    ShellTab(
+      page: tab.page,
+      icon: tab.icon,
+      title: tab.title,
+      keep: tab.keep,
+      builder: (_) => Center(child: Text('page:${tab.page.name}')),
     ),
 ];
 
 Future<ProviderContainer> _pumpShell(WidgetTester tester) async {
-  final container = ProviderContainer(
-    overrides: [
-      navigationItemsStateProvider.overrideWithValue(
-        NavigationItemsState(value: _allPages()),
-      ),
-    ],
-  );
+  final container = ProviderContainer();
   addTearDown(container.dispose);
   await tester.pumpWidget(
     UncontrolledProviderScope(
@@ -45,7 +41,7 @@ Future<ProviderContainer> _pumpShell(WidgetTester tester) async {
         supportedLocales: AppLocalizations.delegate.supportedLocales,
         locale: const Locale('en'),
         theme: buildIskraTheme(brightness: Brightness.dark),
-        home: const AppShell(),
+        home: AppShell(tabs: _tabs),
       ),
     ),
   );
@@ -55,27 +51,13 @@ Future<ProviderContainer> _pumpShell(WidgetTester tester) async {
 
 void main() {
   test('the shell keeps exactly Home, Servers and Settings as tabs', () {
-    expect(homeTabs, [PageLabel.dashboard, PageLabel.proxies, PageLabel.tools]);
-    final container = ProviderContainer(
-      overrides: [
-        navigationItemsStateProvider.overrideWithValue(
-          NavigationItemsState(value: _allPages()),
-        ),
-      ],
-    );
-    addTearDown(container.dispose);
-    final tabs = container
-        .read(currentNavigationItemsStateProvider)
-        .value
-        .map((e) => e.label);
-    expect(tabs, homeTabs);
-  });
-
-  test('Servers is a tab even before any profile exists', () {
-    final items = tabItems();
-    final proxies = items.singleWhere((e) => e.label == PageLabel.proxies);
-    expect(proxies.visible, isTrue);
-    expect(items.map((e) => e.label), homeTabs);
+    expect(shellTabs.map((tab) => tab.page), [
+      PageLabel.dashboard,
+      PageLabel.proxies,
+      PageLabel.tools,
+    ]);
+    // Servers is a tab even before any profile exists.
+    expect(shellTabs.map((tab) => tab.keep), [false, true, true]);
   });
 
   testWidgets('the bottom bar shows three tabs and switches between them', (

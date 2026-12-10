@@ -1,30 +1,22 @@
 import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
-import 'package:flint/models/common.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-// The bottom bar names the tabs by what they hold: Home, Servers, Settings.
-IskraNavItem _tab(AppLocalizations l10n, PageLabel label) => switch (label) {
-  PageLabel.dashboard => IskraNavItem(
-    icon: IskraIcons.power,
-    label: l10n.tabHome,
-  ),
-  PageLabel.proxies => IskraNavItem(
-    icon: IskraIcons.server,
-    label: l10n.tabServers,
-  ),
-  _ => IskraNavItem(icon: IskraIcons.settings, label: l10n.tabSettings),
-};
+import 'tabs.dart';
 
 /// The app around its tabs: the pages, the bottom bar, and the back button
 /// that leaves the app from a tab.
 class AppShell extends StatelessWidget {
-  const AppShell({super.key});
+  /// The tabs to show; tests swap in light pages.
+  @visibleForTesting
+  final List<ShellTab> tabs;
+
+  const AppShell({super.key, this.tabs = shellTabs});
 
   @override
   Widget build(BuildContext context) {
@@ -33,20 +25,20 @@ class AppShell extends StatelessWidget {
         color: context.iskra.bg,
         child: Consumer(
           builder: (context, ref, child) {
-            final state = ref.watch(navigationStateProvider);
+            final page = ref.watch(currentPageLabelProvider);
             final systemUiOverlayStyle = ref.read(
               systemUiOverlayStyleStateProvider,
             );
-            final navigationItems = state.navigationItems;
+            final l10n = AppLocalizations.of(context);
             final bottomNavigationBar = IskraNavBar(
               items: [
-                for (final item in navigationItems)
-                  _tab(AppLocalizations.of(context), item.label),
+                for (final tab in tabs)
+                  IskraNavItem(icon: tab.icon, label: tab.title(l10n)),
               ],
-              selectedIndex: state.currentIndex,
+              selectedIndex: _tabIndex(tabs, page),
               onSelected: (index) {
                 ref.read(currentPageLabelProvider.notifier).value =
-                    navigationItems[index].label;
+                    tabs[index].page;
               },
             );
             return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -78,21 +70,11 @@ class AppShell extends StatelessWidget {
               ),
             );
           },
-          child: Consumer(
-            builder: (_, ref, _) {
-              final navigationItems = ref
-                  .watch(currentNavigationItemsStateProvider)
-                  .value;
-              return _HomePageView(
-                navigationItems: navigationItems,
-                pageBuilder: (_, index) {
-                  final navigationItem = navigationItems[index];
-                  return _Keep(
-                    keep: navigationItem.keep,
-                    child: navigationItem.builder(context),
-                  );
-                },
-              );
+          child: _HomePageView(
+            tabs: tabs,
+            pageBuilder: (_, index) {
+              final tab = tabs[index];
+              return _Keep(keep: tab.keep, child: tab.builder(context));
             },
           ),
         ),
@@ -101,14 +83,17 @@ class AppShell extends StatelessWidget {
   }
 }
 
-class _HomePageView extends ConsumerStatefulWidget {
-  final IndexedWidgetBuilder pageBuilder;
-  final List<NavigationItem> navigationItems;
+// The tab a page label belongs to; the first one for any other label.
+int _tabIndex(List<ShellTab> tabs, PageLabel page) {
+  final index = tabs.indexWhere((tab) => tab.page == page);
+  return index == -1 ? 0 : index;
+}
 
-  const _HomePageView({
-    required this.pageBuilder,
-    required this.navigationItems,
-  });
+class _HomePageView extends ConsumerStatefulWidget {
+  final List<ShellTab> tabs;
+  final IndexedWidgetBuilder pageBuilder;
+
+  const _HomePageView({required this.tabs, required this.pageBuilder});
 
   @override
   ConsumerState createState() => _HomePageViewState();
@@ -120,7 +105,9 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
   @override
   void initState() {
     super.initState();
-    _pageController = PageController(initialPage: _pageIndex);
+    _pageController = PageController(
+      initialPage: _tabIndex(widget.tabs, ref.read(currentPageLabelProvider)),
+    );
     ref.listenManual(currentPageLabelProvider, (prev, next) {
       if (prev != next) {
         _toPage(next);
@@ -128,33 +115,15 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
     });
   }
 
-  @override
-  void didUpdateWidget(covariant _HomePageView oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.navigationItems.length != widget.navigationItems.length) {
-      _updatePageController();
-    }
-  }
-
-  int get _pageIndex {
-    final pageLabel = ref.read(currentPageLabelProvider);
-    return widget.navigationItems.indexWhere((item) => item.label == pageLabel);
-  }
-
-  Future<void> _toPage(
-    PageLabel pageLabel, [
-    bool ignoreAnimateTo = false,
-  ]) async {
+  Future<void> _toPage(PageLabel pageLabel) async {
     if (!mounted) {
       return;
     }
-    final index = widget.navigationItems.indexWhere(
-      (item) => item.label == pageLabel,
-    );
+    final index = widget.tabs.indexWhere((tab) => tab.page == pageLabel);
     if (index == -1) {
       return;
     }
-    if (!ignoreAnimateTo && !IskraMotion.reduced(context)) {
+    if (!IskraMotion.reduced(context)) {
       await _pageController.animateToPage(
         index,
         duration: kTabScrollDuration,
@@ -165,11 +134,6 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
     }
   }
 
-  void _updatePageController() {
-    final pageLabel = ref.read(currentPageLabelProvider);
-    _toPage(pageLabel, true);
-  }
-
   @override
   void dispose() {
     _pageController.dispose();
@@ -178,16 +142,11 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
 
   @override
   Widget build(BuildContext context) {
-    final itemCount = ref.watch(
-      currentNavigationItemsStateProvider.select((state) => state.value.length),
-    );
     return PageView.builder(
       controller: _pageController,
       physics: const NeverScrollableScrollPhysics(),
-      itemCount: itemCount,
-      itemBuilder: (context, index) {
-        return widget.pageBuilder(context, index);
-      },
+      itemCount: widget.tabs.length,
+      itemBuilder: widget.pageBuilder,
     );
   }
 }
