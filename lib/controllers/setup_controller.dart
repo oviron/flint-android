@@ -211,6 +211,17 @@ extension SetupControllerExt on AppController {
       updateParams,
       profileSetsFindProcessMode: await _profileSetsFindProcessMode(),
     );
+    // A LAN opened on a port that runs without a login (the system proxy's)
+    // waits for the full apply that gives it one.
+    if (updateOpensUnauthenticated(
+      running: globalState.startConfig,
+      systemProxy: _ref.read(vpnSettingProvider).systemProxy,
+      lan: sent.allowLan,
+      bindAddress: await _bindAddress(),
+    )) {
+      commonPrint.log('LAN update waits for the port to get a login');
+      return;
+    }
     final port = sent.mixedPort;
     final listened = globalState.listenedPort;
     final changed = port != listened;

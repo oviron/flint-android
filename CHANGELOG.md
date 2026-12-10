@@ -31,6 +31,7 @@ Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`
 - **Files through Android's pickers:** files are opened and saved through the system document picker, QR pictures come from the photo picker where Android has one, and a file too large for memory is refused with its limit.
 - **Backups:** only Flint backups restore (a FlClash backup is refused with a message), and a backup with a damaged file is refused before anything is restored.
 - **Editor search on big files:** a file over 5,000 lines is searched on Enter, away from the UI, and at most 10,000 matches are counted, so a 40,000-line profile no longer freezes the editor.
+- **Local port with the system proxy:** the port no longer goes without a login once the LAN can reach it; only a port on loopback alone is left open to the system proxy's apps.
 - **Files provider:** the «Flint» folder in the system file picker opens only files inside the app's own folder.
 - **Privacy:** errors and logs no longer carry profile contents, passwords or subscription URLs, and unquoted YAML tags that would silently empty a value are refused.
 - **Formatting:** sizes and speeds follow the app language, including the notification.
