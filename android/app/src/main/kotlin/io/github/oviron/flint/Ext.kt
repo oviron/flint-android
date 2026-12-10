@@ -49,8 +49,24 @@ val Application.sharedState: SharedState
         }
     }
 
+// The state a start without the app reads, when such a start brought up
+// another profile than the app last saved: a restore then rebuilds that one.
+fun Application.saveSharedState(state: SharedState) {
+    getSharedPreferences(SHARED_PREFS_NAME, MODE_PRIVATE).edit {
+        putString(SHARED_STATE_PREFS_KEY, gson.toJson(state))
+    }
+}
+
 // The app list a tunnel was established with, for a UI that restarts under it.
 private const val TUNNEL_ACL_PREFS_KEY = "flutter.tunnelAccessControl"
+
+fun Application.tunnelAccessControl(): AccessControlProps? = try {
+    getSharedPreferences(SHARED_PREFS_NAME, MODE_PRIVATE)
+        .getString(TUNNEL_ACL_PREFS_KEY, null)
+        ?.let { gson.fromJson(it, AccessControlProps::class.java) }
+} catch (_: com.google.gson.JsonParseException) {
+    null
+}
 
 fun Application.saveTunnelAccessControl(props: AccessControlProps) {
     getSharedPreferences(SHARED_PREFS_NAME, MODE_PRIVATE).edit {

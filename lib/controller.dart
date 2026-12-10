@@ -15,6 +15,7 @@ import 'package:flint/ingest/pipeline.dart';
 import 'package:flint/ingest/synthesize.dart';
 import 'package:flint/library/swap.dart';
 import 'package:flint/plugins/app.dart';
+import 'package:flint/plugins/service.dart';
 import 'package:flint/plugins/transfer.dart';
 import 'package:flint/providers/applied_port_auth.dart';
 import 'package:flint/providers/port_taken.dart';

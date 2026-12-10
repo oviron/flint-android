@@ -136,6 +136,12 @@ extension SetupControllerExt on AppController {
       // «Только порт» is its port: running is the core answering on it.
       verify: !vpn,
     );
+    if (system.isAndroid && vpn) {
+      await _tunnelAccessControl();
+      // The service builds the tunnel from the state it was last sent: send
+      // the one with this app set now, not when a listener passes it on.
+      await service?.syncState(this.sharedState.needSyncSharedState);
+    }
     final started = await globalState.handleStart(use, [
       updateRunTime,
       updateTraffic,
@@ -149,6 +155,19 @@ extension SetupControllerExt on AppController {
       );
     }
     return started;
+  }
+
+  /// The app set the tunnel is built with, read before it is. A set that
+  /// cannot be read now keeps the last one read; with none, there is no
+  /// start rather than one that tunnels every app.
+  Future<AccessControlProps> _tunnelAccessControl() async {
+    try {
+      return await _ref.read(effectiveAccessControlProvider.future);
+    } catch (_) {
+      final last = _ref.read(effectiveAccessControlProvider).value;
+      if (last == null) rethrow;
+      return last;
+    }
   }
 
   /// Whether «Только порт» may listen on its port now: true with the VPN,
@@ -665,14 +684,7 @@ extension SetupControllerExt on AppController {
       // Per-app ACL is off-graph (getConfig) and baked only at establish; resolve
       // it before snapshotting sharedState, or a just-edited (invalidated) set
       // reads a stale `.value` and the tunnel re-establishes with the old list.
-      try {
-        accessControl = await _ref.read(effectiveAccessControlProvider.future);
-      } catch (_) {
-        // An app set that cannot be read now keeps the last one read; with
-        // none, the start fails rather than tunnel every app.
-        accessControl = _ref.read(effectiveAccessControlProvider).value;
-        if (accessControl == null) rethrow;
-      }
+      accessControl = await _tunnelAccessControl();
       unawaited(preferences.saveShareState(this.sharedState));
     }
     final config = await getProfile(

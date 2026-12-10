@@ -1,21 +1,96 @@
 package io.github.oviron.flint
 
 import com.google.gson.JsonParseException
+import io.github.oviron.flint.common.AccessControlMode
 import io.github.oviron.flint.common.gson
+import io.github.oviron.flint.common.networkrules.NetworkDecision
+import io.github.oviron.flint.common.networkrules.NetworkResolution
 import io.github.oviron.flint.models.SharedState
 import io.github.oviron.flint.service.models.AccessControlProps
 
-// [state] with the per-app set a network rule staged for its profile. The
-// saved shared state carries the last applied profile's set; a headless start
-// of another profile must tunnel that profile's apps. Without a staged set, or
-// with one that does not read, [state] stays as it is.
-internal fun withStagedAccessControl(state: SharedState, staged: String?): SharedState {
-    val options = state.vpnOptions ?: return state
-    if (staged == null) return state
-    val acl = try {
-        gson.fromJson(staged, AccessControlProps::class.java)
+// [state] with what a network rule staged for its profile: the name, the
+// proxy selections and the per-app set. The saved shared state carries the
+// last applied profile's; a headless start of another profile must run and
+// tunnel that profile's, and a restore after it must rebuild the same. An app
+// set that does not read leaves the saved one.
+internal fun withStaged(state: SharedState, staged: Staged): SharedState {
+    var next = staged.profileName?.let { state.copy(currentProfileName = it) } ?: state
+    staged.selectedMap?.let { selected ->
+        next.setupParams?.let { next = next.copy(setupParams = it.copy(selectedMap = selected)) }
+    }
+    val options = next.vpnOptions ?: return next
+    val acl = parseAccessControl(staged.accessControl) ?: return next
+    return next.copy(vpnOptions = options.copy(accessControlProps = acl))
+}
+
+internal fun parseAccessControl(json: String?): AccessControlProps? = json?.let {
+    try {
+        gson.fromJson(it, AccessControlProps::class.java)
     } catch (_: JsonParseException) {
         null
-    } ?: return state
-    return state.copy(vpnOptions = options.copy(accessControlProps = acl))
+    }
+}
+
+// Whether two sets put the same apps in the tunnel: an off set is every app,
+// and only the list of the mode in use counts, in any order. Mirrors Dart's
+// AccessControlProps.sameTunnelApps.
+internal fun sameTunnelApps(a: AccessControlProps?, b: AccessControlProps?): Boolean {
+    if (a == null || b == null) return a == b
+    if (!a.enable || !b.enable) return a.enable == b.enable
+    if (a.mode != b.mode) return false
+    return when (a.mode) {
+        AccessControlMode.ACCEPT_SELECTED -> a.acceptList.toSet() == b.acceptList.toSet()
+        AccessControlMode.REJECT_SELECTED -> a.rejectList.toSet() == b.rejectList.toSet()
+    }
+}
+
+// What a network rule staged for one start without the app.
+data class Staged(
+    // The profile whose baked config the start applies; it becomes config.yaml
+    // and the applied profile only once the core takes it.
+    val profileId: Long? = null,
+    val selectedMap: Map<String, String>? = null,
+    val profileName: String? = null,
+    // The profile's per-app set, AccessControlProps JSON from the rules mirror.
+    val accessControl: String? = null,
+) {
+    // A staged profile whose baked config is gone runs nothing of its own, so
+    // none of its settings go with the config that does run.
+    fun hasConfig(filesDir: java.io.File): Boolean =
+        profileId == null || java.io.File(filesDir, "network-rules-cache/$profileId.yaml").isFile
+
+    companion object {
+        fun of(profileId: Long, resolution: NetworkResolution) = Staged(
+            profileId = profileId,
+            selectedMap = resolution.selectedMap,
+            profileName = resolution.profileName,
+            accessControl = resolution.accessControl,
+        )
+    }
+}
+
+// Whether [latest], a decision acted on while a tunnel stopped to be rebuilt
+// for [profileId], says otherwise: the VPN off, or another profile. One that
+// leaves the VPN as it is does not.
+internal fun supersedesRebuild(latest: NetworkResolution?, profileId: Long): Boolean = latest != null &&
+    (latest.decision == NetworkDecision.STOP || (latest.profileId != null && latest.profileId != profileId))
+
+// The next start without the app brings up the staged profile, not the last
+// one. A start takes all of it at once; a start that does not happen, or a
+// stop, drops it.
+object StagedStart {
+    private var staged = Staged()
+
+    @Synchronized
+    fun stage(next: Staged) {
+        staged = next
+    }
+
+    @Synchronized
+    fun take(): Staged = staged.also { staged = Staged() }
+
+    @Synchronized
+    fun clear() {
+        staged = Staged()
+    }
 }
