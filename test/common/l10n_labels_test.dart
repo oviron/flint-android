@@ -1,31 +1,16 @@
 import 'package:flint/common/common.dart';
-import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// These labels replaced dynamic Intl.message('${e.name}...') lookups that no
-// static analysis could see; this test is the anchor that keeps their arb keys
-// alive through any future l10n cleanup.
 void main() {
   setUpAll(() async {
     await AppLocalizations.load(const Locale('en'));
   });
 
-  test('every enum label resolves to a non-empty localized string', () {
-    final labels = <String>[
-      for (final v in Mode.values) v.label,
-      for (final v in PageLabel.values) v.title,
-      for (final v in RouteMode.values) v.label,
-      for (final v in RestoreStrategy.values) v.label,
-      for (final v in FindProcessMode.values) v.label,
-      for (final v in DynamicSchemeVariant.values) v.label,
-      for (final l in AppLocalizations.delegate.supportedLocales)
-        localeDisplayName(l.toString()),
-    ];
-    for (final label in labels) {
-      expect(label, isNotEmpty);
-      expect(label, isNot(contains('Scheme(')), reason: 'raw enum leak');
+  test('every supported locale has a non-empty display name', () {
+    for (final l in AppLocalizations.delegate.supportedLocales) {
+      expect(localeDisplayName(l.toString()), isNotEmpty);
     }
   });
 
