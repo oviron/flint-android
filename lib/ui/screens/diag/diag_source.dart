@@ -7,6 +7,7 @@ import 'package:flint/core/controller.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/database/database.dart';
+import 'package:flint/enum/enum.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/state.dart';
@@ -54,17 +55,25 @@ class DiagSource {
   IpInfo? peekCountry(String ip) =>
       shouldLookUpCountryCode(ip) ? countryCodeCache.peek(ip) : null;
 
-  /// The exit IP through the tunnel (the core's probe while it is on),
-  /// whether the core's own probe gave it ([native]), and Flint's probe
-  /// connections the core showed while it ran ([seen], id → chain).
+  /// The exit IP through the tunnel and how the answer came, by the same
+  /// check Home makes ([Request.checkRoute]: the core's probe and the app's
+  /// own across several sites, once more when the app's fails), and the
+  /// core's own probe connections it showed while it ran ([seen], id → chain),
+  /// and how long the app's own probe took to its answer ([took]; null when
+  /// it did not answer or was not sent, as without the tunnel).
   Future<
-    ({Result<IpInfo?> result, bool native, Map<String, List<String>> seen})
+    ({
+      Result<IpInfo?> result,
+      CheckRoute route,
+      Map<String, List<String>> seen,
+      Duration? took,
+    })
   >
   probeIp() async {
-    var native = false;
-    final probe = request.checkIp(onNativeProbe: (n) => native = n);
+    Duration? took;
+    final check = request.checkRoute(onAppAnswer: (t) => took ??= t);
     var done = false;
-    unawaited(probe.whenComplete(() => done = true));
+    unawaited(check.whenComplete(() => done = true));
     final seen = <String, List<String>>{};
     while (!done) {
       try {
@@ -74,7 +83,8 @@ class DiagSource {
       }
       if (!done) await Future<void>.delayed(const Duration(milliseconds: 40));
     }
-    return (result: await probe, native: native, seen: seen);
+    final (:result, :route) = await check;
+    return (result: result, route: route, seen: seen, took: took);
   }
 
   /// Whether the resolver the device uses now answers for [host].

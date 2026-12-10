@@ -45,19 +45,31 @@ Map<String, List<String>> probeConnections(List<TrackerInfo> connections) => {
       c.id: c.chains,
 };
 
-/// Where the probe that answered went. Only an answer from the core's own
-/// probe ([native]) with exactly one probe connection [seen] while it ran
-/// has a known route, read from that connection's chain; anything else is
-/// unknown, except that «Без прокси» sends everything out directly.
+/// Where the check's answer went, by what the shared IP check
+/// ([Request.checkRoute], as on Home) found of [route], and the chain of the
+/// core's own probe when exactly one such connection was [seen] while it ran.
+/// The app's request through the core leaves by the core's default route, a
+/// node unless that probe went out directly or was blocked; one around the
+/// tunnel went out directly. An answer whose route was not confirmed, or a
+/// tunnel that passed nothing, is unknown, except that «Без прокси» sends
+/// everything out directly. [answered] says whether the check got an answer
+/// at all: [CheckRoute.none] comes both without the tunnel, where only the
+/// core's probe answers, and when nothing answered, which has no route.
 RouteKind? probeRoute(
   Map<String, List<String>> seen, {
-  required bool native,
+  required CheckRoute route,
+  required bool answered,
   required bool directMode,
 }) {
-  final route = native && seen.length == 1
-      ? _chainRoute(seen.values.single)
-      : null;
-  return route ?? (directMode ? RouteKind.direct : null);
+  if (directMode) return RouteKind.direct;
+  final chain = seen.length == 1 ? _chainRoute(seen.values.single) : null;
+  return switch (route) {
+    CheckRoute.viaCore => chain ?? RouteKind.vpn,
+    CheckRoute.around => RouteKind.direct,
+    // Without the tunnel («Только порт») only the core's probe answers.
+    CheckRoute.none => answered ? chain : null,
+    CheckRoute.unconfirmed || CheckRoute.tunnelBroken => null,
+  };
 }
 
 /// «host:port», or the IP when the core saw no host name.

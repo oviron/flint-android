@@ -160,14 +160,15 @@ void main() {
     expect(find.text('Интернет через VPN'), findsNothing);
   });
 
-  testWidgets('a probe whose route was not seen is not called «через VPN»', (
-    tester,
-  ) async {
-    source = FakeDiagSource(probeChains: null);
-    await pump(tester);
-    expect(find.text('Интернет, маршрут не определён'), findsOneWidget);
-    expect(find.text('Интернет через VPN'), findsNothing);
-  });
+  testWidgets(
+    'an answer whose route was not confirmed is not called «через VPN»',
+    (tester) async {
+      source = FakeDiagSource(probeRoute: CheckRoute.unconfirmed);
+      await pump(tester);
+      expect(find.text('Интернет, маршрут не определён'), findsOneWidget);
+      expect(find.text('Интернет через VPN'), findsNothing);
+    },
+  );
 
   testWidgets('History offers a way back to its newest entries', (
     tester,
