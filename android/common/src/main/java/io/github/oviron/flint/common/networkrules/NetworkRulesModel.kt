@@ -85,6 +85,9 @@ data class NetworkRule(
     val actionSelectedMap: Map<String, String> = emptyMap(),
     val actionProfileName: String? = null,
     val matchMode: NetworkMatchMode = NetworkMatchMode.ALL,
+    // The target profile's per-app set as JSON (AccessControlProps), resolved
+    // by Dart; a start for this profile without Flutter tunnels these apps.
+    val actionAccessControl: String? = null,
 )
 
 // What the runtime should actuate: the VPN decision plus, when a rule targets a
@@ -96,6 +99,7 @@ data class NetworkResolution(
     val selectedMap: Map<String, String>,
     val profileName: String?,
     val ruleId: Int? = null,
+    val accessControl: String? = null,
 )
 
 // What the person did by hand on the current network, which the engine stops

@@ -260,6 +260,8 @@ abstract class SharedState with _$SharedState {
     // What a start without the app says when the bundled geo databases cannot
     // be copied (a full storage).
     @Default('') String geoSeedFailedTip,
+    // Whether the connection notification asks for a live update.
+    @Default(false) bool liveUpdate,
   }) = _SharedState;
 
   factory SharedState.fromJson(Map<String, Object?> json) =>

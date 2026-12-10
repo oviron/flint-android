@@ -248,12 +248,11 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
             }
 
             else -> {
-                if (!handleQueryCall(call, result, applicationContext, underlyingNetworks) &&
-                    !handleLauncherIconCall(applicationContext, activityRef?.get(), call, result) &&
-                    !handleConfigCall(applicationContext, scope, call, result)
-                ) {
-                    result.notImplemented()
-                }
+                val handled = handleQueryCall(call, result, applicationContext, underlyingNetworks) ||
+                    handleLauncherIconCall(applicationContext, activityRef?.get(), call, result) ||
+                    handleLiveUpdateCall(applicationContext, activityRef?.get(), call, result) ||
+                    handleConfigCall(applicationContext, scope, call, result)
+                if (!handled) result.notImplemented()
             }
         }
     }

@@ -200,6 +200,7 @@ class NetworkRulesEngineTest {
             {"version":2,"enabled":true,"defaultAction":"leaveAsIs","activeProfileId":3,
              "rules":[{"id":1,"actionVpn":"turnOn","action":"turnOn","actionProfileId":7,
                        "actionSelectedMap":{"GLOBAL":"us"},"actionProfileName":"Work",
+                       "actionAccessControl":{"enable":true,"mode":"acceptSelected","acceptList":["org.example.bank"]},
                        "priority":0,"enabled":true,
                        "conditions":[{"kind":"any_cellular"}]}]}
         """.trimIndent()
@@ -210,6 +211,10 @@ class NetworkRulesEngineTest {
         assertEquals(7L, res.profileId)
         assertEquals("Work", res.profileName)
         assertEquals(mapOf("GLOBAL" to "us"), res.selectedMap)
+        assertEquals(
+            """{"enable":true,"mode":"acceptSelected","acceptList":["org.example.bank"]}""",
+            res.accessControl,
+        )
     }
 
     @Test

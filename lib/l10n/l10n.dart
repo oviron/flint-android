@@ -11051,6 +11051,46 @@ class AppLocalizations {
     );
   }
 
+  /// `Live update`
+  String get setLiveUpdate {
+    return Intl.message(
+      'Live update',
+      name: 'setLiveUpdate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connection timer in the status bar and on the lock screen`
+  String get setLiveUpdateDesc {
+    return Intl.message(
+      'Connection timer in the status bar and on the lock screen',
+      name: 'setLiveUpdateDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Live updates are off for Flint in Android settings.`
+  String get setLiveUpdateOff {
+    return Intl.message(
+      'Live updates are off for Flint in Android settings.',
+      name: 'setLiveUpdateOff',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Open settings`
+  String get setLiveUpdateOpen {
+    return Intl.message(
+      'Open settings',
+      name: 'setLiveUpdateOpen',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Log levels and destinations go back to their defaults.`
   String get setLoggingResetText {
     return Intl.message(

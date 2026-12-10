@@ -33,11 +33,11 @@
   },
   {
     "input": "[TCP] 172.19.0.1:41234 --> api.example.com:443 match RuleSet(proxy) using Proxy[DE-1]",
-    "expected": "[TCP] <ip>:41234 --> <host>:443 match RuleSet(proxy) using Proxy[DE-1]"
+    "expected": "[TCP] <ip>:41234 --> <host>:443 match RuleSet(proxy) using <name>"
   },
   {
     "input": "[UDP] dial Proxy (match Match/) 172.19.0.1:5353 --> 224.0.0.251:5353 error: timeout",
-    "expected": "[UDP] dial Proxy (match Match/) <ip>:5353 --> <ip>:5353 error: timeout"
+    "expected": "[UDP] dial <name> (match Match/) <ip>:5353 --> <ip>:5353 error: timeout"
   },
   {
     "input": "java.net.UnknownHostException: Unable to resolve host \"cdn.example.com\": No address associated with hostname",
@@ -214,5 +214,137 @@
   {
     "input": "Type.member is code even when it is a host: Example.com",
     "expected": "Type.member is code even when it is a host: Example.com"
+  },
+  {
+    "input": "dial tcp Office.example:443: i/o timeout",
+    "expected": "dial tcp <host>:443: i/o timeout"
+  },
+  {
+    "input": "dial tcp workstation:8080: connect: connection refused",
+    "expected": "dial tcp <host>:8080: connect: connection refused"
+  },
+  {
+    "input": "dial tcp: lookup workstation on <ip>:53: no such host",
+    "expected": "dial tcp: lookup <host> on <ip>:53: no such host"
+  },
+  {
+    "input": "Unable to resolve host \"nas\": No address associated with hostname",
+    "expected": "Unable to resolve host \"<host>\": No address associated with hostname"
+  },
+  {
+    "input": "[TCP] 10.0.0.2:5555 --> Office.example:443 match Match using Proxy[Home NL 1]",
+    "expected": "[TCP] <ip>:5555 --> <host>:443 match Match using <name>"
+  },
+  {
+    "input": "[TCP] dial qde-xhttp (match Match/) 10.0.0.2:5555 --> nas:443 error: timeout",
+    "expected": "[TCP] dial <name> (match Match/) <ip>:5555 --> <host>:443 error: timeout"
+  },
+  {
+    "input": "at io.github.oviron.flint.Foo.bar(Foo.kt:12) and (Unknown Source:4) at 12:30",
+    "expected": "at io.github.oviron.flint.Foo.bar(Foo.kt:12) and (Unknown Source:4) at 12:30"
+  },
+  {
+    "input": "connect office.so:443: connection refused",
+    "expected": "connect <host>:443: connection refused"
+  },
+  {
+    "input": "connect Office.example.:443 failed",
+    "expected": "connect <host>:443 failed"
+  },
+  {
+    "input": "[TCP] dial Home NL (match Match/) 10.0.0.2:5555 --> nas:443 error: timeout",
+    "expected": "[TCP] dial <name> (match Match/) <ip>:5555 --> <host>:443 error: timeout"
+  },
+  {
+    "input": "[TCP] dial Home-NL 10.0.0.2:5555 --> nas:443 error: EOF",
+    "expected": "[TCP] dial <name> <ip>:5555 --> <host>:443 error: EOF"
+  },
+  {
+    "input": "[TCP] 10.0.0.2:5555 --> nas:443 match Match using My VPN[Home NL 1]",
+    "expected": "[TCP] <ip>:5555 --> <host>:443 match Match using <name>"
+  },
+  {
+    "input": "[TCP] 10.0.0.2:5555 --> nas:443 match Match using Home-NL",
+    "expected": "[TCP] <ip>:5555 --> <host>:443 match Match using <name>"
+  },
+  {
+    "input": "DNS lookup failed: timeout, retry --> 12:30",
+    "expected": "DNS lookup failed: timeout, retry --> 12:30"
+  },
+  {
+    "input": "dial tcp 127.0.0.1:8080: connect: connection refused",
+    "expected": "dial tcp 127.0.0.1:8080: connect: connection refused"
+  },
+  {
+    "input": "lookup worKstation on resolver",
+    "expected": "lookup <host> on resolver"
+  },
+  {
+    "input": "élookup nas",
+    "expected": "élookup <host>"
+  },
+  {
+    "input": "[TCP] 10.0.0.2:5555 --> nas:443 using My VPN[Home NL]",
+    "expected": "[TCP] <ip>:5555 --> <host>:443 using <name>"
+  },
+  {
+    "input": "[TCP] 10.0.0.2:5555 --> nas:443 doesn't match any rule using Home-NL",
+    "expected": "[TCP] <ip>:5555 --> <host>:443 doesn't match any rule using <name>"
+  },
+  {
+    "input": "[TCP] dial Home-NL 10.0.0.2:5555(org.example.app, uid=10234) --> nas:443 error: EOF",
+    "expected": "[TCP] dial <name> <ip>:5555(<host>, uid=10234) --> <host>:443 error: EOF"
+  },
+  {
+    "input": "[TCP] dial Home (NL) 10.0.0.2:5555 --> nas:443 error: EOF",
+    "expected": "[TCP] dial <name> <ip>:5555 --> <host>:443 error: EOF"
+  },
+  {
+    "input": "connect Office.rs.:443 failed",
+    "expected": "connect <host>:443 failed"
+  },
+  {
+    "input": "java.net.UnknownHostException: Unable to resolve host \"in\": No address associated with hostname",
+    "expected": "java.net.UnknownHostException: Unable to resolve host \"<host>\": No address associated with hostname"
+  },
+  {
+    "input": "日志https://vpn.example.org/sub?a=abc",
+    "expected": "日志<url>"
+  },
+  {
+    "input": "Key: short-secret",
+    "expected": "Key: short-secret"
+  },
+  {
+    "input": "dial tcp proxy﻿:443",
+    "expected": "dial tcp <host>:443"
+  },
+  {
+    "input": "dial tcp nas:443: proxy returned HTTP status 502 (match Foo)",
+    "expected": "dial tcp <host>:443: proxy returned HTTP status 502 (match Foo)"
+  },
+  {
+    "input": "IllegalStateException: expected state OPEN --> CLOSED",
+    "expected": "IllegalStateException: expected state OPEN --> CLOSED"
+  },
+  {
+    "input": "at Tunnel.run(Tunnel.kt:42) ok",
+    "expected": "at Tunnel.run(Tunnel.kt:42) ok"
+  },
+  {
+    "input": "[TCP] dial 🇳🇱 Amsterdam (Home Office) | Residential Fiber | WireGuard over TCP | Backup for office laptops and phones | Primary EU relay 01 10.0.0.2:5555 --> nas:443 error: EOF",
+    "expected": "[TCP] dial <name> <ip>:5555 --> <host>:443 error: EOF"
+  },
+  {
+    "input": "[TCP] 10.0.0.2:5555 --> nas:443 match DomainSuffix(пример.рф) using 🇳🇱 Amsterdam (Home Office) | Residential Fiber | WireGuard over TCP | Backup for office laptops and phones | Primary EU relay 01",
+    "expected": "[TCP] <ip>:5555 --> <host>:443 match DomainSuffix(пример.рф) using <name>"
+  },
+  {
+    "input": "[ICMP] icmp 10.0.0.2 --> 198.51.100.1 using fake ping echo",
+    "expected": "[ICMP] icmp <ip> --> <ip> using fake ping echo"
+  },
+  {
+    "input": "java.lang.IllegalStateException: lookup table[index] is empty",
+    "expected": "java.lang.IllegalStateException: lookup table[index] is empty"
   }
 ]

@@ -665,7 +665,14 @@ extension SetupControllerExt on AppController {
       // Per-app ACL is off-graph (getConfig) and baked only at establish; resolve
       // it before snapshotting sharedState, or a just-edited (invalidated) set
       // reads a stale `.value` and the tunnel re-establishes with the old list.
-      accessControl = await _ref.read(effectiveAccessControlProvider.future);
+      try {
+        accessControl = await _ref.read(effectiveAccessControlProvider.future);
+      } catch (_) {
+        // An app set that cannot be read now keeps the last one read; with
+        // none, the start fails rather than tunnel every app.
+        accessControl = _ref.read(effectiveAccessControlProvider).value;
+        if (accessControl == null) rethrow;
+      }
       unawaited(preferences.saveShareState(this.sharedState));
     }
     final config = await getProfile(

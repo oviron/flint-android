@@ -2594,6 +2594,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "setLanDesc": m185,
     "setLanguage": MessageLookupByLibrary.simpleMessage("Language"),
     "setLanguageSystem": MessageLookupByLibrary.simpleMessage("System"),
+    "setLiveUpdate": MessageLookupByLibrary.simpleMessage("Live update"),
+    "setLiveUpdateDesc": MessageLookupByLibrary.simpleMessage(
+      "Connection timer in the status bar and on the lock screen",
+    ),
+    "setLiveUpdateOff": MessageLookupByLibrary.simpleMessage(
+      "Live updates are off for Flint in Android settings.",
+    ),
+    "setLiveUpdateOpen": MessageLookupByLibrary.simpleMessage("Open settings"),
     "setLogCap": MessageLookupByLibrary.simpleMessage(
       "The core writes no more than “How much to log” allows.",
     ),

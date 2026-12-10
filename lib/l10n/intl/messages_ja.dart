@@ -2208,6 +2208,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "setLanDesc": m185,
     "setLanguage": MessageLookupByLibrary.simpleMessage("言語"),
     "setLanguageSystem": MessageLookupByLibrary.simpleMessage("システム"),
+    "setLiveUpdate": MessageLookupByLibrary.simpleMessage("ライブアップデート"),
+    "setLiveUpdateDesc": MessageLookupByLibrary.simpleMessage(
+      "ステータスバーとロック画面に接続タイマーを表示します",
+    ),
+    "setLiveUpdateOff": MessageLookupByLibrary.simpleMessage(
+      "Android の設定で Flint のライブアップデートがオフになっています。",
+    ),
+    "setLiveUpdateOpen": MessageLookupByLibrary.simpleMessage("設定を開く"),
     "setLogCap": MessageLookupByLibrary.simpleMessage(
       "コアは「記録する量」で選んだ以上は書きません。",
     ),

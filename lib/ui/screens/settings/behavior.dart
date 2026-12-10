@@ -5,6 +5,7 @@ import 'package:flint/ui/iskra/iskra.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'providers.dart';
 import 'widgets.dart';
 
 /// Back to the defaults of «Поведение».
@@ -16,6 +17,7 @@ void resetBehavior(WidgetRef ref) {
           closeConnections: true,
           minimizeOnExit: true,
           hidden: false,
+          liveUpdate: false,
         ),
       );
 }
@@ -30,6 +32,7 @@ class BehaviorView extends ConsumerWidget {
     final s = ref.watch(appSettingProvider);
     void update(AppSettingProps Function(AppSettingProps) apply) =>
         ref.read(appSettingProvider.notifier).update(apply);
+    final live = ref.watch(liveUpdateStateProvider);
     return SettingsPage(
       title: l.setBehavior,
       onReset: () => resetBehavior(ref),
@@ -68,8 +71,28 @@ class BehaviorView extends ConsumerWidget {
                 onChanged: (v) => update((s) => s.copyWith(hidden: v)),
               ),
             ),
+            if (live.supported)
+              IskraRow(
+                title: l.setLiveUpdate,
+                subtitle: l.setLiveUpdateDesc,
+                trailing: IskraTrailing.switcher(
+                  value: s.liveUpdate,
+                  onChanged: (v) => update((s) => s.copyWith(liveUpdate: v)),
+                ),
+              ),
           ],
         ),
+        if (live.supported && s.liveUpdate && !live.allowed) ...[
+          const SizedBox(height: IskraSpace.s3),
+          ReasonLine(
+            icon: IskraIcons.info,
+            tone: IskraTone.warn,
+            text: '${l.setLiveUpdateOff} ',
+            strong: l.setLiveUpdateOpen,
+            onTap: () =>
+                ref.read(liveUpdateStateProvider.notifier).openSettings(),
+          ),
+        ],
       ],
     );
   }

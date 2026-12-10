@@ -91,6 +91,10 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
         for (final e in bake.entries.entries) e.key: e.value.selectedMap,
       },
       profileNames: {for (final e in bake.entries.entries) e.key: e.value.name},
+      accessControls: {
+        for (final e in bake.entries.entries)
+          if (e.value.accessControl case final acl?) e.key: acl.toJson(),
+      },
       activeProfileId: ref.read(currentProfileIdProvider),
     );
     await writeNetworkRulesMirror(await appPath.homeDirPath, json);

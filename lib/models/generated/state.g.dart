@@ -22,6 +22,7 @@ _SharedState _$SharedStateFromJson(Map<String, dynamic> json) => _SharedState(
   allowLan: json['allowLan'] as bool? ?? false,
   portTakenTip: json['portTakenTip'] as String? ?? '',
   geoSeedFailedTip: json['geoSeedFailedTip'] as String? ?? '',
+  liveUpdate: json['liveUpdate'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$SharedStateToJson(_SharedState instance) =>
@@ -37,4 +38,5 @@ Map<String, dynamic> _$SharedStateToJson(_SharedState instance) =>
       'allowLan': instance.allowLan,
       'portTakenTip': instance.portTakenTip,
       'geoSeedFailedTip': instance.geoSeedFailedTip,
+      'liveUpdate': instance.liveUpdate,
     };

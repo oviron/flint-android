@@ -25,6 +25,7 @@ _AppSettingProps _$AppSettingPropsFromJson(
   disclaimerAccepted: json['disclaimerAccepted'] as bool? ?? false,
   minimizeOnExit: json['minimizeOnExit'] as bool? ?? true,
   hidden: json['hidden'] as bool? ?? false,
+  liveUpdate: json['liveUpdate'] as bool? ?? false,
   quickTileCollapsePanel: json['quickTileCollapsePanel'] as bool? ?? true,
   developerMode: json['developerMode'] as bool? ?? false,
   restoreStrategy:
@@ -57,6 +58,7 @@ Map<String, dynamic> _$AppSettingPropsToJson(
   'disclaimerAccepted': instance.disclaimerAccepted,
   'minimizeOnExit': instance.minimizeOnExit,
   'hidden': instance.hidden,
+  'liveUpdate': instance.liveUpdate,
   'quickTileCollapsePanel': instance.quickTileCollapsePanel,
   'developerMode': instance.developerMode,
   'restoreStrategy': _$RestoreStrategyEnumMap[instance.restoreStrategy]!,

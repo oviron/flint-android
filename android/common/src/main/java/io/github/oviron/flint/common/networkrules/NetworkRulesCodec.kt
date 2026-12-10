@@ -54,6 +54,7 @@ object NetworkRulesCodec {
         actionProfileId = obj.optLongOrNull("actionProfileId"),
         actionSelectedMap = parseStringMap(obj.getAsJsonObjectOrNull("actionSelectedMap")),
         actionProfileName = obj.optString("actionProfileName"),
+        actionAccessControl = obj.getAsJsonObjectOrNull("actionAccessControl")?.toString(),
         matchMode = parseMatchMode(obj.optString("match")),
     )
 

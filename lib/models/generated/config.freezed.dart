@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$AppSettingProps {
 
- String? get locale; bool get autoRun;@JsonKey(name: 'openLogs') bool get inAppLogsEnabled; LogLevel get logcatLevel; LogLevel get fileLogLevel; bool get fileLogEnabled; bool get closeConnections; String get testUrl; String get userAgent; bool get disclaimerAccepted; bool get minimizeOnExit; bool get hidden; bool get quickTileCollapsePanel; bool get developerMode; RestoreStrategy get restoreStrategy; bool get includeDavCredsInBackup; GeoUpdateInterval get geoUpdateInterval; bool get autoCheckUpdate; bool? get crashReports; bool? get usageStats;
+ String? get locale; bool get autoRun;@JsonKey(name: 'openLogs') bool get inAppLogsEnabled; LogLevel get logcatLevel; LogLevel get fileLogLevel; bool get fileLogEnabled; bool get closeConnections; String get testUrl; String get userAgent; bool get disclaimerAccepted; bool get minimizeOnExit; bool get hidden; bool get liveUpdate; bool get quickTileCollapsePanel; bool get developerMode; RestoreStrategy get restoreStrategy; bool get includeDavCredsInBackup; GeoUpdateInterval get geoUpdateInterval; bool get autoCheckUpdate; bool? get crashReports; bool? get usageStats;
 /// Create a copy of AppSettingProps
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $AppSettingPropsCopyWith<AppSettingProps> get copyWith => _$AppSettingPropsCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as AppSettingProps;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppSettingProps&&(identical(other.locale, _this.locale) || other.locale == _this.locale)&&(identical(other.autoRun, _this.autoRun) || other.autoRun == _this.autoRun)&&(identical(other.inAppLogsEnabled, _this.inAppLogsEnabled) || other.inAppLogsEnabled == _this.inAppLogsEnabled)&&(identical(other.logcatLevel, _this.logcatLevel) || other.logcatLevel == _this.logcatLevel)&&(identical(other.fileLogLevel, _this.fileLogLevel) || other.fileLogLevel == _this.fileLogLevel)&&(identical(other.fileLogEnabled, _this.fileLogEnabled) || other.fileLogEnabled == _this.fileLogEnabled)&&(identical(other.closeConnections, _this.closeConnections) || other.closeConnections == _this.closeConnections)&&(identical(other.testUrl, _this.testUrl) || other.testUrl == _this.testUrl)&&(identical(other.userAgent, _this.userAgent) || other.userAgent == _this.userAgent)&&(identical(other.disclaimerAccepted, _this.disclaimerAccepted) || other.disclaimerAccepted == _this.disclaimerAccepted)&&(identical(other.minimizeOnExit, _this.minimizeOnExit) || other.minimizeOnExit == _this.minimizeOnExit)&&(identical(other.hidden, _this.hidden) || other.hidden == _this.hidden)&&(identical(other.quickTileCollapsePanel, _this.quickTileCollapsePanel) || other.quickTileCollapsePanel == _this.quickTileCollapsePanel)&&(identical(other.developerMode, _this.developerMode) || other.developerMode == _this.developerMode)&&(identical(other.restoreStrategy, _this.restoreStrategy) || other.restoreStrategy == _this.restoreStrategy)&&(identical(other.includeDavCredsInBackup, _this.includeDavCredsInBackup) || other.includeDavCredsInBackup == _this.includeDavCredsInBackup)&&(identical(other.geoUpdateInterval, _this.geoUpdateInterval) || other.geoUpdateInterval == _this.geoUpdateInterval)&&(identical(other.autoCheckUpdate, _this.autoCheckUpdate) || other.autoCheckUpdate == _this.autoCheckUpdate)&&(identical(other.crashReports, _this.crashReports) || other.crashReports == _this.crashReports)&&(identical(other.usageStats, _this.usageStats) || other.usageStats == _this.usageStats));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppSettingProps&&(identical(other.locale, _this.locale) || other.locale == _this.locale)&&(identical(other.autoRun, _this.autoRun) || other.autoRun == _this.autoRun)&&(identical(other.inAppLogsEnabled, _this.inAppLogsEnabled) || other.inAppLogsEnabled == _this.inAppLogsEnabled)&&(identical(other.logcatLevel, _this.logcatLevel) || other.logcatLevel == _this.logcatLevel)&&(identical(other.fileLogLevel, _this.fileLogLevel) || other.fileLogLevel == _this.fileLogLevel)&&(identical(other.fileLogEnabled, _this.fileLogEnabled) || other.fileLogEnabled == _this.fileLogEnabled)&&(identical(other.closeConnections, _this.closeConnections) || other.closeConnections == _this.closeConnections)&&(identical(other.testUrl, _this.testUrl) || other.testUrl == _this.testUrl)&&(identical(other.userAgent, _this.userAgent) || other.userAgent == _this.userAgent)&&(identical(other.disclaimerAccepted, _this.disclaimerAccepted) || other.disclaimerAccepted == _this.disclaimerAccepted)&&(identical(other.minimizeOnExit, _this.minimizeOnExit) || other.minimizeOnExit == _this.minimizeOnExit)&&(identical(other.hidden, _this.hidden) || other.hidden == _this.hidden)&&(identical(other.liveUpdate, _this.liveUpdate) || other.liveUpdate == _this.liveUpdate)&&(identical(other.quickTileCollapsePanel, _this.quickTileCollapsePanel) || other.quickTileCollapsePanel == _this.quickTileCollapsePanel)&&(identical(other.developerMode, _this.developerMode) || other.developerMode == _this.developerMode)&&(identical(other.restoreStrategy, _this.restoreStrategy) || other.restoreStrategy == _this.restoreStrategy)&&(identical(other.includeDavCredsInBackup, _this.includeDavCredsInBackup) || other.includeDavCredsInBackup == _this.includeDavCredsInBackup)&&(identical(other.geoUpdateInterval, _this.geoUpdateInterval) || other.geoUpdateInterval == _this.geoUpdateInterval)&&(identical(other.autoCheckUpdate, _this.autoCheckUpdate) || other.autoCheckUpdate == _this.autoCheckUpdate)&&(identical(other.crashReports, _this.crashReports) || other.crashReports == _this.crashReports)&&(identical(other.usageStats, _this.usageStats) || other.usageStats == _this.usageStats));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as AppSettingProps;
-  return Object.hashAll([runtimeType,_this.locale,_this.autoRun,_this.inAppLogsEnabled,_this.logcatLevel,_this.fileLogLevel,_this.fileLogEnabled,_this.closeConnections,_this.testUrl,_this.userAgent,_this.disclaimerAccepted,_this.minimizeOnExit,_this.hidden,_this.quickTileCollapsePanel,_this.developerMode,_this.restoreStrategy,_this.includeDavCredsInBackup,_this.geoUpdateInterval,_this.autoCheckUpdate,_this.crashReports,_this.usageStats]);
+  return Object.hashAll([runtimeType,_this.locale,_this.autoRun,_this.inAppLogsEnabled,_this.logcatLevel,_this.fileLogLevel,_this.fileLogEnabled,_this.closeConnections,_this.testUrl,_this.userAgent,_this.disclaimerAccepted,_this.minimizeOnExit,_this.hidden,_this.liveUpdate,_this.quickTileCollapsePanel,_this.developerMode,_this.restoreStrategy,_this.includeDavCredsInBackup,_this.geoUpdateInterval,_this.autoCheckUpdate,_this.crashReports,_this.usageStats]);
 }
 
 @override
 String toString() {
   final _this = this as AppSettingProps;
-  return 'AppSettingProps(locale: ${_this.locale}, autoRun: ${_this.autoRun}, inAppLogsEnabled: ${_this.inAppLogsEnabled}, logcatLevel: ${_this.logcatLevel}, fileLogLevel: ${_this.fileLogLevel}, fileLogEnabled: ${_this.fileLogEnabled}, closeConnections: ${_this.closeConnections}, testUrl: ${_this.testUrl}, userAgent: ${_this.userAgent}, disclaimerAccepted: ${_this.disclaimerAccepted}, minimizeOnExit: ${_this.minimizeOnExit}, hidden: ${_this.hidden}, quickTileCollapsePanel: ${_this.quickTileCollapsePanel}, developerMode: ${_this.developerMode}, restoreStrategy: ${_this.restoreStrategy}, includeDavCredsInBackup: ${_this.includeDavCredsInBackup}, geoUpdateInterval: ${_this.geoUpdateInterval}, autoCheckUpdate: ${_this.autoCheckUpdate}, crashReports: ${_this.crashReports}, usageStats: ${_this.usageStats})';
+  return 'AppSettingProps(locale: ${_this.locale}, autoRun: ${_this.autoRun}, inAppLogsEnabled: ${_this.inAppLogsEnabled}, logcatLevel: ${_this.logcatLevel}, fileLogLevel: ${_this.fileLogLevel}, fileLogEnabled: ${_this.fileLogEnabled}, closeConnections: ${_this.closeConnections}, testUrl: ${_this.testUrl}, userAgent: ${_this.userAgent}, disclaimerAccepted: ${_this.disclaimerAccepted}, minimizeOnExit: ${_this.minimizeOnExit}, hidden: ${_this.hidden}, liveUpdate: ${_this.liveUpdate}, quickTileCollapsePanel: ${_this.quickTileCollapsePanel}, developerMode: ${_this.developerMode}, restoreStrategy: ${_this.restoreStrategy}, includeDavCredsInBackup: ${_this.includeDavCredsInBackup}, geoUpdateInterval: ${_this.geoUpdateInterval}, autoCheckUpdate: ${_this.autoCheckUpdate}, crashReports: ${_this.crashReports}, usageStats: ${_this.usageStats})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $AppSettingPropsCopyWith<$Res>  {
   factory $AppSettingPropsCopyWith(AppSettingProps value, $Res Function(AppSettingProps) _then) = _$AppSettingPropsCopyWithImpl;
 @useResult
 $Res call({
- String? locale, bool autoRun,@JsonKey(name: 'openLogs') bool inAppLogsEnabled, LogLevel logcatLevel, LogLevel fileLogLevel, bool fileLogEnabled, bool closeConnections, String testUrl, String userAgent, bool disclaimerAccepted, bool minimizeOnExit, bool hidden, bool quickTileCollapsePanel, bool developerMode, RestoreStrategy restoreStrategy, bool includeDavCredsInBackup, GeoUpdateInterval geoUpdateInterval, bool autoCheckUpdate, bool? crashReports, bool? usageStats
+ String? locale, bool autoRun,@JsonKey(name: 'openLogs') bool inAppLogsEnabled, LogLevel logcatLevel, LogLevel fileLogLevel, bool fileLogEnabled, bool closeConnections, String testUrl, String userAgent, bool disclaimerAccepted, bool minimizeOnExit, bool hidden, bool liveUpdate, bool quickTileCollapsePanel, bool developerMode, RestoreStrategy restoreStrategy, bool includeDavCredsInBackup, GeoUpdateInterval geoUpdateInterval, bool autoCheckUpdate, bool? crashReports, bool? usageStats
 });
 
 
@@ -71,7 +71,7 @@ class _$AppSettingPropsCopyWithImpl<$Res>
 
 /// Create a copy of AppSettingProps
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? locale = freezed,Object? autoRun = null,Object? inAppLogsEnabled = null,Object? logcatLevel = null,Object? fileLogLevel = null,Object? fileLogEnabled = null,Object? closeConnections = null,Object? testUrl = null,Object? userAgent = null,Object? disclaimerAccepted = null,Object? minimizeOnExit = null,Object? hidden = null,Object? quickTileCollapsePanel = null,Object? developerMode = null,Object? restoreStrategy = null,Object? includeDavCredsInBackup = null,Object? geoUpdateInterval = null,Object? autoCheckUpdate = null,Object? crashReports = freezed,Object? usageStats = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? locale = freezed,Object? autoRun = null,Object? inAppLogsEnabled = null,Object? logcatLevel = null,Object? fileLogLevel = null,Object? fileLogEnabled = null,Object? closeConnections = null,Object? testUrl = null,Object? userAgent = null,Object? disclaimerAccepted = null,Object? minimizeOnExit = null,Object? hidden = null,Object? liveUpdate = null,Object? quickTileCollapsePanel = null,Object? developerMode = null,Object? restoreStrategy = null,Object? includeDavCredsInBackup = null,Object? geoUpdateInterval = null,Object? autoCheckUpdate = null,Object? crashReports = freezed,Object? usageStats = freezed,}) {
   return _then(AppSettingProps(
 locale: freezed == locale ? _self.locale : locale // ignore: cast_nullable_to_non_nullable
 as String?,autoRun: null == autoRun ? _self.autoRun : autoRun // ignore: cast_nullable_to_non_nullable
@@ -85,6 +85,7 @@ as String,userAgent: null == userAgent ? _self.userAgent : userAgent // ignore: 
 as String,disclaimerAccepted: null == disclaimerAccepted ? _self.disclaimerAccepted : disclaimerAccepted // ignore: cast_nullable_to_non_nullable
 as bool,minimizeOnExit: null == minimizeOnExit ? _self.minimizeOnExit : minimizeOnExit // ignore: cast_nullable_to_non_nullable
 as bool,hidden: null == hidden ? _self.hidden : hidden // ignore: cast_nullable_to_non_nullable
+as bool,liveUpdate: null == liveUpdate ? _self.liveUpdate : liveUpdate // ignore: cast_nullable_to_non_nullable
 as bool,quickTileCollapsePanel: null == quickTileCollapsePanel ? _self.quickTileCollapsePanel : quickTileCollapsePanel // ignore: cast_nullable_to_non_nullable
 as bool,developerMode: null == developerMode ? _self.developerMode : developerMode // ignore: cast_nullable_to_non_nullable
 as bool,restoreStrategy: null == restoreStrategy ? _self.restoreStrategy : restoreStrategy // ignore: cast_nullable_to_non_nullable
@@ -178,10 +179,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? locale,  bool autoRun, @JsonKey(name: 'openLogs')  bool inAppLogsEnabled,  LogLevel logcatLevel,  LogLevel fileLogLevel,  bool fileLogEnabled,  bool closeConnections,  String testUrl,  String userAgent,  bool disclaimerAccepted,  bool minimizeOnExit,  bool hidden,  bool quickTileCollapsePanel,  bool developerMode,  RestoreStrategy restoreStrategy,  bool includeDavCredsInBackup,  GeoUpdateInterval geoUpdateInterval,  bool autoCheckUpdate,  bool? crashReports,  bool? usageStats)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? locale,  bool autoRun, @JsonKey(name: 'openLogs')  bool inAppLogsEnabled,  LogLevel logcatLevel,  LogLevel fileLogLevel,  bool fileLogEnabled,  bool closeConnections,  String testUrl,  String userAgent,  bool disclaimerAccepted,  bool minimizeOnExit,  bool hidden,  bool liveUpdate,  bool quickTileCollapsePanel,  bool developerMode,  RestoreStrategy restoreStrategy,  bool includeDavCredsInBackup,  GeoUpdateInterval geoUpdateInterval,  bool autoCheckUpdate,  bool? crashReports,  bool? usageStats)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AppSettingProps() when $default != null:
-return $default(_that.locale,_that.autoRun,_that.inAppLogsEnabled,_that.logcatLevel,_that.fileLogLevel,_that.fileLogEnabled,_that.closeConnections,_that.testUrl,_that.userAgent,_that.disclaimerAccepted,_that.minimizeOnExit,_that.hidden,_that.quickTileCollapsePanel,_that.developerMode,_that.restoreStrategy,_that.includeDavCredsInBackup,_that.geoUpdateInterval,_that.autoCheckUpdate,_that.crashReports,_that.usageStats);case _:
+return $default(_that.locale,_that.autoRun,_that.inAppLogsEnabled,_that.logcatLevel,_that.fileLogLevel,_that.fileLogEnabled,_that.closeConnections,_that.testUrl,_that.userAgent,_that.disclaimerAccepted,_that.minimizeOnExit,_that.hidden,_that.liveUpdate,_that.quickTileCollapsePanel,_that.developerMode,_that.restoreStrategy,_that.includeDavCredsInBackup,_that.geoUpdateInterval,_that.autoCheckUpdate,_that.crashReports,_that.usageStats);case _:
   return orElse();
 
 }
@@ -199,10 +200,10 @@ return $default(_that.locale,_that.autoRun,_that.inAppLogsEnabled,_that.logcatLe
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? locale,  bool autoRun, @JsonKey(name: 'openLogs')  bool inAppLogsEnabled,  LogLevel logcatLevel,  LogLevel fileLogLevel,  bool fileLogEnabled,  bool closeConnections,  String testUrl,  String userAgent,  bool disclaimerAccepted,  bool minimizeOnExit,  bool hidden,  bool quickTileCollapsePanel,  bool developerMode,  RestoreStrategy restoreStrategy,  bool includeDavCredsInBackup,  GeoUpdateInterval geoUpdateInterval,  bool autoCheckUpdate,  bool? crashReports,  bool? usageStats)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? locale,  bool autoRun, @JsonKey(name: 'openLogs')  bool inAppLogsEnabled,  LogLevel logcatLevel,  LogLevel fileLogLevel,  bool fileLogEnabled,  bool closeConnections,  String testUrl,  String userAgent,  bool disclaimerAccepted,  bool minimizeOnExit,  bool hidden,  bool liveUpdate,  bool quickTileCollapsePanel,  bool developerMode,  RestoreStrategy restoreStrategy,  bool includeDavCredsInBackup,  GeoUpdateInterval geoUpdateInterval,  bool autoCheckUpdate,  bool? crashReports,  bool? usageStats)  $default,) {final _that = this;
 switch (_that) {
 case _AppSettingProps():
-return $default(_that.locale,_that.autoRun,_that.inAppLogsEnabled,_that.logcatLevel,_that.fileLogLevel,_that.fileLogEnabled,_that.closeConnections,_that.testUrl,_that.userAgent,_that.disclaimerAccepted,_that.minimizeOnExit,_that.hidden,_that.quickTileCollapsePanel,_that.developerMode,_that.restoreStrategy,_that.includeDavCredsInBackup,_that.geoUpdateInterval,_that.autoCheckUpdate,_that.crashReports,_that.usageStats);case _:
+return $default(_that.locale,_that.autoRun,_that.inAppLogsEnabled,_that.logcatLevel,_that.fileLogLevel,_that.fileLogEnabled,_that.closeConnections,_that.testUrl,_that.userAgent,_that.disclaimerAccepted,_that.minimizeOnExit,_that.hidden,_that.liveUpdate,_that.quickTileCollapsePanel,_that.developerMode,_that.restoreStrategy,_that.includeDavCredsInBackup,_that.geoUpdateInterval,_that.autoCheckUpdate,_that.crashReports,_that.usageStats);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -219,10 +220,10 @@ return $default(_that.locale,_that.autoRun,_that.inAppLogsEnabled,_that.logcatLe
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? locale,  bool autoRun, @JsonKey(name: 'openLogs')  bool inAppLogsEnabled,  LogLevel logcatLevel,  LogLevel fileLogLevel,  bool fileLogEnabled,  bool closeConnections,  String testUrl,  String userAgent,  bool disclaimerAccepted,  bool minimizeOnExit,  bool hidden,  bool quickTileCollapsePanel,  bool developerMode,  RestoreStrategy restoreStrategy,  bool includeDavCredsInBackup,  GeoUpdateInterval geoUpdateInterval,  bool autoCheckUpdate,  bool? crashReports,  bool? usageStats)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? locale,  bool autoRun, @JsonKey(name: 'openLogs')  bool inAppLogsEnabled,  LogLevel logcatLevel,  LogLevel fileLogLevel,  bool fileLogEnabled,  bool closeConnections,  String testUrl,  String userAgent,  bool disclaimerAccepted,  bool minimizeOnExit,  bool hidden,  bool liveUpdate,  bool quickTileCollapsePanel,  bool developerMode,  RestoreStrategy restoreStrategy,  bool includeDavCredsInBackup,  GeoUpdateInterval geoUpdateInterval,  bool autoCheckUpdate,  bool? crashReports,  bool? usageStats)?  $default,) {final _that = this;
 switch (_that) {
 case _AppSettingProps() when $default != null:
-return $default(_that.locale,_that.autoRun,_that.inAppLogsEnabled,_that.logcatLevel,_that.fileLogLevel,_that.fileLogEnabled,_that.closeConnections,_that.testUrl,_that.userAgent,_that.disclaimerAccepted,_that.minimizeOnExit,_that.hidden,_that.quickTileCollapsePanel,_that.developerMode,_that.restoreStrategy,_that.includeDavCredsInBackup,_that.geoUpdateInterval,_that.autoCheckUpdate,_that.crashReports,_that.usageStats);case _:
+return $default(_that.locale,_that.autoRun,_that.inAppLogsEnabled,_that.logcatLevel,_that.fileLogLevel,_that.fileLogEnabled,_that.closeConnections,_that.testUrl,_that.userAgent,_that.disclaimerAccepted,_that.minimizeOnExit,_that.hidden,_that.liveUpdate,_that.quickTileCollapsePanel,_that.developerMode,_that.restoreStrategy,_that.includeDavCredsInBackup,_that.geoUpdateInterval,_that.autoCheckUpdate,_that.crashReports,_that.usageStats);case _:
   return null;
 
 }
@@ -234,7 +235,7 @@ return $default(_that.locale,_that.autoRun,_that.inAppLogsEnabled,_that.logcatLe
 @JsonSerializable()
 
 class _AppSettingProps implements AppSettingProps {
-  const _AppSettingProps({this.locale, this.autoRun = false, @JsonKey(name: 'openLogs') this.inAppLogsEnabled = false, this.logcatLevel = LogLevel.info, this.fileLogLevel = LogLevel.info, this.fileLogEnabled = false, this.closeConnections = true, this.testUrl = defaultTestUrl, this.userAgent = '', this.disclaimerAccepted = false, this.minimizeOnExit = true, this.hidden = false, this.quickTileCollapsePanel = true, this.developerMode = false, this.restoreStrategy = RestoreStrategy.compatible, this.includeDavCredsInBackup = false, this.geoUpdateInterval = GeoUpdateInterval.weekly, this.autoCheckUpdate = true, this.crashReports, this.usageStats});
+  const _AppSettingProps({this.locale, this.autoRun = false, @JsonKey(name: 'openLogs') this.inAppLogsEnabled = false, this.logcatLevel = LogLevel.info, this.fileLogLevel = LogLevel.info, this.fileLogEnabled = false, this.closeConnections = true, this.testUrl = defaultTestUrl, this.userAgent = '', this.disclaimerAccepted = false, this.minimizeOnExit = true, this.hidden = false, this.liveUpdate = false, this.quickTileCollapsePanel = true, this.developerMode = false, this.restoreStrategy = RestoreStrategy.compatible, this.includeDavCredsInBackup = false, this.geoUpdateInterval = GeoUpdateInterval.weekly, this.autoCheckUpdate = true, this.crashReports, this.usageStats});
   factory _AppSettingProps.fromJson(Map<String, dynamic> json) => _$AppSettingPropsFromJson(json);
 
 @override final  String? locale;
@@ -249,6 +250,7 @@ class _AppSettingProps implements AppSettingProps {
 @override@JsonKey() final  bool disclaimerAccepted;
 @override@JsonKey() final  bool minimizeOnExit;
 @override@JsonKey() final  bool hidden;
+@override@JsonKey() final  bool liveUpdate;
 @override@JsonKey() final  bool quickTileCollapsePanel;
 @override@JsonKey() final  bool developerMode;
 @override@JsonKey() final  RestoreStrategy restoreStrategy;
@@ -271,18 +273,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppSettingProps&&(identical(other.locale, locale) || other.locale == locale)&&(identical(other.autoRun, autoRun) || other.autoRun == autoRun)&&(identical(other.inAppLogsEnabled, inAppLogsEnabled) || other.inAppLogsEnabled == inAppLogsEnabled)&&(identical(other.logcatLevel, logcatLevel) || other.logcatLevel == logcatLevel)&&(identical(other.fileLogLevel, fileLogLevel) || other.fileLogLevel == fileLogLevel)&&(identical(other.fileLogEnabled, fileLogEnabled) || other.fileLogEnabled == fileLogEnabled)&&(identical(other.closeConnections, closeConnections) || other.closeConnections == closeConnections)&&(identical(other.testUrl, testUrl) || other.testUrl == testUrl)&&(identical(other.userAgent, userAgent) || other.userAgent == userAgent)&&(identical(other.disclaimerAccepted, disclaimerAccepted) || other.disclaimerAccepted == disclaimerAccepted)&&(identical(other.minimizeOnExit, minimizeOnExit) || other.minimizeOnExit == minimizeOnExit)&&(identical(other.hidden, hidden) || other.hidden == hidden)&&(identical(other.quickTileCollapsePanel, quickTileCollapsePanel) || other.quickTileCollapsePanel == quickTileCollapsePanel)&&(identical(other.developerMode, developerMode) || other.developerMode == developerMode)&&(identical(other.restoreStrategy, restoreStrategy) || other.restoreStrategy == restoreStrategy)&&(identical(other.includeDavCredsInBackup, includeDavCredsInBackup) || other.includeDavCredsInBackup == includeDavCredsInBackup)&&(identical(other.geoUpdateInterval, geoUpdateInterval) || other.geoUpdateInterval == geoUpdateInterval)&&(identical(other.autoCheckUpdate, autoCheckUpdate) || other.autoCheckUpdate == autoCheckUpdate)&&(identical(other.crashReports, crashReports) || other.crashReports == crashReports)&&(identical(other.usageStats, usageStats) || other.usageStats == usageStats));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppSettingProps&&(identical(other.locale, locale) || other.locale == locale)&&(identical(other.autoRun, autoRun) || other.autoRun == autoRun)&&(identical(other.inAppLogsEnabled, inAppLogsEnabled) || other.inAppLogsEnabled == inAppLogsEnabled)&&(identical(other.logcatLevel, logcatLevel) || other.logcatLevel == logcatLevel)&&(identical(other.fileLogLevel, fileLogLevel) || other.fileLogLevel == fileLogLevel)&&(identical(other.fileLogEnabled, fileLogEnabled) || other.fileLogEnabled == fileLogEnabled)&&(identical(other.closeConnections, closeConnections) || other.closeConnections == closeConnections)&&(identical(other.testUrl, testUrl) || other.testUrl == testUrl)&&(identical(other.userAgent, userAgent) || other.userAgent == userAgent)&&(identical(other.disclaimerAccepted, disclaimerAccepted) || other.disclaimerAccepted == disclaimerAccepted)&&(identical(other.minimizeOnExit, minimizeOnExit) || other.minimizeOnExit == minimizeOnExit)&&(identical(other.hidden, hidden) || other.hidden == hidden)&&(identical(other.liveUpdate, liveUpdate) || other.liveUpdate == liveUpdate)&&(identical(other.quickTileCollapsePanel, quickTileCollapsePanel) || other.quickTileCollapsePanel == quickTileCollapsePanel)&&(identical(other.developerMode, developerMode) || other.developerMode == developerMode)&&(identical(other.restoreStrategy, restoreStrategy) || other.restoreStrategy == restoreStrategy)&&(identical(other.includeDavCredsInBackup, includeDavCredsInBackup) || other.includeDavCredsInBackup == includeDavCredsInBackup)&&(identical(other.geoUpdateInterval, geoUpdateInterval) || other.geoUpdateInterval == geoUpdateInterval)&&(identical(other.autoCheckUpdate, autoCheckUpdate) || other.autoCheckUpdate == autoCheckUpdate)&&(identical(other.crashReports, crashReports) || other.crashReports == crashReports)&&(identical(other.usageStats, usageStats) || other.usageStats == usageStats));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hashAll([runtimeType,locale,autoRun,inAppLogsEnabled,logcatLevel,fileLogLevel,fileLogEnabled,closeConnections,testUrl,userAgent,disclaimerAccepted,minimizeOnExit,hidden,quickTileCollapsePanel,developerMode,restoreStrategy,includeDavCredsInBackup,geoUpdateInterval,autoCheckUpdate,crashReports,usageStats]);
+    return Object.hashAll([runtimeType,locale,autoRun,inAppLogsEnabled,logcatLevel,fileLogLevel,fileLogEnabled,closeConnections,testUrl,userAgent,disclaimerAccepted,minimizeOnExit,hidden,liveUpdate,quickTileCollapsePanel,developerMode,restoreStrategy,includeDavCredsInBackup,geoUpdateInterval,autoCheckUpdate,crashReports,usageStats]);
 }
 
 @override
 String toString() {
-    return 'AppSettingProps(locale: $locale, autoRun: $autoRun, inAppLogsEnabled: $inAppLogsEnabled, logcatLevel: $logcatLevel, fileLogLevel: $fileLogLevel, fileLogEnabled: $fileLogEnabled, closeConnections: $closeConnections, testUrl: $testUrl, userAgent: $userAgent, disclaimerAccepted: $disclaimerAccepted, minimizeOnExit: $minimizeOnExit, hidden: $hidden, quickTileCollapsePanel: $quickTileCollapsePanel, developerMode: $developerMode, restoreStrategy: $restoreStrategy, includeDavCredsInBackup: $includeDavCredsInBackup, geoUpdateInterval: $geoUpdateInterval, autoCheckUpdate: $autoCheckUpdate, crashReports: $crashReports, usageStats: $usageStats)';
+    return 'AppSettingProps(locale: $locale, autoRun: $autoRun, inAppLogsEnabled: $inAppLogsEnabled, logcatLevel: $logcatLevel, fileLogLevel: $fileLogLevel, fileLogEnabled: $fileLogEnabled, closeConnections: $closeConnections, testUrl: $testUrl, userAgent: $userAgent, disclaimerAccepted: $disclaimerAccepted, minimizeOnExit: $minimizeOnExit, hidden: $hidden, liveUpdate: $liveUpdate, quickTileCollapsePanel: $quickTileCollapsePanel, developerMode: $developerMode, restoreStrategy: $restoreStrategy, includeDavCredsInBackup: $includeDavCredsInBackup, geoUpdateInterval: $geoUpdateInterval, autoCheckUpdate: $autoCheckUpdate, crashReports: $crashReports, usageStats: $usageStats)';
 }
 
 
@@ -293,7 +295,7 @@ abstract mixin class _$AppSettingPropsCopyWith<$Res> implements $AppSettingProps
   factory _$AppSettingPropsCopyWith(_AppSettingProps value, $Res Function(_AppSettingProps) _then) = __$AppSettingPropsCopyWithImpl;
 @override @useResult
 $Res call({
- String? locale, bool autoRun,@JsonKey(name: 'openLogs') bool inAppLogsEnabled, LogLevel logcatLevel, LogLevel fileLogLevel, bool fileLogEnabled, bool closeConnections, String testUrl, String userAgent, bool disclaimerAccepted, bool minimizeOnExit, bool hidden, bool quickTileCollapsePanel, bool developerMode, RestoreStrategy restoreStrategy, bool includeDavCredsInBackup, GeoUpdateInterval geoUpdateInterval, bool autoCheckUpdate, bool? crashReports, bool? usageStats
+ String? locale, bool autoRun,@JsonKey(name: 'openLogs') bool inAppLogsEnabled, LogLevel logcatLevel, LogLevel fileLogLevel, bool fileLogEnabled, bool closeConnections, String testUrl, String userAgent, bool disclaimerAccepted, bool minimizeOnExit, bool hidden, bool liveUpdate, bool quickTileCollapsePanel, bool developerMode, RestoreStrategy restoreStrategy, bool includeDavCredsInBackup, GeoUpdateInterval geoUpdateInterval, bool autoCheckUpdate, bool? crashReports, bool? usageStats
 });
 
 
@@ -310,7 +312,7 @@ class __$AppSettingPropsCopyWithImpl<$Res>
 
 /// Create a copy of AppSettingProps
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? locale = freezed,Object? autoRun = null,Object? inAppLogsEnabled = null,Object? logcatLevel = null,Object? fileLogLevel = null,Object? fileLogEnabled = null,Object? closeConnections = null,Object? testUrl = null,Object? userAgent = null,Object? disclaimerAccepted = null,Object? minimizeOnExit = null,Object? hidden = null,Object? quickTileCollapsePanel = null,Object? developerMode = null,Object? restoreStrategy = null,Object? includeDavCredsInBackup = null,Object? geoUpdateInterval = null,Object? autoCheckUpdate = null,Object? crashReports = freezed,Object? usageStats = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? locale = freezed,Object? autoRun = null,Object? inAppLogsEnabled = null,Object? logcatLevel = null,Object? fileLogLevel = null,Object? fileLogEnabled = null,Object? closeConnections = null,Object? testUrl = null,Object? userAgent = null,Object? disclaimerAccepted = null,Object? minimizeOnExit = null,Object? hidden = null,Object? liveUpdate = null,Object? quickTileCollapsePanel = null,Object? developerMode = null,Object? restoreStrategy = null,Object? includeDavCredsInBackup = null,Object? geoUpdateInterval = null,Object? autoCheckUpdate = null,Object? crashReports = freezed,Object? usageStats = freezed,}) {
   return _then(_AppSettingProps(
 locale: freezed == locale ? _self.locale : locale // ignore: cast_nullable_to_non_nullable
 as String?,autoRun: null == autoRun ? _self.autoRun : autoRun // ignore: cast_nullable_to_non_nullable
@@ -324,6 +326,7 @@ as String,userAgent: null == userAgent ? _self.userAgent : userAgent // ignore: 
 as String,disclaimerAccepted: null == disclaimerAccepted ? _self.disclaimerAccepted : disclaimerAccepted // ignore: cast_nullable_to_non_nullable
 as bool,minimizeOnExit: null == minimizeOnExit ? _self.minimizeOnExit : minimizeOnExit // ignore: cast_nullable_to_non_nullable
 as bool,hidden: null == hidden ? _self.hidden : hidden // ignore: cast_nullable_to_non_nullable
+as bool,liveUpdate: null == liveUpdate ? _self.liveUpdate : liveUpdate // ignore: cast_nullable_to_non_nullable
 as bool,quickTileCollapsePanel: null == quickTileCollapsePanel ? _self.quickTileCollapsePanel : quickTileCollapsePanel // ignore: cast_nullable_to_non_nullable
 as bool,developerMode: null == developerMode ? _self.developerMode : developerMode // ignore: cast_nullable_to_non_nullable
 as bool,restoreStrategy: null == restoreStrategy ? _self.restoreStrategy : restoreStrategy // ignore: cast_nullable_to_non_nullable
