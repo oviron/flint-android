@@ -34,4 +34,13 @@ class ManifestTest {
         assertEquals("false", temp.getAttributeNS(android, "exported"))
         assertTrue("an intent filter invites callers", temp.getElementsByTagName("intent-filter").length == 0)
     }
+
+    // Nothing here requests or changes networks (requestNetwork and the like);
+    // a permission the app does not use is one more thing to explain.
+    @Test
+    fun `no permission to change networks`() {
+        val permissions = elements("uses-permission").map { it.getAttributeNS(android, "name") }
+        assertTrue(permissions.isNotEmpty())
+        assertTrue("android.permission.CHANGE_NETWORK_STATE" !in permissions)
+    }
 }
