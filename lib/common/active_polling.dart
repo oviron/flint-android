@@ -15,6 +15,8 @@ mixin ActivePollingMixin<T extends StatefulWidget>
   bool _isForeground = true;
   bool _isPolling = false;
   bool _isRunning = false;
+  // Moves when a poll still out is let go: its end then changes nothing.
+  int _epoch = 0;
 
   Duration get pollInterval;
 
@@ -28,8 +30,16 @@ mixin ActivePollingMixin<T extends StatefulWidget>
   bool get shouldPoll => true;
 
   /// Starts or stops the polling after [shouldPoll] changed; starting polls
-  /// at once.
-  void pollingChanged() => _sync();
+  /// at once. A poll still out when it stops, or when [restart] says what it
+  /// polls is new, is let go: the next one does not wait for it.
+  void pollingChanged({bool restart = false}) {
+    if (restart || !shouldPoll) {
+      _epoch++;
+      _isRunning = false;
+      _stop();
+    }
+    _sync();
+  }
 
   bool get _canPoll => mounted && _isForeground && shouldPoll;
 
@@ -73,6 +83,7 @@ mixin ActivePollingMixin<T extends StatefulWidget>
   }
 
   Future<void> _run() async {
+    final epoch = _epoch;
     _isRunning = true;
     try {
       await poll();
@@ -82,8 +93,10 @@ mixin ActivePollingMixin<T extends StatefulWidget>
         logLevel: LogLevel.warning,
       );
     } finally {
-      _isRunning = false;
-      if (_isPolling && _canPoll) _timer = Timer(pollInterval, _tick);
+      if (epoch == _epoch) {
+        _isRunning = false;
+        if (_isPolling && _canPoll) _timer = Timer(pollInterval, _tick);
+      }
     }
   }
 

@@ -97,13 +97,6 @@ extension CommonControllerExt on AppController {
     return fromService;
   }
 
-  Future<void> updateTraffic() async {
-    final traffic = await coreController.getTraffic();
-    _ref.read(trafficsProvider.notifier).addTraffic(traffic);
-    _ref.read(totalTrafficProvider.notifier).value = await coreController
-        .getTotalTraffic();
-  }
-
   Future<T?> loadingRun<T>(
     FutureOr<T> Function() futureFunction, {
     String? title,
