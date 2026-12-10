@@ -4867,6 +4867,26 @@ class AppLocalizations {
     );
   }
 
+  /// `The VPN was turned off`
+  String get homeErrStoppedTitle {
+    return Intl.message(
+      'The VPN was turned off',
+      name: 'homeErrStoppedTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `It went off while the connection was being checked. The profile is saved.`
+  String get homeErrStoppedText {
+    return Intl.message(
+      'It went off while the connection was being checked. The profile is saved.',
+      name: 'homeErrStoppedText',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `not applied`
   String get homeStepNotApplied {
     return Intl.message(

@@ -196,19 +196,18 @@ class Request {
     void Function()? onTurn,
   }) {
     // A check asked for one route answers for it only: the VPN going on or
-    // off while it waited for its turn ends it.
-    final route = (appController.isStart, OwnRoute.tunnel);
-    return _checkTurns.take(() async {
-      if ((cancelToken?.isCancelled ?? false) ||
-          route != (appController.isStart, OwnRoute.tunnel)) {
-        return (
-          result: Result<IpInfo?>.error('cancelled'),
-          route: CheckRoute.none,
-        );
-      }
-      onTurn?.call();
-      return _checkRoute(cancelToken: cancelToken, onAppAnswer: onAppAnswer);
-    });
+    // off while it waited for its turn, or while it ran, ends it.
+    ({Result<IpInfo?> result, CheckRoute route}) cancelled() =>
+        (result: Result<IpInfo?>.error('cancelled'), route: CheckRoute.none);
+    return _checkTurns.takeFor(
+      () => (appController.isStart, OwnRoute.tunnel),
+      () async {
+        if (cancelToken?.isCancelled ?? false) return cancelled();
+        onTurn?.call();
+        return _checkRoute(cancelToken: cancelToken, onAppAnswer: onAppAnswer);
+      },
+      stale: cancelled,
+    );
   }
 
   Future<({Result<IpInfo?> result, CheckRoute route})> _checkRoute({

@@ -50,6 +50,10 @@ enum OnboardingError {
   /// The core did not answer while applying; the profile is kept →
   /// «Повторить».
   noReply,
+
+  /// The VPN was turned off while its connection was checked → «Повторить»
+  /// connects again.
+  stopped,
 }
 
 class OnboardingState {
@@ -409,6 +413,17 @@ class Onboarding extends Notifier<OnboardingState> {
     );
     final verdict = await _port.verify();
     if (run != _run) return;
+    if (verdict == QuickStartVerifyStatus.stopped) {
+      // Not the server's fault: the tunnel it was checked through is gone.
+      state = state.copyWith(
+        steps: {
+          OnboardingStep.tunnel: OnboardingStepState.failed,
+          OnboardingStep.internet: OnboardingStepState.waiting,
+        },
+        error: OnboardingError.stopped,
+      );
+      return;
+    }
     if (verdict != QuickStartVerifyStatus.verified) {
       state = state.copyWith(
         steps: {OnboardingStep.internet: OnboardingStepState.failed},

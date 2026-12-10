@@ -799,6 +799,8 @@
   "homeNoGroupsToPick": "no groups to pick from",
   "homeErrNoReplyTitle": "The core didn't answer — the profile is saved",
   "homeErrNoReplyText": "Retry once the core answers again.",
+  "homeErrStoppedTitle": "The VPN was turned off",
+  "homeErrStoppedText": "It went off while the connection was being checked. The profile is saved.",
   "homeStepNotApplied": "not applied",
   "homeErrCheckTextPort": "The proxy port is working, but {name} didn't answer. The profile is saved; you can retry later.",
   "@homeErrCheckTextPort": {

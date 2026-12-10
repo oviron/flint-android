@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// [tunnelBroken]: the core reaches out, the app's request through the
 /// tunnel does not.
 /// [around]: the page loaded, by another way than the tunnel.
+/// [stopped]: the VPN went off (or on) while the check ran: no verdict.
 enum QuickStartVerifyStatus {
   idle,
   verifying,
@@ -14,6 +15,7 @@ enum QuickStartVerifyStatus {
   failed,
   tunnelBroken,
   around,
+  stopped,
 }
 
 // Verified only when a real page loaded: a null probe (nothing reachable) or a
@@ -26,6 +28,11 @@ QuickStartVerifyStatus decideVerifyStatus(
   CheckRoute route = CheckRoute.none,
   bool tunnel = false,
 }) {
+  // [Request.checkRoute] gives up on a check whose route changed while it
+  // ran: its answer is no one's, neither a success nor a failure.
+  if (probe.isError && probe.message == 'cancelled') {
+    return QuickStartVerifyStatus.stopped;
+  }
   final info = probe.data;
   if (probe.isError || info == null || info.isRejected) {
     return QuickStartVerifyStatus.failed;
@@ -64,16 +71,17 @@ class QuickStartVerification extends Notifier<QuickStartVerifyStatus> {
   Future<QuickStartVerifyStatus> run() async {
     final run = ++_run;
     state = QuickStartVerifyStatus.verifying;
+    // The route the check was asked for: read after it, a VPN turned off
+    // meanwhile would judge the tunnel's answer as a direct one.
+    final tunnel = OwnRoute.tunnel;
     final (result: probe, :route) = await ref.read(quickStartProbeProvider)();
-    final verdict = decideVerifyStatus(
-      probe,
-      route: route,
-      tunnel: OwnRoute.tunnel,
-    );
+    final verdict = decideVerifyStatus(probe, route: route, tunnel: tunnel);
     if (run != _run || state != QuickStartVerifyStatus.verifying) {
       return verdict;
     }
-    state = verdict;
+    state = verdict == QuickStartVerifyStatus.stopped
+        ? QuickStartVerifyStatus.idle
+        : verdict;
     if (state == QuickStartVerifyStatus.verified) {
       // Auto-dismiss from the notifier (not a widget ref) so a tab switch during
       // the window can't use a disposed ref.
