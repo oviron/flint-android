@@ -22,6 +22,7 @@ import io.github.oviron.flint.appliedProfileId
 import io.github.oviron.flint.saveAppliedProfileId
 import io.github.oviron.flint.parseAccessControl
 import io.github.oviron.flint.sameTunnelApps
+import io.github.oviron.flint.supersedesRebuild
 import io.github.oviron.flint.tunnelAccessControl
 import io.github.oviron.flint.common.networkrules.ManualOverride
 import io.github.oviron.flint.common.networkrules.NetworkDecision
@@ -93,8 +94,10 @@ object NetworkRulesController {
     private var lastEngineProfileId: Long? = null
     private var engineGuardUntil: Long = 0
 
-    // Counts decisions acted on, so a tunnel rebuild tells a newer one came.
-    private val actuations = AtomicLong()
+    // The last decision acted on, so a tunnel rebuild tells a newer one that
+    // disagrees with it from one that leaves the VPN as it is.
+    @Volatile
+    private var latestResolution: NetworkResolution? = null
 
     @Volatile
     private var lastSnapshot: NetworkSnapshot? = null
@@ -213,7 +216,7 @@ object NetworkRulesController {
     // mutex across State.runLock. The emission that results lands inside the
     // guard window and is classified as engine-initiated, not a manual toggle.
     private suspend fun actuate(resolution: NetworkResolution) {
-        actuations.incrementAndGet()
+        latestResolution = resolution
         val foreground = profileSwitchListener
         val runState = State.runStateFlow.value
         val running = runState == RunState.START
@@ -271,7 +274,7 @@ object NetworkRulesController {
             // boots it; it becomes config.yaml and the applied profile once the core
             // takes it.
             cacheFile(profileTarget).isFile -> {
-                StagedStart.stage(staged(profileTarget, resolution))
+                StagedStart.stage(Staged.of(profileTarget, resolution))
             }
             else -> GlobalState.log("network-rules: cache miss for profile $profileTarget, leaving profile")
         }
@@ -366,7 +369,6 @@ object NetworkRulesController {
         withContext(NonCancellable) {
             // Off already, by hand say: the rule does not turn it back on here.
             if (State.flutterEngine != null || State.runStateFlow.value != RunState.START) return@withContext
-            val asOf = actuations.get()
             // The stop and the start are the engine's, not a toggle by hand.
             mutex.withLock { engineGuardUntil = SystemClock.elapsedRealtime() + RESTART_STOP_MS + GUARD_MS }
             State.handleStopServiceAction()
@@ -377,24 +379,18 @@ object NetworkRulesController {
                 GlobalState.log("network-rules: tunnel did not stop for profile $profileId, leaving it")
                 return@withContext
             }
-            // A newer decision (a network where the rule turns the VPN off, say)
-            // came while the tunnel stopped: it, not this one, says what runs.
-            if (actuations.get() != asOf) {
+            // A newer decision that turns the VPN off or picks another profile came
+            // while the tunnel stopped: it, not this one, says what runs. One that
+            // leaves the VPN as it is does not stop the rebuild.
+            if (supersedesRebuild(latestResolution, profileId)) {
                 GlobalState.log("network-rules: a newer decision came, not restarting for profile $profileId")
                 return@withContext
             }
-            StagedStart.stage(staged(profileId, resolution))
+            StagedStart.stage(Staged.of(profileId, resolution))
             mutex.withLock { engineGuardUntil = SystemClock.elapsedRealtime() + GUARD_MS }
             // No start toast: the tunnel was on and stays on.
             State.handleStartServiceAction(restoring = true)
         }
-
-    private fun staged(profileId: Long, resolution: NetworkResolution) = Staged(
-        profileId = profileId,
-        selectedMap = resolution.selectedMap,
-        profileName = resolution.profileName,
-        accessControl = resolution.accessControl,
-    )
 
     // Whether the running tunnel was built with other apps than [staged] puts in
     // it. An unknown set changes nothing: the tunnel stays as it is.

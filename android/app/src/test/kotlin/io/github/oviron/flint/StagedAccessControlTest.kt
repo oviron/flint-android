@@ -1,6 +1,8 @@
 package io.github.oviron.flint
 
 import io.github.oviron.flint.common.AccessControlMode
+import io.github.oviron.flint.common.networkrules.NetworkDecision
+import io.github.oviron.flint.common.networkrules.NetworkResolution
 import io.github.oviron.flint.models.SetupParams
 import io.github.oviron.flint.models.SharedState
 import io.github.oviron.flint.service.models.AccessControlProps
@@ -118,5 +120,29 @@ class StagedAccessControlTest {
     @Test
     fun `a tunnel whose set is not known is not taken for the same`() {
         assertFalse(sameTunnelApps(null, acl(AccessControlMode.ACCEPT_SELECTED, "a")))
+    }
+
+    @Test
+    fun `a staged profile without its baked config runs none of its settings`() {
+        val dir = kotlin.io.path.createTempDirectory("staged").toFile()
+        try {
+            assertTrue(Staged().hasConfig(dir))
+            assertFalse(Staged(profileId = 7).hasConfig(dir))
+            java.io.File(dir, "network-rules-cache").mkdirs()
+            java.io.File(dir, "network-rules-cache/7.yaml").writeText("mode: rule")
+            assertTrue(Staged(profileId = 7).hasConfig(dir))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `only a decision that disagrees stops a tunnel rebuild`() {
+        fun res(decision: NetworkDecision, profileId: Long?) = NetworkResolution(decision, profileId, emptyMap(), null)
+        assertFalse(supersedesRebuild(null, 7))
+        assertFalse(supersedesRebuild(res(NetworkDecision.LEAVE_AS_IS, null), 7))
+        assertFalse(supersedesRebuild(res(NetworkDecision.START, 7), 7))
+        assertTrue(supersedesRebuild(res(NetworkDecision.STOP, null), 7))
+        assertTrue(supersedesRebuild(res(NetworkDecision.START, 8), 7))
     }
 }

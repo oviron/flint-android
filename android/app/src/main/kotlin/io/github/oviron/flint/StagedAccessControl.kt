@@ -3,6 +3,8 @@ package io.github.oviron.flint
 import com.google.gson.JsonParseException
 import io.github.oviron.flint.common.AccessControlMode
 import io.github.oviron.flint.common.gson
+import io.github.oviron.flint.common.networkrules.NetworkDecision
+import io.github.oviron.flint.common.networkrules.NetworkResolution
 import io.github.oviron.flint.models.SharedState
 import io.github.oviron.flint.service.models.AccessControlProps
 
@@ -51,7 +53,27 @@ data class Staged(
     val profileName: String? = null,
     // The profile's per-app set, AccessControlProps JSON from the rules mirror.
     val accessControl: String? = null,
-)
+) {
+    // A staged profile whose baked config is gone runs nothing of its own, so
+    // none of its settings go with the config that does run.
+    fun hasConfig(filesDir: java.io.File): Boolean =
+        profileId == null || java.io.File(filesDir, "network-rules-cache/$profileId.yaml").isFile
+
+    companion object {
+        fun of(profileId: Long, resolution: NetworkResolution) = Staged(
+            profileId = profileId,
+            selectedMap = resolution.selectedMap,
+            profileName = resolution.profileName,
+            accessControl = resolution.accessControl,
+        )
+    }
+}
+
+// Whether [latest], a decision acted on while a tunnel stopped to be rebuilt
+// for [profileId], says otherwise: the VPN off, or another profile. One that
+// leaves the VPN as it is does not.
+internal fun supersedesRebuild(latest: NetworkResolution?, profileId: Long): Boolean = latest != null &&
+    (latest.decision == NetworkDecision.STOP || (latest.profileId != null && latest.profileId != profileId))
 
 // The next start without the app brings up the staged profile, not the last
 // one. A start takes all of it at once; a start that does not happen, or a

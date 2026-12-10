@@ -297,7 +297,7 @@ object State {
                 }
                 // All of what was staged at once: a refused start later drops only
                 // what is staged after this one.
-                val staged = StagedStart.take()
+                val staged = StagedStart.take().takeIf { it.hasConfig(GlobalState.application.filesDir) } ?: Staged()
                 sharedState = withStaged(GlobalState.application.sharedState, staged)
                 // PENDING from here: a second tap neither starts again nor reads the
                 // tunnel as off, and a stop cancels this start. The core is waited
@@ -367,7 +367,7 @@ object State {
         }) { it?.first == true }
         // The core runs the staged profile now, tunnel or not: what a later start
         // without the app reads goes with it, its apps and picks with its config.
-        if (stagedId != null && answer?.first == true && flutterEngine == null) {
+        if (candidate != null && answer?.first == true && flutterEngine == null) {
             app.saveSharedState(sharedState)
         }
         when {
