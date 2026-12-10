@@ -38,7 +38,9 @@ class Clock extends Notifier<DateTime> {
       lifecycle.dispose();
       _stop();
     });
-    _start();
+    // First read in the background, it waits for the foreground to move.
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (state == null || state == AppLifecycleState.resumed) _start();
     return now();
   }
 
