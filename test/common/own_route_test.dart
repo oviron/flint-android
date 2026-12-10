@@ -330,6 +330,12 @@ void main() {
         core,
         CheckRoute.unconfirmed,
       ));
+      // Not even when the core's own probe met MATCH,REJECT: the app's
+      // request was listed and answered.
+      expect(routeOfCheck(core: IpInfo.rejected(), app: other, seen: true), (
+        other,
+        CheckRoute.unconfirmed,
+      ));
       expect(CheckRoute.direct.works, isTrue);
     });
 

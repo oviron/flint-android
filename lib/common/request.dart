@@ -187,22 +187,29 @@ class Request {
   /// that of the core's probe, and what they say of the route together
   /// ([routeOfCheck]). Checks run one at a time ([CheckTurns]): [onTurn]
   /// hears when this one starts, after any other has ended; one cancelled
-  /// meanwhile sends nothing. [onAppAnswer] hears how long the app's own
+  /// meanwhile, or whose run state changed (the VPN went on or off), sends
+  /// nothing. [onAppAnswer] hears how long the app's own
   /// probe took to its answer, from the start of the check.
   Future<({Result<IpInfo?> result, CheckRoute route})> checkRoute({
     CancelToken? cancelToken,
     void Function(Duration took)? onAppAnswer,
     void Function()? onTurn,
-  }) => _checkTurns.take(() async {
-    if (cancelToken?.isCancelled ?? false) {
-      return (
-        result: Result<IpInfo?>.error('cancelled'),
-        route: CheckRoute.none,
-      );
-    }
-    onTurn?.call();
-    return _checkRoute(cancelToken: cancelToken, onAppAnswer: onAppAnswer);
-  });
+  }) {
+    // A check asked for one route answers for it only: the VPN going on or
+    // off while it waited for its turn ends it.
+    final route = (appController.isStart, OwnRoute.tunnel);
+    return _checkTurns.take(() async {
+      if ((cancelToken?.isCancelled ?? false) ||
+          route != (appController.isStart, OwnRoute.tunnel)) {
+        return (
+          result: Result<IpInfo?>.error('cancelled'),
+          route: CheckRoute.none,
+        );
+      }
+      onTurn?.call();
+      return _checkRoute(cancelToken: cancelToken, onAppAnswer: onAppAnswer);
+    });
+  }
 
   Future<({Result<IpInfo?> result, CheckRoute route})> _checkRoute({
     CancelToken? cancelToken,
@@ -518,8 +525,9 @@ RequestOptions withUserAgent(RequestOptions options, String userAgent) {
 /// connection ([seen], [listedProbe]; null when the core's list could not be
 /// read), and where the core sent that connection ([exit], [chainExit], by
 /// the person's rules): out directly is not through the VPN. An answer the
-/// core listed with a known exit is the route, whatever the core's own probe
-/// met: a profile with `MATCH,REJECT` may let the check's site through. The
+/// core listed is the route, or unconfirmed without a known exit, whatever
+/// the core's own probe met: a profile with `MATCH,REJECT` may let the
+/// check's site through. The
 /// core's own probe ([core]) skips the rules, so its exit and route tell only
 /// that the core reaches out at all (or that the default route blocks).
 /// What shows an answer went around the tunnel is the app's socket itself:
@@ -540,7 +548,10 @@ RequestOptions withUserAgent(RequestOptions options, String userAgent) {
         return (app, CheckRoute.viaCore);
       case ChainExit.direct:
         return (app, CheckRoute.direct);
+      // Listed and answered, by a node not told apart: the tunnel carried
+      // it, whatever the core's own probe met (`MATCH,REJECT`).
       case ChainExit.block || null:
+        return (app, CheckRoute.unconfirmed);
     }
   }
   if (core != null && core.isRejected) return (core, CheckRoute.viaCore);

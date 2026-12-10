@@ -545,6 +545,31 @@ rules:
     expect(seen.keys, ['mine']);
   });
 
+  test('a list that comes back after the check ended is not read', () async {
+    final next = tracker(
+      'next',
+      host: 'ipinfo.io',
+      chains: const ['DIRECT'],
+      specialProxy: 'GLOBAL',
+    );
+    final ended = Completer<String>();
+    final read = Completer<List<TrackerInfo>>();
+    final pending = probesOfOwnTurn<String>(
+      check: (onTurn) {
+        onTurn();
+        return ended.future;
+      },
+      connections: () => read.future,
+    );
+    await Future<void>.delayed(Duration.zero);
+    // The check ends, the next one begins, and only then the core answers.
+    ended.complete('answer');
+    await Future<void>.delayed(Duration.zero);
+    read.complete([next]);
+    final (_, seen) = await pending;
+    expect(seen, isEmpty);
+  });
+
   test('the probe route is that of the app\'s own request', () {
     RouteKind? of(
       CheckRoute route, {

@@ -50,7 +50,8 @@ Map<String, TrackerInfo> probeConnections(List<TrackerInfo> connections) => {
 /// ([probeConnections]) seen while it runs, by id. Checks take turns
 /// ([Request.checkRoute]): the list is read only from [check]'s turn on
 /// (the callback it is handed), so a probe of another check, such as Home's
-/// automatic one, is never taken for this one's.
+/// automatic one, is never taken for this one's; nor is a list that comes
+/// back after [check] has ended, when the next check may have begun.
 Future<(T, Map<String, TrackerInfo>)> probesOfOwnTurn<T>({
   required Future<T> Function(void Function() onTurn) check,
   required Future<List<TrackerInfo>> Function() connections,
@@ -67,7 +68,10 @@ Future<(T, Map<String, TrackerInfo>)> probesOfOwnTurn<T>({
   final seen = <String, TrackerInfo>{};
   while (!done) {
     try {
-      seen.addAll(probeConnections(await connections()));
+      final listed = await connections();
+      // Read after the check ended, the list may hold the next check's.
+      if (done) break;
+      seen.addAll(probeConnections(listed));
     } catch (_) {
       break;
     }
