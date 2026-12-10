@@ -97,11 +97,9 @@ class RoutingModel {
     degenerateBoth: degenerateBoth ?? this.degenerateBoth,
   );
 
-  // «Everything else»: the terminal MATCH. [fallback] is its modeled
+  // «Everything else»: the terminal MATCH. [defaultRoute] is its modeled
   // destination, null when it targets another group or is absent;
   // [fallbackTarget] is the policy name it routes to in either case.
-  Destination? get fallback => defaultRoute;
-
   String? get fallbackTarget => switch ((defaultRoute, terminalRaw)) {
     (final Destination d, _) => _targetOf(this, d),
     (null, final RoutingRule t) => policyTargetOf(t),

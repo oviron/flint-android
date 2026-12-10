@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flint/common/common.dart';
 import 'package:flint/l10n/l10n.dart';
+import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/services/routing_edits.dart';
@@ -345,8 +346,11 @@ String listLines(
   };
   // A pasted list carries its entries; the core knows the size of the others.
   final size = l.kind == ListKind.paste ? l.payload.length : count;
-  final users = m.listUsers(l.id);
-  final where = [if (users.chain) l10n.edAListInRules, ...users.scenarios];
+  final uses = listUses(m, l.id);
+  final where = [
+    if (uses.any((u) => u.scenario == null)) l10n.edAListInRules,
+    ...{for (final u in uses) ?u.scenario},
+  ];
   return [
     [kind, if (size != null) l10n.edBEntryCount(size)].join(' · '),
     [

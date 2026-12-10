@@ -20,14 +20,14 @@ rules:
 ''';
 
 void main() {
-  test('subRuleNames lists the sub-rules: keys, empty when absent', () {
+  test('subRules keeps the sub-rules: keys in order, empty when absent', () {
     const withSub =
         'sub-rules:\n  vpn-app-route:\n    - MATCH,VPN\n  browser-route:\n    - MATCH,DIRECT\n';
-    expect(ProfileRulesDocument(withSub).subRuleNames, [
+    expect(ProfileRulesDocument(withSub).subRules.keys, [
       'vpn-app-route',
       'browser-route',
     ]);
-    expect(ProfileRulesDocument(_sample).subRuleNames, isEmpty);
+    expect(ProfileRulesDocument(_sample).subRules, isEmpty);
   });
 
   test('subRules parses each entry into a rule list', () {

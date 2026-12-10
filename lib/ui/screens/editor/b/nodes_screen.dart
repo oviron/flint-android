@@ -3,6 +3,7 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/ingest/normalize.dart';
 import 'package:flint/ingest/registry.dart';
 import 'package:flint/l10n/l10n.dart';
+import 'package:flint/profile_routing/profile_edit.dart';
 import 'package:flint/ui/screens/scan/scan_screen.dart';
 import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/profile_routing/node_draft.dart';

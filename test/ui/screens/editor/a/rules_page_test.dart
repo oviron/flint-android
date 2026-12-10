@@ -214,12 +214,12 @@ rules:
     await tester.pumpAndSettle();
     await tester.tap(find.text('Блокировать'));
     await tester.pumpAndSettle();
-    expect(io.model.fallback, toBlock);
+    expect(io.model.defaultRoute, toBlock);
     expect(io.model.toYaml('rules: []\n'), contains('MATCH,REJECT'));
 
     await tester.tap(find.text('Отменить'));
     await tester.pumpAndSettle();
-    expect(io.model.fallback, toVpn);
+    expect(io.model.defaultRoute, toVpn);
   });
 
   // A MATCH to a group makes that group the exit (`exitGroupOf`), which
@@ -246,7 +246,7 @@ rules:
     await tester.pumpAndSettle();
     await tester.tap(find.text('Через VPN'));
     await tester.pumpAndSettle();
-    expect(io.model.fallback, toVpn);
+    expect(io.model.defaultRoute, toVpn);
     expect(io.model.terminalRaw, isNull);
 
     await tester.tap(find.text('Отменить'));
@@ -503,8 +503,8 @@ rules:
     }
 
     await blockAndUndo();
-    expect(io.writes.first.fallback, toBlock);
-    expect(io.model.fallback, isNull);
+    expect(io.writes.first.defaultRoute, toBlock);
+    expect(io.model.defaultRoute, isNull);
 
     await pumpEditor(
       tester,

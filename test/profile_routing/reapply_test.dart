@@ -227,7 +227,7 @@ void main() {
           );
           final m = RoutingModel.fromYaml(result.content);
           expect(m.tunnelMode, TunnelMode.all);
-          expect(m.fallback, toVpn);
+          expect(m.defaultRoute, toVpn);
         },
       );
 

@@ -1,4 +1,5 @@
 import 'package:flint/enum/enum.dart';
+import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/profile_routing/override_targets.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
@@ -300,7 +301,10 @@ void main() {
       '  - MATCH,PROXY',
       '',
     ].join('\n');
-    expect(RoutingModel.fromYaml(file).listUsers('ads').chain, isTrue);
+    expect(
+      listUses(RoutingModel.fromYaml(file), 'ads').single.scenario,
+      isNull,
+    );
   });
 
   test('a route of another app moves no exception for one address', () {

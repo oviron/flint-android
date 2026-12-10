@@ -9,7 +9,7 @@ import 'package:flint/database/database.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/checked_write.dart';
 import 'package:flint/profile_routing/override_order.dart';
-import 'package:flint/profile_routing/profile_patch.dart';
+import 'package:flint/profile_routing/profile_edit.dart';
 import 'package:flint/profile_routing/profile_problem.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/database.dart';
@@ -18,40 +18,12 @@ import 'package:flint/services/routing_model.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Why a change was not written, from the profile as it is at write time
-/// (a name taken meanwhile, the last node): thrown by an edit's change.
-class EditRefused implements Exception {
-  final String message;
-
-  const EditRefused(this.message);
-}
-
-/// What an [ProfileEditRepo.edit] did: [error] when nothing was written,
-/// otherwise the file [before] and [after] it.
-class ProfileEdit {
-  final String? error;
-
-  /// The core refused [error]; otherwise the change itself did.
-  final bool byCore;
-  final String before;
-  final String after;
-
-  const ProfileEdit({
-    this.error,
-    this.byCore = false,
-    required this.before,
-    required this.after,
-  });
-
-  bool get written => error == null && before != after;
-}
-
 /// Reads and writes one profile for the editor screens. An edit reads the
 /// file, changes it and writes it as one step, one at a time per repo, so a
 /// change is always made to the profile as it is then. Every write is
 /// checked by the core and applied on the active profile; a refusal comes
 /// back as the reason and the file stays as it was.
-abstract class ProfileEditRepo {
+abstract class ProfileEditRepo implements ProfileFileEditor {
   /// The lane the profile's writes run in: the app's one lane for every
   /// profile write and apply.
   @protected
@@ -67,9 +39,7 @@ abstract class ProfileEditRepo {
   @protected
   Future<String?> writeChecked(int profileId, String text);
 
-  /// Reads the file, passes it to [change] and writes what comes back
-  /// (null or the same text: nothing to write). [change] may throw
-  /// [EditRefused].
+  @override
   Future<ProfileEdit> edit(
     int profileId,
     String? Function(String yaml) change,
@@ -186,30 +156,6 @@ abstract class ProfileEditRepo {
   @protected
   Future<String?> applyOverride(int profileId, Future<void> Function() revert);
 }
-
-/// [ProfileEditRepo.edit] over the routing model of the profile, written
-/// as a patch of only what [change] touched ([patchProfile]): rules, tunnel
-/// apps and everything else stay byte for byte. [renamed] names the node or
-/// group the change renamed, so the rule lines that name it follow. [check]
-/// sees the file first and may throw [EditRefused].
-Future<ProfileEdit> editModel(
-  ProfileEditRepo repo,
-  int profileId,
-  RoutingModel? Function(RoutingModel model) change, {
-  void Function(String yaml)? check,
-  Map<String, String> renamed = const {},
-}) => repo.edit(profileId, (yaml) {
-  check?.call(yaml);
-  final model = RoutingModel.fromYaml(yaml);
-  final next = change(model);
-  if (next == null) return null;
-  return patchProfile(
-    yaml,
-    before: model.sectionsToYaml(yaml),
-    after: next.sectionsToYaml(yaml),
-    renamed: renamed,
-  );
-});
 
 final profileEditRepoProvider = Provider<ProfileEditRepo>(
   AppProfileEditRepo.new,

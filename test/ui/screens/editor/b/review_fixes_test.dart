@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/group_spec.dart';
-import 'package:flint/ui/screens/editor/b/profile_edit_repo.dart';
+import 'package:flint/profile_routing/profile_edit.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/editor/b/group_form_screen.dart';

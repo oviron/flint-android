@@ -102,7 +102,7 @@ void main() {
     expect(doc.ruleProviders.keys, containsAll(['my-blocklist', 'home-sites']));
 
     // The scenario they built became a named sub-rule.
-    expect(doc.subRuleNames, contains('smart-split'));
+    expect(doc.subRules.keys, contains('smart-split'));
     final split = doc.subRules['smart-split']!.map((r) => r.serialize());
     expect(split, contains('RULE-SET,my-blocklist,PROXY'));
     expect(split, contains('RULE-SET,home-sites,DIRECT'));

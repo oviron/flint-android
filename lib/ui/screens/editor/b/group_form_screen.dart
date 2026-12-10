@@ -2,6 +2,7 @@ import 'package:flint/l10n/l10n.dart';
 import 'package:flint/profile_routing/core_regex.dart';
 import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/profile_routing/node_draft.dart';
+import 'package:flint/profile_routing/profile_edit.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/editor/b/common.dart';
@@ -27,7 +28,8 @@ class GroupFormScreen extends ConsumerStatefulWidget {
   ConsumerState<GroupFormScreen> createState() => _GroupFormScreenState();
 }
 
-class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
+class _GroupFormScreenState extends ConsumerState<GroupFormScreen>
+    with FormSave {
   RoutingModel? _model;
   SmartGroup? _initial;
   final _name = TextEditingController();
@@ -46,10 +48,8 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
   bool? _lazy;
   bool _hidden = false;
   bool _fineOpen = false;
-  bool _saving = false;
   bool _dirty = false;
   String? _nameError;
-  String? _saveError;
 
   /// The group as the file had it when the form opened.
   Map<String, dynamic>? _entry;
@@ -170,41 +170,31 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
       );
       return false;
     }
-    setState(() {
-      _saving = true;
-      _saveError = null;
-    });
     final group = _build(name);
     // Saved onto the profile as it is at write time, so changes made
     // elsewhere meanwhile are kept; the name is checked against it again.
     final entry = _entry;
-    final result = await editModel(
-      _repo,
-      widget.profileId,
-      (current) {
-        if (takenNames(current, except: original).contains(name)) {
-          throw EditRefused(l10n.edBErrNameTaken);
-        }
-        return saveGroup(current, group, original: original);
-      },
-      check: (yaml) {
-        // The form holds the whole group: a group a subscription update
-        // changed since it opened is not written over.
-        if (original != null && !sameEntry(entry, groupEntry(yaml, original))) {
-          throw EditRefused(l10n.edBGroupChangedMeanwhile);
-        }
-      },
-      renamed: {if (original != null && original != name) original: name},
+    return saveEdit(
+      () => editModel(
+        _repo,
+        widget.profileId,
+        (current) {
+          if (takenNames(current, except: original).contains(name)) {
+            throw EditRefused(l10n.edBErrNameTaken);
+          }
+          return saveGroup(current, group, original: original);
+        },
+        check: (yaml) {
+          // The form holds the whole group: a group a subscription update
+          // changed since it opened is not written over.
+          if (original != null &&
+              !sameEntry(entry, groupEntry(yaml, original))) {
+            throw EditRefused(l10n.edBGroupChangedMeanwhile);
+          }
+        },
+        renamed: {if (original != null && original != name) original: name},
+      ),
     );
-    if (!mounted) return false;
-    setState(() {
-      _saving = false;
-      _saveError = editRefusalText(l10n, result);
-    });
-    if (result.error != null) return false;
-    showIskraToast(context, l10n.edBSaved);
-    Navigator.of(context).pop();
-    return true;
   }
 
   Future<void> _onMenu(_GroupMenu item) async {
@@ -359,8 +349,8 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
             IskraButton.primary(
               label: l10n.actionSave,
               large: true,
-              busy: _saving,
-              onPressed: m == null || _saving || _badFilter ? null : _save,
+              busy: saving,
+              onPressed: m == null || saving || _badFilter ? null : _save,
             ),
           ],
         ),
@@ -381,7 +371,7 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
         IskraSpace.s6,
       ),
       children: [
-        SaveErrorCard(_saveError, profileId: widget.profileId),
+        SaveErrorCard(saveError, profileId: widget.profileId),
         IskraTextField(
           label: l10n.edBFieldName,
           controller: _name,

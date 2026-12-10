@@ -5,6 +5,7 @@ import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/group_spec.dart';
 import 'package:flint/profile_routing/model_edits.dart';
+import 'package:flint/profile_routing/profile_edit.dart';
 import 'package:flint/profile_routing/yaml_guard.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/services/routing_model.dart';
