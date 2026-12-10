@@ -38,13 +38,22 @@ void putGlobalRule(ProviderContainer container, Rule rule) {
   final before = (container.read(globalRulesProvider).value ?? const <Rule>[])
       .where((r) => r.id == rule.id)
       .firstOrNull;
-  container.read(settingsUndoJournalProvider).record(() async {
-    if (before == null) {
-      notifier.delAll([rule.id]);
-    } else {
-      notifier.put(before);
-    }
-  }, rules: {rule.id});
+  // Saved as it was, the rule changes nothing to take back or apply.
+  if (before == rule) return;
+  // A new rule goes into every profile, the one in use included.
+  container
+      .read(settingsUndoJournalProvider)
+      .record(
+        () async {
+          if (before == null) {
+            notifier.delAll([rule.id]);
+          } else {
+            notifier.put(before);
+          }
+        },
+        rules: {rule.id},
+        adds: before == null,
+      );
   notifier.put(rule);
 }
 
