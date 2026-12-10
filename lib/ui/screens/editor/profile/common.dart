@@ -148,12 +148,7 @@ Future<bool> writeUndoableYaml(
         expected: result.after,
         previous: result.before,
       );
-      final failure = undone.changed
-          ? l10n.edBUndoConflict
-          : undone.error == null
-          ? null
-          : l10n.edBCoreRefused(undone.error!);
-      if (failure == null) {
+      if (!undone.changed && undone.error == null) {
         onUndone?.call();
         return;
       }
@@ -162,11 +157,11 @@ Future<bool> writeUndoableYaml(
           ? context
           : globalState.navigatorKey.currentContext;
       if (host == null || !host.mounted) return;
-      showIskraToast(
+      showEditError(
         host,
-        failure,
-        icon: IskraIcons.warning,
-        tone: IskraTone.warn,
+        profileId,
+        undone.error ?? l10n.edBUndoConflict,
+        byCore: !undone.changed,
       );
     },
   );
