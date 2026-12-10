@@ -130,6 +130,10 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
       final acl = ref.read(effectiveAccessControlProvider);
       // Being read, or never read: the state would carry a set it guessed.
       if (acl.isLoading || !acl.hasValue) return;
+      // Another profile's state waits for the core to take it: its apply
+      // saves it then.
+      final current = ref.read(currentProfileIdProvider);
+      if (current != await preferences.getAppliedProfileId()) return;
       unawaited(preferences.saveShareState(ref.read(sharedStateProvider)));
     }, duration: const Duration(seconds: 1));
   }

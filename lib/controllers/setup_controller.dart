@@ -687,7 +687,6 @@ extension SetupControllerExt on AppController {
       // it before snapshotting sharedState, or a just-edited (invalidated) set
       // reads a stale `.value` and the tunnel re-establishes with the old list.
       accessControl = await _tunnelAccessControl();
-      unawaited(preferences.saveShareState(this.sharedState));
     }
     final config = await getProfile(
       setupState: setupState,
@@ -748,6 +747,12 @@ extension SetupControllerExt on AppController {
                 .set(answer.taken ? port : null);
           }
           applied = answer.message.isEmpty;
+          // The state a start without the app reads goes with the config the
+          // core took, under the same hold: a refused profile never leaves
+          // its app set and picks in it.
+          if (applied && accessControl != null) {
+            await preferences.saveShareState(this.sharedState);
+          }
           // A refused config leaves the core on the one it ran, which
           // config.yaml holds again. No reply says nothing of what it runs:
           // the file goes back, no profile is recorded, and the next start
