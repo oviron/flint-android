@@ -11,6 +11,7 @@ import android.os.Process
 import androidx.core.content.getSystemService
 import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.LifecycleSequencer
+import io.github.oviron.flint.common.LifecycleTimeouts
 import io.github.oviron.flint.common.awaitAnswer
 import io.github.oviron.flint.common.Logger
 import io.github.oviron.flint.common.MemoryTrimGate
@@ -38,9 +39,6 @@ import org.json.JSONObject
 import java.io.File
 import java.util.UUID
 import kotlin.coroutines.resume
-
-// Core load plus establish() retries; stays under the app's 15 s wait so a slow start still reports back.
-private const val START_TIMEOUT_MS = 12_000L
 
 class RemoteService : Service(),
     CoroutineScope by CoroutineScope(SupervisorJob() + Dispatchers.Default) {
@@ -168,7 +166,7 @@ class RemoteService : Service(),
     private suspend fun startDelegate(): String? = try {
         val delegate = session.delegate
         delegate?.bind()
-        val outcome = delegate?.useService(START_TIMEOUT_MS) { service ->
+        val outcome = delegate?.useService(LifecycleTimeouts.SERVICE_START_MS) { service ->
             service.start()
         }
         if (outcome == null) NO_START else outcome.getOrElse { it.message ?: NO_START }

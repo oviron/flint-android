@@ -252,7 +252,9 @@ class VpnService : SystemVpnService(), IBaseService,
         getSystemService<UserManager>()?.userProfiles?.any { it != Process.myUserHandle() } ?: false
     }.getOrDefault(true)
 
-    // establish() returns null for a moment while a previous tunnel (ours or another VPN's) is torn down.
+    // establish() returns null for a moment while a previous tunnel (ours or another
+    // VPN's) is torn down: platform behaviour, not ours, so it is waited out rather
+    // than failed. The attempts fit well inside LifecycleTimeouts.SERVICE_START_MS.
     private suspend fun Builder.establishWithRetry(): ParcelFileDescriptor {
         repeat(ESTABLISH_ATTEMPTS - 1) { attempt ->
             runCatching { establish() }
