@@ -61,7 +61,6 @@ flutter:
   assets:
     - assets/fonts/
     - assets/geo/
-    - assets/images/
   fonts:
     # Variable fonts (SIL OFL 1.1, licences beside them); weights are set
     # through the wght axis in lib/ui/iskra/typography.dart.
@@ -77,9 +76,6 @@ flutter:
     - family: Twemoji
       fonts:
         - asset: assets/fonts/Twemoji.Mozilla.ttf
-    - family: Icons
-      fonts:
-        - asset: assets/fonts/Icons.ttf
 flutter_intl:
   enabled: true
   class_name: AppLocalizations

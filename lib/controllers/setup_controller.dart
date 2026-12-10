@@ -377,12 +377,6 @@ extension SetupControllerExt on AppController {
     addCheckIp();
   }
 
-  void autoApplyProfile() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      applyProfile();
-    });
-  }
-
   /// Builds and applies the current profile; true when the profile chosen
   /// at the start is what runs. A refused profile whose refreshed scripts
   /// can go back is tried again with them. A switch the app did not ask for
@@ -879,7 +873,7 @@ extension SetupControllerExt on AppController {
         final ingested = await ingest(url, headers: base.isEmpty ? null : base);
         notifyRefusedLinks(ingested.normalized.refused);
         final userinfo = ingested.meta.userinfo;
-        if (userinfo != null && !preview) {
+        if (userinfo != null) {
           _ref
               .read(providerQuotaProvider.notifier)
               .set(profileId, key, SubscriptionInfo.formHString(userinfo));

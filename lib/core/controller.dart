@@ -360,10 +360,6 @@ class CoreController {
     _interface.forwardHostLog(level: level, tag: tag, payload: payload);
   }
 
-  Future<void> requestGc() async {
-    await _interface.forceGc();
-  }
-
   Future<void> destroy() async {
     await _interface.destroy();
     await coreEventManager.dispose();

@@ -93,13 +93,6 @@ class App {
         false;
   }
 
-  Future<bool> openFile(String path) async {
-    return await methodChannel.invokeMethod<bool>(AppMethod.openFile, {
-          'path': path,
-        }) ??
-        false;
-  }
-
   final Map<String, Future<ImageProvider?>> _packageIcons = {};
 
   // Keyed by package so a rebuilt row reuses the same Future instead of

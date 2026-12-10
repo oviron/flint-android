@@ -120,14 +120,6 @@ class RulesDao extends DatabaseAccessor<Database> with _$RulesDaoMixin {
     return _put(rule, profileId: profileId, scene: RuleScene.added);
   }
 
-  Future<void> putProfileDisabledRule(int profileId, Rule rule) {
-    return _put(rule, profileId: profileId, scene: RuleScene.added);
-  }
-
-  Future<void> putGlobalRules(Iterable<Rule> rules) {
-    return _putAll(rules);
-  }
-
   Future<void> setGlobalRules(Iterable<Rule> rules) {
     return _set(rules);
   }
@@ -229,29 +221,6 @@ class RulesDao extends DatabaseAccessor<Database> with _$RulesDaoMixin {
 
   Future<void> _delAll(Iterable<int> ruleIds) async {
     await rules.deleteWhere((t) => t.id.isIn(ruleIds));
-  }
-
-  Future<void> _putAll(
-    Iterable<Rule> rules, {
-    int? profileId,
-    RuleScene? scene,
-  }) async {
-    await batch((b) {
-      b.insertAllOnConflictUpdate(
-        this.rules,
-        rules.map((item) => item.toCompanion()),
-      );
-      b.insertAllOnConflictUpdate(
-        profileRuleLinks,
-        rules.map(
-          (item) => ProfileRuleLink(
-            ruleId: item.id,
-            profileId: profileId,
-            scene: scene,
-          ).toCompanion(),
-        ),
-      );
-    });
   }
 
   Future<void> _set(

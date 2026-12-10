@@ -91,11 +91,6 @@ extension AccessControlPropsExt on AccessControlProps {
     AccessControlMode.rejectSelected => rejectList,
   };
 
-  AccessControlProps copyWithNewList(List<String> value) => switch (mode) {
-    AccessControlMode.acceptSelected => copyWith(acceptList: value),
-    AccessControlMode.rejectSelected => copyWith(rejectList: value),
-  };
-
   // Only these reach VpnService.Builder; order, sort and filters are UI-only.
   bool sameTunnelApps(AccessControlProps other) {
     if (enable != other.enable) return false;

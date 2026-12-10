@@ -79,25 +79,6 @@ UpdateParams updateParams(Ref ref) {
 }
 
 @riverpod
-ProxyState proxyState(Ref ref) {
-  final isStart = ref.watch(runTimeProvider.select((state) => state != null));
-  final vm2 = ref.watch(
-    networkSettingProvider.select(
-      (state) => VM2(state.systemProxy, state.bypassDomain),
-    ),
-  );
-  final mixedPort = ref.watch(
-    patchClashConfigProvider.select((state) => state.mixedPort),
-  );
-  return ProxyState(
-    isStart: isStart,
-    systemProxy: vm2.a,
-    bassDomain: vm2.b,
-    port: mixedPort,
-  );
-}
-
-@riverpod
 VpnState vpnState(Ref ref) {
   final vpnProps = ref.watch(vpnSettingProvider);
   final routeMode = ref.watch(
@@ -138,11 +119,6 @@ NavigationState navigationState(Ref ref) {
     locale: locale,
     currentIndex: currentIndex,
   );
-}
-
-@riverpod
-double contentWidth(Ref ref) {
-  return ref.watch(viewWidthProvider);
 }
 
 @riverpod
@@ -275,16 +251,6 @@ Brightness currentBrightness(Ref ref) {
 }
 
 @riverpod
-VM2<bool, bool> autoSetSystemDnsState(Ref ref) {
-  final isStart = ref.watch(runTimeProvider.select((state) => state != null));
-  final realTunEnable = ref.watch(realTunEnableProvider);
-  final autoSetSystemDns = ref.watch(
-    networkSettingProvider.select((state) => state.autoSetSystemDns),
-  );
-  return VM2(isStart ? realTunEnable : false, autoSetSystemDns);
-}
-
-@riverpod
 VM2<bool, ProxiesSortType> needUpdateGroups(Ref ref) {
   final isProxies = ref.watch(
     currentPageLabelProvider.select((state) => state == PageLabel.proxies),
@@ -297,7 +263,6 @@ VM2<bool, ProxiesSortType> needUpdateGroups(Ref ref) {
 
 @riverpod
 SharedState sharedState(Ref ref) {
-  ref.watch(appSettingProvider.select((state) => state.locale));
   final currentProfileVM2 = ref.watch(
     currentProfileProvider.select(
       (state) => VM2(state?.label ?? '', state?.selectedMap ?? {}),
@@ -372,15 +337,6 @@ SharedState sharedState(Ref ref) {
 Profile? profile(Ref ref, int? profileId) {
   return ref.watch(
     profilesProvider.select((state) => state.getProfile(profileId)),
-  );
-}
-
-@riverpod
-OverwriteType overwriteType(Ref ref, int? profileId) {
-  return ref.watch(
-    profileProvider(
-      profileId,
-    ).select((state) => state?.overwriteType ?? OverwriteType.standard),
   );
 }
 

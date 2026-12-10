@@ -29,42 +29,6 @@ class Debouncer {
   }
 }
 
-class Throttler {
-  final Map<FunctionTag, Timer?> _operations = {};
-
-  bool call(
-    FunctionTag tag,
-    Function func, {
-    List<dynamic>? args,
-    Duration duration = const Duration(milliseconds: 600),
-    bool fire = false,
-  }) {
-    final timer = _operations[tag];
-    if (timer != null) {
-      return true;
-    }
-    if (fire) {
-      Function.apply(func, args);
-      _operations[tag] = Timer(duration, () {
-        _operations[tag]?.cancel();
-        _operations.remove(tag);
-      });
-    } else {
-      _operations[tag] = Timer(duration, () {
-        Function.apply(func, args);
-        _operations[tag]?.cancel();
-        _operations.remove(tag);
-      });
-    }
-    return false;
-  }
-
-  void cancel(dynamic tag) {
-    _operations[tag]?.cancel();
-    _operations[tag] = null;
-  }
-}
-
 Future<T> retry<T>({
   required Future<T> Function() task,
   int maxAttempts = 3,
@@ -83,5 +47,3 @@ Future<T> retry<T>({
 }
 
 final debouncer = Debouncer();
-
-final throttler = Throttler();

@@ -79,8 +79,8 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
     final found = model.groups.whereType<SmartGroup>().where(
       (g) => g.name == widget.groupName,
     );
-    // A new group starts with every node, as the old editor did; the person
-    // removes what does not belong.
+    // A new group starts with every node; the person removes what does not
+    // belong.
     final g = found.isNotEmpty
         ? found.first
         : SmartGroup(

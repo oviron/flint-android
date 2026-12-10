@@ -32,7 +32,7 @@ class DiagSource {
 
   Future<void> clearDnsQueries() => coreController.clearDnsQueries();
 
-  /// The app's own memory plus the core's, as the old Home widget showed it.
+  /// The app's own memory plus the core's.
   Future<int> memory() async {
     final rss = ProcessInfo.currentRss;
     if (!coreController.isCompleted) return rss;

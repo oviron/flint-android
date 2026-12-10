@@ -54,99 +54,14 @@ class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations);
   }
 
-  /// `IPv6`
-  String get ipv6 {
-    return Intl.message('IPv6', name: 'ipv6', desc: '', args: []);
-  }
-
-  /// `Appearance`
-  String get appearance {
-    return Intl.message('Appearance', name: 'appearance', desc: '', args: []);
-  }
-
-  /// `Engine`
-  String get engine {
-    return Intl.message('Engine', name: 'engine', desc: '', args: []);
-  }
-
-  /// `Prefer H3`
-  String get preferH3 {
-    return Intl.message('Prefer H3', name: 'preferH3', desc: '', args: []);
-  }
-
-  /// `VPN`
-  String get vpn {
-    return Intl.message('VPN', name: 'vpn', desc: '', args: []);
-  }
-
-  /// `Hosts`
-  String get hosts {
-    return Intl.message('Hosts', name: 'hosts', desc: '', args: []);
-  }
-
-  /// `Rule`
-  String get rule {
-    return Intl.message('Rule', name: 'rule', desc: '', args: []);
-  }
-
-  /// `Dashboard`
-  String get dashboard {
-    return Intl.message('Dashboard', name: 'dashboard', desc: '', args: []);
-  }
-
-  /// `Proxies`
-  String get proxies {
-    return Intl.message('Proxies', name: 'proxies', desc: '', args: []);
-  }
-
   /// `Profile`
   String get profile {
     return Intl.message('Profile', name: 'profile', desc: '', args: []);
   }
 
-  /// `Profiles`
-  String get profiles {
-    return Intl.message('Profiles', name: 'profiles', desc: '', args: []);
-  }
-
-  /// `Tools`
-  String get tools {
-    return Intl.message('Tools', name: 'tools', desc: '', args: []);
-  }
-
   /// `Logs`
   String get logs {
     return Intl.message('Logs', name: 'logs', desc: '', args: []);
-  }
-
-  /// `Upload`
-  String get upload {
-    return Intl.message('Upload', name: 'upload', desc: '', args: []);
-  }
-
-  /// `Download`
-  String get download {
-    return Intl.message('Download', name: 'download', desc: '', args: []);
-  }
-
-  /// `Settings`
-  String get settings {
-    return Intl.message('Settings', name: 'settings', desc: '', args: []);
-  }
-
-  /// `Language`
-  String get language {
-    return Intl.message('Language', name: 'language', desc: '', args: []);
-  }
-
-  /// `More`
-  String get more {
-    return Intl.message('More', name: 'more', desc: '', args: []);
-  }
-
-  /// `About`
-  String get about {
-    return Intl.message('About', name: 'about', desc: '', args: []);
   }
 
   /// `English`
@@ -169,41 +84,6 @@ class AppLocalizations {
     return Intl.message(
       'Simplified Chinese',
       name: 'zh_CN',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Theme`
-  String get theme {
-    return Intl.message('Theme', name: 'theme', desc: '', args: []);
-  }
-
-  /// `Override`
-  String get override {
-    return Intl.message('Override', name: 'override', desc: '', args: []);
-  }
-
-  /// `AllowLan`
-  String get allowLan {
-    return Intl.message('AllowLan', name: 'allowLan', desc: '', args: []);
-  }
-
-  /// `Minimize instead of exit`
-  String get minimizeOnExit {
-    return Intl.message(
-      'Minimize instead of exit',
-      name: 'minimizeOnExit',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Connect on app open`
-  String get autoRun {
-    return Intl.message(
-      'Connect on app open',
-      name: 'autoRun',
       desc: '',
       args: [],
     );
@@ -394,16 +274,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Application`
-  String get application {
-    return Intl.message('Application', name: 'application', desc: '', args: []);
-  }
-
-  /// `Advanced`
-  String get advanced {
-    return Intl.message('Advanced', name: 'advanced', desc: '', args: []);
-  }
-
   /// `Diagnostics`
   String get diagnostics {
     return Intl.message('Diagnostics', name: 'diagnostics', desc: '', args: []);
@@ -419,11 +289,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Edit`
-  String get edit {
-    return Intl.message('Edit', name: 'edit', desc: '', args: []);
-  }
-
   /// `Confirm`
   String get confirm {
     return Intl.message('Confirm', name: 'confirm', desc: '', args: []);
@@ -432,11 +297,6 @@ class AppLocalizations {
   /// `Add`
   String get add {
     return Intl.message('Add', name: 'add', desc: '', args: []);
-  }
-
-  /// `Save`
-  String get save {
-    return Intl.message('Save', name: 'save', desc: '', args: []);
   }
 
   /// `Delete`
@@ -449,21 +309,6 @@ class AppLocalizations {
     return Intl.message('URL', name: 'url', desc: '', args: []);
   }
 
-  /// `File`
-  String get file {
-    return Intl.message('File', name: 'file', desc: '', args: []);
-  }
-
-  /// `Name`
-  String get name {
-    return Intl.message('Name', name: 'name', desc: '', args: []);
-  }
-
-  /// `Auto update`
-  String get autoUpdate {
-    return Intl.message('Auto update', name: 'autoUpdate', desc: '', args: []);
-  }
-
   /// `No available proxies`
   String get noProxy {
     return Intl.message(
@@ -472,36 +317,6 @@ class AppLocalizations {
       desc: '',
       args: [],
     );
-  }
-
-  /// `Theme mode`
-  String get themeMode {
-    return Intl.message('Theme mode', name: 'themeMode', desc: '', args: []);
-  }
-
-  /// `Preview`
-  String get preview {
-    return Intl.message('Preview', name: 'preview', desc: '', args: []);
-  }
-
-  /// `Auto`
-  String get auto {
-    return Intl.message('Auto', name: 'auto', desc: '', args: []);
-  }
-
-  /// `Light`
-  String get light {
-    return Intl.message('Light', name: 'light', desc: '', args: []);
-  }
-
-  /// `Dark`
-  String get dark {
-    return Intl.message('Dark', name: 'dark', desc: '', args: []);
-  }
-
-  /// `Submit`
-  String get submit {
-    return Intl.message('Submit', name: 'submit', desc: '', args: []);
   }
 
   /// `Do you want to pass`
@@ -579,24 +394,9 @@ class AppLocalizations {
     return Intl.message('Select all', name: 'selectAll', desc: '', args: []);
   }
 
-  /// `Port`
-  String get port {
-    return Intl.message('Port', name: 'port', desc: '', args: []);
-  }
-
   /// `Exit`
   String get exit {
     return Intl.message('Exit', name: 'exit', desc: '', args: []);
-  }
-
-  /// `System proxy`
-  String get systemProxy {
-    return Intl.message(
-      'System proxy',
-      name: 'systemProxy',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Core`
@@ -639,79 +439,9 @@ class AppLocalizations {
     return Intl.message('tip', name: 'tip', desc: '', args: []);
   }
 
-  /// `Backup`
-  String get backup {
-    return Intl.message('Backup', name: 'backup', desc: '', args: []);
-  }
-
-  /// `Bind`
-  String get bind {
-    return Intl.message('Bind', name: 'bind', desc: '', args: []);
-  }
-
-  /// `Connectivity：`
-  String get connectivity {
-    return Intl.message(
-      'Connectivity：',
-      name: 'connectivity',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Address`
-  String get address {
-    return Intl.message('Address', name: 'address', desc: '', args: []);
-  }
-
-  /// `Password`
-  String get password {
-    return Intl.message('Password', name: 'password', desc: '', args: []);
-  }
-
   /// `Search`
   String get search {
     return Intl.message('Search', name: 'search', desc: '', args: []);
-  }
-
-  /// `Allow applications to bypass VPN`
-  String get allowBypass {
-    return Intl.message(
-      'Allow applications to bypass VPN',
-      name: 'allowBypass',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `TCP concurrent`
-  String get tcpConcurrent {
-    return Intl.message(
-      'TCP concurrent',
-      name: 'tcpConcurrent',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Geo Low Memory Mode`
-  String get geodataLoader {
-    return Intl.message(
-      'Geo Low Memory Mode',
-      name: 'geodataLoader',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Find process`
-  String get findProcessMode {
-    return Intl.message(
-      'Find process',
-      name: 'findProcessMode',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Long term effective`
@@ -744,41 +474,6 @@ class AppLocalizations {
     return Intl.message('Paste', name: 'paste', desc: '', args: []);
   }
 
-  /// `Test url`
-  String get testUrl {
-    return Intl.message('Test url', name: 'testUrl', desc: '', args: []);
-  }
-
-  /// `Sync`
-  String get sync {
-    return Intl.message('Sync', name: 'sync', desc: '', args: []);
-  }
-
-  /// `Delay`
-  String get delay {
-    return Intl.message('Delay', name: 'delay', desc: '', args: []);
-  }
-
-  /// `Style`
-  String get style {
-    return Intl.message('Style', name: 'style', desc: '', args: []);
-  }
-
-  /// `Size`
-  String get size {
-    return Intl.message('Size', name: 'size', desc: '', args: []);
-  }
-
-  /// `Sort`
-  String get sort {
-    return Intl.message('Sort', name: 'sort', desc: '', args: []);
-  }
-
-  /// `Traffic`
-  String get traffic {
-    return Intl.message('Traffic', name: 'traffic', desc: '', args: []);
-  }
-
   /// `All applications`
   String get allApplications {
     return Intl.message(
@@ -804,164 +499,9 @@ class AppLocalizations {
     );
   }
 
-  /// `Local`
-  String get local {
-    return Intl.message('Local', name: 'local', desc: '', args: []);
-  }
-
-  /// `Remote`
-  String get remote {
-    return Intl.message('Remote', name: 'remote', desc: '', args: []);
-  }
-
-  /// `Source`
-  String get source {
-    return Intl.message('Source', name: 'source', desc: '', args: []);
-  }
-
-  /// `Layout`
-  String get layout {
-    return Intl.message('Layout', name: 'layout', desc: '', args: []);
-  }
-
-  /// `Standard`
-  String get standard {
-    return Intl.message('Standard', name: 'standard', desc: '', args: []);
-  }
-
   /// `Stop`
   String get stop {
     return Intl.message('Stop', name: 'stop', desc: '', args: []);
-  }
-
-  /// `Key`
-  String get key {
-    return Intl.message('Key', name: 'key', desc: '', args: []);
-  }
-
-  /// `Value`
-  String get value {
-    return Intl.message('Value', name: 'value', desc: '', args: []);
-  }
-
-  /// `Options`
-  String get options {
-    return Intl.message('Options', name: 'options', desc: '', args: []);
-  }
-
-  /// `Override Dns`
-  String get overrideDns {
-    return Intl.message(
-      'Override Dns',
-      name: 'overrideDns',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `The DNS keys picked below override the profile's`
-  String get dnsSourceAppOverride {
-    return Intl.message(
-      'The DNS keys picked below override the profile\'s',
-      name: 'dnsSourceAppOverride',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `The profile has no DNS of its own, so the settings below apply`
-  String get dnsSourceAppFallback {
-    return Intl.message(
-      'The profile has no DNS of its own, so the settings below apply',
-      name: 'dnsSourceAppFallback',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `The profile defines its own DNS. Turn this on to apply the keys picked below`
-  String get dnsSourceProfile {
-    return Intl.message(
-      'The profile defines its own DNS. Turn this on to apply the keys picked below',
-      name: 'dnsSourceProfile',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Keys to override`
-  String get dnsOverrideKeys {
-    return Intl.message(
-      'Keys to override',
-      name: 'dnsOverrideKeys',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Status`
-  String get status {
-    return Intl.message('Status', name: 'status', desc: '', args: []);
-  }
-
-  /// `Respect rules`
-  String get respectRules {
-    return Intl.message(
-      'Respect rules',
-      name: 'respectRules',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `DNS mode`
-  String get dnsMode {
-    return Intl.message('DNS mode', name: 'dnsMode', desc: '', args: []);
-  }
-
-  /// `Default nameserver`
-  String get defaultNameserver {
-    return Intl.message(
-      'Default nameserver',
-      name: 'defaultNameserver',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Nameserver`
-  String get nameserver {
-    return Intl.message('Nameserver', name: 'nameserver', desc: '', args: []);
-  }
-
-  /// `Use hosts`
-  String get useHosts {
-    return Intl.message('Use hosts', name: 'useHosts', desc: '', args: []);
-  }
-
-  /// `Use system hosts`
-  String get useSystemHosts {
-    return Intl.message(
-      'Use system hosts',
-      name: 'useSystemHosts',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Nameserver policy`
-  String get nameserverPolicy {
-    return Intl.message(
-      'Nameserver policy',
-      name: 'nameserverPolicy',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Reset`
-  String get reset {
-    return Intl.message('Reset', name: 'reset', desc: '', args: []);
   }
 
   /// `Disclaimer`
@@ -999,39 +539,9 @@ class AppLocalizations {
     );
   }
 
-  /// `MTU`
-  String get mtu {
-    return Intl.message('MTU', name: 'mtu', desc: '', args: []);
-  }
-
-  /// `Bypass domain`
-  String get bypassDomain {
-    return Intl.message(
-      'Bypass domain',
-      name: 'bypassDomain',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Toggle`
   String get toggle {
     return Intl.message('Toggle', name: 'toggle', desc: '', args: []);
-  }
-
-  /// `Route mode`
-  String get routeMode {
-    return Intl.message('Route mode', name: 'routeMode', desc: '', args: []);
-  }
-
-  /// `Route address`
-  String get routeAddress {
-    return Intl.message(
-      'Route address',
-      name: 'routeAddress',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Cancel`
@@ -1049,11 +559,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Copy link`
-  String get copyLink {
-    return Intl.message('Copy link', name: 'copyLink', desc: '', args: []);
-  }
-
   /// `The cache is corrupt. Do you want to clear it?`
   String get cacheCorrupt {
     return Intl.message(
@@ -1062,21 +567,6 @@ class AppLocalizations {
       desc: '',
       args: [],
     );
-  }
-
-  /// `Listen`
-  String get listen {
-    return Intl.message('Listen', name: 'listen', desc: '', args: []);
-  }
-
-  /// `undo`
-  String get undo {
-    return Intl.message('undo', name: 'undo', desc: '', args: []);
-  }
-
-  /// `redo`
-  String get redo {
-    return Intl.message('redo', name: 'redo', desc: '', args: []);
   }
 
   /// `none`
@@ -1124,11 +614,6 @@ class AppLocalizations {
     return Intl.message('Content', name: 'content', desc: '', args: []);
   }
 
-  /// `Rule target`
-  String get ruleTarget {
-    return Intl.message('Rule target', name: 'ruleTarget', desc: '', args: []);
-  }
-
   /// `Source IP`
   String get sourceIp {
     return Intl.message('Source IP', name: 'sourceIp', desc: '', args: []);
@@ -1137,36 +622,6 @@ class AppLocalizations {
   /// `No resolve IP`
   String get noResolve {
     return Intl.message('No resolve IP', name: 'noResolve', desc: '', args: []);
-  }
-
-  /// `Every connection`
-  String get findProcessModeAlways {
-    return Intl.message(
-      'Every connection',
-      name: 'findProcessModeAlways',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Only when rules need it`
-  String get findProcessModeStrict {
-    return Intl.message(
-      'Only when rules need it',
-      name: 'findProcessModeStrict',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Off`
-  String get findProcessModeOff {
-    return Intl.message('Off', name: 'findProcessModeOff', desc: '', args: []);
-  }
-
-  /// `Palette`
-  String get palette {
-    return Intl.message('Palette', name: 'palette', desc: '', args: []);
   }
 
   /// `Developer mode`
@@ -1214,21 +669,6 @@ class AppLocalizations {
     return Intl.message('Crash test', name: 'crashTest', desc: '', args: []);
   }
 
-  /// `Text Scaling`
-  String get textScale {
-    return Intl.message('Text Scaling', name: 'textScale', desc: '', args: []);
-  }
-
-  /// `Restore strategy`
-  String get restoreStrategy {
-    return Intl.message(
-      'Restore strategy',
-      name: 'restoreStrategy',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Logs test`
   String get logsTest {
     return Intl.message('Logs test', name: 'logsTest', desc: '', args: []);
@@ -1244,29 +684,9 @@ class AppLocalizations {
     );
   }
 
-  /// `Script`
-  String get script {
-    return Intl.message('Script', name: 'script', desc: '', args: []);
-  }
-
   /// `Unnamed`
   String get unnamed {
     return Intl.message('Unnamed', name: 'unnamed', desc: '', args: []);
-  }
-
-  /// `Mixed Port`
-  String get mixedPort {
-    return Intl.message('Mixed Port', name: 'mixedPort', desc: '', args: []);
-  }
-
-  /// `Socks Port`
-  String get socksPort {
-    return Intl.message('Socks Port', name: 'socksPort', desc: '', args: []);
-  }
-
-  /// `Import`
-  String get import {
-    return Intl.message('Import', name: 'import', desc: '', args: []);
   }
 
   /// `Import from file`
@@ -1287,71 +707,6 @@ class AppLocalizations {
       desc: '',
       args: [],
     );
-  }
-
-  /// `Host`
-  String get host {
-    return Intl.message('Host', name: 'host', desc: '', args: []);
-  }
-
-  /// `Connection`
-  String get connection {
-    return Intl.message('Connection', name: 'connection', desc: '', args: []);
-  }
-
-  /// `Connected`
-  String get connected {
-    return Intl.message('Connected', name: 'connected', desc: '', args: []);
-  }
-
-  /// `Disconnected`
-  String get disconnected {
-    return Intl.message(
-      'Disconnected',
-      name: 'disconnected',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Connecting...`
-  String get connecting {
-    return Intl.message(
-      'Connecting...',
-      name: 'connecting',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `DNS hijacking`
-  String get dnsHijacking {
-    return Intl.message(
-      'DNS hijacking',
-      name: 'dnsHijacking',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Core status`
-  String get coreStatus {
-    return Intl.message('Core status', name: 'coreStatus', desc: '', args: []);
-  }
-
-  /// `Append System DNS`
-  String get appendSystemDns {
-    return Intl.message(
-      'Append System DNS',
-      name: 'appendSystemDns',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Added rules`
-  String get addedRules {
-    return Intl.message('Added rules', name: 'addedRules', desc: '', args: []);
   }
 
   /// `Are you sure you want to force crash the core?`
@@ -1549,11 +904,6 @@ class AppLocalizations {
     return Intl.message('Prune cache', name: 'pruneCache', desc: '', args: []);
   }
 
-  /// `Restore`
-  String get restore {
-    return Intl.message('Restore', name: 'restore', desc: '', args: []);
-  }
-
   /// `Add Profile`
   String get addProfile {
     return Intl.message('Add Profile', name: 'addProfile', desc: '', args: []);
@@ -1696,16 +1046,6 @@ class AppLocalizations {
       name: 'forkOf',
       desc: '',
       args: [upstream],
-    );
-  }
-
-  /// `Include WebDAV credentials in backup`
-  String get includeDavCredsInBackup {
-    return Intl.message(
-      'Include WebDAV credentials in backup',
-      name: 'includeDavCredsInBackup',
-      desc: '',
-      args: [],
     );
   }
 
@@ -2071,136 +1411,6 @@ class AppLocalizations {
   /// `Expired`
   String get subExpired {
     return Intl.message('Expired', name: 'subExpired', desc: '', args: []);
-  }
-
-  /// `Tab`
-  String get tab {
-    return Intl.message('Tab', name: 'tab', desc: '', args: []);
-  }
-
-  /// `List`
-  String get list {
-    return Intl.message('List', name: 'list', desc: '', args: []);
-  }
-
-  /// `Min`
-  String get min {
-    return Intl.message('Min', name: 'min', desc: '', args: []);
-  }
-
-  /// `Global`
-  String get global {
-    return Intl.message('Global', name: 'global', desc: '', args: []);
-  }
-
-  /// `Direct`
-  String get direct {
-    return Intl.message('Direct', name: 'direct', desc: '', args: []);
-  }
-
-  /// `Override`
-  String get restoreStrategy_override {
-    return Intl.message(
-      'Override',
-      name: 'restoreStrategy_override',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Compatible`
-  String get restoreStrategy_compatible {
-    return Intl.message(
-      'Compatible',
-      name: 'restoreStrategy_compatible',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Bypass private route address`
-  String get routeMode_bypassPrivate {
-    return Intl.message(
-      'Bypass private route address',
-      name: 'routeMode_bypassPrivate',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Use config`
-  String get routeMode_config {
-    return Intl.message(
-      'Use config',
-      name: 'routeMode_config',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `TonalSpot`
-  String get tonalSpotScheme {
-    return Intl.message(
-      'TonalSpot',
-      name: 'tonalSpotScheme',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Fidelity`
-  String get fidelityScheme {
-    return Intl.message('Fidelity', name: 'fidelityScheme', desc: '', args: []);
-  }
-
-  /// `Monochrome`
-  String get monochromeScheme {
-    return Intl.message(
-      'Monochrome',
-      name: 'monochromeScheme',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Neutral`
-  String get neutralScheme {
-    return Intl.message('Neutral', name: 'neutralScheme', desc: '', args: []);
-  }
-
-  /// `Vibrant`
-  String get vibrantScheme {
-    return Intl.message('Vibrant', name: 'vibrantScheme', desc: '', args: []);
-  }
-
-  /// `Expressive`
-  String get expressiveScheme {
-    return Intl.message(
-      'Expressive',
-      name: 'expressiveScheme',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Content`
-  String get contentScheme {
-    return Intl.message('Content', name: 'contentScheme', desc: '', args: []);
-  }
-
-  /// `Rainbow`
-  String get rainbowScheme {
-    return Intl.message('Rainbow', name: 'rainbowScheme', desc: '', args: []);
-  }
-
-  /// `FruitSalad`
-  String get fruitSaladScheme {
-    return Intl.message(
-      'FruitSalad',
-      name: 'fruitSaladScheme',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `IP quality check`

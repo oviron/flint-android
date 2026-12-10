@@ -10,8 +10,6 @@ abstract mixin class TileListener {
   void onStart({bool restoring = false}) {}
 
   void onStop() {}
-
-  void onDetached() {}
 }
 
 class Tile {
@@ -33,9 +31,6 @@ class Tile {
           break;
         case 'stop':
           listener.onStop();
-          break;
-        case 'detached':
-          listener.onDetached();
           break;
       }
     }

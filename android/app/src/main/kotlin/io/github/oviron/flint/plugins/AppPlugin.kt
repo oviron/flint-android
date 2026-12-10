@@ -61,7 +61,6 @@ private object AppMethod {
     const val SET_AUTO_START_ENABLED = "setAutoStartEnabled"
     const val GET_LOG_DIRECTORY = "getLogDirectory"
     const val REQUEST_LOCAL_NETWORK_PERMISSION = "requestLocalNetworkPermission"
-    const val OPEN_FILE = "openFile"
     const val GET_HEALTH_STATS = "getHealthStats"
     const val REQUEST_ADD_TILE = "requestAddTile"
     const val IS_INSTALLED_APPS_PERMISSION_MISSING = "isInstalledAppsPermissionMissing"

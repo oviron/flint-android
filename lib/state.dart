@@ -7,7 +7,6 @@ import 'dart:ffi' as ffi;
 import 'package:animations/animations.dart';
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flint/core/port_gate.dart';
-import 'package:flint/common/theme.dart';
 import 'package:flint/core/core.dart';
 import 'package:flint/plugins/service.dart';
 import 'package:flint/providers/app.dart';
@@ -35,8 +34,6 @@ class GlobalState {
   bool isPre = true;
   bool isCanary = false;
   late final PackageInfo packageInfo;
-  late Measure measure;
-  late CommonTheme theme;
   late Color accentColor;
   bool needInitStatus = true;
   // The primary color of the wallpaper palette, per brightness.
@@ -125,7 +122,6 @@ class GlobalState {
     final appState = AppState(
       brightness: WidgetsBinding.instance.platformDispatcher.platformBrightness,
       version: version,
-      viewSize: Size.zero,
       requests: FixedList(maxLength),
       logs: FixedList(maxLength),
       traffics: FixedList(30),
@@ -338,6 +334,5 @@ class GlobalState {
   }
 }
 
-// Bypasses the Riverpod graph; ~100 call sites. Migrate via
-// ref.read(commandProvider.notifier).doX() when touching a site.
+// Bypasses the Riverpod graph.
 final globalState = GlobalState();

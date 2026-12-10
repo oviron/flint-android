@@ -1,12 +1,9 @@
 import 'package:flint/common/error_text.dart';
-import 'package:flint/common/measure.dart';
-import 'package:flint/common/theme.dart';
 import 'package:flint/common/yaml.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/profile_routing/profile_patch.dart';
 import 'package:flint/profile_routing/yaml_guard.dart';
 import 'package:flint/services/routing_model.dart';
-import 'package:flint/state.dart';
 import 'package:flint/ui/screens/editor/b/node_form_screen.dart';
 import 'package:flint/ui/screens/editor/b/nodes_screen.dart';
 import 'package:flint/ui/screens/editor/b/yaml_screen.dart';
@@ -63,11 +60,6 @@ void main() {
   }
 
   Future<void> openYaml(WidgetTester tester) async {
-    // What the app works out at its start.
-    final context = tester.element(find.byType(Scaffold).first);
-    globalState
-      ..measure = Measure.of(context, 1)
-      ..theme = CommonTheme.of(context, 1);
     await tester.tap(find.text('Открыть YAML'));
     for (var i = 0; i < 15; i++) {
       await tester.pump(const Duration(milliseconds: 100));

@@ -13,7 +13,6 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/state.dart';
-import 'package:flutter/painting.dart';
 
 /// [Request.checkIp]'s error while a config is being applied: try again
 /// once it is.
@@ -138,17 +137,6 @@ class Request {
     }
   }
 
-  Future<MemoryImage?> getImage(String url) async {
-    if (url.isEmpty) return null;
-    final response = await dio.get<Uint8List>(
-      url,
-      options: Options(responseType: ResponseType.bytes),
-    );
-    final data = response.data;
-    if (data == null) return null;
-    return MemoryImage(data);
-  }
-
   final Map<String, IpInfo Function(Map<String, dynamic>)> _ipInfoSources = {
     'https://ipwho.is': IpInfo.fromIpWhoIsJson,
     'https://api.myip.com': IpInfo.fromMyIpJson,
@@ -159,20 +147,16 @@ class Request {
   };
 
   Future<Result<IpInfo?>> checkIp({CancelToken? cancelToken}) async {
-    // VPN on  → JNI probe (mode-aware target, bypasses user rules).
-    // VPN off → 6-source dio fallback below (direct system path).
+    // Running (tunnel or port only) → the core's probe (mode-aware target,
+    // bypasses user rules). Stopped → the sites below, direct.
     if (appController.isStart) {
       try {
-        final raw = await coreController.probeCurrentProxyIp(
-          mode: appController.mode.name,
+        final info = _coreProbeInfo(
+          await coreController.probeCurrentProxyIp(
+            mode: appController.mode.name,
+          ),
         );
-        if (raw.isNotEmpty) {
-          final data = json.decode(raw) as Map<String, dynamic>;
-          if (data['status'] == 'REJECT') {
-            return Result.success(IpInfo.rejected());
-          }
-          return Result.success(IpInfo.fromIpInfoIoJson(data));
-        }
+        if (info != null) return Result.success(info);
       } catch (e) {
         commonPrint.log('probeCurrentProxyIp fallback: ${errorText(e)}');
       }
@@ -185,6 +169,15 @@ class Request {
     }
 
     return _askSites(cancelToken);
+  }
+
+  // The exit the core's probe answered, null when it answered nothing.
+  IpInfo? _coreProbeInfo(String raw) {
+    if (raw.isEmpty) return null;
+    final data = json.decode(raw) as Map<String, dynamic>;
+    return data['status'] == 'REJECT'
+        ? IpInfo.rejected()
+        : IpInfo.fromIpInfoIoJson(data);
   }
 
   /// The exit of the app's own request (with the VPN on, by the tunnel) and
@@ -205,13 +198,7 @@ class Request {
     }
     final Future<IpInfo?> core = coreController
         .probeCurrentProxyIp(mode: appController.mode.name)
-        .then<IpInfo?>((raw) {
-          if (raw.isEmpty) return null;
-          final data = json.decode(raw) as Map<String, dynamic>;
-          return data['status'] == 'REJECT'
-              ? IpInfo.rejected()
-              : IpInfo.fromIpInfoIoJson(data);
-        })
+        .then<IpInfo?>(_coreProbeInfo)
         .catchError((Object e) {
           commonPrint.log('probeCurrentProxyIp failed: ${errorText(e)}');
           return null;
@@ -307,8 +294,8 @@ class Request {
     return res;
   }
 
-  // Same _clashDio as checkIp: routed through the VPN's proxy when it is on,
-  // so the sources see the tunnel's exit IP, not the device's own.
+  // The same client as the sites of checkIp: with the VPN on it goes through
+  // the tunnel, so the sources see the tunnel's exit IP, not the device's own.
   Future<IpQualityReport> checkIpQuality(
     String ip, {
     CancelToken? cancelToken,
@@ -352,8 +339,8 @@ class NetworkFailure implements Exception {
 
 /// Maps a transport-level failure to a user-facing message. Returns null only
 /// for a deliberate cancel, which callers handle by type — everything else
-/// (including connectionError, the everyday "no internet" case, which used to
-/// surface as a raw DioException dump) reads as a human sentence.
+/// (including connectionError, the everyday "no internet" case) reads as a
+/// human sentence.
 String? describeNetworkError(
   Object error, {
   bool subscription = false,

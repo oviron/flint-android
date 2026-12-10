@@ -35,8 +35,8 @@ class Database extends _$Database {
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onUpgrade: (m, from, to) async {
-      // Every Flint release created the database at v11; older ones are
-      // FlClash's, which Flint does not take over.
+      // Flint has always created the database at v11 or later; older ones
+      // are FlClash's, which Flint does not take over.
       if (from < oldestDatabaseSchemaVersion) {
         throw UnsupportedError('Database schema v$from is not supported');
       }

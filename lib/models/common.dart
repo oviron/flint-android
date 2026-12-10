@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:collection/collection.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,7 +15,6 @@ final class NavigationItem {
   final PageLabel label;
   final WidgetBuilder builder;
   final bool keep;
-  final String? path;
   final bool visible;
 
   const NavigationItem({
@@ -24,7 +22,6 @@ final class NavigationItem {
     required this.label,
     required this.builder,
     this.keep = true,
-    this.path,
     this.visible = true,
   });
 
@@ -35,11 +32,10 @@ final class NavigationItem {
       other.label == label &&
       other.builder == builder &&
       other.keep == keep &&
-      other.path == path &&
       other.visible == visible;
 
   @override
-  int get hashCode => Object.hash(icon, label, builder, keep, path, visible);
+  int get hashCode => Object.hash(icon, label, builder, keep, visible);
 }
 
 @freezed
@@ -54,33 +50,6 @@ abstract class Package with _$Package {
 
   factory Package.fromJson(Map<String, Object?> json) =>
       _$PackageFromJson(json);
-}
-
-extension PackagesExt on List<Package> {
-  List<Package> getViewList({
-    required List<String> pinedList,
-    required AccessSortType sortType,
-    required bool isFilterSystemApp,
-    required bool isFilterNonInternetApp,
-  }) {
-    return where(
-      (item) =>
-          (isFilterSystemApp ? item.system == false : true) &&
-          (isFilterNonInternetApp ? item.internet == true : true),
-    ).sorted((a, b) {
-      final isSelectA = pinedList.contains(a.packageName);
-      final isSelectB = pinedList.contains(b.packageName);
-
-      if (isSelectA != isSelectB) {
-        return isSelectA ? -1 : 1;
-      }
-      return switch (sortType) {
-        AccessSortType.none => 0,
-        AccessSortType.name => a.label.compareTo(b.label),
-        AccessSortType.time => b.lastUpdateTime.compareTo(a.lastUpdateTime),
-      };
-    });
-  }
 }
 
 @freezed
@@ -476,14 +445,6 @@ final class IpInfo {
     };
   }
 
-  static IpInfo fromIpAPIJson(Map<String, dynamic> json) {
-    return switch (json) {
-      {'query': final String ip, 'countryCode': final String countryCode} =>
-        IpInfo(ip: ip, countryCode: countryCode),
-      _ => throw const FormatException('invalid json'),
-    };
-  }
-
   static IpInfo fromIdentMeJson(Map<String, dynamic> json) {
     return switch (json) {
       {'ip': final String ip, 'cc': final String countryCode} => IpInfo(
@@ -619,15 +580,6 @@ extension ScriptExt on Script {
       await file.create(recursive: true);
     }
     await file.writeAsString(content);
-    return copyWith(lastUpdateTime: DateTime.now());
-  }
-
-  Future<Script> saveWithPath(String copyPath) async {
-    final file = File(await path);
-    if (!await file.exists()) {
-      await file.create(recursive: true);
-    }
-    await File(copyPath).copy(copyPath);
     return copyWith(lastUpdateTime: DateTime.now());
   }
 }

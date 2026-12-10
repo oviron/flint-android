@@ -29,8 +29,6 @@ mixin CoreInterface {
 
   Future<bool> get isInit;
 
-  Future<bool> forceGc();
-
   Future<String> validateConfig(String path);
 
   Future<Result<dynamic>> getConfig(String path);
@@ -61,8 +59,6 @@ mixin CoreInterface {
   Future<String> getExternalProviders();
 
   Future<String> getExternalProvider(String name, String type);
-
-  Future<String> updateGeoData(UpdateGeoDataParams params);
 
   Future<String> updateGeoDatabases();
 
@@ -202,11 +198,6 @@ abstract class CoreHandlerInterface with CoreInterface {
   }
 
   @override
-  Future<bool> forceGc() async {
-    return await _invoke<bool>(method: ActionMethod.forceGc) ?? false;
-  }
-
-  @override
   Future<String> validateConfig(String path) async {
     return await _invoke<String>(
           method: ActionMethod.validateConfig,
@@ -247,16 +238,6 @@ abstract class CoreHandlerInterface with CoreInterface {
   @override
   Future<bool> crash() async {
     return await _invoke<bool>(method: ActionMethod.crash) ?? false;
-  }
-
-  @override
-  Future<String> updateGeoData(UpdateGeoDataParams params) async {
-    return await _invoke<String>(
-          method: ActionMethod.updateGeoData,
-          data: json.encode(params),
-        ) ??
-        // No reply is no update.
-        coreNoReply;
   }
 
   // Every database the running config uses, one at a time with the core's
