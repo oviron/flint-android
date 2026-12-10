@@ -34,8 +34,19 @@ enum HomeTunnel {
 /// did not come through the core, [unconfirmed] one that cannot be told,
 /// [broken] a tunnel that passes nothing while the core reaches the internet,
 /// [byRules] a check the profile's own default route (REJECT) turns away:
-/// the tunnel runs, and the rules decide what goes through it.
-enum HomeCheck { checking, ok, around, unconfirmed, broken, byRules, failed }
+/// the tunnel runs, and the rules decide what goes through it;
+/// [directByRules] one the tunnel took and the profile's rules sent out
+/// directly.
+enum HomeCheck {
+  checking,
+  ok,
+  around,
+  unconfirmed,
+  broken,
+  byRules,
+  directByRules,
+  failed,
+}
 
 HomeTunnel homeTunnel({
   required bool isStart,
@@ -81,8 +92,8 @@ HomeCheck homeCheck(
       CheckRoute.viaCore => HomeCheck.ok,
       CheckRoute.tunnelBroken => HomeCheck.broken,
       CheckRoute.direct when directMode => HomeCheck.ok,
-      // Out directly by the profile's rules: not through the VPN either.
-      CheckRoute.around || CheckRoute.direct => HomeCheck.around,
+      CheckRoute.direct => HomeCheck.directByRules,
+      CheckRoute.around => HomeCheck.around,
       CheckRoute.unconfirmed || CheckRoute.none => HomeCheck.unconfirmed,
     };
   }

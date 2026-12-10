@@ -1649,6 +1649,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeCheckByRules": MessageLookupByLibrary.simpleMessage(
       "Проверку закрывают правила профиля",
     ),
+    "homeCheckDirectByRules": MessageLookupByLibrary.simpleMessage(
+      "Правила профиля ведут проверку напрямую",
+    ),
     "homeCheckFailedText": m129,
     "homeCheckFailedTitle": MessageLookupByLibrary.simpleMessage(
       "Интернет через VPN не работает",

@@ -1408,6 +1408,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeCheckByRules": MessageLookupByLibrary.simpleMessage(
       "プロファイルのルールが確認をブロックしています",
     ),
+    "homeCheckDirectByRules": MessageLookupByLibrary.simpleMessage(
+      "プロファイルのルールにより確認は直接接続です",
+    ),
     "homeCheckFailedText": m129,
     "homeCheckFailedTitle": MessageLookupByLibrary.simpleMessage(
       "VPN経由でインターネットが使えません",

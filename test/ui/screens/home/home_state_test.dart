@@ -115,7 +115,7 @@ void main() {
         for (final (route, check) in [
           (CheckRoute.around, HomeCheck.around),
           // Passed the core, which a rule sent out directly: not via VPN.
-          (CheckRoute.direct, HomeCheck.around),
+          (CheckRoute.direct, HomeCheck.directByRules),
           (CheckRoute.unconfirmed, HomeCheck.unconfirmed),
           (CheckRoute.none, HomeCheck.unconfirmed),
         ]) {

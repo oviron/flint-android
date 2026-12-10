@@ -303,6 +303,7 @@ class _Status extends ConsumerWidget {
             HomeCheck.around => l10n.homeAnsweredAround,
             HomeCheck.unconfirmed => l10n.homeRouteUnconfirmed,
             HomeCheck.byRules => l10n.homeCheckByRules,
+            HomeCheck.directByRules => l10n.homeCheckDirectByRules,
             _ => l10n.homeCheckingInternet,
           },
           hintIcon: ok ? IskraIcons.shieldCheck : null,

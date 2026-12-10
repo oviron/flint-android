@@ -3703,6 +3703,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Profile rules send the check direct`
+  String get homeCheckDirectByRules {
+    return Intl.message(
+      'Profile rules send the check direct',
+      name: 'homeCheckDirectByRules',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `The tunnel passes no traffic`
   String get homeTunnelBroken {
     return Intl.message(

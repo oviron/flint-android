@@ -571,6 +571,7 @@
   "homeAnsweredAround": "响应未经过 VPN",
   "homeRouteUnconfirmed": "路由未确认",
   "homeCheckByRules": "配置文件规则拦截了检测",
+  "homeCheckDirectByRules": "配置文件规则使检测直连",
   "homeTunnelBroken": "隧道没有传输流量",
   "homeNoInternet": "无网络",
   "homeTunnelOnFor": "隧道已开启 · {time}",

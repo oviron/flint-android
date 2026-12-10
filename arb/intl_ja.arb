@@ -571,6 +571,7 @@
   "homeAnsweredAround": "応答は VPN を経由していません",
   "homeRouteUnconfirmed": "経路は確認されていません",
   "homeCheckByRules": "プロファイルのルールが確認をブロックしています",
+  "homeCheckDirectByRules": "プロファイルのルールにより確認は直接接続です",
   "homeTunnelBroken": "トンネルが通信を通していません",
   "homeNoInternet": "インターネットなし",
   "homeTunnelOnFor": "トンネル稼働中 · {time}",
