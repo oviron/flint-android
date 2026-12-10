@@ -11,6 +11,8 @@ import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
 import androidx.core.graphics.drawable.toBitmap
+import com.google.gson.JsonParseException
+import io.github.oviron.flint.common.DartPrefs
 import io.github.oviron.flint.common.GeoSeed
 import io.github.oviron.flint.common.PendingConfig
 import io.github.oviron.flint.common.GlobalState
@@ -34,22 +36,22 @@ import kotlin.coroutines.resume
 
 private const val ICON_TTL_DAYS = 1L
 
-// Flutter's shared_preferences plugin namespaces all keys with the
-// "flutter." prefix in the FlutterSharedPreferences XML. The Dart-side
-// key is "sharedState"; see lib/common/preferences.dart. Dart owns these
-// preferences: this side only reads them.
-private const val SHARED_PREFS_NAME = "FlutterSharedPreferences"
-private const val SHARED_STATE_PREFS_KEY = "flutter.sharedState"
-
 // What a start without the app runs: the app's settings as Dart saved them,
 // with what was accepted with config.yaml (the profile, its picks and its VPN
 // options and apps) read whole from the accepted snapshot.
 val Application.sharedState: SharedState
     get() {
         val settings = try {
-            val sp = getSharedPreferences(SHARED_PREFS_NAME, MODE_PRIVATE)
-            gson.fromJson(sp.getString(SHARED_STATE_PREFS_KEY, ""), SharedState::class.java) ?: SharedState()
-        } catch (_: Exception) {
+            val sp = getSharedPreferences(DartPrefs.FILE, MODE_PRIVATE)
+            gson.fromJson(sp.getString(DartPrefs.key(DartPrefs.SHARED_STATE), ""), SharedState::class.java)
+                ?: SharedState()
+        } catch (e: JsonParseException) {
+            // Dart owns the value; a start without the app runs on the defaults
+            // rather than not at all. Logged by type only: it holds the settings.
+            GlobalState.log("Shared state does not read, using defaults: ${e.javaClass.simpleName}")
+            SharedState()
+        } catch (e: ClassCastException) {
+            GlobalState.log("Shared state is not text, using defaults: ${e.javaClass.simpleName}")
             SharedState()
         }
         return settings.withAccepted(acceptedSnapshot())
