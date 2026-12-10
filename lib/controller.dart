@@ -78,6 +78,10 @@ class AppController {
   // Opens when attach settles, pass or fail: until then attach owns connecting the core.
   final _startup = Gate();
 
+  // The launch's own start or apply is still to come. A start asked for
+  // before attach gets to it (the tile, Home's button) takes its place.
+  bool _launchStatusPending = true;
+
   static AppController? _instance;
 
   AppController._internal();

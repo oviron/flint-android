@@ -15,8 +15,9 @@ extension SetupControllerExt on AppController {
     _ref.read(requestsProvider.notifier).value = FixedList(500);
   }
 
-  Future<void> updateStatus(bool isStart, {bool isInit = false}) =>
-      globalState.statusQueue.run(() => _updateStatus(isStart, isInit: isInit));
+  Future<void> updateStatus(bool isStart, {bool isInit = false}) => _ref
+      .read(statusQueueProvider)
+      .run(() => _updateStatus(isStart, isInit: isInit));
 
   // For requests made against a state that may change before they run, such as
   // a tile action queued behind the stop before it, or one sent while attach runs.
@@ -25,7 +26,7 @@ extension SetupControllerExt on AppController {
       commonPrint.log('ensureStatus($isStart) waits for attach');
     }
     return _startup.after(
-      () => globalState.statusQueue.run(() {
+      () => _ref.read(statusQueueProvider).run(() {
         final current = _ref.read(isStartProvider);
         if (isStart ? current && coreController.isCompleted : !current) {
           return Future.value();
@@ -37,7 +38,7 @@ extension SetupControllerExt on AppController {
 
   Future<void> _updateStatus(bool isStart, {bool isInit = false}) async {
     // A stop asked for is final; a start clears it once the tunnel is up.
-    if (!isStart) globalState.tunnelLostToCrash = false;
+    if (!isStart) _ref.read(tunnelRunProvider.notifier).lost(false);
     if (isStart) {
       await coreController.pendingTrafficReset;
       if (!isInit) {
@@ -55,7 +56,7 @@ extension SetupControllerExt on AppController {
         }
         // No config the core took this session: none goes up before one
         // is applied, as at the first start.
-        if (globalState.startConfig == null) {
+        if (_ref.read(appliedCoreProvider).config == null) {
           await applyProfile(
             force: true,
             onConfigApplied: () {
@@ -69,7 +70,7 @@ extension SetupControllerExt on AppController {
         if (!await _startListening()) return;
         applyProfileDebounce(force: true, silence: true);
       } else {
-        globalState.needInitStatus = false;
+        _launchStatusPending = false;
         await applyProfile(
           force: true,
           onConfigApplied: () {
@@ -79,12 +80,11 @@ extension SetupControllerExt on AppController {
         );
       }
     } else {
-      globalState.tunnelAccessControl = null;
-      globalState.tunnelAccessControlStart = null;
-      await globalState.handleStop();
+      _ref.read(tunnelRunProvider.notifier).down();
+      await handleStop();
       _ref.read(trafficsProvider.notifier).clear();
       _ref.read(totalTrafficProvider.notifier).value = const Traffic();
-      _ref.read(runTimeProvider.notifier).value = null;
+      _ref.read(runStateProvider.notifier).report(null);
       addCheckIp();
       // Last, so a reconnecting core does not stall the stop UI; a start waits for it.
       await coreController.resetTraffic();
@@ -93,7 +93,7 @@ extension SetupControllerExt on AppController {
 
   // The tunnel keeps the app list it was established with; another needs a new one.
   void checkTunnelApps(AccessControlProps current) {
-    final tunnel = globalState.tunnelAccessControl;
+    final tunnel = _ref.read(tunnelRunProvider).apps;
     if (tunnel != null && !tunnel.sameTunnelApps(current)) {
       _ref.read(vpnReestablishSignalProvider.notifier).bump();
     }
@@ -105,13 +105,14 @@ extension SetupControllerExt on AppController {
       return false;
     }
     final setupState = await _ref.read(setupStateProvider(profileId).future);
-    return setupState.needSetup(globalState.lastSetupState) == true;
+    return setupState.needSetup(_ref.read(appliedCoreProvider).setupState) ==
+        true;
   }
 
   /// The `bind-address` of the config the core runs: the one applied here,
   /// else the file it loads (a start from the tile before the app).
   Future<String> _bindAddress() async {
-    final applied = globalState.startConfig;
+    final applied = _ref.read(appliedCoreProvider).config;
     if (applied != null) return bindAddressOf(applied);
     try {
       final file = File(await appPath.configFilePath);
@@ -129,7 +130,7 @@ extension SetupControllerExt on AppController {
     final config = _ref.read(patchClashConfigProvider);
     final vpn = _ref.read(vpnSettingProvider).enable;
     final use = PortUse(
-      globalState.listenedPort ?? config.mixedPort,
+      _ref.read(appliedCoreProvider).port ?? config.mixedPort,
       lan: config.allowLan,
       bindAddress: await _bindAddress(),
       refuse: !vpn,
@@ -142,10 +143,7 @@ extension SetupControllerExt on AppController {
       // the one with this app set now, not when a listener passes it on.
       await service?.syncState(this.sharedState.needSyncSharedState);
     }
-    final started = await globalState.handleStart(use, [
-      updateRunTime,
-      updateTraffic,
-    ]);
+    final started = await _handleStart(use);
     // Started, nothing is taken any more.
     _ref.read(portTakenProvider.notifier).set(started ? null : use.port);
     if (!started) {
@@ -155,6 +153,36 @@ extension SetupControllerExt on AppController {
       );
     }
     return started;
+  }
+
+  /// Starts what runs: the core's listeners, which open the [port], then the
+  /// service. False, with nothing started, when the gate refused the port.
+  Future<bool> _handleStart(PortUse port) async {
+    final runState = _ref.read(runStateProvider.notifier);
+    final before = runState.request();
+    final (:started, taken: _) = await coreController.startListener(port: port);
+    if (!started) {
+      runState.revert(before);
+      // Refused, or the core did not answer on its port: its listeners
+      // stay down.
+      await coreController.stopListener();
+      return false;
+    }
+    // The first start asks for the VPN in Android's own dialog.
+    final starter = service;
+    if (starter != null) await overFlint(starter.start);
+    runState.publish();
+    return true;
+  }
+
+  Future<void> handleStop() async {
+    _ref.read(runStateProvider.notifier).stop();
+    // Only the tunnel closes: the core keeps its port (listener.Cleanup),
+    // which stays ours.
+    await coreController.stopListener();
+    // :remote closes the core's connections once the tunnel is down
+    // (stopWithCore), whoever asked for the stop.
+    await service?.stop();
   }
 
   /// The shared state as it is for [profile] with [accessControl], whichever
@@ -230,7 +258,7 @@ extension SetupControllerExt on AppController {
     // A LAN opened on a port that runs without a login (the system proxy's)
     // waits for the full apply that gives it one.
     if (updateOpensUnauthenticated(
-      running: globalState.startConfig,
+      running: _ref.read(appliedCoreProvider).config,
       systemProxy: _ref.read(vpnSettingProvider).systemProxy,
       lan: sent.allowLan,
       bindAddress: await _bindAddress(),
@@ -239,7 +267,8 @@ extension SetupControllerExt on AppController {
       return;
     }
     final port = sent.mixedPort;
-    final listened = globalState.listenedPort;
+    final applied = _ref.read(appliedCoreProvider.notifier);
+    final listened = _ref.read(appliedCoreProvider).port;
     final changed = port != listened;
     final running = _ref.read(isStartProvider);
     // With its listeners up, any update may open the port again (a new
@@ -274,7 +303,7 @@ extension SetupControllerExt on AppController {
         'port $port: the core does not answer on it',
         logLevel: LogLevel.warning,
       );
-      final lan = globalState.listenedLan;
+      final lan = _ref.read(appliedCoreProvider).lan;
       if (listened == null ||
           lan == null ||
           (listened == port && lan == sent.allowLan)) {
@@ -297,23 +326,17 @@ extension SetupControllerExt on AppController {
       return;
     }
     if (message.isNotEmpty) throw message;
-    globalState.listenedPort = port;
-    globalState.listenedLan = sent.allowLan;
     // Checked to answer on it, the port works now.
     if (running && !vpn) _ref.read(portTakenProvider.notifier).worked(port);
     // What the core took, as it was sent, is what a start without the app
     // loads next.
-    final start = globalState.startConfig;
-    if (start == null) return;
-    // Another profile may have been applied without the app meanwhile (the
-    // network rules' switch): this one's config is not what runs.
-    if (await preferences.getAppliedProfileId() !=
-        globalState.startConfigProfileId) {
-      globalState.startConfig = null;
-      return;
-    }
-    final next = withHotChanges(start, sent);
-    globalState.startConfig = next;
+    final next = await applied.tookUpdate(
+      port: port,
+      lan: sent.allowLan,
+      appliedProfileId: preferences.getAppliedProfileId,
+      withChanges: (start) => withHotChanges(start, sent),
+    );
+    if (next == null) return;
     await _writeStartConfig(hold, await encodeYamlTask(next));
   }
 
@@ -400,7 +423,9 @@ extension SetupControllerExt on AppController {
   // the system proxy, IPv6, MTU and the like and re-establish for it.
   void _markTunnelState() {
     if (system.isAndroid) {
-      globalState.lastVpnState = _ref.read(vpnStateProvider);
+      _ref
+          .read(tunnelRunProvider.notifier)
+          .established(_ref.read(vpnStateProvider));
     }
   }
 
@@ -673,14 +698,11 @@ extension SetupControllerExt on AppController {
   Future<void> _setupConfig([
     Future<void> Function()? onConfigApplied,
     void Function(int? profileId)? onProfile,
-  ]) => globalState.profileQueue.run(() async {
-    globalState.bootstrappingConfig = true;
-    try {
-      await _setupConfigInner(onConfigApplied, onProfile);
-    } finally {
-      globalState.bootstrappingConfig = false;
-    }
-  });
+  ]) => globalState.profileQueue.run(
+    () => _ref
+        .read(appliedCoreProvider.notifier)
+        .whileApplying(() => _setupConfigInner(onConfigApplied, onProfile)),
+  );
 
   Future<void> _setupConfigInner([
     Future<void> Function()? onConfigApplied,
@@ -696,7 +718,6 @@ extension SetupControllerExt on AppController {
     }
     final patchConfig = _ref.read(patchClashConfigProvider);
     final setupState = await _ref.read(setupStateProvider(profile?.id).future);
-    globalState.lastSetupState = setupState;
     AccessControlProps? accessControl;
     if (system.isAndroid) {
       // Per-app ACL is off-graph (getConfig) and baked only at establish; resolve
@@ -787,7 +808,7 @@ extension SetupControllerExt on AppController {
             applied: appliedProfileId,
           );
           settled = true;
-          if (unanswered) globalState.startConfig = null;
+          if (unanswered) _ref.read(appliedCoreProvider.notifier).forget();
           // The core keeps open connections across configs, so the last
           // profile's would go on through its servers.
           if (previousProfileId != null &&
@@ -800,10 +821,15 @@ extension SetupControllerExt on AppController {
         }
       });
       if (applied) {
-        globalState.startConfig = config;
-        globalState.startConfigProfileId = profile?.id;
-        globalState.listenedPort = port;
-        globalState.listenedLan = config['allow-lan'] == true;
+        _ref
+            .read(appliedCoreProvider.notifier)
+            .accepted(
+              config,
+              profileId: profile?.id,
+              port: port,
+              lan: config['allow-lan'] == true,
+              setupState: setupState,
+            );
       }
       _ref
           .read(appliedPortAuthProvider.notifier)

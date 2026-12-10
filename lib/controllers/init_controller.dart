@@ -116,7 +116,7 @@ extension InitControllerExt on AppController {
     // whether to auto-start, never whether to look at what the service is
     // actually doing.
     await syncRunState();
-    if (!globalState.needInitStatus) {
+    if (!_launchStatusPending) {
       commonPrint.log('init status cancel');
       return;
     }

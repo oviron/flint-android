@@ -21,7 +21,6 @@ abstract class AppState with _$AppState {
     @Default([]) List<Group> groups,
     @Default(0) int checkIpNum,
     required Brightness brightness,
-    int? runTime,
     @Default([]) List<ExternalProvider> providers,
     String? localIp,
     required FixedList<TrackerInfo> requests,
@@ -33,8 +32,4 @@ abstract class AppState with _$AppState {
     required SystemUiOverlayStyle systemUiOverlayStyle,
     @Default(CoreStatus.connecting) CoreStatus coreStatus,
   }) = _AppState;
-}
-
-extension AppStateExt on AppState {
-  bool get isStart => runTime != null;
 }

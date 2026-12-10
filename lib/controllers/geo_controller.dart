@@ -35,7 +35,7 @@ extension GeoControllerExt on AppController {
     }
     // A GeoSite file without a category the running profile uses would only
     // stop it: said before anything is replaced.
-    final running = globalState.startConfig;
+    final running = _ref.read(appliedCoreProvider).config;
     if (item == geoSite && running != null) {
       final lacking = geositeCategoriesInUse(
         running,

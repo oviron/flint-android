@@ -14,6 +14,7 @@ import 'package:flint/ui/screens/home/onboarding_controller.dart';
 import 'package:flint/state.dart';
 import 'package:flint/update/providers.dart';
 import 'package:flint/common/active_polling.dart';
+import 'package:flint/manager/traffic_manager.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -52,7 +53,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
         verified: checkWorked(
           next,
           vpn: ref.read(vpnSettingProvider).enable,
-          started: globalState.startTime,
+          started: ref.read(runStateProvider).startTime,
         ),
       )) {
         unawaited(app?.requestBatteryExemption());
@@ -133,8 +134,6 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
         ref.read(locationPermissionProvider.notifier).refresh();
         unawaited(ref.read(appUpdateProvider.notifier).maybeAutoCheck());
       });
-    } else {
-      globalState.stopUpdateTasks();
     }
   }
 
@@ -145,7 +144,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
 
   @override
   Widget build(BuildContext context) {
-    return _GroupsPolling(child: widget.child);
+    return _GroupsPolling(child: TrafficManager(child: widget.child));
   }
 }
 
@@ -173,7 +172,7 @@ class _GroupsPollingState extends ConsumerState<_GroupsPolling>
   @override
   Future<void> poll() async {
     if (!_pages.contains(ref.read(currentPageLabelProvider))) return;
-    if (!ref.read(isStartProvider) || globalState.delayTests > 0) return;
+    if (!ref.read(isStartProvider) || ref.read(delayTestsProvider) > 0) return;
     await appController.updateGroups();
   }
 

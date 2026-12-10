@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flint/state.dart';
 import 'package:flint/common/active_polling.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
@@ -570,7 +569,7 @@ class _PortTakenReportState extends ConsumerState<_PortTakenReport>
         .read(portTakenProvider.notifier)
         .recheck(
           lan: config.allowLan,
-          bindAddress: bindAddressOf(globalState.startConfig),
+          bindAddress: bindAddressOf(ref.read(appliedCoreProvider).config),
         );
   }
 

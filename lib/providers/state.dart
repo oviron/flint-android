@@ -13,6 +13,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'app.dart';
 import 'config.dart';
 import 'database.dart';
+import 'run_state.dart';
 
 part 'generated/state.g.dart';
 
@@ -93,7 +94,7 @@ VpnState vpnState(Ref ref) {
 
 @riverpod
 bool isStart(Ref ref) {
-  return ref.watch(runTimeProvider.select((state) => state != null));
+  return ref.watch(runStateProvider.select((s) => s.runningSince != null));
 }
 
 @riverpod
@@ -171,6 +172,25 @@ VM2<bool, int> checkIp(Ref ref) {
   return VM2(isInit, checkIpNum);
 }
 
+/// The system's colors, read once at launch: its accent, and the primary
+/// color of the wallpaper palette per brightness.
+@immutable
+class SystemColors {
+  final Color accent;
+  final ({Color light, Color dark})? wallpaper;
+
+  const SystemColors({
+    this.accent = const Color(defaultPrimaryColor),
+    this.wallpaper,
+  });
+}
+
+/// The defaults until launch reads the system's ([GlobalState.init]): the
+/// plugin can throw, and the theme reads this either way.
+final systemColorsProvider = Provider<SystemColors>(
+  (_) => const SystemColors(),
+);
+
 @riverpod
 ColorScheme genColorScheme(
   Ref ref,
@@ -184,9 +204,10 @@ ColorScheme genColorScheme(
     ),
   );
   if (color == null && (ignoreConfig == true || vm2.a == null)) {
+    final system = ref.watch(systemColorsProvider);
     return ColorScheme.fromSeed(
-      seedColor: switch (globalState.wallpaperPrimary) {
-        null => globalState.accentColor,
+      seedColor: switch (system.wallpaper) {
+        null => system.accent,
         final wallpaper when brightness == Brightness.dark => wallpaper.dark,
         final wallpaper => wallpaper.light,
       },

@@ -37,16 +37,18 @@ extension CoreControllerExt on AppController {
   // both connect the core: CoreLib.preload completes its completer only once.
   /// Restarts the core; the tunnel comes back up when [start] says so, or,
   /// with no word, when it went down with the core's process
-  /// ([GlobalState.tunnelLostToCrash]).
+  /// ([TunnelRun.lostToCrash]).
   Future<void> restartCore([bool? start]) => _startup.after(
-    () => globalState.statusQueue.run(
-      () => _restartCore(
-        restartStartsTunnel(
-          asked: start,
-          lostToCrash: globalState.tunnelLostToCrash,
+    () => _ref
+        .read(statusQueueProvider)
+        .run(
+          () => _restartCore(
+            restartStartsTunnel(
+              asked: start,
+              lostToCrash: _ref.read(tunnelRunProvider).lostToCrash,
+            ),
+          ),
         ),
-      ),
-    ),
   );
 
   Future<void> _restartCore(bool start) async {
@@ -68,7 +70,7 @@ extension CoreControllerExt on AppController {
     if (!_startup.isOpen) {
       return false;
     }
-    return globalState.statusQueue.run(() async {
+    return _ref.read(statusQueueProvider).run(() async {
       if (coreController.isCompleted) {
         return false;
       }

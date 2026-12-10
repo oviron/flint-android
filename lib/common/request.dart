@@ -12,7 +12,6 @@ import 'package:flint/core/core.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
-import 'package:flint/state.dart';
 
 /// [Request.checkIp]'s error while a config is being applied: try again
 /// once it is.
@@ -163,7 +162,7 @@ class Request {
       }
       // While a config is applied the fallback below goes direct, and its
       // answer would pass for the tunnel's: say there is none yet.
-      if (globalState.bootstrappingConfig) return Result.error(checkIpBusy);
+      if (appController.applyingConfig) return Result.error(checkIpBusy);
       // Without the tunnel («Только порт») the sites below see the phone's
       // own address, which is not the one of the proxy.
       if (!OwnRoute.tunnel) return Result.success(null);
@@ -245,7 +244,7 @@ class Request {
         route: CheckRoute.none,
       );
     }
-    if (globalState.bootstrappingConfig) {
+    if (appController.applyingConfig) {
       final busy = Result<IpInfo?>.error(checkIpBusy);
       _logCheck(busy, CheckRoute.none);
       return (result: busy, route: CheckRoute.none);

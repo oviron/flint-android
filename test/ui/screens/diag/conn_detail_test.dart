@@ -70,7 +70,18 @@ void main() {
   }
 
   testWidgets('the title is the address, not «Детали {}»', (tester) async {
-    await pumpDetail(tester, tracker('a', upload: 1638, download: 5018));
+    // Started today whatever the hour: «4 minutes ago» is yesterday just
+    // after midnight.
+    final now = DateTime.now();
+    await pumpDetail(
+      tester,
+      tracker(
+        'a',
+        upload: 1638,
+        download: 5018,
+        start: DateTime(now.year, now.month, now.day),
+      ),
+    );
 
     expect(find.text('178.217.98.148:853'), findsOneWidget);
     expect(find.textContaining('Детали'), findsNothing);

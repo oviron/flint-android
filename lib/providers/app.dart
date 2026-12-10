@@ -8,9 +8,9 @@ import 'package:flint/plugins/service.dart';
 import 'package:flint/providers/vpn_reestablish_signal.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/tunnel_phase.dart';
-import 'package:flint/state.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'generated/app.g.dart';
@@ -124,14 +124,6 @@ class LocalIp extends _$LocalIp with AutoDisposeNotifierMixin {
 }
 
 @Riverpod(keepAlive: true)
-class RunTime extends _$RunTime with AutoDisposeNotifierMixin {
-  @override
-  int? build() {
-    return null;
-  }
-}
-
-@Riverpod(keepAlive: true)
 class Init extends _$Init with AutoDisposeNotifierMixin {
   @override
   bool build() {
@@ -195,6 +187,25 @@ class GroupsReadFor extends _$GroupsReadFor with AutoDisposeNotifierMixin {
   @override
   int? build() => null;
 }
+
+/// Delay tests in flight. The groups poll waits for them: a re-sort by delay
+/// would move a spinning tile, and a new pick would land before its delays.
+class DelayTests extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  /// Runs [test] counted as in flight.
+  Future<T> during<T>(Future<T> Function() test) async {
+    state++;
+    try {
+      return await test();
+    } finally {
+      if (ref.mounted) state--;
+    }
+  }
+}
+
+final delayTestsProvider = NotifierProvider<DelayTests, int>(DelayTests.new);
 
 @Riverpod(keepAlive: true)
 class DelayDataSource extends _$DelayDataSource with AutoDisposeNotifierMixin {
@@ -376,7 +387,7 @@ class NetworkDetection extends _$NetworkDetection
     commonPrint.log('checkIp start');
     if (!quiet) state = state.copyWith(isLoading: true, ipInfo: null);
     _preIsStart = isStart;
-    final ranUnder = globalState.startTime;
+    final ranUnder = ref.read(runStateProvider).startTime;
     final (result: res, :route) = await request.checkRoute(
       cancelToken: _cancelToken,
     );
@@ -424,7 +435,6 @@ List<Override> buildAppStateOverrides(AppState appState) {
     groupsProvider.overrideWithBuild((_, _) => appState.groups),
     checkIpNumProvider.overrideWithBuild((_, _) => appState.checkIpNum),
     systemBrightnessProvider.overrideWithBuild((_, _) => appState.brightness),
-    runTimeProvider.overrideWithBuild((_, _) => appState.runTime),
     providersProvider.overrideWithBuild((_, _) => appState.providers),
     localIpProvider.overrideWithBuild((_, _) => appState.localIp),
     requestsProvider.overrideWithBuild((_, _) => appState.requests),

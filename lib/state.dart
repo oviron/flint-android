@@ -6,12 +6,10 @@ import 'dart:ffi' as ffi;
 
 import 'package:animations/animations.dart';
 import 'package:dynamic_color/dynamic_color.dart';
-import 'package:flint/core/port_gate.dart';
-import 'package:flint/core/core.dart';
-import 'package:flint/plugins/service.dart';
 import 'package:flint/providers/app.dart';
 import 'package:flint/providers/config.dart';
 import 'package:flint/providers/database.dart';
+import 'package:flint/providers/state.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_js/flutter_js.dart';
@@ -25,15 +23,21 @@ import 'l10n/l10n.dart';
 import 'models/models.dart';
 import 'ui/iskra/iskra.dart';
 
-typedef UpdateTasks = List<FutureOr<void> Function()>;
-
 /// The channel a build was made for (`APP_ENV`); a local build is dev.
 enum BuildChannel { stable, canary, dev }
 
+/// What the app needs before the provider graph exists, or outside it: it
+/// builds the graph at launch ([init]) and shows dialogs over whatever page is
+/// open. State that changes as the app runs lives in providers, not here.
 class GlobalState {
   static GlobalState? _instance;
+
+  // Dialogs and notices come from code with no context of its own (the
+  // controllers, the managers), so they need the root navigator.
   final navigatorKey = GlobalKey<NavigatorState>();
-  Timer? timer;
+
+  // Fixed when the app is built, and read where there is no ref (the banner
+  // over the app, the updater).
   final BuildChannel buildChannel = switch (const String.fromEnvironment(
     'APP_ENV',
   )) {
@@ -44,63 +48,18 @@ class GlobalState {
 
   /// Any build but a stable release.
   bool get isPre => buildChannel != BuildChannel.stable;
-  late final PackageInfo packageInfo;
-  // The default until the system's accent is read: the plugin can throw, and
-  // the theme reads this either way.
-  Color accentColor = const Color(defaultPrimaryColor);
-  bool needInitStatus = true;
-  // The primary color of the wallpaper palette, per brightness.
-  ({Color light, Color dark})? wallpaperPrimary;
-  DateTime? startTime;
-  // Start/stop requests run in call order: a stop's awaits overlapping the next
-  // start's could otherwise reach the service after it.
-  final statusQueue = SerialQueue();
 
-  // The tunnel was running when the core's process died; a restart of the
-  // core brings it back. Cleared once a tunnel is up again or by a stop
-  // asked for, so a refused consent or a stop by hand is never undone.
-  bool tunnelLostToCrash = false;
-  UpdateTasks tasks = [];
-  SetupState? lastSetupState;
-  VpnState? lastVpnState;
-  // Baked into the tunnel at establish and written by the Android side, keyed
-  // by the tunnel's start time; null while down.
-  AccessControlProps? tunnelAccessControl;
-  DateTime? tunnelAccessControlStart;
+  // Read once at launch, before the graph, and fixed for the process; the
+  // updater and the user agent read it without a ref.
+  late final PackageInfo packageInfo;
+
   // The one lane for what reads, writes or applies a profile: config applies,
   // editor saves, subscription updates and the Network Rules bake. A slower
   // apply cannot land after a newer one, an edit never puts a file back over
   // one saved meanwhile, and an apply that updates its subscription on the way
-  // runs that inside its own turn.
+  // runs that inside its own turn. Global, not in the graph, because model
+  // code with no ref (a profile's update) takes its turn in it too.
   final profileQueue = SerialQueue();
-
-  // Counter reading taken when the tunnel came up, so usage can be reported for
-  // this session. Null after a cold start into a running tunnel — the baseline
-  // is gone with the old isolate, and we say so rather than invent one.
-  HealthStats? healthBaseline;
-
-  // Set while a profile apply is rebuilding the core config: the IP check and
-  // the updater's second try wait for it.
-  bool bootstrappingConfig = false;
-
-  // The port last handed to the core, by a config or an update. Whether the
-  // core holds it is the claim in `corePort`.
-  int? listenedPort;
-
-  // Whether the LAN could use the port, as last handed to the core with it.
-  bool? listenedLan;
-
-  // The config the core took last in this session (config.yaml holds it for
-  // a start without the app), with the hot changes it took since; null before
-  // one was taken, when a start applies one first.
-  Map<String, dynamic>? startConfig;
-
-  // The profile [startConfig] belongs to.
-  int? startConfigProfileId;
-
-  // Delay tests in flight. The groups poll waits for them: a re-sort by delay
-  // would move a spinning tile, and a new pick would land before its delays.
-  int delayTests = 0;
 
   GlobalState._internal();
 
@@ -110,27 +69,32 @@ class GlobalState {
   }
 
   Future<ProviderContainer> init(int version) async {
-    await _initDynamicColor();
-    return await _initData(version);
+    final colors = await _readSystemColors();
+    return await _initData(version, colors);
   }
 
-  Future<void> _initDynamicColor() async {
+  Future<SystemColors> _readSystemColors() async {
+    ({Color light, Color dark})? wallpaper;
+    Color? accent;
     try {
       final palette = await DynamicColorPlugin.getCorePalette();
       if (palette != null) {
-        wallpaperPrimary = (
+        wallpaper = (
           light: palette.toColorScheme().primary,
           dark: palette.toColorScheme(brightness: Brightness.dark).primary,
         );
       }
-      final accent = await DynamicColorPlugin.getAccentColor();
-      if (accent != null) accentColor = accent;
+      accent = await DynamicColorPlugin.getAccentColor();
     } catch (e) {
       commonPrint.log('dynamic color unavailable: $e');
     }
+    return SystemColors(
+      accent: accent ?? const Color(defaultPrimaryColor),
+      wallpaper: wallpaper,
+    );
   }
 
-  Future<ProviderContainer> _initData(int version) async {
+  Future<ProviderContainer> _initData(int version, SystemColors colors) async {
     final appState = AppState(
       brightness: WidgetsBinding.instance.platformDispatcher.platformBrightness,
       version: version,
@@ -146,7 +110,11 @@ class GlobalState {
     final configMap = await preferences.getConfigMap();
     final config = await migrateStoredConfig(configMap);
     final configOverrides = buildConfigOverrides(config);
-    final overrides = <Override>[...appStateOverrides, ...configOverrides];
+    final overrides = <Override>[
+      ...appStateOverrides,
+      ...configOverrides,
+      systemColorsProvider.overrideWithValue(colors),
+    ];
     final container = ProviderContainer(overrides: overrides);
     final profiles = await database.profilesDao.all().get();
     container.read(profilesProvider.notifier).setAndReorder(profiles);
@@ -164,79 +132,6 @@ class GlobalState {
           WidgetsBinding.instance.platformDispatcher.locale,
     );
     return container;
-  }
-
-  Future<void> startUpdateTasks([UpdateTasks? tasks]) async {
-    if (timer != null && timer!.isActive == true) return;
-    if (tasks != null) {
-      this.tasks = tasks;
-    }
-    if (this.tasks.isEmpty) {
-      return;
-    }
-    await executorUpdateTask();
-    timer = Timer(const Duration(seconds: 1), () async {
-      unawaited(startUpdateTasks());
-    });
-  }
-
-  Future<void> executorUpdateTask() async {
-    for (final task in tasks) {
-      await task();
-    }
-    timer = null;
-  }
-
-  void stopUpdateTasks() {
-    if (timer == null || timer?.isActive == false) return;
-    timer?.cancel();
-    timer = null;
-  }
-
-  /// Starts what runs: the core's listeners, which open its [port], then
-  /// the service. False, with nothing started, when the gate refused the
-  /// port.
-  Future<bool> handleStart(PortUse port, [UpdateTasks? tasks]) async {
-    final before = startTime;
-    startTime ??= DateTime.now();
-    commonPrint.log(
-      'handleStart startTime: before=$before after=$startTime '
-      'tasks=${tasks?.length ?? this.tasks.length}',
-    );
-    final (:started, taken: _) = await coreController.startListener(port: port);
-    if (!started) {
-      startTime = before;
-      // Refused, or the core did not answer on its port: its listeners
-      // stay down.
-      await coreController.stopListener();
-      return false;
-    }
-    // The first start asks for the VPN in Android's own dialog.
-    final starter = service;
-    if (starter != null) await overFlint(starter.start);
-    unawaited(startUpdateTasks(tasks));
-    return true;
-  }
-
-  Future<void> updateStartTime() async {
-    final fromService = await service?.getRunTime();
-    commonPrint.log(
-      'updateStartTime service.getRunTime=$fromService '
-      'previous=$startTime',
-    );
-    startTime = fromService;
-  }
-
-  Future<void> handleStop() async {
-    commonPrint.log('handleStop startTime=$startTime');
-    startTime = null;
-    // Only the tunnel closes: the core keeps its port (listener.Cleanup),
-    // which stays ours.
-    await coreController.stopListener();
-    // :remote closes the core's connections once the tunnel is down
-    // (stopWithCore), whoever asked for the stop.
-    await service?.stop();
-    stopUpdateTasks();
   }
 
   Future<bool?> showMessage({

@@ -1,0 +1,149 @@
+import 'dart:async';
+
+import 'package:flint/providers/clock.dart';
+import 'package:flint/providers/providers.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+final _now = DateTime(2026, 12, 10, 12);
+
+class _FixedClock extends Clock {
+  _FixedClock() : super(const Duration(seconds: 1));
+
+  @override
+  DateTime build() => _now;
+
+  void set(DateTime time) => state = time;
+}
+
+void main() {
+  late ProviderContainer container;
+  RunStateNotifier run() => container.read(runStateProvider.notifier);
+  RunState state() => container.read(runStateProvider);
+
+  setUp(() {
+    container = ProviderContainer(
+      overrides: [runClockProvider.overrideWith(_FixedClock.new)],
+    );
+    // Kept alive as Home keeps them while it shows.
+    container.listen(isStartProvider, (_, _) {});
+    container.listen(runTimeProvider, (_, _) {});
+  });
+
+  tearDown(() => container.dispose());
+
+  test('a start shows as running once it is through, not when asked', () {
+    run().request();
+    expect(state().startTime, isNotNull);
+    expect(container.read(isStartProvider), isFalse);
+    expect(container.read(runTimeProvider), isNull);
+
+    run().publish();
+    expect(container.read(isStartProvider), isTrue);
+    expect(state().runningSince, state().startTime);
+  });
+
+  test('a start refused at the port leaves nothing behind', () {
+    final before = run().request();
+    expect(before, isNull);
+    run().revert(before);
+    expect(state().startTime, isNull);
+    expect(container.read(isStartProvider), isFalse);
+  });
+
+  test('a start asked for again keeps the one already known', () {
+    final since = _now.subtract(const Duration(minutes: 5));
+    run().report(since);
+    expect(run().request(), since);
+    run().publish();
+    expect(state().startTime, since);
+    expect(container.read(runTimeProvider), 5 * 60 * 1000);
+  });
+
+  test('a stop asked for shows as running until it is done', () {
+    run().report(_now);
+    run().stop();
+    expect(state().startTime, isNull);
+    expect(container.read(isStartProvider), isTrue);
+
+    run().report(null);
+    expect(container.read(isStartProvider), isFalse);
+    expect(container.read(runTimeProvider), isNull);
+  });
+
+  group('a reconnect, with the service saying down and up', () {
+    final first = _now.subtract(const Duration(seconds: 30));
+    final second = _now.subtract(const Duration(seconds: 2));
+    late Completer<void> stopped;
+    late Completer<void> started;
+    late List<bool> seen;
+
+    // The app's side, as the VPN manager runs it: the stop waits for the
+    // listeners and the service, the start for the listeners and the
+    // service again before it shows.
+    Future<void> reconnect() async {
+      run().stop();
+      await stopped.future;
+      run().request();
+      await started.future;
+      run().publish();
+    }
+
+    setUp(() {
+      stopped = Completer();
+      started = Completer();
+      seen = [];
+      run().report(first);
+      container.listen(isStartProvider, (_, next) => seen.add(next));
+    });
+
+    test('down before the start, up before it returns', () async {
+      final done = reconnect();
+      await pumpEventQueue();
+      run().report(null);
+      stopped.complete();
+      await pumpEventQueue();
+      expect(state().startTime, isNotNull, reason: 'the start is marked');
+      run().report(second);
+      started.complete();
+      await done;
+      await pumpEventQueue();
+
+      expect(seen, [false, true]);
+      expect(state().runningSince, second);
+      expect(container.read(runTimeProvider), 2000);
+    });
+
+    test('no down, and up after the start returns', () async {
+      final done = reconnect();
+      await pumpEventQueue();
+      stopped.complete();
+      await pumpEventQueue();
+      started.complete();
+      await done;
+      // Shown as running from the app's mark until the service's word.
+      expect(state().runningSince, isNot(first));
+      run().report(second);
+      await pumpEventQueue();
+
+      expect(seen, isEmpty);
+      expect(state().runningSince, second);
+      expect(container.read(runTimeProvider), 2000);
+    });
+  });
+
+  test('the timer counts from the start by the run clock', () {
+    run().report(_now.subtract(const Duration(seconds: 14)));
+    expect(container.read(runTimeProvider), 14000);
+
+    (container.read(runClockProvider.notifier) as _FixedClock).set(
+      _now.add(const Duration(seconds: 2)),
+    );
+    expect(container.read(runTimeProvider), 16000);
+  });
+
+  test('a start the clock has not caught up with counts from zero', () {
+    run().report(_now.add(const Duration(milliseconds: 400)));
+    expect(container.read(runTimeProvider), 0);
+  });
+}

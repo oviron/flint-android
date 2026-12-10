@@ -14,6 +14,7 @@ import 'package:flint/providers/script_rollbacks.dart';
 import 'package:flint/providers/config.dart';
 import 'package:flint/providers/core_failure.dart';
 import 'package:flint/providers/state.dart';
+import 'package:flint/providers/tunnel_run.dart';
 import 'package:flint/state.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -239,11 +240,10 @@ class _CoreContainerState extends ConsumerState<CoreManager>
       return;
     }
     ref.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
-    final wasRunning = ref.read(isStartProvider);
+    final wasRunning = ref.read(tunnelRunProvider.notifier).coreDied();
     ref
         .read(coreFailureProvider.notifier)
         .report(coreFailureText(message), restorable: wasRunning);
-    globalState.tunnelLostToCrash = wasRunning;
     // At once, before the recovery start the service sends next: that start
     // must find the core gone and connect the restarted one, not ask the
     // dead one (and its binding must stay for the new process).

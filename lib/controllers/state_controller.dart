@@ -17,15 +17,14 @@ extension StateControllerExt on AppController {
     globalState.packageInfo.ua,
   ]);
 
+  /// A profile's apply is rebuilding the core's config.
+  bool get applyingConfig => _ref.read(appliedCoreProvider).applying;
+
+  /// See [TunnelRun.healthBaseline].
+  HealthStats? get healthBaseline =>
+      _ref.read(tunnelRunProvider).healthBaseline;
+
   Mode get mode => _ref.read(patchClashConfigProvider).mode;
-
-  Profile? get currentProfile {
-    return _ref.read(currentProfileProvider);
-  }
-
-  String? getSelectedProxyName(String groupName) {
-    return _ref.read(getSelectedProxyNameProvider(groupName));
-  }
 
   String getRealTestUrl(String? url) {
     return _ref.read(realTestUrlProvider(url));
