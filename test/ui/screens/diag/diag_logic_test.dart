@@ -513,6 +513,7 @@ rules:
       expect(
         probeRoute(
           {'p': probe.chains},
+          answered: true,
           route: CheckRoute.viaCore,
           directMode: false,
         ),
@@ -523,13 +524,19 @@ rules:
           {
             'p': ['DIRECT'],
           },
+          answered: true,
           route: CheckRoute.viaCore,
           directMode: false,
         ),
         RouteKind.direct,
       );
       expect(
-        probeRoute({}, route: CheckRoute.viaCore, directMode: false),
+        probeRoute(
+          {},
+          answered: true,
+          route: CheckRoute.viaCore,
+          directMode: false,
+        ),
         RouteKind.vpn,
       );
     });
@@ -537,12 +544,22 @@ rules:
     test('around the tunnel is direct; unconfirmed, a broken tunnel or no '
         'answer claim no route', () {
       expect(
-        probeRoute({}, route: CheckRoute.around, directMode: false),
+        probeRoute(
+          {},
+          answered: true,
+          route: CheckRoute.around,
+          directMode: false,
+        ),
         RouteKind.direct,
       );
       for (final route in [CheckRoute.unconfirmed, CheckRoute.tunnelBroken]) {
         expect(
-          probeRoute({'p': probe.chains}, route: route, directMode: false),
+          probeRoute(
+            {'p': probe.chains},
+            route: route,
+            answered: true,
+            directMode: false,
+          ),
           isNull,
         );
       }
@@ -550,6 +567,7 @@ rules:
       expect(
         probeRoute(
           {'p': probe.chains},
+          answered: true,
           route: CheckRoute.none,
           directMode: false,
         ),
@@ -558,13 +576,19 @@ rules:
       expect(
         probeRoute(
           {'p1': probe.chains, 'p2': probe.chains},
+          answered: true,
           route: CheckRoute.none,
           directMode: false,
         ),
         isNull,
       );
       expect(
-        probeRoute({}, route: CheckRoute.unconfirmed, directMode: true),
+        probeRoute(
+          {},
+          answered: true,
+          route: CheckRoute.unconfirmed,
+          directMode: true,
+        ),
         RouteKind.direct,
       );
     });

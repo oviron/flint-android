@@ -137,6 +137,28 @@ void main() {
     expect(state.route, isNull);
   });
 
+  test('a check nothing answered shows no route, not the core probe\'s '
+      'chain', () async {
+    final container = containerFor(
+      FakeDiagSource(probe: Result.success(null), probeRoute: CheckRoute.none),
+    );
+    await container.read(diagCheckProvider.notifier).run();
+    final state = container.read(diagCheckProvider);
+    expect(state.internetMs, isNull);
+    expect(state.route, isNull);
+  });
+
+  test(
+    'without the tunnel the core probe\'s answer goes by its chain',
+    () async {
+      final container = containerFor(
+        FakeDiagSource(probeRoute: CheckRoute.none),
+      );
+      await container.read(diagCheckProvider.notifier).run();
+      expect(container.read(diagCheckProvider).route, RouteKind.vpn);
+    },
+  );
+
   test('a blocked default route is not reported as reached', () async {
     final container = containerFor(
       FakeDiagSource(probe: Result.success(IpInfo.rejected()), dnsOk: false),

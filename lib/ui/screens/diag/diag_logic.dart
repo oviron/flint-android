@@ -52,10 +52,13 @@ Map<String, List<String>> probeConnections(List<TrackerInfo> connections) => {
 /// node unless that probe went out directly or was blocked; one around the
 /// tunnel went out directly. An answer whose route was not confirmed, or a
 /// tunnel that passed nothing, is unknown, except that «Без прокси» sends
-/// everything out directly.
+/// everything out directly. [answered] says whether the check got an answer
+/// at all: [CheckRoute.none] comes both without the tunnel, where only the
+/// core's probe answers, and when nothing answered, which has no route.
 RouteKind? probeRoute(
   Map<String, List<String>> seen, {
   required CheckRoute route,
+  required bool answered,
   required bool directMode,
 }) {
   if (directMode) return RouteKind.direct;
@@ -64,7 +67,7 @@ RouteKind? probeRoute(
     CheckRoute.viaCore => chain ?? RouteKind.vpn,
     CheckRoute.around => RouteKind.direct,
     // Without the tunnel («Только порт») only the core's probe answers.
-    CheckRoute.none => chain,
+    CheckRoute.none => answered ? chain : null,
     CheckRoute.unconfirmed || CheckRoute.tunnelBroken => null,
   };
 }

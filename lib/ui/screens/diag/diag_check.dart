@@ -86,7 +86,12 @@ class DiagCheck extends Notifier<DiagCheckState> {
           : null,
       ip: info,
       dnsOk: dnsOk,
-      route: probeRoute(seen, route: route, directMode: directMode),
+      route: probeRoute(
+        seen,
+        route: route,
+        answered: info != null,
+        directMode: directMode,
+      ),
     );
   }
 

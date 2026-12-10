@@ -158,12 +158,7 @@ class Request {
     'https://ipinfo.io/json': IpInfo.fromIpInfoIoJson,
   };
 
-  // [onNativeProbe] learns whether the answer came from the core's own probe
-  // (true) or from the fallback requests, whose route it cannot tell.
-  Future<Result<IpInfo?>> checkIp({
-    CancelToken? cancelToken,
-    void Function(bool native)? onNativeProbe,
-  }) async {
+  Future<Result<IpInfo?>> checkIp({CancelToken? cancelToken}) async {
     // VPN on  → JNI probe (mode-aware target, bypasses user rules).
     // VPN off → 6-source dio fallback below (direct system path).
     if (appController.isStart) {
@@ -173,7 +168,6 @@ class Request {
         );
         if (raw.isNotEmpty) {
           final data = json.decode(raw) as Map<String, dynamic>;
-          onNativeProbe?.call(true);
           if (data['status'] == 'REJECT') {
             return Result.success(IpInfo.rejected());
           }
@@ -190,7 +184,6 @@ class Request {
       if (!OwnRoute.tunnel) return Result.success(null);
     }
 
-    onNativeProbe?.call(false);
     return _askSites(cancelToken);
   }
 
