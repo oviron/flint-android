@@ -40,7 +40,7 @@ Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`
 - **Excluded apps stay out:** when a profile's excluded apps cover every app it lists for the tunnel, only Flint goes through it, as the editor shows; before, all the listed apps went through.
 - **Subscriptions that did not download:** adding a subscription whose link could not be fetched now says so instead of adding it quietly.
 - **Local port with the system proxy:** the port no longer goes without a login once the LAN can reach it; only a port on loopback alone is left open to the system proxy's apps.
-- **Files provider:** the «Flint» folder in the system file picker opens only files inside the app's own folder.
+- **Files provider:** the «Flint» folder in the system file picker shows only your profiles and scripts, read-only; the app's config, cores, database and telemetry files are no longer listed, and nothing there can be changed or deleted from outside the app.
 - **Privacy:** errors and logs no longer carry profile contents, passwords or subscription URLs, and unquoted YAML tags that would silently empty a value are refused.
 - **Formatting:** sizes and speeds follow the app language, including the notification.
 - **Battery:** no Wi-Fi lock, the tunnel's wake lock is released 20 s after the screen goes off instead of 2 minutes, the notification refreshes every 4 s, Home's rechecks run only in the foreground, and the recovery job ends at once while the VPN runs.
