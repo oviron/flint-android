@@ -7,26 +7,10 @@ extension CommonControllerExt on AppController {
     _ref.read(currentPageLabelProvider.notifier).value = pageLabel;
   }
 
-  void updateRunTime() {
-    final startTime = globalState.startTime;
-    if (startTime != null) {
-      final startTimeStamp = startTime.millisecondsSinceEpoch;
-      final nowTimeStamp = DateTime.now().millisecondsSinceEpoch;
-      final delta = nowTimeStamp - startTimeStamp;
-      _ref.read(runTimeProvider.notifier).value = delta;
-      if (delta < 1000) {
-        commonPrint.log('updateRunTime delta=$delta startTime=$startTime');
-      }
-    } else {
-      commonPrint.log('updateRunTime startTime=null (timer will hide)');
-      _ref.read(runTimeProvider.notifier).value = null;
-    }
-  }
-
   // The service owns run state; this mirrors it into UI state without issuing
   // another start/stop back at it, and without touching the core listener that
   // handleStart/handleStop own. Every path that learns the real state — the
-  // Kotlin push, the resume pull, cold init — lands here, so `runTimeProvider`
+  // Kotlin push, the resume pull, cold init — lands here, so the run state
   // can no longer drift from the tunnel the tile reports.
   Future<void> applyRunState(DateTime? startTime) async {
     final wasStart = _ref.read(isStartProvider);
@@ -42,12 +26,11 @@ extension CommonControllerExt on AppController {
         if (OwnRoute.tunnel) addCheckIp();
       },
     );
-    globalState.startTime = startTime;
-    updateRunTime();
+    _ref.read(runStateProvider.notifier).report(startTime);
     if (startTime != null) {
       globalState.tunnelLostToCrash = false;
       if (!wasStart) {
-        unawaited(globalState.startUpdateTasks([updateRunTime, updateTraffic]));
+        unawaited(globalState.startUpdateTasks([updateTraffic]));
         _captureHealthBaseline(startTime);
         addCheckIp();
       }
@@ -109,19 +92,24 @@ extension CommonControllerExt on AppController {
     if (_ref.read(isStartProvider)) {
       // State is already right, but the pause handler stopped the 1s UI loop
       // and applyRunState only restarts it on a stopped->running transition —
-      // without this, traffic and run time freeze after every resume.
+      // without this, traffic freezes after every resume.
       unawaited(globalState.startUpdateTasks());
       return;
     }
-    await globalState.updateStartTime();
-    final fromService = globalState.startTime;
+    final fromService = await _serviceStartTime();
     if (fromService == null) return;
     await applyRunState(fromService);
   }
 
-  Future<void> syncRunState() async {
-    await globalState.updateStartTime();
-    await applyRunState(globalState.startTime);
+  Future<void> syncRunState() async => applyRunState(await _serviceStartTime());
+
+  Future<DateTime?> _serviceStartTime() async {
+    final fromService = await service?.getRunTime();
+    commonPrint.log(
+      'service.getRunTime=$fromService '
+      'previous=${_ref.read(runStateProvider).startTime}',
+    );
+    return fromService;
   }
 
   Future<void> updateTraffic() async {

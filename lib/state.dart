@@ -6,9 +6,6 @@ import 'dart:ffi' as ffi;
 
 import 'package:animations/animations.dart';
 import 'package:dynamic_color/dynamic_color.dart';
-import 'package:flint/core/port_gate.dart';
-import 'package:flint/core/core.dart';
-import 'package:flint/plugins/service.dart';
 import 'package:flint/providers/app.dart';
 import 'package:flint/providers/config.dart';
 import 'package:flint/providers/database.dart';
@@ -51,7 +48,6 @@ class GlobalState {
   bool needInitStatus = true;
   // The primary color of the wallpaper palette, per brightness.
   ({Color light, Color dark})? wallpaperPrimary;
-  DateTime? startTime;
   // Start/stop requests run in call order: a stop's awaits overlapping the next
   // start's could otherwise reach the service after it.
   final statusQueue = SerialQueue();
@@ -191,52 +187,6 @@ class GlobalState {
     if (timer == null || timer?.isActive == false) return;
     timer?.cancel();
     timer = null;
-  }
-
-  /// Starts what runs: the core's listeners, which open its [port], then
-  /// the service. False, with nothing started, when the gate refused the
-  /// port.
-  Future<bool> handleStart(PortUse port, [UpdateTasks? tasks]) async {
-    final before = startTime;
-    startTime ??= DateTime.now();
-    commonPrint.log(
-      'handleStart startTime: before=$before after=$startTime '
-      'tasks=${tasks?.length ?? this.tasks.length}',
-    );
-    final (:started, taken: _) = await coreController.startListener(port: port);
-    if (!started) {
-      startTime = before;
-      // Refused, or the core did not answer on its port: its listeners
-      // stay down.
-      await coreController.stopListener();
-      return false;
-    }
-    // The first start asks for the VPN in Android's own dialog.
-    final starter = service;
-    if (starter != null) await overFlint(starter.start);
-    unawaited(startUpdateTasks(tasks));
-    return true;
-  }
-
-  Future<void> updateStartTime() async {
-    final fromService = await service?.getRunTime();
-    commonPrint.log(
-      'updateStartTime service.getRunTime=$fromService '
-      'previous=$startTime',
-    );
-    startTime = fromService;
-  }
-
-  Future<void> handleStop() async {
-    commonPrint.log('handleStop startTime=$startTime');
-    startTime = null;
-    // Only the tunnel closes: the core keeps its port (listener.Cleanup),
-    // which stays ours.
-    await coreController.stopListener();
-    // :remote closes the core's connections once the tunnel is down
-    // (stopWithCore), whoever asked for the stop.
-    await service?.stop();
-    stopUpdateTasks();
   }
 
   Future<bool?> showMessage({

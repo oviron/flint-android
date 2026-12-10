@@ -52,7 +52,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
         verified: checkWorked(
           next,
           vpn: ref.read(vpnSettingProvider).enable,
-          started: globalState.startTime,
+          started: ref.read(runStateProvider).startTime,
         ),
       )) {
         unawaited(app?.requestBatteryExemption());

@@ -6,7 +6,6 @@ import 'package:flint/providers/core_failure.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/tunnel_phase.dart';
 import 'package:flint/providers/vpn_reestablish_signal.dart';
-import 'package:flint/state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Starts and stops the tunnel for Home and onboarding, and tells how a start
@@ -32,7 +31,7 @@ final tunnelControlProvider = Provider<TunnelControl>(
     waitingForConsent: () =>
         ref.read(tunnelPhaseProvider) == TunnelPhase.consent,
     // handleStart marks the start before it asks the service.
-    startRequested: () => globalState.startTime != null,
+    startRequested: () => ref.read(runStateProvider).startTime != null,
     coreFailed: () => ref.read(coreFailureProvider) != null,
     requestStart: () {
       ref.read(tunnelRecreateProvider.notifier).newConnection();

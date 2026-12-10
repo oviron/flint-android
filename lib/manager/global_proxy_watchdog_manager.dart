@@ -79,7 +79,7 @@ class _GlobalProxyWatchdogManagerState
 
   bool get _enabled => watchdogOn(
     init: ref.read(initProvider),
-    running: ref.read(runTimeProvider) != null,
+    running: ref.read(isStartProvider),
     tunnel: OwnRoute.tunnel,
     coreConnected: ref.read(coreStatusProvider) == CoreStatus.connected,
     mode: ref.read(patchClashConfigProvider).mode,

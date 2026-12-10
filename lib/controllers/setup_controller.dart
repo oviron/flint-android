@@ -81,10 +81,10 @@ extension SetupControllerExt on AppController {
     } else {
       globalState.tunnelAccessControl = null;
       globalState.tunnelAccessControlStart = null;
-      await globalState.handleStop();
+      await handleStop();
       _ref.read(trafficsProvider.notifier).clear();
       _ref.read(totalTrafficProvider.notifier).value = const Traffic();
-      _ref.read(runTimeProvider.notifier).value = null;
+      _ref.read(runStateProvider.notifier).report(null);
       addCheckIp();
       // Last, so a reconnecting core does not stall the stop UI; a start waits for it.
       await coreController.resetTraffic();
@@ -142,10 +142,7 @@ extension SetupControllerExt on AppController {
       // the one with this app set now, not when a listener passes it on.
       await service?.syncState(this.sharedState.needSyncSharedState);
     }
-    final started = await globalState.handleStart(use, [
-      updateRunTime,
-      updateTraffic,
-    ]);
+    final started = await _handleStart(use);
     // Started, nothing is taken any more.
     _ref.read(portTakenProvider.notifier).set(started ? null : use.port);
     if (!started) {
@@ -155,6 +152,38 @@ extension SetupControllerExt on AppController {
       );
     }
     return started;
+  }
+
+  /// Starts what runs: the core's listeners, which open the [port], then the
+  /// service. False, with nothing started, when the gate refused the port.
+  Future<bool> _handleStart(PortUse port) async {
+    final runState = _ref.read(runStateProvider.notifier);
+    final before = runState.request();
+    final (:started, taken: _) = await coreController.startListener(port: port);
+    if (!started) {
+      runState.revert(before);
+      // Refused, or the core did not answer on its port: its listeners
+      // stay down.
+      await coreController.stopListener();
+      return false;
+    }
+    // The first start asks for the VPN in Android's own dialog.
+    final starter = service;
+    if (starter != null) await overFlint(starter.start);
+    runState.publish();
+    unawaited(globalState.startUpdateTasks([updateTraffic]));
+    return true;
+  }
+
+  Future<void> handleStop() async {
+    _ref.read(runStateProvider.notifier).stop();
+    // Only the tunnel closes: the core keeps its port (listener.Cleanup),
+    // which stays ours.
+    await coreController.stopListener();
+    // :remote closes the core's connections once the tunnel is down
+    // (stopWithCore), whoever asked for the stop.
+    await service?.stop();
+    globalState.stopUpdateTasks();
   }
 
   /// The shared state as it is for [profile] with [accessControl], whichever

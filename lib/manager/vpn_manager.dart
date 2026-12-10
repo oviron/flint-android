@@ -91,7 +91,7 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
       await globalState.statusQueue.run(() async {
         // A stop queued ahead of this one wins.
         if (!ref.read(isStartProvider)) return;
-        await globalState.handleStop();
+        await appController.handleStop();
         await appController.updateStatus(true);
       });
     } finally {

@@ -8,7 +8,6 @@ import 'package:flint/plugins/service.dart';
 import 'package:flint/providers/vpn_reestablish_signal.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/tunnel_phase.dart';
-import 'package:flint/state.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -119,14 +118,6 @@ class TotalTraffic extends _$TotalTraffic with AutoDisposeNotifierMixin {
 class LocalIp extends _$LocalIp with AutoDisposeNotifierMixin {
   @override
   String? build() {
-    return null;
-  }
-}
-
-@Riverpod(keepAlive: true)
-class RunTime extends _$RunTime with AutoDisposeNotifierMixin {
-  @override
-  int? build() {
     return null;
   }
 }
@@ -376,7 +367,7 @@ class NetworkDetection extends _$NetworkDetection
     commonPrint.log('checkIp start');
     if (!quiet) state = state.copyWith(isLoading: true, ipInfo: null);
     _preIsStart = isStart;
-    final ranUnder = globalState.startTime;
+    final ranUnder = ref.read(runStateProvider).startTime;
     final (result: res, :route) = await request.checkRoute(
       cancelToken: _cancelToken,
     );
@@ -424,7 +415,6 @@ List<Override> buildAppStateOverrides(AppState appState) {
     groupsProvider.overrideWithBuild((_, _) => appState.groups),
     checkIpNumProvider.overrideWithBuild((_, _) => appState.checkIpNum),
     systemBrightnessProvider.overrideWithBuild((_, _) => appState.brightness),
-    runTimeProvider.overrideWithBuild((_, _) => appState.runTime),
     providersProvider.overrideWithBuild((_, _) => appState.providers),
     localIpProvider.overrideWithBuild((_, _) => appState.localIp),
     requestsProvider.overrideWithBuild((_, _) => appState.requests),

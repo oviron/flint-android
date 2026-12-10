@@ -13,6 +13,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'app.dart';
 import 'config.dart';
 import 'database.dart';
+import 'run_state.dart';
 
 part 'generated/state.g.dart';
 
@@ -93,7 +94,7 @@ VpnState vpnState(Ref ref) {
 
 @riverpod
 bool isStart(Ref ref) {
-  return ref.watch(runTimeProvider.select((state) => state != null));
+  return ref.watch(runStateProvider.select((s) => s.runningSince != null));
 }
 
 @riverpod

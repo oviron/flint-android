@@ -97,6 +97,8 @@ class StillClock extends Clock {
   DateTime build() => now();
 }
 
+final _started = DateTime(2026);
+
 /// The overrides every Home test starts from: two profiles, the groups
 /// above, rules off and no update.
 List<Override> homeOverrides({
@@ -119,7 +121,13 @@ List<Override> homeOverrides({
     (_, _) => (profiles ?? [mobile]).isEmpty ? null : mobile.id,
   ),
   groupsProvider.overrideWithBuild((_, _) => groupList ?? groups),
-  runTimeProvider.overrideWithBuild((_, _) => runTime),
+  runStateProvider.overrideWithBuild(
+    (_, _) => RunState(
+      startTime: runTime == null ? null : _started,
+      runningSince: runTime == null ? null : _started,
+    ),
+  ),
+  runTimeProvider.overrideWithValue(runTime),
   networkDetectionProvider.overrideWithBuild(
     (_, _) =>
         detection ?? const NetworkDetectionState(isLoading: true, ipInfo: null),

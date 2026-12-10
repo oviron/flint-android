@@ -4,11 +4,21 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The time for «5 минут назад», so that what is on screen does not go stale:
-/// moves on every [step] while the app is in the foreground.
+/// moves on every [Clock.step] while the app is in the foreground.
 final clockProvider = NotifierProvider.autoDispose<Clock, DateTime>(Clock.new);
+
+/// The time the run timer counts by: moves every second while the app is in
+/// the foreground and something watches it.
+final runClockProvider = NotifierProvider.autoDispose<Clock, DateTime>(
+  () => Clock(const Duration(seconds: 1)),
+);
 
 class Clock extends Notifier<DateTime> {
   static const step = Duration(seconds: 30);
+
+  Clock([this.interval = step]);
+
+  final Duration interval;
 
   Timer? _timer;
 
@@ -34,7 +44,7 @@ class Clock extends Notifier<DateTime> {
 
   void _tick() => state = now();
 
-  void _start() => _timer = Timer.periodic(step, (_) => _tick());
+  void _start() => _timer = Timer.periodic(interval, (_) => _tick());
 
   void _stop() => _timer?.cancel();
 }
