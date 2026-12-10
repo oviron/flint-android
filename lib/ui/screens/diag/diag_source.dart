@@ -15,8 +15,6 @@ import 'package:flint/ui/routes.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'diag_logic.dart';
-
 /// Everything Diagnostics reads from, or does to, the core, the system and
 /// the active profile. Widget tests replace it through [diagSourceProvider].
 class DiagSource {
@@ -57,34 +55,16 @@ class DiagSource {
 
   /// The exit IP through the tunnel and how the answer came, by the same
   /// check Home makes ([Request.checkRoute]: the core's probe and the app's
-  /// own across several sites, once more when the app's fails), and the
-  /// core's own probe connections it showed while it ran ([seen], id → chain),
-  /// and how long the app's own probe took to its answer ([took]; null when
-  /// it did not answer or was not sent, as without the tunnel).
-  Future<
-    ({
-      Result<IpInfo?> result,
-      CheckRoute route,
-      Map<String, List<String>> seen,
-      Duration? took,
-    })
-  >
+  /// own across several sites, once more when the app's fails), and how long
+  /// the app's own probe took to its answer ([took]; null when it did not
+  /// answer or was not sent, as without the tunnel).
+  Future<({Result<IpInfo?> result, CheckRoute route, Duration? took})>
   probeIp() async {
     Duration? took;
-    final check = request.checkRoute(onAppAnswer: (t) => took ??= t);
-    var done = false;
-    unawaited(check.whenComplete(() => done = true));
-    final seen = <String, List<String>>{};
-    while (!done) {
-      try {
-        seen.addAll(probeConnections(await coreController.getConnections()));
-      } catch (_) {
-        break;
-      }
-      if (!done) await Future<void>.delayed(const Duration(milliseconds: 40));
-    }
-    final (:result, :route) = await check;
-    return (result: result, route: route, seen: seen, took: took);
+    final (:result, :route) = await request.checkRoute(
+      onAppAnswer: (t) => took ??= t,
+    );
+    return (result: result, route: route, took: took);
   }
 
   /// Whether the resolver the device uses now answers for [host].

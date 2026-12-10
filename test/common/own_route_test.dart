@@ -223,12 +223,13 @@ void main() {
     const other = IpInfo(ip: '203.0.113.9', countryCode: 'RU');
 
     test('the core listing the app\'s request is what verifies it', () {
+      const proxied = ['nl-1', 'Proxy'];
       // Whatever exit the site came out of: profiles send sites apart.
       for (final app in [core, other]) {
-        expect(routeOfCheck(core: core, app: app, seen: true), (
-          app,
-          CheckRoute.viaCore,
-        ));
+        expect(
+          routeOfCheck(core: core, app: app, seen: true, chains: proxied),
+          (app, CheckRoute.viaCore),
+        );
         expect(routeOfCheck(core: core, app: app, seen: false), (
           app,
           CheckRoute.around,
@@ -251,6 +252,37 @@ void main() {
         rejected,
         CheckRoute.viaCore,
       ));
+    });
+
+    test('the route is where the core sent the app\'s own request, by the '
+        'person\'s rules, not where its own probe went', () {
+      // DOMAIN,<check host>,DIRECT with MATCH to a proxy: the core's probe,
+      // past the rules, leaves by the proxy; the app's request goes direct.
+      expect(
+        routeOfCheck(core: core, app: other, seen: true, chains: ['DIRECT']),
+        (other, CheckRoute.direct),
+      );
+      expect(
+        routeOfCheck(
+          core: core,
+          app: other,
+          seen: true,
+          chains: ['DIRECT', 'Bypass'],
+        ),
+        (other, CheckRoute.direct),
+      );
+      // Proxied by a rule while the core's probe got 429: via the VPN.
+      expect(
+        routeOfCheck(app: core, seen: true, chains: ['nl-1', 'auto', 'Proxy']),
+        (core, CheckRoute.viaCore),
+      );
+      // Listed with no chain to tell by: not determined, not guessed.
+      expect(routeOfCheck(core: core, app: core, seen: true), (
+        core,
+        CheckRoute.unconfirmed,
+      ));
+      expect(CheckRoute.direct.passedCore, isTrue);
+      expect(CheckRoute.around.passedCore, isFalse);
     });
 
     test('the probe knows its own connection, and only it counts', () async {
@@ -289,27 +321,25 @@ void main() {
             rule: 'Match',
             rulePayload: '',
           );
-      expect(
-        coreListsProbe([listed('this', from: probe.localPort)], probe),
-        isTrue,
-      );
+      final mine = listed('this', from: probe.localPort);
+      expect(listedProbe([mine], probe), mine);
       // A parallel probe to the same site, on another port: proves nothing.
       expect(
-        coreListsProbe([
+        listedProbe([
           listed('other', from: probe.localPort + 1, host: 'ipinfo.io'),
         ], probe),
-        isFalse,
+        isNull,
       );
-      expect(coreListsProbe(const [], probe), isFalse);
+      expect(listedProbe(const [], probe), isNull);
       // The same ports, but not from the tunnel: not by the tunnel.
       final elsewhere = listed('lan', from: probe.localPort);
       expect(
-        coreListsProbe([
+        listedProbe([
           elsewhere.copyWith(
             metadata: elsewhere.metadata.copyWith(sourceIP: '192.168.1.5'),
           ),
         ], probe),
-        isFalse,
+        isNull,
       );
     });
 
@@ -387,9 +417,9 @@ void main() {
     });
 
     test('a cancelled check probes no more', () async {
-      const ({OwnProbe? probe, bool? seen}) failed = (probe: null, seen: null);
+      const OwnCheck failed = (probe: null, seen: null, chains: []);
       var again = 0;
-      Future<({OwnProbe? probe, bool? seen})> check() async {
+      Future<OwnCheck> check() async {
         again++;
         return failed;
       }
@@ -452,7 +482,7 @@ void main() {
       test('the probe stays open until its connection is found', () async {
         var open = true;
         final logged = <String>[];
-        final (:probe, :seen) = await ownCheck(
+        final (:probe, :seen, :chains) = await ownCheck(
           probe: (_) async => answer(close: () => open = false),
           connections: () async => [if (open) tunnelConnection(53600)],
           log: logged.add,
@@ -460,13 +490,14 @@ void main() {
         );
         expect(probe, isNotNull);
         expect(seen, isTrue);
+        expect(chains, ['node', 'Proxy'], reason: 'where the core sent it');
         expect(open, isFalse, reason: 'closed once found');
         expect(logged, isEmpty);
       });
 
       test('a miss is logged by ports only', () async {
         final logged = <String>[];
-        final (:probe, :seen) = await ownCheck(
+        final (:probe, :seen, :chains) = await ownCheck(
           probe: (_) async => answer(close: () {}),
           connections: () async => [
             tunnelConnection(53601),
@@ -476,6 +507,7 @@ void main() {
           every: const Duration(milliseconds: 5),
         );
         expect(seen, isFalse);
+        expect(chains, isEmpty);
         const line =
             'checkIp probe not listed: port 53600, '
             'core tunnel connections to :443 ×2 from ports 53601, 53602';
@@ -483,13 +515,14 @@ void main() {
       });
 
       test('a list that cannot be read proves nothing', () async {
-        final (:probe, :seen) = await ownCheck(
+        final (:probe, :seen, :chains) = await ownCheck(
           probe: (_) async => answer(close: () {}),
           connections: () async => throw const CoreNoAnswer('getConnections'),
           log: (_) {},
           every: const Duration(milliseconds: 5),
         );
         expect(seen, isNull);
+        expect(chains, isEmpty);
       });
     });
 

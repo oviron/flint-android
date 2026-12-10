@@ -14,6 +14,10 @@ typedef OwnProbe = ({
   void Function() close,
 });
 
+/// What [ownCheck] found: the app's probe, whether the core listed its
+/// connection, and where the core sent it.
+typedef OwnCheck = ({OwnProbe? probe, bool? seen, List<String> chains});
+
 /// Asks [sources] (a URL and how to read its JSON) for the exit IP, each on
 /// a connection of its own, and returns the first answer with its connection,
 /// left open for the core to list until the caller closes it ([OwnProbe.close]);
@@ -131,18 +135,22 @@ String failureKind(Object error) => switch (error) {
   _ => 'other',
 };
 
-/// Whether the core lists [probe]'s own connection among [connections]: from
-/// the tunnel's address with the same local port, to the same port. Any
-/// other connection, a parallel probe's or one to the same site, proves
-/// nothing. The phone's own view of the socket's local address is not asked:
-/// the tunnel's subnet is the core's to tell.
-bool coreListsProbe(List<TrackerInfo> connections, OwnProbe probe) =>
-    connections.any((c) {
-      final m = c.metadata;
-      return m.sourcePort == '${probe.localPort}' &&
-          m.destinationPort == '${probe.remotePort}' &&
-          inTunnelSubnet(m.sourceIP);
-    });
+/// The core's record of [probe]'s own connection among [connections]: from
+/// the tunnel's address with the same local port, to the same port; null
+/// when it is not listed. Any other connection, a parallel probe's or one to
+/// the same site, proves nothing. The phone's own view of the socket's local
+/// address is not asked: the tunnel's subnet is the core's to tell.
+TrackerInfo? listedProbe(List<TrackerInfo> connections, OwnProbe probe) {
+  for (final c in connections) {
+    final m = c.metadata;
+    if (m.sourcePort == '${probe.localPort}' &&
+        m.destinationPort == '${probe.remotePort}' &&
+        inTunnelSubnet(m.sourceIP)) {
+      return c;
+    }
+  }
+  return null;
+}
 
 // The tunnel's addresses (VpnService): 172.19.0.1/30 and fdfe:dcba:9876::1/126.
 final _tunnel4 = InternetAddress('172.19.0.0');
@@ -167,12 +175,13 @@ bool inTunnelSubnet(String ip) {
 }
 
 /// The app's own probe ([probe]), by the tunnel, and whether the core
-/// listed its very connection ([coreListsProbe]), which is what proves the
-/// tunnel carried it; null when the list could not be read. The core lists
-/// open connections only: the list ([connections]) is read while the probe
-/// runs, and once it has answered while its connection is still open, which
-/// is closed only after. [log] hears what was not found, by ports only.
-Future<({OwnProbe? probe, bool? seen})> ownCheck({
+/// listed its very connection ([listedProbe]), which is what proves the
+/// tunnel carried it; null when the list could not be read. [chains] is
+/// where the core sent that connection, by the person's rules (empty unless
+/// it was listed). The core lists open connections only: the list
+/// ([connections]) is read while the probe runs, and once it has answered
+/// while its connection is still open, which is closed only after. [log] hears what was not found, by ports only.
+Future<OwnCheck> ownCheck({
   required Future<OwnProbe?> Function(void Function(String kind) failed) probe,
   required Future<List<TrackerInfo>> Function() connections,
   required void Function(String line) log,
@@ -203,15 +212,17 @@ Future<({OwnProbe? probe, bool? seen})> ownCheck({
   if (answer == null) {
     // What kind of failure, not where: diagnosable, and the person's own.
     log('checkIp own probe failed: ${failureCounts(failures)}');
-    return (probe: null, seen: null);
+    return (probe: null, seen: null, chains: const <String>[]);
   }
   bool? seen;
+  var chains = const <String>[];
   try {
     if (listed) {
       for (var tries = 0; ; tries++) {
         await read();
-        if (coreListsProbe(seenSoFar.values.toList(), answer)) {
+        if (listedProbe(seenSoFar.values.toList(), answer) case final c?) {
           seen = true;
+          chains = c.chains;
           break;
         }
         if (tries == 2) {
@@ -227,10 +238,11 @@ Future<({OwnProbe? probe, bool? seen})> ownCheck({
     }
   } catch (_) {
     seen = null;
+    chains = const [];
   } finally {
     answer.close();
   }
-  return (probe: answer, seen: seen);
+  return (probe: answer, seen: seen, chains: chains);
 }
 
 /// «core tunnel connections to :443 ×2 from ports 53600, 53602»: what the

@@ -250,7 +250,5 @@ bool checkWorked(
   final info = check.ipInfo;
   if (info == null || info.isRejected) return false;
   if (started == null || check.ranUnder != started) return false;
-  return vpn
-      ? check.route == CheckRoute.viaCore
-      : check.route == CheckRoute.none;
+  return vpn ? check.route.passedCore : check.route == CheckRoute.none;
 }

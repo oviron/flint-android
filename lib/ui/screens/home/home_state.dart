@@ -78,7 +78,8 @@ HomeCheck homeCheck(
     return switch (detection.route) {
       CheckRoute.viaCore => HomeCheck.ok,
       CheckRoute.tunnelBroken => HomeCheck.broken,
-      CheckRoute.around => HomeCheck.around,
+      // Out directly by the profile's rules: not through the VPN either.
+      CheckRoute.around || CheckRoute.direct => HomeCheck.around,
       CheckRoute.unconfirmed || CheckRoute.none => HomeCheck.unconfirmed,
     };
   }

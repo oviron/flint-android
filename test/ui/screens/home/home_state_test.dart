@@ -114,6 +114,8 @@ void main() {
         // An answer not confirmed to have passed the core is not «verified».
         for (final (route, check) in [
           (CheckRoute.around, HomeCheck.around),
+          // Passed the core, which a rule sent out directly: not via VPN.
+          (CheckRoute.direct, HomeCheck.around),
           (CheckRoute.unconfirmed, HomeCheck.unconfirmed),
           (CheckRoute.none, HomeCheck.unconfirmed),
         ]) {

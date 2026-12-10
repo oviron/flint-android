@@ -15,23 +15,11 @@ class _SlowSource extends FakeDiagSource {
   final probes = <Completer<Result<IpInfo?>>>[];
 
   @override
-  Future<
-    ({
-      Result<IpInfo?> result,
-      CheckRoute route,
-      Map<String, List<String>> seen,
-      Duration? took,
-    })
-  >
+  Future<({Result<IpInfo?> result, CheckRoute route, Duration? took})>
   probeIp() async {
     final c = Completer<Result<IpInfo?>>();
     probes.add(c);
-    return (
-      result: await c.future,
-      route: CheckRoute.viaCore,
-      seen: const <String, List<String>>{},
-      took: null,
-    );
+    return (result: await c.future, route: CheckRoute.viaCore, took: null);
   }
 }
 
@@ -59,8 +47,10 @@ void main() {
   test('a check in «Без прокси» is marked as direct', () async {
     final container = ProviderContainer(
       overrides: [
-        // The probe's connection closed unseen: the mode still tells.
-        diagSourceProvider.overrideWithValue(FakeDiagSource(probeChains: null)),
+        // The app's request was not confirmed: the mode still tells.
+        diagSourceProvider.overrideWithValue(
+          FakeDiagSource(probeRoute: CheckRoute.unconfirmed),
+        ),
         patchClashConfigProvider.overrideWithBuild(
           (_, _) => const ClashConfig(mode: Mode.direct),
         ),
@@ -72,32 +62,15 @@ void main() {
     expect(container.read(diagCheckProvider).route, RouteKind.direct);
   });
 
-  test('«By rules» with MATCH,DIRECT: the probe went out directly', () async {
-    final container = containerFor(FakeDiagSource(probeChains: ['DIRECT']));
-    await container.read(diagCheckProvider.notifier).run();
-    expect(container.read(diagCheckProvider).route, RouteKind.direct);
-  });
+  test('the route is that of the app\'s own request: sent out directly by '
+      'a rule is direct, through a node via the VPN, unconfirmed '
+      'unknown', () async {
+    final direct = containerFor(FakeDiagSource(probeRoute: CheckRoute.direct));
+    await direct.read(diagCheckProvider.notifier).run();
+    expect(direct.read(diagCheckProvider).route, RouteKind.direct);
+    expect(direct.read(diagCheckProvider).internetMs, isNotNull);
 
-  test('the core\'s probe refused (HTTP 429) while the app\'s own request '
-      'went through the core: via the VPN, as Home says', () async {
-    final container = containerFor(
-      FakeDiagSource(probeChains: ['nl-1', 'Proxy']),
-    );
-    await container.read(diagCheckProvider.notifier).run();
-    expect(container.read(diagCheckProvider).route, RouteKind.vpn);
-
-    final unseen = containerFor(FakeDiagSource(probeChains: null));
-    await unseen.read(diagCheckProvider.notifier).run();
-    final state = unseen.read(diagCheckProvider);
-    expect(state.route, RouteKind.vpn);
-    expect(state.internetMs, isNotNull);
-  });
-
-  test('a probe through a node is via the VPN; an answer whose route the '
-      'core did not confirm is unknown', () async {
-    final via = containerFor(
-      FakeDiagSource(probeChains: ['nl-1', 'auto', 'Proxy']),
-    );
+    final via = containerFor(FakeDiagSource(probeRoute: CheckRoute.viaCore));
     await via.read(diagCheckProvider.notifier).run();
     expect(via.read(diagCheckProvider).route, RouteKind.vpn);
 
@@ -137,8 +110,7 @@ void main() {
     expect(state.route, isNull);
   });
 
-  test('a check nothing answered shows no route, not the core probe\'s '
-      'chain', () async {
+  test('a check nothing answered shows no route', () async {
     final container = containerFor(
       FakeDiagSource(probe: Result.success(null), probeRoute: CheckRoute.none),
     );
@@ -148,16 +120,12 @@ void main() {
     expect(state.route, isNull);
   });
 
-  test(
-    'without the tunnel the core probe\'s answer goes by its chain',
-    () async {
-      final container = containerFor(
-        FakeDiagSource(probeRoute: CheckRoute.none),
-      );
-      await container.read(diagCheckProvider.notifier).run();
-      expect(container.read(diagCheckProvider).route, RouteKind.vpn);
-    },
-  );
+  test('without the tunnel the core\'s probe, past the rules, tells no '
+      'route', () async {
+    final container = containerFor(FakeDiagSource(probeRoute: CheckRoute.none));
+    await container.read(diagCheckProvider.notifier).run();
+    expect(container.read(diagCheckProvider).route, isNull);
+  });
 
   test('a blocked default route is not reported as reached', () async {
     final container = containerFor(

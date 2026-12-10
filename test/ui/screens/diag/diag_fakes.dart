@@ -54,7 +54,6 @@ class FakeDiagSource extends DiagSource {
     this.rules = const [],
     this.servers = const {},
     List<String> overrides = const [],
-    this.probeChains = const ['nl-1', 'Proxy'],
     this.probeRoute = CheckRoute.viaCore,
     this.probeTook,
     this.exportResult = true,
@@ -73,9 +72,6 @@ class FakeDiagSource extends DiagSource {
   /// The active profile's `rules:`.
   List<RoutingRule> rules;
   final Set<String> servers;
-
-  /// The chain the core recorded for the probe's connection.
-  final List<String>? probeChains;
 
   /// How the shared IP check says its answer came.
   final CheckRoute probeRoute;
@@ -140,20 +136,12 @@ class FakeDiagSource extends DiagSource {
   Future<IpInfo?> country(String ip) async => null;
 
   @override
-  Future<
-    ({
-      Result<IpInfo?> result,
-      CheckRoute route,
-      Map<String, List<String>> seen,
-      Duration? took,
-    })
-  >
+  Future<({Result<IpInfo?> result, CheckRoute route, Duration? took})>
   probeIp() async => (
     result:
         probe ??
         Result.success(const IpInfo(ip: '45.142.164.71', countryCode: 'NL')),
     route: probeRoute,
-    seen: {'probe': ?probeChains},
     took: probeTook,
   );
 

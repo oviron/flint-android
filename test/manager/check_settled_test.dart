@@ -80,6 +80,11 @@ void main() {
       checkWorked(checked(CheckRoute.viaCore), vpn: true, started: start),
       isTrue,
     );
+    // Sent out directly by a rule, it still passed the core.
+    expect(
+      checkWorked(checked(CheckRoute.direct), vpn: true, started: start),
+      isTrue,
+    );
     for (final route in [
       CheckRoute.tunnelBroken,
       CheckRoute.around,

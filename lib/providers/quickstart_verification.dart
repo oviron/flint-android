@@ -35,7 +35,9 @@ QuickStartVerifyStatus decideVerifyStatus(
   if (tunnel && route == CheckRoute.around) {
     return QuickStartVerifyStatus.around;
   }
-  if (tunnel && route != CheckRoute.viaCore) {
+  // Sent out directly by the profile's rules, the request still passed the
+  // core: the tunnel works.
+  if (tunnel && !route.passedCore) {
     return QuickStartVerifyStatus.failed;
   }
   return QuickStartVerifyStatus.verified;

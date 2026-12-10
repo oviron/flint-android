@@ -33,6 +33,11 @@ void main() {
         decideVerifyStatus(probe, route: CheckRoute.viaCore, tunnel: true),
         QuickStartVerifyStatus.verified,
       );
+      // A rule sent the check's site out directly: the tunnel still works.
+      expect(
+        decideVerifyStatus(probe, route: CheckRoute.direct, tunnel: true),
+        QuickStartVerifyStatus.verified,
+      );
       expect(
         decideVerifyStatus(probe, route: CheckRoute.tunnelBroken, tunnel: true),
         QuickStartVerifyStatus.tunnelBroken,

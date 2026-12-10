@@ -148,7 +148,8 @@ class Request {
 
   Future<Result<IpInfo?>> checkIp({CancelToken? cancelToken}) async {
     // Running (tunnel or port only) → the core's probe (mode-aware target,
-    // bypasses user rules). Stopped → the sites below, direct.
+    // bypasses user rules: its exit, never a route). Stopped → the sites
+    // below, direct.
     if (appController.isStart) {
       try {
         final info = _coreProbeInfo(
@@ -189,7 +190,7 @@ class Request {
     void Function(Duration took)? onAppAnswer,
   }) async {
     final watch = Stopwatch()..start();
-    Future<({OwnProbe? probe, bool? seen})> appProbe() =>
+    Future<OwnCheck> appProbe() =>
         _ownCheck(answered: (_) => onAppAnswer?.call(watch.elapsed));
     if (!appController.isStart || !OwnRoute.tunnel) {
       final result = await checkIp(cancelToken: cancelToken);
@@ -207,7 +208,7 @@ class Request {
     final coreIp = await core;
     // Right after the tunnel comes up a probe may fail before the phone
     // routes by it: once more, a moment later, before calling it dead.
-    final (:probe, :seen) = await ownCheckAgain(
+    final (:probe, :seen, :chains) = await ownCheckAgain(
       first: await first,
       core: coreIp,
       check: appProbe,
@@ -228,23 +229,23 @@ class Request {
       core: coreIp,
       app: probe?.info,
       seen: seen,
+      chains: chains,
     );
     final result = Result.success(shown);
     _logCheck(result, route);
     return (result: result, route: route);
   }
 
-  Future<({OwnProbe? probe, bool? seen})> _ownCheck({
-    void Function(OwnProbe probe)? answered,
-  }) => ownCheck(
-    probe: (failed) =>
-        probeOwnExit(_ipInfoSources, failed: failed).then((probe) {
-          if (probe != null) answered?.call(probe);
-          return probe;
-        }),
-    connections: coreController.getConnections,
-    log: commonPrint.log,
-  );
+  Future<OwnCheck> _ownCheck({void Function(OwnProbe probe)? answered}) =>
+      ownCheck(
+        probe: (failed) =>
+            probeOwnExit(_ipInfoSources, failed: failed).then((probe) {
+              if (probe != null) answered?.call(probe);
+              return probe;
+            }),
+        connections: coreController.getConnections,
+        log: commonPrint.log,
+      );
 
   // One line for every check, Home's and the onboarding's: the outcome
   // only, as the address and the place are the person's.
@@ -482,12 +483,18 @@ RequestOptions withUserAgent(RequestOptions options, String userAgent) {
 }
 
 /// What an IP check shows, and how its answer came: whether the app's own
-/// probe ([app], its answer) got through, and whether the core listed its
-/// very connection ([seen], [coreListsProbe]; null when the core's list could
-/// not be read). The core's own probe ([core]) tells only that the core reaches out
-/// at all, for a tunnel that passes nothing; which exit either took does
-/// not matter, as a profile may send sites to different ones.
-(IpInfo?, CheckRoute) routeOfCheck({IpInfo? core, IpInfo? app, bool? seen}) {
+/// probe ([app], its answer) got through, whether the core listed its very
+/// connection ([seen], [listedProbe]; null when the core's list could not be
+/// read), and where the core sent that connection ([chains], by the person's
+/// rules): out directly is not through the VPN. The core's own probe
+/// ([core]) tells only that the core reaches out at all, for a tunnel that
+/// passes nothing; its exit and route do not matter, as it skips the rules.
+(IpInfo?, CheckRoute) routeOfCheck({
+  IpInfo? core,
+  IpInfo? app,
+  bool? seen,
+  List<String> chains = const [],
+}) {
   if (core != null && core.isRejected) return (core, CheckRoute.viaCore);
   if (app == null) {
     return core == null
@@ -495,10 +502,20 @@ RequestOptions withUserAgent(RequestOptions options, String userAgent) {
         : (core, CheckRoute.tunnelBroken);
   }
   return switch (seen) {
-    true => (app, CheckRoute.viaCore),
+    true => (app, _routeOfChains(chains)),
     false => (app, CheckRoute.around),
     null => (app, CheckRoute.unconfirmed),
   };
+}
+
+// The first link of a chain is the outbound the core finally used. A blocked
+// connection that answered, or one with no chain, is no route to tell.
+CheckRoute _routeOfChains(List<String> chains) {
+  if (chains.isEmpty) return CheckRoute.unconfirmed;
+  final outbound = chains.first.toUpperCase();
+  if (outbound == 'DIRECT') return CheckRoute.direct;
+  if (outbound.startsWith('REJECT')) return CheckRoute.unconfirmed;
+  return CheckRoute.viaCore;
 }
 
 /// How an IP check ended, for the log: by the route its answer took
@@ -512,6 +529,7 @@ String checkIpOutcome(
         (null, _) => 'no answer',
         (final IpInfo info, _) when info.isRejected => 'blocked',
         (_, CheckRoute.viaCore) => 'ok via tunnel',
+        (_, CheckRoute.direct) => 'ok via tunnel, out directly',
         (_, CheckRoute.tunnelBroken) => 'tunnel passes no traffic',
         (_, CheckRoute.around) => 'answered outside VPN',
         (_, CheckRoute.unconfirmed) => 'answered, route not confirmed',
@@ -535,9 +553,9 @@ bool retriesOwnProbe({IpInfo? core, OwnProbe? probe}) =>
 /// [first], or the app's probe once more after [wait] when
 /// [retriesOwnProbe] says so. A check cancelled before or during the pause
 /// (the VPN went off or on meanwhile) sends nothing more.
-Future<({OwnProbe? probe, bool? seen})> ownCheckAgain({
-  required ({OwnProbe? probe, bool? seen}) first,
-  required Future<({OwnProbe? probe, bool? seen})> Function() check,
+Future<OwnCheck> ownCheckAgain({
+  required OwnCheck first,
+  required Future<OwnCheck> Function() check,
   IpInfo? core,
   CancelToken? cancelToken,
   Duration wait = ownProbeRetryWait,

@@ -97,8 +97,14 @@ enum CheckRoute {
   /// Not known: no answer, or none through a tunnel.
   none,
 
-  /// The app's own request passed the core: its exit is the core's.
+  /// The app's own request passed the core, which sent it to a proxy: its
+  /// exit is the core's.
   viaCore,
+
+  /// The app's own request passed the core, which sent it out directly, by a
+  /// rule or a group on DIRECT: the tunnel works, the check's site is not
+  /// reached through the VPN.
+  direct,
 
   /// The app's own request was answered from another exit than the core's:
   /// it went around the VPN.
@@ -110,7 +116,11 @@ enum CheckRoute {
 
   /// The core reaches the internet, the app's own request through the
   /// tunnel does not.
-  tunnelBroken,
+  tunnelBroken;
+
+  /// The app's own request passed the core: the tunnel carries traffic,
+  /// whichever way the core sent it on.
+  bool get passedCore => this == viaCore || this == direct;
 }
 
 enum ResultType {
