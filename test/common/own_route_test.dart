@@ -423,6 +423,31 @@ void main() {
       expect(order, ['a starts', 'a ends', 'b starts', 'd starts']);
     });
 
+    test('a check answers only for the route it was taken for', () async {
+      final turns = CheckTurns();
+      var route = 'vpn';
+      final first = Completer<void>();
+      final ran = <String>[];
+      Future<String> check(String name, {Future<void>? hold}) =>
+          turns.takeFor(() => route, () async {
+            ran.add(name);
+            await hold;
+            return name;
+          }, stale: () => '$name: stale');
+      // The route changes while the check runs: its answer is not given.
+      final during = check('during', hold: first.future);
+      // Taken for the old route, its turn comes after the change: not run.
+      final waiting = check('waiting');
+      await Future<void>.delayed(Duration.zero);
+      route = 'off';
+      first.complete();
+      expect(await during, 'during: stale');
+      expect(await waiting, 'waiting: stale');
+      expect(ran, ['during']);
+      // Taken for the route as it is now: answers.
+      expect(await check('after'), 'after');
+    });
+
     test('the probe knows its own connection, and only it counts', () async {
       final site = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       addTearDown(() => site.close(force: true));

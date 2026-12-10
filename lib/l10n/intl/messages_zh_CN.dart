@@ -1336,6 +1336,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeErrPermTitle": MessageLookupByLibrary.simpleMessage(
       "Android 未允许开启 VPN",
     ),
+    "homeErrStoppedText": MessageLookupByLibrary.simpleMessage(
+      "在检查连接时被关闭。配置已保存。",
+    ),
+    "homeErrStoppedTitle": MessageLookupByLibrary.simpleMessage("VPN 已关闭"),
     "homeErrTunnelText": m135,
     "homeExport": MessageLookupByLibrary.simpleMessage("导出"),
     "homeExported": MessageLookupByLibrary.simpleMessage("配置已保存"),

@@ -1727,6 +1727,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeErrPermTitle": MessageLookupByLibrary.simpleMessage(
       "Android не дал включить VPN",
     ),
+    "homeErrStoppedText": MessageLookupByLibrary.simpleMessage(
+      "Его выключили во время проверки подключения. Профиль сохранён.",
+    ),
+    "homeErrStoppedTitle": MessageLookupByLibrary.simpleMessage("VPN выключен"),
     "homeErrTunnelText": m135,
     "homeExport": MessageLookupByLibrary.simpleMessage("Экспорт"),
     "homeExported": MessageLookupByLibrary.simpleMessage("Профиль сохранён"),

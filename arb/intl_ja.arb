@@ -799,6 +799,8 @@
   "homeNoGroupsToPick": "選べるグループがありません",
   "homeErrNoReplyTitle": "コアが応答しません — プロファイルは保存済み",
   "homeErrNoReplyText": "コアが再び応答したら再試行してください。",
+  "homeErrStoppedTitle": "VPN がオフになりました",
+  "homeErrStoppedText": "接続の確認中にオフになりました。プロファイルは保存済みです。",
   "homeStepNotApplied": "未適用",
   "homeErrCheckTextPort": "プロキシポートは稼働していますが、{name} が応答しませんでした。プロファイルは保存済みなので、後で再試行できます。",
   "@homeErrCheckTextPort": {

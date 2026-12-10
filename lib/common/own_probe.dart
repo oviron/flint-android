@@ -159,6 +159,22 @@ class CheckTurns {
     _last = done.future;
     return previous.then((_) => check()).whenComplete(done.complete);
   }
+
+  /// Runs [check] in its turn for the route [now] reads as it is taken: one
+  /// whose route changed before its turn, or while it ran, answers [stale]
+  /// instead, never an answer for another route.
+  Future<T> takeFor<R, T>(
+    R Function() now,
+    Future<T> Function() check, {
+    required T Function() stale,
+  }) {
+    final route = now();
+    return take(() async {
+      if (now() != route) return stale();
+      final result = await check();
+      return now() == route ? result : stale();
+    });
+  }
 }
 
 /// The core's record of [probe]'s own connection among [connections]: from

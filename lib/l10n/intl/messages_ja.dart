@@ -1476,6 +1476,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeErrPermTitle": MessageLookupByLibrary.simpleMessage(
       "AndroidがVPNを許可しませんでした",
     ),
+    "homeErrStoppedText": MessageLookupByLibrary.simpleMessage(
+      "接続の確認中にオフになりました。プロファイルは保存済みです。",
+    ),
+    "homeErrStoppedTitle": MessageLookupByLibrary.simpleMessage(
+      "VPN がオフになりました",
+    ),
     "homeErrTunnelText": m135,
     "homeExport": MessageLookupByLibrary.simpleMessage("エクスポート"),
     "homeExported": MessageLookupByLibrary.simpleMessage("プロファイルを保存しました"),

@@ -196,6 +196,30 @@ void main() {
     },
   );
 
+  test(
+    'a VPN turned off during the check is said so, and Retry connects again',
+    () async {
+      port.statuses.addAll([
+        QuickStartVerifyStatus.stopped,
+        QuickStartVerifyStatus.verified,
+      ]);
+      await flow().submit(_link);
+      expect(state().active, isTrue);
+      expect(state().error, OnboardingError.stopped);
+      expect(state().step(OnboardingStep.tunnel), OnboardingStepState.failed);
+      expect(
+        state().step(OnboardingStep.internet),
+        OnboardingStepState.waiting,
+      );
+      expect(port.batteryAsks, 0);
+      port.tunnel.isStart = false;
+      await flow().retry();
+      expect(port.tunnel.starts, 2);
+      expect(port.verifies, 2);
+      expect(state().active, isFalse);
+    },
+  );
+
   for (final vpn in [true, false]) {
     test(
       'the battery is asked after a check that worked '

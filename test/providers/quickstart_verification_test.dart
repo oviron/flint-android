@@ -1,3 +1,4 @@
+import 'package:flint/common/http.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/quickstart_verification.dart';
@@ -62,6 +63,16 @@ void main() {
       final probe = Result<IpInfo?>.error('boom');
       expect(decideVerifyStatus(probe), QuickStartVerifyStatus.failed);
     });
+
+    test('a check given up on is neither a success nor a failure', () {
+      final probe = Result<IpInfo?>.error('cancelled');
+      for (final tunnel in [true, false]) {
+        expect(
+          decideVerifyStatus(probe, tunnel: tunnel),
+          QuickStartVerifyStatus.stopped,
+        );
+      }
+    });
   });
 
   test(
@@ -96,4 +107,55 @@ void main() {
       expect(await b, QuickStartVerifyStatus.verified);
     },
   );
+
+  test(
+    'the tunnel is judged as it was when the check began, not after',
+    () async {
+      addTearDown(() => OwnRoute.tunnel = false);
+      final probe = Completer<Result<IpInfo?>>();
+      final container = ProviderContainer(
+        overrides: [
+          quickStartProbeProvider.overrideWithValue(
+            () => probe.future.then(
+              (result) => (result: result, route: CheckRoute.none),
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      OwnRoute.tunnel = true;
+      final verdict = container
+          .read(quickStartVerificationProvider.notifier)
+          .run();
+      // The VPN goes off while the check runs: an answer with no route
+      // confirmed is still no working tunnel.
+      OwnRoute.tunnel = false;
+      probe.complete(
+        Result.success(const IpInfo(ip: '203.0.113.7', countryCode: 'US')),
+      );
+      expect(await verdict, QuickStartVerifyStatus.failed);
+    },
+  );
+
+  test('a check given up on leaves the status idle', () async {
+    final container = ProviderContainer(
+      overrides: [
+        quickStartProbeProvider.overrideWithValue(
+          () async => (
+            result: Result<IpInfo?>.error('cancelled'),
+            route: CheckRoute.none,
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    final verdict = await container
+        .read(quickStartVerificationProvider.notifier)
+        .run();
+    expect(verdict, QuickStartVerifyStatus.stopped);
+    expect(
+      container.read(quickStartVerificationProvider),
+      QuickStartVerifyStatus.idle,
+    );
+  });
 }
