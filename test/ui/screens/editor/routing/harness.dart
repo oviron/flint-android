@@ -110,7 +110,11 @@ class FakeEditorIo implements ProfileEditorIo {
       stashExclude: stash?.exclude ?? const [],
       newMode: mode,
     );
-    model = result.model;
+    if (yaml case final base?) {
+      model = RoutingModel.fromYaml(yaml = result.model.patchOnto(base));
+    } else {
+      model = result.model;
+    }
     stash = AppFilterStash(
       include: result.stashInclude,
       exclude: result.stashExclude,
