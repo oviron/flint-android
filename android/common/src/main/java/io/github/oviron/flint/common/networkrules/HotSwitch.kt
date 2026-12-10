@@ -12,11 +12,8 @@ interface HotSwitchHost {
 
     fun saveAppliedProfileId(id: Long?)
 
-    // The picks the core runs [profileId] with.
+    // The picks the core runs [profileId] with: the accepted snapshot's.
     fun picksOf(profileId: Long?): Map<String, String>
-
-    // The core took [profileId] with [picks].
-    fun ranWith(profileId: Long, picks: Map<String, String>)
 
     fun setupConfig(id: String, picks: Map<String, String>): CoreAsk
 
@@ -51,16 +48,13 @@ class HotSwitch(
                     .isSuccess
             },
             apply = { tryOnce("nr-$profileId", picks, previous) },
-            // The file and the accepted snapshot change in one step.
-            settle = { keep ->
-                if (keep) config.commit(id) else config.rollback(id)
+            // The file and the accepted snapshot change in one step; with no
+            // answer, what the core runs is not known, marked before the
+            // journal goes.
+            settle = { took ->
+                if (took == true) config.commit(id) else config.rollback(id, unknown = took == null)
             },
         )
-        when {
-            result.switchedTo != null -> host.ranWith(profileId, picks)
-            // No answer: what the core runs is not known.
-            result.unanswered -> host.saveAppliedProfileId(null)
-        }
         return result
     }
 

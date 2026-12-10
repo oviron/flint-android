@@ -3,18 +3,49 @@ package io.github.oviron.flint.common
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 
+// The power going at a step: nothing of it, or of any step after, is on disk.
+class PowerLoss : RuntimeException()
+
+// A disk whose power goes before its [at]th step (0 never). A write cut short
+// leaves a half-written temporary file, as a real one would.
+class CrashingDisk(private val at: Int = 0) : Disk {
+    var steps = 0
+        private set
+
+    private fun step() {
+        if (++steps == at) throw PowerLoss()
+    }
+
+    override fun write(target: File, fill: (File) -> Unit) {
+        if (steps + 1 == at) File(target.parentFile, "${target.name}.tmp").writeText("half")
+        step()
+        SyncedDisk.write(target, fill)
+    }
+
+    override fun rename(from: File, to: File) {
+        step()
+        SyncedDisk.rename(from, to)
+    }
+
+    override fun delete(file: File) {
+        step()
+        SyncedDisk.delete(file)
+    }
+}
+
 class PendingConfigTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private fun config(dir: File) = PendingConfig(dir)
+    private fun config(dir: File, disk: Disk = SyncedDisk) = PendingConfig(dir, disk)
 
-    private fun files(dir: File) = dir.list()!!.sorted()
+    private fun files(dir: File) = dir.list()!!.filterNot { it.endsWith(".tmp") }.sorted()
 
     private fun snapshot(profileId: Long) = """{"profileId":$profileId,"profileName":"p$profileId"}"""
 
@@ -24,6 +55,37 @@ class PendingConfigTest {
             File(dir, "config.yaml").writeText(it)
             File(dir, "accepted.json").writeText(snapshot(3))
         }
+    }
+
+    // The config in place and the snapshot read with it, after a recovery.
+    private fun recovered(dir: File): Pair<String?, Long?> {
+        val config = config(dir)
+        config.recover()
+        assertNull(config.openId())
+        return config.file.takeIf { it.exists() }?.readText() to PendingConfig.profileOf(config.readAccepted())
+    }
+
+    // Runs [steps] with the power going at each step in turn, and after each a
+    // recovery: config and snapshot are always one pair, [old] or [new].
+    private fun everyPowerLoss(old: Pair<String?, Long?>, new: Pair<String?, Long?>, steps: (PendingConfig) -> Unit) {
+        val counter = CrashingDisk()
+        steps(config(home(), counter))
+        assertTrue(counter.steps > 0)
+        val seen = mutableSetOf<Pair<String?, Long?>>()
+        for (at in 1..counter.steps) {
+            val dir = home()
+            try {
+                steps(config(dir, CrashingDisk(at)))
+            } catch (_: PowerLoss) {
+                // Cut short at step [at].
+            }
+            val pair = recovered(dir)
+            assertTrue("power loss at step $at left $pair", pair == old || pair == new)
+            assertEquals("step $at", listOf("accepted.json", "config.yaml"), files(dir) - "accepted.unknown")
+            seen += pair
+        }
+        // The last step can still be lost: until then, the old pair stands.
+        assertTrue(old in seen)
     }
 
     @Test
@@ -40,6 +102,46 @@ class PendingConfigTest {
         assertEquals(snapshot(7), config.readAccepted())
         assertEquals(7L, config.appliedProfileId())
         assertEquals(listOf("accepted.json", "config.yaml"), files(dir))
+    }
+
+    @Test
+    fun `a power loss at any step of a commit leaves one pair`() =
+        everyPowerLoss(old = "old" to 3L, new = "new" to 7L) { config ->
+            config.begin(1, snapshot(7)) { it.writeText("new") }
+            config.commit(1)
+        }
+
+    @Test
+    fun `a power loss at any step of a rollback leaves what ran`() =
+        everyPowerLoss(old = "old" to 3L, new = "old" to 3L) { config ->
+            config.begin(1, snapshot(7)) { it.writeText("new") }
+            config.rollback(1, unknown = true)
+        }
+
+    @Test
+    fun `a power loss at any step of a hot change leaves one pair`() =
+        everyPowerLoss(old = "old" to 3L, new = "mixed-port: 7891" to 3L) { config ->
+            config.write(1, snapshot(3)) { it.writeText("mixed-port: 7891") }
+        }
+
+    @Test
+    fun `a commit whose journal is on disk is finished with the journal's snapshot`() {
+        val dir = home()
+        // The power goes once the committed journal is written: the snapshot
+        // file itself was never written.
+        val steps = CrashingDisk()
+        config(home(), steps).apply { begin(1, snapshot(9)) { it.writeText("new") } }
+        val begun = steps.steps
+        try {
+            config(dir, CrashingDisk(begun + 2)).apply {
+                begin(1, snapshot(9)) { it.writeText("new") }
+                commit(1)
+            }
+        } catch (_: PowerLoss) {
+            // After the committed journal, before the snapshot.
+        }
+        assertEquals(snapshot(3), File(dir, "accepted.json").readText())
+        assertEquals("new" to 9L, recovered(dir))
     }
 
     @Test
@@ -74,6 +176,24 @@ class PendingConfigTest {
     }
 
     @Test
+    fun `the unknown mark is on disk before the journal goes`() {
+        val steps = CrashingDisk()
+        config(home(), steps).apply { begin(1, snapshot(7)) { it.writeText("new") } }
+        val begun = steps.steps
+        val dir = home()
+        try {
+            config(dir, CrashingDisk(begun + 2)).apply {
+                begin(1, snapshot(7)) { it.writeText("new") }
+                rollback(1, unknown = true)
+            }
+        } catch (_: PowerLoss) {
+            // After the mark, before the restore.
+        }
+        assertEquals("old" to 3L, recovered(dir))
+        assertNull(config(dir).appliedProfileId())
+    }
+
+    @Test
     fun `a profile that is not the snapshot's is not taken as running`() {
         val config = config(home())
         config.saveAppliedProfileId(9)
@@ -94,10 +214,7 @@ class PendingConfigTest {
     fun `a candidate left by a dead process goes at the next start`() {
         val dir = home()
         config(dir).begin(1, snapshot(7)) { it.writeText("new") }
-        config(dir).recover()
-        assertEquals("old", File(dir, "config.yaml").readText())
-        assertEquals(snapshot(3), config(dir).readAccepted())
-        assertEquals(listOf("accepted.json", "config.yaml"), files(dir))
+        assertEquals("old" to 3L, recovered(dir))
 
         File(dir, "config.yaml").delete()
         config(dir).begin(2, snapshot(7)) { it.writeText("new") }
@@ -107,47 +224,10 @@ class PendingConfigTest {
     }
 
     @Test
-    fun `a commit cut short is finished, snapshot and all`() {
-        val dir = home()
-        config(dir).begin(1, snapshot(9)) { it.writeText("new") }
-        // The journal says committed; the process died before the rest.
-        File(dir, "config.yaml.journal").writeText("""{"id":1,"state":"committed","hadBefore":true}""")
-        config(dir).recover()
-        assertEquals("new", File(dir, "config.yaml").readText())
-        assertEquals(9L, config(dir).appliedProfileId())
-        assertEquals(listOf("accepted.json", "config.yaml"), files(dir))
-    }
-
-    @Test
-    fun `a commit that kept the snapshot before it died is finished again`() {
-        val dir = home()
-        config(dir).begin(1, snapshot(9)) { it.writeText("new") }
-        File(dir, "config.yaml.journal").writeText("""{"id":1,"state":"committed","hadBefore":true}""")
-        File(dir, "accepted.json.next").renameTo(File(dir, "accepted.json"))
-        config(dir).recover()
-        assertEquals(9L, config(dir).appliedProfileId())
-        assertEquals(listOf("accepted.json", "config.yaml"), files(dir))
-    }
-
-    @Test
-    fun `a rollback cut short after the restore keeps the restored file`() {
-        val dir = home()
-        config(dir).begin(1, snapshot(7)) { it.writeText("new") }
-        File(dir, "config.yaml.before").renameTo(File(dir, "config.yaml"))
-        config(dir).recover()
-        assertEquals("old", File(dir, "config.yaml").readText())
-        assertEquals(snapshot(3), config(dir).readAccepted())
-        assertEquals(listOf("accepted.json", "config.yaml"), files(dir))
-    }
-
-    @Test
-    fun `a copy or a candidate snapshot without its journal is left over and goes`() {
+    fun `a copy without its journal is left over and goes`() {
         val dir = home("current")
         File(dir, "config.yaml.before").writeText("stale")
-        File(dir, "accepted.json.next").writeText(snapshot(7))
-        config(dir).recover()
-        assertEquals("current", File(dir, "config.yaml").readText())
-        assertEquals(snapshot(3), config(dir).readAccepted())
+        assertEquals("current" to 3L, recovered(dir))
         assertEquals(listOf("accepted.json", "config.yaml"), files(dir))
     }
 
@@ -177,6 +257,9 @@ class PendingConfigTest {
         val config = config(dir)
         config.writeAccepted("""{"profileId":3,"ipv6":true}""")
         assertEquals("old", config.file.readText())
+        assertEquals("""{"profileId":3,"ipv6":true}""", config.readAccepted())
+        // A first snapshot does not replace one accepted already.
+        config.writeAccepted(snapshot(5), onlyIfAbsent = true)
         assertEquals("""{"profileId":3,"ipv6":true}""", config.readAccepted())
         assertEquals(listOf("accepted.json", "config.yaml"), files(dir))
     }

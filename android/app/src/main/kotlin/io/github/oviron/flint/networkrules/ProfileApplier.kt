@@ -6,6 +6,7 @@ import io.github.oviron.flint.Service
 import io.github.oviron.flint.Staged
 import io.github.oviron.flint.StagedStart
 import io.github.oviron.flint.State
+import io.github.oviron.flint.acceptedSnapshot
 import io.github.oviron.flint.appliedProfileId
 import io.github.oviron.flint.common.ConfigApplyLock
 import io.github.oviron.flint.common.GlobalState
@@ -229,22 +230,14 @@ internal object ProfileApplier {
 
     // The app's side of a hot switch.
     private object SwitchHost : HotSwitchHost {
-        // The profile a switch ran last and its picks; any other runs with the
-        // picks the app last synced.
-        @Volatile
-        private var lastRan: Pair<Long, Map<String, String>>? = null
-
         override fun appliedProfileId() = GlobalState.application.appliedProfileId()
 
         override fun saveAppliedProfileId(id: Long?) = GlobalState.application.saveAppliedProfileId(id)
 
+        // The picks accepted with the config in place, whoever accepted it and
+        // whichever revision: the snapshot is what runs, not a switch's memory.
         override fun picksOf(profileId: Long?): Map<String, String> =
-            lastRan?.takeIf { it.first == profileId }?.second
-                ?: State.sharedState.setupParams?.selectedMap.orEmpty()
-
-        override fun ranWith(profileId: Long, picks: Map<String, String>) {
-            lastRan = profileId to picks
-        }
+            GlobalState.application.acceptedSnapshot()?.takeIf { it.profileId == profileId }?.selectedMap.orEmpty()
 
         override fun setupConfig(id: String, picks: Map<String, String>) = CoreApply.setupConfig(id, picks)
 

@@ -1,5 +1,6 @@
 package io.github.oviron.flint.models
 
+import io.github.oviron.flint.common.corePortAt
 import io.github.oviron.flint.service.models.VpnOptions
 
 // What was accepted with config.yaml (PendingConfig's accepted.json): the
@@ -38,3 +39,12 @@ fun SharedState.acceptedAs(profileId: Long?, revision: Long?) = AcceptedSnapshot
     testUrl = setupParams?.testUrl,
     vpnOptions = vpnOptions,
 )
+
+// This snapshot with the port of the config it goes with ([yaml]): the port
+// has one source, the config the core loads, also when the config was baked
+// before a change of the setting.
+fun AcceptedSnapshot.onPortOf(yaml: String?): AcceptedSnapshot {
+    val options = vpnOptions ?: return this
+    if (yaml == null) return this
+    return copy(vpnOptions = options.copy(port = corePortAt(yaml, options.port).port))
+}

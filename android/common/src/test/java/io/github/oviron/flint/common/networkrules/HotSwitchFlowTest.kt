@@ -27,7 +27,7 @@ class HotSwitchFlowTest {
 
     // The core runs A as accepted; the applied profile is the snapshot's.
     private val config = PendingConfig(dir).apply { writeAccepted(snapshot(A)) }
-    private val picks = mutableMapOf(A to mapOf("proxy" to "a"), C to mapOf("proxy" to "c"))
+    private val picks = mapOf(A to mapOf("proxy" to "a"), B to mapOf("proxy" to "b"), C to mapOf("proxy" to "c"))
     private val ports = mutableListOf<Set<Int>>()
 
     // What each ask the core gets is answered with, in order; null never answers.
@@ -44,7 +44,9 @@ class HotSwitchFlowTest {
             config.saveAppliedProfileId(id)
         }
 
-        override fun picksOf(profileId: Long?) = picks[profileId].orEmpty()
+        // The accepted snapshot's picks, as the app reads them.
+        override fun picksOf(profileId: Long?) =
+            picks[profileId].takeIf { PendingConfig.profileOf(config.readAccepted()) == profileId }.orEmpty()
 
         override fun setupConfig(id: String, picks: Map<String, String>) = CoreAsk(id, { onReply ->
             asked += id to picks
@@ -52,10 +54,6 @@ class HotSwitchFlowTest {
             if (reply == null) lateReply = onReply else onReply(reply)
             delivery
         }, ::setupConfigRefusal)
-
-        override fun ranWith(profileId: Long, picks: Map<String, String>) {
-            this@HotSwitchFlowTest.picks[profileId] = picks
-        }
 
         override fun log(text: String) = Unit
     }

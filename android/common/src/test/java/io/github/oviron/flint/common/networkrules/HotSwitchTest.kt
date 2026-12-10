@@ -18,8 +18,11 @@ class HotSwitchTest {
         return true
     }
 
-    private fun settle(keep: Boolean) {
-        if (!keep) file = before!!
+    private val settled = mutableListOf<Boolean?>()
+
+    private fun settle(took: Boolean?) {
+        settled += took
+        if (took != true) file = before!!
         before = null
     }
 
@@ -63,6 +66,8 @@ class HotSwitchTest {
         )
         assertTrue(result.unanswered)
         assertEquals(listOf("B"), tried)
+        // Settled as unanswered, so what the core runs is marked unknown.
+        assertEquals(listOf<Boolean?>(null), settled)
         assertEquals("A", file)
     }
 }

@@ -11,32 +11,35 @@ import java.io.IOException
 // included; a JSON object whose "profileId" names the profile). Both change
 // together, only for a config the core took, and accepted.json is never written
 // over in part: each version replaces the last whole. A transaction keeps them
-// so through a crash at any point:
+// so through a crash or a power loss at any point, each step on disk before the
+// next ([Disk]):
 //
 // 1. [begin] copies config.yaml to config.yaml.before (if there is one), writes
-//    the journal (state "pending"), the candidate snapshot as accepted.json.next
-//    and puts the candidate config in place.
+//    the journal (state "pending", with the candidate snapshot in it) and puts
+//    the candidate config in place.
 // 2. [commit] writes the journal again as "committed", then [settle]s: the
-//    candidate snapshot becomes accepted.json, the copy and the journal go.
-//    [rollback] puts back the copy, or no file when there was none, and drops
-//    the candidate snapshot and the journal.
+//    snapshot the journal holds becomes accepted.json, then the copy and the
+//    journal go. The journal is the last to go, so a settle cut short at any
+//    step is done again from it. [rollback] puts back the copy, or no file when
+//    there was none, and drops the journal.
 //
 // [recover] finishes what a dead process left: a committed journal is settled
 // again, a pending one is rolled back, a copy without a journal goes. Every
-// step can run twice. Callers hold [ConfigApplyLock].
+// step can run twice. Callers hold [ConfigApplyLock], and read the snapshot
+// only after [recover].
 //
 // accepted.unknown says the core may run something other than the snapshot (an
 // apply it never answered); the applied profile is then not known.
-class PendingConfig(private val dir: File) {
+class PendingConfig(private val dir: File, private val disk: Disk = SyncedDisk) {
     val file = File(dir, NAME)
     val accepted = File(dir, ACCEPTED)
-    private val next = File(dir, "$ACCEPTED.next")
     private val unknown = File(dir, UNKNOWN)
     private val before = File(dir, "$NAME.before")
     private val journal = File(dir, "$NAME.journal")
 
-    // What the journal holds: a transaction and its state.
-    private data class Entry(val id: Long, val state: String, val hadBefore: Boolean)
+    // What the journal holds: a transaction, its state and the snapshot it
+    // accepts once committed.
+    private data class Entry(val id: Long, val state: String, val hadBefore: Boolean, val snapshot: String?)
 
     // The transaction left open, if any: its id.
     fun openId(): Long? = readJournal()?.id
@@ -49,22 +52,24 @@ class PendingConfig(private val dir: File) {
 
     // [profileId] runs: known when it is the snapshot's, else not known.
     fun saveAppliedProfileId(profileId: Long?) {
-        if (profileId != null && profileId == profileOf(readAccepted())) {
-            unknown.delete()
-        } else {
-            dir.mkdirs()
-            unknown.createNewFile()
-        }
+        if (profileId != null && profileId == profileOf(readAccepted())) markKnown() else markUnknown()
+    }
+
+    // The core runs config.yaml, as accepted.
+    fun markKnown() = disk.delete(unknown)
+
+    // What the core runs is not known.
+    fun markUnknown() {
+        if (unknown.exists()) return
+        dir.mkdirs()
+        disk.write(unknown) { it.writeText("") }
     }
 
     fun recover() {
         val entry = readJournal()
         when (entry?.state) {
-            null -> {
-                before.delete()
-                next.delete()
-            }
-            COMMITTED -> settle()
+            null -> disk.delete(before)
+            COMMITTED -> settle(entry)
             else -> undo(entry)
         }
     }
@@ -73,24 +78,25 @@ class PendingConfig(private val dir: File) {
         recover()
         dir.mkdirs()
         val hadBefore = file.exists()
-        if (hadBefore) file.copyTo(before, overwrite = true)
-        writeJournal(Entry(id, PENDING, hadBefore))
-        replace(next) { it.writeText(snapshot) }
-        replace(file, write)
+        if (hadBefore) disk.write(before) { file.copyTo(it, overwrite = true) }
+        writeJournal(Entry(id, PENDING, hadBefore, snapshot))
+        disk.write(file, write)
     }
 
     // Keeps the candidate config and snapshot of transaction [id].
     fun commit(id: Long) {
         val entry = readJournal()?.takeIf { it.id == id } ?: throw IOException("no transaction $id")
-        writeJournal(entry.copy(state = COMMITTED))
-        settle()
+        val committed = entry.copy(state = COMMITTED)
+        writeJournal(committed)
+        settle(committed)
     }
 
     // Puts back what ran before transaction [id]; [unknown]: the core never
-    // answered, so what it runs is not known.
+    // answered, so what it runs is not known. The mark goes on disk before the
+    // journal goes, so a crash in between leaves it too.
     fun rollback(id: Long, unknown: Boolean = false) {
         val entry = readJournal()?.takeIf { it.id == id } ?: return
-        if (unknown) saveAppliedProfileId(null)
+        if (unknown) markUnknown()
         undo(entry)
     }
 
@@ -102,47 +108,38 @@ class PendingConfig(private val dir: File) {
     }
 
     // A new version of the snapshot for the config in place, such as VPN
-    // options changed since it was accepted.
-    fun writeAccepted(snapshot: String) {
+    // options changed since it was accepted; with [onlyIfAbsent], only when
+    // none was accepted yet (the first snapshot of an upgraded install).
+    fun writeAccepted(snapshot: String, onlyIfAbsent: Boolean = false) {
         recover()
+        if (onlyIfAbsent && accepted.exists()) return
         dir.mkdirs()
-        replace(accepted) { it.writeText(snapshot) }
+        disk.write(accepted) { it.writeText(snapshot) }
     }
 
-    private fun settle() {
-        if (next.exists() && !next.renameTo(accepted)) throw IOException("cannot keep $accepted")
-        unknown.delete()
-        before.delete()
-        journal.delete()
+    private fun settle(entry: Entry) {
+        entry.snapshot?.let { snapshot -> disk.write(accepted) { it.writeText(snapshot) } }
+        disk.delete(unknown)
+        disk.delete(before)
+        disk.delete(journal)
     }
 
     private fun undo(entry: Entry) {
         when {
-            before.exists() -> if (!before.renameTo(file)) throw IOException("cannot restore $file")
+            before.exists() -> disk.rename(before, file)
             // Restored already by a step that died before dropping the journal.
             entry.hadBefore -> Unit
-            else -> file.delete()
+            else -> disk.delete(file)
         }
-        next.delete()
-        journal.delete()
+        disk.delete(journal)
     }
 
-    // A journal that does not read (cut short) is one whose step never finished:
-    // its write is the rename below, so it is the copy's leftover alone.
+    // A journal that does not read is none: its write is a rename of a whole
+    // file, so a cut-short write leaves the one before or nothing.
     private fun readJournal(): Entry? =
         if (!journal.exists()) null else runCatching { gson.fromJson(journal.readText(), Entry::class.java) }.getOrNull()
 
-    private fun writeJournal(entry: Entry) = replace(journal) { it.writeText(gson.toJson(entry)) }
-
-    private fun replace(target: File, write: (File) -> Unit) {
-        val tmp = File(dir, "${target.name}.tmp")
-        try {
-            write(tmp)
-            if (!tmp.renameTo(target)) throw IOException("cannot replace $target")
-        } finally {
-            tmp.delete()
-        }
-    }
+    private fun writeJournal(entry: Entry) = disk.write(journal) { it.writeText(gson.toJson(entry)) }
 
     companion object {
         const val NAME = "config.yaml"
@@ -167,14 +164,25 @@ class PendingConfig(private val dir: File) {
 
 // Puts [candidate], if any, in place of config.yaml with [snapshot] while
 // [apply] asks the core, and keeps both only when [took] says the core took it.
+// An answer that never came ([unanswered]) leaves what the core runs unknown.
+// Without a candidate the config in place is asked for: once the core takes
+// it, what runs is known again.
 suspend fun <T> PendingConfig.trying(
     id: Long,
     candidate: File?,
     snapshot: String,
     apply: suspend () -> T,
     took: (T) -> Boolean,
+    unanswered: (T) -> Boolean,
 ): T {
-    if (candidate == null) return apply()
+    if (candidate == null) {
+        val answer = apply()
+        when {
+            took(answer) -> markKnown()
+            unanswered(answer) -> markUnknown()
+        }
+        return answer
+    }
     begin(id, snapshot) { candidate.copyTo(it, overwrite = true) }
     val answer = try {
         apply()
@@ -182,7 +190,7 @@ suspend fun <T> PendingConfig.trying(
         rollback(id)
         throw e
     }
-    if (took(answer)) commit(id) else rollback(id)
+    if (took(answer)) commit(id) else rollback(id, unknown = unanswered(answer))
     return answer
 }
 

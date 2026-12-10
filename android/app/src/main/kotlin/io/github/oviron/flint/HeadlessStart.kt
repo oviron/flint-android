@@ -68,7 +68,7 @@ internal object HeadlessStart {
                     }
                 }
             }
-        }) { it?.second == CoreAnswer.Took }
+        }, took = { it?.second == CoreAnswer.Took }, unanswered = { it?.second == CoreAnswer.None })
         val answer = outcome?.second
         when {
             // No port to start on (said already), no core to ask, or no answer in time.
