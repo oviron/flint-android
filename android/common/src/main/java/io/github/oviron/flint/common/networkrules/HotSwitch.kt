@@ -5,6 +5,7 @@ import io.github.oviron.flint.common.CoreAsk
 import io.github.oviron.flint.common.CoreConfigApplier
 import io.github.oviron.flint.common.PendingConfig
 import java.io.File
+import java.security.MessageDigest
 
 // What a hot switch needs of the app.
 interface HotSwitchHost {
@@ -21,6 +22,23 @@ interface HotSwitchHost {
     fun setupConfig(id: String, picks: Map<String, String>): CoreAsk
 
     fun log(text: String)
+
+    // What an unanswered switch put back in config.yaml, kept apart from the
+    // applied profile, which is unknown then.
+    var putBack: PutBack?
+}
+
+// config.yaml was put back to [profileId]'s config, whose text has [digest]:
+// while the file still holds that text, it is that profile's.
+class PutBack(val profileId: Long, private val digest: String) {
+    fun holds(text: String) = digestOf(text) == digest
+
+    companion object {
+        fun of(profileId: Long, text: String) = PutBack(profileId, digestOf(text))
+
+        private fun digestOf(text: String): String =
+            MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
+    }
 }
 
 // Switches the running core to another profile: each candidate goes in place of
@@ -33,7 +51,9 @@ class HotSwitch(
     private val nextId: () -> Long,
 ) {
     suspend fun switch(profileId: Long, candidates: List<File>, picks: Map<String, String>): HotSwitchResult<File> {
-        val previous = host.appliedProfileId()
+        // After a switch that went unanswered the applied profile is unknown, but
+        // config.yaml may still be what that switch put back.
+        val previous = host.appliedProfileId() ?: host.putBack?.takeIf { it.holds(fileText()) }?.profileId
         var id = 0L
         val result = switchWithFallback(
             candidates,
@@ -51,11 +71,16 @@ class HotSwitch(
         )
         when {
             result.switchedTo != null -> host.ranWith(profileId, picks)
-            // No answer: what the core runs is not known.
-            result.unanswered -> host.saveAppliedProfileId(null)
+            // No answer: what the core runs is not known; config.yaml is [previous]'s again.
+            result.unanswered -> {
+                host.saveAppliedProfileId(null)
+                host.putBack = previous?.let { PutBack.of(it, fileText()) }
+            }
         }
         return result
     }
+
+    private fun fileText(): String = runCatching { config.file.readText() }.getOrDefault("")
 
     // True when the core took the config; false when it refused it or never got
     // it, so the next candidate is tried; null when what it runs is not known.

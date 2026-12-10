@@ -57,6 +57,8 @@ class HotSwitchFlowTest {
         }
 
         override fun log(text: String) = Unit
+
+        override var putBack: PutBack? = null
     }
 
     private var ids = 0L
@@ -150,6 +152,41 @@ class HotSwitchFlowTest {
         assertEquals("nr-$B-reconcile" to mapOf("proxy" to "c"), asked.last())
         assertEquals(setOf(7892), ports.last())
         assertEquals(C, applied)
+    }
+
+    @Test
+    fun `a late yes after two switches went unanswered puts back the profile config yaml holds`() = runTest {
+        config.file.writeText("mixed-port: 7890\n# A\n")
+        script += Delivery.SENT to null
+        lock.withLock { hotSwitch().switch(B, listOf(file("b", 7891)), mapOf("proxy" to "b")) }
+        script += Delivery.SENT to null
+        lock.withLock { hotSwitch().switch(C, listOf(file("c", 7892)), mapOf("proxy" to "c")) }
+        assertNull(applied)
+
+        // C's yes comes late; B never answers.
+        lateReply!!(yes)
+        advanceUntilIdle()
+
+        assertEquals("nr-$C-reconcile" to mapOf("proxy" to "a"), asked.last())
+        assertEquals(setOf(7890), ports.last())
+        assertEquals(A, applied)
+    }
+
+    @Test
+    fun `config yaml written since a switch went unanswered is no longer known as its profile`() = runTest {
+        config.file.writeText("mixed-port: 7890\n# A\n")
+        script += Delivery.SENT to null
+        lock.withLock { hotSwitch().switch(B, listOf(file("b", 7891)), mapOf("proxy" to "b")) }
+        // The app applied another config and its answer did not come either.
+        config.file.writeText("mixed-port: 7893\n# D\n")
+        script += Delivery.SENT to null
+        lock.withLock { hotSwitch().switch(C, listOf(file("c", 7892)), mapOf("proxy" to "c")) }
+
+        lateReply!!(yes)
+        advanceUntilIdle()
+
+        assertEquals("nr-$C-reconcile" to emptyMap<String, String>(), asked.last())
+        assertNull(applied)
     }
 
     private companion object {
