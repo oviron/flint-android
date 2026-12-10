@@ -20,6 +20,10 @@ extension StateControllerExt on AppController {
   /// A profile's apply is rebuilding the core's config.
   bool get applyingConfig => _ref.read(appliedCoreProvider).applying;
 
+  /// See [TunnelRun.healthBaseline].
+  HealthStats? get healthBaseline =>
+      _ref.read(tunnelRunProvider).healthBaseline;
+
   Mode get mode => _ref.read(patchClashConfigProvider).mode;
 
   Profile? get currentProfile {

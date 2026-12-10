@@ -27,22 +27,20 @@ extension CommonControllerExt on AppController {
       },
     );
     _ref.read(runStateProvider.notifier).report(startTime);
+    final tunnel = _ref.read(tunnelRunProvider.notifier);
     if (startTime != null) {
-      globalState.tunnelLostToCrash = false;
+      final isNew = tunnel.up(startTime);
       if (!wasStart) {
         _captureHealthBaseline(startTime);
         addCheckIp();
       }
       // A start request may find the tunnel up, so only a new one is read.
-      if (globalState.tunnelAccessControlStart != startTime) {
-        globalState.tunnelAccessControlStart = startTime;
-        globalState.tunnelAccessControl = null;
+      if (isNew) {
         unawaited(
           preferences
               .getTunnelAccessControl()
               .then((acl) async {
-                if (globalState.tunnelAccessControlStart != startTime) return;
-                globalState.tunnelAccessControl = acl;
+                if (!tunnel.appsRead(startTime, acl)) return;
                 // An apply that landed before this read had nothing to compare.
                 checkTunnelApps(
                   await _ref.read(effectiveAccessControlProvider.future),
@@ -53,12 +51,11 @@ extension CommonControllerExt on AppController {
       }
       return;
     }
-    globalState.tunnelAccessControl = null;
-    globalState.tunnelAccessControlStart = null;
+    tunnel.down();
     if (wasStart) {
       _ref.read(trafficsProvider.notifier).clear();
       _ref.read(totalTrafficProvider.notifier).value = const Traffic();
-      globalState.healthBaseline = null;
+      tunnel.baseline(null);
       addCheckIp();
       // A core that died with the tunnel has no counters to reset, and
       // asking would hold its recovery for the wait.
@@ -70,16 +67,12 @@ extension CommonControllerExt on AppController {
   // was already running would label "since the app opened" as "since connect",
   // so that case is left without a baseline and reported as since-boot instead.
   void _captureHealthBaseline(DateTime startTime) {
+    final tunnel = _ref.read(tunnelRunProvider.notifier);
     if (DateTime.now().difference(startTime) > const Duration(seconds: 10)) {
-      globalState.healthBaseline = null;
+      tunnel.baseline(null);
       return;
     }
-    unawaited(
-      app?.getHealthStats().then((stats) {
-            globalState.healthBaseline = stats;
-          }) ??
-          Future.value(),
-    );
+    unawaited(app?.getHealthStats().then(tunnel.baseline) ?? Future.value());
   }
 
   /// Repairs the "service is up, UI thinks it is down" case. Deliberately

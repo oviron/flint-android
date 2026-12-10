@@ -37,7 +37,7 @@ extension SetupControllerExt on AppController {
 
   Future<void> _updateStatus(bool isStart, {bool isInit = false}) async {
     // A stop asked for is final; a start clears it once the tunnel is up.
-    if (!isStart) globalState.tunnelLostToCrash = false;
+    if (!isStart) _ref.read(tunnelRunProvider.notifier).lost(false);
     if (isStart) {
       await coreController.pendingTrafficReset;
       if (!isInit) {
@@ -79,8 +79,7 @@ extension SetupControllerExt on AppController {
         );
       }
     } else {
-      globalState.tunnelAccessControl = null;
-      globalState.tunnelAccessControlStart = null;
+      _ref.read(tunnelRunProvider.notifier).down();
       await handleStop();
       _ref.read(trafficsProvider.notifier).clear();
       _ref.read(totalTrafficProvider.notifier).value = const Traffic();
@@ -93,7 +92,7 @@ extension SetupControllerExt on AppController {
 
   // The tunnel keeps the app list it was established with; another needs a new one.
   void checkTunnelApps(AccessControlProps current) {
-    final tunnel = globalState.tunnelAccessControl;
+    final tunnel = _ref.read(tunnelRunProvider).apps;
     if (tunnel != null && !tunnel.sameTunnelApps(current)) {
       _ref.read(vpnReestablishSignalProvider.notifier).bump();
     }
@@ -428,7 +427,9 @@ extension SetupControllerExt on AppController {
   // the system proxy, IPv6, MTU and the like and re-establish for it.
   void _markTunnelState() {
     if (system.isAndroid) {
-      globalState.lastVpnState = _ref.read(vpnStateProvider);
+      _ref
+          .read(tunnelRunProvider.notifier)
+          .established(_ref.read(vpnStateProvider));
     }
   }
 

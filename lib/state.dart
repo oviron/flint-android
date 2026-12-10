@@ -48,26 +48,12 @@ class GlobalState {
   // start's could otherwise reach the service after it.
   final statusQueue = SerialQueue();
 
-  // The tunnel was running when the core's process died; a restart of the
-  // core brings it back. Cleared once a tunnel is up again or by a stop
-  // asked for, so a refused consent or a stop by hand is never undone.
-  bool tunnelLostToCrash = false;
-  VpnState? lastVpnState;
-  // Baked into the tunnel at establish and written by the Android side, keyed
-  // by the tunnel's start time; null while down.
-  AccessControlProps? tunnelAccessControl;
-  DateTime? tunnelAccessControlStart;
   // The one lane for what reads, writes or applies a profile: config applies,
   // editor saves, subscription updates and the Network Rules bake. A slower
   // apply cannot land after a newer one, an edit never puts a file back over
   // one saved meanwhile, and an apply that updates its subscription on the way
   // runs that inside its own turn.
   final profileQueue = SerialQueue();
-
-  // Counter reading taken when the tunnel came up, so usage can be reported for
-  // this session. Null after a cold start into a running tunnel — the baseline
-  // is gone with the old isolate, and we say so rather than invent one.
-  HealthStats? healthBaseline;
 
   // Delay tests in flight. The groups poll waits for them: a re-sort by delay
   // would move a spinning tile, and a new pick would land before its delays.

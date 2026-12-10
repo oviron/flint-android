@@ -6,6 +6,7 @@ import 'package:flint/l10n/l10n.dart';
 import 'package:flint/manager/effects/vpn_reestablish_effect.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/state.dart';
+import 'package:flint/providers/tunnel_run.dart';
 import 'package:flint/providers/vpn_reestablish_signal.dart';
 import 'package:flint/state.dart';
 import 'package:material_ui/material_ui.dart';
@@ -66,7 +67,7 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
 
   // A later apply may have brought the app list back to the tunnel's.
   bool get _appsChanged {
-    final tunnel = globalState.tunnelAccessControl;
+    final tunnel = ref.read(tunnelRunProvider).apps;
     final current = ref.read(effectiveAccessControlProvider).value;
     return tunnel == null || current == null || !tunnel.sameTunnelApps(current);
   }
@@ -75,7 +76,7 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
     isStarted: ref.read(isStartProvider),
     forceReestablish: (_forceReestablish && _appsChanged) || _recreate,
     currentVpnState: ref.read(vpnStateProvider),
-    lastVpnState: globalState.lastVpnState,
+    lastVpnState: ref.read(tunnelRunProvider).vpnState,
   );
 
   Future<void> _reestablish() async {
