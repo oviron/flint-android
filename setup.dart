@@ -527,9 +527,10 @@ class BuildAndroidCommand extends Command<void> {
         ? Build.androidItems
         : Build.androidItems.where((e) => e.arch == arch).toList();
     final flutterTargets = items.map((e) => e.flutterTarget).join(',');
-    // Dart symbols of this build, R8's mapping and the SHA-256 of each APK: what
-    // turns a stack trace from that APK back into names. One folder per build,
-    // kept by CI as an artifact, never shipped.
+    // R8's mapping and the SHA-256 of each APK of this build. One folder per
+    // build, kept by CI as an artifact, never shipped. Neither Dart nor R8
+    // obfuscates names (GPL sources, and crash reports must read as they
+    // come): the mapping only lists what R8 removed.
     final symbols = Directory(
       join(current, 'build', 'symbols', '$version+$buildNumber-$env'),
     );
@@ -541,8 +542,6 @@ class BuildAndroidCommand extends Command<void> {
         'apk',
         '--release',
         '--split-per-abi',
-        '--obfuscate',
-        '--split-debug-info=${symbols.path}',
         '--target-platform',
         flutterTargets,
         '--dart-define-from-file=env.json',
@@ -570,18 +569,8 @@ class BuildAndroidCommand extends Command<void> {
         'mapping.txt',
       ),
     );
-    // A Dart snapshot Flutter found up to date writes no symbols: no folder
-    // that does not match its APKs.
-    for (final item in items) {
-      final file = File(
-        join(symbols.path, 'app.${item.flutterTarget}.symbols'),
-      );
-      if (!file.existsSync()) {
-        throw 'Missing Dart symbols ${file.path}: remove .dart_tool/flutter_build '
-            'and build again';
-      }
-    }
     if (!mapping.existsSync()) throw 'Missing R8 mapping ${mapping.path}';
+    await symbols.create(recursive: true);
     await mapping.copy(join(symbols.path, 'mapping.txt'));
 
     final apks = await _copyApks(items, version);

@@ -2,23 +2,35 @@ part of '../controller.dart';
 
 extension InitControllerExt on AppController {
   Future<void> _init() async {
+    // Chained, not replaced: crash reports (Sentry) may have hooked these
+    // already, or hook them later around ours; either way each error is
+    // logged once and reported once.
+    final previousFlutterError = FlutterError.onError;
     FlutterError.onError = (details) {
       commonPrint.log(
         'exception: ${errorText(details.exception)} stack: ${details.stack}',
         logLevel: LogLevel.warning,
       );
+      // The default handler only prints the whole text to the system log.
+      if (previousFlutterError != null &&
+          !identical(previousFlutterError, FlutterError.presentError)) {
+        previousFlutterError(details);
+      }
     };
     // Left unhandled, the engine writes the whole text to the system log.
+    final previousOnError = PlatformDispatcher.instance.onError;
     PlatformDispatcher.instance.onError = (error, stack) {
       commonPrint.log(
         'exception: ${errorText(error)} stack: $stack',
         logLevel: LogLevel.warning,
       );
+      previousOnError?.call(error, stack);
       return true;
     };
     unawaited(autoUpdateProfiles());
     await _handleFailedPreference();
     await _handlerDisclaimer();
+    await _askTelemetryConsent();
     await _connectCore();
     if (await _initCore()) await _initStatus();
     _ref.read(initProvider.notifier).value = true;
@@ -82,6 +94,21 @@ extension InitControllerExt on AppController {
         .read(appSettingProvider.notifier)
         .update((state) => state.copyWith(disclaimerAccepted: true));
     return;
+  }
+
+  // Asked once, after the disclaimer: nothing is sent before an answer.
+  Future<void> _askTelemetryConsent() async {
+    final app = _ref.read(appSettingProvider);
+    if (app.crashReports != null || !await telemetry.available()) return;
+    final answer = await showTelemetryConsent();
+    _ref
+        .read(appSettingProvider.notifier)
+        .update(
+          (s) => s.copyWith(
+            crashReports: answer != TelemetryChoice.none,
+            usageStats: answer == TelemetryChoice.all,
+          ),
+        );
   }
 
   Future<void> _initStatus() async {

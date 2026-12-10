@@ -13,6 +13,7 @@ import io.github.oviron.flint.plugins.LibraryPlugin
 import io.github.oviron.flint.plugins.NetworkRulesPlugin
 import io.github.oviron.flint.plugins.QrScannerPlugin
 import io.github.oviron.flint.plugins.ServicePlugin
+import io.github.oviron.flint.plugins.TelemetryPlugin
 import io.github.oviron.flint.plugins.TilePlugin
 import io.github.oviron.flint.plugins.TransferPlugin
 import io.github.oviron.flint.plugins.UpdatePlugin
@@ -86,6 +87,7 @@ class MainActivity : FlutterActivity(),
         flutterEngine.plugins.add(UpdatePlugin())
         flutterEngine.plugins.add(FilePlugin())
         flutterEngine.plugins.add(QrScannerPlugin())
+        flutterEngine.plugins.add(TelemetryPlugin())
         State.flutterEngine = flutterEngine
     }
 

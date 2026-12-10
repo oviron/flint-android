@@ -4,6 +4,8 @@ Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`
 
 ## [Unreleased]
 
+- **Crash reports and statistics (opt-in):** Flint asks once whether it may send crash reports, usage statistics, both or nothing. Nothing is sent before you answer. Both go only to the developers' own servers, and the switches are in Settings → Reports and statistics. Reports cover errors in the app, freezes, native crashes and crashes of the core. A crash that happens while reports are off stays on the phone, and Home offers to send it. Error texts and logs are cleaned of addresses, links and keys first; no identifier of you or your phone is sent. Report a problem sends your own description, with the log if you choose. Details in PRIVACY.md.
+- **Readable stack traces:** release builds no longer obfuscate Dart or Kotlin names.
 - **Built-in core:** the app now ships the compat build of mihomo (libmihomo v0.3.18-compat.1), which accepts Xray-style client fingerprints such as `chrome155`, so profiles made for desktop clients connect as written. The main-line and full builds stay available in Settings → Core version.
 - **Latency tests:** each node's latency shows as soon as it is measured; a dead node no longer holds back the rest of its group until it times out.
 - **Android 10 or newer required:** Android 7–9 devices stay on v0.2.8, which gets no further updates.

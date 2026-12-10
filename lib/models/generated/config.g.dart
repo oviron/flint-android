@@ -38,6 +38,8 @@ _AppSettingProps _$AppSettingPropsFromJson(
       ) ??
       GeoUpdateInterval.weekly,
   autoCheckUpdate: json['autoCheckUpdate'] as bool? ?? true,
+  crashReports: json['crashReports'] as bool?,
+  usageStats: json['usageStats'] as bool?,
 );
 
 Map<String, dynamic> _$AppSettingPropsToJson(
@@ -61,6 +63,8 @@ Map<String, dynamic> _$AppSettingPropsToJson(
   'includeDavCredsInBackup': instance.includeDavCredsInBackup,
   'geoUpdateInterval': _$GeoUpdateIntervalEnumMap[instance.geoUpdateInterval]!,
   'autoCheckUpdate': instance.autoCheckUpdate,
+  'crashReports': instance.crashReports,
+  'usageStats': instance.usageStats,
 };
 
 const _$LogLevelEnumMap = {

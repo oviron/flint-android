@@ -5,6 +5,7 @@ import android.content.Context
 import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.Logger
 import io.github.oviron.flint.common.buildHostLogAction
+import io.github.oviron.flint.telemetry.Telemetry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -26,5 +27,11 @@ class Application : Application() {
                 }
             }
         }
+    }
+
+    // Every process (main and :remote) comes through here.
+    override fun onCreate() {
+        super.onCreate()
+        Telemetry.init(this)
     }
 }

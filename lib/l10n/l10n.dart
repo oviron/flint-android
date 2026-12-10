@@ -13699,6 +13699,330 @@ class AppLocalizations {
       args: [name, reason],
     );
   }
+
+  /// `Help make Flint better`
+  String get telemetryConsentTitle {
+    return Intl.message(
+      'Help make Flint better',
+      name: 'telemetryConsentTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Flint can send crash reports and anonymous usage statistics to its developers. They show what breaks on which phones, networks and setups, so it gets fixed.\n\nCrash reports: the error and where in the app it happened, the app and Android versions, the phone model. Statistics: whether connections succeed, the mode, the protocol type, the network type.\n\nNever sent: your servers, addresses, links, keys, the sites you visit, or any identifier of you or your phone. You can change this at any time in Settings › Reports and statistics.`
+  String get telemetryConsentDesc {
+    return Intl.message(
+      'Flint can send crash reports and anonymous usage statistics to its developers. They show what breaks on which phones, networks and setups, so it gets fixed.\n\nCrash reports: the error and where in the app it happened, the app and Android versions, the phone model. Statistics: whether connections succeed, the mode, the protocol type, the network type.\n\nNever sent: your servers, addresses, links, keys, the sites you visit, or any identifier of you or your phone. You can change this at any time in Settings › Reports and statistics.',
+      name: 'telemetryConsentDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Send both`
+  String get telemetryConsentAll {
+    return Intl.message(
+      'Send both',
+      name: 'telemetryConsentAll',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Crash reports only`
+  String get telemetryConsentCrashes {
+    return Intl.message(
+      'Crash reports only',
+      name: 'telemetryConsentCrashes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Don't send`
+  String get telemetryConsentNone {
+    return Intl.message(
+      'Don\'t send',
+      name: 'telemetryConsentNone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reports and statistics`
+  String get setTelemetry {
+    return Intl.message(
+      'Reports and statistics',
+      name: 'setTelemetry',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All`
+  String get setTelemetryAll {
+    return Intl.message('All', name: 'setTelemetryAll', desc: '', args: []);
+  }
+
+  /// `Crashes`
+  String get setTelemetryCrashesOnly {
+    return Intl.message(
+      'Crashes',
+      name: 'setTelemetryCrashesOnly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Statistics`
+  String get setTelemetryStatsOnly {
+    return Intl.message(
+      'Statistics',
+      name: 'setTelemetryStatsOnly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Off`
+  String get setTelemetryOff {
+    return Intl.message('Off', name: 'setTelemetryOff', desc: '', args: []);
+  }
+
+  /// `Send to the developers`
+  String get setTelemetrySend {
+    return Intl.message(
+      'Send to the developers',
+      name: 'setTelemetrySend',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Crash reports`
+  String get setTelemetryCrashes {
+    return Intl.message(
+      'Crash reports',
+      name: 'setTelemetryCrashes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `When Flint fails: the error, the app and Android versions, the phone model`
+  String get setTelemetryCrashesDesc {
+    return Intl.message(
+      'When Flint fails: the error, the app and Android versions, the phone model',
+      name: 'setTelemetryCrashesDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Usage statistics`
+  String get setTelemetryStats {
+    return Intl.message(
+      'Usage statistics',
+      name: 'setTelemetryStats',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Whether connections succeed: mode, protocol type, network type`
+  String get setTelemetryStatsDesc {
+    return Intl.message(
+      'Whether connections succeed: mode, protocol type, network type',
+      name: 'setTelemetryStatsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Never sent: servers, addresses, links, keys, visited sites, any identifier of you or your phone. Reports go only to the developers' own server and are kept there for up to six months.`
+  String get setTelemetryNever {
+    return Intl.message(
+      'Never sent: servers, addresses, links, keys, visited sites, any identifier of you or your phone. Reports go only to the developers\' own server and are kept there for up to six months.',
+      name: 'setTelemetryNever',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Waiting to be sent`
+  String get setTelemetryQueue {
+    return Intl.message(
+      'Waiting to be sent',
+      name: 'setTelemetryQueue',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Delete unsent`
+  String get setTelemetryClear {
+    return Intl.message(
+      'Delete unsent',
+      name: 'setTelemetryClear',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reports and events still on this phone`
+  String get setTelemetryClearDesc {
+    return Intl.message(
+      'Reports and events still on this phone',
+      name: 'setTelemetryClearDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Deleted`
+  String get setTelemetryCleared {
+    return Intl.message(
+      'Deleted',
+      name: 'setTelemetryCleared',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What is sent, in full`
+  String get setTelemetryPrivacy {
+    return Intl.message(
+      'What is sent, in full',
+      name: 'setTelemetryPrivacy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Report a problem`
+  String get reportProblem {
+    return Intl.message(
+      'Report a problem',
+      name: 'reportProblem',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Goes straight to the developers`
+  String get reportProblemDesc {
+    return Intl.message(
+      'Goes straight to the developers',
+      name: 'reportProblemDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What happened`
+  String get reportProblemLabel {
+    return Intl.message(
+      'What happened',
+      name: 'reportProblemLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What did you do, what did you expect, what happened instead`
+  String get reportProblemHint {
+    return Intl.message(
+      'What did you do, what did you expect, what happened instead',
+      name: 'reportProblemHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Attach the log`
+  String get reportAttachLog {
+    return Intl.message(
+      'Attach the log',
+      name: 'reportAttachLog',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Off by default. It may name your servers and groups; addresses, links and keys are removed`
+  String get reportAttachLogDesc {
+    return Intl.message(
+      'Off by default. It may name your servers and groups; addresses, links and keys are removed',
+      name: 'reportAttachLogDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Send`
+  String get reportSend {
+    return Intl.message('Send', name: 'reportSend', desc: '', args: []);
+  }
+
+  /// `Sent. Thank you!`
+  String get reportSent {
+    return Intl.message(
+      'Sent. Thank you!',
+      name: 'reportSent',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not send. Check the connection and try again`
+  String get reportFailed {
+    return Intl.message(
+      'Could not send. Check the connection and try again',
+      name: 'reportFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Flint stopped unexpectedly`
+  String get crashCardTitle {
+    return Intl.message(
+      'Flint stopped unexpectedly',
+      name: 'crashCardTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =1{A report is saved on this phone. Send it so the cause gets fixed? It has no addresses or keys.} other{{count} reports are saved on this phone. Send them so the cause gets fixed? They have no addresses or keys.}}`
+  String crashCardText(int count) {
+    return Intl.plural(
+      count,
+      one:
+          'A report is saved on this phone. Send it so the cause gets fixed? It has no addresses or keys.',
+      other:
+          '$count reports are saved on this phone. Send them so the cause gets fixed? They have no addresses or keys.',
+      name: 'crashCardText',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Send`
+  String get crashCardSend {
+    return Intl.message('Send', name: 'crashCardSend', desc: '', args: []);
+  }
+
+  /// `Don't send`
+  String get crashCardDismiss {
+    return Intl.message(
+      'Don\'t send',
+      name: 'crashCardDismiss',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

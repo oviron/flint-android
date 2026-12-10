@@ -40,6 +40,11 @@ extension BackupControllerExt on AppController {
     final includeDavCreds = _ref.read(
       appSettingProvider.select((state) => state.includeDavCredsInBackup),
     );
+    // Consent to reports belongs to this install: a backup neither carries
+    // it nor brings it to another.
+    configMap['appSettingProps'] = _ref
+        .read(appSettingProvider)
+        .copyWith(crashReports: null, usageStats: null);
     if (!includeDavCreds) {
       final davProps = configMap['davProps'];
       if (davProps is Map<String, Object?>) {
@@ -106,7 +111,13 @@ extension BackupControllerExt on AppController {
       final config = Config.fromJson(configMap);
       _ref.read(patchClashConfigProvider.notifier).value =
           config.patchClashConfig;
-      _ref.read(appSettingProvider.notifier).value = config.appSettingProps;
+      // Consent stays this install's, whatever an older archive holds.
+      final local = _ref.read(appSettingProvider);
+      _ref.read(appSettingProvider.notifier).value = config.appSettingProps
+          .copyWith(
+            crashReports: local.crashReports,
+            usageStats: local.usageStats,
+          );
       _ref.read(currentProfileIdProvider.notifier).value =
           config.currentProfileId;
       _ref.read(davSettingProvider.notifier).value = config.davProps;
