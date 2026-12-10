@@ -13,7 +13,7 @@ import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/vpn_reestablish_signal.dart';
 import 'package:flint/state.dart';
 import 'package:flint/ui/iskra/gallery.dart';
-import 'package:flint/ui/iskra/theme.dart';
+import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/shell/shell.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -135,6 +135,7 @@ class ApplicationState extends ConsumerState<Application> {
         return MaterialApp(
           debugShowCheckedModeBanner: false,
           navigatorKey: globalState.navigatorKey,
+          navigatorObservers: [toastCover],
           localizationsDelegates: const [
             AppLocalizations.delegate,
             GlobalMaterialLocalizations.delegate,
