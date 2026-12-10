@@ -13,7 +13,9 @@ import io.github.oviron.flint.common.RemoteDeathStep
 import io.github.oviron.flint.common.stepAfterRemoteDeath
 import io.github.oviron.flint.common.isPirateIconEnabled
 import io.github.oviron.flint.common.LifecycleSequencer
-import io.github.oviron.flint.common.CorePortAt
+import io.github.oviron.flint.common.PortStart
+import io.github.oviron.flint.common.portStartOf
+import io.github.oviron.flint.common.quickSetupRefusal
 import io.github.oviron.flint.common.corePortAt
 import io.github.oviron.flint.common.LocalPort
 import io.github.oviron.flint.common.mayListen
@@ -397,17 +399,13 @@ object State {
         return false
     }
 
-    // The port a start opens: [ours] when it was free or ours, [verify] for «Port only»,
-    // whose start is the core answering on it.
-    private data class PortStart(val port: Int, val ours: Boolean, val at: CorePortAt, val verify: Boolean)
-
     // The core opens its port with the config, so the port is tried first unless our
     // core holds it already (CorePort). «Port only» is its port: one another program
     // holds is no start, said in a toast as the tile says a start. With the VPN the port
     // is a side door: the start goes on, and the port is not taken as ours.
     // Null for no start.
     private suspend fun claimPort(): PortStart? {
-        val options = sharedState.vpnOptions ?: return PortStart(0, false, CorePortAt(0, false, "*"), verify = false)
+        val options = sharedState.vpnOptions ?: return PortStart.NONE
         val (free, at) = withContext(Dispatchers.IO) {
             // The port, LAN and bind address of the very config quickSetup loads.
             val yaml = runCatching {
@@ -416,9 +414,10 @@ object State {
             val at = corePortAt(yaml, fallbackPort = options.port)
             mayListen(at.port, at.lan, CorePort.owned(), at.bindAddress) to at
         }
-        if (free || options.enable) return PortStart(at.port, free, at, verify = !options.enable)
-        refusePort(at.port)
-        return null
+        return portStartOf(at, free, options.enable) ?: run {
+            refusePort(at.port)
+            null
+        }
     }
 
     // The core took the config: «Port only» runs only if the core answers on its port
@@ -585,7 +584,7 @@ private suspend fun awaitQuickSetup(
     )
     return withTimeoutOrNull(QUICK_SETUP_TIMEOUT_MS) { reply.await() } ?: run {
         // Given up on: a late yes opened the port of a config nobody starts.
-        reply.invokeOnCompletion { if (reply.getCompleted().isEmpty()) onLateYes() }
+        reply.invokeOnCompletion { if (quickSetupRefusal(reply.getCompleted()) == null) onLateYes() }
         null
     }
 }

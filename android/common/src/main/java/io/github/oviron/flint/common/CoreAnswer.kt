@@ -1,0 +1,11 @@
+package io.github.oviron.flint.common
+
+import com.google.gson.JsonParser
+
+// The core's answer to setupConfig: code 0 with empty data is a yes.
+fun setupConfigTook(reply: String): Boolean =
+    runCatching { JsonParser.parseString(reply).asJsonObject }.getOrNull()
+        ?.takeIf { it.get("code")?.asInt == 0 }?.get("data")?.asString == ""
+
+// The core's answer to quickSetup: empty is a yes, anything else says why not.
+fun quickSetupRefusal(reply: String): String? = reply.takeIf { it.isNotEmpty() }

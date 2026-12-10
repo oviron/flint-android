@@ -19,6 +19,7 @@ import io.github.oviron.flint.common.bindAddressOf
 import io.github.oviron.flint.common.mayListen
 import io.github.oviron.flint.common.mixedPortOf
 import io.github.oviron.flint.common.portsAfterConfig
+import io.github.oviron.flint.common.setupConfigTook
 import io.github.oviron.flint.appliedProfileId
 import io.github.oviron.flint.saveAppliedProfileId
 import io.github.oviron.flint.parseAccessControl
@@ -40,7 +41,6 @@ import io.github.oviron.flint.common.networkrules.NetworkSnapshot
 import io.github.oviron.flint.common.networkrules.RulesMirror
 import io.github.oviron.flint.common.networkrules.switchWithFallback
 import io.github.oviron.flint.common.gson
-import com.google.gson.JsonParser
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -470,18 +470,13 @@ object NetworkRulesController {
         if (text == null) {
             GlobalState.log("network-rules: no answer to $id")
             // The candidate is put back now; a late yes would leave the core on it.
-            reply.invokeOnCompletion { if (tookConfig(reply.getCompleted())) reconcileLate(id) }
+            reply.invokeOnCompletion { if (setupConfigTook(reply.getCompleted())) reconcileLate(id) }
             return null
         }
-        val took = tookConfig(text)
+        val took = setupConfigTook(text)
         if (!took) GlobalState.log("network-rules: core did not take $id: $text")
         return took
     }
-
-    // code 0 with empty data is the core's success for setupConfig.
-    private fun tookConfig(reply: String): Boolean =
-        runCatching { JsonParser.parseString(reply).asJsonObject }.getOrNull()
-            ?.takeIf { it.get("code")?.asInt == 0 }?.get("data")?.asString == ""
 
     // The core took a config after it was given up on: it runs what config.yaml
     // holds again, under the lock, before anything else is applied.
