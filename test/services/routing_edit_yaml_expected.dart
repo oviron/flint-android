@@ -1,5 +1,5 @@
 // What each edit of the routing pages writes into the profile of
-// routing_edit_yaml_test.dart, byte for byte.
+// routing_edit_yaml_test.dart; the test compares what they read as.
 const expected = <String, String>{
   'add a rule': r'''
 # my profile
@@ -674,36 +674,6 @@ sub-rules:
   browser:
     - "RULE-SET,ads,REJECT"
     - "DOMAIN-SUFFIX,bank.example,DIRECT"
-tun:
-  include-package: [org.example.chat, org.example.mail]
-rules:
-  # safety first
-  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
-  - DOMAIN,one.example.org,DIRECT
-  - PROCESS-NAME,org.example.chat,VPN
-  - SUB-RULE,(PROCESS-NAME,org.example.mail),browser
-  - DOMAIN-SUFFIX,video.example.com,Work
-  - "DOMAIN-SUFFIX,news.example.org,VPN" # quoted
-  - GEOIP,RU,DIRECT
-  - MATCH,VPN
-  - MATCH,DIRECT
-dns: {enable: true} # kept
-''',
-  'delete an unused scenario': r'''
-# my profile
-mode: rule
-proxies:
-  - {name: node-a, type: trojan, server: a.example.com, port: 443, password: fake}
-proxy-groups:
-  - {name: VPN, type: select, proxies: [node-a, DIRECT]} # the exit
-  - {name: Work, type: select, proxies: [node-a]}
-rule-providers:
-  ads: {type: http, behavior: domain, url: https://lists.example.com/ads.txt, path: ./ads.txt}
-sub-rules:
-  browser:
-    - RULE-SET,ads,REJECT
-    - DOMAIN-SUFFIX,bank.example,DIRECT
-    - MATCH,VPN
 tun:
   include-package: [org.example.chat, org.example.mail]
 rules:

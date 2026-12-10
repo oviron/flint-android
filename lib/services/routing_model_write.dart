@@ -4,15 +4,18 @@ part of 'routing_model.dart';
 
 /// [file], which reads as [was] but for its servers, groups and lists, with
 /// the rules, the scenarios and the tunnel's apps of [now]: the routing half
-/// of [patchModel]. What the edit left alone stays as it is written. Lines it
-/// only took out go and every other line stays where it is, so which rule
-/// wins stays the same; a section it changed otherwise is written from
-/// [now], its rules by [RuleTier].
+/// of [patchModel]. An edit that changes none of what routes traffic writes
+/// none of it, even when the exit group it reads moves: a group or node edit
+/// never reroutes. Lines an edit only took out go and every other line stays
+/// where it is, so which rule wins stays the same. Otherwise each section is
+/// written from [now] where it does not say what the file says, the rules by
+/// [RuleTier].
 String patchRouting(
   String file, {
   required RoutingModel was,
   required RoutingModel now,
 }) {
+  if (_sameRouting(now, was)) return file;
   final rules = ProfileRulesDocument(file).rules;
   final gone = _linesGone(now, was, rules);
   if (gone != null) {
@@ -31,16 +34,25 @@ String patchRouting(
       for (final s in now.scenarios) s.name: _scenarioToRules(now, s),
     });
   }
-  if (!_samePackages(now, was)) out = _writeTunnelPackages(now, out);
-  final written = _rulesBlock(now, rules);
-  if (const ListEquality<String>().equals(
-    serializeRoutingRules(written),
-    serializeRoutingRules(_rulesBlock(was, rules)),
-  )) {
-    return out;
-  }
-  return ProfileRulesDocument(out).withRules(written);
+  out = _writeTunnelPackages(now, out);
+  // Written where it says other than the file, which may lack a route the
+  // model has: an app only in include-package gets its line.
+  return ProfileRulesDocument(out).withRules(_rulesBlock(now, rules));
 }
+
+// Whether [a] routes as [b] does, whatever group is the exit.
+bool _sameRouting(RoutingModel a, RoutingModel b) =>
+    _samePackages(a, b) &&
+    a.defaultRoute == b.defaultRoute &&
+    a.terminalRaw == b.terminalRaw &&
+    const ListEquality<RoutingRule>().equals(a.afterMatch, b.afterMatch) &&
+    const ListEquality<(ScenarioRule, bool)>().equals(
+      [for (final r in a.globalRules) (r, _hasPriority(r))],
+      [for (final r in b.globalRules) (r, _hasPriority(r))],
+    ) &&
+    const ListEquality<Scenario>(
+      _SameScenario(),
+    ).equals(a.scenarios, b.scenarios);
 
 // Whether the tunnel's apps of [a] are written as those of [b].
 bool _samePackages(RoutingModel a, RoutingModel b) =>
@@ -88,33 +100,46 @@ String get routingOwnPackageSentinel => runningPackageName;
 bool _isFlintSentinel(String pkg) =>
     pkg == runningPackageName || flintPackageNames.contains(pkg);
 
-// Each branch clears the unused package key, so a mode switch never leaves a stale list.
+// The tunnel's app lists of [m] onto [base]; lists the file has already
+// stay as they are written. One list is always empty, so a mode switch
+// never leaves a stale one.
 String _writeTunnelPackages(RoutingModel m, String base) {
-  if (m.tunnelMode == TunnelMode.all) {
-    // Drop both keys so Android VpnService captures every app (absent key = capture all).
-    final out = ProfileRulesDocument(base).withIncludedPackages(const []);
-    return ProfileRulesDocument(out).withExcludedPackages(const []);
+  final doc = ProfileRulesDocument(base);
+  final (:include, :exclude) = _tunnelPackages(m);
+  const same = ListEquality<String>();
+  if (same.equals(doc.includedPackages, include) &&
+      same.equals(doc.excludedPackages, exclude)) {
+    return base;
   }
-  if (m.tunnelMode == TunnelMode.blacklist) {
-    final exclude = [
+  final out = doc.withIncludedPackages(include);
+  return ProfileRulesDocument(out).withExcludedPackages(exclude);
+}
+
+({List<String> include, List<String> exclude}) _tunnelPackages(
+  RoutingModel m,
+) => switch (m.tunnelMode) {
+  // Neither key: Android VpnService captures every app.
+  TunnelMode.all => (include: const [], exclude: const []),
+  // The key stays (via the sentinel) even with no exceptions, so the mode is
+  // durable: an absent key would read back as whitelist and flip the default.
+  TunnelMode.blacklist => (
+    include: const [],
+    exclude: [
       for (final a in m.apps)
         if (a.dest is ToBypass) a.packageName,
-    ];
-    // Keep the key (via the sentinel) even with no exceptions, so the mode is
-    // durable: an absent key would read back as whitelist and flip the default.
-    final out = ProfileRulesDocument(base).withIncludedPackages(const []);
-    return ProfileRulesDocument(out).withExcludedPackages(
-      exclude.isEmpty ? [routingOwnPackageSentinel] : exclude,
-    );
-  }
-  final include = [
-    for (final a in m.apps)
-      if (a.dest is! ToBypass) a.packageName,
-  ];
-  final out = ProfileRulesDocument(base).withExcludedPackages(const []);
-  return ProfileRulesDocument(out).withIncludedPackages(
-    include.isEmpty ? [routingOwnPackageSentinel] : include,
-  );
+    ].orIfEmpty(routingOwnPackageSentinel),
+  ),
+  TunnelMode.whitelist => (
+    include: [
+      for (final a in m.apps)
+        if (a.dest is! ToBypass) a.packageName,
+    ].orIfEmpty(routingOwnPackageSentinel),
+    exclude: const [],
+  ),
+};
+
+extension on List<String> {
+  List<String> orIfEmpty(String sentinel) => isEmpty ? [sentinel] : this;
 }
 
 // Materializes the server layer only when the model owns it (servers/groups

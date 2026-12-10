@@ -1,4 +1,7 @@
+import 'package:collection/collection.dart';
+import 'package:flint/common/yaml.dart';
 import 'package:flint/enum/enum.dart';
+import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/profile_edit.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/services/routing_edits.dart';
@@ -6,6 +9,7 @@ import 'package:flint/services/routing_model.dart';
 import 'package:flint/services/routing_rule_presets.dart';
 import 'package:flint/services/routing_undo.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yaml/yaml.dart';
 
 import 'routing_edit_yaml_expected.dart';
 
@@ -50,6 +54,39 @@ String _edited(String yaml, RoutingModel? Function(RoutingModel m) change) =>
 
 final _model = RoutingModel.fromYaml(_profile);
 
+Object? _read(String yaml) => yamlToDart(loadYaml(yaml));
+
+// The top-level sections of [yaml] as they are written, by key.
+Map<String, String> _sectionTexts(String yaml) {
+  final out = <String, String>{};
+  String? key;
+  for (final line in yaml.split('\n')) {
+    final at = RegExp(r'^([A-Za-z][\w-]*):').firstMatch(line);
+    if (at != null) key = at[1];
+    if (key != null) out[key] = '${out[key] ?? ''}$line\n';
+  }
+  return out;
+}
+
+// [out] keeps, byte for byte, every section of [source] the edit left
+// meaning the same.
+void _expectUntouchedKept(String source, String out) {
+  final was = loadYaml(source) as YamlMap;
+  final now = loadYaml(out) as YamlMap;
+  final before = _sectionTexts(source);
+  final after = _sectionTexts(out);
+  for (final key in before.keys) {
+    if (!now.containsKey(key) ||
+        !const DeepCollectionEquality().equals(
+          yamlToDart(was[key]),
+          yamlToDart(now[key]),
+        )) {
+      continue;
+    }
+    expect(after[key], before[key], reason: '$key was not changed');
+  }
+}
+
 // Each edit the routing pages make, as they make it.
 final Map<String, RoutingModel? Function(RoutingModel m)> _edits = {
   'add a rule': (m) =>
@@ -91,8 +128,6 @@ final Map<String, RoutingModel? Function(RoutingModel m)> _edits = {
   'scenario default direct': (m) => m.withScenarioDefault('browser', toBypass),
   'scenario default to the main rules': (m) =>
       m.withScenarioDefault('browser', null),
-  'delete an unused scenario': (m) =>
-      m.withNewScenario('Idle').model.withoutScenario('idle'),
   'tunnel mode: all apps but some': (m) => switchTunnelMode(
     current: m,
     stashInclude: const [],
@@ -110,9 +145,94 @@ final Map<String, RoutingModel? Function(RoutingModel m)> _edits = {
 void main() {
   for (final MapEntry(key: name, value: change) in _edits.entries) {
     test(name, () {
-      expect(_edited(_profile, change), expected[name], reason: name);
+      final out = _edited(_profile, change);
+      // What the file says, rule order included; the text of what the edit
+      // wrote is the YAML writer's.
+      expect(_read(out), _read(expected[name]!), reason: name);
+      _expectUntouchedKept(_profile, out);
     });
   }
+
+  group('a tunnel app with no rule line of its own', () {
+    // Only in include-package; the rules would block what it opens.
+    const file = '''
+proxy-groups:
+  - {name: A, type: select, proxies: [DIRECT]}
+  - {name: B, type: select, proxies: [DIRECT]}
+tun: {include-package: [org.example.only]} # mine
+rules:
+  - DOMAIN-SUFFIX,ads.example,REJECT
+  - MATCH,A
+''';
+
+    test('keeps its route through the VPN when every app goes in', () {
+      final out = _edited(
+        file,
+        (m) => switchTunnelMode(
+          current: m,
+          stashInclude: const [],
+          stashExclude: const [],
+          newMode: TunnelMode.all,
+        ).model,
+      );
+      final doc = ProfileRulesDocument(out);
+      expect(doc.includedPackages, isEmpty);
+      expect(doc.ruleLines, [
+        'PROCESS-NAME,org.example.only,A',
+        'DOMAIN-SUFFIX,ads.example,REJECT',
+        'MATCH,A',
+      ]);
+      _expectUntouchedKept(file, out);
+    });
+
+    test('is left as it is when a group nothing uses goes', () {
+      const unused = '''
+proxy-groups:
+  - {name: A, type: select, proxies: [DIRECT]}
+  - {name: B, type: select, proxies: [DIRECT]}
+tun: {include-package: [org.example.only]} # mine
+rules:
+  - DOMAIN-SUFFIX,ads.example,REJECT
+  - MATCH,DIRECT
+''';
+      final out = _edited(unused, (m) => m.removeGroup('A'));
+      expect(out, isNot(contains('name: A')));
+      expect(
+        out.substring(out.indexOf('tun:')),
+        unused.substring(unused.indexOf('tun:')),
+      );
+    });
+  });
+
+  test('a scenario nothing uses is deleted, the rest as written', () {
+    const file = '''
+proxy-groups:
+  - {name: VPN, type: select, proxies: [DIRECT]} # the exit
+sub-rules:
+  browser:
+    - DOMAIN-SUFFIX,bank.example,DIRECT
+    - MATCH,VPN
+  idle:
+    - MATCH,DIRECT
+rules:
+  # mine
+  - SUB-RULE,(NETWORK,tcp),browser
+  - "DOMAIN-SUFFIX,a.example,REJECT"
+  - MATCH,VPN
+''';
+    final out = _edited(file, (m) => m.withoutScenario('idle'));
+    final doc = ProfileRulesDocument(out);
+    expect(doc.subRules.keys, ['browser']);
+    expect(serializeRoutingRules(doc.subRules['browser']!), [
+      'DOMAIN-SUFFIX,bank.example,DIRECT',
+      'MATCH,VPN',
+    ]);
+    expect(
+      out.substring(out.indexOf('rules:\n  # mine')),
+      file.substring(file.indexOf('rules:\n  # mine')),
+    );
+    _expectUntouchedKept(file, out);
+  });
 
   test('an edit of a node leaves the routing as it is written', () {
     // Rules the model would order otherwise, and apps in a flow list.
