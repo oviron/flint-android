@@ -13,10 +13,44 @@ import 'package:flint/state.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+/// What a reconnect does to the tunnel.
+abstract class TunnelRebuild {
+  /// The stop of a rebuild: the start follows.
+  Future<void> stop({int? request});
+
+  Future<void> start({int? request});
+
+  void notice({required bool recreate});
+}
+
+class _AppRebuild implements TunnelRebuild {
+  const _AppRebuild();
+
+  @override
+  Future<void> stop({int? request}) =>
+      appController.handleStop(request: request, rebuild: true);
+
+  @override
+  Future<void> start({int? request}) =>
+      appController.updateStatus(true, request: request);
+
+  @override
+  void notice({required bool recreate}) => globalState.showNotifier(
+    reestablishNotice(appLocalizations, recreate: recreate),
+  );
+}
+
 class VpnManager extends ConsumerStatefulWidget {
   final Widget child;
 
-  const VpnManager({super.key, required this.child});
+  /// The app's stop and start outside tests.
+  final TunnelRebuild rebuild;
+
+  const VpnManager({
+    super.key,
+    required this.child,
+    this.rebuild = const _AppRebuild(),
+  });
 
   @override
   ConsumerState<VpnManager> createState() => _VpnContainerState();
@@ -99,14 +133,12 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
     _request = null;
     _recreate = false;
     try {
-      globalState.showNotifier(
-        reestablishNotice(appLocalizations, recreate: recreate),
-      );
+      widget.rebuild.notice(recreate: recreate);
       await ref.read(statusQueueProvider).run(() async {
         // A stop queued ahead of this one wins.
         if (!ref.read(isStartProvider)) return;
-        await appController.handleStop(request: request);
-        await appController.updateStatus(true, request: request);
+        await widget.rebuild.stop(request: request);
+        await widget.rebuild.start(request: request);
       });
     } finally {
       _reestablishing = false;

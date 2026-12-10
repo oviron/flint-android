@@ -112,10 +112,14 @@ void main() {
 
     await instance.stop(first);
     await instance.start(second);
-    expect(sent.map((c) => (c.method, c.arguments)), [
-      ('stop', first),
-      ('start', second),
-    ]);
+    expect(sent.map((c) => c.method), ['stop', 'start']);
+    expect(sent.first.arguments, {'request': first, 'rebuild': false});
+    expect(sent.last.arguments, second);
+  });
+
+  test('a rebuild\'s stop says a start of the app\'s follows', () async {
+    await instance.stop(9, rebuild: true);
+    expect(sent.single.arguments, {'request': 9, 'rebuild': true});
   });
 
   group('a reconnect: the stop numbered 1, then the start numbered 2', () {

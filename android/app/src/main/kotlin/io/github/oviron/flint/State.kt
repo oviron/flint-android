@@ -3,6 +3,7 @@ package io.github.oviron.flint
 import android.net.VpnService
 import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.HandedOver
+import io.github.oviron.flint.common.RebuildRecovery
 import io.github.oviron.flint.common.RemoteDeathStep
 import io.github.oviron.flint.common.RunCause
 import io.github.oviron.flint.common.stepAfterRemoteDeath
@@ -69,6 +70,9 @@ object State {
 
     // Who asked for a start or stop that went to Dart, for Dart's call back.
     private val handedOver = HandedOver()
+
+    // A rebuild's stop leaves recovery armed until Dart's start settles.
+    private val rebuildRecovery = RebuildRecovery()
 
     // Written under runLock; ServicePlugin reads it without.
     @Volatile
@@ -282,9 +286,9 @@ object State {
         startService(ticket, cause, request = request)
     }
 
-    // Dart's stop, numbered as its start is.
-    fun handleStopService(request: Long? = null) {
-        stopService(handedOver.claim(request, start = false), request)
+    // Dart's stop, numbered as its start is. [rebuild]: Dart's start follows.
+    fun handleStopService(request: Long? = null, rebuild: Boolean = false) {
+        stopService(handedOver.claim(request, start = false), request, rebuild)
     }
 
     private fun startServiceWithPref(cause: RunCause, restoring: Boolean) {
@@ -370,6 +374,7 @@ object State {
                 if (!settled && runState == RunState.PENDING) {
                     emit(RunState.STOP, lifecycle.endedBy(ticket, cause), request, byStart = true)
                 }
+                if (!settled && rebuildRecovery.startDisarms(started = false)) RecoveryJob.cancel()
             }
         }
     }
@@ -403,6 +408,7 @@ object State {
                 }
             }
         } finally {
+            if (rebuildRecovery.startDisarms(started)) RecoveryJob.cancel()
             if (started) {
                 emit(RunState.START, cause, request, byStart = true)
             } else {
@@ -426,13 +432,14 @@ object State {
         return 0L
     }
 
-    private fun stopService(cause: RunCause, request: Long? = null) {
+    // [rebuild]: Dart's start follows, and recovery stays armed until it settles.
+    private fun stopService(cause: RunCause, request: Long? = null, rebuild: Boolean = false) {
         lifecycle.cancelStarts(cause)
         // A stop from Dart ends a restore too, even with nothing running yet.
         tunnelPhase.cancelRestore()
         lifecycle.launch {
             runLock.withLock {
-                RecoveryJob.cancel()
+                if (rebuildRecovery.stopDisarms(rebuild)) RecoveryJob.cancel()
                 if (runState != RunState.START) {
                     return@launch
                 }

@@ -162,12 +162,13 @@ class Service {
         false;
   }
 
-  Future<bool> stop(int request) async {
+  /// [rebuild]: the app's start follows this stop.
+  Future<bool> stop(int request, {bool rebuild = false}) async {
     _starting = null;
-    return await methodChannel.invokeMethod<bool>(
-          ServiceMethod.stop,
-          request,
-        ) ??
+    return await methodChannel.invokeMethod<bool>(ServiceMethod.stop, {
+          'request': request,
+          'rebuild': rebuild,
+        }) ??
         false;
   }
 

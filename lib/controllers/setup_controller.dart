@@ -213,7 +213,9 @@ extension SetupControllerExt on AppController {
   }
 
   /// [request]: the number the service handed over for this stop.
-  Future<void> handleStop({int? request}) async {
+  /// [rebuild]: a start of the app's follows, so the service keeps its
+  /// recovery armed until that start settles.
+  Future<void> handleStop({int? request, bool rebuild = false}) async {
     _ref.read(runStateProvider.notifier).stop();
     final id = _callNumber(request);
     // Only the tunnel closes: the core keeps its port (listener.Cleanup),
@@ -221,7 +223,7 @@ extension SetupControllerExt on AppController {
     await coreController.stopListener();
     // :remote closes the core's connections once the tunnel is down
     // (stopWithCore), whoever asked for the stop.
-    if (id != null) await service?.stop(id);
+    if (id != null) await service?.stop(id, rebuild: rebuild);
   }
 
   /// The number a start or stop is sent with: the request the service handed

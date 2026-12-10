@@ -121,7 +121,11 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
     }
 
     private fun handleStop(call: MethodCall, result: MethodChannel.Result) {
-        State.handleStopService((call.arguments as? Number)?.toLong())
+        // {request, rebuild}: [rebuild] when Dart's start follows.
+        State.handleStopService(
+            call.argument<Number>("request")?.toLong(),
+            rebuild = call.argument<Boolean>("rebuild") == true,
+        )
         result.success(true)
     }
 
