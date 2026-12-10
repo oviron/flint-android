@@ -11,6 +11,7 @@ import io.github.oviron.flint.CorePort
 import io.github.oviron.flint.common.ConfigApplyLock
 import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.PendingConfig
+import io.github.oviron.flint.common.SharedFiles
 import io.github.oviron.flint.pendingConfig
 import io.github.oviron.flint.common.LocalPort
 import io.github.oviron.flint.common.allowLanOf
@@ -310,7 +311,7 @@ object NetworkRulesController {
         profileName: String?,
     ) {
         val app = GlobalState.application
-        val candidates = listOf(cacheFile(profileId), File(app.filesDir, "$CACHE_DIR/$profileId.previous.yaml"))
+        val candidates = listOf(cacheFile(profileId), SharedFiles.networkRulesCacheFile(app.filesDir, profileId, ".previous"))
             .filter { it.exists() }
         if (candidates.isEmpty()) {
             GlobalState.log("network-rules: cache miss for profile $profileId, leaving profile")
@@ -471,7 +472,7 @@ object NetworkRulesController {
     }
 
     private fun cacheFile(profileId: Long) =
-        File(GlobalState.application.filesDir, "$CACHE_DIR/$profileId.yaml")
+        SharedFiles.networkRulesCacheFile(GlobalState.application.filesDir, profileId)
 
     // A run-state flip outside the engine's own guard window is manual: against
     // what the engine wants it overrides the rules on this network, back to it
@@ -491,7 +492,7 @@ object NetworkRulesController {
     }
 
     private fun readMirror(): RulesMirror {
-        val file = File(GlobalState.application.filesDir, MIRROR_FILE)
+        val file = File(GlobalState.application.filesDir, SharedFiles.NETWORK_RULES_MIRROR)
         if (!file.exists()) return NetworkRulesCodec.disabled
         return try {
             NetworkRulesCodec.parse(file.readText())
@@ -523,8 +524,6 @@ object NetworkRulesController {
         statusListener?.invoke(next)
     }
 
-    private const val MIRROR_FILE = "network-rules.json"
-    private const val CACHE_DIR = "network-rules-cache"
     private const val REPLY_TIMEOUT_MS = 5 * 60_000L
     private const val GUARD_MS = 6000L
 

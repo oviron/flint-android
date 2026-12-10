@@ -14,6 +14,7 @@ import io.github.oviron.flint.common.LifecycleSequencer
 import io.github.oviron.flint.common.Logger
 import io.github.oviron.flint.common.MemoryTrimGate
 import io.github.oviron.flint.common.ServiceDelegate
+import io.github.oviron.flint.common.SharedFiles
 import io.github.oviron.flint.common.buildHostLogAction
 import io.github.oviron.flint.common.chunkedForAidl
 import io.github.oviron.flint.common.intent
@@ -75,7 +76,7 @@ class RemoteService : Service(),
         val action = JSONObject().apply {
             put("id", "logpath-${UUID.randomUUID()}")
             put("method", "setLogFilePath")
-            put("data", File(dir, "debug.log").absolutePath)
+            put("data", File(dir, SharedFiles.DEBUG_LOG).absolutePath)
         }.toString()
         Clash.invokeAction(action) { _ -> }
     }

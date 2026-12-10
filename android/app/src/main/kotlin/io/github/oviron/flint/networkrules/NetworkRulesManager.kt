@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
 import io.github.oviron.flint.common.GlobalState
+import io.github.oviron.flint.common.SharedFiles
 import io.github.oviron.flint.common.networkrules.NetworkRulesCodec
 import java.io.File
 
@@ -14,7 +15,7 @@ import java.io.File
 object NetworkRulesManager {
 
     fun isEnabled(context: Context): Boolean {
-        val file = File(context.applicationContext.filesDir, "network-rules.json")
+        val file = File(context.applicationContext.filesDir, SharedFiles.NETWORK_RULES_MIRROR)
         if (!file.exists()) return false
         return try {
             NetworkRulesCodec.parse(file.readText()).enabled

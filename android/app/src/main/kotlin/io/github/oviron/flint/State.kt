@@ -44,6 +44,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.CompletableDeferred
 import io.github.oviron.flint.common.ConfigApplyLock
 import io.github.oviron.flint.common.PendingConfig
+import io.github.oviron.flint.common.SharedFiles
 import io.github.oviron.flint.common.trying
 import java.io.File
 
@@ -344,7 +345,7 @@ object State {
             return false
         }
         val stagedId = staged.profileId
-        val candidate = stagedId?.let { File(app.filesDir, "network-rules-cache/$it.yaml") }?.takeIf { it.isFile }
+        val candidate = stagedId?.let { SharedFiles.networkRulesCacheFile(app.filesDir, it) }?.takeIf { it.isFile }
         val answer = config.trying(ConfigApplyLock.nextId(), candidate, stagedId, {
             claimPort()?.let { claim ->
                 Service.bind()

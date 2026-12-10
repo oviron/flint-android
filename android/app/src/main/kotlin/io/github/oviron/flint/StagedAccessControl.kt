@@ -2,6 +2,7 @@ package io.github.oviron.flint
 
 import com.google.gson.JsonParseException
 import io.github.oviron.flint.common.AccessControlMode
+import io.github.oviron.flint.common.SharedFiles
 import io.github.oviron.flint.common.gson
 import io.github.oviron.flint.common.networkrules.NetworkDecision
 import io.github.oviron.flint.common.networkrules.NetworkResolution
@@ -57,7 +58,7 @@ data class Staged(
     // A staged profile whose baked config is gone runs nothing of its own, so
     // none of its settings go with the config that does run.
     fun hasConfig(filesDir: java.io.File): Boolean =
-        profileId == null || java.io.File(filesDir, "network-rules-cache/$profileId.yaml").isFile
+        profileId == null || SharedFiles.networkRulesCacheFile(filesDir, profileId).isFile
 
     companion object {
         fun of(profileId: Long, resolution: NetworkResolution) = Staged(
