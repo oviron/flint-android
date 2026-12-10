@@ -25,25 +25,14 @@ void resetNetRules(WidgetRef ref) {
 
 /// Network rules: a master switch, what happens now, the rules in the order
 /// they are checked, and what to do when none matches.
-class NetRulesView extends ConsumerStatefulWidget {
+///
+/// The location grant it shows is read again whenever the app returns to the
+/// front (AppStateManager), which is the only way it can change meanwhile.
+class NetRulesView extends ConsumerWidget {
   const NetRulesView({super.key});
 
   @override
-  ConsumerState<NetRulesView> createState() => _NetRulesViewState();
-}
-
-class _NetRulesViewState extends ConsumerState<NetRulesView> {
-  @override
-  void initState() {
-    super.initState();
-    // A grant made or revoked in system settings shows on entry.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.read(locationPermissionProvider.notifier).refresh();
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final settings = ref.watch(networkRulesSettingsProvider);
     final rules = orderNetworkRules(
