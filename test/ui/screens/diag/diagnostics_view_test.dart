@@ -551,4 +551,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(tokens.single!.isCancelled, isTrue);
   });
+
+  // Every control of each part can be hit with a finger and is named for a
+  // screen reader.
+  for (final segment in DiagSegment.values) {
+    testWidgets('${segment.name} meets the tap target guidelines', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await pump(tester, segment: segment);
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      semantics.dispose();
+    });
+  }
 }

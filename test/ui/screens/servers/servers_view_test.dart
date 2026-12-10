@@ -344,7 +344,8 @@ void main() {
     await tester.enterText(find.byType(EditableText), 'xhttp');
     await tester.pumpAndSettle();
     expect(pressables()['Close search'], const Size(48, 48));
-    expect(pressables()['Clear'], const Size(48, 44));
+    // The field's border is drawn over it, so Clear is 48 tall as well.
+    expect(pressables()['Clear'], const Size(48, 48));
   });
 
   testWidgets('only nodes are counted as nodes', (tester) async {
