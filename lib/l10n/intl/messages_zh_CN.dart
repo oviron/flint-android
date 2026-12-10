@@ -1286,6 +1286,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeCancelConnect": MessageLookupByLibrary.simpleMessage("取消连接"),
     "homeChangePort": MessageLookupByLibrary.simpleMessage("更换端口"),
     "homeCheckByRules": MessageLookupByLibrary.simpleMessage("配置文件规则拦截了检测"),
+    "homeCheckDirectByRules": MessageLookupByLibrary.simpleMessage(
+      "配置文件规则使检测直连",
+    ),
     "homeCheckFailedText": m129,
     "homeCheckFailedTitle": MessageLookupByLibrary.simpleMessage("通过 VPN 无法上网"),
     "homeCheckingFirst": MessageLookupByLibrary.simpleMessage("正在检查…"),
