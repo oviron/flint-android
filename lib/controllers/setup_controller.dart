@@ -745,8 +745,11 @@ extension SetupControllerExt on AppController {
           applied = answer.message.isEmpty;
           // The state a start without the app reads goes with the config the
           // core took, under the same hold: a refused profile never leaves
-          // its app set and picks in it.
-          if (applied && accessControl != null) {
+          // its app set and picks in it. The state is read from the chosen
+          // profile, so it is saved only while that is still the one applied.
+          if (applied &&
+              accessControl != null &&
+              _ref.read(currentProfileIdProvider) == profile?.id) {
             await preferences.saveShareState(this.sharedState);
           }
           // A refused config leaves the core on the one it ran, which

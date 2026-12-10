@@ -310,7 +310,7 @@ object NetworkRulesController {
         scope.launch {
             hotMutex.withLock {
                 if (seq != hotSeq.get()) return@withLock
-                switchHot(profileId, selectedMap, profileName)
+                switchHot(seq, profileId, selectedMap, profileName)
             }
         }
     }
@@ -321,6 +321,7 @@ object NetworkRulesController {
     // The whole step holds ConfigApplyLock, as the app's apply and a start
     // without the app do.
     private suspend fun switchHot(
+        seq: Long,
         profileId: Long,
         selectedMap: Map<String, String>,
         profileName: String?,
@@ -333,6 +334,8 @@ object NetworkRulesController {
             return
         }
         val switched = ConfigApplyLock.mutex.withLock {
+            // Superseded, or the rules turned off, while it waited for the lock.
+            if (seq != hotSeq.get()) return
             val config = app.pendingConfig()
             val previous = app.appliedProfileId()
             var id = 0L
@@ -358,14 +361,7 @@ object NetworkRulesController {
                 else -> previous
             }
             closeConnectionsAfter(applied, previous, profileId)
-            if (result.switchedTo == null) {
-                GlobalState.log(
-                    "network-rules: core did not take profile $profileId; " +
-                        if (result.unanswered) "no answer" else "kept the previous config",
-                )
-            } else if (result.switchedTo != candidates.first()) {
-                GlobalState.log("network-rules: profile $profileId runs the scripts it had before their refresh")
-            }
+            logSwitch(profileId, result.switchedTo == candidates.first(), result.switchedTo != null, result.unanswered)
             result.switchedTo != null
         }
         // Retitle the notification only after the core accepted the config; on
@@ -413,6 +409,16 @@ object NetworkRulesController {
     private fun needsNewTunnel(staged: String?): Boolean {
         val target = parseAccessControl(staged) ?: return false
         return !sameTunnelApps(GlobalState.application.tunnelAccessControl(), target)
+    }
+
+    private fun logSwitch(profileId: Long, asBaked: Boolean, switched: Boolean, unanswered: Boolean) {
+        when {
+            !switched -> GlobalState.log(
+                "network-rules: core did not take profile $profileId; " +
+                    if (unanswered) "no answer" else "kept the previous config",
+            )
+            !asBaked -> GlobalState.log("network-rules: profile $profileId runs the scripts it had before their refresh")
+        }
     }
 
     // Closes the connections of [previous] once the core runs another profile, as

@@ -65,6 +65,19 @@ void main() {
     });
   });
 
+  test('at launch the native answer is followed, not overwritten', () async {
+    // Statistics were turned off natively; settings a process did not save
+    // in time still say on.
+    held = {'crashes': false, 'stats': false};
+    final t = Telemetry.forTest();
+    final adopted = await t.adopt();
+    expect(adopted, (crashes: false, stats: false));
+    expect(methods(), isNot(contains('applyConsent')));
+    t.track('app_open');
+    await pumpEventQueue();
+    expect(methods(), isNot(contains('track')));
+  });
+
   test('with statistics allowed, events go with their labels only', () async {
     final t = Telemetry.forTest();
     await t.apply(crashes: false, stats: true);

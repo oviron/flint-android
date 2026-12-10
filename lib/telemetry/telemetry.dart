@@ -128,9 +128,29 @@ class Telemetry {
   /// The native side keeps it in the file every process reads at its start,
   /// before Dart runs: that file is the one that counts. Returns the answer
   /// it holds after the call, which is not the one asked for when it could
-  /// not be written; this side follows it either way. Called at launch and
-  /// on every change.
+  /// not be written; this side follows it either way. Called on every change
+  /// of the answer; [settled] completes with the last call.
   Future<TelemetryConsent> apply({
+    required bool? crashes,
+    required bool? stats,
+  }) => settled = _apply(crashes: crashes, stats: stats);
+
+  /// The last [apply], for a caller that changed the answer and waits for
+  /// the native side to have taken it.
+  Future<TelemetryConsent> settled = Future.value((crashes: null, stats: null));
+
+  /// At launch: follows what the native file holds, without writing it.
+  /// Every process read that file at its start; settings a process that
+  /// died before saving them may be older, and must not undo it. Null in a
+  /// build without telemetry, whose settings stay as they are.
+  Future<TelemetryConsent?> adopt() async {
+    if (!await available()) return null;
+    final held = await _heldConsent();
+    await _follow(held);
+    return held;
+  }
+
+  Future<TelemetryConsent> _apply({
     required bool? crashes,
     required bool? stats,
   }) async {
@@ -153,6 +173,11 @@ class Telemetry {
       // Read back below.
     }
     final held = written == asked ? asked : await _heldConsent();
+    await _follow(held);
+    return held;
+  }
+
+  Future<void> _follow(TelemetryConsent held) async {
     _crashes = held.crashes == true;
     _stats = held.stats == true;
     if (_crashes && !_sentryStarted) {
@@ -161,7 +186,6 @@ class Telemetry {
       _sentryStarted = false;
       await Sentry.close();
     }
-    return held;
   }
 
   /// Takes back any answer, as if never asked, and drops what waits on the

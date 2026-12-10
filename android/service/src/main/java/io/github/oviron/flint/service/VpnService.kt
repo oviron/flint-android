@@ -260,15 +260,19 @@ class VpnService : SystemVpnService(), IBaseService,
     }
 
     // The routes the person listed, each that does not parse logged and left out.
-    // A list of which none parses is no start: routing everything instead would
-    // send all traffic through a tunnel meant for a few networks.
+    // A family (IPv4, IPv6) listed of which none parses is no start: its routes
+    // would fall back to all of it, sending all of that traffic through a
+    // tunnel meant for a few networks.
     private fun userRoutes(listed: List<String>): List<CIDR> {
         val routes = listed.mapNotNull { route ->
             runCatching { route.toCIDR() }
                 .onFailure { GlobalState.log("VPN route $route skipped: ${it.message}") }
                 .getOrNull()
         }
-        check(listed.isEmpty() || routes.isNotEmpty()) { "None of the VPN routes is valid" }
+        val listedV6 = listed.any { ':' in it }
+        val listedV4 = listed.any { ':' !in it }
+        check(!listedV4 || routes.any { it.address is Inet4Address }) { "None of the IPv4 VPN routes is valid" }
+        check(!listedV6 || routes.any { it.address is Inet6Address }) { "None of the IPv6 VPN routes is valid" }
         return routes
     }
 

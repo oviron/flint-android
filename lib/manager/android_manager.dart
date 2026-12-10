@@ -62,7 +62,11 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
     ref.listenManual(
       appSettingProvider.select((s) => (s.crashReports, s.usageStats)),
       (prev, next) async {
-        final held = await telemetry.apply(crashes: next.$1, stats: next.$2);
+        // At launch the native file counts and is only read; a change is
+        // written to it. This listener is the one writer.
+        final held = prev == null
+            ? await telemetry.adopt() ?? (crashes: next.$1, stats: next.$2)
+            : await telemetry.apply(crashes: next.$1, stats: next.$2);
         if (held != (crashes: next.$1, stats: next.$2)) {
           // Not written: the settings show what the native side holds, which
           // is what every process goes by.
