@@ -3423,16 +3423,6 @@ class AppLocalizations {
     );
   }
 
-  /// `The core did not apply the profile with this rule; the profile is back as it was. Open connections may have dropped.`
-  String get diagApplyFailed {
-    return Intl.message(
-      'The core did not apply the profile with this rule; the profile is back as it was. Open connections may have dropped.',
-      name: 'diagApplyFailed',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Could not undo: {error}`
   String diagUndoFailed(Object error) {
     return Intl.message(

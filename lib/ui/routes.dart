@@ -94,7 +94,7 @@ abstract final class IskraRoutes {
       place = await ProviderScope.containerOf(
         context,
         listen: false,
-      ).read(profileEditorIoProvider).rulePlace(profileId, rule);
+      ).read(profileEditRepoProvider).rulePlace(profileId, rule);
       if (!context.mounted) return;
     }
     await BaseNavigator.push(context, switch (place) {

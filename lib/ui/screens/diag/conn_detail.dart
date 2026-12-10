@@ -155,7 +155,6 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
             shadow,
           ),
           (RuleVerdict(missing: true), _) => l10n.diagRuleMissing,
-          (_, final String e) when e == l10n.diagApplyFailed => e,
           (_, final String e) => l10n.diagRuleFailed(e),
           _ => null,
         };

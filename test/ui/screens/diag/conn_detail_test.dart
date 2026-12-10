@@ -1,4 +1,4 @@
-import 'package:flint/controller.dart';
+import 'package:flint/profile_routing/checked_write.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
@@ -221,15 +221,15 @@ void main() {
     tester,
   ) async {
     source = FakeDiagSource(
-      writeError:
-          'Ядро не применило профиль с этим правилом, профиль возвращён как был. Открытые соединения могли оборваться.',
+      writeError: 'профиль с этой правкой не запустился, работает прежний',
     );
     await pumpDetail(tester, tracker('a'));
     await tester.tap(find.text('Блок'));
     await tester.pumpAndSettle();
     expect(
       find.text(
-        'Ядро не применило профиль с этим правилом, профиль возвращён как был. Открытые соединения могли оборваться.',
+        'Ядро не приняло правило: '
+        'профиль с этой правкой не запустился, работает прежний',
       ),
       findsOneWidget,
     );

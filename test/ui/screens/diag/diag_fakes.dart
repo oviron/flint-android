@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:flint/common/own_probe.dart';
-import 'package:flint/controller.dart';
+import 'package:flint/profile_routing/checked_write.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';

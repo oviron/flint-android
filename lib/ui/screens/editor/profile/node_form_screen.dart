@@ -6,7 +6,7 @@ import 'package:flint/profile_routing/profile_problem.dart';
 import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/editor/profile/common.dart';
-import 'package:flint/ui/screens/editor/profile/profile_edit_repo.dart';
+import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/ui/screens/editor/profile/yaml_screen.dart';
 import 'package:flint/common/navigator.dart';
 import 'package:material_ui/material_ui.dart';

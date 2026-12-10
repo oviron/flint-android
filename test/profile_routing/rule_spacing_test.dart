@@ -77,8 +77,6 @@ List<String> _rules(String yaml) => ProfileRulesDocument(yaml).ruleLines;
 Future<List<String>> _missing(List<String> rules) => missingInConfig(
   jsonDecode(_file(rules)) as Map<String, dynamic>,
   encode: (c) async => jsonEncode(c),
-  splits: false,
-  convert: (_) async {},
 );
 
 void main() {

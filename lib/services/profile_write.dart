@@ -111,23 +111,12 @@ Future<void> addRemarkGroups(
 
 // What the rules of [config] refer to and it does not define, as the core
 // would report it. The core itself looks only once it has let go of the
-// config it runs.
-//
-// A subscription split by its remarks brings groups of its own when it is
-// converted: with one in the profile ([splits]) what seems missing is looked
-// for again after [convert], which works on copies of the cached files: the
-// config may yet be refused.
+// config it runs. The groups a subscription split by remarks brings are
+// added before ([addRemarkGroups]).
 Future<List<String>> missingInConfig(
   Map<String, dynamic> config, {
   required Future<String> Function(Map<String, dynamic>) encode,
-  required bool splits,
-  required Future<void> Function(Map<String, dynamic>) convert,
-}) async {
-  final missing = _missingIn(await encode(config));
-  if (missing.isEmpty || !splits) return missing;
-  await withScratchProviders(config, () => convert(config));
-  return _missingIn(await encode(config));
-}
+}) async => _missingIn(await encode(config));
 
 List<String> _missingIn(String config) {
   final doc = ProfileRulesDocument(config);

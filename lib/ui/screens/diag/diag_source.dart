@@ -9,7 +9,9 @@ import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/database/database.dart';
 import 'package:flint/enum/enum.dart';
+import 'package:flint/profile_routing/checked_write.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
+import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/routes.dart';
 import 'package:flutter/widgets.dart';
@@ -20,7 +22,14 @@ import 'diag_logic.dart';
 /// Everything Diagnostics reads from, or does to, the core, the system and
 /// the active profile. Widget tests replace it through [diagSourceProvider].
 class DiagSource {
-  const DiagSource();
+  /// The profile edits Diagnostics makes go through the editor's
+  /// ([ProfileEditRepo]).
+  const DiagSource({this.edits = _noEdits});
+
+  final ProfileEditRepo Function() edits;
+
+  static ProfileEditRepo _noEdits() =>
+      throw StateError('Diagnostics has no profile editor here');
 
   Future<List<TrackerInfo>> connections() => coreController.getConnections();
 
@@ -125,7 +134,7 @@ class DiagSource {
   Future<({String exitGroup, Set<String> servers})> profileRoutes(
     int profileId,
   ) async {
-    final model = await appController.readRoutingModel(profileId);
+    final model = await edits().readModel(profileId);
     return (
       exitGroup: model.exitGroup,
       servers: {
@@ -147,7 +156,7 @@ class DiagSource {
     Rule rule, {
     Rule? replaces,
     CoreRulesCheck? check,
-  }) => appController.putOverrideRule(
+  }) => edits().putOverrideRule(
     profileId,
     rule,
     replaces: replaces,
@@ -159,8 +168,10 @@ class DiagSource {
     int profileId,
     Rule added, {
     Rule? replaced,
-  }) =>
-      appController.takeBackOverrideRule(profileId, added, replaced: replaced);
+  }) async {
+    await edits().takeBackOverrideRule(profileId, added, replaced: replaced);
+    return null;
+  }
 
   /// Edits the `rules:` of [profileId] in place, then validates, saves and
   /// applies it; null from [edit] leaves the file alone, and [check] reads
@@ -170,7 +181,9 @@ class DiagSource {
     int profileId,
     List<RoutingRule>? Function(List<RoutingRule> rules) edit, {
     CoreRulesCheck? check,
-  }) => appController.editProfileRules(profileId, edit, check: check);
+  }) => edits().editRules(profileId, edit, check: check);
 }
 
-final diagSourceProvider = Provider<DiagSource>((_) => const DiagSource());
+final diagSourceProvider = Provider<DiagSource>(
+  (ref) => DiagSource(edits: () => ref.read(profileEditRepoProvider)),
+);

@@ -259,6 +259,21 @@ class Scenario {
   final Destination? defaultDest;
 
   const Scenario({required this.name, required this.rules, this.defaultDest});
+
+  // By value, as the model is compared after reading it again from the file.
+  @override
+  bool operator ==(Object other) =>
+      other is Scenario &&
+      other.name == name &&
+      other.defaultDest == defaultDest &&
+      const ListEquality<ScenarioRule>().equals(other.rules, rules);
+
+  @override
+  int get hashCode => Object.hash(
+    name,
+    defaultDest,
+    const ListEquality<ScenarioRule>().hash(rules),
+  );
 }
 
 class AppAssignment {
@@ -266,6 +281,15 @@ class AppAssignment {
   final Destination dest;
 
   const AppAssignment({required this.packageName, required this.dest});
+
+  @override
+  bool operator ==(Object other) =>
+      other is AppAssignment &&
+      other.packageName == packageName &&
+      other.dest == dest;
+
+  @override
+  int get hashCode => Object.hash(packageName, dest);
 }
 
 sealed class ServerSource {

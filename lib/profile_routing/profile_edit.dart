@@ -9,7 +9,7 @@ class EditRefused implements Exception {
 }
 
 /// What an edit of the profile file did: [error] when nothing was written,
-/// otherwise the file [before] and [after] it.
+/// otherwise the file [before] and [after] it. An undo answers the same way.
 class ProfileEdit {
   final String? error;
 
@@ -18,11 +18,16 @@ class ProfileEdit {
   final String before;
   final String after;
 
+  /// An undo found the file changed since and had no change to make again
+  /// on it, so it took nothing back.
+  final bool stale;
+
   const ProfileEdit({
     this.error,
     this.byCore = false,
     required this.before,
     required this.after,
+    this.stale = false,
   });
 
   bool get written => error == null && before != after;

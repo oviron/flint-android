@@ -30,7 +30,7 @@ class ProfileEditorPage extends ConsumerStatefulWidget {
 class _ProfileEditorPageState extends ConsumerState<ProfileEditorPage> {
   bool _warningSeen = true;
 
-  ProfileEditorIo get _io => ref.read(profileEditorIoProvider);
+  ProfileEditRepo get _repo => ref.read(profileEditRepoProvider);
 
   ProfileRouting get _routing =>
       ref.read(profileRoutingProvider(widget.profileId).notifier);
@@ -38,28 +38,19 @@ class _ProfileEditorPageState extends ConsumerState<ProfileEditorPage> {
   @override
   void initState() {
     super.initState();
-    _io.urlWarningSeen().then((seen) {
+    _repo.urlWarningSeen().then((seen) {
       if (mounted && !seen) setState(() => _warningSeen = false);
     });
   }
 
   Future<void> _dismissWarning() async {
     setState(() => _warningSeen = true);
-    await _io.markUrlWarningSeen();
+    await _repo.markUrlWarningSeen();
   }
 
-  Future<void> _open(
-    Future<void> Function(BuildContext, int) destination,
-  ) async {
-    await destination(context, widget.profileId);
-    // The node, group and more pages write the profile on their own.
-    await _reload();
-  }
-
-  Future<void> _reload() async {
-    if (!mounted) return;
-    await _routing.reload();
-  }
+  // What the pages write shows here at once ([ProfileRouting]).
+  Future<void> _open(Future<void> Function(BuildContext, int) destination) =>
+      destination(context, widget.profileId);
 
   Future<void> _rename(Profile profile) async {
     final l10n = AppLocalizations.of(context);
@@ -71,7 +62,7 @@ class _ProfileEditorPageState extends ConsumerState<ProfileEditorPage> {
       initial: profile.label,
     ))?.trim();
     if (name == null || name.isEmpty || name == profile.label) return;
-    _io.putProfile(profile.copyWith(label: name));
+    _repo.putProfile(profile.copyWith(label: name));
   }
 
   Future<void> _updateNow() async {
@@ -87,7 +78,7 @@ class _ProfileEditorPageState extends ConsumerState<ProfileEditorPage> {
 
   Future<void> _replaceFile(Profile profile) async {
     final l10n = AppLocalizations.of(context);
-    final result = await _routing.replaceFile(profile);
+    final result = await _routing.replaceFile();
     if (!mounted) return;
     if (result.error case final error?) {
       return showEditError(context, widget.profileId, error);
@@ -101,7 +92,7 @@ class _ProfileEditorPageState extends ConsumerState<ProfileEditorPage> {
     );
     if (!off || !mounted) return;
     final now = ref.read(profilesProvider).getProfile(widget.profileId);
-    if (now != null) _io.putProfile(now.copyWith(autoUpdate: false));
+    if (now != null) _repo.putProfile(now.copyWith(autoUpdate: false));
   }
 
   Future<void> _editUrl(Profile profile) async {
@@ -117,7 +108,7 @@ class _ProfileEditorPageState extends ConsumerState<ProfileEditorPage> {
     if (replace == true && mounted) await _replaceFile(profile);
   }
 
-  void _setInterval(Profile profile, int? minutes) => _io.putProfile(
+  void _setInterval(Profile profile, int? minutes) => _repo.putProfile(
     minutes == null
         ? profile.copyWith(autoUpdate: false)
         : profile.copyWith(

@@ -13,7 +13,7 @@ import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/editor/profile/common.dart';
 import 'package:flint/ui/screens/editor/profile/node_add_sheet.dart';
 import 'package:flint/ui/screens/editor/profile/node_form_screen.dart';
-import 'package:flint/ui/screens/editor/profile/profile_edit_repo.dart';
+import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/ui/screens/editor/profile/yaml_screen.dart';
 import 'package:flint/ui/yaml_refusal.dart';
 import 'package:material_ui/material_ui.dart';

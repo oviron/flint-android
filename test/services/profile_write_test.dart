@@ -246,12 +246,14 @@ void main() {
     Future<List<String>> missing(
       Map<String, dynamic> config, {
       List<RemarkGroup>? remarks,
-    }) => missingInConfig(
-      config,
-      encode: (c) async => jsonEncode(c),
-      splits: remarks != null,
-      convert: (c) async => injectRemarkGroups(c, 'sub', remarks!),
-    );
+    }) async {
+      await addRemarkGroups(
+        config,
+        splits: () async => remarks != null,
+        convert: (c) async => injectRemarkGroups(c, 'sub', remarks!),
+      );
+      return missingInConfig(config, encode: (c) async => jsonEncode(c));
+    }
 
     test(
       'a group, a list or a scenario rule that leads nowhere is named',
@@ -375,28 +377,31 @@ void main() {
         return null;
       },
       active: () => true,
-      checkBuilt: () => missingInConfig(
-        {
+      checkBuilt: () async {
+        final config = <String, dynamic>{
           'proxy-providers': {
             'sub': <String, dynamic>{'type': 'http', 'path': nodes.path},
           },
           'rules': [
             if (file.readAsStringSync() == 'new') 'RULE-SET,missing,DIRECT',
           ],
-        },
-        encode: (c) async => jsonEncode(c),
-        splits: true,
-        // The subscription has lost Paris since.
-        convert: (c) async {
-          final providers = c['proxy-providers'] as Map<String, dynamic>;
-          used = (providers['sub'] as Map<String, dynamic>)['path'] as String;
-          // What is cached is there to fall back on.
-          expect(File(used).readAsStringSync(), 'Paris nodes');
-          expect(File('$used.remarks.json').readAsStringSync(), 'Paris');
-          File(used).writeAsStringSync('Oslo nodes');
-          File('$used.remarks.json').writeAsStringSync('Oslo');
-        },
-      ),
+        };
+        await addRemarkGroups(
+          config,
+          splits: () async => true,
+          // The subscription has lost Paris since.
+          convert: (c) async {
+            final providers = c['proxy-providers'] as Map<String, dynamic>;
+            used = (providers['sub'] as Map<String, dynamic>)['path'] as String;
+            // What is cached is there to fall back on.
+            expect(File(used).readAsStringSync(), 'Paris nodes');
+            expect(File('$used.remarks.json').readAsStringSync(), 'Paris');
+            File(used).writeAsStringSync('Oslo nodes');
+            File('$used.remarks.json').writeAsStringSync('Oslo');
+          },
+        );
+        return missingInConfig(config, encode: (c) async => jsonEncode(c));
+      },
       apply: () => fail('refused before'),
       restore: () => fail('refused before'),
       onWritten: () => fail('refused before'),

@@ -14,7 +14,7 @@ import 'package:flint/profile_routing/profile_problem.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/iskra/theme.dart';
-import 'package:flint/ui/screens/editor/profile/profile_edit_repo.dart';
+import 'package:flint/providers/profile_editor.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
@@ -64,11 +64,13 @@ rules:
   - MATCH,VPN
 ''';
 
-/// An in-memory profile file behind the real edit and restore logic of
-/// [ProfileEditRepo], with the real checks before a write, for a profile
+/// An in-memory profile file behind the real edit, undo and Override logic
+/// of [ProfileEditRepo], with the real checks before a write, for a profile
 /// that is not running. A set [refusal] plays a core that refuses writes;
 /// [gate], when set, holds a write until it completes. Override rules live
-/// in [overrideRules] and stream to [watchOverrideRules].
+/// in [overrideRules] and stream to [watchOverrideRules]; a set
+/// [startRefusal] plays a running core that does not start the Override
+/// applied, which is then put back.
 class FakeProfileEditRepo extends ProfileEditRepo {
   String yaml;
   String? refusal;
@@ -79,13 +81,25 @@ class FakeProfileEditRepo extends ProfileEditRepo {
   List<Rule> overrideRules = [];
   final disabledRules = <int>{};
   String? overrideRefusal;
+  String? startRefusal;
 
   /// How the profile is overridden now, and what scripts make of a config.
   OverwriteType overwriteType = OverwriteType.standard;
   Script? script;
   final scriptResults =
       <int, Map<dynamic, dynamic> Function(Map<dynamic, dynamic> config)>{};
+
+  /// Rules of every profile, before the profile's own in a built config.
+  List<Rule> globalRules = [];
   final _rules = StreamController<List<Rule>>.broadcast();
+
+  /// The app lists of the tunnel modes not in use.
+  AppFilterStash? stash;
+
+  /// The links a subscription was updated from; null for the one it has.
+  final updated = <String?>[];
+  String? updateError;
+  final putProfiles = <Profile>[];
 
   FakeProfileEditRepo([this.yaml = sampleProfile]);
 
@@ -117,6 +131,40 @@ class FakeProfileEditRepo extends ProfileEditRepo {
   }
 
   @override
+  AppFilterStash? appFilterStash(int profileId) => stash;
+
+  @override
+  void putAppFilterStash(int profileId, AppFilterStash? next) => stash = next;
+
+  @override
+  Future<String?> download(int profileId, {String? url}) async {
+    if (updateError case final e?) return e;
+    updated.add(url);
+    return null;
+  }
+
+  @override
+  Future<String?> pickTextFile() async => 'one.example\ntwo.example';
+
+  @override
+  void putProfile(Profile profile) => putProfiles.add(profile);
+
+  @override
+  Future<List<Package>> installedApps() async => const [];
+
+  @override
+  Future<bool> appListRestricted() async => false;
+
+  @override
+  Future<List<String>> geoCategories() async => const [];
+
+  @override
+  Future<bool> urlWarningSeen() async => true;
+
+  @override
+  Future<void> markUrlWarningSeen() async {}
+
+  @override
   Future<String> compiledYaml(int profileId) async => yaml;
 
   /// What a subscription URL serves; any other URL fails to download.
@@ -142,9 +190,6 @@ class FakeProfileEditRepo extends ProfileEditRepo {
   Future<void> deleteProfile(int profileId) async => deleted = true;
 
   @override
-  Future<String?> pickTextFile() async => 'one.example\ntwo.example';
-
-  @override
   Future<String> updateRuleProvider(ExternalProvider provider) async => '';
 
   Stream<List<Rule>> watchOverrideRules() async* {
@@ -152,102 +197,71 @@ class FakeProfileEditRepo extends ProfileEditRepo {
     yield* _rules.stream;
   }
 
-  void _changed() {
-    _rules.add(List.of(overrideRules));
-    applies++;
+  @override
+  Future<List<Rule>> storedOverrideRules(int profileId) async =>
+      List.of(overrideRules);
+
+  @override
+  Future<void> storeOverrideRuleAt(int profileId, Rule rule, int index) async {
+    final next = [
+      for (final r in overrideRules)
+        if (r.id != rule.id) r,
+    ];
+    next.insert(index.clamp(0, next.length), rule);
+    overrideRules = next;
   }
 
   @override
-  Future<String?> saveOverrideRule(int profileId, Rule rule) {
-    final at = overrideRules.indexWhere((r) => r.id == rule.id);
-    final next = at == -1
-        ? [...overrideRules, rule]
-        : (List.of(overrideRules)..[at] = rule);
-    return changeOverride(
-      profileId,
-      candidate: (state) => state.copyWith(addedRules: next),
-      store: () async {
-        overrideRules = next;
-        _rules.add(List.of(next));
-      },
-      revert: () async => fail('nothing here refuses to start'),
-    );
-  }
-
-  @override
-  Future<List<Rule>> storedOverrideRules(int profileId) async => overrideRules;
-
-  @override
-  Future<void> deleteOverrideRules(int profileId, List<int> ruleIds) async {
+  Future<void> deleteRules(List<int> ruleIds) async {
     overrideRules = [
       for (final r in overrideRules)
         if (!ruleIds.contains(r.id)) r,
     ];
-    _changed();
   }
 
   @override
-  Future<void> restoreOverrideRules(
-    int profileId,
-    List<({Rule rule, int index})> rules,
-  ) async {
-    final next = List.of(overrideRules);
-    for (final r in List.of(rules)..sort((a, b) => a.index - b.index)) {
-      next.insert(r.index.clamp(0, next.length), r.rule);
-    }
-    overrideRules = next;
-    _changed();
-  }
-
-  @override
-  Future<void> placeOverrideRule(int profileId, int ruleId, int index) async {
+  Future<void> moveOverrideRule(int profileId, int ruleId, int index) async {
     final next = List.of(overrideRules);
     final from = next.indexWhere((r) => r.id == ruleId);
     if (from == -1) return;
     next.insert(index.clamp(0, next.length - 1), next.removeAt(from));
     overrideRules = next;
-    _changed();
   }
 
   @override
-  Future<String?> setGlobalRuleEnabled(
-    int profileId,
-    Rule rule,
-    bool enabled,
-  ) async {
-    if (!enabled) {
+  Future<void> setRuleDisabled(int profileId, Rule rule, bool disabled) async {
+    if (disabled) {
       disabledRules.add(rule.id);
-      applies++;
-      return null;
+    } else {
+      disabledRules.remove(rule.id);
     }
-    return changeOverride(
-      profileId,
-      candidate: (state) =>
-          state.copyWith(addedRules: [...state.addedRules, rule]),
-      store: () async => disabledRules.remove(rule.id),
-      revert: () async => fail('nothing here refuses to start'),
-    );
   }
 
   // The file with the override rules on top, or run through its script.
   @override
   Future<Map<dynamic, dynamic>> buildConfig(
-    int profileId,
-    SetupState Function(SetupState current) change,
-  ) async {
-    final state = change(
-      SetupState(
-        profileId: profileId,
-        profileLastUpdateDate: null,
-        overwriteType: overwriteType,
-        addedRules: overrideRules,
-        script: script,
-        overrideDns: false,
-        dns: defaultDns,
-        dnsOverrideKeys: const {},
-      ),
+    int profileId, {
+    SetupState Function(SetupState current)? change,
+    String? yaml,
+  }) async {
+    final current = SetupState(
+      profileId: profileId,
+      profileLastUpdateDate: null,
+      overwriteType: overwriteType,
+      addedRules: [
+        for (final r in globalRules)
+          if (!disabledRules.contains(r.id)) r,
+        ...overrideRules,
+      ],
+      script: script,
+      overrideDns: false,
+      dns: defaultDns,
+      dnsOverrideKeys: const {},
     );
-    final config = Map<dynamic, dynamic>.of(loadYaml(yaml) as YamlMap);
+    final state = change?.call(current) ?? current;
+    final config = Map<dynamic, dynamic>.of(
+      loadYaml(yaml ?? this.yaml) as YamlMap,
+    );
     if (state.overwriteType == OverwriteType.script) {
       return scriptResults[state.script?.id]?.call(config) ?? config;
     }
@@ -275,11 +289,14 @@ class FakeProfileEditRepo extends ProfileEditRepo {
 
   @override
   Future<String?> applyOverride(
-    int profileId,
-    Future<void> Function() revert,
-  ) async {
+    int profileId, {
+    Future<void> Function()? revert,
+  }) async {
     applies++;
-    return null;
+    final refused = startRefusal;
+    if (refused != null && revert != null) await revert();
+    _rules.add(List.of(overrideRules));
+    return revert == null ? null : refused;
   }
 }
 

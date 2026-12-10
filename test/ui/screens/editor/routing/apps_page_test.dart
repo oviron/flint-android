@@ -111,8 +111,9 @@ void main() {
     final io = await pumpEditor(
       tester,
       const AppsRoutingPage(profileId: profileId),
-      model: sampleModel.copyWith(degenerateBoth: true),
-      restricted: true,
+      // Both lists of the tunnel are set.
+      io: FakeEditorIo(sampleModel, apps: sampleApps, restricted: true)
+        ..yaml += '  exclude-package:\n    - org.example.other\n',
     );
     expect(find.text('Часть приложений скрыта'), findsOneWidget);
     expect(find.text('Разрешить'), findsOneWidget);
@@ -176,9 +177,8 @@ void main() {
         '  - PROCESS-NAME,org.example.chrome,DIRECT\n'
         '  - MATCH,DIRECT\n';
     List<String> rules(FakeEditorIo io) =>
-        serializeRoutingRules(ProfileRulesDocument(io.yaml!).rules);
-    final io = FakeEditorIo(RoutingModel.fromYaml(file), apps: sampleApps)
-      ..yaml = file;
+        serializeRoutingRules(ProfileRulesDocument(io.yaml).rules);
+    final io = FakeEditorIo.file(file, apps: sampleApps);
     await pumpEditor(
       tester,
       const AppsRoutingPage(profileId: profileId),
@@ -246,7 +246,7 @@ void main() {
     expect(find.text('Через эту группу профиля'), findsOneWidget);
     await tester.tap(find.text('Work').last);
     await tester.pumpAndSettle();
-    expect(io.writes, isEmpty);
+    expect(io.models, isEmpty);
 
     await open();
     await tester.tap(find.text('Блокировать'));

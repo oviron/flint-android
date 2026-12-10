@@ -661,9 +661,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "diagAppUnknownStrict": MessageLookupByLibrary.simpleMessage(
       "アプリ不明: プロセス検索はルールが必要とする場合のみ有効です",
     ),
-    "diagApplyFailed": MessageLookupByLibrary.simpleMessage(
-      "コアはこのルールを含むプロファイルを適用しませんでした。プロファイルは元に戻されました。開いていた接続は切断された可能性があります。",
-    ),
     "diagAutoScroll": MessageLookupByLibrary.simpleMessage("自動スクロール"),
     "diagBatteryText": MessageLookupByLibrary.simpleMessage(
       "システムはトンネル経由のトラフィックを発信元のアプリに計上し、Flint は画面が消えてから 20 秒後にウェイクロックを解放します。ここの数値はシステム自身のカウンターによるものです。",

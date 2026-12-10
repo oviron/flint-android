@@ -738,9 +738,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "diagAppUnknownStrict": MessageLookupByLibrary.simpleMessage(
       "Приложение не определено: поиск процесса включён, только когда его требуют правила",
     ),
-    "diagApplyFailed": MessageLookupByLibrary.simpleMessage(
-      "Ядро не применило профиль с этим правилом, профиль возвращён как был. Открытые соединения могли оборваться.",
-    ),
     "diagAutoScroll": MessageLookupByLibrary.simpleMessage("Автопрокрутка"),
     "diagBatteryText": MessageLookupByLibrary.simpleMessage(
       "Система засчитывает туннелированный трафик приложению-источнику, а Flint отпускает wakelock через 20 с после того, как гаснет экран. Цифры здесь — из счётчиков самой системы.",

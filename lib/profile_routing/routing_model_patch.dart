@@ -213,10 +213,10 @@ String _patchRules(String yaml, RoutingModel was, RoutingModel now) {
         sameMatch ? kept((b) => b == _match) : null,
         first((b) => b == _match),
       ),
-      (#after, final int i) when now.afterMatch[i] == was.afterMatch[i] => (
-        kept((b) => b == (#after, i)),
-        null,
-      ),
+      (#after, final int i)
+          when i < was.afterMatch.length &&
+              now.afterMatch[i] == was.afterMatch[i] =>
+        (kept((b) => b == (#after, i)), null),
       _ => (null, null),
     };
     after.add((

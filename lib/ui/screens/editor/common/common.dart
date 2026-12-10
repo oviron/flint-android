@@ -42,6 +42,37 @@ String? editRefusalText(AppLocalizations l10n, ProfileEdit edit) {
   return edit.byCore ? l10n.edBCoreRefused(error) : error;
 }
 
+/// Tells [message] with an Undo button that runs [undo], the one undo of
+/// every edit (the profile edit repo's), and says why it took nothing back.
+/// That shows on the app's navigator: the page may be gone by the time
+/// someone taps Undo or the core answers. [onUndone] runs after an undo that
+/// worked.
+void offerUndo(
+  BuildContext context,
+  int profileId, {
+  required String message,
+  required Future<ProfileEdit> Function() undo,
+  VoidCallback? onUndone,
+}) {
+  final host = Navigator.of(context).context;
+  final l10n = AppLocalizations.of(context);
+  showUndoSnackBar(
+    context,
+    message: message,
+    onUndo: () async {
+      final undone = await undo();
+      if (undone.error == null && !undone.stale) return onUndone?.call();
+      if (!host.mounted) return;
+      showEditError(
+        host,
+        profileId,
+        undone.error ?? l10n.edBUndoConflict,
+        byCore: undone.byCore,
+      );
+    },
+  );
+}
+
 /// Asks for one line of text, or more with [maxLines], in a sheet with one
 /// button, [confirmLabel] or «Готово»; returns the text as typed, or null
 /// when the sheet was closed.

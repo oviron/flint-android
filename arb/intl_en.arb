@@ -541,7 +541,6 @@
   "diagDurationSeconds": "{seconds} s",
   "diagBatteryTitle": "Why the VPN barely shows in battery use",
   "diagBatteryText": "The system bills tunnelled traffic to the app it came from, and Flint releases its wake lock 20 s after the screen goes off. The numbers here come from the system's own counters.",
-  "diagApplyFailed": "The core did not apply the profile with this rule; the profile is back as it was. Open connections may have dropped.",
   "diagUndoFailed": "Could not undo: {error}",
   "diagExportShown": "Export the lines shown",
   "diagRuleShadowed": "It would not take effect: “{rule}” comes first. Change or remove that rule in the profile or in Override.",

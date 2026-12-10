@@ -120,9 +120,7 @@ final profileRuleCountProvider = FutureProvider.autoDispose.family<int?, int>((
 ) async {
   ref.watch(profileProvider(profileId).select((p) => p?.revision));
   try {
-    final model = await ref
-        .read(profileEditorIoProvider)
-        .readRouting(profileId);
+    final model = await ref.read(profileEditRepoProvider).readModel(profileId);
     return model.globalRules.length;
   } on Exception catch (e) {
     commonPrint.log('routing rules unreadable: $e', logLevel: LogLevel.warning);

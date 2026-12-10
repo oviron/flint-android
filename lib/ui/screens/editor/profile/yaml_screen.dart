@@ -13,7 +13,7 @@ import 'package:flint/ui/code_editor/code_editor.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
 import 'package:flint/ui/screens/editor/profile/common.dart';
-import 'package:flint/ui/screens/editor/profile/profile_edit_repo.dart';
+import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';

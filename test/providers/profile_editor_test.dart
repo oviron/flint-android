@@ -1,9 +1,7 @@
 import 'dart:async';
 
 import 'package:flint/enum/enum.dart';
-import 'package:flint/common/future.dart';
 import 'package:flint/providers/profile_editor.dart';
-import 'package:flint/services/profile_queue.dart';
 import 'package:flint/profile_routing/routing_edits.dart';
 import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/profile_routing/routing_rule_presets.dart';
@@ -28,10 +26,7 @@ void main() {
   setUp(() {
     io = FakeEditorIo(sampleModel);
     container = ProviderContainer(
-      overrides: [
-        profileEditorIoProvider.overrideWithValue(io),
-        profileQueueProvider.overrideWithValue(SerialQueue()),
-      ],
+      overrides: [profileEditRepoProvider.overrideWithValue(io)],
     );
     addTearDown(container.dispose);
   });
@@ -47,11 +42,11 @@ void main() {
     await shown();
     io.picking = Completer<void>();
     io.replacement = (replaced: true, error: null);
-    final replacing = routing().replaceFile(urlProfile());
+    final replacing = routing().replaceFile();
     await pumpEventQueue();
     // A network-rule switch, say, gets the lane while the picker is open.
     var ran = false;
-    await container.read(profileQueueProvider).run(() async => ran = true);
+    await io.queue.run(() async => ran = true);
     expect(ran, isTrue);
     io.picking!.complete();
     expect((await replacing).replaced, isTrue);
@@ -88,19 +83,19 @@ void main() {
     expect(await a, isNull);
     expect(await b, isNull);
     expect(io.model.globalRules, sampleModel.globalRules);
-    expect(io.writes, hasLength(2));
+    expect(io.models, hasLength(2));
   });
 
   test('a null change writes nothing', () async {
     container.listen(profileRoutingProvider(profileId), (_, _) {});
     await shown();
     expect(await routing().apply((_) => null), isNull);
-    expect(io.writes, isEmpty);
+    expect(io.models, isEmpty);
   });
 
   test('the screen shows the rules as the file orders them', () async {
     io.yaml = 'rules: []\n';
-    io.model = RoutingModel.fromYaml(io.yaml = sampleModel.patchOnto(io.yaml!));
+    io.model = RoutingModel.fromYaml(io.yaml = sampleModel.patchOnto(io.yaml));
     container.listen(profileRoutingProvider(profileId), (_, _) {});
     final before = (await shown()).globalRules;
     await routing().apply((m) => m.withPreset(RulePreset.lanDirect).model);
@@ -136,20 +131,20 @@ rules:
 
     test('right after it gives the file back byte for byte', () async {
       await shown();
-      final (:error, :written) = await routing().edit(_first);
-      expect(error, isNull);
+      final done = await routing().edit(_first);
+      expect(done.error, isNull);
       expect(io.yaml, contains('DOMAIN,a.example,REJECT'));
-      expect(await routing().undo(withoutFirst, written), isNull);
+      expect((await routing().undo(withoutFirst, done)).error, isNull);
       expect(io.yaml, file);
       expect((await shown()).globalRules, io.model.globalRules);
     });
 
     test('after another edit keeps that edit', () async {
       await shown();
-      final (:error, :written) = await routing().edit(_first);
-      expect(error, isNull);
+      final done = await routing().edit(_first);
+      expect(done.error, isNull);
       await routing().apply((m) => m.withAppRoute('org.new', toBlock));
-      expect(await routing().undo(withoutFirst, written), isNull);
+      expect((await routing().undo(withoutFirst, done)).error, isNull);
       expect(io.model.appRoute('org.new'), toBlock);
       expect(io.model.globalRules, isNot(contains(_rule)));
       expect(io.yaml, contains('# mine'));
@@ -157,11 +152,11 @@ rules:
 
     test('the core refuses keeps the edit', () async {
       await shown();
-      final (:error, :written) = await routing().edit(_first);
-      expect(error, isNull);
+      final done = await routing().edit(_first);
+      expect(done.error, isNull);
       final after = io.yaml;
       io.refuseNext = 'bad';
-      expect(await routing().undo(withoutFirst, written), 'bad');
+      expect((await routing().undo(withoutFirst, done)).error, 'bad');
       expect(io.yaml, after);
     });
   });
@@ -190,7 +185,7 @@ rules:
       final (:done, :error) = await routing().switchTunnelMode(TunnelMode.all);
       expect(error, isNull);
       expect(io.yaml, isNot(file));
-      expect(await routing().undoTunnelMode(done!), isNull);
+      expect((await routing().undoTunnelMode(done!)).error, isNull);
       expect(io.yaml, file);
       expect(io.stash, isNull);
     });
@@ -200,7 +195,7 @@ rules:
       final (:done, :error) = await routing().switchTunnelMode(TunnelMode.all);
       expect(error, isNull);
       await routing().apply((m) => _first(m));
-      expect(await routing().undoTunnelMode(done!), isNull);
+      expect((await routing().undoTunnelMode(done!)).error, isNull);
       expect(io.model.tunnelMode, TunnelMode.whitelist);
       expect(io.model.globalRules.first, _rule);
       expect(io.yaml, contains('# the exit'));
@@ -211,7 +206,7 @@ rules:
       final first = await routing().switchTunnelMode(TunnelMode.all);
       await routing().switchTunnelMode(TunnelMode.blacklist);
       final now = io.yaml;
-      expect(await routing().undoTunnelMode(first.done!), isNull);
+      expect((await routing().undoTunnelMode(first.done!)).error, isNull);
       expect(io.yaml, now);
     });
   });

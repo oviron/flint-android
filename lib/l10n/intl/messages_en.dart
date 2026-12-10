@@ -730,9 +730,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "diagAppUnknownStrict": MessageLookupByLibrary.simpleMessage(
       "App unknown: process lookup is on only when rules need it",
     ),
-    "diagApplyFailed": MessageLookupByLibrary.simpleMessage(
-      "The core did not apply the profile with this rule; the profile is back as it was. Open connections may have dropped.",
-    ),
     "diagAutoScroll": MessageLookupByLibrary.simpleMessage("Auto-scroll"),
     "diagBatteryText": MessageLookupByLibrary.simpleMessage(
       "The system bills tunnelled traffic to the app it came from, and Flint releases its wake lock 20 s after the screen goes off. The numbers here come from the system\'s own counters.",

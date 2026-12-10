@@ -626,9 +626,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "diagAppUnknownStrict": MessageLookupByLibrary.simpleMessage(
       "应用未知：仅在规则需要时才查找进程",
     ),
-    "diagApplyFailed": MessageLookupByLibrary.simpleMessage(
-      "核心未应用含此规则的配置，配置已恢复原样。已打开的连接可能已中断。",
-    ),
     "diagAutoScroll": MessageLookupByLibrary.simpleMessage("自动滚动"),
     "diagBatteryText": MessageLookupByLibrary.simpleMessage(
       "系统把隧道流量计入发起它的应用，而 Flint 在屏幕熄灭 20 秒后释放唤醒锁。这里的数字来自系统自身的计数器。",
