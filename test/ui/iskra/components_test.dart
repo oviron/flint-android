@@ -638,6 +638,57 @@ void main() {
       expect(value.left, greaterThan(title.right));
     });
 
+    const pillRow = IskraRow(
+      title: 'example.com',
+      subtitle: 'Домен и поддомены',
+      trailing: IskraTrailing.widget(RoutePill(kind: RouteKind.direct)),
+    );
+
+    testWidgets('a row puts its pill under a subtitle it would break', (
+      tester,
+    ) async {
+      await pumpAt(tester, pillRow, width: 300, scale: 1.3);
+      final subtitle = tester.getRect(find.text('Домен и поддомены'));
+      final pill = tester.getRect(find.byType(RoutePill));
+      expect(pill.top, greaterThanOrEqualTo(subtitle.bottom));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a row keeps its pill beside the text when it fits', (
+      tester,
+    ) async {
+      await pumpAt(tester, pillRow, width: 700, scale: 1);
+      final title = tester.getRect(find.text('example.com'));
+      final pill = tester.getRect(find.byType(RoutePill));
+      expect(pill.left, greaterThan(title.right));
+      expect(
+        pill.top,
+        lessThan(tester.getRect(find.text('Домен и поддомены')).bottom),
+      );
+    });
+
+    testWidgets('a one-line title is cut and keeps its pill beside', (
+      tester,
+    ) async {
+      await pumpAt(
+        tester,
+        const IskraRow(
+          title: 'a-very-long-subscription-name.example.com',
+          wrapTitle: false,
+          trailing: IskraTrailing.widget(RoutePill(kind: RouteKind.direct)),
+        ),
+        width: 300,
+        scale: 1.3,
+      );
+      final title = tester.getRect(
+        find.text('a-very-long-subscription-name.example.com'),
+      );
+      final pill = tester.getRect(find.byType(RoutePill));
+      expect(pill.left, greaterThan(title.left));
+      expect(pill.top, lessThan(title.bottom));
+      expect(tester.takeException(), isNull);
+    });
+
     Widget card() => CheckListCard(
       title: 'Проверка',
       subtitle: 'только что',
