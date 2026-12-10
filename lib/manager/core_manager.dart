@@ -147,12 +147,13 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     }
   }
 
-  // One url-test group finished its part of a group test: show its numbers and
-  // its new pick now rather than when the whole tree is done.
+  // Part of a group test finished: show its numbers now rather than when the
+  // whole tree is done. The core may report one node at a time, so the groups
+  // (new picks, delay order) are read once the reports pause, not per report.
   @override
   void onGroupDelay(List<Delay> delays) {
     appController.setDelays(delays.map(displayDelay));
-    unawaited(appController.updateGroups());
+    appController.updateGroupsDebounce();
   }
 
   @override
