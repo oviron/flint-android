@@ -315,46 +315,109 @@ SnackBar _toast(
   );
 }
 
+/// Follows the app's navigator for a sheet or a dialog in front of the
+/// pages. A toast is drawn in the page's scaffold, under such a window,
+/// where it would play out unseen; while one is open, toasts wait for it.
+class ToastCover extends NavigatorObserver {
+  Route<dynamic>? _top;
+
+  /// The sheet or dialog in front of the pages, if one is open.
+  PopupRoute<dynamic>? get popup => switch (_top) {
+    final PopupRoute<dynamic> route => route,
+    _ => null,
+  };
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _top = route;
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route == _top) _top = previousRoute;
+  }
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route == _top) _top = previousRoute;
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    if (oldRoute == _top) _top = newRoute;
+  }
+}
+
+/// The [ToastCover] of the app's navigator.
+final toastCover = ToastCover();
+
+// Runs [show] once no sheet or dialog covers the pages: right away, or
+// when the last one has slid away.
+void _whenUncovered(VoidCallback show) {
+  final popup = toastCover.popup;
+  if (popup == null) return show();
+  popup.completed.whenComplete(() => _whenUncovered(show));
+}
+
 /// Shows a short toast (`.toast`) at the bottom.
-ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showIskraToast(
+void showIskraToast(
   BuildContext context,
   String message, {
   IskraIcons? icon = IskraIcons.checkCircle,
   IskraTone tone = IskraTone.ok,
 }) {
-  final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
-  return messenger.showSnackBar(
-    _toast(
-      context,
-      message: message,
-      icon: icon,
-      tone: tone,
-      duration: const Duration(seconds: 3),
-    ),
+  final messenger = ScaffoldMessenger.of(context);
+  final toast = _toast(
+    context,
+    message: message,
+    icon: icon,
+    tone: tone,
+    duration: const Duration(seconds: 3),
   );
+  _whenUncovered(() {
+    if (!messenger.mounted) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(toast);
+  });
 }
+
+/// How long a notice without a button stays: long enough to read it.
+Duration noticeDuration(String message) =>
+    Duration(milliseconds: (1500 + 60 * message.length).clamp(3000, 8000));
+
+// The notices of a messenger that wait or are on screen, by their text.
+final _pendingNotices = Expando<Set<String>>();
 
 /// Shows a notice from the app's own work (a refusal, a failed update)
 /// after the toast on screen, without an icon; [actionLabel] adds a button.
 /// Like every toast it sits at the bottom, where the scaffold keeps it clear
 /// of the dock and the navigation bar, never over the controls at the top.
-ScaffoldFeatureController<SnackBar, SnackBarClosedReason> queueIskraToast(
+/// A notice that already waits or shows is not queued a second time.
+void queueIskraToast(
   BuildContext context,
   String message, {
   String? actionLabel,
   VoidCallback? onAction,
 }) {
-  return ScaffoldMessenger.of(context).showSnackBar(
-    _toast(
-      context,
-      message: message,
-      actionLabel: actionLabel,
-      onAction: onAction,
-      duration: actionLabel == null
-          ? const Duration(seconds: 3)
-          : kActionToastDuration,
-    ),
+  final messenger = ScaffoldMessenger.of(context);
+  final pending = _pendingNotices[messenger] ??= <String>{};
+  if (!pending.add(message)) return;
+  final toast = _toast(
+    context,
+    message: message,
+    actionLabel: actionLabel,
+    onAction: onAction,
+    duration: actionLabel == null
+        ? noticeDuration(message)
+        : kActionToastDuration,
   );
+  _whenUncovered(() {
+    if (!messenger.mounted) return;
+    messenger
+        .showSnackBar(toast)
+        .closed
+        .whenComplete(() => pending.remove(message));
+  });
 }
 
 /// Shows a toast with one action, e.g. «Нельзя удалить: … · Показать».
