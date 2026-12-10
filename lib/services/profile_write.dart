@@ -5,9 +5,50 @@ import 'package:flint/common/error_text.dart';
 import 'package:flint/common/file.dart';
 import 'package:flint/common/provider_cache.dart';
 import 'package:flint/profile_routing/profile_references.dart';
+import 'package:flint/profile_routing/reapply.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/target_validation.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
+
+// How a change of a profile gets kept: it runs [write], and [onWritten] once
+// that holds or [onPutBack] once it was taken back ([writeProfileFile]).
+// Returns why it was, or null.
+typedef SaveProfile =
+    Future<String?> Function({
+      required Future<String?> Function() write,
+      required void Function() onWritten,
+      required void Function() onPutBack,
+    });
+
+// Writes [next] as the profile's [file] once the core's [validate] passes,
+// kept as [save] keeps any change of the profile; [onChanged] runs once it
+// holds and once it was put back. Once it holds, the apps it lets out of the
+// tunnel are noted in [releasedApps], so a subscription update does not
+// bring them back. Returns why it was refused, or null.
+Future<String?> saveProfileText({
+  required File file,
+  required File releasedApps,
+  required String next,
+  required Future<String> Function(String yaml) validate,
+  required SaveProfile save,
+  required void Function() onChanged,
+}) async {
+  final before = await file.exists() ? await file.readAsString() : '';
+  final refusal = await save(
+    write: () async {
+      final message = await validate(next);
+      if (message.isNotEmpty) return message;
+      await file.safeWriteAsString(next);
+      return null;
+    },
+    onWritten: onChanged,
+    onPutBack: onChanged,
+  );
+  if (refusal == null) {
+    await recordReleasedApps(releasedApps, before: before, after: next);
+  }
+  return refusal;
+}
 
 // Changes a profile's [files] with [write]. Returns why it was refused, or
 // null; after a refusal they are put back as they were.

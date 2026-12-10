@@ -13,34 +13,27 @@ extension ProfileWriteController on AppController {
     return await file.exists() ? file.readAsString() : '';
   }
 
-  // Writes [next] as the profile's file and applies it when the profile is
-  // the active one. The apps it lets out of the tunnel are noted, so a
-  // subscription update does not bring them back. Returns why it was
-  // refused, or null.
+  // Writes [next] as the profile's file ([saveProfileText]) and applies it
+  // when the profile is the active one. Returns why it was refused, or null.
   Future<String?> writeProfileText(int profileId, String next) =>
-      globalState.profileQueue.run(() async {
-        final file = File(await appPath.getProfilePath(profileId.toString()));
-        final before = await file.exists() ? await file.readAsString() : '';
-        final refusal = await _writeProfile(
-          profileId,
-          write: () async {
-            final message = await coreController.validateConfigWithData(next);
-            if (message.isNotEmpty) return message;
-            await file.safeWriteAsString(next);
-            return null;
-          },
-          onWritten: () => _touchProfile(profileId),
-          onPutBack: () => _touchProfile(profileId),
-        );
-        if (refusal == null) {
-          await recordReleasedApps(
-            File(await appPath.getReleasedAppsPath(profileId.toString())),
-            before: before,
-            after: next,
-          );
-        }
-        return refusal;
-      });
+      globalState.profileQueue.run(
+        () async => saveProfileText(
+          file: File(await appPath.getProfilePath(profileId.toString())),
+          releasedApps: File(
+            await appPath.getReleasedAppsPath(profileId.toString()),
+          ),
+          next: next,
+          validate: coreController.validateConfigWithData,
+          save: ({required write, required onWritten, required onPutBack}) =>
+              _writeProfile(
+                profileId,
+                write: write,
+                onWritten: onWritten,
+                onPutBack: onPutBack,
+              ),
+          onChanged: () => _touchProfile(profileId),
+        ),
+      );
 
   // The config the core would run for [profileId]: its setup with [change]
   // made to it, and [yaml] as its file when given. The groups a subscription

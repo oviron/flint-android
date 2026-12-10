@@ -1,6 +1,7 @@
 import 'package:flint/common/future.dart';
 import 'package:flint/common/string.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/services/profile_write.dart';
 import 'package:flint/state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -27,15 +28,6 @@ Profile updatedProfile({
       ? now.autoUpdateDuration
       : updated.autoUpdateDuration,
 );
-
-// How a download gets kept: it runs [write], and [onWritten] once that holds
-// or [onPutBack] once it was taken back. Returns why it was, or null.
-typedef SaveProfile =
-    Future<String?> Function({
-      required Future<String?> Function() write,
-      required void Function() onWritten,
-      required void Function() onPutBack,
-    });
 
 // Downloads a subscription again, from [url] when it is a new link, and keeps
 // it and the link once [save] does. Returns why it did not, or null. A
