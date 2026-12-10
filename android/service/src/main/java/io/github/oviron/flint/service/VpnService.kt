@@ -265,7 +265,7 @@ class VpnService : SystemVpnService(), IBaseService,
 
     override suspend fun start(): String? = startOrStop {
         loader.load()
-        handleStart(State.options ?: throw IllegalStateException("VPN options missing"))
+        handleStart(RemoteService.session.options ?: throw IllegalStateException("VPN options missing"))
     }
 
     override fun tearDown() {

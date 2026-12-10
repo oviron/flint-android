@@ -15,7 +15,7 @@ interface IBaseService {
     fun handleCreate() {
         destroyed = false
         GlobalState.log("Service create")
-        if (!State.starting) BroadcastAction.SERVICE_CREATED.sendBroadcast()
+        if (!RemoteService.session.starting) BroadcastAction.SERVICE_CREATED.sendBroadcast()
     }
 
     fun handleDestroy(requested: Boolean = false) {
@@ -24,7 +24,7 @@ interface IBaseService {
         GlobalState.log("Service destroy")
         if (requested) return
         BroadcastAction.SERVICE_DESTROYED.sendBroadcast {
-            putExtra(EXTRA_RUN_TIME, State.runTime)
+            putExtra(EXTRA_RUN_TIME, RemoteService.session.runTime)
         }
     }
 
