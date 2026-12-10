@@ -21,6 +21,7 @@ import io.github.oviron.flint.common.networkrules.engineProfileApplied
 import io.github.oviron.flint.common.networkrules.overrideAfterTransition
 import io.github.oviron.flint.common.networkrules.rebaseOnNetworkChange
 import io.github.oviron.flint.common.networkrules.seen
+import io.github.oviron.flint.common.networkrules.settled
 import io.github.oviron.flint.common.networkrules.NetworkSnapshot
 import io.github.oviron.flint.common.networkrules.RulesMirror
 import kotlinx.coroutines.CoroutineScope
@@ -89,9 +90,18 @@ object NetworkRulesController {
 
     // Set while the Flutter engine is attached. When present, a profile switch
     // is routed through Dart (applyProfile) so the UI/providers stay coherent
-    // instead of the resident swapping config.yaml directly.
+    // instead of the resident swapping config.yaml directly. Takes the profile
+    // and the request number Dart names the switch by (switchSettled).
     @Volatile
-    var profileSwitchListener: ((Long) -> Unit)? = null
+    var profileSwitchListener: ((Long, Long) -> Unit)? = null
+
+    // Dart says where the switch it got as [request] ended: [active] runs, the
+    // rule's profile or, refused, the one before. Either is the engine's doing.
+    fun switchSettled(request: Long, active: Long?) {
+        scope.launch {
+            mutex.withLock { engineProfile = engineProfile.settled(request, active) }
+        }
+    }
 
     fun start(context: Context) {
         if (observer != null) return
@@ -203,14 +213,19 @@ object NetworkRulesController {
         val profileTarget = resolution.profileId
             ?.takeIf { running || resolution.decision == NetworkDecision.START }
         if (profileTarget != null) {
+            // Dart carries out a foreground switch with a stop and a start of its
+            // own when the apps differ, and may put the old profile back: the
+            // request number makes those the engine's, not the person's.
+            val request = foreground?.let { State.handOverRebuild(cause) }
             // Only a foreground apply is attributable to the engine (Dart
             // echoes it back via activeProfileId); a headless apply is not,
             // so disarm manual detection until the next foreground apply.
             mutex.withLock {
-                engineProfile = if (foreground != null) engineProfileApplied(profileTarget, active) else null
+                engineProfile = request?.let { engineProfileApplied(profileTarget, active, it) }
             }
+            val toDart = if (foreground != null && request != null) { id: Long -> foreground(id, request) } else null
             // File IO + binder calls run OUTSIDE the mutex (never held across State).
-            ProfileApplier.apply(profileTarget, foreground, running, resolution, cause)
+            ProfileApplier.apply(profileTarget, toDart, running, resolution, cause)
         }
         // A tunnel already down here must stay down, not come back through recovery.
         if (resolution.decision == NetworkDecision.STOP) State.disarmRecovery()

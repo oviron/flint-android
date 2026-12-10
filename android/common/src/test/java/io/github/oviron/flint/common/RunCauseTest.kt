@@ -30,32 +30,58 @@ class RunCauseTest {
     }
 
     @Test
-    fun `a request handed to Dart comes back with its cause`() {
+    fun `a start and a stop handed to Dart before its first call back each keep their cause`() {
         val handedOver = HandedOver()
-        handedOver.handOver(start = true, cause = engine)
-        assertEquals(engine, handedOver.claim(start = true))
-        // Taken once: Dart's next start is its own, the person in the app.
-        assertEquals(RunCause.User, handedOver.claim(start = true))
+        val start = handedOver.handOver(start = true, cause = engine)
+        val stop = handedOver.handOver(start = false, cause = RunCause.Tile)
+
+        assertEquals(engine, handedOver.claim(start, start = true))
+        assertEquals(RunCause.Tile, handedOver.claim(stop, start = false))
+        // Each is taken once: a repeat is Dart's own.
+        assertEquals(RunCause.User, handedOver.claim(start, start = true))
     }
 
     @Test
-    fun `a tap in the app right after the engine's request is the person's`() {
-        val handedOver = HandedOver()
-        handedOver.handOver(start = true, cause = engine)
-        // Dart ran nothing for the engine (the tunnel was starting already), and the
-        // person stops it: the stop is theirs, and drops the engine's request.
-        assertEquals(RunCause.User, handedOver.claim(start = false))
-        assertEquals(RunCause.User, handedOver.claim(start = true))
-    }
-
-    @Test
-    fun `a newer request handed over replaces the older`() {
+    fun `without the request echoed, Dart's calls in order still find their own`() {
         val handedOver = HandedOver()
         handedOver.handOver(start = true, cause = engine)
         handedOver.handOver(start = false, cause = RunCause.Tile)
-        assertEquals(RunCause.Tile, handedOver.claim(start = false))
+
+        assertEquals(engine, handedOver.claim(null, start = true))
+        assertEquals(RunCause.Tile, handedOver.claim(null, start = false))
+    }
+
+    @Test
+    fun `an engine start Dart ran nothing for is not passed to the person's next start`() {
+        val handedOver = HandedOver()
+        // Dart found the tunnel coming up already and ran nothing for the engine.
         handedOver.handOver(start = true, cause = engine)
-        handedOver.clear()
-        assertEquals(RunCause.User, handedOver.claim(start = true))
+        handedOver.settled(start = true)
+        // :remote dies, then the person starts the tunnel in the app.
+        handedOver.settled(start = false)
+        assertEquals(RunCause.User, handedOver.claim(null, start = true))
+    }
+
+    @Test
+    fun `once Dart echoes requests, a call without one is the person's`() {
+        val handedOver = HandedOver()
+        val first = handedOver.handOver(start = true, cause = engine)
+        assertEquals(engine, handedOver.claim(first, start = true))
+        handedOver.handOver(start = false, cause = engine)
+        // Dart's own stop, not the engine's still waiting.
+        assertEquals(RunCause.User, handedOver.claim(null, start = false))
+    }
+
+    @Test
+    fun `a rebuild handed to Dart covers its stop and its start, by request only`() {
+        val handedOver = HandedOver()
+        val rebuild = handedOver.handOverRebuild(engine)
+        // A call that does not name it is not part of it.
+        assertEquals(RunCause.User, handedOver.claim(null, start = false))
+        assertEquals(engine, handedOver.claim(rebuild, start = false))
+        // The stop settles; the start that follows is still the rebuild's.
+        handedOver.settled(start = false)
+        assertEquals(engine, handedOver.claim(rebuild, start = true))
+        assertEquals(RunCause.User, handedOver.claim(rebuild, start = true))
     }
 }

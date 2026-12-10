@@ -38,10 +38,19 @@ class ManualOverrideByCauseTest {
             ManualOverride.VPN_ON,
             overrideAfterTransition(null, running = true, desired = false, cause = RunCause.User),
         )
-        // Android's own (a revoke, a boot) is not the engine's either.
+    }
+
+    @Test
+    fun `a crash right after the engine's start overrides nothing`() {
+        // :remote dies once the rule turned the VPN on: STOP, then a recovery START.
+        assertNull(overrideAfterTransition(null, running = false, desired = true, cause = RunCause.System))
+        assertNull(overrideAfterTransition(null, running = true, desired = true, cause = RunCause.System))
+        // Nor does a boot, a sync with :remote or a restore against the rule.
+        assertNull(overrideAfterTransition(null, running = true, desired = false, cause = RunCause.System))
+        // And what the person set stays.
         assertEquals(
-            ManualOverride.VPN_OFF,
-            overrideAfterTransition(null, running = false, desired = true, cause = RunCause.System),
+            ManualOverride.VPN_ON,
+            overrideAfterTransition(ManualOverride.VPN_ON, running = false, desired = false, cause = RunCause.System),
         )
     }
 

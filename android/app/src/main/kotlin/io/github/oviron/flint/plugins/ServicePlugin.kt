@@ -83,8 +83,8 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
         ServiceMethod.INVOKE_ACTION -> handleInvokeAction(call, result)
         ServiceMethod.GET_RUN_TIME -> handleGetRunTime(result)
         ServiceMethod.SYNC_STATE -> handleSyncState(call, result)
-        ServiceMethod.START -> handleStart(result)
-        ServiceMethod.STOP -> handleStop(result)
+        ServiceMethod.START -> handleStart(call, result)
+        ServiceMethod.STOP -> handleStop(call, result)
         ServiceMethod.REQUEST_STOP -> handleRequestStop(result)
         else -> result.notImplemented()
     }
@@ -113,13 +113,14 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
         result.success(true)
     }
 
-    private fun handleStart(result: MethodChannel.Result) {
-        State.handleStartService()
+    // The argument, when Dart sends one, is the request it carries out (TilePlugin).
+    private fun handleStart(call: MethodCall, result: MethodChannel.Result) {
+        State.handleStartService((call.arguments as? Number)?.toLong())
         result.success(true)
     }
 
-    private fun handleStop(result: MethodChannel.Result) {
-        State.handleStopService()
+    private fun handleStop(call: MethodCall, result: MethodChannel.Result) {
+        State.handleStopService((call.arguments as? Number)?.toLong())
         result.success(true)
     }
 

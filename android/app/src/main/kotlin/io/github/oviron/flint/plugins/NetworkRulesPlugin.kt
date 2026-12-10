@@ -21,6 +21,7 @@ private object NetworkRulesMethod {
     const val RESUME_AUTOMATION = "resumeAutomation"
     const val STATUS_CHANGED = "statusChanged"
     const val SWITCH_PROFILE = "switchProfile"
+    const val SWITCH_SETTLED = "switchSettled"
 }
 
 class NetworkRulesPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
@@ -36,7 +37,7 @@ class NetworkRulesPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         )
         channel.setMethodCallHandler(this)
         NetworkRulesController.statusListener = { pushStatus(it) }
-        NetworkRulesController.profileSwitchListener = { pushSwitchProfile(it) }
+        NetworkRulesController.profileSwitchListener = { profileId, request -> pushSwitchProfile(profileId, request) }
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -71,6 +72,15 @@ class NetworkRulesPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 result.success(true)
             }
 
+            // {request, profileId}: where a switch the engine handed over ended.
+            NetworkRulesMethod.SWITCH_SETTLED -> {
+                val request = call.argument<Number>("request")?.toLong()
+                if (request != null) {
+                    NetworkRulesController.switchSettled(request, call.argument<Number>("profileId")?.toLong())
+                }
+                result.success(request != null)
+            }
+
             else -> result.notImplemented()
         }
     }
@@ -85,7 +95,10 @@ class NetworkRulesPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         }
     }
 
-    private fun pushSwitchProfile(profileId: Long) {
+    // [request] names the switch for Dart to echo in its start, stop and
+    // switchSettled; network_rules.dart reads the arguments as the profile id alone,
+    // so the number goes along only once it reads {profileId, request}.
+    private fun pushSwitchProfile(profileId: Long, request: Long) {
         mainHandler.post {
             try {
                 channel.invokeMethod(NetworkRulesMethod.SWITCH_PROFILE, profileId)

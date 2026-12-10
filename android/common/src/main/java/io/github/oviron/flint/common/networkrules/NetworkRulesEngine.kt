@@ -80,16 +80,27 @@ object NetworkRulesEngine {
 
 // The profile the engine last handed to Dart ([id]), the active profile when it
 // did ([from]), and whether Dart has echoed [id] back as the active profile in
-// the rules mirror yet. Until it has, the mirror still shows [from].
-data class EngineProfile(val id: Long, val from: Long?, val echoed: Boolean = false)
+// the rules mirror yet. Until it has, the mirror still shows [from]. [request]
+// numbers the hand-over, for Dart to say where it ended.
+data class EngineProfile(val id: Long, val from: Long?, val echoed: Boolean = false, val request: Long? = null)
 
 // The engine hands [target] to Dart while the mirror shows [active].
-fun engineProfileApplied(target: Long, active: Long?): EngineProfile =
-    EngineProfile(target, active, echoed = active == target)
+fun engineProfileApplied(target: Long, active: Long?, request: Long? = null): EngineProfile =
+    EngineProfile(target, active, echoed = active == target, request = request)
 
 // The mirror shows [active]: the engine's pick is echoed once it shows it.
 fun EngineProfile?.seen(active: Long?): EngineProfile? =
     if (this != null && !echoed && active == id) copy(echoed = true) else this
+
+// Dart says hand-over [request] ended with [active] running: the core refused the
+// engine's pick and Dart put back the one before, say. That is the engine's
+// outcome, not a pick by hand.
+fun EngineProfile?.settled(request: Long, active: Long?): EngineProfile? =
+    if (this != null && this.request == request && active != null) {
+        EngineProfile(active, active, echoed = true, request = request)
+    } else {
+        this
+    }
 
 // A profile the person picked by hand: the [active] one, when it is not what the
 // engine handed to Dart ([engine]) nor, before Dart echoed that, the one the mirror
@@ -109,15 +120,19 @@ fun rebaseOnNetworkChange(engine: EngineProfile?, active: Long?): EngineProfile?
     else -> EngineProfile(active, active, echoed = true)
 }
 
-// A run state the engine brought about overrides nothing, however long it took;
-// one anybody else did is a toggle by hand (overrideAfterManualToggle).
+// Only the person's own start or stop, in the app or from the tile, is a toggle
+// by hand (overrideAfterManualToggle). What the engine brought about, however
+// long it took, and what Android or Flint did (a crash, its recovery, a boot, a
+// sync with :remote) override nothing: after a crash the rule still acts.
 fun overrideAfterTransition(
     current: ManualOverride?,
     running: Boolean,
     desired: Boolean?,
     cause: RunCause,
-): ManualOverride? =
-    if (cause is RunCause.Engine) current else overrideAfterManualToggle(current, running, desired)
+): ManualOverride? = when (cause) {
+    RunCause.User, RunCause.Tile -> overrideAfterManualToggle(current, running, desired)
+    is RunCause.Engine, RunCause.System -> current
+}
 
 // The VPN call [decision] needs now, or null. [settling] (PENDING) may be a start
 // waiting for consent, which a STOP must cancel; for a stop under way it is a no-op.

@@ -408,6 +408,21 @@ class NetworkRulesEngineTest {
     }
 
     @Test
+    fun aRollbackDartSettlesForTheEnginesSwitchIsNoManualPick() {
+        // The engine hands B (7) to Dart with request 4 while A (6) runs; Dart applies
+        // it, the mirror echoes B, then the core refuses B and Dart rolls back to A.
+        val echoed = engineProfileApplied(target = 7, active = 6, request = 4).seen(active = 7)
+        assertEquals(6L, decideManualSwitch(active = 6, engine = echoed))
+        // Dart says where request 4 ended: A is the engine's outcome, not a pick.
+        val settled = echoed.settled(request = 4, active = 6)
+        assertNull(decideManualSwitch(active = 6, engine = settled))
+        // A pick after that is the person's.
+        assertEquals(8L, decideManualSwitch(active = 8, engine = settled))
+        // Another request's word changes nothing.
+        assertEquals(echoed, echoed.settled(request = 5, active = 6))
+    }
+
+    @Test
     fun aNewNetworkTakesTheActiveProfileAsItsBaseline() {
         val echoed = EngineProfile(id = 7, from = 6, echoed = true)
         // A switch made on the old network is not carried over as manual.

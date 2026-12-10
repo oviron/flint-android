@@ -21,7 +21,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 
@@ -83,8 +83,10 @@ object State {
         get() = transitions.value.state
 
     // A repeat of the state would read as a second toggle, so only a change is one.
+    // A request handed to Dart that way is done with once the tunnel settles.
     private fun emit(state: RunState, cause: RunCause) {
-        transitions.update { if (it.state == state) it else RunTransition(state, cause) }
+        val before = transitions.getAndUpdate { if (it.state == state) it else RunTransition(state, cause) }
+        if (before.state != state && state != RunState.PENDING) handedOver.settled(start = state == RunState.START)
     }
 
     // What a tunnel that is not up yet waits for: Android's consent, or a restore after a drop.
@@ -215,8 +217,7 @@ object State {
         if (flutterEngine != null) {
             // Dart sets up the start itself; a staged headless start must not linger for a later one.
             StagedStart.clear()
-            handedOver.handOver(start = true, cause = cause)
-            tilePlugin?.handleStart(restoring)
+            tilePlugin?.handleStart(restoring, handedOver.handOver(start = true, cause = cause))
             return
         }
         runLock.withLock {
@@ -242,8 +243,7 @@ object State {
             if (flutterEngine != null) {
                 // A headless start still setting up is ours to cancel: Dart does not know it.
                 lifecycle.cancelStarts(cause)
-                handedOver.handOver(start = false, cause = cause)
-                tilePlugin?.handleStop()
+                tilePlugin?.handleStop(handedOver.handOver(start = false, cause = cause))
                 return
             }
             // A profile staged for a start the stop cancels is not for a later one.
@@ -257,10 +257,14 @@ object State {
         }
     }
 
-    // Dart's start, its own or one handed to it.
-    fun handleStartService() {
+    // A network rule's profile switch handed to Dart, which may stop and start the
+    // tunnel for it: the number Dart's calls name it by.
+    fun handOverRebuild(cause: RunCause): Long = handedOver.handOverRebuild(cause)
+
+    // Dart's start, its own or for the request it names ([request], handed over).
+    fun handleStartService(request: Long? = null) {
         val ticket = lifecycle.startTicket()
-        val cause = handedOver.claim(start = true)
+        val cause = handedOver.claim(request, start = true)
         val appPlugin = flutterEngine?.plugin<AppPlugin>()
         if (appPlugin != null) {
             appPlugin.requestStartPermissions {
@@ -271,9 +275,9 @@ object State {
         startService(ticket, cause)
     }
 
-    // Dart's stop, its own or one handed to it.
-    fun handleStopService() {
-        stopService(handedOver.claim(start = false))
+    // Dart's stop, its own or for the request it names.
+    fun handleStopService(request: Long? = null) {
+        stopService(handedOver.claim(request, start = false))
     }
 
     private fun startServiceWithPref(cause: RunCause, restoring: Boolean) {
