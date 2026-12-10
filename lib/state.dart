@@ -22,15 +22,12 @@ import 'l10n/l10n.dart';
 import 'models/models.dart';
 import 'ui/iskra/iskra.dart';
 
-typedef UpdateTasks = List<FutureOr<void> Function()>;
-
 /// The channel a build was made for (`APP_ENV`); a local build is dev.
 enum BuildChannel { stable, canary, dev }
 
 class GlobalState {
   static GlobalState? _instance;
   final navigatorKey = GlobalKey<NavigatorState>();
-  Timer? timer;
   final BuildChannel buildChannel = switch (const String.fromEnvironment(
     'APP_ENV',
   )) {
@@ -56,7 +53,6 @@ class GlobalState {
   // core brings it back. Cleared once a tunnel is up again or by a stop
   // asked for, so a refused consent or a stop by hand is never undone.
   bool tunnelLostToCrash = false;
-  UpdateTasks tasks = [];
   SetupState? lastSetupState;
   VpnState? lastVpnState;
   // Baked into the tunnel at establish and written by the Android side, keyed
@@ -160,33 +156,6 @@ class GlobalState {
           WidgetsBinding.instance.platformDispatcher.locale,
     );
     return container;
-  }
-
-  Future<void> startUpdateTasks([UpdateTasks? tasks]) async {
-    if (timer != null && timer!.isActive == true) return;
-    if (tasks != null) {
-      this.tasks = tasks;
-    }
-    if (this.tasks.isEmpty) {
-      return;
-    }
-    await executorUpdateTask();
-    timer = Timer(const Duration(seconds: 1), () async {
-      unawaited(startUpdateTasks());
-    });
-  }
-
-  Future<void> executorUpdateTask() async {
-    for (final task in tasks) {
-      await task();
-    }
-    timer = null;
-  }
-
-  void stopUpdateTasks() {
-    if (timer == null || timer?.isActive == false) return;
-    timer?.cancel();
-    timer = null;
   }
 
   Future<bool?> showMessage({

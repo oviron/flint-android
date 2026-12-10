@@ -30,7 +30,7 @@ final tunnelControlProvider = Provider<TunnelControl>(
     vpnEnabled: () => ref.read(vpnSettingProvider).enable,
     waitingForConsent: () =>
         ref.read(tunnelPhaseProvider) == TunnelPhase.consent,
-    // handleStart marks the start before it asks the service.
+    // A start is marked in the run state before the service is asked.
     startRequested: () => ref.read(runStateProvider).startTime != null,
     coreFailed: () => ref.read(coreFailureProvider) != null,
     requestStart: () {

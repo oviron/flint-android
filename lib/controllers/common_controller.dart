@@ -30,7 +30,6 @@ extension CommonControllerExt on AppController {
     if (startTime != null) {
       globalState.tunnelLostToCrash = false;
       if (!wasStart) {
-        unawaited(globalState.startUpdateTasks([updateTraffic]));
         _captureHealthBaseline(startTime);
         addCheckIp();
       }
@@ -56,7 +55,6 @@ extension CommonControllerExt on AppController {
     }
     globalState.tunnelAccessControl = null;
     globalState.tunnelAccessControlStart = null;
-    globalState.stopUpdateTasks();
     if (wasStart) {
       _ref.read(trafficsProvider.notifier).clear();
       _ref.read(totalTrafficProvider.notifier).value = const Traffic();
@@ -89,13 +87,7 @@ extension CommonControllerExt on AppController {
   /// pull act on that would tear the UI down mid-connect. Genuine stops arrive
   /// on the push instead, which cannot race a start.
   Future<void> syncRunStateUp() async {
-    if (_ref.read(isStartProvider)) {
-      // State is already right, but the pause handler stopped the 1s UI loop
-      // and applyRunState only restarts it on a stopped->running transition —
-      // without this, traffic freezes after every resume.
-      unawaited(globalState.startUpdateTasks());
-      return;
-    }
+    if (_ref.read(isStartProvider)) return;
     final fromService = await _serviceStartTime();
     if (fromService == null) return;
     await applyRunState(fromService);

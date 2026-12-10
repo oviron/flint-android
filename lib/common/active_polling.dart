@@ -23,7 +23,15 @@ mixin ActivePollingMixin<T extends StatefulWidget>
 
   Future<void> poll();
 
-  bool get _canPoll => mounted && _isForeground;
+  /// Whether there is anything to poll, besides the app being in front.
+  /// Call [pollingChanged] when it changes.
+  bool get shouldPoll => true;
+
+  /// Starts or stops the polling after [shouldPoll] changed; starting polls
+  /// at once.
+  void pollingChanged() => _sync();
+
+  bool get _canPoll => mounted && _isForeground && shouldPoll;
 
   @override
   void initState() {

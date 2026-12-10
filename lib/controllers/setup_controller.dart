@@ -171,7 +171,6 @@ extension SetupControllerExt on AppController {
     final starter = service;
     if (starter != null) await overFlint(starter.start);
     runState.publish();
-    unawaited(globalState.startUpdateTasks([updateTraffic]));
     return true;
   }
 
@@ -183,7 +182,6 @@ extension SetupControllerExt on AppController {
     // :remote closes the core's connections once the tunnel is down
     // (stopWithCore), whoever asked for the stop.
     await service?.stop();
-    globalState.stopUpdateTasks();
   }
 
   /// The shared state as it is for [profile] with [accessControl], whichever
