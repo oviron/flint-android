@@ -76,25 +76,9 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView>
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && ref.read(isStartProvider)) {
-        unawaited(ref.read(diagCheckProvider.notifier).run());
-      }
-    });
-    // What the check reached depends on the mode; a new mode, a new check.
-    ref.listenManual(patchClashConfigProvider.select((c) => c.mode), (
-      prev,
-      next,
-    ) {
-      if (prev != next && ref.read(isStartProvider)) {
-        unawaited(ref.read(diagCheckProvider.notifier).run());
-      }
-    });
-    ref.listenManual(isStartProvider, (prev, next) {
-      if (prev == next) return;
-      final check = ref.read(diagCheckProvider.notifier);
-      next ? unawaited(check.run()) : check.reset();
-    });
+    // The check decides when to run itself; this keeps it alive while the
+    // screen is open, so the result survives a segment change.
+    ref.listenManual(diagCheckProvider, (_, _) {});
     _scroll.addListener(_onScroll);
     _requests = ref.read(requestsProvider).list;
     _logs = ref.read(logsProvider).list;

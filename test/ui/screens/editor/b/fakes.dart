@@ -331,6 +331,17 @@ Future<void> pumpEditorScreen(
   await tester.pumpAndSettle();
 }
 
+/// Opens [screen] from a [HostPage], so leaving it shows «host» again.
+Future<void> openFromHost(
+  WidgetTester tester,
+  Widget screen,
+  FakeProfileEditRepo repo,
+) async {
+  await pumpEditorScreen(tester, HostPage(screen), repo: repo);
+  await tester.tap(find.text('host'));
+  await tester.pumpAndSettle();
+}
+
 /// A page that pushes [screen], so popping it shows «host» again.
 class HostPage extends StatelessWidget {
   final Widget screen;

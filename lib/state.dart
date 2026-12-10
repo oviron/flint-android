@@ -27,14 +27,27 @@ import 'ui/iskra/iskra.dart';
 
 typedef UpdateTasks = List<FutureOr<void> Function()>;
 
+/// The channel a build was made for (`APP_ENV`); a local build is dev.
+enum BuildChannel { stable, canary, dev }
+
 class GlobalState {
   static GlobalState? _instance;
   final navigatorKey = GlobalKey<NavigatorState>();
   Timer? timer;
-  bool isPre = true;
-  bool isCanary = false;
+  final BuildChannel buildChannel = switch (const String.fromEnvironment(
+    'APP_ENV',
+  )) {
+    'stable' => BuildChannel.stable,
+    'canary' => BuildChannel.canary,
+    _ => BuildChannel.dev,
+  };
+
+  /// Any build but a stable release.
+  bool get isPre => buildChannel != BuildChannel.stable;
   late final PackageInfo packageInfo;
-  late Color accentColor;
+  // The default until the system's accent is read: the plugin can throw, and
+  // the theme reads this either way.
+  Color accentColor = const Color(defaultPrimaryColor);
   bool needInitStatus = true;
   // The primary color of the wallpaper palette, per brightness.
   ({Color light, Color dark})? wallpaperPrimary;
@@ -97,8 +110,6 @@ class GlobalState {
   }
 
   Future<ProviderContainer> init(int version) async {
-    isPre = const String.fromEnvironment('APP_ENV') != 'stable';
-    isCanary = const String.fromEnvironment('APP_ENV') == 'canary';
     await _initDynamicColor();
     return await _initData(version);
   }
@@ -112,10 +123,11 @@ class GlobalState {
           dark: palette.toColorScheme(brightness: Brightness.dark).primary,
         );
       }
-      accentColor =
-          await DynamicColorPlugin.getAccentColor() ??
-          const Color(defaultPrimaryColor);
-    } catch (_) {}
+      final accent = await DynamicColorPlugin.getAccentColor();
+      if (accent != null) accentColor = accent;
+    } catch (e) {
+      commonPrint.log('dynamic color unavailable: $e');
+    }
   }
 
   Future<ProviderContainer> _initData(int version) async {

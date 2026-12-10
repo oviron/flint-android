@@ -23,26 +23,22 @@ extension ProxiesControllerExt on AppController {
   Future<List<Group>?> updateGroups() async {
     final read = _groupsEpoch.begin();
     try {
-      final groups = await retry(
-        task: () async {
-          final sortType = _ref.read(
-            proxiesStyleSettingProvider.select((state) => state.sortType),
-          );
-          final delayMap = _ref.read(delayDataSourceProvider);
-          final testUrl = _ref.read(
-            appSettingProvider.select((state) => state.testUrl),
-          );
-          final selectedMap = _ref.read(
-            currentProfileProvider.select((state) => state?.selectedMap ?? {}),
-          );
-          return await coreController.getProxiesGroups(
-            selectedMap: selectedMap,
-            sortType: sortType,
-            delayMap: delayMap,
-            defaultTestUrl: testUrl,
-          );
-        },
-        retryIf: (res) => res.isEmpty,
+      final sortType = _ref.read(
+        proxiesStyleSettingProvider.select((state) => state.sortType),
+      );
+      final delayMap = _ref.read(delayDataSourceProvider);
+      final testUrl = _ref.read(
+        appSettingProvider.select((state) => state.testUrl),
+      );
+      final selectedMap = _ref.read(
+        currentProfileProvider.select((state) => state?.selectedMap ?? {}),
+      );
+      // An empty list is an answer: a profile without groups has none.
+      final groups = await coreController.getProxiesGroups(
+        selectedMap: selectedMap,
+        sortType: sortType,
+        delayMap: delayMap,
+        defaultTestUrl: testUrl,
       );
       if (!_groupsEpoch.isCurrent(read)) return groups;
       _confirmRead();

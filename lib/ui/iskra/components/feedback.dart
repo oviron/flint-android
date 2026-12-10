@@ -1,93 +1,12 @@
+import 'dart:async';
+
 import 'package:flint/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../icons.dart';
 import '../tokens.dart';
 import '../typography.dart';
-import 'buttons.dart';
 import 'surfaces.dart';
-
-/// The apply bar (`.apply-bar`): «Есть изменения · Применить» floating over
-/// the bottom of an editor, with an optional discard.
-class ApplyBar extends StatelessWidget {
-  /// Defaults to «Есть изменения».
-  final String? title;
-  final String? subtitle;
-  final VoidCallback? onApply;
-  final VoidCallback? onDiscard;
-
-  /// Defaults to «Применить».
-  final String? applyLabel;
-  final bool busy;
-
-  const ApplyBar({
-    super.key,
-    this.title,
-    this.subtitle,
-    required this.onApply,
-    this.onDiscard,
-    this.applyLabel,
-    this.busy = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.iskra;
-    final l10n = AppLocalizations.of(context);
-    final safe = MediaQuery.paddingOf(context).bottom;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(12, 0, 12, 16 + safe),
-      child: Semantics(
-        container: true,
-        liveRegion: true,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 64),
-          padding: const EdgeInsets.fromLTRB(20, 8, 8, 8),
-          decoration: BoxDecoration(
-            color: t.raised,
-            borderRadius: IskraRadius.all(IskraRadius.pill),
-            border: Border.all(color: t.lineStrong),
-            boxShadow: t.e2,
-          ),
-          child: Row(
-            spacing: 4,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      title ?? l10n.pendingChanges,
-                      style: IskraType.body
-                          .weight(FontWeight.w600)
-                          .copyWith(color: t.text),
-                    ),
-                    if (subtitle != null)
-                      Text(
-                        subtitle!,
-                        style: IskraType.caption.copyWith(color: t.text2),
-                      ),
-                  ],
-                ),
-              ),
-              if (onDiscard != null)
-                IskraButton.text(
-                  label: l10n.actionCancel,
-                  onPressed: busy ? null : onDiscard,
-                ),
-              IskraButton.primary(
-                label: applyLabel ?? l10n.actionApply,
-                onPressed: onApply,
-                busy: busy,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 /// An empty state (`.empty`): art plate, title, text and up to two actions.
 class EmptyState extends StatelessWidget {
@@ -120,7 +39,7 @@ class EmptyState extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: t.surface,
-                borderRadius: BorderRadius.circular(36),
+                borderRadius: IskraRadius.all(IskraRadius.art),
                 border: Border.all(color: t.line),
               ),
               child: IskraIcon(
@@ -191,7 +110,7 @@ class _SkeletonState extends State<Skeleton>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1400),
+    duration: IskraMotion.shimmer,
   );
 
   @override
@@ -270,12 +189,9 @@ SnackBar _toast(
   final t = context.iskra;
   return SnackBar(
     duration: toastDuration(context, duration, hasAction: actionLabel != null),
-    backgroundColor: t.overlay,
-    behavior: SnackBarBehavior.floating,
     padding: EdgeInsets.zero,
-    shape: RoundedRectangleBorder(borderRadius: IskraRadius.all(IskraRadius.m)),
     content: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 56),
+      constraints: const BoxConstraints(minHeight: IskraSize.row),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 6, 6, 6),
         child: Row(
@@ -301,7 +217,7 @@ SnackBar _toast(
                   },
                   style: TextButton.styleFrom(
                     foregroundColor: t.accentText,
-                    minimumSize: const Size(48, 44),
+                    minimumSize: const Size(IskraSize.touch, 44),
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     textStyle: IskraType.bodyS.weight(FontWeight.w600),
                   ),
@@ -358,6 +274,34 @@ void _whenUncovered(VoidCallback show) {
   popup.completed.whenComplete(() => _whenUncovered(show));
 }
 
+/// What a toast shows once it is on screen; [closed] completes when it goes,
+/// and with [SnackBarClosedReason.remove] if it never appeared.
+class ToastHandle {
+  final Future<SnackBarClosedReason> closed;
+
+  const ToastHandle._(this.closed);
+}
+
+// The one way a toast reaches the screen: after the sheet or dialog in front
+// of the pages, if there is one. [replace] drops the toast on screen first.
+ToastHandle _present(
+  BuildContext context,
+  SnackBar toast, {
+  bool replace = true,
+}) {
+  final messenger = ScaffoldMessenger.of(context);
+  final closed = Completer<SnackBarClosedReason>();
+  _whenUncovered(() {
+    if (!messenger.mounted) {
+      closed.complete(SnackBarClosedReason.remove);
+      return;
+    }
+    if (replace) messenger.hideCurrentSnackBar();
+    closed.complete(messenger.showSnackBar(toast).closed);
+  });
+  return ToastHandle._(closed.future);
+}
+
 /// Shows a short toast (`.toast`) at the bottom.
 void showIskraToast(
   BuildContext context,
@@ -365,20 +309,16 @@ void showIskraToast(
   IskraIcons? icon = IskraIcons.checkCircle,
   IskraTone tone = IskraTone.ok,
 }) {
-  final messenger = ScaffoldMessenger.of(context);
-  final toast = _toast(
+  _present(
     context,
-    message: message,
-    icon: icon,
-    tone: tone,
-    duration: const Duration(seconds: 3),
+    _toast(
+      context,
+      message: message,
+      icon: icon,
+      tone: tone,
+      duration: const Duration(seconds: 3),
+    ),
   );
-  _whenUncovered(() {
-    if (!messenger.mounted) return;
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(toast);
-  });
 }
 
 /// How long a notice without a button stays: long enough to read it.
@@ -399,29 +339,25 @@ void queueIskraToast(
   String? actionLabel,
   VoidCallback? onAction,
 }) {
-  final messenger = ScaffoldMessenger.of(context);
-  final pending = _pendingNotices[messenger] ??= <String>{};
+  final pending = _pendingNotices[ScaffoldMessenger.of(context)] ??= <String>{};
   if (!pending.add(message)) return;
-  final toast = _toast(
+  _present(
     context,
-    message: message,
-    actionLabel: actionLabel,
-    onAction: onAction,
-    duration: actionLabel == null
-        ? noticeDuration(message)
-        : kActionToastDuration,
-  );
-  _whenUncovered(() {
-    if (!messenger.mounted) return;
-    messenger
-        .showSnackBar(toast)
-        .closed
-        .whenComplete(() => pending.remove(message));
-  });
+    _toast(
+      context,
+      message: message,
+      actionLabel: actionLabel,
+      onAction: onAction,
+      duration: actionLabel == null
+          ? noticeDuration(message)
+          : kActionToastDuration,
+    ),
+    replace: false,
+  ).closed.whenComplete(() => pending.remove(message));
 }
 
 /// Shows a toast with one action, e.g. «Нельзя удалить: … · Показать».
-ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showIskraActionToast(
+ToastHandle showIskraActionToast(
   BuildContext context,
   String message, {
   required String actionLabel,
@@ -429,39 +365,33 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showIskraActionToast(
   IskraIcons? icon = IskraIcons.warning,
   IskraTone tone = IskraTone.warn,
   Duration duration = kActionToastDuration,
-}) {
-  final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
-  return messenger.showSnackBar(
-    _toast(
-      context,
-      message: message,
-      icon: icon,
-      tone: tone,
-      actionLabel: actionLabel,
-      onAction: onAction,
-      duration: duration,
-    ),
-  );
-}
+}) => _present(
+  context,
+  _toast(
+    context,
+    message: message,
+    icon: icon,
+    tone: tone,
+    actionLabel: actionLabel,
+    onAction: onAction,
+    duration: duration,
+  ),
+);
 
 /// Tells that a quick action was applied and offers «Отменить»; [onUndo]
 /// runs when the person taps it before the toast hides.
-ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showUndoSnackBar(
+ToastHandle showUndoSnackBar(
   BuildContext context, {
   required String message,
   required VoidCallback onUndo,
   IskraIcons? icon = IskraIcons.checkCircle,
   Duration duration = kActionToastDuration,
-}) {
-  final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
-  return messenger.showSnackBar(
-    _toast(
-      context,
-      message: message,
-      icon: icon,
-      actionLabel: AppLocalizations.of(context).actionUndo,
-      onAction: onUndo,
-      duration: duration,
-    ),
-  );
-}
+}) => showIskraActionToast(
+  context,
+  message,
+  actionLabel: AppLocalizations.of(context).actionUndo,
+  onAction: onUndo,
+  icon: icon,
+  tone: IskraTone.ok,
+  duration: duration,
+);

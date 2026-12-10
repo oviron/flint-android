@@ -125,7 +125,10 @@ class AppUpdateNotifier extends Notifier<UpdateState> {
         if (keepAsset != null && name == keepAsset) continue;
         await entity.delete();
       }
-    } catch (_) {}
+    } catch (e) {
+      // Left for the next cleanup; the cache is the system's to clear too.
+      commonPrint.log('update cache cleanup: ${errorText(e)}');
+    }
   }
 
   Future<void> maybeAutoCheck() async {

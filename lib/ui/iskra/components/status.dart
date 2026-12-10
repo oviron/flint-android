@@ -79,17 +79,7 @@ class StatusBlock extends StatelessWidget {
             ],
           ),
           if (timer != null)
-            Text(
-              timer!,
-              style: IskraType.display.copyWith(
-                fontSize: 28,
-                height: 34 / 28,
-                color: t.text,
-                fontWeight: FontWeight.w500,
-                fontVariations: const [FontVariation('wght', 500)],
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
+            Text(timer!, style: IskraType.timer.copyWith(color: t.text)),
           if (hint != null)
             Row(
               mainAxisSize: MainAxisSize.min,
@@ -145,7 +135,7 @@ class StatusTraffic extends StatelessWidget {
         onTap: onTap,
         customBorder: const StadiumBorder(),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
+          constraints: const BoxConstraints(minHeight: IskraSize.touch),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Row(

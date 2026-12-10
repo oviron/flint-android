@@ -157,6 +157,22 @@ extension SetupControllerExt on AppController {
     return started;
   }
 
+  /// The shared state as it is for [profile] with [accessControl], whichever
+  /// profile is chosen now.
+  SharedState _sharedStateFor(
+    Profile profile,
+    AccessControlProps accessControl,
+  ) {
+    final state = this.sharedState;
+    return state.copyWith(
+      currentProfileName: profile.label,
+      setupParams: state.setupParams?.copyWith(
+        selectedMap: profile.selectedMap,
+      ),
+      vpnOptions: state.vpnOptions?.copyWith(accessControlProps: accessControl),
+    );
+  }
+
   /// The app set the tunnel is built with, read before it is. A set that
   /// cannot be read now keeps the last one read; with none, there is no
   /// start rather than one that tunnels every app.
@@ -207,13 +223,21 @@ extension SetupControllerExt on AppController {
 
   Future<void> _updateConfigHeld(int? hold) async {
     final updateParams = _ref.read(updateParamsProvider);
-    final res = await _requestAdmin(updateParams.tun.enable);
-    if (res.isError) return;
-    final realTunEnable = _ref.read(realTunEnableProvider);
     final sent = sentUpdate(
-      updateParams.copyWith.tun(enable: realTunEnable),
+      updateParams,
       profileSetsFindProcessMode: await _profileSetsFindProcessMode(),
     );
+    // A LAN opened on a port that runs without a login (the system proxy's)
+    // waits for the full apply that gives it one.
+    if (updateOpensUnauthenticated(
+      running: globalState.startConfig,
+      systemProxy: _ref.read(vpnSettingProvider).systemProxy,
+      lan: sent.allowLan,
+      bindAddress: await _bindAddress(),
+    )) {
+      commonPrint.log('LAN update waits for the port to get a login');
+      return;
+    }
     final port = sent.mixedPort;
     final listened = globalState.listenedPort;
     final changed = port != listened;
@@ -671,12 +695,6 @@ extension SetupControllerExt on AppController {
       _ref.read(profilesProvider.notifier).put(nextProfile);
     }
     final patchConfig = _ref.read(patchClashConfigProvider);
-    final res = await _requestAdmin(patchConfig.tun.enable);
-    if (res.isError) {
-      return;
-    }
-    final realTunEnable = _ref.read(realTunEnableProvider);
-    final realPatchConfig = patchConfig.copyWith.tun(enable: realTunEnable);
     final setupState = await _ref.read(setupStateProvider(profile?.id).future);
     globalState.lastSetupState = setupState;
     AccessControlProps? accessControl;
@@ -685,15 +703,10 @@ extension SetupControllerExt on AppController {
       // it before snapshotting sharedState, or a just-edited (invalidated) set
       // reads a stale `.value` and the tunnel re-establishes with the old list.
       accessControl = await _tunnelAccessControl();
-      unawaited(preferences.saveShareState(this.sharedState));
     }
     final config = await getProfile(
       setupState: setupState,
-      patchConfig: realPatchConfig,
-    );
-    await ensureInboundAuth(
-      config,
-      systemProxy: _ref.read(vpnSettingProvider).systemProxy,
+      patchConfig: patchConfig,
     );
     final port = (config['mixed-port'] as num?)?.toInt() ?? 0;
     // Before materializing: a subscription's cached copy is its failover.
@@ -702,7 +715,7 @@ extension SetupControllerExt on AppController {
         ? () {}
         : await reserveProviderFiles(profile.id, config);
     try {
-      await _materializeSubscriptions(config, profile);
+      await _finishConfig(config, profile);
       // The core downloads a database the config needs and the device lacks
       // while it parses; offline, that is what refuses the config.
       final missingGeo = missingGeoItems(
@@ -746,6 +759,16 @@ extension SetupControllerExt on AppController {
                 .set(answer.taken ? port : null);
           }
           applied = answer.message.isEmpty;
+          // The state a start without the app reads goes with the config the
+          // core took, under the same hold: a refused profile never leaves
+          // its app set and picks in it. The state is written for this
+          // profile, whichever is chosen by now: its name, picks and the app
+          // set read for it before the apply.
+          if (applied && accessControl != null && profile != null) {
+            await preferences.saveShareState(
+              _sharedStateFor(profile, accessControl),
+            );
+          }
           // A refused config leaves the core on the one it ran, which
           // config.yaml holds again. No reply says nothing of what it runs:
           // the file goes back, no profile is recorded, and the next start
@@ -802,6 +825,24 @@ extension SetupControllerExt on AppController {
     }
     await onConfigApplied?.call();
     addCheckIp();
+  }
+
+  /// The last steps of a built [config], once its provider files are
+  /// reserved: the port's login and the subscriptions the core cannot fetch
+  /// itself, turned into provider files with their remark groups. The live
+  /// apply and the network rules' bake both end here, so a start without the
+  /// app runs the config the app would. With [cached], as for the bake, a
+  /// subscription is read from the copy the last apply fetched, not the net.
+  Future<void> _finishConfig(
+    Map<String, dynamic> config,
+    Profile? profile, {
+    bool cached = false,
+  }) async {
+    await ensureInboundAuth(
+      config,
+      systemProxy: _ref.read(vpnSettingProvider).systemProxy,
+    );
+    await _materializeSubscriptions(config, profile, preview: cached);
   }
 
   // Non-clash subscriptions (xray-JSON / base64 / SIP008 / sing-box / share

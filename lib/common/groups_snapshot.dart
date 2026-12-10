@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flint/common/error_text.dart';
+import 'package:flint/common/print.dart';
 import 'package:flint/models/models.dart';
 
 // A proxy-group list persisted per profile so the Proxies screen can hydrate
@@ -17,7 +19,8 @@ List<Group> decodeGroupsSnapshot(String raw) {
         .whereType<Map<String, dynamic>>()
         .map((e) => Group.fromJson(Map<String, Object?>.from(e)))
         .toList();
-  } catch (_) {
+  } catch (e) {
+    commonPrint.log('groups snapshot dropped: ${errorText(e)}');
     return const [];
   }
 }

@@ -2,6 +2,10 @@ import 'package:flint/common/common.dart';
 import 'package:path/path.dart';
 import 'package:path_provider/path_provider.dart';
 
+// The profiles network rules switch to, baked in the home dir; the resident
+// service reads them by this name (SharedFiles.kt).
+const networkRulesCacheDirName = 'network-rules-cache';
+
 // Keeps a successful lookup; a failed one is dropped so the next call retries.
 class _Cached<T> {
   _Cached(this._load);
@@ -60,7 +64,7 @@ class AppPath {
 
   Future<String> get networkRulesCacheDirPath async {
     final mHomeDirPath = await homeDirPath;
-    return join(mHomeDirPath, 'network-rules-cache');
+    return join(mHomeDirPath, networkRulesCacheDirName);
   }
 
   Future<String> networkRulesCachePath(int profileId) async {

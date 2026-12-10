@@ -62,7 +62,28 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
     ref.listenManual(
       appSettingProvider.select((s) => (s.crashReports, s.usageStats)),
       (prev, next) async {
-        await telemetry.apply(crashes: next.$1, stats: next.$2);
+        // At launch the native file counts and is only read; a change is
+        // written to it. This listener is the one writer.
+        final held = prev == null
+            ? await telemetry.adopt() ?? (crashes: next.$1, stats: next.$2)
+            : await telemetry.apply(crashes: next.$1, stats: next.$2);
+        // Changed again meanwhile: that change is written by its own call,
+        // and this answer must not undo it.
+        final now = ref.read(appSettingProvider);
+        if ((now.crashReports, now.usageStats) != next) return;
+        if (held != (crashes: next.$1, stats: next.$2)) {
+          // Not written: the settings show what the native side holds, which
+          // is what every process goes by.
+          ref
+              .read(appSettingProvider.notifier)
+              .update(
+                (s) => s.copyWith(
+                  crashReports: held.crashes,
+                  usageStats: held.stats,
+                ),
+              );
+          return;
+        }
         // Once a launch, as soon as statistics are on: on a first run that
         // is after the person answers the question.
         if (_opened || next.$2 != true) return;
@@ -117,6 +138,10 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
       final acl = ref.read(effectiveAccessControlProvider);
       // Being read, or never read: the state would carry a set it guessed.
       if (acl.isLoading || !acl.hasValue) return;
+      // Another profile's state waits for the core to take it: its apply
+      // saves it then.
+      final current = ref.read(currentProfileIdProvider);
+      if (current != await preferences.getAppliedProfileId()) return;
       unawaited(preferences.saveShareState(ref.read(sharedStateProvider)));
     }, duration: const Duration(seconds: 1));
   }

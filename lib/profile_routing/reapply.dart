@@ -2,10 +2,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flint/common/file.dart';
+import 'package:flint/common/print.dart';
 import 'package:flint/enum/enum.dart';
-import 'package:flint/services/routing_edits.dart';
 import 'package:flint/services/routing_model.dart';
 
+import 'model_edits.dart';
 import 'provider_spec.dart';
 import 'rule_codec.dart';
 import 'target_validation.dart';
@@ -40,9 +41,12 @@ class ReapplyResult {
 // Rule identity for carry-across-refresh; tab separator is collision-safe
 // (an enum token and a package name never contain a tab).
 String? _appKey(RoutingRule r) {
-  if (r is TypedRule && r.isAppRouting) return '${r.action.value}\t${r.value}';
-  if (r is AppToSubRuleRoute) return 'PROCESS-NAME\t${r.packageName}';
-  return null;
+  if (!matchesByApp(r)) return null;
+  return switch (r) {
+    AppToSubRuleRoute(:final packageName) => 'PROCESS-NAME\t$packageName',
+    TypedRule(:final action, :final value) => '${action.value}\t$value',
+    _ => null,
+  };
 }
 
 Set<String> _appKeys(List<RoutingRule> rules) => {
@@ -64,14 +68,17 @@ Set<String> releasedApps(
   }.difference(now);
 }
 
-// The [releasedApps] kept in [file]; one that cannot be read holds none.
+// The [releasedApps] kept in [file]; one that cannot be read holds none, so
+// an update may bring routes back to those apps: logged, not hidden.
 Future<Set<String>> decodeReleasedApps(File file) async {
   try {
     if (!await file.exists()) return const {};
     return {...(jsonDecode(await file.readAsString()) as List).cast<String>()};
-  } on FormatException {
+  } on FormatException catch (e) {
+    commonPrint.log('released apps unreadable: ${e.message}');
     return const {};
-  } on TypeError {
+  } on TypeError catch (e) {
+    commonPrint.log('released apps unreadable: $e');
     return const {};
   }
 }
@@ -311,7 +318,7 @@ class _Carry {
     if (ours == null) return null;
     final theirs = _next.ruleProviders[name];
     if (theirs != null && sameRuleList(ours, theirs)) return name;
-    final free = uniqueRoutingName(name, {
+    final free = uniqueName(name, {
       ..._next.ruleProviders.keys,
       ..._old.ruleProviders.keys.where((other) => other != name),
       ...lists.keys,

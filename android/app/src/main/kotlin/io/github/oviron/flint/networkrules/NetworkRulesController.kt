@@ -11,6 +11,7 @@ import io.github.oviron.flint.CorePort
 import io.github.oviron.flint.common.ConfigApplyLock
 import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.PendingConfig
+import io.github.oviron.flint.common.SharedFiles
 import io.github.oviron.flint.pendingConfig
 import io.github.oviron.flint.common.LocalPort
 import io.github.oviron.flint.common.allowLanOf
@@ -42,6 +43,7 @@ import io.github.oviron.flint.common.gson
 import com.google.gson.JsonParser
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -54,6 +56,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.atomic.AtomicLong
 
 // [decision] is what the rules want, applied unless [override] is set; [ruleId]
@@ -128,19 +131,29 @@ object NetworkRulesController {
         }
     }
 
+    // A hot switch still queued is dropped, and what the controller knew is
+    // forgotten under its mutex: a decision in flight finishes first, and a
+    // start that follows begins clean. Undispatched, so the reset queues on the
+    // fair mutex before this returns, ahead of anything the next start takes.
     fun stop() {
         observer?.stop()
         observer = null
         runStateJob?.cancel()
         runStateJob = null
-        mutexReset()
+        hotSeq.incrementAndGet()
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { mutex.withLock { resetLocked() } }
     }
 
-    private fun mutexReset() {
+    private fun resetLocked() {
         manualOverride = null
         engineDesired = null
         lastEngineProfileId = null
+        engineGuardUntil = 0
         currentKey = NO_NETWORK
+        latestResolution = null
+        lastSnapshot = null
+        lastSnapshotKey = NO_NETWORK
+        status = null
     }
 
     // Re-run the last decision after the rules mirror changed (rule edited /
@@ -166,12 +179,15 @@ object NetworkRulesController {
     }
 
     private suspend fun onSnapshot(snapshot: NetworkSnapshot, key: Long) {
-        lastSnapshot = snapshot
-        lastSnapshotKey = key
         val resolution: NetworkResolution
         val override: ManualOverride?
         mutex.withLock {
+            // Under the mutex, so a reset queued by stop() cannot clear a newer one.
+            lastSnapshot = snapshot
+            lastSnapshotKey = key
             val mirror = readMirror()
+            // Rules turned off: a hot switch they queued must not land after.
+            if (!mirror.enabled) hotSeq.incrementAndGet()
             if (key != currentKey) {
                 manualOverride = null
                 currentKey = key
@@ -217,6 +233,8 @@ object NetworkRulesController {
     // guard window and is classified as engine-initiated, not a manual toggle.
     private suspend fun actuate(resolution: NetworkResolution) {
         latestResolution = resolution
+        // A rule that turns the VPN off drops a profile switch still waiting.
+        if (resolution.decision == NetworkDecision.STOP) hotSeq.incrementAndGet()
         val foreground = profileSwitchListener
         val runState = State.runStateFlow.value
         val running = runState == RunState.START
@@ -294,7 +312,7 @@ object NetworkRulesController {
         scope.launch {
             hotMutex.withLock {
                 if (seq != hotSeq.get()) return@withLock
-                switchHot(profileId, selectedMap, profileName)
+                switchHot(seq, profileId, selectedMap, profileName)
             }
         }
     }
@@ -305,18 +323,21 @@ object NetworkRulesController {
     // The whole step holds ConfigApplyLock, as the app's apply and a start
     // without the app do.
     private suspend fun switchHot(
+        seq: Long,
         profileId: Long,
         selectedMap: Map<String, String>,
         profileName: String?,
     ) {
         val app = GlobalState.application
-        val candidates = listOf(cacheFile(profileId), File(app.filesDir, "$CACHE_DIR/$profileId.previous.yaml"))
+        val candidates = listOf(cacheFile(profileId), SharedFiles.networkRulesCacheFile(app.filesDir, profileId, ".previous"))
             .filter { it.exists() }
         if (candidates.isEmpty()) {
             GlobalState.log("network-rules: cache miss for profile $profileId, leaving profile")
             return
         }
         val switched = ConfigApplyLock.mutex.withLock {
+            // Superseded, or the rules turned off, while it waited for the lock.
+            if (seq != hotSeq.get()) return
             val config = app.pendingConfig()
             val previous = app.appliedProfileId()
             var id = 0L
@@ -342,14 +363,7 @@ object NetworkRulesController {
                 else -> previous
             }
             closeConnectionsAfter(applied, previous, profileId)
-            if (result.switchedTo == null) {
-                GlobalState.log(
-                    "network-rules: core did not take profile $profileId; " +
-                        if (result.unanswered) "no answer" else "kept the previous config",
-                )
-            } else if (result.switchedTo != candidates.first()) {
-                GlobalState.log("network-rules: profile $profileId runs the scripts it had before their refresh")
-            }
+            logSwitch(profileId, result.switchedTo == candidates.first(), result.switchedTo != null, result.unanswered)
             result.switchedTo != null
         }
         // Retitle the notification only after the core accepted the config; on
@@ -397,6 +411,16 @@ object NetworkRulesController {
     private fun needsNewTunnel(staged: String?): Boolean {
         val target = parseAccessControl(staged) ?: return false
         return !sameTunnelApps(GlobalState.application.tunnelAccessControl(), target)
+    }
+
+    private fun logSwitch(profileId: Long, asBaked: Boolean, switched: Boolean, unanswered: Boolean) {
+        when {
+            !switched -> GlobalState.log(
+                "network-rules: core did not take profile $profileId; " +
+                    if (unanswered) "no answer" else "kept the previous config",
+            )
+            !asBaked -> GlobalState.log("network-rules: profile $profileId runs the scripts it had before their refresh")
+        }
     }
 
     // Closes the connections of [previous] once the core runs another profile, as
@@ -471,7 +495,7 @@ object NetworkRulesController {
     }
 
     private fun cacheFile(profileId: Long) =
-        File(GlobalState.application.filesDir, "$CACHE_DIR/$profileId.yaml")
+        SharedFiles.networkRulesCacheFile(GlobalState.application.filesDir, profileId)
 
     // A run-state flip outside the engine's own guard window is manual: against
     // what the engine wants it overrides the rules on this network, back to it
@@ -490,14 +514,18 @@ object NetworkRulesController {
         changed?.let { publish(it) }
     }
 
+    // A mirror that cannot be read or parsed turns the rules off, and says so.
     private fun readMirror(): RulesMirror {
-        val file = File(GlobalState.application.filesDir, MIRROR_FILE)
+        val file = File(GlobalState.application.filesDir, SharedFiles.NETWORK_RULES_MIRROR)
         if (!file.exists()) return NetworkRulesCodec.disabled
-        return try {
-            NetworkRulesCodec.parse(file.readText())
-        } catch (e: Throwable) {
-            GlobalState.log("network-rules mirror read failed: $e")
-            NetworkRulesCodec.disabled
+        val raw = try {
+            file.readText()
+        } catch (e: IOException) {
+            GlobalState.log("network-rules: mirror read failed, rules off: $e")
+            return NetworkRulesCodec.disabled
+        }
+        return NetworkRulesCodec.parse(raw) {
+            GlobalState.log("network-rules: mirror unreadable, rules off: $it")
         }
     }
 
@@ -523,8 +551,6 @@ object NetworkRulesController {
         statusListener?.invoke(next)
     }
 
-    private const val MIRROR_FILE = "network-rules.json"
-    private const val CACHE_DIR = "network-rules-cache"
     private const val REPLY_TIMEOUT_MS = 5 * 60_000L
     private const val GUARD_MS = 6000L
 

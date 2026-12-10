@@ -488,7 +488,7 @@ class FallbackDock extends StatelessWidget {
   });
 
   Destination? get _current {
-    if (scenario == null) return model.fallback;
+    if (scenario == null) return model.defaultRoute;
     for (final s in model.scenarios) {
       if (s.name == scenario) return s.defaultDest;
     }

@@ -93,39 +93,6 @@ final class NetworkDetectionState {
   int get hashCode => Object.hash(isLoading, ipInfo, route, ranUnder);
 }
 
-final class NavigationState {
-  final PageLabel pageLabel;
-  final List<NavigationItem> navigationItems;
-  final String? locale;
-  final int currentIndex;
-
-  const NavigationState({
-    required this.pageLabel,
-    required this.navigationItems,
-    required this.locale,
-    required this.currentIndex,
-  });
-
-  @override
-  bool operator ==(Object other) =>
-      other is NavigationState &&
-      other.pageLabel == pageLabel &&
-      const ListEquality<NavigationItem>().equals(
-        other.navigationItems,
-        navigationItems,
-      ) &&
-      other.locale == locale &&
-      other.currentIndex == currentIndex;
-
-  @override
-  int get hashCode => Object.hash(
-    pageLabel,
-    const ListEquality<NavigationItem>().hash(navigationItems),
-    locale,
-    currentIndex,
-  );
-}
-
 final class GroupsState {
   final List<Group> value;
 
@@ -138,20 +105,6 @@ final class GroupsState {
 
   @override
   int get hashCode => const ListEquality<Group>().hash(value);
-}
-
-final class NavigationItemsState {
-  final List<NavigationItem> value;
-
-  const NavigationItemsState({required this.value});
-
-  @override
-  bool operator ==(Object other) =>
-      other is NavigationItemsState &&
-      const ListEquality<NavigationItem>().equals(other.value, value);
-
-  @override
-  int get hashCode => const ListEquality<NavigationItem>().hash(value);
 }
 
 final class SelectedProxyState {

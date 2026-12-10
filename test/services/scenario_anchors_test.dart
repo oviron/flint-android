@@ -1,6 +1,6 @@
 import 'package:flint/enum/enum.dart';
 import 'package:flint/profile_routing/model_edits.dart';
-import 'package:flint/profile_routing/profile_patch.dart';
+import 'package:flint/profile_routing/profile_edit.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/services/routing_edits.dart';
 import 'package:flint/services/routing_model.dart';
@@ -110,17 +110,11 @@ void main() {
         behavior: list.behavior,
         payload: list.payload,
       );
-      final next = patchProfile(
+      final next = patchModel(
         _file,
-        before: m.sectionsToYaml(_file),
-        after: saveListYaml(
-          _file,
-          renamed,
-          originalId: 'ads',
-          sectionsOnly: true,
-        ),
+        (m) => saveList(m, renamed, originalId: 'ads'),
         renamedLists: const {'ads': 'advertising'},
-      );
+      )!;
       expect(
         next,
         contains(

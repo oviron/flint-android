@@ -1,6 +1,7 @@
 package io.github.oviron.flint
 
 import io.github.oviron.flint.common.AccessControlMode
+import io.github.oviron.flint.common.SharedFiles
 import io.github.oviron.flint.common.networkrules.NetworkDecision
 import io.github.oviron.flint.common.networkrules.NetworkResolution
 import io.github.oviron.flint.models.SetupParams
@@ -128,8 +129,7 @@ class StagedAccessControlTest {
         try {
             assertTrue(Staged().hasConfig(dir))
             assertFalse(Staged(profileId = 7).hasConfig(dir))
-            java.io.File(dir, "network-rules-cache").mkdirs()
-            java.io.File(dir, "network-rules-cache/7.yaml").writeText("mode: rule")
+            SharedFiles.networkRulesCacheFile(dir, 7).apply { parentFile!!.mkdirs() }.writeText("mode: rule")
             assertTrue(Staged(profileId = 7).hasConfig(dir))
         } finally {
             dir.deleteRecursively()

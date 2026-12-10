@@ -1,6 +1,7 @@
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/profile_routing/node_draft.dart';
+import 'package:flint/profile_routing/profile_edit.dart';
 import 'package:flint/profile_routing/profile_problem.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
@@ -30,7 +31,7 @@ class NodeFormScreen extends ConsumerStatefulWidget {
   ConsumerState<NodeFormScreen> createState() => _NodeFormScreenState();
 }
 
-class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
+class _NodeFormScreenState extends ConsumerState<NodeFormScreen> with FormSave {
   RoutingModel? _model;
   NodeDraft? _draft;
   String? _original;
@@ -41,8 +42,6 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
   bool _tried = false;
   bool _transportOpen = false;
   bool _extraOpen = false;
-  bool _saving = false;
-  String? _saveError;
 
   ProfileEditRepo get _repo => ref.read(profileEditRepoProvider);
 
@@ -135,39 +134,28 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
     if (d == null || m == null || !_validate(l10n, d)) return false;
     final name = d.text('name').trim();
     final original = _original;
-    setState(() {
-      _saving = true;
-      _saveError = null;
-    });
     // Saved onto the profile as it is at write time: the edited fields go
     // onto the node as it is now, so whatever changed meanwhile (a
     // subscription update) is kept; the name is checked against it again.
-    final result = await editModel(_repo, widget.profileId, (current) {
-      if (takenNames(current, except: original).contains(name)) {
-        throw EditRefused(l10n.edBErrNameTaken);
-      }
-      final now = current.servers.whereType<NodeSource>().where(
-        (s) => s.name == original,
-      );
-      if (original == null || now.isEmpty) {
-        return current.copyWith(
-          servers: [
-            ...current.servers,
-            ServerSource.node(name: name, proxy: d.toProxy()),
-          ],
+    return saveEdit(
+      () => editModel(_repo, widget.profileId, (current) {
+        if (takenNames(current, except: original).contains(name)) {
+          throw EditRefused(l10n.edBErrNameTaken);
+        }
+        final now = current.servers.whereType<NodeSource>().where(
+          (s) => s.name == original,
         );
-      }
-      return current.updateNode(original, d.applyTo(now.first.proxy));
-    }, renamed: {if (original != null && original != name) original: name});
-    if (!mounted) return false;
-    setState(() {
-      _saving = false;
-      _saveError = editRefusalText(l10n, result);
-    });
-    if (result.error != null) return false;
-    showIskraToast(context, l10n.edBSaved);
-    Navigator.of(context).pop();
-    return true;
+        if (original == null || now.isEmpty) {
+          return current.copyWith(
+            servers: [
+              ...current.servers,
+              ServerSource.node(name: name, proxy: d.toProxy()),
+            ],
+          );
+        }
+        return current.updateNode(original, d.applyTo(now.first.proxy));
+      }, renamed: {if (original != null && original != name) original: name}),
+    );
   }
 
   Future<void> _openYaml() async {
@@ -270,10 +258,10 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
             IskraButton.primary(
               label: l10n.actionSave,
               large: true,
-              busy: _saving,
+              busy: saving,
               // A node the core would refuse is not saved: the fields
               // that keep it say why.
-              onPressed: d == null || _saving || _problems(d).isNotEmpty
+              onPressed: d == null || saving || _problems(d).isNotEmpty
                   ? null
                   : _save,
             ),
@@ -301,7 +289,7 @@ class _NodeFormScreenState extends ConsumerState<NodeFormScreen> {
         IskraSpace.s6,
       ),
       children: [
-        SaveErrorCard(_saveError, profileId: widget.profileId),
+        SaveErrorCard(saveError, profileId: widget.profileId),
         _textField(l10n, d, 'name'),
         const SizedBox(height: IskraSpace.s3),
         _textField(l10n, d, 'server', mono: true),

@@ -10,6 +10,7 @@ import 'package:path/path.dart';
 
 import 'model.dart';
 
+// The resident service reads it by this name (SharedFiles.kt).
 const networkRulesMirrorFileName = 'network-rules.json';
 const networkRulesMirrorVersion = 3;
 

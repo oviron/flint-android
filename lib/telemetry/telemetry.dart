@@ -54,6 +54,9 @@ class PendingCrash {
   );
 }
 
+/// The answer about reports, each null where the person was not asked.
+typedef TelemetryConsent = ({bool? crashes, bool? stats});
+
 /// What waits on the phone to be sent.
 class TelemetryQueue {
   final int crashCached;
@@ -121,23 +124,90 @@ class Telemetry {
     }
   }
 
-  /// Applies the person's answer, null where they have not been asked; the
-  /// native side keeps it for every process. Called at launch and on every
-  /// change.
-  Future<void> apply({required bool? crashes, required bool? stats}) async {
-    if (!await available()) return;
-    _crashes = crashes == true;
-    _stats = stats == true;
-    await _invoke<void>(
-      'applyConsent',
-      args: {'crashes': crashes, 'stats': stats},
-    );
+  /// Applies the person's answer, null where they have not been asked.
+  /// The native side keeps it in the file every process reads at its start,
+  /// before Dart runs: that file is the one that counts. Returns the answer
+  /// it holds after the call, which is not the one asked for when it could
+  /// not be written; this side follows it either way. Called on every change
+  /// of the answer; [settled] completes with the last call.
+  Future<TelemetryConsent> apply({
+    required bool? crashes,
+    required bool? stats,
+  }) => settled = _apply(crashes: crashes, stats: stats);
+
+  /// The last [apply], for a caller that changed the answer and waits for
+  /// the native side to have taken it.
+  Future<TelemetryConsent> settled = Future.value((crashes: null, stats: null));
+
+  /// At launch: follows what the native file holds, without writing it.
+  /// Every process read that file at its start; settings a process that
+  /// died before saving them may be older, and must not undo it. Null in a
+  /// build without telemetry, whose settings stay as they are.
+  Future<TelemetryConsent?> adopt() async {
+    if (!await available()) return null;
+    final held = await _heldConsent();
+    await _follow(held);
+    return held;
+  }
+
+  Future<TelemetryConsent> _apply({
+    required bool? crashes,
+    required bool? stats,
+  }) async {
+    final asked = (crashes: crashes, stats: stats);
+    if (!await available()) return asked;
+    TelemetryConsent? written;
+    try {
+      written = _consentOf(
+        await _channel.invokeMapMethod<String, Object?>('applyConsent', {
+          'crashes': crashes,
+          'stats': stats,
+        }),
+      );
+    } on PlatformException catch (e) {
+      commonPrint.log(
+        'telemetry consent not written: ${e.code}',
+        logLevel: LogLevel.warning,
+      );
+    } on MissingPluginException {
+      // Read back below.
+    }
+    final held = written == asked ? asked : await _heldConsent();
+    await _follow(held);
+    return held;
+  }
+
+  Future<void> _follow(TelemetryConsent held) async {
+    _crashes = held.crashes == true;
+    _stats = held.stats == true;
     if (_crashes && !_sentryStarted) {
       await _startSentry();
     } else if (!_crashes && _sentryStarted) {
       _sentryStarted = false;
       await Sentry.close();
     }
+  }
+
+  /// Takes back any answer, as if never asked, and drops what waits on the
+  /// phone: for a reset of the app's data, whose settings no longer hold
+  /// one. Throws when the native file could not be cleared.
+  Future<void> revoke() async {
+    if (!await available()) return;
+    final held = await apply(crashes: null, stats: null);
+    if (held.crashes != null || held.stats != null) {
+      throw StateError('telemetry consent not cleared');
+    }
+    await _invoke<void>('discardPendingCrashes');
+  }
+
+  // What the native file holds; nothing on when it cannot be read.
+  Future<TelemetryConsent> _heldConsent() async =>
+      _consentOf(await _invoke<Map<Object?, Object?>>('consent')) ??
+      (crashes: null, stats: null);
+
+  static TelemetryConsent? _consentOf(Map<Object?, Object?>? map) {
+    if (map == null) return null;
+    return (crashes: map['crashes'] as bool?, stats: map['stats'] as bool?);
   }
 
   Future<void> _startSentry() async {

@@ -31,7 +31,7 @@ List<RuleTier?> tiersInFile(List<RoutingRule> file, List<RoutingRule> lines) {
   var belowPolicy = false;
   for (final line in file) {
     if (isMatchRule(line)) break;
-    if (line is AppToSubRuleRoute || (line is TypedRule && line.isAppRouting)) {
+    if (matchesByApp(line)) {
       belowPolicy = true;
       continue;
     }

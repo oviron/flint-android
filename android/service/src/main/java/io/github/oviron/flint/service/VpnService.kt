@@ -17,19 +17,19 @@ import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.Logger
 import io.github.oviron.flint.common.modules.moduleLoader
 import io.github.oviron.flint.service.models.VpnOptions
-import io.github.oviron.flint.service.models.getIpv4RouteAddress
-import io.github.oviron.flint.service.models.getIpv6RouteAddress
+import io.github.oviron.flint.service.models.CIDR
 import io.github.oviron.flint.service.models.toCIDR
 import io.github.oviron.flint.service.modules.NetworkObserveModule
 import io.github.oviron.flint.service.modules.NotificationModule
 import io.github.oviron.flint.service.modules.WakeLockModule
 import io.github.oviron.libmihomo.Clash
 import io.github.oviron.libmihomo.TunInterface
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import java.net.Inet4Address
+import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.URL
@@ -38,13 +38,10 @@ import android.net.VpnService as SystemVpnService
 class VpnService : SystemVpnService(), IBaseService,
     CoroutineScope by CoroutineScope(SupervisorJob() + Dispatchers.Default) {
 
-    private val self: VpnService
-        get() = this
-
     private val loader = moduleLoader {
-        install(NetworkObserveModule(self))
-        install(NotificationModule(self))
-        install(WakeLockModule(self))
+        install(NetworkObserveModule(this@VpnService))
+        install(NotificationModule(this@VpnService))
+        install(WakeLockModule(this@VpnService))
     }
 
     override fun onCreate() {
@@ -71,8 +68,6 @@ class VpnService : SystemVpnService(), IBaseService,
     private val connectivity by lazy {
         getSystemService<ConnectivityManager>()
     }
-    private val uidPageNameMap = mutableMapOf<Int, String>()
-
     private fun resolverProcess(
         protocol: Int,
         source: InetSocketAddress,
@@ -84,11 +79,11 @@ class VpnService : SystemVpnService(), IBaseService,
         }
         // Emit "uid\npackage" so the core revives metadata.Uid rule matching.
         // firstOrNull guards the empty getPackagesForUid array of Android 11+.
-        val packageName = uidPageNameMap.getOrPut(nextUid) {
-            runCatching {
-                this.packageManager?.getPackagesForUid(nextUid)?.firstOrNull() ?: ""
-            }.getOrDefault("")
-        }
+        // Asked each time, not cached: the core calls from many threads, and a uid
+        // freed by an uninstall may go to another app while the tunnel runs.
+        val packageName = runCatching {
+            packageManager?.getPackagesForUid(nextUid)?.firstOrNull() ?: ""
+        }.getOrDefault("")
         return "$nextUid\n$packageName"
     }
 
@@ -139,11 +134,17 @@ class VpnService : SystemVpnService(), IBaseService,
 
     private val binder = LocalBinder()
 
+    @Volatile
     override var destroyed = false
 
     inner class LocalBinder : Binder() {
         fun getService(): VpnService = this@VpnService
 
+        // Not dead code: onBind hands this binder to the system's bind too (action
+        // android.net.VpnService), and the system revokes the VPN by sending it
+        // LAST_CALL_TRANSACTION, which Binder does not know. That is how a revoke
+        // is seen: the base class's binder, which would call onRevoke, is never
+        // returned.
         override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
             try {
                 val isSuccess = super.onTransact(code, data, reply, flags)
@@ -176,23 +177,8 @@ class VpnService : SystemVpnService(), IBaseService,
             Logger.d(
                 "addAddress", "address: ${cidr.address} prefixLength:${cidr.prefixLength}"
             )
-            try {
-                val routeAddress = options.getIpv4RouteAddress()
-                if (routeAddress.isNotEmpty()) {
-                    routeAddress.forEach { i ->
-                        Logger.d(
-                            "addRoute4", "address: ${i.address} prefixLength:${i.prefixLength}"
-                        )
-                        addRoute(i.address, i.prefixLength)
-                    }
-                } else {
-                    addRoute(NET_ANY, 0)
-                }
-            } catch (_: Exception) {
-                // A malformed user-entered route must fall back to route-all,
-                // never throw and kill the tunnel (mirrors the IPv6 branch).
-                addRoute(NET_ANY, 0)
-            }
+            val routes = userRoutes(options.routeAddress, options.ipv6)
+            addRoutes(routes.filter { it.address is Inet4Address }, NET_ANY)
             if (options.ipv6) {
                 try {
                     val cidr = IPV6_ADDRESS.toCIDR()
@@ -205,27 +191,7 @@ class VpnService : SystemVpnService(), IBaseService,
                         "addAddress6", "IPv6 is not supported."
                     )
                 }
-
-                try {
-                    val routeAddress = options.getIpv6RouteAddress()
-                    if (routeAddress.isNotEmpty()) {
-                        try {
-                            routeAddress.forEach { i ->
-                                Logger.d(
-                                    "addRoute6",
-                                    "address: ${i.address} prefixLength:${i.prefixLength}"
-                                )
-                                addRoute(i.address, i.prefixLength)
-                            }
-                        } catch (_: Exception) {
-                            addRoute("::", 0)
-                        }
-                    } else {
-                        addRoute(NET_ANY6, 0)
-                    }
-                } catch (_: Exception) {
-                    addRoute(NET_ANY6, 0)
-                }
+                addRoutes(routes.filter { it.address is Inet6Address }, NET_ANY6)
             }
             addDnsServer(DNS)
             if (options.ipv6) {
@@ -293,6 +259,47 @@ class VpnService : SystemVpnService(), IBaseService,
         if (!error.isNullOrEmpty()) throw IllegalStateException("TUN start failed: $error")
     }
 
+    // The routes the person listed, each that does not parse logged and left out.
+    // A family (IPv4, IPv6) listed of which none parses is no start: its routes
+    // would fall back to all of it, sending all of that traffic through a
+    // tunnel meant for a few networks. A route counts in the family it parses
+    // to (::ffff:192.0.2.1 is IPv4); one that does not parse, by its text.
+    // IPv6 counts only with IPv6 on, as its routes are not used otherwise.
+    private fun userRoutes(listed: List<String>, ipv6: Boolean): List<CIDR> {
+        val parsed = listed.map { route ->
+            route to runCatching { route.toCIDR() }
+                .onFailure { GlobalState.log("VPN route $route skipped: ${it.message}") }
+                .getOrNull()
+        }
+        val routes = parsed.mapNotNull { it.second }
+        fun isV6(entry: Pair<String, CIDR?>) =
+            entry.second?.let { it.address is Inet6Address } ?: (':' in entry.first)
+        val families = parsed.groupBy { isV6(it) }
+        for ((v6, entries) in families) {
+            if (v6 && !ipv6) continue
+            check(entries.any { it.second != null }) {
+                "None of the ${if (v6) "IPv6" else "IPv4"} VPN routes is valid"
+            }
+        }
+        return routes
+    }
+
+    // The routes of one family, or all of it ([any]) when none was listed for it.
+    // One the system refuses is left out; a family of which it refuses all is no
+    // start, for the same reason as above.
+    private fun Builder.addRoutes(routes: List<CIDR>, any: String) {
+        if (routes.isEmpty()) {
+            addRoute(any, 0)
+            return
+        }
+        val added = routes.count { route ->
+            runCatching { addRoute(route.address, route.prefixLength) }
+                .onFailure { GlobalState.log("VPN route ${route.address.hostAddress}/${route.prefixLength} skipped: $it") }
+                .isSuccess
+        }
+        check(added > 0) { "None of the VPN routes is valid" }
+    }
+
     // Other profiles of this user (work, clone) get the VPN proxy too but cannot reach our loopback,
     // so their requests hang; the tunnel captures their traffic anyway.
     private fun hasOtherUserProfiles(): Boolean = runCatching {
@@ -310,17 +317,9 @@ class VpnService : SystemVpnService(), IBaseService,
         return establish() ?: throw IllegalStateException("Establish VPN rejected by system")
     }
 
-    override suspend fun start(): String? = try {
+    override suspend fun start(): String? = startOrStop {
         loader.load()
         handleStart(State.options ?: throw IllegalStateException("VPN options missing"))
-        null
-    } catch (e: CancellationException) {
-        stop()
-        throw e
-    } catch (e: Exception) {
-        GlobalState.log("VpnService start failed: $e")
-        stop()
-        e.message ?: e.javaClass.simpleName
     }
 
     override fun stop() {

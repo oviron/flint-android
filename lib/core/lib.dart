@@ -117,7 +117,10 @@ class CoreLib extends CoreHandlerInterface {
             if (n is String) orderFromYaml.add(n);
           }
         }
-      } catch (_) {}
+      } catch (e) {
+        // The groups keep the core's order.
+        commonPrint.log('proxy group order: ${errorText(e)}');
+      }
     }
     final groupsSet = <String>{};
     proxies.forEach((name, raw) {

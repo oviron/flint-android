@@ -11,10 +11,15 @@ void main() {
   const channel = MethodChannel('$packageName/telemetry');
   late List<MethodCall> calls;
   late bool enabled;
+  // The native consent file, and whether a write to it fails.
+  late Map<Object?, Object?> held;
+  late bool writeFails;
 
   setUp(() {
     calls = [];
     enabled = true;
+    held = {'crashes': null, 'stats': null};
+    writeFails = false;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           calls.add(call);
@@ -31,6 +36,11 @@ void main() {
               },
             ],
             'queueState' => {'crashCached': 2, 'statsQueued': 3},
+            'applyConsent' when writeFails => throw PlatformException(
+              code: 'IllegalStateException',
+            ),
+            'applyConsent' => held = Map.of(call.arguments as Map),
+            'consent' => held,
             _ => null,
           };
         });
@@ -55,6 +65,19 @@ void main() {
     });
   });
 
+  test('at launch the native answer is followed, not overwritten', () async {
+    // Statistics were turned off natively; settings a process did not save
+    // in time still say on.
+    held = {'crashes': false, 'stats': false};
+    final t = Telemetry.forTest();
+    final adopted = await t.adopt();
+    expect(adopted, (crashes: false, stats: false));
+    expect(methods(), isNot(contains('applyConsent')));
+    t.track('app_open');
+    await pumpEventQueue();
+    expect(methods(), isNot(contains('track')));
+  });
+
   test('with statistics allowed, events go with their labels only', () async {
     final t = Telemetry.forTest();
     await t.apply(crashes: false, stats: true);
@@ -74,6 +97,30 @@ void main() {
     t.track('app_open');
     await pumpEventQueue();
     expect(methods(), isNot(contains('track')));
+  });
+
+  test('an answer the native side could not write is not followed', () async {
+    final t = Telemetry.forTest();
+    await t.apply(crashes: false, stats: true);
+    writeFails = true;
+    final kept = await t.apply(crashes: false, stats: false);
+    expect(kept, (crashes: false, stats: true));
+    t.track('app_open');
+    await pumpEventQueue();
+    // Statistics stay on where the file says so: Dart goes by it too.
+    expect(methods(), contains('track'));
+  });
+
+  test('a reset takes the answer back natively', () async {
+    final t = Telemetry.forTest();
+    await t.apply(crashes: true, stats: true);
+    await t.revoke();
+    expect(held, {'crashes': null, 'stats': null});
+    expect(methods(), contains('discardPendingCrashes'));
+
+    await t.apply(crashes: true, stats: true);
+    writeFails = true;
+    await expectLater(t.revoke(), throwsStateError);
   });
 
   test('a build that is not ours asks nothing and sends nothing', () async {

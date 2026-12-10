@@ -406,4 +406,67 @@ void main() {
     final list = repo.model.lists.single;
     expect((list.format, list.behavior), ('mrs', 'domain'));
   });
+
+  testWidgets('a new list does not take a name added meanwhile', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo();
+    await pumpEditorScreen(
+      tester,
+      const ListFormScreen(profileId: sampleProfileId),
+      repo: repo,
+    );
+    repo.yaml = repo.yaml.replaceFirst(
+      'rule-providers:\n',
+      'rule-providers:\n  mine: {type: http, behavior: domain, '
+          'url: https://lists.example.com/mine.txt}\n',
+    );
+    final field = find.descendant(
+      of: find.ancestor(
+        of: find.text('Название'),
+        matching: find.byType(IskraTextField),
+      ),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(field, 'mine');
+    final link = find.descendant(
+      of: find.ancestor(
+        of: find.text('Ссылка'),
+        matching: find.byType(IskraTextField),
+      ),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(link, 'https://other.example.com/x.txt');
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(find.text('Такое имя уже есть'), findsOneWidget);
+    expect(repo.yaml, contains('lists.example.com/mine.txt'));
+  });
+
+  testWidgets('a list form does not write over a list updated since', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo();
+    await pumpEditorScreen(
+      tester,
+      const ListFormScreen(profileId: sampleProfileId, listId: 'ru-blocked'),
+      repo: repo,
+    );
+    repo.yaml = repo.yaml.replaceFirst(
+      'ru-blocked.txt\n',
+      'ru-blocked-v2.txt\n',
+    );
+    await tester.tap(find.text('IP'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Список изменился, пока был открыт (обновилась подписка?). '
+        'Откройте его заново',
+      ),
+      findsOneWidget,
+    );
+    expect(repo.yaml, contains('ru-blocked-v2.txt'));
+  });
 }

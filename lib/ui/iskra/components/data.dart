@@ -8,124 +8,6 @@ import '../typography.dart';
 import 'buttons.dart';
 import 'surfaces.dart';
 
-/// One tile of [StatTiles].
-@immutable
-class StatTile {
-  final String value;
-
-  /// Small unit after the value («MB»).
-  final String? unit;
-  final String label;
-  final IskraIcons? icon;
-
-  /// Draws the value in the accent colour.
-  final bool accent;
-
-  const StatTile({
-    required this.value,
-    this.unit,
-    required this.label,
-    this.icon,
-    this.accent = false,
-  });
-}
-
-/// A two-column grid of figures (`.tiles`).
-class StatTiles extends StatelessWidget {
-  final List<StatTile> tiles;
-
-  const StatTiles({super.key, required this.tiles});
-
-  @override
-  Widget build(BuildContext context) {
-    final rows = <Widget>[];
-    for (var i = 0; i < tiles.length; i += 2) {
-      rows.add(
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 12,
-            children: [
-              Expanded(child: _Tile(tiles[i])),
-              Expanded(
-                child: i + 1 < tiles.length
-                    ? _Tile(tiles[i + 1])
-                    : const SizedBox.shrink(),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-    return Column(spacing: 12, children: rows);
-  }
-}
-
-class _Tile extends StatelessWidget {
-  final StatTile tile;
-
-  const _Tile(this.tile);
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.iskra;
-    return Semantics(
-      container: true,
-      label: '${tile.label}: ${tile.value} ${tile.unit ?? ''}'.trim(),
-      excludeSemantics: true,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: t.surface,
-          borderRadius: IskraRadius.all(IskraRadius.l),
-          border: Border.all(color: t.line),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(text: tile.value),
-                    if (tile.unit != null)
-                      TextSpan(
-                        text: ' ${tile.unit}',
-                        style: IskraType.body.copyWith(color: t.text2),
-                      ),
-                  ],
-                ),
-                maxLines: 1,
-                style: IskraType.titleL.copyWith(
-                  color: tile.accent ? t.accentText : t.text,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ),
-            const SizedBox(height: 4),
-            Row(
-              spacing: 6,
-              children: [
-                if (tile.icon != null)
-                  IskraIcon(tile.icon!, size: 16, color: t.text2),
-                Expanded(
-                  child: Text(
-                    tile.label,
-                    style: IskraType.caption.copyWith(color: t.text2),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// One pair of a [KeyValueList]; [child] replaces the text value (a route
 /// pill, for example).
 @immutable
@@ -157,7 +39,7 @@ class KeyValueList extends StatelessWidget {
           Semantics(
             container: true,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
+              constraints: const BoxConstraints(minHeight: IskraSize.touch),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
@@ -256,7 +138,7 @@ class CodeBlock extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(
               lineNumbers ? 0 : 12,
               12,
-              copyButton ? 48 : 12,
+              copyButton ? IskraSize.touch : 12,
               12,
             ),
             child: Row(

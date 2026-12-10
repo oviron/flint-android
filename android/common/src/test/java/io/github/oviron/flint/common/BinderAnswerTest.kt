@@ -59,7 +59,7 @@ class BinderAnswerTest {
         binder.die()
 
         val outcome = withTimeout(1_000) { waiting.await() }
-        assertTrue(outcome.isFailure)
+        assertTrue(outcome.exceptionOrNull() is ProcessDiedException)
     }
 
     @Test
@@ -68,7 +68,7 @@ class BinderAnswerTest {
 
         val outcome = runCatching { FakeBinder(alive = false).awaitAnswer<Long> { sent = true } }
 
-        assertTrue(outcome.isFailure)
+        assertTrue(outcome.exceptionOrNull() is ProcessDiedException)
         assertEquals(false, sent)
     }
 

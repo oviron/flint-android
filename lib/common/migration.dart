@@ -14,8 +14,9 @@ Future<Config> migrateStoredConfig(Map<String, Object?>? configMap) async {
   try {
     if (configMap != null && oldVersion < 3) migrateLegacyAccent(configMap);
     config = Config.realFromJson(configMap);
-  } catch (_) {
-    throw 'Local data is damaged. A reset is required to fix this issue.';
+  } catch (e) {
+    commonPrint.log('stored config does not parse: ${errorText(e)}');
+    throw const DamagedLocalData();
   }
   if (oldVersion != preferencesVersion) {
     await preferences.saveConfig(config);

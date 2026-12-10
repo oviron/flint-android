@@ -72,7 +72,9 @@ Future<(T, Map<String, TrackerInfo>)> probesOfOwnTurn<T>({
       // Read after the check ended, the list may hold the next check's.
       if (done) break;
       seen.addAll(probeConnections(listed));
-    } catch (_) {
+    } on Exception catch (e) {
+      // The probes seen so far still stand; the route then reads as unknown.
+      commonPrint.log('probe polling stopped: $e', logLevel: LogLevel.warning);
       break;
     }
     if (!done) await Future<void>.delayed(every);

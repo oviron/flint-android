@@ -40,7 +40,7 @@ class ReasonLine extends StatelessWidget {
     return _TapCard(
       radius: IskraRadius.m,
       line: tone == IskraTone.neutral ? t.line : tone.line(t),
-      minHeight: 48,
+      minHeight: IskraSize.touch,
       padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
       onTap: onTap,
       child: Row(
@@ -227,14 +227,7 @@ class ServerCard extends StatelessWidget {
               borderRadius: IskraRadius.all(IskraRadius.m),
             ),
             child: flag != null
-                ? Text(
-                    flag!,
-                    style: const TextStyle(
-                      fontSize: 24,
-                      height: 1,
-                      fontFamily: IskraFonts.emoji,
-                    ),
-                  )
+                ? Text(flag!, style: IskraType.flagL)
                 : IskraIcon(IskraIcons.server, color: t.text2),
           ),
           Expanded(
@@ -246,9 +239,9 @@ class ServerCard extends StatelessWidget {
                   name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: IskraType.body
+                  style: IskraType.lead
                       .weight(FontWeight.w600)
-                      .copyWith(fontSize: 17, height: 24 / 17, color: t.text),
+                      .copyWith(color: t.text),
                 ),
                 if (route.isNotEmpty) ...[
                   const SizedBox(height: 2),

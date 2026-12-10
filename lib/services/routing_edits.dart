@@ -1,4 +1,5 @@
 import 'package:flint/enum/enum.dart';
+import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/services/routing_rule_presets.dart';
@@ -241,26 +242,10 @@ extension RoutingEdits on RoutingModel {
         scenarios.fold(0, (n, s) => n + s.rules.where(hit).length);
   }
 
-  // Where list [id] is used: in the profile's chain and in which scenarios.
-  ({bool chain, List<String> scenarios}) listUsers(String id) {
-    // A list rule sent to a group of the profile is kept raw; it counts too.
-    bool hit(ScenarioRule r) => switch (readableRule(r)) {
-      ListRule(:final listId) => listId == id,
-      _ => false,
-    };
-    return (
-      chain: globalRules.any(hit),
-      scenarios: [
-        for (final s in scenarios)
-          if (s.rules.any(hit)) s.name,
-      ],
-    );
-  }
-
   // Adds an empty scenario that sends what it does not match through the
   // VPN. The name becomes a key, so it is made unique.
   ({RoutingModel model, String name}) withNewScenario(String typed) {
-    final name = uniqueRoutingName(routingSlug(typed), {
+    final name = uniqueName(keyFromName(typed, orElse: 'scenario'), {
       for (final s in scenarios) s.name,
     });
     return (
@@ -278,7 +263,7 @@ extension RoutingEdits on RoutingModel {
     String from,
     String typed,
   ) {
-    final name = uniqueRoutingName(routingSlug(typed), {
+    final name = uniqueName(keyFromName(typed, orElse: 'scenario'), {
       for (final s in scenarios)
         if (s.name != from) s.name,
     });
@@ -410,27 +395,4 @@ int? _resolve(RuleSpot spot, List<ScenarioRule> rules) {
 int _tierEnd(List<ScenarioRule> rules, RuleTier tier) {
   final later = rules.indexWhere((r) => ruleTier(r).index > tier.index);
   return later == -1 ? rules.length : later;
-}
-
-// Appends -2, -3, ... until the name is free. Sub-rule, group and server names
-// key a map on write, so a collision would silently drop the earlier entry.
-String uniqueRoutingName(String base, Set<String> taken) {
-  var unique = base;
-  var n = 2;
-  while (taken.contains(unique)) {
-    unique = '$base-${n++}';
-  }
-  return unique;
-}
-
-// A key for a list or scenario from its typed name. Letters and digits of any
-// script stay (mihomo provider and sub-rule keys accept them), so a Cyrillic
-// name stays readable.
-String routingSlug(String name) {
-  final base = name
-      .trim()
-      .toLowerCase()
-      .replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), '-')
-      .replaceAll(RegExp(r'^-+|-+$'), '');
-  return base.isEmpty ? 'list-${name.hashCode.abs()}' : base;
 }

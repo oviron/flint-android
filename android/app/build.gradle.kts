@@ -36,6 +36,17 @@ fun telemetryProperty(name: String): String {
 // Whole days, so the build day changes BuildConfig once a day, not every build.
 val DAY_MS = 24L * 60 * 60 * 1000
 
+// The launcher label and icons of a channel: no suffix for stable, else "dev"
+// or "canary", the suffix of its mipmaps.
+fun MutableMap<String, Any>.channelLook(label: String, suffix: String = "") {
+    val s = if (suffix.isEmpty()) "" else "_$suffix"
+    this["appLabel"] = label
+    this["appIcon"] = "@mipmap/ic_launcher$s"
+    this["appIconRound"] = "@mipmap/ic_launcher${s}_round"
+    this["appIconPirate"] = "@mipmap/ic_launcher_pirate$s"
+    this["appIconPirateRound"] = "@mipmap/ic_launcher_pirate${s}_round"
+}
+
 // Bundled wrapper version read from the pinned .aar filename (the single source of
 // truth, per setup.dart). Surfaced to the in-app version picker so the user can tell
 // the bundled core from an available update. Empty string when no .aar is present.
@@ -66,11 +77,7 @@ android {
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        manifestPlaceholders["appLabel"] = "Flint"
-        manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher"
-        manifestPlaceholders["appIconRound"] = "@mipmap/ic_launcher_round"
-        manifestPlaceholders["appIconPirate"] = "@mipmap/ic_launcher_pirate"
-        manifestPlaceholders["appIconPirateRound"] = "@mipmap/ic_launcher_pirate_round"
+        manifestPlaceholders.channelLook("Flint")
         buildConfigField(
             "String", "BUNDLED_MIHOMO_VERSION",
             "\"${aarBundledVersion("../core/libs", "libmihomo-android-v")}\"",
@@ -111,11 +118,7 @@ android {
         debug {
             isMinifyEnabled = false
             applicationIdSuffix = ".dev"
-            manifestPlaceholders["appLabel"] = "Flint Dev"
-            manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher_dev"
-            manifestPlaceholders["appIconRound"] = "@mipmap/ic_launcher_dev_round"
-            manifestPlaceholders["appIconPirate"] = "@mipmap/ic_launcher_pirate_dev"
-            manifestPlaceholders["appIconPirateRound"] = "@mipmap/ic_launcher_pirate_dev_round"
+            manifestPlaceholders.channelLook("Flint Dev", "dev")
         }
 
         release {
@@ -127,21 +130,13 @@ android {
                 }
                 signingConfig = signingConfigs.getByName("release")
                 applicationIdSuffix = ".canary"
-                manifestPlaceholders["appLabel"] = "Flint Canary"
-                manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher_canary"
-                manifestPlaceholders["appIconRound"] = "@mipmap/ic_launcher_canary_round"
-                manifestPlaceholders["appIconPirate"] = "@mipmap/ic_launcher_pirate_canary"
-                manifestPlaceholders["appIconPirateRound"] = "@mipmap/ic_launcher_pirate_canary_round"
+                manifestPlaceholders.channelLook("Flint Canary", "canary")
             } else if (isRelease) {
                 signingConfig = signingConfigs.getByName("release")
             } else {
                 signingConfig = signingConfigs.getByName("debug")
                 applicationIdSuffix = ".dev"
-                manifestPlaceholders["appLabel"] = "Flint Dev"
-                manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher_dev"
-                manifestPlaceholders["appIconRound"] = "@mipmap/ic_launcher_dev_round"
-                manifestPlaceholders["appIconPirate"] = "@mipmap/ic_launcher_pirate_dev"
-                manifestPlaceholders["appIconPirateRound"] = "@mipmap/ic_launcher_pirate_dev_round"
+                manifestPlaceholders.channelLook("Flint Dev", "dev")
             }
 
             proguardFiles(

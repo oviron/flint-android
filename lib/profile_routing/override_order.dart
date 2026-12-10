@@ -8,21 +8,19 @@ typedef OrderUpdate = ({int id, String order});
 /// The keys that make [desired] (top to bottom) the stored order of a
 /// profile's override rules, where the rule at [at] has just been put
 /// there. The store lists the highest key first and rules without a key
-/// last, so one key between keyed neighbours is enough; otherwise every
-/// rule gets a fresh key in the desired order.
+/// last, so one key between keyed neighbours in order is enough; otherwise
+/// (a neighbour without a key, two with the same key) every rule gets a
+/// fresh key in the desired order.
 List<OrderUpdate> placeUpdates(List<Rule> desired, int at) {
   final n = desired.length;
   final above = at > 0 ? desired[at - 1].order : null;
   final below = at < n - 1 ? desired[at + 1].order : null;
   final keyedNeighbours =
       (at == 0 || above != null) && (at == n - 1 || below != null);
-  if (keyedNeighbours) {
-    try {
-      final key = indexing.generateKeyBetween(below, above);
-      if (key != null) return [(id: desired[at].id, order: key)];
-    } catch (_) {
-      // Neighbours out of order: fall back to keying everything.
-    }
+  final inOrder = below == null || above == null || below.compareTo(above) < 0;
+  if (keyedNeighbours && inOrder) {
+    final key = indexing.generateKeyBetween(below, above);
+    if (key != null) return [(id: desired[at].id, order: key)];
   }
   final keys = indexing.generateNKeysBetween(null, null, n);
   return [

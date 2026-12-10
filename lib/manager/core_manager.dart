@@ -91,7 +91,13 @@ class _CoreContainerState extends ConsumerState<CoreManager>
       }
     });
     ref.listenManual(isStartProvider, (prev, next) {
-      if (next && prev != true) _checkListsAfterConnect();
+      if (next != prev) _listCheckDue = next;
+    });
+    ref.listenManual(networkDetectionProvider, (_, next) {
+      if (_listCheckDue && exitAnswered(next)) {
+        _listCheckDue = false;
+        unawaited(_checkListsAfterConnect());
+      }
     });
     ref.listenManual(coreStatusProvider, (prev, next) {
       if (next == CoreStatus.connected) {
@@ -158,7 +164,6 @@ class _CoreContainerState extends ConsumerState<CoreManager>
 
   @override
   void dispose() {
-    _listCheck?.cancel();
     coreEventManager.removeListener(this);
     _coldQueue.dispose();
     unawaited(coreController.unsubscribeConnections());
@@ -190,39 +195,35 @@ class _CoreContainerState extends ConsumerState<CoreManager>
   }
 
   // The lists of the user's geo rules that did not load, asked for once
-  // more a while after each connect, when the exit has had time to come
-  // up; what still fails is said once.
-  Timer? _listCheck;
+  // more after each connect, once the IP check got an answer through it:
+  // the exit is up then. What still fails is said once.
+  bool _listCheckDue = false;
 
-  void _checkListsAfterConnect() {
-    _listCheck?.cancel();
-    _listCheck = Timer(const Duration(seconds: 15), () async {
-      if (!mounted || !ref.read(isStartProvider)) return;
-      if (!ref.read(patchClashConfigProvider).onDemandLists) return;
-      try {
-        final providers = await coreController.getExternalProviders();
-        final empty = await retryEmptyLists(
-          [
-            for (final p in providers)
-              if (p.type == 'Rule')
-                (name: p.name, vehicleType: p.vehicleType, count: p.count),
-          ],
-          (name) =>
-              coreController.updateExternalProvider(name: name, type: 'Rule'),
-        );
-        if (empty.isEmpty || !mounted) return;
-        globalState.showNotifier(
-          [
-            for (final (:name, :error) in empty)
-              isMissingList(error)
-                  ? appLocalizations.ruleListMissing(name)
-                  : appLocalizations.ruleListFailed(name, error),
-          ].join('\n'),
-        );
-      } catch (e) {
-        commonPrint.log('rule lists check: ${errorText(e)}');
-      }
-    });
+  Future<void> _checkListsAfterConnect() async {
+    if (!ref.read(patchClashConfigProvider).onDemandLists) return;
+    try {
+      final providers = await coreController.getExternalProviders();
+      final empty = await retryEmptyLists(
+        [
+          for (final p in providers)
+            if (p.type == 'Rule')
+              (name: p.name, vehicleType: p.vehicleType, count: p.count),
+        ],
+        (name) =>
+            coreController.updateExternalProvider(name: name, type: 'Rule'),
+      );
+      if (empty.isEmpty || !mounted) return;
+      globalState.showNotifier(
+        [
+          for (final (:name, :error) in empty)
+            isMissingList(error)
+                ? appLocalizations.ruleListMissing(name)
+                : appLocalizations.ruleListFailed(name, error),
+        ].join('\n'),
+      );
+    } catch (e) {
+      commonPrint.log('rule lists check: ${errorText(e)}');
+    }
   }
 
   // URLTest/Fallback probes storm during handovers; suppress snackbar but

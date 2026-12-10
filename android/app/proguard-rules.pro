@@ -12,21 +12,11 @@
 -keep class io.github.oviron.flint.common.telemetry.PendingCrash { *; }
 -keep class io.github.oviron.flint.common.telemetry.CrashFrame { *; }
 
-# Drift uses generated reflective serializers under drift.dart_drift in
-# lib/database/generated/*.g.dart. The codegen keeps its own classes
-# alive, but reflective access to row data classes goes through
-# DataClass.read() which uses no Java reflection — safe without keep.
-# json_serializable similarly emits non-reflective fromJson/toJson
-# constructors, no Java-side reflection involved.
-# (No keep rules needed for either; documented to avoid future "do I add
-# them?" confusion.)
-
 # libmihomo JNI surface — libmihomo-jni.so's JNI_OnLoad calls FindClass
 # on these symbols + GetMethodID on their methods. R8 pruning here
-# SIGABRTs :remote at load time. consumer-rules.pro in libmihomo v0.2.2+
-# covers these but we keep explicit declarations here as belt-and-braces:
-# anyone bumping libmihomo to an older version still has working release
-# builds.
+# SIGABRTs :remote at load time. The pinned .aar's consumer rules keep
+# them too; they stay listed here because scripts/check_minified.sh reads
+# this list to check the release mapping keeps each name.
 -keep interface io.github.oviron.libmihomo.TunInterface { *; }
 -keep interface io.github.oviron.libmihomo.InvokeInterface { *; }
 -keep class io.github.oviron.libmihomo.Clash { *; }

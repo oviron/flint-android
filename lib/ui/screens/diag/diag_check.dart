@@ -58,9 +58,33 @@ class DiagCheckState {
 /// next visit checks again instead of showing an old one.
 class DiagCheck extends Notifier<DiagCheckState> {
   int _generation = 0;
+  bool _scheduled = false;
 
+  /// Decides when to check again, so no screen has to: a first check when
+  /// the tunnel is up, a new one when the mode changes (what the check
+  /// reached depends on it), and a reset when the tunnel goes down. Triggers
+  /// that land together run one check.
   @override
-  DiagCheckState build() => const DiagCheckState();
+  DiagCheckState build() {
+    ref.listen(isStartProvider, (prev, next) {
+      if (prev == next) return;
+      next ? _schedule() : reset();
+    });
+    ref.listen(patchClashConfigProvider.select((c) => c.mode), (prev, next) {
+      if (prev != next) _schedule();
+    });
+    if (ref.read(isStartProvider)) _schedule();
+    return const DiagCheckState();
+  }
+
+  void _schedule() {
+    if (_scheduled) return;
+    _scheduled = true;
+    scheduleMicrotask(() {
+      _scheduled = false;
+      if (ref.mounted && ref.read(isStartProvider)) unawaited(run());
+    });
+  }
 
   Future<void> run() async {
     final gen = ++_generation;

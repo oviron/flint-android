@@ -313,4 +313,82 @@ void main() {
     expect(save(), isNull);
     expect(repo.yaml, sampleProfile);
   });
+
+  testWidgets('a refused node save stays on the form', (tester) async {
+    final repo = FakeProfileEditRepo()..refusal = 'bad port';
+    await pumpEditorScreen(
+      tester,
+      const NodeFormScreen(profileId: sampleProfileId, nodeName: 'ru-up'),
+      repo: repo,
+    );
+    await tester.enterText(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text('Порт'),
+          matching: find.byType(IskraTextField),
+        ),
+        matching: find.byType(TextField),
+      ),
+      '444',
+    );
+    await tester.tap(find.text('Сохранить'));
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('Не сохранено'), findsOneWidget);
+    expect(find.text('Ядро не приняло: bad port'), findsWidgets);
+  });
+
+  testWidgets('a node form saves only its edits onto a node updated since', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo();
+    await pumpEditorScreen(
+      tester,
+      const NodeFormScreen(profileId: sampleProfileId, nodeName: 'qde-xhttp'),
+      repo: repo,
+    );
+    // The subscription rotates the node's key while the form is open.
+    repo.yaml = repo.yaml.replaceFirst(
+      '00000000-0000-4000-8000-000000000001',
+      '00000000-0000-4000-8000-0000000000ff',
+    );
+    final port = find.descendant(
+      of: find.ancestor(
+        of: find.text('Порт'),
+        matching: find.byType(IskraTextField),
+      ),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(port, '8443');
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    final node = repo.model.servers.whereType<NodeSource>().singleWhere(
+      (s) => s.name == 'qde-xhttp',
+    );
+    expect(node.proxy['port'], 8443);
+    expect(node.proxy['uuid'], '00000000-0000-4000-8000-0000000000ff');
+  });
+
+  testWidgets('Reality keys are hidden in their sheet until asked', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo();
+    await pumpEditorScreen(
+      tester,
+      const NodeFormScreen(profileId: sampleProfileId, nodeName: 'qde-xhttp'),
+      repo: repo,
+    );
+    await tester.tap(find.text('Reality'));
+    await tester.pumpAndSettle();
+    TextField field() => tester.widget<TextField>(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byType(TextField),
+      ),
+    );
+    expect(field().obscureText, isTrue);
+    await tester.tap(findTooltip('Показать Публичный ключ'));
+    await tester.pump();
+    expect(field().obscureText, isFalse);
+  });
 }

@@ -12,8 +12,9 @@ import 'package:yaml_edit/yaml_edit.dart';
 /// The health-check URL a new subscription group starts with.
 const defaultGroupTestUrl = 'http://www.gstatic.com/generate_204';
 
-/// Appends -2, -3, ... until the name is free. Server, group and list names
-/// key maps on write, so a collision would silently drop an entry.
+/// Appends -2, -3, ... until the name is free. Server, group, list and
+/// scenario names key maps on write, so a collision would silently drop an
+/// entry.
 String uniqueName(String base, Set<String> taken) {
   var unique = base;
   var n = 2;
@@ -201,13 +202,9 @@ final class RuleUse extends BlockingUse {
   /// The use of rule [i] (from 0) of [rules], a `rules:` list.
   factory RuleUse.at(List<RoutingRule> rules, int i) => RuleUse(
     i + 1,
-    shown: 1 + rules.take(i).where((r) => !isAppRouteLine(r)).length,
+    shown: 1 + rules.take(i).where((r) => appRoutePackage(r) == null).length,
   );
 }
-
-/// Whether [r] is an app's route, shown on «Приложения», not in the rules.
-bool isAppRouteLine(RoutingRule r) =>
-    r is AppToSubRuleRoute || (r is TypedRule && r.isAppRouting);
 
 /// A rule inside a scenario (`sub-rules`) targets it.
 final class ScenarioUse extends BlockingUse {
@@ -293,14 +290,16 @@ String? listFormatFromUrl(String url, {RoutingList? previous}) {
   return previous?.url == null ? 'yaml' : previous?.format;
 }
 
-/// A provider key from a list name; keeps letters and digits of any script.
-String listIdFromName(String name) {
+/// A key for a list or a scenario from its typed name. Letters and digits of
+/// any script stay (the core takes them in provider and sub-rule keys), so a
+/// Cyrillic name stays readable; a name with none of them becomes [orElse].
+String keyFromName(String name, {String orElse = 'list'}) {
   final base = name
       .trim()
       .toLowerCase()
       .replaceAll(RegExp(r'[^\p{L}\p{N}._-]+', unicode: true), '-')
       .replaceAll(RegExp(r'^-+|-+$'), '');
-  return base.isEmpty ? 'list' : base;
+  return base.isEmpty ? orElse : base;
 }
 
 /// Saves [list] in place of the list [originalId] (or appends it when new).
@@ -436,30 +435,6 @@ BlockingUse? listRenameBlocker(String yaml, String id) {
     if (e.value.any(hit)) return ScenarioUse(e.key);
   }
   return null;
-}
-
-/// The profile file with [list] saved in place of [originalId] (or added).
-/// A renamed list keeps its provider settings (headers, path, interval)
-/// under the new key, and the rules that use it follow.
-///
-/// With [sectionsOnly] it is [RoutingModel.sectionsToYaml] of that file.
-String saveListYaml(
-  String yaml,
-  RoutingList list, {
-  String? originalId,
-  bool sectionsOnly = false,
-}) {
-  final from = originalId;
-  final model = saveList(RoutingModel.fromYaml(yaml), list, originalId: from);
-  var base = yaml;
-  if (from != null && from != list.id) {
-    final doc = ProfileRulesDocument(yaml);
-    base = doc.withRuleProviders({
-      for (final e in doc.ruleProviders.entries)
-        e.key == from ? list.id : e.key: e.value,
-    });
-  }
-  return sectionsOnly ? model.sectionsToYaml(base) : model.toYaml(base);
 }
 
 /// The group [name] as the file has it, or null.

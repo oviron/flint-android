@@ -6,7 +6,8 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flutter/foundation.dart';
 
-/// setupConfig's answer when the core did not reply at all.
+/// The answer of a call that changes or checks a config when the core did
+/// not reply at all: never a success.
 const coreNoReply = 'No reply from the core';
 
 /// The core did not answer a read: unlike an empty answer, it says nothing
@@ -197,22 +198,26 @@ abstract class CoreHandlerInterface with CoreInterface {
     return await _invoke<bool>(method: ActionMethod.getIsInit) ?? false;
   }
 
+  // No reply is no verdict: [coreNoReply], which callers take as a refusal,
+  // never '' (taken).
   @override
   Future<String> validateConfig(String path) async {
     return await _invoke<String>(
           method: ActionMethod.validateConfig,
           data: path,
         ) ??
-        '';
+        coreNoReply;
   }
 
+  // No reply leaves it unknown whether the core took the change: it is not
+  // kept, as for a refusal.
   @override
   Future<String> updateConfig(UpdateParams updateParams) async {
     return await _invoke<String>(
           method: ActionMethod.updateConfig,
           data: json.encode(updateParams),
         ) ??
-        '';
+        coreNoReply;
   }
 
   @override

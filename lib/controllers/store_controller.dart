@@ -8,6 +8,16 @@ extension StoreControllerExt on AppController {
   }
 
   Future<void> handleClear() async {
+    // The answer about reports lives natively too, and is read at the next
+    // start before the app: without it, cleared settings would still send.
+    try {
+      await telemetry.revoke();
+    } catch (e) {
+      commonPrint.log(
+        'telemetry consent kept: ${errorText(e)}',
+        logLevel: LogLevel.warning,
+      );
+    }
     await preferences.clearPreferences();
     commonPrint.log('clear preferences');
     await database.close();

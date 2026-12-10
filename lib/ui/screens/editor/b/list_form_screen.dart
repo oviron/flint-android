@@ -3,7 +3,7 @@ import 'package:flint/common/error_text.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/model_edits.dart';
-import 'package:flint/profile_routing/profile_patch.dart';
+import 'package:flint/profile_routing/profile_edit.dart';
 import 'package:flint/profile_routing/profile_problem.dart';
 import 'package:flint/profile_routing/profile_references.dart';
 import 'package:flint/providers/providers.dart';
@@ -35,7 +35,7 @@ class ListFormScreen extends ConsumerStatefulWidget {
   ConsumerState<ListFormScreen> createState() => _ListFormScreenState();
 }
 
-class _ListFormScreenState extends ConsumerState<ListFormScreen> {
+class _ListFormScreenState extends ConsumerState<ListFormScreen> with FormSave {
   RoutingModel? _model;
   RoutingList? _original;
   final _name = TextEditingController();
@@ -44,9 +44,7 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
   bool _fromLink = true;
   String _behavior = 'domain';
   bool _dirty = false;
-  bool _saving = false;
   bool _refreshing = false;
-  String? _saveError;
 
   /// The list as the file had it when the form opened.
   Map<String, dynamic>? _entry;
@@ -147,7 +145,7 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
     if (m == null || _mixedMrs) return false;
     final original = _original;
     final name = _name.text.trim();
-    final id = name == original?.name ? original!.id : listIdFromName(name);
+    final id = name == original?.name ? original!.id : keyFromName(name);
     final url = _url.text.trim();
     final link = _fromLink || _isFile;
     final yaml = await _repo.readYaml(widget.profileId);
@@ -182,15 +180,11 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
       format: _format,
       payload: link ? const [] : _payload,
     );
-    setState(() {
-      _saving = true;
-      _saveError = null;
-    });
     final originalId = original?.id;
     // Saved onto the profile as it is at write time; a rename is checked
     // against it again.
     final entry = _entry;
-    final result = await _repo.edit(widget.profileId, (current) {
+    void check(String current) {
       // The form holds the whole list: a list a subscription update changed
       // since it opened is not written over.
       if (originalId != null &&
@@ -201,39 +195,30 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
       // do not take its new type.
       final blocked = _kindBlocked(l10n, current);
       if (blocked != null) throw EditRefused(blocked);
-      if (id != originalId &&
-          RoutingModel.fromYaml(current).lists.any((l) => l.id == id)) {
-        throw EditRefused(l10n.edBErrNameTaken);
-      }
       if (originalId != null && id != originalId) {
         if (listRenameBlocker(current, originalId) != null) {
           throw EditRefused(l10n.routingDeleteInUse);
         }
       }
-      // Only the list (and, for a rename, the rule lines naming it) changes.
-      return patchProfile(
-        current,
-        before: RoutingModel.fromYaml(current).sectionsToYaml(current),
-        after: saveListYaml(
-          current,
-          list,
-          originalId: originalId,
-          sectionsOnly: true,
-        ),
+    }
+
+    // Only the list (and, for a rename, the rule lines naming it) changes.
+    return saveEdit(
+      () => editModel(
+        _repo,
+        widget.profileId,
+        (current) {
+          if (id != originalId && current.lists.any((l) => l.id == id)) {
+            throw EditRefused(l10n.edBErrNameTaken);
+          }
+          return saveList(current, list, originalId: originalId);
+        },
+        check: check,
         renamedLists: {
           if (originalId != null && originalId != id) originalId: id,
         },
-      );
-    });
-    if (!mounted) return false;
-    setState(() {
-      _saving = false;
-      _saveError = editRefusalText(l10n, result);
-    });
-    if (result.error != null) return false;
-    showIskraToast(context, l10n.edBSaved);
-    Navigator.of(context).pop();
-    return true;
+      ),
+    );
   }
 
   Future<void> _delete() async {
@@ -270,21 +255,15 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
       danger: true,
     );
     if (!ok || !mounted) return;
-    final deleted = await writeUndoableYaml(
+    final deleted = await writeUndoable(
       context,
       _repo,
       widget.profileId,
-      change: (current) {
-        if (listUseIn(current, id) != null) {
+      change: (current, yaml) {
+        if (listUseIn(yaml, id) != null) {
           throw EditRefused(l10n.routingDeleteInUse);
         }
-        return patchProfile(
-          current,
-          before: RoutingModel.fromYaml(current).sectionsToYaml(current),
-          after: RoutingModel.fromYaml(
-            current,
-          ).removeList(id).sectionsToYaml(current),
-        );
+        return current.removeList(id);
       },
       message: () => l10n.edBDeleted(original.name),
     );
@@ -377,8 +356,8 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
             IskraButton.primary(
               label: l10n.actionSave,
               large: true,
-              busy: _saving,
-              onPressed: m == null || _saving || _kindError != null || _mixedMrs
+              busy: saving,
+              onPressed: m == null || saving || _kindError != null || _mixedMrs
                   ? null
                   : _save,
             ),
@@ -404,7 +383,7 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> {
         IskraSpace.s6,
       ),
       children: [
-        SaveErrorCard(_saveError, profileId: widget.profileId),
+        SaveErrorCard(saveError, profileId: widget.profileId),
         IskraTextField(
           label: l10n.edBFieldName,
           controller: _name,

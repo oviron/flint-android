@@ -39,7 +39,7 @@ class ProfileRow extends StatelessWidget {
           onTap: onTap,
           customBorder: const StadiumBorder(),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 56),
+            constraints: const BoxConstraints(minHeight: IskraSize.row),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
               child: Row(

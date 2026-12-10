@@ -36,13 +36,15 @@ class TelemetryView extends ConsumerWidget {
     final t = context.iskra;
     final app = ref.watch(appSettingProvider);
     final queue = ref.watch(telemetryQueueProvider).value;
-    void update(AppSettingProps Function(AppSettingProps) apply) {
-      ref.read(appSettingProvider.notifier).update(apply);
-      // The native side drops or starts its queues on the change.
-      Future<void>.delayed(
-        const Duration(milliseconds: 300),
-        () => ref.invalidate(telemetryQueueProvider),
-      );
+    Future<void> update(
+      AppSettingProps Function(AppSettingProps) change,
+    ) async {
+      // The app's listener writes the answer to the native side and brings
+      // the switches back to what it holds; the queue is read after that.
+      ref.read(appSettingProvider.notifier).update(change);
+      await telemetry.settled;
+      if (!context.mounted) return;
+      ref.invalidate(telemetryQueueProvider);
     }
 
     return SettingsPage(
