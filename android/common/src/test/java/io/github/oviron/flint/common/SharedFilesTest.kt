@@ -27,6 +27,13 @@ class SharedFilesTest {
     }
 
     @Test
+    fun `a bundle's files have the Dart names`() {
+        val mirror = "network_rules/mirror.dart"
+        assertEquals(SharedFiles.NETWORK_RULES_BUNDLE_CONFIG, constant(mirror, "networkRulesBundleConfigName"))
+        assertEquals(SharedFiles.NETWORK_RULES_BUNDLE_PREVIOUS, constant(mirror, "networkRulesBundlePreviousName"))
+    }
+
+    @Test
     fun `the rules mirror has the Dart name`() {
         assertEquals(SharedFiles.NETWORK_RULES_MIRROR, constant("network_rules/mirror.dart", "networkRulesMirrorFileName"))
     }

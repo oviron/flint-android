@@ -1,22 +1,18 @@
 part of '../controller.dart';
 
-typedef ProfileCacheEntry = ({
-  Map<String, String> selectedMap,
-  String name,
-  AccessControlProps? accessControl,
-});
-
 extension NetworkRulesCacheControllerExt on AppController {
-  // Bake the final config.yaml for each rule-referenced profile into the dir
-  // the resident reads, then return each profile's {selectedMap, name} for the
-  // mirror. A profile that fails to build (e.g. deleted) is skipped; stale
-  // cache files are pruned so the resident never reads an orphan. Reuses the
-  // foreground generation path (getProfileWithId + _finishConfig), so a cached
-  // profile is the one applied live, its subscriptions read from the copy
-  // the last apply fetched. Runs in the
-  // profile-edit queue: it never reads a file an edit has saved but the core
-  // has not yet accepted.
-  Future<Map<int, ProfileCacheEntry>> rebuildNetworkRulesCache(
+  // Bakes a bundle for each rule-referenced profile into a new directory of
+  // the folder the resident reads: the final config.yaml, the build on the
+  // old scripts beside it, and the profile's name, picks and app set for the
+  // mirror, which names the bundles and so switches to them in one rename.
+  // A profile that fails to build (e.g. deleted), or whose app set cannot be
+  // read, gets no bundle: the resident does not switch to it. Nothing here
+  // deletes a bundle; the mirror's writer prunes the ones no mirror names.
+  // Reuses the foreground generation path (getProfileWithId + _finishConfig),
+  // so a cached profile is the one applied live, its subscriptions read from
+  // the copy the last apply fetched. Runs in the profile-edit queue: it never
+  // reads a file an edit has saved but the core has not yet accepted.
+  Future<Map<int, NetworkRulesBundle>> rebuildNetworkRulesCache(
     Set<int> profileIds,
   ) => globalState.profileQueue.run(
     () => _rebuildNetworkRulesCache(profileIds),
@@ -24,16 +20,16 @@ extension NetworkRulesCacheControllerExt on AppController {
     reentrant: false,
   );
 
-  Future<Map<int, ProfileCacheEntry>> _rebuildNetworkRulesCache(
+  Future<Map<int, NetworkRulesBundle>> _rebuildNetworkRulesCache(
     Set<int> profileIds,
   ) async {
-    final dir = Directory(await appPath.networkRulesCacheDirPath);
-    if (profileIds.isNotEmpty && !dir.existsSync()) {
-      await dir.create(recursive: true);
-    }
-    final entries = <int, ProfileCacheEntry>{};
-    final withPrevious = <int>{};
+    final cacheDir = await appPath.networkRulesCacheDirPath;
+    // One bake, one name for all its directories: none is ever reused.
+    final bake = DateTime.now().microsecondsSinceEpoch;
+    final bundles = <int, NetworkRulesBundle>{};
     for (final id in profileIds) {
+      final accessControl = await _networkRuleAccessControl(id);
+      if (accessControl == null) continue;
       // The service may switch to this profile with no app to catch a
       // refusal, so a script not yet proven with it is checked here, and
       // the build on the scripts it ran before is kept beside it.
@@ -50,32 +46,37 @@ extension NetworkRulesCacheControllerExt on AppController {
       if (baked.config.isEmpty) {
         continue;
       }
+      final name = '$id-$bake';
+      final dir = join(cacheDir, name);
+      await Directory(dir).create(recursive: true);
       await _bakeNetworkRulesConfig(
         id,
         baked.config,
-        await appPath.networkRulesCachePath(id),
+        join(dir, networkRulesBundleConfigName),
       );
-      if (baked.previous case final previous?) {
+      final previous = baked.previous;
+      if (previous != null) {
         await _bakeNetworkRulesConfig(
           id,
           previous,
-          join(dir.path, '$id.previous.yaml'),
+          join(dir, networkRulesBundlePreviousName),
         );
-        withPrevious.add(id);
       }
       final profile = _ref.read(profileProvider(id));
-      entries[id] = (
-        selectedMap: profile?.selectedMap ?? const {},
+      bundles[id] = NetworkRulesBundle(
+        dir: name,
+        revision: profile?.revision,
         name: profile?.label ?? '$id',
-        accessControl: await _networkRuleAccessControl(id),
+        selectedMap: profile?.selectedMap ?? const {},
+        accessControl: accessControl.toJson(),
+        hasPrevious: previous != null,
       );
     }
-    _pruneNetworkRulesCache(dir, profileIds, withPrevious);
-    return entries;
+    return bundles;
   }
 
   // The apps a start of this profile without the app tunnels; null when the
-  // set cannot be read, which leaves the service on the last one it had.
+  // set cannot be read, and the profile then gets no bundle.
   Future<AccessControlProps?> _networkRuleAccessControl(int id) async {
     final isGlobalMode =
         _ref.read(patchClashConfigProvider).mode == Mode.global;
@@ -104,34 +105,6 @@ extension NetworkRulesCacheControllerExt on AppController {
       await File(path).safeWriteAsString(await encodeYamlTask(config));
     } finally {
       releaseCache();
-    }
-  }
-
-  void _pruneNetworkRulesCache(
-    Directory dir,
-    Set<int> keep,
-    Set<int> previous,
-  ) {
-    if (!dir.existsSync()) {
-      return;
-    }
-    for (final entity in dir.listSync()) {
-      if (entity is! File) {
-        continue;
-      }
-      final name = entity.uri.pathSegments.last;
-      final kept = switch (name.split('.')) {
-        [final id, 'yaml'] => keep.contains(int.tryParse(id)),
-        [final id, 'previous', 'yaml'] => previous.contains(int.tryParse(id)),
-        _ => false,
-      };
-      if (!kept) {
-        try {
-          entity.deleteSync();
-        } catch (_) {
-          // Best-effort prune; a locked/again-missing file is harmless.
-        }
-      }
     }
   }
 }

@@ -64,7 +64,8 @@ void main() {
       }
     });
 
-    test('inlines profile-switch action with selectedMap and name', () {
+    test('names each profile\'s bundle, with the settings of its config, '
+        'apart from the rules', () {
       final json = encodeNetworkRulesMirror(
         enabled: true,
         defaultAction: DefaultNetworkAction.leaveAsIs,
@@ -76,12 +77,15 @@ void main() {
             priority: 0,
           ),
         ],
-        selectedMaps: const {
-          7: {'GLOBAL': 'us'},
-        },
-        profileNames: const {7: 'Work'},
-        accessControls: const {
-          7: {'enable': true, 'mode': 'acceptSelected'},
+        bundles: const {
+          7: NetworkRulesBundle(
+            dir: '7-1700',
+            revision: 1700,
+            name: 'Work',
+            selectedMap: {'GLOBAL': 'us'},
+            accessControl: {'enable': true, 'mode': 'acceptSelected'},
+            hasPrevious: true,
+          ),
         },
         activeProfileId: 2,
       );
@@ -91,13 +95,22 @@ void main() {
       expect(rule['actionVpn'], 'turnOn');
       expect(rule.containsKey('action'), isFalse);
       expect(rule['actionProfileId'], 7);
-      expect(rule['actionSelectedMap'], {'GLOBAL': 'us'});
-      expect(rule['actionProfileName'], 'Work');
+      // The rule names the profile only: its settings live in its bundle.
+      expect(rule.keys.where((k) => k.startsWith('action')), [
+        'actionVpn',
+        'actionProfileId',
+      ]);
       // A start of profile 7 without the app tunnels its apps, not the
-      // last profile's.
-      expect(rule['actionAccessControl'], {
-        'enable': true,
-        'mode': 'acceptSelected',
+      // last profile's, and runs its config of the same bake.
+      expect(decoded['profiles'], {
+        '7': {
+          'bundle': '7-1700',
+          'revision': 1700,
+          'name': 'Work',
+          'selectedMap': {'GLOBAL': 'us'},
+          'accessControl': {'enable': true, 'mode': 'acceptSelected'},
+          'previous': true,
+        },
       });
     });
 
@@ -177,6 +190,66 @@ void main() {
         await File(join(nested, networkRulesMirrorFileName)).exists(),
         true,
       );
+    });
+  });
+
+  group('bundles', () {
+    late Directory home;
+    late String cache;
+    setUp(() async {
+      home = await Directory.systemTemp.createTemp('nr_bundles');
+      cache = join(home.path, 'network-rules-cache');
+    });
+    tearDown(() => home.delete(recursive: true));
+
+    Future<void> bundleDir(String name) async {
+      await Directory(join(cache, name)).create(recursive: true);
+      await File(
+        join(cache, name, networkRulesBundleConfigName),
+      ).writeAsString('mode: rule\n');
+    }
+
+    String mirror(Map<int, String> dirs) => encodeNetworkRulesMirror(
+      enabled: true,
+      defaultAction: DefaultNetworkAction.leaveAsIs,
+      rules: const [],
+      bundles: {
+        for (final MapEntry(:key, :value) in dirs.entries)
+          key: NetworkRulesBundle(
+            dir: value,
+            revision: null,
+            name: '$key',
+            selectedMap: const {},
+            accessControl: const {'enable': false},
+          ),
+      },
+    );
+
+    test('the bundles a mirror names are read back', () async {
+      expect(await readNetworkRulesMirrorBundles(home.path), isEmpty);
+      await writeNetworkRulesMirror(home.path, mirror({7: '7-1', 8: '8-1'}));
+      expect(await readNetworkRulesMirrorBundles(home.path), {'7-1', '8-1'});
+      await writeNetworkRulesMirror(home.path, '{"profiles": ');
+      expect(await readNetworkRulesMirrorBundles(home.path), isEmpty);
+    });
+
+    test('a prune keeps the named bundles and drops the rest, loose configs '
+        'of the old layout too', () async {
+      await bundleDir('7-1');
+      await bundleDir('7-2');
+      await bundleDir('8-1');
+      await File(join(cache, '7.yaml')).writeAsString('mode: rule\n');
+      await File(join(cache, '7.previous.yaml')).writeAsString('mode: rule\n');
+
+      await pruneNetworkRulesBundles(cache, {'7-2', '8-1'});
+
+      final left = Directory(cache).listSync().map((e) => basename(e.path));
+      expect(left.toSet(), {'7-2', '8-1'});
+    });
+
+    test('a prune of a folder that is not there does nothing', () async {
+      await pruneNetworkRulesBundles(cache, const {});
+      expect(Directory(cache).existsSync(), isFalse);
     });
   });
 

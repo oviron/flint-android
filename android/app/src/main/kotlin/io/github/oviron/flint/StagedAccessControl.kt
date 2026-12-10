@@ -6,8 +6,10 @@ import io.github.oviron.flint.common.SharedFiles
 import io.github.oviron.flint.common.gson
 import io.github.oviron.flint.common.networkrules.NetworkDecision
 import io.github.oviron.flint.common.networkrules.NetworkResolution
+import io.github.oviron.flint.common.networkrules.ProfileBundle
 import io.github.oviron.flint.models.SharedState
 import io.github.oviron.flint.service.models.AccessControlProps
+import java.io.File
 
 // [state] with what a network rule staged for its profile: the name, the
 // proxy selections and the per-app set. The saved shared state carries the
@@ -52,13 +54,18 @@ data class Staged(
     val profileId: Long? = null,
     val selectedMap: Map<String, String>? = null,
     val profileName: String? = null,
-    // The profile's per-app set, AccessControlProps JSON from the rules mirror.
+    // The profile's per-app set, AccessControlProps JSON from its bundle.
     val accessControl: String? = null,
+    // The bundle the config and the settings above come from, together.
+    val bundle: ProfileBundle? = null,
 ) {
+    // The bundle's baked config, null when there is none to start with.
+    fun config(filesDir: File): File? =
+        bundle?.let { SharedFiles.networkRulesBundleFile(filesDir, it.dir) }?.takeIf { it.isFile }
+
     // A staged profile whose baked config is gone runs nothing of its own, so
     // none of its settings go with the config that does run.
-    fun hasConfig(filesDir: java.io.File): Boolean =
-        profileId == null || SharedFiles.networkRulesCacheFile(filesDir, profileId).isFile
+    fun hasConfig(filesDir: File): Boolean = profileId == null || config(filesDir) != null
 
     companion object {
         fun of(profileId: Long, resolution: NetworkResolution) = Staged(
@@ -66,6 +73,7 @@ data class Staged(
             selectedMap = resolution.selectedMap,
             profileName = resolution.profileName,
             accessControl = resolution.accessControl,
+            bundle = resolution.bundle,
         )
     }
 }

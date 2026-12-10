@@ -4,6 +4,7 @@ import io.github.oviron.flint.common.AccessControlMode
 import io.github.oviron.flint.common.SharedFiles
 import io.github.oviron.flint.common.networkrules.NetworkDecision
 import io.github.oviron.flint.common.networkrules.NetworkResolution
+import io.github.oviron.flint.common.networkrules.ProfileBundle
 import io.github.oviron.flint.models.SetupParams
 import io.github.oviron.flint.models.SharedState
 import io.github.oviron.flint.service.models.AccessControlProps
@@ -127,10 +128,14 @@ class StagedAccessControlTest {
     fun `a staged profile without its baked config runs none of its settings`() {
         val dir = kotlin.io.path.createTempDirectory("staged").toFile()
         try {
+            val bundle = ProfileBundle(dir = "7-1", accessControl = """{"enable":false}""")
             assertTrue(Staged().hasConfig(dir))
             assertFalse(Staged(profileId = 7).hasConfig(dir))
-            SharedFiles.networkRulesCacheFile(dir, 7).apply { parentFile!!.mkdirs() }.writeText("mode: rule")
-            assertTrue(Staged(profileId = 7).hasConfig(dir))
+            assertFalse(Staged(profileId = 7, bundle = bundle).hasConfig(dir))
+            SharedFiles.networkRulesBundleFile(dir, "7-1").apply { parentFile!!.mkdirs() }.writeText("mode: rule")
+            assertTrue(Staged(profileId = 7, bundle = bundle).hasConfig(dir))
+            // A config left by another bundle of the profile is not this one's.
+            assertFalse(Staged(profileId = 7, bundle = bundle.copy(dir = "7-2")).hasConfig(dir))
         } finally {
             dir.deleteRecursively()
         }

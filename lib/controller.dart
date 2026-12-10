@@ -14,6 +14,7 @@ import 'package:flint/ingest/normalize.dart';
 import 'package:flint/ingest/pipeline.dart';
 import 'package:flint/ingest/synthesize.dart';
 import 'package:flint/library/swap.dart';
+import 'package:flint/network_rules/mirror.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/plugins/service.dart';
 import 'package:flint/plugins/transfer.dart';

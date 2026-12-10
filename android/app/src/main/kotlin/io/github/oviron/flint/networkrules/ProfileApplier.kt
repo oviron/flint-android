@@ -14,6 +14,7 @@ import io.github.oviron.flint.common.gson
 import io.github.oviron.flint.common.RunCause
 import io.github.oviron.flint.common.networkrules.NetworkDecision
 import io.github.oviron.flint.common.networkrules.NetworkResolution
+import io.github.oviron.flint.common.networkrules.ProfileBundle
 import io.github.oviron.flint.common.networkrules.Rebuild
 import io.github.oviron.flint.common.networkrules.RebuildTarget
 import io.github.oviron.flint.common.networkrules.rebuildTunnel
@@ -76,20 +77,21 @@ internal object ProfileApplier {
         resolution: NetworkResolution,
         cause: RunCause.Engine,
     ) {
+        val baked = Staged.of(profileTarget, resolution).hasConfig(GlobalState.application.filesDir)
         when {
             foreground != null -> foreground(profileTarget)
             running && resolution.decision != NetworkDecision.STOP &&
-                cacheFile(profileTarget).isFile &&
+                baked &&
                 needsNewTunnel(resolution.accessControl) -> restartWithProfile(profileTarget, resolution, cause)
             running -> applyProfileHot(
                 profileTarget,
                 resolution.selectedMap,
                 resolution.profileName,
+                resolution.bundle,
             )
-            // Cold boot: stage the profile, selectedMap and profile name so quickSetup
-            // boots it; it becomes config.yaml and the applied profile once the core
-            // takes it.
-            cacheFile(profileTarget).isFile -> {
+            // Cold boot: stage the profile's bundle so quickSetup boots it; it
+            // becomes config.yaml and the applied profile once the core takes it.
+            baked -> {
                 StagedStart.stage(Staged.of(profileTarget, resolution))
             }
             else -> GlobalState.log("network-rules: cache miss for profile $profileTarget, leaving profile")
@@ -105,12 +107,13 @@ internal object ProfileApplier {
         profileId: Long,
         selectedMap: Map<String, String>,
         profileName: String?,
+        bundle: ProfileBundle?,
     ) {
         val seq = hotSeq.incrementAndGet()
         scope.launch {
             hotMutex.withLock {
                 if (seq != hotSeq.get()) return@withLock
-                switchHot(seq, profileId, selectedMap, profileName)
+                switchHot(seq, profileId, selectedMap, profileName, bundle)
             }
         }
     }
@@ -125,10 +128,13 @@ internal object ProfileApplier {
         profileId: Long,
         selectedMap: Map<String, String>,
         profileName: String?,
+        bundle: ProfileBundle?,
     ) {
         val app = GlobalState.application
-        val candidates = listOf(cacheFile(profileId), SharedFiles.networkRulesCacheFile(app.filesDir, profileId, ".previous"))
-            .filter { it.exists() }
+        // Both builds of one bundle only: never a config of another revision.
+        val candidates = listOfNotNull(bundle).flatMap { found ->
+            listOf(false, true).map { SharedFiles.networkRulesBundleFile(app.filesDir, found.dir, previous = it) }
+        }.filter { it.exists() }
         if (candidates.isEmpty()) {
             GlobalState.log("network-rules: cache miss for profile $profileId, leaving profile")
             return
@@ -237,9 +243,6 @@ internal object ProfileApplier {
 
         override fun log(text: String) = GlobalState.log(text)
     }
-
-    private fun cacheFile(profileId: Long) =
-        SharedFiles.networkRulesCacheFile(GlobalState.application.filesDir, profileId)
 
     // How long a tunnel rebuilt for another profile's apps may take to stop:
     // past the 15 s the service is given to answer a stop.

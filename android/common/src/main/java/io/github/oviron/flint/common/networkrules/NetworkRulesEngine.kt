@@ -53,13 +53,17 @@ object NetworkRulesEngine {
             return NetworkResolution(NetworkDecision.LEAVE_AS_IS, null, emptyMap(), null)
         }
         val matched = evaluateRule(mirror.rules, snapshot, mirror.activeProfileId)
+        val profileId = matched?.actionProfileId
+        // The profile's settings come from its bundle alone, with its config.
+        val bundle = profileId?.let { mirror.bundles[it] }
         return NetworkResolution(
             decision = vpnDecision(matched?.action, mirror.defaultAction),
-            profileId = matched?.actionProfileId,
-            selectedMap = matched?.actionSelectedMap ?: emptyMap(),
-            profileName = matched?.actionProfileName,
-            accessControl = matched?.actionAccessControl,
+            profileId = profileId,
+            selectedMap = bundle?.selectedMap ?: emptyMap(),
+            profileName = bundle?.name,
+            accessControl = bundle?.accessControl,
             ruleId = matched?.id,
+            bundle = bundle,
         )
     }
 

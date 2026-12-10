@@ -7,7 +7,6 @@ import io.github.oviron.flint.common.LocalPort
 import io.github.oviron.flint.common.PortClaim
 import io.github.oviron.flint.common.PortStart
 import io.github.oviron.flint.common.RunCause
-import io.github.oviron.flint.common.SharedFiles
 import io.github.oviron.flint.common.gson
 import io.github.oviron.flint.common.portStartOf
 import io.github.oviron.flint.common.settleUnder
@@ -50,7 +49,7 @@ internal object HeadlessStart {
             return false
         }
         val stagedId = staged.profileId
-        val candidate = stagedId?.let { SharedFiles.networkRulesCacheFile(app.filesDir, it) }?.takeIf { it.isFile }
+        val candidate = staged.config(app.filesDir)
         val outcome = config.trying(ConfigApplyLock.nextId(), candidate, stagedId, {
             claimPort()?.let { start ->
                 Service.bind()

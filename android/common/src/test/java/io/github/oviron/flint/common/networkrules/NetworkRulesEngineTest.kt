@@ -16,11 +16,9 @@ class NetworkRulesEngineTest {
         id: Int = 0,
         name: String? = null,
         profileId: Long? = null,
-        selectedMap: Map<String, String> = emptyMap(),
-        profileName: String? = null,
         matchMode: NetworkMatchMode = NetworkMatchMode.ALL,
     ) = NetworkRule(
-        id, name, conditions, action, priority, enabled, profileId, selectedMap, profileName, matchMode,
+        id, name, conditions, action, priority, enabled, profileId, matchMode,
     )
 
     @Test
@@ -167,14 +165,9 @@ class NetworkRulesEngineTest {
             enabled = true,
             defaultAction = DefaultNetworkAction.LEAVE_AS_IS,
             rules = listOf(
-                rule(
-                    listOf(NetworkCondition.AnyCellular),
-                    NetworkRuleAction.LEAVE,
-                    profileId = 7,
-                    selectedMap = mapOf("GLOBAL" to "us"),
-                    profileName = "Work",
-                ),
+                rule(listOf(NetworkCondition.AnyCellular), NetworkRuleAction.LEAVE, profileId = 7),
             ),
+            bundles = mapOf(7L to workBundle),
         )
         val res = NetworkRulesEngine.resolveFull(mirror, NetworkSnapshot(NetworkRuleType.CELLULAR))
         // vpn=LEAVE + default LEAVE_AS_IS => no VPN change, but the profile switches.
@@ -182,7 +175,33 @@ class NetworkRulesEngineTest {
         assertEquals(7L, res.profileId)
         assertEquals(mapOf("GLOBAL" to "us"), res.selectedMap)
         assertEquals("Work", res.profileName)
+        assertEquals(workBundle.accessControl, res.accessControl)
+        assertEquals(workBundle, res.bundle)
     }
+
+    @Test
+    fun aProfileWithoutABundleHasNoSettingsToSwitchWith() {
+        val mirror = RulesMirror(
+            enabled = true,
+            defaultAction = DefaultNetworkAction.LEAVE_AS_IS,
+            rules = listOf(rule(listOf(NetworkCondition.AnyCellular), NetworkRuleAction.TURN_ON, profileId = 8)),
+            bundles = mapOf(7L to workBundle),
+        )
+        val res = NetworkRulesEngine.resolveFull(mirror, NetworkSnapshot(NetworkRuleType.CELLULAR))
+        assertEquals(NetworkDecision.START, res.decision)
+        assertEquals(8L, res.profileId)
+        assertNull(res.bundle)
+        assertNull(res.accessControl)
+        assertEquals(emptyMap<String, String>(), res.selectedMap)
+    }
+
+    private val workBundle = ProfileBundle(
+        dir = "7-1",
+        accessControl = """{"enable":true,"mode":"acceptSelected","acceptList":["org.example.bank"]}""",
+        revision = 1700,
+        name = "Work",
+        selectedMap = mapOf("GLOBAL" to "us"),
+    )
 
     @Test
     fun resolveFullNoMatchHasNoProfile() {
@@ -195,13 +214,13 @@ class NetworkRulesEngineTest {
     }
 
     @Test
-    fun codecParsesV2ProfileFields() {
+    fun codecReadsAProfileFromItsBundle() {
         val json = """
-            {"version":2,"enabled":true,"defaultAction":"leaveAsIs","activeProfileId":3,
-             "rules":[{"id":1,"actionVpn":"turnOn","action":"turnOn","actionProfileId":7,
-                       "actionSelectedMap":{"GLOBAL":"us"},"actionProfileName":"Work",
-                       "actionAccessControl":{"enable":true,"mode":"acceptSelected","acceptList":["org.example.bank"]},
-                       "priority":0,"enabled":true,
+            {"version":4,"enabled":true,"defaultAction":"leaveAsIs","activeProfileId":3,
+             "profiles":{"7":{"bundle":"7-1700","revision":1700,"name":"Work",
+                              "selectedMap":{"GLOBAL":"us"},"previous":true,
+                              "accessControl":{"enable":true,"mode":"acceptSelected","acceptList":["org.example.bank"]}}},
+             "rules":[{"id":1,"actionVpn":"turnOn","actionProfileId":7,"priority":0,"enabled":true,
                        "conditions":[{"kind":"any_cellular"}]}]}
         """.trimIndent()
         val mirror = NetworkRulesCodec.parse(json)
@@ -215,6 +234,21 @@ class NetworkRulesEngineTest {
             """{"enable":true,"mode":"acceptSelected","acceptList":["org.example.bank"]}""",
             res.accessControl,
         )
+        assertEquals("7-1700", res.bundle?.dir)
+        assertEquals(1700L, res.bundle?.revision)
+        assertTrue(res.bundle!!.hasPrevious)
+    }
+
+    @Test
+    fun codecLeavesOutABundleWithoutItsAppsOrWithAPathOut() {
+        val json = """
+            {"version":4,"enabled":true,"defaultAction":"leaveAsIs",
+             "profiles":{"7":{"bundle":"7-1700","name":"Work"},
+                         "8":{"bundle":"../8","accessControl":{"enable":false}},
+                         "9":{"bundle":"9-1","accessControl":{"enable":false}}},
+             "rules":[]}
+        """.trimIndent()
+        assertEquals(setOf(9L), NetworkRulesCodec.parse(json).bundles.keys)
     }
 
     @Test

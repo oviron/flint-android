@@ -82,17 +82,29 @@ data class NetworkRule(
     val priority: Int,
     val enabled: Boolean,
     val actionProfileId: Long? = null,
-    val actionSelectedMap: Map<String, String> = emptyMap(),
-    val actionProfileName: String? = null,
     val matchMode: NetworkMatchMode = NetworkMatchMode.ALL,
-    // The target profile's per-app set as JSON (AccessControlProps), resolved
-    // by Dart; a start for this profile without Flutter tunnels these apps.
-    val actionAccessControl: String? = null,
+)
+
+// What a switch without the app needs of a profile, published by Dart as one
+// immutable unit: the directory of its baked config ([dir], under
+// SharedFiles.NETWORK_RULES_CACHE; a new bake writes a new one, never over
+// it), the profile revision it was baked from, its name and proxy picks, and
+// its per-app set as AccessControlProps JSON. Only a bundle names a config,
+// so a config is never paired with another revision's settings.
+data class ProfileBundle(
+    val dir: String,
+    val accessControl: String,
+    val revision: Long? = null,
+    val name: String? = null,
+    val selectedMap: Map<String, String> = emptyMap(),
+    // A build on the scripts the profile ran before their refresh, beside it.
+    val hasPrevious: Boolean = false,
 )
 
 // What the runtime should actuate: the VPN decision plus, when a rule targets a
-// profile, that profile's id / pre-baked selectedMap / display name. [ruleId]
-// is the matched rule, null when the default action applies.
+// profile, that profile's id and, when Dart published one, its [bundle], whose
+// picks, name and app set the other fields carry. [ruleId] is the matched
+// rule, null when the default action applies.
 data class NetworkResolution(
     val decision: NetworkDecision,
     val profileId: Long?,
@@ -100,6 +112,7 @@ data class NetworkResolution(
     val profileName: String?,
     val ruleId: Int? = null,
     val accessControl: String? = null,
+    val bundle: ProfileBundle? = null,
 )
 
 // What the person did by hand on the current network, which the engine stops
@@ -111,6 +124,8 @@ data class RulesMirror(
     val defaultAction: DefaultNetworkAction,
     val rules: List<NetworkRule>,
     val activeProfileId: Long? = null,
+    // By profile id; a profile without one is not switched to without the app.
+    val bundles: Map<Long, ProfileBundle> = emptyMap(),
 )
 
 fun NetworkRule.specificity(): Int =

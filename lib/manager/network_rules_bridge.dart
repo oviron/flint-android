@@ -29,7 +29,7 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
   bool? _lastEnabled;
 
   final _writeQueue = MirrorWriteQueue();
-  ({List<NetworkRule> rules, Map<int, ProfileCacheEntry> entries})? _lastBake;
+  ({List<NetworkRule> rules, Map<int, NetworkRulesBundle> bundles})? _lastBake;
 
   @override
   void initState() {
@@ -87,26 +87,27 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
       enabled: settings.enabled,
       defaultAction: settings.defaultAction,
       rules: bake.rules,
-      selectedMaps: {
-        for (final e in bake.entries.entries) e.key: e.value.selectedMap,
-      },
-      profileNames: {for (final e in bake.entries.entries) e.key: e.value.name},
-      accessControls: {
-        for (final e in bake.entries.entries)
-          if (e.value.accessControl case final acl?) e.key: acl.toJson(),
-      },
+      bundles: bake.bundles,
       activeProfileId: ref.read(currentProfileIdProvider),
     );
-    await writeNetworkRulesMirror(await appPath.homeDirPath, json);
+    final home = await appPath.homeDirPath;
+    final replaced = await readNetworkRulesMirrorBundles(home);
+    await writeNetworkRulesMirror(home, json);
+    // Only now that no mirror names them: a switch that read the one just
+    // replaced may still copy from its bundles, so those stay one round.
+    await pruneNetworkRulesBundles(await appPath.networkRulesCacheDirPath, {
+      for (final bundle in bake.bundles.values) bundle.dir,
+      ...replaced,
+    });
   }
 
-  // Bake the per-profile config cache (<id>.yaml files) BEFORE the mirror that
-  // references them, so the resident never reads a rule whose config is absent.
+  // Bake the profiles' bundles BEFORE the mirror that names them, so the
+  // resident never reads a rule whose bundle is absent.
   Future<void> _bake() async {
     final rules = ref.read(networkRulesStreamProvider).value ?? const [];
     _lastBake = (
       rules: rules,
-      entries: await appController.rebuildNetworkRulesCache(
+      bundles: await appController.rebuildNetworkRulesCache(
         networkRuleProfileIds(rules),
       ),
     );
