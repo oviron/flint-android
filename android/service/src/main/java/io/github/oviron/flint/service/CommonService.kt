@@ -4,11 +4,9 @@ import android.app.Service
 import android.content.Intent
 import android.os.Binder
 import android.os.IBinder
-import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.modules.moduleLoader
 import io.github.oviron.flint.service.modules.NetworkObserveModule
 import io.github.oviron.flint.service.modules.NotificationModule
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -18,12 +16,9 @@ import kotlinx.coroutines.SupervisorJob
 class CommonService : Service(), IBaseService,
     CoroutineScope by CoroutineScope(SupervisorJob() + Dispatchers.Default) {
 
-    private val self: CommonService
-        get() = this
-
     private val loader = moduleLoader {
-        install(NetworkObserveModule(self))
-        install(NotificationModule(self))
+        install(NetworkObserveModule(this@CommonService))
+        install(NotificationModule(this@CommonService))
     }
 
     override fun onCreate() {
@@ -40,6 +35,7 @@ class CommonService : Service(), IBaseService,
 
     private val binder = LocalBinder()
 
+    @Volatile
     override var destroyed = false
 
     inner class LocalBinder : Binder() {
@@ -50,17 +46,7 @@ class CommonService : Service(), IBaseService,
         return binder
     }
 
-    override suspend fun start(): String? = try {
-        loader.load()
-        null
-    } catch (e: CancellationException) {
-        stop()
-        throw e
-    } catch (e: Exception) {
-        GlobalState.log("CommonService start failed: $e")
-        stop()
-        e.message ?: e.javaClass.simpleName
-    }
+    override suspend fun start(): String? = startOrStop { loader.load() }
 
     override fun stop() {
         handleDestroy(requested = true)

@@ -4,6 +4,7 @@ import io.github.oviron.flint.common.BroadcastAction
 import io.github.oviron.flint.common.EXTRA_RUN_TIME
 import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.sendBroadcast
+import kotlinx.coroutines.CancellationException
 
 // The app hears only about transitions it did not ask for (always-on start, revoke):
 // it already has the reply for the ones it did, and a late broadcast about those
@@ -31,4 +32,18 @@ interface IBaseService {
     suspend fun start(): String?
 
     fun stop()
+}
+
+// A start as both services run it: null when [block] went through, else why
+// not. A start that fails or is cancelled stops the service again.
+internal inline fun IBaseService.startOrStop(block: () -> Unit): String? = try {
+    block()
+    null
+} catch (e: CancellationException) {
+    stop()
+    throw e
+} catch (e: Exception) {
+    GlobalState.log("${javaClass.simpleName} start failed: $e")
+    stop()
+    e.message ?: e.javaClass.simpleName
 }
