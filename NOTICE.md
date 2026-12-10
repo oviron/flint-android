@@ -32,13 +32,13 @@ been developed independently since May 2026. The routing rule presets in
 
 ## Geo databases (`assets/geo/`)
 
-`GEOIP.metadb` and `GEOSITE.dat` are the data files the mihomo core reads
-(the format published by
-[MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat)). They
-are bundled so the first connection works before any download, and the app
-updates them in the background. `categories.txt` is an index Flint makes from
-`GEOSITE.dat`. The data in them keeps the licences of its sources; see that
-project for details.
+`GEOIP.metadb` and `GEOSITE.dat` are the data files the mihomo core reads.
+They come from the releases of
+[MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat), which
+is also where the app downloads their updates from. They are bundled so the
+first connection works before any download. `categories.txt` is an index Flint
+makes from `GEOSITE.dat`. The data in them keeps the licences of its sources;
+see that project for details.
 
 ## Dart and Android dependencies
 
