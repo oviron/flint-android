@@ -134,6 +134,34 @@ class App {
     );
   }
 
+  /// Whether live updates exist here (Android 16 QPR1+) and the system lets
+  /// Flint post them. A missing or failed call is «unsupported».
+  Future<({bool supported, bool allowed})> getLiveUpdateState() async {
+    try {
+      final m = await methodChannel.invokeMapMethod<String, Object?>(
+        AppMethod.getLiveUpdateState,
+      );
+      return (
+        supported: m?['supported'] == true,
+        allowed: m?['allowed'] == true,
+      );
+    } on Exception {
+      return (supported: false, allowed: false);
+    }
+  }
+
+  /// Opens the system page where live updates are allowed for Flint.
+  Future<bool> openLiveUpdateSettings() async {
+    try {
+      return await methodChannel.invokeMethod<bool>(
+            AppMethod.openLiveUpdateSettings,
+          ) ??
+          false;
+    } on Exception {
+      return false;
+    }
+  }
+
   Future<bool?> isAutoStartEnabled() {
     return methodChannel.invokeMethod<bool>(AppMethod.isAutoStartEnabled);
   }

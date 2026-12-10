@@ -2659,6 +2659,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "setLanDesc": m185,
     "setLanguage": MessageLookupByLibrary.simpleMessage("Язык"),
     "setLanguageSystem": MessageLookupByLibrary.simpleMessage("Как в системе"),
+    "setLiveUpdate": MessageLookupByLibrary.simpleMessage("Живое обновление"),
+    "setLiveUpdateDesc": MessageLookupByLibrary.simpleMessage(
+      "Таймер подключения в строке состояния и на экране блокировки",
+    ),
+    "setLiveUpdateOff": MessageLookupByLibrary.simpleMessage(
+      "Живые обновления для Flint выключены в настройках Android.",
+    ),
+    "setLiveUpdateOpen": MessageLookupByLibrary.simpleMessage(
+      "Открыть настройки",
+    ),
     "setLogCap": MessageLookupByLibrary.simpleMessage(
       "Ядро не пишет больше, чем выбрано в «Сколько записывать».",
     ),

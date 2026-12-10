@@ -51,6 +51,8 @@ abstract class AppSettingProps with _$AppSettingProps {
     @Default(false) bool disclaimerAccepted,
     @Default(true) bool minimizeOnExit,
     @Default(false) bool hidden,
+    // Android 16 live update: the connection notification as a status-bar chip.
+    @Default(false) bool liveUpdate,
     @Default(true) bool quickTileCollapsePanel,
     @Default(false) bool developerMode,
     @Default(RestoreStrategy.compatible) RestoreStrategy restoreStrategy,

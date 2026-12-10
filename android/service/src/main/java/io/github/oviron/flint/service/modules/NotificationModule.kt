@@ -14,7 +14,9 @@ import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.QuickAction
 import io.github.oviron.flint.common.activeLaunchIntent
 import io.github.oviron.flint.common.appLocale
+import io.github.oviron.flint.common.isLiveUpdateSupported
 import io.github.oviron.flint.common.isPirateIconEnabled
+import io.github.oviron.flint.common.liveUpdateLook
 import io.github.oviron.flint.common.quickIntent
 import io.github.oviron.flint.common.receiveBroadcastFlow
 import io.github.oviron.flint.common.startForeground
@@ -39,11 +41,16 @@ data class ExtendedNotificationParams(
     val stopText: String,
     val contentText: String,
     val pirateIcon: Boolean,
+    val liveUpdate: Boolean,
+    // The Live Update's timer counts from here; 0 until the start has settled,
+    // the module's postedAt stands in till then.
+    val runTime: Long,
 )
 
 fun NotificationParams.toExtended(pirateIcon: Boolean): ExtendedNotificationParams =
     ExtendedNotificationParams(
-        title, stopText, Clash.getSpeedTrafficText(appLocale(locale)), pirateIcon
+        title, stopText, Clash.getSpeedTrafficText(appLocale(locale)), pirateIcon,
+        liveUpdate, State.runTime,
     )
 
 class NotificationModule(private val service: Service) : Module() {
@@ -53,6 +60,10 @@ class NotificationModule(private val service: Service) : Module() {
     // that is already building from entering the foreground again after it ended.
     private val lock = Any()
     private var uninstalled = false
+
+    // When the notification first went up: the header's time, as the builder
+    // had it before Live Updates, and the timer's start until the run time is known.
+    private val postedAt = System.currentTimeMillis()
 
     // The service enters the foreground here, inside the start, so a start the
     // system refuses (a background start without an exemption) fails the start
@@ -113,6 +124,12 @@ class NotificationModule(private val service: Service) : Module() {
             setContentIntent(service.activeLaunchIntent().toPendingIntent)
             setContentTitle(params.title)
             setContentText(params.contentText)
+            // The builder is reused, so each build sets all three: turning Live
+            // Updates off takes back the promotion and the timer.
+            val look = liveUpdateLook(params.liveUpdate, isLiveUpdateSupported, params.runTime, postedAt)
+            setRequestPromotedOngoing(look.promoted)
+            setUsesChronometer(look.chronometerSince != null)
+            setWhen(look.chronometerSince ?: postedAt)
             clearActions()
             addAction(
                 0, params.stopText, QuickAction.STOP.quickIntent.toPendingIntent
@@ -157,4 +174,6 @@ class NotificationModule(private val service: Service) : Module() {
 // The first notification goes up before the core may answer for its traffic.
 private fun NotificationParams.toExtendedOrBlank(pirateIcon: Boolean): ExtendedNotificationParams =
     runCatching { toExtended(pirateIcon) }
-        .getOrDefault(ExtendedNotificationParams(title, stopText, "", pirateIcon))
+        .getOrDefault(
+            ExtendedNotificationParams(title, stopText, "", pirateIcon, liveUpdate, State.runTime)
+        )

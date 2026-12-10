@@ -1978,6 +1978,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "setLanDesc": m185,
     "setLanguage": MessageLookupByLibrary.simpleMessage("语言"),
     "setLanguageSystem": MessageLookupByLibrary.simpleMessage("跟随系统"),
+    "setLiveUpdate": MessageLookupByLibrary.simpleMessage("实时更新"),
+    "setLiveUpdateDesc": MessageLookupByLibrary.simpleMessage(
+      "在状态栏和锁屏上显示连接计时器",
+    ),
+    "setLiveUpdateOff": MessageLookupByLibrary.simpleMessage(
+      "Android 设置中已关闭 Flint 的实时更新。",
+    ),
+    "setLiveUpdateOpen": MessageLookupByLibrary.simpleMessage("打开设置"),
     "setLogCap": MessageLookupByLibrary.simpleMessage("内核写入的内容不会超过“记录多少”的设置。"),
     "setLogDebug": MessageLookupByLibrary.simpleMessage("全部"),
     "setLogDebugDesc": MessageLookupByLibrary.simpleMessage("详细，用于排查问题；耗电"),

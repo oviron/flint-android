@@ -89,6 +89,8 @@ abstract final class AppMethod {
   static const endConfigApply = 'endConfigApply';
   static const writeStartConfig = 'writeStartConfig';
   static const releaseConfig = 'releaseConfig';
+  static const getLiveUpdateState = 'getLiveUpdateState';
+  static const openLiveUpdateSettings = 'openLiveUpdateSettings';
 }
 
 abstract final class FileMethod {

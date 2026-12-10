@@ -335,6 +335,7 @@ object State {
                 stopText = sharedState.stopText,
                 pirateIcon = GlobalState.application.isPirateIconEnabled(),
                 locale = sharedState.locale,
+                liveUpdate = sharedState.liveUpdate,
             )
         )
     }

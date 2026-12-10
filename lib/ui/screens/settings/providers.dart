@@ -55,6 +55,39 @@ class BatteryExemption extends Notifier<bool?> {
   }
 }
 
+/// Live updates on this phone: whether they exist (Android 16 QPR1+) and
+/// whether the system allows them for Flint.
+final liveUpdateStateProvider =
+    NotifierProvider<LiveUpdateSystem, ({bool supported, bool allowed})>(
+      LiveUpdateSystem.new,
+    );
+
+class LiveUpdateSystem extends Notifier<({bool supported, bool allowed})> {
+  @override
+  ({bool supported, bool allowed}) build() {
+    final plugin = app;
+    if (plugin == null) return (supported: false, allowed: false);
+    // The switch is flipped in the system settings, so read again on return.
+    final lifecycle = AppLifecycleListener(
+      onResume: () => unawaited(refresh()),
+    );
+    ref.onDispose(lifecycle.dispose);
+    unawaited(refresh());
+    return (supported: false, allowed: false);
+  }
+
+  Future<void> refresh() async {
+    final next = await app?.getLiveUpdateState();
+    if (next == null || !ref.mounted) return;
+    state = next;
+  }
+
+  Future<void> openSettings() async {
+    final plugin = app;
+    if (plugin != null) await overFlint(plugin.openLiveUpdateSettings);
+  }
+}
+
 /// «Подключаться при включении телефона»: the boot receiver is enabled.
 /// Null where there is no such receiver.
 final autoStartProvider = NotifierProvider<AutoStart, bool?>(AutoStart.new);
