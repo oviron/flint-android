@@ -207,11 +207,8 @@ extension SetupControllerExt on AppController {
 
   Future<void> _updateConfigHeld(int? hold) async {
     final updateParams = _ref.read(updateParamsProvider);
-    final res = await _requestAdmin(updateParams.tun.enable);
-    if (res.isError) return;
-    final realTunEnable = _ref.read(realTunEnableProvider);
     final sent = sentUpdate(
-      updateParams.copyWith.tun(enable: realTunEnable),
+      updateParams,
       profileSetsFindProcessMode: await _profileSetsFindProcessMode(),
     );
     final port = sent.mixedPort;
@@ -671,12 +668,6 @@ extension SetupControllerExt on AppController {
       _ref.read(profilesProvider.notifier).put(nextProfile);
     }
     final patchConfig = _ref.read(patchClashConfigProvider);
-    final res = await _requestAdmin(patchConfig.tun.enable);
-    if (res.isError) {
-      return;
-    }
-    final realTunEnable = _ref.read(realTunEnableProvider);
-    final realPatchConfig = patchConfig.copyWith.tun(enable: realTunEnable);
     final setupState = await _ref.read(setupStateProvider(profile?.id).future);
     globalState.lastSetupState = setupState;
     AccessControlProps? accessControl;
@@ -689,7 +680,7 @@ extension SetupControllerExt on AppController {
     }
     final config = await getProfile(
       setupState: setupState,
-      patchConfig: realPatchConfig,
+      patchConfig: patchConfig,
     );
     await ensureInboundAuth(
       config,

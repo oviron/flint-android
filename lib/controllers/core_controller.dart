@@ -37,11 +37,6 @@ extension CoreControllerExt on AppController {
     _ref.read(coreFailureProvider.notifier).clear();
   }
 
-  Future<Result<bool>> _requestAdmin(bool enableTun) async {
-    _ref.read(realTunEnableProvider.notifier).value = enableTun;
-    return Result.success(enableTun);
-  }
-
   // Runs in the status queue, so a dashboard restart and a resume start cannot
   // both connect the core: CoreLib.preload completes its completer only once.
   /// Restarts the core; the tunnel comes back up when [start] says so, or,
