@@ -4,7 +4,7 @@
 
 # Flint for Android
 
-**Open-source Android proxy client powered by mihomo via native JNI — no ads, no telemetry.**
+**Open-source Android proxy client powered by mihomo via native JNI — no ads, nothing sent without your consent.** Crash reports and usage statistics are opt-in and go to our own server; see [PRIVACY.md](PRIVACY.md).
 
 **English** · [Русский](README.ru.md)
 

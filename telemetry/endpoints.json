@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "enabled": true,
+  "crashes": {
+    "dsn": "https://86413202bbba44df8b17bf3023013afc@flint-errors.mooo.com/1"
+  },
+  "stats": {
+    "url": "https://flint-stats.mooo.com",
+    "appKey": "A-SH-6209727898"
+  }
+}

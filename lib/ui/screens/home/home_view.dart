@@ -17,6 +17,7 @@ import 'package:flint/providers/network_state.dart';
 import 'package:flint/providers/port_taken.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/tunnel_phase.dart';
+import 'package:flint/telemetry/providers.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
 import 'package:flint/update/model.dart';
@@ -98,6 +99,7 @@ class _HomeBody extends ConsumerWidget {
                     const _Gapped(child: _CoreProblemCard()),
                     const _Gapped(child: _PortTakenCard()),
                     const _Gapped(child: _UpdateCard()),
+                    const _Gapped(child: _CrashCard()),
                     // While the core is down, picking a server changes
                     // nothing; the profile stays at hand.
                     if (!coreFailed) const _Gapped(child: _ServerCard()),
@@ -669,6 +671,49 @@ class _UpdateCard extends ConsumerWidget {
               : () => unawaited(
                   ref.read(appUpdateProvider.notifier).dismissBanner(),
                 ),
+        ),
+      ],
+    );
+  }
+}
+
+// Flint stopped while crash reports were off: the report waits on the phone
+// for the person to decide.
+class _CrashCard extends ConsumerWidget {
+  const _CrashCard();
+
+  // Two actions at most on an event card; sending every crash from now on
+  // is the switch in Settings → Reports and statistics.
+  Future<void> _send(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    try {
+      await ref.read(pendingCrashesProvider.notifier).send();
+      if (context.mounted) showIskraToast(context, l10n.reportSent);
+    } catch (_) {
+      if (context.mounted) showIskraToast(context, l10n.reportFailed);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final crashes = ref.watch(pendingCrashesProvider).value ?? const [];
+    if (crashes.isEmpty) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    return EventCard(
+      kind: EventKind.warning,
+      title: l10n.crashCardTitle,
+      text: l10n.crashCardText(crashes.length),
+      actions: [
+        EventAction(
+          label: l10n.crashCardSend,
+          icon: IskraIcons.upload,
+          onPressed: () => unawaited(_send(context, ref)),
+        ),
+        EventAction(
+          label: l10n.crashCardDismiss,
+          variant: IskraButtonVariant.text,
+          onPressed: () =>
+              unawaited(ref.read(pendingCrashesProvider.notifier).discard()),
         ),
       ],
     );

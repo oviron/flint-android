@@ -13,6 +13,8 @@ junit = "4.13.2"
 bouncycastle = "1.87"
 camerax = "1.7.0"
 zxingCpp = "3.2.1"
+# The sentry-android that sentry_flutter (pubspec) brings; bump them together.
+sentry = "8.66.0"
 
 [libraries]
 junit = { module = "junit:junit", version.ref = "junit" }
@@ -26,3 +28,4 @@ camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = 
 zxing-cpp = { module = "io.github.zxing-cpp:android", version.ref = "zxingCpp" }
 bouncycastle-bcpg = { module = "org.bouncycastle:bcpg-jdk18on", version.ref = "bouncycastle" }
 bouncycastle-bcprov = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
+sentry-android-core = { module = "io.sentry:sentry-android-core", version.ref = "sentry" }

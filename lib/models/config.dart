@@ -57,6 +57,9 @@ abstract class AppSettingProps with _$AppSettingProps {
     @Default(false) bool includeDavCredsInBackup,
     @Default(GeoUpdateInterval.weekly) GeoUpdateInterval geoUpdateInterval,
     @Default(true) bool autoCheckUpdate,
+    // Crash reports and usage statistics: null until the person is asked.
+    bool? crashReports,
+    bool? usageStats,
   }) = _AppSettingProps;
 
   factory AppSettingProps.fromJson(Map<String, Object?> json) =>

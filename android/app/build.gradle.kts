@@ -26,6 +26,16 @@ val isRelease =
 // release key. Without that key it fails instead of falling back to `.dev`.
 val isCanary = providers.gradleProperty("flintChannel").orNull == "canary"
 
+// A telemetry endpoint property; quotes and backslashes would break BuildConfig.
+fun telemetryProperty(name: String): String {
+    val value = providers.gradleProperty(name).orNull.orEmpty().trim()
+    require(value.none { it == '"' || it == '\\' }) { "$name must not hold quotes or backslashes" }
+    return value
+}
+
+// Whole days, so the build day changes BuildConfig once a day, not every build.
+val DAY_MS = 24L * 60 * 60 * 1000
+
 // Bundled wrapper version read from the pinned .aar filename (the single source of
 // truth, per setup.dart). Surfaced to the in-app version picker so the user can tell
 // the bundled core from an available update. Empty string when no .aar is present.
@@ -65,6 +75,13 @@ android {
             "String", "BUNDLED_MIHOMO_VERSION",
             "\"${aarBundledVersion("../core/libs", "libmihomo-android-v")}\"",
         )
+        // Telemetry endpoints built in (defaults in gradle.properties, -P to
+        // override, empty to build without), and the build day: built-in
+        // endpoints are used for 180 days after it (telemetry/Telemetry.kt).
+        buildConfigField("String", "TELEMETRY_DSN", "\"${telemetryProperty("flintTelemetryDsn")}\"")
+        buildConfigField("String", "STATS_URL", "\"${telemetryProperty("flintStatsUrl")}\"")
+        buildConfigField("String", "STATS_KEY", "\"${telemetryProperty("flintStatsKey")}\"")
+        buildConfigField("long", "BUILD_DAY_MS", "${System.currentTimeMillis() / DAY_MS * DAY_MS}L")
     }
 
     signingConfigs {
@@ -144,6 +161,15 @@ flutter {
     source = "../.."
 }
 
+// sentry_flutter brings sentry-android with its NDK module. Native crashes reach
+// us as tombstones (TombstoneIntegration, Java side), and sentry-native's signal
+// handlers would sit beside the Go runtime's own in :remote; it also adds
+// several megabytes of .so per ABI. Replay stays: the plugin compiles against it.
+configurations.configureEach {
+    exclude(group = "io.sentry", module = "sentry-android-ndk")
+    exclude(group = "io.sentry", module = "sentry-native-ndk")
+}
+
 
 dependencies {
     implementation(project(":service"))
@@ -159,5 +185,8 @@ dependencies {
     // On-device detached OpenPGP + hybrid Ed25519/ML-DSA-65 verification of downloaded wrapper .aar (LibraryPlugin).
     implementation(libs.bouncycastle.bcpg)
     implementation(libs.bouncycastle.bcprov)
+    // Crash reports of both processes (telemetry/Telemetry.kt); the Dart side's
+    // sentry_flutter sends through this same SDK.
+    implementation(libs.sentry.android.core)
     testImplementation(libs.junit)
 }

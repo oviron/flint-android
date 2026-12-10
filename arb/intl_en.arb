@@ -2416,5 +2416,46 @@
       "name": {},
       "reason": {}
     }
-  }
+  },
+  "telemetryConsentTitle": "Help make Flint better",
+  "telemetryConsentDesc": "Flint can send crash reports and anonymous usage statistics to its developers. They show what breaks on which phones, networks and setups, so it gets fixed.\n\nCrash reports: the error and where in the app it happened, the app and Android versions, the phone model. Statistics: whether connections succeed, the mode, the protocol type, the network type.\n\nNever sent: your servers, addresses, links, keys, the sites you visit, or any identifier of you or your phone. You can change this at any time in Settings › Reports and statistics.",
+  "telemetryConsentAll": "Send both",
+  "telemetryConsentCrashes": "Crash reports only",
+  "telemetryConsentNone": "Don't send",
+  "setTelemetry": "Reports and statistics",
+  "setTelemetryAll": "All",
+  "setTelemetryCrashesOnly": "Crashes",
+  "setTelemetryStatsOnly": "Statistics",
+  "setTelemetryOff": "Off",
+  "setTelemetrySend": "Send to the developers",
+  "setTelemetryCrashes": "Crash reports",
+  "setTelemetryCrashesDesc": "When Flint fails: the error, the app and Android versions, the phone model",
+  "setTelemetryStats": "Usage statistics",
+  "setTelemetryStatsDesc": "Whether connections succeed: mode, protocol type, network type",
+  "setTelemetryNever": "Never sent: servers, addresses, links, keys, visited sites, any identifier of you or your phone. Reports go only to the developers' own server and are kept there for up to six months.",
+  "setTelemetryQueue": "Waiting to be sent",
+  "setTelemetryClear": "Delete unsent",
+  "setTelemetryClearDesc": "Reports and events still on this phone",
+  "setTelemetryCleared": "Deleted",
+  "setTelemetryPrivacy": "What is sent, in full",
+  "reportProblem": "Report a problem",
+  "reportProblemDesc": "Goes straight to the developers",
+  "reportProblemLabel": "What happened",
+  "reportProblemHint": "What did you do, what did you expect, what happened instead",
+  "reportAttachLog": "Attach the log",
+  "reportAttachLogDesc": "Off by default. It may name your servers and groups; addresses, links and keys are removed",
+  "reportSend": "Send",
+  "reportSent": "Sent. Thank you!",
+  "reportFailed": "Could not send. Check the connection and try again",
+  "crashCardTitle": "Flint stopped unexpectedly",
+  "crashCardText": "{count, plural, =1{A report is saved on this phone. Send it so the cause gets fixed? It has no addresses or keys.} other{{count} reports are saved on this phone. Send them so the cause gets fixed? They have no addresses or keys.}}",
+  "@crashCardText": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "crashCardSend": "Send",
+  "crashCardDismiss": "Don't send"
 }

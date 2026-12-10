@@ -5,6 +5,7 @@ import 'package:flint/models/models.dart';
 import 'package:flint/network_rules/now.dart';
 import 'package:flint/providers/network_state.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flint/telemetry/providers.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,6 +16,7 @@ import 'advanced.dart';
 import 'appearance.dart';
 import 'backup.dart';
 import 'providers.dart';
+import 'telemetry.dart';
 import 'tile.dart';
 import 'widgets.dart';
 import 'work_mode.dart';
@@ -85,6 +87,15 @@ class SettingsView extends ConsumerWidget {
                 trailing: const IskraTrailing.chevron(),
                 onTap: () => IskraRoutes.openDiagnostics(context),
               ),
+              if (ref.watch(telemetryAvailableProvider).value == true)
+                IskraRow(
+                  icon: IskraIcons.bug,
+                  title: l.setTelemetry,
+                  trailing: IskraTrailing.value(
+                    telemetrySummary(l, ref.watch(appSettingProvider)),
+                  ),
+                  onTap: () => pushSettingsPage(context, const TelemetryView()),
+                ),
               IskraRow(
                 icon: IskraIcons.info,
                 title: l.setAbout,

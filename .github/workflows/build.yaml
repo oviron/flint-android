@@ -400,7 +400,7 @@ jobs:
           path: ./dist
           overwrite: true
 
-      # Dart symbols, R8 mapping and the APKs' SHA-256, to read stack traces of
+      # R8 mapping and the APKs' SHA-256, to read stack traces of
       # this release. Not a release asset: the release job takes artifact-*
       # only. A rerun builds other APKs, so each attempt keeps its own.
       - name: Upload symbols

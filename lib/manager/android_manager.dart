@@ -9,6 +9,11 @@ import 'package:flint/plugins/app.dart';
 import 'package:flint/plugins/service.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/tunnel_phase.dart';
+import 'package:flint/providers/database.dart';
+import 'package:flint/providers/network_state.dart';
+import 'package:flint/telemetry/scrub.dart';
+import 'package:flint/telemetry/telemetry.dart';
+import 'package:flint/ui/screens/home/server_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -23,6 +28,26 @@ class AndroidManager extends ConsumerStatefulWidget {
 
 class _AndroidContainerState extends ConsumerState<AndroidManager>
     with ServiceListener {
+  // The tunnel's start as last reported, for how long it ran.
+  DateTime? _runningSince;
+  bool _crashed = false;
+  bool _opened = false;
+
+  // Labels only: never a server's name or address (PRIVACY.md).
+  Map<String, Object?> _connectionProps() {
+    final server = ref.read(homeServerProvider);
+    final protocol = server?.group.all
+        .where((p) => p.name == server.name)
+        .firstOrNull
+        ?.type;
+    return {
+      'mode': ref.read(vpnSettingProvider).enable ? 'vpn' : 'port',
+      'routing': ref.read(patchClashConfigProvider).mode.name,
+      'protocol': protocol?.toLowerCase(),
+      'network': ref.read(currentNetworkSnapshotProvider).type.name,
+    };
+  }
+
   @override
   void initState() {
     super.initState();
@@ -32,6 +57,33 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
     ) {
       app?.updateExcludeFromRecents(next);
     }, fireImmediately: true);
+    // At launch and on every change of the answer, wherever it comes from
+    // (the question, settings, the crash card, a restored backup).
+    ref.listenManual(
+      appSettingProvider.select((s) => (s.crashReports, s.usageStats)),
+      (prev, next) async {
+        await telemetry.apply(crashes: next.$1, stats: next.$2);
+        // Once a launch, as soon as statistics are on: on a first run that
+        // is after the person answers the question.
+        if (_opened || next.$2 != true) return;
+        _opened = true;
+        telemetry.track('app_open', {
+          'mode': ref.read(vpnSettingProvider).enable ? 'vpn' : 'port',
+          'profiles': _bucket(ref.read(profilesProvider).length),
+        });
+      },
+      fireImmediately: true,
+    );
+    ref.listenManual(networkDetectionProvider.select((s) => s.route), (
+      prev,
+      next,
+    ) {
+      if (next == CheckRoute.none || next == prev) return;
+      telemetry.track('route_check', {
+        'route': next.name,
+        'network': ref.read(currentNetworkSnapshotProvider).type.name,
+      });
+    });
     ref.listenManual(sharedStateProvider, (prev, next) {
       if (prev != next) {
         debouncer.call(FunctionTag.saveSharedFile, () async {
@@ -57,8 +109,16 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
     super.onServiceEvent(event);
   }
 
+  static String _bucket(int n) => switch (n) {
+    0 => '0',
+    1 => '1',
+    < 6 => '2-5',
+    _ => '6+',
+  };
+
   @override
   void onServiceCrash(String message) {
+    _crashed = true;
     coreEventManager.sendEvent(
       CoreEvent(type: CoreEventType.crash, data: message),
     );
@@ -74,12 +134,32 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
   @override
   void onStartFailed(String error) {
     globalState.showNotifier(appLocalizations.tunnelStartFailed(error));
+    telemetry.track('vpn_start', {
+      'result': 'error',
+      'error_kind': startErrorKind(error),
+      ..._connectionProps(),
+    });
     super.onStartFailed(error);
   }
 
   @override
   void onRunStateChanged(DateTime? startTime) {
     unawaited(appController.applyRunState(startTime));
+    final since = _runningSince;
+    if (startTime != null && since == null) {
+      // A start reported late, when the app opens over a running tunnel, is
+      // not a start.
+      if (DateTime.now().difference(startTime) < const Duration(minutes: 1)) {
+        telemetry.track('vpn_start', {'result': 'ok', ..._connectionProps()});
+      }
+    } else if (startTime == null && since != null) {
+      telemetry.track('vpn_stop', {
+        'minutes': DateTime.now().difference(since).inMinutes,
+        'reason': _crashed ? 'crash' : 'stop',
+      });
+      _crashed = false;
+    }
+    _runningSince = startTime;
     super.onRunStateChanged(startTime);
   }
 

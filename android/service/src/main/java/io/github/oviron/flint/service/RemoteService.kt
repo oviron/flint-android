@@ -19,6 +19,7 @@ import io.github.oviron.flint.common.chunkedForAidl
 import io.github.oviron.flint.common.intent
 import io.github.oviron.flint.common.isOwnVpnNetwork
 import io.github.oviron.flint.common.stopWithCore
+import io.github.oviron.flint.common.telemetry.TelemetryFiles
 import io.github.oviron.flint.service.State.delegate
 import io.github.oviron.flint.service.models.NotificationParams
 import io.github.oviron.flint.service.models.VpnOptions
@@ -32,6 +33,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
+import java.io.File
 import java.util.UUID
 import kotlin.coroutines.resume
 
@@ -52,6 +54,7 @@ class RemoteService : Service(),
     override fun onCreate() {
         super.onCreate()
         LibraryLoader.load(this)
+        armCrashOutput()
         registerComponentCallbacks(memoryTrim)
         // :remote owns libclash.so → direct JNI, no IPC.
         // Guard against unloaded Clash so log calls don't amplify a failed init
@@ -60,6 +63,21 @@ class RemoteService : Service(),
             if (!Clash.isLoaded()) return@installRemoteForward
             Clash.invokeAction(buildHostLogAction(level, tag, payload)) { _ -> }
         }
+    }
+
+    // The core writes a fatal panic to crash.log beside debug.log once it knows
+    // that folder. Dart sets it when the app opens; a start from the tile or at
+    // boot has no Dart, so :remote sets it first. The same path again is a no-op
+    // in the core, so Dart's later call changes nothing.
+    private fun armCrashOutput() {
+        val dir = TelemetryFiles.logDirectory(this) ?: return
+        dir.mkdirs()
+        val action = JSONObject().apply {
+            put("id", "logpath-${UUID.randomUUID()}")
+            put("method", "setLogFilePath")
+            put("data", File(dir, "debug.log").absolutePath)
+        }.toString()
+        Clash.invokeAction(action) { _ -> }
     }
 
     private fun handleStopService(result: IResultInterface) {

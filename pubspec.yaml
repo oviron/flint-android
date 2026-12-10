@@ -37,6 +37,7 @@ dependencies:
   re_highlight: ^0.0.3
   riverpod: ^3.5.0
   riverpod_annotation: ^4.0.8
+  sentry_flutter: ^10.7.0
   shared_preferences: ^2.5.6
   url_launcher: ^6.3.3
   webdav_client: ^1.2.2

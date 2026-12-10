@@ -16,6 +16,7 @@ import androidx.core.content.ContextCompat.getSystemService
 import io.github.oviron.flint.AppIconHelper
 import io.github.oviron.flint.AutoStartReceiver
 import io.github.oviron.flint.CorePort
+import io.github.oviron.flint.common.telemetry.TelemetryFiles
 import io.github.oviron.flint.common.Components
 import io.github.oviron.flint.invokeMethodOnMainThread
 import io.github.oviron.flint.common.GlobalState
@@ -40,7 +41,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 import java.lang.ref.WeakReference
 
 // Method-name constants, mirrored on the Dart side in
@@ -233,10 +233,11 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
             }
 
             AppMethod.GET_LOG_DIRECTORY -> {
-                // App-scoped external; no MANAGE_EXTERNAL_STORAGE needed.
-                val dir = File(applicationContext.getExternalFilesDir(null), "Flint")
-                if (!dir.exists()) dir.mkdirs()
-                result.success(dir.absolutePath)
+                // App-scoped external; no MANAGE_EXTERNAL_STORAGE needed. :remote
+                // hands the same folder to the core itself (RemoteService).
+                val dir = TelemetryFiles.logDirectory(applicationContext)
+                dir?.mkdirs()
+                result.success(dir?.absolutePath)
             }
 
             AppMethod.REQUEST_ADD_TILE -> {
