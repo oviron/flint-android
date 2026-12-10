@@ -26,14 +26,6 @@ extension StateControllerExt on AppController {
 
   Mode get mode => _ref.read(patchClashConfigProvider).mode;
 
-  Profile? get currentProfile {
-    return _ref.read(currentProfileProvider);
-  }
-
-  String? getSelectedProxyName(String groupName) {
-    return _ref.read(getSelectedProxyNameProvider(groupName));
-  }
-
   String getRealTestUrl(String? url) {
     return _ref.read(realTestUrlProvider(url));
   }
