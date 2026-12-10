@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
+import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
@@ -165,6 +166,11 @@ class _ReportFormState extends State<_ReportForm> {
       showIskraToast(context, l.reportSent);
       Navigator.of(context).pop();
     } catch (e) {
+      // The toast says only that it failed; the log keeps why.
+      commonPrint.log(
+        'report not sent: ${errorText(e)}',
+        logLevel: LogLevel.warning,
+      );
       if (!mounted) return;
       setState(() => _sending = false);
       showIskraToast(context, l.reportFailed);
