@@ -1,4 +1,5 @@
 import 'package:flint/models/models.dart';
+import 'package:flint/providers/run_state.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -92,6 +93,23 @@ class TunnelRunNotifier extends Notifier<TunnelRun> {
 
   void baseline(HealthStats? stats) =>
       state = state._copyWith(healthBaseline: stats);
+
+  /// The counters [read] for the tunnel that started at [start]; dropped
+  /// when another runs by now, or none.
+  Future<void> readBaseline(DateTime start, Future<HealthStats?> read) async {
+    final stats = await read;
+    if (state.start == start) baseline(stats);
+  }
+
+  /// The core's process died. True, and marked [TunnelRun.lostToCrash], when
+  /// it took a running tunnel with it; a stop under way wins, so a restart
+  /// does not bring back what the person just turned off.
+  bool coreDied() {
+    final run = ref.read(runStateProvider);
+    final wasRunning = run.runningSince != null && run.startTime != null;
+    lost(wasRunning);
+    return wasRunning;
+  }
 }
 
 final tunnelRunProvider = NotifierProvider<TunnelRunNotifier, TunnelRun>(

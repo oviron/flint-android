@@ -72,7 +72,8 @@ extension CommonControllerExt on AppController {
       tunnel.baseline(null);
       return;
     }
-    unawaited(app?.getHealthStats().then(tunnel.baseline) ?? Future.value());
+    final stats = app?.getHealthStats();
+    if (stats != null) unawaited(tunnel.readBaseline(startTime, stats));
   }
 
   /// Repairs the "service is up, UI thinks it is down" case. Deliberately

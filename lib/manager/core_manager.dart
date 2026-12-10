@@ -240,11 +240,10 @@ class _CoreContainerState extends ConsumerState<CoreManager>
       return;
     }
     ref.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
-    final wasRunning = ref.read(isStartProvider);
+    final wasRunning = ref.read(tunnelRunProvider.notifier).coreDied();
     ref
         .read(coreFailureProvider.notifier)
         .report(coreFailureText(message), restorable: wasRunning);
-    ref.read(tunnelRunProvider.notifier).lost(wasRunning);
     // At once, before the recovery start the service sends next: that start
     // must find the core gone and connect the restarted one, not ask the
     // dead one (and its binding must stay for the new process).
