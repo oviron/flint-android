@@ -88,9 +88,6 @@ class IskraAppBar extends StatelessWidget implements PreferredSizeWidget {
     final t = context.iskra;
     final back =
         showBack ?? (!root && (ModalRoute.of(context)?.canPop ?? false));
-    final titleStyle = (root ? IskraType.titleL : IskraType.title).copyWith(
-      color: t.text,
-    );
     final bar = SizedBox(
       height: preferredSize.height,
       child: Padding(
@@ -115,26 +112,12 @@ class IskraAppBar extends StatelessWidget implements PreferredSizeWidget {
                 child: Semantics(
                   container: true,
                   header: true,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: titleStyle,
-                      ),
-                      if (subtitle != null)
-                        Text(
-                          subtitle!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: IskraType.caption
-                              .weight(FontWeight.w500)
-                              .copyWith(color: t.text2),
-                        ),
-                    ],
+                  child: _BarTitle(
+                    title: title,
+                    subtitle: subtitle,
+                    root: root,
+                    color: t.text,
+                    subtitleColor: t.text2,
                   ),
                 ),
               ),
@@ -161,6 +144,84 @@ class IskraAppBar extends StatelessWidget implements PreferredSizeWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The bar's title and subtitle. A title too long for one line at the
+/// bar's size steps down to a smaller one and, without a subtitle, wraps to
+/// a second line, so a long title in a large font is read whole; only what
+/// even that cannot hold ends in an ellipsis.
+class _BarTitle extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+  final bool root;
+  final Color color;
+  final Color subtitleColor;
+
+  const _BarTitle({
+    required this.title,
+    required this.subtitle,
+    required this.root,
+    required this.color,
+    required this.subtitleColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final direction = Directionality.of(context);
+    final subtitleStyle = IskraType.caption
+        .weight(FontWeight.w500)
+        .copyWith(color: subtitleColor);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        double heightOf(String text, TextStyle style, int lines) {
+          final painter = TextPainter(
+            text: TextSpan(text: text, style: style),
+            textDirection: direction,
+            textScaler: scaler,
+            maxLines: lines,
+          )..layout(maxWidth: constraints.maxWidth);
+          final height = painter.didExceedMaxLines
+              ? double.infinity
+              : painter.height;
+          painter.dispose();
+          return height;
+        }
+
+        final under = subtitle == null
+            ? 0.0
+            : heightOf(subtitle!, subtitleStyle, 1);
+        final steps = [
+          (root ? IskraType.titleL : IskraType.title, 1),
+          if (root) (IskraType.title, 1),
+          (IskraType.titleS, subtitle == null ? 2 : 1),
+        ];
+        final (style, lines) = steps.firstWhere(
+          (s) => heightOf(title, s.$1, s.$2) + under <= constraints.maxHeight,
+          orElse: () => steps.last,
+        );
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              maxLines: lines,
+              overflow: TextOverflow.ellipsis,
+              style: style.copyWith(color: color),
+            ),
+            if (subtitle != null)
+              Text(
+                subtitle!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: subtitleStyle,
+              ),
+          ],
+        );
+      },
     );
   }
 }
