@@ -6,7 +6,7 @@ import 'dart:io';
 
 import 'package:archive/archive_io.dart';
 import 'package:drift/drift.dart';
-import 'package:drift/native.dart' show SqliteException;
+import 'package:drift/native.dart' show NativeDatabase, SqliteException;
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flint/common/app_localizations.dart';
 import 'package:flint/common/constant.dart';
@@ -23,29 +23,58 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart';
 
+typedef _BackupArgs = ({
+  Map<String, dynamic> configMap,
+  String databasePath,
+  List<String> fileNames,
+  RootIsolateToken token,
+});
+
+/// Writes the archive of [databasePath], a copy of the database
+/// ([snapshotDatabase]), [configMap] and [fileNames] in an isolate; returns
+/// where it is.
 Future<String> backupTask(
   Map<String, dynamic> configMap,
-  Iterable<String> fileNames,
-) async {
-  return await compute<
-    VM3<Map<String, dynamic>, Iterable<String>, RootIsolateToken>,
-    String
-  >(_backupTask, VM3(configMap, fileNames, RootIsolateToken.instance!));
-}
+  String databasePath,
+  List<String> fileNames,
+) => compute<_BackupArgs, String>(_backupTask, (
+  configMap: configMap,
+  databasePath: databasePath,
+  fileNames: fileNames,
+  token: RootIsolateToken.instance!,
+));
 
-Future<String> _backupTask<T>(
-  VM3<Map<String, dynamic>, Iterable<String>, RootIsolateToken> args,
-) async {
-  BackgroundIsolateBinaryMessenger.ensureInitialized(args.c);
+Future<String> _backupTask(_BackupArgs args) async {
+  BackgroundIsolateBinaryMessenger.ensureInitialized(args.token);
   final tempZipFilePath = await appPath.tempFilePath;
   await writeBackup(
     tempZipFilePath,
     homeDirPath: await appPath.homeDirPath,
-    configMap: args.a,
-    fileNames: args.b,
+    databasePath: args.databasePath,
+    configMap: args.configMap,
+    fileNames: args.fileNames,
     tempFilePath: () => appPath.tempFilePath,
   );
   return tempZipFilePath;
+}
+
+/// Copies [live] to [path] as SQLite sees it at one moment, so a write that
+/// lands meanwhile is in the copy whole or not at all, and returns the files
+/// a backup takes with the copy's rows, by path under the profiles and the
+/// scripts folders: a profile added after the copy is in neither.
+Future<List<String>> snapshotDatabase(Database live, String path) async {
+  await live.customStatement('VACUUM INTO ?', [path]);
+  final copy = Database(NativeDatabase(File(path)));
+  try {
+    final profiles = await copy.profilesDao.all().get();
+    final scripts = await copy.scriptsDao.all().get();
+    return [
+      ...profiles.expand((item) => profileBackupFiles(item.id)),
+      ...scripts.map((item) => item.fileName),
+    ];
+  } finally {
+    await copy.close();
+  }
 }
 
 // What a backup keeps of a profile, by path under the profiles folder: its
@@ -65,6 +94,7 @@ List<String> _keptBeside(String id) => [
 Future<void> writeBackup(
   String zipPath, {
   required String homeDirPath,
+  required String databasePath,
   required Map<String, dynamic> configMap,
   required Iterable<String> fileNames,
   required Future<String> Function() tempFilePath,
@@ -72,16 +102,11 @@ Future<void> writeBackup(
   final configStr = json.encode(configMap);
   final profilesDir = Directory(join(homeDirPath, profilesDirectoryName));
   final scriptsDir = Directory(join(homeDirPath, 'scripts'));
-  final tempDBFile = File(await tempFilePath());
   final tempConfigFile = File(await tempFilePath());
-  final dbFile = File(join(homeDirPath, backupDatabaseName));
-  if (await dbFile.exists()) {
-    await dbFile.copy(tempDBFile.path);
-  }
   final encoder = ZipFileEncoder();
   encoder.create(zipPath);
   await tempConfigFile.writeAsString(configStr);
-  await encoder.addFile(tempDBFile, backupDatabaseName);
+  await encoder.addFile(File(databasePath), backupDatabaseName);
   await encoder.addFile(tempConfigFile, configJsonName);
   for (final dir in [profilesDir, scriptsDir]) {
     if (!await dir.exists()) continue;
@@ -97,7 +122,6 @@ Future<void> writeBackup(
   }
   await encoder.close();
   await tempConfigFile.safeDelete();
-  await tempDBFile.safeDelete();
 }
 
 /// Why a backup is not restored. Thrown from the restore isolate, where the

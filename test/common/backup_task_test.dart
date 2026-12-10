@@ -87,6 +87,7 @@ void main() {
     await writeBackup(
       zip,
       homeDirPath: home,
+      databasePath: join(home, 'database.sqlite'),
       configMap: configMap,
       fileNames: fileNames,
       tempFilePath: () async => join(root.path, 'temp${temps++}'),
@@ -155,6 +156,35 @@ void main() {
     expect(profileFile(home, originalFileName('1')).existsSync(), isFalse);
     expect(profileFile(home, releasedAppsFileName('1')).existsSync(), isFalse);
     expect(await update(home), contains('PROCESS-NAME,org.web,DIRECT'));
+  });
+
+  Database openAt(String dir, {String name = 'database.sqlite'}) =>
+      Database(NativeDatabase(File(join(dir, name))));
+
+  test('a backup takes the database as it was at one moment, with the files '
+      'of its rows', () async {
+    await Directory(join(home, 'profiles')).create(recursive: true);
+    await writeProfile();
+    final live = openAt(home);
+    final snapshot = join(root.path, 'snapshot.sqlite');
+
+    final files = await snapshotDatabase(live, snapshot);
+    // Added after the copy: neither its row nor its file goes in.
+    await live.profiles.put(
+      const Profile(
+        id: 2,
+        label: 'p2',
+        url: 'https://subs.test/2',
+        autoUpdateDuration: Duration(hours: 1),
+      ).toCompanion(),
+    );
+    await live.close();
+
+    expect(files, profileBackupFiles(1));
+    expect(await databaseUserVersion(File(snapshot)), databaseSchemaVersion);
+    final copy = openAt(dirname(snapshot), name: basename(snapshot));
+    expect((await copy.profilesDao.all().get()).map((item) => item.id), [1]);
+    await copy.close();
   });
 
   // A database as schema v12 kept it: profile [id]'s app set in its row.

@@ -26,37 +26,35 @@ extension BackupControllerExt on AppController {
     );
   }
 
-  Future<String> backup() async {
-    final profileIds = _ref.read(
-      profilesProvider.select((state) => state.map((item) => item.id)),
-    );
-    final scriptFileNames = await _ref.read(
-      scriptsProvider.future.select(
-        (state) async => (await state).map((item) => item.fileName),
-      ),
-    );
-    final configMap = _ref.read(configProvider).toJson();
-    configMap['version'] = await preferences.getVersion();
-    final includeDavCreds = _ref.read(
-      appSettingProvider.select((state) => state.includeDavCredsInBackup),
-    );
-    // Consent to reports belongs to this install: a backup neither carries
-    // it nor brings it to another.
-    configMap['appSettingProps'] = _ref
-        .read(appSettingProvider)
-        .copyWith(crashReports: null, usageStats: null);
-    if (!includeDavCreds) {
-      final davProps = configMap['davProps'];
-      if (davProps is Map<String, Object?>) {
-        davProps['user'] = '';
-        davProps['password'] = '';
+  // In the lane of profile writes and applies, so no profile file changes
+  // while it is read: the database copied at one moment, the files of the
+  // copy's rows and the settings of that moment.
+  Future<String> backup() => globalState.profileQueue.run(() async {
+    final snapshot = await appPath.tempFilePath;
+    try {
+      final fileNames = await snapshotDatabase(database, snapshot);
+      final configMap = _ref.read(configProvider).toJson();
+      configMap['version'] = await preferences.getVersion();
+      final includeDavCreds = _ref.read(
+        appSettingProvider.select((state) => state.includeDavCredsInBackup),
+      );
+      // Consent to reports belongs to this install: a backup neither carries
+      // it nor brings it to another.
+      configMap['appSettingProps'] = _ref
+          .read(appSettingProvider)
+          .copyWith(crashReports: null, usageStats: null);
+      if (!includeDavCreds) {
+        final davProps = configMap['davProps'];
+        if (davProps is Map<String, Object?>) {
+          davProps['user'] = '';
+          davProps['password'] = '';
+        }
       }
+      return await backupTask(configMap, snapshot, fileNames);
+    } finally {
+      await File(snapshot).safeDelete();
     }
-    return await backupTask(configMap, [
-      ...profileIds.expand(profileBackupFiles),
-      ...scriptFileNames,
-    ]);
-  }
+  });
 
   /// Replaces all of this build's data with the other local build's; false
   /// if the user declined there.
