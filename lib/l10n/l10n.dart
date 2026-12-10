@@ -224,10 +224,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Held only while the screen is on, released in Doze`
+  /// `Held while the screen is on and for 20 s after, released in Doze`
   String get resourceUsageWakeLockDesc {
     return Intl.message(
-      'Held only while the screen is on, released in Doze',
+      'Held while the screen is on and for 20 s after, released in Doze',
       name: 'resourceUsageWakeLockDesc',
       desc: '',
       args: [],
@@ -3413,10 +3413,10 @@ class AppLocalizations {
     );
   }
 
-  /// `The system bills tunnelled traffic to the app it came from, and Flint releases its wake lock as soon as the screen goes off. The numbers here come from the system's own counters.`
+  /// `The system bills tunnelled traffic to the app it came from, and Flint releases its wake lock 20 s after the screen goes off. The numbers here come from the system's own counters.`
   String get diagBatteryText {
     return Intl.message(
-      'The system bills tunnelled traffic to the app it came from, and Flint releases its wake lock as soon as the screen goes off. The numbers here come from the system\'s own counters.',
+      'The system bills tunnelled traffic to the app it came from, and Flint releases its wake lock 20 s after the screen goes off. The numbers here come from the system\'s own counters.',
       name: 'diagBatteryText',
       desc: '',
       args: [],
