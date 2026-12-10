@@ -1,5 +1,6 @@
 import 'dart:ui' show Locale;
 
+import 'package:flint/common/own_probe.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
@@ -494,22 +495,56 @@ rules:
     });
   });
 
+  test('only Flint\'s probe connections count, not an app\'s', () {
+    final probe = tracker(
+      'p',
+      host: 'ipinfo.io',
+      chains: ['nl-1', 'Proxy'],
+      specialProxy: 'Proxy',
+    );
+    // An app reaches the same host directly at the same time.
+    final app = tracker('a', host: 'ipinfo.io', chains: ['DIRECT']);
+    expect(probeConnections([app, probe]), {'p': probe.chains});
+  });
+
   test('the probe route is that of the app\'s own request', () {
-    RouteKind? of(CheckRoute route, {bool directMode = false}) =>
-        probeRoute(route: route, directMode: directMode);
+    RouteKind? of(
+      CheckRoute route, {
+      bool directMode = false,
+      List<ChainExit?> coreProbe = const [],
+    }) => probeRoute(
+      coreProbe,
+      route: route,
+      answered: true,
+      directMode: directMode,
+    );
     expect(of(CheckRoute.viaCore), RouteKind.vpn);
     // A rule sent the check's site out directly, or the request went around.
     expect(of(CheckRoute.direct), RouteKind.direct);
     expect(of(CheckRoute.around), RouteKind.direct);
-    // Unconfirmed, a broken tunnel, or no tunnel: no route claimed.
-    for (final route in [
-      CheckRoute.unconfirmed,
-      CheckRoute.tunnelBroken,
-      CheckRoute.none,
-    ]) {
-      expect(of(route), isNull, reason: '$route');
+    // The core's probe is not the app's request: it tells nothing with the
+    // tunnel up.
+    for (final route in [CheckRoute.unconfirmed, CheckRoute.tunnelBroken]) {
+      expect(of(route, coreProbe: [ChainExit.proxy]), isNull, reason: '$route');
     }
     expect(of(CheckRoute.unconfirmed, directMode: true), RouteKind.direct);
+  });
+
+  test('without the tunnel the core\'s own probe tells, when seen once', () {
+    RouteKind? of(List<ChainExit?> coreProbe, {bool answered = true}) =>
+        probeRoute(
+          coreProbe,
+          route: CheckRoute.none,
+          answered: answered,
+          directMode: false,
+        );
+    expect(of([ChainExit.proxy]), RouteKind.vpn);
+    expect(of([ChainExit.direct]), RouteKind.direct);
+    expect(of([ChainExit.block]), RouteKind.block);
+    expect(of([null]), isNull);
+    expect(of([]), isNull);
+    expect(of([ChainExit.proxy, ChainExit.proxy]), isNull);
+    expect(of([ChainExit.proxy], answered: false), isNull);
   });
 
   test('the Override rule for the same address is found to replace', () {

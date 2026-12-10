@@ -172,6 +172,9 @@ class _Facts {
       homeCheck(
         ref.watch(networkDetectionProvider),
         server: ref.watch(homeServerLatencyProvider),
+        directMode:
+            ref.watch(patchClashConfigProvider.select((s) => s.mode)) ==
+            Mode.direct,
       ),
       homeReason(now: ref.watch(networkRulesNowProvider), isStart: isStart),
     );

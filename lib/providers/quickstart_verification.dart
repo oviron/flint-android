@@ -18,8 +18,9 @@ enum QuickStartVerifyStatus {
 
 // Verified only when a real page loaded: a null probe (nothing reachable) or a
 // REJECT default route is an honest failure, never a false green. With the
-// tunnel up the app's own request has to have passed the core ([route]), as
-// on Home: a tunnel that passes nothing is no working VPN.
+// tunnel up the app's answer has to have come by it ([route]), as on Home: a
+// tunnel that passes nothing, or an answer that went around it, is no
+// working VPN.
 QuickStartVerifyStatus decideVerifyStatus(
   Result<IpInfo?> probe, {
   CheckRoute route = CheckRoute.none,
@@ -35,9 +36,9 @@ QuickStartVerifyStatus decideVerifyStatus(
   if (tunnel && route == CheckRoute.around) {
     return QuickStartVerifyStatus.around;
   }
-  // Sent out directly by the profile's rules, the request still passed the
-  // core: the tunnel works.
-  if (tunnel && !route.passedCore) {
+  // Sent out directly by the profile's rules, or by a route not confirmed,
+  // the answer still came by the tunnel: it works.
+  if (tunnel && !route.works) {
     return QuickStartVerifyStatus.failed;
   }
   return QuickStartVerifyStatus.verified;

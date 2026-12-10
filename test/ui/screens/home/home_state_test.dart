@@ -130,6 +130,18 @@ void main() {
             check,
           );
         }
+        // In «Без прокси» going out directly is what the mode does.
+        expect(
+          homeCheck(
+            const NetworkDetectionState(
+              isLoading: false,
+              ipInfo: IpInfo(ip: '1.2.3.4', countryCode: 'NL'),
+              route: CheckRoute.direct,
+            ),
+            directMode: true,
+          ),
+          HomeCheck.ok,
+        );
         expect(
           homeCheck(
             const NetworkDetectionState(

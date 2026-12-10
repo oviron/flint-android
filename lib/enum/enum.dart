@@ -106,21 +106,24 @@ enum CheckRoute {
   /// reached through the VPN.
   direct,
 
-  /// The app's own request was answered from another exit than the core's:
-  /// it went around the VPN.
+  /// The app's own request was not listed by the core and was answered from
+  /// another address than the core's, of the same IP version: it went around
+  /// the VPN.
   around,
 
-  /// The app's own request was answered, with no exit of the core to tell it
-  /// by: none, or one of the other IP version.
+  /// The app's own request was answered, but its route is not known: the
+  /// core's list could not be read, or no longer held it, with no exit of
+  /// the core of the same IP version to tell it by.
   unconfirmed,
 
   /// The core reaches the internet, the app's own request through the
   /// tunnel does not.
   tunnelBroken;
 
-  /// The app's own request passed the core: the tunnel carries traffic,
-  /// whichever way the core sent it on.
-  bool get passedCore => this == viaCore || this == direct;
+  /// The app's own request was answered by the tunnel with no sign that it
+  /// went around it: the tunnel carries traffic, whichever way the core sent
+  /// it on.
+  bool get works => this == viaCore || this == direct || this == unconfirmed;
 }
 
 enum ResultType {

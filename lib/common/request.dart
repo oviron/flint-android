@@ -229,11 +229,22 @@ class Request {
       core: coreIp,
       app: probe?.info,
       seen: seen,
-      chains: chains,
+      exit: seen == true ? chainExit(chains, await _proxyTypes()) : null,
     );
     final result = Result.success(shown);
     _logCheck(result, route);
     return (result: result, route: route);
+  }
+
+  // The adapter types of the core's proxies; none when it cannot tell, and
+  // then only the built-in names are known.
+  Future<Map<String, String>> _proxyTypes() async {
+    try {
+      return await coreController.getProxyTypes();
+    } catch (e) {
+      commonPrint.log('getProxyTypes failed: ${errorText(e)}');
+      return const {};
+    }
   }
 
   Future<OwnCheck> _ownCheck({void Function(OwnProbe probe)? answered}) =>
@@ -485,37 +496,47 @@ RequestOptions withUserAgent(RequestOptions options, String userAgent) {
 /// What an IP check shows, and how its answer came: whether the app's own
 /// probe ([app], its answer) got through, whether the core listed its very
 /// connection ([seen], [listedProbe]; null when the core's list could not be
-/// read), and where the core sent that connection ([chains], by the person's
-/// rules): out directly is not through the VPN. The core's own probe
-/// ([core]) tells only that the core reaches out at all, for a tunnel that
-/// passes nothing; its exit and route do not matter, as it skips the rules.
+/// read), and where the core sent that connection ([exit], [chainExit], by
+/// the person's rules): out directly is not through the VPN. An answer the
+/// core listed with a known exit is the route, whatever the core's own probe
+/// met: a profile with `MATCH,REJECT` may let the check's site through. The
+/// core's own probe ([core]) skips the rules, so its exit and route tell only
+/// that the core reaches out at all (or that the default route blocks), and,
+/// for an answer the core did not list, whether that answer came from
+/// another address of the same IP version, which is what shows it went
+/// around the tunnel; a connection gone from the list proves nothing alone.
 (IpInfo?, CheckRoute) routeOfCheck({
   IpInfo? core,
   IpInfo? app,
   bool? seen,
-  List<String> chains = const [],
+  ChainExit? exit,
 }) {
+  if (app != null && seen == true) {
+    switch (exit) {
+      case ChainExit.proxy:
+        return (app, CheckRoute.viaCore);
+      case ChainExit.direct:
+        return (app, CheckRoute.direct);
+      case ChainExit.block || null:
+    }
+  }
   if (core != null && core.isRejected) return (core, CheckRoute.viaCore);
   if (app == null) {
     return core == null
         ? (null, CheckRoute.none)
         : (core, CheckRoute.tunnelBroken);
   }
-  return switch (seen) {
-    true => (app, _routeOfChains(chains)),
-    false => (app, CheckRoute.around),
-    null => (app, CheckRoute.unconfirmed),
-  };
+  if (seen == false && core != null && _otherAddress(core.ip, app.ip)) {
+    return (app, CheckRoute.around);
+  }
+  return (app, CheckRoute.unconfirmed);
 }
 
-// The first link of a chain is the outbound the core finally used. A blocked
-// connection that answered, or one with no chain, is no route to tell.
-CheckRoute _routeOfChains(List<String> chains) {
-  if (chains.isEmpty) return CheckRoute.unconfirmed;
-  final outbound = chains.first.toUpperCase();
-  if (outbound == 'DIRECT') return CheckRoute.direct;
-  if (outbound.startsWith('REJECT')) return CheckRoute.unconfirmed;
-  return CheckRoute.viaCore;
+// Two addresses of the same IP version that differ.
+bool _otherAddress(String a, String b) {
+  final x = InternetAddress.tryParse(a);
+  final y = InternetAddress.tryParse(b);
+  return x != null && y != null && x.type == y.type && x != y;
 }
 
 /// How an IP check ended, for the log: by the route its answer took

@@ -75,20 +75,22 @@ void main() {
           route: route,
           ranUnder: start,
         );
-    // With the VPN: only an answer that passed the core.
-    expect(
-      checkWorked(checked(CheckRoute.viaCore), vpn: true, started: start),
-      isTrue,
-    );
-    // Sent out directly by a rule, it still passed the core.
-    expect(
-      checkWorked(checked(CheckRoute.direct), vpn: true, started: start),
-      isTrue,
-    );
+    // With the VPN: an answer by the tunnel, sent out directly by a rule or
+    // by a route not confirmed (its connection gone from the core's list).
+    for (final route in [
+      CheckRoute.viaCore,
+      CheckRoute.direct,
+      CheckRoute.unconfirmed,
+    ]) {
+      expect(
+        checkWorked(checked(route), vpn: true, started: start),
+        isTrue,
+        reason: route.name,
+      );
+    }
     for (final route in [
       CheckRoute.tunnelBroken,
       CheckRoute.around,
-      CheckRoute.unconfirmed,
       CheckRoute.none,
     ]) {
       expect(

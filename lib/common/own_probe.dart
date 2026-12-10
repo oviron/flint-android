@@ -267,3 +267,30 @@ String failureCounts(List<String> failures) {
   }
   return [for (final e in counts.entries) '${e.key} ×${e.value}'].join(', ');
 }
+
+/// Where a connection finally left the core.
+enum ChainExit { proxy, direct, block }
+
+/// Where [chains] finally led, by the adapter type of its first link (the
+/// node the core used), as the core lists it in [types] (name → type): a
+/// node of `type: direct` under any name is direct. A name the core does not
+/// list is read only when it is a built-in one; null when not known.
+ChainExit? chainExit(List<String> chains, Map<String, String> types) {
+  if (chains.isEmpty) return null;
+  final node = chains.first;
+  final type = types[node] ?? _builtInType(node);
+  return switch (type) {
+    null || '' => null,
+    // An empty group runs COMPATIBLE, which goes out as DIRECT does.
+    'Direct' || 'Compatible' => ChainExit.direct,
+    'Reject' || 'RejectDrop' => ChainExit.block,
+    _ => ChainExit.proxy,
+  };
+}
+
+String? _builtInType(String name) => switch (name.toUpperCase()) {
+  'DIRECT' => 'Direct',
+  'REJECT' => 'Reject',
+  'REJECT-DROP' => 'RejectDrop',
+  _ => null,
+};

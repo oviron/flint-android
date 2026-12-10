@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flint/common/common.dart';
+import 'package:flint/common/own_probe.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
@@ -23,18 +24,53 @@ RouteKind? _chainRoute(List<String> chains) {
   return RouteKind.vpn;
 }
 
+/// The hosts the core's own probe asks.
+const _probeHosts = {
+  'ipinfo.io',
+  'ipwho.is',
+  'api.myip.com',
+  'ipapi.co',
+  'ident.me',
+  'api.ip.sb',
+};
+
+/// The core's own probe connections among [connections], by id: those to a
+/// probe host with a special proxy, which only Flint's probe sets (the
+/// native probe's URL is fixed, so it carries no marker of its own).
+Map<String, List<String>> probeConnections(List<TrackerInfo> connections) => {
+  for (final c in connections)
+    if (_probeHosts.contains(c.metadata.host.toLowerCase()) &&
+        c.metadata.specialProxy.isNotEmpty &&
+        c.chains.isNotEmpty)
+      c.id: c.chains,
+};
+
 /// Where the check's answer went, by what the shared IP check
 /// ([Request.checkRoute], as on Home) found of [route]: the core's record of
 /// the app's own request, routed by the person's rules. One around the
-/// tunnel went out directly. An answer whose route was not confirmed, a
-/// tunnel that passed nothing, or a check without the tunnel («Только
-/// порт», where only the core's probe answers, past the rules) is unknown,
-/// except that «Без прокси» sends everything out directly.
-RouteKind? probeRoute({required CheckRoute route, required bool directMode}) {
+/// tunnel went out directly. Without the tunnel («Только порт») only the
+/// core's own probe answers ([answered]), and where it left ([coreProbe],
+/// one exit per connection of it seen while the check ran) is told when
+/// exactly one was seen. An answer whose route was not confirmed, or a
+/// tunnel that passed nothing, is unknown. «Без прокси» ([directMode]) sends
+/// everything out directly.
+RouteKind? probeRoute(
+  List<ChainExit?> coreProbe, {
+  required CheckRoute route,
+  required bool answered,
+  required bool directMode,
+}) {
   if (directMode) return RouteKind.direct;
   return switch (route) {
     CheckRoute.viaCore => RouteKind.vpn,
     CheckRoute.direct || CheckRoute.around => RouteKind.direct,
+    CheckRoute.none when answered && coreProbe.length == 1 =>
+      switch (coreProbe.single) {
+        ChainExit.proxy => RouteKind.vpn,
+        ChainExit.direct => RouteKind.direct,
+        ChainExit.block => RouteKind.block,
+        null => null,
+      },
     CheckRoute.none ||
     CheckRoute.unconfirmed ||
     CheckRoute.tunnelBroken => null,

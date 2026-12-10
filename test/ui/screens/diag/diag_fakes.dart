@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
+import 'package:flint/common/own_probe.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
@@ -56,6 +57,7 @@ class FakeDiagSource extends DiagSource {
     List<String> overrides = const [],
     this.probeRoute = CheckRoute.viaCore,
     this.probeTook,
+    this.coreProbe = const [ChainExit.proxy],
     this.exportResult = true,
     this.writeError,
   }) : overrideRules = [
@@ -78,6 +80,9 @@ class FakeDiagSource extends DiagSource {
 
   /// How long the app's own probe took to its answer.
   final Duration? probeTook;
+
+  /// Where the core's own probe connections seen during the check left.
+  final List<ChainExit?> coreProbe;
 
   /// The profile's own «Переопределение» rules, first first.
   List<Rule> overrideRules;
@@ -136,13 +141,21 @@ class FakeDiagSource extends DiagSource {
   Future<IpInfo?> country(String ip) async => null;
 
   @override
-  Future<({Result<IpInfo?> result, CheckRoute route, Duration? took})>
+  Future<
+    ({
+      Result<IpInfo?> result,
+      CheckRoute route,
+      Duration? took,
+      List<ChainExit?> coreProbe,
+    })
+  >
   probeIp() async => (
     result:
         probe ??
         Result.success(const IpInfo(ip: '45.142.164.71', countryCode: 'NL')),
     route: probeRoute,
     took: probeTook,
+    coreProbe: coreProbe,
   );
 
   @override

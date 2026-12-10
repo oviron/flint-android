@@ -158,6 +158,9 @@ void main() {
     await pump(tester, mode: Mode.direct);
     expect(find.text('Интернет без прокси'), findsOneWidget);
     expect(find.text('Интернет через VPN'), findsNothing);
+    // What the mode asked for: no warning.
+    final card = tester.widget<CheckListCard>(find.byType(CheckListCard));
+    expect(card.items.first.state, CheckState.ok);
   });
 
   testWidgets(

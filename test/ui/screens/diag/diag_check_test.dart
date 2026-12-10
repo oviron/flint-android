@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flint/common/own_probe.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
@@ -15,11 +16,23 @@ class _SlowSource extends FakeDiagSource {
   final probes = <Completer<Result<IpInfo?>>>[];
 
   @override
-  Future<({Result<IpInfo?> result, CheckRoute route, Duration? took})>
+  Future<
+    ({
+      Result<IpInfo?> result,
+      CheckRoute route,
+      Duration? took,
+      List<ChainExit?> coreProbe,
+    })
+  >
   probeIp() async {
     final c = Completer<Result<IpInfo?>>();
     probes.add(c);
-    return (result: await c.future, route: CheckRoute.viaCore, took: null);
+    return (
+      result: await c.future,
+      route: CheckRoute.viaCore,
+      took: null,
+      coreProbe: const <ChainExit?>[],
+    );
   }
 }
 
@@ -60,6 +73,7 @@ void main() {
     container.listen(diagCheckProvider, (_, _) {});
     await container.read(diagCheckProvider.notifier).run();
     expect(container.read(diagCheckProvider).route, RouteKind.direct);
+    expect(container.read(diagCheckProvider).directMode, isTrue);
   });
 
   test('the route is that of the app\'s own request: sent out directly by '
@@ -120,11 +134,25 @@ void main() {
     expect(state.route, isNull);
   });
 
-  test('without the tunnel the core\'s probe, past the rules, tells no '
-      'route', () async {
-    final container = containerFor(FakeDiagSource(probeRoute: CheckRoute.none));
-    await container.read(diagCheckProvider.notifier).run();
-    expect(container.read(diagCheckProvider).route, isNull);
+  test('without the tunnel the core\'s probe goes by its node', () async {
+    final via = containerFor(FakeDiagSource(probeRoute: CheckRoute.none));
+    await via.read(diagCheckProvider.notifier).run();
+    expect(via.read(diagCheckProvider).route, RouteKind.vpn);
+
+    final direct = containerFor(
+      FakeDiagSource(
+        probeRoute: CheckRoute.none,
+        coreProbe: const [ChainExit.direct],
+      ),
+    );
+    await direct.read(diagCheckProvider.notifier).run();
+    expect(direct.read(diagCheckProvider).route, RouteKind.direct);
+
+    final unseen = containerFor(
+      FakeDiagSource(probeRoute: CheckRoute.none, coreProbe: const []),
+    );
+    await unseen.read(diagCheckProvider.notifier).run();
+    expect(unseen.read(diagCheckProvider).route, isNull);
   });
 
   test('a blocked default route is not reported as reached', () async {

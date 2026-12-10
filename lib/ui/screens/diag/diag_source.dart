@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flint/common/common.dart';
+import 'package:flint/common/own_probe.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/core/controller.dart';
 import 'package:flint/models/models.dart';
@@ -14,6 +15,8 @@ import 'package:flint/state.dart';
 import 'package:flint/ui/routes.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'diag_logic.dart';
 
 /// Everything Diagnostics reads from, or does to, the core, the system and
 /// the active profile. Widget tests replace it through [diagSourceProvider].
@@ -55,16 +58,42 @@ class DiagSource {
 
   /// The exit IP through the tunnel and how the answer came, by the same
   /// check Home makes ([Request.checkRoute]: the core's probe and the app's
-  /// own across several sites, once more when the app's fails), and how long
-  /// the app's own probe took to its answer ([took]; null when it did not
-  /// answer or was not sent, as without the tunnel).
-  Future<({Result<IpInfo?> result, CheckRoute route, Duration? took})>
+  /// own across several sites, once more when the app's fails), how long the
+  /// app's own probe took to its answer ([took]; null when it did not answer
+  /// or was not sent, as without the tunnel), and, without the tunnel, where
+  /// each connection of the core's own probe seen while it ran left
+  /// ([coreProbe], by its node's adapter type).
+  Future<
+    ({
+      Result<IpInfo?> result,
+      CheckRoute route,
+      Duration? took,
+      List<ChainExit?> coreProbe,
+    })
+  >
   probeIp() async {
     Duration? took;
-    final (:result, :route) = await request.checkRoute(
-      onAppAnswer: (t) => took ??= t,
-    );
-    return (result: result, route: route, took: took);
+    final check = request.checkRoute(onAppAnswer: (t) => took ??= t);
+    var done = false;
+    unawaited(check.whenComplete(() => done = true));
+    final seen = <String, List<String>>{};
+    while (!done) {
+      try {
+        seen.addAll(probeConnections(await coreController.getConnections()));
+      } catch (_) {
+        break;
+      }
+      if (!done) await Future<void>.delayed(const Duration(milliseconds: 40));
+    }
+    final (:result, :route) = await check;
+    var coreProbe = const <ChainExit?>[];
+    if (route == CheckRoute.none && seen.isNotEmpty) {
+      final types = await coreController.getProxyTypes().catchError(
+        (Object _) => const <String, String>{},
+      );
+      coreProbe = [for (final chains in seen.values) chainExit(chains, types)];
+    }
+    return (result: result, route: route, took: took, coreProbe: coreProbe);
   }
 
   /// Whether the resolver the device uses now answers for [host].
