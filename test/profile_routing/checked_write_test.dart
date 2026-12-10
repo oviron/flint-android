@@ -1,4 +1,6 @@
+import 'package:flint/core/interface.dart';
 import 'package:flint/profile_routing/checked_write.dart';
+import 'package:flint/profile_routing/profile_problem.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // The write itself (check, write, start, put back) is the editor's one path,
@@ -8,10 +10,12 @@ void main() {
   Future<String> refusal(
     Map<dynamic, dynamic> built, {
     Future<String> Function()? validate,
+    FilterCheck? checkFilter,
   }) => configRefusal(
     build: () async => built,
     describe: (problem) => '${problem.runtimeType}',
     validate: (_) async => validate?.call() ?? '',
+    checkFilter: checkFilter ?? (_) async => '',
   );
 
   test('a config the core refuses is refused with its words', () async {
@@ -27,6 +31,7 @@ void main() {
         build: () async => throw StateError('script failed'),
         describe: (problem) => '$problem',
         validate: (_) async => '',
+        checkFilter: (_) async => '',
       ),
       contains('script failed'),
     );
@@ -34,6 +39,51 @@ void main() {
 
   test('a config the core takes is no refusal', () async {
     expect(await refusal(const {}), isEmpty);
+  });
+
+  group('a group filter', () {
+    const built = {
+      'proxy-groups': [
+        {
+          'name': 'HK',
+          'type': 'select',
+          'use': ['sub'],
+          'filter': 'HK`(?i)us',
+        },
+      ],
+      'proxy-providers': {
+        'sub': {'type': 'http', 'url': 'https://sub.example.com/a'},
+      },
+    };
+
+    test('the core compiles is no refusal, asked as written', () async {
+      final asked = <String>[];
+      expect(
+        await refusal(
+          built,
+          checkFilter: (f) async {
+            asked.add(f);
+            return '';
+          },
+        ),
+        isEmpty,
+      );
+      expect(asked, ['HK`(?i)us']);
+    });
+
+    test('the core refuses is refused', () async {
+      expect(
+        await refusal(built, checkFilter: (_) async => 'bad regexp'),
+        'BadFilter',
+      );
+    });
+
+    test('the core does not answer on is not taken as compiling', () async {
+      expect(
+        await refusal(built, checkFilter: (_) async => coreNoReply),
+        'UncheckedFilter',
+      );
+    });
   });
 
   for (final (name, built, refused) in [

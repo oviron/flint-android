@@ -955,7 +955,6 @@
   "edAAddCondition": "条件を追加",
   "edAMatchWhen": "一致する条件",
   "edANoScenarioForCombined": "複合ルールはシナリオに送れません",
-  "edASaveFailed": "コアが受け付けませんでした: {error}",
   "edAScenarioAnchors": "このプロファイルのシナリオは YAML のアンカーを使っています。YAML エディターで変更してください",
   "edASectionAnchors": "このプロファイルの「{section}」は YAML のアンカーを使っています。YAML エディターで変更してください",
   "edASectionNotWritten": "「{section}」を書き込めませんでした。YAML エディターで変更してください",
@@ -2358,6 +2357,14 @@
     }
   },
   "edBErrFilter": "正規表現に誤りがあります",
+  "edBFilterUnchecked": "「{name}」、{key}: コアが応答しなかったため、正規表現を確認できませんでした",
+  "@edBFilterUnchecked": {
+    "placeholders": {
+      "key": {},
+      "name": {}
+    }
+  },
+  "edBErrFilterUnchecked": "コアが応答しなかったため、正規表現を確認できませんでした。もう一度お試しください",
   "edBListMixedMrs": ".mrs ファイルの中身はドメインか IP のどちらかだけです。どちらか選んでください",
   "setGlobalVpnNoGroups": "グループのないプロファイルでは「VPN 経由」の行き先がありません: {names}。すべてのプロファイル向けのルールには「VPN を経由しない」か「ブロック」を選んでください。",
   "edATypeIp6": "IPv6 範囲",

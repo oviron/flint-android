@@ -6141,16 +6141,6 @@ class AppLocalizations {
     );
   }
 
-  /// `The core didn't accept it: {error}`
-  String edASaveFailed(Object error) {
-    return Intl.message(
-      'The core didn\'t accept it: $error',
-      name: 'edASaveFailed',
-      desc: '',
-      args: [error],
-    );
-  }
-
   /// `The scenarios of this profile use YAML anchors. Change them in the YAML editor`
   String get edAScenarioAnchors {
     return Intl.message(
@@ -13640,6 +13630,26 @@ class AppLocalizations {
     return Intl.message(
       'The regular expression has an error',
       name: 'edBErrFilter',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `“{name}”, {key}: the core did not answer, so the regular expression was not checked`
+  String edBFilterUnchecked(Object key, Object name) {
+    return Intl.message(
+      '“$name”, $key: the core did not answer, so the regular expression was not checked',
+      name: 'edBFilterUnchecked',
+      desc: '',
+      args: [key, name],
+    );
+  }
+
+  /// `The core did not answer, so the regular expression was not checked. Try again`
+  String get edBErrFilterUnchecked {
+    return Intl.message(
+      'The core did not answer, so the regular expression was not checked. Try again',
+      name: 'edBErrFilterUnchecked',
       desc: '',
       args: [],
     );

@@ -955,7 +955,6 @@
   "edAAddCondition": "Добавить условие",
   "edAMatchWhen": "Совпадает, когда",
   "edANoScenarioForCombined": "Составное правило нельзя отправить в сценарий",
-  "edASaveFailed": "Ядро не приняло: {error}",
   "edAScenarioAnchors": "Сценарии этого профиля используют якоря YAML — измените их в редакторе YAML",
   "edASectionAnchors": "Раздел «{section}» этого профиля использует якоря YAML — измените его в редакторе YAML",
   "edASectionNotWritten": "Не удалось записать раздел «{section}» — измените его в редакторе YAML",
@@ -2358,6 +2357,14 @@
     }
   },
   "edBErrFilter": "Ошибка в регулярном выражении",
+  "edBFilterUnchecked": "«{name}», {key}: ядро не ответило, регулярное выражение не проверено",
+  "@edBFilterUnchecked": {
+    "placeholders": {
+      "key": {},
+      "name": {}
+    }
+  },
+  "edBErrFilterUnchecked": "Ядро не ответило, регулярное выражение не проверено. Попробуйте ещё раз",
   "edBListMixedMrs": "В файле .mrs только домены или только IP. Выберите, что внутри",
   "setGlobalVpnNoGroups": "«Через VPN» некуда вести в профилях без групп: {names}. Для правила всех профилей выберите «Мимо VPN» или «Блок».",
   "edATypeIp6": "Диапазон IPv6",

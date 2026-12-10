@@ -1,16 +1,18 @@
 import 'package:flint/common/error_text.dart';
 import 'package:flint/profile_routing/profile_problem.dart';
 
-/// Why the config [build] gives would not start, or '': a [ProfileProblem],
-/// the core's verdict, or a failure to build it (a script error).
+/// Why the config [build] gives would not start, or '': a [ProfileProblem]
+/// (its filters checked by [checkFilter]), the core's verdict, or a failure
+/// to build it (a script error).
 Future<String> configRefusal({
   required Future<Map<dynamic, dynamic>> Function() build,
   required String Function(ProfileProblem problem) describe,
   required Future<String> Function(Map<dynamic, dynamic> config) validate,
+  required FilterCheck checkFilter,
 }) async {
   try {
     final config = await build();
-    final problem = firstProfileProblem(config);
+    final problem = await firstProfileProblem(config, checkFilter);
     return problem == null ? await validate(config) : describe(problem);
   } catch (e) {
     return errorText(e);

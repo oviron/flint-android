@@ -40,8 +40,10 @@ abstract interface class ProfileFileEditor {
 }
 
 /// [yaml] with [change] made to its routing model, written as a patch of
-/// only what the change touched ([patchProfile]): rules, tunnel apps and
-/// everything else stay byte for byte. Null when [change] gives null.
+/// only what the change touched: the servers, groups and lists that changed
+/// ([patchProfile]), then the rules, scenarios and tunnel apps
+/// ([patchRouting]). Everything else stays byte for byte. Every edit of a
+/// profile is written this way. Null when [change] gives null.
 ///
 /// [renamed] names the nodes or groups the change renamed and
 /// [renamedLists] the lists, so the rule lines that name them follow; a
@@ -64,13 +66,17 @@ String? patchModel(
         renamedLists[e.key] ?? e.key: e.value,
     });
   }
-  return patchProfile(
+  final named = patchProfile(
     yaml,
     before: model.sectionsToYaml(yaml),
     after: next.sectionsToYaml(base),
     renamed: renamed,
     renamedLists: renamedLists,
   );
+  // The rule lines follow a rename by themselves, and the model's rules
+  // still name what was renamed.
+  if (renamed.isNotEmpty || renamedLists.isNotEmpty) return named;
+  return patchRouting(named, was: model, now: next);
 }
 
 /// [ProfileFileEditor.edit] over the routing model of the profile, written

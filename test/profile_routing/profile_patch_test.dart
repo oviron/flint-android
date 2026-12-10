@@ -110,8 +110,8 @@ String _edit(
   final m = RoutingModel.fromYaml(_profile);
   return patchProfile(
     _profile,
-    before: m.toYaml(_profile),
-    after: change(m).toYaml(_profile),
+    before: m.sectionsToYaml(_profile),
+    after: change(m).sectionsToYaml(_profile),
     renamed: renamed,
   );
 }
@@ -298,12 +298,12 @@ rules:
     final m = RoutingModel.fromYaml(spaced);
     final out = patchProfile(
       spaced,
-      before: m.toYaml(spaced),
+      before: m.sectionsToYaml(spaced),
       after: saveGroup(
         m,
         (m.groups.first as SmartGroup).copyWith(name: 'Работа'),
         original: 'VPN',
-      ).toYaml(spaced),
+      ).sectionsToYaml(spaced),
       renamed: {'VPN': 'Работа'},
     );
     expect(out, contains('  - DOMAIN-SUFFIX,a.example, Работа\n'));
@@ -324,13 +324,13 @@ rules:
     final m = RoutingModel.fromYaml(empty);
     final out = patchProfile(
       empty,
-      before: m.toYaml(empty),
+      before: m.sectionsToYaml(empty),
       after: m
           .updateNode('A', {
             ...(m.servers.first as NodeSource).proxy,
             'port': 2,
           })
-          .toYaml(empty),
+          .sectionsToYaml(empty),
     );
     expect(out, contains('rule-providers: {} # filled by the subscription\n'));
     expect(out, contains('port: 2'));

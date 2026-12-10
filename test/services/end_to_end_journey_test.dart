@@ -79,7 +79,7 @@ void main() {
           ],
           defaultRoute: toBlock,
         )
-        .toYaml(defaultProfile);
+        .patchOnto(defaultProfile);
 
     final doc = ProfileRulesDocument(configured);
 

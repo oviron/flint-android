@@ -1,17 +1,24 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:collection/collection.dart';
 import 'package:flint/common/constant.dart';
+import 'package:flint/common/yaml.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/profile_routing/exit_group.dart';
 import 'package:flint/profile_routing/group_spec.dart';
+import 'package:flint/profile_routing/profile_edit.dart';
 import 'package:flint/profile_routing/provider_spec.dart';
 import 'package:flint/profile_routing/rule_input.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/rule_source.dart';
 import 'package:flint/profile_routing/tunnel_apps.dart';
+import 'package:flint/profile_routing/yaml_guard.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
+import 'package:yaml/yaml.dart';
+import 'package:yaml_edit/yaml_edit.dart';
 
+part 'routing_model_patch.dart';
 part 'routing_model_read.dart';
 part 'routing_model_tiers.dart';
 part 'routing_model_types.dart';
@@ -63,11 +70,12 @@ class RoutingModel {
   // Never throws on a malformed file; yields an empty overlay.
   static RoutingModel fromYaml(String raw) => _read(raw);
 
-  // Touches only managed blocks; unmanaged YAML (DNS/sniffer/mesh/comments) round-trips verbatim.
-  String toYaml(String base) => _write(this, base);
+  /// [yaml] with this model in place of the one it reads as, written as
+  /// [patchModel] writes every edit: only what differs is written.
+  String patchOnto(String yaml) => patchModel(yaml, (_) => this)!;
 
-  /// [toYaml] as far as servers, groups and lists go: what [patchProfile]
-  /// takes of it.
+  /// The servers, groups and lists of this model on [base]: what
+  /// [patchProfile] compares.
   String sectionsToYaml(String base) => _writeNamed(this, base);
 
   RoutingModel copyWith({
@@ -243,7 +251,25 @@ class RoutingModel {
     List<ScenarioRule> remap(List<ScenarioRule> rows) => [
       for (final r in rows) _renameDestScenario(r, from, to),
     ];
-    return copyWith(
+    // Below the MATCH too: what UDP the MATCH cannot carry goes there.
+    final below = [
+      for (final r in afterMatch)
+        PassthroughRule(renamedScenarioLine(r.raw, from, to) ?? r.raw),
+    ];
+    return RoutingModel(
+      exitGroup: exitGroup,
+      lists: lists,
+      scenarios: scenarios,
+      apps: apps,
+      globalRules: globalRules,
+      defaultRoute: defaultRoute,
+      terminalRaw: terminalRaw,
+      afterMatch: below,
+      servers: servers,
+      groups: groups,
+      tunnelMode: tunnelMode,
+      degenerateBoth: degenerateBoth,
+    ).copyWith(
       scenarios: [
         for (final s in scenarios)
           Scenario(
@@ -414,6 +440,9 @@ switchTunnelMode({
     case TunnelMode.blacklist:
       final cur = excludeOf(current);
       apps = [
+        // Every app is in the tunnel now; their own routes stay.
+        for (final a in current.apps)
+          if (a.dest is! ToBypass) a,
         for (final p in cur.isNotEmpty ? cur : nextExclude)
           AppAssignment(packageName: p, dest: toBypass),
       ];

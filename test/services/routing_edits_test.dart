@@ -38,7 +38,7 @@ void main() {
   group('rule lists', () {
     // A fresh read of what [m] writes, as the editor makes after each edit.
     RoutingModel reread(RoutingModel m) =>
-        RoutingModel.fromYaml(m.toYaml('rules: []\n'));
+        RoutingModel.fromYaml(m.patchOnto('rules: []\n'));
 
     test('a removed rule comes back at its place on undo', () {
       final m = _model();
@@ -179,7 +179,7 @@ void main() {
       expect(m.globalRules, [ip]);
       final out = m.withRuleDestination(null, m.ruleRef(null, 0), toBlock);
       expect(
-        out.toYaml('rules: []\n'),
+        out.patchOnto('rules: []\n'),
         contains('IP-CIDR,192.0.2.0/24,REJECT,no-resolve'),
       );
     });
@@ -364,7 +364,7 @@ void main() {
       final base = '$browser$grouped';
 
       RoutingModel saved(RoutingModel m, String yaml) =>
-          RoutingModel.fromYaml(m.toYaml(yaml));
+          RoutingModel.fromYaml(m.patchOnto(yaml));
 
       for (final dest in const <Destination>[
         toVpn,
@@ -383,7 +383,7 @@ void main() {
                 .withRuleDestination(null, ref, dest)
                 .ruleRef(null, at);
 
-            final yaml = m.withRuleDestination(null, ref, dest).toYaml(base);
+            final yaml = m.withRuleDestination(null, ref, dest).patchOnto(base);
             final app = rules(
               yaml,
             ).indexOf('PROCESS-NAME,org.example.chat,PROXY');
@@ -394,7 +394,7 @@ void main() {
             var again = RoutingModel.fromYaml(yaml);
             expect(again.globalRules, contains(routedRef.rule));
             again = again.withAppRoute('org.example.mail', toVpn);
-            final later = rules(again.toYaml(yaml));
+            final later = rules(again.patchOnto(yaml));
             expect(later.indexOf('PROCESS-NAME,org.example.chat,PROXY'), 3);
 
             // Sent on to a group and to the VPN, it never drops below.
@@ -403,14 +403,14 @@ void main() {
               final i = m2.globalRules.indexWhere(
                 (r) => ruleTier(r) != RuleTier.policy && isAddressRule(r),
               );
-              final y = m2.toYaml(yaml);
+              final y = m2.patchOnto(yaml);
               m2 = saved(
                 m2.withRuleDestination(null, m2.ruleRef(null, i), next),
                 y,
               );
               expect(
                 rules(
-                  m2.toYaml(y),
+                  m2.patchOnto(y),
                 ).indexOf('PROCESS-NAME,org.example.chat,PROXY'),
                 3,
               );
@@ -419,7 +419,7 @@ void main() {
             final undone = RoutingModel.fromYaml(
               yaml,
             ).withRuleMoved(null, routedRef, spot, ref.rule);
-            expect(rules(undone.toYaml(yaml)), rules(base));
+            expect(rules(undone.patchOnto(yaml)), rules(base));
           });
         }
       }
@@ -435,7 +435,7 @@ void main() {
               m.ruleRef(null, at),
               const ToGroup('Media'),
             )
-            .toYaml(base);
+            .patchOnto(base);
         expect(
           rules(yaml).indexOf('DOMAIN,late.example.org,Media'),
           greaterThan(
@@ -452,7 +452,7 @@ void main() {
               m.ruleRef(null, 1),
               const ToGroup('Media'),
             )
-            .toYaml(base);
+            .patchOnto(base);
         final routed = RoutingModel.fromYaml(yaml);
         final i = routed.globalRules.indexWhere((r) => r is RawScenarioRule);
         expect(ruleTier(routed.globalRules[i]), RuleTier.priority);
@@ -465,16 +465,16 @@ void main() {
       final m = RoutingModel.fromYaml(file);
       final ref = m.ruleRef(null, 1);
       final routed = RoutingModel.fromYaml(
-        m.withRuleDestination(null, ref, toVpn).toYaml(file),
+        m.withRuleDestination(null, ref, toVpn).patchOnto(file),
       );
-      expect(rules(routed.toYaml(file))[1], 'DOMAIN,ads.example.org,PROXY');
+      expect(rules(routed.patchOnto(file))[1], 'DOMAIN,ads.example.org,PROXY');
       final undone = routed.withRuleMoved(
         null,
         routed.ruleRef(null, 1),
         m.ruleSpot(null, 1),
         ref.rule,
       );
-      expect(rules(undone.toYaml(file)), rules(file));
+      expect(rules(undone.patchOnto(file)), rules(file));
     });
 
     test('a single address may be dragged among them and out', () {
@@ -486,7 +486,7 @@ void main() {
         m.ruleMovedTo(null, from, to),
       );
       // Out: below an ordinary rule.
-      expect(rules(drag(1, 4).toYaml(file)), [
+      expect(rules(drag(1, 4).patchOnto(file)), [
         'IP-CIDR,192.168.0.0/16,DIRECT,no-resolve',
         diagIp,
         'PROCESS-NAME,org.example.chat,PROXY',
@@ -496,7 +496,7 @@ void main() {
         'MATCH,PROXY',
       ]);
       // In: above one of them.
-      expect(rules(drag(3, 1).toYaml(file)).take(4), [
+      expect(rules(drag(3, 1).patchOnto(file)).take(4), [
         'IP-CIDR,192.168.0.0/16,DIRECT,no-resolve',
         'DOMAIN,late.example.org,DIRECT',
         diag,
@@ -517,7 +517,7 @@ void main() {
         '  - DOMAIN-SUFFIX,b.example,DIRECT\n'
         '  - MATCH,PROXY\n';
     List<String> rules(RoutingModel m) =>
-        serializeRoutingRules(ProfileRulesDocument(m.toYaml(file)).rules);
+        serializeRoutingRules(ProfileRulesDocument(m.patchOnto(file)).rules);
 
     test('undo brings back the dragged rule and no other', () {
       final m = RoutingModel.fromYaml(file);
@@ -527,7 +527,7 @@ void main() {
           final drag = m.ruleDrag(null, from, to);
           if (drag == null) continue;
           // Through the file, as the editor goes.
-          final moved = RoutingModel.fromYaml(drag.change(m).toYaml(file));
+          final moved = RoutingModel.fromYaml(drag.change(m).patchOnto(file));
           expect(rules(moved).toSet(), rules(m).toSet());
           expect(
             rules(drag.undo(moved)),
@@ -603,14 +603,14 @@ void main() {
           stashInclude: const [],
           stashExclude: const [],
           newMode: mode,
-        ).model.toYaml(file);
+        ).model.patchOnto(file);
         // `MATCH,Work` names the exit group (`exitGroupOf`), so the one
         // MATCH left goes there.
         expect(rules(yaml).where((r) => r.startsWith('MATCH')), ['MATCH,Work']);
         final after = RoutingModel.fromYaml(yaml);
         final undone = after
             .withModeUndone(before: m, after: after)
-            .toYaml(yaml);
+            .patchOnto(yaml);
         expect(rules(undone), rules(file));
       }
     });

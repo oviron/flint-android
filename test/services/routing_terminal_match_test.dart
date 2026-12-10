@@ -19,7 +19,7 @@ void main() {
 
     // A no-op save must not silently reroute the catch-all MATCH,Final to the
     // exit group (MATCH,PROXY).
-    final out = m.toYaml(_twoGroupProfile);
+    final out = m.patchOnto(_twoGroupProfile);
     expect(out, contains('MATCH,Final'));
     expect(out.contains('MATCH,PROXY'), isFalse);
   });
@@ -34,7 +34,7 @@ rules:
 ''';
     final m = RoutingModel.fromYaml(profile);
     expect(m.defaultRoute, toVpn);
-    expect(m.toYaml(profile), contains('MATCH,PROXY'));
+    expect(m.patchOnto(profile), contains('MATCH,PROXY'));
   });
 
   test('terminal MATCH is written last, below per-app rules (never shadows '
@@ -51,7 +51,7 @@ rules:
     final m = RoutingModel.fromYaml(profile);
     expect(m.defaultRoute, toVpn);
 
-    final out = m.toYaml(profile);
+    final out = m.patchOnto(profile);
     // The app keeps the group it was sent to, not the new exit.
     expect(out, contains('PROCESS-NAME,com.foo.app,PROXY'));
     final app = out.indexOf('PROCESS-NAME,com.foo.app');

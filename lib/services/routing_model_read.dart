@@ -341,6 +341,10 @@ ScenarioRule _withOrigin(
   ),
 };
 
+// [r] taken from where the file has it: a moved rule is the line its edit is
+// about, written where it lands.
+ScenarioRule movedRule(ScenarioRule r) => _withOrigin(r, null);
+
 // For writing rows that name their group themselves.
 const _noGroups = RoutingModel(
   exitGroup: '',
@@ -353,7 +357,27 @@ ScenarioRule _renameDestScenario(ScenarioRule r, String from, String to) {
   if (ruleDestination(r) case ToScenario(:final name) when name == from) {
     return ruleWithDestination(r, ToScenario(to));
   }
+  if (r case RawScenarioRule(:final raw, :final priority, :final origin)) {
+    if (renamedScenarioLine(raw.serialize(), from, to) case final line?) {
+      return RawScenarioRule(
+        RoutingRule.parse(line),
+        priority: priority,
+        origin: origin,
+      );
+    }
+  }
   return r;
+}
+
+/// [line] sending to scenario [to] where it sent to [from] (`SUB-RULE`'s
+/// last field), the rest as it is written; null when it does not send to
+/// [from].
+String? renamedScenarioLine(String line, String from, String to) {
+  if (!line.trimLeft().toUpperCase().startsWith('SUB-RULE')) return null;
+  final at = line.lastIndexOf(',');
+  if (at == -1 || line.substring(at + 1).trim() != from) return null;
+  return line.substring(0, at + 1) +
+      line.substring(at + 1).replaceFirst(from, to);
 }
 
 // The exit group, read the one way the config builder reads it too

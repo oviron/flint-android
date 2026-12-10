@@ -28,10 +28,10 @@ void main() {
 
     test('stay there when the editor writes the profile', () {
       final m = RoutingModel.fromYaml(file);
-      expect(rules(m.toYaml(file)), rules(file));
+      expect(rules(m.patchOnto(file)), rules(file));
 
       // Any edit, also one that adds an app.
-      final app = m.withAppRoute('org.example.mail', toBlock).toYaml(file);
+      final app = m.withAppRoute('org.example.mail', toBlock).patchOnto(file);
       expect(rules(app), [
         'IP-CIDR,192.168.0.0/16,DIRECT,no-resolve',
         diag,
@@ -53,7 +53,7 @@ void main() {
           '  - GEOIP,RU,DIRECT\n'
           '  - MATCH,PROXY\n';
       final m = RoutingModel.fromYaml(plain);
-      expect(rules(m.withAppRoute('org.x', toBlock).toYaml(plain)), [
+      expect(rules(m.withAppRoute('org.x', toBlock).patchOnto(plain)), [
         diag,
         'PROCESS-NAME,org.x,REJECT',
         'GEOIP,RU,DIRECT',
@@ -61,7 +61,7 @@ void main() {
       ]);
     });
 
-    test('broader rules above app routes still go below them', () {
+    test('broader rules above app routes stay above them', () {
       const broad =
           'proxy-groups:\n'
           '  - {name: PROXY, type: select, proxies: [DIRECT]}\n'
@@ -70,10 +70,13 @@ void main() {
           '  - $diag\n'
           '  - PROCESS-NAME,org.x,PROXY\n'
           '  - MATCH,PROXY\n';
-      expect(rules(RoutingModel.fromYaml(broad).toYaml(broad)), [
-        'PROCESS-NAME,org.x,PROXY',
+      // An edit moves no line it is not about.
+      final m = RoutingModel.fromYaml(broad);
+      expect(rules(m.withAppRoute('org.y', toBlock).patchOnto(broad)), [
         'GEOIP,RU,DIRECT',
         diag,
+        'PROCESS-NAME,org.x,PROXY',
+        'PROCESS-NAME,org.y,REJECT',
         'MATCH,PROXY',
       ]);
     });

@@ -19,7 +19,7 @@ String _file(List<String> rules) => [
 ].join('\n');
 
 List<String> _rules(RoutingModel m, String file) =>
-    serializeRoutingRules(ProfileRulesDocument(m.toYaml(file)).rules);
+    serializeRoutingRules(ProfileRulesDocument(m.patchOnto(file)).rules);
 
 void main() {
   // UDP that Work cannot carry goes on to the second MATCH.
@@ -77,7 +77,7 @@ void main() {
       'MATCH,REJECT',
       'MATCH,DIRECT',
     ]);
-    final reread = RoutingModel.fromYaml(blocked.toYaml(twice));
+    final reread = RoutingModel.fromYaml(blocked.patchOnto(twice));
     expect(_rules(reread.withFallbackOf(m), twice), _rules(m, twice));
   });
 
@@ -131,9 +131,9 @@ void main() {
       '',
     ].join('\n');
     final m = RoutingModel.fromYaml(file);
-    final blocked = m.withFallback(toBlock).toYaml(file);
+    final blocked = m.withFallback(toBlock).patchOnto(file);
     final reread = RoutingModel.fromYaml(blocked);
-    final undone = reread.withFallbackOf(m).toYaml(blocked);
+    final undone = reread.withFallbackOf(m).patchOnto(blocked);
     final rules = serializeRoutingRules(ProfileRulesDocument(undone).rules);
     expect(rules, contains('PROCESS-NAME,org.example,PROXY'));
     expect(rules.last, 'MATCH,Work');
@@ -193,7 +193,7 @@ void main() {
             ),
           );
       final rules = serializeRoutingRules(
-        ProfileRulesDocument(routed.toYaml(file)).rules,
+        ProfileRulesDocument(routed.patchOnto(file)).rules,
       );
       expect(rules.first, startsWith('IP-CIDR,192.168.0.0/16,DIRECT'));
       expect(
@@ -237,7 +237,7 @@ void main() {
       ProfileRulesDocument(
         RoutingModel.fromYaml(
           file,
-        ).withAppRoute('org.web', toBlock).toYaml(file),
+        ).withAppRoute('org.web', toBlock).patchOnto(file),
       ).rules,
     ).map((r) => r.replaceAll(' ', '')).toList();
     expect(
@@ -263,7 +263,7 @@ void main() {
       );
       final next = m.withRuleDestination(null, (rule: rule, nth: 0), toBypass);
       return serializeRoutingRules(
-        ProfileRulesDocument(next.toYaml(file)).rules,
+        ProfileRulesDocument(next.patchOnto(file)).rules,
       );
     }
 
@@ -325,7 +325,7 @@ void main() {
       ProfileRulesDocument(
         RoutingModel.fromYaml(
           file,
-        ).withAppRoute('org.other', toBlock).toYaml(file),
+        ).withAppRoute('org.other', toBlock).patchOnto(file),
       ).rules,
     );
     expect(
@@ -356,7 +356,7 @@ void main() {
     );
     final rules = serializeRoutingRules(
       ProfileRulesDocument(
-        m.withoutRule(null, (rule: first, nth: 0)).toYaml(file),
+        m.withoutRule(null, (rule: first, nth: 0)).patchOnto(file),
       ).rules,
     );
     expect(rules, [
@@ -383,7 +383,7 @@ void main() {
       final rule = m.globalRules.first;
       return serializeRoutingRules(
         ProfileRulesDocument(
-          m.withoutRule(null, (rule: rule, nth: nth)).toYaml(file),
+          m.withoutRule(null, (rule: rule, nth: nth)).patchOnto(file),
         ).rules,
       );
     }
@@ -510,7 +510,7 @@ void main() {
           for (var i = 0; i < m.globalRules.length; i++) {
             final line = m.globalRules[i].origin!.line;
             expect(
-              written(m.withoutRule(null, m.ruleRef(null, i)).toYaml(yaml)),
+              written(m.withoutRule(null, m.ruleRef(null, i)).patchOnto(yaml)),
               [...lines]
                 ..removeAt(line)
                 ..add('MATCH,Proxy'),
@@ -524,7 +524,7 @@ void main() {
                   if (a != app) a,
               ],
             );
-            expect(written(rest.toYaml(yaml)), [
+            expect(written(rest.patchOnto(yaml)), [
               for (final l in lines)
                 if (!l.contains(app.packageName)) l,
               'MATCH,Proxy',
@@ -543,7 +543,7 @@ void main() {
           '${fileOf([wide, safety, block, safety])}';
       final m = RoutingModel.fromYaml(yaml);
       List<String> without(int i) =>
-          written(m.withoutRule(null, m.ruleRef(null, i)).toYaml(yaml));
+          written(m.withoutRule(null, m.ruleRef(null, i)).patchOnto(yaml));
       expect(without(1), [wide, block, safety, 'MATCH,Proxy']);
       expect(without(2), [wide, safety, block, 'MATCH,Proxy']);
       final app = m.copyWith(
@@ -552,7 +552,7 @@ void main() {
             if (a.packageName != 'org.added') a,
         ],
       );
-      expect(written(app.toYaml(yaml)), [
+      expect(written(app.patchOnto(yaml)), [
         wide,
         safety,
         block,
@@ -570,7 +570,7 @@ void main() {
           '${fileOf([safety, block, safety])}';
       final m = RoutingModel.fromYaml(yaml).withAppRoute('org.added', toVpn);
       List<String> without(int i) =>
-          written(m.withoutRule(null, m.ruleRef(null, i)).toYaml(yaml));
+          written(m.withoutRule(null, m.ruleRef(null, i)).patchOnto(yaml));
       expect(without(0), [block, added, safety, 'MATCH,Proxy']);
       expect(without(1), [safety, block, added, 'MATCH,Proxy']);
     });
@@ -596,7 +596,7 @@ dns: {enable: true}
       for (final (i, r) in m.globalRules.indexed) {
         final line = written(yaml)[r.origin!.line];
         expect(
-          m.withoutRule(null, m.ruleRef(null, i)).toYaml(yaml),
+          m.withoutRule(null, m.ruleRef(null, i)).patchOnto(yaml),
           [
             for (final l in yaml.split('\n'))
               if (!l.contains(line)) l,
@@ -612,7 +612,7 @@ dns: {enable: true}
           "rules: ['GEOIP,private,DIRECT,src', 'PROCESS-NAME,a.b,REJECT', "
           "'GEOIP,private,DIRECT,src', 'MATCH,Proxy']\n";
       final m = RoutingModel.fromYaml(yaml);
-      expect(written(m.withoutRule(null, m.ruleRef(null, 0)).toYaml(yaml)), [
+      expect(written(m.withoutRule(null, m.ruleRef(null, 0)).patchOnto(yaml)), [
         'PROCESS-NAME,a.b,REJECT',
         'GEOIP,private,DIRECT,src',
         'MATCH,Proxy',
@@ -621,7 +621,7 @@ dns: {enable: true}
 
     // Deletes with [change], then takes it back with [undo].
     void roundTrip(String yaml, RoutingChange change, RoutingChange undo) {
-      final after = change(RoutingModel.fromYaml(yaml))!.toYaml(yaml);
+      final after = change(RoutingModel.fromYaml(yaml))!.patchOnto(yaml);
       final written = (before: yaml, after: after);
       expect(after, isNot(yaml));
       expect(undoneFile(after, written, undo), yaml);
@@ -709,7 +709,7 @@ dns: {enable: true}
         final m = RoutingModel.fromYaml(yaml);
         for (var i = 0; i < lines.length; i++) {
           expect(
-            m.withoutRule('work', m.ruleRef('work', i)).toYaml(yaml),
+            m.withoutRule('work', m.ruleRef('work', i)).patchOnto(yaml),
             file([...lines]..removeAt(i)),
             reason: '$lines without line $i',
           );
@@ -730,12 +730,15 @@ dns: {enable: true}
       final yaml = fileOf(lines);
       final m = RoutingModel.fromYaml(yaml);
       final below = [...lines.skip(3), 'MATCH,Proxy'];
-      expect(written(m.withoutAppRoute('org.example').toYaml(yaml)), [
+      expect(written(m.withoutAppRoute('org.example').patchOnto(yaml)), [
         ...lines.skip(1).take(2),
         ...below,
       ]);
-      expect(written(m.withoutAppRoutes().toYaml(yaml)), [lines[1], ...below]);
-      expect(written(m.withoutRule(null, m.ruleRef(null, 0)).toYaml(yaml)), [
+      expect(written(m.withoutAppRoutes().patchOnto(yaml)), [
+        lines[1],
+        ...below,
+      ]);
+      expect(written(m.withoutRule(null, m.ruleRef(null, 0)).patchOnto(yaml)), [
         lines[0],
         lines[2],
         ...below,

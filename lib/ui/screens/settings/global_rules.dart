@@ -8,7 +8,7 @@ import 'package:flint/providers/config.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/profile_routing/override_targets.dart';
 import 'package:flint/ui/iskra/iskra.dart';
-import 'package:flint/ui/screens/editor/b/override_rule_sheet.dart';
+import 'package:flint/ui/screens/editor/profile/override_rule_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

@@ -122,97 +122,98 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m46(count) => "${count} 件のルール";
 
-  static String m47(error) => "コアが受け付けませんでした: ${error}";
+  static String m47(names) => "${names} が使用";
 
-  static String m48(names) => "${names} が使用";
+  static String m48(names) => "削除できません: ${names} が使用中です";
 
-  static String m49(names) => "削除できません: ${names} が使用中です";
+  static String m49(count) => "シナリオ: ${count} 件のルール";
 
-  static String m50(count) => "シナリオ: ${count} 件のルール";
+  static String m50(count) => "シナリオ · ${count} 件のルール";
 
-  static String m51(count) => "シナリオ · ${count} 件のルール";
+  static String m51(count) => "${count} 件のシナリオ";
 
-  static String m52(count) => "${count} 件のシナリオ";
-
-  static String m53(section) =>
+  static String m52(section) =>
       "このプロファイルの「${section}」は YAML のアンカーを使っています。YAML エディターで変更してください";
 
-  static String m54(section) => "「${section}」を書き込めませんでした。YAML エディターで変更してください";
+  static String m53(section) => "「${section}」を書き込めませんでした。YAML エディターで変更してください";
 
-  static String m55(target) => "予備の MATCH があります: ${target}";
+  static String m54(target) => "予備の MATCH があります: ${target}";
 
-  static String m56(target) =>
+  static String m55(target) =>
       "予備の MATCH: ${target}。メインで扱えない UDP を担当します。変更は YAML で行います。";
 
-  static String m57(count) => "${count} 件のサブスクリプション";
+  static String m56(count) => "${count} 件のサブスクリプション";
 
-  static String m58(error) => "更新できませんでした: ${error}";
+  static String m57(error) => "更新できませんでした: ${error}";
 
-  static String m59(time) => "${time}に更新";
+  static String m58(time) => "${time}に更新";
 
-  static String m60(names) => "${names} が使用";
+  static String m59(names) => "${names} が使用";
 
-  static String m61(names) => "使用: ${names}";
+  static String m60(names) => "使用: ${names}";
 
-  static String m62(type) => "「${type}」に合いません";
+  static String m61(type) => "「${type}」に合いません";
 
-  static String m63(key, name) => "「${name}」の ${key}: 正規表現に誤りがあります";
+  static String m62(key, name) => "「${name}」の ${key}: 正規表現に誤りがあります";
 
-  static String m64(name, section) => "リスト「${name}」の種類は ${section} 設定では使えません";
+  static String m63(name, section) => "リスト「${name}」の種類は ${section} 設定では使えません";
 
-  static String m65(key, name, reason) => "ノード「${name}」の ${key}: ${reason}";
+  static String m64(key, name, reason) => "ノード「${name}」の ${key}: ${reason}";
 
-  static String m66(line) => "ルール「${line}」に送信先がありません";
+  static String m65(line) => "ルール「${line}」に送信先がありません";
 
-  static String m67(group) => "削除できません: グループ ${group} が空になり、ルールがそれを参照しています";
+  static String m66(group) => "削除できません: グループ ${group} が空になり、ルールがそれを参照しています";
 
-  static String m68(node) => "削除できません: ノード ${node} がこのグループ経由で接続しています";
+  static String m67(node) => "削除できません: ノード ${node} がこのグループ経由で接続しています";
 
-  static String m69(number) => "削除できません: ルール ${number} がこのグループを参照しています";
+  static String m68(number) => "削除できません: ルール ${number} がこのグループを参照しています";
 
-  static String m70(scenario) => "削除できません: シナリオ ${scenario} がこのグループを参照しています";
+  static String m69(scenario) => "削除できません: シナリオ ${scenario} がこのグループを参照しています";
 
-  static String m71(section) => "削除できません: プロファイルの ${section} 設定が使っています";
+  static String m70(section) => "削除できません: プロファイルの ${section} 設定が使っています";
 
-  static String m72(name, node) => "削除できません: ノード ${node} が ${name} 経由で接続しています";
+  static String m71(name, node) => "削除できません: ノード ${node} が ${name} 経由で接続しています";
 
-  static String m73(name) => "削除できません: ${name} は「その他すべて」で使われています";
+  static String m72(name) => "削除できません: ${name} は「その他すべて」で使われています";
 
-  static String m74(name, number) => "削除できません: ${name} はルール ${number} で使われています";
+  static String m73(name, number) => "削除できません: ${name} はルール ${number} で使われています";
 
-  static String m75(name, scenario) =>
+  static String m74(name, scenario) =>
       "削除できません: ${name} はシナリオ ${scenario} で使われています";
 
-  static String m76(group) =>
+  static String m75(group) =>
       "削除できません: オーバーライドの「VPN 経由」ルールはグループ ${group} を通ります";
 
-  static String m77(seconds) => "${seconds} 秒ごとにチェック";
+  static String m76(seconds) => "${seconds} 秒ごとにチェック";
 
-  static String m78(profile) => "${profile} · 生成された設定";
+  static String m77(profile) => "${profile} · 生成された設定";
 
-  static String m79(error) => "コアが受け付けませんでした: ${error}";
+  static String m78(error) => "コアが受け付けませんでした: ${error}";
 
-  static String m80(names) => "互いに循環して参照しています: ${names}";
+  static String m79(names) => "互いに循環して参照しています: ${names}";
 
-  static String m81(next) => "これは使用中のプロファイルです。${next} が使用中になります。元に戻せません。";
+  static String m80(next) => "これは使用中のプロファイルです。${next} が使用中になります。元に戻せません。";
 
-  static String m82(name) => "${name} を削除しますか？";
+  static String m81(name) => "${name} を削除しますか？";
 
-  static String m83(profile) => "${profile} を削除しますか？";
+  static String m82(profile) => "${profile} を削除しますか？";
 
-  static String m84(count) => "削除 (${count})";
+  static String m83(count) => "削除 (${count})";
 
-  static String m85(name) => "削除しました: ${name}";
+  static String m84(name) => "削除しました: ${name}";
 
-  static String m86(name) => "シナリオ ${name}";
+  static String m85(name) => "シナリオ ${name}";
 
-  static String m87(name) => "${name} を複製";
+  static String m86(name) => "${name} を複製";
 
-  static String m88(name) => "コピーを追加しました: ${name}";
+  static String m87(name) => "コピーを追加しました: ${name}";
 
-  static String m89(count) => "${count} 件のエントリ";
+  static String m88(count) => "${count} 件のエントリ";
 
-  static String m90(profile) => "${profile} をファイルに保存";
+  static String m89(profile) => "${profile} をファイルに保存";
+
+  static String m90(key, name) =>
+      "「${name}」、${key}: コアが応答しなかったため、正規表現を確認できませんでした";
 
   static String m91(profile) => "${profile} · このプロファイル用";
 
@@ -980,35 +981,34 @@ class MessageLookup extends MessageLookupByLibrary {
     "edARulesHint": MessageLookupByLibrary.simpleMessage(
       "上から順に、最初に一致するまで確認されます。",
     ),
-    "edASaveFailed": m47,
     "edAScenarioAnchors": MessageLookupByLibrary.simpleMessage(
       "このプロファイルのシナリオは YAML のアンカーを使っています。YAML エディターで変更してください",
     ),
-    "edAScenarioGoes": m48,
-    "edAScenarioInUse": m49,
+    "edAScenarioGoes": m47,
+    "edAScenarioInUse": m48,
     "edAScenarioMenu": MessageLookupByLibrary.simpleMessage("その他: 名前を変更、削除"),
     "edAScenarioName": MessageLookupByLibrary.simpleMessage("シナリオ名"),
-    "edAScenarioRulesHint": m50,
-    "edAScenarioSubtitle": m51,
-    "edAScenariosCount": m52,
+    "edAScenarioRulesHint": m49,
+    "edAScenarioSubtitle": m50,
+    "edAScenariosCount": m51,
     "edAScenariosHint": MessageLookupByLibrary.simpleMessage(
       "シナリオは独自のルールの集まりです。アプリやルールの「行き先」として指定します。",
     ),
     "edASearch": MessageLookupByLibrary.simpleMessage("検索"),
     "edASearchApps": MessageLookupByLibrary.simpleMessage("アプリを検索"),
     "edASearchRules": MessageLookupByLibrary.simpleMessage("ルールを検索"),
-    "edASectionAnchors": m53,
-    "edASectionNotWritten": m54,
+    "edASectionAnchors": m52,
+    "edASectionNotWritten": m53,
     "edASegLists": MessageLookupByLibrary.simpleMessage("リスト"),
     "edASegScenarios": MessageLookupByLibrary.simpleMessage("シナリオ"),
     "edAShowSystem": MessageLookupByLibrary.simpleMessage("システムアプリを表示"),
-    "edASpareMatch": m55,
-    "edASpareMatchHint": m56,
+    "edASpareMatch": m54,
+    "edASpareMatchHint": m55,
     "edASrcAddress": MessageLookupByLibrary.simpleMessage("アドレス"),
     "edASrcList": MessageLookupByLibrary.simpleMessage("リストから"),
     "edASubscription": MessageLookupByLibrary.simpleMessage("サブスクリプション"),
     "edASubscriptionUrl": MessageLookupByLibrary.simpleMessage("サブスクリプションリンク"),
-    "edASubscriptionsCount": m57,
+    "edASubscriptionsCount": m56,
     "edASwitch": MessageLookupByLibrary.simpleMessage("切り替え"),
     "edATurnOff": MessageLookupByLibrary.simpleMessage("オフにする"),
     "edATypeApp": MessageLookupByLibrary.simpleMessage("アプリ"),
@@ -1042,9 +1042,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "edATypeSuffix": MessageLookupByLibrary.simpleMessage("ドメインとサブドメイン"),
     "edATypeUid": MessageLookupByLibrary.simpleMessage("ユーザー ID (UID)"),
     "edATypeWildcard": MessageLookupByLibrary.simpleMessage("マスクで指定したドメイン"),
-    "edAUpdateFailed": m58,
+    "edAUpdateFailed": m57,
     "edAUpdateNow": MessageLookupByLibrary.simpleMessage("今すぐ更新"),
-    "edAUpdatedAgo": m59,
+    "edAUpdatedAgo": m58,
     "edAUrlInvalid": MessageLookupByLibrary.simpleMessage("リンクではありません"),
     "edAUrlWarnText": MessageLookupByLibrary.simpleMessage(
       "更新すると、サブスクリプションのノード、グループ、ルール、シナリオ、リストは編集内容ごと置き換えられ、アプリのルートは残ります。残したいルールは「詳細 → 上書き」に追加してください。",
@@ -1052,13 +1052,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "edAUrlWarnTitle": MessageLookupByLibrary.simpleMessage(
       "サブスクリプションは一部の編集を置き換えます",
     ),
-    "edAUsedBy": m60,
-    "edAUsedByTitle": m61,
+    "edAUsedBy": m59,
+    "edAUsedByTitle": m60,
     "edAValueInvalid": MessageLookupByLibrary.simpleMessage(
       "アドレス、IP、国、アプリのいずれでもありません",
     ),
     "edAValueLabel": MessageLookupByLibrary.simpleMessage("アドレス、IP、国、またはアプリ"),
-    "edAValueNotType": m62,
+    "edAValueNotType": m61,
     "edAWhat": MessageLookupByLibrary.simpleMessage("対象"),
     "edAWhatHint": MessageLookupByLibrary.simpleMessage(" · 入力から判断、変更可"),
     "edAWhere": MessageLookupByLibrary.simpleMessage("行き先"),
@@ -1080,30 +1080,30 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBApplyRefused": MessageLookupByLibrary.simpleMessage(
       "この変更ではプロファイルが起動しませんでした。以前のものが動作を続けます",
     ),
-    "edBBadFilter": m63,
-    "edBBadListKind": m64,
-    "edBBadNode": m65,
-    "edBBadRule": m66,
-    "edBBlockedCascade": m67,
-    "edBBlockedGroupChain": m68,
+    "edBBadFilter": m62,
+    "edBBadListKind": m63,
+    "edBBadNode": m64,
+    "edBBadRule": m65,
+    "edBBlockedCascade": m66,
+    "edBBlockedGroupChain": m67,
     "edBBlockedGroupFallback": MessageLookupByLibrary.simpleMessage(
       "削除できません:「その他すべて」がこのグループを参照しています",
     ),
-    "edBBlockedGroupRule": m69,
-    "edBBlockedGroupScenario": m70,
+    "edBBlockedGroupRule": m68,
+    "edBBlockedGroupScenario": m69,
     "edBBlockedLast": MessageLookupByLibrary.simpleMessage(
       "削除できません: プロファイルにノードかグループがなくなります",
     ),
-    "edBBlockedSection": m71,
-    "edBBlockedServerChain": m72,
-    "edBBlockedServerFallback": m73,
-    "edBBlockedServerRule": m74,
-    "edBBlockedServerScenario": m75,
-    "edBBlockedVpnRules": m76,
+    "edBBlockedSection": m70,
+    "edBBlockedServerChain": m71,
+    "edBBlockedServerFallback": m72,
+    "edBBlockedServerRule": m73,
+    "edBBlockedServerScenario": m74,
+    "edBBlockedVpnRules": m75,
     "edBCheckDefault": MessageLookupByLibrary.simpleMessage("既定の間隔でチェック"),
-    "edBCheckEvery": m77,
+    "edBCheckEvery": m76,
     "edBCommaList": MessageLookupByLibrary.simpleMessage("値はカンマで区切ります"),
-    "edBCompiledSubtitle": m78,
+    "edBCompiledSubtitle": m77,
     "edBContentsDomains": MessageLookupByLibrary.simpleMessage("ドメイン"),
     "edBContentsDomainsHint": MessageLookupByLibrary.simpleMessage(
       "各行が 1 つのドメインです。サブドメインも一致します",
@@ -1117,12 +1117,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "edBCopied": MessageLookupByLibrary.simpleMessage("コピーしました"),
     "edBCopy": MessageLookupByLibrary.simpleMessage("コピー"),
-    "edBCoreRefused": m79,
+    "edBCoreRefused": m78,
     "edBCreateGroup": MessageLookupByLibrary.simpleMessage("グループを作成"),
-    "edBCycle": m80,
+    "edBCycle": m79,
     "edBDelete": MessageLookupByLibrary.simpleMessage("削除"),
-    "edBDeleteActiveProfileText": m81,
-    "edBDeleteConfirm": m82,
+    "edBDeleteActiveProfileText": m80,
+    "edBDeleteConfirm": m81,
     "edBDeleteLastProfileText": MessageLookupByLibrary.simpleMessage(
       "これは唯一のプロファイルです。VPN はオフになります。元に戻せません。",
     ),
@@ -1133,19 +1133,22 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBDeleteProfileText": MessageLookupByLibrary.simpleMessage(
       "プロファイルとその設定が削除されます。元に戻せません。",
     ),
-    "edBDeleteProfileTitle": m83,
-    "edBDeleteSelected": m84,
-    "edBDeleted": m85,
-    "edBDestScenario": m86,
+    "edBDeleteProfileTitle": m82,
+    "edBDeleteSelected": m83,
+    "edBDeleted": m84,
+    "edBDestScenario": m85,
     "edBDuplicate": MessageLookupByLibrary.simpleMessage("複製"),
-    "edBDuplicateNode": m87,
-    "edBDuplicated": m88,
+    "edBDuplicateNode": m86,
+    "edBDuplicated": m87,
     "edBEdit": MessageLookupByLibrary.simpleMessage("編集"),
-    "edBEntryCount": m89,
+    "edBEntryCount": m88,
     "edBErrEntries": MessageLookupByLibrary.simpleMessage(
       "エントリを 1 つ以上追加してください",
     ),
     "edBErrFilter": MessageLookupByLibrary.simpleMessage("正規表現に誤りがあります"),
+    "edBErrFilterUnchecked": MessageLookupByLibrary.simpleMessage(
+      "コアが応答しなかったため、正規表現を確認できませんでした。もう一度お試しください",
+    ),
     "edBErrLink": MessageLookupByLibrary.simpleMessage("リンクを入力してください"),
     "edBErrName": MessageLookupByLibrary.simpleMessage("名前を入力してください"),
     "edBErrNameTaken": MessageLookupByLibrary.simpleMessage("この名前は使われています"),
@@ -1167,7 +1170,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBErrSsKey": MessageLookupByLibrary.simpleMessage("この暗号方式に合わない鍵です"),
     "edBErrUnsupported": MessageLookupByLibrary.simpleMessage("コアはこの値を知りません"),
     "edBExport": MessageLookupByLibrary.simpleMessage("エクスポート"),
-    "edBExportSubtitle": m90,
+    "edBExportSubtitle": m89,
     "edBExported": MessageLookupByLibrary.simpleMessage("ファイルに保存しました"),
     "edBFieldCipher": MessageLookupByLibrary.simpleMessage("暗号方式"),
     "edBFieldCongestion": MessageLookupByLibrary.simpleMessage("輻輳制御"),
@@ -1192,6 +1195,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBFieldType": MessageLookupByLibrary.simpleMessage("タイプ"),
     "edBFieldUdpRelay": MessageLookupByLibrary.simpleMessage("UDP リレーモード"),
     "edBFieldUp": MessageLookupByLibrary.simpleMessage("アップロード速度"),
+    "edBFilterUnchecked": m90,
     "edBFind": MessageLookupByLibrary.simpleMessage("検索"),
     "edBFineTune": MessageLookupByLibrary.simpleMessage("詳細設定"),
     "edBForThisProfile": m91,

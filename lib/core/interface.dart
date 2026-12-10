@@ -32,6 +32,11 @@ mixin CoreInterface {
 
   Future<String> validateConfig(String path);
 
+  /// Whether the core compiles [filter], a `filter` or `exclude-filter` of a
+  /// group or a subscription, as a start would: '' when it does, else why
+  /// not.
+  Future<String> validateFilter(String filter);
+
   Future<Result<dynamic>> getConfig(String path);
 
   Future<String> asyncTestDelay(String url, String proxyName);
@@ -205,6 +210,16 @@ abstract class CoreHandlerInterface with CoreInterface {
     return await _invoke<String>(
           method: ActionMethod.validateConfig,
           data: path,
+        ) ??
+        coreNoReply;
+  }
+
+  // No reply is no verdict either: the filter is not taken as compiling.
+  @override
+  Future<String> validateFilter(String filter) async {
+    return await _invoke<String>(
+          method: ActionMethod.validateFilter,
+          data: filter,
         ) ??
         coreNoReply;
   }
