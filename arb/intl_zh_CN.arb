@@ -955,7 +955,6 @@
   "edAAddCondition": "添加条件",
   "edAMatchWhen": "匹配条件",
   "edANoScenarioForCombined": "组合规则不能发往场景",
-  "edASaveFailed": "内核未接受：{error}",
   "edAScenarioAnchors": "此配置的场景使用了 YAML 锚点，请在 YAML 编辑器中修改",
   "edASectionAnchors": "此配置的“{section}”部分使用了 YAML 锚点，请在 YAML 编辑器中修改",
   "edASectionNotWritten": "无法写入“{section}”部分，请在 YAML 编辑器中修改",

@@ -9,10 +9,11 @@ import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
 import 'package:flint/ui/screens/home/profile_actions.dart';
-import 'package:flint/ui/screens/editor/routing/common.dart';
 import 'package:flint/ui/screens/editor/common/labels.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flint/ui/screens/editor/common/common.dart';
 
 // The profile editor: where the profile comes from, then its five parts.
 // There is no save button here: quick actions apply at once and each form
@@ -62,14 +63,14 @@ class _ProfileEditorPageState extends ConsumerState<ProfileEditorPage> {
 
   Future<void> _rename(Profile profile) async {
     final l10n = AppLocalizations.of(context);
-    final name = await showTextInputDialog(
+    final name = (await showTextSheet(
       context,
       title: l10n.edARename,
       label: l10n.edAProfileName,
       confirmLabel: l10n.actionSave,
       initial: profile.label,
-    );
-    if (name == null || name == profile.label) return;
+    ))?.trim();
+    if (name == null || name.isEmpty || name == profile.label) return;
     _io.putProfile(profile.copyWith(label: name));
   }
 
@@ -89,7 +90,7 @@ class _ProfileEditorPageState extends ConsumerState<ProfileEditorPage> {
     final result = await _routing.replaceFile(profile);
     if (!mounted) return;
     if (result.error case final error?) {
-      return showRoutingError(context, widget.profileId, error);
+      return showEditError(context, widget.profileId, error);
     }
     if (!result.replaced || !profile.realAutoUpdate) return;
     final off = await showIskraDialog(
@@ -127,15 +128,16 @@ class _ProfileEditorPageState extends ConsumerState<ProfileEditorPage> {
 
   Future<void> _typeInterval(Profile profile) async {
     final l10n = AppLocalizations.of(context);
-    final typed = await showTextInputDialog(
+    final typed = await showTextSheet(
       context,
       title: l10n.edAAutoUpdate,
       label: l10n.edAMinutes,
       confirmLabel: l10n.actionSave,
       initial: '${profile.autoUpdateDuration.inMinutes}',
-      digits: true,
+      keyboardType: TextInputType.number,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
     );
-    final minutes = int.tryParse(typed ?? '') ?? 0;
+    final minutes = int.tryParse(typed?.trim() ?? '') ?? 0;
     if (minutes > 0) _setInterval(profile, minutes);
   }
 

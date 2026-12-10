@@ -15,6 +15,7 @@ import 'package:flint/ui/screens/editor/profile/profile_edit_repo.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yaml/yaml.dart';
+import 'package:flint/ui/screens/editor/common/common.dart';
 
 enum _ListMenu { delete }
 
@@ -288,7 +289,7 @@ class _ListFormScreenState extends ConsumerState<ListFormScreen> with FormSave {
     final error = await _repo.updateRuleProvider(provider);
     if (!mounted) return;
     setState(() => _refreshing = false);
-    if (error.isNotEmpty) showCoreRefusal(context, error);
+    if (error.isNotEmpty) showEditError(context, widget.profileId, error);
   }
 
   Future<void> _leave() async {

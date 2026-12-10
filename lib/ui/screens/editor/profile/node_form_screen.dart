@@ -12,6 +12,7 @@ import 'package:flint/common/navigator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flint/ui/screens/editor/common/common.dart';
 
 /// The fields typed straight into the form; the rest open a sheet.
 const _inlineFields = {'name', 'server', 'port', 'uuid', 'password'};

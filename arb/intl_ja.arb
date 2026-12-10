@@ -955,7 +955,6 @@
   "edAAddCondition": "条件を追加",
   "edAMatchWhen": "一致する条件",
   "edANoScenarioForCombined": "複合ルールはシナリオに送れません",
-  "edASaveFailed": "コアが受け付けませんでした: {error}",
   "edAScenarioAnchors": "このプロファイルのシナリオは YAML のアンカーを使っています。YAML エディターで変更してください",
   "edASectionAnchors": "このプロファイルの「{section}」は YAML のアンカーを使っています。YAML エディターで変更してください",
   "edASectionNotWritten": "「{section}」を書き込めませんでした。YAML エディターで変更してください",

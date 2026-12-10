@@ -18,6 +18,7 @@ import 'package:flint/ui/screens/editor/profile/yaml_screen.dart';
 import 'package:flint/ui/yaml_refusal.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flint/ui/screens/editor/common/common.dart';
 
 enum _NodeAction { edit, yaml, delete }
 

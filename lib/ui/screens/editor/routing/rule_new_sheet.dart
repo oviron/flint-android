@@ -475,7 +475,7 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
           if (_error != null)
             Text(
               refusal == null
-                  ? l10n.edASaveFailed(_error!)
+                  ? l10n.edBCoreRefused(_error!)
                   : yamlRefusalText(l10n, refusal),
               style: IskraType.bodyS.copyWith(color: context.iskra.danger),
             ),

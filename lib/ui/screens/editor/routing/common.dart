@@ -2,23 +2,14 @@ import 'package:flint/common/error_text.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/profile_editor.dart';
-import 'package:flint/providers/database.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/services/routing_undo.dart';
 import 'package:flint/ui/iskra/iskra.dart';
-import 'package:flint/ui/yaml_refusal.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flint/ui/screens/editor/common/common.dart';
 
-// Pieces the editor screens share.
-
-// The profile's name for app bar subtitles, or nothing once it is gone.
-String profileLabel(WidgetRef ref, int profileId) =>
-    ref.watch(
-      profilesProvider.select((p) => p.getProfile(profileId)?.realLabel),
-    ) ??
-    '';
+// Pieces the routing pages share.
 
 // Draws [routing] once it has loaded; a spinner before, the reason after a
 // failure.
@@ -49,7 +40,7 @@ class UndoHost {
       _container.read(profileRoutingProvider(_profileId).notifier);
 
   void showError(String error) {
-    if (_context.mounted) showRoutingError(_context, _profileId, error);
+    if (_context.mounted) showEditError(_context, _profileId, error);
   }
 
   // Tells what was done and offers to take it back with [undo].
@@ -85,100 +76,6 @@ Future<void> applyWithUndo(
   final (:error, :written) = await host.routing.edit(change);
   if (error != null) return host.showError(error);
   host.offer(message, (routing) => routing.undo(undo, written));
-}
-
-// Why a change of the profile was not kept. What only its YAML can change
-// comes with a way there.
-void showRoutingError(BuildContext context, int profileId, String error) {
-  if (showYamlRefusal(context, profileId, error)) return;
-  showIskraToast(
-    context,
-    AppLocalizations.of(context).edASaveFailed(error),
-    icon: IskraIcons.error,
-    tone: IskraTone.danger,
-  );
-}
-
-// Asks for one line of text, or a number with [digits]; null when cancelled or left empty.
-Future<String?> showTextInputDialog(
-  BuildContext context, {
-  required String title,
-  required String label,
-  required String confirmLabel,
-  String initial = '',
-  bool digits = false,
-}) async {
-  final result = await showDialog<String>(
-    context: context,
-    barrierColor: context.iskra.scrim,
-    builder: (_) => _TextInputDialog(
-      title: title,
-      label: label,
-      confirmLabel: confirmLabel,
-      initial: initial,
-      digits: digits,
-    ),
-  );
-  final text = result?.trim() ?? '';
-  return text.isEmpty ? null : text;
-}
-
-class _TextInputDialog extends StatefulWidget {
-  final String title;
-  final String label;
-  final String confirmLabel;
-  final String initial;
-  final bool digits;
-
-  const _TextInputDialog({
-    required this.title,
-    required this.label,
-    required this.confirmLabel,
-    required this.initial,
-    required this.digits,
-  });
-
-  @override
-  State<_TextInputDialog> createState() => _TextInputDialogState();
-}
-
-class _TextInputDialogState extends State<_TextInputDialog> {
-  late final _controller = TextEditingController(text: widget.initial);
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return IskraDialog(
-      title: widget.title,
-      content: IskraTextField(
-        label: widget.label,
-        controller: _controller,
-        autofocus: true,
-        keyboardType: widget.digits ? TextInputType.number : null,
-        inputFormatters: widget.digits
-            ? [FilteringTextInputFormatter.digitsOnly]
-            : null,
-        textInputAction: TextInputAction.done,
-        onSubmitted: (v) => Navigator.of(context).pop(v),
-      ),
-      actions: [
-        IskraButton.text(
-          label: l10n.actionCancel,
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        IskraButton.primary(
-          label: widget.confirmLabel,
-          onPressed: () => Navigator.of(context).pop(_controller.text),
-        ),
-      ],
-    );
-  }
 }
 
 // A row of a long lazy list drawn as part of one card: the first and last

@@ -6141,16 +6141,6 @@ class AppLocalizations {
     );
   }
 
-  /// `The core didn't accept it: {error}`
-  String edASaveFailed(Object error) {
-    return Intl.message(
-      'The core didn\'t accept it: $error',
-      name: 'edASaveFailed',
-      desc: '',
-      args: [error],
-    );
-  }
-
   /// `The scenarios of this profile use YAML anchors. Change them in the YAML editor`
   String get edAScenarioAnchors {
     return Intl.message(

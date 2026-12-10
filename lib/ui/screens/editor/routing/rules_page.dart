@@ -17,6 +17,7 @@ import 'package:flint/ui/screens/editor/routing/rule_new_sheet.dart';
 import 'package:flint/ui/screens/editor/routing/scenario_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flint/ui/screens/editor/common/common.dart';
 
 enum RulesSegment { rules, scenarios, lists }
 
@@ -68,13 +69,13 @@ class _RulesPageState extends ConsumerState<RulesPage> {
 
   Future<void> _newScenario() async {
     final l10n = AppLocalizations.of(context);
-    final name = await showTextInputDialog(
+    final name = (await showTextSheet(
       context,
       title: l10n.edANewScenario,
       label: l10n.edAScenarioName,
       confirmLabel: l10n.edACreate,
-    );
-    if (name == null || !mounted) return;
+    ))?.trim();
+    if (name == null || name.isEmpty || !mounted) return;
     var created = '';
     final error = await ref
         .read(profileRoutingProvider(widget.profileId).notifier)
@@ -85,7 +86,7 @@ class _RulesPageState extends ConsumerState<RulesPage> {
         });
     if (!mounted) return;
     if (error != null) {
-      return showRoutingError(context, widget.profileId, error);
+      return showEditError(context, widget.profileId, error);
     }
     await _openScenario(created);
   }

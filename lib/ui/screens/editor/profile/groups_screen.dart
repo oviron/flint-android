@@ -11,6 +11,7 @@ import 'package:flint/ui/screens/editor/profile/profile_edit_repo.dart';
 import 'package:flint/ui/screens/editor/profile/yaml_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flint/ui/screens/editor/common/common.dart';
 
 /// «Авто», «Резерв», «Вручную», or the raw mihomo type of a group the form
 /// does not model.

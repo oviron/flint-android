@@ -7,7 +7,6 @@ import 'package:flint/profile_routing/override_targets.dart';
 import 'package:flint/profile_routing/profile_edit.dart';
 import 'package:flint/profile_routing/profile_problem.dart';
 import 'package:flint/profile_routing/yaml_guard.dart';
-import 'package:flint/providers/providers.dart';
 import 'package:flint/state.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
@@ -17,44 +16,7 @@ import 'package:flint/ui/screens/editor/profile/profile_edit_repo.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/ui/yaml_refusal.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-/// The profile's name for subtitles («Mobile.yaml»).
-String profileLabel(WidgetRef ref, int profileId) =>
-    ref.watch(profileProvider(profileId))?.realLabel ?? '';
-
-/// Tells that the core refused a change; the draft stays where it was.
-void showCoreRefusal(BuildContext context, String error) {
-  showIskraToast(
-    context,
-    AppLocalizations.of(context).edBCoreRefused(error),
-    icon: IskraIcons.error,
-    tone: IskraTone.danger,
-  );
-}
-
-/// Tells why an edit was not written: the core's refusal or the reason the
-/// change itself gave.
-void showEditRefusal(BuildContext context, int profileId, ProfileEdit edit) {
-  final error = edit.error;
-  if (error == null || showYamlRefusal(context, profileId, error)) return;
-  if (edit.byCore) return showCoreRefusal(context, error);
-  showIskraToast(
-    context,
-    error,
-    icon: IskraIcons.warning,
-    tone: IskraTone.warn,
-  );
-}
-
-/// The reason an edit was not written, for a form to keep on screen in a
-/// [SaveErrorCard].
-String? editRefusalText(AppLocalizations l10n, ProfileEdit edit) {
-  final error = edit.error;
-  if (error == null) return null;
-  return edit.byCore ? l10n.edBCoreRefused(error) : error;
-}
+import 'package:flint/ui/screens/editor/common/common.dart';
 
 /// «Через VPN», «Мимо VPN», «Блок» or the scenario's name.
 String destinationLabel(AppLocalizations l10n, Destination d) => switch (d) {
@@ -88,119 +50,6 @@ String blockedMessage(
   SectionUse(:final section) => l10n.edBBlockedSection(sectionLabel(section)),
   OtherUse() => l10n.routingDeleteInUse,
 };
-
-/// A sheet with one text field and «Готово»; returns the text or null.
-Future<String?> showTextSheet(
-  BuildContext context, {
-  required String title,
-  required String label,
-  String initial = '',
-  String? hint,
-  String? helper,
-  bool mono = false,
-  bool secret = false,
-  int? maxLines = 1,
-  TextInputType? keyboardType,
-  List<TextInputFormatter>? inputFormatters,
-}) {
-  return showIskraSheet<String>(
-    context: context,
-    title: title,
-    builder: (_) => _TextSheetBody(
-      label: label,
-      initial: initial,
-      hint: hint,
-      helper: helper,
-      mono: mono,
-      secret: secret,
-      maxLines: maxLines,
-      keyboardType: keyboardType,
-      inputFormatters: inputFormatters,
-    ),
-  );
-}
-
-class _TextSheetBody extends StatefulWidget {
-  final String label;
-  final String initial;
-  final String? hint;
-  final String? helper;
-  final bool mono;
-
-  /// Hidden until the eye is tapped.
-  final bool secret;
-  final int? maxLines;
-  final TextInputType? keyboardType;
-  final List<TextInputFormatter>? inputFormatters;
-
-  const _TextSheetBody({
-    required this.label,
-    required this.initial,
-    this.hint,
-    this.helper,
-    required this.mono,
-    required this.secret,
-    required this.maxLines,
-    this.keyboardType,
-    this.inputFormatters,
-  });
-
-  @override
-  State<_TextSheetBody> createState() => _TextSheetBodyState();
-}
-
-class _TextSheetBodyState extends State<_TextSheetBody> {
-  late final _controller = TextEditingController(text: widget.initial);
-  bool _shown = false;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _done() => Navigator.of(context).pop(_controller.text);
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: IskraSpace.s4,
-      children: [
-        IskraTextField(
-          label: widget.label,
-          controller: _controller,
-          hint: widget.hint,
-          helper: widget.helper,
-          mono: widget.mono,
-          obscure: widget.secret && !_shown,
-          trailing: widget.secret
-              ? IskraIconButton(
-                  icon: _shown ? IskraIcons.eyeOff : IskraIcons.eye,
-                  tooltip: _shown
-                      ? l10n.edBHideField(widget.label)
-                      : l10n.edBShowField(widget.label),
-                  variant: IskraIconButtonVariant.muted,
-                  onPressed: () => setState(() => _shown = !_shown),
-                )
-              : null,
-          maxLines: widget.maxLines,
-          autofocus: true,
-          keyboardType: widget.keyboardType,
-          inputFormatters: widget.inputFormatters,
-          textInputAction: widget.maxLines == 1 ? TextInputAction.done : null,
-          onSubmitted: widget.maxLines == 1 ? (_) => _done() : null,
-        ),
-        IskraButton.primary(
-          label: l10n.actionDone,
-          expand: true,
-          onPressed: _done,
-        ),
-      ],
-    );
-  }
-}
 
 /// A sheet of radio rows; returns the picked value or null.
 Future<T?> showChoiceSheet<T>(
@@ -283,7 +132,9 @@ Future<bool> writeUndoableYaml(
   final l10n = AppLocalizations.of(context);
   final result = await repo.edit(profileId, change);
   if (result.error != null) {
-    if (context.mounted) showEditRefusal(context, profileId, result);
+    if (context.mounted) {
+      showEditError(context, profileId, result.error!, byCore: result.byCore);
+    }
     return false;
   }
   if (!result.written) return false;

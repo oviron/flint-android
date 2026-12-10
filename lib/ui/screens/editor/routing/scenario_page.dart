@@ -10,6 +10,7 @@ import 'package:flint/ui/screens/editor/routing/rule_list.dart';
 import 'package:flint/ui/screens/editor/routing/rule_new_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flint/ui/screens/editor/common/common.dart';
 
 enum _ScenarioMenu { rename, delete }
 
@@ -33,14 +34,14 @@ class _ScenarioPageState extends ConsumerState<ScenarioPage> {
 
   Future<void> _rename() async {
     final l10n = AppLocalizations.of(context);
-    final typed = await showTextInputDialog(
+    final typed = (await showTextSheet(
       context,
       title: l10n.edARename,
       label: l10n.edAScenarioName,
       confirmLabel: l10n.actionSave,
       initial: _name,
-    );
-    if (typed == null || typed == _name || !mounted) return;
+    ))?.trim();
+    if (typed == null || typed.isEmpty || typed == _name || !mounted) return;
     final from = _name;
     var renamed = from;
     final applied = _routing.apply((m) {
@@ -53,7 +54,7 @@ class _ScenarioPageState extends ConsumerState<ScenarioPage> {
     final error = await applied;
     if (!mounted) return;
     setState(() => _name = error == null ? renamed : from);
-    if (error != null) showRoutingError(context, widget.profileId, error);
+    if (error != null) showEditError(context, widget.profileId, error);
   }
 
   Future<void> _delete(RoutingModel m) async {
@@ -86,7 +87,7 @@ class _ScenarioPageState extends ConsumerState<ScenarioPage> {
     final error = await _routing.apply((m) => m.withoutScenario(_name));
     if (!mounted) return;
     if (error != null) {
-      return showRoutingError(context, widget.profileId, error);
+      return showEditError(context, widget.profileId, error);
     }
     Navigator.of(context).pop();
   }

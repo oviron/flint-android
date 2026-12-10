@@ -955,7 +955,6 @@
   "edAAddCondition": "Add condition",
   "edAMatchWhen": "Match when",
   "edANoScenarioForCombined": "A combined rule can't go to a scenario",
-  "edASaveFailed": "The core didn't accept it: {error}",
   "edAScenarioAnchors": "The scenarios of this profile use YAML anchors. Change them in the YAML editor",
   "edASectionAnchors": "The “{section}” section of this profile uses YAML anchors. Change it in the YAML editor",
   "edASectionNotWritten": "The “{section}” section couldn't be written. Change it in the YAML editor",

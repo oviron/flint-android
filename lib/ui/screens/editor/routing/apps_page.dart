@@ -11,6 +11,7 @@ import 'package:flint/ui/screens/editor/common/labels.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flint/common/leave_app.dart';
+import 'package:flint/ui/screens/editor/common/common.dart';
 
 enum _AppsMenu { system, reset }
 
@@ -129,7 +130,7 @@ class _AppsRoutingPageState extends ConsumerState<AppsRoutingPage>
   Future<void> _normalize() async {
     final error = await _routing.apply((m) => m.withBothListsNormalized());
     if (error != null && mounted) {
-      showRoutingError(context, widget.profileId, error);
+      showEditError(context, widget.profileId, error);
     }
   }
 

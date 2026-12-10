@@ -6,13 +6,13 @@ import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
 import 'package:flint/ui/screens/editor/common/labels.dart';
-import 'package:flint/ui/screens/editor/profile/common.dart';
 import 'package:flint/ui/screens/editor/profile/override_rule_sheet.dart';
 import 'package:flint/ui/screens/editor/profile/profile_edit_repo.dart';
 import 'package:flint/ui/screens/editor/profile/yaml_screen.dart';
 import 'package:flint/common/navigator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flint/ui/screens/editor/common/common.dart';
 
 enum _RuleMenu { edit, up, down, delete }
 
@@ -70,7 +70,9 @@ class _OverrideScreenState extends ConsumerState<OverrideScreen> {
       store: () async => profiles.updateProfile(profileId, apply),
       revert: () async => profiles.updateProfile(profileId, undo),
     );
-    if (error != null && mounted) showCoreRefusal(context, error);
+    if (error != null && mounted) {
+      showEditError(context, widget.profileId, error);
+    }
     return error == null;
   }
 
@@ -451,7 +453,9 @@ class _GlobalRulesForProfileScreenState
 
   Future<void> _setEnabled(Rule rule, bool on) async {
     final error = await _repo.setGlobalRuleEnabled(widget.profileId, rule, on);
-    if (error != null && mounted) showCoreRefusal(context, error);
+    if (error != null && mounted) {
+      showEditError(context, widget.profileId, error);
+    }
   }
 
   @override

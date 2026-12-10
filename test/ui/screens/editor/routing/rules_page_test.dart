@@ -310,6 +310,20 @@ rules:
     expect(find.text('Ни одно приложение не использует'), findsOneWidget);
   });
 
+  testWidgets('a blank scenario name creates nothing', (tester) async {
+    final io = await pumpEditor(
+      tester,
+      const RulesPage(profileId: profileId, initial: RulesSegment.scenarios),
+    );
+    await tester.tap(find.text('Новый сценарий'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), '   ');
+    await tester.tap(find.text('Создать'));
+    await tester.pumpAndSettle();
+    expect(io.writes, isEmpty);
+    expect(io.model.scenarios, sampleModel.scenarios);
+  });
+
   testWidgets('lists show their kind and where they are used', (tester) async {
     await pumpEditor(
       tester,
