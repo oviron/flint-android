@@ -202,6 +202,33 @@ void main() {
     expect(repo.writes, 1);
   });
 
+  testWidgets('a subscription that does not download is added and says so', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo();
+    await pumpEditorScreen(
+      tester,
+      const NodesScreen(profileId: sampleProfileId),
+      repo: repo,
+    );
+    await tester.tap(find.text('Добавить узел'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Вставить ссылку или URL подписки'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'https://down.example/s');
+    await tester.tap(find.text('Добавить'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Подписка сохранена, но не скачалась'),
+      findsOneWidget,
+    );
+    expect(find.text('Подписка добавлена'), findsNothing);
+    expect(
+      repo.model.servers.whereType<SubscriptionSource>().map((s) => s.url),
+      contains('https://down.example/s'),
+    );
+  });
+
   testWidgets('search narrows the list', (tester) async {
     final repo = FakeProfileEditRepo();
     await pumpEditorScreen(

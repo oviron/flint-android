@@ -1924,6 +1924,12 @@
       "error": {}
     }
   },
+  "edBSubscriptionNotFetched": "The subscription is saved but did not download ({error})",
+  "@edBSubscriptionNotFetched": {
+    "placeholders": {
+      "error": {}
+    }
+  },
   "edBSaved": "Saved",
   "edBDestScenario": "scenario {name}",
   "@edBDestScenario": {

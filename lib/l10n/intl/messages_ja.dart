@@ -569,6 +569,8 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m253(count) => "${count}年前";
 
+  static String m254(error) => "サブスクリプションは保存しましたが、ダウンロードできませんでした (${error})";
+
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "actionApply": MessageLookupByLibrary.simpleMessage("適用"),
@@ -1345,6 +1347,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBStandardHint": MessageLookupByLibrary.simpleMessage(
       "独自のルールはプロファイルに追加され、プロファイルのルールより先に評価されます。プロファイル自体は変わりません。",
     ),
+    "edBSubscriptionNotFetched": m254,
     "edBSubscriptionsSection": MessageLookupByLibrary.simpleMessage(
       "サブスクリプションから",
     ),

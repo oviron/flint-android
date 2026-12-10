@@ -339,4 +339,28 @@ rules:
     expect(out, contains('rule-providers: {} # filled by the subscription\n'));
     expect(out, contains('port: 2'));
   });
+  group('a file that does not read as a map', () {
+    final m = RoutingModel.fromYaml(_profile);
+    final after = m.removeServer(m.servers.first.name).sectionsToYaml(_profile);
+    final before = m.sectionsToYaml(_profile);
+
+    for (final broken in ['proxies: [', '- a list\n- not a map\n']) {
+      test('is refused, not replaced: $broken', () {
+        expect(
+          () => patchProfile(broken, before: before, after: after),
+          throwsA(
+            isA<YamlSectionException>().having(
+              (e) => e.section,
+              'section',
+              'proxies',
+            ),
+          ),
+        );
+      });
+    }
+
+    test('an empty file takes what the model writes', () {
+      expect(patchProfile('', before: before, after: after), after);
+    });
+  });
 }

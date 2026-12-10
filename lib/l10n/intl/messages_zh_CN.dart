@@ -545,6 +545,8 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m253(count) => "${count} 年前";
 
+  static String m254(error) => "订阅已保存，但未能下载（${error}）";
+
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "actionApply": MessageLookupByLibrary.simpleMessage("应用"),
@@ -1235,6 +1237,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBStandardHint": MessageLookupByLibrary.simpleMessage(
       "您的规则会添加到配置中，并在配置自身的规则之前匹配。配置本身不会改变。",
     ),
+    "edBSubscriptionNotFetched": m254,
     "edBSubscriptionsSection": MessageLookupByLibrary.simpleMessage("来自订阅"),
     "edBTransport": MessageLookupByLibrary.simpleMessage("传输"),
     "edBUndoConflict": MessageLookupByLibrary.simpleMessage("无法撤销：配置之后已被更改"),

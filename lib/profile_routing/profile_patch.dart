@@ -28,9 +28,15 @@ String patchProfile(
   Map<String, String> renamed = const {},
   Map<String, String> renamedLists = const {},
 }) {
+  // An empty file has nothing to keep.
+  if (_blank(yaml)) return after;
   final was = _root(before);
   final now = _root(after);
-  if (_root(yaml) == null || was == null || now == null) return after;
+  // A file that does not read as a map is not replaced with what the model
+  // made of it: the person's text would be lost.
+  if (_root(yaml) == null || was == null || now == null) {
+    throw YamlSectionException(_touched(was, now), anchors: false);
+  }
   final text = renamed.isEmpty && renamedLists.isEmpty
       ? yaml
       : _patchRules(yaml, renamed, renamedLists);
@@ -63,6 +69,27 @@ String _unescapeSlashes(String original, String patched) {
       had.contains(line) ? line : line.replaceAll(r'\/', '/'),
   ].join('\n');
 }
+
+const _sections = [
+  'proxies',
+  'proxy-groups',
+  'proxy-providers',
+  'rule-providers',
+];
+
+bool _blank(String text) {
+  try {
+    return loadYaml(text) == null;
+  } on YamlException {
+    return false;
+  }
+}
+
+// The first section the edit changes, to name in a refusal.
+String _touched(YamlMap? was, YamlMap? now) => _sections.firstWhere(
+  (s) => !_eq.equals(yamlToDart(was?[s]), yamlToDart(now?[s])),
+  orElse: () => _sections.first,
+);
 
 YamlMap? _root(String text) {
   try {

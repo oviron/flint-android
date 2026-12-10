@@ -1899,6 +1899,12 @@
       "error": {}
     }
   },
+  "edBSubscriptionNotFetched": "サブスクリプションは保存しましたが、ダウンロードできませんでした ({error})",
+  "@edBSubscriptionNotFetched": {
+    "placeholders": {
+      "error": {}
+    }
+  },
   "edBSaved": "保存しました",
   "edBDestScenario": "シナリオ {name}",
   "@edBDestScenario": {

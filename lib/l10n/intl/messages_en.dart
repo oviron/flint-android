@@ -629,6 +629,9 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m253(count) =>
       "${Intl.plural(count, one: '1 year ago', other: '${count} years ago')}";
 
+  static String m254(error) =>
+      "The subscription is saved but did not download (${error})";
+
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "actionApply": MessageLookupByLibrary.simpleMessage("Apply"),
@@ -1537,6 +1540,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBStandardHint": MessageLookupByLibrary.simpleMessage(
       "Your rules are added to the profile and checked before its own rules. The profile itself doesn\'t change.",
     ),
+    "edBSubscriptionNotFetched": m254,
     "edBSubscriptionsSection": MessageLookupByLibrary.simpleMessage(
       "From subscriptions",
     ),

@@ -8,6 +8,7 @@ import 'package:flint/profile_routing/profile_patch.dart';
 import 'package:flint/profile_routing/profile_problem.dart';
 import 'package:flint/profile_routing/yaml_guard.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flint/state.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
@@ -289,7 +290,6 @@ Future<bool> writeUndoableYaml(
   VoidCallback? onUndone,
 }) async {
   final l10n = AppLocalizations.of(context);
-  final messenger = ScaffoldMessenger.of(context);
   final result = await repo.edit(profileId, change);
   if (result.error != null) {
     if (context.mounted) showEditRefusal(context, profileId, result);
@@ -313,16 +313,19 @@ Future<bool> writeUndoableYaml(
           : l10n.edBCoreRefused(undone.error!);
       if (failure == null) {
         onUndone?.call();
-      } else if (context.mounted) {
-        showIskraToast(
-          context,
-          failure,
-          icon: IskraIcons.warning,
-          tone: IskraTone.warn,
-        );
-      } else if (messenger.mounted) {
-        messenger.showSnackBar(SnackBar(content: Text(failure)));
+        return;
       }
+      // The screen may be gone by now: the app's navigator tells instead.
+      final host = context.mounted
+          ? context
+          : globalState.navigatorKey.currentContext;
+      if (host == null || !host.mounted) return;
+      showIskraToast(
+        host,
+        failure,
+        icon: IskraIcons.warning,
+        tone: IskraTone.warn,
+      );
     },
   );
   return true;

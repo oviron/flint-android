@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flint/common/file.dart';
+import 'package:flint/common/print.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/services/routing_edits.dart';
 import 'package:flint/services/routing_model.dart';
@@ -64,14 +65,17 @@ Set<String> releasedApps(
   }.difference(now);
 }
 
-// The [releasedApps] kept in [file]; one that cannot be read holds none.
+// The [releasedApps] kept in [file]; one that cannot be read holds none, so
+// an update may bring routes back to those apps: logged, not hidden.
 Future<Set<String>> decodeReleasedApps(File file) async {
   try {
     if (!await file.exists()) return const {};
     return {...(jsonDecode(await file.readAsString()) as List).cast<String>()};
-  } on FormatException {
+  } on FormatException catch (e) {
+    commonPrint.log('released apps unreadable: ${e.message}');
     return const {};
-  } on TypeError {
+  } on TypeError catch (e) {
+    commonPrint.log('released apps unreadable: $e');
     return const {};
   }
 }
