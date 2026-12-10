@@ -29,11 +29,13 @@ extension CommonControllerExt on AppController {
     _ref.read(runStateProvider.notifier).report(startTime);
     final tunnel = _ref.read(tunnelRunProvider.notifier);
     if (startTime != null) {
-      final isNew = tunnel.up(startTime);
-      if (!wasStart) {
-        _captureHealthBaseline(startTime);
-        addCheckIp();
-      }
+      final isNew = reportRunUp(
+        tunnel,
+        startTime,
+        now: DateTime.now(),
+        readStats: () => app?.getHealthStats(),
+      );
+      if (!wasStart) addCheckIp();
       // A start request may find the tunnel up, so only a new one is read.
       if (isNew) {
         unawaited(
@@ -61,19 +63,6 @@ extension CommonControllerExt on AppController {
       // asking would hold its recovery for the wait.
       if (coreController.isCompleted) await coreController.resetTraffic();
     }
-  }
-
-  // Only a tunnel that just came up yields an honest baseline. Joining one that
-  // was already running would label "since the app opened" as "since connect",
-  // so that case is left without a baseline and reported as since-boot instead.
-  void _captureHealthBaseline(DateTime startTime) {
-    final tunnel = _ref.read(tunnelRunProvider.notifier);
-    if (DateTime.now().difference(startTime) > const Duration(seconds: 10)) {
-      tunnel.baseline(null);
-      return;
-    }
-    final stats = app?.getHealthStats();
-    if (stats != null) unawaited(tunnel.readBaseline(startTime, stats));
   }
 
   /// Repairs the "service is up, UI thinks it is down" case. Deliberately
@@ -163,4 +152,26 @@ extension CommonControllerExt on AppController {
       }
     }
   }
+}
+
+/// Marks the run that started at [startTime] as up; true when it is a new
+/// run. A new run asks for its usage baseline: per run, not per change of
+/// the start flag, as the app's own start shows as running before Android
+/// confirms it. Only a tunnel that just came up yields an honest baseline:
+/// joining one that was running already would label "since the app opened"
+/// as "since connect", so it is left without one and reported as since-boot.
+bool reportRunUp(
+  TunnelRunNotifier tunnel,
+  DateTime startTime, {
+  required DateTime now,
+  required Future<HealthStats?>? Function() readStats,
+}) {
+  final isNew = tunnel.up(startTime);
+  if (!isNew) return false;
+  if (now.difference(startTime) > const Duration(seconds: 10)) {
+    tunnel.baseline(null);
+  } else if (readStats() case final stats?) {
+    unawaited(tunnel.readBaseline(startTime, stats));
+  }
+  return true;
 }
