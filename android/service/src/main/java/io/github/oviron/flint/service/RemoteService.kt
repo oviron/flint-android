@@ -11,6 +11,7 @@ import android.os.Process
 import androidx.core.content.getSystemService
 import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.LifecycleSequencer
+import io.github.oviron.flint.common.awaitAnswer
 import io.github.oviron.flint.common.Logger
 import io.github.oviron.flint.common.MemoryTrimGate
 import io.github.oviron.flint.common.ServiceDelegate
@@ -26,6 +27,7 @@ import io.github.oviron.flint.service.models.NotificationParams
 import io.github.oviron.flint.service.models.VpnOptions
 import io.github.oviron.libmihomo.Clash
 import io.github.oviron.libmihomo.InvokeInterface
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -181,24 +183,7 @@ class RemoteService : Service(),
     private val binder = object : IRemoteInterface.Stub() {
         override fun invokeAction(data: String, callback: ICallbackInterface) {
             Clash.invokeAction(data) {
-                launch {
-                    runCatching {
-                        val chunks = it?.chunkedForAidl() ?: listOf()
-                        for ((index, chunk) in chunks.withIndex()) {
-                            suspendCancellableCoroutine { cont ->
-                                callback.onResult(
-                                    chunk,
-                                    index == chunks.lastIndex,
-                                    object : IAckInterface.Stub() {
-                                        override fun onAck() {
-                                            cont.resume(Unit)
-                                        }
-                                    },
-                                )
-                            }
-                        }
-                    }
-                }
+                sendChunked("invokeAction", it, callback.asBinder(), callback::onResult)
             }
         }
 
@@ -209,24 +194,7 @@ class RemoteService : Service(),
             onStarted: IVoidInterface
         ) {
             Clash.quickSetup(initParamsString, setupParamsString) {
-                launch {
-                    runCatching {
-                        val chunks = it?.chunkedForAidl() ?: listOf()
-                        for ((index, chunk) in chunks.withIndex()) {
-                            suspendCancellableCoroutine { cont ->
-                                callback.onResult(
-                                    chunk,
-                                    index == chunks.lastIndex,
-                                    object : IAckInterface.Stub() {
-                                        override fun onAck() {
-                                            cont.resume(Unit)
-                                        }
-                                    },
-                                )
-                            }
-                        }
-                    }
-                }
+                sendChunked("quickSetup", it, callback.asBinder(), callback::onResult)
             }
             onStarted()
         }
@@ -253,25 +221,9 @@ class RemoteService : Service(),
             GlobalState.log("RemoveEventListener ${eventListener == null}")
             when (eventListener != null) {
                 true -> Clash.setEventListener { event ->
-                    launch {
-                        runCatching {
-                            val id = UUID.randomUUID().toString()
-                            val chunks = event?.chunkedForAidl() ?: listOf()
-                            for ((index, chunk) in chunks.withIndex()) {
-                                suspendCancellableCoroutine { cont ->
-                                    eventListener.onEvent(
-                                        id,
-                                        chunk,
-                                        index == chunks.lastIndex,
-                                        object : IAckInterface.Stub() {
-                                            override fun onAck() {
-                                                cont.resume(Unit)
-                                            }
-                                        },
-                                    )
-                                }
-                            }
-                        }
+                    val id = UUID.randomUUID().toString()
+                    sendChunked("event", event, eventListener.asBinder()) { chunk, last, ack ->
+                        eventListener.onEvent(id, chunk, last, ack)
                     }
                 }
 
@@ -323,6 +275,35 @@ class RemoteService : Service(),
                 { caps.ownerUid },
                 uid,
             )
+        }
+    }
+
+    // Sends [data] to the app in chunks a binder call can carry, each once the app
+    // acked the one before. The app's death ends the wait at once (awaitAnswer)
+    // instead of leaving the coroutine waiting for an ack that never comes. A
+    // failure is logged; a dead app is not news here, its death is reported apart.
+    private fun sendChunked(
+        what: String,
+        data: String?,
+        app: IBinder,
+        send: (chunk: ByteArray, last: Boolean, ack: IAckInterface) -> Unit,
+    ) {
+        if (data == null) return
+        launch {
+            try {
+                val chunks = data.chunkedForAidl()
+                for ((index, chunk) in chunks.withIndex()) {
+                    app.awaitAnswer<Unit> { acked ->
+                        send(chunk, index == chunks.lastIndex, object : IAckInterface.Stub() {
+                            override fun onAck() = acked(Unit)
+                        })
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (app.isBinderAlive) GlobalState.log("$what: reply to the app failed: $e")
+            }
         }
     }
 
