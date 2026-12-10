@@ -18,10 +18,38 @@ String patchRouting(
   required RoutingModel now,
 }) {
   if (_sameRouting(now, was)) return file;
-  var out = _patchScenarios(file, was, now);
+  final renames = _scenarioRenames(was, now);
+  var out = _patchScenarios(file, was, now, renames);
   if (!_samePackages(now, was)) out = _patchTunnelPackages(out, was, now);
-  return _patchRules(out, was, now);
+  return _patchRules(out, was, now, renames);
 }
+
+// The scenarios [now] has in place of those of [was] under another name:
+// the same place, a name that is new and one that is gone.
+Map<String, String> _scenarioRenames(RoutingModel was, RoutingModel now) {
+  final wasNames = {for (final s in was.scenarios) s.name};
+  final nowNames = {for (final s in now.scenarios) s.name};
+  return {
+    for (var i = 0; i < min(was.scenarios.length, now.scenarios.length); i++)
+      if (was.scenarios[i].name case final from
+          when !nowNames.contains(from) &&
+              !wasNames.contains(now.scenarios[i].name))
+        from: now.scenarios[i].name,
+  };
+}
+
+// [d] as a rename of scenarios leaves it.
+Destination _renamedDest(Destination d, Map<String, String> renames) =>
+    switch (d) {
+      ToScenario(:final name) when renames[name] != null => ToScenario(
+        renames[name]!,
+      ),
+      _ => d,
+    };
+
+// [r] as a rename of scenarios leaves it.
+ScenarioRule _renamedRow(ScenarioRule r, Map<String, String> renames) =>
+    renames.entries.fold(r, (r, e) => _renameDestScenario(r, e.key, e.value));
 
 // Whether [a] routes as [b] does, whatever group is the exit.
 bool _sameRouting(RoutingModel a, RoutingModel b) =>
@@ -69,7 +97,12 @@ const _match = #match;
 
 // The rules: rows by the line they came from, apps by package, the MATCH and
 // what is below it by their place.
-String _patchRules(String yaml, RoutingModel was, RoutingModel now) {
+String _patchRules(
+  String yaml,
+  RoutingModel was,
+  RoutingModel now,
+  Map<String, String> renames,
+) {
   final file = ProfileRulesDocument(yaml).rules;
   final match = file.indexWhere(isMatchRule);
   final live = match == -1 ? file.length : match;
@@ -119,6 +152,24 @@ String _patchRules(String yaml, RoutingModel was, RoutingModel now) {
       .at
       .first;
 
+  // What only a rename of scenarios changed stays where it was.
+  bool renamedOnly(Object source) => switch (source) {
+    final ScenarioRule r => before.any(
+      (e) =>
+          e.$1 is ScenarioRule &&
+          (e.$1 as ScenarioRule).origin?.line == r.origin?.line &&
+          _renamedRow(e.$1 as ScenarioRule, renames) == r,
+    ),
+    final AppAssignment a => before.any(
+      (e) =>
+          e.$1 is AppAssignment &&
+          (e.$1 as AppAssignment).packageName == a.packageName &&
+          _renamedDest((e.$1 as AppAssignment).dest, renames) == a.dest,
+    ),
+    _ => false,
+  };
+
+  final inPlace = <int>{};
   final after = <_Line>[];
   for (final (source, rule) in _rulesBlock(now, file)) {
     final (at, replaced) = switch (source) {
@@ -155,6 +206,9 @@ String _patchRules(String yaml, RoutingModel was, RoutingModel now) {
       ),
       _ => (null, null),
     };
+    if (at == null && replaced != null && renamedOnly(source)) {
+      inPlace.add(replaced);
+    }
     after.add((
       // Kept where the file has no line for it (an app only in a list of
       // the tunnel): none is written.
@@ -168,6 +222,7 @@ String _patchRules(String yaml, RoutingModel was, RoutingModel now) {
     const ['rules'],
     [for (final (_, line) in before) line],
     after,
+    inPlace: inPlace,
   );
 }
 
@@ -182,29 +237,29 @@ String _patchRules(String yaml, RoutingModel was, RoutingModel now) {
 
 // The scenarios: one renamed keeps its block under the new name, one deleted
 // loses its block, one added gets one; in the others, their lines.
-String _patchScenarios(String yaml, RoutingModel was, RoutingModel now) {
+String _patchScenarios(
+  String yaml,
+  RoutingModel was,
+  RoutingModel now,
+  Map<String, String> renames,
+) {
   if (was.exitGroup == now.exitGroup &&
       const ListEquality<Scenario>(
         _SameScenario(),
       ).equals(was.scenarios, now.scenarios)) {
     return yaml;
   }
-  final wasNames = {for (final s in was.scenarios) s.name};
   final nowNames = {for (final s in now.scenarios) s.name};
   final from = <String, Scenario>{
     for (final s in was.scenarios)
       if (nowNames.contains(s.name)) s.name: s,
   };
   var out = yaml;
-  for (var i = 0; i < min(was.scenarios.length, now.scenarios.length); i++) {
-    final (old, renamed) = (was.scenarios[i], now.scenarios[i]);
-    if (old.name == renamed.name ||
-        nowNames.contains(old.name) ||
-        wasNames.contains(renamed.name)) {
-      continue;
-    }
-    out = _renameKey(out, 'sub-rules', old.name, renamed.name);
-    from[renamed.name] = old;
+  for (final s in was.scenarios) {
+    final to = renames[s.name];
+    if (to == null) continue;
+    out = _renameKey(out, 'sub-rules', s.name, to);
+    from[to] = s;
   }
   final gone = [
     for (final s in was.scenarios)
@@ -254,9 +309,16 @@ List<_Line> _scenarioLines(
       o.defaultDest == s.defaultDest &&
           (s.defaultDest is! ToVpn || was.exitGroup == m.exitGroup),
   };
-  bool had(int line, {ScenarioRule? same}) => old!.$1.rules.any(
-    (b) => b.origin?.line == line && (same == null || b == same),
-  );
+  // Each line of the file is kept once: of two equal rows that name it (one
+  // an undo brings back), the second is written anew.
+  final taken = <int>{};
+  bool had(int line, {ScenarioRule? same}) {
+    final found = old!.$1.rules.any(
+      (b) => b.origin?.line == line && (same == null || b == same),
+    );
+    return same == null ? found : found && taken.add(line);
+  }
+
   final oldDefault = old == null
       ? s.rules.length
       : old.$1.defaultDest == null
@@ -309,7 +371,17 @@ String _renameKey(String yaml, String section, String from, String to) {
   if (map is! YamlMap) return yaml;
   for (final key in map.nodes.keys.cast<YamlNode>()) {
     if ('${key.value}' != from) continue;
-    return yaml.replaceRange(key.span.start.offset, key.span.end.offset, to);
+    final (start, end) = (key.span.start.offset, key.span.end.offset);
+    // A key written as an alias stands where its anchor is: renaming that
+    // would rename the anchor's other uses too, so it is the YAML's to do.
+    final raw = yaml.substring(start, end);
+    if (start < map.span.start.offset ||
+        end > map.span.end.offset ||
+        !{from, "'$from'", '"$from"'}.contains(raw)) {
+      throw YamlSectionException(section, anchors: true);
+    }
+    final quote = raw.length > from.length ? raw[0] : '';
+    return yaml.replaceRange(start, end, '$quote$to$quote');
   }
   return yaml;
 }
@@ -345,9 +417,11 @@ String _patchTunnelPackages(String yaml, RoutingModel was, RoutingModel now) {
         for (final (i, p) in file.indexed)
           if ((had.contains(p) || apps.contains(p)) && !has.contains(p)) i,
       ];
+      // Only what the edit puts in the list goes in: an app it does not
+      // move in or out stays out, even with a route of its own.
       final added = [
         for (final p in has)
-          if (!file.contains(p)) p,
+          if (!had.contains(p) && !file.contains(p)) p,
       ];
       if (gone.isEmpty && added.isEmpty) return out;
       for (final i in gone.reversed) {
@@ -371,8 +445,9 @@ String _patchList(
   String yaml,
   List<Object> path,
   List<_Line> before,
-  List<_Line> after,
-) {
+  List<_Line> after, {
+  Set<int> inPlace = const {},
+}) {
   final rank = <int, int>{
     for (final (i, l) in before.indexed)
       if (l.at.isNotEmpty) l.at.first: i,
@@ -413,7 +488,9 @@ String _patchList(
     final next = after.skip(k + 1).firstWhereOrNull(stays)?.at.first;
     final was = l.replaced;
     final instead =
-        was != null && (anchor ?? -1) < was && (next == null || was < next)
+        was != null &&
+            (inPlace.contains(was) ||
+                (anchor ?? -1) < was && (next == null || was < next))
         ? was
         : null;
     for (final text

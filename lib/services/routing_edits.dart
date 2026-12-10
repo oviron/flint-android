@@ -101,7 +101,8 @@ extension RoutingEdits on RoutingModel {
     if (from == -1) return null;
     rules.removeAt(from);
     final to = _placeIn(rules, spot, rule, chain: scenario == null);
-    rules.insert(to, rule);
+    // Written anew where it lands; its neighbours stay where they are.
+    rules.insert(to, movedRule(rule));
     return (model: withRulesIn(scenario, rules), index: to);
   }
 

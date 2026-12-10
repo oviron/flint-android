@@ -341,6 +341,10 @@ ScenarioRule _withOrigin(
   ),
 };
 
+// [r] taken from where the file has it: a moved rule is the line its edit is
+// about, written where it lands.
+ScenarioRule movedRule(ScenarioRule r) => _withOrigin(r, null);
+
 // For writing rows that name their group themselves.
 const _noGroups = RoutingModel(
   exitGroup: '',

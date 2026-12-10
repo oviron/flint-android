@@ -283,6 +283,156 @@ rules:
     );
   });
 
+  group('the selected apps', () {
+    // app.b has a route but is not among the selected apps.
+    const file = '''
+proxy-groups:
+  - {name: A, type: select, proxies: [DIRECT]}
+  - {name: B, type: select, proxies: [DIRECT]}
+tun: {include-package: [org.example.a]} # mine
+rules:
+  - PROCESS-NAME,org.example.a,A
+  - PROCESS-NAME,org.example.b,A
+  - MATCH,A
+''';
+
+    test('stay as they are when an app is routed elsewhere', () {
+      final out = _edited(
+        file,
+        (m) => m.withAppRoute('org.example.a', const ToGroup('B')),
+      );
+      expect(out, contains('tun: {include-package: [org.example.a]} # mine\n'));
+      expect(out, contains('PROCESS-NAME,org.example.a,B'));
+    });
+
+    test('lose only the excluded ones when both lists come to one', () {
+      final both = file.replaceFirst(
+        'tun: {include-package: [org.example.a]} # mine',
+        'tun:\n'
+            '  include-package: [org.example.a, org.example.bank]\n'
+            '  exclude-package: [org.example.bank]',
+      );
+      final out = _edited(both, (m) => m.withBothListsNormalized());
+      final doc = ProfileRulesDocument(out);
+      expect(doc.includedPackages, ['org.example.a']);
+      expect(doc.excludedPackages, isEmpty);
+    });
+  });
+
+  group('a scenario renamed', () {
+    test('keeps every line that names it where it was', () {
+      const file = '''
+proxy-groups:
+  - {name: A, type: select, proxies: [DIRECT]}
+sub-rules:
+  web:
+    - MATCH,A
+rules:
+  - SUB-RULE,(NETWORK,udp),web
+  - PROCESS-NAME,org.example.a,A
+  - SUB-RULE,(PROCESS-NAME,org.example.b),web
+  - DOMAIN-SUFFIX,ads.example,REJECT
+  - MATCH,A
+''';
+      final out = _edited(
+        file,
+        (m) => m.withScenarioRenamed('web', 'site').model,
+      );
+      expect(ProfileRulesDocument(out).ruleLines, [
+        'SUB-RULE,(NETWORK,udp),site',
+        'PROCESS-NAME,org.example.a,A',
+        'SUB-RULE,(PROCESS-NAME,org.example.b),site',
+        'DOMAIN-SUFFIX,ads.example,REJECT',
+        'MATCH,A',
+      ]);
+      expect(out, contains('  site:\n    - MATCH,A\n'));
+    });
+
+    test('is refused when its key is an alias', () {
+      const file = '''
+names: [&w web]
+proxy-groups:
+  - {name: A, type: select, proxies: [DIRECT]}
+sub-rules:
+  *w :
+    - MATCH,A
+rules:
+  - SUB-RULE,(NETWORK,udp),web
+  - MATCH,A
+''';
+      expect(
+        () => _edited(file, (m) => m.withScenarioRenamed('web', 'site').model),
+        throwsA(
+          isA<YamlSectionException>()
+              .having((e) => e.section, 'section', 'sub-rules')
+              .having((e) => e.anchors, 'anchors', true),
+        ),
+      );
+    });
+  });
+
+  test('undoing the delete of one of two equal scenario lines brings it '
+      'back after another edit', () {
+    const file = '''
+proxy-groups:
+  - {name: A, type: select, proxies: [DIRECT]}
+sub-rules:
+  web:
+    - DOMAIN,a.example,REJECT
+    - DOMAIN,a.example,REJECT
+    - MATCH,A
+rules:
+  - SUB-RULE,(NETWORK,udp),web
+  - MATCH,A
+''';
+    final m = RoutingModel.fromYaml(file);
+    final ref = m.ruleRef('web', 0);
+    final spot = m.ruleSpot('web', 0);
+    final after = _edited(file, (m) => m.withoutRule('web', ref));
+    final later = _edited(
+      after,
+      (m) => m.withRuleAdded(
+        'web',
+        const MatchRule(
+          action: RuleAction.DOMAIN,
+          value: 'b.example',
+          dest: toBypass,
+        ),
+      ),
+    );
+    final undone = undoneFile(later, (
+      before: file,
+      after: after,
+    ), (m) => m.withRuleAt('web', spot, ref.rule))!;
+    expect(
+      serializeRoutingRules(ProfileRulesDocument(undone).subRules['web']!),
+      [
+        'DOMAIN,a.example,REJECT',
+        'DOMAIN,a.example,REJECT',
+        'DOMAIN,b.example,DIRECT',
+        'MATCH,A',
+      ],
+    );
+  });
+
+  test('a rule moved past its neighbour moves, not the neighbour', () {
+    const file = '''
+proxy-groups:
+  - {name: A, type: select, proxies: [DIRECT]}
+rules:
+  - DOMAIN-SUFFIX,a.example,REJECT
+  - DOMAIN-SUFFIX,b.example,DIRECT # mine
+  - MATCH,A
+''';
+    final out = _edited(file, (m) => m.ruleDrag(null, 0, 1)!.change(m));
+    expect(ProfileRulesDocument(out).ruleLines, [
+      'DOMAIN-SUFFIX,b.example,DIRECT',
+      'DOMAIN-SUFFIX,a.example,REJECT',
+      'MATCH,A',
+    ]);
+    expect(out, contains('  - DOMAIN-SUFFIX,b.example,DIRECT # mine\n'));
+  });
+
   group('a tunnel app with no rule line of its own', () {
     // Only in include-package; the rules would block what it opens.
     const file = '''
