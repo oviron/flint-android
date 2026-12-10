@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flint/common/error_text.dart';
 import 'package:flint/models/models.dart';
 
 /// An answer of the app's own probe, and the connection it came by: the
@@ -241,7 +242,8 @@ Future<OwnCheck> ownCheck({
     while (probing && listed) {
       try {
         await read();
-      } catch (_) {
+      } catch (e) {
+        log('checkIp connections unreadable: ${errorText(e)}');
         listed = false;
       }
       await Future<void>.delayed(every);
@@ -277,7 +279,8 @@ Future<OwnCheck> ownCheck({
         await Future<void>.delayed(const Duration(milliseconds: 100));
       }
     }
-  } catch (_) {
+  } catch (e) {
+    log('checkIp connections unreadable: ${errorText(e)}');
     seen = null;
     record = null;
   } finally {

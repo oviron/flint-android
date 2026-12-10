@@ -5,6 +5,7 @@ import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.github.oviron.flint.common.Components
+import io.github.oviron.flint.common.telemetry.Consent
 import io.github.oviron.flint.common.telemetry.DirectReports
 import io.github.oviron.flint.common.telemetry.TelemetryConsent
 import io.github.oviron.flint.common.telemetry.TelemetryEndpoints
@@ -25,6 +26,7 @@ import java.io.IOException
 private object TelemetryMethod {
     const val RELEASE_INFO = "releaseInfo"
     const val APPLY_CONSENT = "applyConsent"
+    const val CONSENT = "consent"
     const val TRACK = "track"
     const val PENDING_CRASHES = "pendingCrashes"
     const val SEND_PENDING_CRASHES = "sendPendingCrashes"
@@ -99,6 +101,7 @@ class TelemetryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private suspend fun handle(call: MethodCall): Any? = when (call.method) {
         TelemetryMethod.APPLY_CONSENT -> applyConsent(call.argument<Boolean>("crashes"), call.argument<Boolean>("stats"))
+        TelemetryMethod.CONSENT -> answerOf(TelemetryConsent.read(context))
         TelemetryMethod.TRACK -> StatsUploader.track(
             call.argument<String>("name").orEmpty(),
             call.argument<Map<String, Any?>>("props").orEmpty(),
@@ -140,7 +143,9 @@ class TelemetryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         else -> null
     }
 
-    private suspend fun applyConsent(crashes: Boolean?, stats: Boolean?) {
+    // Answers with what the file holds once written, for Dart to check; a
+    // write that fails throws, and the file keeps the answer before it.
+    private suspend fun applyConsent(crashes: Boolean?, stats: Boolean?): Map<String, Boolean?> {
         val consent = TelemetryConsent.write(context, crashes, stats)
         if (consent.crashesOn) {
             // Sentry's lifecycle-bound parts expect to start on the main thread.
@@ -150,7 +155,11 @@ class TelemetryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         }
         if (consent.statsOn) StatsUploader.poke() else StatsUploader.clear(context)
         runCatching { RemoteEndpointsFetcher.refresh(context) }
+        return answerOf(consent)
     }
+
+    private fun answerOf(consent: Consent): Map<String, Boolean?> =
+        mapOf("crashes" to consent.crashes, "stats" to consent.stats)
 
     private fun pendingCrashes(): List<Map<String, Any>> {
         // A crash of :remote while this process lived is found here, not only at the next start.

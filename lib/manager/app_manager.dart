@@ -188,30 +188,18 @@ class AppEnvManager extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (kDebugMode) {
-      if (globalState.isPre) {
-        return Banner(
-          message: 'DEBUG',
-          location: BannerLocation.topEnd,
-          child: child,
-        );
-      }
-    }
-    if (globalState.isCanary) {
-      return Banner(
-        message: 'CANARY',
-        location: BannerLocation.topEnd,
-        child: child,
-      );
-    }
-    if (globalState.isPre) {
-      return Banner(
-        message: 'PRE',
-        location: BannerLocation.topEnd,
-        child: child,
-      );
-    }
-    return child;
+    final message = switch (globalState.buildChannel) {
+      BuildChannel.stable => null,
+      _ when kDebugMode => 'DEBUG',
+      BuildChannel.canary => 'CANARY',
+      BuildChannel.dev => 'PRE',
+    };
+    if (message == null) return child;
+    return Banner(
+      message: message,
+      location: BannerLocation.topEnd,
+      child: child,
+    );
   }
 }
 

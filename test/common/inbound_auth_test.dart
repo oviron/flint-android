@@ -34,6 +34,51 @@ void main() {
     expect(config.containsKey('authentication'), isFalse);
   });
 
+  test('the system proxy keeps the login on a port the LAN reaches', () async {
+    final config = <String, dynamic>{'mixed-port': 7890, 'allow-lan': true};
+    await ensureInboundAuth(config, systemProxy: true);
+    expect(config['authentication'], isNotEmpty);
+
+    // Bound to loopback alone, the LAN setting reaches nobody else.
+    final bound = <String, dynamic>{
+      'mixed-port': 7890,
+      'allow-lan': true,
+      'bind-address': '127.0.0.1',
+    };
+    await ensureInboundAuth(bound, systemProxy: true);
+    expect(bound.containsKey('authentication'), isFalse);
+  });
+
+  test('a hot LAN update waits for the login the port lacks', () {
+    bool opens(Map<String, dynamic>? running, {bool proxy = true}) =>
+        updateOpensUnauthenticated(
+          running: running,
+          systemProxy: proxy,
+          lan: true,
+          bindAddress: '*',
+        );
+    expect(opens({'mixed-port': 7890}), isTrue);
+    expect(opens(null), isTrue);
+    expect(
+      opens({
+        'mixed-port': 7890,
+        'authentication': ['flint:x'],
+      }),
+      isFalse,
+    );
+    // Without the system proxy every full build has the login.
+    expect(opens({'mixed-port': 7890}, proxy: false), isFalse);
+    expect(
+      updateOpensUnauthenticated(
+        running: {'mixed-port': 7890},
+        systemProxy: true,
+        lan: false,
+        bindAddress: '*',
+      ),
+      isFalse,
+    );
+  });
+
   test('leaves a user-supplied authentication untouched', () async {
     final config = <String, dynamic>{
       'mixed-port': 7890,

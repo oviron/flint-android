@@ -8,6 +8,7 @@ import 'dart:async';
 
 import 'package:collection/collection.dart';
 import 'package:flint/common/constant.dart';
+import 'package:flint/common/inbound_auth.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
@@ -43,6 +44,12 @@ final coldConfigInputsProvider = Provider<ColdConfigInputs>((ref) {
       overrideDns,
       ref.watch(networkSettingProvider.select((s) => s.appendSystemDns)),
       ref.watch(vpnSettingProvider.select((s) => s.systemProxy)),
+      // The LAN is hot, but whether the port goes without a login follows
+      // it: a change of that is built in full.
+      inboundAuthExempt(
+        systemProxy: ref.watch(vpnSettingProvider.select((s) => s.systemProxy)),
+        lan: patch.allowLan,
+      ),
       ref.watch(appSettingProvider.select((s) => s.userAgent)),
       ref.watch(appSettingProvider.select((s) => s.geoUpdateInterval)),
     ),

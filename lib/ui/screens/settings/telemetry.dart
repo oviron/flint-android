@@ -39,24 +39,25 @@ class TelemetryView extends ConsumerWidget {
     Future<void> update(
       AppSettingProps Function(AppSettingProps) change,
     ) async {
-      final before = ref.read(appSettingProvider);
       ref.read(appSettingProvider.notifier).update(change);
       final after = ref.read(appSettingProvider);
       // The native side drops or starts its queues when it applies the
       // answer; the queue is read after that, not after a guess.
-      final applied = await telemetry.apply(
-        crashes: after.crashReports,
-        stats: after.usageStats,
+      final asked = (crashes: after.crashReports, stats: after.usageStats);
+      final held = await telemetry.apply(
+        crashes: asked.crashes,
+        stats: asked.stats,
       );
       if (!context.mounted) return;
-      // The switch must not show a state the native side did not take.
-      if (!applied) {
+      // The switches show what the native side holds, as every process
+      // goes by it.
+      if (held != asked) {
         ref
             .read(appSettingProvider.notifier)
             .update(
               (s) => s.copyWith(
-                crashReports: before.crashReports,
-                usageStats: before.usageStats,
+                crashReports: held.crashes,
+                usageStats: held.stats,
               ),
             );
       }

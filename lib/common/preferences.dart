@@ -7,6 +7,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'constant.dart';
 import 'groups_snapshot.dart';
 
+/// Stored data the app cannot read; only a reset gets past it.
+class DamagedLocalData implements Exception {
+  const DamagedLocalData();
+
+  @override
+  String toString() =>
+      'Local data is damaged. A reset is required to fix this issue.';
+}
+
+/// Where the text of a config that did not decode is kept.
+const damagedConfigKey = 'config.damaged';
+
 class Preferences {
   static Preferences? _instance;
   Completer<SharedPreferences?> sharedPreferencesCompleter = Completer();
@@ -40,16 +52,22 @@ class Preferences {
     await preferences?.setString('sharedState', json.encode(shareState));
   }
 
+  /// The stored config; null when there is none (a fresh install). A config
+  /// that does not decode is damaged, not absent: its text is kept under
+  /// [damagedConfigKey] and [DamagedLocalData] is thrown, so the defaults are
+  /// never written over it.
   Future<Map<String, Object?>?> getConfigMap() async {
+    final preferences = await sharedPreferencesCompleter.future;
+    final configString = preferences?.getString(configKey);
+    if (configString == null) return null;
     try {
-      final preferences = await sharedPreferencesCompleter.future;
-      final configString = preferences?.getString(configKey);
-      if (configString == null) return null;
-      final Map<String, Object?>? configMap = json.decode(configString);
-      return configMap;
-    } catch (_) {
-      return null;
+      final decoded = json.decode(configString);
+      if (decoded is Map<String, Object?>) return decoded;
+    } on FormatException {
+      // Below, with a config that is not an object.
     }
+    await preferences!.setString(damagedConfigKey, configString);
+    throw const DamagedLocalData();
   }
 
   Future<Config?> getConfig() async {

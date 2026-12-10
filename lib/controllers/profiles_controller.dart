@@ -28,8 +28,13 @@ extension ProfilesControllerExt on AppController {
       }
       try {
         await updateProfile(profile);
-      } catch (_) {
-        // The update itself has told the log why, without what it said.
+      } on String {
+        // A refusal: the update has told the log why, without what it said.
+      } catch (e) {
+        commonPrint.log(
+          'auto update of profile ${profile.id}: ${errorText(e)}',
+          logLevel: LogLevel.warning,
+        );
       }
     }
     // A local (file) profile embedding xray providers has no URL to re-pull, so
@@ -49,7 +54,13 @@ extension ProfilesControllerExt on AppController {
         await appPath.getProfilePath(id.toString()),
       ).readAsString();
       return ProfileRulesDocument(raw).proxyProviders.values;
-    } catch (_) {
+    } catch (e) {
+      // Read as none: the xray providers of a file profile are not
+      // fetched again, which the log says.
+      commonPrint.log(
+        'profile $id providers unreadable, no xray re-apply: ${errorText(e)}',
+        logLevel: LogLevel.warning,
+      );
       return const [];
     }
   }
@@ -127,7 +138,8 @@ extension ProfilesControllerExt on AppController {
       } else {
         label = uri.host;
       }
-    } catch (_) {
+    } catch (e) {
+      commonPrint.log('profile label from the link: ${errorText(e)}');
       label = url
           .replaceAll(RegExp(r'https?://'), '')
           .replaceAll(RegExp(r'[/\?&=]'), '-')

@@ -11,8 +11,9 @@ extension NetworkRulesCacheControllerExt on AppController {
   // the resident reads, then return each profile's {selectedMap, name} for the
   // mirror. A profile that fails to build (e.g. deleted) is skipped; stale
   // cache files are pruned so the resident never reads an orphan. Reuses the
-  // exact foreground generation path (getProfileWithId + ensureInboundAuth),
-  // so a cached profile is byte-identical to one applied live. Runs in the
+  // foreground generation path (getProfileWithId + _finishConfig), so a cached
+  // profile is the one applied live, its subscriptions read from the copy
+  // the last apply fetched. Runs in the
   // profile-edit queue: it never reads a file an edit has saved but the core
   // has not yet accepted.
   Future<Map<int, ProfileCacheEntry>> rebuildNetworkRulesCache(
@@ -107,10 +108,7 @@ extension NetworkRulesCacheControllerExt on AppController {
     // The resident applies this config itself; its provider files count too.
     final releaseCache = await reserveProviderFiles(id, config);
     try {
-      await ensureInboundAuth(
-        config,
-        systemProxy: _ref.read(vpnSettingProvider).systemProxy,
-      );
+      await _finishConfig(config, _ref.read(profileProvider(id)), cached: true);
       await File(path).safeWriteAsString(await encodeYamlTask(config));
     } finally {
       releaseCache();

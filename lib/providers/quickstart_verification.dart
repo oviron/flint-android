@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flint/common/http.dart';
 import 'package:flint/common/request.dart';
 import 'package:flint/enum/enum.dart';
@@ -61,14 +63,21 @@ final quickStartProbeProvider =
 // and report verifying -> verified / failed.
 class QuickStartVerification extends Notifier<QuickStartVerifyStatus> {
   int _run = 0;
+  // How long a verified result stays on screen before it goes by itself.
+  static const verifiedDwell = Duration(seconds: 2);
+  Timer? _dwell;
 
   @override
-  QuickStartVerifyStatus build() => QuickStartVerifyStatus.idle;
+  QuickStartVerifyStatus build() {
+    ref.onDispose(() => _dwell?.cancel());
+    return QuickStartVerifyStatus.idle;
+  }
 
   /// Probes and returns this probe's own verdict. Only the latest run sets
   /// the shared status: a probe a newer run or a dismiss() overtook cannot
   /// write its answer over the newer one.
   Future<QuickStartVerifyStatus> run() async {
+    _dwell?.cancel();
     final run = ++_run;
     state = QuickStartVerifyStatus.verifying;
     // The route the check was asked for: read after it, a VPN turned off
@@ -83,18 +92,15 @@ class QuickStartVerification extends Notifier<QuickStartVerifyStatus> {
         ? QuickStartVerifyStatus.idle
         : verdict;
     if (state == QuickStartVerifyStatus.verified) {
-      // Auto-dismiss from the notifier (not a widget ref) so a tab switch during
-      // the window can't use a disposed ref.
-      Future.delayed(const Duration(seconds: 2), () {
-        if (run == _run && state == QuickStartVerifyStatus.verified) {
-          dismiss();
-        }
-      });
+      // Dismissed by the notifier (not a widget ref) so a tab switch during
+      // the dwell can't use a disposed ref; a new run or dismiss() cancels it.
+      _dwell = Timer(verifiedDwell, dismiss);
     }
     return verdict;
   }
 
   void dismiss() {
+    _dwell?.cancel();
     _run++;
     state = QuickStartVerifyStatus.idle;
   }

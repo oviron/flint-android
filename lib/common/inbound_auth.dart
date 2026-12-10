@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:flint/core/port_gate.dart';
+
 import 'preferences.dart';
 
 const inboundAuthUser = 'flint';
@@ -48,14 +50,57 @@ bool hasInbound(Map<String, dynamic> config) =>
     ((config['port'] as num?)?.toInt() ?? 0) > 0 ||
     ((config['socks-port'] as num?)?.toInt() ?? 0) > 0;
 
+/// Whether the local port may go without a login: only for the system proxy,
+/// whose apps cannot give one, and only while the port listens on loopback
+/// alone ([coreBindAddresses]), which keeps the LAN out. LAN and system
+/// proxy are separate settings; with both on, the port keeps its login.
+bool inboundAuthExempt({
+  required bool systemProxy,
+  required bool lan,
+  String bindAddress = '*',
+}) =>
+    systemProxy &&
+    coreBindAddresses(
+      lan: lan,
+      bindAddress: bindAddress,
+    ).every((address) => address.isLoopback);
+
+/// Whether a hot update to [lan] would leave the port open to more than
+/// loopback without a login: the config that runs ([running], null when not
+/// known) was built for the system proxy without one. The full apply that
+/// such a change brings gives it one; the update waits for it.
+bool updateOpensUnauthenticated({
+  required Map<String, dynamic>? running,
+  required bool systemProxy,
+  required bool lan,
+  required String bindAddress,
+}) {
+  if (!systemProxy) return false;
+  if (inboundAuthExempt(
+    systemProxy: systemProxy,
+    lan: lan,
+    bindAddress: bindAddress,
+  )) {
+    return false;
+  }
+  final auth = running?['authentication'];
+  return auth is! Iterable || auth.isEmpty;
+}
+
 // Closes a side-channel: an unauthenticated local inbound is reachable from
-// any app on the device and would leak the exit IP. Skipped in system-proxy
-// mode, where the port must serve every app (loopback stays the boundary).
+// any app on the device and would leak the exit IP. Skipped only where
+// [inboundAuthExempt] allows it.
 Future<void> ensureInboundAuth(
   Map<String, dynamic> config, {
   required bool systemProxy,
 }) async {
-  if (systemProxy) return;
+  if (inboundAuthExempt(
+    systemProxy: systemProxy,
+    lan: config['allow-lan'] == true,
+    bindAddress: bindAddressOf(config),
+  )) {
+    return;
+  }
   if (!hasInbound(config)) return;
 
   final existing = config['authentication'];

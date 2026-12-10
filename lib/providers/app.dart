@@ -15,14 +15,6 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'generated/app.g.dart';
 
-@riverpod
-class RealTunEnable extends _$RealTunEnable with AutoDisposeNotifierMixin {
-  @override
-  bool build() {
-    return false;
-  }
-}
-
 @Riverpod(keepAlive: true)
 class Logs extends _$Logs with AutoDisposeNotifierMixin {
   @override
@@ -415,6 +407,13 @@ NetworkDetectionState checkedIp(
   ranUnder: ranUnder,
 );
 
+/// Whether a finished check got an answer through what runs: the exit is
+/// up. A tunnel that passes nothing is no answer.
+bool exitAnswered(NetworkDetectionState state) =>
+    !state.isLoading &&
+    state.ipInfo != null &&
+    state.route != CheckRoute.tunnelBroken;
+
 List<Override> buildAppStateOverrides(AppState appState) {
   return [
     initProvider.overrideWithBuild((_, _) => appState.isInit),
@@ -433,7 +432,6 @@ List<Override> buildAppStateOverrides(AppState appState) {
     logsProvider.overrideWithBuild((_, _) => appState.logs),
     trafficsProvider.overrideWithBuild((_, _) => appState.traffics),
     totalTrafficProvider.overrideWithBuild((_, _) => appState.totalTraffic),
-    realTunEnableProvider.overrideWithBuild((_, _) => appState.realTunEnable),
     systemUiOverlayStyleStateProvider.overrideWithBuild(
       (_, _) => appState.systemUiOverlayStyle,
     ),
