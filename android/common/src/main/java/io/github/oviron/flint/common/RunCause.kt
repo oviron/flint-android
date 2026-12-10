@@ -35,20 +35,16 @@ class HandedOver {
     @Synchronized
     fun handOverRebuild(cause: RunCause): Long = add(Request(cause, mutableListOf(false, true), inTurn = false))
 
+    // Dart runs the plain requests in the order they were handed over, so when it
+    // carries one out, a plain one before it still here is one Dart ran nothing
+    // for; one after it is still to come. A rebuild's call says nothing of them.
     @Synchronized
     fun claim(request: Long?, start: Boolean): RunCause {
-        val handed = request?.let { requests[it] }?.takeIf { it.ways.remove(start) } ?: return RunCause.User
+        if (request == null) return RunCause.User
+        val handed = requests[request]?.takeIf { it.ways.remove(start) } ?: return RunCause.User
         if (handed.ways.isEmpty()) requests.remove(request)
+        if (handed.inTurn) requests.entries.removeAll { it.key < request && it.value.inTurn }
         return handed.cause
-    }
-
-    // The tunnel settled for [request]. Dart runs the plain requests in the order
-    // they were handed over, so one before it that is still here is one Dart ran
-    // nothing for; one after it is still to come.
-    @Synchronized
-    fun settled(request: Long?) {
-        if (request == null || request <= 0) return
-        requests.entries.removeAll { it.key < request && it.value.inTurn }
     }
 
     @Synchronized

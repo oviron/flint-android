@@ -21,7 +21,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 
@@ -34,9 +34,15 @@ enum class RunState {
 
 // A run state and who brought it about: the start or stop it settles, or the
 // stop that cancelled a start. [request] is the number of Dart's call it
-// settles, for Dart to tell it from news of an earlier one; null for a state
-// Dart did not ask for.
-data class RunTransition(val state: RunState, val cause: RunCause, val request: Long? = null)
+// settles and whether that call was a start ([byStart]), for Dart to tell the
+// answer to its start from news of an earlier call, a rebuild's stop of the
+// same number included; null for a state Dart did not ask for.
+data class RunTransition(
+    val state: RunState,
+    val cause: RunCause,
+    val request: Long? = null,
+    val byStart: Boolean = false,
+)
 
 // The locks of the UI process and their order. A coroutine holding one takes
 // only a lock below it; work that needs another lock is launched apart
@@ -85,10 +91,8 @@ object State {
         get() = transitions.value.state
 
     // A repeat of the state would read as a second toggle, so only a change is one.
-    // Requests handed to Dart before the one that settles are done with.
-    private fun emit(state: RunState, cause: RunCause, request: Long? = null) {
-        val before = transitions.getAndUpdate { if (it.state == state) it else RunTransition(state, cause, request) }
-        if (before.state != state && state != RunState.PENDING) handedOver.settled(request)
+    private fun emit(state: RunState, cause: RunCause, request: Long? = null, byStart: Boolean = false) {
+        transitions.update { if (it.state == state) it else RunTransition(state, cause, request, byStart) }
     }
 
     // What a tunnel that is not up yet waits for: Android's consent, or a restore after a drop.
@@ -364,7 +368,7 @@ object State {
             } finally {
                 // Once settled, a PENDING seen here belongs to a later stop.
                 if (!settled && runState == RunState.PENDING) {
-                    emit(RunState.STOP, lifecycle.endedBy(ticket, cause), request)
+                    emit(RunState.STOP, lifecycle.endedBy(ticket, cause), request, byStart = true)
                 }
             }
         }
@@ -375,11 +379,11 @@ object State {
         val from = if (pending) RunState.PENDING else RunState.STOP
         val ready = !lifecycle.isCancelled(ticket) && runState == from
         if (ready) {
-            emit(RunState.PENDING, cause, request)
+            emit(RunState.PENDING, cause, request, byStart = true)
         } else if (pending && runState == RunState.PENDING) {
             // Stopped meanwhile: the core's port closes and the state goes back.
             closeCoreListeners("start-cancelled")
-            emit(RunState.STOP, lifecycle.endedBy(ticket, cause), request)
+            emit(RunState.STOP, lifecycle.endedBy(ticket, cause), request, byStart = true)
         }
         ready
     }
@@ -400,9 +404,9 @@ object State {
             }
         } finally {
             if (started) {
-                emit(RunState.START, cause, request)
+                emit(RunState.START, cause, request, byStart = true)
             } else {
-                emit(RunState.STOP, lifecycle.endedBy(ticket, cause), request)
+                emit(RunState.STOP, lifecycle.endedBy(ticket, cause), request, byStart = true)
             }
         }
         return started

@@ -27,9 +27,10 @@ Future<void> _push(Object? arguments) {
       );
 }
 
-/// The service's word on the run state, settling the call numbered [request].
-Future<void> _says(int runTime, {int? request}) =>
-    _push({'runTime': runTime, 'request': request});
+/// The service's word on the run state, settling the call numbered [request],
+/// a start or ([start] false) a stop.
+Future<void> _says(int runTime, {int? request, bool start = false}) =>
+    _push({'runTime': runTime, 'request': request, 'start': start});
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -128,19 +129,19 @@ void main() {
       await _says(0, request: 1);
       expect(listener.runStateCalls, 0);
 
-      await _says(1700000000000, request: 2);
+      await _says(1700000000000, request: 2, start: true);
       expect(listener.runStates, [
         DateTime.fromMillisecondsSinceEpoch(1700000000000),
       ]);
     });
 
     test('the start failing is heard', () async {
-      await _says(0, request: 2);
+      await _says(0, request: 2, start: true);
       expect(listener.runStates, [null]);
     });
 
     test('once the start is answered, a down is heard again', () async {
-      await _says(1700000000000, request: 2);
+      await _says(1700000000000, request: 2, start: true);
       await _says(0, request: 1);
       expect(listener.runStates.last, isNull);
     });
@@ -159,6 +160,33 @@ void main() {
     test('a start dropped before it was sent ends the wait for it', () async {
       instance.awaitStart(null);
       await _says(0, request: 1);
+      expect(listener.runStates, [null]);
+    });
+  });
+
+  group('a rebuild: its stop and its start both numbered 9', () {
+    setUp(() async {
+      await instance.stop(9);
+      instance.awaitStart(9);
+    });
+
+    test('the stop\'s down that comes after the start was asked for is '
+        'not taken for the start\'s answer', () async {
+      await _says(0, request: 9);
+      expect(listener.runStateCalls, 0);
+
+      // Still awaited: an earlier stop's late down is not heard either.
+      await _says(0, request: 4);
+      expect(listener.runStateCalls, 0);
+
+      await _says(1700000000000, request: 9, start: true);
+      expect(listener.runStates, [
+        DateTime.fromMillisecondsSinceEpoch(1700000000000),
+      ]);
+    });
+
+    test('the start failing is heard', () async {
+      await _says(0, request: 9, start: true);
       expect(listener.runStates, [null]);
     });
   });

@@ -181,7 +181,7 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
                 launchAttachedMain {
                     flutterMethodChannel.invokeMethod(
                         ServiceMethod.RUN_STATE,
-                        mapOf("runTime" to runTime, "request" to it.request),
+                        mapOf("runTime" to runTime, "request" to it.request, "start" to it.byStart),
                     )
                 }
             }

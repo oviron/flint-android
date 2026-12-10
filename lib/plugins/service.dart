@@ -79,7 +79,8 @@ class Service {
               : const <String, Object?>{};
           final ms = args['runTime'] as int? ?? 0;
           final request = args['request'] as int?;
-          if (!_heard(up: ms != 0, request: request)) break;
+          final byStart = args['start'] == true;
+          if (!_heard(up: ms != 0, request: request, byStart: byStart)) break;
           final startTime = ms == 0
               ? null
               : DateTime.fromMillisecondsSinceEpoch(ms);
@@ -133,16 +134,20 @@ class Service {
 
   // While a start is awaited, a down that settles an earlier call (the stop
   // before it, say) is late: it would clear the start asked for since. A
-  // down no call brought about (the core died) is always heard.
-  bool _heard({required bool up, required int? request}) {
+  // down no call brought about (the core died) is always heard. Only a start
+  // ([byStart]) answers the start: a rebuild's stop shares its number.
+  bool _heard({
+    required bool up,
+    required int? request,
+    required bool byStart,
+  }) {
     final awaited = _starting;
-    if (awaited == null || request == null || (up && request != awaited)) {
-      return true;
-    }
-    if (request == awaited) {
+    if (awaited == null || request == null) return true;
+    if (byStart && request == awaited) {
       _starting = null;
       return true;
     }
+    if (up) return true;
     commonPrint.log('late down of request $request, awaiting $awaited');
     return false;
   }
