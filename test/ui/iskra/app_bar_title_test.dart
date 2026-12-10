@@ -86,36 +86,46 @@ void main() {
         for (final key in _pageTitles) (strings[key]!, false),
         for (final key in _rootTitles) (strings[key]!, true),
       ];
+      // A page of a profile names it under the title, as «Правила для всех
+      // профилей» in the profile editor does.
+      final subtitle = strings['edBForThisProfile']!.replaceAll(
+        '{profile}',
+        'Mobile',
+      );
       await tester.pumpWidget(
         iskraHost(
           SingleChildScrollView(
             child: Column(
               children: [
                 for (final (title, root) in titles)
-                  IskraAppBar(
-                    title: title,
-                    root: root,
-                    showBack: !root,
-                    // A settings page's ⋮ «Сбросить».
-                    actions: [
-                      IskraIconButton(
-                        icon: IskraIcons.more,
-                        tooltip: 'More',
-                        onPressed: () {},
-                      ),
-                    ],
-                  ),
+                  for (final sub in [null, if (!root) subtitle])
+                    IskraAppBar(
+                      title: title,
+                      subtitle: sub,
+                      root: root,
+                      showBack: !root,
+                      // A settings page's ⋮ «Сбросить».
+                      actions: [
+                        IskraIconButton(
+                          icon: IskraIcons.more,
+                          tooltip: 'More',
+                          onPressed: () {},
+                        ),
+                      ],
+                    ),
               ],
             ),
           ),
         ),
       );
+      expect(find.text(strings['edBGlobalRules']!), findsNWidgets(2));
       for (final (title, _) in titles) {
-        final paragraph = tester.renderObject<RenderParagraph>(
-          find.text(title).first,
-        );
-        expect(paragraph.didExceedMaxLines, isFalse, reason: title);
+        for (final element in find.text(title).evaluate()) {
+          final paragraph = element.renderObject! as RenderParagraph;
+          expect(paragraph.didExceedMaxLines, isFalse, reason: title);
+        }
       }
+      expect(tester.takeException(), isNull);
     });
   }
 
@@ -144,8 +154,29 @@ void main() {
     final dns = tester.widget<Text>(find.text('DNS'));
     expect(dns.maxLines, 1);
     expect(dns.style!.fontSize, IskraType.title.fontSize);
-    // A subtitle leaves room for one line only.
-    expect(texts.last.maxLines, 1);
+    // Under a subtitle it is still read whole, the bar as high as before.
+    final paragraph = tester.renderObject<RenderParagraph>(
+      find.text(long).last,
+    );
+    expect(paragraph.didExceedMaxLines, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a long subtitle is one cut line and does not step a short '
+      'title down', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final subtitle = List.filled(8, 'A very long profile name').join(' ');
+    await tester.pumpWidget(
+      iskraHost(IskraAppBar(title: 'DNS', subtitle: subtitle, showBack: true)),
+    );
+    final dns = tester.widget<Text>(find.text('DNS'));
+    expect(dns.style!.fontSize, IskraType.title.fontSize);
+    expect(dns.textScaler!.scale(1), 1.3);
+    expect(tester.widget<Text>(find.text(subtitle)).maxLines, 1);
     expect(tester.takeException(), isNull);
   });
 }

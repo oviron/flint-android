@@ -149,9 +149,11 @@ class IskraAppBar extends StatelessWidget implements PreferredSizeWidget {
 }
 
 /// The bar's title and subtitle. A title too long for one line at the
-/// bar's size steps down to a smaller one and, without a subtitle, wraps to
-/// a second line, so a long title in a large font is read whole; only what
-/// even that cannot hold ends in an ellipsis.
+/// bar's size steps down to a smaller one and wraps to a second line where
+/// the bar has room for it; what still does not fit is drawn, subtitle
+/// too, at a smaller text scale, down to the unscaled size, so a long title
+/// in a large font is read whole. Only what even that cannot hold ends in an ellipsis. The
+/// subtitle is always one line, cut with an ellipsis.
 class _BarTitle extends StatelessWidget {
   final String title;
   final String? subtitle;
@@ -176,13 +178,27 @@ class _BarTitle extends StatelessWidget {
         .copyWith(color: subtitleColor);
     return LayoutBuilder(
       builder: (context, constraints) {
-        double heightOf(String text, TextStyle style, int lines) {
-          final painter = TextPainter(
-            text: TextSpan(text: text, style: style),
-            textDirection: direction,
-            textScaler: scaler,
-            maxLines: lines,
-          )..layout(maxWidth: constraints.maxWidth);
+        TextPainter paint(
+          String text,
+          TextStyle style,
+          int lines,
+          TextScaler scaler, {
+          String? ellipsis,
+        }) => TextPainter(
+          text: TextSpan(text: text, style: style),
+          textDirection: direction,
+          textScaler: scaler,
+          maxLines: lines,
+          ellipsis: ellipsis,
+        )..layout(maxWidth: constraints.maxWidth);
+
+        double heightOf(
+          String text,
+          TextStyle style,
+          int lines,
+          TextScaler scaler,
+        ) {
+          final painter = paint(text, style, lines, scaler);
           final height = painter.didExceedMaxLines
               ? double.infinity
               : painter.height;
@@ -190,16 +206,34 @@ class _BarTitle extends StatelessWidget {
           return height;
         }
 
-        final under = subtitle == null
-            ? 0.0
-            : heightOf(subtitle!, subtitleStyle, 1);
+        // The subtitle as drawn: one line, the rest cut.
+        double under(TextScaler scaler) {
+          if (subtitle == null) return 0;
+          final painter = paint(
+            subtitle!,
+            subtitleStyle,
+            1,
+            scaler,
+            ellipsis: '\u2026',
+          );
+          final height = painter.height;
+          painter.dispose();
+          return height;
+        }
+
+        final scale = scaler.scale(1);
         final steps = [
-          (root ? IskraType.titleL : IskraType.title, 1),
-          if (root) (IskraType.title, 1),
-          (IskraType.titleS, subtitle == null ? 2 : 1),
+          (root ? IskraType.titleL : IskraType.title, 1, scaler),
+          if (root) (IskraType.title, 1, scaler),
+          (IskraType.titleS, 2, scaler),
+          for (final max in const [1.2, 1.1, 1.0])
+            if (max < scale)
+              (IskraType.titleS, 2, scaler.clamp(maxScaleFactor: max)),
         ];
-        final (style, lines) = steps.firstWhere(
-          (s) => heightOf(title, s.$1, s.$2) + under <= constraints.maxHeight,
+        final (style, lines, stepScaler) = steps.firstWhere(
+          (s) =>
+              heightOf(title, s.$1, s.$2, s.$3) + under(s.$3) <=
+              constraints.maxHeight,
           orElse: () => steps.last,
         );
         return Column(
@@ -210,6 +244,7 @@ class _BarTitle extends StatelessWidget {
               title,
               maxLines: lines,
               overflow: TextOverflow.ellipsis,
+              textScaler: stepScaler,
               style: style.copyWith(color: color),
             ),
             if (subtitle != null)
@@ -217,6 +252,7 @@ class _BarTitle extends StatelessWidget {
                 subtitle!,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+                textScaler: stepScaler,
                 style: subtitleStyle,
               ),
           ],
