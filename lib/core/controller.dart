@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flint/common/own_probe.dart';
 import 'package:flint/core/port_gate.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/core/core.dart';
@@ -130,13 +131,20 @@ class CoreController {
   }
 
   /// The adapter type of every proxy the core runs, providers' included,
-  /// by name («Direct», «Shadowsocks», «Selector»…).
-  Future<Map<String, String>> getProxyTypes() async {
+  /// by name («Direct», «Shadowsocks», «Selector»…), with the provider it
+  /// came from. The core keeps one proxy per name here: where a provider's
+  /// node shares a name with another, only one of them is listed.
+  Future<Map<String, CoreProxy>> getProxyTypes() async {
     final data = await _interface.getProxies();
     return {
       for (final MapEntry(:key, :value) in data.proxies.entries)
         if (value is Map && value['type'] is String)
-          key: value['type'] as String,
+          key: (
+            type: value['type'] as String,
+            provider: value['provider-name'] is String
+                ? value['provider-name'] as String
+                : '',
+          ),
     };
   }
 

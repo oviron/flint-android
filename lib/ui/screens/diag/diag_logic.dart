@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flint/common/common.dart';
@@ -37,13 +38,43 @@ const _probeHosts = {
 /// The core's own probe connections among [connections], by id: those to a
 /// probe host with a special proxy, which only Flint's probe sets (the
 /// native probe's URL is fixed, so it carries no marker of its own).
-Map<String, List<String>> probeConnections(List<TrackerInfo> connections) => {
+Map<String, TrackerInfo> probeConnections(List<TrackerInfo> connections) => {
   for (final c in connections)
     if (_probeHosts.contains(c.metadata.host.toLowerCase()) &&
         c.metadata.specialProxy.isNotEmpty &&
         c.chains.isNotEmpty)
-      c.id: c.chains,
+      c.id: c,
 };
+
+/// Runs [check] and gathers the core's own probe connections
+/// ([probeConnections]) seen while it runs, by id. Checks take turns
+/// ([Request.checkRoute]): the list is read only from [check]'s turn on
+/// (the callback it is handed), so a probe of another check, such as Home's
+/// automatic one, is never taken for this one's.
+Future<(T, Map<String, TrackerInfo>)> probesOfOwnTurn<T>({
+  required Future<T> Function(void Function() onTurn) check,
+  required Future<List<TrackerInfo>> Function() connections,
+  Duration every = const Duration(milliseconds: 40),
+}) async {
+  final turn = Completer<void>();
+  final running = check(() {
+    if (!turn.isCompleted) turn.complete();
+  });
+  var done = false;
+  final ended = running.then<void>((_) {}, onError: (_) {});
+  unawaited(ended.whenComplete(() => done = true));
+  await Future.any([turn.future, ended]);
+  final seen = <String, TrackerInfo>{};
+  while (!done) {
+    try {
+      seen.addAll(probeConnections(await connections()));
+    } catch (_) {
+      break;
+    }
+    if (!done) await Future<void>.delayed(every);
+  }
+  return (await running, seen);
+}
 
 /// Where the check's answer went, by what the shared IP check
 /// ([Request.checkRoute], as on Home) found of [route]: the core's record of

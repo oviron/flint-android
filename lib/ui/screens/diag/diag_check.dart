@@ -36,6 +36,10 @@ class DiagCheckState {
   /// own result, not a warning.
   final bool directMode;
 
+  /// The check ran without the tunnel («Только порт»): what got through went
+  /// by the core's proxy, not by a VPN.
+  final bool portOnly;
+
   const DiagCheckState({
     this.running = false,
     this.checkedAt,
@@ -44,6 +48,7 @@ class DiagCheckState {
     this.dnsOk,
     this.route,
     this.directMode = false,
+    this.portOnly = false,
   });
 
   bool get checked => checkedAt != null;
@@ -67,6 +72,7 @@ class DiagCheck extends Notifier<DiagCheckState> {
       dnsOk: state.dnsOk,
       route: state.route,
       directMode: state.directMode,
+      portOnly: state.portOnly,
     );
     final directMode = ref.read(patchClashConfigProvider).mode == Mode.direct;
     final source = ref.read(diagSourceProvider);
@@ -99,6 +105,9 @@ class DiagCheck extends Notifier<DiagCheckState> {
         directMode: directMode,
       ),
       directMode: directMode,
+      // An answer the check leaves with no route of the tunnel is the core's
+      // own probe's, which it sends only without the tunnel.
+      portOnly: info != null && route == CheckRoute.none,
     );
   }
 
@@ -161,6 +170,7 @@ class DiagCheckCard extends ConsumerWidget {
           title: switch (check.route) {
             RouteKind.direct => l10n.diagInternetDirect,
             null => l10n.diagInternetUnknown,
+            _ when check.portOnly => l10n.homeStepInternetProxy,
             _ => l10n.diagInternet,
           },
           ok: check.internetMs != null,

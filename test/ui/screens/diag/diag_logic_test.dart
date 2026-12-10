@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show Locale;
 
 import 'package:flint/common/own_probe.dart';
@@ -504,7 +505,44 @@ rules:
     );
     // An app reaches the same host directly at the same time.
     final app = tracker('a', host: 'ipinfo.io', chains: ['DIRECT']);
-    expect(probeConnections([app, probe]), {'p': probe.chains});
+    expect(probeConnections([app, probe]), {'p': probe});
+  });
+
+  test('the probe of another check, run before this one\'s turn, is not '
+      'this one\'s', () async {
+    final home = tracker(
+      'home',
+      host: 'ipinfo.io',
+      chains: const ['DIRECT'],
+      specialProxy: 'GLOBAL',
+    );
+    final mine = tracker(
+      'mine',
+      host: 'ipinfo.io',
+      chains: const ['nl-1', 'Proxy'],
+      specialProxy: 'Proxy',
+    );
+    final turn = Completer<void Function()>();
+    final ended = Completer<String>();
+    // Home's probe runs while this check waits for its turn; then Home's
+    // check ends and this one's probe runs.
+    var listed = [home];
+    final pending = probesOfOwnTurn<String>(
+      check: (onTurn) {
+        turn.complete(onTurn);
+        return ended.future;
+      },
+      connections: () async => listed,
+      every: const Duration(milliseconds: 2),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    listed = [mine];
+    (await turn.future)();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    ended.complete('answer');
+    final (answer, seen) = await pending;
+    expect(answer, 'answer');
+    expect(seen.keys, ['mine']);
   });
 
   test('the probe route is that of the app\'s own request', () {

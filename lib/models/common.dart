@@ -89,6 +89,10 @@ abstract class TrackerInfo with _$TrackerInfo {
     required DateTime start,
     required Metadata metadata,
     required List<String> chains,
+
+    /// The provider of each link of [chains], by position: empty for a node
+    /// of the profile itself, a built-in one or a group.
+    @Default([]) List<String> providerChains,
     required String rule,
     required String rulePayload,
     int? downloadSpeed,

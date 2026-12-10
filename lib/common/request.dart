@@ -181,11 +181,30 @@ class Request {
         : IpInfo.fromIpInfoIoJson(data);
   }
 
+  final _checkTurns = CheckTurns();
+
   /// The exit of the app's own request (with the VPN on, by the tunnel) and
   /// that of the core's probe, and what they say of the route together
-  /// ([routeOfCheck]). [onAppAnswer] hears how long the app's own probe
-  /// took to its answer, from the start of the check.
+  /// ([routeOfCheck]). Checks run one at a time ([CheckTurns]): [onTurn]
+  /// hears when this one starts, after any other has ended; one cancelled
+  /// meanwhile sends nothing. [onAppAnswer] hears how long the app's own
+  /// probe took to its answer, from the start of the check.
   Future<({Result<IpInfo?> result, CheckRoute route})> checkRoute({
+    CancelToken? cancelToken,
+    void Function(Duration took)? onAppAnswer,
+    void Function()? onTurn,
+  }) => _checkTurns.take(() async {
+    if (cancelToken?.isCancelled ?? false) {
+      return (
+        result: Result<IpInfo?>.error('cancelled'),
+        route: CheckRoute.none,
+      );
+    }
+    onTurn?.call();
+    return _checkRoute(cancelToken: cancelToken, onAppAnswer: onAppAnswer);
+  });
+
+  Future<({Result<IpInfo?> result, CheckRoute route})> _checkRoute({
     CancelToken? cancelToken,
     void Function(Duration took)? onAppAnswer,
   }) async {
@@ -208,7 +227,7 @@ class Request {
     final coreIp = await core;
     // Right after the tunnel comes up a probe may fail before the phone
     // routes by it: once more, a moment later, before calling it dead.
-    final (:probe, :seen, :chains) = await ownCheckAgain(
+    final (:probe, :seen, :listed) = await ownCheckAgain(
       first: await first,
       core: coreIp,
       check: appProbe,
@@ -228,8 +247,9 @@ class Request {
     final (shown, route) = routeOfCheck(
       core: coreIp,
       app: probe?.info,
+      appAddress: probe?.localAddress,
       seen: seen,
-      exit: seen == true ? chainExit(chains, await _proxyTypes()) : null,
+      exit: listed != null ? chainExit(listed, await _proxyTypes()) : null,
     );
     final result = Result.success(shown);
     _logCheck(result, route);
@@ -238,7 +258,7 @@ class Request {
 
   // The adapter types of the core's proxies; none when it cannot tell, and
   // then only the built-in names are known.
-  Future<Map<String, String>> _proxyTypes() async {
+  Future<Map<String, CoreProxy>> _proxyTypes() async {
     try {
       return await coreController.getProxyTypes();
     } catch (e) {
@@ -501,13 +521,16 @@ RequestOptions withUserAgent(RequestOptions options, String userAgent) {
 /// core listed with a known exit is the route, whatever the core's own probe
 /// met: a profile with `MATCH,REJECT` may let the check's site through. The
 /// core's own probe ([core]) skips the rules, so its exit and route tell only
-/// that the core reaches out at all (or that the default route blocks), and,
-/// for an answer the core did not list, whether that answer came from
-/// another address of the same IP version, which is what shows it went
-/// around the tunnel; a connection gone from the list proves nothing alone.
+/// that the core reaches out at all (or that the default route blocks).
+/// What shows an answer went around the tunnel is the app's socket itself:
+/// one whose local address ([appAddress]) is not the tunnel's did not enter
+/// it. A connection gone from the core's list proves nothing, and neither
+/// does an exit other than the core probe's: a rule may send the check's
+/// site to another proxy than the default route.
 (IpInfo?, CheckRoute) routeOfCheck({
   IpInfo? core,
   IpInfo? app,
+  String? appAddress,
   bool? seen,
   ChainExit? exit,
 }) {
@@ -526,17 +549,17 @@ RequestOptions withUserAgent(RequestOptions options, String userAgent) {
         ? (null, CheckRoute.none)
         : (core, CheckRoute.tunnelBroken);
   }
-  if (seen == false && core != null && _otherAddress(core.ip, app.ip)) {
+  if (seen != true && _outsideTunnel(appAddress)) {
     return (app, CheckRoute.around);
   }
   return (app, CheckRoute.unconfirmed);
 }
 
-// Two addresses of the same IP version that differ.
-bool _otherAddress(String a, String b) {
-  final x = InternetAddress.tryParse(a);
-  final y = InternetAddress.tryParse(b);
-  return x != null && y != null && x.type == y.type && x != y;
+// A local address that is known and not the tunnel's.
+bool _outsideTunnel(String? address) {
+  if (address == null) return false;
+  final ip = InternetAddress.tryParse(address);
+  return ip != null && !inTunnelSubnet(ip.address);
 }
 
 /// How an IP check ended, for the log: by the route its answer took

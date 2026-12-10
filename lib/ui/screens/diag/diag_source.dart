@@ -59,10 +59,11 @@ class DiagSource {
   /// The exit IP through the tunnel and how the answer came, by the same
   /// check Home makes ([Request.checkRoute]: the core's probe and the app's
   /// own across several sites, once more when the app's fails), how long the
-  /// app's own probe took to its answer ([took]; null when it did not answer
-  /// or was not sent, as without the tunnel), and, without the tunnel, where
-  /// each connection of the core's own probe seen while it ran left
-  /// ([coreProbe], by its node's adapter type).
+  /// app's own probe took to its answer ([took]; without it, as without the
+  /// tunnel, the whole check from its turn, not counting a wait for another
+  /// check), and, without the tunnel, where each connection of the core's
+  /// own probe seen while it ran left ([coreProbe], by its node's adapter
+  /// type).
   Future<
     ({
       Result<IpInfo?> result,
@@ -73,25 +74,26 @@ class DiagSource {
   >
   probeIp() async {
     Duration? took;
-    final check = request.checkRoute(onAppAnswer: (t) => took ??= t);
-    var done = false;
-    unawaited(check.whenComplete(() => done = true));
-    final seen = <String, List<String>>{};
-    while (!done) {
-      try {
-        seen.addAll(probeConnections(await coreController.getConnections()));
-      } catch (_) {
-        break;
-      }
-      if (!done) await Future<void>.delayed(const Duration(milliseconds: 40));
-    }
-    final (:result, :route) = await check;
+    final since = Stopwatch();
+    final (check, seen) = await probesOfOwnTurn(
+      check: (onTurn) => request.checkRoute(
+        onAppAnswer: (t) => took ??= t,
+        onTurn: () {
+          since.start();
+          onTurn();
+        },
+      ),
+      connections: coreController.getConnections,
+    );
+    // Without the app's own probe, the whole check from its turn.
+    if (took == null && since.isRunning) took = since.elapsed;
+    final (:result, :route) = check;
     var coreProbe = const <ChainExit?>[];
     if (route == CheckRoute.none && seen.isNotEmpty) {
       final types = await coreController.getProxyTypes().catchError(
-        (Object _) => const <String, String>{},
+        (Object _) => const <String, CoreProxy>{},
       );
-      coreProbe = [for (final chains in seen.values) chainExit(chains, types)];
+      coreProbe = [for (final c in seen.values) chainExit(c, types)];
     }
     return (result: result, route: route, took: took, coreProbe: coreProbe);
   }

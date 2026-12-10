@@ -5,18 +5,24 @@ import 'dart:io';
 import 'package:flint/models/models.dart';
 
 /// An answer of the app's own probe, and the connection it came by: the
-/// local port the phone gave it and the port it went to, which the core
-/// lists for a connection that came in by the tunnel.
+/// local address and port the phone gave it and the port it went to, which
+/// the core lists for a connection that came in by the tunnel.
 typedef OwnProbe = ({
   IpInfo info,
+  String localAddress,
   int localPort,
   int remotePort,
   void Function() close,
 });
 
 /// What [ownCheck] found: the app's probe, whether the core listed its
-/// connection, and where the core sent it.
-typedef OwnCheck = ({OwnProbe? probe, bool? seen, List<String> chains});
+/// connection, and the core's record of it ([listed]: where the core sent
+/// it), when it did.
+typedef OwnCheck = ({OwnProbe? probe, bool? seen, TrackerInfo? listed});
+
+/// A proxy the core runs: its adapter type and the provider it came from
+/// (empty for one of the profile itself, a built-in one or a group).
+typedef CoreProxy = ({String type, String provider});
 
 /// Asks [sources] (a URL and how to read its JSON) for the exit IP, each on
 /// a connection of its own, and returns the first answer with its connection,
@@ -62,7 +68,7 @@ Future<OwnProbe?> _probe(
   void Function(String kind)? failed,
 }) async {
   final client = HttpClient(context: context)..connectionTimeout = timeout;
-  ({int local, int remote})? ports;
+  ({String address, int local, int remote})? ports;
   // Opened here, so the probe knows its connection, read as soon as it is
   // connected, before anything of it is read; by the phone's route.
   client
@@ -77,7 +83,11 @@ Future<OwnProbe?> _probe(
           : await Socket.startConnect(uri.host, uri.port);
       return ConnectionTask.fromSocket(
         task.socket.then((s) {
-          ports = (local: s.port, remote: s.remotePort);
+          ports = (
+            address: s.address.address,
+            local: s.port,
+            remote: s.remotePort,
+          );
           return s;
         }),
         task.cancel,
@@ -98,6 +108,7 @@ Future<OwnProbe?> _probe(
     final info = read(await _jsonOf(response, timeout));
     return (
       info: info,
+      localAddress: open.address,
       localPort: open.local,
       remotePort: open.remote,
       close: () => client.close(force: true),
@@ -135,11 +146,25 @@ String failureKind(Object error) => switch (error) {
   _ => 'other',
 };
 
+/// Runs IP checks one at a time, in the order they came: a check that reads
+/// the core's connections while it runs (Diagnostics, without the tunnel)
+/// then sees no other check's probe.
+class CheckTurns {
+  Future<void> _last = Future.value();
+
+  /// Runs [check] once every check taken before it has ended.
+  Future<T> take<T>(Future<T> Function() check) {
+    final previous = _last;
+    final done = Completer<void>();
+    _last = done.future;
+    return previous.then((_) => check()).whenComplete(done.complete);
+  }
+}
+
 /// The core's record of [probe]'s own connection among [connections]: from
 /// the tunnel's address with the same local port, to the same port; null
 /// when it is not listed. Any other connection, a parallel probe's or one to
-/// the same site, proves nothing. The phone's own view of the socket's local
-/// address is not asked: the tunnel's subnet is the core's to tell.
+/// the same site, proves nothing.
 TrackerInfo? listedProbe(List<TrackerInfo> connections, OwnProbe probe) {
   for (final c in connections) {
     final m = c.metadata;
@@ -176,9 +201,9 @@ bool inTunnelSubnet(String ip) {
 
 /// The app's own probe ([probe]), by the tunnel, and whether the core
 /// listed its very connection ([listedProbe]), which is what proves the
-/// tunnel carried it; null when the list could not be read. [chains] is
-/// where the core sent that connection, by the person's rules (empty unless
-/// it was listed). The core lists open connections only: the list
+/// tunnel carried it; null when the list could not be read. [OwnCheck.listed]
+/// is the core's record of that connection, with where the core sent it by
+/// the person's rules (null unless it was listed). The core lists open connections only: the list
 /// ([connections]) is read while the probe runs, and once it has answered
 /// while its connection is still open, which is closed only after. [log] hears what was not found, by ports only.
 Future<OwnCheck> ownCheck({
@@ -212,17 +237,17 @@ Future<OwnCheck> ownCheck({
   if (answer == null) {
     // What kind of failure, not where: diagnosable, and the person's own.
     log('checkIp own probe failed: ${failureCounts(failures)}');
-    return (probe: null, seen: null, chains: const <String>[]);
+    return (probe: null, seen: null, listed: null);
   }
   bool? seen;
-  var chains = const <String>[];
+  TrackerInfo? record;
   try {
     if (listed) {
       for (var tries = 0; ; tries++) {
         await read();
         if (listedProbe(seenSoFar.values.toList(), answer) case final c?) {
           seen = true;
-          chains = c.chains;
+          record = c;
           break;
         }
         if (tries == 2) {
@@ -238,11 +263,11 @@ Future<OwnCheck> ownCheck({
     }
   } catch (_) {
     seen = null;
-    chains = const [];
+    record = null;
   } finally {
     answer.close();
   }
-  return (probe: answer, seen: seen, chains: chains);
+  return (probe: answer, seen: seen, listed: record);
 }
 
 /// «core tunnel connections to :443 ×2 from ports 53600, 53602»: what the
@@ -271,14 +296,22 @@ String failureCounts(List<String> failures) {
 /// Where a connection finally left the core.
 enum ChainExit { proxy, direct, block }
 
-/// Where [chains] finally led, by the adapter type of its first link (the
-/// node the core used), as the core lists it in [types] (name → type): a
-/// node of `type: direct` under any name is direct. A name the core does not
-/// list is read only when it is a built-in one; null when not known.
-ChainExit? chainExit(List<String> chains, Map<String, String> types) {
+/// Where [connection] finally left, by the adapter type of its chain's first
+/// link (the node the core used), as the core lists it in [types]: a node of
+/// `type: direct` under any name is direct. The core lists one proxy per
+/// name, so the type counts only for the very node the connection used, from
+/// the same provider ([TrackerInfo.providerChains]); a node of the profile
+/// and a provider's, or two providers', under one name are not told apart by
+/// a guess. A name the core does not list is read only when it is a built-in
+/// one; null when not known.
+ChainExit? chainExit(TrackerInfo connection, Map<String, CoreProxy> types) {
+  final chains = connection.chains;
   if (chains.isEmpty) return null;
   final node = chains.first;
-  final type = types[node] ?? _builtInType(node);
+  final provider = connection.providerChains.firstOrNull ?? '';
+  final listed = types[node];
+  if (listed != null && listed.provider != provider) return null;
+  final type = listed?.type ?? (provider.isEmpty ? _builtInType(node) : null);
   return switch (type) {
     null || '' => null,
     // An empty group runs COMPATIBLE, which goes out as DIRECT does.
