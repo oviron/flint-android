@@ -1,5 +1,6 @@
 package io.github.oviron.flint
 
+import io.github.oviron.flint.common.ProcessDiedException
 import io.github.oviron.flint.common.ServiceDelegate
 import io.github.oviron.flint.common.awaitAnswer
 import io.github.oviron.flint.common.formatString
@@ -163,12 +164,15 @@ object Service {
         }.getOrNull()
     }
 
-    suspend fun stopService(): Long {
+    // The run time after the stop: 0 once :remote confirmed it, or died before it
+    // answered (the tunnel runs in it, so it is gone too); null when :remote did
+    // not answer in time or was not bound, which confirms nothing.
+    suspend fun stopService(): Long? {
         return delegate.useService(RUN_STATE_TIMEOUT_MS) {
             it.awaitResult { callback ->
                 it.stopService(callback)
             }
-        }.getOrNull() ?: 0L
+        }.getOrElse { if (it is ProcessDiedException) 0L else null }
     }
 
     suspend fun getRunTime(): Long = queryRunTime() ?: 0L

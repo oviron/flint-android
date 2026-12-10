@@ -22,11 +22,11 @@ suspend fun <T> IBinder.awaitAnswer(send: (answer: (T) -> Unit) -> Unit): T =
             }
         }
         death = IBinder.DeathRecipient {
-            finish(Result.failure(IllegalStateException("the process died before it answered")))
+            finish(Result.failure(ProcessDiedException("the process died before it answered")))
         }
         if (runCatching { linkToDeath(death, 0) }.isFailure) {
             done.set(true)
-            continuation.resumeWithException(IllegalStateException("the process is gone"))
+            continuation.resumeWithException(ProcessDiedException("the process is gone"))
             return@suspendCancellableCoroutine
         }
         continuation.invokeOnCancellation {
@@ -38,3 +38,7 @@ suspend fun <T> IBinder.awaitAnswer(send: (answer: (T) -> Unit) -> Unit): T =
             finish(Result.failure(e))
         }
     }
+
+// The process behind the binder died, or was gone, before it answered: whatever it
+// ran is over, unlike a wait that only ran out of time.
+class ProcessDiedException(message: String) : IllegalStateException(message)

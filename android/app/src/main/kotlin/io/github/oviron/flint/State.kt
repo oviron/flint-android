@@ -80,7 +80,20 @@ enum class RunState {
     START, PENDING, STOP
 }
 
-
+// The locks of the UI process and their order. A coroutine holding one takes
+// only a lock below it; work that needs another lock is launched apart
+// (LifecycleSequencer.launch), and a launched coroutine waiting for a lock does
+// not hold its parent's.
+//   NetworkRulesController.hotMutex: one hot switch at a time.
+//     → ConfigApplyLock.mutex: config.yaml, the applied profile and the core's
+//       answer, for the app's apply, a start without the app and a hot switch.
+//   State.runLock (LifecycleSequencer.lock): starts and stops. Never held together
+//     with ConfigApplyLock.mutex: a start sets up the core in a coroutine of its
+//     own, and the setup commits the start in another.
+//   NetworkRulesController.mutex: the controller's own fields; a leaf, never
+//     held across a State call or another lock.
+//   NetworkRulesController.hotSeq is no lock: a counter that drops a hot switch
+//     superseded before its turn.
 object State {
 
     private val lifecycle = LifecycleSequencer(GlobalState)
@@ -90,6 +103,8 @@ object State {
     // A tunnel that dies on every start pauses instead of looping.
     private val recoveryBudget = RecoveryBudget(maxAttempts = 3, windowMs = 10 * 60_000L)
 
+    // Written under runLock; ServicePlugin reads it without.
+    @Volatile
     var runTime: Long = 0
 
     // A UI process restarted without Flutter still needs the tile's profile name and collapse choice.
@@ -157,17 +172,10 @@ object State {
         runLock.withLock {
             // Only startService leaves PENDING outside the lock, while it waits for VPN consent.
             if (runStateFlow.value == RunState.PENDING) return
-            try {
-                Service.bind()
-                runTime = Service.getRunTime()
-                val runState = when (runTime == 0L) {
-                    true -> RunState.STOP
-                    false -> RunState.START
-                }
-                runStateFlow.tryEmit(runState)
-            } catch (_: Exception) {
-                runStateFlow.tryEmit(RunState.STOP)
-            }
+            // Neither call throws; no answer reads as 0, a stopped tunnel.
+            Service.bind()
+            runTime = Service.getRunTime()
+            runStateFlow.tryEmit(if (runTime == 0L) RunState.STOP else RunState.START)
         }
     }
 
@@ -459,7 +467,7 @@ object State {
                 // The consent dialog stays open as long as the user leaves it, so it is awaited
                 // outside runLock; PENDING keeps other starts and stops out meanwhile.
                 if (options.enable && !prepareVpn()) return@launch
-                val started = runLock.withLock {
+                runLock.withLock {
                     settled = true
                     commitStartLocked(ticket, options)
                 }
@@ -532,8 +540,21 @@ object State {
                 }
                 try {
                     runStateFlow.tryEmit(RunState.PENDING)
-                    runTime = Service.stopService()
-                    runStateFlow.tryEmit(RunState.STOP)
+                    // Only a stop known to have happened is STOP: one :remote did not
+                    // confirm is asked about once more (a fresh :remote, bound if the
+                    // old one died, runs nothing). Still unknown, or still running, it
+                    // stays START: the person can stop again, and a network-rule
+                    // rebuild waiting for STOP gives up rather than start over it.
+                    val after = Service.stopService() ?: run {
+                        Service.bind()
+                        Service.queryRunTime()
+                    }
+                    if (after == 0L) {
+                        runTime = 0
+                        runStateFlow.tryEmit(RunState.STOP)
+                    } else {
+                        GlobalState.log("Stop not confirmed by :remote; the tunnel is taken as running")
+                    }
                 } finally {
                     if (runStateFlow.value == RunState.PENDING) {
                         runStateFlow.tryEmit(RunState.START)
