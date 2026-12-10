@@ -107,33 +107,13 @@ class IskraButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.iskra;
     final enabled = onPressed != null && !busy;
-    final isText =
-        variant == IskraButtonVariant.text ||
-        variant == IskraButtonVariant.textAccent;
-    var (bg, fg) = switch (variant) {
-      IskraButtonVariant.primary => (t.accent, t.onAccent),
-      IskraButtonVariant.secondary => (t.raised, t.text),
-      IskraButtonVariant.text => (Colors.transparent, t.text),
-      IskraButtonVariant.textAccent => (Colors.transparent, t.accentText),
-      IskraButtonVariant.danger => (t.danger, t.onDanger),
-      IskraButtonVariant.dangerSoft => (t.dangerSoft, t.danger),
-      IskraButtonVariant.dashed => (Colors.transparent, t.text),
-    };
-    if (onPressed == null) {
-      bg = isText || variant == IskraButtonVariant.dashed
-          ? Colors.transparent
-          : t.raised;
-      fg = t.text3;
-    }
-    final iconColor = variant == IskraButtonVariant.dashed && enabled
-        ? t.accentText
-        : fg;
+    final look = _lookOf(t, variant);
+    final disabled = onPressed == null;
+    final bg = disabled ? look.disabledBg : look.bg;
+    final fg = disabled ? t.text3 : look.fg;
+    final iconColor = enabled ? look.icon : fg;
     final height = large ? IskraSize.controlLg : IskraSize.touch;
-    final hPad = large
-        ? 24.0
-        : isText
-        ? 16.0
-        : 20.0;
+    final hPad = large ? 24.0 : look.hPad;
     final style = (large ? IskraType.bodyL : IskraType.body)
         .weight(FontWeight.w600)
         .copyWith(color: fg, height: 1.2);
@@ -185,7 +165,7 @@ class IskraButton extends StatelessWidget {
         ),
       ),
     );
-    if (variant == IskraButtonVariant.dashed) {
+    if (look.dashed) {
       button = CustomPaint(
         foregroundPainter: IskraDashedBorderPainter(
           color: t.lineStrong,
@@ -209,6 +189,81 @@ class IskraButton extends StatelessWidget {
       ),
     );
   }
+}
+
+// What a variant looks like when it can be pressed.
+typedef _ButtonLook = ({
+  Color bg,
+  Color fg,
+  Color icon,
+
+  // The fill when there is no [IskraButton.onPressed]: bare variants stay
+  // bare, filled ones turn raised.
+  Color disabledBg,
+  double hPad,
+  bool dashed,
+});
+
+_ButtonLook _lookOf(IskraTokens t, IskraButtonVariant variant) {
+  const bare = Colors.transparent;
+  return switch (variant) {
+    IskraButtonVariant.primary => (
+      bg: t.accent,
+      fg: t.onAccent,
+      icon: t.onAccent,
+      disabledBg: t.raised,
+      hPad: 20.0,
+      dashed: false,
+    ),
+    IskraButtonVariant.secondary => (
+      bg: t.raised,
+      fg: t.text,
+      icon: t.text,
+      disabledBg: t.raised,
+      hPad: 20.0,
+      dashed: false,
+    ),
+    IskraButtonVariant.text => (
+      bg: bare,
+      fg: t.text,
+      icon: t.text,
+      disabledBg: bare,
+      hPad: 16.0,
+      dashed: false,
+    ),
+    IskraButtonVariant.textAccent => (
+      bg: bare,
+      fg: t.accentText,
+      icon: t.accentText,
+      disabledBg: bare,
+      hPad: 16.0,
+      dashed: false,
+    ),
+    IskraButtonVariant.danger => (
+      bg: t.danger,
+      fg: t.onDanger,
+      icon: t.onDanger,
+      disabledBg: t.raised,
+      hPad: 20.0,
+      dashed: false,
+    ),
+    IskraButtonVariant.dangerSoft => (
+      bg: t.dangerSoft,
+      fg: t.danger,
+      icon: t.danger,
+      disabledBg: t.raised,
+      hPad: 20.0,
+      dashed: false,
+    ),
+    IskraButtonVariant.dashed => (
+      bg: bare,
+      fg: t.text,
+      icon: t.accentText,
+      disabledBg: bare,
+      hPad: 20.0,
+      dashed: true,
+    ),
+  };
 }
 
 /// The look of an [IskraIconButton].

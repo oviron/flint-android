@@ -394,9 +394,10 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
                 spacing: 8,
                 children: [
                   for (final p in rulePresetOrder)
-                    IskraChip(
+                    IskraChip.filter(
                       label: presetLabel(l10n, p),
                       icon: presetIcon(p),
+                      selected: false,
                       onTap: () => _leave(p),
                     ),
                 ],
@@ -442,9 +443,8 @@ class _NewRuleFormState extends ConsumerState<NewRuleForm> {
                     onTap: () => setState(() => _dest = d),
                   ),
                 if (moreGroups)
-                  IskraChip(
+                  IskraChip.menu(
                     label: l10n.srvGroupsJump,
-                    caret: true,
                     onTap: () => _pickGroup(model),
                   ),
               ],

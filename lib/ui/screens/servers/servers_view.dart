@@ -611,10 +611,9 @@ class _Toolbar extends ConsumerWidget {
                       excludeSemantics: true,
                       button: true,
                       onTap: pick,
-                      child: IskraChip(
+                      child: IskraChip.menu(
                         label: modeLabel(l10n, mode),
                         icon: IskraIcons.route,
-                        caret: true,
                         onTap: pick,
                       ),
                     );
@@ -622,9 +621,8 @@ class _Toolbar extends ConsumerWidget {
                 ),
                 if (groups.isNotEmpty)
                   Builder(
-                    builder: (anchor) => IskraChip(
+                    builder: (anchor) => IskraChip.menu(
                       label: l10n.srvGroupsJump,
-                      caret: true,
                       onTap: () async {
                         final name = await showMenuBelow<String>(anchor, [
                           for (final group in groups)

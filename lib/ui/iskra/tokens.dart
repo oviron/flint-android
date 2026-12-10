@@ -500,6 +500,12 @@ abstract final class IskraRadius {
   /// Sheet, dialog, hero.
   static const double xl = 28;
 
+  /// Empty-state art plate.
+  static const double art = 36;
+
+  /// The sheet's drag handle, 4 px tall.
+  static const double handle = 2;
+
   /// Fully rounded ends.
   static const double pill = 999;
 

@@ -445,11 +445,7 @@ class MemberRow extends StatelessWidget {
             child: Text(
               flag!,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 18,
-                height: 1,
-                fontFamily: IskraFonts.emoji,
-              ),
+              style: IskraType.flag,
             ),
           ),
         Expanded(

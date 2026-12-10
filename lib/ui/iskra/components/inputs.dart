@@ -120,13 +120,8 @@ class _IskraTextFieldState extends State<IskraTextField> {
         ? t.accent
         : t.line;
     final thick = hasError || focused;
-    final inputStyle =
-        (widget.mono
-                ? IskraType.mono.copyWith(fontSize: 16, height: 24 / 16)
-                : IskraType.body
-                      .weight(FontWeight.w500)
-                      .copyWith(fontSize: 17, height: 24 / 17))
-            .copyWith(color: widget.enabled ? t.text : t.text3);
+    final inputStyle = (widget.mono ? IskraType.monoL : IskraType.lead)
+        .copyWith(color: widget.enabled ? t.text : t.text3);
     final helper = widget.error ?? widget.helper;
 
     return Column(

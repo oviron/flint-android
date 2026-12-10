@@ -86,9 +86,7 @@ class _PowerButtonState extends State<PowerButton>
       PowerState.connecting => t.accentText,
       PowerState.on => t.onAccent,
     };
-    final halo = t.isDark
-        ? const Color(0x8C2A2F38)
-        : t.raised.withValues(alpha: 0.9);
+    final halo = t.raised.withValues(alpha: t.isDark ? 0.55 : 0.9);
     final shadows = on
         ? [
             BoxShadow(

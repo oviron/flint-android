@@ -174,7 +174,7 @@ class IskraSheetState extends State<IskraSheet> {
                     margin: const EdgeInsets.only(bottom: 4),
                     decoration: BoxDecoration(
                       color: t.lineStrong,
-                      borderRadius: BorderRadius.circular(2),
+                      borderRadius: IskraRadius.all(IskraRadius.handle),
                     ),
                   ),
                 ),

@@ -39,7 +39,7 @@ class EmptyState extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: t.surface,
-                borderRadius: BorderRadius.circular(36),
+                borderRadius: IskraRadius.all(IskraRadius.art),
                 border: Border.all(color: t.line),
               ),
               child: IskraIcon(

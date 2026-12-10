@@ -59,8 +59,8 @@ ThemeData buildIskraTheme({
       shadowColor: Colors.transparent,
       elevation: 0,
       indicatorColor: t.raised,
-      indicatorShape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(16)),
+      indicatorShape: RoundedRectangleBorder(
+        borderRadius: IskraRadius.all(IskraRadius.m),
       ),
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       iconTheme: states(
