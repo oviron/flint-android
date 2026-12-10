@@ -273,61 +273,90 @@ class IskraTokens extends ThemeExtension<IskraTokens> {
 
   bool get isDark => brightness == Brightness.dark;
 
-  /// Latency below 300 ms.
-  Color get latGood => ok;
-
-  /// Latency from 300 to 800 ms.
-  Color get latMid => warn;
-
-  /// Latency from 800 ms, and timeouts.
-  Color get latBad => danger;
-
-  /// Untested or in progress.
-  Color get latNone => text2;
-
   @override
-  IskraTokens copyWith({Color? accent, Color? onAccent, Color? accentText}) {
+  IskraTokens copyWith({
+    Brightness? brightness,
+    Color? bg,
+    Color? surface,
+    Color? raised,
+    Color? overlay,
+    Color? surfaceSel,
+    Color? warm,
+    Color? warmLine,
+    Color? line,
+    Color? lineStrong,
+    Color? control,
+    Color? text,
+    Color? text2,
+    Color? text3,
+    Color? accent,
+    Color? onAccent,
+    Color? accentText,
+    Color? accentSoft,
+    Color? accentLine,
+    Color? ok,
+    Color? okSoft,
+    Color? warn,
+    Color? warnSoft,
+    Color? warnLine,
+    Color? danger,
+    Color? onDanger,
+    Color? dangerSoft,
+    Color? dangerLine,
+    Color? info,
+    Color? infoSoft,
+    Color? scrim,
+    Color? shimmer,
+    Color? tokKey,
+    Color? tokStr,
+    Color? tokNum,
+    Color? tokBool,
+    Color? tokPunct,
+    List<BoxShadow>? e1,
+    List<BoxShadow>? e2,
+    List<BoxShadow>? e3,
+  }) {
     return IskraTokens(
-      brightness: brightness,
-      bg: bg,
-      surface: surface,
-      raised: raised,
-      overlay: overlay,
-      surfaceSel: surfaceSel,
-      warm: warm,
-      warmLine: warmLine,
-      line: line,
-      lineStrong: lineStrong,
-      control: control,
-      text: text,
-      text2: text2,
-      text3: text3,
+      brightness: brightness ?? this.brightness,
+      bg: bg ?? this.bg,
+      surface: surface ?? this.surface,
+      raised: raised ?? this.raised,
+      overlay: overlay ?? this.overlay,
+      surfaceSel: surfaceSel ?? this.surfaceSel,
+      warm: warm ?? this.warm,
+      warmLine: warmLine ?? this.warmLine,
+      line: line ?? this.line,
+      lineStrong: lineStrong ?? this.lineStrong,
+      control: control ?? this.control,
+      text: text ?? this.text,
+      text2: text2 ?? this.text2,
+      text3: text3 ?? this.text3,
       accent: accent ?? this.accent,
       onAccent: onAccent ?? this.onAccent,
       accentText: accentText ?? this.accentText,
-      accentSoft: accentSoft,
-      accentLine: accentLine,
-      ok: ok,
-      okSoft: okSoft,
-      warn: warn,
-      warnSoft: warnSoft,
-      warnLine: warnLine,
-      danger: danger,
-      onDanger: onDanger,
-      dangerSoft: dangerSoft,
-      dangerLine: dangerLine,
-      info: info,
-      infoSoft: infoSoft,
-      scrim: scrim,
-      shimmer: shimmer,
-      tokKey: tokKey,
-      tokStr: tokStr,
-      tokNum: tokNum,
-      tokBool: tokBool,
-      tokPunct: tokPunct,
-      e1: e1,
-      e2: e2,
-      e3: e3,
+      accentSoft: accentSoft ?? this.accentSoft,
+      accentLine: accentLine ?? this.accentLine,
+      ok: ok ?? this.ok,
+      okSoft: okSoft ?? this.okSoft,
+      warn: warn ?? this.warn,
+      warnSoft: warnSoft ?? this.warnSoft,
+      warnLine: warnLine ?? this.warnLine,
+      danger: danger ?? this.danger,
+      onDanger: onDanger ?? this.onDanger,
+      dangerSoft: dangerSoft ?? this.dangerSoft,
+      dangerLine: dangerLine ?? this.dangerLine,
+      info: info ?? this.info,
+      infoSoft: infoSoft ?? this.infoSoft,
+      scrim: scrim ?? this.scrim,
+      shimmer: shimmer ?? this.shimmer,
+      tokKey: tokKey ?? this.tokKey,
+      tokStr: tokStr ?? this.tokStr,
+      tokNum: tokNum ?? this.tokNum,
+      tokBool: tokBool ?? this.tokBool,
+      tokPunct: tokPunct ?? this.tokPunct,
+      e1: e1 ?? this.e1,
+      e2: e2 ?? this.e2,
+      e3: e3 ?? this.e3,
     );
   }
 
@@ -479,20 +508,30 @@ abstract final class IskraRadius {
 
 /// Fixed heights (`--h-*`).
 abstract final class IskraSize {
+  /// The smallest touch target, and the height of a control.
   static const double touch = 48;
-  static const double control = 48;
   static const double controlLg = 56;
   static const double chip = 40;
   static const double row = 56;
   static const double appBar = 64;
+
+  /// A root page's bar, and the bottom navigation bar.
   static const double appBarRoot = 68;
-  static const double nav = 68;
 }
 
 /// Motion (`--m-*`).
 abstract final class IskraMotion {
   static const fast = Duration(milliseconds: 120);
   static const std = Duration(milliseconds: 200);
+
+  /// One turn of the busy spinner.
+  static const spin = Duration(milliseconds: 1200);
+
+  /// One sweep of the skeleton shimmer.
+  static const shimmer = Duration(milliseconds: 1400);
+
+  /// One pulse of the power button's ring.
+  static const ring = Duration(milliseconds: 1100);
   static const ease = Cubic(0.2, 0, 0, 1);
 
   /// Whether the platform asks to cut animations.
@@ -505,12 +544,12 @@ abstract final class IskraLatencyScale {
   static const int good = 300;
   static const int mid = 800;
 
-  /// Colour for a measured [ms]; timeouts and slow values are [latBad].
+  /// Colour for a measured [ms]; timeouts and slow values are [IskraTokens.danger].
   static Color color(IskraTokens t, int ms) {
-    if (ms <= 0) return t.latBad;
-    if (ms < good) return t.latGood;
-    if (ms < mid) return t.latMid;
-    return t.latBad;
+    if (ms <= 0) return t.danger;
+    if (ms < good) return t.ok;
+    if (ms < mid) return t.warn;
+    return t.danger;
   }
 }
 

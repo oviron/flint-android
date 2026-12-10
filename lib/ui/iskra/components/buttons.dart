@@ -128,7 +128,7 @@ class IskraButton extends StatelessWidget {
     final iconColor = variant == IskraButtonVariant.dashed && enabled
         ? t.accentText
         : fg;
-    final height = large ? IskraSize.controlLg : IskraSize.control;
+    final height = large ? IskraSize.controlLg : IskraSize.touch;
     final hPad = large
         ? 24.0
         : isText
@@ -170,7 +170,10 @@ class IskraButton extends StatelessWidget {
       child: InkWell(
         onTap: enabled ? onPressed : null,
         child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: height, minWidth: 48),
+          constraints: BoxConstraints(
+            minHeight: height,
+            minWidth: IskraSize.touch,
+          ),
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: hPad, vertical: 6),
             child: Center(
@@ -369,7 +372,7 @@ class IskraFab extends StatelessWidget {
                   child: InkWell(
                     onTap: onMenu,
                     child: SizedBox(
-                      width: 48,
+                      width: IskraSize.touch,
                       height: IskraSize.controlLg,
                       child: Center(
                         child: IskraIcon(

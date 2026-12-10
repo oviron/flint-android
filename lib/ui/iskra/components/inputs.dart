@@ -257,7 +257,10 @@ class _TypeChip extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+          constraints: const BoxConstraints(
+            minHeight: IskraSize.touch,
+            minWidth: IskraSize.touch,
+          ),
           // The chip takes the same tap, so it would be read twice.
           child: ExcludeSemantics(
             child: Center(widthFactor: 1, child: _chip(t)),
@@ -363,7 +366,7 @@ class _IskraSearchFieldState extends State<IskraSearchField> {
     final style = IskraType.body.copyWith(color: t.text);
     return AnimatedContainer(
       duration: IskraMotion.fast,
-      height: IskraSize.control,
+      height: IskraSize.touch,
       padding: EdgeInsets.only(left: focused ? 15 : 16),
       decoration: BoxDecoration(
         color: t.surface,

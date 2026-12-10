@@ -40,7 +40,7 @@ class ReasonLine extends StatelessWidget {
     return _TapCard(
       radius: IskraRadius.m,
       line: tone == IskraTone.neutral ? t.line : tone.line(t),
-      minHeight: 48,
+      minHeight: IskraSize.touch,
       padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
       onTap: onTap,
       child: Row(

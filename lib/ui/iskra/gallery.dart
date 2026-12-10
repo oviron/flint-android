@@ -266,7 +266,6 @@ class _Surfaces extends StatelessWidget {
           IskraIconPlate(glyph: 'C'),
         ],
       ),
-      IskraSteps(count: 3, current: 1),
     ]);
   }
 }
@@ -948,7 +947,6 @@ class _Feedback extends StatelessWidget {
   Widget build(BuildContext context) {
     void noop() {}
     return _Section('Feedback', [
-      ApplyBar(onApply: noop, onDiscard: noop, subtitle: '3 правила'),
       EmptyState(
         icon: IskraIcons.history,
         title: 'Активных соединений нет',
@@ -989,23 +987,6 @@ class _Data extends StatelessWidget {
   Widget build(BuildContext context) {
     void noop() {}
     return _Section('Data', [
-      const StatTiles(
-        tiles: [
-          StatTile(
-            value: '142',
-            unit: 'MB',
-            label: 'Память',
-            icon: IskraIcons.chip,
-          ),
-          StatTile(
-            value: '3',
-            label: 'Соединения',
-            icon: IskraIcons.activity,
-            accent: true,
-          ),
-          StatTile(value: '12', unit: 'KB', label: 'Загрузка'),
-        ],
-      ),
       const KeyValueList(
         items: [
           KeyValue('Правило', '—'),

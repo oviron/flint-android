@@ -145,7 +145,7 @@ class StatusTraffic extends StatelessWidget {
         onTap: onTap,
         customBorder: const StadiumBorder(),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
+          constraints: const BoxConstraints(minHeight: IskraSize.touch),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Row(

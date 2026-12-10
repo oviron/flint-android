@@ -62,16 +62,11 @@ Future<T?> showIskraSheet<T>({
   Widget? leading,
   bool guarded = false,
 }) {
-  final t = context.iskra;
   return showModalBottomSheet<T>(
     context: context,
     useSafeArea: true,
     isScrollControlled: isScrollControlled,
-    showDragHandle: false,
     enableDrag: !guarded,
-    backgroundColor: Colors.transparent,
-    barrierColor: t.scrim,
-    elevation: 0,
     builder: (_) => IskraSheet(
       root: IskraSheetPage(
         title: title,
@@ -195,7 +190,9 @@ class IskraSheetState extends State<IskraSheet> {
                         : IskraSpace.pageX - 12,
                   ),
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 48),
+                    constraints: const BoxConstraints(
+                      minHeight: IskraSize.touch,
+                    ),
                     child: Row(
                       spacing: 4,
                       children: [
@@ -316,7 +313,6 @@ Future<bool> showIskraDialog({
 }) async {
   final result = await showDialog<bool>(
     context: context,
-    barrierColor: context.iskra.scrim,
     builder: (_) => IskraDialog(
       title: title,
       text: text,
@@ -356,7 +352,6 @@ Future<SaveChoice?> showSaveChangesDialog(BuildContext context) {
   final l10n = AppLocalizations.of(context);
   return showDialog<SaveChoice>(
     context: context,
-    barrierColor: context.iskra.scrim,
     builder: (ctx) => IskraDialog(
       title: l10n.saveChangesTitle,
       actions: [
@@ -436,13 +431,6 @@ class IskraDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.iskra;
     return Dialog(
-      backgroundColor: t.surface,
-      surfaceTintColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-      shape: RoundedRectangleBorder(
-        side: BorderSide(color: t.line),
-        borderRadius: IskraRadius.all(IskraRadius.xl),
-      ),
       // As wide as the screen lets it, up to 560 (Material's widest
       // dialog), so the actions can sit at the end of a full row. On a short
       // screen (a phone on its side) what is above them scrolls, and they
@@ -463,8 +451,8 @@ class IskraDialog extends StatelessWidget {
                     children: [
                       if (icon != null) ...[
                         Container(
-                          width: 48,
-                          height: 48,
+                          width: IskraSize.touch,
+                          height: IskraSize.touch,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: danger ? t.dangerSoft : t.accentSoft,
@@ -658,7 +646,7 @@ class _MenuEntry<T> extends PopupMenuEntry<T> {
   const _MenuEntry({required this.item});
 
   @override
-  double get height => 48;
+  double get height => IskraSize.touch;
 
   @override
   bool represents(T? value) => value == item.value;
@@ -691,7 +679,7 @@ class _MenuEntryState<T> extends State<_MenuEntry<T>> {
               ? () => Navigator.of(context).pop<T>(item.value)
               : null,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
+            constraints: const BoxConstraints(minHeight: IskraSize.touch),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               child: Row(
