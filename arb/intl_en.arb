@@ -2382,6 +2382,14 @@
     }
   },
   "edBErrFilter": "The regular expression has an error",
+  "edBFilterUnchecked": "“{name}”, {key}: the core did not answer, so the regular expression was not checked",
+  "@edBFilterUnchecked": {
+    "placeholders": {
+      "key": {},
+      "name": {}
+    }
+  },
+  "edBErrFilterUnchecked": "The core did not answer, so the regular expression was not checked. Try again",
   "edBListMixedMrs": "An .mrs file holds only domains or only IPs. Pick which",
   "setGlobalVpnNoGroups": "“Via VPN” has nowhere to go in profiles without groups: {names}. Pick “Bypass VPN” or “Block” for a rule of every profile.",
   "@setGlobalVpnNoGroups": {

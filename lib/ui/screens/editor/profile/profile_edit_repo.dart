@@ -138,6 +138,7 @@ abstract class ProfileEditRepo implements ProfileFileEditor {
       build: () => buildConfig(profileId, candidate),
       describe: (problem) => profileProblemText(appLocalizations, problem),
       validate: validateConfig,
+      checkFilter: validateFilter,
     );
     if (refusal.isNotEmpty) return refusal;
     await store();
@@ -155,6 +156,10 @@ abstract class ProfileEditRepo implements ProfileFileEditor {
   /// The core's check of a built config; '' when it passes.
   @protected
   Future<String> validateConfig(Map<dynamic, dynamic> config);
+
+  /// The core's verdict on a group or subscription filter: '' when it
+  /// compiles it, [coreNoReply] when it did not answer.
+  Future<String> validateFilter(String filter);
 
   /// Runs a stored override if the profile is the running one, or calls
   /// [revert] and returns why not.
@@ -231,6 +236,10 @@ class AppProfileEditRepo extends ProfileEditRepo {
   @override
   Future<String> validateConfig(Map<dynamic, dynamic> config) async =>
       coreController.validateConfigWithData(await encodeYamlTask(config));
+
+  @override
+  Future<String> validateFilter(String filter) =>
+      coreController.validateFilter(filter);
 
   // If the core cannot start it, the previous state is applied again,
   // without stopping the VPN.

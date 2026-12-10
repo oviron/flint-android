@@ -1,5 +1,5 @@
+import 'package:flint/core/interface.dart';
 import 'package:flint/l10n/l10n.dart';
-import 'package:flint/profile_routing/core_regex.dart';
 import 'package:flint/profile_routing/node_draft.dart';
 import 'package:flint/profile_routing/profile_references.dart';
 
@@ -46,6 +46,15 @@ class BadFilter extends ProfileProblem {
   const BadFilter(this.name, this.key);
 }
 
+/// The core did not answer whether it compiles a filter: it is not taken as
+/// one it does.
+class UncheckedFilter extends ProfileProblem {
+  final String name;
+  final String key;
+
+  const UncheckedFilter(this.name, this.key);
+}
+
 class Cycle extends ProfileProblem {
   /// The names around the circle, the first one again at the end.
   final List<String> names;
@@ -53,11 +62,18 @@ class Cycle extends ProfileProblem {
   const Cycle(this.names);
 }
 
+/// The core's verdict on a group or subscription filter: '' when it
+/// compiles it, else why not ([CoreController.validateFilter]).
+typedef FilterCheck = Future<String> Function(String filter);
+
 /// Everything that keeps [config] from starting, in the order a start
-/// would meet it: rules, nodes, list kinds, filters, missing names, a cycle.
-/// A save compares the whole set before and after, so a problem the file
-/// had already neither blocks a fix nor hides a new one.
-List<ProfileProblem> allProfileProblems(Map<dynamic, dynamic> config) => [
+/// would meet it: rules, nodes, list kinds, filters ([checkFilter]), missing
+/// names, a cycle. A save compares the whole set before and after, so a
+/// problem the file had already neither blocks a fix nor hides a new one.
+Future<List<ProfileProblem>> allProfileProblems(
+  Map<dynamic, dynamic> config,
+  FilterCheck checkFilter,
+) async => [
   for (final line in badRules(config)) BadRule(line),
   if (config['proxies'] case final List<Object?> proxies)
     for (final p in proxies.whereType<Map<dynamic, dynamic>>())
@@ -73,16 +89,23 @@ List<ProfileProblem> allProfileProblems(Map<dynamic, dynamic> config) => [
             )
             case final section?)
           BadListKind('$key', section),
-  ..._badFilters(config),
+  ...await _badFilters(config, checkFilter),
   for (final name in missingReferences(config)) MissingName(name),
   for (final cycle in allCycles(config)) Cycle(cycle),
 ];
 
 /// The first thing that keeps [config] from starting, or null.
-ProfileProblem? firstProfileProblem(Map<dynamic, dynamic> config) =>
-    allProfileProblems(config).firstOrNull;
+Future<ProfileProblem?> firstProfileProblem(
+  Map<dynamic, dynamic> config,
+  FilterCheck checkFilter,
+) async => (await allProfileProblems(config, checkFilter)).firstOrNull;
 
-Iterable<BadFilter> _badFilters(Map<dynamic, dynamic> config) sync* {
+// A bad filter of a group ends the core with a panic on start; only the
+// core's own regexp2 tells which compile.
+Future<List<ProfileProblem>> _badFilters(
+  Map<dynamic, dynamic> config,
+  FilterCheck checkFilter,
+) async {
   final groups = config['proxy-groups'];
   final subscriptions = config['proxy-providers'];
   final owners = [
@@ -93,11 +116,21 @@ Iterable<BadFilter> _badFilters(Map<dynamic, dynamic> config) sync* {
       for (final MapEntry(:key, :value) in subscriptions.entries)
         if (value is Map) (name: '$key', entry: value),
   ];
+  final verdicts = <String, String>{};
+  final out = <ProfileProblem>[];
   for (final (:name, :entry) in owners) {
     for (final key in const ['filter', 'exclude-filter']) {
-      if (!isCoreFilter('${entry[key] ?? ''}')) yield BadFilter(name, key);
+      final filter = '${entry[key] ?? ''}';
+      if (filter.isEmpty) continue;
+      final verdict = verdicts[filter] ??= await checkFilter(filter);
+      if (verdict == coreNoReply) {
+        out.add(UncheckedFilter(name, key));
+      } else if (verdict.isNotEmpty) {
+        out.add(BadFilter(name, key));
+      }
     }
   }
+  return out;
 }
 
 String profileProblemText(AppLocalizations l10n, ProfileProblem problem) =>
@@ -114,6 +147,10 @@ String profileProblemText(AppLocalizations l10n, ProfileProblem problem) =>
         sectionLabel(section),
       ),
       BadFilter(:final name, :final key) => l10n.edBBadFilter(key, name),
+      UncheckedFilter(:final name, :final key) => l10n.edBFilterUnchecked(
+        key,
+        name,
+      ),
       Cycle(:final names) => l10n.edBCycle(names.join(' → ')),
     };
 

@@ -2357,6 +2357,14 @@
     }
   },
   "edBErrFilter": "正则表达式有误",
+  "edBFilterUnchecked": "“{name}”，{key}：内核未响应，未能检查正则表达式",
+  "@edBFilterUnchecked": {
+    "placeholders": {
+      "key": {},
+      "name": {}
+    }
+  },
+  "edBErrFilterUnchecked": "内核未响应，未能检查正则表达式。请重试",
   "edBListMixedMrs": ".mrs 文件只能包含域名或 IP，请选择其中一种",
   "setGlobalVpnNoGroups": "没有分组的配置无法「走 VPN」：{names}。适用于所有配置的规则请选择「绕过 VPN」或「拦截」。",
   "edATypeIp6": "IPv6 段",

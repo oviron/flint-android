@@ -13635,6 +13635,26 @@ class AppLocalizations {
     );
   }
 
+  /// `“{name}”, {key}: the core did not answer, so the regular expression was not checked`
+  String edBFilterUnchecked(Object key, Object name) {
+    return Intl.message(
+      '“$name”, $key: the core did not answer, so the regular expression was not checked',
+      name: 'edBFilterUnchecked',
+      desc: '',
+      args: [key, name],
+    );
+  }
+
+  /// `The core did not answer, so the regular expression was not checked. Try again`
+  String get edBErrFilterUnchecked {
+    return Intl.message(
+      'The core did not answer, so the regular expression was not checked. Try again',
+      name: 'edBErrFilterUnchecked',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `An .mrs file holds only domains or only IPs. Pick which`
   String get edBListMixedMrs {
     return Intl.message(

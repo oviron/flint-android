@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:flint/common/future.dart';
+import 'package:flint/core/interface.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/ingest/normalize.dart';
 import 'package:flint/ingest/pipeline.dart';
@@ -107,6 +108,7 @@ class FakeProfileEditRepo extends ProfileEditRepo {
       describe: (problem) =>
           profileProblemText(AppLocalizations.current, problem),
       validate: (_) async => '',
+      checkFilter: validateFilter,
     );
     if (problem.isNotEmpty) return problem;
     if (text != yaml) writes++;
@@ -260,6 +262,17 @@ class FakeProfileEditRepo extends ProfileEditRepo {
   Future<String> validateConfig(Map<dynamic, dynamic> config) async =>
       overrideRefusal ?? '';
 
+  /// The core's verdict on a filter, as `validateFilter` gives it: '' or
+  /// why not; null plays a core that does not answer.
+  String? Function(String filter) filterVerdict = fakeCoreFilter;
+  final checkedFilters = <String>[];
+
+  @override
+  Future<String> validateFilter(String filter) async {
+    checkedFilters.add(filter);
+    return filterVerdict(filter) ?? coreNoReply;
+  }
+
   @override
   Future<String?> applyOverride(
     int profileId,
@@ -268,6 +281,19 @@ class FakeProfileEditRepo extends ProfileEditRepo {
     applies++;
     return null;
   }
+}
+
+/// A stand-in for the core's regexp2: Dart compiles each part of [filter]
+/// (but for a leading `(?i)`, which regexp2 takes and Dart does not).
+String fakeCoreFilter(String filter) {
+  for (final part in filter.split('`')) {
+    try {
+      RegExp(part.replaceFirst('(?i)', ''));
+    } on FormatException {
+      return 'error parsing regexp: $part';
+    }
+  }
+  return '';
 }
 
 const sampleProfileId = 7;

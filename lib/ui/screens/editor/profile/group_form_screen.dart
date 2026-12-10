@@ -1,5 +1,7 @@
+import 'dart:async';
+
+import 'package:flint/core/interface.dart';
 import 'package:flint/l10n/l10n.dart';
-import 'package:flint/profile_routing/core_regex.dart';
 import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/profile_routing/node_draft.dart';
 import 'package:flint/profile_routing/profile_edit.dart';
@@ -55,6 +57,12 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen>
   /// The group as the file had it when the form opened.
   Map<String, dynamic>? _entry;
 
+  /// The core's verdicts on the filters typed, by text: '' when it compiles
+  /// one, [coreNoReply] when it did not answer.
+  final _filterVerdicts = <String, String>{};
+  Timer? _filterCheck;
+  static const _filterPause = Duration(milliseconds: 400);
+
   ProfileEditRepo get _repo => ref.read(profileEditRepoProvider);
 
   @override
@@ -65,6 +73,7 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen>
 
   @override
   void dispose() {
+    _filterCheck?.cancel();
     for (final c in [_name, _filter, _interval, _url, _tolerance]) {
       c.dispose();
     }
@@ -108,6 +117,7 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen>
       _lazy = g.lazy;
       _hidden = g.hidden;
     });
+    unawaited(_checkFilter());
   }
 
   void _touch(VoidCallback change) => setState(() {
@@ -121,9 +131,48 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen>
   /// a filter): it needs no listed nodes and keeps its filter.
   bool get _takesAll => _initial != null && groupIncludesAll(_initial!);
 
-  /// The filter is saved and the core does not compile it.
+  /// Whether the group keeps its filter.
+  bool get _keepsFilter => _fromSub || _takesAll;
+
+  /// What the core said of the filter as typed: null while it is asked.
+  String? get _filterVerdict {
+    final filter = _filter.text.trim();
+    return filter.isEmpty ? '' : _filterVerdicts[filter];
+  }
+
+  /// The filter is saved and the core said it does not compile it. One it
+  /// did not answer about leaves «Сохранить» on: that asks it again.
   bool get _badFilter =>
-      (_fromSub || _takesAll) && !isCoreFilter(_filter.text.trim());
+      _keepsFilter &&
+      _filterVerdict != null &&
+      _filterVerdict != '' &&
+      _filterVerdict != coreNoReply;
+
+  String? _filterError(AppLocalizations l10n) => !_keepsFilter
+      ? null
+      : switch (_filterVerdict) {
+          null || '' => null,
+          coreNoReply => l10n.edBErrFilterUnchecked,
+          _ => l10n.edBErrFilter,
+        };
+
+  // The core is asked once typing pauses; the field says what it answered.
+  void _filterTyped() {
+    _touch(() {});
+    _filterCheck?.cancel();
+    _filterCheck = Timer(_filterPause, () => unawaited(_checkFilter()));
+  }
+
+  // The core's verdict on the filter as typed, asked again after no reply.
+  Future<String> _checkFilter() async {
+    final filter = _filter.text.trim();
+    if (filter.isEmpty) return '';
+    final known = _filterVerdicts[filter];
+    if (known != null && known != coreNoReply) return known;
+    final verdict = await _repo.validateFilter(filter);
+    if (mounted) setState(() => _filterVerdicts[filter] = verdict);
+    return verdict;
+  }
 
   SmartGroup _build(String name) {
     final filter = _filter.text.trim();
@@ -149,7 +198,11 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen>
   Future<bool> _save() async {
     final l10n = AppLocalizations.of(context);
     final m = _model;
-    if (m == null || _badFilter) return false;
+    if (m == null) return false;
+    // A filter the core did not take is not saved: a bad one ends it.
+    _filterCheck?.cancel();
+    if (_keepsFilter && await _checkFilter() != '') return false;
+    if (!mounted) return false;
     final name = _name.text.trim();
     final original = _initial?.name;
     String? nameError;
@@ -440,8 +493,8 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen>
             hint: l10n.routingGroupFilterHint,
             controller: _filter,
             mono: true,
-            error: _badFilter ? l10n.edBErrFilter : null,
-            onChanged: (_) => _touch(() {}),
+            error: _filterError(l10n),
+            onChanged: (_) => _filterTyped(),
           ),
         ],
         if (_fromSub) ...[
@@ -495,8 +548,8 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen>
             hint: l10n.routingGroupFilterHint,
             controller: _filter,
             mono: true,
-            error: _badFilter ? l10n.edBErrFilter : null,
-            onChanged: (_) => _touch(() {}),
+            error: _filterError(l10n),
+            onChanged: (_) => _filterTyped(),
           ),
         ],
         const SizedBox(height: IskraSpace.s3),

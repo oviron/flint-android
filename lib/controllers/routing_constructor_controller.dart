@@ -357,7 +357,10 @@ extension RoutingConstructorController on AppController {
     );
     await withRemarkGroups(profileId, config);
     return [
-      for (final problem in allProfileProblems(config))
+      for (final problem in await allProfileProblems(
+        config,
+        coreController.validateFilter,
+      ))
         profileProblemText(appLocalizations, problem),
       if (message.isNotEmpty && !isGeoDataError(message)) message,
       ...await missingInConfig(

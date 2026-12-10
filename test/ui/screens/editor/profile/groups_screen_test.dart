@@ -317,7 +317,11 @@ rules:
     }
 
     await type('(HK');
+    // The core is asked once typing pauses.
+    expect(find.text('Ошибка в регулярном выражении'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Ошибка в регулярном выражении'), findsOneWidget);
+    expect(repo.checkedFilters.last, '(HK');
     await tester.tap(find.text('Сохранить'));
     await tester.pumpAndSettle();
     // Nor on the way out.
@@ -336,6 +340,36 @@ rules:
       (g) => g.name == 'Blanc',
     );
     expect(group.filter, '(?i)^(?!.*test).*hk');
+  });
+
+  testWidgets('a filter the core did not answer about is not saved', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo()..filterVerdict = (_) => null;
+    await pumpEditorScreen(
+      tester,
+      const GroupFormScreen(profileId: sampleProfileId, groupName: 'Blanc'),
+      repo: repo,
+    );
+    await tester.enterText(_field('Фильтр (regex)'), '^hk');
+    await tester.pump(const Duration(milliseconds: 500));
+    const unchecked =
+        'Ядро не ответило, регулярное выражение не проверено. Попробуйте ещё раз';
+    expect(find.text(unchecked), findsOneWidget);
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(repo.writes, 0);
+
+    // Once the core answers, the same filter is asked again and saved.
+    repo.filterVerdict = fakeCoreFilter;
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(find.text(unchecked), findsNothing);
+    final group = repo.model.groups.whereType<SmartGroup>().singleWhere(
+      (g) => g.name == 'Blanc',
+    );
+    expect(group.filter, '^hk');
   });
 
   testWidgets('a group form does not write over a group updated since', (

@@ -55,6 +55,17 @@ class CoreController {
     return res;
   }
 
+  /// The core's verdict on a group or subscription filter: '' when it
+  /// compiles it, else why not; [coreNoReply] when it does not answer in
+  /// time, which is no verdict.
+  Future<String> validateFilter(String filter) => _interface
+      .validateFilter(filter)
+      .withTimeout(
+        timeout: profileValidationTimeoutDuration,
+        tag: 'validateFilter',
+        onTimeout: () => coreNoReply,
+      );
+
   Future<String> validateConfigWithData(String data) async {
     final path = await appPath.tempFilePath;
     final file = File(path);
