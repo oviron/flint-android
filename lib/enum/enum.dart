@@ -106,14 +106,14 @@ enum CheckRoute {
   /// reached through the VPN.
   direct,
 
-  /// The app's own request was not listed by the core and was answered from
-  /// another address than the core's, of the same IP version: it went around
-  /// the VPN.
+  /// The app's own request was not listed by the core, and its socket's
+  /// local address is not the tunnel's: it went around the VPN.
   around,
 
-  /// The app's own request was answered, but its route is not known: the
-  /// core's list could not be read, or no longer held it, with no exit of
-  /// the core of the same IP version to tell it by.
+  /// The app's own request was answered, by the tunnel as far as its socket
+  /// tells, but its route is not known: the core's list could not be read,
+  /// or no longer held it, or its node could not be told apart from another
+  /// of the same name.
   unconfirmed,
 
   /// The core reaches the internet, the app's own request through the

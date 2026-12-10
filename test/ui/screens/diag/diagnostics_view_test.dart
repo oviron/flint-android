@@ -163,6 +163,16 @@ void main() {
     expect(card.items.first.state, CheckState.ok);
   });
 
+  testWidgets('without the tunnel a proxied answer is said to be through '
+      'the proxy, not the VPN', (tester) async {
+    source = FakeDiagSource(probeRoute: CheckRoute.none);
+    await pump(tester);
+    expect(find.text('Интернет через прокси'), findsOneWidget);
+    expect(find.text('Интернет через VPN'), findsNothing);
+    final card = tester.widget<CheckListCard>(find.byType(CheckListCard));
+    expect(card.items.first.state, CheckState.ok);
+  });
+
   testWidgets(
     'an answer whose route was not confirmed is not called «через VPN»',
     (tester) async {

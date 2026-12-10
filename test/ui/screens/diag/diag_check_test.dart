@@ -138,6 +138,7 @@ void main() {
     final via = containerFor(FakeDiagSource(probeRoute: CheckRoute.none));
     await via.read(diagCheckProvider.notifier).run();
     expect(via.read(diagCheckProvider).route, RouteKind.vpn);
+    expect(via.read(diagCheckProvider).portOnly, isTrue);
 
     final direct = containerFor(
       FakeDiagSource(
@@ -153,6 +154,12 @@ void main() {
     );
     await unseen.read(diagCheckProvider.notifier).run();
     expect(unseen.read(diagCheckProvider).route, isNull);
+  });
+
+  test('a check through the tunnel is not port only', () async {
+    final container = containerFor(FakeDiagSource());
+    await container.read(diagCheckProvider.notifier).run();
+    expect(container.read(diagCheckProvider).portOnly, isFalse);
   });
 
   test('a blocked default route is not reported as reached', () async {
