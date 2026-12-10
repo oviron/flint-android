@@ -34,7 +34,9 @@ class GlobalState {
   bool isPre = true;
   bool isCanary = false;
   late final PackageInfo packageInfo;
-  late Color accentColor;
+  // The default until the system's accent is read: the plugin can throw, and
+  // the theme reads this either way.
+  Color accentColor = const Color(defaultPrimaryColor);
   bool needInitStatus = true;
   // The primary color of the wallpaper palette, per brightness.
   ({Color light, Color dark})? wallpaperPrimary;
@@ -112,10 +114,11 @@ class GlobalState {
           dark: palette.toColorScheme(brightness: Brightness.dark).primary,
         );
       }
-      accentColor =
-          await DynamicColorPlugin.getAccentColor() ??
-          const Color(defaultPrimaryColor);
-    } catch (_) {}
+      final accent = await DynamicColorPlugin.getAccentColor();
+      if (accent != null) accentColor = accent;
+    } catch (e) {
+      commonPrint.log('dynamic color unavailable: $e');
+    }
   }
 
   Future<ProviderContainer> _initData(int version) async {
