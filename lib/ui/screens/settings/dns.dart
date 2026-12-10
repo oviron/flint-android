@@ -264,9 +264,13 @@ class DnsKeysView extends ConsumerWidget {
         ),
         IskraCardList(
           children: [
+            // A checkbox row as IskraRow draws one: a button that the
+            // checkbox inside marks as checked or not.
             for (final key in allDnsKeys)
               Semantics(
-                checked: keys.contains(key),
+                container: true,
+                button: true,
+                enabled: true,
                 child: InkWell(
                   onTap: () => _set(
                     ref,

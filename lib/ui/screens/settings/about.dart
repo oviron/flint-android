@@ -79,6 +79,7 @@ class _AboutViewState extends ConsumerState<AboutView> {
     final autoCheck = ref.watch(
       appSettingProvider.select((s) => s.autoCheckUpdate),
     );
+    const upstreamUrl = 'https://github.com/$upstreamRepository';
     Widget link(String title, String url, {String? subtitle}) => IskraRow(
       title: title,
       subtitle: subtitle,
@@ -216,16 +217,19 @@ class _AboutViewState extends ConsumerState<AboutView> {
             ),
           ],
         ),
-        InkWell(
-          onTap: () =>
-              globalState.openUrl('https://github.com/$upstreamRepository'),
-          child: SetHint(
-            l.forkOf(upstreamRepository),
-            padding: const EdgeInsets.fromLTRB(
-              IskraSpace.s1,
-              IskraSpace.s3,
-              IskraSpace.s1,
-              IskraSpace.s1,
+        Semantics(
+          link: true,
+          linkUrl: Uri.parse(upstreamUrl),
+          child: InkWell(
+            onTap: () => globalState.openUrl(upstreamUrl),
+            child: SetHint(
+              l.forkOf(upstreamRepository),
+              padding: const EdgeInsets.fromLTRB(
+                IskraSpace.s1,
+                IskraSpace.s3,
+                IskraSpace.s1,
+                IskraSpace.s1,
+              ),
             ),
           ),
         ),

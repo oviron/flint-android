@@ -1,4 +1,5 @@
 import 'package:flint/enum/enum.dart';
+import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/screens/settings/dns.dart';
@@ -198,6 +199,28 @@ void main() {
         container.read(patchClashConfigProvider).dnsOverrideKeys,
         allDnsKeys,
       );
+    });
+
+    testWidgets('a screen reader hears a key as a checkbox to press', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await pumpSettings(tester, const DnsKeysView());
+      final l = AppLocalizations.of(tester.element(find.byType(DnsKeysView)));
+      expect(
+        tester.getSemantics(find.text('listen')),
+        matchesSemantics(
+          isButton: true,
+          hasCheckedState: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+          isFocusable: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          label: 'listen\n${dnsKeyDescription(l, 'listen')}',
+        ),
+      );
+      semantics.dispose();
     });
   });
 }

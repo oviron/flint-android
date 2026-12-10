@@ -23,7 +23,7 @@ import 'package:flint/ui/screens/settings/providers.dart';
 import 'package:flint/ui/screens/settings/scripts.dart';
 import 'package:flint/ui/screens/settings/sniffer.dart';
 import 'package:flint/ui/screens/settings/tile.dart';
-import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/rendering.dart' show RenderParagraph, SemanticsAction;
 import 'package:flutter/services.dart' show FontLoader;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -211,6 +211,20 @@ void main() {
         find.text('Updates are delivered to release builds'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('the upstream line is a link a screen reader can follow', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await pumpSettings(tester, const AboutView());
+      final line = find.textContaining('FlClash');
+      await tester.scrollUntilVisible(line, 200);
+      final data = tester.getSemantics(line).getSemanticsData();
+      expect(data.flagsCollection.isLink, isTrue);
+      expect(data.linkUrl, Uri.parse('https://github.com/chen08209/FlClash'));
+      expect(data.hasAction(SemanticsAction.tap), isTrue);
+      semantics.dispose();
     });
   });
 
