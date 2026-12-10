@@ -173,6 +173,21 @@ class HotSwitchFlowTest {
     }
 
     @Test
+    fun `a late yes after config yaml was replaced does not take it for the profile put back`() = runTest {
+        config.file.writeText("mixed-port: 7890\n# A\n")
+        script += Delivery.SENT to null
+        lock.withLock { hotSwitch().switch(B, listOf(file("b", 7891)), mapOf("proxy" to "b")) }
+        // The app applied another config, and its answer did not come either.
+        config.file.writeText("mixed-port: 7893\n# D\n")
+
+        lateReply!!(yes)
+        advanceUntilIdle()
+
+        assertEquals("nr-$B-reconcile" to emptyMap<String, String>(), asked.last())
+        assertNull(applied)
+    }
+
+    @Test
     fun `config yaml written since a switch went unanswered is no longer known as its profile`() = runTest {
         config.file.writeText("mixed-port: 7890\n# A\n")
         script += Delivery.SENT to null
