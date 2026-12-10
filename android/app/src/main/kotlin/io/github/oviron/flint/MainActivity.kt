@@ -2,7 +2,9 @@ package io.github.oviron.flint
 
 import android.app.ActivityManager
 import android.graphics.Bitmap
+import android.os.Build
 import android.os.Bundle
+import android.view.WindowInsets
 import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.isPirateIconEnabled
 import io.github.oviron.flint.plugins.AppPlugin
@@ -57,6 +59,20 @@ class MainActivity : FlutterActivity(),
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         refreshTaskIcon(isPirateIconEnabled())
+        reapplyInsetsOnImeControl()
+    }
+
+    // A keyboard that goes down while the launcher or another app is in front
+    // sends Flint's window no insets: Flutter keeps the keyboard's height after
+    // Flint comes back and lays pages out around a keyboard that is not there.
+    // The window takes the keyboard's control back when it is in front again;
+    // the insets it has then are handed to Flutter once more.
+    private fun reapplyInsetsOnImeControl() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        val decor = window.decorView
+        decor.windowInsetsController?.addOnControllableInsetsChangedListener { _, types ->
+            if (types and WindowInsets.Type.ime() != 0) decor.post { decor.requestApplyInsets() }
+        }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
