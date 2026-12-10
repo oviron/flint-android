@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flint/controller.dart';
 import 'package:flint/library/library_plugin.dart';
+import 'package:flint/library/model.dart';
 import 'package:flint/plugins/service.dart';
 
 // Applies a core-version selection by recycling the :remote process so the new
@@ -57,7 +58,7 @@ Future<void> gcInstalledLibraries(String label, {int keep = 2}) async {
   final plugin = LibraryPlugin.instance;
   final installed =
       (await plugin.listInstalled()).where((e) => e.label == label).toList()
-        ..sort((a, b) => _compareVersion(b.version, a.version));
+        ..sort((a, b) => compareLibraryVersions(b.version, a.version));
   final active = (await plugin.activeDirs())[label];
   final keepers = <String>{?active};
   for (final e in installed) {
@@ -69,14 +70,4 @@ Future<void> gcInstalledLibraries(String label, {int keep = 2}) async {
       await plugin.deleteInstalled(e.dir);
     }
   }
-}
-
-int _compareVersion(String a, String b) {
-  final pa = a.split('.');
-  final pb = b.split('.');
-  for (var i = 0; i < pa.length && i < pb.length; i++) {
-    final d = (int.tryParse(pa[i]) ?? 0).compareTo(int.tryParse(pb[i]) ?? 0);
-    if (d != 0) return d;
-  }
-  return pa.length.compareTo(pb.length);
 }
