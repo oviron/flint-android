@@ -65,35 +65,49 @@ class AppliedCoreNotifier extends Notifier<AppliedCore> {
   @override
   AppliedCore build() => const AppliedCore();
 
-  /// The core took [config], of [profileId], listening on [port] with or
-  /// without the [lan].
-  void took(
+  /// The core took [config], of [profileId] and built from [setupState],
+  /// listening on [port] with or without the [lan]. Only an accepted apply
+  /// is published: a refused one leaves the last accepted whole.
+  void accepted(
     Map<String, dynamic> config, {
     required int? profileId,
     required int port,
     required bool lan,
+    required SetupState setupState,
   }) => state = state._copyWith(
     config: config,
     profileId: profileId,
     port: port,
     lan: lan,
+    setupState: setupState,
   );
 
   /// The core took an update that listens on [port], with or without the
-  /// [lan].
-  void listened({required int port, required bool lan}) =>
-      state = state._copyWith(port: port, lan: lan);
-
-  /// The config of the same profile with the hot changes the core took.
-  void changed(Map<String, dynamic> config) =>
-      state = state._copyWith(config: config);
+  /// [lan]. The config takes its hot changes ([withChanges]) while it is
+  /// still the one of the profile the core runs ([appliedProfileId]), and is
+  /// forgotten otherwise; the next value is published once, whole. Returns
+  /// the config to write for a start without the app, null for none.
+  Future<Map<String, dynamic>?> tookUpdate({
+    required int port,
+    required bool lan,
+    required Future<int?> Function() appliedProfileId,
+    required Map<String, dynamic> Function(Map<String, dynamic> config)
+    withChanges,
+  }) async {
+    Map<String, dynamic>? next;
+    if (state.config != null) {
+      // Another profile may have been applied without the app meanwhile
+      // (the network rules' switch): this one's config is not what runs.
+      final runs = await appliedProfileId();
+      final config = state.config;
+      if (config != null && runs == state.profileId) next = withChanges(config);
+    }
+    state = state._copyWith(port: port, lan: lan, config: next);
+    return next;
+  }
 
   /// What the core runs is not known to be [AppliedCore.config] any more.
   void forget() => state = state._copyWith(config: null);
-
-  /// An apply is built from [setupState].
-  void built(SetupState setupState) =>
-      state = state._copyWith(setupState: setupState);
 
   /// Runs [apply] marked as [AppliedCore.applying].
   Future<T> whileApplying<T>(Future<T> Function() apply) async {

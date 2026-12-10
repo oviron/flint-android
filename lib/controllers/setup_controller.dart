@@ -326,22 +326,17 @@ extension SetupControllerExt on AppController {
       return;
     }
     if (message.isNotEmpty) throw message;
-    applied.listened(port: port, lan: sent.allowLan);
     // Checked to answer on it, the port works now.
     if (running && !vpn) _ref.read(portTakenProvider.notifier).worked(port);
     // What the core took, as it was sent, is what a start without the app
     // loads next.
-    final start = _ref.read(appliedCoreProvider).config;
-    if (start == null) return;
-    // Another profile may have been applied without the app meanwhile (the
-    // network rules' switch): this one's config is not what runs.
-    if (await preferences.getAppliedProfileId() !=
-        _ref.read(appliedCoreProvider).profileId) {
-      applied.forget();
-      return;
-    }
-    final next = withHotChanges(start, sent);
-    applied.changed(next);
+    final next = await applied.tookUpdate(
+      port: port,
+      lan: sent.allowLan,
+      appliedProfileId: preferences.getAppliedProfileId,
+      withChanges: (start) => withHotChanges(start, sent),
+    );
+    if (next == null) return;
     await _writeStartConfig(hold, await encodeYamlTask(next));
   }
 
@@ -723,7 +718,6 @@ extension SetupControllerExt on AppController {
     }
     final patchConfig = _ref.read(patchClashConfigProvider);
     final setupState = await _ref.read(setupStateProvider(profile?.id).future);
-    _ref.read(appliedCoreProvider.notifier).built(setupState);
     AccessControlProps? accessControl;
     if (system.isAndroid) {
       // Per-app ACL is off-graph (getConfig) and baked only at establish; resolve
@@ -829,11 +823,12 @@ extension SetupControllerExt on AppController {
       if (applied) {
         _ref
             .read(appliedCoreProvider.notifier)
-            .took(
+            .accepted(
               config,
               profileId: profile?.id,
               port: port,
               lan: config['allow-lan'] == true,
+              setupState: setupState,
             );
       }
       _ref
