@@ -56,6 +56,8 @@ class HotSwitchFlowTest {
         }, ::setupConfigRefusal)
 
         override fun log(text: String) = Unit
+
+        override var putBack: PutBack? = null
     }
 
     private var ids = 0L
@@ -153,6 +155,56 @@ class HotSwitchFlowTest {
         assertEquals("nr-$B-reconcile" to mapOf("proxy" to "c"), asked.last())
         assertEquals(setOf(7892), ports.last())
         assertEquals(C, config.appliedProfileId())
+    }
+
+    @Test
+    fun `a late yes after two switches went unanswered puts back the profile config yaml holds`() = runTest {
+        config.file.writeText("mixed-port: 7890\n# A\n")
+        script += Delivery.SENT to null
+        lock.withLock { hotSwitch().switch(B, listOf(file("b", 7891)), mapOf("proxy" to "b"), snapshot(B)) }
+        script += Delivery.SENT to null
+        lock.withLock { hotSwitch().switch(C, listOf(file("c", 7892)), mapOf("proxy" to "c"), snapshot(C)) }
+        assertNull(config.appliedProfileId())
+
+        // C's yes comes late; B never answers.
+        lateReply!!(yes)
+        advanceUntilIdle()
+
+        assertEquals("nr-$C-reconcile" to mapOf("proxy" to "a"), asked.last())
+        assertEquals(setOf(7890), ports.last())
+        assertEquals(A, config.appliedProfileId())
+    }
+
+    @Test
+    fun `a late yes after config yaml was replaced does not take it for the profile put back`() = runTest {
+        config.file.writeText("mixed-port: 7890\n# A\n")
+        script += Delivery.SENT to null
+        lock.withLock { hotSwitch().switch(B, listOf(file("b", 7891)), mapOf("proxy" to "b"), snapshot(B)) }
+        // The app applied another config, and its answer did not come either.
+        config.file.writeText("mixed-port: 7893\n# D\n")
+
+        lateReply!!(yes)
+        advanceUntilIdle()
+
+        assertEquals("nr-$B-reconcile" to emptyMap<String, String>(), asked.last())
+        assertNull(config.appliedProfileId())
+    }
+
+    @Test
+    fun `config yaml written since a switch went unanswered is no longer known as its profile`() = runTest {
+        config.file.writeText("mixed-port: 7890\n# A\n")
+        script += Delivery.SENT to null
+        lock.withLock { hotSwitch().switch(B, listOf(file("b", 7891)), mapOf("proxy" to "b"), snapshot(B)) }
+        // The app applied another config and its answer did not come either.
+        config.file.writeText("mixed-port: 7893\n# D\n")
+        script += Delivery.SENT to null
+        lock.withLock { hotSwitch().switch(C, listOf(file("c", 7892)), mapOf("proxy" to "c"), snapshot(C)) }
+
+        lateReply!!(yes)
+        advanceUntilIdle()
+
+        assertEquals("nr-$C-reconcile" to emptyMap<String, String>(), asked.last())
+        assertNull(config.appliedProfileId())
     }
 
     private companion object {

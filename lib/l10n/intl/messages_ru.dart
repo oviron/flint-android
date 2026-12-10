@@ -132,114 +132,115 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m46(count) =>
       "${Intl.plural(count, one: '${count} правило', few: '${count} правила', many: '${count} правил', other: '${count} правила')}";
 
-  static String m47(error) => "Ядро не приняло: ${error}";
+  static String m47(names) => "им идут ${names}";
 
-  static String m48(names) => "им идут ${names}";
+  static String m48(names) => "Нельзя удалить: им пользуются ${names}";
 
-  static String m49(names) => "Нельзя удалить: им пользуются ${names}";
-
-  static String m50(count) =>
+  static String m49(count) =>
       "${Intl.plural(count, one: 'Сценарий: ${count} правило', few: 'Сценарий: ${count} правила', many: 'Сценарий: ${count} правил', other: 'Сценарий: ${count} правила')}";
 
-  static String m51(count) =>
+  static String m50(count) =>
       "${Intl.plural(count, one: 'Сценарий · ${count} правило', few: 'Сценарий · ${count} правила', many: 'Сценарий · ${count} правил', other: 'Сценарий · ${count} правила')}";
 
-  static String m52(count) =>
+  static String m51(count) =>
       "${Intl.plural(count, one: '${count} сценарий', few: '${count} сценария', many: '${count} сценариев', other: '${count} сценария')}";
 
-  static String m53(section) =>
+  static String m52(section) =>
       "Раздел «${section}» этого профиля использует якоря YAML — измените его в редакторе YAML";
 
-  static String m54(section) =>
+  static String m53(section) =>
       "Не удалось записать раздел «${section}» — измените его в редакторе YAML";
 
-  static String m55(target) => "есть запасной MATCH: ${target}";
+  static String m54(target) => "есть запасной MATCH: ${target}";
 
-  static String m56(target) =>
+  static String m55(target) =>
       "Запасной MATCH: ${target}. Он берёт UDP, который не может передать основной; меняется в YAML.";
 
-  static String m57(count) =>
+  static String m56(count) =>
       "${Intl.plural(count, one: '${count} подписка', few: '${count} подписки', many: '${count} подписок', other: '${count} подписки')}";
 
-  static String m58(error) => "Не обновилась: ${error}";
+  static String m57(error) => "Не обновилась: ${error}";
 
-  static String m59(time) => "Обновлена ${time}";
+  static String m58(time) => "Обновлена ${time}";
 
-  static String m60(names) => "используют ${names}";
+  static String m59(names) => "используют ${names}";
 
-  static String m61(names) => "Используют: ${names}";
+  static String m60(names) => "Используют: ${names}";
 
-  static String m62(type) => "Не подходит для «${type}»";
+  static String m61(type) => "Не подходит для «${type}»";
 
-  static String m63(key, name) =>
+  static String m62(key, name) =>
       "«${name}», ${key}: ошибка в регулярном выражении";
 
-  static String m64(name, section) =>
+  static String m63(name, section) =>
       "список «${name}» такого типа не подходит для настроек ${section}";
 
-  static String m65(key, name, reason) => "узел «${name}», ${key}: ${reason}";
+  static String m64(key, name, reason) => "узел «${name}», ${key}: ${reason}";
 
-  static String m66(line) => "у правила «${line}» нет цели";
+  static String m65(line) => "у правила «${line}» нет цели";
 
-  static String m67(group) =>
+  static String m66(group) =>
       "Нельзя удалить: группа ${group} останется пустой, а на неё ссылаются правила";
 
-  static String m68(node) =>
+  static String m67(node) =>
       "Нельзя удалить: через группу подключается узел ${node}";
 
-  static String m69(number) =>
+  static String m68(number) =>
       "Нельзя удалить: на группу ссылается правило ${number}";
 
-  static String m70(scenario) =>
+  static String m69(scenario) =>
       "Нельзя удалить: на группу ссылается сценарий ${scenario}";
 
-  static String m71(section) =>
+  static String m70(section) =>
       "Нельзя удалить: на него ссылаются настройки ${section} профиля";
 
-  static String m72(name, node) =>
+  static String m71(name, node) =>
       "Нельзя удалить: через ${name} подключается узел ${node}";
 
-  static String m73(name) =>
+  static String m72(name) =>
       "Нельзя удалить: ${name} используется во «Всём остальном»";
 
-  static String m74(name, number) =>
+  static String m73(name, number) =>
       "Нельзя удалить: ${name} используется в правиле ${number}";
 
-  static String m75(name, scenario) =>
+  static String m74(name, scenario) =>
       "Нельзя удалить: ${name} используется в сценарии ${scenario}";
 
-  static String m76(group) =>
+  static String m75(group) =>
       "Нельзя удалить: правила «Через VPN» в Переопределении идут через группу ${group}";
 
-  static String m77(seconds) => "Проверка раз в ${seconds} с";
+  static String m76(seconds) => "Проверка раз в ${seconds} с";
 
-  static String m78(profile) => "${profile} · собранный конфиг";
+  static String m77(profile) => "${profile} · собранный конфиг";
 
-  static String m79(error) => "Ядро не приняло: ${error}";
+  static String m78(error) => "Ядро не приняло: ${error}";
 
-  static String m80(names) => "ссылаются друг на друга по кругу: ${names}";
+  static String m79(names) => "ссылаются друг на друга по кругу: ${names}";
 
-  static String m81(next) =>
+  static String m80(next) =>
       "Это активный профиль: активным станет ${next}. Отменить это нельзя.";
 
-  static String m82(name) => "Удалить ${name}?";
+  static String m81(name) => "Удалить ${name}?";
 
-  static String m83(profile) => "Удалить ${profile}?";
+  static String m82(profile) => "Удалить ${profile}?";
 
-  static String m84(count) => "Удалить (${count})";
+  static String m83(count) => "Удалить (${count})";
 
-  static String m85(name) => "Удалено: ${name}";
+  static String m84(name) => "Удалено: ${name}";
 
-  static String m86(name) => "сценарий ${name}";
+  static String m85(name) => "сценарий ${name}";
 
-  static String m87(name) => "Дублировать ${name}";
+  static String m86(name) => "Дублировать ${name}";
 
-  static String m88(name) => "Добавлена копия: ${name}";
+  static String m87(name) => "Добавлена копия: ${name}";
 
-  static String m89(count) =>
+  static String m88(count) =>
       "${Intl.plural(count, one: '${count} запись', few: '${count} записи', many: '${count} записей', other: '${count} записи')}";
 
-  static String m90(profile) => "Сохранить ${profile} в файл";
+  static String m89(profile) => "Сохранить ${profile} в файл";
+
+  static String m90(key, name) =>
+      "«${name}», ${key}: ядро не ответило, регулярное выражение не проверено";
 
   static String m91(profile) => "${profile} · для этого профиля";
 
@@ -1133,43 +1134,42 @@ class MessageLookup extends MessageLookupByLibrary {
     "edARulesHint": MessageLookupByLibrary.simpleMessage(
       "Проверяются сверху вниз до первого совпадения.",
     ),
-    "edASaveFailed": m47,
     "edAScenarioAnchors": MessageLookupByLibrary.simpleMessage(
       "Сценарии этого профиля используют якоря YAML — измените их в редакторе YAML",
     ),
-    "edAScenarioGoes": m48,
-    "edAScenarioInUse": m49,
+    "edAScenarioGoes": m47,
+    "edAScenarioInUse": m48,
     "edAScenarioMenu": MessageLookupByLibrary.simpleMessage(
       "Ещё: переименовать, удалить",
     ),
     "edAScenarioName": MessageLookupByLibrary.simpleMessage(
       "Название сценария",
     ),
-    "edAScenarioRulesHint": m50,
-    "edAScenarioSubtitle": m51,
-    "edAScenariosCount": m52,
+    "edAScenarioRulesHint": m49,
+    "edAScenarioSubtitle": m50,
+    "edAScenariosCount": m51,
     "edAScenariosHint": MessageLookupByLibrary.simpleMessage(
       "Сценарий — свой набор правил. Его назначают приложению или правилу как «Куда».",
     ),
     "edASearch": MessageLookupByLibrary.simpleMessage("Поиск"),
     "edASearchApps": MessageLookupByLibrary.simpleMessage("Поиск приложений"),
     "edASearchRules": MessageLookupByLibrary.simpleMessage("Поиск правил"),
-    "edASectionAnchors": m53,
-    "edASectionNotWritten": m54,
+    "edASectionAnchors": m52,
+    "edASectionNotWritten": m53,
     "edASegLists": MessageLookupByLibrary.simpleMessage("Списки"),
     "edASegScenarios": MessageLookupByLibrary.simpleMessage("Сценарии"),
     "edAShowSystem": MessageLookupByLibrary.simpleMessage(
       "Показывать системные",
     ),
-    "edASpareMatch": m55,
-    "edASpareMatchHint": m56,
+    "edASpareMatch": m54,
+    "edASpareMatchHint": m55,
     "edASrcAddress": MessageLookupByLibrary.simpleMessage("Адрес"),
     "edASrcList": MessageLookupByLibrary.simpleMessage("По списку"),
     "edASubscription": MessageLookupByLibrary.simpleMessage("Подписка"),
     "edASubscriptionUrl": MessageLookupByLibrary.simpleMessage(
       "Ссылка подписки",
     ),
-    "edASubscriptionsCount": m57,
+    "edASubscriptionsCount": m56,
     "edASwitch": MessageLookupByLibrary.simpleMessage("Сменить"),
     "edATurnOff": MessageLookupByLibrary.simpleMessage("Отключить"),
     "edATypeApp": MessageLookupByLibrary.simpleMessage("Приложение"),
@@ -1215,9 +1215,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "edATypeSuffix": MessageLookupByLibrary.simpleMessage("Домен и поддомены"),
     "edATypeUid": MessageLookupByLibrary.simpleMessage("ID пользователя (UID)"),
     "edATypeWildcard": MessageLookupByLibrary.simpleMessage("Домен по маске"),
-    "edAUpdateFailed": m58,
+    "edAUpdateFailed": m57,
     "edAUpdateNow": MessageLookupByLibrary.simpleMessage("Обновить сейчас"),
-    "edAUpdatedAgo": m59,
+    "edAUpdatedAgo": m58,
     "edAUrlInvalid": MessageLookupByLibrary.simpleMessage("Это не ссылка"),
     "edAUrlWarnText": MessageLookupByLibrary.simpleMessage(
       "При обновлении узлы, группы, правила, сценарии и списки из подписки заменятся вместе с вашими правками, маршруты приложений останутся. Правила, которые должны это пережить, добавляйте в Дополнительно → Переопределение.",
@@ -1225,15 +1225,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "edAUrlWarnTitle": MessageLookupByLibrary.simpleMessage(
       "Подписка заменит часть правок",
     ),
-    "edAUsedBy": m60,
-    "edAUsedByTitle": m61,
+    "edAUsedBy": m59,
+    "edAUsedByTitle": m60,
     "edAValueInvalid": MessageLookupByLibrary.simpleMessage(
       "Не похоже на адрес, IP, страну или приложение",
     ),
     "edAValueLabel": MessageLookupByLibrary.simpleMessage(
       "Адрес, IP, страна или приложение",
     ),
-    "edAValueNotType": m62,
+    "edAValueNotType": m61,
     "edAWhat": MessageLookupByLibrary.simpleMessage("Что"),
     "edAWhatHint": MessageLookupByLibrary.simpleMessage(
       " · понято по вводу, можно сменить",
@@ -1263,34 +1263,34 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBApplyRefused": MessageLookupByLibrary.simpleMessage(
       "профиль с этой правкой не запустился, работает прежний",
     ),
-    "edBBadFilter": m63,
-    "edBBadListKind": m64,
-    "edBBadNode": m65,
-    "edBBadRule": m66,
-    "edBBlockedCascade": m67,
-    "edBBlockedGroupChain": m68,
+    "edBBadFilter": m62,
+    "edBBadListKind": m63,
+    "edBBadNode": m64,
+    "edBBadRule": m65,
+    "edBBlockedCascade": m66,
+    "edBBlockedGroupChain": m67,
     "edBBlockedGroupFallback": MessageLookupByLibrary.simpleMessage(
       "Нельзя удалить: на группу ссылается «Всё остальное»",
     ),
-    "edBBlockedGroupRule": m69,
-    "edBBlockedGroupScenario": m70,
+    "edBBlockedGroupRule": m68,
+    "edBBlockedGroupScenario": m69,
     "edBBlockedLast": MessageLookupByLibrary.simpleMessage(
       "Нельзя удалить: профиль останется без узлов или групп",
     ),
-    "edBBlockedSection": m71,
-    "edBBlockedServerChain": m72,
-    "edBBlockedServerFallback": m73,
-    "edBBlockedServerRule": m74,
-    "edBBlockedServerScenario": m75,
-    "edBBlockedVpnRules": m76,
+    "edBBlockedSection": m70,
+    "edBBlockedServerChain": m71,
+    "edBBlockedServerFallback": m72,
+    "edBBlockedServerRule": m73,
+    "edBBlockedServerScenario": m74,
+    "edBBlockedVpnRules": m75,
     "edBCheckDefault": MessageLookupByLibrary.simpleMessage(
       "Проверка по умолчанию",
     ),
-    "edBCheckEvery": m77,
+    "edBCheckEvery": m76,
     "edBCommaList": MessageLookupByLibrary.simpleMessage(
       "Значения через запятую",
     ),
-    "edBCompiledSubtitle": m78,
+    "edBCompiledSubtitle": m77,
     "edBContentsDomains": MessageLookupByLibrary.simpleMessage("Домены"),
     "edBContentsDomainsHint": MessageLookupByLibrary.simpleMessage(
       "Каждая строка — домен; поддомены совпадут тоже",
@@ -1304,12 +1304,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "edBCopied": MessageLookupByLibrary.simpleMessage("Скопировано"),
     "edBCopy": MessageLookupByLibrary.simpleMessage("Копировать"),
-    "edBCoreRefused": m79,
+    "edBCoreRefused": m78,
     "edBCreateGroup": MessageLookupByLibrary.simpleMessage("Создать группу"),
-    "edBCycle": m80,
+    "edBCycle": m79,
     "edBDelete": MessageLookupByLibrary.simpleMessage("Удалить"),
-    "edBDeleteActiveProfileText": m81,
-    "edBDeleteConfirm": m82,
+    "edBDeleteActiveProfileText": m80,
+    "edBDeleteConfirm": m81,
     "edBDeleteLastProfileText": MessageLookupByLibrary.simpleMessage(
       "Это единственный профиль: VPN выключится. Отменить это нельзя.",
     ),
@@ -1320,20 +1320,23 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBDeleteProfileText": MessageLookupByLibrary.simpleMessage(
       "Профиль и его настройки удалятся. Отменить это нельзя.",
     ),
-    "edBDeleteProfileTitle": m83,
-    "edBDeleteSelected": m84,
-    "edBDeleted": m85,
-    "edBDestScenario": m86,
+    "edBDeleteProfileTitle": m82,
+    "edBDeleteSelected": m83,
+    "edBDeleted": m84,
+    "edBDestScenario": m85,
     "edBDuplicate": MessageLookupByLibrary.simpleMessage("Дублировать"),
-    "edBDuplicateNode": m87,
-    "edBDuplicated": m88,
+    "edBDuplicateNode": m86,
+    "edBDuplicated": m87,
     "edBEdit": MessageLookupByLibrary.simpleMessage("Изменить"),
-    "edBEntryCount": m89,
+    "edBEntryCount": m88,
     "edBErrEntries": MessageLookupByLibrary.simpleMessage(
       "Добавьте хотя бы одну запись",
     ),
     "edBErrFilter": MessageLookupByLibrary.simpleMessage(
       "Ошибка в регулярном выражении",
+    ),
+    "edBErrFilterUnchecked": MessageLookupByLibrary.simpleMessage(
+      "Ядро не ответило, регулярное выражение не проверено. Попробуйте ещё раз",
     ),
     "edBErrLink": MessageLookupByLibrary.simpleMessage("Введите ссылку"),
     "edBErrName": MessageLookupByLibrary.simpleMessage("Введите название"),
@@ -1364,7 +1367,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Ядро не знает такого значения",
     ),
     "edBExport": MessageLookupByLibrary.simpleMessage("Экспорт"),
-    "edBExportSubtitle": m90,
+    "edBExportSubtitle": m89,
     "edBExported": MessageLookupByLibrary.simpleMessage("Сохранено в файл"),
     "edBFieldCipher": MessageLookupByLibrary.simpleMessage("Шифр"),
     "edBFieldCongestion": MessageLookupByLibrary.simpleMessage(
@@ -1399,6 +1402,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Режим UDP-ретрансляции",
     ),
     "edBFieldUp": MessageLookupByLibrary.simpleMessage("Скорость отдачи"),
+    "edBFilterUnchecked": m90,
     "edBFind": MessageLookupByLibrary.simpleMessage("Найти"),
     "edBFineTune": MessageLookupByLibrary.simpleMessage("Точнее"),
     "edBForThisProfile": m91,

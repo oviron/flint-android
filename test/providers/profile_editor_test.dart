@@ -10,7 +10,7 @@ import 'package:flint/services/routing_rule_presets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../ui/screens/editor/a/harness.dart';
+import '../ui/screens/editor/routing/harness.dart';
 
 const _rule = MatchRule(
   action: RuleAction.DOMAIN,
@@ -100,7 +100,7 @@ void main() {
 
   test('the screen shows the rules as the file orders them', () async {
     io.yaml = 'rules: []\n';
-    io.model = RoutingModel.fromYaml(io.yaml = sampleModel.toYaml(io.yaml!));
+    io.model = RoutingModel.fromYaml(io.yaml = sampleModel.patchOnto(io.yaml!));
     container.listen(profileRoutingProvider(profileId), (_, _) {});
     final before = (await shown()).globalRules;
     await routing().apply((m) => m.withPreset(RulePreset.lanDirect).model);
@@ -111,6 +111,56 @@ void main() {
     expect(after, hasLength(before.length + 1));
     expect(after, io.model.globalRules);
     expect(after.take(2), contains(RulePreset.lanDirect.rules.single));
+  });
+
+  group('undoing a mode switch', () {
+    const file = '''
+proxy-groups:
+  - {name: VPN, type: select, proxies: [DIRECT]} # the exit
+tun:
+  stack: system
+  # the apps
+  include-package:
+    - org.example.chat # mine
+rules:
+  - PROCESS-NAME,org.example.chat,VPN
+  - MATCH,VPN
+''';
+
+    setUp(() {
+      io.model = RoutingModel.fromYaml(io.yaml = file);
+      container.listen(profileRoutingProvider(profileId), (_, _) {});
+    });
+
+    test('right after it gives the file back byte for byte', () async {
+      await shown();
+      final (:done, :error) = await routing().switchTunnelMode(TunnelMode.all);
+      expect(error, isNull);
+      expect(io.yaml, isNot(file));
+      expect(await routing().undoTunnelMode(done!), isNull);
+      expect(io.yaml, file);
+      expect(io.stash, isNull);
+    });
+
+    test('after another edit keeps that edit', () async {
+      await shown();
+      final (:done, :error) = await routing().switchTunnelMode(TunnelMode.all);
+      expect(error, isNull);
+      await routing().apply((m) => _first(m));
+      expect(await routing().undoTunnelMode(done!), isNull);
+      expect(io.model.tunnelMode, TunnelMode.whitelist);
+      expect(io.model.globalRules.first, _rule);
+      expect(io.yaml, contains('# the exit'));
+    });
+
+    test('is not made once the mode was switched again', () async {
+      await shown();
+      final first = await routing().switchTunnelMode(TunnelMode.all);
+      await routing().switchTunnelMode(TunnelMode.blacklist);
+      final now = io.yaml;
+      expect(await routing().undoTunnelMode(first.done!), isNull);
+      expect(io.yaml, now);
+    });
   });
 
   for (final modeFirst in [true, false]) {

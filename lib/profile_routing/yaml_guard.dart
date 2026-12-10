@@ -64,6 +64,18 @@ T writingSection<T>(String yaml, String section, T Function() write) {
   }
 }
 
+/// [patched], which yaml_edit made of [original], with a plain `/` where
+/// yaml_edit wrote `\/` in double quotes, which the core's YAML parser
+/// refuses; lines [original] already had are left exactly as they were.
+String unescapeNewSlashes(String original, String patched) {
+  if (!patched.contains(r'\/')) return patched;
+  final had = original.split('\n').toSet();
+  return [
+    for (final line in patched.split('\n'))
+      had.contains(line) ? line : line.replaceAll(r'\/', '/'),
+  ].join('\n');
+}
+
 final _anchor = RegExp(r'(?:[:?-]\s+|[\[{]\s*|,\s+)[&*][^\s,\[\]{}]');
 
 // The top-level keys whose text has an anchor or an alias, in file order.

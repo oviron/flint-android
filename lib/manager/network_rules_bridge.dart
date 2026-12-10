@@ -13,6 +13,7 @@ import 'package:flint/providers/config.dart';
 import 'package:flint/providers/network_rules.dart';
 import 'package:flint/providers/network_rules_settings.dart';
 import 'package:flint/providers/network_state.dart';
+import 'package:flint/providers/run_state.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -31,6 +32,12 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
 
   final _writeQueue = MirrorWriteQueue();
   ({List<NetworkRule> rules, Map<int, NetworkRulesBundle> bundles})? _lastBake;
+
+  // A network rule's profile switches; other mirror writes wait for them.
+  late final _switches = RuleSwitches(
+    writeMirror: () => _writeQueue.schedule(_write, rebake: false),
+    settle: _plugin.switchSettled,
+  );
 
   @override
   void initState() {
@@ -76,9 +83,15 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
     }
   }
 
-  Future<void> _rebakeMirror() => _writeQueue.schedule(_write, rebake: true);
+  Future<void> _rebakeMirror() async {
+    await _switches.idle();
+    await _writeQueue.schedule(_write, rebake: true);
+  }
 
-  Future<void> _publishMirror() => _writeQueue.schedule(_write, rebake: false);
+  Future<void> _publishMirror() async {
+    await _switches.idle();
+    await _writeQueue.schedule(_write, rebake: false);
+  }
 
   Future<void> _write({required bool rebake}) async {
     if (rebake || _lastBake == null) await _bake();
@@ -125,12 +138,22 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
   // Engine asked (Flutter alive) for a profile switch: route it through the
   // app's own machinery so currentProfile + config + UI stay coherent, rather
   // than the resident swapping config.yaml behind Dart's back.
-  void _onSwitchProfile(int profileId) => unawaited(
-    switchForNetworkRule(
-      profileId,
-      current: ref.read(currentProfileIdProvider),
-      lastApplied: loadAppliedProfileId,
-      switchProfile: appController.switchProfile,
+  void _onSwitchProfile(int profileId, int request, bool start) => unawaited(
+    _switches.run(
+      request,
+      (settled) => switchForNetworkRule(
+        profileId,
+        request: request,
+        current: () => mounted ? ref.read(currentProfileIdProvider) : null,
+        lastApplied: loadAppliedProfileId,
+        switchProfile: appController.switchProfile,
+        settled: settled,
+        // Queued now, not awaited: a start may wait on Android's consent.
+        thenStart: start
+            ? (request) async =>
+                  unawaited(appController.ensureStatus(true, request: request))
+            : null,
+      ),
     ),
   );
 
@@ -163,16 +186,81 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
   Widget build(BuildContext context) => widget.child;
 }
 
-/// A network rule's switch to [profileId] with the app open: one apply that
-/// carries the profile the core last took, so a refused one brings that
-/// back in the same step instead of the tunnel going down.
+/// A network rule's profile switches with the app open, one at a time, and
+/// the mirror writes that wait for them. The mirror shows the active profile:
+/// one that showed the rule's profile and then the one before, after a
+/// refusal, would read as a pick by hand, and the service takes the profile a
+/// switch ended with for the rule's only while the mirror on disk shows it.
+class RuleSwitches {
+  /// Writes the mirror as things are now.
+  final Future<void> Function() writeMirror;
+
+  /// Tells the service where the switch handed over as [request] ended.
+  final Future<void> Function(int request, int? profileId) settle;
+
+  Future<void> _last = Future.value();
+  var _inFlight = 0;
+
+  RuleSwitches({required this.writeMirror, required this.settle});
+
+  /// Runs [body] for switch [request] once the ones before it have ended.
+  /// [body] ends the switch with the step it is given: the mirror is written
+  /// first, then the service told.
+  Future<void> run(
+    int request,
+    Future<void> Function(Future<void> Function(int? profileId) settled) body,
+  ) {
+    _inFlight++;
+    return _last = _last
+        .then(
+          (_) => body((profileId) async {
+            await writeMirror();
+            await settle(request, profileId);
+          }),
+        )
+        .catchError((Object e) => commonPrint.log('rule switch: $e'))
+        .whenComplete(() => _inFlight--);
+  }
+
+  /// Done once no switch is in flight, ones that start meanwhile included,
+  /// so a mirror write waiting here never shows a switch half way.
+  Future<void> idle() async {
+    while (_inFlight > 0) {
+      await _last;
+    }
+  }
+}
+
+/// A network rule's switch to [profileId] with the app open, handed over as
+/// [request]: one apply that carries the profile the core last took, so a
+/// refused one brings that back in the same step instead of the tunnel going
+/// down. The stop and start it brings about echo [request]. Where it ended is
+/// [settled] before this returns: the profile chosen then, when it is the
+/// rule's or the one before, so the service takes either for the rule's.
+/// With the tunnel down and the rule wanting it up, the switch carries the
+/// start ([thenStart], under [request]): a start of its own could bring the
+/// tunnel up on the profile loaded before the rule's is applied.
 Future<void> switchForNetworkRule(
   int profileId, {
-  required int? current,
+  required int request,
+  required int? Function() current,
   required Future<int?> Function() lastApplied,
   required Future<bool> Function(int profileId, {int? fallbackProfileId})
   switchProfile,
+  required Future<void> Function(int? profileId) settled,
+  Future<void> Function(int request)? thenStart,
 }) async {
-  if (current == profileId) return;
-  await switchProfile(profileId, fallbackProfileId: await lastApplied());
+  int? fallback;
+  try {
+    if (current() == profileId) return;
+    fallback = await lastApplied();
+    await forRequest(
+      request,
+      () => switchProfile(profileId, fallbackProfileId: fallback),
+    );
+  } finally {
+    final now = current();
+    await settled(now == profileId || now == fallback ? now : null);
+    if (thenStart != null) await thenStart(request);
+  }
 }

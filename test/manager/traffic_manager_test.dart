@@ -130,6 +130,28 @@ void main() {
     expect(core.totals, 1);
   });
 
+  testWidgets('the service confirming the app\'s start asks nothing while '
+      'the first read is out', (tester) async {
+    await pump(tester);
+    container.read(runStateProvider.notifier)
+      ..request()
+      ..publish();
+    await tester.pump();
+    expect(core.reads, hasLength(1));
+
+    // Android's word on the same start, with its own time.
+    await serviceSays(
+      tester,
+      DateTime.now().subtract(const Duration(milliseconds: 300)),
+    );
+    expect(core.reads, hasLength(1));
+
+    core.reads.single.complete(const Traffic(up: 2, down: 2));
+    await tester.pump();
+    expect(chart().map((t) => t.up), [2]);
+    expect(core.totals, 1);
+  });
+
   testWidgets('paused, it stops; resumed, it reads at once and goes on', (
     tester,
   ) async {

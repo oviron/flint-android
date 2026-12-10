@@ -67,55 +67,6 @@ class ProfileRulesDocument {
     });
   }
 
-  /// The file without the lines numbered [gone] of its rules, or of
-  /// [scenario]: where each stands on a line of its own, the rest of the text
-  /// is left exactly as it is.
-  String withoutRuleLines(Set<int> gone, {String? scenario}) {
-    if (gone.isEmpty) return raw;
-    List<T> left<T>(Iterable<T> list) => [
-      for (final (i, item) in list.indexed)
-        if (!gone.contains(i)) item,
-    ];
-    Object? list = _root?['rules'];
-    if (scenario != null) {
-      list = switch (_root?['sub-rules']) {
-        final YamlMap all =>
-          all.entries.firstWhereOrNull((e) => '${e.key}' == scenario)?.value,
-        _ => null,
-      };
-    }
-    if (list is YamlList && gone.length < list.length) {
-      final text = raw.split('\n');
-      final at = {for (final i in gone) list.nodes[i].span.start.line};
-      final cut = [
-        for (final (i, line) in text.indexed)
-          if (!at.contains(i)) line,
-      ].join('\n');
-      // Anything else the cut took (an anchor, another list) shows here.
-      final want = yamlToDart(_root)! as Map;
-      if (scenario == null) {
-        want['rules'] = left(want['rules'] as List);
-      } else {
-        (want['sub-rules'] as Map)[scenario] = left(list.map(yamlToDart));
-      }
-      if (at.every((i) => _listItem.hasMatch(text[i])) &&
-          const DeepCollectionEquality().equals(
-            yamlToDart(ProfileRulesDocument(cut)._root),
-            want,
-          )) {
-        return cut;
-      }
-    }
-    return scenario == null
-        ? withRuleLines(left(ruleLines))
-        : withSubRules({
-            for (final e in subRules.entries)
-              e.key: e.key == scenario ? left(e.value) : e.value,
-          });
-  }
-
-  static final _listItem = RegExp(r'^\s*-\s');
-
   String withRuleLines(List<String> lines) =>
       withRules([for (final line in lines) PassthroughRule(line)]);
 

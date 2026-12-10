@@ -132,114 +132,115 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m46(count) =>
       "${Intl.plural(count, one: '1 rule', other: '${count} rules')}";
 
-  static String m47(error) => "The core didn\'t accept it: ${error}";
+  static String m47(names) => "used by ${names}";
 
-  static String m48(names) => "used by ${names}";
+  static String m48(names) => "Can\'t delete: it is used by ${names}";
 
-  static String m49(names) => "Can\'t delete: it is used by ${names}";
-
-  static String m50(count) =>
+  static String m49(count) =>
       "${Intl.plural(count, one: 'Scenario: 1 rule', other: 'Scenario: ${count} rules')}";
 
-  static String m51(count) =>
+  static String m50(count) =>
       "${Intl.plural(count, one: 'Scenario · 1 rule', other: 'Scenario · ${count} rules')}";
 
-  static String m52(count) =>
+  static String m51(count) =>
       "${Intl.plural(count, one: '1 scenario', other: '${count} scenarios')}";
 
-  static String m53(section) =>
+  static String m52(section) =>
       "The “${section}” section of this profile uses YAML anchors. Change it in the YAML editor";
 
-  static String m54(section) =>
+  static String m53(section) =>
       "The “${section}” section couldn\'t be written. Change it in the YAML editor";
 
-  static String m55(target) => "there is a spare MATCH: ${target}";
+  static String m54(target) => "there is a spare MATCH: ${target}";
 
-  static String m56(target) =>
+  static String m55(target) =>
       "Spare MATCH: ${target}. It takes the UDP traffic the main one cannot carry; change it in the YAML.";
 
-  static String m57(count) =>
+  static String m56(count) =>
       "${Intl.plural(count, one: '1 subscription', other: '${count} subscriptions')}";
 
-  static String m58(error) => "Couldn\'t update: ${error}";
+  static String m57(error) => "Couldn\'t update: ${error}";
 
-  static String m59(time) => "Updated ${time}";
+  static String m58(time) => "Updated ${time}";
 
-  static String m60(names) => "used by ${names}";
+  static String m59(names) => "used by ${names}";
 
-  static String m61(names) => "Used by: ${names}";
+  static String m60(names) => "Used by: ${names}";
 
-  static String m62(type) => "Doesn\'t fit “${type}”";
+  static String m61(type) => "Doesn\'t fit “${type}”";
 
-  static String m63(key, name) =>
+  static String m62(key, name) =>
       "“${name}”, ${key}: the regular expression has an error";
 
-  static String m64(name, section) =>
+  static String m63(name, section) =>
       "the list “${name}” has a type the ${section} settings do not take";
 
-  static String m65(key, name, reason) => "node “${name}”, ${key}: ${reason}";
+  static String m64(key, name, reason) => "node “${name}”, ${key}: ${reason}";
 
-  static String m66(line) => "the rule “${line}” has no target";
+  static String m65(line) => "the rule “${line}” has no target";
 
-  static String m67(group) =>
+  static String m66(group) =>
       "Can\'t delete: group ${group} would be left empty, and rules point to it";
 
-  static String m68(node) =>
+  static String m67(node) =>
       "Can\'t delete: node ${node} connects through the group";
 
-  static String m69(number) =>
+  static String m68(number) =>
       "Can\'t delete: rule ${number} points to the group";
 
-  static String m70(scenario) =>
+  static String m69(scenario) =>
       "Can\'t delete: scenario ${scenario} points to the group";
 
-  static String m71(section) =>
+  static String m70(section) =>
       "Can\'t delete: the profile\'s ${section} settings use it";
 
-  static String m72(name, node) =>
+  static String m71(name, node) =>
       "Can\'t delete: node ${node} connects through ${name}";
 
-  static String m73(name) =>
+  static String m72(name) =>
       "Can\'t delete: ${name} is used in “Everything else”";
 
-  static String m74(name, number) =>
+  static String m73(name, number) =>
       "Can\'t delete: ${name} is used in rule ${number}";
 
-  static String m75(name, scenario) =>
+  static String m74(name, scenario) =>
       "Can\'t delete: ${name} is used in scenario ${scenario}";
 
-  static String m76(group) =>
+  static String m75(group) =>
       "Can\'t delete: “Via VPN” rules in Override go through group ${group}";
 
-  static String m77(seconds) => "Checks every ${seconds} s";
+  static String m76(seconds) => "Checks every ${seconds} s";
 
-  static String m78(profile) => "${profile} · compiled config";
+  static String m77(profile) => "${profile} · compiled config";
 
-  static String m79(error) => "The core did not accept it: ${error}";
+  static String m78(error) => "The core did not accept it: ${error}";
 
-  static String m80(names) => "these refer to each other in a circle: ${names}";
+  static String m79(names) => "these refer to each other in a circle: ${names}";
 
-  static String m81(next) =>
+  static String m80(next) =>
       "This is the active profile: ${next} becomes active. This can\'t be undone.";
 
-  static String m82(name) => "Delete ${name}?";
+  static String m81(name) => "Delete ${name}?";
 
-  static String m83(profile) => "Delete ${profile}?";
+  static String m82(profile) => "Delete ${profile}?";
 
-  static String m84(count) => "Delete (${count})";
+  static String m83(count) => "Delete (${count})";
 
-  static String m85(name) => "Deleted: ${name}";
+  static String m84(name) => "Deleted: ${name}";
 
-  static String m86(name) => "scenario ${name}";
+  static String m85(name) => "scenario ${name}";
 
-  static String m87(name) => "Duplicate ${name}";
+  static String m86(name) => "Duplicate ${name}";
 
-  static String m88(name) => "Copy added: ${name}";
+  static String m87(name) => "Copy added: ${name}";
 
-  static String m89(count) =>
+  static String m88(count) =>
       "${Intl.plural(count, one: '1 entry', other: '${count} entries')}";
 
-  static String m90(profile) => "Save ${profile} to a file";
+  static String m89(profile) => "Save ${profile} to a file";
+
+  static String m90(key, name) =>
+      "“${name}”, ${key}: the core did not answer, so the regular expression was not checked";
 
   static String m91(profile) => "${profile} · for this profile";
 
@@ -1105,39 +1106,38 @@ class MessageLookup extends MessageLookupByLibrary {
     "edARulesHint": MessageLookupByLibrary.simpleMessage(
       "Checked top to bottom until the first match.",
     ),
-    "edASaveFailed": m47,
     "edAScenarioAnchors": MessageLookupByLibrary.simpleMessage(
       "The scenarios of this profile use YAML anchors. Change them in the YAML editor",
     ),
-    "edAScenarioGoes": m48,
-    "edAScenarioInUse": m49,
+    "edAScenarioGoes": m47,
+    "edAScenarioInUse": m48,
     "edAScenarioMenu": MessageLookupByLibrary.simpleMessage(
       "More: rename, delete",
     ),
     "edAScenarioName": MessageLookupByLibrary.simpleMessage("Scenario name"),
-    "edAScenarioRulesHint": m50,
-    "edAScenarioSubtitle": m51,
-    "edAScenariosCount": m52,
+    "edAScenarioRulesHint": m49,
+    "edAScenarioSubtitle": m50,
+    "edAScenariosCount": m51,
     "edAScenariosHint": MessageLookupByLibrary.simpleMessage(
       "A scenario is a set of rules of its own. It is given to an app or a rule as “Where to”.",
     ),
     "edASearch": MessageLookupByLibrary.simpleMessage("Search"),
     "edASearchApps": MessageLookupByLibrary.simpleMessage("Search apps"),
     "edASearchRules": MessageLookupByLibrary.simpleMessage("Search rules"),
-    "edASectionAnchors": m53,
-    "edASectionNotWritten": m54,
+    "edASectionAnchors": m52,
+    "edASectionNotWritten": m53,
     "edASegLists": MessageLookupByLibrary.simpleMessage("Lists"),
     "edASegScenarios": MessageLookupByLibrary.simpleMessage("Scenarios"),
     "edAShowSystem": MessageLookupByLibrary.simpleMessage("Show system apps"),
-    "edASpareMatch": m55,
-    "edASpareMatchHint": m56,
+    "edASpareMatch": m54,
+    "edASpareMatchHint": m55,
     "edASrcAddress": MessageLookupByLibrary.simpleMessage("Address"),
     "edASrcList": MessageLookupByLibrary.simpleMessage("From a list"),
     "edASubscription": MessageLookupByLibrary.simpleMessage("Subscription"),
     "edASubscriptionUrl": MessageLookupByLibrary.simpleMessage(
       "Subscription link",
     ),
-    "edASubscriptionsCount": m57,
+    "edASubscriptionsCount": m56,
     "edASwitch": MessageLookupByLibrary.simpleMessage("Switch"),
     "edATurnOff": MessageLookupByLibrary.simpleMessage("Turn off"),
     "edATypeApp": MessageLookupByLibrary.simpleMessage("App"),
@@ -1183,9 +1183,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "edATypeUid": MessageLookupByLibrary.simpleMessage("App user ID (UID)"),
     "edATypeWildcard": MessageLookupByLibrary.simpleMessage("Domain by mask"),
-    "edAUpdateFailed": m58,
+    "edAUpdateFailed": m57,
     "edAUpdateNow": MessageLookupByLibrary.simpleMessage("Update now"),
-    "edAUpdatedAgo": m59,
+    "edAUpdatedAgo": m58,
     "edAUrlInvalid": MessageLookupByLibrary.simpleMessage("This isn\'t a link"),
     "edAUrlWarnText": MessageLookupByLibrary.simpleMessage(
       "When it updates, the nodes, groups, rules, scenarios and lists from the subscription are replaced along with your edits; app routes stay. Add rules that must survive this in More → Override.",
@@ -1193,15 +1193,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "edAUrlWarnTitle": MessageLookupByLibrary.simpleMessage(
       "The subscription replaces some edits",
     ),
-    "edAUsedBy": m60,
-    "edAUsedByTitle": m61,
+    "edAUsedBy": m59,
+    "edAUsedByTitle": m60,
     "edAValueInvalid": MessageLookupByLibrary.simpleMessage(
       "Not an address, IP, country or app",
     ),
     "edAValueLabel": MessageLookupByLibrary.simpleMessage(
       "Address, IP, country or app",
     ),
-    "edAValueNotType": m62,
+    "edAValueNotType": m61,
     "edAWhat": MessageLookupByLibrary.simpleMessage("What"),
     "edAWhatHint": MessageLookupByLibrary.simpleMessage(
       " · understood from the input, can be changed",
@@ -1231,34 +1231,34 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBApplyRefused": MessageLookupByLibrary.simpleMessage(
       "the profile did not start with this change; the previous one keeps running",
     ),
-    "edBBadFilter": m63,
-    "edBBadListKind": m64,
-    "edBBadNode": m65,
-    "edBBadRule": m66,
-    "edBBlockedCascade": m67,
-    "edBBlockedGroupChain": m68,
+    "edBBadFilter": m62,
+    "edBBadListKind": m63,
+    "edBBadNode": m64,
+    "edBBadRule": m65,
+    "edBBlockedCascade": m66,
+    "edBBlockedGroupChain": m67,
     "edBBlockedGroupFallback": MessageLookupByLibrary.simpleMessage(
       "Can\'t delete: “Everything else” points to the group",
     ),
-    "edBBlockedGroupRule": m69,
-    "edBBlockedGroupScenario": m70,
+    "edBBlockedGroupRule": m68,
+    "edBBlockedGroupScenario": m69,
     "edBBlockedLast": MessageLookupByLibrary.simpleMessage(
       "Can\'t delete: the profile would be left without nodes or groups",
     ),
-    "edBBlockedSection": m71,
-    "edBBlockedServerChain": m72,
-    "edBBlockedServerFallback": m73,
-    "edBBlockedServerRule": m74,
-    "edBBlockedServerScenario": m75,
-    "edBBlockedVpnRules": m76,
+    "edBBlockedSection": m70,
+    "edBBlockedServerChain": m71,
+    "edBBlockedServerFallback": m72,
+    "edBBlockedServerRule": m73,
+    "edBBlockedServerScenario": m74,
+    "edBBlockedVpnRules": m75,
     "edBCheckDefault": MessageLookupByLibrary.simpleMessage(
       "Default check interval",
     ),
-    "edBCheckEvery": m77,
+    "edBCheckEvery": m76,
     "edBCommaList": MessageLookupByLibrary.simpleMessage(
       "Separate values with commas",
     ),
-    "edBCompiledSubtitle": m78,
+    "edBCompiledSubtitle": m77,
     "edBContentsDomains": MessageLookupByLibrary.simpleMessage("Domains"),
     "edBContentsDomainsHint": MessageLookupByLibrary.simpleMessage(
       "Each line is a domain; subdomains match too",
@@ -1272,12 +1272,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "edBCopied": MessageLookupByLibrary.simpleMessage("Copied"),
     "edBCopy": MessageLookupByLibrary.simpleMessage("Copy"),
-    "edBCoreRefused": m79,
+    "edBCoreRefused": m78,
     "edBCreateGroup": MessageLookupByLibrary.simpleMessage("Create group"),
-    "edBCycle": m80,
+    "edBCycle": m79,
     "edBDelete": MessageLookupByLibrary.simpleMessage("Delete"),
-    "edBDeleteActiveProfileText": m81,
-    "edBDeleteConfirm": m82,
+    "edBDeleteActiveProfileText": m80,
+    "edBDeleteConfirm": m81,
     "edBDeleteLastProfileText": MessageLookupByLibrary.simpleMessage(
       "This is the only profile: the VPN turns off. This can\'t be undone.",
     ),
@@ -1288,20 +1288,23 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBDeleteProfileText": MessageLookupByLibrary.simpleMessage(
       "The profile and its settings will be removed. This can\'t be undone.",
     ),
-    "edBDeleteProfileTitle": m83,
-    "edBDeleteSelected": m84,
-    "edBDeleted": m85,
-    "edBDestScenario": m86,
+    "edBDeleteProfileTitle": m82,
+    "edBDeleteSelected": m83,
+    "edBDeleted": m84,
+    "edBDestScenario": m85,
     "edBDuplicate": MessageLookupByLibrary.simpleMessage("Duplicate"),
-    "edBDuplicateNode": m87,
-    "edBDuplicated": m88,
+    "edBDuplicateNode": m86,
+    "edBDuplicated": m87,
     "edBEdit": MessageLookupByLibrary.simpleMessage("Edit"),
-    "edBEntryCount": m89,
+    "edBEntryCount": m88,
     "edBErrEntries": MessageLookupByLibrary.simpleMessage(
       "Add at least one entry",
     ),
     "edBErrFilter": MessageLookupByLibrary.simpleMessage(
       "The regular expression has an error",
+    ),
+    "edBErrFilterUnchecked": MessageLookupByLibrary.simpleMessage(
+      "The core did not answer, so the regular expression was not checked. Try again",
     ),
     "edBErrLink": MessageLookupByLibrary.simpleMessage("Enter a link"),
     "edBErrName": MessageLookupByLibrary.simpleMessage("Enter a name"),
@@ -1334,7 +1337,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "The core does not know this value",
     ),
     "edBExport": MessageLookupByLibrary.simpleMessage("Export"),
-    "edBExportSubtitle": m90,
+    "edBExportSubtitle": m89,
     "edBExported": MessageLookupByLibrary.simpleMessage("Saved to a file"),
     "edBFieldCipher": MessageLookupByLibrary.simpleMessage("Cipher"),
     "edBFieldCongestion": MessageLookupByLibrary.simpleMessage(
@@ -1365,6 +1368,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBFieldType": MessageLookupByLibrary.simpleMessage("Type"),
     "edBFieldUdpRelay": MessageLookupByLibrary.simpleMessage("UDP relay mode"),
     "edBFieldUp": MessageLookupByLibrary.simpleMessage("Upload speed"),
+    "edBFilterUnchecked": m90,
     "edBFind": MessageLookupByLibrary.simpleMessage("Find"),
     "edBFineTune": MessageLookupByLibrary.simpleMessage("Fine-tune"),
     "edBForThisProfile": m91,

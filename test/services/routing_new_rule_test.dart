@@ -94,7 +94,7 @@ void main() {
         'auberge78.space',
         toBypass,
       )!;
-      final yaml = next.toYaml(_profile);
+      final yaml = next.patchOnto(_profile);
       expect(_rules(yaml), [
         'DOMAIN-SUFFIX,ya.ru,DIRECT',
         'DOMAIN-SUFFIX,auberge78.space,DIRECT',
@@ -106,7 +106,7 @@ void main() {
     test('inserts at a given position', () {
       final m = RoutingModel.fromYaml(_profile);
       final next = m.withNewRule(RuleAction.GEOIP, 'ru', toBypass, at: 0)!;
-      expect(_rules(next.toYaml(_profile)), [
+      expect(_rules(next.patchOnto(_profile)), [
         'GEOIP,RU,DIRECT,no-resolve',
         'DOMAIN-SUFFIX,ya.ru,DIRECT',
         'MATCH,PROXY',
@@ -121,7 +121,7 @@ void main() {
         const ToScenario('browser-route'),
       )!;
       expect(
-        _rules(next.toYaml(_profile)),
+        _rules(next.patchOnto(_profile)),
         contains('SUB-RULE,(IP-CIDR,10.0.0.1/32,no-resolve),browser-route'),
       );
     });
@@ -140,7 +140,7 @@ void main() {
       expect(next.globalRules, m.globalRules);
       expect(next.apps.single.packageName, 'org.telegram.messenger');
       expect(next.apps.single.dest, toBlock);
-      final yaml = next.toYaml(_profile);
+      final yaml = next.patchOnto(_profile);
       expect(
         _rules(yaml),
         contains('PROCESS-NAME,org.telegram.messenger,REJECT'),
@@ -197,7 +197,7 @@ rules:
       final m = RoutingModel.fromYaml(profile);
       expect(m.defaultRoute, isNull);
       expect(m.fallbackTarget, isNull);
-      final yaml = m.withFallback(toBlock).toYaml(profile);
+      final yaml = m.withFallback(toBlock).patchOnto(profile);
       expect(_rules(yaml), ['DOMAIN,a.com,DIRECT', 'MATCH,REJECT']);
     });
 
@@ -209,7 +209,7 @@ rules:
       test('setting it to $target round-trips', () {
         final yaml = RoutingModel.fromYaml(
           _profile,
-        ).withFallback(dest).toYaml(_profile);
+        ).withFallback(dest).patchOnto(_profile);
         expect(_rules(yaml).last, 'MATCH,$target');
         final back = RoutingModel.fromYaml(yaml);
         expect(back.defaultRoute, dest);
@@ -231,9 +231,9 @@ rules:
 ''';
       final m = RoutingModel.fromYaml(profile).withFallback(toBlock);
       expect(m.terminalRaw, isNull);
-      final rules = _rules(m.toYaml(profile));
+      final rules = _rules(m.patchOnto(profile));
       expect(rules, ['DOMAIN-SUFFIX,ya.ru,DIRECT', 'MATCH,REJECT']);
-      expect(RoutingModel.fromYaml(m.toYaml(profile)).defaultRoute, toBlock);
+      expect(RoutingModel.fromYaml(m.patchOnto(profile)).defaultRoute, toBlock);
     });
 
     test('a scenario cannot be the fallback', () {

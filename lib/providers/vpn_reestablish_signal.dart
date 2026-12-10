@@ -4,10 +4,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 // allow/disallow is baked at establish (not hot-reloadable) and vpnState doesn't
 // reflect a per-profile ACL change, so VpnManager watches this to re-establish.
 class VpnReestablishSignal extends Notifier<int> {
+  /// The network rule's switch the last bump came from, whose number the
+  /// stop and start echo; null for any other change.
+  int? request;
+
   @override
   int build() => 0;
 
-  void bump() => state = state + 1;
+  void bump({int? request}) {
+    this.request = request;
+    state = state + 1;
+  }
 }
 
 final vpnReestablishSignalProvider =

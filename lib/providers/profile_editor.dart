@@ -157,11 +157,13 @@ class _AppProfileEditorIo implements ProfileEditorIo {
   }
 }
 
-// A tunnel mode switch: the profile on both sides of it, to go back.
+// A tunnel mode switch: the profile on both sides of it, and its file when
+// the switch changed it, to go back.
 typedef ModeSwitch = ({
   RoutingModel before,
   RoutingModel after,
   AppFilterStash? stash,
+  FileChange? written,
 });
 
 // How an edit went; [written] is null when it changed no file.
@@ -250,26 +252,45 @@ class ProfileRouting extends AsyncNotifier<RoutingModel> {
     ModeSwitch? done;
     final error = await _try(() async {
       final before = await _io.readRouting(profileId);
+      final text = await _io.routingText(profileId);
       final stash = _io.appFilterStash(profileId);
       final error = await _io.switchTunnelMode(profileId, mode);
       if (error != null) return error;
       final after = await _io.readRouting(profileId);
-      done = (before: before, after: after, stash: stash);
+      final changed = await _io.routingText(profileId);
+      done = (
+        before: before,
+        after: after,
+        stash: stash,
+        written: text != null && changed != null && text != changed
+            ? (before: text, after: changed)
+            : null,
+      );
       return null;
     });
     await reload();
     return (done: done, error: error);
   });
 
-  // Takes a switch back, unless the mode was switched again since.
+  // Takes a switch back as any edit is ([undoneFile]), unless the mode was
+  // switched again since.
   Future<String?> undoTunnelMode(ModeSwitch s) => _run(() async {
     final error = await _try(() async {
-      final now = await _io.readRouting(profileId);
-      if (now.tunnelMode != s.after.tunnelMode) return null;
-      final error = await _io.writeRouting(
-        profileId,
-        now.withModeUndone(before: s.before, after: s.after),
-      );
+      RoutingModel? undo(RoutingModel now) =>
+          now.tunnelMode == s.after.tunnelMode
+          ? now.withModeUndone(before: s.before, after: s.after)
+          : null;
+      final String? error;
+      final text = await _io.routingText(profileId);
+      if (s.written case final written? when text != null) {
+        final next = undoneFile(text, written, undo);
+        if (next == null) return null;
+        error = await _io.writeRoutingText(profileId, next);
+      } else {
+        final next = undo(await _io.readRouting(profileId));
+        if (next == null) return null;
+        error = await _io.writeRouting(profileId, next);
+      }
       if (error == null) _io.putAppFilterStash(profileId, s.stash);
       return error;
     });

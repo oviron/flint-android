@@ -157,10 +157,10 @@ void main() {
     final file = _file(['DOMAIN, a.example, DIRECT', other, 'MATCH, PROXY']);
     final m = RoutingModel.fromYaml(file);
     final next = m.withRuleDestination(null, m.ruleRef(null, 0), toBlock);
-    expect(_rules(next.toYaml(file)), [
+    expect(_rules(next.patchOnto(file)), [
       'DOMAIN,a.example,REJECT',
       other,
-      'MATCH,PROXY',
+      'MATCH, PROXY',
     ]);
   });
 
@@ -173,7 +173,7 @@ void main() {
     final file = _file(['MATCH,PROXY', ...below]);
     final m = RoutingModel.fromYaml(file);
     expect(m.spareFallback, 'DIRECT');
-    expect(_rules(m.withFallback(toBlock).toYaml(file)), [
+    expect(_rules(m.withFallback(toBlock).patchOnto(file)), [
       'MATCH,REJECT',
       ...below,
     ]);

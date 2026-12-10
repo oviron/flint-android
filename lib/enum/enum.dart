@@ -162,6 +162,7 @@ enum ActionMethod {
   getIsInit,
   shutdown,
   validateConfig,
+  validateFilter,
   updateConfig,
   getConfig,
   resetTraffic,

@@ -22,6 +22,7 @@ import io.github.oviron.flint.common.networkrules.overrideAfterTransition
 import io.github.oviron.flint.common.networkrules.rebaseOnNetworkChange
 import io.github.oviron.flint.common.networkrules.seen
 import io.github.oviron.flint.common.networkrules.settled
+import io.github.oviron.flint.common.networkrules.startGoesWithSwitch
 import io.github.oviron.flint.common.networkrules.NetworkSnapshot
 import io.github.oviron.flint.common.networkrules.ProfileBundle
 import io.github.oviron.flint.common.networkrules.RulesMirror
@@ -91,15 +92,18 @@ object NetworkRulesController {
 
     // Set while the Flutter engine is attached. When present, a profile switch
     // is routed through Dart (applyProfile) so the UI/providers stay coherent
-    // instead of the resident swapping config.yaml directly. Takes the profile
-    // and the request number Dart names the switch by (switchSettled).
+    // instead of the resident swapping config.yaml directly. Takes the profile,
+    // the request number Dart names the switch by (switchSettled), and whether
+    // Dart starts the tunnel once the switch has ended.
     @Volatile
-    var profileSwitchListener: ((Long, Long) -> Unit)? = null
+    var profileSwitchListener: ((Long, Long, Boolean) -> Unit)? = null
 
     // Dart says where the switch it got as [request] ended: [active] runs, the
     // rule's profile or, refused, the one before. Either is the engine's doing.
+    // Undispatched, so it queues on the fair mutex before Dart, told it is done,
+    // writes the mirror that shows where the switch ended.
     fun switchSettled(request: Long, active: Long?) {
-        scope.launch {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
             mutex.withLock { engineProfile = engineProfile.settled(request, active) }
         }
     }
@@ -213,6 +217,9 @@ object NetworkRulesController {
         // A profile target applies only when the core is, or is about to be, up.
         val profileTarget = resolution.profileId
             ?.takeIf { running || resolution.decision == NetworkDecision.START }
+        val act = actuation(resolution.decision, running, runState == RunState.PENDING)
+        // A start Dart runs once its switch has ended, not apart from it.
+        val startWithSwitch = startGoesWithSwitch(profileTarget != null && foreground != null, act)
         if (profileTarget != null) {
             // Dart carries out a foreground switch with a stop and a start of its
             // own when the apps differ, and may put the old profile back: the
@@ -224,14 +231,18 @@ object NetworkRulesController {
             mutex.withLock {
                 engineProfile = request?.let { engineProfileApplied(profileTarget, active, it) }
             }
-            val toDart = if (foreground != null && request != null) { id: Long -> foreground(id, request) } else null
+            val toDart = if (foreground != null && request != null) {
+                { id: Long -> foreground(id, request, startWithSwitch) }
+            } else {
+                null
+            }
             // File IO + binder calls run OUTSIDE the mutex (never held across State).
             ProfileApplier.apply(profileTarget, toDart, running, resolution, cause)
         }
         // A tunnel already down here must stay down, not come back through recovery.
         if (resolution.decision == NetworkDecision.STOP) State.disarmRecovery()
-        when (actuation(resolution.decision, running, runState == RunState.PENDING)) {
-            NetworkDecision.START -> State.handleStartServiceAction(cause)
+        when (act) {
+            NetworkDecision.START -> if (!startWithSwitch) State.handleStartServiceAction(cause)
             NetworkDecision.STOP -> State.handleStopServiceAction(cause)
             else -> Unit
         }

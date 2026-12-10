@@ -20,6 +20,7 @@ import io.github.oviron.flint.common.networkrules.RebuildTarget
 import io.github.oviron.flint.common.networkrules.rebuildTunnel
 import io.github.oviron.flint.common.networkrules.HotSwitch
 import io.github.oviron.flint.common.networkrules.HotSwitchHost
+import io.github.oviron.flint.common.networkrules.PutBack
 import io.github.oviron.flint.parseAccessControl
 import io.github.oviron.flint.pendingConfig
 import io.github.oviron.flint.planStart
@@ -232,6 +233,9 @@ internal object ProfileApplier {
         override fun setupConfig(id: String, picks: Map<String, String>) = CoreApply.setupConfig(id, picks)
 
         override fun log(text: String) = GlobalState.log(text)
+
+        @Volatile
+        override var putBack: PutBack? = null
     }
 
     // How long a tunnel rebuilt for another profile's apps may take to stop:

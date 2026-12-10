@@ -57,7 +57,7 @@ String applyQuickStartRouting(String envelopeYaml) => const RoutingModel(
   scenarios: [],
   apps: [],
   defaultRoute: toVpn,
-).toYaml(envelopeYaml);
+).patchOnto(envelopeYaml);
 
 // Converts a non-clash artifact to hardened config bytes, or null when it yields
 // no proxies. One owner for the import switch: normalize decides the format,

@@ -74,7 +74,13 @@ class Service {
           }
           break;
         case ServiceMethod.runState:
-          final ms = call.arguments as int? ?? 0;
+          final args = call.arguments is Map
+              ? (call.arguments as Map).cast<String, Object?>()
+              : const <String, Object?>{};
+          final ms = args['runTime'] as int? ?? 0;
+          final request = args['request'] as int?;
+          final byStart = args['start'] == true;
+          if (!_heard(up: ms != 0, request: request, byStart: byStart)) break;
           final startTime = ms == 0
               ? null
               : DateTime.fromMillisecondsSinceEpoch(ms);
@@ -112,12 +118,58 @@ class Service {
     return ActionResult.fromJson(dataJson);
   }
 
-  Future<bool> start() async {
-    return await methodChannel.invokeMethod<bool>(ServiceMethod.start) ?? false;
+  // The app's own starts and stops are numbered below zero, apart from the
+  // requests the service hands over: one it never handed over is the
+  // person's.
+  int _own = 0;
+
+  // The start asked for last, until the service answers it.
+  int? _starting;
+
+  int ownRequest() => --_own;
+
+  /// The start numbered [request] is asked for, from the moment it is
+  /// marked; null when it will not be sent after all.
+  void awaitStart(int? request) => _starting = request;
+
+  // While a start is awaited, a down that settles an earlier call (the stop
+  // before it, say) is late: it would clear the start asked for since. A
+  // down no call brought about (the core died) is always heard. Only a start
+  // ([byStart]) answers the start: a rebuild's stop shares its number.
+  bool _heard({
+    required bool up,
+    required int? request,
+    required bool byStart,
+  }) {
+    final awaited = _starting;
+    if (awaited == null || request == null) return true;
+    if (byStart && request == awaited) {
+      _starting = null;
+      return true;
+    }
+    if (up) return true;
+    commonPrint.log('late down of request $request, awaiting $awaited');
+    return false;
   }
 
-  Future<bool> stop() async {
-    return await methodChannel.invokeMethod<bool>(ServiceMethod.stop) ?? false;
+  /// Starts the service for the call numbered [request] ([ownRequest], or a
+  /// request the service handed over).
+  Future<bool> start(int request) async {
+    return await methodChannel.invokeMethod<bool>(
+          ServiceMethod.start,
+          request,
+        ) ??
+        false;
+  }
+
+  /// [rebuild]: the app's start follows this stop.
+  Future<bool> stop(int request, {bool rebuild = false}) async {
+    _starting = null;
+    return await methodChannel.invokeMethod<bool>(ServiceMethod.stop, {
+          'request': request,
+          'rebuild': rebuild,
+        }) ??
+        false;
   }
 
   Future<String> init() async {

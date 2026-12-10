@@ -24,7 +24,7 @@ RoutingModel _seedWith(List<ScenarioRule> globalRules) => RoutingModel(
 );
 
 List<String> _materialize(List<ScenarioRule> globalRules) {
-  final out = _seedWith(globalRules).toYaml(_envelope);
+  final out = _seedWith(globalRules).patchOnto(_envelope);
   return ProfileRulesDocument(out).rules.map((r) => r.serialize()).toList();
 }
 
