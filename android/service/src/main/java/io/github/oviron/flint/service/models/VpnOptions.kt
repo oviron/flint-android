@@ -30,36 +30,6 @@ data class VpnOptions(
 
 data class CIDR(val address: InetAddress, val prefixLength: Int)
 
-fun VpnOptions.getIpv4RouteAddress(): List<CIDR> {
-    return routeAddress.filter {
-        it.isIpv4()
-    }.map {
-        it.toCIDR()
-    }
-}
-
-fun VpnOptions.getIpv6RouteAddress(): List<CIDR> {
-    return routeAddress.filter {
-        it.isIpv6()
-    }.map {
-        it.toCIDR()
-    }
-}
-
-fun String.isIpv4(): Boolean {
-    val parts = split("/")
-    require(parts.size == 2) { "Invalid CIDR format" }
-    val address = InetAddress.getByName(parts[0])
-    return address.address.size == 4
-}
-
-fun String.isIpv6(): Boolean {
-    val parts = split("/")
-    require(parts.size == 2) { "Invalid CIDR format" }
-    val address = InetAddress.getByName(parts[0])
-    return address.address.size == 16
-}
-
 fun String.toCIDR(): CIDR {
     val parts = split("/")
     require(parts.size == 2) { "Invalid CIDR format" }

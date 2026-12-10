@@ -1,0 +1,43 @@
+package io.github.oviron.flint.common
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+// The Dart side names the same files; a rename on one side only would leave
+// each reading what the other no longer writes.
+class SharedFilesTest {
+
+    // The checkout's lib/, found upwards from where Gradle runs the test.
+    private val lib: File = generateSequence(File(System.getProperty("user.dir")).absoluteFile) { it.parentFile }
+        .map { File(it, "lib") }
+        .first { File(it.parentFile, "pubspec.yaml").isFile }
+
+    private fun dart(path: String) = File(lib, path).readText()
+
+    private fun constant(path: String, name: String): String {
+        val match = Regex("""const $name = '([^']*)';""").find(dart(path))
+        return checkNotNull(match) { "no const $name in lib/$path" }.groupValues[1]
+    }
+
+    @Test
+    fun `the rules cache folder has the Dart name`() {
+        assertEquals(SharedFiles.NETWORK_RULES_CACHE, constant("common/path.dart", "networkRulesCacheDirName"))
+    }
+
+    @Test
+    fun `the rules mirror has the Dart name`() {
+        assertEquals(SharedFiles.NETWORK_RULES_MIRROR, constant("network_rules/mirror.dart", "networkRulesMirrorFileName"))
+    }
+
+    // The app tells the core where to log, and reads, exports and reports that file.
+    @Test
+    fun `the core log has the Dart name`() {
+        for (path in listOf("manager/core_manager.dart", "controllers/logs_controller.dart")) {
+            val logs = Regex("""join\(dir, '([^']*\.log)'\)""").findAll(dart(path)).map { it.groupValues[1] }.toList()
+            assertTrue("no log path in lib/$path", logs.isNotEmpty())
+            logs.forEach { assertEquals("lib/$path", SharedFiles.DEBUG_LOG, it) }
+        }
+    }
+}

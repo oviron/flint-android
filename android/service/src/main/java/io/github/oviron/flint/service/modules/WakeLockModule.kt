@@ -1,19 +1,17 @@
 package io.github.oviron.flint.service.modules
 
 import android.app.Service
-import android.content.Intent
 import android.os.PowerManager
 import androidx.core.content.getSystemService
 import io.github.oviron.flint.common.modules.Module
-import io.github.oviron.flint.common.receiveBroadcastFlow
+import io.github.oviron.flint.common.isScreenOn
+import io.github.oviron.flint.common.screenOnFlow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 
 // Owns the tunnel PARTIAL_WAKE_LOCK and holds it only while it earns its keep:
@@ -25,9 +23,6 @@ class WakeLockModule(private val service: Service) : Module() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var wakeLock: PowerManager.WakeLock? = null
     private var releaseJob: Job? = null
-
-    private fun isScreenOn(): Boolean =
-        service.getSystemService<PowerManager>()?.isInteractive ?: true
 
     private val isDeviceIdleMode: Boolean
         get() = service.getSystemService<PowerManager>()?.isDeviceIdleMode ?: true
@@ -63,7 +58,7 @@ class WakeLockModule(private val service: Service) : Module() {
         if (releaseJob == null) {
             releaseJob = scope.launch {
                 delay(GRACE_MS)
-                if (!isScreenOn()) {
+                if (!service.isScreenOn()) {
                     release()
                 }
                 releaseJob = null
@@ -73,14 +68,7 @@ class WakeLockModule(private val service: Service) : Module() {
 
     override fun onInstall() {
         scope.launch {
-            service.receiveBroadcastFlow {
-                addAction(Intent.ACTION_SCREEN_ON)
-                addAction(Intent.ACTION_SCREEN_OFF)
-            }.map { intent ->
-                intent.action == Intent.ACTION_SCREEN_ON
-            }.onStart {
-                emit(isScreenOn())
-            }.collect { onScreen(it) }
+            service.screenOnFlow().collect { onScreen(it) }
         }
     }
 
