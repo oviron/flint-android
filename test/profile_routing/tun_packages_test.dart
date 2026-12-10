@@ -22,6 +22,12 @@ void main() {
     expect(ProfileRulesDocument(doc).tunPackagesConfig, isNull);
   });
 
+  test('a file whose tun comes by root YAML merge is not read as "no apps"', () {
+    const doc =
+        'base: &b\n  tun:\n    include-package: [com.a]\n<<: *b\nmode: rule\n';
+    expect(ProfileRulesDocument(doc).tunPackagesConfig, isNull);
+  });
+
   test('an unparsable file is not read as "no apps"', () {
     expect(ProfileRulesDocument('tun: [a, b').tunPackagesConfig, isNull);
   });
