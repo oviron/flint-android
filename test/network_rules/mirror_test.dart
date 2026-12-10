@@ -247,6 +247,131 @@ void main() {
       expect(left.toSet(), {'7-2', '8-1'});
     });
 
+    group('publish', () {
+      Future<void> publish(
+        Map<int, String> dirs, {
+        Future<void> Function(List<String> paths)? sync,
+        Future<void> Function(Future<void> Function() step)? underHold,
+      }) => publishNetworkRulesMirror(
+        homeDir: home.path,
+        cacheDir: cache,
+        content: mirror(dirs),
+        bundles: dirs.values.toSet(),
+        sync: sync ?? (_) async {},
+        underHold: underHold ?? (step) => step(),
+      );
+
+      // Every bundle the mirror on disk names is on disk.
+      Future<void> expectWhole() async {
+        for (final dir in await readNetworkRulesMirrorBundles(home.path)) {
+          expect(
+            File(join(cache, dir, networkRulesBundleConfigName)).existsSync(),
+            isTrue,
+            reason: dir,
+          );
+        }
+      }
+
+      test('bundles go on disk before the mirror names them, and are '
+          'pruned only once no older mirror can come back', () async {
+        await bundleDir('7-1');
+        await publish({7: '7-1'});
+        await bundleDir('7-2');
+        final events = <String>[];
+        bool named(String dir) => File(
+          join(home.path, networkRulesMirrorFileName),
+        ).readAsStringSync().contains(dir);
+
+        await publish(
+          {7: '7-2'},
+          sync: (paths) async => events.add(
+            paths.contains(join(cache, '7-2'))
+                ? 'bundle on disk, named: ${named('7-2')}'
+                : 'home on disk, named: ${named('7-2')}',
+          ),
+          underHold: (step) async {
+            events.add('prune');
+            await step();
+          },
+        );
+
+        expect(events, [
+          'bundle on disk, named: false',
+          'home on disk, named: true',
+          'prune',
+        ]);
+        await expectWhole();
+      });
+
+      test(
+        'a power loss at any step leaves a mirror whose bundles are there',
+        () async {
+          for (var at = 1; at <= 3; at++) {
+            await Directory(
+              cache,
+            ).delete(recursive: true).catchError((_) => Directory(cache));
+            await bundleDir('7-1');
+            await publish({7: '7-1'});
+            await bundleDir('7-2');
+            var steps = 0;
+            Future<void> step() async {
+              if (++steps == at) throw const FileSystemException('power loss');
+            }
+
+            await expectLater(
+              publish(
+                {7: '7-2'},
+                sync: (_) => step(),
+                underHold: (prune) async {
+                  await step();
+                  await prune();
+                },
+              ),
+              throwsA(isA<FileSystemException>()),
+              reason: 'step $at',
+            );
+            await expectWhole();
+            // The next publishes prune what this one left, the replaced
+            // mirror's bundles a round later.
+            await publish({7: '7-2'});
+            await publish({7: '7-2'});
+            await expectWhole();
+            expect(Directory(join(cache, '7-1')).existsSync(), isFalse);
+          }
+        },
+      );
+
+      test('a bundle in use under the lock outlives the prune until the lock '
+          'is let go', () async {
+        await bundleDir('7-1');
+        await publish({7: '7-1'});
+        await bundleDir('7-2');
+        await publish({7: '7-2'});
+        await bundleDir('7-3');
+        // A switch reads 7-2 under the lock and still holds it.
+        final reader = Completer<void>();
+        final waiting = Completer<void>();
+        final published = publish(
+          {7: '7-3'},
+          underHold: (step) async {
+            waiting.complete();
+            await reader.future;
+            await step();
+          },
+        );
+        // The mirror is published; the prune waits for the lock.
+        await waiting.future;
+        expect(Directory(join(cache, '7-1')).existsSync(), isTrue);
+        expect(await readNetworkRulesMirrorBundles(home.path), {'7-3'});
+
+        reader.complete();
+        await published;
+        final left = Directory(cache).listSync().map((e) => basename(e.path));
+        // The replaced mirror's bundle stays a round; the older one goes.
+        expect(left.toSet(), {'7-2', '7-3'});
+      });
+    });
+
     test('a prune of a folder that is not there does nothing', () async {
       await pruneNetworkRulesBundles(cache, const {});
       expect(Directory(cache).existsSync(), isFalse);

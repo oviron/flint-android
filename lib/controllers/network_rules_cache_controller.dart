@@ -102,7 +102,9 @@ extension NetworkRulesCacheControllerExt on AppController {
     final releaseCache = await reserveProviderFiles(id, config);
     try {
       await _finishConfig(config, _ref.read(profileProvider(id)), cached: true);
-      await File(path).safeWriteAsString(await encodeYamlTask(config));
+      // Its data on disk now; the directory entries before the mirror names
+      // the bundle (publishNetworkRulesMirror).
+      await File(path).writeAsString(await encodeYamlTask(config), flush: true);
     } finally {
       releaseCache();
     }

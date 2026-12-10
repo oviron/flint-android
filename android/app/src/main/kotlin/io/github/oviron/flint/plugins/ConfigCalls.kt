@@ -5,6 +5,7 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel.Result
 import io.github.oviron.flint.common.ConfigApplyLock
 import io.github.oviron.flint.common.GlobalState
+import io.github.oviron.flint.common.SyncedDisk
 import io.github.oviron.flint.pendingConfig
 import io.github.oviron.flint.common.gson
 import io.github.oviron.flint.models.AcceptedSnapshot
@@ -17,6 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
 
 // Mirrored in lib/plugins/method_names.dart (AppMethod).
 private object ConfigMethod {
@@ -26,6 +28,7 @@ private object ConfigMethod {
     const val END_CONFIG_APPLY = "endConfigApply"
     const val WRITE_START_CONFIG = "writeStartConfig"
     const val WRITE_ACCEPTED = "writeAccepted"
+    const val SYNC_FILES = "syncFiles"
     const val RELEASE_CONFIG = "releaseConfig"
 }
 
@@ -126,7 +129,18 @@ fun handleConfigCall(context: Context, scope: CoroutineScope, call: MethodCall, 
         ConfigMethod.WRITE_ACCEPTED -> {
             {
                 val snapshot = call.snapshot()
-                holding(call.id()) { context.pendingConfig().writeAccepted(snapshot) } != null
+                val onlyIfAbsent = call.argument<Boolean>("onlyIfAbsent") == true
+                holding(call.id()) { context.pendingConfig().writeAccepted(snapshot, onlyIfAbsent) } != null
+            }
+        }
+        ConfigMethod.SYNC_FILES -> {
+            {
+                // Only the app's own folder: these are Dart's files there.
+                val root = context.filesDir.canonicalFile
+                val paths = call.argument<List<String>>("paths").orEmpty().map { File(it).canonicalFile }
+                    .filter { it == root || it.startsWith(root) }
+                SyncedDisk.sync(paths)
+                null
             }
         }
         ConfigMethod.RELEASE_CONFIG -> {

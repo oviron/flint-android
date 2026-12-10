@@ -91,6 +91,38 @@ String encodeNetworkRulesMirror({
   });
 }
 
+/// Publishes [content] as the mirror in [homeDir], the manifest of [bundles]
+/// (directories of [cacheDir]), so a power loss at any step leaves a mirror
+/// whose bundles are all on disk: the bundles' files and directory entries go
+/// on disk first ([sync]), then the mirror's rename, then the home dir's
+/// entry for it, after which no older mirror can come back. Only then are
+/// the bundles no mirror names pruned (the one just replaced keeps its own a
+/// round longer), under the lock the service opens a bundle under
+/// ([underHold]), so none goes while a start or a switch uses it.
+Future<void> publishNetworkRulesMirror({
+  required String homeDir,
+  required String cacheDir,
+  required String content,
+  required Set<String> bundles,
+  required Future<void> Function(List<String> paths) sync,
+  required Future<void> Function(Future<void> Function() step) underHold,
+}) async {
+  await sync([
+    for (final bundle in bundles) ...[
+      join(cacheDir, bundle, networkRulesBundleConfigName),
+      join(cacheDir, bundle, networkRulesBundlePreviousName),
+      join(cacheDir, bundle),
+    ],
+    cacheDir,
+  ]);
+  final replaced = await readNetworkRulesMirrorBundles(homeDir);
+  await writeNetworkRulesMirror(homeDir, content);
+  await sync([homeDir]);
+  await underHold(
+    () => pruneNetworkRulesBundles(cacheDir, {...bundles, ...replaced}),
+  );
+}
+
 /// The bundle directories the mirror in [homeDir] names; none when there is
 /// no mirror or it does not read.
 Future<Set<String>> readNetworkRulesMirrorBundles(String homeDir) async {

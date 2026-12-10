@@ -8,6 +8,7 @@ import 'package:flint/controller.dart';
 import 'package:flint/network_rules/mirror.dart';
 import 'package:flint/network_rules/model.dart';
 import 'package:flint/network_rules/plugin.dart';
+import 'package:flint/plugins/app.dart';
 import 'package:flint/providers/config.dart';
 import 'package:flint/providers/network_rules.dart';
 import 'package:flint/providers/network_rules_settings.dart';
@@ -90,15 +91,23 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
       bundles: bake.bundles,
       activeProfileId: ref.read(currentProfileIdProvider),
     );
-    final home = await appPath.homeDirPath;
-    final replaced = await readNetworkRulesMirrorBundles(home);
-    await writeNetworkRulesMirror(home, json);
-    // Only now that no mirror names them: a switch that read the one just
-    // replaced may still copy from its bundles, so those stay one round.
-    await pruneNetworkRulesBundles(await appPath.networkRulesCacheDirPath, {
-      for (final bundle in bake.bundles.values) bundle.dir,
-      ...replaced,
-    });
+    final plugin = app;
+    await publishNetworkRulesMirror(
+      homeDir: await appPath.homeDirPath,
+      cacheDir: await appPath.networkRulesCacheDirPath,
+      content: json,
+      bundles: {for (final bundle in bake.bundles.values) bundle.dir},
+      sync: (paths) async => plugin?.syncFiles(paths),
+      underHold: (step) async {
+        if (plugin == null) return step();
+        final hold = await plugin.holdConfig();
+        try {
+          await step();
+        } finally {
+          await plugin.releaseConfig(hold);
+        }
+      },
+    );
   }
 
   // Bake the profiles' bundles BEFORE the mirror that names them, so the

@@ -274,13 +274,24 @@ class App {
       false;
 
   /// Replaces the accepted snapshot under hold [id] with [snapshot], for the
-  /// config in place.
-  Future<bool> writeAccepted(int id, AcceptedSnapshot snapshot) async =>
+  /// config in place; with [onlyIfAbsent], only when none was accepted yet.
+  Future<bool> writeAccepted(
+    int id,
+    AcceptedSnapshot snapshot, {
+    bool onlyIfAbsent = false,
+  }) async =>
       await methodChannel.invokeMethod<bool>(AppMethod.writeAccepted, {
         'id': id,
         'snapshot': jsonEncode(snapshot),
+        'onlyIfAbsent': onlyIfAbsent,
       }) ??
       false;
+
+  /// Puts [paths], files and directories, on disk: data and directory
+  /// entries survive a power loss once this returns. Dart cannot sync a
+  /// directory itself.
+  Future<void> syncFiles(List<String> paths) =>
+      methodChannel.invokeMethod<void>(AppMethod.syncFiles, {'paths': paths});
 
   /// Lets go of hold [id]; a candidate it never settled goes back.
   Future<bool> releaseConfig(int id) async =>
