@@ -17,10 +17,28 @@ import java.net.Inet6Address
 import java.net.InetAddress
 import java.util.concurrent.ConcurrentHashMap
 
-private data class NetworkInfo(
-    @Volatile var losingMs: Long = 0, @Volatile var dnsList: List<InetAddress> = emptyList()
+// What a network callback told of one network. Replaced whole on each change
+// (ConcurrentHashMap.computeIfPresent), so a reader never sees half of one.
+internal data class NetworkInfo(
+    val losingUntilMs: Long = 0,
+    val dnsList: List<InetAddress> = emptyList(),
 ) {
-    fun isAvailable(): Boolean = losingMs < System.currentTimeMillis()
+    // A network that is losing its link ranks below the others until then.
+    fun isAvailable(now: Long = System.currentTimeMillis()): Boolean = losingUntilMs < now
+}
+
+// Hands the core the DNS servers of the best network, only when they change.
+// The callbacks come on the connectivity thread, the module's install and
+// uninstall on the loader's: one lock keeps the last list and the update in step.
+internal class DnsPublisher(private val update: (String) -> Unit) {
+    private var last = emptyList<String>()
+
+    @Synchronized
+    fun publish(dns: List<String>) {
+        if (dns == last) return
+        last = dns
+        update(dns.toSet().joinToString(","))
+    }
 }
 
 class NetworkObserveModule(private val service: Service) : Module() {
@@ -29,7 +47,7 @@ class NetworkObserveModule(private val service: Service) : Module() {
     private val connectivity by lazy {
         service.getSystemService<ConnectivityManager>()
     }
-    private var preDnsList = listOf<String>()
+    private val dns = DnsPublisher { Clash.updateDNS(it) }
 
     private val request = NetworkRequest.Builder().apply {
         addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
@@ -46,7 +64,8 @@ class NetworkObserveModule(private val service: Service) : Module() {
         }
 
         override fun onLosing(network: Network, maxMsToLive: Int) {
-            networkInfos[network]?.losingMs = System.currentTimeMillis() + maxMsToLive
+            val until = System.currentTimeMillis() + maxMsToLive
+            networkInfos.computeIfPresent(network) { _, info -> info.copy(losingUntilMs = until) }
             onUpdateNetwork()
             super.onLosing(network, maxMsToLive)
         }
@@ -58,7 +77,7 @@ class NetworkObserveModule(private val service: Service) : Module() {
         }
 
         override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
-            networkInfos[network]?.dnsList = linkProperties.dnsServers
+            networkInfos.computeIfPresent(network) { _, info -> info.copy(dnsList = linkProperties.dnsServers) }
             onUpdateNetwork()
             super.onLinkPropertiesChanged(network, linkProperties)
         }
@@ -91,14 +110,9 @@ class NetworkObserveModule(private val service: Service) : Module() {
         } + (if (entry.value.isAvailable()) 0 else 10)
     }
 
-    fun onUpdateNetwork() {
-        val dnsList = (networkInfos.asSequence().minByOrNull { networkToInt(it) }?.value?.dnsList
-            ?: emptyList()).map { x -> x.asSocketAddressText(53) }
-        if (dnsList == preDnsList) {
-            return
-        }
-        preDnsList = dnsList
-        Clash.updateDNS(dnsList.toSet().joinToString(","))
+    private fun onUpdateNetwork() {
+        val best = networkInfos.asSequence().minByOrNull { networkToInt(it) }?.value
+        dns.publish(best?.dnsList.orEmpty().map { it.asSocketAddressText(DNS_PORT) })
     }
 
     override fun onUninstall() {
@@ -108,7 +122,9 @@ class NetworkObserveModule(private val service: Service) : Module() {
     }
 }
 
-fun InetAddress.asSocketAddressText(port: Int): String {
+private const val DNS_PORT = 53
+
+internal fun InetAddress.asSocketAddressText(port: Int): String {
     return when (this) {
         is Inet6Address -> "[${numericToTextFormat(this)}]:$port"
 
