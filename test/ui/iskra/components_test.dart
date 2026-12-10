@@ -1,4 +1,4 @@
-import 'package:flint/ui/iskra/gallery.dart';
+import 'package:flint/dev/iskra_gallery.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';

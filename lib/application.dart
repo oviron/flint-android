@@ -12,10 +12,8 @@ import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/vpn_reestablish_signal.dart';
 import 'package:flint/state.dart';
-import 'package:flint/ui/iskra/gallery.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/shell/shell.dart';
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
@@ -158,9 +156,6 @@ class ApplicationState extends ConsumerState<Application> {
           themeMode: themeProps.themeMode,
           theme: _theme(Brightness.light, themeProps),
           darkTheme: _theme(Brightness.dark, themeProps),
-          routes: kDebugMode
-              ? {IskraGalleryPage.route: (_) => const IskraGalleryPage()}
-              : const {},
           home: child!,
         );
       },
