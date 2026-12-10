@@ -18,54 +18,37 @@ sealed interface RunCause {
 
 // Requests handed to Dart come back as Dart's own starts and stops. Each one
 // handed over has a number Dart echoes with its call, so the call carries that
-// request's cause and no other; a call without one is the person's in the app.
-// Until Dart echoes numbers, a call without one takes the oldest request in its
-// direction (Dart runs them in order), dropping the older ones it skipped, and a
-// request is dropped once the tunnel settles the way it asked, run or not.
+// request's cause and no other. A call without a number, or with one never
+// handed over (Dart numbers its own calls below zero), is the person's in the app.
 class HandedOver {
-    // [ways]: the calls the request still expects, true for a start.
-    private class Request(val cause: RunCause, val ways: MutableList<Boolean>, val numberedOnly: Boolean)
+    // [ways]: the calls the request still expects, true for a start. A rebuild's
+    // calls come after a debounce of Dart's, out of turn with the plain requests.
+    private class Request(val cause: RunCause, val ways: MutableList<Boolean>, val inTurn: Boolean)
 
     private val requests = linkedMapOf<Long, Request>()
     private var next = 0L
-    private var echoes = false
 
     @Synchronized
-    fun handOver(start: Boolean, cause: RunCause): Long = add(Request(cause, mutableListOf(start), false))
+    fun handOver(start: Boolean, cause: RunCause): Long = add(Request(cause, mutableListOf(start), inTurn = true))
 
     // A profile switch Dart may carry out with a stop and a start of its own.
     @Synchronized
-    fun handOverRebuild(cause: RunCause): Long = add(Request(cause, mutableListOf(false, true), true))
+    fun handOverRebuild(cause: RunCause): Long = add(Request(cause, mutableListOf(false, true), inTurn = false))
 
     @Synchronized
-    fun claim(request: Long?, start: Boolean): RunCause = when {
-        request != null -> {
-            echoes = true
-            claimNumbered(request, start)
-        }
-        echoes -> RunCause.User
-        else -> claimInOrder(start)
-    }
-
-    private fun claimNumbered(request: Long, start: Boolean): RunCause {
-        val handed = requests[request]?.takeIf { it.ways.remove(start) } ?: return RunCause.User
+    fun claim(request: Long?, start: Boolean): RunCause {
+        val handed = request?.let { requests[it] }?.takeIf { it.ways.remove(start) } ?: return RunCause.User
         if (handed.ways.isEmpty()) requests.remove(request)
         return handed.cause
     }
 
-    private fun claimInOrder(start: Boolean): RunCause {
-        val match = requests.entries.firstOrNull { !it.value.numberedOnly && start in it.value.ways }
-            ?: return RunCause.User
-        val skipped = requests.keys.takeWhile { it != match.key }
-        skipped.forEach { if (!requests.getValue(it).numberedOnly) requests.remove(it) }
-        requests.remove(match.key)
-        return match.value.cause
-    }
-
-    // The tunnel settled started ([start]) or stopped: a plain request that way is done with.
+    // The tunnel settled for [request]. Dart runs the plain requests in the order
+    // they were handed over, so one before it that is still here is one Dart ran
+    // nothing for; one after it is still to come.
     @Synchronized
-    fun settled(start: Boolean) {
-        requests.values.removeAll { !it.numberedOnly && it.ways == listOf(start) }
+    fun settled(request: Long?) {
+        if (request == null || request <= 0) return
+        requests.entries.removeAll { it.key < request && it.value.inTurn }
     }
 
     @Synchronized
@@ -73,5 +56,14 @@ class HandedOver {
         requests.clear()
     }
 
-    private fun add(request: Request): Long = (++next).also { requests[it] = request }
+    // A request Dart never answers, a rebuild it had no need of, say, is let go
+    // of once [KEPT] newer ones are waiting.
+    private fun add(request: Request): Long = (++next).also {
+        requests[it] = request
+        if (requests.size > KEPT) requests.remove(requests.keys.first())
+    }
+
+    companion object {
+        const val KEPT = 32
+    }
 }

@@ -15,28 +15,39 @@ extension SetupControllerExt on AppController {
     _ref.read(requestsProvider.notifier).value = FixedList(500);
   }
 
-  Future<void> updateStatus(bool isStart, {bool isInit = false}) => _ref
+  /// [request]: the number the service handed over with the request this
+  /// carries out; none for the app's own.
+  Future<void> updateStatus(
+    bool isStart, {
+    bool isInit = false,
+    int? request,
+  }) => _ref
       .read(statusQueueProvider)
-      .run(() => _updateStatus(isStart, isInit: isInit));
+      .run(() => _updateStatus(isStart, isInit: isInit, request: request));
 
   // For requests made against a state that may change before they run, such as
   // a tile action queued behind the stop before it, or one sent while attach runs.
-  Future<void> ensureStatus(bool isStart) {
+  Future<void> ensureStatus(bool isStart, {int? request}) {
+    final lane = _ref.read(statusQueueProvider);
     if (!_startup.isOpen) {
       commonPrint.log('ensureStatus($isStart) waits for attach');
     }
     return _startup.after(
-      () => _ref.read(statusQueueProvider).run(() {
+      () => lane.run(() {
         final current = _ref.read(isStartProvider);
         if (isStart ? current && coreController.isCompleted : !current) {
           return Future.value();
         }
-        return _updateStatus(isStart);
+        return _updateStatus(isStart, request: request);
       }),
     );
   }
 
-  Future<void> _updateStatus(bool isStart, {bool isInit = false}) async {
+  Future<void> _updateStatus(
+    bool isStart, {
+    bool isInit = false,
+    int? request,
+  }) async {
     // A stop asked for is final; a start clears it once the tunnel is up.
     if (!isStart) _ref.read(tunnelRunProvider.notifier).lost(false);
     if (isStart) {
@@ -61,13 +72,13 @@ extension SetupControllerExt on AppController {
             force: true,
             onConfigApplied: () {
               _markTunnelState();
-              return _startListening();
+              return _startListening(request);
             },
           );
           return;
         }
         _markTunnelState();
-        if (!await _startListening()) return;
+        if (!await _startListening(request)) return;
         applyProfileDebounce(force: true, silence: true);
       } else {
         _launchStatusPending = false;
@@ -75,13 +86,13 @@ extension SetupControllerExt on AppController {
           force: true,
           onConfigApplied: () {
             _markTunnelState();
-            return _startListening();
+            return _startListening(request);
           },
         );
       }
     } else {
       _ref.read(tunnelRunProvider.notifier).down();
-      await handleStop();
+      await handleStop(request: request);
       _ref.read(trafficsProvider.notifier).clear();
       _ref.read(totalTrafficProvider.notifier).value = const Traffic();
       _ref.read(runStateProvider.notifier).report(null);
@@ -95,7 +106,10 @@ extension SetupControllerExt on AppController {
   void checkTunnelApps(AccessControlProps current) {
     final tunnel = _ref.read(tunnelRunProvider).apps;
     if (tunnel != null && !tunnel.sameTunnelApps(current)) {
-      _ref.read(vpnReestablishSignalProvider.notifier).bump();
+      // A network rule's switch brings about the new tunnel: it is the rule's.
+      _ref
+          .read(vpnReestablishSignalProvider.notifier)
+          .bump(request: ruleSwitchRequest);
     }
   }
 
@@ -126,7 +140,7 @@ extension SetupControllerExt on AppController {
 
   // The listeners open the port the core's config has: «Только порт» does
   // not start on one another program holds.
-  Future<bool> _startListening() async {
+  Future<bool> _startListening(int? request) async {
     final config = _ref.read(patchClashConfigProvider);
     final vpn = _ref.read(vpnSettingProvider).enable;
     final use = PortUse(
@@ -143,7 +157,7 @@ extension SetupControllerExt on AppController {
       // the one with this app set now, not when a listener passes it on.
       await service?.syncState(this.sharedState.needSyncSharedState);
     }
-    final started = await _handleStart(use);
+    final started = await _handleStart(use, request);
     // Started, nothing is taken any more.
     _ref.read(portTakenProvider.notifier).set(started ? null : use.port);
     if (!started) {
@@ -157,33 +171,47 @@ extension SetupControllerExt on AppController {
 
   /// Starts what runs: the core's listeners, which open the [port], then the
   /// service. False, with nothing started, when the gate refused the port.
-  Future<bool> _handleStart(PortUse port) async {
+  /// [request]: the number the service handed over for this start.
+  Future<bool> _handleStart(PortUse port, int? request) async {
     final runState = _ref.read(runStateProvider.notifier);
     final before = runState.request();
+    final starter = service;
+    final id = _callNumber(request);
+    // From the mark on, news of an earlier call no longer clears it.
+    starter?.awaitStart(id);
     final (:started, taken: _) = await coreController.startListener(port: port);
     if (!started) {
       runState.revert(before);
+      starter?.awaitStart(null);
       // Refused, or the core did not answer on its port: its listeners
       // stay down.
       await coreController.stopListener();
       return false;
     }
     // The first start asks for the VPN in Android's own dialog.
-    final starter = service;
-    if (starter != null) await overFlint(starter.start);
+    if (starter != null && id != null) {
+      await overFlint(() => starter.start(id));
+    }
     runState.publish();
     return true;
   }
 
-  Future<void> handleStop() async {
+  /// [request]: the number the service handed over for this stop.
+  Future<void> handleStop({int? request}) async {
     _ref.read(runStateProvider.notifier).stop();
+    final id = _callNumber(request);
     // Only the tunnel closes: the core keeps its port (listener.Cleanup),
     // which stays ours.
     await coreController.stopListener();
     // :remote closes the core's connections once the tunnel is down
     // (stopWithCore), whoever asked for the stop.
-    await service?.stop();
+    if (id != null) await service?.stop(id);
   }
+
+  /// The number a start or stop is sent with: the request the service handed
+  /// over, the network rule's switch it is part of, or one of the app's own.
+  int? _callNumber(int? request) =>
+      request ?? ruleSwitchRequest ?? service?.ownRequest();
 
   /// The shared state as it is for [profile] with [accessControl], whichever
   /// profile is chosen now.

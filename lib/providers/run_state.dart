@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flint/common/future.dart';
 import 'package:flint/common/print.dart';
 import 'package:flint/providers/clock.dart';
@@ -64,6 +66,17 @@ class RunStateNotifier extends Notifier<RunState> {
 /// The lane start and stop requests run in, in call order: a stop's awaits
 /// overlapping the next start's could otherwise reach the service after it.
 final statusQueueProvider = Provider<SerialQueue>((_) => SerialQueue());
+
+final _ruleSwitch = Object();
+
+/// Runs [body] as the network rule's profile switch the service handed over
+/// as [request]: the stop and start it brings about echo that number, so the
+/// service tells them from the person's.
+Future<T> asRuleSwitch<T>(int request, Future<T> Function() body) =>
+    runZoned(body, zoneValues: {_ruleSwitch: request});
+
+/// The network rule's switch this runs for, if any ([asRuleSwitch]).
+int? get ruleSwitchRequest => Zone.current[_ruleSwitch] as int?;
 
 final runStateProvider = NotifierProvider<RunStateNotifier, RunState>(
   RunStateNotifier.new,

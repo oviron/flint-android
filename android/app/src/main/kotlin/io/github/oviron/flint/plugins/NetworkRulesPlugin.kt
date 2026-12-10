@@ -96,12 +96,14 @@ class NetworkRulesPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     }
 
     // [request] names the switch for Dart to echo in its start, stop and
-    // switchSettled; network_rules.dart reads the arguments as the profile id alone,
-    // so the number goes along only once it reads {profileId, request}.
+    // switchSettled.
     private fun pushSwitchProfile(profileId: Long, request: Long) {
         mainHandler.post {
             try {
-                channel.invokeMethod(NetworkRulesMethod.SWITCH_PROFILE, profileId)
+                channel.invokeMethod(
+                    NetworkRulesMethod.SWITCH_PROFILE,
+                    mapOf("profileId" to profileId, "request" to request),
+                )
             } catch (e: Throwable) {
                 GlobalState.log("NetworkRulesPlugin switchProfile push failed: $e")
             }

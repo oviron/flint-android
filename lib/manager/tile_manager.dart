@@ -27,7 +27,7 @@ class _TileContainerState extends ConsumerState<TileManager> with TileListener {
   bool get isStart => ref.read(isStartProvider);
 
   @override
-  Future<void> onStart({bool restoring = false}) async {
+  Future<void> onStart({bool restoring = false, int? request}) async {
     if (!restoring) ref.read(tunnelRecreateProvider.notifier).newConnection();
     if (showsStartTip(
       isStart: isStart,
@@ -36,15 +36,15 @@ class _TileContainerState extends ConsumerState<TileManager> with TileListener {
     )) {
       unawaited(app?.tip(appLocalizations.startVpn));
     }
-    unawaited(appController.ensureStatus(true));
-    super.onStart(restoring: restoring);
+    unawaited(appController.ensureStatus(true, request: request));
+    super.onStart(restoring: restoring, request: request);
   }
 
   @override
-  Future<void> onStop() async {
+  Future<void> onStop({int? request}) async {
     if (isStart) unawaited(app?.tip(appLocalizations.stopVpn));
-    unawaited(appController.ensureStatus(false));
-    super.onStop();
+    unawaited(appController.ensureStatus(false, request: request));
+    super.onStop(request: request);
   }
 
   @override

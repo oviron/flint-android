@@ -53,16 +53,28 @@ class NetworkRulesPlugin {
     return raw == null ? null : _parse(raw);
   }
 
+  /// Says where the profile switch handed over as [request] ended: with
+  /// [profileId] chosen, the rule's or, refused, the one before; null when
+  /// it is neither, a profile picked by hand meanwhile, say.
+  Future<void> switchSettled(int request, int? profileId) =>
+      _channel.invokeMethod(NetworkRulesMethod.switchSettled, {
+        'request': request,
+        'profileId': profileId,
+      });
+
+  /// [onSwitchProfile] gets the profile and the number the switch is named
+  /// by, which its stop, start and [switchSettled] echo.
   void setHandlers({
     required void Function(NetworkRuleStatus status) onStatus,
-    required void Function(int profileId) onSwitchProfile,
+    required void Function(int profileId, int request) onSwitchProfile,
   }) {
     _channel.setMethodCallHandler((call) async {
       switch (call.method) {
         case NetworkRulesMethod.statusChanged:
           onStatus(_parse((call.arguments as Map).cast<String, dynamic>()));
         case NetworkRulesMethod.switchProfile:
-          onSwitchProfile(call.arguments as int);
+          final args = (call.arguments as Map).cast<String, dynamic>();
+          onSwitchProfile(args['profileId'] as int, args['request'] as int);
       }
       return null;
     });

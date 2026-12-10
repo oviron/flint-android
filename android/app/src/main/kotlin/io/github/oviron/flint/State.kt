@@ -33,8 +33,10 @@ enum class RunState {
 }
 
 // A run state and who brought it about: the start or stop it settles, or the
-// stop that cancelled a start.
-data class RunTransition(val state: RunState, val cause: RunCause)
+// stop that cancelled a start. [request] is the number of Dart's call it
+// settles, for Dart to tell it from news of an earlier one; null for a state
+// Dart did not ask for.
+data class RunTransition(val state: RunState, val cause: RunCause, val request: Long? = null)
 
 // The locks of the UI process and their order. A coroutine holding one takes
 // only a lock below it; work that needs another lock is launched apart
@@ -83,10 +85,10 @@ object State {
         get() = transitions.value.state
 
     // A repeat of the state would read as a second toggle, so only a change is one.
-    // A request handed to Dart that way is done with once the tunnel settles.
-    private fun emit(state: RunState, cause: RunCause) {
-        val before = transitions.getAndUpdate { if (it.state == state) it else RunTransition(state, cause) }
-        if (before.state != state && state != RunState.PENDING) handedOver.settled(start = state == RunState.START)
+    // Requests handed to Dart before the one that settles are done with.
+    private fun emit(state: RunState, cause: RunCause, request: Long? = null) {
+        val before = transitions.getAndUpdate { if (it.state == state) it else RunTransition(state, cause, request) }
+        if (before.state != state && state != RunState.PENDING) handedOver.settled(request)
     }
 
     // What a tunnel that is not up yet waits for: Android's consent, or a restore after a drop.
@@ -261,23 +263,24 @@ object State {
     // tunnel for it: the number Dart's calls name it by.
     fun handOverRebuild(cause: RunCause): Long = handedOver.handOverRebuild(cause)
 
-    // Dart's start, its own or for the request it names ([request], handed over).
+    // Dart's start, numbered [request]: one handed over carries that request's
+    // cause, any other is the person's. The state it settles in names it.
     fun handleStartService(request: Long? = null) {
         val ticket = lifecycle.startTicket()
         val cause = handedOver.claim(request, start = true)
         val appPlugin = flutterEngine?.plugin<AppPlugin>()
         if (appPlugin != null) {
             appPlugin.requestStartPermissions {
-                startService(ticket, cause)
+                startService(ticket, cause, request = request)
             }
             return
         }
-        startService(ticket, cause)
+        startService(ticket, cause, request = request)
     }
 
-    // Dart's stop, its own or for the request it names.
+    // Dart's stop, numbered as its start is.
     fun handleStopService(request: Long? = null) {
-        stopService(handedOver.claim(request, start = false))
+        stopService(handedOver.claim(request, start = false), request)
     }
 
     private fun startServiceWithPref(cause: RunCause, restoring: Boolean) {
@@ -339,9 +342,15 @@ object State {
 
     // [pending]: a start without the app, PENDING since it began setting up, with
     // what was [staged] for it over the shared state the app may have synced since.
-    internal fun startService(ticket: Long, cause: RunCause, pending: Boolean = false, staged: Staged = Staged()) {
+    internal fun startService(
+        ticket: Long,
+        cause: RunCause,
+        pending: Boolean = false,
+        request: Long? = null,
+        staged: Staged = Staged(),
+    ) {
         lifecycle.launch {
-            if (!enterPending(ticket, cause, pending)) return@launch
+            if (!enterPending(ticket, cause, pending, request)) return@launch
             var settled = false
             try {
                 val options = withStaged(sharedState, staged).vpnOptions ?: return@launch
@@ -350,33 +359,33 @@ object State {
                 if (options.enable && !prepareVpn()) return@launch
                 runLock.withLock {
                     settled = true
-                    commitStartLocked(ticket, cause, options)
+                    commitStartLocked(ticket, cause, options, request)
                 }
             } finally {
                 // Once settled, a PENDING seen here belongs to a later stop.
                 if (!settled && runState == RunState.PENDING) {
-                    emit(RunState.STOP, lifecycle.endedBy(ticket, cause))
+                    emit(RunState.STOP, lifecycle.endedBy(ticket, cause), request)
                 }
             }
         }
     }
 
-    private suspend fun enterPending(ticket: Long, cause: RunCause, pending: Boolean): Boolean = runLock.withLock {
+    private suspend fun enterPending(ticket: Long, cause: RunCause, pending: Boolean, request: Long?): Boolean = runLock.withLock {
         if (!pending) dropStaleStartLocked()
         val from = if (pending) RunState.PENDING else RunState.STOP
         val ready = !lifecycle.isCancelled(ticket) && runState == from
         if (ready) {
-            emit(RunState.PENDING, cause)
+            emit(RunState.PENDING, cause, request)
         } else if (pending && runState == RunState.PENDING) {
             // Stopped meanwhile: the core's port closes and the state goes back.
             closeCoreListeners("start-cancelled")
-            emit(RunState.STOP, lifecycle.endedBy(ticket, cause))
+            emit(RunState.STOP, lifecycle.endedBy(ticket, cause), request)
         }
         ready
     }
 
     // A stop requested while the consent dialog was open has cancelled the ticket.
-    private suspend fun commitStartLocked(ticket: Long, cause: RunCause, options: VpnOptions): Boolean {
+    private suspend fun commitStartLocked(ticket: Long, cause: RunCause, options: VpnOptions, request: Long?): Boolean {
         var started = false
         try {
             if (!lifecycle.isCancelled(ticket)) {
@@ -390,7 +399,11 @@ object State {
                 }
             }
         } finally {
-            if (started) emit(RunState.START, cause) else emit(RunState.STOP, lifecycle.endedBy(ticket, cause))
+            if (started) {
+                emit(RunState.START, cause, request)
+            } else {
+                emit(RunState.STOP, lifecycle.endedBy(ticket, cause), request)
+            }
         }
         return started
     }
@@ -409,7 +422,7 @@ object State {
         return 0L
     }
 
-    private fun stopService(cause: RunCause) {
+    private fun stopService(cause: RunCause, request: Long? = null) {
         lifecycle.cancelStarts(cause)
         // A stop from Dart ends a restore too, even with nothing running yet.
         tunnelPhase.cancelRestore()
@@ -420,7 +433,7 @@ object State {
                     return@launch
                 }
                 try {
-                    emit(RunState.PENDING, cause)
+                    emit(RunState.PENDING, cause, request)
                     // Only a stop known to have happened is STOP: one :remote did not
                     // confirm is asked about once more (a fresh :remote, bound if the
                     // old one died, runs nothing). Still unknown, or still running, it
@@ -432,12 +445,12 @@ object State {
                     }
                     if (after == 0L) {
                         runTime = 0
-                        emit(RunState.STOP, cause)
+                        emit(RunState.STOP, cause, request)
                     } else {
                         GlobalState.log("Stop not confirmed by :remote; the tunnel is taken as running")
                     }
                 } finally {
-                    if (runState == RunState.PENDING) emit(RunState.START, cause)
+                    if (runState == RunState.PENDING) emit(RunState.START, cause, request)
                 }
             }
         }

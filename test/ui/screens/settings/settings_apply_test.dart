@@ -1754,7 +1754,15 @@ void main() {
     // one apply that settles itself, with a core that refuses profile 2
     // unless its old script is back.
     Future<
-      ({List<int> attempts, int switches, int current, bool vpnOn, bool ok})
+      ({
+        List<int> attempts,
+        int switches,
+        int current,
+        bool vpnOn,
+        bool ok,
+        List<int?> settled,
+        int? switchedAs,
+      })
     >
     switchTo(int target, {bool withRecord = false}) async {
       final c = ProviderContainer(
@@ -1777,12 +1785,18 @@ void main() {
       var switches = 0;
       final attempts = <int>[];
       var ok = false;
+      final settled = <int?>[];
+      int? switchedAs;
       await switchForNetworkRule(
         target,
-        current: current,
+        request: 9,
+        current: () => current,
         lastApplied: () async => 1,
+        settled: (profileId) async => settled.add(profileId),
         switchProfile: (id, {fallbackProfileId}) async {
           switches++;
+          // The stop and start the switch may bring about name it.
+          switchedAs = ruleSwitchRequest;
           current = id;
           final guard = ProfileSwitchGuard();
           final settled = await applyUntilSettled(
@@ -1812,6 +1826,8 @@ void main() {
         current: current,
         vpnOn: vpnOn,
         ok: ok,
+        settled: settled,
+        switchedAs: switchedAs,
       );
     }
 
@@ -1823,6 +1839,56 @@ void main() {
       expect(r.current, 1);
       expect(r.vpnOn, isTrue);
       expect(r.ok, isFalse);
+    });
+
+    test('a switch says where it ended: the rule\'s profile, or the one '
+        'before when refused', () async {
+      expect((await switchTo(2, withRecord: true)).settled, [2]);
+      expect((await switchTo(2)).settled, [1]);
+      expect((await switchTo(1)).settled, [1]);
+    });
+
+    test('what a switch runs carries its number', () async {
+      expect((await switchTo(2)).switchedAs, 9);
+      // Outside it, nothing does.
+      expect(ruleSwitchRequest, isNull);
+    });
+
+    test('a switch is done only once the service has heard where it '
+        'ended', () async {
+      final heard = Completer<void>();
+      var done = false;
+      final switching = switchForNetworkRule(
+        2,
+        request: 9,
+        current: () => 2,
+        lastApplied: () async => 1,
+        settled: (_) => heard.future,
+        switchProfile: (_, {fallbackProfileId}) async => true,
+      ).then((_) => done = true);
+      await pumpEventQueue();
+      expect(done, isFalse);
+      heard.complete();
+      await switching;
+      expect(done, isTrue);
+    });
+
+    test('a profile picked by hand during the switch is not said to be '
+        'where it ended', () async {
+      final settled = <int?>[];
+      var current = 1;
+      await switchForNetworkRule(
+        2,
+        request: 9,
+        current: () => current,
+        lastApplied: () async => 1,
+        settled: (profileId) async => settled.add(profileId),
+        switchProfile: (_, {fallbackProfileId}) async {
+          current = 3;
+          return false;
+        },
+      );
+      expect(settled, [null]);
     });
 
     test(

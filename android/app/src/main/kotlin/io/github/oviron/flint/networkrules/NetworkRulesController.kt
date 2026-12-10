@@ -97,8 +97,10 @@ object NetworkRulesController {
 
     // Dart says where the switch it got as [request] ended: [active] runs, the
     // rule's profile or, refused, the one before. Either is the engine's doing.
+    // Undispatched, so it queues on the fair mutex before Dart, told it is done,
+    // writes the mirror that shows where the switch ended.
     fun switchSettled(request: Long, active: Long?) {
-        scope.launch {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
             mutex.withLock { engineProfile = engineProfile.settled(request, active) }
         }
     }
