@@ -43,6 +43,7 @@ import io.github.oviron.flint.common.gson
 import com.google.gson.JsonParser
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -55,6 +56,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.atomic.AtomicLong
 
 // [decision] is what the rules want, applied unless [override] is set; [ruleId]
@@ -129,19 +131,29 @@ object NetworkRulesController {
         }
     }
 
+    // A hot switch still queued is dropped, and what the controller knew is
+    // forgotten under its mutex: a decision in flight finishes first, and a
+    // start that follows begins clean. Undispatched, so the reset queues on the
+    // fair mutex before this returns, ahead of anything the next start takes.
     fun stop() {
         observer?.stop()
         observer = null
         runStateJob?.cancel()
         runStateJob = null
-        mutexReset()
+        hotSeq.incrementAndGet()
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { mutex.withLock { resetLocked() } }
     }
 
-    private fun mutexReset() {
+    private fun resetLocked() {
         manualOverride = null
         engineDesired = null
         lastEngineProfileId = null
+        engineGuardUntil = 0
         currentKey = NO_NETWORK
+        latestResolution = null
+        lastSnapshot = null
+        lastSnapshotKey = NO_NETWORK
+        status = null
     }
 
     // Re-run the last decision after the rules mirror changed (rule edited /
@@ -167,12 +179,15 @@ object NetworkRulesController {
     }
 
     private suspend fun onSnapshot(snapshot: NetworkSnapshot, key: Long) {
-        lastSnapshot = snapshot
-        lastSnapshotKey = key
         val resolution: NetworkResolution
         val override: ManualOverride?
         mutex.withLock {
+            // Under the mutex, so a reset queued by stop() cannot clear a newer one.
+            lastSnapshot = snapshot
+            lastSnapshotKey = key
             val mirror = readMirror()
+            // Rules turned off: a hot switch they queued must not land after.
+            if (!mirror.enabled) hotSeq.incrementAndGet()
             if (key != currentKey) {
                 manualOverride = null
                 currentKey = key
@@ -491,14 +506,18 @@ object NetworkRulesController {
         changed?.let { publish(it) }
     }
 
+    // A mirror that cannot be read or parsed turns the rules off, and says so.
     private fun readMirror(): RulesMirror {
         val file = File(GlobalState.application.filesDir, SharedFiles.NETWORK_RULES_MIRROR)
         if (!file.exists()) return NetworkRulesCodec.disabled
-        return try {
-            NetworkRulesCodec.parse(file.readText())
-        } catch (e: Throwable) {
-            GlobalState.log("network-rules mirror read failed: $e")
-            NetworkRulesCodec.disabled
+        val raw = try {
+            file.readText()
+        } catch (e: IOException) {
+            GlobalState.log("network-rules: mirror read failed, rules off: $e")
+            return NetworkRulesCodec.disabled
+        }
+        return NetworkRulesCodec.parse(raw) {
+            GlobalState.log("network-rules: mirror unreadable, rules off: $it")
         }
     }
 

@@ -7,10 +7,11 @@ import com.google.gson.JsonParser
 // Reads the rules mirror that Dart writes atomically to
 // filesDir/network-rules.json. Tolerant by design: a malformed file or an
 // unknown future condition kind must never crash the resident service, it
-// degrades to "feature off / rule skipped".
+// degrades to "feature off / rule skipped". [onError] hears why a whole file
+// was turned down, for the log.
 object NetworkRulesCodec {
 
-    fun parse(raw: String): RulesMirror {
+    fun parse(raw: String, onError: (Exception) -> Unit = {}): RulesMirror {
         return try {
             val root = JsonParser.parseString(raw).asJsonObject
             RulesMirror(
@@ -19,7 +20,8 @@ object NetworkRulesCodec {
                 rules = parseRules(root.getAsJsonArray("rules")),
                 activeProfileId = root.optLongOrNull("activeProfileId"),
             )
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            onError(e)
             disabled
         }
     }

@@ -9,6 +9,7 @@ import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.SharedFiles
 import io.github.oviron.flint.common.networkrules.NetworkRulesCodec
 import java.io.File
+import java.io.IOException
 
 // Lifecycle entry points shared by the plugin (UI toggle) and the boot
 // receiver. The feature is "on" iff the master toggle is on in the mirror.
@@ -17,9 +18,11 @@ object NetworkRulesManager {
     fun isEnabled(context: Context): Boolean {
         val file = File(context.applicationContext.filesDir, SharedFiles.NETWORK_RULES_MIRROR)
         if (!file.exists()) return false
+        // The codec turns a bad file into rules off; only the read can throw.
         return try {
             NetworkRulesCodec.parse(file.readText()).enabled
-        } catch (_: Throwable) {
+        } catch (e: IOException) {
+            GlobalState.log("network-rules: mirror read failed: $e")
             false
         }
     }
