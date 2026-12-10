@@ -114,6 +114,8 @@ void main() {
         // An answer not confirmed to have passed the core is not «verified».
         for (final (route, check) in [
           (CheckRoute.around, HomeCheck.around),
+          // Passed the core, which a rule sent out directly: not via VPN.
+          (CheckRoute.direct, HomeCheck.around),
           (CheckRoute.unconfirmed, HomeCheck.unconfirmed),
           (CheckRoute.none, HomeCheck.unconfirmed),
         ]) {
@@ -128,6 +130,18 @@ void main() {
             check,
           );
         }
+        // In «Без прокси» going out directly is what the mode does.
+        expect(
+          homeCheck(
+            const NetworkDetectionState(
+              isLoading: false,
+              ipInfo: IpInfo(ip: '1.2.3.4', countryCode: 'NL'),
+              route: CheckRoute.direct,
+            ),
+            directMode: true,
+          ),
+          HomeCheck.ok,
+        );
         expect(
           homeCheck(
             const NetworkDetectionState(

@@ -129,6 +129,17 @@ class CoreController {
     );
   }
 
+  /// The adapter type of every proxy the core runs, providers' included,
+  /// by name («Direct», «Shadowsocks», «Selector»…).
+  Future<Map<String, String>> getProxyTypes() async {
+    final data = await _interface.getProxies();
+    return {
+      for (final MapEntry(:key, :value) in data.proxies.entries)
+        if (value is Map && value['type'] is String)
+          key: value['type'] as String,
+    };
+  }
+
   FutureOr<String> changeProxy(ChangeProxyParams changeProxyParams) async {
     return await _interface.changeProxy(changeProxyParams);
   }

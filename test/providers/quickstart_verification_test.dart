@@ -25,7 +25,7 @@ void main() {
       expect(decideVerifyStatus(probe), QuickStartVerifyStatus.failed);
     });
 
-    test('with the tunnel up, only an answer that passed the core', () {
+    test('with the tunnel up, only an answer that came by it', () {
       final probe = Result<IpInfo?>.success(
         const IpInfo(ip: '203.0.113.7', countryCode: 'US'),
       );
@@ -33,6 +33,15 @@ void main() {
         decideVerifyStatus(probe, route: CheckRoute.viaCore, tunnel: true),
         QuickStartVerifyStatus.verified,
       );
+      // A rule sent the check's site out directly, or the route is not
+      // confirmed: the answer came by the tunnel, which works.
+      for (final route in [CheckRoute.direct, CheckRoute.unconfirmed]) {
+        expect(
+          decideVerifyStatus(probe, route: route, tunnel: true),
+          QuickStartVerifyStatus.verified,
+          reason: route.name,
+        );
+      }
       expect(
         decideVerifyStatus(probe, route: CheckRoute.tunnelBroken, tunnel: true),
         QuickStartVerifyStatus.tunnelBroken,
@@ -41,13 +50,10 @@ void main() {
         decideVerifyStatus(probe, route: CheckRoute.around, tunnel: true),
         QuickStartVerifyStatus.around,
       );
-      for (final route in [CheckRoute.unconfirmed, CheckRoute.none]) {
-        expect(
-          decideVerifyStatus(probe, route: route, tunnel: true),
-          QuickStartVerifyStatus.failed,
-          reason: route.name,
-        );
-      }
+      expect(
+        decideVerifyStatus(probe, route: CheckRoute.none, tunnel: true),
+        QuickStartVerifyStatus.failed,
+      );
       // «Только порт»: the core's own answer is the check.
       expect(decideVerifyStatus(probe), QuickStartVerifyStatus.verified);
     });

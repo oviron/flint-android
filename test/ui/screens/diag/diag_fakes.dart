@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
+import 'package:flint/common/own_probe.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
@@ -54,9 +55,9 @@ class FakeDiagSource extends DiagSource {
     this.rules = const [],
     this.servers = const {},
     List<String> overrides = const [],
-    this.probeChains = const ['nl-1', 'Proxy'],
     this.probeRoute = CheckRoute.viaCore,
     this.probeTook,
+    this.coreProbe = const [ChainExit.proxy],
     this.exportResult = true,
     this.writeError,
   }) : overrideRules = [
@@ -74,14 +75,14 @@ class FakeDiagSource extends DiagSource {
   List<RoutingRule> rules;
   final Set<String> servers;
 
-  /// The chain the core recorded for the probe's connection.
-  final List<String>? probeChains;
-
   /// How the shared IP check says its answer came.
   final CheckRoute probeRoute;
 
   /// How long the app's own probe took to its answer.
   final Duration? probeTook;
+
+  /// Where the core's own probe connections seen during the check left.
+  final List<ChainExit?> coreProbe;
 
   /// The profile's own «Переопределение» rules, first first.
   List<Rule> overrideRules;
@@ -144,8 +145,8 @@ class FakeDiagSource extends DiagSource {
     ({
       Result<IpInfo?> result,
       CheckRoute route,
-      Map<String, List<String>> seen,
       Duration? took,
+      List<ChainExit?> coreProbe,
     })
   >
   probeIp() async => (
@@ -153,8 +154,8 @@ class FakeDiagSource extends DiagSource {
         probe ??
         Result.success(const IpInfo(ip: '45.142.164.71', countryCode: 'NL')),
     route: probeRoute,
-    seen: {'probe': ?probeChains},
     took: probeTook,
+    coreProbe: coreProbe,
   );
 
   @override

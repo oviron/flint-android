@@ -61,10 +61,12 @@ HomeTunnel homeTunnel({
 /// tunnel. A REJECT default route is the profile's choice (a list of what may
 /// go through the VPN), not a broken internet: then the latency of the
 /// server card's node ([server]), tested once the check ends, tells whether
-/// the server answers.
+/// the server answers. In «Без прокси» ([directMode]) an answer the core sent
+/// out directly is what the mode does, not a way around the VPN.
 HomeCheck homeCheck(
   NetworkDetectionState detection, {
   IskraLatency server = const IskraLatency.untested(),
+  bool directMode = false,
 }) {
   final info = detection.ipInfo;
   if (info != null) {
@@ -78,7 +80,9 @@ HomeCheck homeCheck(
     return switch (detection.route) {
       CheckRoute.viaCore => HomeCheck.ok,
       CheckRoute.tunnelBroken => HomeCheck.broken,
-      CheckRoute.around => HomeCheck.around,
+      CheckRoute.direct when directMode => HomeCheck.ok,
+      // Out directly by the profile's rules: not through the VPN either.
+      CheckRoute.around || CheckRoute.direct => HomeCheck.around,
       CheckRoute.unconfirmed || CheckRoute.none => HomeCheck.unconfirmed,
     };
   }

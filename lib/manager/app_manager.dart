@@ -237,8 +237,8 @@ bool askBatteryNow({
   required bool verified,
 }) => checkDone && started && !onboarding && verified;
 
-/// The check says what runs works: with the VPN ([vpn]), its answer passed
-/// the core; in «Только порт», the core answered through the port, which a
+/// The check says what runs works: with the VPN ([vpn]), its answer came by
+/// the tunnel ([CheckRoute.works]); in «Только порт», the core answered through the port, which a
 /// check by the tunnel does not tell. The same rule the onboarding's check
 /// keeps. Only a check of the start that runs ([started]) counts: one that
 /// ran under the mode before a switch tells nothing of this one.
@@ -250,7 +250,5 @@ bool checkWorked(
   final info = check.ipInfo;
   if (info == null || info.isRejected) return false;
   if (started == null || check.ranUnder != started) return false;
-  return vpn
-      ? check.route == CheckRoute.viaCore
-      : check.route == CheckRoute.none;
+  return vpn ? check.route.works : check.route == CheckRoute.none;
 }

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flint/common/common.dart';
+import 'package:flint/common/own_probe.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
@@ -23,8 +24,7 @@ RouteKind? _chainRoute(List<String> chains) {
   return RouteKind.vpn;
 }
 
-/// The hosts the exit-IP probe asks: the core's own probe, then the app's
-/// fallbacks.
+/// The hosts the core's own probe asks.
 const _probeHosts = {
   'ipinfo.io',
   'ipwho.is',
@@ -34,7 +34,7 @@ const _probeHosts = {
   'api.ip.sb',
 };
 
-/// Flint's own probe connections among [connections], by id: those to a
+/// The core's own probe connections among [connections], by id: those to a
 /// probe host with a special proxy, which only Flint's probe sets (the
 /// native probe's URL is fixed, so it carries no marker of its own).
 Map<String, List<String>> probeConnections(List<TrackerInfo> connections) => {
@@ -46,29 +46,34 @@ Map<String, List<String>> probeConnections(List<TrackerInfo> connections) => {
 };
 
 /// Where the check's answer went, by what the shared IP check
-/// ([Request.checkRoute], as on Home) found of [route], and the chain of the
-/// core's own probe when exactly one such connection was [seen] while it ran.
-/// The app's request through the core leaves by the core's default route, a
-/// node unless that probe went out directly or was blocked; one around the
-/// tunnel went out directly. An answer whose route was not confirmed, or a
-/// tunnel that passed nothing, is unknown, except that «Без прокси» sends
-/// everything out directly. [answered] says whether the check got an answer
-/// at all: [CheckRoute.none] comes both without the tunnel, where only the
-/// core's probe answers, and when nothing answered, which has no route.
+/// ([Request.checkRoute], as on Home) found of [route]: the core's record of
+/// the app's own request, routed by the person's rules. One around the
+/// tunnel went out directly. Without the tunnel («Только порт») only the
+/// core's own probe answers ([answered]), and where it left ([coreProbe],
+/// one exit per connection of it seen while the check ran) is told when
+/// exactly one was seen. An answer whose route was not confirmed, or a
+/// tunnel that passed nothing, is unknown. «Без прокси» ([directMode]) sends
+/// everything out directly.
 RouteKind? probeRoute(
-  Map<String, List<String>> seen, {
+  List<ChainExit?> coreProbe, {
   required CheckRoute route,
   required bool answered,
   required bool directMode,
 }) {
   if (directMode) return RouteKind.direct;
-  final chain = seen.length == 1 ? _chainRoute(seen.values.single) : null;
   return switch (route) {
-    CheckRoute.viaCore => chain ?? RouteKind.vpn,
-    CheckRoute.around => RouteKind.direct,
-    // Without the tunnel («Только порт») only the core's probe answers.
-    CheckRoute.none => answered ? chain : null,
-    CheckRoute.unconfirmed || CheckRoute.tunnelBroken => null,
+    CheckRoute.viaCore => RouteKind.vpn,
+    CheckRoute.direct || CheckRoute.around => RouteKind.direct,
+    CheckRoute.none when answered && coreProbe.length == 1 =>
+      switch (coreProbe.single) {
+        ChainExit.proxy => RouteKind.vpn,
+        ChainExit.direct => RouteKind.direct,
+        ChainExit.block => RouteKind.block,
+        null => null,
+      },
+    CheckRoute.none ||
+    CheckRoute.unconfirmed ||
+    CheckRoute.tunnelBroken => null,
   };
 }
 

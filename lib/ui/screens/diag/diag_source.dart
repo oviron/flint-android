@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flint/common/common.dart';
+import 'package:flint/common/own_probe.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/core/controller.dart';
 import 'package:flint/models/models.dart';
@@ -57,16 +58,17 @@ class DiagSource {
 
   /// The exit IP through the tunnel and how the answer came, by the same
   /// check Home makes ([Request.checkRoute]: the core's probe and the app's
-  /// own across several sites, once more when the app's fails), and the
-  /// core's own probe connections it showed while it ran ([seen], id → chain),
-  /// and how long the app's own probe took to its answer ([took]; null when
-  /// it did not answer or was not sent, as without the tunnel).
+  /// own across several sites, once more when the app's fails), how long the
+  /// app's own probe took to its answer ([took]; null when it did not answer
+  /// or was not sent, as without the tunnel), and, without the tunnel, where
+  /// each connection of the core's own probe seen while it ran left
+  /// ([coreProbe], by its node's adapter type).
   Future<
     ({
       Result<IpInfo?> result,
       CheckRoute route,
-      Map<String, List<String>> seen,
       Duration? took,
+      List<ChainExit?> coreProbe,
     })
   >
   probeIp() async {
@@ -84,7 +86,14 @@ class DiagSource {
       if (!done) await Future<void>.delayed(const Duration(milliseconds: 40));
     }
     final (:result, :route) = await check;
-    return (result: result, route: route, seen: seen, took: took);
+    var coreProbe = const <ChainExit?>[];
+    if (route == CheckRoute.none && seen.isNotEmpty) {
+      final types = await coreController.getProxyTypes().catchError(
+        (Object _) => const <String, String>{},
+      );
+      coreProbe = [for (final chains in seen.values) chainExit(chains, types)];
+    }
+    return (result: result, route: route, took: took, coreProbe: coreProbe);
   }
 
   /// Whether the resolver the device uses now answers for [host].

@@ -32,6 +32,10 @@ class DiagCheckState {
   /// connection; null when that could not be seen.
   final RouteKind? route;
 
+  /// The check ran in «Без прокси», where going out directly is the mode's
+  /// own result, not a warning.
+  final bool directMode;
+
   const DiagCheckState({
     this.running = false,
     this.checkedAt,
@@ -39,6 +43,7 @@ class DiagCheckState {
     this.ip,
     this.dnsOk,
     this.route,
+    this.directMode = false,
   });
 
   bool get checked => checkedAt != null;
@@ -61,6 +66,7 @@ class DiagCheck extends Notifier<DiagCheckState> {
       ip: state.ip,
       dnsOk: state.dnsOk,
       route: state.route,
+      directMode: state.directMode,
     );
     final directMode = ref.read(patchClashConfigProvider).mode == Mode.direct;
     final source = ref.read(diagSourceProvider);
@@ -72,7 +78,7 @@ class DiagCheck extends Notifier<DiagCheckState> {
       return result;
     });
     final dns = source.dnsResponds(host.isEmpty ? 'www.gstatic.com' : host);
-    final (:result, :route, :seen, :took) = await probe;
+    final (:result, :route, :took, :coreProbe) = await probe;
     final dnsOk = await dns;
     if (!ref.mounted || gen != _generation) return;
     final info = result.isError ? null : result.data;
@@ -87,11 +93,12 @@ class DiagCheck extends Notifier<DiagCheckState> {
       ip: info,
       dnsOk: dnsOk,
       route: probeRoute(
-        seen,
+        coreProbe,
         route: route,
         answered: info != null,
         directMode: directMode,
       ),
+      directMode: directMode,
     );
   }
 
@@ -157,8 +164,11 @@ class DiagCheckCard extends ConsumerWidget {
             _ => l10n.diagInternet,
           },
           ok: check.internetMs != null,
-          // Reached, but not through the VPN: said so, never shown green.
-          warn: check.route != RouteKind.vpn,
+          // Reached, but not through the VPN: said so, never shown green,
+          // unless «Без прокси» asked for exactly that.
+          warn:
+              check.route != RouteKind.vpn &&
+              !(check.directMode && check.route == RouteKind.direct),
           value: check.internetMs != null
               ? '${check.internetMs} ${l10n.latencyUnit}'
               : ip != null && ip.isRejected

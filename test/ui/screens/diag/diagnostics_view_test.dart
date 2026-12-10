@@ -154,10 +154,13 @@ void main() {
   testWidgets('in «Без прокси» the check does not claim the VPN', (
     tester,
   ) async {
-    source = FakeDiagSource(probeChains: ['DIRECT']);
+    source = FakeDiagSource(probeRoute: CheckRoute.direct);
     await pump(tester, mode: Mode.direct);
     expect(find.text('Интернет без прокси'), findsOneWidget);
     expect(find.text('Интернет через VPN'), findsNothing);
+    // What the mode asked for: no warning.
+    final card = tester.widget<CheckListCard>(find.byType(CheckListCard));
+    expect(card.items.first.state, CheckState.ok);
   });
 
   testWidgets(
