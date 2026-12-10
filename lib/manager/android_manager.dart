@@ -62,7 +62,20 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
     ref.listenManual(
       appSettingProvider.select((s) => (s.crashReports, s.usageStats)),
       (prev, next) async {
-        await telemetry.apply(crashes: next.$1, stats: next.$2);
+        final held = await telemetry.apply(crashes: next.$1, stats: next.$2);
+        if (held != (crashes: next.$1, stats: next.$2)) {
+          // Not written: the settings show what the native side holds, which
+          // is what every process goes by.
+          ref
+              .read(appSettingProvider.notifier)
+              .update(
+                (s) => s.copyWith(
+                  crashReports: held.crashes,
+                  usageStats: held.stats,
+                ),
+              );
+          return;
+        }
         // Once a launch, as soon as statistics are on: on a first run that
         // is after the person answers the question.
         if (_opened || next.$2 != true) return;
