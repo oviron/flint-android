@@ -47,16 +47,18 @@ fun bindAddressOf(yaml: String): String =
     topLevelBind.find(yaml)?.groupValues?.get(1)?.takeIf { it.isNotBlank() } ?: "*"
 
 /**
- * Whether the core may open [port]: ours already ([owned]), or free now. Only a port
- * found free becomes ours once the core has it.
+ * Whether the core may open [port]: ours already ([owned]), or free now ([free], by
+ * default a probe on [bindAddress]). Only a port found free becomes ours once the core
+ * has it. The probe is no default lambda: Kotlin 2.3's compiler fails on a suspend
+ * default that reads another parameter.
  */
 suspend fun mayListen(
     port: Int,
     lan: Boolean,
     owned: Set<Int>,
     bindAddress: String = "*",
-    free: suspend (Int, Boolean) -> Boolean = { p, l -> LocalPort.usable(p, l, bindAddress = bindAddress) },
-): Boolean = port in owned || free(port, lan)
+    free: (suspend (Int, Boolean) -> Boolean)? = null,
+): Boolean = port in owned || (free?.invoke(port, lan) ?: LocalPort.usable(port, lan, bindAddress = bindAddress))
 
 /**
  * Whether a start goes on once the core took its config: with the VPN always
