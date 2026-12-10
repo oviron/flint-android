@@ -692,10 +692,6 @@ extension SetupControllerExt on AppController {
       setupState: setupState,
       patchConfig: patchConfig,
     );
-    await ensureInboundAuth(
-      config,
-      systemProxy: _ref.read(vpnSettingProvider).systemProxy,
-    );
     final port = (config['mixed-port'] as num?)?.toInt() ?? 0;
     // Before materializing: a subscription's cached copy is its failover.
     var applied = false;
@@ -703,7 +699,7 @@ extension SetupControllerExt on AppController {
         ? () {}
         : await reserveProviderFiles(profile.id, config);
     try {
-      await _materializeSubscriptions(config, profile);
+      await _finishConfig(config, profile);
       // The core downloads a database the config needs and the device lacks
       // while it parses; offline, that is what refuses the config.
       final missingGeo = missingGeoItems(
@@ -809,6 +805,24 @@ extension SetupControllerExt on AppController {
     }
     await onConfigApplied?.call();
     addCheckIp();
+  }
+
+  /// The last steps of a built [config], once its provider files are
+  /// reserved: the port's login and the subscriptions the core cannot fetch
+  /// itself, turned into provider files with their remark groups. The live
+  /// apply and the network rules' bake both end here, so a start without the
+  /// app runs the config the app would. With [cached], as for the bake, a
+  /// subscription is read from the copy the last apply fetched, not the net.
+  Future<void> _finishConfig(
+    Map<String, dynamic> config,
+    Profile? profile, {
+    bool cached = false,
+  }) async {
+    await ensureInboundAuth(
+      config,
+      systemProxy: _ref.read(vpnSettingProvider).systemProxy,
+    );
+    await _materializeSubscriptions(config, profile, preview: cached);
   }
 
   // Non-clash subscriptions (xray-JSON / base64 / SIP008 / sing-box / share
