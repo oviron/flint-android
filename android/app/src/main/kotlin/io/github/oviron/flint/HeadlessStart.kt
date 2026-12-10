@@ -56,8 +56,9 @@ internal object HeadlessStart {
                 Service.bind()
                 State.syncState()
                 RunToasts.starting(cause, restoring)
-                // The staged picks are in the shared state already (withStaged).
-                val ask = CoreApply.quickSetup(app.filesDir, State.sharedState.setupParams)
+                // The staged picks over the shared state as it is now: the app, opened
+                // meanwhile, may have synced its own over the staged ones.
+                val ask = CoreApply.quickSetup(app.filesDir, withStaged(State.sharedState, staged).setupParams)
                 start to CoreApply.applier.apply(ask, PortClaim(start.at, start.ours)) {
                     // A late yes opened the port of a config nobody starts. Only if no
                     // start came since and nothing runs: a newer one owns the port.
@@ -71,7 +72,7 @@ internal object HeadlessStart {
         // The core runs the staged profile now, tunnel or not: what a later start
         // without the app reads goes with it, its apps and picks with its config.
         if (candidate != null && answer == CoreAnswer.Took && State.flutterEngine == null) {
-            app.saveSharedState(State.sharedState)
+            app.saveSharedState(withStaged(State.sharedState, staged))
         }
         when {
             // No port to start on (said already), no core to ask, or no answer in time.
@@ -82,7 +83,7 @@ internal object HeadlessStart {
             // Stopped meanwhile: the port the core opened with the config closes.
             lifecycle.isCancelled(ticket) -> closeCoreListeners("start-cancelled")
             else -> {
-                lifecycle.launch { startOnPort(outcome.first, ticket, cause) }
+                lifecycle.launch { startOnPort(outcome.first, ticket, cause, staged) }
                 return true
             }
         }
@@ -104,7 +105,7 @@ internal object HeadlessStart {
     // The core took the config: «Port only» runs only if the core answers on its port
     // (a bind the probe did not try, UDP or IPv6, may have failed); then the service
     // starts.
-    private suspend fun startOnPort(claim: PortStart, ticket: Long, cause: RunCause) {
+    private suspend fun startOnPort(claim: PortStart, ticket: Long, cause: RunCause, staged: Staged) {
         val answers = !claim.verify || claim.port <= 0 || withContext(Dispatchers.IO) {
             LocalPort.answers(claim.port, claim.at.lan, claim.at.bindAddress)
         }
@@ -114,7 +115,7 @@ internal object HeadlessStart {
             State.settleRefusedStart(ticket, cause)
             return
         }
-        State.startService(ticket, cause, pending = true)
+        State.startService(ticket, cause, pending = true, staged = staged)
     }
 
     private fun refusePort(port: Int) {

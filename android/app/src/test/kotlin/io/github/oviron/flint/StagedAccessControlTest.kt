@@ -61,6 +61,21 @@ class StagedAccessControlTest {
     }
 
     @Test
+    fun `a state the app syncs while a start without it sets up keeps what was staged`() {
+        val staged = Staged(
+            selectedMap = mapOf("VPN" to "mobile"),
+            accessControl = """{"enable":true,"mode":"acceptSelected","acceptList":["org.example.bank"],"rejectList":[]}""",
+        )
+        // The app opens meanwhile and sends the state of the profile it shows.
+        val synced = saved.copy(setupParams = saved.setupParams!!.copy(selectedMap = mapOf("VPN" to "app")))
+
+        val next = withStaged(synced, staged)
+
+        assertEquals(mapOf("VPN" to "mobile"), next.setupParams!!.selectedMap)
+        assertEquals(listOf("org.example.bank"), next.vpnOptions!!.accessControlProps.acceptList)
+    }
+
+    @Test
     fun `taking the staged start leaves nothing for the next one`() {
         StagedStart.stage(Staged(profileId = 7, profileName = "Mobile"))
 

@@ -337,13 +337,14 @@ object State {
         }
     }
 
-    // [pending]: a start without the app, PENDING since it began setting up.
-    internal fun startService(ticket: Long, cause: RunCause, pending: Boolean = false) {
+    // [pending]: a start without the app, PENDING since it began setting up, with
+    // what was [staged] for it over the shared state the app may have synced since.
+    internal fun startService(ticket: Long, cause: RunCause, pending: Boolean = false, staged: Staged = Staged()) {
         lifecycle.launch {
             if (!enterPending(ticket, cause, pending)) return@launch
             var settled = false
             try {
-                val options = sharedState.vpnOptions ?: return@launch
+                val options = withStaged(sharedState, staged).vpnOptions ?: return@launch
                 // The consent dialog stays open as long as the user leaves it, so it is awaited
                 // outside runLock; PENDING keeps other starts and stops out meanwhile.
                 if (options.enable && !prepareVpn()) return@launch
