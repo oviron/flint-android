@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/applied_core.dart';
@@ -68,24 +66,17 @@ void main() {
     expect(state().config, same(config));
   });
 
-  test('a hot change is published whole once its profile is known', () async {
+  test('a hot change is published whole in the step the core answers, so '
+      'a start right after reads the new port', () {
     acceptA();
     published.clear();
-    final appliedProfile = Completer<int?>();
-    final update = core().tookUpdate(
+    final written = core().tookUpdate(
       port: 7891,
       lan: false,
-      appliedProfileId: () => appliedProfile.future,
+      appliedProfileId: 3,
       withChanges: (config) => {...config, 'mixed-port': 7891},
     );
-    await pumpEventQueue();
-    // While the profile is read, readers see the last value, not half of
-    // the next one.
-    expect(published, isEmpty);
-    expect(state().port, 7890);
-
-    appliedProfile.complete(3);
-    final written = await update;
+    // Nothing is awaited in between: a parallel start reads the next value.
     expect(published, hasLength(1));
     expect(state().port, 7891);
     expect(state().lan, isFalse);
@@ -94,13 +85,13 @@ void main() {
   });
 
   test('a hot change over a profile applied without the app forgets the '
-      'config and keeps the port', () async {
+      'config and keeps the port', () {
     acceptA();
     published.clear();
-    final written = await core().tookUpdate(
+    final written = core().tookUpdate(
       port: 7891,
       lan: false,
-      appliedProfileId: () async => 4,
+      appliedProfileId: 4,
       withChanges: (config) => config,
     );
     expect(written, isNull);
@@ -109,12 +100,12 @@ void main() {
     expect(state().port, 7891);
   });
 
-  test('a hot change before any config moves the port only', () async {
-    final written = await core().tookUpdate(
+  test('a hot change before any config moves the port only', () {
+    final written = core().tookUpdate(
       port: 7891,
       lan: true,
-      appliedProfileId: () async => fail('nothing to check'),
-      withChanges: (config) => config,
+      appliedProfileId: null,
+      withChanges: (config) => fail('nothing to change'),
     );
     expect(written, isNull);
     expect(state().port, 7891);

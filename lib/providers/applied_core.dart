@@ -84,24 +84,24 @@ class AppliedCoreNotifier extends Notifier<AppliedCore> {
 
   /// The core took an update that listens on [port], with or without the
   /// [lan]. The config takes its hot changes ([withChanges]) while it is
-  /// still the one of the profile the core runs ([appliedProfileId]), and is
-  /// forgotten otherwise; the next value is published once, whole. Returns
-  /// the config to write for a start without the app, null for none.
-  Future<Map<String, dynamic>?> tookUpdate({
+  /// still the one of the profile the core runs ([appliedProfileId], read
+  /// before the update under the same hold), and is forgotten otherwise.
+  /// Synchronous, so the next value is published whole in the step the
+  /// core's answer arrives: a start in between never reads the old port.
+  /// Returns the config to write for a start without the app, null for none.
+  Map<String, dynamic>? tookUpdate({
     required int port,
     required bool lan,
-    required Future<int?> Function() appliedProfileId,
+    required int? appliedProfileId,
     required Map<String, dynamic> Function(Map<String, dynamic> config)
     withChanges,
-  }) async {
-    Map<String, dynamic>? next;
-    if (state.config != null) {
-      // Another profile may have been applied without the app meanwhile
-      // (the network rules' switch): this one's config is not what runs.
-      final runs = await appliedProfileId();
-      final config = state.config;
-      if (config != null && runs == state.profileId) next = withChanges(config);
-    }
+  }) {
+    final config = state.config;
+    // Another profile may have been applied without the app meanwhile
+    // (the network rules' switch): this one's config is not what runs.
+    final next = config != null && appliedProfileId == state.profileId
+        ? withChanges(config)
+        : null;
     state = state._copyWith(port: port, lan: lan, config: next);
     return next;
   }

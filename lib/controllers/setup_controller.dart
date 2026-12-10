@@ -267,6 +267,9 @@ extension SetupControllerExt on AppController {
       return;
     }
     final port = sent.mixedPort;
+    // Read before the core is asked: under the hold no switch without the
+    // app changes it, and the core's answer is then published in one step.
+    final runs = await preferences.getAppliedProfileId();
     final applied = _ref.read(appliedCoreProvider.notifier);
     final listened = _ref.read(appliedCoreProvider).port;
     final changed = port != listened;
@@ -330,10 +333,10 @@ extension SetupControllerExt on AppController {
     if (running && !vpn) _ref.read(portTakenProvider.notifier).worked(port);
     // What the core took, as it was sent, is what a start without the app
     // loads next.
-    final next = await applied.tookUpdate(
+    final next = applied.tookUpdate(
       port: port,
       lan: sent.allowLan,
-      appliedProfileId: preferences.getAppliedProfileId,
+      appliedProfileId: runs,
       withChanges: (start) => withHotChanges(start, sent),
     );
     if (next == null) return;
