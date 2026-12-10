@@ -18,10 +18,18 @@ String patchRouting(
   required RoutingModel now,
 }) {
   if (_sameRouting(now, was)) return file;
+  // A scenario renamed is renamed in the text first, its key and every line
+  // that names it where it stands; the rest is what else the edit changed.
   final renames = _scenarioRenames(was, now);
-  var out = _patchScenarios(file, was, now, renames);
+  var out = file;
+  if (renames.isNotEmpty) {
+    out = _renameScenarios(file, renames);
+    was = RoutingModel.fromYaml(out);
+    if (_sameRouting(now, was)) return out;
+  }
+  out = _patchScenarios(out, was, now);
   if (!_samePackages(now, was)) out = _patchTunnelPackages(out, was, now);
-  return _patchRules(out, was, now, renames);
+  return _patchRules(out, was, now);
 }
 
 // The scenarios [now] has in place of those of [was] under another name:
@@ -37,19 +45,6 @@ Map<String, String> _scenarioRenames(RoutingModel was, RoutingModel now) {
         from: now.scenarios[i].name,
   };
 }
-
-// [d] as a rename of scenarios leaves it.
-Destination _renamedDest(Destination d, Map<String, String> renames) =>
-    switch (d) {
-      ToScenario(:final name) when renames[name] != null => ToScenario(
-        renames[name]!,
-      ),
-      _ => d,
-    };
-
-// [r] as a rename of scenarios leaves it.
-ScenarioRule _renamedRow(ScenarioRule r, Map<String, String> renames) =>
-    renames.entries.fold(r, (r, e) => _renameDestScenario(r, e.key, e.value));
 
 // Whether [a] routes as [b] does, whatever group is the exit.
 bool _sameRouting(RoutingModel a, RoutingModel b) =>
@@ -97,12 +92,7 @@ const _match = #match;
 
 // The rules: rows by the line they came from, apps by package, the MATCH and
 // what is below it by their place.
-String _patchRules(
-  String yaml,
-  RoutingModel was,
-  RoutingModel now,
-  Map<String, String> renames,
-) {
+String _patchRules(String yaml, RoutingModel was, RoutingModel now) {
   final file = ProfileRulesDocument(yaml).rules;
   final match = file.indexWhere(isMatchRule);
   final live = match == -1 ? file.length : match;
@@ -152,24 +142,6 @@ String _patchRules(
       .at
       .first;
 
-  // What only a rename of scenarios changed stays where it was.
-  bool renamedOnly(Object source) => switch (source) {
-    final ScenarioRule r => before.any(
-      (e) =>
-          e.$1 is ScenarioRule &&
-          (e.$1 as ScenarioRule).origin?.line == r.origin?.line &&
-          _renamedRow(e.$1 as ScenarioRule, renames) == r,
-    ),
-    final AppAssignment a => before.any(
-      (e) =>
-          e.$1 is AppAssignment &&
-          (e.$1 as AppAssignment).packageName == a.packageName &&
-          _renamedDest((e.$1 as AppAssignment).dest, renames) == a.dest,
-    ),
-    _ => false,
-  };
-
-  final inPlace = <int>{};
   final after = <_Line>[];
   for (final (source, rule) in _rulesBlock(now, file)) {
     final (at, replaced) = switch (source) {
@@ -206,9 +178,6 @@ String _patchRules(
       ),
       _ => (null, null),
     };
-    if (at == null && replaced != null && renamedOnly(source)) {
-      inPlace.add(replaced);
-    }
     after.add((
       // Kept where the file has no line for it (an app only in a list of
       // the tunnel): none is written.
@@ -222,7 +191,6 @@ String _patchRules(
     const ['rules'],
     [for (final (_, line) in before) line],
     after,
-    inPlace: inPlace,
   );
 }
 
@@ -235,14 +203,9 @@ String _patchRules(
   packages.exclude.contains(packageName),
 );
 
-// The scenarios: one renamed keeps its block under the new name, one deleted
-// loses its block, one added gets one; in the others, their lines.
-String _patchScenarios(
-  String yaml,
-  RoutingModel was,
-  RoutingModel now,
-  Map<String, String> renames,
-) {
+// The scenarios: one deleted loses its block, one added gets one; in the
+// others, their lines.
+String _patchScenarios(String yaml, RoutingModel was, RoutingModel now) {
   if (was.exitGroup == now.exitGroup &&
       const ListEquality<Scenario>(
         _SameScenario(),
@@ -255,12 +218,6 @@ String _patchScenarios(
       if (nowNames.contains(s.name)) s.name: s,
   };
   var out = yaml;
-  for (final s in was.scenarios) {
-    final to = renames[s.name];
-    if (to == null) continue;
-    out = _renameKey(out, 'sub-rules', s.name, to);
-    from[to] = s;
-  }
   final gone = [
     for (final s in was.scenarios)
       if (!from.values.contains(s)) s.name,
@@ -364,6 +321,47 @@ String _addScenario(String yaml, String name, List<String> lines) =>
       return unescapeNewSlashes(yaml, editor.toString());
     });
 
+// [yaml] with each scenario of [renames] renamed: its key, and every line of
+// the rules (also below the MATCH) and of the scenarios that sends to it.
+// Each changes in place; nothing else of the text does.
+String _renameScenarios(String yaml, Map<String, String> renames) {
+  var out = yaml;
+  for (final MapEntry(key: from, value: to) in renames.entries) {
+    out = _renameKey(out, 'sub-rules', from, to);
+  }
+  final root = _nodeAt(out, const []);
+  if (root is! YamlMap) return out;
+  // A set: scenarios may share their lines through a YAML anchor.
+  final edits = <({int start, int end, String text})>{};
+  void rename(Object? list) {
+    if (list is! YamlList) return;
+    for (final node in list.nodes) {
+      if (node is! YamlScalar) continue;
+      var line = '${node.value}';
+      for (final MapEntry(key: from, value: to) in renames.entries) {
+        line = renamedScenarioLine(line, from, to) ?? line;
+      }
+      if (line == '${node.value}') continue;
+      final raw = out.substring(node.span.start.offset, node.span.end.offset);
+      final quote = raw.startsWith('"') || raw.startsWith("'") ? raw[0] : '';
+      edits.add((
+        start: node.span.start.offset,
+        end: node.span.end.offset,
+        text: '$quote$line$quote',
+      ));
+    }
+  }
+
+  rename(root['rules']);
+  if (root['sub-rules'] case final YamlMap bodies) {
+    bodies.values.forEach(rename);
+  }
+  for (final e in edits.sorted((a, b) => b.start - a.start)) {
+    out = out.replaceRange(e.start, e.end, e.text);
+  }
+  return out;
+}
+
 // [yaml] with the key [from] of the map [section] named [to], its value
 // left as it is written.
 String _renameKey(String yaml, String section, String from, String to) {
@@ -423,6 +421,13 @@ String _patchTunnelPackages(String yaml, RoutingModel was, RoutingModel now) {
         for (final p in has)
           if (!had.contains(p) && !file.contains(p)) p,
       ];
+      // A list of the apps that enter the tunnel is never left empty: with
+      // none listed Android would take every app; Flint alone is none.
+      if (key == 'include-package' &&
+          file.length == gone.length &&
+          added.isEmpty) {
+        added.add(routingOwnPackageSentinel);
+      }
       if (gone.isEmpty && added.isEmpty) return out;
       for (final i in gone.reversed) {
         editor.remove(['tun', key, i]);
@@ -445,9 +450,8 @@ String _patchList(
   String yaml,
   List<Object> path,
   List<_Line> before,
-  List<_Line> after, {
-  Set<int> inPlace = const {},
-}) {
+  List<_Line> after,
+) {
   final rank = <int, int>{
     for (final (i, l) in before.indexed)
       if (l.at.isNotEmpty) l.at.first: i,
@@ -488,9 +492,7 @@ String _patchList(
     final next = after.skip(k + 1).firstWhereOrNull(stays)?.at.first;
     final was = l.replaced;
     final instead =
-        was != null &&
-            (inPlace.contains(was) ||
-                (anchor ?? -1) < was && (next == null || was < next))
+        was != null && (anchor ?? -1) < was && (next == null || was < next)
         ? was
         : null;
     for (final text

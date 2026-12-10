@@ -251,7 +251,25 @@ class RoutingModel {
     List<ScenarioRule> remap(List<ScenarioRule> rows) => [
       for (final r in rows) _renameDestScenario(r, from, to),
     ];
-    return copyWith(
+    // Below the MATCH too: what UDP the MATCH cannot carry goes there.
+    final below = [
+      for (final r in afterMatch)
+        PassthroughRule(renamedScenarioLine(r.raw, from, to) ?? r.raw),
+    ];
+    return RoutingModel(
+      exitGroup: exitGroup,
+      lists: lists,
+      scenarios: scenarios,
+      apps: apps,
+      globalRules: globalRules,
+      defaultRoute: defaultRoute,
+      terminalRaw: terminalRaw,
+      afterMatch: below,
+      servers: servers,
+      groups: groups,
+      tunnelMode: tunnelMode,
+      degenerateBoth: degenerateBoth,
+    ).copyWith(
       scenarios: [
         for (final s in scenarios)
           Scenario(

@@ -319,6 +319,23 @@ rules:
     });
   });
 
+  test('both lists that leave no app come to only Flint, not every app', () {
+    const file = '''
+proxy-groups:
+  - {name: A, type: select, proxies: [DIRECT]}
+tun:
+  include-package: [org.example.a]
+  exclude-package: [org.example.a]
+rules:
+  - PROCESS-NAME,org.example.b,A
+  - MATCH,A
+''';
+    final out = _edited(file, (m) => m.withBothListsNormalized());
+    final doc = ProfileRulesDocument(out);
+    expect(doc.includedPackages, [routingOwnPackageSentinel]);
+    expect(doc.excludedPackages, isEmpty);
+  });
+
   group('a scenario renamed', () {
     test('keeps every line that names it where it was', () {
       const file = '''
@@ -346,6 +363,49 @@ rules:
         'MATCH,A',
       ]);
       expect(out, contains('  site:\n    - MATCH,A\n'));
+    });
+
+    test('keeps an app\'s other line and renames only the one naming it', () {
+      const file = '''
+proxy-groups:
+  - {name: A, type: select, proxies: [DIRECT]}
+sub-rules:
+  web:
+    - MATCH,A
+rules:
+  - PROCESS-NAME,org.example.p,DIRECT
+  - SUB-RULE,(PROCESS-NAME,org.example.p),web
+  - MATCH,A
+''';
+      final out = _edited(
+        file,
+        (m) => m.withScenarioRenamed('web', 'site').model,
+      );
+      expect(
+        out,
+        file
+            .replaceFirst('  web:\n', '  site:\n')
+            .replaceFirst('org.example.p),web', 'org.example.p),site'),
+      );
+    });
+
+    test('renames the lines below the MATCH that name it too', () {
+      const file = '''
+proxy-groups:
+  - {name: A, type: select, proxies: [DIRECT]}
+sub-rules:
+  web:
+    - MATCH,A
+rules:
+  - SUB-RULE,(NETWORK,tcp),web
+  - MATCH,A
+  - SUB-RULE,(NETWORK,udp),web # spare
+''';
+      final out = _edited(
+        file,
+        (m) => m.withScenarioRenamed('web', 'site').model,
+      );
+      expect(out, file.replaceAll('web', 'site'));
     });
 
     test('is refused when its key is an alias', () {
