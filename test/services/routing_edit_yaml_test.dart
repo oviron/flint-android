@@ -43,7 +43,7 @@ rules:
 dns: {enable: true} # kept
 ''';
 
-// The file an editor/a edit leaves: [change] made to the routing of [yaml]
+// The file a routing page edit leaves: [change] made to the routing of [yaml]
 // and written into it the way the editor writes.
 String _edited(String yaml, RoutingModel? Function(RoutingModel m) change) =>
     patchModel(yaml, change)!;

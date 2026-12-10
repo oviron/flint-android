@@ -10,7 +10,7 @@ import 'package:flint/services/routing_rule_presets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../ui/screens/editor/a/harness.dart';
+import '../ui/screens/editor/routing/harness.dart';
 
 const _rule = MatchRule(
   action: RuleAction.DOMAIN,
