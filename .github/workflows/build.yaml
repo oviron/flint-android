@@ -11,6 +11,9 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/v') }}
@@ -180,6 +183,28 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Locale parity (arb key sets match)
         run: python3 scripts/check_locale_parity.py
+      # README.ru.md is kept by hand beside README.md: same sections in the
+      # same order, whatever the language of the titles.
+      - name: README parity (same section structure)
+        run: |
+          python3 - <<'PY'
+          import re, sys
+
+          def levels(path):
+              out, fenced = [], False
+              for line in open(path, encoding="utf-8"):
+                  if line.startswith("```"):
+                      fenced = not fenced
+                  elif not fenced and (m := re.match(r"(#{1,6}) \S", line)):
+                      out.append(len(m.group(1)))
+              return out
+
+          a, b = levels("README.md"), levels("README.ru.md")
+          if a != b:
+              print(f"::error::README.md and README.ru.md headings differ: {a} vs {b}")
+              sys.exit(1)
+          print(f"{len(a)} headings match")
+          PY
 
   shellcheck:
     runs-on: ubuntu-latest
@@ -192,6 +217,9 @@ jobs:
   secrets-scan:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
