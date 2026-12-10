@@ -52,7 +52,7 @@ val Application.sharedState: SharedState
         } catch (_: Exception) {
             SharedState()
         }
-        return acceptedSnapshot()?.let(settings::withAccepted) ?: settings
+        return settings.withAccepted(acceptedSnapshot())
     }
 
 // The snapshot accepted with config.yaml; null before any, or one that does

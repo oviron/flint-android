@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flint/common/accepted.dart';
 import 'package:flint/common/constant.dart';
 import 'package:flint/common/migration.dart';
 import 'package:flint/common/preferences.dart';
@@ -207,6 +208,28 @@ void main() {
       expect(moves, 1);
     });
 
+    test('the first snapshot is seeded from what older builds kept, before '
+        'it goes', () async {
+      await store.setInt('version', 3);
+      await store.setInt('appliedProfileId', 7);
+      AcceptedSnapshot? seeded;
+      await migrateStoredConfig(
+        {},
+        seedAccepted: () async {
+          final legacy = await preferences.legacyStartState();
+          expect(legacy.appliedProfileId, 7);
+          seeded = legacyAcceptedSnapshot(
+            sharedState: _legacySharedState,
+            appliedProfileId: legacy.appliedProfileId,
+            revisionOf: (id) => id == 7 ? 1700 : null,
+          );
+        },
+      );
+      expect(seeded?.profileId, 7);
+      expect(seeded?.revision, 1700);
+      expect(store.containsKey('appliedProfileId'), isFalse);
+    });
+
     test('a move that fails is tried again at the next launch', () async {
       await store.setInt('version', 3);
       await expectLater(
@@ -217,6 +240,36 @@ void main() {
         throwsA(isA<FileSystemException>()),
       );
       expect(store.getInt('version'), 3);
+    });
+  });
+
+  group('legacyAcceptedSnapshot', () {
+    test('takes the shared state older builds saved, whole', () {
+      final snapshot = legacyAcceptedSnapshot(
+        sharedState: _legacySharedState,
+        appliedProfileId: 7,
+        revisionOf: (_) => 1700,
+      )!;
+      expect(snapshot.profileName, 'Mobile');
+      expect(snapshot.selectedMap, {'VPN': 'mobile'});
+      expect(snapshot.testUrl, 'https://check.example');
+      expect(snapshot.vpnOptions?.accessControlProps.acceptList, [
+        'org.example.bank',
+      ]);
+    });
+
+    test('nothing to seed without VPN options or a state that reads', () {
+      for (final state in [null, '{"broken": ', '{"currentProfileName":"x"}']) {
+        expect(
+          legacyAcceptedSnapshot(
+            sharedState: state,
+            appliedProfileId: 7,
+            revisionOf: (_) => null,
+          ),
+          isNull,
+          reason: state,
+        );
+      }
     });
   });
 
@@ -235,3 +288,14 @@ void main() {
     expect(vpn.containsKey('accessControlProps'), isFalse);
   });
 }
+
+// The shared state a build before version 4 saved, VPN options and all.
+const _legacySharedState = '''
+{"stopTip":"Stopping","startTip":"Starting","currentProfileName":"Mobile",
+ "stopText":"Stop","setupParams":{"selected-map":{"VPN":"mobile"},
+  "test-url":"https://check.example"},
+ "vpnOptions":{"enable":true,"port":7890,"ipv6":false,"dnsHijacking":true,
+  "accessControlProps":{"enable":true,"mode":"acceptSelected",
+   "acceptList":["org.example.bank"]},
+  "allowBypass":false,"systemProxy":false,"bypassDomain":[],"stack":"mixed"}}
+''';

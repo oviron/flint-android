@@ -20,12 +20,12 @@ data class AcceptedSnapshot(
 
 // The state a start without the app runs: the app's own settings (the texts,
 // the tile, the language), with the profile, picks and options of what was
-// accepted in place of anything the app's settings still carry of them.
-fun SharedState.withAccepted(accepted: AcceptedSnapshot): SharedState = copy(
-    currentProfileName = accepted.profileName ?: currentProfileName,
-    setupParams = accepted.testUrl?.let { SetupParams(testUrl = it, selectedMap = accepted.selectedMap.orEmpty()) }
-        ?: setupParams,
-    vpnOptions = accepted.vpnOptions ?: vpnOptions,
+// accepted, and only those: nothing the app's settings carried of them in
+// older builds stands in for them. With none accepted, nothing is to run.
+fun SharedState.withAccepted(accepted: AcceptedSnapshot?): SharedState = copy(
+    currentProfileName = accepted?.profileName ?: SharedState().currentProfileName,
+    setupParams = accepted?.testUrl?.let { SetupParams(testUrl = it, selectedMap = accepted.selectedMap.orEmpty()) },
+    vpnOptions = accepted?.vpnOptions,
 )
 
 // What a switch without the app accepts for [profileId] baked at [revision]:

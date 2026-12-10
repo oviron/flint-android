@@ -16,7 +16,6 @@ import io.github.oviron.flint.service.models.AccessControlProps
 import io.github.oviron.flint.service.models.VpnOptions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertSame
 import org.junit.Test
 import java.io.File
 import kotlin.io.path.createTempDirectory
@@ -74,13 +73,17 @@ class AcceptedSnapshotTest {
     }
 
     @Test
-    fun `a snapshot read from disk keeps what it does not name to the app`() {
+    fun `what older builds kept in the app's settings never stands in for the snapshot`() {
         val read = gson.fromJson("""{"profileId":7}""", AcceptedSnapshot::class.java)
-        val state = settings.withAccepted(read)
+        val partial = settings.withAccepted(read)
 
-        assertNull(read.selectedMap)
-        assertSame(settings.setupParams, state.setupParams)
-        assertSame(settings.vpnOptions, state.vpnOptions)
+        assertNull(partial.setupParams)
+        assertNull(partial.vpnOptions)
+        // With none accepted, nothing is to run.
+        val none = settings.withAccepted(null)
+        assertNull(none.vpnOptions)
+        assertEquals("Flint", none.currentProfileName)
+        assertEquals("Stop", none.stopText)
     }
 
     // The power goes before the [at]th file step.

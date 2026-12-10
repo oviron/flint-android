@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:animations/animations.dart';
 import 'package:dynamic_color/dynamic_color.dart';
+import 'package:flint/plugins/app.dart';
 import 'package:flint/providers/app.dart';
 import 'package:flint/providers/config.dart';
 import 'package:flint/providers/database.dart';
@@ -128,6 +129,7 @@ class GlobalState {
         },
         clear: database.profilesDao.clearAccessControl,
       ),
+      seedAccepted: _seedAccepted,
     );
     final configOverrides = buildConfigOverrides(config);
     final overrides = <Override>[
@@ -152,6 +154,34 @@ class GlobalState {
           WidgetsBinding.instance.platformDispatcher.locale,
     );
     return container;
+  }
+
+  // The first accepted snapshot of an upgraded install, from what older builds
+  // kept in the preferences, so a start without the app always has one to
+  // run; kept on disk by the Android side only when it has none yet.
+  Future<void> _seedAccepted() async {
+    final legacy = await preferences.legacyStartState();
+    final profiles = await database.profilesDao.all().get();
+    final snapshot = legacyAcceptedSnapshot(
+      sharedState: legacy.sharedState,
+      appliedProfileId: legacy.appliedProfileId,
+      revisionOf: (id) => profiles.getProfile(id)?.revision,
+    );
+    if (snapshot == null) return;
+    final plugin = app;
+    if (plugin == null) {
+      final home = await appPath.homeDirPath;
+      if (await readAcceptedSnapshot(home) == null) {
+        await writeAcceptedHere(home, snapshot: snapshot);
+      }
+      return;
+    }
+    final hold = await plugin.holdConfig();
+    try {
+      await plugin.writeAccepted(hold, snapshot, onlyIfAbsent: true);
+    } finally {
+      await plugin.releaseConfig(hold);
+    }
   }
 
   Future<bool?> showMessage({

@@ -162,6 +162,19 @@ class Preferences {
     }
   }
 
+  /// What builds before preferences version 4 kept here of what a start
+  /// without the app runs: the whole shared state, and the profile the
+  /// Android side recorded as applied.
+  Future<({String? sharedState, int? appliedProfileId})>
+  legacyStartState() async {
+    final preferences = await sharedPreferencesCompleter.future;
+    await preferences?.reload();
+    return (
+      sharedState: preferences?.getString('sharedState'),
+      appliedProfileId: preferences?.getInt('appliedProfileId'),
+    );
+  }
+
   Future<void> removeKeys(List<String> keys) async {
     final preferences = await sharedPreferencesCompleter.future;
     for (final key in keys) {

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
@@ -15,6 +17,7 @@ const oldestSupportedVersion = 2;
 Future<Config> migrateStoredConfig(
   Map<String, Object?>? configMap, {
   Future<void> Function()? moveAccessControl,
+  Future<void> Function()? seedAccepted,
 }) async {
   final oldVersion = await preferences.getVersion();
   final Config config;
@@ -28,6 +31,9 @@ Future<Config> migrateStoredConfig(
   if (oldVersion != preferencesVersion) {
     if (oldVersion < 4) {
       await moveAccessControl?.call();
+      // What runs with config.yaml now is the accepted snapshot: the first
+      // one comes from what older builds kept here, before it goes.
+      await seedAccepted?.call();
       // What the Android side wrote among these preferences now lives in
       // files of its own (accepted.dart).
       await preferences.removeKeys(const [
@@ -41,6 +47,35 @@ Future<Config> migrateStoredConfig(
     await preferences.setVersion(preferencesVersion);
   }
   return config;
+}
+
+/// The first accepted snapshot of an install that older builds ran: the
+/// shared state they saved ([sharedState], JSON) for the profile the Android
+/// side recorded as applied ([appliedProfileId]), at its revision now
+/// ([revisionOf]). Null when they saved no VPN options: nothing ran then.
+AcceptedSnapshot? legacyAcceptedSnapshot({
+  required String? sharedState,
+  required int? appliedProfileId,
+  required int? Function(int profileId) revisionOf,
+}) {
+  final SharedState state;
+  try {
+    final json = sharedState == null ? null : jsonDecode(sharedState);
+    if (json is! Map<String, Object?>) return null;
+    state = SharedState.fromJson(json);
+  } catch (_) {
+    return null;
+  }
+  final options = state.vpnOptions;
+  if (options == null) return null;
+  return AcceptedSnapshot(
+    profileId: appliedProfileId,
+    revision: appliedProfileId == null ? null : revisionOf(appliedProfileId),
+    profileName: state.currentProfileName,
+    selectedMap: state.setupParams?.selectedMap ?? const {},
+    testUrl: state.setupParams?.testUrl ?? '',
+    vpnOptions: options,
+  );
 }
 
 /// A profile's own app set, which builds before version 4 kept in the
