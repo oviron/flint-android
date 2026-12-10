@@ -256,296 +256,296 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m115(field) => "显示 ${field}";
 
-  static String m116(ago) => "更新于 ${ago}";
+  static String m116(error) => "订阅已保存，但未能下载（${error}）";
 
-  static String m117(number) => "规则 ${number}";
+  static String m117(ago) => "更新于 ${ago}";
 
-  static String m118(dest) => "规则 → ${dest}";
+  static String m118(number) => "规则 ${number}";
 
-  static String m119(name, dest) => "场景 ${name} → ${dest}";
+  static String m119(dest) => "规则 → ${dest}";
 
-  static String m120(text, count) => "${text} 等另外 ${count} 处";
+  static String m120(name, dest) => "场景 ${name} → ${dest}";
 
-  static String m121(profile) => "${profile} · 编辑";
+  static String m121(text, count) => "${text} 等另外 ${count} 处";
 
-  static String m122(line) => "第 ${line} 行的标签后没有值，请用引号写上值";
+  static String m122(profile) => "${profile} · 编辑";
 
-  static String m123(line) => "第 ${line} 行的值以“!”开头，请用引号括起来";
+  static String m123(line) => "第 ${line} 行的标签后没有值，请用引号写上值";
 
-  static String m124(line, column) => "YAML 错误：第 ${line} 行，第 ${column} 列";
+  static String m124(line) => "第 ${line} 行的值以“!”开头，请用引号括起来";
 
-  static String m125(size) => "文件过大，无法打开（超过 ${size}）";
+  static String m125(line, column) => "YAML 错误：第 ${line} 行，第 ${column} 列";
 
-  static String m126(upstream) =>
+  static String m126(size) => "文件过大，无法打开（超过 ${size}）";
+
+  static String m127(upstream) =>
       "基于 ${upstream} (GPL-3.0)，自 2026 年起独立修改 · 无担保";
 
-  static String m127(names) =>
+  static String m128(names) =>
       "设备上没有 ${names} 数据库，且无法下载。请连接网络，或在 设置 → 地理数据库 中从文件导入";
 
-  static String m128(message) => "无法读取地理数据库（${message}）。请在 设置 → 地理数据库 中更新";
+  static String m129(message) => "无法读取地理数据库（${message}）。请在 设置 → 地理数据库 中更新";
 
-  static String m129(name) => "打开分组 ${name}";
+  static String m130(name) => "打开分组 ${name}";
 
-  static String m130(name) => "服务器 ${name} 没有响应。";
+  static String m131(name) => "服务器 ${name} 没有响应。";
 
-  static String m131(version) => "当前内核 ${version}（已下载）。";
+  static String m132(version) => "当前内核 ${version}（已下载）。";
 
-  static String m132(next) => "这是当前配置。${next} 将成为当前配置。";
+  static String m133(next) => "这是当前配置。${next} 将成为当前配置。";
 
-  static String m133(name) => "删除 ${name}？";
+  static String m134(name) => "删除 ${name}？";
 
-  static String m134(name) => "隧道已开启，但 ${name} 没有响应。配置已保存，可以稍后重试。";
+  static String m135(name) => "隧道已开启，但 ${name} 没有响应。配置已保存，可以稍后重试。";
 
-  static String m135(name) => "代理端口在运行，但 ${name} 没有响应。配置已保存，可以稍后重试。";
+  static String m136(name) => "代理端口在运行，但 ${name} 没有响应。配置已保存，可以稍后重试。";
 
-  static String m136(name) => "内核能连到 ${name}，但手机的流量没有通过隧道。";
+  static String m137(name) => "内核能连到 ${name}，但手机的流量没有通过隧道。";
 
-  static String m137(name) => "首次连接到 ${name}";
+  static String m138(name) => "首次连接到 ${name}";
 
-  static String m138(name) => "分组 ${name}";
+  static String m139(name) => "分组 ${name}";
 
-  static String m139(count) => "${count} 个分组";
+  static String m140(count) => "${count} 个分组";
 
-  static String m140(name) => "Wi‑Fi ${name}";
+  static String m141(name) => "Wi‑Fi ${name}";
 
-  static String m141(count) => "${count} 个节点";
+  static String m142(count) => "${count} 个节点";
 
-  static String m142(port) => "端口 ${port} 已被其他程序占用";
+  static String m143(port) => "端口 ${port} 已被其他程序占用";
 
-  static String m143(port) => "端口 ${port} 正在运行";
+  static String m144(port) => "端口 ${port} 正在运行";
 
-  static String m144(name) => "${name} 的操作";
+  static String m145(name) => "${name} 的操作";
 
-  static String m145(reason, kept) => "内核未接受该配置：${reason} · 仍使用 ${kept}";
+  static String m146(reason, kept) => "内核未接受该配置：${reason} · 仍使用 ${kept}";
 
-  static String m146(used, total) => "${used} / ${total}";
+  static String m147(used, total) => "${used} / ${total}";
 
-  static String m147(date) => "有效期至 ${date}";
+  static String m148(date) => "有效期至 ${date}";
 
-  static String m148(time) => "隧道已开启 · ${time}";
+  static String m149(time) => "隧道已开启 · ${time}";
 
-  static String m149(reason) => "未更新：${reason}";
-
-  static String m150(when) => "更新于 ${when}";
+  static String m150(reason) => "未更新：${reason}";
 
   static String m151(when) => "更新于 ${when}";
 
-  static String m152(count) => "${count} 小时前";
+  static String m152(when) => "更新于 ${when}";
 
-  static String m153(ip) => "检测时会通过 HTTPS 将 ${ip} 发送给下方各服务，以查询其归属、风险和网络类型。";
+  static String m153(count) => "${count} 小时前";
 
-  static String m154(version) => "所选 ${version} 加载失败";
+  static String m154(ip) => "检测时会通过 HTTPS 将 ${ip} 发送给下方各服务，以查询其归属、风险和网络类型。";
 
-  static String m155(version) => "所选 ${version} 未能加载";
+  static String m155(version) => "所选 ${version} 加载失败";
 
-  static String m156(reason) => "此链接未导入：${reason}";
+  static String m156(version) => "所选 ${version} 未能加载";
 
-  static String m157(count) => "${count} 分钟前";
+  static String m157(reason) => "此链接未导入：${reason}";
 
-  static String m158(count) => "${count} 个月前";
+  static String m158(count) => "${count} 分钟前";
 
-  static String m159(label) => "暂无${label}";
+  static String m159(count) => "${count} 个月前";
 
-  static String m160(name) => "当前经由 ${name}";
+  static String m160(label) => "暂无${label}";
 
-  static String m161(name) => "已固定 ${name}";
+  static String m161(name) => "当前经由 ${name}";
 
-  static String m162(count) => "另有 ${count} 个";
+  static String m162(name) => "已固定 ${name}";
 
-  static String m163(list, error) =>
+  static String m163(count) => "另有 ${count} 个";
+
+  static String m164(list, error) =>
       "列表「${list}」下载失败（${error}）：下载成功前，该规则使用内置数据库";
 
-  static String m164(list) => "目录中没有列表「${list}」：该规则使用内置数据库";
+  static String m165(list) => "目录中没有列表「${list}」：该规则使用内置数据库";
 
-  static String m165(code) => "服务器返回 HTTP ${code}";
+  static String m166(code) => "服务器返回 HTTP ${code}";
 
-  static String m166(reasons) => "已跳过部分服务器：\n${reasons}";
+  static String m167(reasons) => "已跳过部分服务器：\n${reasons}";
 
-  static String m167(name) => "颜色：${name}";
+  static String m168(name) => "颜色：${name}";
 
-  static String m168(version) => "版本 ${version}";
+  static String m169(version) => "版本 ${version}";
 
-  static String m169(mode, count) => "${mode} · 已改 ${count} 个";
+  static String m170(mode, count) => "${mode} · 已改 ${count} 个";
 
-  static String m170(host) => "WebDAV：${host}";
+  static String m171(host) => "WebDAV：${host}";
 
-  static String m171(version) => "${version} · 运行中";
+  static String m172(version) => "${version} · 运行中";
 
-  static String m172(count) => "${Intl.plural(count, other: '全部 ${count} 项')}";
+  static String m173(count) => "${Intl.plural(count, other: '全部 ${count} 项')}";
 
-  static String m173(count, total) => "DNS · 已选 ${count}/${total}";
+  static String m174(count, total) => "DNS · 已选 ${count}/${total}";
 
-  static String m174(count, total) => "${count}/${total}";
+  static String m175(count, total) => "${count}/${total}";
 
-  static String m175(mode) => "内核不支持“${mode}”模式，当前以 fakeIp 运行。请选择一种模式。";
+  static String m176(mode) => "内核不支持“${mode}”模式，当前以 fakeIp 运行。请选择一种模式。";
 
-  static String m176(mode) => "自定义 · ${mode}";
+  static String m177(mode) => "自定义 · ${mode}";
 
-  static String m177(name) => "从文件导入 ${name}";
+  static String m178(name) => "从文件导入 ${name}";
 
-  static String m178(names) => "此 GeoSite 文件缺少配置使用的类别：${names}";
+  static String m179(names) => "此 GeoSite 文件缺少配置使用的类别：${names}";
 
-  static String m179(name, reason) => "导入的 ${name} 无法使用（${reason}），已恢复之前的版本";
+  static String m180(name, reason) => "导入的 ${name} 无法使用（${reason}），已恢复之前的版本";
 
-  static String m180(name) => "此文件不是 ${name} 数据库";
+  static String m181(name) => "此文件不是 ${name} 数据库";
 
-  static String m181(name) => "已导入 ${name}";
+  static String m182(name) => "已导入 ${name}";
 
-  static String m182(source) => "来源：${source}。点按数据库可更改地址。";
+  static String m183(source) => "来源：${source}。点按数据库可更改地址。";
 
-  static String m183(names) =>
+  static String m184(names) =>
       "没有分组的配置无法「走 VPN」：${names}。适用于所有配置的规则请选择「绕过 VPN」或「拦截」。";
 
-  static String m184(count) => "${Intl.plural(count, other: '${count} 个地址')}";
+  static String m185(count) => "${Intl.plural(count, other: '${count} 个地址')}";
 
-  static String m185(address) => "其他设备可以连接到 ${address}";
+  static String m186(address) => "其他设备可以连接到 ${address}";
 
-  static String m186(level) => "${level}，但不超过上方所选";
+  static String m187(level) => "${level}，但不超过上方所选";
 
-  static String m187(level) => "内核：${level}";
+  static String m188(level) => "内核：${level}";
 
-  static String m188(mtu) => "自定义 · ${mtu}";
+  static String m189(mtu) => "自定义 · ${mtu}";
 
-  static String m189(min, max) => "${min} 到 ${max}";
+  static String m190(min, max) => "${min} 到 ${max}";
 
-  static String m190(condition) => "非 ${condition}";
+  static String m191(condition) => "非 ${condition}";
 
-  static String m191(network) => "当前：${network}";
+  static String m192(network) => "当前：${network}";
 
-  static String m192(action) => "无匹配：${action}";
+  static String m193(action) => "无匹配：${action}";
 
-  static String m193(number, action) => "规则 ${number}：${action}";
+  static String m194(number, action) => "规则 ${number}：${action}";
 
-  static String m194(name) => "配置 ${name}";
+  static String m195(name) => "配置 ${name}";
 
-  static String m195(number) => "编辑规则 ${number}";
+  static String m196(number) => "编辑规则 ${number}";
 
-  static String m196(number) => "规则 ${number}";
+  static String m197(number) => "规则 ${number}";
 
-  static String m197(state) => "开 · 当前：${state}";
+  static String m198(state) => "开 · 当前：${state}";
 
-  static String m198(network) => "当前网络：${network}";
+  static String m199(network) => "当前网络：${network}";
 
-  static String m199(number) => "与规则 ${number} 同等精确：它在上方，先被检查";
+  static String m200(number) => "与规则 ${number} 同等精确：它在上方，先被检查";
 
-  static String m200(number) => "与规则 ${number} 同等精确：此规则在上方，先被检查";
+  static String m201(number) => "与规则 ${number} 同等精确：此规则在上方，先被检查";
 
-  static String m201(ssid) => "Wi-Fi ${ssid}";
+  static String m202(ssid) => "Wi-Fi ${ssid}";
 
-  static String m202(port) =>
+  static String m203(port) =>
       "Flint 会自行设置密码，防止其他应用擅自使用该端口。请在设置为使用 127.0.0.1:${port} 的应用中填写这些信息。";
 
-  static String m203(count) => "已选：${count}";
+  static String m204(count) => "已选：${count}";
 
-  static String m204(time) => "${time}更新";
+  static String m205(time) => "${time}更新";
 
-  static String m205(count) => "${Intl.plural(count, other: '${count} 条规则')}";
-
-  static String m206(count) =>
-      "${Intl.plural(count, other: '删除 ${count} 条规则？')}";
+  static String m206(count) => "${Intl.plural(count, other: '${count} 条规则')}";
 
   static String m207(count) =>
+      "${Intl.plural(count, other: '删除 ${count} 条规则？')}";
+
+  static String m208(count) =>
       "${Intl.plural(count, other: '已删除 ${count} 条规则')}";
 
-  static String m208(name) => "删除脚本“${name}”？";
+  static String m209(name) => "删除脚本“${name}”？";
 
-  static String m209(names) => "配置中缺少规则引用的分组或节点：${names}";
+  static String m210(names) => "配置中缺少规则引用的分组或节点：${names}";
 
-  static String m210(error) => "新版脚本未通过检查，继续使用旧版：${error}";
+  static String m211(error) => "新版脚本未通过检查，继续使用旧版：${error}";
 
-  static String m211(count) => "${Intl.plural(count, other: '${count} 个脚本')}";
+  static String m212(count) => "${Intl.plural(count, other: '${count} 个脚本')}";
 
-  static String m212(profile) => "${profile} 的 YAML 未设置网站识别，正在使用 Flint 的设置";
+  static String m213(profile) => "${profile} 的 YAML 未设置网站识别，正在使用 Flint 的设置";
 
-  static String m213(profile) => "${profile} 的 YAML 设置了自己的网站识别，正在使用它";
+  static String m214(profile) => "${profile} 的 YAML 设置了自己的网站识别，正在使用它";
 
-  static String m214(count) => "例外：${count}";
+  static String m215(count) => "例外：${count}";
 
-  static String m215(profile) => "网站识别已关闭：${profile} 的 YAML 中也没有";
+  static String m216(profile) => "网站识别已关闭：${profile} 的 YAML 中也没有";
 
-  static String m216(profile) => "${profile} 的 YAML 设置了自己的网站识别，Flint 正在替换它";
+  static String m217(profile) => "${profile} 的 YAML 设置了自己的网站识别，Flint 正在替换它";
 
-  static String m217(ports) => "端口 ${ports}";
+  static String m218(ports) => "端口 ${ports}";
 
-  static String m218(protocol) => "${protocol}：编辑端口";
+  static String m219(protocol) => "${protocol}：编辑端口";
 
-  static String m219(protocol) => "${protocol} 端口";
+  static String m220(protocol) => "${protocol} 端口";
 
-  static String m220(profile) => "${profile} 的 YAML 关闭了网站识别，Flint 不会开启它";
+  static String m221(profile) => "${profile} 的 YAML 关闭了网站识别，Flint 不会开启它";
 
-  static String m221(percent) => "当前 ${percent}%";
+  static String m222(percent) => "当前 ${percent}%";
 
-  static String m222(app) => "来自本机上的 ${app}";
+  static String m223(app) => "来自本机上的 ${app}";
 
-  static String m223(stack, mtu) => "协议栈 ${stack} · MTU ${mtu}";
+  static String m224(stack, mtu) => "协议栈 ${stack} · MTU ${mtu}";
 
-  static String m224(value) => "自定义：${value}";
+  static String m225(value) => "自定义：${value}";
 
-  static String m225(verge, cfw) =>
+  static String m226(verge, cfw) =>
       "在更新订阅和提供者时发送。Verge 为 ${verge}，CFW 为 ${cfw}。";
 
-  static String m226(time) => "上次备份：${time}";
+  static String m227(time) => "上次备份：${time}";
 
-  static String m227(port) => "只有设置为使用 127.0.0.1:${port} 的应用经过 Flint，其他流量直连。";
+  static String m228(port) => "只有设置为使用 127.0.0.1:${port} 的应用经过 Flint，其他流量直连。";
 
-  static String m228(port) =>
+  static String m229(port) =>
       "手机的所有流量都经过 Flint。在“仅端口”模式下，只有设置为使用 127.0.0.1:${port} 的应用经过 Flint。";
 
-  static String m229(size) => "${size}/秒";
+  static String m230(size) => "${size}/秒";
 
-  static String m230(mode) => "路由模式：${mode}";
+  static String m231(mode) => "路由模式：${mode}";
 
-  static String m231(count) => "${Intl.plural(count, other: '${count} 个节点')}";
+  static String m232(count) => "${Intl.plural(count, other: '${count} 个节点')}";
 
-  static String m232(name) => "固定 ${name}";
+  static String m233(name) => "固定 ${name}";
 
-  static String m233(pin) => "已固定 ${pin}";
+  static String m234(pin) => "已固定 ${pin}";
 
-  static String m234(pin, now) => "已固定 ${pin} · 当前经由 ${now}";
+  static String m235(pin, now) => "已固定 ${pin} · 当前经由 ${now}";
 
-  static String m235(name) => "${name} 已更新";
+  static String m236(name) => "${name} 已更新";
 
-  static String m236(name) => "${name} 已从文件加载";
+  static String m237(name) => "${name} 已从文件加载";
 
-  static String m237(count, n) => "${Intl.plural(count, other: '${n} 个节点')}";
+  static String m238(count, n) => "${Intl.plural(count, other: '${n} 个节点')}";
 
-  static String m238(used, total, left) =>
+  static String m239(used, total, left) =>
       "已用 ${used} / 共 ${total} · 剩余 ${left}";
 
-  static String m239(count, n) => "${Intl.plural(count, other: '${n} 个条目')}";
+  static String m240(count, n) => "${Intl.plural(count, other: '${n} 个条目')}";
 
-  static String m240(ago) => "${ago}更新";
+  static String m241(ago) => "${ago}更新";
 
-  static String m241(held, total) =>
+  static String m242(held, total) =>
       "内核只接受了 ${total} 条中的 ${held} 条，因此未加载文件并已恢复原文件";
 
-  static String m242(count) =>
+  static String m243(count) =>
       "${Intl.plural(count, other: '位于 ${count} 个分组')}";
 
-  static String m243(order) => "排序：${order}";
+  static String m244(order) => "排序：${order}";
 
-  static String m244(name) => "取消固定 ${name}";
+  static String m245(name) => "取消固定 ${name}";
 
-  static String m245(count) => "${Intl.plural(count, other: '剩余${count}天')}";
+  static String m246(count) => "${Intl.plural(count, other: '剩余${count}天')}";
 
-  static String m246(count) => "${Intl.plural(count, other: '剩余${count}小时')}";
+  static String m247(count) => "${Intl.plural(count, other: '剩余${count}小时')}";
 
-  static String m247(app) => "用 ${app} 的数据替换此处的全部数据？Android 权限按应用授予，之后会重新询问。";
+  static String m248(app) => "用 ${app} 的数据替换此处的全部数据？Android 权限按应用授予，之后会重新询问。";
 
-  static String m248(app) => "从 ${app} 迁移";
+  static String m249(app) => "从 ${app} 迁移";
 
-  static String m249(error) => "隧道未能启动：${error}";
+  static String m250(error) => "隧道未能启动：${error}";
 
-  static String m250(version) => "Flint ${version} 可用";
+  static String m251(version) => "Flint ${version} 可用";
 
-  static String m251(need, have) =>
+  static String m252(need, have) =>
       "此版本需要 Android ${need}，而你的设备是 Android ${have}。Flint 会继续在当前版本上运行。";
 
-  static String m252(version) => "更新到 ${version}";
+  static String m253(version) => "更新到 ${version}";
 
-  static String m253(count) => "${count} 年前";
-
-  static String m254(error) => "订阅已保存，但未能下载（${error}）";
+  static String m254(count) => "${count} 年前";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -1237,7 +1237,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBStandardHint": MessageLookupByLibrary.simpleMessage(
       "您的规则会添加到配置中，并在配置自身的规则之前匹配。配置本身不会改变。",
     ),
-    "edBSubscriptionNotFetched": m254,
+    "edBSubscriptionNotFetched": m116,
     "edBSubscriptionsSection": MessageLookupByLibrary.simpleMessage("来自订阅"),
     "edBTransport": MessageLookupByLibrary.simpleMessage("传输"),
     "edBUndoConflict": MessageLookupByLibrary.simpleMessage("无法撤销：配置之后已被更改"),
@@ -1245,20 +1245,20 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBUnknownType": MessageLookupByLibrary.simpleMessage(
       "表单不支持该协议：其余字段请在 YAML 中编辑",
     ),
-    "edBUpdatedAgo": m116,
+    "edBUpdatedAgo": m117,
     "edBUsed": MessageLookupByLibrary.simpleMessage("使用位置"),
-    "edBUsedInRule": m117,
-    "edBUsedInRules": m118,
-    "edBUsedInScenario": m119,
-    "edBUsedMore": m120,
+    "edBUsedInRule": m118,
+    "edBUsedInRules": m119,
+    "edBUsedInScenario": m120,
+    "edBUsedMore": m121,
     "edBYaml": MessageLookupByLibrary.simpleMessage("YAML"),
-    "edBYamlEditing": m121,
-    "edBYamlEmptyTag": m122,
-    "edBYamlLocalTag": m123,
+    "edBYamlEditing": m122,
+    "edBYamlEmptyTag": m123,
+    "edBYamlLocalTag": m124,
     "edBYamlMenu": MessageLookupByLibrary.simpleMessage("更多：复制、导出"),
     "edBYamlNotMap": MessageLookupByLibrary.simpleMessage("需要 YAML 映射"),
     "edBYamlSubtitle": MessageLookupByLibrary.simpleMessage("查看和编辑整个配置"),
-    "edBYamlSyntax": m124,
+    "edBYamlSyntax": m125,
     "edBYamlUnreadable": MessageLookupByLibrary.simpleMessage(
       "无法读取此 YAML，请用引号括起以“!”开头的值",
     ),
@@ -1270,16 +1270,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "exit": MessageLookupByLibrary.simpleMessage("退出"),
     "exportSuccess": MessageLookupByLibrary.simpleMessage("导出成功"),
     "externalLink": MessageLookupByLibrary.simpleMessage("外部链接"),
-    "fileTooLarge": m125,
-    "forkOf": m126,
-    "geoRefusedMissing": m127,
-    "geoRefusedUnreadable": m128,
+    "fileTooLarge": m126,
+    "forkOf": m127,
+    "geoRefusedMissing": m128,
+    "geoRefusedUnreadable": m129,
     "geoSeedFailed": MessageLookupByLibrary.simpleMessage(
       "无法将地理数据库复制到设备。请释放存储空间后重新启动",
     ),
     "go": MessageLookupByLibrary.simpleMessage("前往"),
     "groupNow": MessageLookupByLibrary.simpleMessage("当前"),
-    "groupOpen": m129,
+    "groupOpen": m130,
     "homeActive": MessageLookupByLibrary.simpleMessage("当前"),
     "homeAdd": MessageLookupByLibrary.simpleMessage("添加"),
     "homeAddByLink": MessageLookupByLibrary.simpleMessage("通过链接添加"),
@@ -1299,7 +1299,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeCheckDirectByRules": MessageLookupByLibrary.simpleMessage(
       "配置文件规则使检测直连",
     ),
-    "homeCheckFailedText": m130,
+    "homeCheckFailedText": m131,
     "homeCheckFailedTitle": MessageLookupByLibrary.simpleMessage("通过 VPN 无法上网"),
     "homeCheckingFirst": MessageLookupByLibrary.simpleMessage("正在检查…"),
     "homeCheckingInternet": MessageLookupByLibrary.simpleMessage("正在检查网络…"),
@@ -1310,18 +1310,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeConnected": MessageLookupByLibrary.simpleMessage("已连接"),
     "homeConnecting": MessageLookupByLibrary.simpleMessage("正在连接…"),
     "homeCopyLink": MessageLookupByLibrary.simpleMessage("复制链接"),
-    "homeCoreDownloaded": m131,
+    "homeCoreDownloaded": m132,
     "homeCoreFailedTitle": MessageLookupByLibrary.simpleMessage("内核未能启动"),
     "homeCoreOpen": MessageLookupByLibrary.simpleMessage("内核"),
     "homeCoreResetBundled": MessageLookupByLibrary.simpleMessage("恢复内置"),
     "homeCoreRestart": MessageLookupByLibrary.simpleMessage("重启"),
     "homeDelete": MessageLookupByLibrary.simpleMessage("删除"),
-    "homeDeleteActiveText": m132,
+    "homeDeleteActiveText": m133,
     "homeDeleteLastText": MessageLookupByLibrary.simpleMessage(
       "这是最后一个配置：VPN 将关闭。",
     ),
     "homeDeleteText": MessageLookupByLibrary.simpleMessage("配置及其文件将被永久删除。"),
-    "homeDeleteTitle": m133,
+    "homeDeleteTitle": m134,
     "homeDiagnostics": MessageLookupByLibrary.simpleMessage("诊断"),
     "homeDrag": MessageLookupByLibrary.simpleMessage("拖动"),
     "homeEdit": MessageLookupByLibrary.simpleMessage("编辑"),
@@ -1331,8 +1331,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeErrAroundText": MessageLookupByLibrary.simpleMessage(
       "页面已加载，但没有经过 VPN：请检查隧道路由。",
     ),
-    "homeErrCheckText": m134,
-    "homeErrCheckTextPort": m135,
+    "homeErrCheckText": m135,
+    "homeErrCheckTextPort": m136,
     "homeErrCheckTitle": MessageLookupByLibrary.simpleMessage("服务器无响应"),
     "homeErrLinkTitle": MessageLookupByLibrary.simpleMessage("无法识别链接"),
     "homeErrNetworkTitle": MessageLookupByLibrary.simpleMessage("订阅未能下载"),
@@ -1350,14 +1350,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "在检查连接时被关闭。配置已保存。",
     ),
     "homeErrStoppedTitle": MessageLookupByLibrary.simpleMessage("VPN 已关闭"),
-    "homeErrTunnelText": m136,
+    "homeErrTunnelText": m137,
     "homeExport": MessageLookupByLibrary.simpleMessage("导出"),
     "homeExported": MessageLookupByLibrary.simpleMessage("配置已保存"),
     "homeFile": MessageLookupByLibrary.simpleMessage("文件"),
     "homeFileHint": MessageLookupByLibrary.simpleMessage("手机上的 YAML 配置"),
-    "homeFirstConnect": m137,
-    "homeGroupSection": m138,
-    "homeGroups": m139,
+    "homeFirstConnect": m138,
+    "homeGroupSection": m139,
+    "homeGroups": m140,
     "homeLater": MessageLookupByLibrary.simpleMessage("稍后"),
     "homeLink": MessageLookupByLibrary.simpleMessage("链接"),
     "homeLinkCopied": MessageLookupByLibrary.simpleMessage("链接已复制"),
@@ -1379,7 +1379,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeNetworkCellular": MessageLookupByLibrary.simpleMessage("移动数据"),
     "homeNetworkEthernet": MessageLookupByLibrary.simpleMessage("以太网"),
     "homeNetworkNone": MessageLookupByLibrary.simpleMessage("无网络"),
-    "homeNetworkWifi": m140,
+    "homeNetworkWifi": m141,
     "homeNetworkWifiUnnamed": MessageLookupByLibrary.simpleMessage("Wi‑Fi"),
     "homeNoGroups": MessageLookupByLibrary.simpleMessage("配置加载后将显示分组"),
     "homeNoGroupsToPick": MessageLookupByLibrary.simpleMessage("没有可选的分组"),
@@ -1387,7 +1387,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeNoServersNotice": MessageLookupByLibrary.simpleMessage(
       "配置中没有服务器 — 流量将按规则直连",
     ),
-    "homeNodes": m141,
+    "homeNodes": m142,
     "homeOff": MessageLookupByLibrary.simpleMessage("已断开"),
     "homeOnboardText": MessageLookupByLibrary.simpleMessage(
       "订阅或服务器链接。Flint 会自动识别格式。",
@@ -1400,18 +1400,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "homePortOnlyLink": MessageLookupByLibrary.simpleMessage(
       "VPN 已关闭 · “仅端口”模式",
     ),
-    "homePortTaken": m142,
+    "homePortTaken": m143,
     "homePortTakenText": MessageLookupByLibrary.simpleMessage(
       "请在工作模式中选择其他端口，或关闭占用它的程序。",
     ),
-    "homePortWorks": m143,
-    "homeProfileActions": m144,
-    "homeProfileRefused": m145,
+    "homePortWorks": m144,
+    "homeProfileActions": m145,
+    "homeProfileRefused": m146,
     "homeProfiles": MessageLookupByLibrary.simpleMessage("配置"),
     "homeQr": MessageLookupByLibrary.simpleMessage("二维码"),
     "homeQrHint": MessageLookupByLibrary.simpleMessage("用相机扫描"),
-    "homeQuota": m146,
-    "homeQuotaUntil": m147,
+    "homeQuota": m147,
+    "homeQuotaUntil": m148,
     "homeRestoring": MessageLookupByLibrary.simpleMessage("正在恢复…"),
     "homeRestoringHint": MessageLookupByLibrary.simpleMessage("隧道已断开，正在重新连接"),
     "homeResumeAutomation": MessageLookupByLibrary.simpleMessage("恢复自动"),
@@ -1448,19 +1448,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeTapManual": MessageLookupByLibrary.simpleMessage("点击开启，直到网络变化"),
     "homeTapToConnect": MessageLookupByLibrary.simpleMessage("点击连接"),
     "homeTunnelBroken": MessageLookupByLibrary.simpleMessage("隧道没有传输流量"),
-    "homeTunnelOnFor": m148,
+    "homeTunnelOnFor": m149,
     "homeUpdate": MessageLookupByLibrary.simpleMessage("更新"),
     "homeUpdateAll": MessageLookupByLibrary.simpleMessage("全部更新"),
-    "homeUpdateFailed": m149,
-    "homeUpdatedAgo": m150,
-    "homeUpdatedAgoTitle": m151,
+    "homeUpdateFailed": m150,
+    "homeUpdatedAgo": m151,
+    "homeUpdatedAgoTitle": m152,
     "homeVerified": MessageLookupByLibrary.simpleMessage("已通过 VPN 验证"),
     "homeWaitingConsent": MessageLookupByLibrary.simpleMessage("等待 Android 授权"),
     "homeWaitingConsentHint": MessageLookupByLibrary.simpleMessage(
       "请在 Android 窗口中确认 VPN 连接",
     ),
     "homeYaml": MessageLookupByLibrary.simpleMessage("YAML"),
-    "hoursAgo": m152,
+    "hoursAgo": m153,
     "importFile": MessageLookupByLibrary.simpleMessage("通过文件导入"),
     "importUrl": MessageLookupByLibrary.simpleMessage("通过URL导入"),
     "infiniteTime": MessageLookupByLibrary.simpleMessage("长期有效"),
@@ -1477,7 +1477,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "ipQualityCheckAction": MessageLookupByLibrary.simpleMessage("开始检测"),
     "ipQualityFailed": MessageLookupByLibrary.simpleMessage("所有服务均未返回结果"),
     "ipQualityGood": MessageLookupByLibrary.simpleMessage("良好"),
-    "ipQualityIntro": m153,
+    "ipQualityIntro": m154,
     "ipQualityLevel": MessageLookupByLibrary.simpleMessage("质量"),
     "ipQualityNormal": MessageLookupByLibrary.simpleMessage("一般"),
     "ipQualityResult": MessageLookupByLibrary.simpleMessage("结果"),
@@ -1509,9 +1509,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "libIncompatibleOld": MessageLookupByLibrary.simpleMessage("不兼容（内核版本过旧）"),
     "libInstalledTag": MessageLookupByLibrary.simpleMessage("已安装"),
     "libLoadError": MessageLookupByLibrary.simpleMessage("加载发行版失败"),
-    "libLoadFailed": m154,
+    "libLoadFailed": m155,
     "libNeedsUpdate": MessageLookupByLibrary.simpleMessage("需要更新应用"),
-    "libNotAttached": m155,
+    "libNotAttached": m156,
     "libRunning": MessageLookupByLibrary.simpleMessage("运行中"),
     "libRunningUnknown": MessageLookupByLibrary.simpleMessage("无法确定"),
     "libSwitchBody": MessageLookupByLibrary.simpleMessage(
@@ -1520,7 +1520,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "libSwitchTitle": MessageLookupByLibrary.simpleMessage("切换内核版本"),
     "libUse": MessageLookupByLibrary.simpleMessage("使用"),
     "license": MessageLookupByLibrary.simpleMessage("许可证"),
-    "linkRefused": m156,
+    "linkRefused": m157,
     "locationPermissionExplanation": MessageLookupByLibrary.simpleMessage(
       "为了识别您的Wi-Fi网络名称，Android需要位置权限。我们仅用于读取SSID，不会保存坐标。",
     ),
@@ -1532,8 +1532,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "logsTest": MessageLookupByLibrary.simpleMessage("日志测试"),
     "messageTest": MessageLookupByLibrary.simpleMessage("消息测试"),
     "messageTestTip": MessageLookupByLibrary.simpleMessage("这是一条消息。"),
-    "minutesAgo": m157,
-    "monthsAgo": m158,
+    "minutesAgo": m158,
+    "monthsAgo": m159,
     "networkException": MessageLookupByLibrary.simpleMessage("网络异常，请检查连接后重试"),
     "networkRulesConditionAnyCellular": MessageLookupByLibrary.simpleMessage(
       "移动网络",
@@ -1551,7 +1551,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "noResolve": MessageLookupByLibrary.simpleMessage("不解析IP"),
     "none": MessageLookupByLibrary.simpleMessage("无"),
     "notSelectedTip": MessageLookupByLibrary.simpleMessage("当前代理组无法选中"),
-    "nullTip": m159,
+    "nullTip": m160,
     "openSettings": MessageLookupByLibrary.simpleMessage("打开设置"),
     "paste": MessageLookupByLibrary.simpleMessage("粘贴"),
     "pendingChanges": MessageLookupByLibrary.simpleMessage("有未应用的更改"),
@@ -1559,9 +1559,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "permissionNotNow": MessageLookupByLibrary.simpleMessage("暂不允许"),
     "permissionRequiredHint": MessageLookupByLibrary.simpleMessage("需要权限"),
     "pinAction": MessageLookupByLibrary.simpleMessage("固定"),
-    "pinNowVia": m160,
+    "pinNowVia": m161,
     "pinUnpin": MessageLookupByLibrary.simpleMessage("恢复自动"),
-    "pinnedNode": m161,
+    "pinnedNode": m162,
     "powerConnect": MessageLookupByLibrary.simpleMessage("连接"),
     "powerDisconnect": MessageLookupByLibrary.simpleMessage("断开连接"),
     "profile": MessageLookupByLibrary.simpleMessage("配置"),
@@ -1586,7 +1586,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "quickTileNotAdded": MessageLookupByLibrary.simpleMessage("未添加磁贴"),
     "quickTileTitle": MessageLookupByLibrary.simpleMessage("快捷设置磁贴"),
     "refresh": MessageLookupByLibrary.simpleMessage("刷新"),
-    "refusedMore": m162,
+    "refusedMore": m163,
     "releases": MessageLookupByLibrary.simpleMessage("Releases"),
     "reportAttachLog": MessageLookupByLibrary.simpleMessage("附加日志"),
     "reportAttachLogDesc": MessageLookupByLibrary.simpleMessage(
@@ -1654,21 +1654,21 @@ class MessageLookup extends MessageLookupByLibrary {
       "只有所选应用通过 VPN，其余直连。切换时连接会中断一秒。",
     ),
     "ru": MessageLookupByLibrary.simpleMessage("俄语"),
-    "ruleListFailed": m163,
-    "ruleListMissing": m164,
+    "ruleListFailed": m164,
+    "ruleListMissing": m165,
     "saveChangesTitle": MessageLookupByLibrary.simpleMessage("保存更改？"),
     "scanFromGallery": MessageLookupByLibrary.simpleMessage("从相册选择"),
     "scanNoCamera": MessageLookupByLibrary.simpleMessage("无法访问相机"),
     "scanTorch": MessageLookupByLibrary.simpleMessage("手电筒"),
     "search": MessageLookupByLibrary.simpleMessage("搜索"),
     "selectAll": MessageLookupByLibrary.simpleMessage("全选"),
-    "serverHttpError": m165,
-    "serversRefused": m166,
+    "serverHttpError": m166,
+    "serversRefused": m167,
     "setAbout": MessageLookupByLibrary.simpleMessage("关于"),
     "setAboutResetText": MessageLookupByLibrary.simpleMessage(
       "自动检查更新和开发者模式将恢复默认值。",
     ),
-    "setAccentColor": m167,
+    "setAccentColor": m168,
     "setAccentCustom": MessageLookupByLibrary.simpleMessage("自定义颜色"),
     "setAccentRemove": MessageLookupByLibrary.simpleMessage("移除此颜色"),
     "setAccentWallpaper": MessageLookupByLibrary.simpleMessage("取自壁纸"),
@@ -1686,7 +1686,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "setAllowBypass": MessageLookupByLibrary.simpleMessage("允许应用绕过 VPN"),
     "setAllowBypassDesc": MessageLookupByLibrary.simpleMessage("应用可自行绕过 VPN"),
-    "setAppVersion": m168,
+    "setAppVersion": m169,
     "setAppearance": MessageLookupByLibrary.simpleMessage("外观"),
     "setAppearanceResetText": MessageLookupByLibrary.simpleMessage(
       "主题、强调色、背景、字号和语言将恢复默认值。",
@@ -1695,13 +1695,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "setAppsAll": MessageLookupByLibrary.simpleMessage("所有应用"),
     "setAppsExcept": MessageLookupByLibrary.simpleMessage("除外"),
     "setAppsSelected": MessageLookupByLibrary.simpleMessage("已选"),
-    "setAppsSummary": m169,
+    "setAppsSummary": m170,
     "setAsnDesc": MessageLookupByLibrary.simpleMessage("运营商网络"),
     "setAutoRun": MessageLookupByLibrary.simpleMessage("打开时连接"),
     "setAutoStart": MessageLookupByLibrary.simpleMessage("手机开机时连接"),
     "setAutoStartDesc": MessageLookupByLibrary.simpleMessage("Flint 更新后也会连接"),
     "setBackup": MessageLookupByLibrary.simpleMessage("备份"),
-    "setBackupBound": m170,
+    "setBackupBound": m171,
     "setBackupDone": MessageLookupByLibrary.simpleMessage("备份已保存"),
     "setBackupMake": MessageLookupByLibrary.simpleMessage("创建备份"),
     "setBackupNotBound": MessageLookupByLibrary.simpleMessage("未绑定 WebDAV"),
@@ -1765,7 +1765,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setCoreRestoreBundledDesc": MessageLookupByLibrary.simpleMessage(
       "Flint 将运行应用自带的内核并重新连接",
     ),
-    "setCoreRunningSummary": m171,
+    "setCoreRunningSummary": m172,
     "setCoreSearching": MessageLookupByLibrary.simpleMessage("正在查找版本…"),
     "setCoreStopped": MessageLookupByLibrary.simpleMessage("未运行"),
     "setCoreStoppedHint": MessageLookupByLibrary.simpleMessage("内核会在连接时启动。"),
@@ -1819,8 +1819,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "setDnsKeyUseHosts": MessageLookupByLibrary.simpleMessage("自定义 hosts"),
     "setDnsKeyUseSystemHosts": MessageLookupByLibrary.simpleMessage("系统 hosts"),
     "setDnsKeys": MessageLookupByLibrary.simpleMessage("覆盖哪些项"),
-    "setDnsKeysAll": m172,
-    "setDnsKeysCounter": m173,
+    "setDnsKeysAll": m173,
+    "setDnsKeysCounter": m174,
     "setDnsKeysHint": MessageLookupByLibrary.simpleMessage(
       "Flint 只替换配置 DNS 中已勾选的项，其余沿用配置。修改过的设置会自动勾选。",
     ),
@@ -1828,7 +1828,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setDnsKeysResetText": MessageLookupByLibrary.simpleMessage(
       "Flint 将不再覆盖配置中的 DNS 项。",
     ),
-    "setDnsKeysSome": m174,
+    "setDnsKeysSome": m175,
     "setDnsListen": MessageLookupByLibrary.simpleMessage("DNS 服务器地址"),
     "setDnsListenInvalid": MessageLookupByLibrary.simpleMessage(
       "请输入 0.0.0.0:1053 形式的地址",
@@ -1842,14 +1842,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "setDnsModeRedirHost": MessageLookupByLibrary.simpleMessage(
       "redirHost — 返回真实地址，并按规则匹配域名。",
     ),
-    "setDnsModeUnsupported": m175,
+    "setDnsModeUnsupported": m176,
     "setDnsMore": MessageLookupByLibrary.simpleMessage("更多"),
     "setDnsMoreDesc": MessageLookupByLibrary.simpleMessage(
       "默认与代理服务器、策略、fake-ip 过滤、规则、系统 DNS",
     ),
     "setDnsOverride": MessageLookupByLibrary.simpleMessage("用自定义 DNS 覆盖配置"),
     "setDnsOverrideDesc": MessageLookupByLibrary.simpleMessage("关闭则使用配置中的 DNS"),
-    "setDnsOwn": m176,
+    "setDnsOwn": m177,
     "setDnsPlain": MessageLookupByLibrary.simpleMessage("普通 DNS"),
     "setDnsPolicy": MessageLookupByLibrary.simpleMessage("域名服务器策略"),
     "setDnsPolicyAdd": MessageLookupByLibrary.simpleMessage("添加条目"),
@@ -1915,15 +1915,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "setFindStrict": MessageLookupByLibrary.simpleMessage("用于规则"),
     "setGeoDaily": MessageLookupByLibrary.simpleMessage("每天"),
     "setGeoEvery3Days": MessageLookupByLibrary.simpleMessage("每 3 天"),
-    "setGeoImport": m177,
-    "setGeoImportLacks": m178,
-    "setGeoImportRefused": m179,
-    "setGeoImportWrong": m180,
-    "setGeoImported": m181,
+    "setGeoImport": m178,
+    "setGeoImportLacks": m179,
+    "setGeoImportRefused": m180,
+    "setGeoImportWrong": m181,
+    "setGeoImported": m182,
     "setGeoLoader": MessageLookupByLibrary.simpleMessage("轻量加载地理数据库"),
     "setGeoLoaderDesc": MessageLookupByLibrary.simpleMessage("占用内存更少，加载更慢"),
     "setGeoMissing": MessageLookupByLibrary.simpleMessage("不在设备上，规则需要时会下载"),
-    "setGeoSource": m182,
+    "setGeoSource": m183,
     "setGeoSourceMixed": MessageLookupByLibrary.simpleMessage(
       "每个数据库来源不同。点按数据库可更改地址。",
     ),
@@ -1956,7 +1956,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setGlobalRulesResetText": MessageLookupByLibrary.simpleMessage(
       "所有适用于全部配置的规则都将被删除。",
     ),
-    "setGlobalVpnNoGroups": m183,
+    "setGlobalVpnNoGroups": m184,
     "setHide": MessageLookupByLibrary.simpleMessage("隐藏"),
     "setHideFromRecents": MessageLookupByLibrary.simpleMessage("从最近任务中隐藏"),
     "setHideFromRecentsDesc": MessageLookupByLibrary.simpleMessage(
@@ -1964,7 +1964,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "setHosts": MessageLookupByLibrary.simpleMessage("自定义地址 (hosts)"),
     "setHostsAdd": MessageLookupByLibrary.simpleMessage("添加地址"),
-    "setHostsCount": m184,
+    "setHostsCount": m185,
     "setHostsHint": MessageLookupByLibrary.simpleMessage(
       "域名 → 地址。DNS 中开启“自定义 hosts”时生效。",
     ),
@@ -1978,7 +1978,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setIpv6": MessageLookupByLibrary.simpleMessage("IPv6"),
     "setIpv6Desc": MessageLookupByLibrary.simpleMessage("让 IPv6 流量通过隧道"),
     "setLan": MessageLookupByLibrary.simpleMessage("允许局域网访问"),
-    "setLanDesc": m185,
+    "setLanDesc": m186,
     "setLanguage": MessageLookupByLibrary.simpleMessage("语言"),
     "setLanguageSystem": MessageLookupByLibrary.simpleMessage("跟随系统"),
     "setLiveUpdate": MessageLookupByLibrary.simpleMessage("实时更新"),
@@ -2009,14 +2009,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "setLogSilentDesc": MessageLookupByLibrary.simpleMessage("内核不记录任何内容，包括错误"),
     "setLogSilentSwitch": MessageLookupByLibrary.simpleMessage("不记录任何内容"),
     "setLogSinks": MessageLookupByLibrary.simpleMessage("文件和 logcat 级别"),
-    "setLogSinksDesc": m186,
+    "setLogSinksDesc": m187,
     "setLogWarning": MessageLookupByLibrary.simpleMessage("重要"),
     "setLogWarningDesc": MessageLookupByLibrary.simpleMessage("还有警告"),
     "setLogging": MessageLookupByLibrary.simpleMessage("日志"),
     "setLoggingResetText": MessageLookupByLibrary.simpleMessage(
       "日志级别和输出位置将恢复默认值。",
     ),
-    "setLoggingSummary": m187,
+    "setLoggingSummary": m188,
     "setLogin": MessageLookupByLibrary.simpleMessage("用户名"),
     "setMinimizeOnBack": MessageLookupByLibrary.simpleMessage("“返回”最小化 Flint"),
     "setMinimizeOnBackDesc": MessageLookupByLibrary.simpleMessage(
@@ -2030,12 +2030,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "按 IP 判断国家（MaxMind 格式）",
     ),
     "setMtuCustom": MessageLookupByLibrary.simpleMessage("自定义"),
-    "setMtuCustomValue": m188,
+    "setMtuCustomValue": m189,
     "setMtuEdit": MessageLookupByLibrary.simpleMessage("编辑自定义 MTU"),
     "setMtuHint": MessageLookupByLibrary.simpleMessage(
       "越小在移动网络和隧道中越可靠，越大在家中越快。",
     ),
-    "setMtuRange": m189,
+    "setMtuRange": m190,
     "setMtuTitle": MessageLookupByLibrary.simpleMessage("自定义 MTU"),
     "setNetActionLeave": MessageLookupByLibrary.simpleMessage("VPN 保持不变"),
     "setNetActionOff": MessageLookupByLibrary.simpleMessage("关闭 VPN"),
@@ -2071,10 +2071,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "setNetNegate": MessageLookupByLibrary.simpleMessage("反向"),
     "setNetNegateDesc": MessageLookupByLibrary.simpleMessage("条件不满足时匹配"),
     "setNetNone": MessageLookupByLibrary.simpleMessage("无网络"),
-    "setNetNot": m190,
-    "setNetNow": m191,
-    "setNetNowDefault": m192,
-    "setNetNowRule": m193,
+    "setNetNot": m191,
+    "setNetNow": m192,
+    "setNetNowDefault": m193,
+    "setNetNowRule": m194,
     "setNetOr": MessageLookupByLibrary.simpleMessage("或"),
     "setNetOrderHint": MessageLookupByLibrary.simpleMessage(
       "精确网络优先于通用规则；精确度相同时按从上到下的顺序。",
@@ -2086,13 +2086,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "该规则不会改变任何内容：请选择 VPN 操作或配置。",
     ),
     "setNetProfile": MessageLookupByLibrary.simpleMessage("配置"),
-    "setNetProfileIs": m194,
+    "setNetProfileIs": m195,
     "setNetProfileKeep": MessageLookupByLibrary.simpleMessage("不切换"),
     "setNetResume": MessageLookupByLibrary.simpleMessage("恢复自动"),
-    "setNetRuleEdit": m195,
+    "setNetRuleEdit": m196,
     "setNetRuleInvalid": MessageLookupByLibrary.simpleMessage("无法识别该规则"),
     "setNetRuleMatched": MessageLookupByLibrary.simpleMessage("已匹配"),
-    "setNetRuleN": m196,
+    "setNetRuleN": m197,
     "setNetRuleName": MessageLookupByLibrary.simpleMessage("名称"),
     "setNetRuleNameHint": MessageLookupByLibrary.simpleMessage("可选"),
     "setNetRuleNew": MessageLookupByLibrary.simpleMessage("新规则"),
@@ -2103,7 +2103,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setNetRulesManualSummary": MessageLookupByLibrary.simpleMessage(
       "开 · 手动，直到网络变化",
     ),
-    "setNetRulesOnSummary": m197,
+    "setNetRulesOnSummary": m198,
     "setNetRulesResetText": MessageLookupByLibrary.simpleMessage(
       "规则会保留。总开关和“都不匹配时”将恢复默认值。",
     ),
@@ -2111,9 +2111,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "setNetRulesWantOff": MessageLookupByLibrary.simpleMessage("VPN 关闭"),
     "setNetRulesWantOn": MessageLookupByLibrary.simpleMessage("VPN 开启"),
     "setNetSsid": MessageLookupByLibrary.simpleMessage("网络名称 (SSID)"),
-    "setNetThisNetwork": m198,
-    "setNetTieAfter": m199,
-    "setNetTieBefore": m200,
+    "setNetThisNetwork": m199,
+    "setNetTieAfter": m200,
+    "setNetTieBefore": m201,
     "setNetTurnOff": MessageLookupByLibrary.simpleMessage("关闭"),
     "setNetTurnOn": MessageLookupByLibrary.simpleMessage("开启"),
     "setNetVpn": MessageLookupByLibrary.simpleMessage("VPN"),
@@ -2121,7 +2121,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setNetVpnOff": MessageLookupByLibrary.simpleMessage("VPN 关"),
     "setNetVpnOn": MessageLookupByLibrary.simpleMessage("VPN 开"),
     "setNetWifi": MessageLookupByLibrary.simpleMessage("Wi-Fi"),
-    "setNetWifiNamed": m201,
+    "setNetWifiNamed": m202,
     "setOff": MessageLookupByLibrary.simpleMessage("关"),
     "setOn": MessageLookupByLibrary.simpleMessage("开"),
     "setOnDemandLists": MessageLookupByLibrary.simpleMessage("按需列表"),
@@ -2147,20 +2147,20 @@ class MessageLookup extends MessageLookupByLibrary {
     "setPasswordProfileText": MessageLookupByLibrary.simpleMessage(
       "配置或其脚本为端口设置了自己的登录信息，内核会使用它们而不是 Flint 的密码。",
     ),
-    "setPasswordText": m202,
+    "setPasswordText": m203,
     "setPasswordTitle": MessageLookupByLibrary.simpleMessage("端口用户名和密码"),
     "setPasswordUnknown": MessageLookupByLibrary.simpleMessage("连接后"),
     "setPasswordUnknownText": MessageLookupByLibrary.simpleMessage(
       "端口的用户名和密码在首次连接后才能确定：由配置、其脚本或 Flint 设置。",
     ),
     "setPick": MessageLookupByLibrary.simpleMessage("选择"),
-    "setPicked": m203,
+    "setPicked": m204,
     "setPirateIcon": MessageLookupByLibrary.simpleMessage("海盗图标"),
     "setPirateIconDesc": MessageLookupByLibrary.simpleMessage("主屏幕上的弗林特船长"),
     "setPortZeroHint": MessageLookupByLibrary.simpleMessage("0 表示关闭该端口。"),
     "setProfileAdd": MessageLookupByLibrary.simpleMessage("添加配置"),
     "setProfileNone": MessageLookupByLibrary.simpleMessage("未选择配置"),
-    "setProfileUpdated": m204,
+    "setProfileUpdated": m205,
     "setPureBlack": MessageLookupByLibrary.simpleMessage("纯黑背景"),
     "setPureBlackDesc": MessageLookupByLibrary.simpleMessage("适合 OLED 屏幕"),
     "setRemove": MessageLookupByLibrary.simpleMessage("移除"),
@@ -2198,26 +2198,26 @@ class MessageLookup extends MessageLookupByLibrary {
     "setRuleContentInvalid": MessageLookupByLibrary.simpleMessage("该值不适用于此类规则"),
     "setRuleDeleted": MessageLookupByLibrary.simpleMessage("规则已删除"),
     "setRules": MessageLookupByLibrary.simpleMessage("规则"),
-    "setRulesCount": m205,
-    "setRulesDeleteConfirm": m206,
-    "setRulesDeleted": m207,
+    "setRulesCount": m206,
+    "setRulesDeleteConfirm": m207,
+    "setRulesDeleted": m208,
     "setRulesNone": MessageLookupByLibrary.simpleMessage("无规则"),
-    "setScriptDeleteConfirm": m208,
+    "setScriptDeleteConfirm": m209,
     "setScriptEmptyDownload": MessageLookupByLibrary.simpleMessage("链接未返回内容"),
-    "setScriptMissingTargets": m209,
+    "setScriptMissingTargets": m210,
     "setScriptName": MessageLookupByLibrary.simpleMessage("脚本名称"),
     "setScriptNameTaken": MessageLookupByLibrary.simpleMessage("已有同名脚本"),
     "setScriptNoProxies": MessageLookupByLibrary.simpleMessage(
       "脚本运行后配置中没有剩余服务器",
     ),
     "setScriptNoUrl": MessageLookupByLibrary.simpleMessage("该脚本没有链接"),
-    "setScriptRefused": m210,
+    "setScriptRefused": m211,
     "setScriptSync": MessageLookupByLibrary.simpleMessage("从链接更新"),
     "setScriptUpToDate": MessageLookupByLibrary.simpleMessage("脚本没有变化"),
     "setScriptUpdated": MessageLookupByLibrary.simpleMessage("脚本已更新"),
     "setScripts": MessageLookupByLibrary.simpleMessage("脚本"),
     "setScriptsAdd": MessageLookupByLibrary.simpleMessage("添加脚本"),
-    "setScriptsCount": m211,
+    "setScriptsCount": m212,
     "setScriptsEmpty": MessageLookupByLibrary.simpleMessage("没有脚本"),
     "setScriptsEmptyText": MessageLookupByLibrary.simpleMessage(
       "脚本会在每次加载时修改配置：添加规则、分组或节点。可来自文件或链接，在配置编辑器的“覆写”中启用。",
@@ -2276,17 +2276,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "setSnifferEnableDesc": MessageLookupByLibrary.simpleMessage(
       "即使应用按 IP 连接，域名规则也能生效：Chrome 自带 DNS、QUIC、HTTP/3",
     ),
-    "setSnifferFromFlint": m212,
-    "setSnifferFromProfile": m213,
+    "setSnifferFromFlint": m213,
+    "setSnifferFromProfile": m214,
     "setSnifferKeep": MessageLookupByLibrary.simpleMessage("保留配置的"),
     "setSnifferMore": MessageLookupByLibrary.simpleMessage("细节"),
     "setSnifferMoreDnsMapping": MessageLookupByLibrary.simpleMessage("DNS 比对"),
     "setSnifferMoreNoSkips": MessageLookupByLibrary.simpleMessage("无例外"),
     "setSnifferMoreOverride": MessageLookupByLibrary.simpleMessage("替换地址"),
     "setSnifferMorePureIp": MessageLookupByLibrary.simpleMessage("纯 IP"),
-    "setSnifferMoreSkips": m214,
-    "setSnifferNone": m215,
-    "setSnifferOverProfile": m216,
+    "setSnifferMoreSkips": m215,
+    "setSnifferNone": m216,
+    "setSnifferOverProfile": m217,
     "setSnifferOverrideDest": MessageLookupByLibrary.simpleMessage("改写地址"),
     "setSnifferOverrideDestDesc": MessageLookupByLibrary.simpleMessage(
       "连接改为发往识别出的域名而非 IP",
@@ -2295,8 +2295,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "setSnifferPolicyHint": MessageLookupByLibrary.simpleMessage(
       "在你选择替换之前，Flint 不会改动 YAML 中的设置。",
     ),
-    "setSnifferPorts": m217,
-    "setSnifferPortsEdit": m218,
+    "setSnifferPorts": m218,
+    "setSnifferPortsEdit": m219,
     "setSnifferPortsError": MessageLookupByLibrary.simpleMessage(
       "请使用 1–65535 的端口或 8080-8880 这样的范围",
     ),
@@ -2304,8 +2304,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "setSnifferPortsHelp": MessageLookupByLibrary.simpleMessage(
       "用逗号分隔，例如 80, 8080-8880",
     ),
-    "setSnifferPortsTitle": m219,
-    "setSnifferProfileOff": m220,
+    "setSnifferPortsTitle": m220,
+    "setSnifferProfileOff": m221,
     "setSnifferPureIp": MessageLookupByLibrary.simpleMessage("纯 IP 时也识别"),
     "setSnifferPureIpDesc": MessageLookupByLibrary.simpleMessage(
       "即使应用没有发起 DNS 查询",
@@ -2374,7 +2374,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setTestUrl": MessageLookupByLibrary.simpleMessage("延迟测试地址"),
     "setTextScale": MessageLookupByLibrary.simpleMessage("自定义字号"),
     "setTextScaleSystem": MessageLookupByLibrary.simpleMessage("当前跟随系统"),
-    "setTextScaleValue": m221,
+    "setTextScaleValue": m222,
     "setThemeDark": MessageLookupByLibrary.simpleMessage("深色"),
     "setThemeLight": MessageLookupByLibrary.simpleMessage("浅色"),
     "setThemeSystem": MessageLookupByLibrary.simpleMessage("跟随系统"),
@@ -2383,16 +2383,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "setTitle": MessageLookupByLibrary.simpleMessage("设置"),
     "setTransfer": MessageLookupByLibrary.simpleMessage("从另一个 Flint 版本迁移"),
     "setTransferAction": MessageLookupByLibrary.simpleMessage("迁移"),
-    "setTransferDesc": m222,
+    "setTransferDesc": m223,
     "setTunnel": MessageLookupByLibrary.simpleMessage("隧道"),
     "setTunnelResetText": MessageLookupByLibrary.simpleMessage(
       "IPv6、DNS 劫持、绕过 VPN、协议栈、MTU 和路由将恢复默认值。",
     ),
-    "setTunnelSummary": m223,
-    "setUaCustomHint": m224,
+    "setTunnelSummary": m224,
+    "setUaCustomHint": m225,
     "setUaCustomTitle": MessageLookupByLibrary.simpleMessage("自定义 User-Agent"),
     "setUaEdit": MessageLookupByLibrary.simpleMessage("编辑自定义 User-Agent"),
-    "setUaHint": m225,
+    "setUaHint": m226,
     "setUaStandard": MessageLookupByLibrary.simpleMessage("默认"),
     "setUpdatesNeverChecked": MessageLookupByLibrary.simpleMessage("尚未检查"),
     "setWebdavAddress": MessageLookupByLibrary.simpleMessage("地址"),
@@ -2407,7 +2407,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setWebdavHint": MessageLookupByLibrary.simpleMessage(
       "备份保存在你的 WebDAV 服务器上：地址、用户名、密码",
     ),
-    "setWebdavLastBackup": m226,
+    "setWebdavLastBackup": m227,
     "setWebdavNotBound": MessageLookupByLibrary.simpleMessage("未绑定"),
     "setWebdavOffline": MessageLookupByLibrary.simpleMessage("无法连接"),
     "setWebdavOnline": MessageLookupByLibrary.simpleMessage("已连接"),
@@ -2422,13 +2422,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "setWebdavUser": MessageLookupByLibrary.simpleMessage("用户名"),
     "setWorkMode": MessageLookupByLibrary.simpleMessage("工作模式"),
     "setWorkModePort": MessageLookupByLibrary.simpleMessage("仅端口"),
-    "setWorkModePortHint": m227,
+    "setWorkModePortHint": m228,
     "setWorkModePortShort": MessageLookupByLibrary.simpleMessage("仅端口"),
     "setWorkModeResetText": MessageLookupByLibrary.simpleMessage(
       "模式、端口、局域网访问和系统代理将恢复默认值。",
     ),
     "setWorkModeVpn": MessageLookupByLibrary.simpleMessage("VPN — 整部手机"),
-    "setWorkModeVpnHint": m228,
+    "setWorkModeVpnHint": m229,
     "setWorkModeVpnShort": MessageLookupByLibrary.simpleMessage("VPN"),
     "sizeUnitB": MessageLookupByLibrary.simpleMessage("B"),
     "sizeUnitGb": MessageLookupByLibrary.simpleMessage("GB"),
@@ -2436,7 +2436,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "sizeUnitMb": MessageLookupByLibrary.simpleMessage("MB"),
     "sizeUnitTb": MessageLookupByLibrary.simpleMessage("TB"),
     "sourceIp": MessageLookupByLibrary.simpleMessage("源IP"),
-    "speedPerSecond": m229,
+    "speedPerSecond": m230,
     "srvCollapseAll": MessageLookupByLibrary.simpleMessage("折叠所有分组"),
     "srvDirectText": MessageLookupByLibrary.simpleMessage(
       "流量直接连接，不经过服务器。在切换模式之前不会使用分组。",
@@ -2451,7 +2451,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "srvHiddenGroupsTitle": MessageLookupByLibrary.simpleMessage("没有可见的分组"),
     "srvLatencyHint": MessageLookupByLibrary.simpleMessage("点按延迟即可单独测试该节点。"),
-    "srvModeChip": m230,
+    "srvModeChip": m231,
     "srvModeDirect": MessageLookupByLibrary.simpleMessage("不走代理"),
     "srvModeGlobal": MessageLookupByLibrary.simpleMessage("全部走代理"),
     "srvModeRule": MessageLookupByLibrary.simpleMessage("按规则"),
@@ -2459,30 +2459,30 @@ class MessageLookup extends MessageLookupByLibrary {
       "请在配置编辑器中添加节点，或选择其他配置。",
     ),
     "srvNoServersTitle": MessageLookupByLibrary.simpleMessage("此配置没有服务器"),
-    "srvNodeCount": m231,
-    "srvPinNode": m232,
-    "srvPinnedLine": m233,
-    "srvPinnedVia": m234,
+    "srvNodeCount": m232,
+    "srvPinNode": m233,
+    "srvPinnedLine": m234,
+    "srvPinnedVia": m235,
     "srvProviderBusy": MessageLookupByLibrary.simpleMessage("提供者正在更新"),
-    "srvProviderDone": m235,
+    "srvProviderDone": m236,
     "srvProviderFromFile": MessageLookupByLibrary.simpleMessage("从文件"),
     "srvProviderInline": MessageLookupByLibrary.simpleMessage("内置，无需更新"),
-    "srvProviderLoaded": m236,
+    "srvProviderLoaded": m237,
     "srvProviderLocal": MessageLookupByLibrary.simpleMessage("本地文件，无需更新"),
     "srvProviderNoAnswer": MessageLookupByLibrary.simpleMessage(
       "内核未确认加载，文件未加载",
     ),
-    "srvProviderNodeCount": m237,
+    "srvProviderNodeCount": m238,
     "srvProviderProfileChanged": MessageLookupByLibrary.simpleMessage(
       "配置已切换，文件未加载",
     ),
-    "srvProviderQuota": m238,
-    "srvProviderRuleCount": m239,
+    "srvProviderQuota": m239,
+    "srvProviderRuleCount": m240,
     "srvProviderUpdate": MessageLookupByLibrary.simpleMessage("更新"),
     "srvProviderUpdateNoAnswer": MessageLookupByLibrary.simpleMessage(
       "内核未确认更新",
     ),
-    "srvProviderUpdated": m240,
+    "srvProviderUpdated": m241,
     "srvProviders": MessageLookupByLibrary.simpleMessage("提供者"),
     "srvProvidersDone": MessageLookupByLibrary.simpleMessage("提供者已更新"),
     "srvProvidersEmpty": MessageLookupByLibrary.simpleMessage("此配置没有提供者"),
@@ -2504,7 +2504,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvRuleFileNotList": MessageLookupByLibrary.simpleMessage(
       "这不是该提供者格式的规则列表",
     ),
-    "srvRuleFilePartial": m241,
+    "srvRuleFilePartial": m242,
     "srvRuleFileRefused": MessageLookupByLibrary.simpleMessage(
       "内核未接受该文件，已恢复原文件",
     ),
@@ -2521,9 +2521,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "在所有分组的节点名称中搜索。",
     ),
     "srvSearchHint": MessageLookupByLibrary.simpleMessage("节点名称"),
-    "srvSearchInGroups": m242,
+    "srvSearchInGroups": m243,
     "srvShowSelected": MessageLookupByLibrary.simpleMessage("显示所选节点"),
-    "srvSort": m243,
+    "srvSort": m244,
     "srvSortDelay": MessageLookupByLibrary.simpleMessage("延迟"),
     "srvSortName": MessageLookupByLibrary.simpleMessage("名称"),
     "srvSortProfile": MessageLookupByLibrary.simpleMessage("按配置顺序"),
@@ -2534,13 +2534,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvTypeRelay": MessageLookupByLibrary.simpleMessage("链式"),
     "srvTypeSelect": MessageLookupByLibrary.simpleMessage("手动"),
     "srvTypeUrlTest": MessageLookupByLibrary.simpleMessage("自动"),
-    "srvUnpinNode": m244,
+    "srvUnpinNode": m245,
     "startVpn": MessageLookupByLibrary.simpleMessage("正在启动VPN…"),
     "stop": MessageLookupByLibrary.simpleMessage("暂停"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("正在停止VPN…"),
-    "subDaysLeft": m245,
+    "subDaysLeft": m246,
     "subExpired": MessageLookupByLibrary.simpleMessage("已过期"),
-    "subHoursLeft": m246,
+    "subHoursLeft": m247,
     "subscriptionUnreachable": MessageLookupByLibrary.simpleMessage(
       "无法连接订阅服务器",
     ),
@@ -2556,21 +2556,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "telemetryConsentTitle": MessageLookupByLibrary.simpleMessage("帮助改进 Flint"),
     "tip": MessageLookupByLibrary.simpleMessage("提示"),
     "toggle": MessageLookupByLibrary.simpleMessage("切换"),
-    "transferConfirm": m247,
-    "transferFrom": m248,
+    "transferConfirm": m248,
+    "transferFrom": m249,
     "transferSuccess": MessageLookupByLibrary.simpleMessage("数据已迁移"),
-    "tunnelStartFailed": m249,
+    "tunnelStartFailed": m250,
     "unknownNetworkError": MessageLookupByLibrary.simpleMessage("未知网络错误"),
     "unnamed": MessageLookupByLibrary.simpleMessage("未命名"),
     "upToDate": MessageLookupByLibrary.simpleMessage("已是最新版本"),
-    "updateAvailable": m250,
+    "updateAvailable": m251,
     "updateCheckFailed": MessageLookupByLibrary.simpleMessage("检查更新失败"),
     "updateDownloading": MessageLookupByLibrary.simpleMessage("正在下载更新…"),
     "updateInstall": MessageLookupByLibrary.simpleMessage("安装"),
     "updateInstallFailed": MessageLookupByLibrary.simpleMessage("安装更新失败"),
     "updateInstalling": MessageLookupByLibrary.simpleMessage("正在安装更新…"),
     "updateLater": MessageLookupByLibrary.simpleMessage("稍后"),
-    "updateNeedsNewerAndroid": m251,
+    "updateNeedsNewerAndroid": m252,
     "updateOpenSettings": MessageLookupByLibrary.simpleMessage("打开设置"),
     "updatePermissionBody": MessageLookupByLibrary.simpleMessage(
       "Android 需要授予 Flint 安装未知应用的权限。请在设置中允许后返回。",
@@ -2580,7 +2580,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "仅正式发布版本支持应用内更新",
     ),
     "updateTapToInstall": MessageLookupByLibrary.simpleMessage("点击查看并安装"),
-    "updateToVersion": m252,
+    "updateToVersion": m253,
     "updates": MessageLookupByLibrary.simpleMessage("更新"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "userAgent": MessageLookupByLibrary.simpleMessage("User-Agent"),
@@ -2592,7 +2592,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "正在重新连接以应用更改。当前连接会短暂中断。",
     ),
     "vpnRestoringTunnel": MessageLookupByLibrary.simpleMessage("正在恢复隧道…"),
-    "yearsAgo": m253,
+    "yearsAgo": m254,
     "zh_CN": MessageLookupByLibrary.simpleMessage("中文简体"),
   };
 }
