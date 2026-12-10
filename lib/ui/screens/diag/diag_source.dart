@@ -58,12 +58,20 @@ class DiagSource {
   /// The exit IP through the tunnel and how the answer came, by the same
   /// check Home makes ([Request.checkRoute]: the core's probe and the app's
   /// own across several sites, once more when the app's fails), and the
-  /// core's own probe connections it showed while it ran ([seen], id → chain).
+  /// core's own probe connections it showed while it ran ([seen], id → chain),
+  /// and how long the app's own probe took to its answer ([took]; null when
+  /// it did not answer or was not sent, as without the tunnel).
   Future<
-    ({Result<IpInfo?> result, CheckRoute route, Map<String, List<String>> seen})
+    ({
+      Result<IpInfo?> result,
+      CheckRoute route,
+      Map<String, List<String>> seen,
+      Duration? took,
+    })
   >
   probeIp() async {
-    final check = request.checkRoute();
+    Duration? took;
+    final check = request.checkRoute(onAppAnswer: (t) => took ??= t);
     var done = false;
     unawaited(check.whenComplete(() => done = true));
     final seen = <String, List<String>>{};
@@ -76,7 +84,7 @@ class DiagSource {
       if (!done) await Future<void>.delayed(const Duration(milliseconds: 40));
     }
     final (:result, :route) = await check;
-    return (result: result, route: route, seen: seen);
+    return (result: result, route: route, seen: seen, took: took);
   }
 
   /// Whether the resolver the device uses now answers for [host].

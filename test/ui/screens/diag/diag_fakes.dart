@@ -56,6 +56,7 @@ class FakeDiagSource extends DiagSource {
     List<String> overrides = const [],
     this.probeChains = const ['nl-1', 'Proxy'],
     this.probeRoute = CheckRoute.viaCore,
+    this.probeTook,
     this.exportResult = true,
     this.writeError,
   }) : overrideRules = [
@@ -78,6 +79,9 @@ class FakeDiagSource extends DiagSource {
 
   /// How the shared IP check says its answer came.
   final CheckRoute probeRoute;
+
+  /// How long the app's own probe took to its answer.
+  final Duration? probeTook;
 
   /// The profile's own «Переопределение» rules, first first.
   List<Rule> overrideRules;
@@ -137,7 +141,12 @@ class FakeDiagSource extends DiagSource {
 
   @override
   Future<
-    ({Result<IpInfo?> result, CheckRoute route, Map<String, List<String>> seen})
+    ({
+      Result<IpInfo?> result,
+      CheckRoute route,
+      Map<String, List<String>> seen,
+      Duration? took,
+    })
   >
   probeIp() async => (
     result:
@@ -145,6 +154,7 @@ class FakeDiagSource extends DiagSource {
         Result.success(const IpInfo(ip: '45.142.164.71', countryCode: 'NL')),
     route: probeRoute,
     seen: {'probe': ?probeChains},
+    took: probeTook,
   );
 
   @override

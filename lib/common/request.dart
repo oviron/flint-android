@@ -196,10 +196,15 @@ class Request {
 
   /// The exit of the app's own request (with the VPN on, by the tunnel) and
   /// that of the core's probe, and what they say of the route together
-  /// ([routeOfCheck]).
+  /// ([routeOfCheck]). [onAppAnswer] hears how long the app's own probe
+  /// took to its answer, from the start of the check.
   Future<({Result<IpInfo?> result, CheckRoute route})> checkRoute({
     CancelToken? cancelToken,
+    void Function(Duration took)? onAppAnswer,
   }) async {
+    final watch = Stopwatch()..start();
+    Future<({OwnProbe? probe, bool? seen})> appProbe() =>
+        _ownCheck(answered: (_) => onAppAnswer?.call(watch.elapsed));
     if (!appController.isStart || !OwnRoute.tunnel) {
       final result = await checkIp(cancelToken: cancelToken);
       _logCheck(result, CheckRoute.none);
@@ -218,14 +223,14 @@ class Request {
           commonPrint.log('probeCurrentProxyIp failed: ${errorText(e)}');
           return null;
         });
-    final first = _ownCheck();
+    final first = appProbe();
     final coreIp = await core;
     // Right after the tunnel comes up a probe may fail before the phone
     // routes by it: once more, a moment later, before calling it dead.
     final (:probe, :seen) = await ownCheckAgain(
       first: await first,
       core: coreIp,
-      check: _ownCheck,
+      check: appProbe,
       cancelToken: cancelToken,
     );
     if (cancelToken?.isCancelled ?? false) {
@@ -249,8 +254,14 @@ class Request {
     return (result: result, route: route);
   }
 
-  Future<({OwnProbe? probe, bool? seen})> _ownCheck() => ownCheck(
-    probe: (failed) => probeOwnExit(_ipInfoSources, failed: failed),
+  Future<({OwnProbe? probe, bool? seen})> _ownCheck({
+    void Function(OwnProbe probe)? answered,
+  }) => ownCheck(
+    probe: (failed) =>
+        probeOwnExit(_ipInfoSources, failed: failed).then((probe) {
+          if (probe != null) answered?.call(probe);
+          return probe;
+        }),
     connections: coreController.getConnections,
     log: commonPrint.log,
   );

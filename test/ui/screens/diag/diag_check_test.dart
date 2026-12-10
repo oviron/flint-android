@@ -16,7 +16,12 @@ class _SlowSource extends FakeDiagSource {
 
   @override
   Future<
-    ({Result<IpInfo?> result, CheckRoute route, Map<String, List<String>> seen})
+    ({
+      Result<IpInfo?> result,
+      CheckRoute route,
+      Map<String, List<String>> seen,
+      Duration? took,
+    })
   >
   probeIp() async {
     final c = Completer<Result<IpInfo?>>();
@@ -25,6 +30,7 @@ class _SlowSource extends FakeDiagSource {
       result: await c.future,
       route: CheckRoute.viaCore,
       seen: const <String, List<String>>{},
+      took: null,
     );
   }
 }
@@ -101,6 +107,17 @@ void main() {
     await unconfirmed.read(diagCheckProvider.notifier).run();
     expect(unconfirmed.read(diagCheckProvider).route, isNull);
   });
+
+  test(
+    'the time shown is the app\'s own answer, not the whole check',
+    () async {
+      final container = containerFor(
+        FakeDiagSource(probeTook: const Duration(milliseconds: 240)),
+      );
+      await container.read(diagCheckProvider.notifier).run();
+      expect(container.read(diagCheckProvider).internetMs, 240);
+    },
+  );
 
   test('an answer around the tunnel went out directly', () async {
     final container = containerFor(
