@@ -106,7 +106,6 @@
   "vpnReestablishing": "Переподключение для применения изменения. Активные соединения ненадолго прервутся.",
   "vpnRestoringTunnel": "Восстанавливаем туннель…",
   "unknownNetworkError": "Неизвестная сетевая ошибка",
-  "restoreException": "Ошибка восстановления",
   "networkException": "Ошибка сети, проверьте соединение и попробуйте ещё раз",
   "serverHttpError": "Сервер ответил HTTP {code}",
   "subscriptionUnreachable": "Сервер подписки недоступен",

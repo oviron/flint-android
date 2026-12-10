@@ -106,7 +106,6 @@
   "vpnReestablishing": "変更を適用するため再接続しています。アクティブな接続が一瞬途切れます。",
   "vpnRestoringTunnel": "トンネルを復旧しています…",
   "unknownNetworkError": "不明なネットワークエラー",
-  "restoreException": "復元例外",
   "networkException": "ネットワーク例外、接続を確認してもう一度お試しください",
   "serverHttpError": "サーバーが HTTP {code} を返しました",
   "subscriptionUnreachable": "サブスクリプションのサーバーに接続できません",

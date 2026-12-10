@@ -106,7 +106,6 @@
   "vpnReestablishing": "正在重新连接以应用更改。当前连接会短暂中断。",
   "vpnRestoringTunnel": "正在恢复隧道…",
   "unknownNetworkError": "未知网络错误",
-  "restoreException": "恢复异常",
   "networkException": "网络异常，请检查连接后重试",
   "serverHttpError": "服务器返回 HTTP {code}",
   "subscriptionUnreachable": "无法连接订阅服务器",

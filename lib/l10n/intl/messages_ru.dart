@@ -2156,9 +2156,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "resourceUsageWindowDesc": MessageLookupByLibrary.simpleMessage(
       "Время от батареи, которое покрывает отчёт",
     ),
-    "restoreException": MessageLookupByLibrary.simpleMessage(
-      "Ошибка восстановления",
-    ),
     "routeBlock": MessageLookupByLibrary.simpleMessage("Блок"),
     "routeDirect": MessageLookupByLibrary.simpleMessage("Мимо VPN"),
     "routeViaVpn": MessageLookupByLibrary.simpleMessage("Через VPN"),

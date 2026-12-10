@@ -121,7 +121,12 @@ void main() {
           sync: (_) async {},
           openStaged: openAt,
         ),
-        const RestoreJournal(override: true, fromSibling: false, config: null),
+        RestoreJournal(
+          override: true,
+          fromSibling: false,
+          config: null,
+          restoredAt: DateTime.utc(2026, 6),
+        ),
         hold: SerialQueue(),
       );
     } finally {

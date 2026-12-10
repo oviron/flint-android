@@ -849,16 +849,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Recovery exception`
-  String get restoreException {
-    return Intl.message(
-      'Recovery exception',
-      name: 'restoreException',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Network exception, please check your connection and try again`
   String get networkException {
     return Intl.message(

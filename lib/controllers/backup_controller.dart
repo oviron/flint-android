@@ -115,6 +115,7 @@ extension BackupControllerExt on AppController {
         override: isOverride,
         fromSibling: fromSibling,
         config: config,
+        restoredAt: DateTime.now(),
       ),
       hold: hold,
     );

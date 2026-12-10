@@ -83,6 +83,7 @@ class RestoreJournal {
     required this.override,
     required this.fromSibling,
     required this.config,
+    required this.restoredAt,
   });
 
   factory RestoreJournal.fromJson(Map<String, Object?> json) => RestoreJournal(
@@ -92,6 +93,9 @@ class RestoreJournal {
       final Map<String, Object?> config => Config.fromJson(config),
       _ => null,
     },
+    restoredAt: DateTime.fromMillisecondsSinceEpoch(
+      (json['restoredAt'] as num).toInt(),
+    ),
   );
 
   /// The archive's rows replace this device's, else they are merged in.
@@ -104,12 +108,30 @@ class RestoreJournal {
   /// The settings to keep; null keeps this device's.
   final Config? config;
 
+  /// When the restore was committed. Each restored profile counts as edited
+  /// then, so its revision moves on even when the archive had the one this
+  /// device runs: the next apply check rebuilds the core's config from the
+  /// restored file, and nothing keyed on the old revision is taken for it.
+  /// Kept here, so every run of the commit stamps the same.
+  final DateTime restoredAt;
+
   // Through a JSON round trip, as preferences keep a config.
   Map<String, Object?> toJson() => {
     'override': override,
     'fromSibling': fromSibling,
     'config': config == null ? null : json.decode(json.encode(config)),
+    'restoredAt': restoredAt.millisecondsSinceEpoch,
   };
+
+  // Later than [restoredAt] and than the profile's own revision, which a
+  // clock ahead on the other device may have put past it.
+  Profile _restored(Profile profile) {
+    final revision = profile.revision ?? 0;
+    final at = restoredAt.millisecondsSinceEpoch > revision
+        ? restoredAt
+        : DateTime.fromMillisecondsSinceEpoch(revision + 1000);
+    return profile.copyWith(editedAt: at);
+  }
 }
 
 /// What a commit has done so far, for the tests that cut it there.
@@ -221,7 +243,7 @@ Future<void> _finish(
   await afterStep?.call(RestoreStep.extras);
   // One transaction, so the rows are this device's or the archive's.
   await target.database.restore(
-    rows.profiles,
+    rows.profiles.map(journal._restored).toList(),
     rows.scripts,
     rows.rules,
     rows.links,

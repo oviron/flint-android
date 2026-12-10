@@ -10,6 +10,7 @@ import 'package:flint/common/future.dart';
 import 'package:flint/common/migration.dart';
 import 'package:flint/common/restore_transaction.dart';
 import 'package:flint/database/database.dart';
+import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart';
@@ -48,6 +49,9 @@ void main() {
     id: id,
     label: label,
     url: 'https://subs.test/$id',
+    // The same on both sides: the archive's profile 1 has the revision of
+    // this device's.
+    lastUpdateDate: DateTime.utc(2026),
     autoUpdateDuration: const Duration(hours: 1),
   );
 
@@ -152,6 +156,7 @@ void main() {
     override: true,
     fromSibling: fromSibling,
     config: restored,
+    restoredAt: DateTime.utc(2026, 6),
   );
 
   Future<Map<int, String>> rows() async {
@@ -295,6 +300,54 @@ void main() {
     }
   }
 
+  test(
+    'a restore finished at launch has the startup check apply the '
+    'restored file, though the archive had the revision this device runs',
+    () async {
+      await writeDevice();
+      final zip = await writeArchive();
+      await stage(zip);
+      var db = openAt(home);
+      final running = (await db.profilesDao.all().get()).single.revision;
+      await expectLater(
+        commitRestore(
+          target(db),
+          journalOf(),
+          hold: SerialQueue(),
+          afterStep: (done) {
+            if (done == RestoreStep.journal) throw const _Cut();
+          },
+        ),
+        throwsA(isA<_Cut>()),
+      );
+      await db.close();
+
+      db = openAt(home);
+      await completeInterruptedRestore(target(db));
+      final restoredProfile = (await db.profilesDao.all().get()).firstWhere(
+        (item) => item.id == 1,
+      );
+      await db.close();
+
+      SetupState setupAt(int? revision) => SetupState(
+        profileId: 1,
+        profileLastUpdateDate: revision,
+        overwriteType: OverwriteType.standard,
+        addedRules: const [],
+        script: null,
+        overrideDns: false,
+        dns: defaultDns,
+        dnsOverrideKeys: const {},
+      );
+      expect(running, isNotNull);
+      expect(
+        setupAt(restoredProfile.revision).needSetup(setupAt(running)),
+        isTrue,
+      );
+      expect(file(home, 'profiles/1.yaml').readAsStringSync(), contains('new'));
+    },
+  );
+
   test('only profiles: the device keeps its settings', () async {
     await writeDevice();
     final zip = await writeArchive();
@@ -302,7 +355,12 @@ void main() {
     final db = openAt(home);
     await commitRestore(
       target(db),
-      const RestoreJournal(override: true, fromSibling: false, config: null),
+      RestoreJournal(
+        override: true,
+        fromSibling: false,
+        config: null,
+        restoredAt: DateTime.utc(2026, 6),
+      ),
       hold: SerialQueue(),
     );
     await db.close();

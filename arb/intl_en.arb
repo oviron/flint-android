@@ -106,7 +106,6 @@
   "vpnReestablishing": "Reconnecting to apply the change. Active connections briefly drop.",
   "vpnRestoringTunnel": "Restoring the tunnel…",
   "unknownNetworkError": "Unknown network error",
-  "restoreException": "Recovery exception",
   "networkException": "Network exception, please check your connection and try again",
   "serverHttpError": "Server responded with HTTP {code}",
   "subscriptionUnreachable": "The subscription server can't be reached",

@@ -1803,7 +1803,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "resourceUsageWindowDesc": MessageLookupByLibrary.simpleMessage(
       "このレポートが対象とするバッテリー駆動時間",
     ),
-    "restoreException": MessageLookupByLibrary.simpleMessage("復元例外"),
     "routeBlock": MessageLookupByLibrary.simpleMessage("ブロック"),
     "routeDirect": MessageLookupByLibrary.simpleMessage("VPN を経由しない"),
     "routeViaVpn": MessageLookupByLibrary.simpleMessage("VPN 経由"),

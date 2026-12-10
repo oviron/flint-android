@@ -1624,7 +1624,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "resourceUsageWindowDesc": MessageLookupByLibrary.simpleMessage(
       "本报告覆盖的电池供电时长",
     ),
-    "restoreException": MessageLookupByLibrary.simpleMessage("恢复异常"),
     "routeBlock": MessageLookupByLibrary.simpleMessage("拦截"),
     "routeDirect": MessageLookupByLibrary.simpleMessage("绕过 VPN"),
     "routeViaVpn": MessageLookupByLibrary.simpleMessage("走 VPN"),
