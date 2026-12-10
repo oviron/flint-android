@@ -149,7 +149,7 @@ flowchart LR
 
 ## Лицензия и благодарности
 
-Распространяется под лицензией **GNU General Public License v3.0 (GPL-3.0)**. См. [LICENSE](LICENSE).
+Распространяется под лицензией **GNU General Public License v3.0 (GPL-3.0)**. См. [LICENSE](LICENSE). Шрифты, геоданные и прочие сторонние материалы перечислены в [NOTICE.md](NOTICE.md).
 
 Flint для Android — модифицированная производная работа на базе [chen08209/FlClash](https://github.com/chen08209/FlClash) (GPL-3.0), развивается самостоятельно с мая 2026 года.
 
