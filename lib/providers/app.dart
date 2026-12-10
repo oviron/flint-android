@@ -407,6 +407,13 @@ NetworkDetectionState checkedIp(
   ranUnder: ranUnder,
 );
 
+/// Whether a finished check got an answer through what runs: the exit is
+/// up. A tunnel that passes nothing is no answer.
+bool exitAnswered(NetworkDetectionState state) =>
+    !state.isLoading &&
+    state.ipInfo != null &&
+    state.route != CheckRoute.tunnelBroken;
+
 List<Override> buildAppStateOverrides(AppState appState) {
   return [
     initProvider.overrideWithBuild((_, _) => appState.isInit),

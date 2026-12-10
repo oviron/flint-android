@@ -2,7 +2,6 @@ part of '../controller.dart';
 
 extension SystemControllerExt on AppController {
   Future<List<Package>> getPackages() async {
-    await Future.delayed(commonDuration);
     // A list read without the vendor permission is partial; it must not stick once granted.
     if (await app?.isInstalledAppsPermissionMissing() ?? false) {
       return await app?.getPackages() ?? [];
@@ -14,10 +13,9 @@ extension SystemControllerExt on AppController {
     return _ref.read(packagesProvider);
   }
 
+  // Nothing below can hang: destroy() only closes the event stream, whose
+  // listener it cancels first.
   Future<void> handleExit([bool needSave = false]) async {
-    Future.delayed(const Duration(seconds: 3), () {
-      system.exit();
-    });
     try {
       if (needSave) {
         await preferences.saveConfig(config);
@@ -25,7 +23,7 @@ extension SystemControllerExt on AppController {
       await coreController.destroy();
       commonPrint.log('exit');
     } finally {
-      unawaited(system.exit());
+      await system.exit();
     }
   }
 
@@ -80,7 +78,6 @@ extension SystemControllerExt on AppController {
 
   Future<void> updateLocalIp() async {
     _ref.read(localIpProvider.notifier).value = null;
-    await Future.delayed(commonDuration);
     _ref.read(localIpProvider.notifier).value = await utils.getLocalIpAddress();
   }
 }
