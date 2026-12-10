@@ -47,7 +47,9 @@ class BatteryExemption extends Notifier<bool?> {
 
   /// Shows the system request; Android answers in its own dialog.
   Future<void> request() async {
-    final status = await Permission.ignoreBatteryOptimizations.request();
+    final status = await requestOverFlint(
+      Permission.ignoreBatteryOptimizations,
+    );
     if (!ref.mounted) return;
     state = status.isGranted;
   }

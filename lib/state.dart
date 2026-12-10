@@ -305,7 +305,7 @@ class GlobalState {
     if (res != true) {
       return;
     }
-    unawaited(launchUrl(Uri.parse(url)));
+    unawaited(overFlint(() => launchUrl(Uri.parse(url))));
   }
 
   Future<Map<String, dynamic>> handleEvaluate(

@@ -10,7 +10,7 @@ import 'package:flint/ui/screens/editor/a/common.dart';
 import 'package:flint/ui/screens/editor/a/labels.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:permission_handler/permission_handler.dart';
+import 'package:flint/common/leave_app.dart';
 
 enum _AppsMenu { system, reset }
 
@@ -227,7 +227,7 @@ class _AppsRoutingPageState extends ConsumerState<AppsRoutingPage>
           title: l10n.edAAppsHiddenTitle,
           text: l10n.edAAppsHiddenText,
           actions: [
-            EventAction(label: l10n.edAAllow, onPressed: openAppSettings),
+            EventAction(label: l10n.edAAllow, onPressed: openFlintSettings),
           ],
         ),
       IskraSearchField(

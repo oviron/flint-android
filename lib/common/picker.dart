@@ -17,7 +17,9 @@ class Picker {
   /// A file the user picks; null if they went back.
   Future<PickedFile?> pickFile() async {
     try {
-      return await Files.instance.open(maxBytes: maxPickedBytes);
+      return await overFlint(
+        () => Files.instance.open(maxBytes: maxPickedBytes),
+      );
     } on PlatformException catch (e) {
       if (e.code == Files.tooLarge) {
         final limit = Files.refusedLimit(e, maxPickedBytes);
@@ -28,16 +30,17 @@ class Picker {
   }
 
   /// Copies a file the user picks to [path]; false if they went back.
-  Future<bool> pickFileTo(String path) => Files.instance.openTo(path);
+  Future<bool> pickFileTo(String path) =>
+      overFlint(() => Files.instance.openTo(path));
 
   /// Saves [bytes] where the user picks; false if they went back.
   Future<bool> saveFile(String fileName, Uint8List bytes) =>
-      Files.instance.save(fileName, bytes: bytes);
+      overFlint(() => Files.instance.save(fileName, bytes: bytes));
 
   /// Saves the local file at [path] where the user picks, without reading
   /// it into memory; false if they went back.
   Future<bool> saveFileFrom(String fileName, String path) =>
-      Files.instance.save(fileName, path: path);
+      overFlint(() => Files.instance.save(fileName, path: path));
 
   /// Saves the local file at [localPath] where the user picks, then deletes
   /// it; false if they went back.
@@ -47,7 +50,9 @@ class Picker {
       if (!await localFile.exists()) {
         await localFile.create(recursive: true);
       }
-      return await Files.instance.save(fileName, path: localPath);
+      return await overFlint(
+        () => Files.instance.save(fileName, path: localPath),
+      );
     } finally {
       await localFile.safeDelete();
     }
@@ -56,7 +61,7 @@ class Picker {
   /// The text of a QR code in a picture the user picks; null if they went
   /// back. Of several codes in the picture, the first this app can import.
   Future<String?> pickerConfigQRCode() async {
-    final uri = await Files.instance.pickImage();
+    final uri = await overFlint(Files.instance.pickImage);
     if (uri == null) return null;
     final values = await const QrScanner().decodeImage(uri);
     // Two failures, two messages: an image without a code, and a code

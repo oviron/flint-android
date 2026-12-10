@@ -3,7 +3,7 @@ import 'package:flint/providers/location_permission.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:permission_handler/permission_handler.dart';
+import 'package:flint/common/leave_app.dart';
 
 /// Asks for what Android needs before Flint can read the Wi-Fi name: the
 /// location permission, the location toggle, and the background grant.
@@ -73,7 +73,7 @@ Future<void> _ensureBackground(
   if (!agreed) return;
   if (await notifier.requestBackground()) return;
   // Android 11+ grants background location only in system settings.
-  await openAppSettings();
+  await openFlintSettings();
 }
 
 Future<void> _openSettingsDialog(BuildContext context, String text) async {
@@ -86,5 +86,5 @@ Future<void> _openSettingsDialog(BuildContext context, String text) async {
     confirmLabel: l.openSettings,
     cancelLabel: l.permissionNotNow,
   );
-  if (open) await openAppSettings();
+  if (open) await openFlintSettings();
 }
