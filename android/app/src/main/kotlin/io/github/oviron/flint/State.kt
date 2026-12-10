@@ -365,6 +365,11 @@ object State {
                 }?.let { Triple(it.isEmpty(), claim, it) }
             }
         }) { it?.first == true }
+        // The core runs the staged profile now, tunnel or not: what a later start
+        // without the app reads goes with it, its apps and picks with its config.
+        if (stagedId != null && answer?.first == true && flutterEngine == null) {
+            app.saveSharedState(sharedState)
+        }
         when {
             // No port to start on (said already), or no answer in time.
             answer == null -> GlobalState.log("quick setup: no start")
@@ -490,9 +495,6 @@ object State {
                 if (started) {
                     RecoveryJob.schedule()
                     GlobalState.application.saveTunnelAccessControl(options.accessControlProps)
-                    // Without the app, the profile and apps this start staged are
-                    // what a restore rebuilds; the app saves its own.
-                    if (flutterEngine == null) GlobalState.application.saveSharedState(sharedState)
                 } else {
                     Service.startError()?.let(::reportStartFailure)
                 }
