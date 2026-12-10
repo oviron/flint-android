@@ -2,7 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:flint/common/error_text.dart';
 import 'package:flint/common/path.dart';
+import 'package:flint/common/print.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -355,7 +357,8 @@ Future<List<String>> loadGeositeCategories() async {
       codes: codes,
     );
     return codes;
-  } catch (_) {
+  } catch (e) {
+    commonPrint.log('geosite categories unreadable: ${errorText(e)}');
     return const [];
   }
 }

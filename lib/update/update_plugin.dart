@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flint/common/constant.dart';
+import 'package:flint/common/error_text.dart';
+import 'package:flint/common/print.dart';
 import 'package:flint/common/system.dart';
 import 'package:flint/plugins/method_names.dart';
 import 'package:flint/update/update_client.dart';
@@ -161,7 +163,10 @@ class UpdatePlugin implements DirectHttpTransport {
       await _channel.invokeMethod<bool>(UpdateMethod.cancelDirectDownload, {
         'id': id,
       });
-    } catch (_) {}
+    } catch (e) {
+      // The download is let go of either way; its progress is not heard.
+      commonPrint.log('cancel update download: ${errorText(e)}');
+    }
   }
 
   static DioException _cancelled(String url) {
