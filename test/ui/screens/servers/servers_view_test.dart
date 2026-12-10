@@ -504,9 +504,27 @@ void main() {
     expect(container.read(backBlockProvider), isTrue);
 
     await tester.binding.handlePopRoute();
+    // Let go once that press is handled, not a frame later: a second press
+    // right after it leaves the app. Idle runs what is queued, draws nothing.
+    await tester.idle();
+    expect(container.read(backBlockProvider), isFalse);
     await tester.pumpAndSettle();
     expect(find.byType(ServersSearchBar), findsNothing);
     expect(find.text('Servers'), findsOneWidget);
+    expect(container.read(backBlockProvider), isFalse);
+  });
+
+  testWidgets('closing the search by its button lets go of back as well', (
+    tester,
+  ) async {
+    await pumpServers(tester, const ServersView(), actions: actions);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ServersView)),
+    );
+    await tester.tap(findTooltip('Search'));
+    await tester.pumpAndSettle();
+    await tester.tap(findTooltip('Close search'));
+    await tester.pump();
     expect(container.read(backBlockProvider), isFalse);
   });
 

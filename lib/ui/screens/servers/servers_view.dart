@@ -7,7 +7,6 @@ import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'providers_page.dart';
@@ -38,8 +37,6 @@ class _ServersViewState extends ConsumerState<ServersView> {
   String? _focusNode;
   final _focusKey = GlobalKey();
 
-  // The member rows of the open group that are built now, by index.
-  final _rows = <int, BuildContext>{};
   static const _everyGroup = '';
 
   ServersActions get _actions => ref.read(serversActionsProvider);
@@ -98,6 +95,7 @@ class _ServersViewState extends ConsumerState<ServersView> {
 
   void _reveal(String name, {required bool jump, String? node}) {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (node != null) return _revealNode();
       final head = _heads[name]?.currentContext;
       if (head == null || !head.mounted) return;
       await Scrollable.ensureVisible(
@@ -108,56 +106,24 @@ class _ServersViewState extends ConsumerState<ServersView> {
             ? ScrollPositionAlignmentPolicy.explicit
             : ScrollPositionAlignmentPolicy.keepVisibleAtStart,
       );
-      if (node != null && mounted) await _revealNode(name, node);
     });
   }
 
-  // Members are built lazily and their height follows the text size, so a
-  // node far down the group is reached by steps: measure the rows built now,
-  // jump past them by that measure, and repeat until the node's row exists.
-  Future<void> _revealNode(String group, String node) async {
-    final members =
-        ref.read(currentGroupsStateProvider).value.getGroup(group)?.all ??
-        const <Proxy>[];
-    final index = members.indexWhere((proxy) => proxy.name == node);
-    if (index < 0) return;
-    for (var step = 0; step < 16 && mounted; step++) {
-      final row = _focusKey.currentContext;
-      if (row != null && row.mounted) {
-        await Scrollable.ensureVisible(
-          row,
-          alignment: 0.3,
-          duration: _motion,
-          curve: IskraMotion.ease,
-        );
-        return;
-      }
-      final target = _estimateOffset(index);
-      if (target == null) return;
-      _scroll.jumpTo(target);
-      await WidgetsBinding.instance.endOfFrame;
-    }
-  }
-
-  // The scroll offset that puts member [index] near the top, from the rows
-  // built now: the nearest one's exact offset plus the rows between at their
-  // measured average height.
-  double? _estimateOffset(int index) {
-    if (!_scroll.hasClients || _rows.isEmpty) return null;
-    final built = _rows.keys.toList()..sort();
-    final anchor = index > built.last ? built.last : built.first;
-    final box = _rows[anchor]!.findRenderObject();
-    if (box is! RenderBox || !box.attached) return null;
-    var total = 0.0;
-    for (final context in _rows.values) {
-      total += (context.findRenderObject()! as RenderBox).size.height;
-    }
-    final average = total / _rows.length;
-    final at = RenderAbstractViewport.of(box).getOffsetToReveal(box, 0).offset;
-    final position = _scroll.position;
-    return (at + (index - anchor) * average).clamp(
-      position.minScrollExtent,
-      position.maxScrollExtent,
+  // The node's row is a sliver of its own, laid out wherever it is, so it
+  // can be scrolled to at once. Where it is counts the rows above it at an
+  // estimated height until they are built, which the jump does: the frame
+  // after it places the row exactly.
+  Future<void> _revealNode() async {
+    final row = _focusKey.currentContext;
+    if (row == null || !row.mounted) return;
+    await Scrollable.ensureVisible(row, alignment: 0.3);
+    await WidgetsBinding.instance.endOfFrame;
+    if (!row.mounted) return;
+    await Scrollable.ensureVisible(
+      row,
+      alignment: 0.3,
+      duration: _motion,
+      curve: IskraMotion.ease,
     );
   }
 
@@ -171,8 +137,10 @@ class _ServersViewState extends ConsumerState<ServersView> {
     }
   }
 
-  // The home screen hears the same back press that closes the search and
-  // would leave the app; the block keeps it in until that press is handled.
+  // The shell hears the same back press that closes the search and would
+  // leave the app; the block keeps it in until that press is handled. The
+  // route calls every back handler in one go, so a microtask lets go right
+  // after all of them have run, in whatever order.
   BackBlock? _backBlock;
 
   void _openSearch() {
@@ -186,7 +154,7 @@ class _ServersViewState extends ConsumerState<ServersView> {
     if (!_searching) return;
     _query.clear();
     setState(() => _searching = false);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _releaseBack());
+    scheduleMicrotask(_releaseBack);
   }
 
   void _releaseBack() {
@@ -358,48 +326,51 @@ class _ServersViewState extends ConsumerState<ServersView> {
           ),
         );
         if (members.isEmpty) continue;
+        Widget member(Proxy proxy) => CardSlice(
+          child: MemberTile(
+            key: proxy.name == _focusNode ? _focusKey : null,
+            group: group,
+            proxy: proxy,
+            route: route,
+            all: all,
+            onOpen: names.contains(proxy.name) && proxy.name != group.name
+                ? () => _jump(proxy.name)
+                : null,
+          ),
+        );
+        final hint = CardSlice(
+          bottom: last,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              IskraSpace.pageX,
+              IskraSpace.s1,
+              IskraSpace.pageX,
+              IskraSpace.s3,
+            ),
+            child: Text(
+              l10n.srvLatencyHint,
+              style: IskraType.caption.copyWith(color: context.iskra.text2),
+            ),
+          ),
+        );
+        // Members are built as they scroll in, except the node a jump goes
+        // to: it stands apart so it can be scrolled to wherever it is.
+        final focus = members.indexWhere((proxy) => proxy.name == _focusNode);
+        final before = focus < 0 ? members : members.sublist(0, focus);
+        final after = focus < 0 ? const <Proxy>[] : members.sublist(focus + 1);
         slivers.add(
           SliverList.builder(
-            itemCount: members.length + 1,
-            itemBuilder: (_, j) {
-              if (j == members.length) {
-                return CardSlice(
-                  bottom: last,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      IskraSpace.pageX,
-                      IskraSpace.s1,
-                      IskraSpace.pageX,
-                      IskraSpace.s3,
-                    ),
-                    child: Text(
-                      l10n.srvLatencyHint,
-                      style: IskraType.caption.copyWith(
-                        color: context.iskra.text2,
-                      ),
-                    ),
-                  ),
-                );
-              }
-              final proxy = members[j];
-              return _RowProbe(
-                index: j,
-                rows: _rows,
-                child: CardSlice(
-                  child: MemberTile(
-                    key: proxy.name == _focusNode ? _focusKey : null,
-                    group: group,
-                    proxy: proxy,
-                    route: route,
-                    all: all,
-                    onOpen:
-                        names.contains(proxy.name) && proxy.name != group.name
-                        ? () => _jump(proxy.name)
-                        : null,
-                  ),
-                ),
-              );
-            },
+            itemCount: before.length,
+            itemBuilder: (_, j) => member(before[j]),
+          ),
+        );
+        if (focus >= 0) {
+          slivers.add(SliverToBoxAdapter(child: member(members[focus])));
+        }
+        slivers.add(
+          SliverList.builder(
+            itemCount: after.length + 1,
+            itemBuilder: (_, j) => j == after.length ? hint : member(after[j]),
           ),
         );
       }
@@ -658,48 +629,4 @@ class _Toolbar extends ConsumerWidget {
       ],
     );
   }
-}
-
-/// Keeps [rows] in step with the member rows that are built.
-class _RowProbe extends StatefulWidget {
-  final int index;
-  final Map<int, BuildContext> rows;
-  final Widget child;
-
-  const _RowProbe({
-    required this.index,
-    required this.rows,
-    required this.child,
-  });
-
-  @override
-  State<_RowProbe> createState() => _RowProbeState();
-}
-
-class _RowProbeState extends State<_RowProbe> {
-  @override
-  void initState() {
-    super.initState();
-    widget.rows[widget.index] = context;
-  }
-
-  @override
-  void didUpdateWidget(_RowProbe old) {
-    super.didUpdateWidget(old);
-    if (old.index != widget.index) {
-      if (identical(old.rows[old.index], context)) old.rows.remove(old.index);
-      widget.rows[widget.index] = context;
-    }
-  }
-
-  @override
-  void dispose() {
-    if (identical(widget.rows[widget.index], context)) {
-      widget.rows.remove(widget.index);
-    }
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => widget.child;
 }
