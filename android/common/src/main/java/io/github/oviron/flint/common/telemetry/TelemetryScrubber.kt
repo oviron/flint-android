@@ -72,6 +72,30 @@ object TelemetryScrubber {
             "<ip>",
         ),
         rule(Regex("(?<![\\w.])(?!127\\.)(?!0\\.0\\.0\\.0(?![\\w.]))$V4(?![\\w-]|\\.\\d)"), "<ip>"),
+        // A dotted name with a port is a host even when it reads like code
+        // (Office.example:443); a file and its line (Main.kt:12) is not.
+        rule(
+            Regex(
+                "(?<![\\w.@/\\\\$<-])(?=[A-Za-z0-9.-]*[A-Za-z])" +
+                    "(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z0-9-]{1,63}" +
+                    "(?<!\\.(?:$FILE_EXTENSIONS))(?=:\\d{1,5}(?![\\d.]))",
+            ),
+            "<host>",
+        ),
+        // A name without dots where Go and Java put the host: after `dial tcp`,
+        // `lookup`, `-->`, and in `resolve host "…"`.
+        rule(
+            Regex(
+                "(?<=(?:\\bdial (?:tcp|udp)[46]?|\\blookup|-->) {1,4}|\\bresolve host \")" +
+                    "(?![<\\[])[A-Za-z0-9][A-Za-z0-9._-]{0,252}(?=[:\\s,\"]|$)",
+                RegexOption.IGNORE_CASE,
+            ),
+            "<host>",
+        ),
+        // Names of proxies and groups in the core's log lines:
+        // `dial <proxy> (match …)` and `using <Group>[<proxy>]`.
+        rule(Regex("(?<=\\bdial )[^\\s(]{1,128}(?= \\(match )"), "<name>"),
+        rule(Regex("(?<=\\busing [A-Za-z0-9_-]{1,32}\\[)[^\\]\\r\\n]{1,128}(?=\\])"), "<name>"),
         // Dotted names. Not hosts: names under a code root, names with a
         // lower-then-upper letter anywhere (MainActivity, getName), Type.member
         // (a capitalised first label, then lowercase ones: Clash.load,

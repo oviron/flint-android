@@ -79,6 +79,35 @@ final _rules = <(RegExp, String)>[
     ),
     '<ip>',
   ),
+  // A dotted name with a port is a host even when it reads like code
+  // (Office.example:443); a file and its line (Main.kt:12) is not.
+  (
+    RegExp(
+      r'(?<![\w.@/\\$<-])(?=[A-Za-z0-9.-]*[A-Za-z])'
+      r'(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z0-9-]{1,63}'
+      r'(?<!\.(?:'
+      '$_fileExtensions'
+      r'))(?=:\d{1,5}(?![\d.]))',
+    ),
+    '<host>',
+  ),
+  // A name without dots where Go and Java put the host: after `dial tcp`,
+  // `lookup`, `-->`, and in `resolve host "…"`.
+  (
+    RegExp(
+      r'(?<=(?:\bdial (?:tcp|udp)[46]?|\blookup|-->) {1,4}|\bresolve host ")'
+      r'(?![<\[])[A-Za-z0-9][A-Za-z0-9._-]{0,252}(?=[:\s,"]|$)',
+      caseSensitive: false,
+    ),
+    '<host>',
+  ),
+  // Names of proxies and groups in the core's log lines:
+  // `dial <proxy> (match …)` and `using <Group>[<proxy>]`.
+  (RegExp(r'(?<=\bdial )[^\s(]{1,128}(?= \(match )'), '<name>'),
+  (
+    RegExp(r'(?<=\busing [A-Za-z0-9_-]{1,32}\[)[^\]\r\n]{1,128}(?=\])'),
+    '<name>',
+  ),
   (
     RegExp(
       r'(?<![\w.@/\\$-])(?!(?:'

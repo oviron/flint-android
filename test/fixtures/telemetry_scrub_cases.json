@@ -33,11 +33,11 @@
   },
   {
     "input": "[TCP] 172.19.0.1:41234 --> api.example.com:443 match RuleSet(proxy) using Proxy[DE-1]",
-    "expected": "[TCP] <ip>:41234 --> <host>:443 match RuleSet(proxy) using Proxy[DE-1]"
+    "expected": "[TCP] <ip>:41234 --> <host>:443 match RuleSet(proxy) using Proxy[<name>]"
   },
   {
     "input": "[UDP] dial Proxy (match Match/) 172.19.0.1:5353 --> 224.0.0.251:5353 error: timeout",
-    "expected": "[UDP] dial Proxy (match Match/) <ip>:5353 --> <ip>:5353 error: timeout"
+    "expected": "[UDP] dial <name> (match Match/) <ip>:5353 --> <ip>:5353 error: timeout"
   },
   {
     "input": "java.net.UnknownHostException: Unable to resolve host \"cdn.example.com\": No address associated with hostname",
@@ -214,5 +214,33 @@
   {
     "input": "Type.member is code even when it is a host: Example.com",
     "expected": "Type.member is code even when it is a host: Example.com"
+  },
+  {
+    "input": "dial tcp Office.example:443: i/o timeout",
+    "expected": "dial tcp <host>:443: i/o timeout"
+  },
+  {
+    "input": "dial tcp workstation:8080: connect: connection refused",
+    "expected": "dial tcp <host>:8080: connect: connection refused"
+  },
+  {
+    "input": "dial tcp: lookup workstation on <ip>:53: no such host",
+    "expected": "dial tcp: lookup <host> on <ip>:53: no such host"
+  },
+  {
+    "input": "Unable to resolve host \"nas\": No address associated with hostname",
+    "expected": "Unable to resolve host \"<host>\": No address associated with hostname"
+  },
+  {
+    "input": "[TCP] 10.0.0.2:5555 --> Office.example:443 match Match using Proxy[Home NL 1]",
+    "expected": "[TCP] <ip>:5555 --> <host>:443 match Match using Proxy[<name>]"
+  },
+  {
+    "input": "[TCP] dial qde-xhttp (match Match/) 10.0.0.2:5555 --> nas:443 error: timeout",
+    "expected": "[TCP] dial <name> (match Match/) <ip>:5555 --> <host>:443 error: timeout"
+  },
+  {
+    "input": "at io.github.oviron.flint.Foo.bar(Foo.kt:12) and (Unknown Source:4) at 12:30",
+    "expected": "at io.github.oviron.flint.Foo.bar(Foo.kt:12) and (Unknown Source:4) at 12:30"
   }
 ]
