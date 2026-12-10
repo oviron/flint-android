@@ -1,13 +1,12 @@
 package io.github.oviron.flint.common.networkrules
 
+import io.github.oviron.flint.common.ConfigCoordinator
 import io.github.oviron.flint.common.CoreAsk
 import io.github.oviron.flint.common.CoreConfigApplier
 import io.github.oviron.flint.common.CorePorts
 import io.github.oviron.flint.common.Delivery
 import io.github.oviron.flint.common.PendingConfig
 import io.github.oviron.flint.common.setupConfigRefusal
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -20,14 +19,13 @@ import java.nio.file.Files
 import kotlin.coroutines.EmptyCoroutineContext
 
 // A network rule's switch of the running core to another profile, without the
-// app: each candidate in place of config.yaml while the core decides.
+// app: each candidate in place of config.yaml while the core decides, in one
+// turn of the coordinator.
 class HotSwitchFlowTest {
     private val dir: File = Files.createTempDirectory("hot").toFile()
-    private val lock = Mutex()
 
     // The core runs A as accepted; the applied profile is the snapshot's.
     private val config = PendingConfig(dir).apply { writeAccepted(snapshot(A)) }
-    private val picks = mapOf(A to mapOf("proxy" to "a"), B to mapOf("proxy" to "b"), C to mapOf("proxy" to "c"))
     private val ports = mutableListOf<Set<Int>>()
 
     // What each ask the core gets is answered with, in order; null never answers.
@@ -37,51 +35,37 @@ class HotSwitchFlowTest {
 
     private val yes = """{"code":0,"data":""}"""
 
-    private val host = object : HotSwitchHost {
-        override fun appliedProfileId() = config.appliedProfileId()
+    private fun setupConfig(id: String, picks: Map<String, String>) = CoreAsk(id, { onReply ->
+        asked += id to picks
+        val (delivery, reply) = script.removeFirstOrNull() ?: (Delivery.SENT to yes)
+        if (reply == null) lateReply = onReply else onReply(reply)
+        delivery
+    }, ::setupConfigRefusal)
 
-        override fun saveAppliedProfileId(id: Long?) {
-            config.saveAppliedProfileId(id)
+    private val applier = CoreConfigApplier(
+        readConfig = { config.file.readText() },
+        ports = object : CorePorts {
+            override fun owned() = emptySet<Int>()
+
+            override fun record(ports: Set<Int>) {
+                this@HotSwitchFlowTest.ports += ports
+            }
+
+            override suspend fun free(port: Int, lan: Boolean, bindAddress: String, tries: Int) = true
+        },
+        log = {},
+        io = EmptyCoroutineContext,
+    )
+
+    private var coordinator: ConfigCoordinator? = null
+
+    private suspend fun TestScope.switch(profileId: Long, vararg candidates: File): HotSwitchResult<File> {
+        val turns = coordinator ?: ConfigCoordinator(config, this).also { coordinator = it }
+        return turns.turn {
+            HotSwitch(applier, this, ::setupConfig) {}
+                .switch(profileId, candidates.toList(), mapOf("proxy" to "p$profileId"), snapshot(profileId))
         }
-
-        // The accepted snapshot's picks, as the app reads them.
-        override fun picksOf(profileId: Long?) =
-            picks[profileId].takeIf { PendingConfig.profileOf(config.readAccepted()) == profileId }.orEmpty()
-
-        override fun setupConfig(id: String, picks: Map<String, String>) = CoreAsk(id, { onReply ->
-            asked += id to picks
-            val (delivery, reply) = script.removeFirstOrNull() ?: (Delivery.SENT to yes)
-            if (reply == null) lateReply = onReply else onReply(reply)
-            delivery
-        }, ::setupConfigRefusal)
-
-        override fun log(text: String) = Unit
-
-        override var putBack: PutBack? = null
     }
-
-    private var ids = 0L
-
-    private fun TestScope.hotSwitch() = HotSwitch(
-        CoreConfigApplier(
-            scope = this,
-            readConfig = { config.file.readText() },
-            ports = object : CorePorts {
-                override fun owned() = emptySet<Int>()
-
-                override fun record(ports: Set<Int>) {
-                    this@HotSwitchFlowTest.ports += ports
-                }
-
-                override suspend fun free(port: Int, lan: Boolean, bindAddress: String, tries: Int) = true
-            },
-            log = {},
-            lock = lock,
-            io = EmptyCoroutineContext,
-        ),
-        config,
-        host,
-    ) { ++ids }
 
     private fun file(name: String, port: Int) = File(dir, name).apply { writeText("mixed-port: $port\n# $name\n") }
 
@@ -91,13 +75,39 @@ class HotSwitchFlowTest {
     }
 
     @Test
-    fun `a first try that never reached the core goes on to the scripts before their refresh`() = runTest {
+    fun `the baked profile is taken when the core accepts it`() = runTest {
         config.file.writeText("mixed-port: 7890\n# A\n")
         val baked = file("b", 7891)
+
+        val result = switch(B, baked, file("b.previous", 7891))
+
+        assertEquals(baked, result.switchedTo)
+        assertEquals(1, asked.size)
+        assertEquals(B, config.appliedProfileId())
+        assertEquals(baked.readText(), config.file.readText())
+        assertEquals(setOf(7891), ports.last())
+    }
+
+    @Test
+    fun `a refused baked profile gives way to its build on the scripts before their refresh`() = runTest {
+        config.file.writeText("mixed-port: 7890\n# A\n")
+        val previous = file("b.previous", 7891)
+        script += Delivery.SENT to """{"code":0,"data":"bad script"}"""
+
+        val result = switch(B, file("b", 7891), previous)
+
+        assertEquals(previous, result.switchedTo)
+        assertEquals(2, asked.size)
+        assertEquals(previous.readText(), config.file.readText())
+    }
+
+    @Test
+    fun `a first try that never reached the core goes on to the scripts before their refresh`() = runTest {
+        config.file.writeText("mixed-port: 7890\n# A\n")
         val previous = file("b.previous", 7891)
         script += Delivery.NOT_SENT to null
 
-        val result = lock.withLock { hotSwitch().switch(B, listOf(baked, previous), mapOf("proxy" to "b"), snapshot(B)) }
+        val result = switch(B, file("b", 7891), previous)
 
         assertEquals(previous, result.switchedTo)
         assertEquals(B, config.appliedProfileId())
@@ -107,13 +117,24 @@ class HotSwitchFlowTest {
     }
 
     @Test
+    fun `when nothing is taken the file holds what runs`() = runTest {
+        config.file.writeText("mixed-port: 7890\n# A\n")
+        script += Delivery.SENT to """{"code":0,"data":"no"}"""
+        script += Delivery.SENT to """{"code":0,"data":"no"}"""
+
+        val result = switch(B, file("b", 7891), file("b.previous", 7891))
+
+        assertNull(result.switchedTo)
+        assertEquals("mixed-port: 7890\n# A\n", config.file.readText())
+        assertEquals(A, config.appliedProfileId())
+    }
+
+    @Test
     fun `an outcome the core may have seen stops the switch`() = runTest {
         config.file.writeText("mixed-port: 7890\n# A\n")
         script += Delivery.UNKNOWN to null
 
-        val result = lock.withLock {
-            hotSwitch().switch(B, listOf(file("b", 7891), file("b.previous", 7891)), mapOf("proxy" to "b"), snapshot(B))
-        }
+        val result = switch(B, file("b", 7891), file("b.previous", 7891))
 
         assertEquals(true, result.unanswered)
         assertEquals(1, asked.size)
@@ -123,88 +144,48 @@ class HotSwitchFlowTest {
     }
 
     @Test
-    fun `a late yes puts back what ran, with its picks, its port and its profile`() = runTest {
+    fun `a late yes changes nothing and asks nothing more`() = runTest {
         config.file.writeText("mixed-port: 7890\n# A\n")
         script += Delivery.SENT to null
 
-        val result = lock.withLock { hotSwitch().switch(B, listOf(file("b", 7891)), mapOf("proxy" to "b"), snapshot(B)) }
+        val result = switch(B, file("b", 7891))
         assertEquals(true, result.unanswered)
-        assertNull(config.appliedProfileId())
+        val op = config.unknownOp()
 
         lateReply!!(yes)
         advanceUntilIdle()
 
-        assertEquals("nr-$B-reconcile" to mapOf("proxy" to "a"), asked.last())
-        assertEquals(setOf(7890), ports.last())
-        assertEquals(A, config.appliedProfileId())
+        // No repair re-applies anything: what runs stays unknown, named by the
+        // switch that went unanswered, until a config is taken.
+        assertEquals(1, asked.size)
+        assertEquals(op, config.unknownOp())
+        assertNull(config.appliedProfileId())
+        assertEquals("mixed-port: 7890\n# A\n", config.file.readText())
     }
 
     @Test
-    fun `a late yes after a newer profile ran puts that one back`() = runTest {
+    fun `the next switch the core takes makes what runs known again`() = runTest {
         config.file.writeText("mixed-port: 7890\n# A\n")
         script += Delivery.SENT to null
-        lock.withLock { hotSwitch().switch(B, listOf(file("b", 7891)), mapOf("proxy" to "b"), snapshot(B)) }
+        switch(B, file("b", 7891))
+        assertNull(config.appliedProfileId())
 
-        // Meanwhile C was switched to, and the core took it.
-        lock.withLock { hotSwitch().switch(C, listOf(file("c", 7892)), mapOf("proxy" to "c"), snapshot(C)) }
+        val c = file("c", 7892)
+        assertEquals(c, switch(C, c).switchedTo)
+
+        assertNull(config.unknownOp())
         assertEquals(C, config.appliedProfileId())
-
-        lateReply!!(yes)
-        advanceUntilIdle()
-
-        assertEquals("nr-$B-reconcile" to mapOf("proxy" to "c"), asked.last())
-        assertEquals(setOf(7892), ports.last())
-        assertEquals(C, config.appliedProfileId())
     }
 
     @Test
-    fun `a late yes after two switches went unanswered puts back the profile config yaml holds`() = runTest {
+    fun `a candidate that cannot be put in place gives way to the next`() = runTest {
         config.file.writeText("mixed-port: 7890\n# A\n")
-        script += Delivery.SENT to null
-        lock.withLock { hotSwitch().switch(B, listOf(file("b", 7891)), mapOf("proxy" to "b"), snapshot(B)) }
-        script += Delivery.SENT to null
-        lock.withLock { hotSwitch().switch(C, listOf(file("c", 7892)), mapOf("proxy" to "c"), snapshot(C)) }
-        assertNull(config.appliedProfileId())
+        val previous = file("b.previous", 7891)
 
-        // C's yes comes late; B never answers.
-        lateReply!!(yes)
-        advanceUntilIdle()
+        val result = switch(B, File(dir, "missing"), previous)
 
-        assertEquals("nr-$C-reconcile" to mapOf("proxy" to "a"), asked.last())
-        assertEquals(setOf(7890), ports.last())
-        assertEquals(A, config.appliedProfileId())
-    }
-
-    @Test
-    fun `a late yes after config yaml was replaced does not take it for the profile put back`() = runTest {
-        config.file.writeText("mixed-port: 7890\n# A\n")
-        script += Delivery.SENT to null
-        lock.withLock { hotSwitch().switch(B, listOf(file("b", 7891)), mapOf("proxy" to "b"), snapshot(B)) }
-        // The app applied another config, and its answer did not come either.
-        config.file.writeText("mixed-port: 7893\n# D\n")
-
-        lateReply!!(yes)
-        advanceUntilIdle()
-
-        assertEquals("nr-$B-reconcile" to emptyMap<String, String>(), asked.last())
-        assertNull(config.appliedProfileId())
-    }
-
-    @Test
-    fun `config yaml written since a switch went unanswered is no longer known as its profile`() = runTest {
-        config.file.writeText("mixed-port: 7890\n# A\n")
-        script += Delivery.SENT to null
-        lock.withLock { hotSwitch().switch(B, listOf(file("b", 7891)), mapOf("proxy" to "b"), snapshot(B)) }
-        // The app applied another config and its answer did not come either.
-        config.file.writeText("mixed-port: 7893\n# D\n")
-        script += Delivery.SENT to null
-        lock.withLock { hotSwitch().switch(C, listOf(file("c", 7892)), mapOf("proxy" to "c"), snapshot(C)) }
-
-        lateReply!!(yes)
-        advanceUntilIdle()
-
-        assertEquals("nr-$C-reconcile" to emptyMap<String, String>(), asked.last())
-        assertNull(config.appliedProfileId())
+        assertEquals(previous, result.switchedTo)
+        assertEquals(1, asked.size)
     }
 
     private companion object {

@@ -1,7 +1,6 @@
 package io.github.oviron.flint.common
 
 import com.google.gson.JsonParser
-import kotlinx.coroutines.sync.Mutex
 import java.io.File
 import java.io.IOException
 
@@ -25,11 +24,12 @@ import java.io.IOException
 //
 // [recover] finishes what a dead process left: a committed journal is settled
 // again, a pending one is rolled back, a copy without a journal goes. Every
-// step can run twice. Callers hold [ConfigApplyLock], and read the snapshot
-// only after [recover].
+// step can run twice. Only a turn of [ConfigCoordinator] uses it, after
+// [recover].
 //
 // accepted.unknown says the core may run something other than the snapshot (an
-// apply it never answered); the applied profile is then not known.
+// apply it never answered) and holds the id of that apply; the applied profile
+// is then not known until the core takes a config again.
 class PendingConfig(private val dir: File, private val disk: Disk = SyncedDisk) {
     val file = File(dir, NAME)
     val accepted = File(dir, ACCEPTED)
@@ -50,28 +50,30 @@ class PendingConfig(private val dir: File, private val disk: Disk = SyncedDisk) 
     // The profile the core runs: the snapshot's, unless what runs is not known.
     fun appliedProfileId(): Long? = if (unknown.exists()) null else profileOf(readAccepted())
 
-    // [profileId] runs: known when it is the snapshot's, else not known.
-    fun saveAppliedProfileId(profileId: Long?) {
-        if (profileId != null && profileId == profileOf(readAccepted())) markKnown() else markUnknown()
-    }
+    // The apply whose answer never came, while what the core runs is not known
+    // because of it; 0 for a mark that names none (an older build's).
+    fun unknownOp(): Long? = if (!unknown.exists()) null else runCatching { unknown.readText().trim().toLong() }.getOrDefault(0L)
 
     // The core runs config.yaml, as accepted.
     fun markKnown() = disk.delete(unknown)
 
-    // What the core runs is not known.
-    fun markUnknown() {
+    // What the core runs is not known since [op] went unanswered. The first
+    // such apply stays named: the core may run it until one is taken.
+    fun markUnknown(op: Long) {
         if (unknown.exists()) return
         dir.mkdirs()
-        disk.write(unknown) { it.writeText("") }
+        disk.write(unknown) { it.writeText(op.toString()) }
     }
 
-    fun recover() {
+    // True when a transaction a dead process left was finished or put back.
+    fun recover(): Boolean {
         val entry = readJournal()
         when (entry?.state) {
             null -> disk.delete(before)
             COMMITTED -> settle(entry)
             else -> undo(entry)
         }
+        return entry != null
     }
 
     fun begin(id: Long, snapshot: String, write: (File) -> Unit) {
@@ -96,7 +98,7 @@ class PendingConfig(private val dir: File, private val disk: Disk = SyncedDisk) 
     // journal goes, so a crash in between leaves it too.
     fun rollback(id: Long, unknown: Boolean = false) {
         val entry = readJournal()?.takeIf { it.id == id } ?: return
-        if (unknown) markUnknown()
+        if (unknown) markUnknown(id)
         undo(entry)
     }
 
@@ -160,47 +162,4 @@ class PendingConfig(private val dir: File, private val disk: Disk = SyncedDisk) 
             }.getOrNull()
         }
     }
-}
-
-// Puts [candidate], if any, in place of config.yaml with [snapshot] while
-// [apply] asks the core, and keeps both only when [took] says the core took it.
-// An answer that never came ([unanswered]) leaves what the core runs unknown.
-// Without a candidate the config in place is asked for: once the core takes
-// it, what runs is known again.
-suspend fun <T> PendingConfig.trying(
-    id: Long,
-    candidate: File?,
-    snapshot: String,
-    apply: suspend () -> T,
-    took: (T) -> Boolean,
-    unanswered: (T) -> Boolean,
-): T {
-    if (candidate == null) {
-        val answer = apply()
-        when {
-            took(answer) -> markKnown()
-            unanswered(answer) -> markUnknown()
-        }
-        return answer
-    }
-    begin(id, snapshot) { candidate.copyTo(it, overwrite = true) }
-    val answer = try {
-        apply()
-    } catch (e: Throwable) {
-        rollback(id)
-        throw e
-    }
-    if (took(answer)) commit(id) else rollback(id, unknown = unanswered(answer))
-    return answer
-}
-
-// One apply at a time across the app's apply, the headless Network Rules switch
-// and a start without the app: candidate, the core's answer, keep or put back,
-// and the accepted snapshot go as one step. [nextId] numbers the transactions.
-object ConfigApplyLock {
-    val mutex = Mutex()
-    private var last = 0L
-
-    @Synchronized
-    fun nextId(): Long = maxOf(System.currentTimeMillis(), last + 1).also { last = it }
 }

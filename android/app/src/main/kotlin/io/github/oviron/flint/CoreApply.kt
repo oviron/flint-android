@@ -1,5 +1,6 @@
 package io.github.oviron.flint
 
+import io.github.oviron.flint.common.ConfigCoordinator
 import io.github.oviron.flint.common.CoreAsk
 import io.github.oviron.flint.common.CoreConfigApplier
 import io.github.oviron.flint.common.CorePorts
@@ -14,11 +15,11 @@ import io.github.oviron.flint.models.SetupParams
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 
-// The core applies config.yaml through here when the app does not ask itself:
-// a start without the app and a network rule's switch.
+// The UI process's way to the core for what it runs: every apply, the app's
+// and those without it, is a turn of [coordinator] and asks the core through
+// [applier].
 internal object CoreApply {
     val applier = CoreConfigApplier(
-        scope = GlobalState,
         readConfig = { File(GlobalState.application.filesDir, PendingConfig.NAME).readText() },
         ports = object : CorePorts {
             override fun owned() = CorePort.owned()
@@ -27,6 +28,8 @@ internal object CoreApply {
         },
         log = GlobalState::log,
     )
+
+    val coordinator = ConfigCoordinator(GlobalState.application.pendingConfig(), GlobalState)
 
     // Inits the core with config.yaml in [home], with the picks in [params].
     fun quickSetup(home: File, params: SetupParams?): CoreAsk {
@@ -43,11 +46,15 @@ internal object CoreApply {
     }
 
     // Has the running core apply config.yaml again, with [selectedMap] for its picks.
-    fun setupConfig(id: String, selectedMap: Map<String, String>): CoreAsk {
-        val data = gson.toJson(mapOf("selected-map" to selectedMap))
-        val envelope = gson.toJson(mapOf("id" to id, "method" to "setupConfig", "data" to data))
+    fun setupConfig(id: String, selectedMap: Map<String, String>): CoreAsk =
+        action(id, "setupConfig", gson.toJson(mapOf("selected-map" to selectedMap)))
+
+    // The running core's [method] (setupConfig, updateConfig) with [data], the
+    // JSON of its params as Dart's core calls send it.
+    fun action(id: String, method: String, data: String): CoreAsk {
+        val envelope = gson.toJson(mapOf("id" to id, "method" to method, "data" to data))
         return CoreAsk(
-            name = "setupConfig $id",
+            name = "$method $id",
             send = { onReply -> delivered { entered -> Service.invokeAction(envelope, onReply, entered) } },
             refusal = ::setupConfigRefusal,
         )

@@ -126,7 +126,9 @@ class AcceptedSnapshotTest {
         }
         assertEquals("Mobile", gson.fromJson(File(dir, "accepted.json").readText(), AcceptedSnapshot::class.java).profileName)
 
-        val plan = planStart(PendingConfig(dir), dir, null, { null }, settingsOf(dir))
+        // A turn of the coordinator settles what the crash left before it plans.
+        PendingConfig(dir).recover()
+        val plan = planStart(dir, null, { null }, settingsOf(dir))
 
         assertEquals("mixed-port: 7891\n", File(dir, "config.yaml").readText())
         assertEquals("Work", plan.state.currentProfileName)
@@ -135,9 +137,27 @@ class AcceptedSnapshotTest {
     }
 
     @Test
+    fun `a start reads its state once, and the app syncing another profile meanwhile changes nothing of it`() {
+        val dir = home()
+        var reads = 0
+        var shared = settings.withAccepted(accepted)
+        val plan = planStart(dir, null, { null }) { reads++; shared }
+        val options = plan.state.vpnOptions
+
+        // The app, opened meanwhile, syncs another profile's state.
+        shared = shared.copy(currentProfileName = "Work", vpnOptions = options(apps("org.example.work")))
+
+        assertEquals(1, reads)
+        assertEquals("Mobile", plan.state.currentProfileName)
+        assertEquals(options, plan.state.vpnOptions)
+        assertEquals(accepted.vpnOptions, plan.snapshot().vpnOptions)
+        dir.deleteRecursively()
+    }
+
+    @Test
     fun `a staged profile whose bundle went runs the saved config with its own settings`() {
         val dir = home()
-        val plan = planStart(PendingConfig(dir), dir, 9, { null }, settingsOf(dir))
+        val plan = planStart(dir, 9, { null }, settingsOf(dir))
 
         assertEquals(Staged(), plan.staged)
         assertNull(plan.candidate)
@@ -156,7 +176,7 @@ class AcceptedSnapshotTest {
         )
         SharedFiles.networkRulesBundleFile(dir, "9-2").apply { parentFile!!.mkdirs() }.writeText("mixed-port: 7999\n")
 
-        val plan = planStart(PendingConfig(dir), dir, 9, { if (it == 9L) bundle else null }, settingsOf(dir))
+        val plan = planStart(dir, 9, { if (it == 9L) bundle else null }, settingsOf(dir))
         val next = plan.snapshot()
 
         assertEquals(bundle, plan.staged.bundle)

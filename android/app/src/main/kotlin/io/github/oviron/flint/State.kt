@@ -50,11 +50,13 @@ data class RunTransition(
 // (LifecycleSequencer.launch), and a launched coroutine waiting for a lock does
 // not hold its parent's.
 //   ProfileApplier.hotMutex: one hot switch at a time.
-//     → ConfigApplyLock.mutex: config.yaml, the applied profile and the core's
-//       answer, for the app's apply, a start without the app and a hot switch.
-//   State.runLock (LifecycleSequencer.lock): starts and stops. Never held together
-//     with ConfigApplyLock.mutex: a start sets up the core in a coroutine of its
-//     own (HeadlessStart), and the setup commits the start in another.
+//     → a turn of CoreApply.coordinator: config.yaml, the accepted snapshot and
+//       the core's answer, for the app's calls, a start without the app and a
+//       hot switch. A turn runs in a coroutine of its own and is never held
+//       across calls; nothing in it takes runLock.
+//   State.runLock (LifecycleSequencer.lock): starts and stops. Never held while
+//     waiting for a turn: a start sets up the core in a coroutine of its own
+//     (HeadlessStart), and the setup commits the start in another.
 //   NetworkRulesController.mutex: the controller's own fields; a leaf, never
 //     held across a State call or another lock.
 //   ProfileApplier.hotSeq is no lock: a counter that drops a hot switch
@@ -348,20 +350,23 @@ object State {
         }
     }
 
-    // [pending]: a start without the app, PENDING since it began setting up, with
-    // what was [staged] for it over the shared state the app may have synced since.
+    // [pending]: a start without the app, PENDING since it began setting up,
+    // whose tunnel is built with the options it [planned] with its config
+    // (HeadlessStart): never the shared state, which the app may sync with
+    // another profile's meanwhile. Dart's start builds it from the state Dart
+    // synced for it.
     internal fun startService(
         ticket: Long,
         cause: RunCause,
         pending: Boolean = false,
         request: Long? = null,
-        staged: Staged = Staged(),
+        planned: VpnOptions? = null,
     ) {
         lifecycle.launch {
             if (!enterPending(ticket, cause, pending, request)) return@launch
             var settled = false
             try {
-                val options = withStaged(sharedState, staged).vpnOptions ?: return@launch
+                val options = (if (pending) planned else sharedState.vpnOptions) ?: return@launch
                 // The consent dialog stays open as long as the user leaves it, so it is awaited
                 // outside runLock; PENDING keeps other starts and stops out meanwhile.
                 if (options.enable && !prepareVpn()) return@launch

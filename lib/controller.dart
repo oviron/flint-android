@@ -16,6 +16,7 @@ import 'package:flint/ingest/synthesize.dart';
 import 'package:flint/library/swap.dart';
 import 'package:flint/network_rules/mirror.dart';
 import 'package:flint/plugins/app.dart';
+import 'package:flint/plugins/config_transactions.dart';
 import 'package:flint/plugins/service.dart';
 import 'package:flint/plugins/transfer.dart';
 import 'package:flint/providers/applied_port_auth.dart';

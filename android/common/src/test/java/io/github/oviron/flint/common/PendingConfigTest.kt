@@ -164,12 +164,11 @@ class PendingConfigTest {
         config.rollback(1, unknown = true)
         assertEquals("old", config.file.readText())
         assertNull(config.appliedProfileId())
+        // Named by the apply that went unanswered, and kept through a later one.
+        assertEquals(1L, config.unknownOp())
+        config.markUnknown(5)
+        assertEquals(1L, config.unknownOp())
 
-        // A late repair ran the config in place again: its profile is known.
-        config.saveAppliedProfileId(3)
-        assertEquals(3L, config.appliedProfileId())
-
-        config.saveAppliedProfileId(null)
         config.begin(2, snapshot(8)) { it.writeText("newer") }
         config.commit(2)
         assertEquals(8L, config.appliedProfileId())
@@ -191,13 +190,6 @@ class PendingConfigTest {
         }
         assertEquals("old" to 3L, recovered(dir))
         assertNull(config(dir).appliedProfileId())
-    }
-
-    @Test
-    fun `a profile that is not the snapshot's is not taken as running`() {
-        val config = config(home())
-        config.saveAppliedProfileId(9)
-        assertNull(config.appliedProfileId())
     }
 
     @Test

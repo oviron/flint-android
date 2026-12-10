@@ -399,7 +399,6 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
-        releaseDartConfigHold()
         underlyingNetworks?.stop()
         underlyingNetworks = null
         channel.setMethodCallHandler(null)

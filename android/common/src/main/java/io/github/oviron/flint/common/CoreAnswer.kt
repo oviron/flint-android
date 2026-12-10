@@ -13,3 +13,8 @@ fun setupConfigRefusal(reply: String): String? = reply.takeUnless { setupConfigT
 
 // The core's answer to quickSetup: empty is a yes, anything else says why not.
 fun quickSetupRefusal(reply: String): String? = reply.takeIf { it.isNotEmpty() }
+
+// What a refusal says, as Dart reads a core call's reply: the reply's data,
+// or the reply itself when it is not an action's.
+fun refusalMessage(reply: String): String =
+    runCatching { JsonParser.parseString(reply).asJsonObject.get("data")?.asString }.getOrNull() ?: reply

@@ -92,14 +92,9 @@ fun Context.seedGeoDatabases(): GeoSeed.Result =
         for ((name, error) in it.failed) GlobalState.log("geo seed $name: $error")
     }
 
-// config.yaml and the snapshot accepted with it, changed together (PendingConfig).
+// config.yaml and the snapshot accepted with it, changed together
+// (PendingConfig) in turns of CoreApply.coordinator only.
 fun Context.pendingConfig() = PendingConfig(filesDir)
-
-// The profile the core last took: the accepted snapshot's, null when what runs
-// is not known. Dart reads the same files (lib/common/accepted.dart).
-fun Application.appliedProfileId(): Long? = pendingConfig().appliedProfileId()
-
-fun Application.saveAppliedProfileId(profileId: Long?) = pendingConfig().saveAppliedProfileId(profileId)
 
 private var lastToast: Toast? = null
 
