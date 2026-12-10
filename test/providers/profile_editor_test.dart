@@ -113,6 +113,59 @@ void main() {
     expect(after.take(2), contains(RulePreset.lanDirect.rules.single));
   });
 
+  group('undoing an edit', () {
+    const file = '''
+proxy-groups:
+  - {name: VPN, type: select, proxies: [DIRECT]} # the exit
+rules:
+  - DOMAIN,b.example,REJECT # mine
+  - MATCH,VPN
+''';
+
+    RoutingModel? withoutFirst(RoutingModel m) => m.copyWith(
+      globalRules: [
+        for (final r in m.globalRules)
+          if (r != _rule) r,
+      ],
+    );
+
+    setUp(() {
+      io.model = RoutingModel.fromYaml(io.yaml = file);
+      container.listen(profileRoutingProvider(profileId), (_, _) {});
+    });
+
+    test('right after it gives the file back byte for byte', () async {
+      await shown();
+      final (:error, :written) = await routing().edit(_first);
+      expect(error, isNull);
+      expect(io.yaml, contains('DOMAIN,a.example,REJECT'));
+      expect(await routing().undo(withoutFirst, written), isNull);
+      expect(io.yaml, file);
+      expect((await shown()).globalRules, io.model.globalRules);
+    });
+
+    test('after another edit keeps that edit', () async {
+      await shown();
+      final (:error, :written) = await routing().edit(_first);
+      expect(error, isNull);
+      await routing().apply((m) => m.withAppRoute('org.new', toBlock));
+      expect(await routing().undo(withoutFirst, written), isNull);
+      expect(io.model.appRoute('org.new'), toBlock);
+      expect(io.model.globalRules, isNot(contains(_rule)));
+      expect(io.yaml, contains('# mine'));
+    });
+
+    test('the core refuses keeps the edit', () async {
+      await shown();
+      final (:error, :written) = await routing().edit(_first);
+      expect(error, isNull);
+      final after = io.yaml;
+      io.refuseNext = 'bad';
+      expect(await routing().undo(withoutFirst, written), 'bad');
+      expect(io.yaml, after);
+    });
+  });
+
   group('undoing a mode switch', () {
     const file = '''
 proxy-groups:
