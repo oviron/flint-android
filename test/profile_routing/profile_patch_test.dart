@@ -1,9 +1,8 @@
 import 'package:flint/profile_routing/model_edits.dart';
-import 'package:flint/profile_routing/profile_edit.dart';
 import 'package:flint/profile_routing/profile_patch.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // Every form saves through patchProfile. A profile with apps in the tunnel,

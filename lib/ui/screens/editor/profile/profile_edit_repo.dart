@@ -14,8 +14,8 @@ import 'package:flint/profile_routing/profile_problem.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/services/profile_queue.dart';
-import 'package:flint/services/routing_model.dart';
-import 'package:flint/services/routing_undo.dart';
+import 'package:flint/profile_routing/routing_model.dart';
+import 'package:flint/profile_routing/routing_undo.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

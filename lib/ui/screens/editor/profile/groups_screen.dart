@@ -3,7 +3,7 @@ import 'package:flint/common/navigator.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/common.dart';
 import 'package:flint/providers/providers.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/editor/profile/common.dart';
 import 'package:flint/ui/screens/editor/profile/group_form_screen.dart';

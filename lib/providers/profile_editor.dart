@@ -6,10 +6,10 @@ import 'package:flint/controller.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/services/profile_queue.dart';
-import 'package:flint/services/routing_edits.dart';
-import 'package:flint/services/routing_model.dart';
-import 'package:flint/services/routing_undo.dart';
-import 'package:flint/services/rule_place.dart';
+import 'package:flint/profile_routing/routing_edits.dart';
+import 'package:flint/profile_routing/routing_model.dart';
+import 'package:flint/profile_routing/routing_undo.dart';
+import 'package:flint/profile_routing/rule_place.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 // How replacing a profile's file went; neither when nothing was picked.

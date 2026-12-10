@@ -8,7 +8,7 @@ import 'package:flint/profile_routing/profile_edit.dart';
 import 'package:flint/profile_routing/profile_problem.dart';
 import 'package:flint/profile_routing/yaml_guard.dart';
 import 'package:flint/state.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
 import 'package:flint/ui/screens/editor/profile/node_form_screen.dart';

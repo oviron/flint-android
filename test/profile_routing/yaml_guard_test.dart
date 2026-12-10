@@ -6,7 +6,7 @@ import 'package:flint/profile_routing/provider_spec.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/yaml_guard.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _secret = 's3cr3t-k3y';

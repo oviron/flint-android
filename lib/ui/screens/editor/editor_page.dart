@@ -5,7 +5,7 @@ import 'package:flint/models/models.dart';
 import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/providers/providers.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
 import 'package:flint/ui/screens/home/profile_actions.dart';

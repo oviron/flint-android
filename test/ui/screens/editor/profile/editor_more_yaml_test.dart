@@ -1,5 +1,5 @@
 import 'package:flint/profile_routing/group_spec.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/code_editor/find_panel.dart';
 import 'package:flint/ui/screens/editor/profile/editor_more_screen.dart';
 import 'package:flint/ui/screens/editor/profile/yaml_screen.dart';

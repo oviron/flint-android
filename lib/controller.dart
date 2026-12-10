@@ -40,7 +40,7 @@ import 'package:flint/services/profile_queue.dart';
 import 'package:flint/services/profile_setup_service.dart';
 import 'package:flint/services/profile_write.dart';
 import 'package:flint/services/quickstart_config_service.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/telemetry/consent.dart';
 import 'package:flint/telemetry/telemetry.dart';
 import 'package:flint/state.dart';

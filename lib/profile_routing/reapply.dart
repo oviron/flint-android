@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flint/common/file.dart';
 import 'package:flint/common/print.dart';
 import 'package:flint/enum/enum.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 
 import 'model_edits.dart';
 import 'provider_spec.dart';

@@ -5,7 +5,7 @@ import 'package:flint/l10n/l10n.dart';
 import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/profile_routing/node_draft.dart';
 import 'package:flint/profile_routing/profile_edit.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/editor/profile/common.dart';
 import 'package:flint/ui/screens/editor/profile/profile_edit_repo.dart';

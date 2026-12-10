@@ -3,7 +3,7 @@ import 'package:flint/common/yaml.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/profile_routing/profile_patch.dart';
 import 'package:flint/profile_routing/yaml_guard.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/screens/editor/profile/node_form_screen.dart';
 import 'package:flint/ui/screens/editor/profile/nodes_screen.dart';
 import 'package:flint/ui/screens/editor/profile/yaml_screen.dart';

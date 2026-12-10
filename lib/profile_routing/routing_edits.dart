@@ -1,8 +1,8 @@
 import 'package:flint/enum/enum.dart';
 import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
-import 'package:flint/services/routing_model.dart';
-import 'package:flint/services/routing_rule_presets.dart';
+import 'package:flint/profile_routing/routing_model.dart';
+import 'package:flint/profile_routing/routing_rule_presets.dart';
 
 // The edits the profile editor makes, each a pure step from one model to the
 // next. Quick actions undo by applying another edit to the model as it is

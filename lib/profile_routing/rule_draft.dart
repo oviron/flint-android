@@ -2,8 +2,8 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/rule_input.dart';
 import 'package:flint/profile_routing/rule_source.dart';
-import 'package:flint/services/routing_edits.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_edits.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 
 // What the «new rule» sheet holds before it is saved.
 final class RuleDraft {

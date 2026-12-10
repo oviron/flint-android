@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flint/profile_routing/profile_edit.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fakes.dart';

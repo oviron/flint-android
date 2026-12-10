@@ -2,7 +2,7 @@ import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/providers/providers.dart';
-import 'package:flint/services/rule_place.dart';
+import 'package:flint/profile_routing/rule_place.dart';
 import 'package:flint/ui/screens/diag/diag_logic.dart';
 import 'package:flint/ui/screens/diag/diagnostics_view.dart';
 import 'package:flint/ui/screens/editor/routing/apps_page.dart';

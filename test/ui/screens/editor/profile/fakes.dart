@@ -12,7 +12,7 @@ import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/checked_write.dart';
 import 'package:flint/profile_routing/profile_problem.dart';
 import 'package:flint/providers/database.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/iskra/theme.dart';
 import 'package:flint/ui/screens/editor/profile/profile_edit_repo.dart';
 import 'package:material_ui/material_ui.dart';

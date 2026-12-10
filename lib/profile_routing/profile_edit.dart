@@ -1,6 +1,4 @@
-import 'package:flint/profile_routing/profile_patch.dart';
-import 'package:flint/profile_routing/yaml_rules_io.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 
 /// Why a change was not written, from the profile as it is at write time
 /// (a name taken meanwhile, the last node): thrown by an edit's change.
@@ -37,46 +35,6 @@ abstract interface class ProfileFileEditor {
   /// (null or the same text: nothing to write). [change] may throw
   /// [EditRefused].
   Future<ProfileEdit> edit(int profileId, String? Function(String yaml) change);
-}
-
-/// [yaml] with [change] made to its routing model, written as a patch of
-/// only what the change touched: the servers, groups and lists that changed
-/// ([patchProfile]), then the rules, scenarios and tunnel apps
-/// ([patchRouting]). Everything else stays byte for byte. Every edit of a
-/// profile is written this way. Null when [change] gives null.
-///
-/// [renamed] names the nodes or groups the change renamed and
-/// [renamedLists] the lists, so the rule lines that name them follow; a
-/// renamed list keeps its provider settings (headers, path, interval) under
-/// the new key.
-String? patchModel(
-  String yaml,
-  RoutingModel? Function(RoutingModel model) change, {
-  Map<String, String> renamed = const {},
-  Map<String, String> renamedLists = const {},
-}) {
-  final model = RoutingModel.fromYaml(yaml);
-  final next = change(model);
-  if (next == null) return null;
-  var base = yaml;
-  if (renamedLists.isNotEmpty) {
-    final doc = ProfileRulesDocument(yaml);
-    base = doc.withRuleProviders({
-      for (final e in doc.ruleProviders.entries)
-        renamedLists[e.key] ?? e.key: e.value,
-    });
-  }
-  final named = patchProfile(
-    yaml,
-    before: model.sectionsToYaml(yaml),
-    after: next.sectionsToYaml(base),
-    renamed: renamed,
-    renamedLists: renamedLists,
-  );
-  // The rule lines follow a rename by themselves, and the model's rules
-  // still name what was renamed.
-  if (renamed.isNotEmpty || renamedLists.isNotEmpty) return named;
-  return patchRouting(named, was: model, now: next);
 }
 
 /// [ProfileFileEditor.edit] over the routing model of the profile, written

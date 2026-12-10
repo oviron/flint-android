@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:flint/enum/enum.dart';
-import 'package:flint/services/routing_edits.dart';
-import 'package:flint/services/routing_model.dart';
-import 'package:flint/services/routing_rule_presets.dart';
+import 'package:flint/profile_routing/routing_edits.dart';
+import 'package:flint/profile_routing/routing_model.dart';
+import 'package:flint/profile_routing/routing_rule_presets.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/editor/routing/rule_new_sheet.dart';
 import 'package:flint/ui/screens/editor/routing/rules_page.dart';

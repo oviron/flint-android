@@ -1,7 +1,7 @@
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/editor/profile/group_form_screen.dart';
 import 'package:flint/ui/screens/editor/profile/groups_screen.dart';

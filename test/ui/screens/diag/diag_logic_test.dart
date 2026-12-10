@@ -9,7 +9,7 @@ import 'package:flint/profile_routing/override_targets.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/services/profile_setup_service.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/diag/diag_logic.dart';
 import 'package:flint/ui/screens/diag/diag_rows.dart';

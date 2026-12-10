@@ -8,7 +8,7 @@ import 'package:flint/ui/screens/scan/scan_screen.dart';
 import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/profile_routing/node_draft.dart';
 import 'package:flint/services/quickstart_config_service.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/editor/profile/common.dart';
 import 'package:flint/ui/screens/editor/profile/node_add_sheet.dart';

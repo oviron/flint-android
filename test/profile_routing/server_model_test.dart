@@ -1,5 +1,5 @@
 import 'package:flint/profile_routing/yaml_rules_io.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // A config carrying a real server layer: inline nodes, a subscription, and the

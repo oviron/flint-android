@@ -1,5 +1,5 @@
-import 'package:flint/services/routing_model.dart';
-import 'package:flint/services/rule_place.dart';
+import 'package:flint/profile_routing/routing_model.dart';
+import 'package:flint/profile_routing/rule_place.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
 import 'package:flint/ui/screens/editor/routing/apps_page.dart';

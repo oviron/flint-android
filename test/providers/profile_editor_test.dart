@@ -4,9 +4,9 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/common/future.dart';
 import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/services/profile_queue.dart';
-import 'package:flint/services/routing_edits.dart';
-import 'package:flint/services/routing_model.dart';
-import 'package:flint/services/routing_rule_presets.dart';
+import 'package:flint/profile_routing/routing_edits.dart';
+import 'package:flint/profile_routing/routing_model.dart';
+import 'package:flint/profile_routing/routing_rule_presets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
