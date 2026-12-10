@@ -151,16 +151,12 @@ class Request {
     // VPN off → 6-source dio fallback below (direct system path).
     if (appController.isStart) {
       try {
-        final raw = await coreController.probeCurrentProxyIp(
-          mode: appController.mode.name,
+        final info = _coreProbeInfo(
+          await coreController.probeCurrentProxyIp(
+            mode: appController.mode.name,
+          ),
         );
-        if (raw.isNotEmpty) {
-          final data = json.decode(raw) as Map<String, dynamic>;
-          if (data['status'] == 'REJECT') {
-            return Result.success(IpInfo.rejected());
-          }
-          return Result.success(IpInfo.fromIpInfoIoJson(data));
-        }
+        if (info != null) return Result.success(info);
       } catch (e) {
         commonPrint.log('probeCurrentProxyIp fallback: ${errorText(e)}');
       }
@@ -173,6 +169,15 @@ class Request {
     }
 
     return _askSites(cancelToken);
+  }
+
+  // The exit the core's probe answered, null when it answered nothing.
+  IpInfo? _coreProbeInfo(String raw) {
+    if (raw.isEmpty) return null;
+    final data = json.decode(raw) as Map<String, dynamic>;
+    return data['status'] == 'REJECT'
+        ? IpInfo.rejected()
+        : IpInfo.fromIpInfoIoJson(data);
   }
 
   /// The exit of the app's own request (with the VPN on, by the tunnel) and
@@ -193,13 +198,7 @@ class Request {
     }
     final Future<IpInfo?> core = coreController
         .probeCurrentProxyIp(mode: appController.mode.name)
-        .then<IpInfo?>((raw) {
-          if (raw.isEmpty) return null;
-          final data = json.decode(raw) as Map<String, dynamic>;
-          return data['status'] == 'REJECT'
-              ? IpInfo.rejected()
-              : IpInfo.fromIpInfoIoJson(data);
-        })
+        .then<IpInfo?>(_coreProbeInfo)
         .catchError((Object e) {
           commonPrint.log('probeCurrentProxyIp failed: ${errorText(e)}');
           return null;
