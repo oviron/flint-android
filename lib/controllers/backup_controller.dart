@@ -58,7 +58,10 @@ extension BackupControllerExt on AppController {
   Future<bool> transferFromSibling() async {
     final archive = File(await appPath.backupFilePath);
     try {
-      if (await transfer?.pull(archive.path) != true) return false;
+      final from = transfer;
+      if (from == null || !await overFlint(() => from.pull(archive.path))) {
+        return false;
+      }
       await restore(RestoreOption.all, fromSibling: true);
       return true;
     } finally {

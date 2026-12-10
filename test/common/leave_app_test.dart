@@ -30,6 +30,33 @@ void main() {
     expect(focusedWhenOpened, isFalse);
   });
 
+  testWidgets('after a field let go it waits a couple of frames, though '
+      'the keyboard has no height yet', (tester) async {
+    await focusedField(tester);
+    var opened = false;
+    final done = overFlint(() async => opened = true);
+    // As much as opens at once with nothing focused.
+    await tester.pump(Duration.zero);
+    await tester.pump(Duration.zero);
+    expect(opened, isFalse);
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await done;
+    expect(opened, isTrue);
+  });
+
+  testWidgets('with nothing focused it does not wait', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: Scaffold()));
+    var opened = false;
+    final done = overFlint(() async => opened = true);
+    // One frame, then the turn after it: no 16 ms steps.
+    await tester.pump(Duration.zero);
+    await tester.pump(Duration.zero);
+    expect(opened, isTrue);
+    await done;
+  });
+
   testWidgets('it waits for the keyboard to go down, but not forever', (
     tester,
   ) async {

@@ -203,7 +203,9 @@ class GlobalState {
       await coreController.stopListener();
       return false;
     }
-    await service?.start();
+    // The first start asks for the VPN in Android's own dialog.
+    final starter = service;
+    if (starter != null) await overFlint(starter.start);
     unawaited(startUpdateTasks(tasks));
     return true;
   }

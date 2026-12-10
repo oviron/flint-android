@@ -246,7 +246,7 @@ class AppUpdateNotifier extends Notifier<UpdateState> {
         if (!ref.mounted) return;
         final allow = await confirmInstallPermission();
         if (!allow || !ref.mounted) return;
-        final granted = await plugin.requestInstallPermission();
+        final granted = await overFlint(plugin.requestInstallPermission);
         if (!granted || !ref.mounted) return;
       }
     } finally {
@@ -294,9 +294,11 @@ class AppUpdateNotifier extends Notifier<UpdateState> {
       }
 
       state = state.copyWith(stage: UpdateStage.installing);
-      final outcome = await plugin.installApk(
-        path: file.path,
-        expectedVersion: release.version,
+      final outcome = await overFlint(
+        () => plugin.installApk(
+          path: file.path,
+          expectedVersion: release.version,
+        ),
       );
       if (!ref.mounted) return;
       state = state.copyWith(stage: UpdateStage.idle, clearError: true);

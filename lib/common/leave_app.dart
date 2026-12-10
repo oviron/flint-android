@@ -12,23 +12,33 @@ import 'package:permission_handler/permission_handler.dart';
 /// bottom bar slides under the gesture bar). A dialog that has just closed
 /// gives the focus back to the field under it, which opens the keyboard
 /// again, so the field is let go after that frame, and [open] waits until
-/// the keyboard is down, or for [wait] at most.
+/// the keyboard is down, or for [wait] at most. A keyboard just asked for may
+/// not have a height yet: after a field let go, [open] waits a couple of
+/// frames even with none.
 Future<T> overFlint<T>(
   Future<T> Function() open, {
   Duration wait = const Duration(milliseconds: 600),
 }) async {
   final binding = WidgetsBinding.instance;
-  // The frame a closing dialog has asked for gives the focus back.
-  if (binding.hasScheduledFrame) await binding.endOfFrame;
-  FocusManager.instance.primaryFocus?.unfocus();
+  // The frame a closing dialog has asked for gives the focus back; none
+  // comes while Flint is in the background.
+  if (binding.hasScheduledFrame && binding.framesEnabled) {
+    await binding.endOfFrame;
+  }
+  final focused = FocusManager.instance.primaryFocus;
+  focused?.unfocus();
   // The focus change, and with it the keyboard's hide, goes out after the
   // microtasks of this turn: before [open], not after it.
   await Future<void>.delayed(Duration.zero);
   final view = binding.platformDispatcher.implicitView;
   const step = Duration(milliseconds: 16);
+  // A scope holds the focus when no field does.
+  final settle = focused == null || focused is FocusScopeNode
+      ? Duration.zero
+      : step * 2;
   for (
     var waited = Duration.zero;
-    waited < wait && (view?.viewInsets.bottom ?? 0) > 0;
+    waited < wait && (waited < settle || (view?.viewInsets.bottom ?? 0) > 0);
     waited += step
   ) {
     await Future<void>.delayed(step);

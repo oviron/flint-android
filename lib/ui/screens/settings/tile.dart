@@ -1,3 +1,4 @@
+import 'package:flint/common/common.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/providers/providers.dart';
@@ -13,7 +14,10 @@ class TileView extends ConsumerWidget {
 
   Future<void> _add(BuildContext context) async {
     final l = AppLocalizations.of(context);
-    final code = await app?.requestAddTile('Flint') ?? -1;
+    final plugin = app;
+    final code = plugin == null
+        ? -1
+        : await overFlint(() => plugin.requestAddTile('Flint'));
     if (!context.mounted) return;
     // 1 = added, 2 = already there; below zero is our own «no system prompt
     // here», which leaves the shade editor as the only way.
