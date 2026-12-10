@@ -13,6 +13,8 @@ class StartOrStopTest {
 
         override suspend fun start(): String? = null
 
+        override fun tearDown() = Unit
+
         override fun stop() {
             stops++
         }

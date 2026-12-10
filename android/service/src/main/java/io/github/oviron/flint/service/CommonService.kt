@@ -48,8 +48,7 @@ class CommonService : Service(), IBaseService,
 
     override suspend fun start(): String? = startOrStop { loader.load() }
 
-    override fun stop() {
-        handleDestroy(requested = true)
+    override fun tearDown() {
         loader.cancel()
         stopSelf()
     }

@@ -31,7 +31,22 @@ interface IBaseService {
     // Null when it started, else why not.
     suspend fun start(): String?
 
-    fun stop()
+    // Ends what the service runs: its modules, the tunnel, the service itself.
+    fun tearDown()
+
+    // A stop the app asked for: it has its answer already.
+    fun stop() {
+        handleDestroy(requested = true)
+        tearDown()
+    }
+
+    // The system took the tunnel away (another VPN started, or the person
+    // tapped Disconnect in the VPN dialog): it goes at once, and the app hears
+    // of it, as it did not ask.
+    fun revoke() {
+        handleDestroy()
+        tearDown()
+    }
 }
 
 // A start as both services run it: null when [block] went through, else why

@@ -6,10 +6,8 @@ import android.net.ConnectivityManager
 import android.net.ProxyInfo
 import android.os.Binder
 import android.os.IBinder
-import android.os.Parcel
 import android.os.ParcelFileDescriptor
 import android.os.Process
-import android.os.RemoteException
 import android.os.UserManager
 import androidx.core.content.getSystemService
 import io.github.oviron.flint.common.AccessControlMode
@@ -50,13 +48,12 @@ class VpnService : SystemVpnService(), IBaseService,
         handleCreate()
     }
 
-    // Another VPN app took over, or the user hit Disconnect in the system VPN
-    // dialog. The default implementation only closes the fd; stopping outright
-    // is what drives the disconnect path that clears run state.
+    // Another VPN app took over, or the person hit Disconnect in the system VPN
+    // dialog. The platform's binder (onBind) calls this; the default only stops
+    // the service, leaving the tunnel and the app to be told.
     override fun onRevoke() {
         GlobalState.log("VPN revoked by the system, stopping")
-        stopSelf()
-        super.onRevoke()
+        revoke()
     }
 
     override fun onDestroy() {
@@ -139,30 +136,13 @@ class VpnService : SystemVpnService(), IBaseService,
 
     inner class LocalBinder : Binder() {
         fun getService(): VpnService = this@VpnService
-
-        // Not dead code: onBind hands this binder to the system's bind too (action
-        // android.net.VpnService), and the system revokes the VPN by sending it
-        // LAST_CALL_TRANSACTION, which Binder does not know. That is how a revoke
-        // is seen: the base class's binder, which would call onRevoke, is never
-        // returned.
-        override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
-            try {
-                val isSuccess = super.onTransact(code, data, reply, flags)
-                if (!isSuccess) {
-                    GlobalState.log("VpnService disconnected")
-                    handleDestroy()
-                }
-                return isSuccess
-            } catch (e: RemoteException) {
-                GlobalState.log("VpnService onTransact $e")
-                return false
-            }
-        }
     }
 
-    override fun onBind(intent: Intent): IBinder {
-        return binder
-    }
+    // The system binds with SERVICE_INTERFACE and revokes the VPN through the
+    // binder it got (LAST_CALL_TRANSACTION); only the platform's own binder turns
+    // that into onRevoke. RemoteService binds without the action and gets ours.
+    override fun onBind(intent: Intent): IBinder? =
+        if (isSystemVpnBind(intent.action)) super.onBind(intent) else binder
 
     @Suppress(
         "LongMethod",
@@ -288,8 +268,7 @@ class VpnService : SystemVpnService(), IBaseService,
         handleStart(State.options ?: throw IllegalStateException("VPN options missing"))
     }
 
-    override fun stop() {
-        handleDestroy(requested = true)
+    override fun tearDown() {
         loader.cancel()
         if (Clash.isLoaded()) Clash.stopTun()
         stopSelf()
@@ -306,3 +285,6 @@ class VpnService : SystemVpnService(), IBaseService,
         private const val ESTABLISH_RETRY_MS = 300L
     }
 }
+
+// Whether a bind is the system's own (VpnService.SERVICE_INTERFACE), not RemoteService's.
+internal fun isSystemVpnBind(action: String?): Boolean = action == SystemVpnService.SERVICE_INTERFACE
