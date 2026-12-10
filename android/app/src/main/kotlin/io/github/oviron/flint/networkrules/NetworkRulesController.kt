@@ -23,6 +23,7 @@ import io.github.oviron.flint.common.networkrules.rebaseOnNetworkChange
 import io.github.oviron.flint.common.networkrules.seen
 import io.github.oviron.flint.common.networkrules.settled
 import io.github.oviron.flint.common.networkrules.NetworkSnapshot
+import io.github.oviron.flint.common.networkrules.ProfileBundle
 import io.github.oviron.flint.common.networkrules.RulesMirror
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -250,6 +251,11 @@ object NetworkRulesController {
         }
         changed?.let { publish(it) }
     }
+
+    // The bundle the mirror names for [profileId] now. Read under
+    // ConfigApplyLock by whoever applies it: the app prunes bundles under that
+    // lock too, so the bundle stays on disk until the lock is let go.
+    fun bundleOf(profileId: Long): ProfileBundle? = readMirror().bundles[profileId]
 
     // A mirror that cannot be read or parsed turns the rules off, and says so.
     private fun readMirror(): RulesMirror {

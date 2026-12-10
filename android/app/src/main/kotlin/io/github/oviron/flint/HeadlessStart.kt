@@ -13,7 +13,7 @@ import io.github.oviron.flint.common.settleUnder
 import io.github.oviron.flint.common.portStarts
 import io.github.oviron.flint.common.tileRefreshesOnRefusedStart
 import io.github.oviron.flint.common.trying
-import io.github.oviron.flint.models.acceptedAs
+import io.github.oviron.flint.networkrules.NetworkRulesController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -41,18 +41,23 @@ internal object HeadlessStart {
         val generation = ++setupGeneration
         val app = GlobalState.application
         val config = app.pendingConfig()
-        val seed = withContext(Dispatchers.IO) {
-            config.recover()
-            app.seedGeoDatabases()
+        // Recovered first, under the lock: the state the start runs with is read
+        // from the snapshot config.yaml goes with, and the staged profile's
+        // bundle from the mirror as it is now.
+        val (plan, seed) = withContext(Dispatchers.IO) {
+            planStart(config, app.filesDir, staged.profileId, NetworkRulesController::bundleOf) {
+                app.sharedState
+            } to app.seedGeoDatabases()
         }
+        State.sharedState = plan.state
         if (seed.failed.isNotEmpty()) {
             RunToasts.geoSeedFailed(seed.failed)
             return false
         }
-        val candidate = staged.config(app.filesDir)
+        val candidate = plan.candidate
         // The staged profile's config is accepted with its apps, picks and name
-        // (in the shared state already, withStaged), once the core takes it.
-        val snapshot = gson.toJson(State.sharedState.acceptedAs(staged.profileId, staged.bundle?.revision))
+        // once the core takes it.
+        val snapshot = gson.toJson(plan.snapshot())
         val outcome = config.trying(ConfigApplyLock.nextId(), candidate, snapshot, {
             claimPort()?.let { start ->
                 Service.bind()

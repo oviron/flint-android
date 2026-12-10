@@ -15,7 +15,6 @@ import io.github.oviron.flint.common.gson
 import io.github.oviron.flint.common.RunCause
 import io.github.oviron.flint.common.networkrules.NetworkDecision
 import io.github.oviron.flint.common.networkrules.NetworkResolution
-import io.github.oviron.flint.common.networkrules.ProfileBundle
 import io.github.oviron.flint.common.networkrules.Rebuild
 import io.github.oviron.flint.common.networkrules.RebuildTarget
 import io.github.oviron.flint.common.networkrules.rebuildTunnel
@@ -23,12 +22,11 @@ import io.github.oviron.flint.common.networkrules.HotSwitch
 import io.github.oviron.flint.common.networkrules.HotSwitchHost
 import io.github.oviron.flint.parseAccessControl
 import io.github.oviron.flint.pendingConfig
+import io.github.oviron.flint.planStart
 import io.github.oviron.flint.sameTunnelApps
 import io.github.oviron.flint.saveAppliedProfileId
 import io.github.oviron.flint.supersedesRebuild
-import io.github.oviron.flint.models.acceptedAs
 import io.github.oviron.flint.sharedState
-import io.github.oviron.flint.withStaged
 import io.github.oviron.flint.tunnelAccessControl
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -83,16 +81,15 @@ internal object ProfileApplier {
     ) {
         val baked = Staged.of(profileTarget, resolution).hasConfig(GlobalState.application.filesDir)
         when {
+            // A profile the app published no bundle for is not switched to, by
+            // the app either.
+            resolution.bundle == null ->
+                GlobalState.log("network-rules: no bundle for profile $profileTarget, leaving profile")
             foreground != null -> foreground(profileTarget)
             running && resolution.decision != NetworkDecision.STOP &&
                 baked &&
                 needsNewTunnel(resolution.accessControl) -> restartWithProfile(profileTarget, resolution, cause)
-            running -> applyProfileHot(
-                profileTarget,
-                resolution.selectedMap,
-                resolution.profileName,
-                resolution.bundle,
-            )
+            running -> applyProfileHot(profileTarget)
             // Cold boot: stage the profile's bundle so quickSetup boots it; it
             // becomes config.yaml and the applied profile once the core takes it.
             baked -> {
@@ -107,17 +104,12 @@ internal object ProfileApplier {
     // touching the TUN fd, so the VPN never drops. Runs in [scope], not the
     // caller's coroutine (a network change cancels that one), one switch at a
     // time; a switch superseded before its turn is dropped.
-    private fun applyProfileHot(
-        profileId: Long,
-        selectedMap: Map<String, String>,
-        profileName: String?,
-        bundle: ProfileBundle?,
-    ) {
+    private fun applyProfileHot(profileId: Long) {
         val seq = hotSeq.incrementAndGet()
         scope.launch {
             hotMutex.withLock {
                 if (seq != hotSeq.get()) return@withLock
-                switchHot(seq, profileId, selectedMap, profileName, bundle)
+                switchHot(seq, profileId)
             }
         }
     }
@@ -127,31 +119,29 @@ internal object ProfileApplier {
     // one it refuses leaves the config that ran, in the core and in the file.
     // The whole step holds ConfigApplyLock, as the app's apply and a start
     // without the app do.
-    private suspend fun switchHot(
-        seq: Long,
-        profileId: Long,
-        selectedMap: Map<String, String>,
-        profileName: String?,
-        bundle: ProfileBundle?,
-    ) {
+    private suspend fun switchHot(seq: Long, profileId: Long) {
         val app = GlobalState.application
-        // Both builds of one bundle only: never a config of another revision.
-        val candidates = listOfNotNull(bundle).flatMap { found ->
-            listOf(false, true).map { SharedFiles.networkRulesBundleFile(app.filesDir, found.dir, previous = it) }
-        }.filter { it.exists() }
-        if (candidates.isEmpty()) {
-            GlobalState.log("network-rules: cache miss for profile $profileId, leaving profile")
-            return
-        }
         val switched = ConfigApplyLock.mutex.withLock {
             // Superseded, or the rules turned off, while it waited for the lock.
             if (seq != hotSeq.get()) return
+            val config = app.pendingConfig()
+            // Recovered and looked up under the lock: the bundle as the mirror
+            // names it now, which no prune removes while the lock is held, with
+            // the options of the snapshot config.yaml goes with.
+            val plan = planStart(config, app.filesDir, profileId, NetworkRulesController::bundleOf) { app.sharedState }
+            val bundle = plan.staged.bundle
+            // Both builds of one bundle only: never a config of another revision.
+            val candidates = listOfNotNull(bundle).flatMap { found ->
+                listOf(false, true).map { SharedFiles.networkRulesBundleFile(app.filesDir, found.dir, previous = it) }
+            }.filter { it.exists() }
+            if (bundle == null || candidates.isEmpty()) {
+                GlobalState.log("network-rules: no bundle for profile $profileId, leaving profile")
+                return
+            }
             val previous = app.appliedProfileId()
-            // The bundle's picks, name and apps with the options accepted last.
-            val staged = Staged(profileId, selectedMap, profileName, bundle?.accessControl, bundle)
-            val snapshot = gson.toJson(withStaged(app.sharedState, staged).acceptedAs(profileId, bundle?.revision))
-            val result = HotSwitch(CoreApply.applier, app.pendingConfig(), SwitchHost, ConfigApplyLock::nextId)
-                .switch(profileId, candidates, selectedMap, snapshot)
+            val snapshot = gson.toJson(plan.snapshot())
+            val result = HotSwitch(CoreApply.applier, config, SwitchHost, ConfigApplyLock::nextId)
+                .switch(profileId, candidates, bundle.selectedMap, snapshot)
             val applied = when {
                 result.switchedTo != null -> profileId
                 result.unanswered -> null

@@ -2,12 +2,16 @@ package io.github.oviron.flint
 
 import com.google.gson.JsonParseException
 import io.github.oviron.flint.common.AccessControlMode
+import io.github.oviron.flint.common.PendingConfig
 import io.github.oviron.flint.common.SharedFiles
 import io.github.oviron.flint.common.gson
 import io.github.oviron.flint.common.networkrules.NetworkDecision
 import io.github.oviron.flint.common.networkrules.NetworkResolution
 import io.github.oviron.flint.common.networkrules.ProfileBundle
+import io.github.oviron.flint.models.AcceptedSnapshot
 import io.github.oviron.flint.models.SharedState
+import io.github.oviron.flint.models.acceptedAs
+import io.github.oviron.flint.models.onPortOf
 import io.github.oviron.flint.service.models.AccessControlProps
 import java.io.File
 
@@ -75,7 +79,39 @@ data class Staged(
             accessControl = resolution.accessControl,
             bundle = resolution.bundle,
         )
+
+        fun of(profileId: Long, bundle: ProfileBundle) =
+            Staged(profileId, bundle.selectedMap, bundle.name, bundle.accessControl, bundle)
     }
+}
+
+// What a start or a switch without the app runs: the staged profile's
+// bundle, its config, and the state with the bundle's settings over the
+// accepted snapshot.
+internal data class StartPlan(val staged: Staged, val state: SharedState, val candidate: File?) {
+    // What is accepted with [candidate] once the core takes it, the port the
+    // candidate's own.
+    fun snapshot(): AcceptedSnapshot =
+        state.acceptedAs(staged.profileId, staged.bundle?.revision).onPortOf(candidate?.readText())
+}
+
+// Decided under ConfigApplyLock, after [config] recovered what a crash left,
+// so the snapshot read ([settings]) is the one config.yaml goes with. The
+// bundle of [profileId] is looked up now ([bundleOf], the mirror the app
+// writes and prunes under the same lock), never one read before the lock: a
+// profile without a bundle any more runs nothing of its own, and the saved
+// config runs with its own settings.
+internal fun planStart(
+    config: PendingConfig,
+    filesDir: File,
+    profileId: Long?,
+    bundleOf: (Long) -> ProfileBundle?,
+    settings: () -> SharedState,
+): StartPlan {
+    config.recover()
+    val staged = profileId?.let { id -> bundleOf(id)?.let { Staged.of(id, it) } }
+        ?.takeIf { it.hasConfig(filesDir) } ?: Staged()
+    return StartPlan(staged, withStaged(settings(), staged), staged.config(filesDir))
 }
 
 // Whether [latest], a decision acted on while a tunnel stopped to be rebuilt
