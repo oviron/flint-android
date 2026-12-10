@@ -1,7 +1,9 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:collection/collection.dart';
 import 'package:flint/common/constant.dart';
+import 'package:flint/common/yaml.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/profile_routing/exit_group.dart';
 import 'package:flint/profile_routing/group_spec.dart';
@@ -11,8 +13,12 @@ import 'package:flint/profile_routing/rule_input.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/rule_source.dart';
 import 'package:flint/profile_routing/tunnel_apps.dart';
+import 'package:flint/profile_routing/yaml_guard.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
+import 'package:yaml/yaml.dart';
+import 'package:yaml_edit/yaml_edit.dart';
 
+part 'routing_model_patch.dart';
 part 'routing_model_read.dart';
 part 'routing_model_tiers.dart';
 part 'routing_model_types.dart';
@@ -416,6 +422,9 @@ switchTunnelMode({
     case TunnelMode.blacklist:
       final cur = excludeOf(current);
       apps = [
+        // Every app is in the tunnel now; their own routes stay.
+        for (final a in current.apps)
+          if (a.dest is! ToBypass) a,
         for (final p in cur.isNotEmpty ? cur : nextExclude)
           AppAssignment(packageName: p, dest: toBypass),
       ];

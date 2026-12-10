@@ -61,7 +61,7 @@ void main() {
       ]);
     });
 
-    test('broader rules above app routes still go below them', () {
+    test('broader rules above app routes stay above them', () {
       const broad =
           'proxy-groups:\n'
           '  - {name: PROXY, type: select, proxies: [DIRECT]}\n'
@@ -70,13 +70,13 @@ void main() {
           '  - $diag\n'
           '  - PROCESS-NAME,org.x,PROXY\n'
           '  - MATCH,PROXY\n';
-      // Once an edit writes the rules.
+      // An edit moves no line it is not about.
       final m = RoutingModel.fromYaml(broad);
       expect(rules(m.withAppRoute('org.y', toBlock).patchOnto(broad)), [
-        'PROCESS-NAME,org.x,PROXY',
-        'PROCESS-NAME,org.y,REJECT',
         'GEOIP,RU,DIRECT',
         diag,
+        'PROCESS-NAME,org.x,PROXY',
+        'PROCESS-NAME,org.y,REJECT',
         'MATCH,PROXY',
       ]);
     });

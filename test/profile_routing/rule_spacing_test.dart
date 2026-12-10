@@ -160,7 +160,7 @@ void main() {
     expect(_rules(next.patchOnto(file)), [
       'DOMAIN,a.example,REJECT',
       other,
-      'MATCH,PROXY',
+      'MATCH, PROXY',
     ]);
   });
 

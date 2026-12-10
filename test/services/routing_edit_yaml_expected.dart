@@ -19,16 +19,17 @@ sub-rules:
 tun:
   include-package: [org.example.chat, org.example.mail]
 rules:
-  - "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve"
-  - "DOMAIN,one.example.org,DIRECT"
-  - "PROCESS-NAME,org.example.chat,VPN"
-  - "SUB-RULE,(PROCESS-NAME,org.example.mail),browser"
-  - "DOMAIN-SUFFIX,video.example.com,Work"
-  - "DOMAIN-SUFFIX,news.example.org,VPN"
-  - "GEOIP,RU,DIRECT"
+  # safety first
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - DOMAIN,one.example.org,DIRECT
+  - PROCESS-NAME,org.example.chat,VPN
+  - SUB-RULE,(PROCESS-NAME,org.example.mail),browser
+  - DOMAIN-SUFFIX,video.example.com,Work
+  - "DOMAIN-SUFFIX,news.example.org,VPN" # quoted
+  - GEOIP,RU,DIRECT
   - "DOMAIN-SUFFIX,shop.example.net,REJECT"
-  - "MATCH,VPN"
-  - "MATCH,DIRECT"
+  - MATCH,VPN
+  - MATCH,DIRECT
 dns: {enable: true} # kept
 ''',
   'add a rule at the top': r'''
@@ -49,16 +50,17 @@ sub-rules:
 tun:
   include-package: [org.example.chat, org.example.mail]
 rules:
-  - "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve"
-  - "DOMAIN,one.example.org,DIRECT"
-  - "PROCESS-NAME,org.example.chat,VPN"
-  - "SUB-RULE,(PROCESS-NAME,org.example.mail),browser"
+  # safety first
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - DOMAIN,one.example.org,DIRECT
+  - PROCESS-NAME,org.example.chat,VPN
+  - SUB-RULE,(PROCESS-NAME,org.example.mail),browser
   - "DOMAIN-KEYWORD,tracker,REJECT"
-  - "DOMAIN-SUFFIX,video.example.com,Work"
-  - "DOMAIN-SUFFIX,news.example.org,VPN"
-  - "GEOIP,RU,DIRECT"
-  - "MATCH,VPN"
-  - "MATCH,DIRECT"
+  - DOMAIN-SUFFIX,video.example.com,Work
+  - "DOMAIN-SUFFIX,news.example.org,VPN" # quoted
+  - GEOIP,RU,DIRECT
+  - MATCH,VPN
+  - MATCH,DIRECT
 dns: {enable: true} # kept
 ''',
   'add a rule for a list': r'''
@@ -79,16 +81,17 @@ sub-rules:
 tun:
   include-package: [org.example.chat, org.example.mail]
 rules:
-  - "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve"
-  - "DOMAIN,one.example.org,DIRECT"
-  - "PROCESS-NAME,org.example.chat,VPN"
-  - "SUB-RULE,(PROCESS-NAME,org.example.mail),browser"
-  - "DOMAIN-SUFFIX,video.example.com,Work"
-  - "DOMAIN-SUFFIX,news.example.org,VPN"
-  - "GEOIP,RU,DIRECT"
+  # safety first
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - DOMAIN,one.example.org,DIRECT
+  - PROCESS-NAME,org.example.chat,VPN
+  - SUB-RULE,(PROCESS-NAME,org.example.mail),browser
+  - DOMAIN-SUFFIX,video.example.com,Work
+  - "DOMAIN-SUFFIX,news.example.org,VPN" # quoted
+  - GEOIP,RU,DIRECT
   - "RULE-SET,ads,REJECT"
-  - "MATCH,VPN"
-  - "MATCH,DIRECT"
+  - MATCH,VPN
+  - MATCH,DIRECT
 dns: {enable: true} # kept
 ''',
   'add a rule to a scenario': r'''
@@ -103,10 +106,10 @@ rule-providers:
   ads: {type: http, behavior: domain, url: https://lists.example.com/ads.txt, path: ./ads.txt}
 sub-rules:
   browser:
-    - "RULE-SET,ads,REJECT"
-    - "DOMAIN-SUFFIX,bank.example,DIRECT"
+    - RULE-SET,ads,REJECT
+    - DOMAIN-SUFFIX,bank.example,DIRECT
     - "DOMAIN,pay.example,DIRECT"
-    - "MATCH,VPN"
+    - MATCH,VPN
 tun:
   include-package: [org.example.chat, org.example.mail]
 rules:
@@ -140,16 +143,17 @@ sub-rules:
 tun:
   include-package: [org.example.chat, org.example.mail]
 rules:
-  - "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve"
+  # safety first
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
   - "GEOIP,private,DIRECT,no-resolve"
-  - "DOMAIN,one.example.org,DIRECT"
-  - "PROCESS-NAME,org.example.chat,VPN"
-  - "SUB-RULE,(PROCESS-NAME,org.example.mail),browser"
-  - "DOMAIN-SUFFIX,video.example.com,Work"
-  - "DOMAIN-SUFFIX,news.example.org,VPN"
-  - "GEOIP,RU,DIRECT"
-  - "MATCH,VPN"
-  - "MATCH,DIRECT"
+  - DOMAIN,one.example.org,DIRECT
+  - PROCESS-NAME,org.example.chat,VPN
+  - SUB-RULE,(PROCESS-NAME,org.example.mail),browser
+  - DOMAIN-SUFFIX,video.example.com,Work
+  - "DOMAIN-SUFFIX,news.example.org,VPN" # quoted
+  - GEOIP,RU,DIRECT
+  - MATCH,VPN
+  - MATCH,DIRECT
 dns: {enable: true} # kept
 ''',
   'move a rule down': r'''
@@ -170,15 +174,16 @@ sub-rules:
 tun:
   include-package: [org.example.chat, org.example.mail]
 rules:
-  - "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve"
-  - "DOMAIN,one.example.org,DIRECT"
-  - "PROCESS-NAME,org.example.chat,VPN"
-  - "SUB-RULE,(PROCESS-NAME,org.example.mail),browser"
-  - "DOMAIN-SUFFIX,news.example.org,VPN"
-  - "GEOIP,RU,DIRECT"
+  # safety first
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - DOMAIN,one.example.org,DIRECT
+  - PROCESS-NAME,org.example.chat,VPN
+  - SUB-RULE,(PROCESS-NAME,org.example.mail),browser
+  - "DOMAIN-SUFFIX,news.example.org,VPN" # quoted
+  - GEOIP,RU,DIRECT
   - "DOMAIN-SUFFIX,video.example.com,Work"
-  - "MATCH,VPN"
-  - "MATCH,DIRECT"
+  - MATCH,VPN
+  - MATCH,DIRECT
 dns: {enable: true} # kept
 ''',
   'move a rule up': r'''
@@ -199,15 +204,16 @@ sub-rules:
 tun:
   include-package: [org.example.chat, org.example.mail]
 rules:
-  - "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve"
-  - "DOMAIN,one.example.org,DIRECT"
-  - "PROCESS-NAME,org.example.chat,VPN"
-  - "SUB-RULE,(PROCESS-NAME,org.example.mail),browser"
+  # safety first
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - DOMAIN,one.example.org,DIRECT
+  - PROCESS-NAME,org.example.chat,VPN
+  - SUB-RULE,(PROCESS-NAME,org.example.mail),browser
   - "GEOIP,RU,DIRECT"
-  - "DOMAIN-SUFFIX,video.example.com,Work"
-  - "DOMAIN-SUFFIX,news.example.org,VPN"
-  - "MATCH,VPN"
-  - "MATCH,DIRECT"
+  - DOMAIN-SUFFIX,video.example.com,Work
+  - "DOMAIN-SUFFIX,news.example.org,VPN" # quoted
+  - MATCH,VPN
+  - MATCH,DIRECT
 dns: {enable: true} # kept
 ''',
   'delete a rule': r'''
@@ -315,15 +321,16 @@ sub-rules:
 tun:
   include-package: [org.example.chat, org.example.mail]
 rules:
-  - "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve"
-  - "DOMAIN,one.example.org,DIRECT"
-  - "PROCESS-NAME,org.example.chat,VPN"
-  - "SUB-RULE,(PROCESS-NAME,org.example.mail),browser"
-  - "DOMAIN-SUFFIX,video.example.com,Work"
+  # safety first
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - DOMAIN,one.example.org,DIRECT
+  - PROCESS-NAME,org.example.chat,VPN
+  - SUB-RULE,(PROCESS-NAME,org.example.mail),browser
+  - DOMAIN-SUFFIX,video.example.com,Work
   - "DOMAIN-SUFFIX,news.example.org,REJECT"
-  - "GEOIP,RU,DIRECT"
-  - "MATCH,VPN"
-  - "MATCH,DIRECT"
+  - GEOIP,RU,DIRECT
+  - MATCH,VPN
+  - MATCH,DIRECT
 dns: {enable: true} # kept
 ''',
   'route a rule to a group': r'''
@@ -344,15 +351,16 @@ sub-rules:
 tun:
   include-package: [org.example.chat, org.example.mail]
 rules:
-  - "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve"
-  - "DOMAIN,one.example.org,DIRECT"
-  - "PROCESS-NAME,org.example.chat,VPN"
-  - "SUB-RULE,(PROCESS-NAME,org.example.mail),browser"
-  - "DOMAIN-SUFFIX,video.example.com,Work"
-  - "DOMAIN-SUFFIX,news.example.org,VPN"
+  # safety first
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - DOMAIN,one.example.org,DIRECT
+  - PROCESS-NAME,org.example.chat,VPN
+  - SUB-RULE,(PROCESS-NAME,org.example.mail),browser
+  - DOMAIN-SUFFIX,video.example.com,Work
+  - "DOMAIN-SUFFIX,news.example.org,VPN" # quoted
   - "GEOIP,RU,Work"
-  - "MATCH,VPN"
-  - "MATCH,DIRECT"
+  - MATCH,VPN
+  - MATCH,DIRECT
 dns: {enable: true} # kept
 ''',
   'route an app': r'''
@@ -371,19 +379,18 @@ sub-rules:
     - DOMAIN-SUFFIX,bank.example,DIRECT
     - MATCH,VPN
 tun:
-  include-package:
-    - org.example.mail
-    - org.example.chat
+  include-package: [org.example.chat, org.example.mail]
 rules:
-  - "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve"
-  - "DOMAIN,one.example.org,DIRECT"
-  - "SUB-RULE,(PROCESS-NAME,org.example.mail),browser"
+  # safety first
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - DOMAIN,one.example.org,DIRECT
   - "PROCESS-NAME,org.example.chat,REJECT"
-  - "DOMAIN-SUFFIX,video.example.com,Work"
-  - "DOMAIN-SUFFIX,news.example.org,VPN"
-  - "GEOIP,RU,DIRECT"
-  - "MATCH,VPN"
-  - "MATCH,DIRECT"
+  - SUB-RULE,(PROCESS-NAME,org.example.mail),browser
+  - DOMAIN-SUFFIX,video.example.com,Work
+  - "DOMAIN-SUFFIX,news.example.org,VPN" # quoted
+  - GEOIP,RU,DIRECT
+  - MATCH,VPN
+  - MATCH,DIRECT
 dns: {enable: true} # kept
 ''',
   'route a new app': r'''
@@ -402,21 +409,19 @@ sub-rules:
     - DOMAIN-SUFFIX,bank.example,DIRECT
     - MATCH,VPN
 tun:
-  include-package:
-    - org.example.chat
-    - org.example.mail
-    - org.example.maps
+  include-package: [org.example.chat, org.example.mail, org.example.maps]
 rules:
-  - "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve"
-  - "DOMAIN,one.example.org,DIRECT"
-  - "PROCESS-NAME,org.example.chat,VPN"
-  - "SUB-RULE,(PROCESS-NAME,org.example.mail),browser"
+  # safety first
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - DOMAIN,one.example.org,DIRECT
+  - PROCESS-NAME,org.example.chat,VPN
+  - SUB-RULE,(PROCESS-NAME,org.example.mail),browser
   - "PROCESS-NAME,org.example.maps,VPN"
-  - "DOMAIN-SUFFIX,video.example.com,Work"
-  - "DOMAIN-SUFFIX,news.example.org,VPN"
-  - "GEOIP,RU,DIRECT"
-  - "MATCH,VPN"
-  - "MATCH,DIRECT"
+  - DOMAIN-SUFFIX,video.example.com,Work
+  - "DOMAIN-SUFFIX,news.example.org,VPN" # quoted
+  - GEOIP,RU,DIRECT
+  - MATCH,VPN
+  - MATCH,DIRECT
 dns: {enable: true} # kept
 ''',
   'send an app to a scenario': r'''
@@ -435,19 +440,18 @@ sub-rules:
     - DOMAIN-SUFFIX,bank.example,DIRECT
     - MATCH,VPN
 tun:
-  include-package:
-    - org.example.mail
-    - org.example.chat
+  include-package: [org.example.chat, org.example.mail]
 rules:
-  - "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve"
-  - "DOMAIN,one.example.org,DIRECT"
-  - "SUB-RULE,(PROCESS-NAME,org.example.mail),browser"
+  # safety first
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - DOMAIN,one.example.org,DIRECT
   - "SUB-RULE,(PROCESS-NAME,org.example.chat),browser"
-  - "DOMAIN-SUFFIX,video.example.com,Work"
-  - "DOMAIN-SUFFIX,news.example.org,VPN"
-  - "GEOIP,RU,DIRECT"
-  - "MATCH,VPN"
-  - "MATCH,DIRECT"
+  - SUB-RULE,(PROCESS-NAME,org.example.mail),browser
+  - DOMAIN-SUFFIX,video.example.com,Work
+  - "DOMAIN-SUFFIX,news.example.org,VPN" # quoted
+  - GEOIP,RU,DIRECT
+  - MATCH,VPN
+  - MATCH,DIRECT
 dns: {enable: true} # kept
 ''',
   'clear an app route': r'''
@@ -466,8 +470,7 @@ sub-rules:
     - DOMAIN-SUFFIX,bank.example,DIRECT
     - MATCH,VPN
 tun:
-  include-package:
-    - org.example.mail
+  include-package: [ org.example.mail]
 rules:
   # safety first
   - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
@@ -496,8 +499,7 @@ sub-rules:
     - DOMAIN-SUFFIX,bank.example,DIRECT
     - MATCH,VPN
 tun:
-  include-package:
-    - io.github.oviron.flint
+  include-package: [io.github.oviron.flint]
 rules:
   # safety first
   - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
@@ -527,15 +529,16 @@ sub-rules:
 tun:
   include-package: [org.example.chat, org.example.mail]
 rules:
-  - "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve"
-  - "DOMAIN,one.example.org,DIRECT"
-  - "PROCESS-NAME,org.example.chat,VPN"
-  - "SUB-RULE,(PROCESS-NAME,org.example.mail),browser"
-  - "DOMAIN-SUFFIX,video.example.com,Work"
-  - "DOMAIN-SUFFIX,news.example.org,VPN"
-  - "GEOIP,RU,DIRECT"
+  # safety first
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - DOMAIN,one.example.org,DIRECT
+  - PROCESS-NAME,org.example.chat,VPN
+  - SUB-RULE,(PROCESS-NAME,org.example.mail),browser
+  - DOMAIN-SUFFIX,video.example.com,Work
+  - "DOMAIN-SUFFIX,news.example.org,VPN" # quoted
+  - GEOIP,RU,DIRECT
   - "MATCH,REJECT"
-  - "MATCH,DIRECT"
+  - MATCH,DIRECT
 dns: {enable: true} # kept
 ''',
   'everything else direct': r'''
@@ -556,15 +559,16 @@ sub-rules:
 tun:
   include-package: [org.example.chat, org.example.mail]
 rules:
-  - "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve"
-  - "DOMAIN,one.example.org,DIRECT"
-  - "PROCESS-NAME,org.example.chat,VPN"
-  - "SUB-RULE,(PROCESS-NAME,org.example.mail),browser"
-  - "DOMAIN-SUFFIX,video.example.com,Work"
-  - "DOMAIN-SUFFIX,news.example.org,VPN"
-  - "GEOIP,RU,DIRECT"
+  # safety first
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - DOMAIN,one.example.org,DIRECT
+  - PROCESS-NAME,org.example.chat,VPN
+  - SUB-RULE,(PROCESS-NAME,org.example.mail),browser
+  - DOMAIN-SUFFIX,video.example.com,Work
+  - "DOMAIN-SUFFIX,news.example.org,VPN" # quoted
+  - GEOIP,RU,DIRECT
   - "MATCH,DIRECT"
-  - "MATCH,DIRECT"
+  - MATCH,DIRECT
 dns: {enable: true} # kept
 ''',
   'new scenario': r'''
@@ -579,9 +583,9 @@ rule-providers:
   ads: {type: http, behavior: domain, url: https://lists.example.com/ads.txt, path: ./ads.txt}
 sub-rules:
   browser:
-    - "RULE-SET,ads,REJECT"
-    - "DOMAIN-SUFFIX,bank.example,DIRECT"
-    - "MATCH,VPN"
+    - RULE-SET,ads,REJECT
+    - DOMAIN-SUFFIX,bank.example,DIRECT
+    - MATCH,VPN
   games:
     - "MATCH,VPN"
 tun:
@@ -611,23 +615,22 @@ rule-providers:
   ads: {type: http, behavior: domain, url: https://lists.example.com/ads.txt, path: ./ads.txt}
 sub-rules:
   web-pages:
-    - "RULE-SET,ads,REJECT"
-    - "DOMAIN-SUFFIX,bank.example,DIRECT"
-    - "MATCH,VPN"
+    - RULE-SET,ads,REJECT
+    - DOMAIN-SUFFIX,bank.example,DIRECT
+    - MATCH,VPN
 tun:
-  include-package:
-    - org.example.chat
-    - org.example.mail
+  include-package: [org.example.chat, org.example.mail]
 rules:
-  - "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve"
-  - "DOMAIN,one.example.org,DIRECT"
-  - "PROCESS-NAME,org.example.chat,VPN"
+  # safety first
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - DOMAIN,one.example.org,DIRECT
+  - PROCESS-NAME,org.example.chat,VPN
   - "SUB-RULE,(PROCESS-NAME,org.example.mail),web-pages"
-  - "DOMAIN-SUFFIX,video.example.com,Work"
-  - "DOMAIN-SUFFIX,news.example.org,VPN"
-  - "GEOIP,RU,DIRECT"
-  - "MATCH,VPN"
-  - "MATCH,DIRECT"
+  - DOMAIN-SUFFIX,video.example.com,Work
+  - "DOMAIN-SUFFIX,news.example.org,VPN" # quoted
+  - GEOIP,RU,DIRECT
+  - MATCH,VPN
+  - MATCH,DIRECT
 dns: {enable: true} # kept
 ''',
   'scenario default direct': r'''
@@ -642,8 +645,8 @@ rule-providers:
   ads: {type: http, behavior: domain, url: https://lists.example.com/ads.txt, path: ./ads.txt}
 sub-rules:
   browser:
-    - "RULE-SET,ads,REJECT"
-    - "DOMAIN-SUFFIX,bank.example,DIRECT"
+    - RULE-SET,ads,REJECT
+    - DOMAIN-SUFFIX,bank.example,DIRECT
     - "MATCH,DIRECT"
 tun:
   include-package: [org.example.chat, org.example.mail]
@@ -672,8 +675,8 @@ rule-providers:
   ads: {type: http, behavior: domain, url: https://lists.example.com/ads.txt, path: ./ads.txt}
 sub-rules:
   browser:
-    - "RULE-SET,ads,REJECT"
-    - "DOMAIN-SUFFIX,bank.example,DIRECT"
+    - RULE-SET,ads,REJECT
+    - DOMAIN-SUFFIX,bank.example,DIRECT
 tun:
   include-package: [org.example.chat, org.example.mail]
 rules:
@@ -707,13 +710,16 @@ sub-rules:
 tun:
   {exclude-package: [org.example.bank]}
 rules:
-  - "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve"
-  - "DOMAIN,one.example.org,DIRECT"
-  - "DOMAIN-SUFFIX,video.example.com,Work"
-  - "DOMAIN-SUFFIX,news.example.org,VPN"
-  - "GEOIP,RU,DIRECT"
-  - "MATCH,VPN"
-  - "MATCH,DIRECT"
+  # safety first
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - DOMAIN,one.example.org,DIRECT
+  - PROCESS-NAME,org.example.chat,VPN
+  - SUB-RULE,(PROCESS-NAME,org.example.mail),browser
+  - DOMAIN-SUFFIX,video.example.com,Work
+  - "DOMAIN-SUFFIX,news.example.org,VPN" # quoted
+  - GEOIP,RU,DIRECT
+  - MATCH,VPN
+  - MATCH,DIRECT
 dns: {enable: true} # kept
 ''',
   'tunnel mode: all apps': r'''
@@ -750,8 +756,7 @@ dns: {enable: true} # kept
 proxy-groups:
   - {name: VPN, type: select, proxies: [DIRECT]}
 tun:
-  include-package:
-    - org.example.chat
+  include-package: [org.example.chat]
 rules:
   - PROCESS-NAME,org.example.chat,VPN
   - MATCH,VPN
@@ -802,21 +807,19 @@ sub-rules:
     - DOMAIN-SUFFIX,bank.example,DIRECT
     - MATCH,VPN
 tun:
-  include-package:
-    - org.example.chat
-    - org.example.mail
-    - org.x
+  include-package: [org.example.chat, org.example.mail, org.x]
 rules:
-  - "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve"
-  - "DOMAIN,one.example.org,DIRECT"
-  - "PROCESS-NAME,org.example.chat,VPN"
-  - "SUB-RULE,(PROCESS-NAME,org.example.mail),browser"
+  # safety first
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - DOMAIN,one.example.org,DIRECT
+  - PROCESS-NAME,org.example.chat,VPN
+  - SUB-RULE,(PROCESS-NAME,org.example.mail),browser
   - "PROCESS-NAME,org.x,REJECT"
-  - "DOMAIN-SUFFIX,video.example.com,Work"
+  - DOMAIN-SUFFIX,video.example.com,Work
   - "DOMAIN-SUFFIX,news.example.org,VPN"
-  - "GEOIP,RU,DIRECT"
-  - "MATCH,VPN"
-  - "MATCH,DIRECT"
+  - GEOIP,RU,DIRECT
+  - MATCH,VPN
+  - MATCH,DIRECT
 dns: {enable: true} # kept
 ''',
   'undo of an app route': r'''
@@ -835,20 +838,19 @@ sub-rules:
     - DOMAIN-SUFFIX,bank.example,DIRECT
     - MATCH,VPN
 tun:
-  include-package:
-    - org.example.chat
-    - org.example.mail
+  include-package: [ org.example.mail, org.example.chat]
 rules:
-  - "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve"
-  - "DOMAIN,one.example.org,DIRECT"
+  # safety first
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - DOMAIN,one.example.org,DIRECT
   - "PROCESS-NAME,org.example.chat,VPN"
-  - "SUB-RULE,(PROCESS-NAME,org.example.mail),browser"
-  - "DOMAIN-SUFFIX,video.example.com,Work"
-  - "DOMAIN-SUFFIX,news.example.org,VPN"
-  - "GEOIP,RU,DIRECT"
+  - SUB-RULE,(PROCESS-NAME,org.example.mail),browser
+  - DOMAIN-SUFFIX,video.example.com,Work
+  - "DOMAIN-SUFFIX,news.example.org,VPN" # quoted
+  - GEOIP,RU,DIRECT
   - "DOMAIN,late.example,DIRECT"
-  - "MATCH,VPN"
-  - "MATCH,DIRECT"
+  - MATCH,VPN
+  - MATCH,DIRECT
 dns: {enable: true} # kept
 ''',
 };

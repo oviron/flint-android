@@ -68,6 +68,79 @@ Map<String, String> _sectionTexts(String yaml) {
   return out;
 }
 
+// What of [_profile] each edit is about: the rule and scenario lines, and the
+// tunnel apps, that hold one of these; it may move, change or drop them.
+const _about = <String, List<String>>{
+  'add a rule': [],
+  'add a rule at the top': [],
+  'add a rule for a list': [],
+  'add a rule to a scenario': [],
+  'add a preset': [],
+  'move a rule down': ['video.example.com'],
+  'move a rule up': ['GEOIP,RU'],
+  'delete a rule': ['news.example.org'],
+  'delete the safety rule': ['192.168.0.0/16'],
+  'delete a rule of a scenario': ['bank.example'],
+  'route a rule elsewhere': ['news.example.org'],
+  'route a rule to a group': ['GEOIP,RU'],
+  'route an app': ['org.example.chat'],
+  'route a new app': [],
+  'send an app to a scenario': ['org.example.chat'],
+  'clear an app route': ['org.example.chat'],
+  'reset the app routes': ['org.example.chat', 'org.example.mail'],
+  'everything else blocked': ['  - MATCH,VPN'],
+  'everything else direct': ['  - MATCH,VPN'],
+  'new scenario': [],
+  'rename a scenario': ['browser'],
+  'scenario default direct': ['    - MATCH,VPN'],
+  'scenario default to the main rules': ['    - MATCH,VPN'],
+  'tunnel mode: all apps but some': ['tun:org.example'],
+  'tunnel mode: all apps': ['tun:org.example'],
+};
+
+// Every rule and scenario line of [source] that holds none of [about] is in
+// [out] as it was written, in the same order; so is every tunnel app.
+void _expectOnlyItsLines(String source, String out, List<String> about) {
+  bool aboutIt(String line) => about.any(line.contains);
+  for (final key in ['rules', 'sub-rules']) {
+    List<String> items(String yaml) => [
+      for (final line in (_sectionTexts(yaml)[key] ?? '').split('\n'))
+        if (RegExp(r'^\s+- ').hasMatch(line) || line.contains(': [')) line,
+    ];
+    final now = items(out);
+    var at = -1;
+    for (final line in items(source)) {
+      if (aboutIt(line)) continue;
+      final found = now.indexOf(line, at + 1);
+      expect(found, greaterThan(at), reason: '$key: $line');
+      at = found;
+    }
+  }
+  for (final key in ['include-package', 'exclude-package']) {
+    List<String> apps(String yaml) => [
+      for (final p
+          in ((loadYaml(yaml) as YamlMap)['tun'] as Map?)?[key] ?? const [])
+        '$p',
+    ];
+    final now = apps(out);
+    var at = -1;
+    for (final p in apps(source)) {
+      if (aboutIt('tun:$p')) continue;
+      final found = now.indexOf(p, at + 1);
+      expect(found, greaterThan(at), reason: '$key: $p');
+      at = found;
+    }
+  }
+}
+
+// [out] reads as the [expected] file named [name], rule order included (the
+// text of what the edit wrote is the YAML writer's), and keeps every section
+// of [source] the edit left alone as it was written.
+void _expectWritten(String source, String out, String name) {
+  expect(_read(out), _read(expected[name]!), reason: name);
+  _expectUntouchedKept(source, out);
+}
+
 // [out] keeps, byte for byte, every section of [source] the edit left
 // meaning the same.
 void _expectUntouchedKept(String source, String out) {
@@ -145,13 +218,70 @@ final Map<String, RoutingModel? Function(RoutingModel m)> _edits = {
 void main() {
   for (final MapEntry(key: name, value: change) in _edits.entries) {
     test(name, () {
-      final out = _edited(_profile, change);
-      // What the file says, rule order included; the text of what the edit
-      // wrote is the YAML writer's.
-      expect(_read(out), _read(expected[name]!), reason: name);
-      _expectUntouchedKept(_profile, out);
+      _expectWritten(_profile, _edited(_profile, change), name);
     });
   }
+
+  group('an edit keeps every line it is not about, in its order:', () {
+    for (final MapEntry(key: name, value: change) in _edits.entries) {
+      test(name, () {
+        _expectOnlyItsLines(_profile, _edited(_profile, change), _about[name]!);
+      });
+    }
+  });
+
+  test('a mode switch keeps an app\'s route to another group', () {
+    const file = '''
+proxy-groups:
+  - {name: A, type: select, proxies: [DIRECT]}
+  - {name: B, type: select, proxies: [DIRECT]}
+tun: {include-package: [org.example.x, org.example.only]}
+rules:
+  - PROCESS-NAME,org.example.x,B # mine
+  - DOMAIN-SUFFIX,ads.example,REJECT
+  - MATCH,A
+''';
+    for (final mode in [TunnelMode.all, TunnelMode.blacklist]) {
+      final out = _edited(
+        file,
+        (m) => switchTunnelMode(
+          current: m,
+          stashInclude: const [],
+          stashExclude: const [],
+          newMode: mode,
+        ).model,
+      );
+      expect(ProfileRulesDocument(out).ruleLines, [
+        'PROCESS-NAME,org.example.x,B',
+        'PROCESS-NAME,org.example.only,A',
+        'DOMAIN-SUFFIX,ads.example,REJECT',
+        'MATCH,A',
+      ], reason: '$mode');
+      expect(out, contains('  - PROCESS-NAME,org.example.x,B # mine\n'));
+    }
+  });
+
+  test('deleting a scenario takes out its block and nothing else', () {
+    const file = '''
+proxy-groups:
+  - {name: A, type: select, proxies: [DIRECT]}
+sub-rules:
+  browser: [MATCH,A]
+  idle:
+    - MATCH,DIRECT
+tun: {include-package: [org.example.a]}
+rules:
+  - DOMAIN-SUFFIX,ads.example,REJECT
+  - PROCESS-NAME,org.example.a,A
+  - PROCESS-NAME,org.example.b,A
+  - SUB-RULE,(NETWORK,udp),browser
+  - MATCH,A
+''';
+    expect(
+      _edited(file, (m) => m.withoutScenario('idle')),
+      file.replaceFirst('  idle:\n    - MATCH,DIRECT\n', ''),
+    );
+  });
 
   group('a tunnel app with no rule line of its own', () {
     // Only in include-package; the rules would block what it opens.
@@ -297,9 +427,10 @@ rules:
   - PROCESS-NAME,org.example.chat,VPN
   - MATCH,VPN
 ''';
-    expect(
+    _expectWritten(
+      both,
       _edited(both, (m) => m.withBothListsNormalized()),
-      expected['both lists'],
+      'both lists',
     );
   });
 
@@ -313,7 +444,8 @@ rules:
         newMode: TunnelMode.all,
       ).model,
     );
-    expect(
+    _expectWritten(
+      all,
       _edited(
         all,
         (m) => switchTunnelMode(
@@ -323,7 +455,7 @@ rules:
           newMode: TunnelMode.whitelist,
         ).model,
       ),
-      expected['back to selected apps'],
+      'back to selected apps',
     );
   });
 
@@ -344,10 +476,12 @@ rules:
     test('after another edit keeps that one and the lines as they were', () {
       final after = _edited(_profile, delete);
       final later = _edited(after, (m) => m.withAppRoute('org.x', toBlock));
-      expect(
-        undoneFile(later, (before: _profile, after: after), putBack),
-        expected['undo after another edit'],
-      );
+      final undone = undoneFile(later, (
+        before: _profile,
+        after: after,
+      ), putBack)!;
+      _expectWritten(later, undone, 'undo after another edit');
+      _expectOnlyItsLines(_profile, undone, const ['news.example.org']);
     });
 
     test('of an app route after a rule was added in between', () {
@@ -359,14 +493,13 @@ rules:
         after,
         (m) => m.withNewRule(RuleAction.DOMAIN, 'late.example', toBypass),
       );
-      expect(
-        undoneFile(later, (before: _profile, after: after), (m) {
-          return m.withAppRoutesRestored([
-            _model.appAssignment('org.example.chat')!,
-          ]);
-        }),
-        expected['undo of an app route'],
-      );
+      final undone = undoneFile(later, (before: _profile, after: after), (m) {
+        return m.withAppRoutesRestored([
+          _model.appAssignment('org.example.chat')!,
+        ]);
+      })!;
+      _expectWritten(later, undone, 'undo of an app route');
+      _expectOnlyItsLines(_profile, undone, const ['org.example.chat']);
     });
   });
 }

@@ -2,79 +2,6 @@ part of 'routing_model.dart';
 
 // Writing a routing model onto the profile it was read from.
 
-/// [file], which reads as [was] but for its servers, groups and lists, with
-/// the rules, the scenarios and the tunnel's apps of [now]: the routing half
-/// of [patchModel]. An edit that changes none of what routes traffic writes
-/// none of it, even when the exit group it reads moves: a group or node edit
-/// never reroutes. Lines an edit only took out go and every other line stays
-/// where it is, so which rule wins stays the same. Otherwise each section is
-/// written from [now] where it does not say what the file says, the rules by
-/// [RuleTier].
-String patchRouting(
-  String file, {
-  required RoutingModel was,
-  required RoutingModel now,
-}) {
-  if (_sameRouting(now, was)) return file;
-  final rules = ProfileRulesDocument(file).rules;
-  final gone = _linesGone(now, was, rules);
-  if (gone != null) {
-    var out = _samePackages(now, was) ? file : _writeTunnelPackages(now, file);
-    for (final MapEntry(key: list, value: lines) in gone.entries) {
-      out = ProfileRulesDocument(out).withoutRuleLines(lines, scenario: list);
-    }
-    return out;
-  }
-  var out = file;
-  if (now.exitGroup != was.exitGroup ||
-      !const ListEquality<Scenario>(
-        _SameScenario(),
-      ).equals(now.scenarios, was.scenarios)) {
-    out = ProfileRulesDocument(out).withSubRules({
-      for (final s in now.scenarios) s.name: _scenarioToRules(now, s),
-    });
-  }
-  out = _writeTunnelPackages(now, out);
-  // Written where it says other than the file, which may lack a route the
-  // model has: an app only in include-package gets its line.
-  return ProfileRulesDocument(out).withRules(_rulesBlock(now, rules));
-}
-
-// Whether [a] routes as [b] does, whatever group is the exit.
-bool _sameRouting(RoutingModel a, RoutingModel b) =>
-    _samePackages(a, b) &&
-    a.defaultRoute == b.defaultRoute &&
-    a.terminalRaw == b.terminalRaw &&
-    const ListEquality<RoutingRule>().equals(a.afterMatch, b.afterMatch) &&
-    const ListEquality<(ScenarioRule, bool)>().equals(
-      [for (final r in a.globalRules) (r, _hasPriority(r))],
-      [for (final r in b.globalRules) (r, _hasPriority(r))],
-    ) &&
-    const ListEquality<Scenario>(
-      _SameScenario(),
-    ).equals(a.scenarios, b.scenarios);
-
-// Whether the tunnel's apps of [a] are written as those of [b].
-bool _samePackages(RoutingModel a, RoutingModel b) =>
-    a.tunnelMode == b.tunnelMode &&
-    a.degenerateBoth == b.degenerateBoth &&
-    const ListEquality<(String, Destination)>().equals(
-      [for (final x in a.apps) (x.packageName, x.dest)],
-      [for (final x in b.apps) (x.packageName, x.dest)],
-    );
-
-class _SameScenario extends DefaultEquality<Scenario> {
-  const _SameScenario();
-
-  @override
-  bool equals(Object? a, Object? b) =>
-      a is Scenario &&
-      b is Scenario &&
-      a.name == b.name &&
-      a.defaultDest == b.defaultDest &&
-      const ListEquality<ScenarioRule>().equals(a.rules, b.rules);
-}
-
 // The servers, the groups and the lists.
 String _writeNamed(RoutingModel m, String base) {
   final out = _writeServers(m, base);
@@ -100,21 +27,8 @@ String get routingOwnPackageSentinel => runningPackageName;
 bool _isFlintSentinel(String pkg) =>
     pkg == runningPackageName || flintPackageNames.contains(pkg);
 
-// The tunnel's app lists of [m] onto [base]; lists the file has already
-// stay as they are written. One list is always empty, so a mode switch
-// never leaves a stale one.
-String _writeTunnelPackages(RoutingModel m, String base) {
-  final doc = ProfileRulesDocument(base);
-  final (:include, :exclude) = _tunnelPackages(m);
-  const same = ListEquality<String>();
-  if (same.equals(doc.includedPackages, include) &&
-      same.equals(doc.excludedPackages, exclude)) {
-    return base;
-  }
-  final out = doc.withIncludedPackages(include);
-  return ProfileRulesDocument(out).withExcludedPackages(exclude);
-}
-
+// The tunnel's app lists of [m]. One is always empty, so a mode switch never
+// leaves a stale one.
 ({List<String> include, List<String> exclude}) _tunnelPackages(
   RoutingModel m,
 ) => switch (m.tunnelMode) {
@@ -358,16 +272,28 @@ List<RoutingRule> _scenarioToRules(RoutingModel m, Scenario s) {
 // addresses, then per-app, then policy, then the terminal MATCH. Per-app
 // overrides policy but never the safety rules (LAN/loopback/anti-leak) nor a
 // rule for one address put above it, and MATCH can only ever be last.
-// [file] is the file's rules, which keep their safety rules in place.
-List<RoutingRule> _rulesBlock(RoutingModel m, List<RoutingRule> file) => [
+// [file] is the file's rules, which keep their safety rules in place. Each
+// line comes with what it stands for: a row, an app (with no line when it
+// needs none), the MATCH ([_match]) or a line below it, by its index.
+List<(Object, RoutingRule?)> _rulesBlock(
+  RoutingModel m,
+  List<RoutingRule> file,
+) => [
   ..._linesByTier(m, file),
   if (m.defaultRoute case final def?)
-    TypedRule(action: RuleAction.MATCH, value: '', target: _targetOf(m, def)),
-  ?m.terminalRaw,
-  ...m.afterMatch,
+    (
+      _match,
+      TypedRule(action: RuleAction.MATCH, value: '', target: _targetOf(m, def)),
+    )
+  else if (m.terminalRaw case final raw?)
+    (_match, raw),
+  for (final (i, r) in m.afterMatch.indexed) ((#after, i), r),
 ];
 
-List<RoutingRule> _linesByTier(RoutingModel m, List<RoutingRule> file) {
+List<(Object, RoutingRule?)> _linesByTier(
+  RoutingModel m,
+  List<RoutingRule> file,
+) {
   final safety = <ScenarioRule>[];
   final priority = <ScenarioRule>[];
   final policy = <ScenarioRule>[];
@@ -387,74 +313,15 @@ List<RoutingRule> _linesByTier(RoutingModel m, List<RoutingRule> file) {
       RuleTier.policy => policy,
     }).add(r);
   }
-  return [
-    ..._rowsToRules(m, safety),
-    ..._rowsToRules(m, priority),
-    for (final a in m.apps) ?_appRule(m, a),
-    ..._rowsToRules(m, policy),
+  List<(Object, RoutingRule?)> rows(List<ScenarioRule> rows) => [
+    for (final r in rows) (r, _rowsToRules(m, [r]).single),
   ];
-}
-
-// The lines [m] deleted of the file that reads as [was], its rules being
-// [file]: by the scenario they were in, or null for the rules themselves. A
-// deletion moves no other line, so which of them wins stays the same. Null
-// when the rules or the scenarios changed in any other way, or not at all.
-Map<String?, Set<int>>? _linesGone(
-  RoutingModel m,
-  RoutingModel was,
-  List<RoutingRule> file,
-) {
-  final routes = {for (final a in was.apps) a.packageName: a.dest};
-  if (m.exitGroup != was.exitGroup ||
-      m.tunnelMode != was.tunnelMode ||
-      m.degenerateBoth != was.degenerateBoth ||
-      m.defaultRoute != was.defaultRoute ||
-      m.terminalRaw != was.terminalRaw ||
-      m.scenarios.length != was.scenarios.length ||
-      !const ListEquality<RoutingRule>().equals(m.afterMatch, was.afterMatch) ||
-      m.apps.any((a) => routes.remove(a.packageName) != a.dest)) {
-    return null;
-  }
-  final rules = _rowsGone(m.globalRules, was.globalRules);
-  if (rules == null) return null;
-  final gone = <String?, Set<int>>{
-    null: {
-      ...rules,
-      // What [routes] still holds are the apps deleted. Below the MATCH an app
-      // has no route to delete, only what its UDP may come to.
-      for (final (i, line) in liveRules(file).indexed)
-        if (routes.containsKey(appRoutePackage(line))) i,
-    },
-  };
-  for (final (i, s) in m.scenarios.indexed) {
-    final old = was.scenarios[i];
-    final rows = _rowsGone(s.rules, old.rules);
-    if (s.name != old.name || s.defaultDest != old.defaultDest) return null;
-    if (rows == null) return null;
-    gone[s.name] = rows;
-  }
-  return routes.isEmpty && gone.values.every((lines) => lines.isEmpty)
-      ? null
-      : gone;
-}
-
-// The lines of the rows [was] has and [now] does not; null when [now] is not
-// what is left of [was].
-Set<int>? _rowsGone(List<ScenarioRule> now, List<ScenarioRule> was) {
-  final gone = <int>{};
-  var next = 0;
-  for (final r in was) {
-    final line = r.origin!.line;
-    if (next < now.length &&
-        now[next].origin?.line == line &&
-        now[next] == r &&
-        _hasPriority(now[next]) == _hasPriority(r)) {
-      next++;
-    } else {
-      gone.add(line);
-    }
-  }
-  return next == now.length ? gone : null;
+  return [
+    ...rows(safety),
+    ...rows(priority),
+    for (final a in m.apps) (a, _appRule(m, a)),
+    ...rows(policy),
+  ];
 }
 
 // A bypassed app leaves the tunnel at the OS level in whitelist and blacklist

@@ -55,19 +55,7 @@ String patchProfile(
   ]) {
     write(section, () => _syncMap(editor, file, section, was, now, renames));
   }
-  return _unescapeSlashes(text, editor.toString());
-}
-
-// yaml_edit writes `/` in double quotes as `\/`, which the core's YAML
-// parser refuses. Lines the patch wrote get a plain `/`; lines the file
-// already had are left exactly as they were.
-String _unescapeSlashes(String original, String patched) {
-  if (!patched.contains(r'\/')) return patched;
-  final had = original.split('\n').toSet();
-  return [
-    for (final line in patched.split('\n'))
-      had.contains(line) ? line : line.replaceAll(r'\/', '/'),
-  ].join('\n');
+  return unescapeNewSlashes(text, editor.toString());
 }
 
 const _sections = [

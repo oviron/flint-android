@@ -271,7 +271,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Сменить'));
     await tester.pumpAndSettle();
-    expect(io.model.appAssignment('org.example.chrome'), isNull);
+    expect(
+      io.model.appRoute('org.example.chrome'),
+      const ToScenario('browser-route'),
+    );
     expect(find.text('Режим: Кроме'), findsOneWidget);
 
     await tester.tap(find.text('Отменить'));

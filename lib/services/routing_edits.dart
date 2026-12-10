@@ -162,15 +162,19 @@ extension RoutingEdits on RoutingModel {
   Destination appRoute(String packageName) =>
       appAssignment(packageName)?.dest ?? appDefault;
 
-  // Sets where an app goes.
-  RoutingModel withAppRoute(String packageName, Destination dest) => copyWith(
-    apps: [
-      for (final a in apps)
-        if (a.packageName != packageName) a,
-      if (!isPlainAppRoute(dest))
-        AppAssignment(packageName: packageName, dest: dest),
-    ],
-  );
+  // Sets where an app goes; an app with a route keeps its place among them.
+  RoutingModel withAppRoute(String packageName, Destination dest) {
+    final route = isPlainAppRoute(dest)
+        ? null
+        : AppAssignment(packageName: packageName, dest: dest);
+    return copyWith(
+      apps: [
+        for (final a in apps)
+          if (a.packageName != packageName) a else ?route,
+        if (appAssignment(packageName) == null) ?route,
+      ],
+    );
+  }
 
   RoutingModel withoutAppRoute(String packageName) => copyWith(
     apps: [

@@ -85,7 +85,6 @@ void main() {
       ),
       'a deleted line they share': () =>
           m.withoutRule('work', m.ruleRef('work', 0)),
-      'a scenario renamed': () => m.withScenarioRenamed('work', 'job').model,
       'a scenario deleted': () => m.withoutScenario('home'),
     };
     for (final MapEntry(key: name, value: edit) in refused.entries) {
@@ -100,6 +99,20 @@ void main() {
         );
       });
     }
+
+    test('a scenario renamed keeps the lines they share', () {
+      final next = m.withScenarioRenamed('work', 'job').model.patchOnto(_file);
+      expect(
+        next,
+        contains(_scenarios.replaceFirst('  work: *shared', '  job: *shared')),
+      );
+      expect(ProfileRulesDocument(next).ruleLines, [
+        'DOMAIN-SUFFIX,example.com,REJECT',
+        'PROCESS-NAME,org.example,Proxy',
+        'SUB-RULE,(DOMAIN,example.org),job',
+        'MATCH,Proxy',
+      ]);
+    });
 
     test('a list they use is renamed in their shared lines once', () {
       final list = m.lists.single;
