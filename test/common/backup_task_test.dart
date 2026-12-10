@@ -8,8 +8,10 @@ import 'package:archive/archive.dart';
 import 'package:drift/native.dart';
 import 'package:flint/common/app_localizations.dart';
 import 'package:flint/common/backup_task.dart';
+import 'package:flint/common/future.dart';
 import 'package:flint/common/migration.dart';
 import 'package:flint/common/path.dart';
+import 'package:flint/common/restore_transaction.dart';
 import 'package:flint/database/database.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/reapply.dart';
@@ -95,13 +97,38 @@ void main() {
     return zip;
   }
 
-  Future<MigrationData> restoreTo(String zip, String to) => restoreBackup(
-    zip,
-    restoreDirPath: join(root.path, 'restore'),
-    homeDirPath: to,
-    openDatabase: (dir) =>
-        Database(NativeDatabase(File(join(dir, 'database.sqlite')))),
-  );
+  Database openAt(String dir, {String name = 'database.sqlite'}) =>
+      Database(NativeDatabase(File(join(dir, name))));
+
+  // Staged, then committed to [to] as the app does.
+  Future<MigrationData> restoreTo(String zip, String to) async {
+    final staging = join(to, 'restore');
+    final data = await stageBackup(
+      zip,
+      stagingDirPath: staging,
+      openDatabase: openAt,
+    );
+    await Directory(to).create(recursive: true);
+    final db = openAt(to);
+    try {
+      await commitRestore(
+        RestoreTarget(
+          homeDirPath: to,
+          stagingDirPath: staging,
+          database: db,
+          saveConfig: (_) async {},
+          importPreferences: (_) async {},
+          sync: (_) async {},
+          openStaged: openAt,
+        ),
+        const RestoreJournal(override: true, fromSibling: false, config: null),
+        hold: SerialQueue(),
+      );
+    } finally {
+      await db.close();
+    }
+    return data;
+  }
 
   Future<void> restore(String zip, String to) async {
     final data = await restoreTo(zip, to);
@@ -157,9 +184,6 @@ void main() {
     expect(profileFile(home, releasedAppsFileName('1')).existsSync(), isFalse);
     expect(await update(home), contains('PROCESS-NAME,org.web,DIRECT'));
   });
-
-  Database openAt(String dir, {String name = 'database.sqlite'}) =>
-      Database(NativeDatabase(File(join(dir, name))));
 
   test('a backup takes the database as it was at one moment, with the files '
       'of its rows', () async {
@@ -242,12 +266,10 @@ void main() {
     // are not loaded there.
     Future<MigrationData> restoreApart(String zip) {
       final restoreDir = join(root.path, 'restore');
-      final to = home;
       return Isolate.run(
-        () => restoreBackup(
+        () => stageBackup(
           zip,
-          restoreDirPath: restoreDir,
-          homeDirPath: to,
+          stagingDirPath: restoreDir,
           openDatabase: (dir) =>
               Database(NativeDatabase(File(join(dir, 'database.sqlite')))),
         ),
@@ -401,10 +423,9 @@ void main() {
           'database.sqlite': List.filled(100, 0),
         });
         await expectLater(
-          restoreBackup(
+          stageBackup(
             zip,
-            restoreDirPath: join(root.path, 'restore'),
-            homeDirPath: home,
+            stagingDirPath: join(root.path, 'restore'),
             openDatabase: (_) => throw SqliteException(
               extendedResultCode: 14,
               message: 'cannot open',

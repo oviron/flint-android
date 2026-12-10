@@ -1,5 +1,6 @@
 // Backup and restore isolate tasks: backupTask writes the archive,
-// restoreTask reads it back.
+// restoreTask stages and checks it for the restore's commit
+// (restore_transaction.dart).
 
 import 'dart:convert';
 import 'dart:io';
@@ -22,6 +23,7 @@ import 'package:flint/network_rules/model.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart';
+import 'package:yaml/yaml.dart';
 
 typedef _BackupArgs = ({
   Map<String, dynamic> configMap,
@@ -78,15 +80,19 @@ Future<List<String>> snapshotDatabase(Database live, String path) async {
 }
 
 // What a backup keeps of a profile, by path under the profiles folder: its
-// file and what the app keeps beside it, see [_restoreKeptBeside].
+// file and what the app keeps beside it.
 List<String> profileBackupFiles(int id) => [
   '$id.yaml',
-  ..._keptBeside(id.toString()),
+  ...profileKeptBeside(id),
 ];
 
-List<String> _keptBeside(String id) => [
-  originalFileName(id),
-  releasedAppsFileName(id),
+/// What the app keeps beside the file of profile [id], by path under the
+/// profiles folder: the last download and the apps left to its rules. A
+/// restored file comes with the archive's; a backup taken before they were
+/// kept leaves none of this device's to apply to another file.
+List<String> profileKeptBeside(int id) => [
+  originalFileName('$id'),
+  releasedAppsFileName('$id'),
 ];
 
 // [fileNames] are paths under the profiles and the scripts folders.
@@ -181,6 +187,8 @@ Future<T> tellingRefusal<T>(Future<T> Function() task) async {
 /// Where the archive at [path] is decrypted to.
 String decryptedBackupPath(String path) => '$path.dec';
 
+/// Stages the downloaded or picked archive in the restore folder and checks
+/// it; nothing of this device's data changes.
 Future<MigrationData> restoreTask() => tellingRefusal(
   () => compute<RootIsolateToken, MigrationData>(
     _restoreTask,
@@ -190,14 +198,14 @@ Future<MigrationData> restoreTask() => tellingRefusal(
 
 Future<MigrationData> _restoreTask(RootIsolateToken token) async {
   BackgroundIsolateBinaryMessenger.ensureInitialized(token);
-  return restoreBackup(
+  return stageBackup(
     await appPath.backupFilePath,
-    restoreDirPath: await appPath.restoreDirPath,
-    homeDirPath: await appPath.homeDirPath,
+    stagingDirPath: await appPath.restoreDirPath,
   );
 }
 
-Database _openBackupDatabase(String dirPath) => Database(
+/// Opens the database a restore stages in [dirPath].
+Database openStagedDatabase(String dirPath) => Database(
   driftDatabase(
     name: 'database',
     native: DriftNativeOptions(
@@ -206,27 +214,38 @@ Database _openBackupDatabase(String dirPath) => Database(
   ),
 );
 
-@visibleForTesting
-Future<MigrationData> restoreBackup(
+/// Writes the archive at [backupFilePath] out into [stagingDirPath], emptied
+/// first, and brings it to what this release keeps: the config migrated, the
+/// database at this schema, the app sets of an older one moved into the
+/// staged profile files. Refuses it unless every part reads: the config, the
+/// database and every profile file the database names. Nothing outside
+/// [stagingDirPath] changes, and a refused archive leaves nothing there; the
+/// commit puts a staged one in place.
+Future<MigrationData> stageBackup(
   String backupFilePath, {
-  required String restoreDirPath,
-  required String homeDirPath,
-  Database Function(String dirPath) openDatabase = _openBackupDatabase,
+  required String stagingDirPath,
+  Database Function(String dirPath) openDatabase = openStagedDatabase,
 }) async {
-  // Each entry is checked against its size and CRC as it is written out, and
-  // a broken one refuses the whole backup. Entries land in the restore
-  // folder only, emptied first; the working files are copied over once every
-  // entry has been read.
-  final dir = Directory(restoreDirPath);
+  final dir = Directory(stagingDirPath);
   if (await dir.exists()) await dir.delete(recursive: true);
   await dir.create(recursive: true);
   try {
-    return await _readBackup(
-      backupFilePath,
-      restoreDirPath: restoreDirPath,
-      homeDirPath: homeDirPath,
-      openDatabase: openDatabase,
+    return await _refusingDamaged(
+      () => _stageBackup(
+        backupFilePath,
+        stagingDirPath: stagingDirPath,
+        openDatabase: openDatabase,
+      ),
     );
+  } catch (_) {
+    await dir.safeDelete(recursive: true);
+    rethrow;
+  }
+}
+
+Future<T> _refusingDamaged<T>(Future<T> Function() read) async {
+  try {
+    return await read();
   } on FormatException catch (e) {
     // A damaged archive, or a config that is not UTF-8 JSON: the parser's
     // words are for the log, not the person.
@@ -244,13 +263,90 @@ BackupRefusedException _invalid(Object error) =>
 // open is a real error, not a bad backup.
 bool _damagedDatabase(int resultCode) => resultCode == 11 || resultCode == 26;
 
-Future<MigrationData> _readBackup(
+Future<MigrationData> _stageBackup(
   String backupFilePath, {
-  required String restoreDirPath,
-  required String homeDirPath,
+  required String stagingDirPath,
   required Database Function(String dirPath) openDatabase,
 }) async {
-  final canonicalRestoreDir = canonicalize(restoreDirPath);
+  await _extract(backupFilePath, stagingDirPath);
+  final restoreConfigFile = File(join(stagingDirPath, configJsonName));
+  if (!await restoreConfigFile.exists()) {
+    throw const BackupRefusedException(BackupRefusal.invalid);
+  }
+  // Bytes, not readAsString: text that is not UTF-8 is a damaged backup,
+  // not a file error.
+  final restoreConfigMap = json.decode(
+    utf8.decode(await restoreConfigFile.readAsBytes()),
+  );
+  if (restoreConfigMap is! Map<String, Object?>) {
+    throw const BackupRefusedException(
+      BackupRefusal.invalid,
+      detail: 'config is not a JSON object',
+    );
+  }
+  if (!isSupportedBackupConfig(restoreConfigMap)) {
+    throw const BackupRefusedException(BackupRefusal.unsupported);
+  }
+  migrateBackupConfig(restoreConfigMap);
+  try {
+    Config.fromJson(restoreConfigMap);
+  } catch (e) {
+    throw _invalid(e);
+  }
+  final migrationData = MigrationData(configMap: restoreConfigMap);
+  final backupDatabaseFile = File(join(stagingDirPath, backupDatabaseName));
+  if (!await backupDatabaseFile.exists()) {
+    return migrationData;
+  }
+  final schema = await databaseUserVersion(backupDatabaseFile);
+  if (schema > databaseSchemaVersion) {
+    throw const BackupRefusedException(BackupRefusal.fromNewerApp);
+  }
+  // 0: an empty file, as the backup of a database never opened.
+  if (schema != 0 && schema < oldestDatabaseSchemaVersion) {
+    throw const BackupRefusedException(BackupRefusal.unsupported);
+  }
+  // Opening it runs this release's migrations, in the staging folder.
+  final database = openDatabase(stagingDirPath);
+  try {
+    // A database before schema v13 kept app sets in the profile rows; the
+    // migration took them out, and they move into the staged files here, so
+    // the staged rows and files are what the commit puts in place as they
+    // are. A set whose profile file the archive lacks goes nowhere, never
+    // into a file of this device.
+    await moveStoredAccessControl(
+      await database.profilesDao.storedAccessControl(),
+      readProfile: (id) async {
+        final file = File(profileFileUnder(stagingDirPath, id));
+        return await file.exists() ? file.readAsString() : null;
+      },
+      writeProfile: (id, yaml) =>
+          File(profileFileUnder(stagingDirPath, id)).writeAtomically(yaml),
+      clear: (id, {required edited}) => database.profilesDao.clearAccessControl(
+        id,
+        editedAt: edited ? DateTime.now() : null,
+      ),
+    );
+    final rows = await readRestoreRows(database);
+    for (final profile in rows.profiles) {
+      await _checkProfileFile(stagingDirPath, profile.id);
+    }
+    return migrationData.copyWith(
+      profiles: rows.profiles,
+      scripts: rows.scripts,
+      rules: rows.rules,
+      links: rows.links,
+      networkRules: rows.networkRules,
+    );
+  } finally {
+    await database.close();
+  }
+}
+
+// Each entry is checked against its size and CRC as it is written out, and a
+// broken one refuses the whole backup.
+Future<void> _extract(String backupFilePath, String stagingDirPath) async {
+  final canonicalRestoreDir = canonicalize(stagingDirPath);
   final input = InputFileStream(backupFilePath);
   try {
     final archive = ZipDecoder().decodeStream(
@@ -259,7 +355,7 @@ Future<MigrationData> _readBackup(
       throwOnError: true,
     );
     for (final file in archive.files) {
-      final outPath = canonicalize(join(restoreDirPath, file.name));
+      final outPath = canonicalize(join(stagingDirPath, file.name));
       if (!outPath.startsWith(
             '$canonicalRestoreDir${Platform.pathSeparator}',
           ) &&
@@ -283,102 +379,50 @@ Future<MigrationData> _readBackup(
   } finally {
     await input.close();
   }
-  final restoreConfigFile = File(join(restoreDirPath, configJsonName));
-  if (!await restoreConfigFile.exists()) {
-    throw const BackupRefusedException(BackupRefusal.invalid);
-  }
-  // Bytes, not readAsString: text that is not UTF-8 is a damaged backup,
-  // not a file error.
-  final restoreConfigMap = json.decode(
-    utf8.decode(await restoreConfigFile.readAsBytes()),
-  );
-  if (restoreConfigMap is! Map<String, Object?>) {
-    throw const BackupRefusedException(
+}
+
+// A profile file that is not a YAML map would replace a working one with
+// something no apply can read. One the archive lacks is not put in place.
+Future<void> _checkProfileFile(String stagingDirPath, int id) async {
+  final file = File(profileFileUnder(stagingDirPath, id));
+  if (!await file.exists()) return;
+  final Object? doc;
+  try {
+    doc = loadYaml(utf8.decode(await file.readAsBytes()));
+  } on YamlException catch (e) {
+    throw BackupRefusedException(
       BackupRefusal.invalid,
-      detail: 'config is not a JSON object',
+      detail: 'profile $id: ${e.message}',
     );
   }
-  if (!isSupportedBackupConfig(restoreConfigMap)) {
-    throw const BackupRefusedException(BackupRefusal.unsupported);
+  if (doc is! Map) {
+    throw BackupRefusedException(
+      BackupRefusal.invalid,
+      detail: 'profile $id is not a YAML map',
+    );
   }
-  // The config the restore applies is checked before any data moves.
-  migrateBackupConfig(restoreConfigMap);
-  try {
-    Config.fromJson(restoreConfigMap);
-  } catch (e) {
-    throw _invalid(e);
-  }
-  final migrationData = MigrationData(configMap: restoreConfigMap);
-  final backupDatabaseFile = File(join(restoreDirPath, backupDatabaseName));
-  if (!await backupDatabaseFile.exists()) {
-    return migrationData;
-  }
-  final schema = await databaseUserVersion(backupDatabaseFile);
-  if (schema > databaseSchemaVersion) {
-    throw const BackupRefusedException(BackupRefusal.fromNewerApp);
-  }
-  // 0: an empty file, as the backup of a database never opened.
-  if (schema != 0 && schema < oldestDatabaseSchemaVersion) {
-    throw const BackupRefusedException(BackupRefusal.unsupported);
-  }
-  final database = openDatabase(restoreDirPath);
-  final List<List<Object>> results;
-  // A database before schema v13 kept app sets in the profile rows; opening
-  // it here migrated them out, to move into the archive's own files.
-  final List<StoredAccessControl> storedAccessControl;
-  try {
-    results = await Future.wait([
-      database.profilesDao.all().get(),
-      database.scriptsDao.all().get(),
-      database.rules.all().map((item) => item.toRule()).get(),
-      database.profileRuleLinks.all().map((item) => item.toLink()).get(),
-      database.networkRulesDao.watchAll().first,
-    ]);
-    storedAccessControl = await database.profilesDao.storedAccessControl();
-  } finally {
-    await database.close();
-  }
-  // Moved in the restore's own folder, before any of it replaces a working
-  // file: a failure leaves this device's files as they were. A set whose
-  // profile file the archive lacks goes nowhere, never into a file of this
-  // device.
-  await moveStoredAccessControl(
-    storedAccessControl,
-    readProfile: (id) async {
-      final file = File(_getProfilePath(restoreDirPath, '$id'));
-      return await file.exists() ? file.readAsString() : null;
-    },
-    writeProfile: (id, yaml) =>
-        File(_getProfilePath(restoreDirPath, '$id')).writeAtomically(yaml),
-    // The restored rows come from the profiles read above, without it.
-    clear: (_, {required edited}) async {},
-  );
-  final profiles = results[0].cast<Profile>();
-  final scripts = results[1].cast<Script>();
-  final profilesMigration = profiles.map(
-    (item) => VM2(
-      _getProfilePath(restoreDirPath, item.id.toString()),
-      _getProfilePath(homeDirPath, item.id.toString()),
-    ),
-  );
-  final scriptsMigration = scripts.map(
-    (item) => VM2(
-      _getScriptPath(restoreDirPath, item.id.toString()),
-      _getScriptPath(homeDirPath, item.id.toString()),
-    ),
-  );
-  await _copyWithMapList([...profilesMigration, ...scriptsMigration]);
-  for (final profile in profiles) {
-    await _restoreKeptBeside(restoreDirPath, homeDirPath, profile.id);
-  }
-  return migrationData.copyWith(
-    profiles: profiles,
-    scripts: scripts,
-    rules: results[2].cast<Rule>(),
-    links: results[3].cast<ProfileRuleLink>(),
-    networkRules: results[4].cast<NetworkRule>(),
-  );
 }
+
+/// The rows a restore puts in place.
+typedef RestoreRows = ({
+  List<Profile> profiles,
+  List<Script> scripts,
+  List<Rule> rules,
+  List<ProfileRuleLink> links,
+  List<NetworkRule> networkRules,
+});
+
+/// The rows a restore puts in place, as [database] holds them.
+Future<RestoreRows> readRestoreRows(Database database) async => (
+  profiles: await database.profilesDao.all().get(),
+  scripts: await database.scriptsDao.all().get(),
+  rules: await database.rules.all().map((item) => item.toRule()).get(),
+  links: await database.profileRuleLinks
+      .all()
+      .map((item) => item.toLink())
+      .get(),
+  networkRules: await database.networkRulesDao.watchAll().first,
+);
 
 /// The schema version drift keeps in the SQLite header, read without opening it.
 Future<int> databaseUserVersion(File database) async {
@@ -392,32 +436,9 @@ Future<int> databaseUserVersion(File database) async {
   }
 }
 
-// A restored profile file comes with what the app kept beside it: the last
-// download and the apps left to its rules. A backup without them, taken
-// before they were kept, leaves none of this device's to apply to the file.
-Future<void> _restoreKeptBeside(String from, String to, int id) async {
-  for (final name in _keptBeside(id.toString())) {
-    final source = File(join(from, profilesDirectoryName, name));
-    final target = File(join(to, profilesDirectoryName, name));
-    if (await source.exists()) {
-      await target.parent.create(recursive: true);
-      await source.copy(target.path);
-    } else {
-      await target.safeDelete();
-    }
-  }
-}
+/// The file of profile [id] under [root], the data folder or a staging one.
+String profileFileUnder(String root, int id) =>
+    join(root, profilesDirectoryName, '$id.yaml');
 
-Future<void> _copyWithMapList(List<VM2<String, String>> copyMapList) async {
-  await Future.wait(
-    copyMapList.map((item) => File(item.a).safeCopy(item.b)).toList(),
-  );
-}
-
-String _getScriptPath(String root, String fileName) {
-  return join(root, 'scripts', '$fileName.js');
-}
-
-String _getProfilePath(String root, String fileName) {
-  return join(root, 'profiles', '$fileName.yaml');
-}
+/// The file of script [id] under [root].
+String scriptFileUnder(String root, int id) => join(root, 'scripts', '$id.js');

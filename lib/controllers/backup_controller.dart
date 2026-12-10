@@ -72,94 +72,91 @@ extension BackupControllerExt on AppController {
     }
   }
 
+  // Staged and checked whole first, then committed as one recoverable
+  // transaction (restore_transaction.dart).
   Future<void> restore(RestoreOption option, {bool fromSibling = false}) async {
-    final restoreDirPath = await appPath.restoreDirPath;
-    final restoreDir = Directory(restoreDirPath);
+    final target = await appRestoreTarget();
+    final hold = globalState.profileQueue;
+    // A restore cut off before is finished first: this one stages where it
+    // did.
+    await hold.run(() => completeInterruptedRestore(target));
     final restoreStrategy = _ref.read(
       appSettingProvider.select((state) => state.restoreStrategy),
     );
     final isOverride =
         fromSibling || restoreStrategy == RestoreStrategy.override;
+    // A refused archive leaves nothing staged.
+    final staged = await restoreTask();
     try {
-      final migrationData = await restoreTask();
-      if (!await restoreDir.exists()) {
-        throw appLocalizations.restoreException;
-      }
-      if (fromSibling) await _importTransferExtras(restoreDirPath);
-      await database.restore(
-        migrationData.profiles,
-        migrationData.scripts,
-        migrationData.rules,
-        migrationData.links,
-        isOverride: isOverride,
-        networkRules: migrationData.networkRules,
+      await tellingRefusal(
+        () => checkStagedProfiles(
+          target.stagingDirPath,
+          staged.profiles,
+          validate: (path) => coreController
+              .validateConfig(path)
+              .withTimeout(
+                timeout: profileValidationTimeoutDuration,
+                tag: 'validateConfig',
+              ),
+        ),
       );
-      if (fromSibling) {
-        // The files of the profiles and scripts the transfer replaced.
-        await _deleteStoreFilesExcept(
-          migrationData.profiles.map((item) => item.id),
-          migrationData.scripts.map((item) => item.id),
-        );
-      }
-      final configMap = migrationData.configMap;
-      if (option == RestoreOption.onlyProfiles || configMap == null) {
-        return;
-      }
-      // Migrated and checked by restoreTask before any data moved.
-      final config = Config.fromJson(configMap);
-      _ref.read(patchClashConfigProvider.notifier).value =
-          config.patchClashConfig;
-      // Consent stays this install's, whatever an older archive holds.
-      final local = _ref.read(appSettingProvider);
-      _ref.read(appSettingProvider.notifier).value = config.appSettingProps
-          .copyWith(
-            crashReports: local.crashReports,
-            usageStats: local.usageStats,
-          );
-      _ref.read(currentProfileIdProvider.notifier).value =
-          config.currentProfileId;
-      _ref.read(davSettingProvider.notifier).value = config.davProps;
-      _ref.read(themeSettingProvider.notifier).value = config.themeProps;
-      _ref.read(vpnSettingProvider.notifier).value = config.vpnProps;
-      _ref.read(proxiesStyleSettingProvider.notifier).value =
-          config.proxiesStyleProps;
-      _ref.read(overrideDnsProvider.notifier).value = config.overrideDns;
-      _ref.read(networkSettingProvider.notifier).value = config.networkProps;
-      _ref.read(networkRulesSettingsProvider.notifier).value =
-          config.networkRulesProps;
-      return;
-    } finally {
-      await restoreDir.safeDelete(recursive: true);
+    } catch (_) {
+      await Directory(target.stagingDirPath).safeDelete(recursive: true);
+      rethrow;
     }
+    final configMap = staged.configMap;
+    final config = option == RestoreOption.onlyProfiles || configMap == null
+        ? null
+        : _restoredConfig(configMap);
+    final profileBefore = _ref.read(currentProfileIdProvider);
+    await commitRestore(
+      target,
+      RestoreJournal(
+        override: isOverride,
+        fromSibling: fromSibling,
+        config: config,
+      ),
+      hold: hold,
+    );
+    if (config != null) {
+      // A save of the settings set off meanwhile would put back the old ones
+      // over the restored; the change below saves these.
+      debouncer.cancel(FunctionTag.savePreferences);
+      _useConfig(config);
+    }
+    // A new current profile is applied as it changes; the same one may have
+    // a new file or new rows, which only an apply puts into what runs.
+    if (_ref.read(currentProfileIdProvider) == profileBefore) fullSetup();
   }
 
-  // What a backup leaves out: device values, Geo databases and the provider
-  // cache, taken in before the restored config is applied so nothing is fetched.
-  Future<void> _importTransferExtras(String restoreDirPath) async {
-    final extras = File(join(restoreDirPath, 'transfer.json'));
-    if (await extras.exists()) {
-      final data = json.decode(await extras.readAsString());
-      if (data case {'prefs': final Map<String, Object?> prefs}) {
-        await preferences.importTransferred(prefs);
-      }
-    }
-    final home = await appPath.homeDirPath;
-    for (final file in Directory(restoreDirPath).listSync().whereType<File>()) {
-      final name = basename(file.path);
-      final item = geoItemNamed(name);
-      if (item == null) continue;
-      // A rename keeps the copy the core has mapped intact until it reloads.
-      final copy = await file.copy(join(home, '$name.transfer'));
-      await copy.rename(join(home, name));
-      // Another file of the kind would shadow it or be read in its place.
-      for (final other in Directory(home).listSync().whereType<File>()) {
-        final otherName = basename(other.path);
-        if (otherName != name && item.matches(otherName)) await other.delete();
-      }
-    }
-    await importProviderCache(
-      await appPath.getProvidersRootPath(),
-      join(restoreDirPath, profilesDirectoryName, 'providers'),
+  // Migrated and checked when it was staged; consent stays this install's,
+  // whatever an older archive holds.
+  Config _restoredConfig(Map<String, Object?> configMap) {
+    final config = Config.fromJson(configMap);
+    final local = _ref.read(appSettingProvider);
+    return config.copyWith(
+      appSettingProps: config.appSettingProps.copyWith(
+        crashReports: local.crashReports,
+        usageStats: local.usageStats,
+      ),
     );
+  }
+
+  // The settings already kept by the commit, now in what the app reads.
+  void _useConfig(Config config) {
+    _ref.read(patchClashConfigProvider.notifier).value =
+        config.patchClashConfig;
+    _ref.read(appSettingProvider.notifier).value = config.appSettingProps;
+    _ref.read(currentProfileIdProvider.notifier).value =
+        config.currentProfileId;
+    _ref.read(davSettingProvider.notifier).value = config.davProps;
+    _ref.read(themeSettingProvider.notifier).value = config.themeProps;
+    _ref.read(vpnSettingProvider.notifier).value = config.vpnProps;
+    _ref.read(proxiesStyleSettingProvider.notifier).value =
+        config.proxiesStyleProps;
+    _ref.read(overrideDnsProvider.notifier).value = config.overrideDns;
+    _ref.read(networkSettingProvider.notifier).value = config.networkProps;
+    _ref.read(networkRulesSettingsProvider.notifier).value =
+        config.networkRulesProps;
   }
 }
