@@ -2,6 +2,7 @@ package io.github.oviron.flint.common
 
 import android.content.Intent
 import android.os.IBinder
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -45,9 +46,17 @@ class ServiceDelegate<T>(
             job = null
             _serviceState.value = null
             job = launch {
-                runCatching {
-                    GlobalState.application.bindServiceFlow<IBinder>(intent)
-                        .collect { handleBind(it) }
+                try {
+                    GlobalState.application.bindServiceFlow(intent).collect { handleBind(it) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // Nothing was bound, so nothing disconnected: calls fail at once
+                    // with why instead of each waiting out its timeout, and the next
+                    // bind tries again.
+                    GlobalState.log("Bind failed: $e")
+                    _serviceState.value = Pair(null, e.message ?: "bind failed")
+                    _bindingState.set(false)
                 }
             }
         }

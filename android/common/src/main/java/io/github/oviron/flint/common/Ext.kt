@@ -1,7 +1,6 @@
 package io.github.oviron.flint.common
 
 import android.annotation.SuppressLint
-import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -19,14 +18,10 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.os.RemoteException
-import androidx.core.content.getSystemService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.withContext
 import java.nio.charset.Charset
 import kotlin.reflect.KClass
@@ -59,21 +54,6 @@ val QuickAction.quickIntent: Intent
 
 val BroadcastAction.action: String
     get() = "${GlobalState.application.packageName}.intent.action.${this.name}"
-
-val Context.processName: String?
-    get() {
-        val pid = android.os.Process.myPid()
-        val activityManager = getSystemService<ActivityManager>()
-        activityManager?.runningAppProcesses?.find { it.pid == pid }?.let {
-            return it.processName
-        }
-        return null
-    }
-
-val BroadcastAction.quickIntent: Intent
-    get() = Components.BROADCAST_RECEIVER.intent.apply {
-        action = this@quickIntent.action
-    }
 
 const val EXTRA_RUN_TIME = "runTime"
 
@@ -148,55 +128,35 @@ fun Context.receiveBroadcastFlow(
 }
 
 
-inline fun <reified T : IBinder> Context.bindServiceFlow(
+// The service's binder once bound, then null and why once it is not. There is
+// no retry: bindService answers false for a service that cannot be bound at all
+// (missing, disabled, not permitted), which waiting does not change. The flow
+// then fails, and the next bind asks again.
+fun Context.bindServiceFlow(
     intent: Intent,
     flags: Int = Context.BIND_AUTO_CREATE,
-    maxRetries: Int = 10,
-    retryDelayMillis: Long = 200L
 ): Flow<Pair<IBinder?, String>> = callbackFlow {
     val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
-            if (binder != null) {
-                try {
-                    @Suppress("UNCHECKED_CAST") val casted = binder as? T
-                    if (casted != null) {
-                        trySend(Pair(casted, ""))
-                    } else {
-                        trySend(Pair(null, "Binder is not of type ${T::class.java}"))
-                    }
-                } catch (e: RemoteException) {
-                    trySend(Pair(null, "Failed to link to death: ${e.message}"))
-                }
-            } else {
-                trySend(Pair(null, "Binder empty"))
-            }
+            trySend(if (binder != null) binder to "" else null to "Binder empty")
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
-            trySend(Pair(null, "Service disconnected"))
+            trySend(null to "Service disconnected")
         }
     }
 
-    val success = withContext(Dispatchers.Main) {
+    val bound = withContext(Dispatchers.Main) {
         bindService(intent, connection, flags)
     }
-
-    if (!success) {
-        throw IllegalStateException("bindService() failed, will retry")
+    if (!bound) {
+        // Refused, the connection is still registered until it is unbound.
+        runCatching { unbindService(connection) }
+        throw IllegalStateException("bindService refused ${intent.component?.className}")
     }
 
     awaitClose {
-        Handler(Looper.getMainLooper()).post {
-            unbindService(connection)
-            trySend(Pair(null, ""))
-        }
-    }
-}.retryWhen { cause, attempt ->
-    if (attempt < maxRetries && cause is Exception) {
-        delay(retryDelayMillis)
-        true
-    } else {
-        false
+        Handler(Looper.getMainLooper()).post { unbindService(connection) }
     }
 }
 
