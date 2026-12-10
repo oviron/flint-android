@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flint/l10n/l10n.dart';
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../icons.dart';
@@ -363,5 +364,236 @@ class IskraNavBar extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// Lays out [main] and [end] on one line, or [end] under [main] when the line
+/// is too short for both, so neither has to break a word or be cut.
+///
+/// Beside, both are centred on the line: [end] sits at the far edge, or right
+/// after [main] (and [separator]) when [endAtEdge] is off. Under, both start at
+/// the leading edge [below] apart, and [separator] is not drawn.
+class IskraBesideOrBelow extends MultiChildRenderObjectWidget {
+  /// Space between [main] and [end] on one line.
+  final double gap;
+
+  /// Space between [main] and [end] one under the other.
+  final double below;
+
+  /// What has to fit beside [end]: all of [main] on one line, or only its
+  /// longest word, so [main] may wrap.
+  final bool wholeMain;
+  final bool endAtEdge;
+  final bool _separated;
+
+  IskraBesideOrBelow({
+    super.key,
+    required Widget main,
+    Widget? separator,
+    required Widget end,
+    this.gap = 0,
+    this.below = 0,
+    this.wholeMain = false,
+    this.endAtEdge = true,
+  }) : _separated = separator != null,
+       super(children: [main, ?separator, end]);
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderBesideOrBelow(
+    gap: gap,
+    below: below,
+    wholeMain: wholeMain,
+    endAtEdge: endAtEdge,
+    separated: _separated,
+  );
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) {
+    (renderObject as _RenderBesideOrBelow)
+      ..gap = gap
+      ..below = below
+      ..wholeMain = wholeMain
+      ..endAtEdge = endAtEdge
+      ..separated = _separated;
+  }
+}
+
+class _BesideOrBelowData extends ContainerBoxParentData<RenderBox> {
+  bool shown = true;
+}
+
+class _RenderBesideOrBelow extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _BesideOrBelowData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _BesideOrBelowData> {
+  _RenderBesideOrBelow({
+    required double gap,
+    required double below,
+    required bool wholeMain,
+    required bool endAtEdge,
+    required bool separated,
+  }) : _gap = gap,
+       _below = below,
+       _wholeMain = wholeMain,
+       _endAtEdge = endAtEdge,
+       _separated = separated;
+
+  double _gap;
+  set gap(double value) {
+    if (value == _gap) return;
+    _gap = value;
+    markNeedsLayout();
+  }
+
+  double _below;
+  set below(double value) {
+    if (value == _below) return;
+    _below = value;
+    markNeedsLayout();
+  }
+
+  bool _wholeMain;
+  set wholeMain(bool value) {
+    if (value == _wholeMain) return;
+    _wholeMain = value;
+    markNeedsLayout();
+  }
+
+  bool _endAtEdge;
+  set endAtEdge(bool value) {
+    if (value == _endAtEdge) return;
+    _endAtEdge = value;
+    markNeedsLayout();
+  }
+
+  bool _separated;
+  set separated(bool value) {
+    if (value == _separated) return;
+    _separated = value;
+    markNeedsLayout();
+  }
+
+  RenderBox get _main => firstChild!;
+  RenderBox? get _separator => _separated ? childAfter(_main) : null;
+  RenderBox get _end => lastChild!;
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _BesideOrBelowData) {
+      child.parentData = _BesideOrBelowData();
+    }
+  }
+
+  // The size, and where the main part, the separator and the end widget go;
+  // the separator's place is null when it is not drawn.
+  (Size, Offset, Offset?, Offset) _arrange(
+    BoxConstraints constraints,
+    ChildLayouter layoutChild,
+  ) {
+    final width = constraints.maxWidth;
+    final loose = BoxConstraints(maxWidth: width);
+    final end = layoutChild(_end, loose);
+    final separator = _separator;
+    final dot = separator == null ? Size.zero : layoutChild(separator, loose);
+    final beside = width - end.width - dot.width - _gap;
+    final needed = _wholeMain
+        ? _main.getMaxIntrinsicWidth(double.infinity)
+        : _main.getMinIntrinsicWidth(double.infinity);
+    if (!width.isFinite || beside >= needed) {
+      final main = layoutChild(
+        _main,
+        BoxConstraints(maxWidth: math.max(0, beside)),
+      );
+      final height = math.max(main.height, math.max(dot.height, end.height));
+      final line = main.width + dot.width + _gap + end.width;
+      return (
+        constraints.constrain(Size(_endAtEdge ? width : line, height)),
+        Offset(0, (height - main.height) / 2),
+        separator == null
+            ? null
+            : Offset(main.width, (height - dot.height) / 2),
+        Offset(
+          _endAtEdge ? width - end.width : line - end.width,
+          (height - end.height) / 2,
+        ),
+      );
+    }
+    final main = layoutChild(_main, loose);
+    return (
+      constraints.constrain(
+        Size(
+          _endAtEdge ? width : math.max(main.width, end.width),
+          main.height + _below + end.height,
+        ),
+      ),
+      Offset.zero,
+      null,
+      Offset(0, main.height + _below),
+    );
+  }
+
+  @override
+  void performLayout() {
+    final (arranged, main, separator, end) = _arrange(
+      constraints,
+      ChildLayoutHelper.layoutChild,
+    );
+    size = arranged;
+    (_main.parentData! as _BesideOrBelowData).offset = main;
+    (_end.parentData! as _BesideOrBelowData).offset = end;
+    if (_separator case final dot?) {
+      (dot.parentData! as _BesideOrBelowData)
+        ..shown = separator != null
+        ..offset = separator ?? Offset.zero;
+    }
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      _arrange(constraints, ChildLayoutHelper.dryLayoutChild).$1;
+
+  @override
+  double computeMinIntrinsicWidth(double height) => math.max(
+    _main.getMinIntrinsicWidth(height),
+    _end.getMinIntrinsicWidth(height),
+  );
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      _main.getMaxIntrinsicWidth(height) +
+      (_separator?.getMaxIntrinsicWidth(height) ?? 0) +
+      _gap +
+      _end.getMaxIntrinsicWidth(height);
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      getDryLayout(BoxConstraints(maxWidth: width)).height;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      computeMinIntrinsicHeight(width);
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    for (final child in getChildrenAsList()) {
+      final data = child.parentData! as _BesideOrBelowData;
+      if (data.shown) context.paintChild(child, offset + data.offset);
+    }
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    for (var child = lastChild; child != null; child = childBefore(child)) {
+      final data = child.parentData! as _BesideOrBelowData;
+      if (!data.shown) continue;
+      final hit = result.addWithPaintOffset(
+        offset: data.offset,
+        position: position,
+        hitTest: (result, transformed) =>
+            child!.hitTest(result, position: transformed),
+      );
+      if (hit) return true;
+    }
+    return false;
   }
 }
