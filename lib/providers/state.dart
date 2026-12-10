@@ -6,7 +6,6 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/state.dart';
-import 'package:flint/ui/shell/tabs.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -42,21 +41,6 @@ GroupsState currentGroupsState(Ref ref) {
             .where((element) => element.name != GroupName.GLOBAL.name)
             .toList(),
     },
-  );
-}
-
-@riverpod
-NavigationItemsState navigationItemsState(Ref ref) {
-  return NavigationItemsState(value: tabItems());
-}
-
-@riverpod
-NavigationItemsState currentNavigationItemsState(Ref ref) {
-  final navigationItemsState = ref.watch(navigationItemsStateProvider);
-  return NavigationItemsState(
-    value: navigationItemsState.value
-        .where((element) => element.visible && homeTabs.contains(element.label))
-        .toList(),
   );
 }
 
@@ -104,23 +88,6 @@ VpnState vpnState(Ref ref) {
     // is inert and must not trigger a needless re-establish.
     bypassDomain: vpnProps.systemProxy ? bypassDomain : const [],
     mtu: realTun.mtu,
-  );
-}
-
-@riverpod
-NavigationState navigationState(Ref ref) {
-  final pageLabel = ref.watch(currentPageLabelProvider);
-  final navigationItems = ref.watch(currentNavigationItemsStateProvider).value;
-  final locale = ref.watch(appSettingProvider).locale;
-  final index = navigationItems.lastIndexWhere(
-    (element) => element.label == pageLabel,
-  );
-  final currentIndex = index == -1 ? 0 : index;
-  return NavigationState(
-    pageLabel: pageLabel,
-    navigationItems: navigationItems,
-    locale: locale,
-    currentIndex: currentIndex,
   );
 }
 
