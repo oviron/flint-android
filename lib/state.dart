@@ -27,12 +27,23 @@ import 'ui/iskra/iskra.dart';
 
 typedef UpdateTasks = List<FutureOr<void> Function()>;
 
+/// The channel a build was made for (`APP_ENV`); a local build is dev.
+enum BuildChannel { stable, canary, dev }
+
 class GlobalState {
   static GlobalState? _instance;
   final navigatorKey = GlobalKey<NavigatorState>();
   Timer? timer;
-  bool isPre = true;
-  bool isCanary = false;
+  final BuildChannel buildChannel = switch (const String.fromEnvironment(
+    'APP_ENV',
+  )) {
+    'stable' => BuildChannel.stable,
+    'canary' => BuildChannel.canary,
+    _ => BuildChannel.dev,
+  };
+
+  /// Any build but a stable release.
+  bool get isPre => buildChannel != BuildChannel.stable;
   late final PackageInfo packageInfo;
   // The default until the system's accent is read: the plugin can throw, and
   // the theme reads this either way.
@@ -99,8 +110,6 @@ class GlobalState {
   }
 
   Future<ProviderContainer> init(int version) async {
-    isPre = const String.fromEnvironment('APP_ENV') != 'stable';
-    isCanary = const String.fromEnvironment('APP_ENV') == 'canary';
     await _initDynamicColor();
     return await _initData(version);
   }

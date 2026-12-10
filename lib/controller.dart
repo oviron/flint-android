@@ -98,6 +98,4 @@ class AppController {
   }
 }
 
-// Imperative dispatcher: each extension is a candidate Notifier; migrate
-// incrementally starting from the smallest blocks.
 final appController = AppController();
