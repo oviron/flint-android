@@ -17,18 +17,23 @@ extension SetupControllerExt on AppController {
 
   /// [request]: the number the service handed over with the request this
   /// carries out; none for the app's own.
-  Future<void> updateStatus(
-    bool isStart, {
-    bool isInit = false,
-    int? request,
-  }) => _ref
-      .read(statusQueueProvider)
-      .run(() => _updateStatus(isStart, isInit: isInit, request: request));
+  Future<void> updateStatus(bool isStart, {bool isInit = false, int? request}) {
+    final lane = _ref.read(statusQueueProvider)..ask(isStart);
+    return lane.run(
+      () => _updateStatus(isStart, isInit: isInit, request: request),
+    );
+  }
 
   // For requests made against a state that may change before they run, such as
   // a tile action queued behind the stop before it, or one sent while attach runs.
-  Future<void> ensureStatus(bool isStart, {int? request}) {
+  // [restoring]: the service brings back a tunnel that died.
+  Future<void> ensureStatus(
+    bool isStart, {
+    int? request,
+    bool restoring = false,
+  }) {
     final lane = _ref.read(statusQueueProvider);
+    if (!lane.ask(isStart, restoring: restoring)) return Future.value();
     if (!_startup.isOpen) {
       commonPrint.log('ensureStatus($isStart) waits for attach');
     }

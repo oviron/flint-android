@@ -132,6 +132,59 @@ void main() {
     });
   });
 
+  group('a restore from the service', () {
+    late StatusQueue lane;
+    late List<String> ran;
+
+    setUp(() {
+      lane = container.read(statusQueueProvider);
+      ran = [];
+    });
+
+    // As the app asks: the request is weighed when it comes, and run in turn.
+    Future<void> ask(
+      String name,
+      bool isStart, {
+      bool restoring = false,
+    }) async {
+      if (!lane.ask(isStart, restoring: restoring)) return;
+      await lane.run(() async => ran.add(name));
+    }
+
+    test('queued behind a stop asked for, brings nothing back', () async {
+      final stopping = Completer<void>();
+      expect(lane.ask(false), isTrue);
+      final stop = lane.run(() async {
+        ran.add('stop');
+        // The core dies while the stop waits for its listeners.
+        await stopping.future;
+      });
+      await pumpEventQueue();
+      final restore = ask('restore', true, restoring: true);
+      stopping.complete();
+      await Future.wait([stop, restore]);
+      expect(ran, ['stop']);
+    });
+
+    test('of a tunnel asked to run goes ahead', () async {
+      await ask('start', true);
+      await ask('restore', true, restoring: true);
+      expect(ran, ['start', 'restore']);
+    });
+
+    test('before anything was asked for goes ahead', () async {
+      await ask('restore', true, restoring: true);
+      expect(ran, ['restore']);
+    });
+
+    test('after a stop and then a start goes ahead', () async {
+      await ask('stop', false);
+      await ask('start', true);
+      await ask('restore', true, restoring: true);
+      expect(ran, ['stop', 'start', 'restore']);
+    });
+  });
+
   test('the timer counts from the start by the run clock', () {
     run().report(_now.subtract(const Duration(seconds: 14)));
     expect(container.read(runTimeProvider), 14000);

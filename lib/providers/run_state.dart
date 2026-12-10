@@ -65,7 +65,26 @@ class RunStateNotifier extends Notifier<RunState> {
 
 /// The lane start and stop requests run in, in call order: a stop's awaits
 /// overlapping the next start's could otherwise reach the service after it.
-final statusQueueProvider = Provider<SerialQueue>((_) => SerialQueue());
+class StatusQueue extends SerialQueue {
+  // The last start (true) or stop asked for, as it came; null before any.
+  bool? _asked;
+
+  /// Weighs a start or stop asked for now, before it runs in turn; false
+  /// when it is not to run. A restore ([restoring]) brings back a tunnel
+  /// that died, so one that comes after a stop was asked for (the core died
+  /// while the stop waited for it) brings nothing back.
+  bool ask(bool isStart, {bool restoring = false}) {
+    if (restoring) {
+      if (_asked != false) return true;
+      commonPrint.log('restore dropped: a stop was asked for');
+      return false;
+    }
+    _asked = isStart;
+    return true;
+  }
+}
+
+final statusQueueProvider = Provider<StatusQueue>((_) => StatusQueue());
 
 final _ruleSwitch = Object();
 
