@@ -147,8 +147,8 @@ class Request {
   };
 
   Future<Result<IpInfo?>> checkIp({CancelToken? cancelToken}) async {
-    // VPN on  → JNI probe (mode-aware target, bypasses user rules).
-    // VPN off → 6-source dio fallback below (direct system path).
+    // Running (tunnel or port only) → the core's probe (mode-aware target,
+    // bypasses user rules). Stopped → the sites below, direct.
     if (appController.isStart) {
       try {
         final info = _coreProbeInfo(
@@ -294,8 +294,8 @@ class Request {
     return res;
   }
 
-  // Same _clashDio as checkIp: routed through the VPN's proxy when it is on,
-  // so the sources see the tunnel's exit IP, not the device's own.
+  // The same client as the sites of checkIp: with the VPN on it goes through
+  // the tunnel, so the sources see the tunnel's exit IP, not the device's own.
   Future<IpQualityReport> checkIpQuality(
     String ip, {
     CancelToken? cancelToken,
@@ -339,8 +339,8 @@ class NetworkFailure implements Exception {
 
 /// Maps a transport-level failure to a user-facing message. Returns null only
 /// for a deliberate cancel, which callers handle by type — everything else
-/// (including connectionError, the everyday "no internet" case, which used to
-/// surface as a raw DioException dump) reads as a human sentence.
+/// (including connectionError, the everyday "no internet" case) reads as a
+/// human sentence.
 String? describeNetworkError(
   Object error, {
   bool subscription = false,

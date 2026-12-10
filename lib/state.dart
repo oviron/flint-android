@@ -334,6 +334,5 @@ class GlobalState {
   }
 }
 
-// Bypasses the Riverpod graph; ~100 call sites. Migrate via
-// ref.read(commandProvider.notifier).doX() when touching a site.
+// Bypasses the Riverpod graph.
 final globalState = GlobalState();

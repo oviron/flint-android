@@ -9,7 +9,8 @@ import io.github.oviron.flint.common.gson
 // Our own UID's resource use, straight from the framework. The UID is shared
 // with :remote, so one call already covers the core process. Android's battery
 // screen under-reports a VPN: tunnelled traffic is billed to the app that
-// originated it, and the tunnel wake lock is only held while the screen is on.
+// originated it, and the tunnel wake lock is released soon after the screen
+// goes off.
 fun Context.healthStatsJson(): String? {
     val manager = ContextCompat.getSystemService(this, SystemHealthManager::class.java)
         ?: return null
