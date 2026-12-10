@@ -1,3 +1,4 @@
+import 'package:flint/common/future.dart';
 import 'package:flint/common/print.dart';
 import 'package:flint/providers/clock.dart';
 import 'package:flutter/foundation.dart';
@@ -59,6 +60,10 @@ class RunStateNotifier extends Notifier<RunState> {
   void report(DateTime? startTime) =>
       state = RunState(startTime: startTime, runningSince: startTime);
 }
+
+/// The lane start and stop requests run in, in call order: a stop's awaits
+/// overlapping the next start's could otherwise reach the service after it.
+final statusQueueProvider = Provider<SerialQueue>((_) => SerialQueue());
 
 final runStateProvider = NotifierProvider<RunStateNotifier, RunState>(
   RunStateNotifier.new,

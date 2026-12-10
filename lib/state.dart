@@ -9,6 +9,7 @@ import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flint/providers/app.dart';
 import 'package:flint/providers/config.dart';
 import 'package:flint/providers/database.dart';
+import 'package:flint/providers/state.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_js/flutter_js.dart';
@@ -25,9 +26,18 @@ import 'ui/iskra/iskra.dart';
 /// The channel a build was made for (`APP_ENV`); a local build is dev.
 enum BuildChannel { stable, canary, dev }
 
+/// What the app needs before the provider graph exists, or outside it: it
+/// builds the graph at launch ([init]) and shows dialogs over whatever page is
+/// open. State that changes as the app runs lives in providers, not here.
 class GlobalState {
   static GlobalState? _instance;
+
+  // Dialogs and notices come from code with no context of its own (the
+  // controllers, the managers), so they need the root navigator.
   final navigatorKey = GlobalKey<NavigatorState>();
+
+  // Fixed when the app is built, and read where there is no ref (the banner
+  // over the app, the updater).
   final BuildChannel buildChannel = switch (const String.fromEnvironment(
     'APP_ENV',
   )) {
@@ -38,26 +48,18 @@ class GlobalState {
 
   /// Any build but a stable release.
   bool get isPre => buildChannel != BuildChannel.stable;
+
+  // Read once at launch, before the graph, and fixed for the process; the
+  // updater and the user agent read it without a ref.
   late final PackageInfo packageInfo;
-  // The default until the system's accent is read: the plugin can throw, and
-  // the theme reads this either way.
-  Color accentColor = const Color(defaultPrimaryColor);
-  // The primary color of the wallpaper palette, per brightness.
-  ({Color light, Color dark})? wallpaperPrimary;
-  // Start/stop requests run in call order: a stop's awaits overlapping the next
-  // start's could otherwise reach the service after it.
-  final statusQueue = SerialQueue();
 
   // The one lane for what reads, writes or applies a profile: config applies,
   // editor saves, subscription updates and the Network Rules bake. A slower
   // apply cannot land after a newer one, an edit never puts a file back over
   // one saved meanwhile, and an apply that updates its subscription on the way
-  // runs that inside its own turn.
+  // runs that inside its own turn. Global, not in the graph, because model
+  // code with no ref (a profile's update) takes its turn in it too.
   final profileQueue = SerialQueue();
-
-  // Delay tests in flight. The groups poll waits for them: a re-sort by delay
-  // would move a spinning tile, and a new pick would land before its delays.
-  int delayTests = 0;
 
   GlobalState._internal();
 
@@ -67,27 +69,32 @@ class GlobalState {
   }
 
   Future<ProviderContainer> init(int version) async {
-    await _initDynamicColor();
-    return await _initData(version);
+    final colors = await _readSystemColors();
+    return await _initData(version, colors);
   }
 
-  Future<void> _initDynamicColor() async {
+  Future<SystemColors> _readSystemColors() async {
+    ({Color light, Color dark})? wallpaper;
+    Color? accent;
     try {
       final palette = await DynamicColorPlugin.getCorePalette();
       if (palette != null) {
-        wallpaperPrimary = (
+        wallpaper = (
           light: palette.toColorScheme().primary,
           dark: palette.toColorScheme(brightness: Brightness.dark).primary,
         );
       }
-      final accent = await DynamicColorPlugin.getAccentColor();
-      if (accent != null) accentColor = accent;
+      accent = await DynamicColorPlugin.getAccentColor();
     } catch (e) {
       commonPrint.log('dynamic color unavailable: $e');
     }
+    return SystemColors(
+      accent: accent ?? const Color(defaultPrimaryColor),
+      wallpaper: wallpaper,
+    );
   }
 
-  Future<ProviderContainer> _initData(int version) async {
+  Future<ProviderContainer> _initData(int version, SystemColors colors) async {
     final appState = AppState(
       brightness: WidgetsBinding.instance.platformDispatcher.platformBrightness,
       version: version,
@@ -103,7 +110,11 @@ class GlobalState {
     final configMap = await preferences.getConfigMap();
     final config = await migrateStoredConfig(configMap);
     final configOverrides = buildConfigOverrides(config);
-    final overrides = <Override>[...appStateOverrides, ...configOverrides];
+    final overrides = <Override>[
+      ...appStateOverrides,
+      ...configOverrides,
+      systemColorsProvider.overrideWithValue(colors),
+    ];
     final container = ProviderContainer(overrides: overrides);
     final profiles = await database.profilesDao.all().get();
     container.read(profilesProvider.notifier).setAndReorder(profiles);

@@ -10,6 +10,7 @@ import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/tunnel_phase.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'generated/app.g.dart';
@@ -186,6 +187,25 @@ class GroupsReadFor extends _$GroupsReadFor with AutoDisposeNotifierMixin {
   @override
   int? build() => null;
 }
+
+/// Delay tests in flight. The groups poll waits for them: a re-sort by delay
+/// would move a spinning tile, and a new pick would land before its delays.
+class DelayTests extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  /// Runs [test] counted as in flight.
+  Future<T> during<T>(Future<T> Function() test) async {
+    state++;
+    try {
+      return await test();
+    } finally {
+      if (ref.mounted) state--;
+    }
+  }
+}
+
+final delayTestsProvider = NotifierProvider<DelayTests, int>(DelayTests.new);
 
 @Riverpod(keepAlive: true)
 class DelayDataSource extends _$DelayDataSource with AutoDisposeNotifierMixin {

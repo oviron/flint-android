@@ -15,8 +15,9 @@ extension SetupControllerExt on AppController {
     _ref.read(requestsProvider.notifier).value = FixedList(500);
   }
 
-  Future<void> updateStatus(bool isStart, {bool isInit = false}) =>
-      globalState.statusQueue.run(() => _updateStatus(isStart, isInit: isInit));
+  Future<void> updateStatus(bool isStart, {bool isInit = false}) => _ref
+      .read(statusQueueProvider)
+      .run(() => _updateStatus(isStart, isInit: isInit));
 
   // For requests made against a state that may change before they run, such as
   // a tile action queued behind the stop before it, or one sent while attach runs.
@@ -25,7 +26,7 @@ extension SetupControllerExt on AppController {
       commonPrint.log('ensureStatus($isStart) waits for attach');
     }
     return _startup.after(
-      () => globalState.statusQueue.run(() {
+      () => _ref.read(statusQueueProvider).run(() {
         final current = _ref.read(isStartProvider);
         if (isStart ? current && coreController.isCompleted : !current) {
           return Future.value();

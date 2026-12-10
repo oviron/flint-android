@@ -39,14 +39,16 @@ extension CoreControllerExt on AppController {
   /// with no word, when it went down with the core's process
   /// ([TunnelRun.lostToCrash]).
   Future<void> restartCore([bool? start]) => _startup.after(
-    () => globalState.statusQueue.run(
-      () => _restartCore(
-        restartStartsTunnel(
-          asked: start,
-          lostToCrash: _ref.read(tunnelRunProvider).lostToCrash,
+    () => _ref
+        .read(statusQueueProvider)
+        .run(
+          () => _restartCore(
+            restartStartsTunnel(
+              asked: start,
+              lostToCrash: _ref.read(tunnelRunProvider).lostToCrash,
+            ),
+          ),
         ),
-      ),
-    ),
   );
 
   Future<void> _restartCore(bool start) async {
@@ -68,7 +70,7 @@ extension CoreControllerExt on AppController {
     if (!_startup.isOpen) {
       return false;
     }
-    return globalState.statusQueue.run(() async {
+    return _ref.read(statusQueueProvider).run(() async {
       if (coreController.isCompleted) {
         return false;
       }

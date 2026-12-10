@@ -5,6 +5,7 @@ import 'package:flint/controller.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/manager/effects/vpn_reestablish_effect.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/providers/run_state.dart';
 import 'package:flint/providers/state.dart';
 import 'package:flint/providers/tunnel_run.dart';
 import 'package:flint/providers/vpn_reestablish_signal.dart';
@@ -89,7 +90,7 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
       globalState.showNotifier(
         reestablishNotice(appLocalizations, recreate: recreate),
       );
-      await globalState.statusQueue.run(() async {
+      await ref.read(statusQueueProvider).run(() async {
         // A stop queued ahead of this one wins.
         if (!ref.read(isStartProvider)) return;
         await appController.handleStop();

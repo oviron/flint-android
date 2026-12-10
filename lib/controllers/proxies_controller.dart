@@ -203,12 +203,12 @@ extension ProxiesControllerExt on AppController {
       testUrl: state.testUrl.takeFirstValid([getRealTestUrl(testUrl)]),
     );
     setDelay(Delay(url: url, name: state.proxyName, value: 0));
-    globalState.delayTests++;
-    try {
-      setDelay(await coreController.getDelay(url, state.proxyName));
-    } finally {
-      globalState.delayTests--;
-    }
+    await _ref
+        .read(delayTestsProvider.notifier)
+        .during(
+          () async =>
+              setDelay(await coreController.getDelay(url, state.proxyName)),
+        );
   }
 
   /// Tests [testedGroups] the way the core picks: one round for the whole
@@ -240,8 +240,7 @@ extension ProxiesControllerExt on AppController {
       }
     }
     setDelays(pending);
-    globalState.delayTests++;
-    try {
+    await _ref.read(delayTestsProvider.notifier).during(() async {
       final results = await coreController
           .testGroups(
             testedGroups.map((group) => group.name).toList(),
@@ -256,8 +255,6 @@ extension ProxiesControllerExt on AppController {
           });
       setDelays(settleDelays(pending: pending, results: results));
       await updateGroups();
-    } finally {
-      globalState.delayTests--;
-    }
+    });
   }
 }
