@@ -182,7 +182,7 @@ class _AppServersActions extends ServersActions {
       serialize: (task) =>
           _locked(provider, () => globalState.profileQueue.run(task)),
       stillTarget: (pinned) async {
-        if (await preferences.getAppliedProfileId() != pinned) return false;
+        if (await loadAppliedProfileId() != pinned) return false;
         // A rule set is reloaded by applying the selected profile again.
         if (rules && _ref.read(currentProfileIdProvider) != pinned) {
           return false;
@@ -236,7 +236,7 @@ class _AppServersActions extends ServersActions {
       removeFile: file.safeDelete,
       reapply: () => appController.applyProfile(force: true, silence: true),
       held: () async {
-        if (await preferences.getAppliedProfileId() != pinned) return null;
+        if (await loadAppliedProfileId() != pinned) return null;
         final held = await coreController.getExternalProvider(
           provider.name,
           provider.type,

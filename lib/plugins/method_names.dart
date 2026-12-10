@@ -88,6 +88,7 @@ abstract final class AppMethod {
   static const beginConfigApply = 'beginConfigApply';
   static const endConfigApply = 'endConfigApply';
   static const writeStartConfig = 'writeStartConfig';
+  static const writeAccepted = 'writeAccepted';
   static const releaseConfig = 'releaseConfig';
   static const getLiveUpdateState = 'getLiveUpdateState';
   static const openLiveUpdateSettings = 'openLiveUpdateSettings';

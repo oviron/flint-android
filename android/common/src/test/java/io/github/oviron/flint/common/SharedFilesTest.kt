@@ -34,6 +34,14 @@ class SharedFilesTest {
     }
 
     @Test
+    fun `the accepted snapshot and the tunnel's apps have the Dart names`() {
+        val accepted = "common/accepted.dart"
+        assertEquals(SharedFiles.ACCEPTED_SNAPSHOT, constant(accepted, "acceptedSnapshotFileName"))
+        assertEquals(SharedFiles.ACCEPTED_UNKNOWN, constant(accepted, "acceptedUnknownFileName"))
+        assertEquals(SharedFiles.TUNNEL_APPS, constant(accepted, "tunnelAppsFileName"))
+    }
+
+    @Test
     fun `the rules mirror has the Dart name`() {
         assertEquals(SharedFiles.NETWORK_RULES_MIRROR, constant("network_rules/mirror.dart", "networkRulesMirrorFileName"))
     }

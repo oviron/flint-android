@@ -10,12 +10,14 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
-import androidx.core.content.edit
 import androidx.core.graphics.drawable.toBitmap
 import io.github.oviron.flint.common.GeoSeed
 import io.github.oviron.flint.common.PendingConfig
 import io.github.oviron.flint.common.GlobalState
+import io.github.oviron.flint.common.SharedFiles
+import io.github.oviron.flint.models.AcceptedSnapshot
 import io.github.oviron.flint.models.SharedState
+import io.github.oviron.flint.models.withAccepted
 import io.github.oviron.flint.service.models.AccessControlProps
 import io.github.oviron.flint.common.gson
 import io.flutter.embedding.engine.FlutterEngine
@@ -34,43 +36,52 @@ private const val ICON_TTL_DAYS = 1L
 
 // Flutter's shared_preferences plugin namespaces all keys with the
 // "flutter." prefix in the FlutterSharedPreferences XML. The Dart-side
-// key is "sharedState"; see lib/common/preferences.dart.
+// key is "sharedState"; see lib/common/preferences.dart. Dart owns these
+// preferences: this side only reads them.
 private const val SHARED_PREFS_NAME = "FlutterSharedPreferences"
 private const val SHARED_STATE_PREFS_KEY = "flutter.sharedState"
 
+// What a start without the app runs: the app's settings as Dart saved them,
+// with what was accepted with config.yaml (the profile, its picks and its VPN
+// options and apps) read whole from the accepted snapshot.
 val Application.sharedState: SharedState
     get() {
-        try {
+        val settings = try {
             val sp = getSharedPreferences(SHARED_PREFS_NAME, MODE_PRIVATE)
-            val res = sp.getString(SHARED_STATE_PREFS_KEY, "")
-            return gson.fromJson(res, SharedState::class.java)
+            gson.fromJson(sp.getString(SHARED_STATE_PREFS_KEY, ""), SharedState::class.java) ?: SharedState()
         } catch (_: Exception) {
-            return SharedState()
+            SharedState()
         }
+        return acceptedSnapshot()?.let(settings::withAccepted) ?: settings
     }
 
-// The state a start without the app reads, when such a start brought up
-// another profile than the app last saved: a restore then rebuilds that one.
-fun Application.saveSharedState(state: SharedState) {
-    getSharedPreferences(SHARED_PREFS_NAME, MODE_PRIVATE).edit {
-        putString(SHARED_STATE_PREFS_KEY, gson.toJson(state))
-    }
+// The snapshot accepted with config.yaml; null before any, or one that does
+// not read.
+fun Application.acceptedSnapshot(): AcceptedSnapshot? = try {
+    pendingConfig().readAccepted()?.let { gson.fromJson(it, AcceptedSnapshot::class.java) }
+} catch (_: Exception) {
+    null
 }
 
 // The app list a tunnel was established with, for a UI that restarts under it.
-private const val TUNNEL_ACL_PREFS_KEY = "flutter.tunnelAccessControl"
-
+// This side writes it, so it is a file of its own, not a Dart preference.
 fun Application.tunnelAccessControl(): AccessControlProps? = try {
-    getSharedPreferences(SHARED_PREFS_NAME, MODE_PRIVATE)
-        .getString(TUNNEL_ACL_PREFS_KEY, null)
-        ?.let { gson.fromJson(it, AccessControlProps::class.java) }
-} catch (_: com.google.gson.JsonParseException) {
+    File(filesDir, SharedFiles.TUNNEL_APPS).takeIf { it.isFile }
+        ?.let { gson.fromJson(it.readText(), AccessControlProps::class.java) }
+} catch (_: Exception) {
     null
 }
 
 fun Application.saveTunnelAccessControl(props: AccessControlProps) {
-    getSharedPreferences(SHARED_PREFS_NAME, MODE_PRIVATE).edit {
-        putString(TUNNEL_ACL_PREFS_KEY, gson.toJson(props))
+    val target = File(filesDir, SharedFiles.TUNNEL_APPS)
+    val tmp = File(filesDir, "${SharedFiles.TUNNEL_APPS}.tmp")
+    try {
+        tmp.writeText(gson.toJson(props))
+        if (!tmp.renameTo(target)) GlobalState.log("cannot save the tunnel's apps")
+    } catch (e: IOException) {
+        GlobalState.log("cannot save the tunnel's apps: $e")
+    } finally {
+        tmp.delete()
     }
 }
 
@@ -81,23 +92,14 @@ fun Context.seedGeoDatabases(): GeoSeed.Result =
         for ((name, error) in it.failed) GlobalState.log("geo seed $name: $error")
     }
 
-// config.yaml and the applied profile, changed together (PendingConfig).
-fun Context.pendingConfig() = PendingConfig(filesDir) { GlobalState.application.saveAppliedProfileId(it) }
+// config.yaml and the snapshot accepted with it, changed together (PendingConfig).
+fun Context.pendingConfig() = PendingConfig(filesDir)
 
-// The profile the core last took, shared with lib/state.dart.
-private const val APPLIED_PROFILE_PREFS_KEY = "flutter.appliedProfileId"
+// The profile the core last took: the accepted snapshot's, null when what runs
+// is not known. Dart reads the same files (lib/common/accepted.dart).
+fun Application.appliedProfileId(): Long? = pendingConfig().appliedProfileId()
 
-fun Application.appliedProfileId(): Long? =
-    getSharedPreferences(SHARED_PREFS_NAME, MODE_PRIVATE).run {
-        if (contains(APPLIED_PROFILE_PREFS_KEY)) getLong(APPLIED_PROFILE_PREFS_KEY, 0) else null
-    }
-
-// Written to disk before it returns: config.yaml's transaction ends only after it.
-fun Application.saveAppliedProfileId(profileId: Long?) {
-    val prefs = getSharedPreferences(SHARED_PREFS_NAME, MODE_PRIVATE).edit()
-    if (profileId == null) prefs.remove(APPLIED_PROFILE_PREFS_KEY) else prefs.putLong(APPLIED_PROFILE_PREFS_KEY, profileId)
-    if (!prefs.commit()) throw IOException("cannot save the applied profile")
-}
+fun Application.saveAppliedProfileId(profileId: Long?) = pendingConfig().saveAppliedProfileId(profileId)
 
 private var lastToast: Toast? = null
 

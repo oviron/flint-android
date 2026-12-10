@@ -113,11 +113,6 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
         }
       }
     });
-    // The saved state is what a start without the app builds the tunnel
-    // from: it is written once the app set is read, never with a guess.
-    ref.listenManual(effectiveAccessControlProvider, (prev, next) {
-      if (next is AsyncData) _saveSharedState();
-    });
     service?.addListener(this);
   }
 
@@ -133,16 +128,17 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
     super.onServiceEvent(event);
   }
 
+  // A start without the app reads the app's own settings, and the VPN options
+  // in the snapshot accepted with config.yaml: a change of them goes to that
+  // snapshot, whose profile, picks and app set stay those of its config.
   void _saveSharedState() {
     debouncer.call(FunctionTag.saveSharedFile, () async {
-      final acl = ref.read(effectiveAccessControlProvider);
-      // Being read, or never read: the state would carry a set it guessed.
-      if (acl.isLoading || !acl.hasValue) return;
-      // Another profile's state waits for the core to take it: its apply
-      // saves it then.
-      final current = ref.read(currentProfileIdProvider);
-      if (current != await preferences.getAppliedProfileId()) return;
-      unawaited(preferences.saveShareState(ref.read(sharedStateProvider)));
+      await preferences.saveShareState(ref.read(sharedStateProvider));
+      try {
+        await appController.publishAcceptedSettings();
+      } catch (e) {
+        commonPrint.log('accepted settings: ${errorText(e)}');
+      }
     }, duration: const Duration(seconds: 1));
   }
 

@@ -47,9 +47,18 @@ class Preferences {
     await preferences?.setInt('version', version);
   }
 
+  /// The app's own settings a start without it reads (Ext.kt): the texts,
+  /// the tile and the language. What runs with config.yaml (the profile, its
+  /// picks and the VPN options) is not among them: it is the snapshot the
+  /// Android side accepted with the config (accepted.dart).
   Future<void> saveShareState(SharedState shareState) async {
     final preferences = await sharedPreferencesCompleter.future;
-    await preferences?.setString('sharedState', json.encode(shareState));
+    await preferences?.setString(
+      'sharedState',
+      json.encode(
+        shareState.copyWith(setupParams: null, vpnOptions: null).toJson(),
+      ),
+    );
   }
 
   /// The stored config; null when there is none (a fresh install). A config
@@ -118,36 +127,6 @@ class Preferences {
     return decodeGroupsSnapshot(raw);
   }
 
-  // Written by the Android side at each establish (Ext.kt), so reread from disk.
-  Future<AccessControlProps?> getTunnelAccessControl() async {
-    final preferences = await sharedPreferencesCompleter.future;
-    await preferences?.reload();
-    final raw = preferences?.getString('tunnelAccessControl');
-    if (raw == null) return null;
-    try {
-      return AccessControlProps.fromJson(json.decode(raw));
-    } catch (_) {
-      return null;
-    }
-  }
-
-  // The profile the core last took; null after a failed apply left it on its
-  // default. On disk, as the core outlives the UI and Network Rules writes it too.
-  Future<int?> getAppliedProfileId() async {
-    final preferences = await sharedPreferencesCompleter.future;
-    await preferences?.reload();
-    return preferences?.getInt('appliedProfileId');
-  }
-
-  Future<void> setAppliedProfileId(int? profileId) async {
-    final preferences = await sharedPreferencesCompleter.future;
-    if (profileId == null) {
-      await preferences?.remove('appliedProfileId');
-    } else {
-      await preferences?.setInt('appliedProfileId', profileId);
-    }
-  }
-
   Future<Map<String, dynamic>?> getAppUpdateCache() async {
     try {
       final preferences = await sharedPreferencesCompleter.future;
@@ -180,6 +159,13 @@ class Preferences {
               key.startsWith('groupsSnapshot.'))) {
         await preferences.setString(key, value);
       }
+    }
+  }
+
+  Future<void> removeKeys(List<String> keys) async {
+    final preferences = await sharedPreferencesCompleter.future;
+    for (final key in keys) {
+      await preferences?.remove(key);
     }
   }
 

@@ -120,7 +120,7 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
     switchForNetworkRule(
       profileId,
       current: ref.read(currentProfileIdProvider),
-      lastApplied: preferences.getAppliedProfileId,
+      lastApplied: loadAppliedProfileId,
       switchProfile: appController.switchProfile,
     ),
   );

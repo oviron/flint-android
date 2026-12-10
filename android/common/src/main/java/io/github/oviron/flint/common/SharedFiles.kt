@@ -19,6 +19,15 @@ object SharedFiles {
     // the manifest of the bundles (lib/network_rules/mirror.dart).
     const val NETWORK_RULES_MIRROR = "network-rules.json"
 
+    // In filesDir: the snapshot accepted with config.yaml, and the mark that
+    // the core may run something else (PendingConfig; lib/common/accepted.dart).
+    const val ACCEPTED_SNAPSHOT = "accepted.json"
+    const val ACCEPTED_UNKNOWN = "accepted.unknown"
+
+    // In filesDir: the apps the running tunnel was established with, which
+    // this side writes at each establish (lib/common/accepted.dart).
+    const val TUNNEL_APPS = "tunnel-apps.json"
+
     // In the log folder: the core's log, crash.log beside it
     // (lib/manager/core_manager.dart).
     const val DEBUG_LOG = "debug.log"

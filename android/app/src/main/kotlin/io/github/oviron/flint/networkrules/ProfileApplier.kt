@@ -25,6 +25,9 @@ import io.github.oviron.flint.pendingConfig
 import io.github.oviron.flint.sameTunnelApps
 import io.github.oviron.flint.saveAppliedProfileId
 import io.github.oviron.flint.supersedesRebuild
+import io.github.oviron.flint.models.acceptedAs
+import io.github.oviron.flint.sharedState
+import io.github.oviron.flint.withStaged
 import io.github.oviron.flint.tunnelAccessControl
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -143,8 +146,11 @@ internal object ProfileApplier {
             // Superseded, or the rules turned off, while it waited for the lock.
             if (seq != hotSeq.get()) return
             val previous = app.appliedProfileId()
+            // The bundle's picks, name and apps with the options accepted last.
+            val staged = Staged(profileId, selectedMap, profileName, bundle?.accessControl, bundle)
+            val snapshot = gson.toJson(withStaged(app.sharedState, staged).acceptedAs(profileId, bundle?.revision))
             val result = HotSwitch(CoreApply.applier, app.pendingConfig(), SwitchHost, ConfigApplyLock::nextId)
-                .switch(profileId, candidates, selectedMap)
+                .switch(profileId, candidates, selectedMap, snapshot)
             val applied = when {
                 result.switchedTo != null -> profileId
                 result.unanswered -> null
@@ -155,9 +161,10 @@ internal object ProfileApplier {
             result.switchedTo != null
         }
         // Retitle the notification only after the core accepted the config; on
-        // failure it keeps showing the actually-active profile.
-        if (switched && profileName != null) {
-            State.sharedState = State.sharedState.copy(currentProfileName = profileName)
+        // failure it keeps showing the actually-active profile. The state is the
+        // snapshot just accepted, read whole.
+        if (switched) {
+            State.sharedState = app.sharedState
             State.syncState()
         }
     }

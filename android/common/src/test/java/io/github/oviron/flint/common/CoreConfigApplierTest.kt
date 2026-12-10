@@ -100,7 +100,7 @@ class CoreConfigApplierTest {
     @Test
     fun `a late yes runs the config put back, not the candidate it was given`() = runTest {
         val dir = Files.createTempDirectory("apply").toFile()
-        val config = PendingConfig(dir) {}
+        val config = PendingConfig(dir)
         config.file.writeText("mixed-port: 7890\n# A\n")
         val candidate = dir.resolve("b.yaml").apply { writeText("mixed-port: 7891\n# B\n") }
         var reply: ((String) -> Unit)? = null
@@ -110,7 +110,7 @@ class CoreConfigApplierTest {
         // The caller's step: candidate in, ask, put back on no answer; the late yes
         // comes while the step still holds the lock.
         lock.withLock {
-            config.begin(1) { candidate.copyTo(it, overwrite = true) }
+            config.begin(1, """{"profileId":2}""") { candidate.copyTo(it, overwrite = true) }
             val answer = applier.apply(ask(null, late = { reply = it }), applier.claim()) {
                 ranAgain += config.file.readText()
             }

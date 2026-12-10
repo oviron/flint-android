@@ -1,0 +1,165 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flint/common/accepted.dart';
+import 'package:flint/common/preferences.dart';
+import 'package:flint/enum/enum.dart';
+import 'package:flint/models/models.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+VpnOptions _options({
+  List<String> apps = const ['org.example.bank'],
+  int port = 7890,
+  bool ipv6 = false,
+}) => VpnOptions(
+  enable: true,
+  port: port,
+  ipv6: ipv6,
+  dnsHijacking: true,
+  accessControlProps: AccessControlProps(
+    enable: true,
+    mode: AccessControlMode.acceptSelected,
+    acceptList: apps,
+  ),
+  allowBypass: false,
+  systemProxy: false,
+  bypassDomain: const [],
+  stack: 'mixed',
+);
+
+void main() {
+  late Directory home;
+
+  setUp(() async => home = await Directory.systemTemp.createTemp('accepted'));
+  tearDown(() => home.delete(recursive: true));
+
+  final snapshot = AcceptedSnapshot(
+    profileId: 7,
+    revision: 1700,
+    profileName: 'Mobile',
+    selectedMap: const {'VPN': 'mobile'},
+    testUrl: 'https://check.example',
+    vpnOptions: _options(),
+  );
+
+  Future<void> write(String name, String text) =>
+      File(join(home.path, name)).writeAsString(text);
+
+  test(
+    'the snapshot is read back whole, as the Android side writes it',
+    () async {
+      // Gson's shape: the enum by its serialized name, no UI-only fields.
+      await write(acceptedSnapshotFileName, '''
+{"profileId":7,"revision":1700,"profileName":"Mobile",
+ "selectedMap":{"VPN":"mobile"},"testUrl":"https://check.example",
+ "vpnOptions":{"enable":true,"port":7890,"ipv6":false,"dnsHijacking":true,
+  "accessControlProps":{"enable":true,"mode":"acceptSelected",
+   "acceptList":["org.example.bank"],"rejectList":[]},
+  "allowBypass":false,"systemProxy":false,"bypassDomain":[],"stack":"mixed",
+  "routeAddress":[],"mtu":1400}}
+''');
+      expect(await readAcceptedSnapshot(home.path), snapshot);
+      expect(
+        AcceptedSnapshot.fromJson(json.decode(json.encode(snapshot))),
+        snapshot,
+      );
+    },
+  );
+
+  test(
+    'the applied profile is the snapshot\'s while what runs is known',
+    () async {
+      expect(await readAppliedProfileId(home.path), isNull);
+      await writeAcceptedHere(home.path, snapshot: snapshot);
+      expect(await readAppliedProfileId(home.path), 7);
+
+      // The core never answered an apply.
+      await writeAcceptedHere(home.path, unknown: true);
+      expect(await readAppliedProfileId(home.path), isNull);
+      expect(await readAcceptedSnapshot(home.path), snapshot);
+
+      await writeAcceptedHere(home.path, snapshot: snapshot);
+      expect(await readAppliedProfileId(home.path), 7);
+    },
+  );
+
+  test('a snapshot that does not read is none', () async {
+    await write(acceptedSnapshotFileName, '{"profileId": ');
+    expect(await readAcceptedSnapshot(home.path), isNull);
+    expect(await readAppliedProfileId(home.path), isNull);
+  });
+
+  test(
+    'new settings keep the app set and the port accepted with the config',
+    () {
+      final next = snapshot.withSettings(
+        options: _options(apps: ['org.example.other'], port: 7999, ipv6: true),
+        testUrl: 'https://other.example',
+      );
+      expect(next.vpnOptions!.ipv6, isTrue);
+      expect(next.vpnOptions!.accessControlProps.acceptList, [
+        'org.example.bank',
+      ]);
+      expect(next.vpnOptions!.port, 7890);
+      expect(next.testUrl, 'https://other.example');
+      expect(next.profileId, 7);
+      expect(next.selectedMap, {'VPN': 'mobile'});
+
+      // A port the core took goes with the config.
+      final moved = snapshot.withSettings(
+        options: _options(),
+        testUrl: snapshot.testUrl,
+        port: 7891,
+      );
+      expect(moved.vpnOptions!.port, 7891);
+      expect(
+        snapshot.withSettings(options: _options(), testUrl: snapshot.testUrl),
+        snapshot,
+      );
+    },
+  );
+
+  test(
+    'the tunnel\'s apps are read from the file the Android side writes',
+    () async {
+      expect(await readTunnelApps(home.path), isNull);
+      await write(
+        tunnelAppsFileName,
+        '{"enable":true,"mode":"rejectSelected","acceptList":[],'
+        '"rejectList":["org.example.bank"]}',
+      );
+      final apps = await readTunnelApps(home.path);
+      expect(apps?.mode, AccessControlMode.rejectSelected);
+      expect(apps?.rejectList, ['org.example.bank']);
+    },
+  );
+
+  test(
+    'the app\'s settings are saved without what runs with config.yaml',
+    () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      SharedPreferences.setMockInitialValues({});
+      final store = (await preferences.sharedPreferencesCompleter.future)!;
+      await preferences.saveShareState(
+        SharedState(
+          stopTip: 'Stopping',
+          startTip: 'Starting',
+          currentProfileName: 'Mobile',
+          stopText: 'Stop',
+          locale: 'ru',
+          setupParams: const SetupParams(
+            selectedMap: {'VPN': 'mobile'},
+            testUrl: 'https://check.example',
+          ),
+          vpnOptions: _options(),
+        ),
+      );
+      final saved = json.decode(store.getString('sharedState')!) as Map;
+      expect(saved['locale'], 'ru');
+      expect(saved['vpnOptions'], isNull);
+      expect(saved['setupParams'], isNull);
+    },
+  );
+}

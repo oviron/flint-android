@@ -296,7 +296,7 @@ extension RoutingConstructorController on AppController {
   }) async {
     // A profile without servers is let be one; an edit does not make it one.
     final hadProxy =
-        await preferences.getAppliedProfileId() == profileId &&
+        await loadAppliedProfileId() == profileId &&
         _ref.read(groupsProvider).hasProxy;
     return writeProfileFile(
       cache: await _holdProviderFiles(profileId),
@@ -402,7 +402,7 @@ extension RoutingConstructorController on AppController {
           await updateProviders();
         },
         currentId: () => _ref.read(currentProfileIdProvider),
-        appliedId: preferences.getAppliedProfileId,
+        appliedId: loadAppliedProfileId,
         geoRefusal: appLocalizations.edAGeoRefused,
       );
       if (refusal != null) return refusal;

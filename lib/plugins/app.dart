@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flint/common/common.dart';
@@ -222,43 +223,62 @@ class App {
     return [...?(answer?['seeded'] as List?)?.cast<String>()];
   }
 
-  /// Takes the lock on config.yaml and the applied profile that a start
-  /// without the app and the network rules' switch take too, for one change
-  /// of what the core runs: the id of the hold. A candidate left by a process
-  /// that died goes back first.
+  /// Takes the lock on config.yaml and the snapshot accepted with it that a
+  /// start without the app and the network rules' switch take too, for one
+  /// change of what the core runs: the id of the hold. A candidate left by a
+  /// process that died goes back first.
   Future<int> holdConfig() async =>
       (await methodChannel.invokeMethod<int>(AppMethod.holdConfig))!;
 
   /// Puts [yaml] in place of config.yaml under hold [id] while the core
-  /// decides on it.
-  Future<bool> beginConfigApply(int id, String yaml) async =>
+  /// decides on it, with the [snapshot] accepted with it if the core takes it.
+  Future<bool> beginConfigApply(
+    int id,
+    String yaml,
+    AcceptedSnapshot snapshot,
+  ) async =>
       await methodChannel.invokeMethod<bool>(AppMethod.beginConfigApply, {
         'id': id,
         'yaml': yaml,
+        'snapshot': jsonEncode(snapshot),
       }) ??
       false;
 
-  /// Keeps the candidate of hold [id] ([keep]) with [applied] as the profile
-  /// that runs when [setApplied], or puts back what was there; then lets go.
+  /// Keeps the candidate of hold [id] and its snapshot ([keep]), or puts back
+  /// what was there, marking what the core runs as not known when it never
+  /// answered ([unknown]); then lets go.
   Future<bool> endConfigApply(
     int id, {
     required bool keep,
-    bool setApplied = false,
-    int? applied,
+    bool unknown = false,
   }) async =>
       await methodChannel.invokeMethod<bool>(AppMethod.endConfigApply, {
         'id': id,
         'keep': keep,
-        'setApplied': setApplied,
-        'applied': applied,
+        'unknown': unknown,
       }) ??
       false;
 
-  /// Writes [yaml], a change the core took under hold [id], as config.yaml.
-  Future<bool> writeStartConfig(int id, String yaml) async =>
+  /// Writes [yaml], a change the core took under hold [id], as config.yaml
+  /// with the [snapshot] that goes with it.
+  Future<bool> writeStartConfig(
+    int id,
+    String yaml,
+    AcceptedSnapshot snapshot,
+  ) async =>
       await methodChannel.invokeMethod<bool>(AppMethod.writeStartConfig, {
         'id': id,
         'yaml': yaml,
+        'snapshot': jsonEncode(snapshot),
+      }) ??
+      false;
+
+  /// Replaces the accepted snapshot under hold [id] with [snapshot], for the
+  /// config in place.
+  Future<bool> writeAccepted(int id, AcceptedSnapshot snapshot) async =>
+      await methodChannel.invokeMethod<bool>(AppMethod.writeAccepted, {
+        'id': id,
+        'snapshot': jsonEncode(snapshot),
       }) ??
       false;
 

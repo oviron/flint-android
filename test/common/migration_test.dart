@@ -191,12 +191,17 @@ void main() {
 
     test('moves the app sets once, from a version before 4', () async {
       await store.setInt('version', 3);
+      await store.setInt('appliedProfileId', 7);
+      await store.setString('tunnelAccessControl', '{"enable":false}');
       var moves = 0;
       Future<void> move() async => moves++;
 
       await migrateStoredConfig({}, moveAccessControl: move);
       expect(moves, 1);
       expect(store.getInt('version'), preferencesVersion);
+      // The Android side's own state left these preferences for its files.
+      expect(store.containsKey('appliedProfileId'), isFalse);
+      expect(store.containsKey('tunnelAccessControl'), isFalse);
 
       await migrateStoredConfig({}, moveAccessControl: move);
       expect(moves, 1);

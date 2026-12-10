@@ -24,8 +24,9 @@ import kotlin.coroutines.EmptyCoroutineContext
 class HotSwitchFlowTest {
     private val dir: File = Files.createTempDirectory("hot").toFile()
     private val lock = Mutex()
-    private var applied: Long? = A
-    private val config = PendingConfig(dir) { applied = it }
+
+    // The core runs A as accepted; the applied profile is the snapshot's.
+    private val config = PendingConfig(dir).apply { writeAccepted(snapshot(A)) }
     private val picks = mutableMapOf(A to mapOf("proxy" to "a"), C to mapOf("proxy" to "c"))
     private val ports = mutableListOf<Set<Int>>()
 
@@ -37,10 +38,10 @@ class HotSwitchFlowTest {
     private val yes = """{"code":0,"data":""}"""
 
     private val host = object : HotSwitchHost {
-        override fun appliedProfileId() = applied
+        override fun appliedProfileId() = config.appliedProfileId()
 
         override fun saveAppliedProfileId(id: Long?) {
-            applied = id
+            config.saveAppliedProfileId(id)
         }
 
         override fun picksOf(profileId: Long?) = picks[profileId].orEmpty()
@@ -96,11 +97,13 @@ class HotSwitchFlowTest {
         val previous = file("b.previous", 7891)
         script += Delivery.NOT_SENT to null
 
-        val result = lock.withLock { hotSwitch().switch(B, listOf(baked, previous), mapOf("proxy" to "b")) }
+        val result = lock.withLock { hotSwitch().switch(B, listOf(baked, previous), mapOf("proxy" to "b"), snapshot(B)) }
 
         assertEquals(previous, result.switchedTo)
-        assertEquals(B, applied)
+        assertEquals(B, config.appliedProfileId())
         assertEquals(previous.readText(), config.file.readText())
+        // A start without the app runs B's config with B's settings.
+        assertEquals(snapshot(B), config.readAccepted())
     }
 
     @Test
@@ -109,12 +112,14 @@ class HotSwitchFlowTest {
         script += Delivery.UNKNOWN to null
 
         val result = lock.withLock {
-            hotSwitch().switch(B, listOf(file("b", 7891), file("b.previous", 7891)), mapOf("proxy" to "b"))
+            hotSwitch().switch(B, listOf(file("b", 7891), file("b.previous", 7891)), mapOf("proxy" to "b"), snapshot(B))
         }
 
         assertEquals(true, result.unanswered)
         assertEquals(1, asked.size)
-        assertNull(applied)
+        assertNull(config.appliedProfileId())
+        // A's config is back in place, and with it A's settings.
+        assertEquals(snapshot(A), config.readAccepted())
     }
 
     @Test
@@ -122,39 +127,41 @@ class HotSwitchFlowTest {
         config.file.writeText("mixed-port: 7890\n# A\n")
         script += Delivery.SENT to null
 
-        val result = lock.withLock { hotSwitch().switch(B, listOf(file("b", 7891)), mapOf("proxy" to "b")) }
+        val result = lock.withLock { hotSwitch().switch(B, listOf(file("b", 7891)), mapOf("proxy" to "b"), snapshot(B)) }
         assertEquals(true, result.unanswered)
-        assertNull(applied)
+        assertNull(config.appliedProfileId())
 
         lateReply!!(yes)
         advanceUntilIdle()
 
         assertEquals("nr-$B-reconcile" to mapOf("proxy" to "a"), asked.last())
         assertEquals(setOf(7890), ports.last())
-        assertEquals(A, applied)
+        assertEquals(A, config.appliedProfileId())
     }
 
     @Test
     fun `a late yes after a newer profile ran puts that one back`() = runTest {
         config.file.writeText("mixed-port: 7890\n# A\n")
         script += Delivery.SENT to null
-        lock.withLock { hotSwitch().switch(B, listOf(file("b", 7891)), mapOf("proxy" to "b")) }
+        lock.withLock { hotSwitch().switch(B, listOf(file("b", 7891)), mapOf("proxy" to "b"), snapshot(B)) }
 
         // Meanwhile C was switched to, and the core took it.
-        lock.withLock { hotSwitch().switch(C, listOf(file("c", 7892)), mapOf("proxy" to "c")) }
-        assertEquals(C, applied)
+        lock.withLock { hotSwitch().switch(C, listOf(file("c", 7892)), mapOf("proxy" to "c"), snapshot(C)) }
+        assertEquals(C, config.appliedProfileId())
 
         lateReply!!(yes)
         advanceUntilIdle()
 
         assertEquals("nr-$B-reconcile" to mapOf("proxy" to "c"), asked.last())
         assertEquals(setOf(7892), ports.last())
-        assertEquals(C, applied)
+        assertEquals(C, config.appliedProfileId())
     }
 
     private companion object {
         const val A = 6L
         const val B = 9L
         const val C = 11L
+
+        fun snapshot(profileId: Long) = """{"profileId":$profileId}"""
     }
 }

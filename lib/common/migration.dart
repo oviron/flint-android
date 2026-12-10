@@ -26,7 +26,15 @@ Future<Config> migrateStoredConfig(
     throw const DamagedLocalData();
   }
   if (oldVersion != preferencesVersion) {
-    if (oldVersion < 4) await moveAccessControl?.call();
+    if (oldVersion < 4) {
+      await moveAccessControl?.call();
+      // What the Android side wrote among these preferences now lives in
+      // files of its own (accepted.dart).
+      await preferences.removeKeys(const [
+        'appliedProfileId',
+        'tunnelAccessControl',
+      ]);
+    }
     // Saved again without the fields the models no longer have, such as
     // the global app filter (vpnProps.accessControlProps).
     await preferences.saveConfig(config);

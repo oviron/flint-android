@@ -185,20 +185,49 @@ extension SetupControllerExt on AppController {
     await service?.stop();
   }
 
-  /// The shared state as it is for [profile] with [accessControl], whichever
-  /// profile is chosen now.
-  SharedState _sharedStateFor(
-    Profile profile,
-    AccessControlProps accessControl,
-  ) {
-    final state = this.sharedState;
-    return state.copyWith(
-      currentProfileName: profile.label,
-      setupParams: state.setupParams?.copyWith(
-        selectedMap: profile.selectedMap,
-      ),
-      vpnOptions: state.vpnOptions?.copyWith(accessControlProps: accessControl),
+  /// What is accepted with [profile]'s config once the core takes it: its
+  /// revision and name, the picks the core is given ([params]) and the VPN
+  /// options with the app set read for it ([accessControl]), whichever
+  /// profile is chosen by then.
+  AcceptedSnapshot _acceptedFor(
+    Profile? profile, {
+    required SetupParams params,
+    required AccessControlProps? accessControl,
+  }) {
+    final options = this.sharedState.vpnOptions;
+    return AcceptedSnapshot(
+      profileId: profile?.id,
+      revision: profile?.revision,
+      profileName: profile?.label ?? '',
+      selectedMap: params.selectedMap,
+      testUrl: params.testUrl,
+      vpnOptions: accessControl == null
+          ? options
+          : options?.copyWith(accessControlProps: accessControl),
     );
+  }
+
+  /// Hands the app's VPN options and test URL to what a start without the
+  /// app runs: a new version of the accepted snapshot for the config in
+  /// place, its app set and port kept (they go with the config). Nothing
+  /// when none was accepted, or nothing changed.
+  Future<void> publishAcceptedSettings() =>
+      globalState.profileQueue.run(() => _withConfigHold(_writeSettingsHeld));
+
+  Future<void> _writeSettingsHeld(int? hold) async {
+    final options = this.sharedState.vpnOptions;
+    final current = await readAcceptedSnapshot(await appPath.homeDirPath);
+    if (options == null || current == null) return;
+    final next = current.withSettings(
+      options: options,
+      testUrl: _ref.read(appSettingProvider.select((state) => state.testUrl)),
+    );
+    if (next == current) return;
+    if (hold == null) {
+      await writeAcceptedHere(await appPath.homeDirPath, snapshot: next);
+    } else {
+      await app!.writeAccepted(hold, next);
+    }
   }
 
   /// The app set the tunnel is built with, read before it is. A set that
@@ -268,8 +297,10 @@ extension SetupControllerExt on AppController {
     }
     final port = sent.mixedPort;
     // Read before the core is asked: under the hold no switch without the
-    // app changes it, and the core's answer is then published in one step.
-    final runs = await preferences.getAppliedProfileId();
+    // app changes them, and the core's answer is then published in one step.
+    final home = await appPath.homeDirPath;
+    final runs = await readAppliedProfileId(home);
+    final accepted = await readAcceptedSnapshot(home);
     final applied = _ref.read(appliedCoreProvider.notifier);
     final listened = _ref.read(appliedCoreProvider).port;
     final changed = port != listened;
@@ -332,15 +363,25 @@ extension SetupControllerExt on AppController {
     // Checked to answer on it, the port works now.
     if (running && !vpn) _ref.read(portTakenProvider.notifier).worked(port);
     // What the core took, as it was sent, is what a start without the app
-    // loads next.
+    // loads next, with the options and the port it took in the snapshot of
+    // the same profile.
     final next = applied.tookUpdate(
       port: port,
       lan: sent.allowLan,
       appliedProfileId: runs,
       withChanges: (start) => withHotChanges(start, sent),
     );
-    if (next == null) return;
-    await _writeStartConfig(hold, await encodeYamlTask(next));
+    final options = this.sharedState.vpnOptions;
+    if (next == null || accepted == null || options == null) return;
+    await _writeStartConfig(
+      hold,
+      await encodeYamlTask(next),
+      accepted.withSettings(
+        options: options,
+        testUrl: _ref.read(appSettingProvider.select((state) => state.testUrl)),
+        port: port,
+      ),
+    );
   }
 
   Future<bool> _profileSetsFindProcessMode() async {
@@ -351,11 +392,11 @@ extension SetupControllerExt on AppController {
         profileSetsKey(await file.readAsString(), 'find-process-mode');
   }
 
-  /// Runs [body] holding the lock on config.yaml and the applied profile
-  /// (lib's PendingConfig) that a start without the app and the network
-  /// rules' switch take too, so a change of what the core runs and what is
-  /// written for it are one step. [body] gets the hold's id; null off Android,
-  /// where the file is written as is.
+  /// Runs [body] holding the lock on config.yaml and the snapshot accepted
+  /// with it (lib's PendingConfig) that a start without the app and the
+  /// network rules' switch take too, so a change of what the core runs and
+  /// what is written for it are one step. [body] gets the hold's id; null off
+  /// Android, where the files are written as they are.
   Future<T> _withConfigHold<T>(Future<T> Function(int? hold) body) async {
     final plugin = app;
     if (plugin == null) return body(null);
@@ -368,37 +409,47 @@ extension SetupControllerExt on AppController {
     }
   }
 
-  Future<void> _beginConfigApply(int? hold, String yaml) async {
+  Future<void> _beginConfigApply(
+    int? hold,
+    String yaml,
+    AcceptedSnapshot snapshot,
+  ) async {
     if (hold == null) {
       await File(await appPath.configFilePath).safeWriteAsStringAtomic(yaml);
-    } else if (!await app!.beginConfigApply(hold, yaml)) {
+    } else if (!await app!.beginConfigApply(hold, yaml, snapshot)) {
       throw 'config.yaml: hold $hold is gone';
     }
   }
 
+  /// Keeps the candidate with its [snapshot] ([keep]) or puts back what ran;
+  /// [unknown]: the core never answered, so what it runs is not known.
   Future<void> _endConfigApply(
     int? hold, {
     required bool keep,
-    bool setApplied = false,
-    int? applied,
+    required AcceptedSnapshot snapshot,
+    bool unknown = false,
   }) async {
     if (hold != null) {
-      await app!.endConfigApply(
-        hold,
-        keep: keep,
-        setApplied: setApplied,
-        applied: applied,
+      await app!.endConfigApply(hold, keep: keep, unknown: unknown);
+    } else if (keep || unknown) {
+      await writeAcceptedHere(
+        await appPath.homeDirPath,
+        snapshot: keep ? snapshot : null,
+        unknown: unknown,
       );
-    } else if (setApplied) {
-      await preferences.setAppliedProfileId(applied);
     }
   }
 
-  Future<void> _writeStartConfig(int? hold, String yaml) async {
+  Future<void> _writeStartConfig(
+    int? hold,
+    String yaml,
+    AcceptedSnapshot snapshot,
+  ) async {
     if (hold == null) {
       await File(await appPath.configFilePath).safeWriteAsStringAtomic(yaml);
+      await writeAcceptedHere(await appPath.homeDirPath, snapshot: snapshot);
     } else {
-      await app!.writeStartConfig(hold, yaml);
+      await app!.writeStartConfig(hold, yaml, snapshot);
     }
   }
 
@@ -724,8 +775,9 @@ extension SetupControllerExt on AppController {
     AccessControlProps? accessControl;
     if (system.isAndroid) {
       // Per-app ACL is off-graph (getConfig) and baked only at establish; resolve
-      // it before snapshotting sharedState, or a just-edited (invalidated) set
-      // reads a stale `.value` and the tunnel re-establishes with the old list.
+      // it before the accepted snapshot is built, or a just-edited (invalidated)
+      // set reads a stale `.value` and the tunnel re-establishes with the old
+      // list.
       accessControl = await _tunnelAccessControl();
     }
     final config = await getProfile(
@@ -746,23 +798,34 @@ extension SetupControllerExt on AppController {
         geoItemsInUse(config),
         await appPath.homeDirPath,
       );
-      // The candidate, the core's answer, keep-or-put-back and the applied
-      // profile are one step under the lock the network rules' switch and a
-      // start without the app take (lib's PendingConfig).
+      // The candidate, the core's answer, keep-or-put-back and the snapshot
+      // accepted with it are one step under the lock the network rules'
+      // switch and a start without the app take (lib's PendingConfig).
       final message = await _withConfigHold((hold) async {
-        await _beginConfigApply(hold, await encodeYamlTask(config));
+        final params = SetupParams(
+          selectedMap: _ref.read(selectedMapProvider),
+          testUrl: _ref.read(
+            appSettingProvider.select((state) => state.testUrl),
+          ),
+        );
+        // What a start without the app reads goes with the config the core
+        // takes, as one: a refused profile never leaves its app set and
+        // picks in it. It is this profile's, whichever is chosen by now: its
+        // name, the picks it is given and the app set read for it before.
+        final snapshot = _acceptedFor(
+          profile,
+          params: params,
+          accessControl: accessControl,
+        );
+        await _beginConfigApply(hold, await encodeYamlTask(config), snapshot);
         var settled = false;
         try {
-          final selectedMap = _ref.read(selectedMapProvider);
-          final testUrl = _ref.read(
-            appSettingProvider.select((state) => state.testUrl),
-          );
           // The core opens the port with the config, the service on or off.
           // Taken, it is said in «Только порт»; the core's own try at it fails.
           Future<({String message, bool taken})> setup() =>
               coreController.setupConfig(
                 setupState: setupState,
-                params: SetupParams(selectedMap: selectedMap, testUrl: testUrl),
+                params: params,
                 port: PortUse(
                   port,
                   lan: config['allow-lan'] == true,
@@ -783,22 +846,14 @@ extension SetupControllerExt on AppController {
                 .set(answer.taken ? port : null);
           }
           applied = answer.message.isEmpty;
-          // The state a start without the app reads goes with the config the
-          // core took, under the same hold: a refused profile never leaves
-          // its app set and picks in it. The state is written for this
-          // profile, whichever is chosen by now: its name, picks and the app
-          // set read for it before the apply.
-          if (applied && accessControl != null && profile != null) {
-            await preferences.saveShareState(
-              _sharedStateFor(profile, accessControl),
-            );
-          }
           // A refused config leaves the core on the one it ran, which
-          // config.yaml holds again. No reply says nothing of what it runs:
-          // the file goes back, no profile is recorded, and the next start
-          // applies one first.
+          // config.yaml and its snapshot hold again. No reply says nothing of
+          // what it runs: the files go back, no profile is known, and the
+          // next start applies one first.
           final unanswered = answer.message == coreNoReply;
-          final previousProfileId = await preferences.getAppliedProfileId();
+          final previousProfileId = await readAppliedProfileId(
+            await appPath.homeDirPath,
+          );
           final appliedProfileId = applied
               ? profile?.id
               : unanswered
@@ -807,8 +862,8 @@ extension SetupControllerExt on AppController {
           await _endConfigApply(
             hold,
             keep: applied,
-            setApplied: appliedProfileId != previousProfileId,
-            applied: appliedProfileId,
+            snapshot: snapshot,
+            unknown: unanswered,
           );
           settled = true;
           if (unanswered) _ref.read(appliedCoreProvider.notifier).forget();
@@ -820,7 +875,9 @@ extension SetupControllerExt on AppController {
           }
           return answer.message;
         } finally {
-          if (!settled) await _endConfigApply(hold, keep: false);
+          if (!settled) {
+            await _endConfigApply(hold, keep: false, snapshot: snapshot);
+          }
         }
       });
       if (applied) {

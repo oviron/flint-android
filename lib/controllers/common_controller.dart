@@ -39,8 +39,8 @@ extension CommonControllerExt on AppController {
       // A start request may find the tunnel up, so only a new one is read.
       if (isNew) {
         unawaited(
-          preferences
-              .getTunnelAccessControl()
+          appPath.homeDirPath
+              .then(readTunnelApps)
               .then((acl) async {
                 if (!tunnel.appsRead(startTime, acl)) return;
                 // An apply that landed before this read had nothing to compare.

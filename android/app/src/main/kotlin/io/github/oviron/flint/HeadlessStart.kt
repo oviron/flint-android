@@ -13,6 +13,7 @@ import io.github.oviron.flint.common.settleUnder
 import io.github.oviron.flint.common.portStarts
 import io.github.oviron.flint.common.tileRefreshesOnRefusedStart
 import io.github.oviron.flint.common.trying
+import io.github.oviron.flint.models.acceptedAs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -48,9 +49,11 @@ internal object HeadlessStart {
             RunToasts.geoSeedFailed(seed.failed)
             return false
         }
-        val stagedId = staged.profileId
         val candidate = staged.config(app.filesDir)
-        val outcome = config.trying(ConfigApplyLock.nextId(), candidate, stagedId, {
+        // The staged profile's config is accepted with its apps, picks and name
+        // (in the shared state already, withStaged), once the core takes it.
+        val snapshot = gson.toJson(State.sharedState.acceptedAs(staged.profileId, staged.bundle?.revision))
+        val outcome = config.trying(ConfigApplyLock.nextId(), candidate, snapshot, {
             claimPort()?.let { start ->
                 Service.bind()
                 State.syncState()
@@ -67,11 +70,6 @@ internal object HeadlessStart {
             }
         }) { it?.second == CoreAnswer.Took }
         val answer = outcome?.second
-        // The core runs the staged profile now, tunnel or not: what a later start
-        // without the app reads goes with it, its apps and picks with its config.
-        if (candidate != null && answer == CoreAnswer.Took && State.flutterEngine == null) {
-            app.saveSharedState(State.sharedState)
-        }
         when {
             // No port to start on (said already), no core to ask, or no answer in time.
             outcome == null || answer == CoreAnswer.None || answer == CoreAnswer.NotSent ->

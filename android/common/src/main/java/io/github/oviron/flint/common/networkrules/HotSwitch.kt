@@ -32,21 +32,28 @@ class HotSwitch(
     private val host: HotSwitchHost,
     private val nextId: () -> Long,
 ) {
-    suspend fun switch(profileId: Long, candidates: List<File>, picks: Map<String, String>): HotSwitchResult<File> {
+    // [snapshot] is what is accepted with the profile's config once the core
+    // takes it (PendingConfig).
+    suspend fun switch(
+        profileId: Long,
+        candidates: List<File>,
+        picks: Map<String, String>,
+        snapshot: String,
+    ): HotSwitchResult<File> {
         val previous = host.appliedProfileId()
         var id = 0L
         val result = switchWithFallback(
             candidates,
             install = { candidate ->
                 id = nextId()
-                runCatching { config.begin(id) { candidate.copyTo(it, overwrite = true) } }
+                runCatching { config.begin(id, snapshot) { candidate.copyTo(it, overwrite = true) } }
                     .onFailure { host.log("network-rules: config swap failed for $profileId: $it") }
                     .isSuccess
             },
             apply = { tryOnce("nr-$profileId", picks, previous) },
-            // The file and the applied profile change in one step.
+            // The file and the accepted snapshot change in one step.
             settle = { keep ->
-                if (keep) config.commit(id, setApplied = true, applied = profileId) else config.rollback(id)
+                if (keep) config.commit(id) else config.rollback(id)
             },
         )
         when {
