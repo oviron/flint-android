@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:flint/common/common.dart';
 import 'package:flint/core/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/state.dart';
 import 'package:flint/ui/shell/tabs.dart';
 import 'package:material_ui/material_ui.dart';
@@ -417,18 +420,19 @@ Future<AccessControlProps> effectiveAccessControl(Ref ref) async {
   final guiAcl = ref.watch(
     vpnSettingProvider.select((state) => state.accessControlProps),
   );
+  final profileId = ref.watch(currentProfileIdProvider);
   final profile = ref.watch(currentProfileProvider);
   final profileAcl = profile?.accessControlProps;
 
+  // An app set that cannot be known is an error, never "no apps": that one
+  // puts every app in the tunnel. On an error the last known set stands
+  // (`.value` keeps it), and the tunnel is not built with the wrong one.
+  if (!isGlobalMode && profileId != null && profile == null) {
+    throw StateError('profile $profileId is not loaded');
+  }
   Map<String, dynamic>? profileConfig;
   if (!isGlobalMode && profile != null && !(profileAcl?.enable ?? false)) {
-    try {
-      profileConfig = await coreController.getConfig(profile.id);
-    } catch (e) {
-      commonPrint.log(
-        'effectiveAccessControl: yaml read failed: ${errorText(e)}',
-      );
-    }
+    profileConfig = await readProfileTunPackages(profile.id);
   }
 
   return resolveEffectiveAccessControl(
@@ -437,4 +441,32 @@ Future<AccessControlProps> effectiveAccessControl(Ref ref) async {
     profileAcl: profileAcl,
     profileConfig: profileConfig,
   );
+}
+
+// The profile's tun keys: from the core, as it reads the file it runs, or
+// from the file itself when the core does not answer (restarting, busy).
+// Throws a [StateError] when neither can read it: an error is not retried,
+// so a start waiting on the app set is not held up by retries.
+Future<Map<String, dynamic>?> readProfileTunPackages(int profileId) async {
+  try {
+    return await coreController.getConfig(profileId);
+  } catch (e) {
+    commonPrint.log(
+      'effectiveAccessControl: core read failed, reading the file: '
+      '${errorText(e)}',
+    );
+  }
+  final String text;
+  try {
+    text = await File(
+      await appPath.getProfilePath(profileId.toString()),
+    ).readAsString();
+  } on FileSystemException catch (e) {
+    throw StateError('profile $profileId cannot be read: ${e.osError}');
+  }
+  final config = ProfileRulesDocument(text).tunPackagesConfig;
+  if (config == null) {
+    throw StateError('profile $profileId: tun cannot be read without the core');
+  }
+  return config;
 }

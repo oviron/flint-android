@@ -259,6 +259,7 @@ object NetworkRulesController {
                 State.pendingProfileId = profileTarget
                 State.pendingSelectedMap = resolution.selectedMap
                 State.pendingProfileName = resolution.profileName
+                State.pendingAccessControl = resolution.accessControl
             }
             else -> GlobalState.log("network-rules: cache miss for profile $profileTarget, leaving profile")
         }

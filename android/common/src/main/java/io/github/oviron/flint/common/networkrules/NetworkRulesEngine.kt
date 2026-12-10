@@ -56,6 +56,7 @@ object NetworkRulesEngine {
             profileId = matched?.actionProfileId,
             selectedMap = matched?.actionSelectedMap ?: emptyMap(),
             profileName = matched?.actionProfileName,
+            accessControl = matched?.actionAccessControl,
             ruleId = matched?.id,
         )
     }

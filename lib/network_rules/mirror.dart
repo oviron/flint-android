@@ -19,6 +19,7 @@ String encodeNetworkRulesMirror({
   required List<NetworkRule> rules,
   Map<int, Map<String, String>> selectedMaps = const {},
   Map<int, String> profileNames = const {},
+  Map<int, Map<String, Object?>> accessControls = const {},
   int? activeProfileId,
 }) {
   return jsonEncode({
@@ -40,6 +41,9 @@ String encodeNetworkRulesMirror({
           if (r.action.profileId != null &&
               profileNames[r.action.profileId] != null)
             'actionProfileName': profileNames[r.action.profileId],
+          if (r.action.profileId != null &&
+              accessControls[r.action.profileId] != null)
+            'actionAccessControl': accessControls[r.action.profileId],
           'priority': r.priority,
           'enabled': r.enabled,
           'conditions': [for (final c in r.conditions) c.toJson()],

@@ -244,6 +244,21 @@ class ProfileRulesDocument {
     return editor;
   }
 
+  // The tun package lists in the shape the core's getConfig gives them, or
+  // null when the file is not a YAML map: "no apps listed" and "could not
+  // read" must not look alike, since the first puts every app in the tunnel.
+  // A tun that takes keys by YAML merge (`<<`) is read by the core only.
+  Map<String, dynamic>? get tunPackagesConfig =>
+      _root == null ||
+          (_root['tun'] is YamlMap && _root['tun'].containsKey('<<'))
+      ? null
+      : {
+          'tun': {
+            'include-package': includedPackages,
+            'exclude-package': excludedPackages,
+          },
+        };
+
   List<String> _tunPackages(String key) {
     final tun = _root?['tun'];
     final node = tun is YamlMap ? tun[key] : null;

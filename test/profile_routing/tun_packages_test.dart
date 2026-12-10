@@ -16,6 +16,16 @@ void main() {
     expect(ProfileRulesDocument(doc).excludedPackages, ['com.a', 'com.b']);
   });
 
+  test('a tun built by YAML merge is not read as "no apps"', () {
+    const doc =
+        'defaults: &d\n  include-package: [com.a]\ntun:\n  <<: *d\n  enable: true\n';
+    expect(ProfileRulesDocument(doc).tunPackagesConfig, isNull);
+  });
+
+  test('an unparsable file is not read as "no apps"', () {
+    expect(ProfileRulesDocument('tun: [a, b').tunPackagesConfig, isNull);
+  });
+
   test('absent tun yields empty exclude list', () {
     expect(ProfileRulesDocument('mode: rule\n').excludedPackages, isEmpty);
   });

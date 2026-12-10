@@ -112,6 +112,12 @@ object State {
     @Volatile
     var pendingProfileId: Long? = null
 
+    // The staged profile's per-app set (AccessControlProps JSON from the rules
+    // mirror). The saved shared state holds the last profile's, and a tunnel
+    // built with another profile's apps sends the wrong ones through it.
+    @Volatile
+    var pendingAccessControl: String? = null
+
     // Counts headless setups, so a late answer to one is told from a newer start.
     private var setupGeneration = 0L
 
@@ -249,6 +255,7 @@ object State {
             pendingSelectedMap = null
             pendingProfileName = null
             pendingProfileId = null
+            pendingAccessControl = null
             tilePlugin?.handleStart(restoring)
             return
         }
@@ -307,8 +314,12 @@ object State {
                     return@launch
                 }
                 val saved = GlobalState.application.sharedState
-                sharedState = pendingProfileName?.let { saved.copy(currentProfileName = it) } ?: saved
+                sharedState = withStagedAccessControl(
+                    pendingProfileName?.let { saved.copy(currentProfileName = it) } ?: saved,
+                    pendingAccessControl,
+                )
                 pendingProfileName = null
+                pendingAccessControl = null
                 val staged = pendingProfileId
                 pendingProfileId = null
                 // PENDING from here: a second tap neither starts again nor reads the

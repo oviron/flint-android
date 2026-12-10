@@ -80,6 +80,9 @@ void main() {
           7: {'GLOBAL': 'us'},
         },
         profileNames: const {7: 'Work'},
+        accessControls: const {
+          7: {'enable': true, 'mode': 'acceptSelected'},
+        },
         activeProfileId: 2,
       );
       final decoded = jsonDecode(json) as Map<String, dynamic>;
@@ -90,6 +93,12 @@ void main() {
       expect(rule['actionProfileId'], 7);
       expect(rule['actionSelectedMap'], {'GLOBAL': 'us'});
       expect(rule['actionProfileName'], 'Work');
+      // A start of profile 7 without the app tunnels its apps, not the
+      // last profile's.
+      expect(rule['actionAccessControl'], {
+        'enable': true,
+        'mode': 'acceptSelected',
+      });
     });
 
     test('omits profile fields for a plain on/off action', () {

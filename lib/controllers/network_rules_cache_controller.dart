@@ -1,6 +1,10 @@
 part of '../controller.dart';
 
-typedef ProfileCacheEntry = ({Map<String, String> selectedMap, String name});
+typedef ProfileCacheEntry = ({
+  Map<String, String> selectedMap,
+  String name,
+  AccessControlProps? accessControl,
+});
 
 extension NetworkRulesCacheControllerExt on AppController {
   // Bake the final config.yaml for each rule-referenced profile into the dir
@@ -62,10 +66,37 @@ extension NetworkRulesCacheControllerExt on AppController {
       entries[id] = (
         selectedMap: profile?.selectedMap ?? const {},
         name: profile?.label ?? '$id',
+        accessControl: await _networkRuleAccessControl(id, profile),
       );
     }
     _pruneNetworkRulesCache(dir, profileIds, withPrevious);
     return entries;
+  }
+
+  // The apps a start of this profile without the app tunnels; null when the
+  // set cannot be read, which leaves the service on the last one it had.
+  Future<AccessControlProps?> _networkRuleAccessControl(
+    int id,
+    Profile? profile,
+  ) async {
+    final profileAcl = profile?.accessControlProps;
+    final isGlobalMode =
+        _ref.read(patchClashConfigProvider).mode == Mode.global;
+    try {
+      return resolveEffectiveAccessControl(
+        isGlobalMode: isGlobalMode,
+        guiAcl: _ref.read(vpnSettingProvider).accessControlProps,
+        profileAcl: profileAcl,
+        profileConfig: isGlobalMode || (profileAcl?.enable ?? false)
+            ? null
+            : await readProfileTunPackages(id),
+      );
+    } catch (e) {
+      commonPrint.log(
+        'network-rules: the app set of profile $id is unread: ${errorText(e)}',
+      );
+      return null;
+    }
   }
 
   Future<void> _bakeNetworkRulesConfig(
