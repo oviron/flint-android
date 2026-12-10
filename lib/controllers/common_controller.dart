@@ -7,21 +7,6 @@ extension CommonControllerExt on AppController {
     _ref.read(currentPageLabelProvider.notifier).value = pageLabel;
   }
 
-  void updateStart() {
-    updateStatus(!_ref.read(isStartProvider));
-  }
-
-  void updateMode() {
-    _ref.read(patchClashConfigProvider.notifier).update((state) {
-      final index = Mode.values.indexWhere((item) => item == state.mode);
-      if (index == -1) {
-        return null;
-      }
-      final nextIndex = index + 1 > Mode.values.length - 1 ? 0 : index + 1;
-      return state.copyWith(mode: Mode.values[nextIndex]);
-    });
-  }
-
   void updateRunTime() {
     final startTime = globalState.startTime;
     if (startTime != null) {

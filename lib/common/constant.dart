@@ -24,7 +24,6 @@ const watchExecution = true;
 
 const profileRequestTimeoutDuration = Duration(seconds: 30);
 const profileValidationTimeoutDuration = Duration(seconds: 15);
-const animateDuration = Duration(milliseconds: 100);
 const midDuration = Duration(milliseconds: 200);
 const commonDuration = Duration(milliseconds: 300);
 const defaultUpdateDuration = Duration(days: 1);

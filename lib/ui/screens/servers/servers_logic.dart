@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:flint/common/color.dart';
 import 'package:flint/common/error_text.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
@@ -134,6 +133,9 @@ Future<List<UpdatingMessage>> updateEveryProvider(
   );
   return messages;
 }
+
+/// The share of the quota used from which its bar warns.
+const kQuotaWarnAt = 0.6;
 
 /// The quota bar colour: accent, warning from [kQuotaWarnAt] used, danger
 /// when the traffic is spent.

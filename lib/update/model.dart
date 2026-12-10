@@ -194,8 +194,6 @@ class UpdateState {
 
   bool get isBusy => stage != UpdateStage.idle;
 
-  bool get hasUpdate => enabled && latest != null;
-
   bool get showBanner =>
       enabled && latest != null && dismissedVersion != latest!.version;
 

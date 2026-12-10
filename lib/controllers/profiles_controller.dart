@@ -60,10 +60,6 @@ extension ProfilesControllerExt on AppController {
     _ref.read(currentProfileIdProvider.notifier).value = profile.id;
   }
 
-  Future<void> saveProfileFile(Profile profile, Uint8List bytes) async {
-    putProfile(await profile.saveFile(bytes));
-  }
-
   Future<void> updateProfiles() async {
     for (final profile in _ref.read(profilesProvider)) {
       if (profile.type == ProfileType.file) {
@@ -272,13 +268,6 @@ extension ProfilesControllerExt on AppController {
     final name = (parseShareLink(text)?['name'] as String?)?.trim();
     if (name != null && name.isNotEmpty) return name;
     return appLocalizations.quickStartImported;
-  }
-
-  void setProfileAndAutoApply(Profile profile) {
-    _ref.read(profilesProvider.notifier).put(profile);
-    if (profile.id == _ref.read(currentProfileIdProvider)) {
-      applyProfileDebounce();
-    }
   }
 
   Future<void> addProfileFormFile() async {

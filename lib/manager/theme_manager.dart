@@ -1,11 +1,8 @@
 import 'dart:math';
 
 import 'package:flint/common/common.dart';
-import 'package:flint/common/theme.dart';
-import 'package:flint/controller.dart';
 import 'package:flint/providers/app.dart';
 import 'package:flint/providers/config.dart';
-import 'package:flint/state.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -73,8 +70,6 @@ class ThemeManager extends ConsumerWidget {
       minTextScale,
     );
 
-    globalState.measure = Measure.of(context, textScaleFactor);
-    globalState.theme = CommonTheme.of(context, textScaleFactor);
     final padding = MediaQuery.of(context).padding;
     final height = MediaQuery.of(context).size.height;
     return MediaQuery(
@@ -84,14 +79,7 @@ class ThemeManager extends ConsumerWidget {
           top: padding.top > height * 0.3 ? 20.0 : padding.top,
         ),
       ),
-      child: LayoutBuilder(
-        builder: (_, container) {
-          appController.updateViewSize(
-            Size(container.maxWidth, container.maxHeight),
-          );
-          return _buildSystemUi(child);
-        },
-      ),
+      child: _buildSystemUi(child),
     );
   }
 }

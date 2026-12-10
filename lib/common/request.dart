@@ -13,7 +13,6 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/state.dart';
-import 'package:flutter/painting.dart';
 
 /// [Request.checkIp]'s error while a config is being applied: try again
 /// once it is.
@@ -136,17 +135,6 @@ class Request {
         subscription: subscription,
       );
     }
-  }
-
-  Future<MemoryImage?> getImage(String url) async {
-    if (url.isEmpty) return null;
-    final response = await dio.get<Uint8List>(
-      url,
-      options: Options(responseType: ResponseType.bytes),
-    );
-    final data = response.data;
-    if (data == null) return null;
-    return MemoryImage(data);
   }
 
   final Map<String, IpInfo Function(Map<String, dynamic>)> _ipInfoSources = {

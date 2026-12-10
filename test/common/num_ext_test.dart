@@ -20,11 +20,5 @@ void main() {
       expect((1024 * 1024).traffic.unit, 'MB');
       expect((1536 * 1024).traffic.value, '1.5');
     });
-
-    test('shortTraffic rounds to whole units with a leading space', () {
-      final t = (1536 * 1024).shortTraffic;
-      expect(t.value, '2');
-      expect(t.unit, ' MB');
-    });
   });
 }

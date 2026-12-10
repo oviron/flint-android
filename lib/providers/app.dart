@@ -140,24 +140,6 @@ class RunTime extends _$RunTime with AutoDisposeNotifierMixin {
 }
 
 @Riverpod(keepAlive: true)
-class ViewSize extends _$ViewSize with AutoDisposeNotifierMixin {
-  @override
-  Size build() {
-    return Size.zero;
-  }
-}
-
-@Riverpod(keepAlive: true)
-double viewWidth(Ref ref) {
-  return ref.watch(viewSizeProvider).width;
-}
-
-@Riverpod(keepAlive: true)
-double viewHeight(Ref ref) {
-  return ref.watch(viewSizeProvider).height;
-}
-
-@Riverpod(keepAlive: true)
 class Init extends _$Init with AutoDisposeNotifierMixin {
   @override
   bool build() {
@@ -295,25 +277,6 @@ class Loading extends _$Loading with AutoDisposeNotifierMixin {
       }
       value = false;
     });
-  }
-}
-
-@riverpod
-class SelectedItems extends _$SelectedItems with AutoDisposeNotifierMixin {
-  @override
-  Set<dynamic> build(String key) {
-    return {};
-  }
-}
-
-@riverpod
-// _$SelectedItem is $Notifier<dynamic>; making it explicit triggers cascading
-// override errors.
-// ignore: strict_raw_type
-class SelectedItem extends _$SelectedItem with AutoDisposeNotifierMixin {
-  @override
-  dynamic build(String key) {
-    return null;
   }
 }
 
@@ -458,7 +421,6 @@ List<Override> buildAppStateOverrides(AppState appState) {
     backBlockProvider.overrideWithBuild((_, _) => appState.backBlock),
     currentPageLabelProvider.overrideWithBuild((_, _) => appState.pageLabel),
     packagesProvider.overrideWithBuild((_, _) => appState.packages),
-    viewSizeProvider.overrideWithBuild((_, _) => appState.viewSize),
     delayDataSourceProvider.overrideWithBuild((_, _) => appState.delayMap),
     groupsProvider.overrideWithBuild((_, _) => appState.groups),
     checkIpNumProvider.overrideWithBuild((_, _) => appState.checkIpNum),

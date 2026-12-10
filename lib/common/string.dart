@@ -1,18 +1,10 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:flint/common/common.dart';
 
 extension StringExtension on String {
   bool get isUrl {
     return RegExp(r'^(http|https|ftp)://').hasMatch(this);
-  }
-
-  bool get isShareLink {
-    final s = trim();
-    final i = s.indexOf('://');
-    if (i <= 0) return false;
-    return shareLinkSchemes.contains(s.substring(0, i).toLowerCase());
   }
 
   dynamic get splitByMultipleSeparators {
@@ -25,54 +17,6 @@ extension StringExtension on String {
 
   int compareToLower(String other) {
     return toLowerCase().compareTo(other.toLowerCase());
-  }
-
-  String safeSubstring(int start, [int? end]) {
-    if (isEmpty) return '';
-    final safeStart = start.clamp(0, length);
-    if (end == null) {
-      return substring(safeStart);
-    }
-    final safeEnd = end.clamp(safeStart, length);
-    return substring(safeStart, safeEnd);
-  }
-
-  List<int> get encodeUtf16LeWithBom {
-    final byteData = ByteData(length * 2);
-    final bom = [0xFF, 0xFE];
-    for (int i = 0; i < length; i++) {
-      final int charCode = codeUnitAt(i);
-      byteData.setUint16(i * 2, charCode, Endian.little);
-    }
-    return bom + byteData.buffer.asUint8List();
-  }
-
-  Uint8List? get getBase64 {
-    final regExp = RegExp(r'base64,(.*)');
-    final match = regExp.firstMatch(this);
-    final realValue = match?.group(1) ?? '';
-    if (realValue.isEmpty) {
-      return null;
-    }
-    try {
-      return base64.decode(realValue);
-    } catch (e) {
-      return null;
-    }
-  }
-
-  bool get isSvg {
-    return endsWith('.svg');
-  }
-
-  bool get isRegex {
-    try {
-      RegExp(this);
-      return true;
-    } catch (e) {
-      commonPrint.log(errorText(e));
-      return false;
-    }
   }
 
   Future<T> commonToJSON<T>() async {

@@ -85,8 +85,4 @@ extension CoreControllerExt on AppController {
       return true;
     });
   }
-
-  void handleCoreDisconnected() {
-    _ref.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
-  }
 }

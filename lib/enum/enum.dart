@@ -1,7 +1,5 @@
 // ignore_for_file: constant_identifier_names
 
-import 'package:flint/common/color.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 enum GroupType {
@@ -34,12 +32,6 @@ extension GroupTypeExtension on GroupType {
     return [GroupType.URLTest, GroupType.Fallback].contains(this);
   }
 
-  static GroupType? getGroupType(String value) {
-    final index = GroupTypeExtension.valueList.indexOf(value);
-    if (index == -1) return null;
-    return GroupType.values[index];
-  }
-
   String get value => GroupTypeExtension.valueList[index];
 }
 
@@ -66,16 +58,6 @@ extension LogLevelExt on LogLevel {
       this != LogLevel.silent &&
       level != LogLevel.silent &&
       level.index >= index;
-
-  Color? get color {
-    return switch (this) {
-      LogLevel.silent => Colors.grey.shade700,
-      LogLevel.debug => Colors.grey.shade400,
-      LogLevel.info => null,
-      LogLevel.warning => Colors.orangeAccent.darken(),
-      LogLevel.error => Colors.redAccent,
-    };
-  }
 }
 
 enum TrafficUnit { B, KB, MB, GB, TB }
@@ -159,29 +141,18 @@ enum DnsMode {
 // _makeRealProfileTask. Drives the subtitle under the override switch.
 enum DnsSource { appOverride, appFallback, profile }
 
-enum FontFamily {
-  jetBrainsMono('JetBrainsMono'),
-  icon('Icons');
-
-  final String value;
-
-  const FontFamily(this.value);
-}
-
 enum RouteMode { bypassPrivate, config }
 
 enum ActionMethod {
   message,
   initClash,
   getIsInit,
-  forceGc,
   shutdown,
   validateConfig,
   updateConfig,
   getConfig,
   resetTraffic,
   resetConnections,
-  updateGeoData,
   updateGeoDatabases,
   sideLoadExternalProvider,
   startLog,

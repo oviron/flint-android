@@ -154,36 +154,6 @@ final class NavigationItemsState {
   int get hashCode => const ListEquality<NavigationItem>().hash(value);
 }
 
-final class ProxyState {
-  final bool isStart;
-  final bool systemProxy;
-  final List<String> bassDomain;
-  final int port;
-
-  const ProxyState({
-    required this.isStart,
-    required this.systemProxy,
-    required this.bassDomain,
-    required this.port,
-  });
-
-  @override
-  bool operator ==(Object other) =>
-      other is ProxyState &&
-      other.isStart == isStart &&
-      other.systemProxy == systemProxy &&
-      const ListEquality<String>().equals(other.bassDomain, bassDomain) &&
-      other.port == port;
-
-  @override
-  int get hashCode => Object.hash(
-    isStart,
-    systemProxy,
-    const ListEquality<String>().hash(bassDomain),
-    port,
-  );
-}
-
 final class SelectedProxyState {
   final String proxyName;
   final bool group;

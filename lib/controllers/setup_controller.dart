@@ -377,12 +377,6 @@ extension SetupControllerExt on AppController {
     addCheckIp();
   }
 
-  void autoApplyProfile() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      applyProfile();
-    });
-  }
-
   /// Builds and applies the current profile; true when the profile chosen
   /// at the start is what runs. A refused profile whose refreshed scripts
   /// can go back is tried again with them. A switch the app did not ask for

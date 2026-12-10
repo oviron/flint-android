@@ -1,7 +1,4 @@
-import 'package:flint/common/common.dart';
-import 'package:flint/common/theme.dart';
 import 'package:flint/services/routing_model.dart';
-import 'package:flint/state.dart';
 import 'package:flint/ui/screens/editor/a/rules_page.dart';
 import 'package:flint/ui/screens/editor/a/scenario_page.dart';
 import 'package:flint/ui/screens/editor/b/profile_edit_repo.dart';
@@ -44,14 +41,6 @@ void main() {
     ],
   );
 
-  // What the app works out at its start.
-  void measure(WidgetTester tester) {
-    final context = tester.element(find.byType(Scaffold).first);
-    globalState
-      ..measure = Measure.of(context, 1)
-      ..theme = CommonTheme.of(context, 1);
-  }
-
   // The YAML is open with «sub-rules» on screen.
   Future<void> expectYamlAtScenarios(WidgetTester tester) async {
     for (var i = 0; i < 15; i++) {
@@ -81,7 +70,6 @@ void main() {
       tester,
       const ScenarioPage(profileId: profileId, name: 'work'),
     );
-    measure(tester);
     await tester.drag(find.text('Домен и поддомены'), const Offset(-600, 0));
     await tester.pumpAndSettle();
     expect(find.text(_message), findsOneWidget);
@@ -98,7 +86,6 @@ void main() {
       tester,
       const ScenarioPage(profileId: profileId, name: 'work'),
     );
-    measure(tester);
     await tester.tap(find.text('Новое правило'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(EditableText).first, 'a.example');

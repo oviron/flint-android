@@ -40,18 +40,10 @@ extension SystemControllerExt on AppController {
     }
   }
 
-  Future<void> updateVisible() async {}
-
   void updateBrightness() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _ref.read(systemBrightnessProvider.notifier).value =
           WidgetsBinding.instance.platformDispatcher.platformBrightness;
-    });
-  }
-
-  void updateViewSize(Size size) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _ref.read(viewSizeProvider.notifier).value = size;
     });
   }
 
@@ -84,18 +76,6 @@ extension SystemControllerExt on AppController {
       }
       unawaited(addProfileFormURL(url));
     });
-  }
-
-  void updateTun() {
-    _ref
-        .read(patchClashConfigProvider.notifier)
-        .update((state) => state.copyWith.tun(enable: !state.tun.enable));
-  }
-
-  void updateSystemProxy() {
-    _ref
-        .read(networkSettingProvider.notifier)
-        .update((state) => state.copyWith(systemProxy: !state.systemProxy));
   }
 
   Future<void> updateLocalIp() async {
