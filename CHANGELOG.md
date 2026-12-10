@@ -4,6 +4,8 @@ Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`
 
 ## [Unreleased]
 
+- **Built-in core:** the app now ships the compat build of mihomo (libmihomo v0.3.18-compat.1), which accepts Xray-style client fingerprints such as `chrome155`, so profiles made for desktop clients connect as written. The main-line and full builds stay available in Settings → Core version.
+- **Latency tests:** each node's latency shows as soon as it is measured; a dead node no longer holds back the rest of its group until it times out.
 - **Android 10 or newer required:** Android 7–9 devices stay on v0.2.8, which gets no further updates.
 - **New interface:** every screen is redrawn on one design system and regrouped into Home, Servers, Editor, Settings and Diagnostics.
 - **First run:** a link on the clipboard is offered on its own; the app connects, checks the connection through the tunnel and says which step failed. Battery optimisation is asked only after that check succeeds.

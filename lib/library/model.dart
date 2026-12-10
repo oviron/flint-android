@@ -1,5 +1,40 @@
 const kLibMihomo = 'mihomo';
 
+/// Orders wrapper versions such as `0.3.17`, `0.3.18-compat.1` and
+/// `0.3.18-full.2`: by the main-line base, then a line build after the base
+/// it is built on, then by line and build number.
+int compareLibraryVersions(String a, String b) {
+  final (baseA, lineA) = _splitLine(a);
+  final (baseB, lineB) = _splitLine(b);
+  final byBase = _compareDotted(baseA, baseB);
+  if (byBase != 0) return byBase;
+  if (lineA.isEmpty || lineB.isEmpty) {
+    return (lineA.isEmpty ? 0 : 1) - (lineB.isEmpty ? 0 : 1);
+  }
+  return _compareDotted(lineA, lineB);
+}
+
+(String, String) _splitLine(String version) {
+  final dash = version.indexOf('-');
+  return dash < 0
+      ? (version, '')
+      : (version.substring(0, dash), version.substring(dash + 1));
+}
+
+int _compareDotted(String a, String b) {
+  final pa = a.split('.');
+  final pb = b.split('.');
+  for (var i = 0; i < pa.length && i < pb.length; i++) {
+    final na = int.tryParse(pa[i]);
+    final nb = int.tryParse(pb[i]);
+    final d = na != null && nb != null
+        ? na.compareTo(nb)
+        : pa[i].compareTo(pb[i]);
+    if (d != 0) return d;
+  }
+  return pa.length.compareTo(pb.length);
+}
+
 String repoFor(String label) => 'oviron/libmihomo-android';
 
 // A wrapper release as advertised by its metadata.json GitHub release asset.

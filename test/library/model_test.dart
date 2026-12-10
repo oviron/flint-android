@@ -140,4 +140,34 @@ void main() {
       );
     });
   });
+
+  group('compareLibraryVersions', () {
+    test('orders by the main-line base numerically', () {
+      expect(compareLibraryVersions('0.3.18', '0.3.9'), greaterThan(0));
+      expect(compareLibraryVersions('0.3.17', '0.3.18-compat.1'), lessThan(0));
+    });
+
+    test('puts a line build after its base and orders its builds', () {
+      expect(
+        compareLibraryVersions('0.3.18-compat.1', '0.3.18'),
+        greaterThan(0),
+      );
+      expect(
+        compareLibraryVersions('0.3.18-compat.10', '0.3.18-compat.2'),
+        greaterThan(0),
+      );
+      expect(compareLibraryVersions('0.3.18-compat.1', '0.3.18-compat.1'), 0);
+    });
+
+    test('sorts newest first as the cleanup keeps them', () {
+      final versions = ['0.3.17-compat.1', '0.3.18', '0.3.18-compat.1', '0.3.9']
+        ..sort((a, b) => compareLibraryVersions(b, a));
+      expect(versions, [
+        '0.3.18-compat.1',
+        '0.3.18',
+        '0.3.17-compat.1',
+        '0.3.9',
+      ]);
+    });
+  });
 }
