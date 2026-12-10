@@ -465,16 +465,23 @@ class _AccentSet {
   }
 }
 
-/// The spacing scale (`--s-*`).
+/// The spacing scale (`--s-*`): steps of 4, and the half steps between the
+/// smaller ones.
 abstract final class IskraSpace {
+  static const double s0_5 = 2;
   static const double s1 = 4;
+  static const double s1_5 = 6;
   static const double s2 = 8;
+  static const double s2_5 = 10;
   static const double s3 = 12;
+  static const double s3_5 = 14;
   static const double s4 = 16;
   static const double s5 = 20;
   static const double s6 = 24;
   static const double s8 = 32;
   static const double s10 = 40;
+  static const double s12 = 48;
+  static const double s20 = 80;
 
   /// Side padding of a screen.
   static const double pageX = 20;
@@ -523,6 +530,9 @@ abstract final class IskraSize {
 
   /// A root page's bar, and the bottom navigation bar.
   static const double appBarRoot = 68;
+
+  /// Space under scrolling content, so its end clears the floating button.
+  static const double fabClearance = 96;
 }
 
 /// Motion (`--m-*`).

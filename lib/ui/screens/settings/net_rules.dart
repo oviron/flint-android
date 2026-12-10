@@ -66,7 +66,7 @@ class NetRulesView extends ConsumerWidget {
           padded(
             SliverList.list(
               children: [
-                const SizedBox(height: 4),
+                const SizedBox(height: IskraSpace.s1),
                 IskraCardList(
                   children: [
                     IskraRow(
@@ -106,11 +106,10 @@ class NetRulesView extends ConsumerWidget {
               itemCount: rules.length,
               itemBuilder: (_, i) {
                 final tie = equalNeighbourOf(rules, i);
+                final last = i == rules.length - 1;
                 return Padding(
                   key: ValueKey(rules[i].id),
-                  padding: EdgeInsets.only(
-                    bottom: i == rules.length - 1 ? 0 : IskraSpace.s3,
-                  ),
+                  padding: EdgeInsets.only(bottom: last ? 0 : IskraSpace.s3),
                   child: Opacity(
                     opacity: settings.enabled ? 1 : 0.5,
                     child: NetRuleCard(
@@ -166,7 +165,7 @@ class NetRulesView extends ConsumerWidget {
                       ? notifier.setDefaultAction
                       : null,
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: IskraSpace.s8),
               ],
             ),
           ),
@@ -311,7 +310,12 @@ class _ManualPlate extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final t = context.iskra;
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 6, 4, 6),
+      padding: const EdgeInsets.fromLTRB(
+        IskraSpace.s3_5,
+        IskraSpace.s1_5,
+        IskraSpace.s1,
+        IskraSpace.s1_5,
+      ),
       decoration: BoxDecoration(
         color: t.warm,
         borderRadius: IskraRadius.all(IskraRadius.m),
@@ -397,7 +401,12 @@ class NetRuleCard extends ConsumerWidget {
         label: l.setNetRuleEdit(number),
         child: IskraCard(
           onTap: onTap,
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          padding: const EdgeInsets.fromLTRB(
+            IskraSpace.s4,
+            IskraSpace.s2,
+            IskraSpace.s4,
+            IskraSpace.s4,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -443,10 +452,10 @@ class NetRuleCard extends ConsumerWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: IskraSpace.s1),
               Wrap(
-                spacing: 6,
-                runSpacing: 8,
+                spacing: IskraSpace.s1_5,
+                runSpacing: IskraSpace.s2,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   if (rule.conditions.isEmpty)

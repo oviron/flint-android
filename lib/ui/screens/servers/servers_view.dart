@@ -377,7 +377,9 @@ class _ServersViewState extends ConsumerState<ServersView> {
     }
     slivers.add(
       SliverToBoxAdapter(
-        child: SizedBox(height: 96 + MediaQuery.paddingOf(context).bottom),
+        child: SizedBox(
+          height: IskraSize.fabClearance + MediaQuery.paddingOf(context).bottom,
+        ),
       ),
     );
     return CustomScrollView(controller: _scroll, slivers: slivers);

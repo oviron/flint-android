@@ -135,7 +135,7 @@ class _AddProfileSheetBodyState extends ConsumerState<AddProfileSheetBody> {
             padding: const EdgeInsets.all(IskraSpace.card),
             onTap: () => _import(clipboard),
             child: Row(
-              spacing: 14,
+              spacing: IskraSpace.s3_5,
               children: [
                 const IskraIconPlate(icon: IskraIcons.clipboard, accent: true),
                 Expanded(

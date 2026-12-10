@@ -227,7 +227,12 @@ class ProfileTile extends ConsumerWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: IskraSize.row),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 6, 4, 6),
+            padding: const EdgeInsets.fromLTRB(
+              IskraSpace.s2,
+              IskraSpace.s1_5,
+              IskraSpace.s1,
+              IskraSpace.s1_5,
+            ),
             child: Row(
               spacing: IskraSpace.s2,
               children: [

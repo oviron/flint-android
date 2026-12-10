@@ -171,9 +171,12 @@ class DiagDnsRow extends StatelessWidget {
         showIskraToast(context, l10n.copySuccess);
       },
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        padding: const EdgeInsets.symmetric(
+          horizontal: IskraSpace.s4,
+          vertical: IskraSpace.s2_5,
+        ),
         child: Row(
-          spacing: 14,
+          spacing: IskraSpace.s3_5,
           children: [
             ConstrainedBox(
               constraints: const BoxConstraints(minWidth: 60),
@@ -195,7 +198,7 @@ class DiagDnsRow extends StatelessWidget {
                         .weight(FontWeight.w500)
                         .copyWith(color: t.text),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: IskraSpace.s0_5),
                   Text(
                     detail,
                     style: IskraType.caption.copyWith(
@@ -234,17 +237,20 @@ class DiagLogRow extends StatelessWidget {
       LogLevel.debug || LogLevel.silent => IskraTone.neutral,
     };
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      padding: const EdgeInsets.symmetric(
+        horizontal: IskraSpace.s4,
+        vertical: IskraSpace.s2_5,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 6,
+        spacing: IskraSpace.s1_5,
         children: [
           SelectableText(
             log.payload,
             style: IskraType.monoS.copyWith(color: t.text),
           ),
           Row(
-            spacing: 8,
+            spacing: IskraSpace.s2,
             children: [
               IskraBadge(log.logLevel.name, tone: tone, outlined: true),
               Expanded(

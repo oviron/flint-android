@@ -271,7 +271,7 @@ class _Status extends ConsumerWidget {
           timer: utils.getTimeText(ref.watch(runTimeProvider)),
           footer: Column(
             mainAxisSize: MainAxisSize.min,
-            spacing: 6,
+            spacing: IskraSpace.s1_5,
             children: [
               ?modeBadge,
               _StatusLink(
@@ -310,7 +310,7 @@ class _Status extends ConsumerWidget {
           hintIcon: ok ? IskraIcons.shieldCheck : null,
           footer: Column(
             mainAxisSize: MainAxisSize.min,
-            spacing: 6,
+            spacing: IskraSpace.s1_5,
             children: [?modeBadge, const _TrafficLine()],
           ),
         );

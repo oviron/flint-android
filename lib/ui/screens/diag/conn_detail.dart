@@ -279,7 +279,7 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
         body: ListView(
           padding: const EdgeInsets.fromLTRB(
             IskraSpace.pageX,
-            4,
+            IskraSpace.s1,
             IskraSpace.pageX,
             IskraSpace.s6,
           ),
@@ -322,8 +322,8 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
               Semantics(
                 label: l10n.diagRuleFor(rule.value),
                 child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                  spacing: IskraSpace.s2,
+                  runSpacing: IskraSpace.s2,
                   children: [
                     for (final (dest, label) in [
                       (toVpn, l10n.routeViaVpn),
@@ -345,7 +345,12 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
+                padding: const EdgeInsets.fromLTRB(
+                  IskraSpace.s1,
+                  IskraSpace.s3,
+                  IskraSpace.s1,
+                  0,
+                ),
                 child: Text(
                   profile == null
                       ? l10n.diagNoProfile

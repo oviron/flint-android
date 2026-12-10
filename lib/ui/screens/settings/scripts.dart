@@ -397,7 +397,7 @@ class _ScriptsSettingsViewState extends ConsumerState<ScriptsSettingsView> {
       children: [
         if (scripts.isEmpty)
           Padding(
-            padding: const EdgeInsets.only(top: 80),
+            padding: const EdgeInsets.only(top: IskraSpace.s20),
             child: EmptyState(
               icon: IskraIcons.code,
               title: l.setScriptsEmpty,
@@ -414,7 +414,12 @@ class _ScriptsSettingsViewState extends ConsumerState<ScriptsSettingsView> {
         else ...[
           SetHint(
             l.setScriptsHint,
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+            padding: const EdgeInsets.fromLTRB(
+              IskraSpace.s1,
+              0,
+              IskraSpace.s1,
+              IskraSpace.s3,
+            ),
           ),
           IskraCardList(
             children: [

@@ -295,8 +295,8 @@ class _BackupViewState extends ConsumerState<BackupView> {
                 )
               else
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                  spacing: IskraSpace.s2,
+                  runSpacing: IskraSpace.s2,
                   children: [
                     IskraButton.secondary(
                       label: l.setWebdavBackup,
@@ -399,7 +399,7 @@ class _DavStatus extends StatelessWidget {
         final done = snapshot.connectionState == ConnectionState.done;
         final online = snapshot.data == true;
         return Row(
-          spacing: 6,
+          spacing: IskraSpace.s1_5,
           children: [
             IskraDot(
               tone: !done
@@ -540,8 +540,8 @@ class _WebDavFormState extends ConsumerState<_WebDavForm> {
         IskraTextField(label: l.setWebdavFile, controller: _file, mono: true),
         Wrap(
           alignment: WrapAlignment.end,
-          spacing: 8,
-          runSpacing: 8,
+          spacing: IskraSpace.s2,
+          runSpacing: IskraSpace.s2,
           children: [
             if (widget.dav != null)
               IskraButton.text(label: l.setWebdavUnbind, onPressed: _unbind),

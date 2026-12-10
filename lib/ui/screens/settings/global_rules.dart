@@ -221,7 +221,7 @@ class _GlobalRulesViewState extends ConsumerState<GlobalRulesView> {
                     child: OnDemandListsCard(),
                   ),
                   Padding(
-                    padding: const EdgeInsets.only(top: 48),
+                    padding: const EdgeInsets.only(top: IskraSpace.s12),
                     child: EmptyState(
                       icon: IskraIcons.rules,
                       title: l.setGlobalRulesEmpty,
@@ -240,9 +240,9 @@ class _GlobalRulesViewState extends ConsumerState<GlobalRulesView> {
             : ReorderableListView.builder(
                 padding: const EdgeInsets.fromLTRB(
                   IskraSpace.pageX,
-                  4,
+                  IskraSpace.s1,
                   IskraSpace.pageX,
-                  96,
+                  IskraSize.fabClearance,
                 ),
                 header: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -250,7 +250,12 @@ class _GlobalRulesViewState extends ConsumerState<GlobalRulesView> {
                     const OnDemandListsCard(),
                     SetHint(
                       l.setGlobalRulesHint,
-                      padding: const EdgeInsets.fromLTRB(4, 12, 4, 12),
+                      padding: const EdgeInsets.fromLTRB(
+                        IskraSpace.s1,
+                        IskraSpace.s3,
+                        IskraSpace.s1,
+                        IskraSpace.s3,
+                      ),
                     ),
                   ],
                 ),

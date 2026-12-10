@@ -35,9 +35,9 @@ class SettingsView extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           IskraSpace.pageX,
-          4,
+          IskraSpace.s1,
           IskraSpace.pageX,
-          32,
+          IskraSpace.s8,
         ),
         children: [
           const _ProfileCard(),

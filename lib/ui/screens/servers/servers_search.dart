@@ -33,7 +33,10 @@ class ServersSearchBar extends StatelessWidget implements PreferredSizeWidget {
         child: SizedBox(
           height: IskraSize.appBar,
           child: Padding(
-            padding: const EdgeInsets.only(left: 4, right: IskraSpace.s3),
+            padding: const EdgeInsets.only(
+              left: IskraSpace.s1,
+              right: IskraSpace.s3,
+            ),
             child: Row(
               children: [
                 IskraIconButton(

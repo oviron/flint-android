@@ -221,7 +221,12 @@ class _AboutViewState extends ConsumerState<AboutView> {
               globalState.openUrl('https://github.com/$upstreamRepository'),
           child: SetHint(
             l.forkOf(upstreamRepository),
-            padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
+            padding: const EdgeInsets.fromLTRB(
+              IskraSpace.s1,
+              IskraSpace.s3,
+              IskraSpace.s1,
+              IskraSpace.s1,
+            ),
           ),
         ),
       ],

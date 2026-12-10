@@ -227,7 +227,12 @@ class _ProtocolRow extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: IskraSize.row),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+                  padding: const EdgeInsets.fromLTRB(
+                    IskraSpace.s4,
+                    IskraSpace.s2_5,
+                    IskraSpace.s3,
+                    IskraSpace.s2_5,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
@@ -254,14 +259,14 @@ class _ProtocolRow extends StatelessWidget {
           width: 1,
           height: 32,
           color: t.line,
-          margin: const EdgeInsets.only(right: 12),
+          margin: const EdgeInsets.only(right: IskraSpace.s3),
         ),
         IskraSwitch(
           value: on,
           onChanged: onToggle,
           semanticLabel: protocol,
           touchTarget: true,
-          targetPadding: const EdgeInsets.only(right: 16),
+          targetPadding: const EdgeInsets.only(right: IskraSpace.s4),
         ),
       ],
     );

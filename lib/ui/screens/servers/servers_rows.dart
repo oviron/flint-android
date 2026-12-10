@@ -32,8 +32,10 @@ class CardSlice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.iskra;
+    // The line colour shows through this inset as the card's border.
+    const border = 1.0;
     const outer = Radius.circular(IskraRadius.l);
-    const inner = Radius.circular(IskraRadius.l - 1);
+    const inner = Radius.circular(IskraRadius.l - border);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: IskraSpace.pageX),
       child: DecoratedBox(
@@ -45,7 +47,12 @@ class CardSlice extends StatelessWidget {
           ),
         ),
         child: Padding(
-          padding: EdgeInsets.fromLTRB(1, top ? 1 : 0, 1, bottom ? 1 : 0),
+          padding: EdgeInsets.fromLTRB(
+            border,
+            top ? border : 0,
+            border,
+            bottom ? border : 0,
+          ),
           child: ClipRRect(
             borderRadius: BorderRadius.vertical(
               top: top ? inner : Radius.zero,
