@@ -74,7 +74,7 @@ class Request {
       final appPlugin = app;
       if (appPlugin != null &&
           await isLocalNetworkHost(Uri.parse(currentUrl).host)) {
-        await overFlint(appPlugin.requestLocalNetworkPermission);
+        await appPlugin.requestLocalNetworkPermission();
       }
       final res = await _clashDio
           .get<T>(
