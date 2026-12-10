@@ -34,6 +34,12 @@ object TelemetryScrubber {
 
     // Keys whose value is a credential, alone or after a word and a - or _
     // (obfs-password, api_key, access-token).
+    // Source files: `Main.kt:12` is a line, not a host with a port.
+    private const val SOURCE_EXTENSIONS = "kt|kts|java|dart|go|c|cc|cpp|h|m|mm|swift|js|ts|py|rs"
+
+    // Words that follow `lookup` or `-->` in errors and are not hosts.
+    private const val NOT_HOSTS = "failed|error|timeout|timed|is|was|of|for|on|in|to|the|a|an|localhost"
+
     private const val SECRET_KEYS =
         "password|passwd|pass|pwd|secret|token|auth|authorization|key|private-key|public-key|" +
             "psk|uuid|short-id|sid|obfs-password"
@@ -73,29 +79,33 @@ object TelemetryScrubber {
         ),
         rule(Regex("(?<![\\w.])(?!127\\.)(?!0\\.0\\.0\\.0(?![\\w.]))$V4(?![\\w-]|\\.\\d)"), "<ip>"),
         // A dotted name with a port is a host even when it reads like code
-        // (Office.example:443); a file and its line (Main.kt:12) is not.
+        // (Office.example:443, also with a final dot); a source file and its
+        // line (Main.kt:12) is not. ASCII classes only in these rules, so
+        // Android's regex engine and Dart's agree.
         rule(
             Regex(
-                "(?<![\\w.@/\\\\$<-])(?=[A-Za-z0-9.-]*[A-Za-z])" +
+                "(?<![A-Za-z0-9_.@/\\\\$<-])(?=[A-Za-z0-9.-]*[A-Za-z])" +
                     "(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z0-9-]{1,63}" +
-                    "(?<!\\.(?:$FILE_EXTENSIONS))(?=:\\d{1,5}(?![\\d.]))",
+                    "(?<!\\.(?:$SOURCE_EXTENSIONS))\\.?(?=:[0-9]{1,5}(?![0-9.]))",
             ),
             "<host>",
         ),
         // A name without dots where Go and Java put the host: after `dial tcp`,
-        // `lookup`, `-->`, and in `resolve host "…"`.
+        // `lookup`, `-->`, and in `resolve host "…"`. Not times, loopback
+        // addresses or the words that follow `lookup` in errors.
         rule(
             Regex(
-                "(?<=(?:\\bdial (?:tcp|udp)[46]?|\\blookup|-->) {1,4}|\\bresolve host \")" +
-                    "(?![<\\[])[A-Za-z0-9][A-Za-z0-9._-]{0,252}(?=[:\\s,\"]|$)",
-                RegexOption.IGNORE_CASE,
+                "(?<=(?:^|[^A-Za-z0-9_])(?:dial (?:tcp|udp)[46]?|lookup|-->) {1,4}|resolve host \")" +
+                    "(?![<\\[])(?!(?:$NOT_HOSTS)(?![A-Za-z0-9._-]))(?=[A-Za-z0-9._-]*[A-Za-z])" +
+                    "[A-Za-z0-9][A-Za-z0-9._-]{0,252}(?=[:\\s,\"]|$)",
             ),
             "<host>",
         ),
-        // Names of proxies and groups in the core's log lines:
-        // `dial <proxy> (match …)` and `using <Group>[<proxy>]`.
-        rule(Regex("(?<=\\bdial )[^\\s(]{1,128}(?= \\(match )"), "<name>"),
-        rule(Regex("(?<=\\busing [A-Za-z0-9_-]{1,32}\\[)[^\\]\\r\\n]{1,128}(?=\\])"), "<name>"),
+        // Names of proxies and groups in the core's lines: `dial <proxy> (match …)`,
+        // `] dial <proxy> <source> --> …`, and the chain after `match <rule> using`.
+        rule(Regex("(?<=(?:^|[^A-Za-z0-9_])dial ).{1,128}?(?= \\(match )"), "<name>"),
+        rule(Regex("(?<=\\] dial )(?!<name>)[^(\\r\\n]{1,128}?(?= [^ \\t\\r\\n]+ --> )"), "<name>"),
+        rule(Regex("(?<= match [^ \\t\\r\\n]{1,128} using )[^\\r\\n]{1,256}"), "<name>"),
         // Dotted names. Not hosts: names under a code root, names with a
         // lower-then-upper letter anywhere (MainActivity, getName), Type.member
         // (a capitalised first label, then lowercase ones: Clash.load,

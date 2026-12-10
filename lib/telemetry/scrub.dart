@@ -23,6 +23,14 @@ const _fileExtensions =
     'kt|kts|java|class|dart|go|so|apk|aar|jar|dex|json|yaml|yml|txt|log|dat|mmdb|metadb|db|'
     'xml|html|js|png|jpg|webp|svg|proto|aidl|conf|ini|toml|lock|tmp|bin|gz|tar|pem|crt';
 
+// Source files: `Main.kt:12` is a line, not a host with a port.
+const _sourceExtensions =
+    'kt|kts|java|dart|go|c|cc|cpp|h|m|mm|swift|js|ts|py|rs';
+
+// Words that follow `lookup` or `-->` in errors and are not hosts.
+const _notHosts =
+    'failed|error|timeout|timed|is|was|of|for|on|in|to|the|a|an|localhost';
+
 // Keys whose value is a secret, also inside longer keys (`obfs-password`,
 // `server_key`).
 const _secretKeys =
@@ -80,34 +88,40 @@ final _rules = <(RegExp, String)>[
     '<ip>',
   ),
   // A dotted name with a port is a host even when it reads like code
-  // (Office.example:443); a file and its line (Main.kt:12) is not.
+  // (Office.example:443, also with a final dot); a source file and its
+  // line (Main.kt:12) is not. ASCII classes only in these rules, so
+  // Android's regex engine and Dart's agree.
   (
     RegExp(
-      r'(?<![\w.@/\\$<-])(?=[A-Za-z0-9.-]*[A-Za-z])'
+      r'(?<![A-Za-z0-9_.@/\\$<-])(?=[A-Za-z0-9.-]*[A-Za-z])'
       r'(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z0-9-]{1,63}'
       r'(?<!\.(?:'
-      '$_fileExtensions'
-      r'))(?=:\d{1,5}(?![\d.]))',
+      '$_sourceExtensions'
+      r'))\.?(?=:[0-9]{1,5}(?![0-9.]))',
     ),
     '<host>',
   ),
   // A name without dots where Go and Java put the host: after `dial tcp`,
-  // `lookup`, `-->`, and in `resolve host "…"`.
+  // `lookup`, `-->`, and in `resolve host "…"`. Not times, loopback
+  // addresses or the words that follow `lookup` in errors.
   (
     RegExp(
-      r'(?<=(?:\bdial (?:tcp|udp)[46]?|\blookup|-->) {1,4}|\bresolve host ")'
-      r'(?![<\[])[A-Za-z0-9][A-Za-z0-9._-]{0,252}(?=[:\s,"]|$)',
-      caseSensitive: false,
+      r'(?<=(?:^|[^A-Za-z0-9_])(?:dial (?:tcp|udp)[46]?|lookup|-->) {1,4}|resolve host ")'
+      r'(?![<\[])(?!(?:'
+      '$_notHosts'
+      r')(?![A-Za-z0-9._-]))(?=[A-Za-z0-9._-]*[A-Za-z])'
+      r'[A-Za-z0-9][A-Za-z0-9._-]{0,252}(?=[:\s,"]|$)',
     ),
     '<host>',
   ),
-  // Names of proxies and groups in the core's log lines:
-  // `dial <proxy> (match …)` and `using <Group>[<proxy>]`.
-  (RegExp(r'(?<=\bdial )[^\s(]{1,128}(?= \(match )'), '<name>'),
+  // Names of proxies and groups in the core's lines: `dial <proxy> (match …)`,
+  // `] dial <proxy> <source> --> …`, and the chain after `match <rule> using`.
+  (RegExp(r'(?<=(?:^|[^A-Za-z0-9_])dial ).{1,128}?(?= \(match )'), '<name>'),
   (
-    RegExp(r'(?<=\busing [A-Za-z0-9_-]{1,32}\[)[^\]\r\n]{1,128}(?=\])'),
+    RegExp(r'(?<=\] dial )(?!<name>)[^(\r\n]{1,128}?(?= [^ \t\r\n]+ --> )'),
     '<name>',
   ),
+  (RegExp(r'(?<= match [^ \t\r\n]{1,128} using )[^\r\n]{1,256}'), '<name>'),
   (
     RegExp(
       r'(?<![\w.@/\\$-])(?!(?:'

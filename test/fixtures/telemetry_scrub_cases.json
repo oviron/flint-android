@@ -33,7 +33,7 @@
   },
   {
     "input": "[TCP] 172.19.0.1:41234 --> api.example.com:443 match RuleSet(proxy) using Proxy[DE-1]",
-    "expected": "[TCP] <ip>:41234 --> <host>:443 match RuleSet(proxy) using Proxy[<name>]"
+    "expected": "[TCP] <ip>:41234 --> <host>:443 match RuleSet(proxy) using <name>"
   },
   {
     "input": "[UDP] dial Proxy (match Match/) 172.19.0.1:5353 --> 224.0.0.251:5353 error: timeout",
@@ -233,7 +233,7 @@
   },
   {
     "input": "[TCP] 10.0.0.2:5555 --> Office.example:443 match Match using Proxy[Home NL 1]",
-    "expected": "[TCP] <ip>:5555 --> <host>:443 match Match using Proxy[<name>]"
+    "expected": "[TCP] <ip>:5555 --> <host>:443 match Match using <name>"
   },
   {
     "input": "[TCP] dial qde-xhttp (match Match/) 10.0.0.2:5555 --> nas:443 error: timeout",
@@ -242,5 +242,45 @@
   {
     "input": "at io.github.oviron.flint.Foo.bar(Foo.kt:12) and (Unknown Source:4) at 12:30",
     "expected": "at io.github.oviron.flint.Foo.bar(Foo.kt:12) and (Unknown Source:4) at 12:30"
+  },
+  {
+    "input": "connect office.so:443: connection refused",
+    "expected": "connect <host>:443: connection refused"
+  },
+  {
+    "input": "connect Office.example.:443 failed",
+    "expected": "connect <host>:443 failed"
+  },
+  {
+    "input": "[TCP] dial Home NL (match Match/) 10.0.0.2:5555 --> nas:443 error: timeout",
+    "expected": "[TCP] dial <name> (match Match/) <ip>:5555 --> <host>:443 error: timeout"
+  },
+  {
+    "input": "[TCP] dial Home-NL 10.0.0.2:5555 --> nas:443 error: EOF",
+    "expected": "[TCP] dial <name> <ip>:5555 --> <host>:443 error: EOF"
+  },
+  {
+    "input": "[TCP] 10.0.0.2:5555 --> nas:443 match Match using My VPN[Home NL 1]",
+    "expected": "[TCP] <ip>:5555 --> <host>:443 match Match using <name>"
+  },
+  {
+    "input": "[TCP] 10.0.0.2:5555 --> nas:443 match Match using Home-NL",
+    "expected": "[TCP] <ip>:5555 --> <host>:443 match Match using <name>"
+  },
+  {
+    "input": "DNS lookup failed: timeout, retry --> 12:30",
+    "expected": "DNS lookup failed: timeout, retry --> 12:30"
+  },
+  {
+    "input": "dial tcp 127.0.0.1:8080: connect: connection refused",
+    "expected": "dial tcp 127.0.0.1:8080: connect: connection refused"
+  },
+  {
+    "input": "lookup worKstation on resolver",
+    "expected": "lookup worKstation on resolver"
+  },
+  {
+    "input": "élookup nas",
+    "expected": "élookup <host>"
   }
 ]
