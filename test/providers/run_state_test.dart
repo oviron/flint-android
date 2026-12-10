@@ -132,6 +132,43 @@ void main() {
     });
   });
 
+  group('which run is shown', () {
+    test('the service confirming the app\'s start is the same run', () {
+      run().request();
+      run().publish();
+      final shown = state().run;
+      run().report(_now.subtract(const Duration(milliseconds: 300)));
+      expect(state().run, shown);
+    });
+
+    test('a reconnect is another run', () {
+      run().report(_now.subtract(const Duration(minutes: 1)));
+      final first = state().run;
+      run().stop();
+      run().request();
+      run().publish();
+      expect(state().run, isNot(first));
+    });
+
+    test('a down ends the run, and the next up is another', () {
+      run().report(_now.subtract(const Duration(minutes: 1)));
+      final first = state().run;
+      run().report(null);
+      run().report(_now);
+      expect(state().run, isNot(first));
+    });
+
+    test('a start the app asked for, then stopped before the service '
+        'confirmed it, is the run the service confirms', () {
+      run().request();
+      run().publish();
+      final shown = state().run;
+      run().stop();
+      run().report(_now);
+      expect(state().run, shown);
+    });
+  });
+
   group('a restore from the service', () {
     late StatusQueue lane;
     late List<String> ran;

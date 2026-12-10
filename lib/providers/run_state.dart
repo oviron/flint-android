@@ -21,10 +21,20 @@ class RunState {
   /// never shows as stopped.
   final DateTime? runningSince;
 
-  const RunState({this.startTime, this.runningSince});
+  /// Which run [runningSince] shows. The service confirming a start the app
+  /// marked keeps it, though its time replaces the app's; a down or a
+  /// reconnect moves it.
+  final int run;
+
+  const RunState({this.startTime, this.runningSince, this.run = 0});
 }
 
 class RunStateNotifier extends Notifier<RunState> {
+  var _runs = 0;
+
+  // A start the app showed on its own mark, until the service gives its time.
+  var _unconfirmed = false;
+
   @override
   RunState build() => const RunState();
 
@@ -35,32 +45,51 @@ class RunStateNotifier extends Notifier<RunState> {
     state = RunState(
       startTime: before ?? DateTime.now(),
       runningSince: state.runningSince,
+      run: state.run,
     );
     commonPrint.log('start requested: before=$before after=${state.startTime}');
     return before;
   }
 
   /// The start [request] marked did not go through.
-  void revert(DateTime? before) =>
-      state = RunState(startTime: before, runningSince: state.runningSince);
+  void revert(DateTime? before) => state = RunState(
+    startTime: before,
+    runningSince: state.runningSince,
+    run: state.run,
+  );
 
   /// The start asked for is through: it shows as running.
-  void publish() => state = RunState(
-    startTime: state.startTime,
-    runningSince: state.startTime,
-  );
+  void publish() {
+    final since = state.startTime;
+    final changed = since != state.runningSince;
+    if (changed) _unconfirmed = since != null;
+    state = RunState(
+      startTime: since,
+      runningSince: since,
+      run: changed ? ++_runs : state.run,
+    );
+  }
 
   /// A stop asked for. What runs shows until the stop is done ([report]) or
   /// a start replaces it ([publish]).
   void stop() {
     commonPrint.log('stop requested: startTime=${state.startTime}');
-    state = RunState(runningSince: state.runningSince);
+    state = RunState(runningSince: state.runningSince, run: state.run);
   }
 
   /// What runs as the service says, or as a stop that is done leaves it: the
   /// time it started, null when nothing runs.
-  void report(DateTime? startTime) =>
-      state = RunState(startTime: startTime, runningSince: startTime);
+  void report(DateTime? startTime) {
+    final confirms =
+        _unconfirmed && startTime != null && state.runningSince != null;
+    _unconfirmed = false;
+    final changed = startTime != state.runningSince && !confirms;
+    state = RunState(
+      startTime: startTime,
+      runningSince: startTime,
+      run: changed ? ++_runs : state.run,
+    );
+  }
 }
 
 /// The lane start and stop requests run in, in call order: a stop's awaits
