@@ -4,6 +4,7 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flint/common/app_localizations.dart';
 import 'package:flint/common/backup_task.dart';
@@ -152,6 +153,34 @@ void main() {
     expect(profileFile(home, originalFileName('1')).existsSync(), isFalse);
     expect(profileFile(home, releasedAppsFileName('1')).existsSync(), isFalse);
     expect(await update(home), contains('PROCESS-NAME,org.web,DIRECT'));
+  });
+
+  test('a backup from before version 4 brings a profile\'s own app set into '
+      'its file', () async {
+    await Directory(join(home, 'profiles')).create(recursive: true);
+    final db = Database(NativeDatabase(File(join(home, 'database.sqlite'))));
+    await db.profiles.put(
+      const Profile(
+        id: 1,
+        label: 'p1',
+        autoUpdateDuration: Duration(hours: 1),
+      ).toCompanion().copyWith(
+        accessControlProps: const Value(
+          AccessControlProps(enable: true, rejectList: ['org.example.bank']),
+        ),
+      ),
+    );
+    await db.close();
+    await profileFile(home, '1.yaml').writeAsString('mode: rule\n');
+    final zip = await backUp(['1.yaml'], configMap: const {'version': 3});
+    final restored = join(root.path, 'restored');
+
+    await restore(zip, restored);
+
+    final doc = ProfileRulesDocument(
+      profileFile(restored, '1.yaml').readAsStringSync(),
+    );
+    expect(doc.excludedPackages, ['org.example.bank']);
   });
 
   group('a backup no Flint release wrote is refused, not half restored', () {

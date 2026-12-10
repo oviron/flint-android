@@ -294,7 +294,7 @@ SharedState sharedState(Ref ref) {
   final vpnSetting = ref.watch(vpnSettingProvider);
   final effectiveAcl =
       ref.watch(effectiveAccessControlProvider).value ??
-      vpnSetting.accessControlProps;
+      const AccessControlProps();
   final currentProfileName = currentProfileVM2.a;
   final selectedMap = currentProfileVM2.b;
   return SharedState(
@@ -405,12 +405,8 @@ Future<AccessControlProps> effectiveAccessControl(Ref ref) async {
   final isGlobalMode =
       ref.watch(patchClashConfigProvider.select((state) => state.mode)) ==
       Mode.global;
-  final guiAcl = ref.watch(
-    vpnSettingProvider.select((state) => state.accessControlProps),
-  );
   final profileId = ref.watch(currentProfileIdProvider);
   final profile = ref.watch(currentProfileProvider);
-  final profileAcl = profile?.accessControlProps;
 
   // An app set that cannot be known is an error, never "no apps": that one
   // puts every app in the tunnel. On an error the last known set stands
@@ -419,14 +415,12 @@ Future<AccessControlProps> effectiveAccessControl(Ref ref) async {
     throw StateError('profile $profileId is not loaded');
   }
   Map<String, dynamic>? profileConfig;
-  if (!isGlobalMode && profile != null && !(profileAcl?.enable ?? false)) {
+  if (!isGlobalMode && profile != null) {
     profileConfig = await readProfileTunPackages(profile.id);
   }
 
   return resolveEffectiveAccessControl(
     isGlobalMode: isGlobalMode,
-    guiAcl: guiAcl,
-    profileAcl: profileAcl,
     profileConfig: profileConfig,
   );
 }

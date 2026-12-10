@@ -87,7 +87,6 @@ abstract class Profile with _$Profile {
     @Default(OverwriteType.standard) OverwriteType overwriteType,
     int? scriptId,
     int? order,
-    AccessControlProps? accessControlProps,
     AppFilterStash? appFilterStash,
   }) = _Profile;
 

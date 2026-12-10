@@ -1,6 +1,15 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flint/common/constant.dart';
 import 'package:flint/common/migration.dart';
+import 'package:flint/common/preferences.dart';
+import 'package:flint/enum/enum.dart';
+import 'package:flint/models/models.dart';
+import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:yaml/yaml.dart';
 
 void main() {
   group('isSupportedBackupConfig', () {
@@ -67,5 +76,157 @@ void main() {
       migrateBackupConfig(fresh);
       expect(theme(fresh)['primaryColor'], legacyDefaultPrimaryColor);
     });
+  });
+
+  group('moveStoredAccessControl', () {
+    late Map<int, String> files;
+    late List<int> cleared;
+
+    setUp(() {
+      files = {};
+      cleared = [];
+    });
+
+    Future<void> move(List<StoredAccessControl> stored) =>
+        moveStoredAccessControl(
+          stored,
+          readProfile: (id) async => files[id],
+          writeProfile: (id, yaml) async => files[id] = yaml,
+          clear: (id) async => cleared.add(id),
+        );
+
+    AccessControlProps? resolved(int id) =>
+        aclFromTunYaml(Map<String, dynamic>.from(loadYaml(files[id]!) as Map));
+
+    test('an app set that was on becomes the file\'s whitelist, over the '
+        'lists the file had', () async {
+      files[1] =
+          'tun:\n  enable: true\n  exclude-package:\n    - org.example.old\n'
+          'rules:\n  - MATCH,DIRECT\n';
+      await move([
+        (
+          profileId: 1,
+          acl: const AccessControlProps(
+            enable: true,
+            mode: AccessControlMode.acceptSelected,
+            acceptList: ['org.example.bank', 'org.example.maps'],
+          ),
+        ),
+      ]);
+      final acl = resolved(1)!;
+      expect(acl.mode, AccessControlMode.acceptSelected);
+      expect(acl.acceptList, ['org.example.bank', 'org.example.maps']);
+      expect(ProfileRulesDocument(files[1]!).excludedPackages, isEmpty);
+      expect(files[1], contains('MATCH,DIRECT'));
+      expect(cleared, [1]);
+    });
+
+    test('a blacklist that was on becomes tun.exclude-package', () async {
+      files[2] = 'tun:\n  include-package:\n    - org.example.old\n';
+      await move([
+        (
+          profileId: 2,
+          acl: const AccessControlProps(
+            enable: true,
+            rejectList: ['org.example.bank'],
+          ),
+        ),
+      ]);
+      final acl = resolved(2)!;
+      expect(acl.mode, AccessControlMode.rejectSelected);
+      expect(acl.rejectList, ['org.example.bank']);
+      expect(ProfileRulesDocument(files[2]!).includedPackages, isEmpty);
+    });
+
+    test('a whitelist with no apps keeps only Flint in the tunnel', () async {
+      files[3] = 'mode: rule\n';
+      await move([
+        (
+          profileId: 3,
+          acl: const AccessControlProps(
+            enable: true,
+            mode: AccessControlMode.acceptSelected,
+          ),
+        ),
+      ]);
+      expect(resolved(3)!.acceptList, [runningPackageName]);
+    });
+
+    test('an empty blacklist tunnels every app, as it did', () async {
+      files[4] = 'tun:\n  exclude-package:\n    - org.example.old\n';
+      await move([(profileId: 4, acl: const AccessControlProps(enable: true))]);
+      expect(resolved(4), isNull);
+    });
+
+    test('a set that was off leaves the file and is cleared', () async {
+      const text = 'tun:\n  exclude-package:\n    - org.example.kept\n';
+      files[5] = text;
+      await move([
+        (
+          profileId: 5,
+          acl: const AccessControlProps(acceptList: ['org.example.ignored']),
+        ),
+      ]);
+      expect(files[5], text);
+      expect(cleared, [5]);
+    });
+
+    test('a profile whose file is gone is only cleared', () async {
+      await move([(profileId: 6, acl: const AccessControlProps(enable: true))]);
+      expect(files, isEmpty);
+      expect(cleared, [6]);
+    });
+  });
+
+  group('migrateStoredConfig', () {
+    late SharedPreferences store;
+
+    setUpAll(() async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      SharedPreferences.setMockInitialValues({});
+      store = (await preferences.sharedPreferencesCompleter.future)!;
+    });
+
+    setUp(() async => store.clear());
+
+    test('moves the app sets once, from a version before 4', () async {
+      await store.setInt('version', 3);
+      var moves = 0;
+      Future<void> move() async => moves++;
+
+      await migrateStoredConfig({}, moveAccessControl: move);
+      expect(moves, 1);
+      expect(store.getInt('version'), preferencesVersion);
+
+      await migrateStoredConfig({}, moveAccessControl: move);
+      expect(moves, 1);
+    });
+
+    test('a move that fails is tried again at the next launch', () async {
+      await store.setInt('version', 3);
+      await expectLater(
+        migrateStoredConfig(
+          {},
+          moveAccessControl: () async => throw const FileSystemException(),
+        ),
+        throwsA(isA<FileSystemException>()),
+      );
+      expect(store.getInt('version'), 3);
+    });
+  });
+
+  test('the global app filter leaves the stored config', () {
+    final config = Config.realFromJson({
+      'vpnProps': {
+        'ipv6': true,
+        'accessControlProps': {
+          'enable': true,
+          'acceptList': ['org.example'],
+        },
+      },
+    });
+    final vpn = json.decode(json.encode(config.toJson()))['vpnProps'] as Map;
+    expect(vpn['ipv6'], isTrue);
+    expect(vpn.containsKey('accessControlProps'), isFalse);
   });
 }

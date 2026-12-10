@@ -3,6 +3,7 @@ import 'dart:convert';
 // dart:ffi only here to type-check flutter_js's `rawResult` which is a native
 // Pointer on some platforms; needed by handleEvaluate's switch below.
 import 'dart:ffi' as ffi;
+import 'dart:io';
 
 import 'package:animations/animations.dart';
 import 'package:dynamic_color/dynamic_color.dart';
@@ -108,7 +109,26 @@ class GlobalState {
     packageInfo = await PackageInfo.fromPlatform();
     runningPackageName = packageInfo.packageName;
     final configMap = await preferences.getConfigMap();
-    final config = await migrateStoredConfig(configMap);
+    final config = await migrateStoredConfig(
+      configMap,
+      moveAccessControl: () async => moveStoredAccessControl(
+        await database.profilesDao.storedAccessControl(),
+        readProfile: (id) async {
+          final file = File(await appPath.getProfilePath('$id'));
+          return await file.exists() ? file.readAsString() : null;
+        },
+        writeProfile: (id, yaml) async {
+          await File(
+            await appPath.getProfilePath('$id'),
+          ).safeWriteAsStringAtomic(yaml);
+          await database.profilesDao.clearAccessControl(
+            id,
+            editedAt: DateTime.now(),
+          );
+        },
+        clear: database.profilesDao.clearAccessControl,
+      ),
+    );
     final configOverrides = buildConfigOverrides(config);
     final overrides = <Override>[
       ...appStateOverrides,

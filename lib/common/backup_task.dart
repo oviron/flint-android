@@ -299,6 +299,10 @@ Future<MigrationData> _readBackup(
   }
   final database = openDatabase(restoreDirPath);
   final List<List<Object>> results;
+  // A backup before preferences version 4 may keep app sets apart from the
+  // profile files; they move into the restored files as at a launch.
+  final version = restoreConfigMap['version'];
+  var storedAccessControl = const <StoredAccessControl>[];
   try {
     results = await Future.wait([
       database.profilesDao.all().get(),
@@ -307,6 +311,9 @@ Future<MigrationData> _readBackup(
       database.profileRuleLinks.all().map((item) => item.toLink()).get(),
       database.networkRulesDao.watchAll().first,
     ]);
+    if (version is int && version < 4) {
+      storedAccessControl = await database.profilesDao.storedAccessControl();
+    }
   } finally {
     await database.close();
   }
@@ -328,6 +335,17 @@ Future<MigrationData> _readBackup(
   for (final profile in profiles) {
     await _restoreKeptBeside(restoreDirPath, homeDirPath, profile.id);
   }
+  await moveStoredAccessControl(
+    storedAccessControl,
+    readProfile: (id) async {
+      final file = File(_getProfilePath(homeDirPath, '$id'));
+      return await file.exists() ? file.readAsString() : null;
+    },
+    writeProfile: (id, yaml) =>
+        File(_getProfilePath(homeDirPath, '$id')).safeWriteAsStringAtomic(yaml),
+    // The restored rows come from the profiles read above, without it.
+    clear: (_) async {},
+  );
   return migrationData.copyWith(
     profiles: profiles,
     scripts: scripts,

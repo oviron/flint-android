@@ -295,7 +295,7 @@ as int,
 /// @nodoc
 mixin _$Profile {
 
- int get id; String get label; String? get currentGroupName; String get url; DateTime? get lastUpdateDate; DateTime? get editedAt; Duration get autoUpdateDuration; SubscriptionInfo? get subscriptionInfo; bool get autoUpdate; Map<String, String> get selectedMap; OverwriteType get overwriteType; int? get scriptId; int? get order; AccessControlProps? get accessControlProps; AppFilterStash? get appFilterStash;
+ int get id; String get label; String? get currentGroupName; String get url; DateTime? get lastUpdateDate; DateTime? get editedAt; Duration get autoUpdateDuration; SubscriptionInfo? get subscriptionInfo; bool get autoUpdate; Map<String, String> get selectedMap; OverwriteType get overwriteType; int? get scriptId; int? get order; AppFilterStash? get appFilterStash;
 /// Create a copy of Profile
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -309,20 +309,20 @@ $ProfileCopyWith<Profile> get copyWith => _$ProfileCopyWithImpl<Profile>(this as
 @override
 bool operator ==(Object other) {
   final _this = this as Profile;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Profile&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.label, _this.label) || other.label == _this.label)&&(identical(other.currentGroupName, _this.currentGroupName) || other.currentGroupName == _this.currentGroupName)&&(identical(other.url, _this.url) || other.url == _this.url)&&(identical(other.lastUpdateDate, _this.lastUpdateDate) || other.lastUpdateDate == _this.lastUpdateDate)&&(identical(other.editedAt, _this.editedAt) || other.editedAt == _this.editedAt)&&(identical(other.autoUpdateDuration, _this.autoUpdateDuration) || other.autoUpdateDuration == _this.autoUpdateDuration)&&(identical(other.subscriptionInfo, _this.subscriptionInfo) || other.subscriptionInfo == _this.subscriptionInfo)&&(identical(other.autoUpdate, _this.autoUpdate) || other.autoUpdate == _this.autoUpdate)&&const DeepCollectionEquality().equals(other.selectedMap, _this.selectedMap)&&(identical(other.overwriteType, _this.overwriteType) || other.overwriteType == _this.overwriteType)&&(identical(other.scriptId, _this.scriptId) || other.scriptId == _this.scriptId)&&(identical(other.order, _this.order) || other.order == _this.order)&&(identical(other.accessControlProps, _this.accessControlProps) || other.accessControlProps == _this.accessControlProps)&&(identical(other.appFilterStash, _this.appFilterStash) || other.appFilterStash == _this.appFilterStash));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Profile&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.label, _this.label) || other.label == _this.label)&&(identical(other.currentGroupName, _this.currentGroupName) || other.currentGroupName == _this.currentGroupName)&&(identical(other.url, _this.url) || other.url == _this.url)&&(identical(other.lastUpdateDate, _this.lastUpdateDate) || other.lastUpdateDate == _this.lastUpdateDate)&&(identical(other.editedAt, _this.editedAt) || other.editedAt == _this.editedAt)&&(identical(other.autoUpdateDuration, _this.autoUpdateDuration) || other.autoUpdateDuration == _this.autoUpdateDuration)&&(identical(other.subscriptionInfo, _this.subscriptionInfo) || other.subscriptionInfo == _this.subscriptionInfo)&&(identical(other.autoUpdate, _this.autoUpdate) || other.autoUpdate == _this.autoUpdate)&&const DeepCollectionEquality().equals(other.selectedMap, _this.selectedMap)&&(identical(other.overwriteType, _this.overwriteType) || other.overwriteType == _this.overwriteType)&&(identical(other.scriptId, _this.scriptId) || other.scriptId == _this.scriptId)&&(identical(other.order, _this.order) || other.order == _this.order)&&(identical(other.appFilterStash, _this.appFilterStash) || other.appFilterStash == _this.appFilterStash));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Profile;
-  return Object.hash(runtimeType,_this.id,_this.label,_this.currentGroupName,_this.url,_this.lastUpdateDate,_this.editedAt,_this.autoUpdateDuration,_this.subscriptionInfo,_this.autoUpdate,const DeepCollectionEquality().hash(_this.selectedMap),_this.overwriteType,_this.scriptId,_this.order,_this.accessControlProps,_this.appFilterStash);
+  return Object.hash(runtimeType,_this.id,_this.label,_this.currentGroupName,_this.url,_this.lastUpdateDate,_this.editedAt,_this.autoUpdateDuration,_this.subscriptionInfo,_this.autoUpdate,const DeepCollectionEquality().hash(_this.selectedMap),_this.overwriteType,_this.scriptId,_this.order,_this.appFilterStash);
 }
 
 @override
 String toString() {
   final _this = this as Profile;
-  return 'Profile(id: ${_this.id}, label: ${_this.label}, currentGroupName: ${_this.currentGroupName}, url: ${_this.url}, lastUpdateDate: ${_this.lastUpdateDate}, editedAt: ${_this.editedAt}, autoUpdateDuration: ${_this.autoUpdateDuration}, subscriptionInfo: ${_this.subscriptionInfo}, autoUpdate: ${_this.autoUpdate}, selectedMap: ${_this.selectedMap}, overwriteType: ${_this.overwriteType}, scriptId: ${_this.scriptId}, order: ${_this.order}, accessControlProps: ${_this.accessControlProps}, appFilterStash: ${_this.appFilterStash})';
+  return 'Profile(id: ${_this.id}, label: ${_this.label}, currentGroupName: ${_this.currentGroupName}, url: ${_this.url}, lastUpdateDate: ${_this.lastUpdateDate}, editedAt: ${_this.editedAt}, autoUpdateDuration: ${_this.autoUpdateDuration}, subscriptionInfo: ${_this.subscriptionInfo}, autoUpdate: ${_this.autoUpdate}, selectedMap: ${_this.selectedMap}, overwriteType: ${_this.overwriteType}, scriptId: ${_this.scriptId}, order: ${_this.order}, appFilterStash: ${_this.appFilterStash})';
 }
 
 
@@ -333,11 +333,11 @@ abstract mixin class $ProfileCopyWith<$Res>  {
   factory $ProfileCopyWith(Profile value, $Res Function(Profile) _then) = _$ProfileCopyWithImpl;
 @useResult
 $Res call({
- int id, String label, String? currentGroupName, String url, DateTime? lastUpdateDate, DateTime? editedAt, Duration autoUpdateDuration, SubscriptionInfo? subscriptionInfo, bool autoUpdate, Map<String, String> selectedMap, OverwriteType overwriteType, int? scriptId, int? order, AccessControlProps? accessControlProps, AppFilterStash? appFilterStash
+ int id, String label, String? currentGroupName, String url, DateTime? lastUpdateDate, DateTime? editedAt, Duration autoUpdateDuration, SubscriptionInfo? subscriptionInfo, bool autoUpdate, Map<String, String> selectedMap, OverwriteType overwriteType, int? scriptId, int? order, AppFilterStash? appFilterStash
 });
 
 
-$SubscriptionInfoCopyWith<$Res>? get subscriptionInfo;$AccessControlPropsCopyWith<$Res>? get accessControlProps;$AppFilterStashCopyWith<$Res>? get appFilterStash;
+$SubscriptionInfoCopyWith<$Res>? get subscriptionInfo;$AppFilterStashCopyWith<$Res>? get appFilterStash;
 
 }
 /// @nodoc
@@ -350,7 +350,7 @@ class _$ProfileCopyWithImpl<$Res>
 
 /// Create a copy of Profile
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? label = null,Object? currentGroupName = freezed,Object? url = null,Object? lastUpdateDate = freezed,Object? editedAt = freezed,Object? autoUpdateDuration = null,Object? subscriptionInfo = freezed,Object? autoUpdate = null,Object? selectedMap = null,Object? overwriteType = null,Object? scriptId = freezed,Object? order = freezed,Object? accessControlProps = freezed,Object? appFilterStash = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? label = null,Object? currentGroupName = freezed,Object? url = null,Object? lastUpdateDate = freezed,Object? editedAt = freezed,Object? autoUpdateDuration = null,Object? subscriptionInfo = freezed,Object? autoUpdate = null,Object? selectedMap = null,Object? overwriteType = null,Object? scriptId = freezed,Object? order = freezed,Object? appFilterStash = freezed,}) {
   return _then(Profile(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
@@ -365,8 +365,7 @@ as bool,selectedMap: null == selectedMap ? _self.selectedMap : selectedMap // ig
 as Map<String, String>,overwriteType: null == overwriteType ? _self.overwriteType : overwriteType // ignore: cast_nullable_to_non_nullable
 as OverwriteType,scriptId: freezed == scriptId ? _self.scriptId : scriptId // ignore: cast_nullable_to_non_nullable
 as int?,order: freezed == order ? _self.order : order // ignore: cast_nullable_to_non_nullable
-as int?,accessControlProps: freezed == accessControlProps ? _self.accessControlProps : accessControlProps // ignore: cast_nullable_to_non_nullable
-as AccessControlProps?,appFilterStash: freezed == appFilterStash ? _self.appFilterStash : appFilterStash // ignore: cast_nullable_to_non_nullable
+as int?,appFilterStash: freezed == appFilterStash ? _self.appFilterStash : appFilterStash // ignore: cast_nullable_to_non_nullable
 as AppFilterStash?,
   ));
 }
@@ -381,18 +380,6 @@ $SubscriptionInfoCopyWith<$Res>? get subscriptionInfo {
 
   return $SubscriptionInfoCopyWith<$Res>(_self.subscriptionInfo!, (value) {
     return _then(_self.copyWith(subscriptionInfo: value));
-  });
-}/// Create a copy of Profile
-/// with the given fields replaced by the non-null parameter values.
-@override
-@pragma('vm:prefer-inline')
-$AccessControlPropsCopyWith<$Res>? get accessControlProps {
-    if (_self.accessControlProps == null) {
-    return null;
-  }
-
-  return $AccessControlPropsCopyWith<$Res>(_self.accessControlProps!, (value) {
-    return _then(_self.copyWith(accessControlProps: value));
   });
 }/// Create a copy of Profile
 /// with the given fields replaced by the non-null parameter values.
@@ -488,10 +475,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String label,  String? currentGroupName,  String url,  DateTime? lastUpdateDate,  DateTime? editedAt,  Duration autoUpdateDuration,  SubscriptionInfo? subscriptionInfo,  bool autoUpdate,  Map<String, String> selectedMap,  OverwriteType overwriteType,  int? scriptId,  int? order,  AccessControlProps? accessControlProps,  AppFilterStash? appFilterStash)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String label,  String? currentGroupName,  String url,  DateTime? lastUpdateDate,  DateTime? editedAt,  Duration autoUpdateDuration,  SubscriptionInfo? subscriptionInfo,  bool autoUpdate,  Map<String, String> selectedMap,  OverwriteType overwriteType,  int? scriptId,  int? order,  AppFilterStash? appFilterStash)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Profile() when $default != null:
-return $default(_that.id,_that.label,_that.currentGroupName,_that.url,_that.lastUpdateDate,_that.editedAt,_that.autoUpdateDuration,_that.subscriptionInfo,_that.autoUpdate,_that.selectedMap,_that.overwriteType,_that.scriptId,_that.order,_that.accessControlProps,_that.appFilterStash);case _:
+return $default(_that.id,_that.label,_that.currentGroupName,_that.url,_that.lastUpdateDate,_that.editedAt,_that.autoUpdateDuration,_that.subscriptionInfo,_that.autoUpdate,_that.selectedMap,_that.overwriteType,_that.scriptId,_that.order,_that.appFilterStash);case _:
   return orElse();
 
 }
@@ -509,10 +496,10 @@ return $default(_that.id,_that.label,_that.currentGroupName,_that.url,_that.last
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String label,  String? currentGroupName,  String url,  DateTime? lastUpdateDate,  DateTime? editedAt,  Duration autoUpdateDuration,  SubscriptionInfo? subscriptionInfo,  bool autoUpdate,  Map<String, String> selectedMap,  OverwriteType overwriteType,  int? scriptId,  int? order,  AccessControlProps? accessControlProps,  AppFilterStash? appFilterStash)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String label,  String? currentGroupName,  String url,  DateTime? lastUpdateDate,  DateTime? editedAt,  Duration autoUpdateDuration,  SubscriptionInfo? subscriptionInfo,  bool autoUpdate,  Map<String, String> selectedMap,  OverwriteType overwriteType,  int? scriptId,  int? order,  AppFilterStash? appFilterStash)  $default,) {final _that = this;
 switch (_that) {
 case _Profile():
-return $default(_that.id,_that.label,_that.currentGroupName,_that.url,_that.lastUpdateDate,_that.editedAt,_that.autoUpdateDuration,_that.subscriptionInfo,_that.autoUpdate,_that.selectedMap,_that.overwriteType,_that.scriptId,_that.order,_that.accessControlProps,_that.appFilterStash);case _:
+return $default(_that.id,_that.label,_that.currentGroupName,_that.url,_that.lastUpdateDate,_that.editedAt,_that.autoUpdateDuration,_that.subscriptionInfo,_that.autoUpdate,_that.selectedMap,_that.overwriteType,_that.scriptId,_that.order,_that.appFilterStash);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -529,10 +516,10 @@ return $default(_that.id,_that.label,_that.currentGroupName,_that.url,_that.last
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String label,  String? currentGroupName,  String url,  DateTime? lastUpdateDate,  DateTime? editedAt,  Duration autoUpdateDuration,  SubscriptionInfo? subscriptionInfo,  bool autoUpdate,  Map<String, String> selectedMap,  OverwriteType overwriteType,  int? scriptId,  int? order,  AccessControlProps? accessControlProps,  AppFilterStash? appFilterStash)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String label,  String? currentGroupName,  String url,  DateTime? lastUpdateDate,  DateTime? editedAt,  Duration autoUpdateDuration,  SubscriptionInfo? subscriptionInfo,  bool autoUpdate,  Map<String, String> selectedMap,  OverwriteType overwriteType,  int? scriptId,  int? order,  AppFilterStash? appFilterStash)?  $default,) {final _that = this;
 switch (_that) {
 case _Profile() when $default != null:
-return $default(_that.id,_that.label,_that.currentGroupName,_that.url,_that.lastUpdateDate,_that.editedAt,_that.autoUpdateDuration,_that.subscriptionInfo,_that.autoUpdate,_that.selectedMap,_that.overwriteType,_that.scriptId,_that.order,_that.accessControlProps,_that.appFilterStash);case _:
+return $default(_that.id,_that.label,_that.currentGroupName,_that.url,_that.lastUpdateDate,_that.editedAt,_that.autoUpdateDuration,_that.subscriptionInfo,_that.autoUpdate,_that.selectedMap,_that.overwriteType,_that.scriptId,_that.order,_that.appFilterStash);case _:
   return null;
 
 }
@@ -544,7 +531,7 @@ return $default(_that.id,_that.label,_that.currentGroupName,_that.url,_that.last
 @JsonSerializable()
 
 class _Profile implements Profile {
-  const _Profile({required this.id, this.label = '', this.currentGroupName, this.url = '', this.lastUpdateDate, this.editedAt, required this.autoUpdateDuration, this.subscriptionInfo, this.autoUpdate = true,  Map<String, String> selectedMap = const {}, this.overwriteType = OverwriteType.standard, this.scriptId, this.order, this.accessControlProps, this.appFilterStash}): _selectedMap = selectedMap;
+  const _Profile({required this.id, this.label = '', this.currentGroupName, this.url = '', this.lastUpdateDate, this.editedAt, required this.autoUpdateDuration, this.subscriptionInfo, this.autoUpdate = true,  Map<String, String> selectedMap = const {}, this.overwriteType = OverwriteType.standard, this.scriptId, this.order, this.appFilterStash}): _selectedMap = selectedMap;
   factory _Profile.fromJson(Map<String, dynamic> json) => _$ProfileFromJson(json);
 
 @override final  int id;
@@ -566,7 +553,6 @@ class _Profile implements Profile {
 @override@JsonKey() final  OverwriteType overwriteType;
 @override final  int? scriptId;
 @override final  int? order;
-@override final  AccessControlProps? accessControlProps;
 @override final  AppFilterStash? appFilterStash;
 
 /// Create a copy of Profile
@@ -582,18 +568,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Profile&&(identical(other.id, id) || other.id == id)&&(identical(other.label, label) || other.label == label)&&(identical(other.currentGroupName, currentGroupName) || other.currentGroupName == currentGroupName)&&(identical(other.url, url) || other.url == url)&&(identical(other.lastUpdateDate, lastUpdateDate) || other.lastUpdateDate == lastUpdateDate)&&(identical(other.editedAt, editedAt) || other.editedAt == editedAt)&&(identical(other.autoUpdateDuration, autoUpdateDuration) || other.autoUpdateDuration == autoUpdateDuration)&&(identical(other.subscriptionInfo, subscriptionInfo) || other.subscriptionInfo == subscriptionInfo)&&(identical(other.autoUpdate, autoUpdate) || other.autoUpdate == autoUpdate)&&const DeepCollectionEquality().equals(other.selectedMap, _selectedMap)&&(identical(other.overwriteType, overwriteType) || other.overwriteType == overwriteType)&&(identical(other.scriptId, scriptId) || other.scriptId == scriptId)&&(identical(other.order, order) || other.order == order)&&(identical(other.accessControlProps, accessControlProps) || other.accessControlProps == accessControlProps)&&(identical(other.appFilterStash, appFilterStash) || other.appFilterStash == appFilterStash));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Profile&&(identical(other.id, id) || other.id == id)&&(identical(other.label, label) || other.label == label)&&(identical(other.currentGroupName, currentGroupName) || other.currentGroupName == currentGroupName)&&(identical(other.url, url) || other.url == url)&&(identical(other.lastUpdateDate, lastUpdateDate) || other.lastUpdateDate == lastUpdateDate)&&(identical(other.editedAt, editedAt) || other.editedAt == editedAt)&&(identical(other.autoUpdateDuration, autoUpdateDuration) || other.autoUpdateDuration == autoUpdateDuration)&&(identical(other.subscriptionInfo, subscriptionInfo) || other.subscriptionInfo == subscriptionInfo)&&(identical(other.autoUpdate, autoUpdate) || other.autoUpdate == autoUpdate)&&const DeepCollectionEquality().equals(other.selectedMap, _selectedMap)&&(identical(other.overwriteType, overwriteType) || other.overwriteType == overwriteType)&&(identical(other.scriptId, scriptId) || other.scriptId == scriptId)&&(identical(other.order, order) || other.order == order)&&(identical(other.appFilterStash, appFilterStash) || other.appFilterStash == appFilterStash));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,label,currentGroupName,url,lastUpdateDate,editedAt,autoUpdateDuration,subscriptionInfo,autoUpdate,const DeepCollectionEquality().hash(_selectedMap),overwriteType,scriptId,order,accessControlProps,appFilterStash);
+    return Object.hash(runtimeType,id,label,currentGroupName,url,lastUpdateDate,editedAt,autoUpdateDuration,subscriptionInfo,autoUpdate,const DeepCollectionEquality().hash(_selectedMap),overwriteType,scriptId,order,appFilterStash);
 }
 
 @override
 String toString() {
-    return 'Profile(id: $id, label: $label, currentGroupName: $currentGroupName, url: $url, lastUpdateDate: $lastUpdateDate, editedAt: $editedAt, autoUpdateDuration: $autoUpdateDuration, subscriptionInfo: $subscriptionInfo, autoUpdate: $autoUpdate, selectedMap: $selectedMap, overwriteType: $overwriteType, scriptId: $scriptId, order: $order, accessControlProps: $accessControlProps, appFilterStash: $appFilterStash)';
+    return 'Profile(id: $id, label: $label, currentGroupName: $currentGroupName, url: $url, lastUpdateDate: $lastUpdateDate, editedAt: $editedAt, autoUpdateDuration: $autoUpdateDuration, subscriptionInfo: $subscriptionInfo, autoUpdate: $autoUpdate, selectedMap: $selectedMap, overwriteType: $overwriteType, scriptId: $scriptId, order: $order, appFilterStash: $appFilterStash)';
 }
 
 
@@ -604,11 +590,11 @@ abstract mixin class _$ProfileCopyWith<$Res> implements $ProfileCopyWith<$Res> {
   factory _$ProfileCopyWith(_Profile value, $Res Function(_Profile) _then) = __$ProfileCopyWithImpl;
 @override @useResult
 $Res call({
- int id, String label, String? currentGroupName, String url, DateTime? lastUpdateDate, DateTime? editedAt, Duration autoUpdateDuration, SubscriptionInfo? subscriptionInfo, bool autoUpdate, Map<String, String> selectedMap, OverwriteType overwriteType, int? scriptId, int? order, AccessControlProps? accessControlProps, AppFilterStash? appFilterStash
+ int id, String label, String? currentGroupName, String url, DateTime? lastUpdateDate, DateTime? editedAt, Duration autoUpdateDuration, SubscriptionInfo? subscriptionInfo, bool autoUpdate, Map<String, String> selectedMap, OverwriteType overwriteType, int? scriptId, int? order, AppFilterStash? appFilterStash
 });
 
 
-@override $SubscriptionInfoCopyWith<$Res>? get subscriptionInfo;@override $AccessControlPropsCopyWith<$Res>? get accessControlProps;@override $AppFilterStashCopyWith<$Res>? get appFilterStash;
+@override $SubscriptionInfoCopyWith<$Res>? get subscriptionInfo;@override $AppFilterStashCopyWith<$Res>? get appFilterStash;
 
 }
 /// @nodoc
@@ -621,7 +607,7 @@ class __$ProfileCopyWithImpl<$Res>
 
 /// Create a copy of Profile
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? label = null,Object? currentGroupName = freezed,Object? url = null,Object? lastUpdateDate = freezed,Object? editedAt = freezed,Object? autoUpdateDuration = null,Object? subscriptionInfo = freezed,Object? autoUpdate = null,Object? selectedMap = null,Object? overwriteType = null,Object? scriptId = freezed,Object? order = freezed,Object? accessControlProps = freezed,Object? appFilterStash = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? label = null,Object? currentGroupName = freezed,Object? url = null,Object? lastUpdateDate = freezed,Object? editedAt = freezed,Object? autoUpdateDuration = null,Object? subscriptionInfo = freezed,Object? autoUpdate = null,Object? selectedMap = null,Object? overwriteType = null,Object? scriptId = freezed,Object? order = freezed,Object? appFilterStash = freezed,}) {
   return _then(_Profile(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
@@ -636,8 +622,7 @@ as bool,selectedMap: null == selectedMap ? _self._selectedMap : selectedMap // i
 as Map<String, String>,overwriteType: null == overwriteType ? _self.overwriteType : overwriteType // ignore: cast_nullable_to_non_nullable
 as OverwriteType,scriptId: freezed == scriptId ? _self.scriptId : scriptId // ignore: cast_nullable_to_non_nullable
 as int?,order: freezed == order ? _self.order : order // ignore: cast_nullable_to_non_nullable
-as int?,accessControlProps: freezed == accessControlProps ? _self.accessControlProps : accessControlProps // ignore: cast_nullable_to_non_nullable
-as AccessControlProps?,appFilterStash: freezed == appFilterStash ? _self.appFilterStash : appFilterStash // ignore: cast_nullable_to_non_nullable
+as int?,appFilterStash: freezed == appFilterStash ? _self.appFilterStash : appFilterStash // ignore: cast_nullable_to_non_nullable
 as AppFilterStash?,
   ));
 }
@@ -653,18 +638,6 @@ $SubscriptionInfoCopyWith<$Res>? get subscriptionInfo {
 
   return $SubscriptionInfoCopyWith<$Res>(_self.subscriptionInfo!, (value) {
     return _then(_self.copyWith(subscriptionInfo: value));
-  });
-}/// Create a copy of Profile
-/// with the given fields replaced by the non-null parameter values.
-@override
-@pragma('vm:prefer-inline')
-$AccessControlPropsCopyWith<$Res>? get accessControlProps {
-    if (_self.accessControlProps == null) {
-    return null;
-  }
-
-  return $AccessControlPropsCopyWith<$Res>(_self.accessControlProps!, (value) {
-    return _then(_self.copyWith(accessControlProps: value));
   });
 }/// Create a copy of Profile
 /// with the given fields replaced by the non-null parameter values.

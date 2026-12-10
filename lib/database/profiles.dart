@@ -36,6 +36,9 @@ class Profiles extends Table {
 
   IntColumn get order => integer().nullable()();
 
+  // A profile's app set as builds before preferences version 4 kept it; read
+  // only to move it into the profile file (moveStoredAccessControl), then
+  // cleared.
   TextColumn get accessControlProps =>
       text().map(const AccessControlPropsConverter()).nullable()();
 
@@ -109,6 +112,28 @@ class ProfilesDao extends DatabaseAccessor<Database> with _$ProfilesDaoMixin {
     return stmt.map((item) => item.toProfile());
   }
 
+  /// The app sets still kept apart from the profile files.
+  Future<List<({int profileId, AccessControlProps acl})>>
+  storedAccessControl() async {
+    final query = select(profiles)
+      ..where((t) => t.accessControlProps.isNotNull());
+    return [
+      for (final row in await query.get())
+        if (row.accessControlProps case final acl?)
+          (profileId: row.id, acl: acl),
+    ];
+  }
+
+  /// Clears the app set kept for [profileId]; with [editedAt], the profile
+  /// file changed for it then.
+  Future<void> clearAccessControl(int profileId, {DateTime? editedAt}) =>
+      (update(profiles)..where((t) => t.id.equals(profileId))).write(
+        ProfilesCompanion(
+          accessControlProps: const Value(null),
+          editedAt: editedAt == null ? const Value.absent() : Value(editedAt),
+        ),
+      );
+
   Future<void> setAll(Iterable<Profile> profiles) async {
     await batch((b) async {
       setAllWithBatch(b, profiles);
@@ -172,7 +197,6 @@ extension RawProfilExt on RawProfile {
       overwriteType: overwriteType,
       scriptId: scriptId,
       order: order,
-      accessControlProps: accessControlProps,
       appFilterStash: appFilterStash,
     );
   }
@@ -194,7 +218,6 @@ extension ProfilesCompanionExt on Profile {
       overwriteType: overwriteType,
       scriptId: Value(scriptId),
       order: Value(order ?? this.order),
-      accessControlProps: Value(accessControlProps),
       appFilterStash: Value(appFilterStash),
     );
   }

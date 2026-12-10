@@ -33,7 +33,6 @@ const defaultAppSettingProps = AppSettingProps();
 const defaultVpnProps = VpnProps();
 const defaultNetworkProps = NetworkProps();
 const defaultProxiesStyleProps = ProxiesStyleProps();
-const defaultAccessControlProps = AccessControlProps();
 const defaultNetworkRulesProps = NetworkRulesProps();
 const defaultThemeProps = ThemeProps(primaryColor: defaultPrimaryColor);
 
@@ -126,10 +125,7 @@ abstract class AppFilterStash with _$AppFilterStash {
 // VpnService.Builder is allow XOR disallow. With both YAML keys non-empty the
 // accept-list is include minus exclude ([tunnelAcceptList]), as the editor
 // shows it; an empty one leaves only Flint in the tunnel.
-AccessControlProps? aclFromTunYaml(
-  Map<String, dynamic> raw, {
-  AccessControlProps base = const AccessControlProps(),
-}) {
+AccessControlProps? aclFromTunYaml(Map<String, dynamic> raw) {
   final tunMap = raw['tun'];
   if (tunMap is! Map) return null;
 
@@ -159,7 +155,7 @@ AccessControlProps? aclFromTunYaml(
         'only Flint enters the tunnel',
       );
     }
-    return base.copyWith(
+    return AccessControlProps(
       enable: true,
       mode: AccessControlMode.acceptSelected,
       acceptList: accepted,
@@ -167,7 +163,7 @@ AccessControlProps? aclFromTunYaml(
   }
 
   if (exclude.isNotEmpty) {
-    return base.copyWith(
+    return AccessControlProps(
       enable: true,
       mode: AccessControlMode.rejectSelected,
       rejectList: exclude,
@@ -178,21 +174,14 @@ AccessControlProps? aclFromTunYaml(
 }
 
 // Pure (host-testable) resolver for the ACL the VpnService.Builder enforces:
-// all-mode and legacy profiles with no tun packages (null aclFromTunYaml) resolve
-// to DISABLED = every app tunneled, never the vestigial global filter.
+// the profile's tun package lists alone. All-mode and profiles with no tun
+// packages (null aclFromTunYaml) resolve to DISABLED = every app tunneled.
 AccessControlProps resolveEffectiveAccessControl({
   required bool isGlobalMode,
-  required AccessControlProps guiAcl,
-  required AccessControlProps? profileAcl,
   required Map<String, dynamic>? profileConfig,
 }) {
-  if (isGlobalMode) return const AccessControlProps();
-  if (profileAcl != null && profileAcl.enable) return profileAcl;
-  if (profileConfig != null) {
-    final yamlAcl = aclFromTunYaml(profileConfig, base: guiAcl);
-    if (yamlAcl != null) return yamlAcl;
-  }
-  return const AccessControlProps();
+  if (isGlobalMode || profileConfig == null) return const AccessControlProps();
+  return aclFromTunYaml(profileConfig) ?? const AccessControlProps();
 }
 
 // Mirrors the gate in _makeRealProfileTask: the app-level DNS block is applied
@@ -217,7 +206,6 @@ abstract class VpnProps with _$VpnProps {
     @Default(false) bool ipv6,
     @Default(false) bool allowBypass,
     @Default(true) bool dnsHijacking,
-    @Default(defaultAccessControlProps) AccessControlProps accessControlProps,
   }) = _VpnProps;
 
   factory VpnProps.fromJson(Map<String, Object?>? json) =>

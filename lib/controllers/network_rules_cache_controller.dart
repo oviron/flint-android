@@ -67,7 +67,7 @@ extension NetworkRulesCacheControllerExt on AppController {
       entries[id] = (
         selectedMap: profile?.selectedMap ?? const {},
         name: profile?.label ?? '$id',
-        accessControl: await _networkRuleAccessControl(id, profile),
+        accessControl: await _networkRuleAccessControl(id),
       );
     }
     _pruneNetworkRulesCache(dir, profileIds, withPrevious);
@@ -76,21 +76,13 @@ extension NetworkRulesCacheControllerExt on AppController {
 
   // The apps a start of this profile without the app tunnels; null when the
   // set cannot be read, which leaves the service on the last one it had.
-  Future<AccessControlProps?> _networkRuleAccessControl(
-    int id,
-    Profile? profile,
-  ) async {
-    final profileAcl = profile?.accessControlProps;
+  Future<AccessControlProps?> _networkRuleAccessControl(int id) async {
     final isGlobalMode =
         _ref.read(patchClashConfigProvider).mode == Mode.global;
     try {
       return resolveEffectiveAccessControl(
         isGlobalMode: isGlobalMode,
-        guiAcl: _ref.read(vpnSettingProvider).accessControlProps,
-        profileAcl: profileAcl,
-        profileConfig: isGlobalMode || (profileAcl?.enable ?? false)
-            ? null
-            : await readProfileTunPackages(id),
+        profileConfig: isGlobalMode ? null : await readProfileTunPackages(id),
       );
     } catch (e) {
       commonPrint.log(

@@ -780,17 +780,6 @@ void main() {
         true,
         false,
       ),
-      'apps': (
-        (c) => c
-            .read(vpnSettingProvider.notifier)
-            .update(
-              (s) => s.copyWith(
-                accessControlProps: const AccessControlProps(enable: true),
-              ),
-            ),
-        true,
-        false,
-      ),
       'a DNS server': (
         (c) => c
             .read(patchClashConfigProvider.notifier)
