@@ -20,7 +20,7 @@ class DiagCheckState {
   final bool running;
   final DateTime? checkedAt;
 
-  /// Round trip of the probe through the tunnel; null when it failed.
+  /// How long the check took to its answer; null when nothing got through.
   final int? internetMs;
 
   /// The exit IP; [IpInfo.isRejected] when the default route blocks.
@@ -71,17 +71,19 @@ class DiagCheck extends Notifier<DiagCheckState> {
       return result;
     });
     final dns = source.dnsResponds(host.isEmpty ? 'www.gstatic.com' : host);
-    final (:result, :native, :seen) = await probe;
+    final (:result, :route, :seen) = await probe;
     final dnsOk = await dns;
     if (!ref.mounted || gen != _generation) return;
     final info = result.isError ? null : result.data;
-    final reached = info != null && !info.isRejected;
+    // A tunnel that passes nothing shows the core's exit, not a way out.
+    final reached =
+        info != null && !info.isRejected && route != CheckRoute.tunnelBroken;
     state = DiagCheckState(
       checkedAt: DateTime.now(),
       internetMs: reached ? watch.elapsedMilliseconds : null,
       ip: info,
       dnsOk: dnsOk,
-      route: probeRoute(seen, native: native, directMode: directMode),
+      route: probeRoute(seen, route: route, directMode: directMode),
     );
   }
 

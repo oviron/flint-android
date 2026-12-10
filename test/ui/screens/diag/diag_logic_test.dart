@@ -508,10 +508,14 @@ rules:
       expect(probeConnections([app, probe]), {'p': probe.chains});
     });
 
-    test('one probe connection through a node, answered by that probe, '
-        'is via the VPN', () {
+    test('an answer through the core leaves by the core\'s probe chain, '
+        'a node when that was not seen', () {
       expect(
-        probeRoute({'p': probe.chains}, native: true, directMode: false),
+        probeRoute(
+          {'p': probe.chains},
+          route: CheckRoute.viaCore,
+          directMode: false,
+        ),
         RouteKind.vpn,
       );
       expect(
@@ -519,28 +523,50 @@ rules:
           {
             'p': ['DIRECT'],
           },
-          native: true,
+          route: CheckRoute.viaCore,
           directMode: false,
         ),
         RouteKind.direct,
       );
+      expect(
+        probeRoute({}, route: CheckRoute.viaCore, directMode: false),
+        RouteKind.vpn,
+      );
     });
 
-    test('a fallback answer, several probes or none: no route claimed', () {
+    test('around the tunnel is direct; unconfirmed, a broken tunnel or no '
+        'answer claim no route', () {
       expect(
-        probeRoute({'p': probe.chains}, native: false, directMode: false),
-        isNull,
+        probeRoute({}, route: CheckRoute.around, directMode: false),
+        RouteKind.direct,
+      );
+      for (final route in [CheckRoute.unconfirmed, CheckRoute.tunnelBroken]) {
+        expect(
+          probeRoute({'p': probe.chains}, route: route, directMode: false),
+          isNull,
+        );
+      }
+      // Without the tunnel only the core's probe answers: its chain tells.
+      expect(
+        probeRoute(
+          {'p': probe.chains},
+          route: CheckRoute.none,
+          directMode: false,
+        ),
+        RouteKind.vpn,
       );
       expect(
         probeRoute(
           {'p1': probe.chains, 'p2': probe.chains},
-          native: true,
+          route: CheckRoute.none,
           directMode: false,
         ),
         isNull,
       );
-      expect(probeRoute({}, native: true, directMode: false), isNull);
-      expect(probeRoute({}, native: true, directMode: true), RouteKind.direct);
+      expect(
+        probeRoute({}, route: CheckRoute.unconfirmed, directMode: true),
+        RouteKind.direct,
+      );
     });
   });
 
