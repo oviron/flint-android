@@ -1,0 +1,15 @@
+Twemoji Mozilla (Twemoji.Mozilla.ttf)
+
+The emoji artwork in this font comes from Twemoji, Copyright 2020 Twitter,
+Inc and other contributors (https://github.com/twitter/twemoji), and is
+licensed under the Creative Commons Attribution 4.0 International licence
+(CC BY 4.0).
+
+  Legal code:    https://creativecommons.org/licenses/by/4.0/legalcode
+  Human summary: https://creativecommons.org/licenses/by/4.0/
+
+The font is the COLR/CPAL build of that artwork made by the Mozilla
+Foundation (https://github.com/mozilla/twemoji-colr). Its build code is
+Copyright 2016-2018 Mozilla Foundation, licensed under the Apache License,
+Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). The font file is
+bundled as published, without changes by Flint.

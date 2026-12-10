@@ -147,9 +147,15 @@ flowchart LR
 | **[oviron/mihomo](https://github.com/oviron/mihomo/blob/compat/README.ru.md)** | Слои патчей поверх `MetaCubeX/mihomo` (`utls` / `compat` / `full`) | Временный форк до апстрима |
 | **[oviron/utls](https://github.com/oviron/utls/blob/oviron/README.ru.md)** | Firefox 158, Chrome 155, фикс P-256 key share и zstd CVE | Временный форк до апстрима |
 
+## Участие и безопасность
+
+- [CONTRIBUTING.md](CONTRIBUTING.md): настройка окружения, проверки CI и требование **Developer Certificate of Origin (DCO)** (`git commit -s`). Файл на английском.
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md): правила сообщества.
+- [SECURITY.md](SECURITY.md): как сообщить об уязвимости приватно через GitHub Security Advisories.
+
 ## Лицензия и благодарности
 
-Распространяется под лицензией **GNU General Public License v3.0 (GPL-3.0)**. См. [LICENSE](LICENSE).
+Распространяется под лицензией **GNU General Public License v3.0 (GPL-3.0)**. См. [LICENSE](LICENSE). Шрифты, геоданные и прочие сторонние материалы перечислены в [NOTICE.md](NOTICE.md).
 
 Flint для Android — модифицированная производная работа на базе [chen08209/FlClash](https://github.com/chen08209/FlClash) (GPL-3.0), развивается самостоятельно с мая 2026 года.
 
