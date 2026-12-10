@@ -12,11 +12,10 @@ const oldestSupportedVersion = 2;
 
 /// Brings the stored config up to [preferencesVersion] and saves it if it was
 /// older. A fresh install has no config and gets the defaults. Data kept
-/// outside the config moves first ([moveAccessControl] before version 4), so
-/// a move that fails is tried again at the next launch.
+/// outside the config moves first ([seedAccepted] before version 4), so a
+/// step that fails is tried again at the next launch.
 Future<Config> migrateStoredConfig(
   Map<String, Object?>? configMap, {
-  Future<void> Function()? moveAccessControl,
   Future<void> Function()? seedAccepted,
 }) async {
   final oldVersion = await preferences.getVersion();
@@ -30,7 +29,6 @@ Future<Config> migrateStoredConfig(
   }
   if (oldVersion != preferencesVersion) {
     if (oldVersion < 4) {
-      await moveAccessControl?.call();
       // What runs with config.yaml now is the accepted snapshot: the first
       // one comes from what older builds kept here, before it goes.
       await seedAccepted?.call();
@@ -78,30 +76,34 @@ AcceptedSnapshot? legacyAcceptedSnapshot({
   );
 }
 
-/// A profile's own app set, which builds before version 4 kept in the
-/// database apart from the profile file.
+/// A profile's own app set, which databases before schema v13 kept in the
+/// profile's row (now LegacyAccessControls).
 typedef StoredAccessControl = ({int profileId, AccessControlProps acl});
 
 /// Moves each stored app set into its profile file, where the app scope is
-/// read from now (`tun.include-package` or `exclude-package`), and clears
-/// it. A set that was on won over the file's lists, so it replaces them; one
-/// that was off chose nothing and is only cleared. The global app filter
-/// never chose the tunnel's apps, only their sort and filters on screen, so
-/// nothing of it moves.
+/// read from now (`tun.include-package` or `exclude-package`), and then
+/// clears it ([clear], with [edited] when the file changed). A set that was
+/// on won over the file's lists, so it replaces them; one that was off chose
+/// nothing and is only cleared; one whose file is missing stays for a later
+/// try. [writeProfile] puts the file on disk whole before it returns, so a
+/// crash at any point leaves the set to move again, and moving it again
+/// writes the same file. The global app filter never chose the tunnel's
+/// apps, only their sort and filters on screen, so nothing of it moves.
 Future<void> moveStoredAccessControl(
   List<StoredAccessControl> stored, {
   required Future<String?> Function(int profileId) readProfile,
   required Future<void> Function(int profileId, String yaml) writeProfile,
-  required Future<void> Function(int profileId) clear,
+  required Future<void> Function(int profileId, {required bool edited}) clear,
 }) async {
   for (final (:profileId, :acl) in stored) {
-    if (acl.enable) {
-      final yaml = await readProfile(profileId);
-      if (yaml != null) {
-        await writeProfile(profileId, profileYamlWithApps(yaml, acl));
-      }
+    if (!acl.enable) {
+      await clear(profileId, edited: false);
+      continue;
     }
-    await clear(profileId);
+    final yaml = await readProfile(profileId);
+    if (yaml == null) continue;
+    await writeProfile(profileId, profileYamlWithApps(yaml, acl));
+    await clear(profileId, edited: true);
   }
 }
 

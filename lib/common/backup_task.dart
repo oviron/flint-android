@@ -299,10 +299,9 @@ Future<MigrationData> _readBackup(
   }
   final database = openDatabase(restoreDirPath);
   final List<List<Object>> results;
-  // A backup before preferences version 4 may keep app sets apart from the
-  // profile files; they move into the restored files as at a launch.
-  final version = restoreConfigMap['version'];
-  var storedAccessControl = const <StoredAccessControl>[];
+  // A database before schema v13 kept app sets in the profile rows; opening
+  // it here migrated them out, to move into the archive's own files.
+  final List<StoredAccessControl> storedAccessControl;
   try {
     results = await Future.wait([
       database.profilesDao.all().get(),
@@ -311,12 +310,25 @@ Future<MigrationData> _readBackup(
       database.profileRuleLinks.all().map((item) => item.toLink()).get(),
       database.networkRulesDao.watchAll().first,
     ]);
-    if (version is int && version < 4) {
-      storedAccessControl = await database.profilesDao.storedAccessControl();
-    }
+    storedAccessControl = await database.profilesDao.storedAccessControl();
   } finally {
     await database.close();
   }
+  // Moved in the restore's own folder, before any of it replaces a working
+  // file: a failure leaves this device's files as they were. A set whose
+  // profile file the archive lacks goes nowhere, never into a file of this
+  // device.
+  await moveStoredAccessControl(
+    storedAccessControl,
+    readProfile: (id) async {
+      final file = File(_getProfilePath(restoreDirPath, '$id'));
+      return await file.exists() ? file.readAsString() : null;
+    },
+    writeProfile: (id, yaml) =>
+        File(_getProfilePath(restoreDirPath, '$id')).writeAtomically(yaml),
+    // The restored rows come from the profiles read above, without it.
+    clear: (_, {required edited}) async {},
+  );
   final profiles = results[0].cast<Profile>();
   final scripts = results[1].cast<Script>();
   final profilesMigration = profiles.map(
@@ -335,17 +347,6 @@ Future<MigrationData> _readBackup(
   for (final profile in profiles) {
     await _restoreKeptBeside(restoreDirPath, homeDirPath, profile.id);
   }
-  await moveStoredAccessControl(
-    storedAccessControl,
-    readProfile: (id) async {
-      final file = File(_getProfilePath(homeDirPath, '$id'));
-      return await file.exists() ? file.readAsString() : null;
-    },
-    writeProfile: (id, yaml) =>
-        File(_getProfilePath(homeDirPath, '$id')).safeWriteAsStringAtomic(yaml),
-    // The restored rows come from the profiles read above, without it.
-    clear: (_) async {},
-  );
   return migrationData.copyWith(
     profiles: profiles,
     scripts: scripts,

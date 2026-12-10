@@ -4,7 +4,7 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
-import 'package:drift/drift.dart' show Value;
+
 import 'package:drift/native.dart';
 import 'package:flint/common/app_localizations.dart';
 import 'package:flint/common/backup_task.dart';
@@ -18,6 +18,8 @@ import 'package:flint/l10n/l10n.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart';
+
+import '../generated_migrations/schema_v12.dart' as v12;
 
 String _sub(List<String> rules) => jsonEncode({
   'proxy-groups': [
@@ -155,22 +157,27 @@ void main() {
     expect(await update(home), contains('PROCESS-NAME,org.web,DIRECT'));
   });
 
-  test('a backup from before version 4 brings a profile\'s own app set into '
-      'its file', () async {
-    await Directory(join(home, 'profiles')).create(recursive: true);
-    final db = Database(NativeDatabase(File(join(home, 'database.sqlite'))));
-    await db.profiles.put(
-      const Profile(
-        id: 1,
-        label: 'p1',
-        autoUpdateDuration: Duration(hours: 1),
-      ).toCompanion().copyWith(
-        accessControlProps: const Value(
-          AccessControlProps(enable: true, rejectList: ['org.example.bank']),
-        ),
-      ),
+  // A database as schema v12 kept it: profile [id]'s app set in its row.
+  Future<void> writeV12Profile(int id, String acl) async {
+    final db = v12.DatabaseAtV12(
+      NativeDatabase(File(join(home, 'database.sqlite'))),
+    );
+    await db.customStatement(
+      'INSERT INTO profiles (id, label, url, overwrite_type, '
+      'auto_update_duration_millis, auto_update, selected_map, '
+      'access_control_props) '
+      "VALUES ($id, 'p$id', '', 'standard', 3600000, 1, '{}', '$acl')",
     );
     await db.close();
+  }
+
+  test('a backup with app sets in its rows brings each into its own file, '
+      'in the restore folder before any working file is replaced', () async {
+    await Directory(join(home, 'profiles')).create(recursive: true);
+    await writeV12Profile(
+      1,
+      '{"enable":true,"mode":"rejectSelected","rejectList":["org.example.bank"]}',
+    );
     await profileFile(home, '1.yaml').writeAsString('mode: rule\n');
     final zip = await backUp(['1.yaml'], configMap: const {'version': 3});
     final restored = join(root.path, 'restored');
@@ -181,6 +188,23 @@ void main() {
       profileFile(restored, '1.yaml').readAsStringSync(),
     );
     expect(doc.excludedPackages, ['org.example.bank']);
+  });
+
+  test('an app set whose profile file the backup lacks never goes into a '
+      'file of this device', () async {
+    await Directory(join(home, 'profiles')).create(recursive: true);
+    await writeV12Profile(
+      1,
+      '{"enable":true,"mode":"rejectSelected","rejectList":["org.example.bank"]}',
+    );
+    final zip = await backUp(const [], configMap: const {'version': 3});
+    final restored = join(root.path, 'restored');
+    await profileFile(restored, '1.yaml').create(recursive: true);
+    await profileFile(restored, '1.yaml').writeAsString('mode: rule\n');
+
+    await restoreTo(zip, restored);
+
+    expect(profileFile(restored, '1.yaml').readAsStringSync(), 'mode: rule\n');
   });
 
   group('a backup no Flint release wrote is refused, not half restored', () {

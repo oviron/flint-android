@@ -3,12 +3,14 @@ import 'dart:io';
 
 import 'package:flint/common/accepted.dart';
 import 'package:flint/common/constant.dart';
+import 'package:flint/common/file.dart';
 import 'package:flint/common/migration.dart';
 import 'package:flint/common/preferences.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yaml/yaml.dart';
 
@@ -88,13 +90,20 @@ void main() {
       cleared = [];
     });
 
-    Future<void> move(List<StoredAccessControl> stored) =>
-        moveStoredAccessControl(
-          stored,
-          readProfile: (id) async => files[id],
-          writeProfile: (id, yaml) async => files[id] = yaml,
-          clear: (id) async => cleared.add(id),
-        );
+    Future<void> move(
+      List<StoredAccessControl> stored, {
+      int? crashAfterWrite,
+    }) => moveStoredAccessControl(
+      stored,
+      readProfile: (id) async => files[id],
+      writeProfile: (id, yaml) async {
+        files[id] = yaml;
+        if (id == crashAfterWrite) {
+          throw const FileSystemException('power loss');
+        }
+      },
+      clear: (id, {required edited}) async => cleared.add(id),
+    );
 
     AccessControlProps? resolved(int id) =>
         aclFromTunYaml(Map<String, dynamic>.from(loadYaml(files[id]!) as Map));
@@ -172,10 +181,58 @@ void main() {
       expect(cleared, [5]);
     });
 
-    test('a profile whose file is gone is only cleared', () async {
-      await move([(profileId: 6, acl: const AccessControlProps(enable: true))]);
-      expect(files, isEmpty);
-      expect(cleared, [6]);
+    test(
+      'a profile whose file is missing keeps its set for a later try',
+      () async {
+        await move([
+          (profileId: 6, acl: const AccessControlProps(enable: true)),
+        ]);
+        expect(files, isEmpty);
+        expect(cleared, isEmpty);
+      },
+    );
+
+    test('a crash between the file and the clear moves the set again to the '
+        'same file', () async {
+      files[1] = 'tun:\n  enable: true\nrules:\n  - MATCH,DIRECT\n';
+      const stored = (
+        profileId: 1,
+        acl: AccessControlProps(
+          enable: true,
+          mode: AccessControlMode.acceptSelected,
+          acceptList: ['org.example.bank'],
+        ),
+      );
+      await expectLater(
+        move(const [stored], crashAfterWrite: 1),
+        throwsA(isA<FileSystemException>()),
+      );
+      expect(cleared, isEmpty);
+      final first = files[1];
+
+      await move(const [stored]);
+      expect(files[1], first);
+      expect(cleared, [1]);
+    });
+
+    test('a file put in place whole or not at all: a failed write leaves the '
+        'one there', () async {
+      final dir = await Directory.systemTemp.createTemp('atomic');
+      addTearDown(() => dir.delete(recursive: true));
+      final file = File(join(dir.path, '1.yaml'))..writeAsStringSync('old');
+      await file.writeAtomically('new');
+      expect(file.readAsStringSync(), 'new');
+      // A rename that cannot happen (the target is a directory) leaves the
+      // target and no temporary file.
+      final blocked = Directory(join(dir.path, '2.yaml'))..createSync();
+      await expectLater(
+        File(blocked.path).writeAtomically('x'),
+        throwsA(isA<FileSystemException>()),
+      );
+      expect(dir.listSync().map((e) => basename(e.path)).toSet(), {
+        '1.yaml',
+        '2.yaml',
+      });
     });
   });
 
@@ -190,22 +247,22 @@ void main() {
 
     setUp(() async => store.clear());
 
-    test('moves the app sets once, from a version before 4', () async {
+    test('seeds once, from a version before 4', () async {
       await store.setInt('version', 3);
       await store.setInt('appliedProfileId', 7);
       await store.setString('tunnelAccessControl', '{"enable":false}');
-      var moves = 0;
-      Future<void> move() async => moves++;
+      var seeds = 0;
+      Future<void> seed() async => seeds++;
 
-      await migrateStoredConfig({}, moveAccessControl: move);
-      expect(moves, 1);
+      await migrateStoredConfig({}, seedAccepted: seed);
+      expect(seeds, 1);
       expect(store.getInt('version'), preferencesVersion);
       // The Android side's own state left these preferences for its files.
       expect(store.containsKey('appliedProfileId'), isFalse);
       expect(store.containsKey('tunnelAccessControl'), isFalse);
 
-      await migrateStoredConfig({}, moveAccessControl: move);
-      expect(moves, 1);
+      await migrateStoredConfig({}, seedAccepted: seed);
+      expect(seeds, 1);
     });
 
     test('the first snapshot is seeded from what older builds kept, before '
@@ -230,12 +287,13 @@ void main() {
       expect(store.containsKey('appliedProfileId'), isFalse);
     });
 
-    test('a move that fails is tried again at the next launch', () async {
+    test('a seed that fails is tried again at the next launch', () async {
       await store.setInt('version', 3);
+      await store.setInt('appliedProfileId', 7);
       await expectLater(
         migrateStoredConfig(
           {},
-          moveAccessControl: () async => throw const FileSystemException(),
+          seedAccepted: () async => throw const FileSystemException(),
         ),
         throwsA(isA<FileSystemException>()),
       );

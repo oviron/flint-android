@@ -45,6 +45,23 @@ extension FileExt on File {
     }
   }
 
+  /// Puts [str] in place of this file whole or not at all: its data on disk
+  /// (flushed) before a rename over the file. Unlike
+  /// [safeWriteAsStringAtomic] it never falls back to copying over the file,
+  /// which a cut could leave half written; a rename that fails leaves the
+  /// file as it was and throws. The rename's directory entry is the caller's
+  /// to put on disk where it must survive a power loss.
+  Future<void> writeAtomically(String str) async {
+    final tmp = File('$path.${_atomicWriteSeq++}.tmp');
+    try {
+      await tmp.writeAsString(str, flush: true);
+      await tmp.rename(path);
+    } catch (_) {
+      await tmp.safeDelete();
+      rethrow;
+    }
+  }
+
   Future<File> safeWriteAsBytes(List<int> bytes) async {
     if (!await exists()) {
       await create(recursive: true);

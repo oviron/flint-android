@@ -112,25 +112,9 @@ class GlobalState {
     final configMap = await preferences.getConfigMap();
     final config = await migrateStoredConfig(
       configMap,
-      moveAccessControl: () async => moveStoredAccessControl(
-        await database.profilesDao.storedAccessControl(),
-        readProfile: (id) async {
-          final file = File(await appPath.getProfilePath('$id'));
-          return await file.exists() ? file.readAsString() : null;
-        },
-        writeProfile: (id, yaml) async {
-          await File(
-            await appPath.getProfilePath('$id'),
-          ).safeWriteAsStringAtomic(yaml);
-          await database.profilesDao.clearAccessControl(
-            id,
-            editedAt: DateTime.now(),
-          );
-        },
-        clear: database.profilesDao.clearAccessControl,
-      ),
       seedAccepted: _seedAccepted,
     );
+    await _moveStoredAccessControl();
     final configOverrides = buildConfigOverrides(config);
     final overrides = <Override>[
       ...appStateOverrides,
@@ -154,6 +138,31 @@ class GlobalState {
           WidgetsBinding.instance.platformDispatcher.locale,
     );
     return container;
+  }
+
+  // The app sets the database migration took out of the profile rows go into
+  // the profile files, at every launch while any is left (one whose file is
+  // missing stays). The file and its directory entry are on disk before the
+  // set is cleared, so a power loss in between moves it again.
+  Future<void> _moveStoredAccessControl() async {
+    final stored = await database.profilesDao.storedAccessControl();
+    if (stored.isEmpty) return;
+    await moveStoredAccessControl(
+      stored,
+      readProfile: (id) async {
+        final file = File(await appPath.getProfilePath('$id'));
+        return await file.exists() ? file.readAsString() : null;
+      },
+      writeProfile: (id, yaml) async {
+        final file = File(await appPath.getProfilePath('$id'));
+        await file.writeAtomically(yaml);
+        await app?.syncFiles([file.path, file.parent.path]);
+      },
+      clear: (id, {required edited}) => database.profilesDao.clearAccessControl(
+        id,
+        editedAt: edited ? DateTime.now() : null,
+      ),
+    );
   }
 
   // The first accepted snapshot of an upgraded install, from what older builds

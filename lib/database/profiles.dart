@@ -36,17 +36,29 @@ class Profiles extends Table {
 
   IntColumn get order => integer().nullable()();
 
-  // A profile's app set as builds before preferences version 4 kept it; read
-  // only to move it into the profile file (moveStoredAccessControl), then
-  // cleared.
-  TextColumn get accessControlProps =>
-      text().map(const AccessControlPropsConverter()).nullable()();
-
   TextColumn get appFilterStash =>
       text().map(const AppFilterStashConverter()).nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
+}
+
+/// A profile's own app set as databases before schema v13 kept it in the
+/// profile's row, taken out of the row by that migration and kept here until
+/// it is moved into the profile file (moveStoredAccessControl): one that
+/// cannot be moved yet, its file missing, stays.
+@DataClassName('LegacyAccessControl')
+class LegacyAccessControls extends Table {
+  @override
+  String get tableName => 'legacy_access_controls';
+
+  IntColumn get profileId => integer()();
+
+  TextColumn get accessControlProps =>
+      text().map(const AccessControlPropsConverter())();
+
+  @override
+  Set<Column> get primaryKey => {profileId};
 }
 
 class AppFilterStashConverter extends TypeConverter<AppFilterStash?, String?> {
@@ -99,7 +111,7 @@ class SubscriptionInfoConverter
   }
 }
 
-@DriftAccessor(tables: [Profiles])
+@DriftAccessor(tables: [Profiles, LegacyAccessControls])
 class ProfilesDao extends DatabaseAccessor<Database> with _$ProfilesDaoMixin {
   ProfilesDao(super.attachedDatabase);
 
@@ -114,25 +126,25 @@ class ProfilesDao extends DatabaseAccessor<Database> with _$ProfilesDaoMixin {
 
   /// The app sets still kept apart from the profile files.
   Future<List<({int profileId, AccessControlProps acl})>>
-  storedAccessControl() async {
-    final query = select(profiles)
-      ..where((t) => t.accessControlProps.isNotNull());
-    return [
-      for (final row in await query.get())
-        if (row.accessControlProps case final acl?)
-          (profileId: row.id, acl: acl),
-    ];
-  }
+  storedAccessControl() async => [
+    for (final row in await select(legacyAccessControls).get())
+      if (row.accessControlProps case final acl?)
+        (profileId: row.profileId, acl: acl),
+  ];
 
-  /// Clears the app set kept for [profileId]; with [editedAt], the profile
-  /// file changed for it then.
+  /// Drops the app set kept for [profileId], moved or with nothing to move;
+  /// with [editedAt], the profile file changed for it then. One transaction.
   Future<void> clearAccessControl(int profileId, {DateTime? editedAt}) =>
-      (update(profiles)..where((t) => t.id.equals(profileId))).write(
-        ProfilesCompanion(
-          accessControlProps: const Value(null),
-          editedAt: editedAt == null ? const Value.absent() : Value(editedAt),
-        ),
-      );
+      transaction(() async {
+        await (delete(
+          legacyAccessControls,
+        )..where((t) => t.profileId.equals(profileId))).go();
+        if (editedAt != null) {
+          await (update(profiles)..where((t) => t.id.equals(profileId))).write(
+            ProfilesCompanion(editedAt: Value(editedAt)),
+          );
+        }
+      });
 
   Future<void> setAll(Iterable<Profile> profiles) async {
     await batch((b) async {

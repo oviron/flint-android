@@ -396,18 +396,6 @@ class $ProfilesTable extends Profiles
     requiredDuringInsert: false,
   );
   @override
-  late final GeneratedColumnWithTypeConverter<AccessControlProps?, String>
-  accessControlProps =
-      GeneratedColumn<String>(
-        'access_control_props',
-        aliasedName,
-        true,
-        type: DriftSqlType.string,
-        requiredDuringInsert: false,
-      ).withConverter<AccessControlProps?>(
-        $ProfilesTable.$converteraccessControlProps,
-      );
-  @override
   late final GeneratedColumnWithTypeConverter<AppFilterStash?, String>
   appFilterStash = GeneratedColumn<String>(
     'app_filter_stash',
@@ -431,7 +419,6 @@ class $ProfilesTable extends Profiles
     autoUpdate,
     selectedMap,
     order,
-    accessControlProps,
     appFilterStash,
   ];
   @override
@@ -587,12 +574,6 @@ class $ProfilesTable extends Profiles
         DriftSqlType.int,
         data['${effectivePrefix}order'],
       ),
-      accessControlProps: $ProfilesTable.$converteraccessControlProps.fromSql(
-        attachedDatabase.typeMapping.read(
-          DriftSqlType.string,
-          data['${effectivePrefix}access_control_props'],
-        ),
-      ),
       appFilterStash: $ProfilesTable.$converterappFilterStash.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
@@ -615,8 +596,6 @@ class $ProfilesTable extends Profiles
       const SubscriptionInfoConverter();
   static TypeConverter<Map<String, String>, String> $converterselectedMap =
       const StringMapConverter();
-  static TypeConverter<AccessControlProps?, String?>
-  $converteraccessControlProps = const AccessControlPropsConverter();
   static TypeConverter<AppFilterStash?, String?> $converterappFilterStash =
       const AppFilterStashConverter();
 }
@@ -635,7 +614,6 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
   final bool autoUpdate;
   final Map<String, String> selectedMap;
   final int? order;
-  final AccessControlProps? accessControlProps;
   final AppFilterStash? appFilterStash;
   const RawProfile({
     required this.id,
@@ -651,7 +629,6 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     required this.autoUpdate,
     required this.selectedMap,
     this.order,
-    this.accessControlProps,
     this.appFilterStash,
   });
   @override
@@ -694,11 +671,6 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     if (!nullToAbsent || order != null) {
       map['order'] = Variable<int>(order);
     }
-    if (!nullToAbsent || accessControlProps != null) {
-      map['access_control_props'] = Variable<String>(
-        $ProfilesTable.$converteraccessControlProps.toSql(accessControlProps),
-      );
-    }
     if (!nullToAbsent || appFilterStash != null) {
       map['app_filter_stash'] = Variable<String>(
         $ProfilesTable.$converterappFilterStash.toSql(appFilterStash),
@@ -734,9 +706,6 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
       order: order == null && nullToAbsent
           ? const Value.absent()
           : Value(order),
-      accessControlProps: accessControlProps == null && nullToAbsent
-          ? const Value.absent()
-          : Value(accessControlProps),
       appFilterStash: appFilterStash == null && nullToAbsent
           ? const Value.absent()
           : Value(appFilterStash),
@@ -770,9 +739,6 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
         json['selectedMap'],
       ),
       order: serializer.fromJson<int?>(json['order']),
-      accessControlProps: serializer.fromJson<AccessControlProps?>(
-        json['accessControlProps'],
-      ),
       appFilterStash: serializer.fromJson<AppFilterStash?>(
         json['appFilterStash'],
       ),
@@ -801,9 +767,6 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
       'autoUpdate': serializer.toJson<bool>(autoUpdate),
       'selectedMap': serializer.toJson<Map<String, String>>(selectedMap),
       'order': serializer.toJson<int?>(order),
-      'accessControlProps': serializer.toJson<AccessControlProps?>(
-        accessControlProps,
-      ),
       'appFilterStash': serializer.toJson<AppFilterStash?>(appFilterStash),
     };
   }
@@ -822,7 +785,6 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     bool? autoUpdate,
     Map<String, String>? selectedMap,
     Value<int?> order = const Value.absent(),
-    Value<AccessControlProps?> accessControlProps = const Value.absent(),
     Value<AppFilterStash?> appFilterStash = const Value.absent(),
   }) => RawProfile(
     id: id ?? this.id,
@@ -845,9 +807,6 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     autoUpdate: autoUpdate ?? this.autoUpdate,
     selectedMap: selectedMap ?? this.selectedMap,
     order: order.present ? order.value : this.order,
-    accessControlProps: accessControlProps.present
-        ? accessControlProps.value
-        : this.accessControlProps,
     appFilterStash: appFilterStash.present
         ? appFilterStash.value
         : this.appFilterStash,
@@ -881,9 +840,6 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
           ? data.selectedMap.value
           : this.selectedMap,
       order: data.order.present ? data.order.value : this.order,
-      accessControlProps: data.accessControlProps.present
-          ? data.accessControlProps.value
-          : this.accessControlProps,
       appFilterStash: data.appFilterStash.present
           ? data.appFilterStash.value
           : this.appFilterStash,
@@ -906,7 +862,6 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
           ..write('autoUpdate: $autoUpdate, ')
           ..write('selectedMap: $selectedMap, ')
           ..write('order: $order, ')
-          ..write('accessControlProps: $accessControlProps, ')
           ..write('appFilterStash: $appFilterStash')
           ..write(')'))
         .toString();
@@ -927,7 +882,6 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     autoUpdate,
     selectedMap,
     order,
-    accessControlProps,
     appFilterStash,
   );
   @override
@@ -947,7 +901,6 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
           other.autoUpdate == this.autoUpdate &&
           other.selectedMap == this.selectedMap &&
           other.order == this.order &&
-          other.accessControlProps == this.accessControlProps &&
           other.appFilterStash == this.appFilterStash);
 }
 
@@ -965,7 +918,6 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
   final Value<bool> autoUpdate;
   final Value<Map<String, String>> selectedMap;
   final Value<int?> order;
-  final Value<AccessControlProps?> accessControlProps;
   final Value<AppFilterStash?> appFilterStash;
   const ProfilesCompanion({
     this.id = const Value.absent(),
@@ -981,7 +933,6 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     this.autoUpdate = const Value.absent(),
     this.selectedMap = const Value.absent(),
     this.order = const Value.absent(),
-    this.accessControlProps = const Value.absent(),
     this.appFilterStash = const Value.absent(),
   });
   ProfilesCompanion.insert({
@@ -998,7 +949,6 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     required bool autoUpdate,
     required Map<String, String> selectedMap,
     this.order = const Value.absent(),
-    this.accessControlProps = const Value.absent(),
     this.appFilterStash = const Value.absent(),
   }) : label = Value(label),
        url = Value(url),
@@ -1020,7 +970,6 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     Expression<bool>? autoUpdate,
     Expression<String>? selectedMap,
     Expression<int>? order,
-    Expression<String>? accessControlProps,
     Expression<String>? appFilterStash,
   }) {
     return RawValuesInsertable({
@@ -1038,8 +987,6 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
       if (autoUpdate != null) 'auto_update': autoUpdate,
       if (selectedMap != null) 'selected_map': selectedMap,
       if (order != null) 'order': order,
-      if (accessControlProps != null)
-        'access_control_props': accessControlProps,
       if (appFilterStash != null) 'app_filter_stash': appFilterStash,
     });
   }
@@ -1058,7 +1005,6 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     Value<bool>? autoUpdate,
     Value<Map<String, String>>? selectedMap,
     Value<int?>? order,
-    Value<AccessControlProps?>? accessControlProps,
     Value<AppFilterStash?>? appFilterStash,
   }) {
     return ProfilesCompanion(
@@ -1076,7 +1022,6 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
       autoUpdate: autoUpdate ?? this.autoUpdate,
       selectedMap: selectedMap ?? this.selectedMap,
       order: order ?? this.order,
-      accessControlProps: accessControlProps ?? this.accessControlProps,
       appFilterStash: appFilterStash ?? this.appFilterStash,
     );
   }
@@ -1131,13 +1076,6 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     if (order.present) {
       map['order'] = Variable<int>(order.value);
     }
-    if (accessControlProps.present) {
-      map['access_control_props'] = Variable<String>(
-        $ProfilesTable.$converteraccessControlProps.toSql(
-          accessControlProps.value,
-        ),
-      );
-    }
     if (appFilterStash.present) {
       map['app_filter_stash'] = Variable<String>(
         $ProfilesTable.$converterappFilterStash.toSql(appFilterStash.value),
@@ -1162,7 +1100,6 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
           ..write('autoUpdate: $autoUpdate, ')
           ..write('selectedMap: $selectedMap, ')
           ..write('order: $order, ')
-          ..write('accessControlProps: $accessControlProps, ')
           ..write('appFilterStash: $appFilterStash')
           ..write(')'))
         .toString();
@@ -2227,6 +2164,235 @@ class NetworkRulesCompanion extends UpdateCompanion<RawNetworkRule> {
   }
 }
 
+class $LegacyAccessControlsTable extends LegacyAccessControls
+    with TableInfo<$LegacyAccessControlsTable, LegacyAccessControl> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LegacyAccessControlsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _profileIdMeta = const VerificationMeta(
+    'profileId',
+  );
+  @override
+  late final GeneratedColumn<int> profileId = GeneratedColumn<int>(
+    'profile_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<AccessControlProps?, String>
+  accessControlProps =
+      GeneratedColumn<String>(
+        'access_control_props',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<AccessControlProps?>(
+        $LegacyAccessControlsTable.$converteraccessControlProps,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [profileId, accessControlProps];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'legacy_access_controls';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LegacyAccessControl> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('profile_id')) {
+      context.handle(
+        _profileIdMeta,
+        profileId.isAcceptableOrUnknown(data['profile_id']!, _profileIdMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {profileId};
+  @override
+  LegacyAccessControl map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LegacyAccessControl(
+      profileId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}profile_id'],
+      )!,
+      accessControlProps: $LegacyAccessControlsTable
+          .$converteraccessControlProps
+          .fromSql(
+            attachedDatabase.typeMapping.read(
+              DriftSqlType.string,
+              data['${effectivePrefix}access_control_props'],
+            )!,
+          ),
+    );
+  }
+
+  @override
+  $LegacyAccessControlsTable createAlias(String alias) {
+    return $LegacyAccessControlsTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<AccessControlProps?, String?>
+  $converteraccessControlProps = const AccessControlPropsConverter();
+}
+
+class LegacyAccessControl extends DataClass
+    implements Insertable<LegacyAccessControl> {
+  final int profileId;
+  final AccessControlProps? accessControlProps;
+  const LegacyAccessControl({required this.profileId, this.accessControlProps});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['profile_id'] = Variable<int>(profileId);
+    if (!nullToAbsent || accessControlProps != null) {
+      map['access_control_props'] = Variable<String>(
+        $LegacyAccessControlsTable.$converteraccessControlProps.toSql(
+          accessControlProps,
+        ),
+      );
+    }
+    return map;
+  }
+
+  LegacyAccessControlsCompanion toCompanion(bool nullToAbsent) {
+    return LegacyAccessControlsCompanion(
+      profileId: Value(profileId),
+      accessControlProps: accessControlProps == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accessControlProps),
+    );
+  }
+
+  factory LegacyAccessControl.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LegacyAccessControl(
+      profileId: serializer.fromJson<int>(json['profileId']),
+      accessControlProps: serializer.fromJson<AccessControlProps?>(
+        json['accessControlProps'],
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'profileId': serializer.toJson<int>(profileId),
+      'accessControlProps': serializer.toJson<AccessControlProps?>(
+        accessControlProps,
+      ),
+    };
+  }
+
+  LegacyAccessControl copyWith({
+    int? profileId,
+    Value<AccessControlProps?> accessControlProps = const Value.absent(),
+  }) => LegacyAccessControl(
+    profileId: profileId ?? this.profileId,
+    accessControlProps: accessControlProps.present
+        ? accessControlProps.value
+        : this.accessControlProps,
+  );
+  LegacyAccessControl copyWithCompanion(LegacyAccessControlsCompanion data) {
+    return LegacyAccessControl(
+      profileId: data.profileId.present ? data.profileId.value : this.profileId,
+      accessControlProps: data.accessControlProps.present
+          ? data.accessControlProps.value
+          : this.accessControlProps,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LegacyAccessControl(')
+          ..write('profileId: $profileId, ')
+          ..write('accessControlProps: $accessControlProps')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(profileId, accessControlProps);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LegacyAccessControl &&
+          other.profileId == this.profileId &&
+          other.accessControlProps == this.accessControlProps);
+}
+
+class LegacyAccessControlsCompanion
+    extends UpdateCompanion<LegacyAccessControl> {
+  final Value<int> profileId;
+  final Value<AccessControlProps?> accessControlProps;
+  const LegacyAccessControlsCompanion({
+    this.profileId = const Value.absent(),
+    this.accessControlProps = const Value.absent(),
+  });
+  LegacyAccessControlsCompanion.insert({
+    this.profileId = const Value.absent(),
+    required AccessControlProps? accessControlProps,
+  }) : accessControlProps = Value(accessControlProps);
+  static Insertable<LegacyAccessControl> custom({
+    Expression<int>? profileId,
+    Expression<String>? accessControlProps,
+  }) {
+    return RawValuesInsertable({
+      if (profileId != null) 'profile_id': profileId,
+      if (accessControlProps != null)
+        'access_control_props': accessControlProps,
+    });
+  }
+
+  LegacyAccessControlsCompanion copyWith({
+    Value<int>? profileId,
+    Value<AccessControlProps?>? accessControlProps,
+  }) {
+    return LegacyAccessControlsCompanion(
+      profileId: profileId ?? this.profileId,
+      accessControlProps: accessControlProps ?? this.accessControlProps,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (profileId.present) {
+      map['profile_id'] = Variable<int>(profileId.value);
+    }
+    if (accessControlProps.present) {
+      map['access_control_props'] = Variable<String>(
+        $LegacyAccessControlsTable.$converteraccessControlProps.toSql(
+          accessControlProps.value,
+        ),
+      );
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LegacyAccessControlsCompanion(')
+          ..write('profileId: $profileId, ')
+          ..write('accessControlProps: $accessControlProps')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$Database extends GeneratedDatabase {
   _$Database(QueryExecutor e) : super(e);
   $DatabaseManager get managers => $DatabaseManager(this);
@@ -2237,6 +2403,8 @@ abstract class _$Database extends GeneratedDatabase {
     this,
   );
   late final $NetworkRulesTable networkRules = $NetworkRulesTable(this);
+  late final $LegacyAccessControlsTable legacyAccessControls =
+      $LegacyAccessControlsTable(this);
   late final Index idxProfileSceneOrder = Index(
     'idx_profile_scene_order',
     'CREATE INDEX idx_profile_scene_order ON profile_rule_mapping (profile_id, scene, "order")',
@@ -2257,6 +2425,7 @@ abstract class _$Database extends GeneratedDatabase {
     rules,
     profileRuleLinks,
     networkRules,
+    legacyAccessControls,
     idxProfileSceneOrder,
   ];
   @override
@@ -2562,7 +2731,6 @@ typedef $$ProfilesTableCreateCompanionBuilder =
       required bool autoUpdate,
       required Map<String, String> selectedMap,
       Value<int?> order,
-      Value<AccessControlProps?> accessControlProps,
       Value<AppFilterStash?> appFilterStash,
     });
 typedef $$ProfilesTableUpdateCompanionBuilder =
@@ -2580,7 +2748,6 @@ typedef $$ProfilesTableUpdateCompanionBuilder =
       Value<bool> autoUpdate,
       Value<Map<String, String>> selectedMap,
       Value<int?> order,
-      Value<AccessControlProps?> accessControlProps,
       Value<AppFilterStash?> appFilterStash,
     });
 
@@ -2718,16 +2885,6 @@ class $$ProfilesTableFilterComposer
   ColumnFilters<int> get order => $composableBuilder(
     column: $table.order,
     builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnWithTypeConverterFilters<
-    AccessControlProps?,
-    AccessControlProps,
-    String
-  >
-  get accessControlProps => $composableBuilder(
-    column: $table.accessControlProps,
-    builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
   ColumnWithTypeConverterFilters<AppFilterStash?, AppFilterStash, String>
@@ -2879,11 +3036,6 @@ class $$ProfilesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get accessControlProps => $composableBuilder(
-    column: $table.accessControlProps,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<String> get appFilterStash => $composableBuilder(
     column: $table.appFilterStash,
     builder: (column) => ColumnOrderings(column),
@@ -2974,12 +3126,6 @@ class $$ProfilesTableAnnotationComposer
 
   GeneratedColumn<int> get order =>
       $composableBuilder(column: $table.order, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<AccessControlProps?, String>
-  get accessControlProps => $composableBuilder(
-    column: $table.accessControlProps,
-    builder: (column) => column,
-  );
 
   GeneratedColumnWithTypeConverter<AppFilterStash?, String>
   get appFilterStash => $composableBuilder(
@@ -3107,8 +3253,6 @@ class $$ProfilesTableTableManager
                 Value<bool> autoUpdate = const Value.absent(),
                 Value<Map<String, String>> selectedMap = const Value.absent(),
                 Value<int?> order = const Value.absent(),
-                Value<AccessControlProps?> accessControlProps =
-                    const Value.absent(),
                 Value<AppFilterStash?> appFilterStash = const Value.absent(),
               }) => ProfilesCompanion(
                 id: id,
@@ -3124,7 +3268,6 @@ class $$ProfilesTableTableManager
                 autoUpdate: autoUpdate,
                 selectedMap: selectedMap,
                 order: order,
-                accessControlProps: accessControlProps,
                 appFilterStash: appFilterStash,
               ),
           createCompanionCallback:
@@ -3143,8 +3286,6 @@ class $$ProfilesTableTableManager
                 required bool autoUpdate,
                 required Map<String, String> selectedMap,
                 Value<int?> order = const Value.absent(),
-                Value<AccessControlProps?> accessControlProps =
-                    const Value.absent(),
                 Value<AppFilterStash?> appFilterStash = const Value.absent(),
               }) => ProfilesCompanion.insert(
                 id: id,
@@ -3160,7 +3301,6 @@ class $$ProfilesTableTableManager
                 autoUpdate: autoUpdate,
                 selectedMap: selectedMap,
                 order: order,
-                accessControlProps: accessControlProps,
                 appFilterStash: appFilterStash,
               ),
           withReferenceMapper: (p0) => p0
@@ -4295,6 +4435,179 @@ typedef $$NetworkRulesTableProcessedTableManager =
       RawNetworkRule,
       PrefetchHooks Function({bool actionProfileId})
     >;
+typedef $$LegacyAccessControlsTableCreateCompanionBuilder =
+    LegacyAccessControlsCompanion Function({
+      Value<int> profileId,
+      required AccessControlProps? accessControlProps,
+    });
+typedef $$LegacyAccessControlsTableUpdateCompanionBuilder =
+    LegacyAccessControlsCompanion Function({
+      Value<int> profileId,
+      Value<AccessControlProps?> accessControlProps,
+    });
+
+class $$LegacyAccessControlsTableFilterComposer
+    extends Composer<_$Database, $LegacyAccessControlsTable> {
+  $$LegacyAccessControlsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get profileId => $composableBuilder(
+    column: $table.profileId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<
+    AccessControlProps?,
+    AccessControlProps,
+    String
+  >
+  get accessControlProps => $composableBuilder(
+    column: $table.accessControlProps,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+}
+
+class $$LegacyAccessControlsTableOrderingComposer
+    extends Composer<_$Database, $LegacyAccessControlsTable> {
+  $$LegacyAccessControlsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get profileId => $composableBuilder(
+    column: $table.profileId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get accessControlProps => $composableBuilder(
+    column: $table.accessControlProps,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LegacyAccessControlsTableAnnotationComposer
+    extends Composer<_$Database, $LegacyAccessControlsTable> {
+  $$LegacyAccessControlsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get profileId =>
+      $composableBuilder(column: $table.profileId, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<AccessControlProps?, String>
+  get accessControlProps => $composableBuilder(
+    column: $table.accessControlProps,
+    builder: (column) => column,
+  );
+}
+
+class $$LegacyAccessControlsTableTableManager
+    extends
+        RootTableManager<
+          _$Database,
+          $LegacyAccessControlsTable,
+          LegacyAccessControl,
+          $$LegacyAccessControlsTableFilterComposer,
+          $$LegacyAccessControlsTableOrderingComposer,
+          $$LegacyAccessControlsTableAnnotationComposer,
+          $$LegacyAccessControlsTableCreateCompanionBuilder,
+          $$LegacyAccessControlsTableUpdateCompanionBuilder,
+          (
+            LegacyAccessControl,
+            BaseReferences<
+              _$Database,
+              $LegacyAccessControlsTable,
+              LegacyAccessControl
+            >,
+          ),
+          LegacyAccessControl,
+          PrefetchHooks Function()
+        > {
+  $$LegacyAccessControlsTableTableManager(
+    _$Database db,
+    $LegacyAccessControlsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LegacyAccessControlsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LegacyAccessControlsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$LegacyAccessControlsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> profileId = const Value.absent(),
+                Value<AccessControlProps?> accessControlProps =
+                    const Value.absent(),
+              }) => LegacyAccessControlsCompanion(
+                profileId: profileId,
+                accessControlProps: accessControlProps,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> profileId = const Value.absent(),
+                required AccessControlProps? accessControlProps,
+              }) => LegacyAccessControlsCompanion.insert(
+                profileId: profileId,
+                accessControlProps: accessControlProps,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LegacyAccessControlsTable, LegacyAccessControl>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$Database,
+                    $LegacyAccessControlsTable,
+                    LegacyAccessControl
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LegacyAccessControlsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Database,
+      $LegacyAccessControlsTable,
+      LegacyAccessControl,
+      $$LegacyAccessControlsTableFilterComposer,
+      $$LegacyAccessControlsTableOrderingComposer,
+      $$LegacyAccessControlsTableAnnotationComposer,
+      $$LegacyAccessControlsTableCreateCompanionBuilder,
+      $$LegacyAccessControlsTableUpdateCompanionBuilder,
+      (
+        LegacyAccessControl,
+        BaseReferences<
+          _$Database,
+          $LegacyAccessControlsTable,
+          LegacyAccessControl
+        >,
+      ),
+      LegacyAccessControl,
+      PrefetchHooks Function()
+    >;
 
 class $DatabaseManager {
   final _$Database _db;
@@ -4309,11 +4622,15 @@ class $DatabaseManager {
       $$ProfileRuleLinksTableTableManager(_db, _db.profileRuleLinks);
   $$NetworkRulesTableTableManager get networkRules =>
       $$NetworkRulesTableTableManager(_db, _db.networkRules);
+  $$LegacyAccessControlsTableTableManager get legacyAccessControls =>
+      $$LegacyAccessControlsTableTableManager(_db, _db.legacyAccessControls);
 }
 
 mixin _$ProfilesDaoMixin on DatabaseAccessor<Database> {
   $ScriptsTable get scripts => attachedDatabase.scripts;
   $ProfilesTable get profiles => attachedDatabase.profiles;
+  $LegacyAccessControlsTable get legacyAccessControls =>
+      attachedDatabase.legacyAccessControls;
   ProfilesDaoManager get managers => ProfilesDaoManager(this);
 }
 
@@ -4324,6 +4641,11 @@ class ProfilesDaoManager {
       $$ScriptsTableTableManager(_db.attachedDatabase, _db.scripts);
   $$ProfilesTableTableManager get profiles =>
       $$ProfilesTableTableManager(_db.attachedDatabase, _db.profiles);
+  $$LegacyAccessControlsTableTableManager get legacyAccessControls =>
+      $$LegacyAccessControlsTableTableManager(
+        _db.attachedDatabase,
+        _db.legacyAccessControls,
+      );
 }
 
 mixin _$ScriptsDaoMixin on DatabaseAccessor<Database> {

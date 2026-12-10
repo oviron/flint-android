@@ -83,10 +83,12 @@ void main() {
     await expectLater(db.select(db.profiles).get(), throwsUnsupportedError);
   });
 
-  test('v11 -> v12 drops the unfolded groups and keeps the profile', () async {
-    final verifier = SchemaVerifier(GeneratedHelper());
-    final schema = await verifier.schemaAt(11);
-    schema.rawDatabase.execute('''
+  test(
+    'v11 -> current drops the unfolded groups and keeps the profile',
+    () async {
+      final verifier = SchemaVerifier(GeneratedHelper());
+      final schema = await verifier.schemaAt(11);
+      schema.rawDatabase.execute('''
       INSERT INTO profiles (id, label, current_group_name, url,
         overwrite_type, auto_update_duration_millis, auto_update,
         selected_map, unfold_set)
@@ -96,25 +98,65 @@ void main() {
       INSERT INTO profile_rule_mapping (id, profile_id, rule_id, scene)
       VALUES ('link', 1, 7, 'added');
     ''');
+      final db = Database(schema.newConnection());
+      addTearDown(db.close);
+
+      await verifier.migrateAndValidate(db, databaseSchemaVersion);
+
+      final columns = await db
+          .customSelect('PRAGMA table_info(profiles)')
+          .get();
+      expect(columns.map((c) => c.read<String>('name')), contains('edited_at'));
+      expect(
+        columns.map((c) => c.read<String>('name')),
+        isNot(contains('unfold_set')),
+      );
+      final profile = (await db.select(db.profiles).get()).single;
+      expect(profile.currentGroupName, 'Work');
+      expect(profile.selectedMap, {'VPN': 'Work'});
+      expect(profile.url, 'https://sub.example');
+      expect(profile.editedAt, isNull);
+      // Rebuilding profiles must not cascade into the links that point at it.
+      final links = await db.select(db.profileRuleLinks).get();
+      expect(links.map((row) => row.id), ['link']);
+    },
+  );
+
+  test('v12 -> v13 takes the app sets out of the rows, whole, and drops the '
+      'column', () async {
+    final verifier = SchemaVerifier(GeneratedHelper());
+    final schema = await verifier.schemaAt(12);
+    schema.rawDatabase.execute('''
+      INSERT INTO profiles (id, label, url, overwrite_type,
+        auto_update_duration_millis, auto_update, selected_map,
+        access_control_props)
+      VALUES (1, 'p1', '', 'standard', 3600000, 1, '{"VPN":"a"}',
+        '{"enable":true,"mode":"acceptSelected","acceptList":["org.example.bank"]}'),
+        (2, 'p2', '', 'standard', 3600000, 1, '{}', NULL);
+    ''');
     final db = Database(schema.newConnection());
     addTearDown(db.close);
 
-    await verifier.migrateAndValidate(db, 12);
+    await verifier.migrateAndValidate(db, 13);
 
     final columns = await db.customSelect('PRAGMA table_info(profiles)').get();
-    expect(columns.map((c) => c.read<String>('name')), contains('edited_at'));
     expect(
       columns.map((c) => c.read<String>('name')),
-      isNot(contains('unfold_set')),
+      isNot(contains('access_control_props')),
     );
-    final profile = (await db.select(db.profiles).get()).single;
-    expect(profile.currentGroupName, 'Work');
-    expect(profile.selectedMap, {'VPN': 'Work'});
-    expect(profile.url, 'https://sub.example');
-    expect(profile.editedAt, isNull);
-    // Rebuilding profiles must not cascade into the links that point at it.
-    final links = await db.select(db.profileRuleLinks).get();
-    expect(links.map((row) => row.id), ['link']);
+    final stored = await db.profilesDao.storedAccessControl();
+    expect(stored.map((s) => s.profileId), [1]);
+    expect(stored.single.acl.acceptList, ['org.example.bank']);
+    expect((await db.select(db.profiles).get()).map((p) => p.id), [1, 2]);
+
+    // Moved: cleared, and the profile's file marked as edited.
+    final edited = DateTime(2026, 12, 11);
+    await db.profilesDao.clearAccessControl(1, editedAt: edited);
+    expect(await db.profilesDao.storedAccessControl(), isEmpty);
+    final profile = await (db.select(
+      db.profiles,
+    )..where((t) => t.id.equals(1))).getSingle();
+    expect(profile.editedAt, edited);
   });
 
   group('with foreign keys enforced', () {
