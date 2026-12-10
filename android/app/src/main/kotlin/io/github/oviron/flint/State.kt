@@ -99,25 +99,6 @@ object State {
             VpnWidget.refresh()
         }
 
-    // Staged by NetworkRulesController before a headless start so a cold boot
-    // picks up the target profile's proxy selections, not the last profile's.
-    @Volatile
-    var pendingSelectedMap: Map<String, String>? = null
-
-    @Volatile
-    var pendingProfileName: String? = null
-
-    // The profile whose baked config a staged headless start applies; it becomes
-    // config.yaml and the applied profile only once the core takes it.
-    @Volatile
-    var pendingProfileId: Long? = null
-
-    // The staged profile's per-app set (AccessControlProps JSON from the rules
-    // mirror). The saved shared state holds the last profile's, and a tunnel
-    // built with another profile's apps sends the wrong ones through it.
-    @Volatile
-    var pendingAccessControl: String? = null
-
     // Counts headless setups, so a late answer to one is told from a newer start.
     private var setupGeneration = 0L
 
@@ -252,16 +233,15 @@ object State {
     suspend fun handleStartServiceAction(fromTile: Boolean = false, restoring: Boolean = false) {
         if (flutterEngine != null) {
             // Dart sets up the start itself; a staged headless start must not linger for a later one.
-            pendingSelectedMap = null
-            pendingProfileName = null
-            pendingProfileId = null
-            pendingAccessControl = null
+            StagedStart.clear()
             tilePlugin?.handleStart(restoring)
             return
         }
         runLock.withLock {
             dropStaleStartLocked()
             if (runStateFlow.value != RunState.STOP) {
+                // Staged for this start, which does not happen: not for a later one.
+                StagedStart.clear()
                 return
             }
             startServiceWithPref(fromTile, restoring)
@@ -283,6 +263,8 @@ object State {
                 tilePlugin?.handleStop()
                 return
             }
+            // A profile staged for a start the stop cancels is not for a later one.
+            StagedStart.clear()
             // A stop during PENDING still cancels the start that is waiting to commit.
             if (runStateFlow.value == RunState.STOP) {
                 return
@@ -313,15 +295,10 @@ object State {
                 if (lifecycle.isCancelled(ticket) || runStateFlow.value != RunState.STOP) {
                     return@launch
                 }
-                val saved = GlobalState.application.sharedState
-                sharedState = withStagedAccessControl(
-                    pendingProfileName?.let { saved.copy(currentProfileName = it) } ?: saved,
-                    pendingAccessControl,
-                )
-                pendingProfileName = null
-                pendingAccessControl = null
-                val staged = pendingProfileId
-                pendingProfileId = null
+                // All of what was staged at once: a refused start later drops only
+                // what is staged after this one.
+                val staged = StagedStart.take()
+                sharedState = withStaged(GlobalState.application.sharedState, staged)
                 // PENDING from here: a second tap neither starts again nor reads the
                 // tunnel as off, and a stop cancels this start. The core is waited
                 // for outside runLock, as a stop must not wait for a start.
@@ -353,7 +330,7 @@ object State {
 
     // The candidate, the core's answer and keep-or-put-back are one step with the
     // app's apply and the headless switch. True when the start goes on.
-    private suspend fun setupLocked(fromTile: Boolean, ticket: Long, restoring: Boolean, staged: Long?): Boolean {
+    private suspend fun setupLocked(fromTile: Boolean, ticket: Long, restoring: Boolean, staged: Staged): Boolean {
         if (lifecycle.isCancelled(ticket)) return false
         val generation = ++setupGeneration
         val app = GlobalState.application
@@ -366,16 +343,16 @@ object State {
             app.showToast(sharedState.geoSeedFailedTip.ifEmpty { seed.failed.values.first() })
             return false
         }
-        val candidate = staged?.let { File(app.filesDir, "network-rules-cache/$it.yaml") }?.takeIf { it.isFile }
-        val answer = config.trying(ConfigApplyLock.nextId(), candidate, staged, {
+        val stagedId = staged.profileId
+        val candidate = stagedId?.let { File(app.filesDir, "network-rules-cache/$it.yaml") }?.takeIf { it.isFile }
+        val answer = config.trying(ConfigApplyLock.nextId(), candidate, stagedId, {
             claimPort()?.let { claim ->
                 Service.bind()
                 syncState()
                 if (shouldShowStartToast(fromTile, sharedState.quickTileCollapsePanel, restoring)) {
                     app.showToast(sharedState.startTip)
                 }
-                val selected = pendingSelectedMap
-                pendingSelectedMap = null
+                val selected = staged.selectedMap
                 awaitQuickSetup(app.filesDir, sharedState.setupParams, selected) {
                     // Only if no start came since and nothing runs: a newer one owns the port.
                     request {
@@ -513,6 +490,9 @@ object State {
                 if (started) {
                     RecoveryJob.schedule()
                     GlobalState.application.saveTunnelAccessControl(options.accessControlProps)
+                    // Without the app, the profile and apps this start staged are
+                    // what a restore rebuilds; the app saves its own.
+                    if (flutterEngine == null) GlobalState.application.saveSharedState(sharedState)
                 } else {
                     Service.startError()?.let(::reportStartFailure)
                 }

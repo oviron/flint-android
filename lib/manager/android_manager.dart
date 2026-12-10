@@ -86,13 +86,16 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
     });
     ref.listenManual(sharedStateProvider, (prev, next) {
       if (prev != next) {
-        debouncer.call(FunctionTag.saveSharedFile, () async {
-          unawaited(preferences.saveShareState(next));
-        }, duration: const Duration(seconds: 1));
+        _saveSharedState();
         if (prev?.needSyncSharedState != next.needSyncSharedState) {
           service?.syncState(next.needSyncSharedState);
         }
       }
+    });
+    // The saved state is what a start without the app builds the tunnel
+    // from: it is written once the app set is read, never with a guess.
+    ref.listenManual(effectiveAccessControlProvider, (prev, next) {
+      if (next is AsyncData) _saveSharedState();
     });
     service?.addListener(this);
   }
@@ -107,6 +110,15 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
   void onServiceEvent(CoreEvent event) {
     coreEventManager.sendEvent(event);
     super.onServiceEvent(event);
+  }
+
+  void _saveSharedState() {
+    debouncer.call(FunctionTag.saveSharedFile, () async {
+      final acl = ref.read(effectiveAccessControlProvider);
+      // Being read, or never read: the state would carry a set it guessed.
+      if (acl.isLoading || !acl.hasValue) return;
+      unawaited(preferences.saveShareState(ref.read(sharedStateProvider)));
+    }, duration: const Duration(seconds: 1));
   }
 
   static String _bucket(int n) => switch (n) {

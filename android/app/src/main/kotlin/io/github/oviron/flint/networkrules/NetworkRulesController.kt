@@ -4,6 +4,8 @@ import android.content.Context
 import android.os.SystemClock
 import io.github.oviron.flint.RunState
 import io.github.oviron.flint.Service
+import io.github.oviron.flint.Staged
+import io.github.oviron.flint.StagedStart
 import io.github.oviron.flint.State
 import io.github.oviron.flint.CorePort
 import io.github.oviron.flint.common.ConfigApplyLock
@@ -18,6 +20,9 @@ import io.github.oviron.flint.common.mixedPortOf
 import io.github.oviron.flint.common.portsAfterConfig
 import io.github.oviron.flint.appliedProfileId
 import io.github.oviron.flint.saveAppliedProfileId
+import io.github.oviron.flint.parseAccessControl
+import io.github.oviron.flint.sameTunnelApps
+import io.github.oviron.flint.tunnelAccessControl
 import io.github.oviron.flint.common.networkrules.ManualOverride
 import io.github.oviron.flint.common.networkrules.NetworkDecision
 import io.github.oviron.flint.common.networkrules.NetworkResolution
@@ -38,8 +43,10 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -237,8 +244,9 @@ object NetworkRulesController {
     }
 
     // Headless hot-swap updates mihomo routing (config.yaml) and the
-    // notification, but NOT the VpnService per-app allow/deny set: that is bound
-    // to the TUN fd at establish() and re-applying it would drop the tunnel.
+    // notification, but not the VpnService per-app allow/deny set, which is
+    // bound to the TUN fd at establish(). A profile with other apps therefore
+    // gets a new tunnel instead (State.restartWithProfile).
     private suspend fun applyResolvedProfile(
         profileTarget: Long,
         foreground: ((Long) -> Unit)?,
@@ -247,6 +255,9 @@ object NetworkRulesController {
     ) {
         when {
             foreground != null -> foreground(profileTarget)
+            running && resolution.decision != NetworkDecision.STOP &&
+                cacheFile(profileTarget).isFile &&
+                needsNewTunnel(resolution.accessControl) -> restartWithProfile(profileTarget, resolution)
             running -> applyProfileHot(
                 profileTarget,
                 resolution.selectedMap,
@@ -256,10 +267,7 @@ object NetworkRulesController {
             // boots it; it becomes config.yaml and the applied profile once the core
             // takes it.
             cacheFile(profileTarget).isFile -> {
-                State.pendingProfileId = profileTarget
-                State.pendingSelectedMap = resolution.selectedMap
-                State.pendingProfileName = resolution.profileName
-                State.pendingAccessControl = resolution.accessControl
+                StagedStart.stage(staged(profileTarget, resolution))
             }
             else -> GlobalState.log("network-rules: cache miss for profile $profileTarget, leaving profile")
         }
@@ -343,6 +351,45 @@ object NetworkRulesController {
             State.sharedState = State.sharedState.copy(currentProfileName = profileName)
             State.syncState()
         }
+    }
+
+    // A running tunnel keeps the apps it was built with, so a switch to a
+    // profile with other apps, without the app, builds a new tunnel with that
+    // profile: stop, stage it, start as a start without the app does. Once
+    // the stop is asked, the start follows whatever cancels this coroutine,
+    // or the VPN the rule wants on would stay off.
+    private suspend fun restartWithProfile(profileId: Long, resolution: NetworkResolution) =
+        withContext(NonCancellable) {
+            // Off already, by hand say: the rule does not turn it back on here.
+            if (State.flutterEngine != null || State.runStateFlow.value != RunState.START) return@withContext
+            // The stop and the start are the engine's, not a toggle by hand.
+            mutex.withLock { engineGuardUntil = SystemClock.elapsedRealtime() + RESTART_STOP_MS + GUARD_MS }
+            State.handleStopServiceAction()
+            val stopped = withTimeoutOrNull(RESTART_STOP_MS) {
+                State.runStateFlow.first { it == RunState.STOP }
+            }
+            if (stopped == null) {
+                GlobalState.log("network-rules: tunnel did not stop for profile $profileId, leaving it")
+                return@withContext
+            }
+            StagedStart.stage(staged(profileId, resolution))
+            mutex.withLock { engineGuardUntil = SystemClock.elapsedRealtime() + GUARD_MS }
+            // No start toast: the tunnel was on and stays on.
+            State.handleStartServiceAction(restoring = true)
+        }
+
+    private fun staged(profileId: Long, resolution: NetworkResolution) = Staged(
+        profileId = profileId,
+        selectedMap = resolution.selectedMap,
+        profileName = resolution.profileName,
+        accessControl = resolution.accessControl,
+    )
+
+    // Whether the running tunnel was built with other apps than [staged] puts in
+    // it. An unknown set changes nothing: the tunnel stays as it is.
+    private fun needsNewTunnel(staged: String?): Boolean {
+        val target = parseAccessControl(staged) ?: return false
+        return !sameTunnelApps(GlobalState.application.tunnelAccessControl(), target)
     }
 
     // Closes the connections of [previous] once the core runs another profile, as
@@ -473,5 +520,9 @@ object NetworkRulesController {
     private const val CACHE_DIR = "network-rules-cache"
     private const val REPLY_TIMEOUT_MS = 5 * 60_000L
     private const val GUARD_MS = 6000L
+
+    // How long a tunnel rebuilt for another profile's apps may take to stop:
+    // past the 15 s the service is given to answer a stop.
+    private const val RESTART_STOP_MS = 20_000L
     private const val NO_NETWORK = Long.MIN_VALUE
 }

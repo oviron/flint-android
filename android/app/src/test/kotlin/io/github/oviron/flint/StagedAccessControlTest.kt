@@ -1,11 +1,14 @@
 package io.github.oviron.flint
 
 import io.github.oviron.flint.common.AccessControlMode
+import io.github.oviron.flint.models.SetupParams
 import io.github.oviron.flint.models.SharedState
 import io.github.oviron.flint.service.models.AccessControlProps
 import io.github.oviron.flint.service.models.VpnOptions
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 // A network rule that starts another profile without the app must tunnel that
@@ -19,6 +22,8 @@ class StagedAccessControlTest {
     )
 
     private val saved = SharedState(
+        currentProfileName = "Home",
+        setupParams = SetupParams(testUrl = "https://example.invalid", selectedMap = mapOf("VPN" to "home")),
         vpnOptions = VpnOptions(
             enable = true,
             port = 7890,
@@ -37,19 +42,81 @@ class StagedAccessControlTest {
     fun `the staged profile's apps replace the last profile's`() {
         val staged = """{"enable":true,"mode":"acceptSelected","acceptList":["org.example.bank"],"rejectList":[]}"""
 
-        val acl = withStagedAccessControl(saved, staged).vpnOptions!!.accessControlProps
+        val acl = withStaged(saved, Staged(accessControl = staged)).vpnOptions!!.accessControlProps
 
         assertEquals(AccessControlMode.ACCEPT_SELECTED, acl.mode)
         assertEquals(listOf("org.example.bank"), acl.acceptList)
     }
 
     @Test
+    fun `the staged profile's name and proxy picks are what a restore rebuilds`() {
+        val next = withStaged(saved, Staged(profileName = "Mobile", selectedMap = mapOf("VPN" to "mobile")))
+
+        assertEquals("Mobile", next.currentProfileName)
+        assertEquals(mapOf("VPN" to "mobile"), next.setupParams!!.selectedMap)
+        assertEquals("https://example.invalid", next.setupParams!!.testUrl)
+    }
+
+    @Test
+    fun `taking the staged start leaves nothing for the next one`() {
+        StagedStart.stage(Staged(profileId = 7, profileName = "Mobile"))
+
+        assertEquals(7L, StagedStart.take().profileId)
+        assertEquals(Staged(), StagedStart.take())
+    }
+
+    @Test
     fun `nothing staged leaves the saved state`() {
-        assertSame(saved, withStagedAccessControl(saved, null))
+        assertSame(saved, withStaged(saved, Staged()))
     }
 
     @Test
     fun `a staged set that does not read leaves the saved state`() {
-        assertSame(saved, withStagedAccessControl(saved, "{not json"))
+        assertSame(saved, withStaged(saved, Staged(accessControl = "{not json")))
+    }
+
+    private fun acl(mode: AccessControlMode, vararg apps: String, enable: Boolean = true) = AccessControlProps(
+        enable = enable,
+        mode = mode,
+        acceptList = if (mode == AccessControlMode.ACCEPT_SELECTED) apps.toList() else listOf("org.example.unused"),
+        rejectList = if (mode == AccessControlMode.REJECT_SELECTED) apps.toList() else listOf("org.example.unused"),
+    )
+
+    @Test
+    fun `the same apps in another order are the same tunnel`() {
+        assertTrue(
+            sameTunnelApps(
+                acl(AccessControlMode.ACCEPT_SELECTED, "a", "b"),
+                acl(AccessControlMode.ACCEPT_SELECTED, "b", "a"),
+            ),
+        )
+    }
+
+    @Test
+    fun `another mode or other apps need a new tunnel`() {
+        assertFalse(
+            sameTunnelApps(
+                acl(AccessControlMode.ACCEPT_SELECTED, "a"),
+                acl(AccessControlMode.REJECT_SELECTED, "a"),
+            ),
+        )
+        assertFalse(
+            sameTunnelApps(
+                acl(AccessControlMode.REJECT_SELECTED, "a"),
+                acl(AccessControlMode.REJECT_SELECTED, "a", "b"),
+            ),
+        )
+    }
+
+    @Test
+    fun `every app and a list are not the same tunnel, two offs are`() {
+        val off = acl(AccessControlMode.ACCEPT_SELECTED, "a", enable = false)
+        assertFalse(sameTunnelApps(off, acl(AccessControlMode.ACCEPT_SELECTED, "a")))
+        assertTrue(sameTunnelApps(off, acl(AccessControlMode.REJECT_SELECTED, "z", enable = false)))
+    }
+
+    @Test
+    fun `a tunnel whose set is not known is not taken for the same`() {
+        assertFalse(sameTunnelApps(null, acl(AccessControlMode.ACCEPT_SELECTED, "a")))
     }
 }
