@@ -177,7 +177,7 @@ class VpnService : SystemVpnService(), IBaseService,
             Logger.d(
                 "addAddress", "address: ${cidr.address} prefixLength:${cidr.prefixLength}"
             )
-            val routes = userRoutes(options.routeAddress)
+            val routes = userRoutes(options.routeAddress, options.ipv6)
             addRoutes(routes.filter { it.address is Inet4Address }, NET_ANY)
             if (options.ipv6) {
                 try {
@@ -262,17 +262,25 @@ class VpnService : SystemVpnService(), IBaseService,
     // The routes the person listed, each that does not parse logged and left out.
     // A family (IPv4, IPv6) listed of which none parses is no start: its routes
     // would fall back to all of it, sending all of that traffic through a
-    // tunnel meant for a few networks.
-    private fun userRoutes(listed: List<String>): List<CIDR> {
-        val routes = listed.mapNotNull { route ->
-            runCatching { route.toCIDR() }
+    // tunnel meant for a few networks. A route counts in the family it parses
+    // to (::ffff:192.0.2.1 is IPv4); one that does not parse, by its text.
+    // IPv6 counts only with IPv6 on, as its routes are not used otherwise.
+    private fun userRoutes(listed: List<String>, ipv6: Boolean): List<CIDR> {
+        val parsed = listed.map { route ->
+            route to runCatching { route.toCIDR() }
                 .onFailure { GlobalState.log("VPN route $route skipped: ${it.message}") }
                 .getOrNull()
         }
-        val listedV6 = listed.any { ':' in it }
-        val listedV4 = listed.any { ':' !in it }
-        check(!listedV4 || routes.any { it.address is Inet4Address }) { "None of the IPv4 VPN routes is valid" }
-        check(!listedV6 || routes.any { it.address is Inet6Address }) { "None of the IPv6 VPN routes is valid" }
+        val routes = parsed.mapNotNull { it.second }
+        fun isV6(entry: Pair<String, CIDR?>) =
+            entry.second?.let { it.address is Inet6Address } ?: (':' in entry.first)
+        val families = parsed.groupBy { isV6(it) }
+        for ((v6, entries) in families) {
+            if (v6 && !ipv6) continue
+            check(entries.any { it.second != null }) {
+                "None of the ${if (v6) "IPv6" else "IPv4"} VPN routes is valid"
+            }
+        }
         return routes
     }
 

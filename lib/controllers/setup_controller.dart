@@ -157,6 +157,22 @@ extension SetupControllerExt on AppController {
     return started;
   }
 
+  /// The shared state as it is for [profile] with [accessControl], whichever
+  /// profile is chosen now.
+  SharedState _sharedStateFor(
+    Profile profile,
+    AccessControlProps accessControl,
+  ) {
+    final state = this.sharedState;
+    return state.copyWith(
+      currentProfileName: profile.label,
+      setupParams: state.setupParams?.copyWith(
+        selectedMap: profile.selectedMap,
+      ),
+      vpnOptions: state.vpnOptions?.copyWith(accessControlProps: accessControl),
+    );
+  }
+
   /// The app set the tunnel is built with, read before it is. A set that
   /// cannot be read now keeps the last one read; with none, there is no
   /// start rather than one that tunnels every app.
@@ -745,12 +761,13 @@ extension SetupControllerExt on AppController {
           applied = answer.message.isEmpty;
           // The state a start without the app reads goes with the config the
           // core took, under the same hold: a refused profile never leaves
-          // its app set and picks in it. The state is read from the chosen
-          // profile, so it is saved only while that is still the one applied.
-          if (applied &&
-              accessControl != null &&
-              _ref.read(currentProfileIdProvider) == profile?.id) {
-            await preferences.saveShareState(this.sharedState);
+          // its app set and picks in it. The state is written for this
+          // profile, whichever is chosen by now: its name, picks and the app
+          // set read for it before the apply.
+          if (applied && accessControl != null && profile != null) {
+            await preferences.saveShareState(
+              _sharedStateFor(profile, accessControl),
+            );
           }
           // A refused config leaves the core on the one it ran, which
           // config.yaml holds again. No reply says nothing of what it runs:

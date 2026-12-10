@@ -67,6 +67,10 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
         final held = prev == null
             ? await telemetry.adopt() ?? (crashes: next.$1, stats: next.$2)
             : await telemetry.apply(crashes: next.$1, stats: next.$2);
+        // Changed again meanwhile: that change is written by its own call,
+        // and this answer must not undo it.
+        final now = ref.read(appSettingProvider);
+        if ((now.crashReports, now.usageStats) != next) return;
         if (held != (crashes: next.$1, stats: next.$2)) {
           // Not written: the settings show what the native side holds, which
           // is what every process goes by.

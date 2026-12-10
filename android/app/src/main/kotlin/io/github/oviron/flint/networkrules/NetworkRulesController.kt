@@ -233,6 +233,8 @@ object NetworkRulesController {
     // guard window and is classified as engine-initiated, not a manual toggle.
     private suspend fun actuate(resolution: NetworkResolution) {
         latestResolution = resolution
+        // A rule that turns the VPN off drops a profile switch still waiting.
+        if (resolution.decision == NetworkDecision.STOP) hotSeq.incrementAndGet()
         val foreground = profileSwitchListener
         val runState = State.runStateFlow.value
         val running = runState == RunState.START
