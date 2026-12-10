@@ -96,21 +96,26 @@ void main() {
     });
 
     test('comes with the number the switch is named by', () async {
-      final switches = <(int, int)>[];
+      final switches = <(int, int, bool)>[];
       plugin.setHandlers(
         onStatus: (_) {},
-        onSwitchProfile: (profileId, request) =>
-            switches.add((profileId, request)),
+        onSwitchProfile: (profileId, request, start) =>
+            switches.add((profileId, request, start)),
       );
-      await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .handlePlatformMessage(
-            channel.name,
-            const StandardMethodCodec().encodeMethodCall(
-              const MethodCall('switchProfile', {'profileId': 4, 'request': 9}),
-            ),
-            (_) {},
-          );
-      expect(switches, [(4, 9)]);
+      Future<void> push(Map<String, Object> arguments) =>
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .handlePlatformMessage(
+                channel.name,
+                const StandardMethodCodec().encodeMethodCall(
+                  MethodCall('switchProfile', arguments),
+                ),
+                (_) {},
+              );
+      await push({'profileId': 4, 'request': 9, 'start': false});
+      // The tunnel down, the rule wants it up with the profile: the start
+      // goes with the switch.
+      await push({'profileId': 5, 'request': 10, 'start': true});
+      expect(switches, [(4, 9, false), (5, 10, true)]);
     });
 
     test('is said to have ended with its number and the profile', () async {

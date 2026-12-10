@@ -37,7 +37,9 @@ class NetworkRulesPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         )
         channel.setMethodCallHandler(this)
         NetworkRulesController.statusListener = { pushStatus(it) }
-        NetworkRulesController.profileSwitchListener = { profileId, request -> pushSwitchProfile(profileId, request) }
+        NetworkRulesController.profileSwitchListener = { profileId, request, start ->
+            pushSwitchProfile(profileId, request, start)
+        }
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -96,13 +98,13 @@ class NetworkRulesPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     }
 
     // [request] names the switch for Dart to echo in its start, stop and
-    // switchSettled.
-    private fun pushSwitchProfile(profileId: Long, request: Long) {
+    // switchSettled; [start]: Dart starts the tunnel once the switch has ended.
+    private fun pushSwitchProfile(profileId: Long, request: Long, start: Boolean) {
         mainHandler.post {
             try {
                 channel.invokeMethod(
                     NetworkRulesMethod.SWITCH_PROFILE,
-                    mapOf("profileId" to profileId, "request" to request),
+                    mapOf("profileId" to profileId, "request" to request, "start" to start),
                 )
             } catch (e: Throwable) {
                 GlobalState.log("NetworkRulesPlugin switchProfile push failed: $e")

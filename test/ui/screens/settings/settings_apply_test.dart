@@ -1891,6 +1891,40 @@ void main() {
       expect(settled, [null]);
     });
 
+    group('with the tunnel down and the rule wanting it up', () {
+      // The switch carries the start: config A is loaded, and a start of its
+      // own would bring the tunnel up on A before B is applied.
+      Future<List<String>> switchAndStart(int current) async {
+        final events = <String>[];
+        await switchForNetworkRule(
+          2,
+          request: 9,
+          current: () => current,
+          lastApplied: () async => 1,
+          settled: (profileId) async => events.add('settled $profileId'),
+          switchProfile: (id, {fallbackProfileId}) async {
+            await Future<void>.delayed(Duration.zero);
+            events.add('switch $id');
+            current = id;
+            return true;
+          },
+          thenStart: (request) async => events.add('start $request'),
+        );
+        return events;
+      }
+
+      test(
+        'the start comes once the switch has ended, under its number',
+        () async {
+          expect(await switchAndStart(1), ['switch 2', 'settled 2', 'start 9']);
+        },
+      );
+
+      test('with the profile in use already, it starts all the same', () async {
+        expect(await switchAndStart(2), ['settled 2', 'start 9']);
+      });
+    });
+
     test(
       'a refused switch with a refreshed script tries the old one first',
       () async {

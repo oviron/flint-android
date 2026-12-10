@@ -128,7 +128,7 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
   // Engine asked (Flutter alive) for a profile switch: route it through the
   // app's own machinery so currentProfile + config + UI stay coherent, rather
   // than the resident swapping config.yaml behind Dart's back.
-  void _onSwitchProfile(int profileId, int request) {
+  void _onSwitchProfile(int profileId, int request, bool start) {
     final switching = switchForNetworkRule(
       profileId,
       request: request,
@@ -136,6 +136,11 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
       lastApplied: preferences.getAppliedProfileId,
       switchProfile: appController.switchProfile,
       settled: (active) => _plugin.switchSettled(request, active),
+      // Queued now, not awaited: a start may wait on Android's consent.
+      thenStart: start
+          ? (request) async =>
+                unawaited(appController.ensureStatus(true, request: request))
+          : null,
     ).catchError((Object e) => commonPrint.log('rule switch: $e'));
     _switches = Future.wait([_switches, switching]);
   }
@@ -175,6 +180,9 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
 /// down. The stop and start it brings about echo [request]. Where it ended is
 /// [settled] before this returns: the profile chosen then, when it is the
 /// rule's or the one before, so the service takes either for the rule's.
+/// With the tunnel down and the rule wanting it up, the switch carries the
+/// start ([thenStart], under [request]): a start of its own could bring the
+/// tunnel up on the profile loaded before the rule's is applied.
 Future<void> switchForNetworkRule(
   int profileId, {
   required int request,
@@ -183,6 +191,7 @@ Future<void> switchForNetworkRule(
   required Future<bool> Function(int profileId, {int? fallbackProfileId})
   switchProfile,
   required Future<void> Function(int? profileId) settled,
+  Future<void> Function(int request)? thenStart,
 }) async {
   int? fallback;
   try {
@@ -195,5 +204,6 @@ Future<void> switchForNetworkRule(
   } finally {
     final now = current();
     await settled(now == profileId || now == fallback ? now : null);
+    if (thenStart != null) await thenStart(request);
   }
 }

@@ -62,11 +62,13 @@ class NetworkRulesPlugin {
         'profileId': profileId,
       });
 
-  /// [onSwitchProfile] gets the profile and the number the switch is named
-  /// by, which its stop, start and [switchSettled] echo.
+  /// [onSwitchProfile] gets the profile, the number the switch is named by,
+  /// which its stop, start and [switchSettled] echo, and whether the tunnel
+  /// is to start once it has ended.
   void setHandlers({
     required void Function(NetworkRuleStatus status) onStatus,
-    required void Function(int profileId, int request) onSwitchProfile,
+    required void Function(int profileId, int request, bool start)
+    onSwitchProfile,
   }) {
     _channel.setMethodCallHandler((call) async {
       switch (call.method) {
@@ -74,7 +76,11 @@ class NetworkRulesPlugin {
           onStatus(_parse((call.arguments as Map).cast<String, dynamic>()));
         case NetworkRulesMethod.switchProfile:
           final args = (call.arguments as Map).cast<String, dynamic>();
-          onSwitchProfile(args['profileId'] as int, args['request'] as int);
+          onSwitchProfile(
+            args['profileId'] as int,
+            args['request'] as int,
+            args['start'] == true,
+          );
       }
       return null;
     });

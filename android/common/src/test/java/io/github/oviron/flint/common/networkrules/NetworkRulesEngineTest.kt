@@ -376,6 +376,16 @@ class NetworkRulesEngineTest {
     }
 
     @Test
+    fun `a start the rule wants goes with the profile switch handed to the app`() {
+        // Config A loaded, the rule wants the VPN on with B: a start apart from
+        // the switch could bring the tunnel up on A before B is applied.
+        assertEquals(true, startGoesWithSwitch(switchHandedToApp = true, act = NetworkDecision.START))
+        assertEquals(false, startGoesWithSwitch(switchHandedToApp = false, act = NetworkDecision.START))
+        assertEquals(false, startGoesWithSwitch(switchHandedToApp = true, act = NetworkDecision.STOP))
+        assertEquals(false, startGoesWithSwitch(switchHandedToApp = true, act = null))
+    }
+
+    @Test
     fun manualSwitchArmsOnlyAfterAForegroundApply() {
         val echoed = EngineProfile(id = 7, from = 6, echoed = true)
         // No prior foreground apply: unarmed, never a manual switch.
