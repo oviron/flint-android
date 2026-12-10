@@ -6,7 +6,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:flint/common/common.dart';
-import 'package:flint/state.dart';
+import 'package:flint/controller.dart';
 import 'package:flint/update/model.dart';
 import 'package:flint/update/update_plugin.dart';
 
@@ -94,7 +94,7 @@ class UpdateClient {
     // With the VPN on, the app's own route is the tunnel, which the core
     // carries by the rules; off it, that route is the physical network the
     // first try took already.
-    if (!OwnRoute.tunnel || globalState.bootstrappingConfig) return null;
+    if (!OwnRoute.tunnel || appController.applyingConfig) return null;
     return _buildDio();
   }
 

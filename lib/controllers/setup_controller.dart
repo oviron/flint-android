@@ -55,7 +55,7 @@ extension SetupControllerExt on AppController {
         }
         // No config the core took this session: none goes up before one
         // is applied, as at the first start.
-        if (globalState.startConfig == null) {
+        if (_ref.read(appliedCoreProvider).config == null) {
           await applyProfile(
             force: true,
             onConfigApplied: () {
@@ -69,7 +69,7 @@ extension SetupControllerExt on AppController {
         if (!await _startListening()) return;
         applyProfileDebounce(force: true, silence: true);
       } else {
-        globalState.needInitStatus = false;
+        _launchStatusPending = false;
         await applyProfile(
           force: true,
           onConfigApplied: () {
@@ -105,13 +105,14 @@ extension SetupControllerExt on AppController {
       return false;
     }
     final setupState = await _ref.read(setupStateProvider(profileId).future);
-    return setupState.needSetup(globalState.lastSetupState) == true;
+    return setupState.needSetup(_ref.read(appliedCoreProvider).setupState) ==
+        true;
   }
 
   /// The `bind-address` of the config the core runs: the one applied here,
   /// else the file it loads (a start from the tile before the app).
   Future<String> _bindAddress() async {
-    final applied = globalState.startConfig;
+    final applied = _ref.read(appliedCoreProvider).config;
     if (applied != null) return bindAddressOf(applied);
     try {
       final file = File(await appPath.configFilePath);
@@ -129,7 +130,7 @@ extension SetupControllerExt on AppController {
     final config = _ref.read(patchClashConfigProvider);
     final vpn = _ref.read(vpnSettingProvider).enable;
     final use = PortUse(
-      globalState.listenedPort ?? config.mixedPort,
+      _ref.read(appliedCoreProvider).port ?? config.mixedPort,
       lan: config.allowLan,
       bindAddress: await _bindAddress(),
       refuse: !vpn,
@@ -257,7 +258,7 @@ extension SetupControllerExt on AppController {
     // A LAN opened on a port that runs without a login (the system proxy's)
     // waits for the full apply that gives it one.
     if (updateOpensUnauthenticated(
-      running: globalState.startConfig,
+      running: _ref.read(appliedCoreProvider).config,
       systemProxy: _ref.read(vpnSettingProvider).systemProxy,
       lan: sent.allowLan,
       bindAddress: await _bindAddress(),
@@ -266,7 +267,8 @@ extension SetupControllerExt on AppController {
       return;
     }
     final port = sent.mixedPort;
-    final listened = globalState.listenedPort;
+    final applied = _ref.read(appliedCoreProvider.notifier);
+    final listened = _ref.read(appliedCoreProvider).port;
     final changed = port != listened;
     final running = _ref.read(isStartProvider);
     // With its listeners up, any update may open the port again (a new
@@ -301,7 +303,7 @@ extension SetupControllerExt on AppController {
         'port $port: the core does not answer on it',
         logLevel: LogLevel.warning,
       );
-      final lan = globalState.listenedLan;
+      final lan = _ref.read(appliedCoreProvider).lan;
       if (listened == null ||
           lan == null ||
           (listened == port && lan == sent.allowLan)) {
@@ -324,23 +326,22 @@ extension SetupControllerExt on AppController {
       return;
     }
     if (message.isNotEmpty) throw message;
-    globalState.listenedPort = port;
-    globalState.listenedLan = sent.allowLan;
+    applied.listened(port: port, lan: sent.allowLan);
     // Checked to answer on it, the port works now.
     if (running && !vpn) _ref.read(portTakenProvider.notifier).worked(port);
     // What the core took, as it was sent, is what a start without the app
     // loads next.
-    final start = globalState.startConfig;
+    final start = _ref.read(appliedCoreProvider).config;
     if (start == null) return;
     // Another profile may have been applied without the app meanwhile (the
     // network rules' switch): this one's config is not what runs.
     if (await preferences.getAppliedProfileId() !=
-        globalState.startConfigProfileId) {
-      globalState.startConfig = null;
+        _ref.read(appliedCoreProvider).profileId) {
+      applied.forget();
       return;
     }
     final next = withHotChanges(start, sent);
-    globalState.startConfig = next;
+    applied.changed(next);
     await _writeStartConfig(hold, await encodeYamlTask(next));
   }
 
@@ -700,14 +701,11 @@ extension SetupControllerExt on AppController {
   Future<void> _setupConfig([
     Future<void> Function()? onConfigApplied,
     void Function(int? profileId)? onProfile,
-  ]) => globalState.profileQueue.run(() async {
-    globalState.bootstrappingConfig = true;
-    try {
-      await _setupConfigInner(onConfigApplied, onProfile);
-    } finally {
-      globalState.bootstrappingConfig = false;
-    }
-  });
+  ]) => globalState.profileQueue.run(
+    () => _ref
+        .read(appliedCoreProvider.notifier)
+        .whileApplying(() => _setupConfigInner(onConfigApplied, onProfile)),
+  );
 
   Future<void> _setupConfigInner([
     Future<void> Function()? onConfigApplied,
@@ -723,7 +721,7 @@ extension SetupControllerExt on AppController {
     }
     final patchConfig = _ref.read(patchClashConfigProvider);
     final setupState = await _ref.read(setupStateProvider(profile?.id).future);
-    globalState.lastSetupState = setupState;
+    _ref.read(appliedCoreProvider.notifier).built(setupState);
     AccessControlProps? accessControl;
     if (system.isAndroid) {
       // Per-app ACL is off-graph (getConfig) and baked only at establish; resolve
@@ -814,7 +812,7 @@ extension SetupControllerExt on AppController {
             applied: appliedProfileId,
           );
           settled = true;
-          if (unanswered) globalState.startConfig = null;
+          if (unanswered) _ref.read(appliedCoreProvider.notifier).forget();
           // The core keeps open connections across configs, so the last
           // profile's would go on through its servers.
           if (previousProfileId != null &&
@@ -827,10 +825,14 @@ extension SetupControllerExt on AppController {
         }
       });
       if (applied) {
-        globalState.startConfig = config;
-        globalState.startConfigProfileId = profile?.id;
-        globalState.listenedPort = port;
-        globalState.listenedLan = config['allow-lan'] == true;
+        _ref
+            .read(appliedCoreProvider.notifier)
+            .took(
+              config,
+              profileId: profile?.id,
+              port: port,
+              lan: config['allow-lan'] == true,
+            );
       }
       _ref
           .read(appliedPortAuthProvider.notifier)

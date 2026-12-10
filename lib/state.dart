@@ -42,7 +42,6 @@ class GlobalState {
   // The default until the system's accent is read: the plugin can throw, and
   // the theme reads this either way.
   Color accentColor = const Color(defaultPrimaryColor);
-  bool needInitStatus = true;
   // The primary color of the wallpaper palette, per brightness.
   ({Color light, Color dark})? wallpaperPrimary;
   // Start/stop requests run in call order: a stop's awaits overlapping the next
@@ -53,7 +52,6 @@ class GlobalState {
   // core brings it back. Cleared once a tunnel is up again or by a stop
   // asked for, so a refused consent or a stop by hand is never undone.
   bool tunnelLostToCrash = false;
-  SetupState? lastSetupState;
   VpnState? lastVpnState;
   // Baked into the tunnel at establish and written by the Android side, keyed
   // by the tunnel's start time; null while down.
@@ -70,25 +68,6 @@ class GlobalState {
   // this session. Null after a cold start into a running tunnel — the baseline
   // is gone with the old isolate, and we say so rather than invent one.
   HealthStats? healthBaseline;
-
-  // Set while a profile apply is rebuilding the core config: the IP check and
-  // the updater's second try wait for it.
-  bool bootstrappingConfig = false;
-
-  // The port last handed to the core, by a config or an update. Whether the
-  // core holds it is the claim in `corePort`.
-  int? listenedPort;
-
-  // Whether the LAN could use the port, as last handed to the core with it.
-  bool? listenedLan;
-
-  // The config the core took last in this session (config.yaml holds it for
-  // a start without the app), with the hot changes it took since; null before
-  // one was taken, when a start applies one first.
-  Map<String, dynamic>? startConfig;
-
-  // The profile [startConfig] belongs to.
-  int? startConfigProfileId;
 
   // Delay tests in flight. The groups poll waits for them: a re-sort by delay
   // would move a spinning tile, and a new pick would land before its delays.

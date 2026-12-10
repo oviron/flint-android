@@ -17,6 +17,9 @@ extension StateControllerExt on AppController {
     globalState.packageInfo.ua,
   ]);
 
+  /// A profile's apply is rebuilding the core's config.
+  bool get applyingConfig => _ref.read(appliedCoreProvider).applying;
+
   Mode get mode => _ref.read(patchClashConfigProvider).mode;
 
   Profile? get currentProfile {
