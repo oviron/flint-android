@@ -2,6 +2,7 @@
 // without ACCESS_FINE_LOCATION at runtime + the device location toggle on.
 // NEARBY_WIFI_DEVICES does not unlock it; locationAlways covers background.
 
+import 'package:flint/common/leave_app.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -70,7 +71,7 @@ class LocationPermission extends _$LocationPermission {
   /// Trigger the system foreground-permission dialog, then re-evaluate
   /// (which also folds in the location-service toggle).
   Future<LocationPermissionState> request() async {
-    final answer = await _foreground.request();
+    final answer = await requestOverFlint(_foreground);
     if (!_allowed(answer)) _refused = answer.isPermanentlyDenied;
     await refresh();
     return state;
@@ -83,7 +84,7 @@ class LocationPermission extends _$LocationPermission {
   /// API <= 29 may grant background in the same dialog; API 30+ forces the
   /// user through system Settings ("Allow all the time").
   Future<bool> requestBackground() async {
-    final status = await _background.request();
+    final status = await requestOverFlint(_background);
     return status.isGranted;
   }
 

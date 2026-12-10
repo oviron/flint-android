@@ -218,7 +218,10 @@ class _AppOnboardingPort implements OnboardingPort {
       _ref.read(quickStartVerificationProvider.notifier).run();
 
   @override
-  void askBatteryExemption() => unawaited(app?.requestBatteryExemption());
+  void askBatteryExemption() {
+    final plugin = app;
+    if (plugin != null) unawaited(overFlint(plugin.requestBatteryExemption));
+  }
 }
 
 /// How an imported profile's apply ended: [failure] null when the core

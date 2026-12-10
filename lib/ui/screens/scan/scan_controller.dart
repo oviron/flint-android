@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flint/plugins/qr_scanner.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flint/common/leave_app.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 export 'package:flint/plugins/qr_scanner.dart' show TorchState;
@@ -114,7 +115,7 @@ class ScanController extends ValueNotifier<ScanState> {
   /// will not ask.
   Future<void> askAgain() async {
     if (!value.canAsk) {
-      await openAppSettings();
+      await openFlintSettings();
       return;
     }
     _asked = false;
@@ -156,7 +157,7 @@ class ScanController extends ValueNotifier<ScanState> {
     try {
       final status = _asked
           ? await Permission.camera.status
-          : await Permission.camera.request();
+          : await requestOverFlint(Permission.camera);
       if (!_asked) _refused = status.isPermanentlyDenied;
       _asked = true;
       if (!status.isGranted) {
