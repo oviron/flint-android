@@ -370,24 +370,25 @@ rules:
       expect(acl.acceptList, ['com.a']);
     });
 
-    test(
-      'a fully-covered include keeps include, never an empty allow-list',
-      () {
-        final acl = resolveEffectiveAccessControl(
-          isGlobalMode: false,
-          guiAcl: enabledGui,
-          profileAcl: null,
-          profileConfig: _asMap(
-            'tun:\n'
-            '  include-package:\n    - com.b\n'
-            '  exclude-package:\n    - com.b\n',
-          ),
-        );
-        expect(acl.enable, isTrue);
-        expect(acl.mode, AccessControlMode.acceptSelected);
-        expect(acl.acceptList, ['com.b']);
-      },
-    );
+    test('a fully-covered include leaves only Flint, as the editor shows', () {
+      const yaml =
+          'tun:\n'
+          '  include-package:\n    - com.b\n'
+          '  exclude-package:\n    - com.b\n';
+      final acl = resolveEffectiveAccessControl(
+        isGlobalMode: false,
+        guiAcl: enabledGui,
+        profileAcl: null,
+        profileConfig: _asMap(yaml),
+      );
+      expect(acl.enable, isTrue);
+      expect(acl.mode, AccessControlMode.acceptSelected);
+      // The VPN service adds Flint itself to an accept-list.
+      expect(acl.acceptList, isEmpty);
+      final m = RoutingModel.fromYaml(yaml);
+      expect(m.tunnelMode, TunnelMode.whitelist);
+      expect(m.apps.where((a) => a.dest is! ToBypass), isEmpty);
+    });
 
     test('a disabled per-profile ACL falls through to the tun packages', () {
       const disabledProfile = AccessControlProps(

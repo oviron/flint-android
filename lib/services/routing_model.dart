@@ -9,6 +9,7 @@ import 'package:flint/profile_routing/provider_spec.dart';
 import 'package:flint/profile_routing/rule_input.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/rule_source.dart';
+import 'package:flint/profile_routing/tunnel_apps.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 
 part 'routing_model_read.dart';
