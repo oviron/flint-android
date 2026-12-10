@@ -1,6 +1,6 @@
 package io.github.oviron.flint.networkrules
 
-import io.github.oviron.flint.CorePort
+import io.github.oviron.flint.CoreApply
 import io.github.oviron.flint.RunState
 import io.github.oviron.flint.Service
 import io.github.oviron.flint.Staged
@@ -8,27 +8,19 @@ import io.github.oviron.flint.StagedStart
 import io.github.oviron.flint.State
 import io.github.oviron.flint.appliedProfileId
 import io.github.oviron.flint.common.ConfigApplyLock
+import io.github.oviron.flint.common.CoreAnswer
 import io.github.oviron.flint.common.GlobalState
-import io.github.oviron.flint.common.LocalPort
-import io.github.oviron.flint.common.PendingConfig
 import io.github.oviron.flint.common.SharedFiles
-import io.github.oviron.flint.common.allowLanOf
-import io.github.oviron.flint.common.bindAddressOf
 import io.github.oviron.flint.common.gson
-import io.github.oviron.flint.common.mayListen
-import io.github.oviron.flint.common.mixedPortOf
 import io.github.oviron.flint.common.networkrules.NetworkDecision
 import io.github.oviron.flint.common.networkrules.NetworkResolution
 import io.github.oviron.flint.common.networkrules.switchWithFallback
-import io.github.oviron.flint.common.portsAfterConfig
-import io.github.oviron.flint.common.setupConfigTook
 import io.github.oviron.flint.parseAccessControl
 import io.github.oviron.flint.pendingConfig
 import io.github.oviron.flint.sameTunnelApps
 import io.github.oviron.flint.saveAppliedProfileId
 import io.github.oviron.flint.supersedesRebuild
 import io.github.oviron.flint.tunnelAccessControl
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -39,7 +31,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import java.io.File
 import java.util.concurrent.atomic.AtomicLong
 
 // Puts the profile a network rule picks in place: through Dart when the app
@@ -241,62 +232,28 @@ internal object ProfileApplier {
     // as the app's calls (CorePort), the port tried first unless ours. Never refused
     // for it: a taken port is only not ours. True when the core took the config,
     // false when it refused, null when it gave no answer in time.
+    // A switch is quick to try the port: one probe.
     private suspend fun setupConfig(id: String, selectedMap: Map<String, String>): Boolean? {
-        val yaml = runCatching {
-            File(GlobalState.application.filesDir, PendingConfig.NAME).readText()
-        }.getOrDefault("")
-        val port = mixedPortOf(yaml)
-        val taken = port > 0 && !withContext(Dispatchers.IO) {
-            val bind = bindAddressOf(yaml)
-            mayListen(port, allowLanOf(yaml), CorePort.owned(), bind) { p, lan ->
-                LocalPort.usable(p, lan, tries = 1, bindAddress = bind)
-            }
+        val applier = CoreApply.applier
+        val answer = applier.apply(CoreApply.setupConfig(id, selectedMap), applier.claim(tries = 1)) {
+            runAgain(id)
         }
-        val took = applyConfig(id, selectedMap)
-        portsAfterConfig(port, taken, took)?.let(CorePort::record)
-        return took
+        return when (answer) {
+            CoreAnswer.Took -> true
+            is CoreAnswer.Refused -> false
+            CoreAnswer.None -> null
+        }
     }
 
-    private suspend fun applyConfig(id: String, selectedMap: Map<String, String>): Boolean? {
-        val data = gson.toJson(mapOf("selected-map" to selectedMap))
-        val envelope = gson.toJson(
-            mapOf("id" to id, "method" to "setupConfig", "data" to data),
-        )
-        val reply = CompletableDeferred<String>()
-        val sent = Service.invokeAction(envelope) { reply.complete(it) }
-        if (sent.isFailure) {
-            GlobalState.log("network-rules: apply $id failed: ${sent.exceptionOrNull()}")
-            return false
-        }
-        // Loading geo data takes long; a core that never answers must not
-        // hold every later switch.
-        val text = withTimeoutOrNull(REPLY_TIMEOUT_MS) { reply.await() }
-        if (text == null) {
-            GlobalState.log("network-rules: no answer to $id")
-            // The candidate is put back now; a late yes would leave the core on it.
-            reply.invokeOnCompletion { if (setupConfigTook(reply.getCompleted())) reconcileLate(id) }
-            return null
-        }
-        val took = setupConfigTook(text)
-        if (!took) GlobalState.log("network-rules: core did not take $id: $text")
-        return took
-    }
-
-    // The core took a config after it was given up on: it runs what config.yaml
-    // holds again, under the lock, before anything else is applied.
-    private fun reconcileLate(id: String) {
-        scope.launch {
-            ConfigApplyLock.mutex.withLock {
-                GlobalState.log("network-rules: late yes to $id; the core runs config.yaml again")
-                applyConfig("$id-reconcile", emptyMap())
-            }
-        }
+    // The core took a config after it was given up on, and the candidate is put
+    // back: it runs what config.yaml holds again, before anything else is applied.
+    private suspend fun runAgain(id: String) {
+        val again = "$id-reconcile"
+        CoreApply.applier.apply(CoreApply.setupConfig(again, emptyMap()), claim = null) { runAgain(again) }
     }
 
     private fun cacheFile(profileId: Long) =
         SharedFiles.networkRulesCacheFile(GlobalState.application.filesDir, profileId)
-
-    private const val REPLY_TIMEOUT_MS = 5 * 60_000L
 
     // How long a tunnel rebuilt for another profile's apps may take to stop:
     // past the 15 s the service is given to answer a stop.

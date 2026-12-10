@@ -7,5 +7,9 @@ fun setupConfigTook(reply: String): Boolean =
     runCatching { JsonParser.parseString(reply).asJsonObject }.getOrNull()
         ?.takeIf { it.get("code")?.asInt == 0 }?.get("data")?.asString == ""
 
+// The core's answer to setupConfig read as CoreAsk.refusal: the reply itself
+// says why not.
+fun setupConfigRefusal(reply: String): String? = reply.takeUnless { setupConfigTook(it) }
+
 // The core's answer to quickSetup: empty is a yes, anything else says why not.
 fun quickSetupRefusal(reply: String): String? = reply.takeIf { it.isNotEmpty() }
