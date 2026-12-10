@@ -1,6 +1,7 @@
 package io.github.oviron.flint
 
 import android.content.Context
+import io.github.oviron.flint.common.ActiveLibs
 import java.io.File
 import java.util.zip.ZipFile
 
@@ -44,6 +45,10 @@ object AarInstaller {
             tmp.deleteRecursively()
             throw InstallException("failed to finalize ${dest.absolutePath}")
         }
+        // Read-only, as target 37 loads them, and recorded as checked: :remote
+        // loads these files only while they hash as they do now.
+        spec.requiredSo.forEach { File(dest, it).setReadOnly() }
+        ActiveLibs.recordVerified(context, dest, spec.requiredSo)
         return dest
     }
 

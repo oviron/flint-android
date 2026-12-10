@@ -18,16 +18,17 @@ object LibraryLoader {
     fun load(context: Context) {
         if (attempted) return
         val label = ActiveLibs.MIHOMO
-        val active = ActiveLibs.dirFor(context, label, ActiveLibs.MIHOMO_SO)
-        if (active == null) {
-            // A selected dir that lost a file (deleted, storage cleared) would otherwise be
-            // skipped without a word while the APK copy runs.
-            ActiveLibs.pointerFor(context, label)?.let { dir ->
-                val missing = ActiveLibs.missingSo(dir, ActiveLibs.MIHOMO_SO)
-                ActiveLibs.markFailed(context, label, dir, "missing ${missing.joinToString()}")
-                Logger.e("LibraryLoader", "active mihomo dir incomplete; pointer cleared")
-            }
+        val selected = ActiveLibs.pointerFor(context, label)
+        // Only a core as Flint installed it runs: under its libs folder, each .so
+        // as hashed when its signatures checked. One that lost a file (deleted,
+        // storage cleared) or changed would otherwise be skipped without a word,
+        // or worse, loaded, while the user thinks it is the one they picked.
+        val rejection = selected?.let { ActiveLibs.rejection(context, it, ActiveLibs.MIHOMO_SO) }
+        if (selected != null && rejection != null) {
+            ActiveLibs.markFailed(context, label, selected, rejection)
+            Logger.e("LibraryLoader", "active mihomo dir refused ($rejection); pointer cleared")
         }
+        val active = selected.takeIf { rejection == null }
         // Target 37 refuses to System.load a writable .so; installs before that were writable.
         active?.let { dir -> ActiveLibs.MIHOMO_SO.forEach { File(dir, it).setReadOnly() } }
         val dir = active ?: context.applicationInfo.nativeLibraryDir
