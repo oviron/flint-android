@@ -632,6 +632,8 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m253(count) =>
       "${Intl.plural(count, one: '${count} год назад', few: '${count} года назад', many: '${count} лет назад', other: '${count} года назад')}";
 
+  static String m254(error) => "Подписка сохранена, но не скачалась (${error})";
+
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "actionApply": MessageLookupByLibrary.simpleMessage("Применить"),
@@ -1582,6 +1584,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "edBStandardHint": MessageLookupByLibrary.simpleMessage(
       "Ваши правила добавляются к профилю и проверяются раньше его правил. Сам профиль не меняется.",
     ),
+    "edBSubscriptionNotFetched": m254,
     "edBSubscriptionsSection": MessageLookupByLibrary.simpleMessage(
       "Из подписок",
     ),

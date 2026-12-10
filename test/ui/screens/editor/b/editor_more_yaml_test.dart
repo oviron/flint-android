@@ -1,3 +1,5 @@
+import 'package:flint/profile_routing/group_spec.dart';
+import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/code_editor/find_panel.dart';
 import 'package:flint/ui/screens/editor/b/editor_more_screen.dart';
 import 'package:flint/ui/screens/editor/b/yaml_screen.dart';
@@ -313,5 +315,140 @@ void main() {
       );
       expect(repo.yaml, sampleProfile);
     });
+  });
+
+  testWidgets('saving on the way out of a node YAML closes only that screen', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo();
+    await openFromHost(
+      tester,
+      const NodeYamlScreen(
+        profileId: sampleProfileId,
+        nodeName: 'ru-up',
+        proxy: {'name': 'ru-up', 'type': 'trojan', 'server': 'ru.example.com'},
+      ),
+      repo,
+    );
+    tester.widget<CodeEditor>(find.byType(CodeEditor)).controller!.text =
+        'name: " ru-up "\ntype: trojan\nserver: ru.example.com\nport: 8443\n'
+        'password: fake\n';
+    await tester.pump();
+    await tester.state<NavigatorState>(find.byType(Navigator)).maybePop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Сохранить').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('host'), findsOneWidget);
+    final node = repo.model.servers.whereType<NodeSource>().singleWhere(
+      (s) => s.name == 'ru-up',
+    );
+    expect(node.proxy['port'], 8443);
+    expect(node.proxy['name'], 'ru-up');
+  });
+
+  testWidgets('a group the form does not model can be deleted from its YAML', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo(
+      sampleProfile.replaceFirst(
+        'proxy-groups:\n',
+        'proxy-groups:\n  - {name: lb, type: load-balance, proxies: [ru-up]}\n',
+      ),
+    );
+    final lb = repo.model.groups.whereType<RawGroup>().single;
+    await openFromHost(
+      tester,
+      GroupYamlScreen(
+        profileId: sampleProfileId,
+        group: lb,
+        raw: GroupSpec(lb.spec.raw).raw,
+      ),
+      repo,
+    );
+    await tester.tap(findTooltip('Ещё'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Удалить'));
+    await tester.pumpAndSettle();
+    expect(repo.model.groups.map((g) => g.name), isNot(contains('lb')));
+    expect(find.text('host'), findsOneWidget);
+    expect(find.text('Удалено: lb'), findsOneWidget);
+  });
+
+  testWidgets('the profile YAML is not saved over a file changed meanwhile', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo();
+    await pumpEditorScreen(
+      tester,
+      const ProfileYamlScreen(profileId: sampleProfileId),
+      repo: repo,
+    );
+    repo.yaml = 'mode: rule\nupdated: true\n';
+    tester.widget<CodeEditor>(find.byType(CodeEditor)).controller!.text =
+        'mode: direct\n';
+    await tester.pump();
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(repo.yaml, 'mode: rule\nupdated: true\n');
+    expect(
+      find.text(
+        'Профиль изменился, пока шло сохранение. Откройте его заново и '
+        'повторите правку',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a node YAML is not saved over a node changed since', (
+    tester,
+  ) async {
+    final repo = FakeProfileEditRepo();
+    final stored = repo.model.servers
+        .whereType<NodeSource>()
+        .singleWhere((s) => s.name == 'ru-up')
+        .proxy;
+    await pumpEditorScreen(
+      tester,
+      NodeYamlScreen(
+        profileId: sampleProfileId,
+        nodeName: 'ru-up',
+        proxy: stored,
+        stored: stored,
+      ),
+      repo: repo,
+    );
+    repo.yaml = repo.yaml.replaceFirst('password: fake}', 'password: new}');
+    tester.widget<CodeEditor>(find.byType(CodeEditor)).controller!.text =
+        'name: ru-up\ntype: trojan\nserver: ru.example.com\nport: 1\n'
+        'password: fake\n';
+    await tester.pump();
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Узел изменился, пока был открыт (обновилась подписка?). '
+        'Откройте его заново',
+      ),
+      findsOneWidget,
+    );
+    expect(repo.yaml, contains('password: new}'));
+  });
+
+  testWidgets('the YAML menu steps back one edit', (tester) async {
+    final repo = FakeProfileEditRepo();
+    await pumpEditorScreen(
+      tester,
+      const ProfileYamlScreen(profileId: sampleProfileId),
+      repo: repo,
+    );
+    final code = tester.widget<CodeEditor>(find.byType(CodeEditor)).controller!;
+    code.text = 'mode: global\n';
+    await tester.pump();
+    await tester.tap(findTooltip('Ещё: копировать, экспорт'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Шаг назад'));
+    await tester.pumpAndSettle();
+    expect(code.text, sampleProfile);
   });
 }

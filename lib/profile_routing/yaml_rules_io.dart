@@ -126,12 +126,6 @@ class ProfileRulesDocument {
   // presence is how the screen derives whitelist vs blacklist mode.
   List<String> get includedPackages => _tunPackages('include-package');
 
-  List<String> get subRuleNames {
-    final node = _root?['sub-rules'];
-    if (node is! YamlMap) return const [];
-    return node.keys.map((e) => e.toString()).toList();
-  }
-
   Map<String, List<RoutingRule>> get subRules {
     final node = _root?['sub-rules'];
     if (node is! YamlMap) return const {};

@@ -132,15 +132,16 @@ RoutingModel _read(String raw) {
 
   // A tunnel member with no rule is still via VPN; keep its membership so a
   // rewrite never strips include-package and fails open. The sentinel is not a
-  // user app.
-  for (final pkg in doc.includedPackages) {
+  // user app. With both lists, the members are those the VPN lets in.
+  final excluded = doc.excludedPackages;
+  for (final pkg in tunnelAcceptList(doc.includedPackages, excluded)) {
     if (_isFlintSentinel(pkg)) continue;
     appByPkg.putIfAbsent(pkg, () => toVpn);
   }
 
   // OS-level exclusion is authoritative: an excluded package bypasses the VPN
   // even if a stray rule targets it, so an OS-excluded app is never upgraded.
-  for (final pkg in doc.excludedPackages) {
+  for (final pkg in excluded) {
     if (_isFlintSentinel(pkg)) continue;
     appByPkg[pkg] = toBypass;
   }

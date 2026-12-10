@@ -1,3 +1,4 @@
+import 'package:flint/common/error_text.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 
@@ -129,7 +130,7 @@ Future<List<EmptyList>> retryEmptyLists(
     try {
       error = await update(p.name);
     } catch (e) {
-      error = '$e';
+      error = errorText(e);
     }
     if (error.isNotEmpty) left.add((name: p.name, error: error));
   }

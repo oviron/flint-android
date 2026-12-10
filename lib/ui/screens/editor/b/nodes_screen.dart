@@ -1,7 +1,9 @@
 import 'package:flint/common/common.dart';
+import 'package:flint/enum/enum.dart';
 import 'package:flint/ingest/normalize.dart';
 import 'package:flint/ingest/registry.dart';
 import 'package:flint/l10n/l10n.dart';
+import 'package:flint/profile_routing/profile_edit.dart';
 import 'package:flint/ui/screens/scan/scan_screen.dart';
 import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/profile_routing/node_draft.dart';
@@ -200,20 +202,24 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
   }
 
   // Fetches once through the pipeline to name the subscription and pick its
-  // materialize marker; a failed fetch still adds it, named by host.
+  // materialize marker; a failed fetch still adds it, named by host, and
+  // says it did not download.
   Future<String?> _importSubscription(String url) async {
     final l10n = AppLocalizations.of(context);
     String? title;
     String? disposition;
     Map<String, dynamic>? marker;
     var refused = const <String>[];
+    String? failed;
     try {
       final ingested = await _repo.ingest(url);
       title = ingested.meta.title;
       disposition = utils.getFileNameForDisposition(ingested.meta.disposition);
       marker = subscriptionMarker(ingested.normalized);
       refused = ingested.normalized.refused;
-    } catch (_) {}
+    } catch (e) {
+      failed = _fetchFailed(e);
+    }
     final name = deriveSubscriptionName(
       profileTitle: title,
       dispositionFilename: disposition,
@@ -223,8 +229,18 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
       (m) => addSubscription(m, name: name, url: url, marker: marker).model,
     );
     if (!done) return error;
-    if (mounted) _showAdded(l10n.routingSubscriptionAdded, refused);
+    if (mounted) _showAdded(l10n.routingSubscriptionAdded, refused, failed);
     return null;
+  }
+
+  // Logs a fetch of a subscription that failed; the reason, for the toast.
+  String _fetchFailed(Object e) {
+    final reason = errorText(e);
+    commonPrint.log(
+      'subscription fetch failed: $reason',
+      logLevel: LogLevel.warning,
+    );
+    return reason;
   }
 
   Future<void> _editSubscription(SubscriptionSource sub) async {
@@ -241,15 +257,18 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
     final resolved = resolveInput(url.trim());
     Map<String, dynamic>? marker;
     var refused = const <String>[];
+    String? failed;
     try {
       final normalized = (await _repo.ingest(resolved)).normalized;
       marker = subscriptionMarker(normalized);
       refused = normalized.refused;
-    } catch (_) {}
+    } catch (e) {
+      failed = _fetchFailed(e);
+    }
     final (:error, :done) = await _edit(
       (m) => m.updateSubscription(sub.name, url: resolved, xray: marker),
     );
-    if (done && error == null && mounted) _showAdded(null, refused);
+    if (done && error == null && mounted) _showAdded(null, refused, failed);
     if (error != null && mounted) {
       showIskraToast(
         context,
@@ -261,10 +280,13 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
   }
 
   // Says a subscription was saved ([saved], when there is something to say)
-  // or, over that, which of its lines were refused and why.
-  void _showAdded(String? saved, List<String> refused) {
+  // or, over that, that it did not download ([failed]) or which of its lines
+  // were refused and why.
+  void _showAdded(String? saved, List<String> refused, String? failed) {
     final l10n = AppLocalizations.of(context);
-    final message = refusalMessage(refused, l10n, nothingImported: false);
+    final message = failed != null
+        ? l10n.edBSubscriptionNotFetched(failed)
+        : refusalMessage(refused, l10n, nothingImported: false);
     if (message != null) {
       showIskraToast(
         context,

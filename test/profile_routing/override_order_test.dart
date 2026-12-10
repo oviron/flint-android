@@ -107,4 +107,33 @@ void main() {
       expect((built['rules'] as List).take(2), shown);
     },
   );
+
+  group('placeUpdates', () {
+    Rule keyed(int id, String? order) =>
+        Rule(id: id, value: 'r$id', order: order);
+
+    test('one key between neighbours in order', () {
+      final updates = placeUpdates([
+        keyed(1, 'a2'),
+        keyed(9, null),
+        keyed(2, 'a0'),
+      ], 1);
+      expect(updates, hasLength(1));
+      expect(updates.single.id, 9);
+      expect(updates.single.order.compareTo('a0'), greaterThan(0));
+      expect(updates.single.order.compareTo('a2'), lessThan(0));
+    });
+
+    test('neighbours with one key rekey every rule in order', () {
+      final updates = placeUpdates([
+        keyed(1, 'a1'),
+        keyed(9, null),
+        keyed(2, 'a1'),
+      ], 1);
+      expect([for (final u in updates) u.id], [1, 9, 2]);
+      final keys = [for (final u in updates) u.order];
+      expect(keys[0].compareTo(keys[1]), greaterThan(0));
+      expect(keys[1].compareTo(keys[2]), greaterThan(0));
+    });
+  });
 }

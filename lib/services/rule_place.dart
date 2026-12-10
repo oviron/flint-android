@@ -1,4 +1,3 @@
-import 'package:flint/enum/enum.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/services/routing_model.dart';
@@ -50,14 +49,8 @@ RulePlace? rulePlaceOf(String yaml, int number) {
   if (isMatchRule(rule)) return const FallbackPlace();
   // Below the MATCH only the YAML shows anything.
   if (match != -1 && number - 1 > match) return null;
-  if (_appOf(rule) case final app?) return AppPlace(app);
+  if (appRoutePackage(rule) case final app?) return AppPlace(app);
   return ChainPlace(
-    rules.take(number - 1).where((r) => _appOf(r) == null).length,
+    rules.take(number - 1).where((r) => appRoutePackage(r) == null).length,
   );
 }
-
-String? _appOf(RoutingRule r) => switch (r) {
-  AppToSubRuleRoute(:final packageName) => packageName,
-  TypedRule(action: RuleAction.PROCESS_NAME, :final value) => value,
-  _ => null,
-};

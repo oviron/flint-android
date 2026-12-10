@@ -167,7 +167,7 @@ void main() {
   group('everything else (MATCH)', () {
     test('reads the modeled terminal MATCH', () {
       final m = RoutingModel.fromYaml(_profile);
-      expect(m.fallback, toVpn);
+      expect(m.defaultRoute, toVpn);
       expect(m.fallbackTarget, 'PROXY');
     });
 
@@ -182,7 +182,7 @@ rules:
 ''';
       final m = RoutingModel.fromYaml(profile);
       expect(m.exitGroup, 'Final');
-      expect(m.fallback, toVpn);
+      expect(m.defaultRoute, toVpn);
       expect(m.fallbackTarget, 'Final');
     });
 
@@ -195,7 +195,7 @@ rules:
   - DOMAIN,a.com,DIRECT
 ''';
       final m = RoutingModel.fromYaml(profile);
-      expect(m.fallback, isNull);
+      expect(m.defaultRoute, isNull);
       expect(m.fallbackTarget, isNull);
       final yaml = m.withFallback(toBlock).toYaml(profile);
       expect(_rules(yaml), ['DOMAIN,a.com,DIRECT', 'MATCH,REJECT']);
@@ -212,7 +212,7 @@ rules:
         ).withFallback(dest).toYaml(_profile);
         expect(_rules(yaml).last, 'MATCH,$target');
         final back = RoutingModel.fromYaml(yaml);
-        expect(back.fallback, dest);
+        expect(back.defaultRoute, dest);
         expect(back.fallbackTarget, target);
       });
     }
@@ -233,7 +233,7 @@ rules:
       expect(m.terminalRaw, isNull);
       final rules = _rules(m.toYaml(profile));
       expect(rules, ['DOMAIN-SUFFIX,ya.ru,DIRECT', 'MATCH,REJECT']);
-      expect(RoutingModel.fromYaml(m.toYaml(profile)).fallback, toBlock);
+      expect(RoutingModel.fromYaml(m.toYaml(profile)).defaultRoute, toBlock);
     });
 
     test('a scenario cannot be the fallback', () {

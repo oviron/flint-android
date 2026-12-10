@@ -9,6 +9,7 @@ import 'package:flint/profile_routing/provider_spec.dart';
 import 'package:flint/profile_routing/rule_input.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/rule_source.dart';
+import 'package:flint/profile_routing/tunnel_apps.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 
 part 'routing_model_read.dart';
@@ -96,11 +97,9 @@ class RoutingModel {
     degenerateBoth: degenerateBoth ?? this.degenerateBoth,
   );
 
-  // «Everything else»: the terminal MATCH. [fallback] is its modeled
+  // «Everything else»: the terminal MATCH. [defaultRoute] is its modeled
   // destination, null when it targets another group or is absent;
   // [fallbackTarget] is the policy name it routes to in either case.
-  Destination? get fallback => defaultRoute;
-
   String? get fallbackTarget => switch ((defaultRoute, terminalRaw)) {
     (final Destination d, _) => _targetOf(this, d),
     (null, final RoutingRule t) => policyTargetOf(t),

@@ -1,5 +1,6 @@
 import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
+import 'package:flint/profile_routing/tunnel_apps.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
@@ -122,9 +123,9 @@ abstract class AppFilterStash with _$AppFilterStash {
       _$AppFilterStashFromJson(json);
 }
 
-// VpnService.Builder is allow XOR disallow. With both YAML keys non-empty
-// we mirror mihomo sing-tun: acceptList = include \ exclude, fall back to
-// include if subtraction empties the set (else only Flint itself routes).
+// VpnService.Builder is allow XOR disallow. With both YAML keys non-empty the
+// accept-list is include minus exclude ([tunnelAcceptList]), as the editor
+// shows it; an empty one leaves only Flint in the tunnel.
 AccessControlProps? aclFromTunYaml(
   Map<String, dynamic> raw, {
   AccessControlProps base = const AccessControlProps(),
@@ -150,35 +151,18 @@ AccessControlProps? aclFromTunYaml(
   final include = parsePackageList(tunMap['include-package']);
   final exclude = parsePackageList(tunMap['exclude-package']);
 
-  if (include.isNotEmpty && exclude.isNotEmpty) {
-    final excludeSet = exclude.toSet();
-    final subtracted = include
-        .where((p) => !excludeSet.contains(p))
-        .toList(growable: false);
-    if (subtracted.isNotEmpty) {
-      return base.copyWith(
-        enable: true,
-        mode: AccessControlMode.acceptSelected,
-        acceptList: subtracted,
+  if (include.isNotEmpty) {
+    final accepted = tunnelAcceptList(include, exclude);
+    if (accepted.isEmpty) {
+      commonPrint.log(
+        'aclFromTunYaml: tun.exclude-package covers tun.include-package; '
+        'only Flint enters the tunnel',
       );
     }
-    commonPrint.log(
-      'aclFromTunYaml: tun.include-package is fully covered by '
-      'tun.exclude-package; falling back to include-only to avoid '
-      'an empty allow-list that would leave only Flint in the tunnel.',
-    );
     return base.copyWith(
       enable: true,
       mode: AccessControlMode.acceptSelected,
-      acceptList: include,
-    );
-  }
-
-  if (include.isNotEmpty) {
-    return base.copyWith(
-      enable: true,
-      mode: AccessControlMode.acceptSelected,
-      acceptList: include,
+      acceptList: accepted,
     );
   }
 

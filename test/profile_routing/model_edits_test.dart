@@ -1,5 +1,7 @@
 import 'package:flint/profile_routing/model_edits.dart';
+import 'package:flint/profile_routing/profile_edit.dart';
 import 'package:flint/services/routing_model.dart';
+import 'package:flint/services/rule_place.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _profile = '''
@@ -215,9 +217,9 @@ rules:
     });
 
     test('a list id keeps letters of any script', () {
-      expect(listIdFromName(' Мои сайты '), 'мои-сайты');
-      expect(listIdFromName('ru-blocked.v2'), 'ru-blocked.v2');
-      expect(listIdFromName('!!!'), 'list');
+      expect(keyFromName(' Мои сайты '), 'мои-сайты');
+      expect(keyFromName('ru-blocked.v2'), 'ru-blocked.v2');
+      expect(keyFromName('!!!'), 'list');
     });
   });
 
@@ -242,18 +244,22 @@ rules:
 
     test('a renamed list keeps its provider settings', () {
       final ru = RoutingModel.fromYaml(withHeaders).lists.single;
-      final yaml = saveListYaml(
+      final yaml = patchModel(
         withHeaders,
-        RoutingList(
-          id: 'blocked',
-          name: 'blocked',
-          kind: ListKind.url,
-          url: ru.url,
-          behavior: 'domain',
-          format: ru.format,
+        (m) => saveList(
+          m,
+          RoutingList(
+            id: 'blocked',
+            name: 'blocked',
+            kind: ListKind.url,
+            url: ru.url,
+            behavior: 'domain',
+            format: ru.format,
+          ),
+          originalId: 'ru',
         ),
-        originalId: 'ru',
-      );
+        renamedLists: const {'ru': 'blocked'},
+      )!;
       expect(yaml, contains('blocked:'));
       expect(yaml, contains('interval: 3600'));
       expect(yaml, contains('Bearer fake'));
@@ -285,33 +291,39 @@ sub-rules:
 
     test('switching a list between link and entries drops the other keys', () {
       final ru = RoutingModel.fromYaml(withHeaders).lists.single;
-      final inline = saveListYaml(
+      final inline = patchModel(
         withHeaders,
-        const RoutingList(
-          id: 'ru',
-          name: 'ru',
-          kind: ListKind.paste,
-          behavior: 'domain',
-          payload: ['a.example'],
+        (m) => saveList(
+          m,
+          const RoutingList(
+            id: 'ru',
+            name: 'ru',
+            kind: ListKind.paste,
+            behavior: 'domain',
+            payload: ['a.example'],
+          ),
+          originalId: 'ru',
         ),
-        originalId: 'ru',
-      );
+      )!;
       expect(inline, contains('type: inline'));
       expect(inline, isNot(contains('path:')));
       expect(inline, isNot(contains('interval:')));
       expect(inline, isNot(contains('format:')));
-      final link = saveListYaml(
+      final link = patchModel(
         inline,
-        RoutingList(
-          id: 'ru',
-          name: 'ru',
-          kind: ListKind.url,
-          url: ru.url,
-          behavior: 'domain',
-          format: 'text',
+        (m) => saveList(
+          m,
+          RoutingList(
+            id: 'ru',
+            name: 'ru',
+            kind: ListKind.url,
+            url: ru.url,
+            behavior: 'domain',
+            format: 'text',
+          ),
+          originalId: 'ru',
         ),
-        originalId: 'ru',
-      );
+      )!;
       expect(link, contains('type: http'));
       expect(link, isNot(contains('payload')));
     });
@@ -430,5 +442,21 @@ rules:
     expect(use, isA<RuleUse>());
     expect((use! as RuleUse).number, 2);
     expect((use as RuleUse).shown, 1);
+  });
+
+  test('a rule for a pattern of apps counts among the rules shown', () {
+    // The editor keeps only routes by package name on «Приложения».
+    const yaml = '''
+proxy-groups:
+  - {name: VPN, type: select, proxies: [DIRECT]}
+  - {name: Work, type: select, proxies: [DIRECT]}
+rules:
+  - PROCESS-NAME-REGEX,^org[.]web,VPN
+  - DOMAIN,a.example,Work
+  - MATCH,VPN
+''';
+    final use = blockingUse(RoutingModel.fromYaml(yaml), yaml, 'Work');
+    expect((use! as RuleUse).shown, 2);
+    expect(rulePlaceOf(yaml, 1), const ChainPlace(0));
   });
 }

@@ -191,7 +191,10 @@ void main() {
         scenarios: [],
         apps: [],
       );
-      expect(none.withFallback(toBlock).withFallbackOf(none).fallback, isNull);
+      expect(
+        none.withFallback(toBlock).withFallbackOf(none).defaultRoute,
+        isNull,
+      );
       const group = RoutingModel(
         exitGroup: 'PROXY',
         lists: [],
@@ -309,20 +312,19 @@ void main() {
 
     test('lists report where they are used', () {
       final m = _model().withRuleAdded('browser', _c);
-      final users = m.listUsers('blocked');
-      expect(users.chain, isTrue);
-      expect(users.scenarios, ['browser']);
+      final uses = listUses(m, 'blocked');
+      expect([for (final u in uses) u.scenario], [null, 'browser']);
     });
   });
 
   group('names', () {
-    test('slugs keep letters of any script', () {
-      expect(routingSlug('Мои сайты!'), 'мои-сайты');
-      expect(routingSlug('  '), startsWith('list-'));
+    test('a scenario named with no letters gets a fixed key', () {
+      expect(_model().withNewScenario('!!!').name, 'scenario');
+      expect(keyFromName('  ', orElse: 'scenario'), 'scenario');
     });
 
     test('unique names count up', () {
-      expect(uniqueRoutingName('a', {'a', 'a-2'}), 'a-3');
+      expect(uniqueName('a', {'a', 'a-2'}), 'a-3');
     });
 
     test('a list URL tells its format', () {
@@ -574,7 +576,7 @@ void main() {
         final after = switchTo(mode);
         final undone = after.withModeUndone(before: before, after: after);
         expect(undone.tunnelMode, TunnelMode.whitelist);
-        expect(undone.fallback, toBlock);
+        expect(undone.defaultRoute, toBlock);
         expect(
           {for (final a in undone.apps) a.packageName: a.dest},
           {for (final a in before.apps) a.packageName: a.dest},
@@ -623,7 +625,7 @@ void main() {
       expect(undone.appRoute('org.new'), toBlock);
       expect(undone.appRoute('org.web'), toBlock);
       expect(undone.appRoute('org.work'), const ToGroup('Work'));
-      expect(undone.fallback, toBypass);
+      expect(undone.defaultRoute, toBypass);
     });
   });
 }

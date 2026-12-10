@@ -1899,6 +1899,12 @@
       "error": {}
     }
   },
+  "edBSubscriptionNotFetched": "订阅已保存，但未能下载（{error}）",
+  "@edBSubscriptionNotFetched": {
+    "placeholders": {
+      "error": {}
+    }
+  },
   "edBSaved": "已保存",
   "edBDestScenario": "场景 {name}",
   "@edBDestScenario": {

@@ -4,10 +4,11 @@ import 'package:flint/common/navigator.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/profile_routing/override_targets.dart';
-import 'package:flint/profile_routing/profile_patch.dart';
+import 'package:flint/profile_routing/profile_edit.dart';
 import 'package:flint/profile_routing/profile_problem.dart';
 import 'package:flint/profile_routing/yaml_guard.dart';
 import 'package:flint/providers/providers.dart';
+import 'package:flint/state.dart';
 import 'package:flint/services/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
@@ -263,17 +264,8 @@ Future<bool> writeUndoable(
   context,
   repo,
   profileId,
-  change: (yaml) {
-    final model = RoutingModel.fromYaml(yaml);
-    final next = change(model, yaml);
-    if (next == null) return null;
-    // Only what the change touched is written.
-    return patchProfile(
-      yaml,
-      before: model.sectionsToYaml(yaml),
-      after: next.sectionsToYaml(yaml),
-    );
-  },
+  // Only what the change touched is written.
+  change: (yaml) => patchModel(yaml, (model) => change(model, yaml)),
   message: message,
   onUndone: onUndone,
 );
@@ -289,7 +281,6 @@ Future<bool> writeUndoableYaml(
   VoidCallback? onUndone,
 }) async {
   final l10n = AppLocalizations.of(context);
-  final messenger = ScaffoldMessenger.of(context);
   final result = await repo.edit(profileId, change);
   if (result.error != null) {
     if (context.mounted) showEditRefusal(context, profileId, result);
@@ -313,16 +304,19 @@ Future<bool> writeUndoableYaml(
           : l10n.edBCoreRefused(undone.error!);
       if (failure == null) {
         onUndone?.call();
-      } else if (context.mounted) {
-        showIskraToast(
-          context,
-          failure,
-          icon: IskraIcons.warning,
-          tone: IskraTone.warn,
-        );
-      } else if (messenger.mounted) {
-        messenger.showSnackBar(SnackBar(content: Text(failure)));
+        return;
       }
+      // The screen may be gone by now: the app's navigator tells instead.
+      final host = context.mounted
+          ? context
+          : globalState.navigatorKey.currentContext;
+      if (host == null || !host.mounted) return;
+      showIskraToast(
+        host,
+        failure,
+        icon: IskraIcons.warning,
+        tone: IskraTone.warn,
+      );
     },
   );
   return true;
@@ -452,6 +446,33 @@ Future<bool> deleteFromProfile(
     message: () => l10n.edBDeleted(name),
     onUndone: onUndone,
   );
+}
+
+/// The save of a form that edits the profile: while it runs the form shows
+/// [saving]; a refusal stays in [saveError] (for a [SaveErrorCard]), a
+/// write says so and closes the form.
+mixin FormSave<T extends StatefulWidget> on State<T> {
+  bool saving = false;
+  String? saveError;
+
+  /// Runs [write]; true when it wrote and the form closed.
+  Future<bool> saveEdit(Future<ProfileEdit> Function() write) async {
+    final l10n = AppLocalizations.of(context);
+    setState(() {
+      saving = true;
+      saveError = null;
+    });
+    final result = await write();
+    if (!mounted) return false;
+    setState(() {
+      saving = false;
+      saveError = editRefusalText(l10n, result);
+    });
+    if (result.error != null) return false;
+    showIskraToast(context, l10n.edBSaved);
+    Navigator.of(context).pop();
+    return true;
+  }
 }
 
 /// Why the last save of a form was refused, kept over the form until the

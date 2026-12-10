@@ -126,6 +126,21 @@ final class AppToSubRuleRoute extends RoutingRule {
   int get hashCode => Object.hash(packageName, subRuleName);
 }
 
+// The app a line of `rules:` routes as the editor has it, on «Приложения»: a
+// PROCESS-NAME rule or one sent to a scenario; null for any other line, which
+// the editor shows among the rules.
+String? appRoutePackage(RoutingRule r) => switch (r) {
+  AppToSubRuleRoute(:final packageName) => packageName,
+  TypedRule(action: RuleAction.PROCESS_NAME, :final value) => value,
+  _ => null,
+};
+
+// Whether [r] matches by the app the traffic comes from, in any form (a
+// process name or path, a pattern of one, a UID). Wider than
+// [appRoutePackage]: the editor models only routes by package name.
+bool matchesByApp(RoutingRule r) =>
+    r is AppToSubRuleRoute || (r is TypedRule && r.isAppRouting);
+
 // A `SUB-RULE,(<TYPE>,<params>),<name>` with a single flat non-logical clause
 // that is not PROCESS-NAME (those are [AppToSubRuleRoute]); round-trips
 // byte-for-byte. Multi-clause or logical payloads stay [PassthroughRule].

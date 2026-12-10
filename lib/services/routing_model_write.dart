@@ -383,7 +383,7 @@ Map<String?, Set<int>>? _linesGone(
       // What [routes] still holds are the apps deleted. Below the MATCH an app
       // has no route to delete, only what its UDP may come to.
       for (final (i, line) in liveRules(file).indexed)
-        if (routes.containsKey(_packageOf(line))) i,
+        if (routes.containsKey(appRoutePackage(line))) i,
     },
   };
   for (final (i, s) in m.scenarios.indexed) {
@@ -416,13 +416,6 @@ Set<int>? _rowsGone(List<ScenarioRule> now, List<ScenarioRule> was) {
   }
   return next == now.length ? gone : null;
 }
-
-// The app a line of the chain routes; null for any other line.
-String? _packageOf(RoutingRule r) => switch (r) {
-  AppToSubRuleRoute(:final packageName) => packageName,
-  TypedRule(action: RuleAction.PROCESS_NAME, :final value) => value,
-  _ => null,
-};
 
 // A bypassed app leaves the tunnel at the OS level in whitelist and blacklist
 // mode (tun include/exclude-package), so it needs no rule there. All mode has no

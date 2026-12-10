@@ -11914,6 +11914,16 @@ class AppLocalizations {
     );
   }
 
+  /// `The subscription is saved but did not download ({error})`
+  String edBSubscriptionNotFetched(Object error) {
+    return Intl.message(
+      'The subscription is saved but did not download ($error)',
+      name: 'edBSubscriptionNotFetched',
+      desc: '',
+      args: [error],
+    );
+  }
+
   /// `Saved`
   String get edBSaved {
     return Intl.message('Saved', name: 'edBSaved', desc: '', args: []);

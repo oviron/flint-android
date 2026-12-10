@@ -1899,6 +1899,12 @@
       "error": {}
     }
   },
+  "edBSubscriptionNotFetched": "Подписка сохранена, но не скачалась ({error})",
+  "@edBSubscriptionNotFetched": {
+    "placeholders": {
+      "error": {}
+    }
+  },
   "edBSaved": "Сохранено",
   "edBDestScenario": "сценарий {name}",
   "@edBDestScenario": {

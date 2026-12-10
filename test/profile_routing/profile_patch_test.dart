@@ -1,4 +1,5 @@
 import 'package:flint/profile_routing/model_edits.dart';
+import 'package:flint/profile_routing/profile_edit.dart';
 import 'package:flint/profile_routing/profile_patch.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
@@ -185,17 +186,14 @@ void main() {
       },
     ),
     'a list type (form)': (
-      () => patchProfile(
+      () => patchModel(
         _profile,
-        before: RoutingModel.fromYaml(_profile).toYaml(_profile),
-        after: saveListYaml(
-          _profile,
-          RoutingModel.fromYaml(
-            _profile,
-          ).lists.first.copyWith(behavior: 'ipcidr'),
+        (m) => saveList(
+          m,
+          m.lists.first.copyWith(behavior: 'ipcidr'),
           originalId: 'ru',
         ),
-      ),
+      )!,
       {
         'rule-providers': {'ru'},
       },
@@ -203,11 +201,10 @@ void main() {
     'a list rename (form)': (
       () {
         final ru = RoutingModel.fromYaml(_profile).lists.first;
-        return patchProfile(
+        return patchModel(
           _profile,
-          before: RoutingModel.fromYaml(_profile).toYaml(_profile),
-          after: saveListYaml(
-            _profile,
+          (m) => saveList(
+            m,
             RoutingList(
               id: 'blocked',
               name: 'blocked',
@@ -219,7 +216,7 @@ void main() {
             originalId: 'ru',
           ),
           renamedLists: {'ru': 'blocked'},
-        );
+        )!;
       },
       {
         'rule-providers': {'ru', 'blocked'},
@@ -260,11 +257,10 @@ void main() {
   });
 
   test('a mixed list of own entries keeps CIDRs readable by the core', () {
-    final out = patchProfile(
+    final out = patchModel(
       _profile,
-      before: RoutingModel.fromYaml(_profile).toYaml(_profile),
-      after: saveListYaml(
-        _profile,
+      (m) => saveList(
+        m,
         const RoutingList(
           id: 'ru',
           name: 'ru',
@@ -274,7 +270,7 @@ void main() {
         ),
         originalId: 'ru',
       ),
-    );
+    )!;
     expect(out, isNot(contains(r'\/')));
     expect(out, contains('IP-CIDR,10.0.0.0/8,no-resolve'));
     final payload =
@@ -338,5 +334,30 @@ rules:
     );
     expect(out, contains('rule-providers: {} # filled by the subscription\n'));
     expect(out, contains('port: 2'));
+  });
+
+  group('a file that does not read as a map', () {
+    final m = RoutingModel.fromYaml(_profile);
+    final after = m.removeServer(m.servers.first.name).sectionsToYaml(_profile);
+    final before = m.sectionsToYaml(_profile);
+
+    for (final broken in ['proxies: [', '- a list\n- not a map\n']) {
+      test('is refused, not replaced: $broken', () {
+        expect(
+          () => patchProfile(broken, before: before, after: after),
+          throwsA(
+            isA<YamlSectionException>().having(
+              (e) => e.section,
+              'section',
+              'proxies',
+            ),
+          ),
+        );
+      });
+    }
+
+    test('an empty file takes what the model writes', () {
+      expect(patchProfile('', before: before, after: after), after);
+    });
   });
 }
