@@ -8,7 +8,6 @@ import io.github.oviron.flint.StagedStart
 import io.github.oviron.flint.State
 import io.github.oviron.flint.appliedProfileId
 import io.github.oviron.flint.common.ConfigApplyLock
-import io.github.oviron.flint.common.CoreAnswer
 import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.SharedFiles
 import io.github.oviron.flint.common.gson
@@ -18,7 +17,8 @@ import io.github.oviron.flint.common.networkrules.NetworkResolution
 import io.github.oviron.flint.common.networkrules.Rebuild
 import io.github.oviron.flint.common.networkrules.RebuildTarget
 import io.github.oviron.flint.common.networkrules.rebuildTunnel
-import io.github.oviron.flint.common.networkrules.switchWithFallback
+import io.github.oviron.flint.common.networkrules.HotSwitch
+import io.github.oviron.flint.common.networkrules.HotSwitchHost
 import io.github.oviron.flint.parseAccessControl
 import io.github.oviron.flint.pendingConfig
 import io.github.oviron.flint.sameTunnelApps
@@ -136,25 +136,9 @@ internal object ProfileApplier {
         val switched = ConfigApplyLock.mutex.withLock {
             // Superseded, or the rules turned off, while it waited for the lock.
             if (seq != hotSeq.get()) return
-            val config = app.pendingConfig()
             val previous = app.appliedProfileId()
-            var id = 0L
-            val result = switchWithFallback(
-                candidates,
-                install = { candidate ->
-                    id = ConfigApplyLock.nextId()
-                    runCatching { config.begin(id) { candidate.copyTo(it, overwrite = true) } }
-                        .onFailure { GlobalState.log("network-rules: config swap failed for $profileId: $it") }
-                        .isSuccess
-                },
-                apply = { setupConfig("nr-$profileId", selectedMap) },
-                // The file and the applied profile change in one step.
-                settle = { keep ->
-                    if (keep) config.commit(id, setApplied = true, applied = profileId) else config.rollback(id)
-                },
-            )
-            // No answer: what the core runs is not known.
-            if (result.unanswered) app.saveAppliedProfileId(null)
+            val result = HotSwitch(CoreApply.applier, app.pendingConfig(), SwitchHost, ConfigApplyLock::nextId)
+                .switch(profileId, candidates, selectedMap)
             val applied = when {
                 result.switchedTo != null -> profileId
                 result.unanswered -> null
@@ -230,28 +214,28 @@ internal object ProfileApplier {
         Service.invokeAction(close, null)
     }
 
-    // Asks the core to apply config.yaml, which opens its port: through the same claim
-    // as the app's calls (CorePort), the port tried first unless ours. Never refused
-    // for it: a taken port is only not ours. True when the core took the config,
-    // false when it refused, null when it gave no answer in time.
-    // A switch is quick to try the port: one probe.
-    private suspend fun setupConfig(id: String, selectedMap: Map<String, String>): Boolean? {
-        val applier = CoreApply.applier
-        val answer = applier.apply(CoreApply.setupConfig(id, selectedMap), applier.claim(tries = 1)) {
-            runAgain(id)
-        }
-        return when (answer) {
-            CoreAnswer.Took -> true
-            is CoreAnswer.Refused -> false
-            CoreAnswer.None -> null
-        }
-    }
+    // The app's side of a hot switch.
+    private object SwitchHost : HotSwitchHost {
+        // The profile a switch ran last and its picks; any other runs with the
+        // picks the app last synced.
+        @Volatile
+        private var lastRan: Pair<Long, Map<String, String>>? = null
 
-    // The core took a config after it was given up on, and the candidate is put
-    // back: it runs what config.yaml holds again, before anything else is applied.
-    private suspend fun runAgain(id: String) {
-        val again = "$id-reconcile"
-        CoreApply.applier.apply(CoreApply.setupConfig(again, emptyMap()), claim = null) { runAgain(again) }
+        override fun appliedProfileId() = GlobalState.application.appliedProfileId()
+
+        override fun saveAppliedProfileId(id: Long?) = GlobalState.application.saveAppliedProfileId(id)
+
+        override fun picksOf(profileId: Long?): Map<String, String> =
+            lastRan?.takeIf { it.first == profileId }?.second
+                ?: State.sharedState.setupParams?.selectedMap.orEmpty()
+
+        override fun ranWith(profileId: Long, picks: Map<String, String>) {
+            lastRan = profileId to picks
+        }
+
+        override fun setupConfig(id: String, picks: Map<String, String>) = CoreApply.setupConfig(id, picks)
+
+        override fun log(text: String) = GlobalState.log(text)
     }
 
     private fun cacheFile(profileId: Long) =

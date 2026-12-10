@@ -10,11 +10,11 @@ import io.github.oviron.flint.common.RunCause
 import io.github.oviron.flint.common.SharedFiles
 import io.github.oviron.flint.common.gson
 import io.github.oviron.flint.common.portStartOf
+import io.github.oviron.flint.common.settleUnder
 import io.github.oviron.flint.common.portStarts
 import io.github.oviron.flint.common.tileRefreshesOnRefusedStart
 import io.github.oviron.flint.common.trying
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 // A start without the app sets up the core itself before State starts the
@@ -27,9 +27,13 @@ internal object HeadlessStart {
     private var setupGeneration = 0L
 
     // The candidate, the core's answer and keep-or-put-back are one step with the
-    // app's apply and the headless switch. True when the start goes on.
+    // app's apply and the headless switch. True when the start goes on; when it
+    // does not, PENDING goes back within the same step, so the repair of a late
+    // yes finds the start over and closes the port it opened.
     suspend fun setUp(cause: RunCause, ticket: Long, restoring: Boolean, staged: Staged): Boolean =
-        ConfigApplyLock.mutex.withLock { setupLocked(cause, ticket, restoring, staged) }
+        settleUnder(ConfigApplyLock.mutex, { setupLocked(cause, ticket, restoring, staged) }) {
+            State.settleRefusedStart(ticket, cause)
+        }
 
     private suspend fun setupLocked(cause: RunCause, ticket: Long, restoring: Boolean, staged: Staged): Boolean {
         val lifecycle = State.lifecycle
@@ -52,7 +56,8 @@ internal object HeadlessStart {
                 Service.bind()
                 State.syncState()
                 RunToasts.starting(cause, restoring)
-                val ask = CoreApply.quickSetup(app.filesDir, State.sharedState.setupParams, staged.selectedMap)
+                // The staged picks are in the shared state already (withStaged).
+                val ask = CoreApply.quickSetup(app.filesDir, State.sharedState.setupParams)
                 start to CoreApply.applier.apply(ask, PortClaim(start.at, start.ours)) {
                     // A late yes opened the port of a config nobody starts. Only if no
                     // start came since and nothing runs: a newer one owns the port.
@@ -69,8 +74,9 @@ internal object HeadlessStart {
             app.saveSharedState(State.sharedState)
         }
         when {
-            // No port to start on (said already), or no answer in time.
-            outcome == null || answer == CoreAnswer.None -> GlobalState.log("quick setup: no start")
+            // No port to start on (said already), no core to ask, or no answer in time.
+            outcome == null || answer == CoreAnswer.None || answer == CoreAnswer.NotSent ->
+                GlobalState.log("quick setup: no start")
             // Refused, the core opens no port and the tunnel does not start.
             answer is CoreAnswer.Refused -> RunToasts.refused(answer.reason)
             // Stopped meanwhile: the port the core opened with the config closes.

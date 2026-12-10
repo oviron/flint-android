@@ -1,15 +1,20 @@
 package io.github.oviron.flint.common
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.nio.file.Files
+import kotlin.coroutines.EmptyCoroutineContext
 
 // The one way the UI process has the core apply config.yaml: a start without the
 // app (quickSetup) and a network rule's hot switch (setupConfig) both go through it.
@@ -21,23 +26,33 @@ class CoreConfigApplierTest {
     private var free = true
     private var probes = 0
 
-    private fun applier(scope: CoroutineScope) = CoreConfigApplier(
-        scope = scope,
-        readConfig = { yaml },
-        ownedPorts = { owned },
-        recordPorts = { recorded += it },
-        portFree = { _, _, _, _ -> probes++; free },
-        log = {},
-        lock = lock,
-    )
+    private val ports = object : CorePorts {
+        override fun owned() = owned
+
+        override fun record(ports: Set<Int>) {
+            recorded += ports
+        }
+
+        override suspend fun free(port: Int, lan: Boolean, bindAddress: String, tries: Int): Boolean {
+            probes++
+            return free
+        }
+    }
+
+    private fun applier(scope: CoroutineScope, read: () -> String = { yaml }) =
+        CoreConfigApplier(scope, read, ports, log = {}, lock = lock, io = EmptyCoroutineContext)
 
     // A core that answers [reply] at once, or never when null; quickSetup's reply shape.
-    private fun ask(reply: String?, sent: Boolean = true, late: ((String) -> Unit) -> Unit = {}) = CoreAsk(
+    private fun ask(
+        reply: String?,
+        delivery: Delivery = Delivery.SENT,
+        late: ((String) -> Unit) -> Unit = {},
+    ) = CoreAsk(
         name = "test",
         send = { onReply ->
             late(onReply)
             reply?.let(onReply)
-            if (sent) Result.success(Unit) else Result.failure(IllegalStateException("no binder"))
+            delivery
         },
         refusal = ::quickSetupRefusal,
     )
@@ -83,22 +98,53 @@ class CoreConfigApplierTest {
     }
 
     @Test
-    fun `a yes after it was given up on is repaired under the lock`() = runTest {
+    fun `a late yes runs the config put back, not the candidate it was given`() = runTest {
+        val dir = Files.createTempDirectory("apply").toFile()
+        val config = PendingConfig(dir) {}
+        config.file.writeText("mixed-port: 7890\n# A\n")
+        val candidate = dir.resolve("b.yaml").apply { writeText("mixed-port: 7891\n# B\n") }
         var reply: ((String) -> Unit)? = null
-        var repairedUnderLock: Boolean? = null
-        val applier = applier(this)
+        val ranAgain = mutableListOf<String>()
+        val applier = applier(this) { config.file.readText() }
 
-        val answer = applier.apply(ask(null, late = { reply = it }), applier.claim()) {
-            repairedUnderLock = lock.isLocked
+        // The caller's step: candidate in, ask, put back on no answer; the late yes
+        // comes while the step still holds the lock.
+        lock.withLock {
+            config.begin(1) { candidate.copyTo(it, overwrite = true) }
+            val answer = applier.apply(ask(null, late = { reply = it }), applier.claim()) {
+                ranAgain += config.file.readText()
+            }
+            assertEquals(CoreAnswer.None, answer)
+            reply!!("")
+            advanceUntilIdle()
+            config.rollback(1)
         }
-        assertEquals(CoreAnswer.None, answer)
-        assertNull(repairedUnderLock)
-
-        reply!!("")
         advanceUntilIdle()
-        assertEquals(true, repairedUnderLock)
-        // The repair says what runs; the late answer changes no claim by itself.
-        assertTrue(recorded.isEmpty())
+
+        assertEquals(listOf("mixed-port: 7890\n# A\n"), ranAgain)
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `a late yes to a start that gave up finds the start settled and closes what it opened`() = runTest {
+        var state = "PENDING"
+        val closed = mutableListOf<String>()
+        var reply: ((String) -> Unit)? = null
+        // The repair runs as soon as the lock is free, on whatever thread frees it.
+        val applier = applier(CoroutineScope(Dispatchers.Unconfined))
+
+        val starting = settleUnder(lock, step = {
+            val answer = applier.apply(ask(null, late = { reply = it }), applier.claim()) {
+                // Only a start that is over leaves the port to close.
+                if (state == "STOP") closed += "listeners"
+            }
+            // The yes comes just as the start gives up.
+            reply!!("")
+            answer == CoreAnswer.Took
+        }) { state = "STOP" }
+
+        assertFalse(starting)
+        assertEquals(listOf("listeners"), closed)
     }
 
     @Test
@@ -112,18 +158,45 @@ class CoreConfigApplierTest {
     }
 
     @Test
-    fun `an ask that does not go through is no answer at once, and a yes that still comes is repaired`() = runTest {
-        var reply: ((String) -> Unit)? = null
-        var repaired = false
+    fun `an ask that never reached the core is not sent, and changes no claim`() = runTest {
         val applier = applier(this)
+        val answer = applier.apply(ask(null, Delivery.NOT_SENT), applier.claim()) { error("no repair") }
 
-        val answer = applier.apply(ask(null, sent = false, late = { reply = it }), applier.claim()) { repaired = true }
-        assertEquals(CoreAnswer.None, answer)
+        assertEquals(CoreAnswer.NotSent, answer)
         assertEquals(0L, currentTime)
+        assertTrue(recorded.isEmpty())
+    }
 
-        reply!!("")
-        advanceUntilIdle()
-        assertTrue(repaired)
+    @Test
+    fun `an ask that may have reached the core is no answer at once, and a yes that still comes is repaired`() =
+        runTest {
+            var reply: ((String) -> Unit)? = null
+            var repaired = false
+            val applier = applier(this)
+
+            val answer = applier.apply(ask(null, Delivery.UNKNOWN, late = { reply = it }), applier.claim()) {
+                repaired = true
+            }
+            assertEquals(CoreAnswer.None, answer)
+            assertEquals(0L, currentTime)
+
+            reply!!("")
+            advanceUntilIdle()
+            assertTrue(repaired)
+        }
+
+    @Test
+    fun `a call that timed out on its way to the core may have reached it`() = runTest {
+        val timeout = runCatching { withTimeout(1) { kotlinx.coroutines.delay(10) } }
+        assertTrue(timeout.exceptionOrNull() is TimeoutCancellationException)
+        assertEquals(Delivery.SENT, deliveryOf(Result.success(Unit), entered = true))
+        // No binder took it.
+        assertEquals(Delivery.NOT_SENT, deliveryOf(timeout, entered = false))
+        assertEquals(Delivery.NOT_SENT, deliveryOf(Result.failure<Unit>(IllegalStateException("unbound")), entered = false))
+        // The binder call itself failed: :remote did not take it.
+        assertEquals(Delivery.NOT_SENT, deliveryOf(Result.failure<Unit>(IllegalStateException("dead")), entered = true))
+        // Timed out while the call was under way.
+        assertEquals(Delivery.UNKNOWN, deliveryOf(timeout, entered = true))
     }
 
     @Test
@@ -146,7 +219,7 @@ class CoreConfigApplierTest {
     fun `setupConfig's reply shape reads the same way`() = runTest {
         val applier = applier(this)
         val setupConfig = { reply: String ->
-            CoreAsk("nr-1", { onReply -> onReply(reply); Result.success(Unit) }, ::setupConfigRefusal)
+            CoreAsk("nr-1", { onReply -> onReply(reply); Delivery.SENT }, ::setupConfigRefusal)
         }
         assertEquals(CoreAnswer.Took, applier.apply(setupConfig("""{"code":0,"data":""}"""), null) {})
         val refused = """{"code":0,"data":"bad"}"""

@@ -2,13 +2,17 @@ package io.github.oviron.flint
 
 import io.github.oviron.flint.common.CoreAsk
 import io.github.oviron.flint.common.CoreConfigApplier
+import io.github.oviron.flint.common.CorePorts
+import io.github.oviron.flint.common.Delivery
 import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.PendingConfig
+import io.github.oviron.flint.common.deliveryOf
 import io.github.oviron.flint.common.gson
 import io.github.oviron.flint.common.quickSetupRefusal
 import io.github.oviron.flint.common.setupConfigRefusal
 import io.github.oviron.flint.models.SetupParams
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 
 // The core applies config.yaml through here when the app does not ask itself:
 // a start without the app and a network rule's switch.
@@ -16,20 +20,23 @@ internal object CoreApply {
     val applier = CoreConfigApplier(
         scope = GlobalState,
         readConfig = { File(GlobalState.application.filesDir, PendingConfig.NAME).readText() },
-        ownedPorts = CorePort::owned,
-        recordPorts = CorePort::record,
+        ports = object : CorePorts {
+            override fun owned() = CorePort.owned()
+
+            override fun record(ports: Set<Int>) = CorePort.record(ports)
+        },
         log = GlobalState::log,
     )
 
-    // Inits the core with config.yaml in [home]. [selected], a staged headless
-    // start's picks, stands in for the saved ones.
-    fun quickSetup(home: File, params: SetupParams?, selected: Map<String, String>?): CoreAsk {
+    // Inits the core with config.yaml in [home], with the picks in [params].
+    fun quickSetup(home: File, params: SetupParams?): CoreAsk {
         val initParams = mapOf("home-dir" to home.path, "version" to android.os.Build.VERSION.SDK_INT)
-        val effective = if (selected != null && params != null) params.copy(selectedMap = selected) else params
         return CoreAsk(
             name = "quick setup",
             send = { onReply ->
-                Service.quickSetup(gson.toJson(initParams), gson.toJson(effective), onStarted = null, onResult = onReply)
+                delivered { entered ->
+                    Service.quickSetup(gson.toJson(initParams), gson.toJson(params), null, onReply, entered)
+                }
             },
             refusal = ::quickSetupRefusal,
         )
@@ -41,8 +48,14 @@ internal object CoreApply {
         val envelope = gson.toJson(mapOf("id" to id, "method" to "setupConfig", "data" to data))
         return CoreAsk(
             name = "setupConfig $id",
-            send = { onReply -> Service.invokeAction(envelope, onReply) },
+            send = { onReply -> delivered { entered -> Service.invokeAction(envelope, onReply, entered) } },
             refusal = ::setupConfigRefusal,
         )
+    }
+
+    private suspend fun delivered(call: suspend (entered: () -> Unit) -> Result<Unit>): Delivery {
+        val entered = AtomicBoolean(false)
+        val result = call { entered.set(true) }
+        return deliveryOf(result, entered.get())
     }
 }
