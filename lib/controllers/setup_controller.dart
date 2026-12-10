@@ -193,6 +193,7 @@ extension SetupControllerExt on AppController {
     Profile? profile, {
     required SetupParams params,
     required AccessControlProps? accessControl,
+    required int port,
   }) {
     final options = this.sharedState.vpnOptions;
     return AcceptedSnapshot(
@@ -201,9 +202,11 @@ extension SetupControllerExt on AppController {
       profileName: profile?.label ?? '',
       selectedMap: params.selectedMap,
       testUrl: params.testUrl,
-      vpnOptions: accessControl == null
-          ? options
-          : options?.copyWith(accessControlProps: accessControl),
+      // The port of the config itself: one source for it.
+      vpnOptions: options?.copyWith(
+        accessControlProps: accessControl ?? options.accessControlProps,
+        port: port > 0 ? port : options.port,
+      ),
     );
   }
 
@@ -221,6 +224,12 @@ extension SetupControllerExt on AppController {
     final next = current.withSettings(
       options: options,
       testUrl: _ref.read(appSettingProvider.select((state) => state.testUrl)),
+      // Picks changed by hand since the apply go with the config they run on.
+      picks: (
+        profileId: _ref.read(currentProfileIdProvider),
+        revision: _ref.read(currentProfileProvider)?.revision,
+        selectedMap: _ref.read(selectedMapProvider),
+      ),
     );
     if (next == current) return;
     if (hold == null) {
@@ -816,6 +825,7 @@ extension SetupControllerExt on AppController {
           profile,
           params: params,
           accessControl: accessControl,
+          port: port,
         );
         await _beginConfigApply(hold, await encodeYamlTask(config), snapshot);
         var settled = false;

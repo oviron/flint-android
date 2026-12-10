@@ -18,6 +18,13 @@ const acceptedUnknownFileName = 'accepted.unknown';
 // The apps the running tunnel was established with (Ext.kt).
 const tunnelAppsFileName = 'tunnel-apps.json';
 
+/// A profile's proxy picks, at the revision of its file.
+typedef ProfilePicks = ({
+  int? profileId,
+  int? revision,
+  Map<String, String> selectedMap,
+});
+
 /// What a start without the app runs with config.yaml, accepted with it as
 /// one: the profile and its revision, its name and proxy picks, and the VPN
 /// options with the profile's app set. The Android side keeps it with the
@@ -68,17 +75,24 @@ class AcceptedSnapshot {
   /// This snapshot with the app's VPN [options] and [testUrl] as they are
   /// now, for the config in place: the app set stays the one accepted with
   /// the config, and so does the port, unless the core took a new [port].
+  /// [picks] are a profile's proxy picks as the core runs them now; they
+  /// replace the snapshot's only when they are of its profile at its revision.
   AcceptedSnapshot withSettings({
     required VpnOptions options,
     required String testUrl,
     int? port,
+    ProfilePicks? picks,
   }) {
     final accepted = vpnOptions;
+    final ours =
+        picks != null &&
+        picks.profileId == profileId &&
+        picks.revision == revision;
     return AcceptedSnapshot(
       profileId: profileId,
       revision: revision,
       profileName: profileName,
-      selectedMap: selectedMap,
+      selectedMap: ours ? picks.selectedMap : selectedMap,
       testUrl: testUrl,
       vpnOptions: options.copyWith(
         accessControlProps:

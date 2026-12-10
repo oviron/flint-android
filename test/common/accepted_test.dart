@@ -121,6 +121,24 @@ void main() {
     },
   );
 
+  test('picks changed by hand follow the snapshot of their profile and '
+      'revision only', () {
+    AcceptedSnapshot withPicks(int? profileId, int? revision) =>
+        snapshot.withSettings(
+          options: _options(),
+          testUrl: snapshot.testUrl,
+          picks: (
+            profileId: profileId,
+            revision: revision,
+            selectedMap: const {'VPN': 'picked'},
+          ),
+        );
+    expect(withPicks(7, 1700).selectedMap, {'VPN': 'picked'});
+    // Another revision of the profile, or another profile, runs other picks.
+    expect(withPicks(7, 1800).selectedMap, {'VPN': 'mobile'});
+    expect(withPicks(8, 1700).selectedMap, {'VPN': 'mobile'});
+  });
+
   test(
     'the tunnel\'s apps are read from the file the Android side writes',
     () async {
