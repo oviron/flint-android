@@ -1796,7 +1796,7 @@ void main() {
         switchProfile: (id, {fallbackProfileId}) async {
           switches++;
           // The stop and start the switch may bring about name it.
-          switchedAs = ruleSwitchRequest;
+          switchedAs = requestInScope;
           current = id;
           final guard = ProfileSwitchGuard();
           final settled = await applyUntilSettled(
@@ -1851,7 +1851,7 @@ void main() {
     test('what a switch runs carries its number', () async {
       expect((await switchTo(2)).switchedAs, 9);
       // Outside it, nothing does.
-      expect(ruleSwitchRequest, isNull);
+      expect(requestInScope, isNull);
     });
 
     test('a switch is done only once the service has heard where it '

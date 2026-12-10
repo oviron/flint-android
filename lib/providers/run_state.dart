@@ -115,16 +115,18 @@ class StatusQueue extends SerialQueue {
 
 final statusQueueProvider = Provider<StatusQueue>((_) => StatusQueue());
 
-final _ruleSwitch = Object();
+final _request = Object();
 
-/// Runs [body] as the network rule's profile switch the service handed over
-/// as [request]: the stop and start it brings about echo that number, so the
-/// service tells them from the person's.
-Future<T> asRuleSwitch<T>(int request, Future<T> Function() body) =>
-    runZoned(body, zoneValues: {_ruleSwitch: request});
+/// Runs [body] for the request the service handed over as [request]: a
+/// tile's start or stop, a network rule's profile switch. A start or stop it
+/// brings about, however deep (a restart of the core that starts again, the
+/// rebuild a switch needs), echoes that number, so the service tells it from
+/// the person's. With no [request], [body] runs for the one it runs within.
+Future<T> forRequest<T>(int? request, Future<T> Function() body) =>
+    request == null ? body() : runZoned(body, zoneValues: {_request: request});
 
-/// The network rule's switch this runs for, if any ([asRuleSwitch]).
-int? get ruleSwitchRequest => Zone.current[_ruleSwitch] as int?;
+/// The request this runs for, if any ([forRequest]).
+int? get requestInScope => Zone.current[_request] as int?;
 
 final runStateProvider = NotifierProvider<RunStateNotifier, RunState>(
   RunStateNotifier.new,

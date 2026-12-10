@@ -169,6 +169,50 @@ void main() {
     });
   });
 
+  group('the request a start or stop carries out', () {
+    test('reaches a start the lane runs again for it, as after a restart '
+        'of the core', () async {
+      final lane = container.read(statusQueueProvider);
+      int? sent;
+      // The recovery's start (request 7) finds the core gone: restarting it
+      // asks for the start again through the lane, after real waits.
+      await lane.run(
+        () => forRequest(7, () async {
+          await Future<void>.delayed(Duration.zero);
+          await lane.run(
+            () => forRequest(null, () async {
+              await Future<void>.delayed(Duration.zero);
+              sent = requestInScope;
+            }),
+          );
+        }),
+      );
+      expect(sent, 7);
+    });
+
+    test('does not reach what the lane runs after it', () async {
+      final lane = container.read(statusQueueProvider);
+      int? later = -1;
+      final first = lane.run(
+        () => forRequest(7, () => Future<void>.delayed(Duration.zero)),
+      );
+      final second = lane.run(
+        () => forRequest(null, () async => later = requestInScope),
+      );
+      await Future.wait([first, second]);
+      expect(later, isNull);
+    });
+
+    test('a request named outright wins over the one it runs within', () async {
+      int? sent;
+      await forRequest(
+        7,
+        () => forRequest(9, () async => sent = requestInScope),
+      );
+      expect(sent, 9);
+    });
+  });
+
   group('a restore from the service', () {
     late StatusQueue lane;
     late List<String> ran;

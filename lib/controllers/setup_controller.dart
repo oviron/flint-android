@@ -48,7 +48,18 @@ extension SetupControllerExt on AppController {
     );
   }
 
+  // Runs for [request]: when the core is gone, the start restarts it and asks
+  // for the start again through updateStatus, which must still echo it.
   Future<void> _updateStatus(
+    bool isStart, {
+    bool isInit = false,
+    int? request,
+  }) => forRequest(
+    request,
+    () => _runStatus(isStart, isInit: isInit, request: request),
+  );
+
+  Future<void> _runStatus(
     bool isStart, {
     bool isInit = false,
     int? request,
@@ -114,7 +125,7 @@ extension SetupControllerExt on AppController {
       // A network rule's switch brings about the new tunnel: it is the rule's.
       _ref
           .read(vpnReestablishSignalProvider.notifier)
-          .bump(request: ruleSwitchRequest);
+          .bump(request: requestInScope);
     }
   }
 
@@ -214,9 +225,9 @@ extension SetupControllerExt on AppController {
   }
 
   /// The number a start or stop is sent with: the request the service handed
-  /// over, the network rule's switch it is part of, or one of the app's own.
+  /// over, the one it runs for ([forRequest]), or one of the app's own.
   int? _callNumber(int? request) =>
-      request ?? ruleSwitchRequest ?? service?.ownRequest();
+      request ?? requestInScope ?? service?.ownRequest();
 
   /// The shared state as it is for [profile] with [accessControl], whichever
   /// profile is chosen now.

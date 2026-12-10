@@ -188,7 +188,7 @@ Future<void> switchForNetworkRule(
   try {
     if (current() == profileId) return;
     fallback = await lastApplied();
-    await asRuleSwitch(
+    await forRequest(
       request,
       () => switchProfile(profileId, fallbackProfileId: fallback),
     );
