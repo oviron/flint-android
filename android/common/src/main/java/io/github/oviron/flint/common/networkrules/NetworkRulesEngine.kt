@@ -143,6 +143,12 @@ fun actuation(decision: NetworkDecision, up: Boolean, settling: Boolean): Networ
         NetworkDecision.LEAVE_AS_IS -> null
     }
 
+// Whether the start [act] calls for goes to the app with the profile switch
+// handed to it, to run once the switch ends: a start of its own could bring
+// the tunnel up on the profile loaded before.
+fun startGoesWithSwitch(switchHandedToApp: Boolean, act: NetworkDecision?): Boolean =
+    switchHandedToApp && act == NetworkDecision.START
+
 // The tunnel state the engine wants on this network, or null when it leaves
 // the tunnel alone.
 fun engineDesire(decision: NetworkDecision): Boolean? = when (decision) {

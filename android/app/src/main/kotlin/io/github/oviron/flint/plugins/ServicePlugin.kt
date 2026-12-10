@@ -113,14 +113,19 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
         result.success(true)
     }
 
-    // The argument, when Dart sends one, is the request it carries out (TilePlugin).
+    // The argument is the call's number: a request handed over (TilePlugin,
+    // NetworkRulesPlugin) or one of Dart's own.
     private fun handleStart(call: MethodCall, result: MethodChannel.Result) {
         State.handleStartService((call.arguments as? Number)?.toLong())
         result.success(true)
     }
 
     private fun handleStop(call: MethodCall, result: MethodChannel.Result) {
-        State.handleStopService((call.arguments as? Number)?.toLong())
+        // {request, rebuild}: [rebuild] when Dart's start follows.
+        State.handleStopService(
+            call.argument<Number>("request")?.toLong(),
+            rebuild = call.argument<Boolean>("rebuild") == true,
+        )
         result.success(true)
     }
 
@@ -173,10 +178,15 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
                     }
                 }
             }
+            // With the number of Dart's call it settles, if any: news of an
+            // earlier call is told from the answer to the last.
             State.runStateFlow.filter { it.state != RunState.PENDING }.collect {
                 val runTime = if (it.state == RunState.START) State.runTime else 0L
                 launchAttachedMain {
-                    flutterMethodChannel.invokeMethod(ServiceMethod.RUN_STATE, runTime)
+                    flutterMethodChannel.invokeMethod(
+                        ServiceMethod.RUN_STATE,
+                        mapOf("runTime" to runTime, "request" to it.request, "start" to it.byStart),
+                    )
                 }
             }
         }

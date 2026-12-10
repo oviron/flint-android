@@ -42,46 +42,77 @@ class RunCauseTest {
     }
 
     @Test
-    fun `without the request echoed, Dart's calls in order still find their own`() {
-        val handedOver = HandedOver()
-        handedOver.handOver(start = true, cause = engine)
-        handedOver.handOver(start = false, cause = RunCause.Tile)
-
-        assertEquals(engine, handedOver.claim(null, start = true))
-        assertEquals(RunCause.Tile, handedOver.claim(null, start = false))
-    }
-
-    @Test
     fun `an engine start Dart ran nothing for is not passed to the person's next start`() {
         val handedOver = HandedOver()
-        // Dart found the tunnel coming up already and ran nothing for the engine.
+        // Dart found the port taken and ran nothing for the engine; the tunnel
+        // stays down, so nothing settles.
         handedOver.handOver(start = true, cause = engine)
-        handedOver.settled(start = true)
-        // :remote dies, then the person starts the tunnel in the app.
-        handedOver.settled(start = false)
+        // The port frees up and the person starts the tunnel in the app.
         assertEquals(RunCause.User, handedOver.claim(null, start = true))
     }
 
     @Test
-    fun `once Dart echoes requests, a call without one is the person's`() {
+    fun `a number never handed over is the person's`() {
+        val handedOver = HandedOver()
+        handedOver.handOver(start = false, cause = engine)
+        // Dart numbers its own calls apart from the service's.
+        assertEquals(RunCause.User, handedOver.claim(-1, start = false))
+    }
+
+    @Test
+    fun `a request Dart carries out keeps the requests handed over after it`() {
         val handedOver = HandedOver()
         val first = handedOver.handOver(start = true, cause = engine)
+        val stop = handedOver.handOver(start = false, cause = RunCause.Tile)
+        val again = handedOver.handOver(start = true, cause = engine)
+
         assertEquals(engine, handedOver.claim(first, start = true))
-        handedOver.handOver(start = false, cause = engine)
-        // Dart's own stop, not the engine's still waiting.
-        assertEquals(RunCause.User, handedOver.claim(null, start = false))
+        assertEquals(RunCause.Tile, handedOver.claim(stop, start = false))
+        assertEquals(engine, handedOver.claim(again, start = true))
+    }
+
+    @Test
+    fun `a request Dart carries out lets go of the ones it skipped before it`() {
+        val handedOver = HandedOver()
+        // Dart ran nothing for it: the tunnel was up already.
+        val skipped = handedOver.handOver(start = true, cause = engine)
+        val stop = handedOver.handOver(start = false, cause = RunCause.Tile)
+
+        assertEquals(RunCause.Tile, handedOver.claim(stop, start = false))
+        assertEquals(RunCause.User, handedOver.claim(skipped, start = true))
     }
 
     @Test
     fun `a rebuild handed to Dart covers its stop and its start, by request only`() {
         val handedOver = HandedOver()
         val rebuild = handedOver.handOverRebuild(engine)
+        val later = handedOver.handOver(start = false, cause = RunCause.Tile)
         // A call that does not name it is not part of it.
         assertEquals(RunCause.User, handedOver.claim(null, start = false))
         assertEquals(engine, handedOver.claim(rebuild, start = false))
-        // The stop settles; the start that follows is still the rebuild's.
-        handedOver.settled(start = false)
+        // A later request runs meanwhile: the start that follows, after its
+        // debounce, is still the rebuild's.
+        assertEquals(RunCause.Tile, handedOver.claim(later, start = false))
         assertEquals(engine, handedOver.claim(rebuild, start = true))
         assertEquals(RunCause.User, handedOver.claim(rebuild, start = true))
+    }
+
+    @Test
+    fun `a rebuild Dart carries out lets go of no plain request still to come`() {
+        val handedOver = HandedOver()
+        // Queued in Dart behind what runs now, when the rebuild's stop comes.
+        val waiting = handedOver.handOver(start = false, cause = RunCause.Tile)
+        val rebuild = handedOver.handOverRebuild(engine)
+
+        assertEquals(engine, handedOver.claim(rebuild, start = false))
+        assertEquals(RunCause.Tile, handedOver.claim(waiting, start = false))
+    }
+
+    @Test
+    fun `requests Dart never answers are let go of past a bound`() {
+        val handedOver = HandedOver()
+        val first = handedOver.handOverRebuild(engine)
+        repeat(HandedOver.KEPT) { handedOver.handOverRebuild(engine) }
+        assertEquals(RunCause.User, handedOver.claim(first, start = false))
     }
 }

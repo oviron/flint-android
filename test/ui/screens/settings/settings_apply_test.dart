@@ -1754,7 +1754,15 @@ void main() {
     // one apply that settles itself, with a core that refuses profile 2
     // unless its old script is back.
     Future<
-      ({List<int> attempts, int switches, int current, bool vpnOn, bool ok})
+      ({
+        List<int> attempts,
+        int switches,
+        int current,
+        bool vpnOn,
+        bool ok,
+        List<int?> settled,
+        int? switchedAs,
+      })
     >
     switchTo(int target, {bool withRecord = false}) async {
       final c = ProviderContainer(
@@ -1777,12 +1785,18 @@ void main() {
       var switches = 0;
       final attempts = <int>[];
       var ok = false;
+      final settled = <int?>[];
+      int? switchedAs;
       await switchForNetworkRule(
         target,
-        current: current,
+        request: 9,
+        current: () => current,
         lastApplied: () async => 1,
+        settled: (profileId) async => settled.add(profileId),
         switchProfile: (id, {fallbackProfileId}) async {
           switches++;
+          // The stop and start the switch may bring about name it.
+          switchedAs = requestInScope;
           current = id;
           final guard = ProfileSwitchGuard();
           final settled = await applyUntilSettled(
@@ -1812,6 +1826,8 @@ void main() {
         current: current,
         vpnOn: vpnOn,
         ok: ok,
+        settled: settled,
+        switchedAs: switchedAs,
       );
     }
 
@@ -1823,6 +1839,90 @@ void main() {
       expect(r.current, 1);
       expect(r.vpnOn, isTrue);
       expect(r.ok, isFalse);
+    });
+
+    test('a switch says where it ended: the rule\'s profile, or the one '
+        'before when refused', () async {
+      expect((await switchTo(2, withRecord: true)).settled, [2]);
+      expect((await switchTo(2)).settled, [1]);
+      expect((await switchTo(1)).settled, [1]);
+    });
+
+    test('what a switch runs carries its number', () async {
+      expect((await switchTo(2)).switchedAs, 9);
+      // Outside it, nothing does.
+      expect(requestInScope, isNull);
+    });
+
+    test('a switch is done only once the service has heard where it '
+        'ended', () async {
+      final heard = Completer<void>();
+      var done = false;
+      final switching = switchForNetworkRule(
+        2,
+        request: 9,
+        current: () => 2,
+        lastApplied: () async => 1,
+        settled: (_) => heard.future,
+        switchProfile: (_, {fallbackProfileId}) async => true,
+      ).then((_) => done = true);
+      await pumpEventQueue();
+      expect(done, isFalse);
+      heard.complete();
+      await switching;
+      expect(done, isTrue);
+    });
+
+    test('a profile picked by hand during the switch is not said to be '
+        'where it ended', () async {
+      final settled = <int?>[];
+      var current = 1;
+      await switchForNetworkRule(
+        2,
+        request: 9,
+        current: () => current,
+        lastApplied: () async => 1,
+        settled: (profileId) async => settled.add(profileId),
+        switchProfile: (_, {fallbackProfileId}) async {
+          current = 3;
+          return false;
+        },
+      );
+      expect(settled, [null]);
+    });
+
+    group('with the tunnel down and the rule wanting it up', () {
+      // The switch carries the start: config A is loaded, and a start of its
+      // own would bring the tunnel up on A before B is applied.
+      Future<List<String>> switchAndStart(int current) async {
+        final events = <String>[];
+        await switchForNetworkRule(
+          2,
+          request: 9,
+          current: () => current,
+          lastApplied: () async => 1,
+          settled: (profileId) async => events.add('settled $profileId'),
+          switchProfile: (id, {fallbackProfileId}) async {
+            await Future<void>.delayed(Duration.zero);
+            events.add('switch $id');
+            current = id;
+            return true;
+          },
+          thenStart: (request) async => events.add('start $request'),
+        );
+        return events;
+      }
+
+      test(
+        'the start comes once the switch has ended, under its number',
+        () async {
+          expect(await switchAndStart(1), ['switch 2', 'settled 2', 'start 9']);
+        },
+      );
+
+      test('with the profile in use already, it starts all the same', () async {
+        expect(await switchAndStart(2), ['settled 2', 'start 9']);
+      });
     });
 
     test(

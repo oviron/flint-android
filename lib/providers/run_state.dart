@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flint/common/future.dart';
 import 'package:flint/common/print.dart';
 import 'package:flint/providers/clock.dart';
@@ -19,10 +21,20 @@ class RunState {
   /// never shows as stopped.
   final DateTime? runningSince;
 
-  const RunState({this.startTime, this.runningSince});
+  /// Which run [runningSince] shows. The service confirming a start the app
+  /// marked keeps it, though its time replaces the app's; a down or a
+  /// reconnect moves it.
+  final int run;
+
+  const RunState({this.startTime, this.runningSince, this.run = 0});
 }
 
 class RunStateNotifier extends Notifier<RunState> {
+  var _runs = 0;
+
+  // A start the app showed on its own mark, until the service gives its time.
+  var _unconfirmed = false;
+
   @override
   RunState build() => const RunState();
 
@@ -33,37 +45,88 @@ class RunStateNotifier extends Notifier<RunState> {
     state = RunState(
       startTime: before ?? DateTime.now(),
       runningSince: state.runningSince,
+      run: state.run,
     );
     commonPrint.log('start requested: before=$before after=${state.startTime}');
     return before;
   }
 
   /// The start [request] marked did not go through.
-  void revert(DateTime? before) =>
-      state = RunState(startTime: before, runningSince: state.runningSince);
+  void revert(DateTime? before) => state = RunState(
+    startTime: before,
+    runningSince: state.runningSince,
+    run: state.run,
+  );
 
   /// The start asked for is through: it shows as running.
-  void publish() => state = RunState(
-    startTime: state.startTime,
-    runningSince: state.startTime,
-  );
+  void publish() {
+    final since = state.startTime;
+    final changed = since != state.runningSince;
+    if (changed) _unconfirmed = since != null;
+    state = RunState(
+      startTime: since,
+      runningSince: since,
+      run: changed ? ++_runs : state.run,
+    );
+  }
 
   /// A stop asked for. What runs shows until the stop is done ([report]) or
   /// a start replaces it ([publish]).
   void stop() {
     commonPrint.log('stop requested: startTime=${state.startTime}');
-    state = RunState(runningSince: state.runningSince);
+    state = RunState(runningSince: state.runningSince, run: state.run);
   }
 
   /// What runs as the service says, or as a stop that is done leaves it: the
   /// time it started, null when nothing runs.
-  void report(DateTime? startTime) =>
-      state = RunState(startTime: startTime, runningSince: startTime);
+  void report(DateTime? startTime) {
+    final confirms =
+        _unconfirmed && startTime != null && state.runningSince != null;
+    _unconfirmed = false;
+    final changed = startTime != state.runningSince && !confirms;
+    state = RunState(
+      startTime: startTime,
+      runningSince: startTime,
+      run: changed ? ++_runs : state.run,
+    );
+  }
 }
 
 /// The lane start and stop requests run in, in call order: a stop's awaits
 /// overlapping the next start's could otherwise reach the service after it.
-final statusQueueProvider = Provider<SerialQueue>((_) => SerialQueue());
+class StatusQueue extends SerialQueue {
+  // The last start (true) or stop asked for, as it came; null before any.
+  bool? _asked;
+
+  /// Weighs a start or stop asked for now, before it runs in turn; false
+  /// when it is not to run. A restore ([restoring]) brings back a tunnel
+  /// that died, so one that comes after a stop was asked for (the core died
+  /// while the stop waited for it) brings nothing back.
+  bool ask(bool isStart, {bool restoring = false}) {
+    if (restoring) {
+      if (_asked != false) return true;
+      commonPrint.log('restore dropped: a stop was asked for');
+      return false;
+    }
+    _asked = isStart;
+    return true;
+  }
+}
+
+final statusQueueProvider = Provider<StatusQueue>((_) => StatusQueue());
+
+final _request = Object();
+
+/// Runs [body] for the request the service handed over as [request]: a
+/// tile's start or stop, a network rule's profile switch. A start or stop it
+/// brings about, however deep (a restart of the core that starts again, the
+/// rebuild a switch needs), echoes that number, so the service tells it from
+/// the person's. With no [request], [body] runs for the one it runs within.
+Future<T> forRequest<T>(int? request, Future<T> Function() body) =>
+    request == null ? body() : runZoned(body, zoneValues: {_request: request});
+
+/// The request this runs for, if any ([forRequest]).
+int? get requestInScope => Zone.current[_request] as int?;
 
 final runStateProvider = NotifierProvider<RunStateNotifier, RunState>(
   RunStateNotifier.new,

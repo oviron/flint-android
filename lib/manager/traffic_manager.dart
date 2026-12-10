@@ -48,13 +48,13 @@ class _TrafficManagerState extends ConsumerState<TrafficManager>
   void initState() {
     super.initState();
     // A new run is read at once, not after a read of the last one still out.
-    ref.listenManual(runStateProvider.select((s) => s.runningSince), (
-      prev,
-      next,
-    ) {
+    // The service confirming a start the app showed is the same run.
+    ref.listenManual(runStateProvider.select(_runOf), (prev, next) {
       if (prev != next) pollingChanged(restart: next != null);
     });
   }
+
+  static int? _runOf(RunState s) => s.runningSince == null ? null : s.run;
 
   @override
   Duration get pollInterval => const Duration(seconds: 1);
@@ -65,7 +65,7 @@ class _TrafficManagerState extends ConsumerState<TrafficManager>
   @override
   bool get shouldPoll => ref.read(isStartProvider);
 
-  DateTime? get _run => ref.read(runStateProvider).runningSince;
+  int? get _run => _runOf(ref.read(runStateProvider));
 
   @override
   Future<void> poll() async {

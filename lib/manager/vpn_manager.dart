@@ -13,10 +13,44 @@ import 'package:flint/state.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+/// What a reconnect does to the tunnel.
+abstract class TunnelRebuild {
+  /// The stop of a rebuild: the start follows.
+  Future<void> stop({int? request});
+
+  Future<void> start({int? request});
+
+  void notice({required bool recreate});
+}
+
+class _AppRebuild implements TunnelRebuild {
+  const _AppRebuild();
+
+  @override
+  Future<void> stop({int? request}) =>
+      appController.handleStop(request: request, rebuild: true);
+
+  @override
+  Future<void> start({int? request}) =>
+      appController.updateStatus(true, request: request);
+
+  @override
+  void notice({required bool recreate}) => globalState.showNotifier(
+    reestablishNotice(appLocalizations, recreate: recreate),
+  );
+}
+
 class VpnManager extends ConsumerStatefulWidget {
   final Widget child;
 
-  const VpnManager({super.key, required this.child});
+  /// The app's stop and start outside tests.
+  final TunnelRebuild rebuild;
+
+  const VpnManager({
+    super.key,
+    required this.child,
+    this.rebuild = const _AppRebuild(),
+  });
 
   @override
   ConsumerState<VpnManager> createState() => _VpnContainerState();
@@ -31,6 +65,9 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
   Timer? _debounce;
   bool _reestablishing = false;
   bool _forceReestablish = false;
+  // The network rule's switch the change came from, whose number the stop
+  // and start echo; a later change of any other kind makes it its own.
+  int? _request;
   // Set up once more whatever the settings: the tunnel passed nothing.
   bool _recreate = false;
 
@@ -43,7 +80,12 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
     // A per-profile app-set change doesn't move vpnState, so force a scheduled
     // re-establish (bypasses the vpnState-equality gate) when it ticks.
     ref.listenManual(vpnReestablishSignalProvider, (prev, next) {
-      if (prev != next) _schedule(force: true);
+      if (prev != next) {
+        _schedule(
+          force: true,
+          request: ref.read(vpnReestablishSignalProvider.notifier).request,
+        );
+      }
     });
     ref.listenManual(tunnelRecreateProvider, (prev, next) {
       if (prev == next) return;
@@ -56,12 +98,14 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
       _debounce?.cancel();
       _forceReestablish = false;
       _recreate = false;
+      _request = null;
     });
   }
 
-  void _schedule({bool force = false}) {
+  void _schedule({bool force = false, int? request}) {
     if (!ref.read(isStartProvider)) return;
     _forceReestablish |= force;
+    _request = request;
     _debounce?.cancel();
     _debounce = Timer(_window, _reestablish);
   }
@@ -85,16 +129,16 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
     _reestablishing = true;
     _forceReestablish = false;
     final recreate = _recreate;
+    final request = _request;
+    _request = null;
     _recreate = false;
     try {
-      globalState.showNotifier(
-        reestablishNotice(appLocalizations, recreate: recreate),
-      );
+      widget.rebuild.notice(recreate: recreate);
       await ref.read(statusQueueProvider).run(() async {
         // A stop queued ahead of this one wins.
         if (!ref.read(isStartProvider)) return;
-        await appController.handleStop();
-        await appController.updateStatus(true);
+        await widget.rebuild.stop(request: request);
+        await widget.rebuild.start(request: request);
       });
     } finally {
       _reestablishing = false;

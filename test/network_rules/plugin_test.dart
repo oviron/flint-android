@@ -83,4 +83,55 @@ void main() {
       expect(calls, ['resumeAutomation']);
     });
   });
+
+  group('a profile switch the resident service hands over', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    const channel = MethodChannel('io.github.oviron.flint/network_rules');
+    const plugin = NetworkRulesPlugin();
+
+    tearDown(() {
+      plugin.clearHandlers();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+    });
+
+    test('comes with the number the switch is named by', () async {
+      final switches = <(int, int, bool)>[];
+      plugin.setHandlers(
+        onStatus: (_) {},
+        onSwitchProfile: (profileId, request, start) =>
+            switches.add((profileId, request, start)),
+      );
+      Future<void> push(Map<String, Object> arguments) =>
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .handlePlatformMessage(
+                channel.name,
+                const StandardMethodCodec().encodeMethodCall(
+                  MethodCall('switchProfile', arguments),
+                ),
+                (_) {},
+              );
+      await push({'profileId': 4, 'request': 9, 'start': false});
+      // The tunnel down, the rule wants it up with the profile: the start
+      // goes with the switch.
+      await push({'profileId': 5, 'request': 10, 'start': true});
+      expect(switches, [(4, 9, false), (5, 10, true)]);
+    });
+
+    test('is said to have ended with its number and the profile', () async {
+      final calls = <MethodCall>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            calls.add(call);
+            return true;
+          });
+      await plugin.switchSettled(9, 2);
+      await plugin.switchSettled(10, null);
+      expect(calls.map((c) => c.method), ['switchSettled', 'switchSettled']);
+      expect(calls.map((c) => c.arguments), [
+        {'request': 9, 'profileId': 2},
+        {'request': 10, 'profileId': null},
+      ]);
+    });
+  });
 }
