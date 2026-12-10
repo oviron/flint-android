@@ -648,7 +648,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "diagAutoScroll": MessageLookupByLibrary.simpleMessage("自动滚动"),
     "diagBatteryText": MessageLookupByLibrary.simpleMessage(
-      "系统把隧道流量计入发起它的应用，而 Flint 在屏幕熄灭后立即释放唤醒锁。这里的数字来自系统自身的计数器。",
+      "系统把隧道流量计入发起它的应用，而 Flint 在屏幕熄灭 20 秒后释放唤醒锁。这里的数字来自系统自身的计数器。",
     ),
     "diagBatteryTitle": MessageLookupByLibrary.simpleMessage(
       "为什么电池用量里几乎看不到 VPN",
@@ -1676,7 +1676,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "resourceUsageWakeLock": MessageLookupByLibrary.simpleMessage("唤醒锁"),
     "resourceUsageWakeLockDesc": MessageLookupByLibrary.simpleMessage(
-      "仅在亮屏时持有，进入 Doze 即释放",
+      "亮屏时及熄屏后 20 秒内持有，进入 Doze 即释放",
     ),
     "resourceUsageWindow": MessageLookupByLibrary.simpleMessage("统计区间"),
     "resourceUsageWindowDesc": MessageLookupByLibrary.simpleMessage(

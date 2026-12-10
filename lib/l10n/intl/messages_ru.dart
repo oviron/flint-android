@@ -765,7 +765,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "diagAutoScroll": MessageLookupByLibrary.simpleMessage("Автопрокрутка"),
     "diagBatteryText": MessageLookupByLibrary.simpleMessage(
-      "Система засчитывает туннелированный трафик приложению-источнику, а Flint отпускает wakelock, как только гаснет экран. Цифры здесь — из счётчиков самой системы.",
+      "Система засчитывает туннелированный трафик приложению-источнику, а Flint отпускает wakelock через 20 с после того, как гаснет экран. Цифры здесь — из счётчиков самой системы.",
     ),
     "diagBatteryTitle": MessageLookupByLibrary.simpleMessage(
       "Почему VPN почти не виден в батарее",
@@ -2221,7 +2221,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "resourceUsageWakeLock": MessageLookupByLibrary.simpleMessage("Wakelock"),
     "resourceUsageWakeLockDesc": MessageLookupByLibrary.simpleMessage(
-      "Держится только при включённом экране, отпускается в Doze",
+      "Держится при включённом экране и 20 с после, отпускается в Doze",
     ),
     "resourceUsageWindow": MessageLookupByLibrary.simpleMessage("Окно замера"),
     "resourceUsageWindowDesc": MessageLookupByLibrary.simpleMessage(

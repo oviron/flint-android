@@ -682,7 +682,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "diagAutoScroll": MessageLookupByLibrary.simpleMessage("自動スクロール"),
     "diagBatteryText": MessageLookupByLibrary.simpleMessage(
-      "システムはトンネル経由のトラフィックを発信元のアプリに計上し、Flint は画面が消えるとすぐにウェイクロックを解放します。ここの数値はシステム自身のカウンターによるものです。",
+      "システムはトンネル経由のトラフィックを発信元のアプリに計上し、Flint は画面が消えてから 20 秒後にウェイクロックを解放します。ここの数値はシステム自身のカウンターによるものです。",
     ),
     "diagBatteryTitle": MessageLookupByLibrary.simpleMessage(
       "VPN がバッテリー使用量にほとんど表示されない理由",
@@ -1852,7 +1852,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "resourceUsageWakeLock": MessageLookupByLibrary.simpleMessage("ウェイクロック"),
     "resourceUsageWakeLockDesc": MessageLookupByLibrary.simpleMessage(
-      "画面点灯中のみ保持し、Doze では解放されます",
+      "画面点灯中と消灯後 20 秒間保持し、Doze では解放されます",
     ),
     "resourceUsageWindow": MessageLookupByLibrary.simpleMessage("計測期間"),
     "resourceUsageWindowDesc": MessageLookupByLibrary.simpleMessage(

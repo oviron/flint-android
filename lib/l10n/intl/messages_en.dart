@@ -754,7 +754,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "diagAutoScroll": MessageLookupByLibrary.simpleMessage("Auto-scroll"),
     "diagBatteryText": MessageLookupByLibrary.simpleMessage(
-      "The system bills tunnelled traffic to the app it came from, and Flint releases its wake lock as soon as the screen goes off. The numbers here come from the system\'s own counters.",
+      "The system bills tunnelled traffic to the app it came from, and Flint releases its wake lock 20 s after the screen goes off. The numbers here come from the system\'s own counters.",
     ),
     "diagBatteryTitle": MessageLookupByLibrary.simpleMessage(
       "Why the VPN barely shows in battery use",
@@ -2146,7 +2146,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "resourceUsageWakeLock": MessageLookupByLibrary.simpleMessage("Wake lock"),
     "resourceUsageWakeLockDesc": MessageLookupByLibrary.simpleMessage(
-      "Held only while the screen is on, released in Doze",
+      "Held while the screen is on and for 20 s after, released in Doze",
     ),
     "resourceUsageWindow": MessageLookupByLibrary.simpleMessage(
       "Measured window",
