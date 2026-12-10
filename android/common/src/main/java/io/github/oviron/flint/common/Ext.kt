@@ -18,10 +18,13 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
 import java.nio.charset.Charset
 import kotlin.reflect.KClass
@@ -126,6 +129,17 @@ fun Context.receiveBroadcastFlow(
     val unregister = OneShotRelease { context.unregisterReceiver(receiver) }
     awaitClose { unregister.run() }
 }
+
+// Unknown reads as on: the safe side for what runs only while the screen is on.
+fun Context.isScreenOn(): Boolean =
+    getSystemService(PowerManager::class.java)?.isInteractive ?: true
+
+// Whether the screen is on: now, then at each change.
+fun Context.screenOnFlow(): Flow<Boolean> = receiveBroadcastFlow {
+    addAction(Intent.ACTION_SCREEN_ON)
+    addAction(Intent.ACTION_SCREEN_OFF)
+}.map { it.action == Intent.ACTION_SCREEN_ON }
+    .onStart { emit(isScreenOn()) }
 
 
 // The service's binder once bound, then null and why once it is not. There is

@@ -5,11 +5,8 @@ import android.app.Notification.FOREGROUND_SERVICE_IMMEDIATE
 import io.github.oviron.flint.common.modules.Module
 import android.app.Service
 import android.app.Service.STOP_FOREGROUND_REMOVE
-import android.content.Intent
 import android.os.Build
-import android.os.PowerManager
 import androidx.core.app.NotificationCompat
-import androidx.core.content.getSystemService
 import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.QuickAction
 import io.github.oviron.flint.common.activeLaunchIntent
@@ -18,7 +15,7 @@ import io.github.oviron.flint.common.isLiveUpdateSupported
 import io.github.oviron.flint.common.isPirateIconEnabled
 import io.github.oviron.flint.common.liveUpdateLook
 import io.github.oviron.flint.common.quickIntent
-import io.github.oviron.flint.common.receiveBroadcastFlow
+import io.github.oviron.flint.common.screenOnFlow
 import io.github.oviron.flint.common.startForeground
 import io.github.oviron.flint.common.notificationRefreshFlow
 import io.github.oviron.flint.common.toPendingIntent
@@ -33,7 +30,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 
 data class ExtendedNotificationParams(
@@ -70,19 +66,12 @@ class NotificationModule(private val service: Service) : Module() {
     // instead of a coroutine nobody waits for: the caller then reports no tunnel.
     override fun onInstall() {
         val first = State.notificationParamsFlow.value ?: NotificationParams()
-        enterForeground(build(first.toExtendedOrBlank(service.isPirateIconEnabled())))
+        // A refusal throws to the start, which logs it: ForegroundServiceStartNotAllowedException
+        // (Android 12+) is one.
+        service.startForeground(build(first.toExtendedOrBlank(service.isPirateIconEnabled())))
         scope.launch {
-            val screenFlow = service.receiveBroadcastFlow {
-                addAction(Intent.ACTION_SCREEN_ON)
-                addAction(Intent.ACTION_SCREEN_OFF)
-            }.map { intent ->
-                intent.action == Intent.ACTION_SCREEN_ON
-            }.onStart {
-                emit(isScreenOn())
-            }
-
             notificationRefreshFlow(
-                screenFlow, State.notificationParamsFlow, TICK_MS
+                service.screenOnFlow(), State.notificationParamsFlow, TICK_MS
             ).map { it.toExtended(service.isPirateIconEnabled()) }
                 .distinctUntilChanged()
                 .collect { extended ->
@@ -94,18 +83,13 @@ class NotificationModule(private val service: Service) : Module() {
         }
     }
 
-    private fun isScreenOn(): Boolean =
-        service.getSystemService<PowerManager>()?.isInteractive ?: true
-
     private val notificationBuilder: NotificationCompat.Builder by lazy {
         with(
             NotificationCompat.Builder(
                 service, GlobalState.NOTIFICATION_CHANNEL
             )
         ) {
-            setSmallIcon(if (service.isPirateIconEnabled()) R.drawable.ic_pirate else R.drawable.ic)
-            setContentTitle("Flint")
-            setContentIntent(service.activeLaunchIntent().toPendingIntent)
+            // The icon, title and content intent are set by each build.
             // Matches the IMPORTANCE_LOW channel.
             setPriority(NotificationCompat.PRIORITY_LOW)
             setCategory(NotificationCompat.CATEGORY_SERVICE)
@@ -135,16 +119,6 @@ class NotificationModule(private val service: Service) : Module() {
                 0, params.stopText, QuickAction.STOP.quickIntent.toPendingIntent
             ).build()
         }
-
-    private fun enterForeground(notification: Notification) {
-        try {
-            service.startForeground(notification)
-        } catch (e: IllegalStateException) {
-            // ForegroundServiceStartNotAllowedException (Android 12+) is one.
-            GlobalState.log("Foreground refused: $e")
-            throw e
-        }
-    }
 
     // Every update goes through startForeground with the same ID, not notify():
     // once the system has dropped a stopping service, startForeground on it posts
