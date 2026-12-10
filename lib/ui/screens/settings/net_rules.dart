@@ -447,19 +447,10 @@ class NetRuleCard extends ConsumerWidget {
                       variant: IskraIconButtonVariant.muted,
                       onPressed: onLater,
                     ),
-                  // A 48 dp target around the 32 dp switch.
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => onToggle(!rule.enabled),
-                    child: SizedBox(
-                      height: IskraSize.touch,
-                      child: Center(
-                        child: IskraSwitch(
-                          value: rule.enabled,
-                          onChanged: onToggle,
-                        ),
-                      ),
-                    ),
+                  IskraSwitch(
+                    value: rule.enabled,
+                    onChanged: onToggle,
+                    touchTarget: true,
                   ),
                 ],
               ),

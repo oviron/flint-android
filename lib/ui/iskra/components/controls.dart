@@ -20,11 +20,19 @@ class IskraSwitch extends StatelessWidget {
   /// Accessible name when the switch stands alone.
   final String? semanticLabel;
 
+  /// Takes taps over the 48 dp touch height and [targetPadding] around the
+  /// track, for a switch that stands alone rather than in a row that toggles
+  /// it.
+  final bool touchTarget;
+  final EdgeInsetsGeometry targetPadding;
+
   const IskraSwitch({
     super.key,
     required this.value,
     required this.onChanged,
     this.semanticLabel,
+    this.touchTarget = false,
+    this.targetPadding = EdgeInsets.zero,
   });
 
   @override
@@ -73,7 +81,18 @@ class IskraSwitch extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: enabled ? () => onChanged!(!value) : null,
-        child: Opacity(opacity: enabled ? 1 : 0.45, child: track),
+        child: _target(Opacity(opacity: enabled ? 1 : 0.45, child: track)),
+      ),
+    );
+  }
+
+  Widget _target(Widget track) {
+    if (!touchTarget) return track;
+    return Padding(
+      padding: targetPadding,
+      child: SizedBox(
+        height: IskraSize.touch,
+        child: Center(widthFactor: 1, child: track),
       ),
     );
   }

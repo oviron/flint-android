@@ -256,23 +256,12 @@ class _ProtocolRow extends StatelessWidget {
           color: t.line,
           margin: const EdgeInsets.only(right: 12),
         ),
-        // A 48 dp target around the 32 dp switch.
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => onToggle(!on),
-          child: Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: SizedBox(
-              height: IskraSize.touch,
-              child: Center(
-                child: IskraSwitch(
-                  value: on,
-                  onChanged: onToggle,
-                  semanticLabel: protocol,
-                ),
-              ),
-            ),
-          ),
+        IskraSwitch(
+          value: on,
+          onChanged: onToggle,
+          semanticLabel: protocol,
+          touchTarget: true,
+          targetPadding: const EdgeInsets.only(right: 16),
         ),
       ],
     );
