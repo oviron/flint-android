@@ -227,8 +227,10 @@ Future<void> _deleteScriptFiles(int id) async {
   try {
     await File(await appPath.getScriptPath(id.toString())).safeDelete();
     await File(await getScriptRemoteUrlPath(id)).safeDelete();
-  } catch (_) {
-    // A file already gone or unreachable is no reason to keep the record.
+  } catch (e) {
+    // A file already gone or unreachable is no reason to keep the record;
+    // the log says which, since its space is not given back.
+    commonPrint.log('script $id files not removed: ${errorText(e)}');
   }
 }
 

@@ -384,8 +384,11 @@ extension ProfileExtension on Profile {
           commonPrint.log(warning, logLevel: LogLevel.warning);
         }
       }
-    } catch (_) {
-      // Non-blocking best-effort warning scan.
+    } catch (e) {
+      // Only a warning: the import goes on, and says itself what is wrong
+      // with a file that cannot be read. The log gets the kind of error
+      // alone, since a YAML error quotes the file, keys and all.
+      commonPrint.log('cipher warning scan skipped: ${e.runtimeType}');
     }
   }
 }
