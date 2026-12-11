@@ -7,7 +7,9 @@ import io.github.oviron.flint.State
 import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.RunCause
 import io.github.oviron.flint.common.SharedFiles
+import io.github.oviron.flint.common.networkrules.DecisionReconciler
 import io.github.oviron.flint.common.networkrules.EngineProfile
+import io.github.oviron.flint.common.networkrules.RunPhase
 import io.github.oviron.flint.common.networkrules.ManualOverride
 import io.github.oviron.flint.common.networkrules.NetworkDecision
 import io.github.oviron.flint.common.networkrules.NetworkResolution
@@ -79,6 +81,9 @@ object NetworkRulesController {
     private var manualOverride: ManualOverride? = null
     // What the engine wants on the current network; null = leave as is.
     private var engineDesired: Boolean? = null
+    // The latest decision against what runs, each time a run state the engine
+    // brought about settles.
+    private var reconciler = DecisionReconciler()
     // The profile the engine last handed to Dart; null after a headless apply
     // (Dart's activeProfileId is then stale and unattributable). Manual-switch
     // detection only arms while this is non-null.
@@ -151,6 +156,7 @@ object NetworkRulesController {
     private fun resetLocked() {
         manualOverride = null
         engineDesired = null
+        reconciler = DecisionReconciler()
         engineProfile = null
         currentKey = NO_NETWORK
         ProfileApplier.reset()
@@ -212,6 +218,8 @@ object NetworkRulesController {
                 manualOverride = ManualOverride.PROFILE
             }
             override = manualOverride
+            // Overridden, the engine wants nothing of the tunnel here.
+            if (override != null) reconciler.decided(number, wants = null)
         }
         publish(
             NetworkRulesStatus(
@@ -247,6 +255,15 @@ object NetworkRulesController {
         holdStart(resolution, wanted = actuationOf(resolution.copy(profileId = null), running), act = act)
         // A start Dart runs once its switch has ended, not apart from it.
         val startWithSwitch = startGoesWithSwitch(profileTarget != null && foreground != null, act)
+        // What later settles are held against (onRunStateChanged): a start that
+        // is held back or goes with the switch is not the engine's to run then.
+        mutex.withLock {
+            reconciler.decided(
+                number,
+                engineDesire(resolution.decision),
+                startsItself = !resolution.startHeld() && !startWithSwitch,
+            )
+        }
         if (profileTarget != null) {
             // Dart carries out a foreground switch with a stop and a start of its
             // own when the apps differ, and may put the old profile back: the
@@ -278,16 +295,34 @@ object NetworkRulesController {
     // A run state the engine did not bring about is manual: against what the
     // engine wants it overrides the rules on this network, back to it it hands
     // the tunnel back (overrideAfterTransition).
+    // One the engine brought about that settles is held against its latest
+    // decision (DecisionReconciler), and what that still needs is carried out.
     private suspend fun onRunStateChanged(transition: RunTransition) {
-        if (transition.state == RunState.PENDING) return
-        val running = transition.state == RunState.START
-        val changed = mutex.withLock {
-            val next = overrideAfterTransition(manualOverride, running, engineDesired, transition.cause)
-            if (next == manualOverride) return@withLock null
-            manualOverride = next
-            status?.copy(override = next)
+        val phase = when (transition.state) {
+            RunState.PENDING -> RunPhase.PENDING
+            RunState.START -> RunPhase.RUNNING
+            RunState.STOP -> RunPhase.STOPPED
+        }
+        val by = (transition.cause as? RunCause.Engine)?.decision
+        var changed: NetworkRulesStatus? = null
+        val (act, latest) = mutex.withLock {
+            if (phase != RunPhase.PENDING) {
+                val running = phase == RunPhase.RUNNING
+                val next = overrideAfterTransition(manualOverride, running, engineDesired, transition.cause)
+                if (next != manualOverride) {
+                    manualOverride = next
+                    changed = status?.copy(override = next)
+                }
+            }
+            reconciler.settled(phase, by) to reconciler.latest
         }
         changed?.let { publish(it) }
+        val cause = RunCause.Engine(latest ?: return)
+        when (act) {
+            NetworkDecision.START -> State.handleStartServiceAction(cause)
+            NetworkDecision.STOP -> State.handleStopServiceAction(cause)
+            else -> Unit
+        }
     }
 
     // The bundle the mirror names for [profileId] now. Read in a turn of the
