@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../iskra/iskra_host.dart';
 import '../../finders.dart';
+import '../../../helpers/fake_permissions.dart';
 
 /// The camera plugin, as far as the screen can tell.
 class FakeQrScanner implements QrScanner {
@@ -41,52 +42,18 @@ class FakeQrScanner implements QrScanner {
   Future<void> close() => feed.close();
 }
 
-const _permissions = MethodChannel('flutter.baseflow.com/permissions/methods');
-
-/// Android's answers about the camera: [answer] to the question, then
-/// [status] when only read, which as on Android 11+ never says permanently
-/// denied. Counts the questions in [asked].
-class FakeAndroid {
-  int answer = 1; // granted
-  int? status;
-  int asked = 0;
-  Completer<void>? holdAnswer;
-
-  void install() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(_permissions, (call) async {
-          switch (call.method) {
-            case 'requestPermissions':
-              asked++;
-              await holdAnswer?.future;
-              return {1: answer};
-            case 'checkPermissionStatus':
-              final read = status ?? answer;
-              return read == 4 ? 0 : read;
-            case 'openAppSettings':
-              return true;
-          }
-          return null;
-        });
-  }
-}
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late FakeQrScanner scanner;
-  late FakeAndroid android;
+  late FakePermissions android;
 
   setUp(() {
     scanner = FakeQrScanner();
-    android = FakeAndroid()..install();
+    android = FakePermissions()..install();
   });
 
-  tearDown(() async {
-    await scanner.close();
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(_permissions, null);
-  });
+  tearDown(() => scanner.close());
 
   test('the camera is not started again while it starts or runs', () {
     const idle = ScanState();

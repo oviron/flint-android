@@ -18,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../iskra/iskra_host.dart';
 import 'settings_host.dart';
 import '../../finders.dart';
+import '../../../helpers/fake_permissions.dart';
 
 const _home = NetworkRule(
   id: 1,
@@ -69,15 +70,6 @@ NetworkRulesNow _now({NetworkManualOverride? manual, bool location = false}) =>
       manualOverride: manual,
       needsLocationPermission: location,
     );
-
-// Location granted and on, as permission_handler reports it.
-void _grantLocation() {
-  const channel = MethodChannel('flutter.baseflow.com/permissions/methods');
-  final messenger =
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-  messenger.setMockMethodCallHandler(channel, (_) async => 1);
-  addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-}
 
 void main() {
   late _FakeRepo repo;
@@ -317,7 +309,7 @@ void main() {
 
   group('condition pages', () {
     testWidgets('a Wi-Fi by name is added through its page', (tester) async {
-      _grantLocation();
+      FakePermissions().install();
       await pump(tester);
       await tester.tap(find.text('Add'));
       await tester.pumpAndSettle();
