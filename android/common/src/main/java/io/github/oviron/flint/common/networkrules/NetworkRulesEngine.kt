@@ -164,20 +164,22 @@ fun overrideAfterTransition(
     is RunCause.Engine, RunCause.System -> current
 }
 
-// The VPN call [decision] needs now, or null. [settling] (PENDING) may be a start
-// waiting for consent, which a STOP must cancel; for a stop under way it is a no-op.
-fun actuation(decision: NetworkDecision, up: Boolean, settling: Boolean): NetworkDecision? =
+// The VPN call [decision] needs now, or null. A STOP is carried out whatever the
+// tunnel looks like: off, a start may still be on its way (waiting for consent
+// or the notification permission, queued in the app behind its launch), and the
+// stop cancels it; with nothing to end it ends nothing.
+fun actuation(decision: NetworkDecision, up: Boolean): NetworkDecision? =
     when (decision) {
         NetworkDecision.START -> decision.takeIf { !up }
-        NetworkDecision.STOP -> decision.takeIf { up || settling }
+        NetworkDecision.STOP -> decision
         NetworkDecision.LEAVE_AS_IS -> null
     }
 
 // What [resolution] does to the tunnel ([actuation]), but that a start for a
 // profile the app published no bundle for does not run: it would bring the
 // tunnel up on the profile that ran before.
-fun actuationOf(resolution: NetworkResolution, up: Boolean, settling: Boolean): NetworkDecision? {
-    val act = actuation(resolution.decision, up, settling)
+fun actuationOf(resolution: NetworkResolution, up: Boolean): NetworkDecision? {
+    val act = actuation(resolution.decision, up)
     return if (act == NetworkDecision.START && resolution.startHeld()) null else act
 }
 

@@ -228,7 +228,7 @@ object State {
         if (flutterEngine != null) {
             // Dart sets up the start itself; a staged headless start must not linger for a later one.
             StagedStart.clear()
-            tilePlugin?.handleStart(restoring, handedOver.handOver(start = true, cause = cause))
+            tilePlugin?.handleStart(restoring, handedOver.handOver(start = true, cause = cause), cause)
             return
         }
         runLock.withLock {
@@ -261,6 +261,10 @@ object State {
             StagedStart.clear()
             // A stop during PENDING still cancels the start that is waiting to commit.
             if (runState == RunState.STOP) {
+                // Nothing runs, but a start asked for before may still wait for
+                // runLock: it does not run after a stop asked for. A report that
+                // a service went is no such stop.
+                if (session == 0L) lifecycle.cancelStarts(cause)
                 return
             }
             RunToasts.stopping(cause)
