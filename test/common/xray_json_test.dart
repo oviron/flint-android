@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flint/ingest/normalize.dart';
 import 'package:flint/ingest/xray.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -303,7 +304,7 @@ void main() {
 
   group('slugXrayGroups (embedded provider naming)', () {
     test('renames nodes to a filter-safe index slug per remark', () {
-      final s = slugXrayGroups(_govpnReal, 'govpn');
+      final s = slugXrayGroups(parseXrayJsonGroups(_govpnReal), 'govpn');
       expect(s.proxies.map((p) => p['name']).toList(), [
         'govpn-r01-01',
         'govpn-r01-02',
@@ -318,14 +319,27 @@ void main() {
     });
 
     test('preserves node transport fields (only the name changes)', () {
-      final s = slugXrayGroups(_govpnReal, 'govpn');
+      final s = slugXrayGroups(parseXrayJsonGroups(_govpnReal), 'govpn');
       expect(s.proxies[3]['type'], 'hysteria2'); // Backup node
     });
 
-    test('non-JSON / non-list -> empty proxies and remarks', () {
-      final s = slugXrayGroups('not json', 'govpn');
+    test('no groups -> empty proxies and remarks', () {
+      final s = slugXrayGroups(const [], 'govpn');
       expect(s.proxies, isEmpty);
       expect(s.remarks, isEmpty);
+    });
+
+    // A subscription may serve its Xray list base64-encoded; the groups are
+    // those the fetch normalized, not a second parse of the body.
+    test('slugs the groups of a list served as base64', () {
+      final body = base64.encode(utf8.encode(_govpnReal));
+      final s = slugXrayGroups(normalize(body).groups!, 'govpn');
+      expect(s.proxies.map((p) => p['name']).toList(), [
+        'govpn-r01-01',
+        'govpn-r01-02',
+        'govpn-r02-01',
+        'govpn-r03-01',
+      ]);
     });
   });
 

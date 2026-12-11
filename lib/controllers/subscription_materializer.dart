@@ -119,9 +119,9 @@ class SubscriptionMaterializer {
         if (userinfo != null) {
           onQuota(profileId, key, SubscriptionInfo.formHString(userinfo));
         }
-        if (grouped && ingested.normalized.groups != null) {
+        if (ingested.normalized.groups case final groups? when grouped) {
           // <key>-rNN-MM names let the provider be sliced per remark by filter.
-          final slugged = slugXrayGroups(ingested.body, key);
+          final slugged = slugXrayGroups(groups, key);
           proxies = slugged.proxies;
           remarks = slugged.remarks;
         } else {

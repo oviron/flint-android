@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flint/common/yaml.dart';
+import 'package:flint/ingest/normalize.dart';
 import 'package:flint/ingest/synthesize.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
@@ -60,7 +61,7 @@ void main() {
     // Flint alone in the tunnel and let every other app bypass it).
     test('a pasted link sends every app through the tunnel', () async {
       final bytes = await artifactToConfigBytes(
-        'vless://uuid-1@1.2.3.4:443?security=tls&type=tcp#node',
+        normalize('vless://uuid-1@1.2.3.4:443?security=tls&type=tcp#node'),
       );
       final text = utf8.decode(bytes!);
       expect(text, isNot(contains('include-package')));
@@ -81,7 +82,7 @@ void main() {
 
     test('a pasted base64 list sends every app through the tunnel', () async {
       final bytes = await artifactToConfigBytes(
-        _b64('vless://u1@1.2.3.4:443?security=tls&type=tcp#a\n'),
+        normalize(_b64('vless://u1@1.2.3.4:443?security=tls&type=tcp#a\n')),
       );
       final text = utf8.decode(bytes!);
       expect(text, isNot(contains('include-package')));

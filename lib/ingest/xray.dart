@@ -102,12 +102,9 @@ List<XrayGroup> parseXrayJsonGroups(
   return out;
 }
 
-SluggedXray slugXrayGroups(
-  String text,
-  String key, {
-  String fingerprint = 'upstream',
-}) {
-  final groups = parseXrayJsonGroups(text, fingerprint: fingerprint);
+// [groups] as the fetch normalized them ([parseXrayJsonGroups]), whatever
+// encoding the body came in.
+SluggedXray slugXrayGroups(List<XrayGroup> groups, String key) {
   final proxies = <Map<String, dynamic>>[];
   final remarks = <RemarkGroup>[];
   for (var i = 0; i < groups.length; i++) {

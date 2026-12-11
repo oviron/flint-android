@@ -46,6 +46,7 @@ Android 10 or newer is now required: Android 7–9 devices stay on v0.2.8, which
 - **Backups:** a backup kept the WebDAV login even with "Include WebDAV details" off; it leaves it out now, and restoring such a backup keeps the login in use. Only Flint backups restore, and a backup with a damaged file is refused before anything is restored.
 - **Recovery:** a tunnel restore that Android blocks in the background leaves a notification that reconnects on tap; a call to a core that restarted meanwhile is answered at once instead of after three minutes.
 - **Subscriptions that did not download:** adding a subscription whose link could not be fetched now says so.
+- **Base64 Xray subscriptions split by remark:** a subscription that serves its Xray JSON list base64-encoded no longer comes out empty when its servers are grouped by remark.
 - **Country flags in Diagnostics:** a flag that could not be looked up is looked up again the next time it is shown.
 - **Editor search on big files:** a file over 5,000 lines is searched on Enter, away from the UI, so a 40,000-line profile no longer freezes the editor.
 - **Why an update did not install:** an update the phone blocked (a device policy or Android's app checks), one without room to install, one this phone cannot run, or one that clashes with another installed app now says so instead of only that it failed.
