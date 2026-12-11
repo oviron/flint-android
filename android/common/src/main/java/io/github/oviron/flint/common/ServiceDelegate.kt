@@ -28,6 +28,10 @@ class ServiceDelegate<T>(
     private var _serviceState = MutableStateFlow<Pair<T?, String>?>(null)
 
     val serviceState: StateFlow<Pair<T?, String>?> = _serviceState
+
+    // bind and unbind come from any thread (a caller, the binding's own
+    // coroutine on a disconnect): the lock keeps one binding job at a time.
+    private val lock = Any()
     private var job: Job? = null
 
     private fun handleBind(data: Pair<IBinder?, String>) {
@@ -41,7 +45,7 @@ class ServiceDelegate<T>(
         }
     }
 
-    fun bind() {
+    fun bind() = synchronized(lock) {
         if (_bindingState.compareAndSet(false, true)) {
             job?.cancel()
             job = null
@@ -67,7 +71,7 @@ class ServiceDelegate<T>(
         timeoutMillis: Long = 5000, crossinline block: suspend (T) -> R
     ): Result<R> = useBound(serviceState, timeoutMillis, block)
 
-    fun unbind() {
+    fun unbind() = synchronized(lock) {
         if (_bindingState.compareAndSet(true, false)) {
             job?.cancel()
             job = null
