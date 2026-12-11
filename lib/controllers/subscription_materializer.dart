@@ -44,7 +44,14 @@ class SubscriptionMaterializer {
       rawYaml = await File(
         await appPath.getProfilePath(profile.id.toString()),
       ).readAsString();
-    } catch (_) {
+    } catch (e) {
+      // Without the file its subscriptions stay as the core would fetch
+      // them, which it cannot for these.
+      commonPrint.log(
+        'profile ${profile.id} unread, subscriptions not converted: '
+        '${errorText(e)}',
+        logLevel: LogLevel.warning,
+      );
       return;
     }
     final onDisk = ProfileRulesDocument(rawYaml).proxyProviders;
@@ -193,6 +200,8 @@ class SubscriptionMaterializer {
   }
 
   Future<List<RemarkGroup>> _readCachedRemarks(File metaFile) async {
+    // None cached yet is no failure.
+    if (!await metaFile.exists()) return const [];
     try {
       final decoded = jsonDecode(await metaFile.readAsString());
       if (decoded is! List) return const [];
@@ -205,7 +214,8 @@ class SubscriptionMaterializer {
               count: (e['count'] as num?)?.toInt() ?? 0,
             ),
       ];
-    } catch (_) {
+    } catch (e) {
+      commonPrint.log('cached remark groups unread: ${errorText(e)}');
       return const [];
     }
   }

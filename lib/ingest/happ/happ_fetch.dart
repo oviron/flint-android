@@ -28,6 +28,8 @@ class HappFetchStrategy implements FetchStrategy {
             return null;
           },
         );
+    // The Happ try is a second chance: its failure is no news, the honest
+    // fetch's result or error is what is told.
     final happFuture = _happIdentity(
       base: headers,
     ).then((h) => _tryFetch(url, h)).catchError((_) => null);
@@ -61,6 +63,7 @@ class HappFetchStrategy implements FetchStrategy {
     return normalize(body).proxies.length;
   }
 
+  // A body that does not parse as YAML has no proxies to count.
   int _clashProxyCount(String body) {
     try {
       final doc = loadYaml(body);

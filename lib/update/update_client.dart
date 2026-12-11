@@ -281,7 +281,9 @@ class UpdateClient {
         rethrow;
       }
       return '';
-    } catch (_) {
+    } catch (e) {
+      // The preview of an error body only adds to the message.
+      commonPrint.log('update: error body unread: ${errorText(e)}');
       return '';
     } finally {
       if (!hopToken.isCancelled) {

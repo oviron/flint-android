@@ -38,6 +38,7 @@ List<_XrayProfile> _walkXray(
   List<String>? refused,
 }) {
   final Object? decoded;
+  // Text that is not JSON is not an Xray list: a format test, not a failure.
   try {
     decoded = jsonDecode(text);
   } catch (_) {

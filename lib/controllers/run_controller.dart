@@ -357,7 +357,14 @@ class RunController {
                   await _ref.read(effectiveAccessControlProvider.future),
                 );
               })
-              .catchError((_) {}),
+              .catchError((Object e) {
+                // Unread, the tunnel's app list is not compared now; the
+                // next apply compares it.
+                commonPrint.log(
+                  'tunnel apps unread: ${errorText(e)}',
+                  logLevel: LogLevel.warning,
+                );
+              }),
         );
       }
       return;
