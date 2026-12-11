@@ -37,17 +37,31 @@ class RunController {
 
   ProxiesController get _proxies => _ref.read(proxiesControllerProvider);
 
-  /// The launch's own start or apply is still to come. A start asked for
-  /// before the launch gets to it (the tile, Home's button) takes its place.
-  bool launchStatusPending = true;
-
-  /// [request]: the number the service handed over with the request this
-  /// carries out; none for the app's own.
-  Future<void> updateStatus(bool isStart, {bool isInit = false, int? request}) {
+  /// Starts or stops what runs, as the person or the service asks: after
+  /// the launch, which owns connecting the core and the first start until it
+  /// settles, and in turn with every other start and stop. [request]: the
+  /// number the service handed over with the request this carries out; none
+  /// for the app's own.
+  Future<void> updateStatus(bool isStart, {int? request}) {
     final lane = _ref.read(statusQueueProvider)..ask(isStart);
-    return lane.run(
-      () => _updateStatus(isStart, isInit: isInit, request: request),
+    return _startup.after(
+      () => lane.run(() => _updateStatus(isStart, request: request)),
     );
+  }
+
+  /// Starts on a config applied first, whatever the port: the launch's own
+  /// start, and the start of a core restarted. In turn, without waiting for
+  /// the launch, which may be what runs it.
+  Future<void> startApplying() {
+    final lane = _ref.read(statusQueueProvider)..ask(true);
+    return lane.run(() => _updateStatus(true, isInit: true));
+  }
+
+  /// Stops in turn without waiting for the launch: for an apply that cannot
+  /// go on (the first config of a run refused), which the launch may run.
+  Future<void> stopInTurn() {
+    final lane = _ref.read(statusQueueProvider)..ask(false);
+    return lane.run(() => _updateStatus(false));
   }
 
   // For requests made against a state that may change before they run, such as
@@ -124,7 +138,6 @@ class RunController {
         if (!await _startListening(request)) return;
         _applier.applyProfileDebounce(force: true, silence: true);
       } else {
-        launchStatusPending = false;
         await _applier.applyProfile(
           force: true,
           onConfigApplied: () {
@@ -444,7 +457,7 @@ class RunController {
     if (_ref.read(coreStatusProvider) != CoreStatus.connected) return;
     if (!await initCore()) return;
     if (start || _ref.read(isStartProvider)) {
-      await updateStatus(true, isInit: true);
+      await startApplying();
     } else {
       await _applier.applyProfile(force: true);
     }

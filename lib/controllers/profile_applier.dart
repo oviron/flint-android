@@ -232,7 +232,7 @@ class ProfileApplier {
         if (!stopOnFailure) return ApplyVerdict.refused;
         if (reason.isNotEmpty) _ui.showNotifier(reason);
         if (_ref.read(isStartProvider)) {
-          await _run.updateStatus(false);
+          await _run.stopInTurn();
         }
         return ApplyVerdict.refused;
     }

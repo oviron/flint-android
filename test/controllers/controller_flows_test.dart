@@ -63,6 +63,50 @@ void main() {
     });
   });
 
+  group('while the launch runs', () {
+    test('a start the service asks for runs after it, not dropped', () async {
+      final h = harness();
+
+      final launch = h.controller.launch();
+      final start = h.run.updateStatus(true, request: 7);
+      await Future.wait([launch, start]);
+
+      expect(calls, [
+        'core.preload',
+        'apply 1',
+        'core.startListener',
+        'service.start',
+      ]);
+      expect(h.read(isStartProvider), isTrue);
+    });
+
+    test('a stop asked for runs after its start', () async {
+      final h = harness(
+        settings: const AppSettingProps(
+          disclaimerAccepted: true,
+          crashReports: false,
+          usageStats: false,
+          autoRun: true,
+        ),
+      );
+
+      final launch = h.controller.launch();
+      final stop = h.run.updateStatus(false);
+      await Future.wait([launch, stop]);
+
+      expect(calls, [
+        'core.preload',
+        'apply 1',
+        'core.startListener',
+        'service.start',
+        'core.stopListener',
+        'service.stop',
+        'core.resetTraffic',
+      ]);
+      expect(h.read(isStartProvider), isFalse);
+    });
+  });
+
   group('after the launch', () {
     test('a start opens the listeners, then the service', () async {
       final h = harness();

@@ -181,20 +181,15 @@ class AppController {
   }
 
   Future<void> _initStatus() async {
-    // The resync runs even when the one-shot flag is spent: the flag decides
-    // whether to auto-start, never whether to look at what the service is
-    // actually doing.
+    // What the service is doing first: a tunnel the tile started runs on.
+    // A start or stop asked for meanwhile waits for this one.
     await _run.syncRunState();
-    if (!_run.launchStatusPending) {
-      commonPrint.log('init status cancel');
-      return;
-    }
     commonPrint.log('init status');
     final status = _ref.read(isStartProvider)
         ? true
         : _ref.read(appSettingProvider).autoRun;
     if (status == true) {
-      await _run.updateStatus(true, isInit: true);
+      await _run.startApplying();
     } else {
       await _applier.applyProfile(force: true);
     }
