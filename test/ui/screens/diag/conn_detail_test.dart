@@ -524,17 +524,15 @@ void main() {
 /// A profile whose override script drops every rule it did not write.
 class _ScriptedSource extends FakeDiagSource {
   @override
-  Future<String?> editRules(
+  Future<({String? error, Future<String?> Function()? undo})> editRules(
     int profileId,
     List<RoutingRule>? Function(List<RoutingRule> rules) edit, {
     CoreRulesCheck? check,
   }) async {
     final next = edit(rules);
-    if (next == null) return null;
+    if (next == null) return (error: null, undo: null);
     final refusal = check?.call(['MATCH,Proxy'], 'Proxy');
-    if (refusal != null) return refusal;
-    writes++;
-    rules = next;
-    return null;
+    if (refusal != null) return (error: refusal, undo: null);
+    return (error: null, undo: write(next));
   }
 }

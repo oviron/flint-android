@@ -172,13 +172,27 @@ class DiagSource {
 
   /// Edits the `rules:` of [profileId] in place, then validates, saves and
   /// applies it; null from [edit] leaves the file alone, and [check] reads
-  /// the rules of the config the core would run and may refuse. The core's refusal
-  /// (the file restored), or null.
-  Future<String?> editRules(
+  /// the rules of the config the core would run and may refuse. The refusal
+  /// (the file as it was), or null with the [undo] of what was written: the
+  /// editor's, the file back as it was while nothing changed it since.
+  Future<({String? error, Future<String?> Function()? undo})> editRules(
     int profileId,
     List<RoutingRule>? Function(List<RoutingRule> rules) edit, {
     CoreRulesCheck? check,
-  }) => edits().editRules(profileId, edit, check: check);
+  }) async {
+    final repo = edits();
+    final done = await repo.editRules(profileId, edit, check: check);
+    return (
+      error: done.error,
+      undo: done.written
+          ? () async {
+              final undone = await repo.undo(profileId, done);
+              return undone.error ??
+                  (undone.stale ? appLocalizations.edBUndoConflict : null);
+            }
+          : null,
+    );
+  }
 }
 
 final diagSourceProvider = Provider<DiagSource>(

@@ -4,6 +4,7 @@ import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/profile_edit.dart';
 import 'package:flint/profile_routing/routing_edits.dart';
 import 'package:flint/profile_routing/routing_model.dart';
+import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../ui/screens/editor/profile/fakes.dart';
@@ -319,7 +320,7 @@ rules:
   group('an edit of the rules in place', () {
     test('is checked on the config the new file builds', () async {
       List<String>? seen;
-      final error = await repo.editRules(
+      final done = await repo.editRules(
         sampleProfileId,
         (rules) => [rules.last],
         check: (rules, exitGroup) {
@@ -328,18 +329,43 @@ rules:
         },
       );
       expect(seen, ['MATCH,VPN']);
-      expect(error, 'no');
+      expect(done.error, 'no');
       expect(repo.yaml, sampleProfile);
     });
 
-    test('keeps the lines it leaves alone as written', () async {
-      final error = await repo.editRules(
+    test(
+      'changes only the lines it changes; undo gives the file back',
+      () async {
+        final done = await repo.editRules(
+          sampleProfileId,
+          (rules) => [
+            rules.first,
+            RoutingRule.parse('DOMAIN,a.example,DIRECT'),
+            ...rules.skip(1),
+          ],
+        );
+        expect(done.error, isNull);
+        final lines = repo.yaml.split('\n');
+        expect(lines.where((l) => l.contains('a.example')), hasLength(1));
+        expect(
+          lines.where((l) => !l.contains('a.example')).join('\n'),
+          sampleProfile,
+        );
+        expect((await repo.undo(sampleProfileId, done)).error, isNull);
+        expect(repo.yaml, sampleProfile);
+      },
+    );
+
+    test('a line it takes out goes alone', () async {
+      final done = await repo.editRules(
         sampleProfileId,
         (rules) => rules.skip(1).toList(),
       );
-      expect(error, isNull);
-      expect(repo.yaml, isNot(contains('RULE-SET,ru-blocked,VPN')));
-      expect(repo.yaml, contains('DOMAIN-SUFFIX,video.example.com,video'));
+      expect(done.error, isNull);
+      expect(
+        repo.yaml,
+        sampleProfile.replaceFirst('  - RULE-SET,ru-blocked,VPN\n', ''),
+      );
     });
   });
 }

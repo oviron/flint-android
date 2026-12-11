@@ -250,25 +250,25 @@ abstract class ProfileEditRepo implements ProfileFileEditor {
   /// group into one routed to the exit group. A null from [change] leaves
   /// the file alone. [check] reads the rules of the config the core would
   /// run with the new file, Override or script included, and may refuse it.
-  Future<String?> editRules(
+  /// Only the lines that change are written
+  /// ([ProfileRulesDocument.withRulesPatched]); the answer is the edit, for
+  /// [undo].
+  Future<ProfileEdit> editRules(
     int profileId,
     List<RoutingRule>? Function(List<RoutingRule> rules) change, {
     CoreRulesCheck? check,
-  }) async {
-    final result = await edit(
-      profileId,
-      (yaml) {
-        final doc = ProfileRulesDocument(yaml);
-        final rules = change(doc.rules);
-        return rules == null ? null : doc.withRules(rules);
-      },
-      check: check == null
-          ? null
-          : (next) async =>
-                checkCoreRules(await buildConfig(profileId, yaml: next), check),
-    );
-    return result.error;
-  }
+  }) => edit(
+    profileId,
+    (yaml) {
+      final doc = ProfileRulesDocument(yaml);
+      final rules = change(doc.rules);
+      return rules == null ? null : doc.withRulesPatched(rules);
+    },
+    check: check == null
+        ? null
+        : (next) async =>
+              checkCoreRules(await buildConfig(profileId, yaml: next), check),
+  );
 
   /// The profile's own Override rules, as stored, first first.
   Future<List<Rule>> storedOverrideRules(int profileId);

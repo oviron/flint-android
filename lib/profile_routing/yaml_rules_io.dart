@@ -70,6 +70,47 @@ class ProfileRulesDocument {
   String withRuleLines(List<String> lines) =>
       withRules([for (final line in lines) PassthroughRule(line)]);
 
+  /// The file with [rules] as its `rules:`, written as a patch: only the
+  /// lines between the first and the last that differ are written, so the
+  /// rest keep their quoting, comments and place. A file whose `rules:` is
+  /// not a list is written whole ([withRules]).
+  String withRulesPatched(List<RoutingRule> rules) {
+    if (_root?['rules'] is! YamlList) return withRules(rules);
+    final was = ruleLines;
+    final now = serializeRoutingRules(rules);
+    var start = 0;
+    while (start < was.length &&
+        start < now.length &&
+        was[start] == now[start]) {
+      start++;
+    }
+    var wasEnd = was.length;
+    var nowEnd = now.length;
+    while (wasEnd > start &&
+        nowEnd > start &&
+        was[wasEnd - 1] == now[nowEnd - 1]) {
+      wasEnd--;
+      nowEnd--;
+    }
+    if (wasEnd == start && nowEnd == start) return raw;
+    final editor = _mapEditor();
+    return writingSection(raw, 'rules', () {
+      final taken = wasEnd - start;
+      final given = nowEnd - start;
+      final common = taken < given ? taken : given;
+      for (var i = 0; i < common; i++) {
+        editor.update(['rules', start + i], now[start + i]);
+      }
+      for (var i = wasEnd - 1; i >= start + common; i--) {
+        editor.remove(['rules', i]);
+      }
+      for (var i = start + common; i < nowEnd; i++) {
+        editor.insertIntoList(['rules'], i, now[i]);
+      }
+      return _render(editor);
+    });
+  }
+
   // tun.exclude-package: the blacklist (these bypass the tunnel).
   List<String> get excludedPackages => _tunPackages('exclude-package');
 

@@ -114,13 +114,12 @@ rules:
       );
     });
 
-    test('goes into the run above app routes, '
-        'and undo gives back the profile as it was', () {
+    test('goes into the run above app routes, written as one line', () {
       final doc = ProfileRulesDocument(profile);
       final line = addressRoutingRule(rule, toBlock, 'Proxy');
       final placed = placeAddressRule(doc.rules, line);
       expect(placed.replaced, isNull);
-      final added = doc.withRules(placed.rules);
+      final added = doc.withRulesPatched(placed.rules);
       expect(lines(added), [
         'IP-CIDR,192.168.0.0/16,DIRECT,no-resolve',
         'IP-CIDR,178.217.98.148/32,REJECT,no-resolve',
@@ -129,18 +128,13 @@ rules:
         'MATCH,Proxy',
       ]);
 
-      final after = ProfileRulesDocument(added);
-      final undone = after.withRules(
-        unplaceAddressRule(after.rules, line, placed.replaced, placed.index),
-      );
-      expect(lines(undone), lines(profile));
-      // Byte for byte what the same writer makes of the profile's own rules.
-      final rewritten = ProfileRulesDocument(doc.withRules(const []));
-      expect(undone, rewritten.withRules(doc.rules));
+      // The other lines stay as written: taking the line out again gives
+      // the profile back byte for byte.
+      expect(ProfileRulesDocument(added).withRulesPatched(doc.rules), profile);
     });
 
-    test('a block replaces a bypass set for the address in an earlier visit, '
-        'and undo brings the bypass back', () {
+    test('a block replaces a bypass set for the address in an earlier '
+        'visit', () {
       // A user's DIRECT /32 has the shape of a safety rule; it is still
       // the rule for this address, not one to stay above the block.
       final bypass = addressRoutingRule(rule, toBypass, 'Proxy');
@@ -165,10 +159,6 @@ rules:
         ),
         (shadow: null, maybe: null, missing: false),
       );
-      expect(
-        unplaceAddressRule(placed.rules, block, placed.replaced, placed.index),
-        rules,
-      );
     });
 
     test('the run keeps other addresses and stops at the first app route', () {
@@ -192,7 +182,7 @@ rules:
     });
   });
 
-  test('undo puts back exactly the line it replaced, '
+  test('a rule replaces the first line for its address, '
       'whatever copies of it stand lower', () {
     const direct = TypedRule(
       action: RuleAction.DOMAIN,
@@ -212,10 +202,8 @@ rules:
     );
     final placed = placeAddressRule(rules, block);
     expect(placed.rules, [block, broader, direct]);
-    expect(
-      unplaceAddressRule(placed.rules, block, placed.replaced, placed.index),
-      rules,
-    );
+    expect(placed.index, 0);
+    expect(placed.replaced, same(direct));
   });
 
   group('judgeRule', () {

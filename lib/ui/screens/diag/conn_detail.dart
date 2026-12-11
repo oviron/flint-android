@@ -134,19 +134,13 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
           undo = () =>
               source.takeBackOverrideRule(profileId, added, replaced: replaces);
         } else {
-          AddressPlacement? placed;
-          error = await source.editRules(
+          final placed = await source.editRules(
             profileId,
-            (rules) => (placed = placeAddressRule(rules, line)).rules,
+            (rules) => placeAddressRule(rules, line).rules,
             check: check,
           );
-          final at = placed;
-          if (at != null) {
-            undo = () => source.editRules(
-              profileId,
-              (rules) => unplaceAddressRule(rules, line, at.replaced, at.index),
-            );
-          }
+          error = placed.error;
+          undo = placed.undo;
         }
         refused = error;
         final v = verdict;
