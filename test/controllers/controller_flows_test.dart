@@ -556,6 +556,29 @@ void main() {
       expect(h.read(isStartProvider), isTrue);
     });
 
+    // A network rule's start, carried by its profile switch, waits for the
+    // launch; meanwhile the phone moves to a network whose rule keeps the
+    // VPN off. The tunnel is down, so the service sends no stop: the start
+    // is checked when its turn comes, not when it was asked for.
+    test('a start the service asks for that no longer stands at its turn '
+        'does not run', () async {
+      final h = harness();
+      var stands = true;
+
+      final launch = h.controller.launch();
+      final start = h.run.want(
+        true,
+        source: WishSource.service,
+        request: 7,
+        stands: () => stands,
+      );
+      stands = false;
+      await Future.wait([launch, start]);
+
+      expect(calls, ['core.preload', 'apply 1']);
+      expect(h.read(isStartProvider), isFalse);
+    });
+
     test('a stop asked for is the last word over its auto-run: the profile '
         'is applied, nothing starts', () async {
       final h = harness(

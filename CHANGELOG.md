@@ -44,7 +44,7 @@ Android 10 or newer is now required: Android 7–9 devices stay on v0.2.8, which
 - **Starts and stops during launch:** a start the system asked for while Flint was still starting is no longer dropped, and a stop asked for then is no longer undone by the launch's own auto-start. Declining the disclaimer no longer counts as agreeing.
 - **VPN taken over:** when another VPN app starts or you tap Disconnect in Android's VPN dialog, Flint's tunnel stops at once.
 - **Log settings after a slow launch:** the in-app log and the logcat and file log settings are applied each time the core connects, so a core that connected late, or again, no longer runs without them until they are toggled.
-- **Network rules on the move:** with the app open, a rule that turns the VPN on with its profile no longer brings it up after the phone has moved on to a network whose rule keeps it off while the profile was being applied.
+- **Network rules on the move:** with the app open, a rule that turns the VPN on with its profile no longer brings it up after the phone has moved on, while the profile was being applied or the start waited its turn, to a network whose rule keeps it off or wants a profile Flint could not build.
 - **VPN permission taken back:** a start without the VPN permission now fails at once and says so, instead of retrying and reporting that the system rejected the tunnel.
 - **Edits keep what they did not touch:** renaming a node, group or list in an edit that also changed rules, scenarios or app routes no longer drops those changes; renaming a list keeps the file's comments and layout.
 - **Scripts that return nothing:** an override script whose `main` returns no config is now an error, shown with the script's own errors.

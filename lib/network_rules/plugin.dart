@@ -23,6 +23,13 @@ class NetworkRuleStatus {
   /// by hand is told with the number of the decision it overrides.
   final int? number;
 
+  /// The profile the matched rule switches to; null when it picks none.
+  final int? profileId;
+
+  /// A start the service holds back: the rule's profile has no config the
+  /// app could build, and the VPN does not come up on another one.
+  final bool held;
+
   const NetworkRuleStatus({
     required this.snapshot,
     required this.decision,
@@ -30,6 +37,8 @@ class NetworkRuleStatus {
     this.ruleId,
     this.manualOverride,
     this.number,
+    this.profileId,
+    this.held = false,
   });
 
   bool get overridden => manualOverride != null;
@@ -150,6 +159,8 @@ class NetworkRulesPlugin {
       ruleId: map['ruleId'] as int?,
       manualOverride: _override(map['override'] as String?),
       number: map['number'] as int?,
+      profileId: map['profileId'] as int?,
+      held: map['held'] == true,
     );
   }
 

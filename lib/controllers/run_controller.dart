@@ -60,12 +60,14 @@ class RunController {
   /// Asks for what runs to be on or off: the newest wish, carried out in
   /// its turn after the launch, which owns the first start. [request]: the
   /// number the service handed over with it (the tile, a network rule).
+  /// [stands]: asked in the wish's turn ([RunWish.stands]).
   Future<void> want(
     bool on, {
     WishSource source = WishSource.user,
     int? request,
+    bool Function()? stands,
   }) {
-    _lane.want(on, source: source, request: request);
+    _lane.want(on, source: source, request: request, stands: stands);
     if (!_startup.isOpen) commonPrint.log('the wish waits for the launch');
     return _startup.after(() => _lane.run(() => _reconcile(const _Turn())));
   }
@@ -153,6 +155,11 @@ class RunController {
       if (_running) return;
       if (wish != null && wish.seq == _served && !turn.recovers) {
         commonPrint.log('$wish went down by itself: kept down');
+        if (turn.applying) await _applier.applyProfile(force: true);
+        return;
+      }
+      if (wish?.stands?.call() == false) {
+        commonPrint.log('$wish no longer stands: superseded, no start');
         if (turn.applying) await _applier.applyProfile(force: true);
         return;
       }

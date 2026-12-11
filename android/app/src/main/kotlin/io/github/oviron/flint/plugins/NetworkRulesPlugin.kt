@@ -134,4 +134,6 @@ internal fun statusPayload(status: NetworkRulesStatus): Map<String, Any?> = mapO
     "ruleId" to status.ruleId,
     "override" to status.override?.name,
     "number" to status.number,
+    "profileId" to status.profileId,
+    "held" to status.held,
 )

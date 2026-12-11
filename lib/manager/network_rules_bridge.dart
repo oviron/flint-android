@@ -145,6 +145,8 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
             switchProfile: ref.read(profileApplierProvider).switchProfile,
             settled: settled,
             // Queued now, not awaited: a start may wait on Android's consent.
+            // Whether it still stands is asked in its turn, which may come
+            // after decisions the service told meanwhile.
             thenStart: start
                 ? (request) async => unawaited(
                     ref
@@ -153,10 +155,13 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
                           true,
                           source: WishSource.service,
                           request: request,
+                          stands: () => _decisions.startStands(
+                            number,
+                            profileId: profileId,
+                          ),
                         ),
                   )
                 : null,
-            startStands: () => mounted && _decisions.startStands(number),
           ),
         ),
       );
@@ -242,6 +247,7 @@ class RuleSwitches {
 class EngineDecisions {
   int? _latest;
   var _starts = false;
+  int? _profileId;
 
   void heard(NetworkRuleStatus status) {
     final number = status.number;
@@ -250,17 +256,23 @@ class EngineDecisions {
     _latest = number;
     _starts =
         status.decision == NetworkDecision.start &&
-        status.manualOverride == null;
+        status.manualOverride == null &&
+        !status.held;
+    _profileId = status.profileId;
   }
 
-  /// Whether the start that decision [number] handed over with a switch still
-  /// stands once the switch has ended: no later decision has said otherwise
-  /// (off, leave as is, or a change by hand). The phone may have moved to a
-  /// network whose rule keeps the VPN off; with the tunnel down the service
-  /// had nothing to stop, and the start must not bring it up there.
-  bool startStands(int? number) {
+  /// Whether the start that decision [number] handed over with its switch to
+  /// [profileId] still stands, asked when the start's turn comes: no later
+  /// decision has said otherwise (off, leave as is, a change by hand, a start
+  /// held back, or another profile, whose switch carries its own start). The
+  /// phone may have moved to a network whose rule keeps the VPN off; with the
+  /// tunnel down the service had nothing to stop, and the start must not
+  /// bring it up there.
+  bool startStands(int? number, {int? profileId}) {
     final latest = _latest;
-    return number == null || latest == null || latest < number || _starts;
+    if (number == null || latest == null || latest < number) return true;
+    final wanted = _profileId;
+    return _starts && (wanted == null || wanted == profileId);
   }
 }
 
@@ -272,8 +284,7 @@ class EngineDecisions {
 /// rule's or the one before, so the service takes either for the rule's.
 /// With the tunnel down and the rule wanting it up, the switch carries the
 /// start ([thenStart], under [request]): a start of its own could bring the
-/// tunnel up on the profile loaded before the rule's is applied. It runs only
-/// if it still [startStands] once the switch has ended.
+/// tunnel up on the profile loaded before the rule's is applied.
 Future<void> switchForNetworkRule(
   int profileId, {
   required int request,
@@ -283,7 +294,6 @@ Future<void> switchForNetworkRule(
   switchProfile,
   required Future<void> Function(int? profileId) settled,
   Future<void> Function(int request)? thenStart,
-  bool Function()? startStands,
 }) async {
   int? fallback;
   try {
@@ -296,8 +306,6 @@ Future<void> switchForNetworkRule(
   } finally {
     final now = current();
     await settled(now == profileId || now == fallback ? now : null);
-    if (thenStart != null && (startStands?.call() ?? true)) {
-      await thenStart(request);
-    }
+    if (thenStart != null) await thenStart(request);
   }
 }
