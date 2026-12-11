@@ -23,6 +23,7 @@ import io.github.oviron.flint.common.Components
 import io.github.oviron.flint.common.TooLargeException
 import io.github.oviron.flint.common.inMemoryLimit
 import io.github.oviron.flint.common.readAtMost
+import io.github.oviron.flint.common.runCatchingCancellable
 import io.github.oviron.flint.showToast
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -233,7 +234,7 @@ class FilePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware
 
     private fun io(result: MethodChannel.Result, block: () -> Any?) {
         scope.launch {
-            runCatching { withContext(Dispatchers.IO) { block() } }.fold(
+            runCatchingCancellable { withContext(Dispatchers.IO) { block() } }.fold(
                 onSuccess = { result.success(it) },
                 onFailure = {
                     if (it is TooLargeException) {

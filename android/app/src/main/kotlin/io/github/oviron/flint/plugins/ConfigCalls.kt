@@ -10,6 +10,7 @@ import io.github.oviron.flint.common.SharedFiles
 import io.github.oviron.flint.common.SyncedDisk
 import io.github.oviron.flint.common.gson
 import io.github.oviron.flint.common.refusalMessage
+import io.github.oviron.flint.common.runCatchingCancellable
 import io.github.oviron.flint.models.AcceptedSnapshot
 import io.github.oviron.flint.seedGeoDatabases
 import kotlinx.coroutines.CoroutineScope
@@ -104,7 +105,7 @@ fun handleConfigCall(context: Context, scope: CoroutineScope, call: MethodCall, 
         else -> return false
     }
     scope.launch(Dispatchers.IO) {
-        val answer = runCatching { work() }
+        val answer = runCatchingCancellable { work() }
         withContext(Dispatchers.Main) {
             answer.fold(
                 { result.success(it) },

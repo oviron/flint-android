@@ -85,12 +85,13 @@ class ServiceDelegate<T>(
 
 // Runs [block] on the service once [state] has bound it. A null that [block]
 // returns is its answer, not an unbound service: only a missing binder fails.
+// A caller cancelled meanwhile stops; a service not bound in time is a failure.
 @PublishedApi
 internal suspend inline fun <T, R> useBound(
     state: StateFlow<Pair<T?, String>?>,
     timeoutMillis: Long,
     crossinline block: suspend (T) -> R,
-): Result<R> = runCatching {
+): Result<R> = runCatchingCancellable {
     withTimeout(timeoutMillis) {
         val (service, reason) = state.filterNotNull().first()
         if (service == null) throw IllegalStateException(reason)
