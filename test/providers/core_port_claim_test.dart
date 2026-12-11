@@ -98,16 +98,8 @@ void main() {
   Future<({T? result, bool taken, bool lost})> gate<T>(
     PortUse use,
     Future<T> Function() call,
-    bool Function(T) ok, {
-    bool clearsOnFailure = false,
-  }) => throughPortGate(
-    use,
-    call: call,
-    ok: ok,
-    clearsOnFailure: clearsOnFailure,
-    tries: 1,
-    wait: Duration.zero,
-  );
+    bool Function(T) ok,
+  ) => throughPortGate(use, call: call, ok: ok, tries: 1, wait: Duration.zero);
 
   Future<bool> setup(int port) async => !(await gate(
     PortUse(port),
@@ -380,16 +372,11 @@ void main() {
     expect(claim.ports, isEmpty);
   });
 
-  test('a config the core refuses leaves no port ours', () async {
+  test('a config the core refuses leaves the port it holds ours', () async {
     final port = await freePort();
     expect(await setup(port), isTrue);
-    await gate(
-      PortUse(port),
-      () async => 'bad config',
-      (m) => m.isEmpty,
-      clearsOnFailure: true,
-    );
-    expect(claim.ports, isEmpty);
+    await gate(PortUse(port), () async => 'bad config', (m) => m.isEmpty);
+    expect(claim.ports, {port});
   });
 
   test('an unreadable claim is no claim', () async {

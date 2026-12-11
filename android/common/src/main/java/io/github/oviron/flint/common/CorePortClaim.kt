@@ -19,18 +19,6 @@ fun ownedPorts(claim: CorePortClaim?, remotePid: Int?): Set<Int> =
 fun portsAfter(port: Int, taken: Boolean): Set<Int> =
     if (port > 0 && !taken) setOf(port) else emptySet()
 
-/**
- * What the claim says once the core was handed a config whose port is [port]
- * ([taken]: not ours): the core opens it with the config, the service on or off.
- * [took] is the core's answer: refused, it runs its default config, which opens
- * none; no answer leaves the claim as it is (null).
- */
-fun portsAfterConfig(port: Int, taken: Boolean, took: Boolean?): Set<Int>? = when (took) {
-    null -> null
-    true -> portsAfter(port, taken)
-    false -> emptySet()
-}
-
 private val topLevelPort = Regex("^mixed-port:\\s*(\\d+)\\s*$", RegexOption.MULTILINE)
 private val topLevelLan = Regex("^allow-lan:\\s*true\\s*$", RegexOption.MULTILINE)
 private val topLevelBind = Regex("^bind-address:\\s*['\"]?([^'\"\\s#]+)['\"]?\\s*(#.*)?$", RegexOption.MULTILINE)

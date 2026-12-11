@@ -182,7 +182,6 @@ applyBuiltConfig(
     call: () =>
         transactions.apply(yaml: yaml, snapshot: snapshot, setup: setup),
     ok: (applied) => applied.outcome is ConfigAccepted,
-    clearsOnFailure: true,
     tries: 1,
   );
   // Never refused by the gate: an apply goes on with the port taken.

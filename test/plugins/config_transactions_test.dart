@@ -120,6 +120,21 @@ void main() {
       expect(coordinator.applies, hasLength(1));
     });
 
+    test('a refusal leaves the core on the port it held, still ours', () async {
+      final claim = corePort as _Claim..ports = {7890};
+      coordinator.answers.add(const ConfigRefused('proxy group missing'));
+
+      await applyBuiltConfig(
+        coordinator,
+        yaml: 'mixed-port: 7890\n',
+        snapshot: _snapshot,
+        setup: const SetupParams(selectedMap: {}, testUrl: ''),
+        port: const PortUse(7890),
+      );
+
+      expect(claim.ports, {7890});
+    });
+
     test('a yes says which profile ran before', () async {
       final result = await apply();
 

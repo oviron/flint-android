@@ -73,12 +73,15 @@ class CoreConfigApplierTest {
     }
 
     @Test
-    fun `a refusal says why and leaves no port ours`() = runTest {
+    fun `a refusal says why and leaves the claim as it is`() = runTest {
+        // The core runs the config it ran, on the port it held.
+        owned = setOf(7890)
+        yaml = "mixed-port: 7891\n"
         val applier = applier()
         val answer = applier.apply(ask("proxy group missing"), applier.claim())
 
         assertEquals(CoreAnswer.Refused("proxy group missing"), answer)
-        assertEquals(listOf(emptySet<Int>()), recorded)
+        assertTrue(recorded.isEmpty())
     }
 
     @Test

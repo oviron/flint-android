@@ -93,13 +93,12 @@ class PortUse {
 /// call went through ([ok]), the claim says what the core holds now. A call
 /// that must leave the core answering ([PortUse.verify]) is checked: the
 /// core not answering on the port is a port taken, `result` null, and the
-/// claim holds none (`lost`: the call was made). A failed call that leaves the core on its default
-/// config ([clearsOnFailure]) leaves none.
+/// claim holds none (`lost`: the call was made). A failed call leaves the
+/// claim as it is: the core keeps what it ran, its port included.
 Future<({T? result, bool taken, bool lost})> throughPortGate<T>(
   PortUse use, {
   required Future<T> Function() call,
   required bool Function(T result) ok,
-  bool clearsOnFailure = false,
   int tries = 4,
   Duration wait = const Duration(milliseconds: 400),
   Future<bool> Function(PortUse use)? answers,
@@ -124,8 +123,6 @@ Future<({T? result, bool taken, bool lost})> throughPortGate<T>(
       return (result: null, taken: true, lost: true);
     }
     if (use.moves) await _record({if (port > 0 && !taken) port});
-  } else if (clearsOnFailure) {
-    await _record(const {});
   }
   return (result: result, taken: taken, lost: false);
 }
