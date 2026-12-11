@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flint/manager/network_rules_bridge.dart';
 import 'package:flint/network_rules/plugin.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // A network rule's profile switches with the app open, and the rules mirror
@@ -189,30 +190,23 @@ void main() {
 
     setUp(() => decisions = EngineDecisions());
 
-    test('goes ahead before any decision was told', () {
-      expect(decisions.allowsOwnStart(), isTrue);
+    // After a force-stop the rules' service is not running yet: no status
+    // is not a decision, and against one unknown the VPN stays off until
+    // the rules' first decision.
+    test('does not go ahead before a status was heard', () {
+      expect(decisions.allowsOwnStart(), isFalse);
     });
 
-    test(
-      'is known once the status was read, with a decision or none',
-      () async {
-        expect(decisions.known, isFalse);
-        decisions.read();
-        expect(decisions.known, isTrue);
-        await decisions.whenKnown(within: const Duration(seconds: 5));
+    test('is known once a status is heard', () async {
+      expect(decisions.known, isFalse);
+      heard(1, 'STOP');
+      expect(decisions.known, isTrue);
+      await decisions.whenKnown().timeout(const Duration(seconds: 5));
+    });
 
-        final told = EngineDecisions();
-        told.heard(
-          NetworkRulesPlugin.parseStatus({'decision': 'STOP', 'number': 1}),
-        );
-        expect(told.known, isTrue);
-      },
-    );
-
-    test('is waited for no longer than it is given', () async {
-      await decisions
-          .whenKnown(within: const Duration(milliseconds: 10))
-          .timeout(const Duration(seconds: 5));
+    test('is waited for no longer than its bound', () async {
+      decisions.statusWait = const Duration(milliseconds: 10);
+      await decisions.whenKnown().timeout(const Duration(seconds: 5));
       expect(decisions.known, isFalse);
     });
 
@@ -238,6 +232,52 @@ void main() {
       heard(1, 'STOP', override: 'VPN_ON');
       expect(decisions.allowsOwnStart(), isTrue);
       heard(1, 'START', override: 'VPN_OFF');
+      expect(decisions.allowsOwnStart(), isFalse);
+    });
+  });
+
+  // The rules' service may not run yet (after a force-stop): it is started
+  // before the status is read, so no status means none decided yet.
+  group('the status read as the app opens', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    const channel = MethodChannel('io.github.oviron.flint/network_rules');
+    late List<String> asked;
+    Map<String, dynamic>? status;
+
+    setUp(() {
+      asked = [];
+      status = null;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            asked.add(call.method);
+            return call.method == 'getStatus' ? status : true;
+          });
+    });
+
+    tearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null),
+    );
+
+    test(
+      'starts the rules\' service first, and none read is not known',
+      () async {
+        final decisions = EngineDecisions();
+
+        await readRulesStatus(const NetworkRulesPlugin(), decisions.heard);
+
+        expect(asked, ['setEnabled', 'getStatus']);
+        expect(decisions.known, isFalse);
+      },
+    );
+
+    test('a status read is heard', () async {
+      final decisions = EngineDecisions();
+      status = {'decision': 'STOP', 'number': 3};
+
+      await readRulesStatus(const NetworkRulesPlugin(), decisions.heard);
+
+      expect(decisions.known, isTrue);
       expect(decisions.allowsOwnStart(), isFalse);
     });
   });

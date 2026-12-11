@@ -99,17 +99,24 @@ Future<void> _interleaving(int seed) async {
   // With auto-start on and the rules on, the network's rule keeps the VPN
   // off: the launch's own start does not override it.
   final rulesKeepOff = autoRun && random.nextInt(3) == 0;
-  // Android's status, read as the launch begins or only while it runs.
-  final toldLate = rulesKeepOff && random.nextBool();
+  // Android's status: read as the launch begins, told only while it runs
+  // (maybe after its wait is over), or never (after a force-stop the rules'
+  // service has not decided yet).
+  final told = rulesKeepOff ? random.nextInt(3) : 0;
+  final toldLate = told == 1;
   void tellStop() => h
       .read(engineDecisionsProvider)
       .heard(NetworkRulesPlugin.parseStatus({'decision': 'STOP', 'number': 1}));
   if (rulesKeepOff) {
     steps.add(
-      'opens where the rules keep it off${toldLate ? ', told late' : ''}',
+      'opens where the rules keep it off, '
+      '${const ['told at once', 'told late', 'never told'][told]}',
     );
     h.read(networkRulesSettingsProvider.notifier).setEnabled(true);
-    if (!toldLate) tellStop();
+    h.read(engineDecisionsProvider).statusWait = const Duration(
+      milliseconds: 100,
+    );
+    if (told == 0) tellStop();
   }
   if (restoring) {
     steps.add('opens while the service restores');

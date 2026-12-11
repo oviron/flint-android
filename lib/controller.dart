@@ -190,7 +190,7 @@ class AppController {
     if (rules && !running && _ref.read(appSettingProvider).autoRun) {
       // The auto-start decides on the rules' current status, which the
       // bridge reads as the app opens; not on none.
-      await decisions.whenKnown(within: const Duration(seconds: 3));
+      await decisions.whenKnown();
     }
     await _run.launchRun(
       on: running || _ref.read(appSettingProvider).autoRun,
