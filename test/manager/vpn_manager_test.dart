@@ -16,16 +16,24 @@ class _Rebuild implements TunnelRebuild {
   /// Holds a rebuild in the lane, as a start or stop ahead of it would.
   Completer<void>? queued;
 
+  /// The notices shown, whether each was of a tunnel set up again.
+  final notices = <bool>[];
+
   @override
-  Future<void> rebuild({int? request, bool Function()? stillDue}) async {
+  Future<void> rebuild({
+    int? request,
+    bool Function()? stillDue,
+    void Function()? proceeding,
+  }) async {
     await queued?.future;
     // As RunController.rebuild: what is no longer due by its turn is not done.
     if (stillDue != null && !stillDue()) return;
+    proceeding?.call();
     calls.addAll([('stop', request), ('start', request)]);
   }
 
   @override
-  void notice({required bool recreate}) {}
+  void notice({required bool recreate}) => notices.add(recreate);
 }
 
 // A new tunnel the app sets up after a change the running one cannot take:
@@ -142,6 +150,7 @@ void main() {
       await tester.pump(const Duration(seconds: 3));
 
       expect(rebuild.calls, [('stop', null), ('start', null)]);
+      expect(rebuild.notices, [false]);
     });
 
     testWidgets('All to Selected rebuilds for the one app', (tester) async {
@@ -203,6 +212,8 @@ void main() {
       await tester.pump();
 
       expect(rebuild.calls, isEmpty);
+      // Nor is a reconnect announced.
+      expect(rebuild.notices, isEmpty);
     });
 
     testWidgets('a later apply that took the tunnel\'s set back rebuilds '

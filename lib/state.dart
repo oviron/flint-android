@@ -151,6 +151,7 @@ class _Bootstrap {
     if (stored.isEmpty) return;
     await moveStoredAccessControl(
       stored,
+      passByFailures: true,
       readProfile: (id) async {
         final file = File(await appPath.getProfilePath('$id'));
         return await file.exists() ? file.readAsString() : null;

@@ -257,6 +257,19 @@ Future<T> _refusingDamaged<T>(Future<T> Function() read) async {
   }
 }
 
+Future<void> _refusingUnmoved(Future<void> Function() move) async {
+  try {
+    await move();
+  } on BackupRefusedException {
+    rethrow;
+  } on Exception catch (e) {
+    throw BackupRefusedException(
+      BackupRefusal.invalid,
+      detail: 'an app set does not move into its profile: ${errorText(e)}',
+    );
+  }
+}
+
 BackupRefusedException _invalid(Object error) =>
     BackupRefusedException(BackupRefusal.invalid, detail: errorText(error));
 
@@ -315,17 +328,20 @@ Future<MigrationData> _stageBackup(
     // the staged rows and files are what the commit puts in place as they
     // are. A set whose profile file the archive lacks goes nowhere, never
     // into a file of this device.
-    await moveStoredAccessControl(
-      await database.profilesDao.storedAccessControl(),
-      readProfile: (id) async {
-        final file = File(profileFileUnder(stagingDirPath, id));
-        return await file.exists() ? file.readAsString() : null;
-      },
-      writeProfile: (id, yaml) =>
-          File(profileFileUnder(stagingDirPath, id)).writeAtomically(yaml),
-      clear: (id, {required edited}) => database.profilesDao.clearAccessControl(
-        id,
-        editedAt: edited ? DateTime.now() : null,
+    // A set that cannot move refuses the backup: the staged rows would lose
+    // it, and nothing tries it again after the commit.
+    final stored = await database.profilesDao.storedAccessControl();
+    await _refusingUnmoved(
+      () => moveStoredAccessControl(
+        stored,
+        readProfile: (id) async {
+          final file = File(profileFileUnder(stagingDirPath, id));
+          return await file.exists() ? file.readAsString() : null;
+        },
+        writeProfile: (id, yaml) =>
+            File(profileFileUnder(stagingDirPath, id)).writeAtomically(yaml),
+        clear: (id, {required edited}) => database.profilesDao
+            .clearAccessControl(id, editedAt: edited ? DateTime.now() : null),
       ),
     );
     // Before its edit times become the restore's, which hide that a
