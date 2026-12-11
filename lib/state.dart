@@ -93,7 +93,7 @@ class GlobalState {
     );
     final appStateOverrides = buildAppStateOverrides(appState);
     packageInfo = await PackageInfo.fromPlatform();
-    runningPackageName = packageInfo.packageName;
+    initRunningPackageName(packageInfo.packageName);
     await _completeInterruptedRestore();
     final configMap = await preferences.getConfigMap();
     final config = await migrateStoredConfig(
