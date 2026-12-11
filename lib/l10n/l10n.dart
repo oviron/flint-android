@@ -1658,6 +1658,16 @@ class AppLocalizations {
     );
   }
 
+  /// `The backup could not be written out on this device. Free some storage and try again`
+  String get backupNoRoom {
+    return Intl.message(
+      'The backup could not be written out on this device. Free some storage and try again',
+      name: 'backupNoRoom',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `This backup is from FlClash or another app Flint does not restore`
   String get backupUnsupported {
     return Intl.message(

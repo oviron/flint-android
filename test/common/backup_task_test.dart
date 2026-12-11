@@ -361,15 +361,23 @@ void main() {
   group('a backup no Flint release wrote is refused, not half restored', () {
     // In an isolate of its own, as restoreTask runs it: the app's strings
     // are not loaded there.
-    Future<MigrationData> restoreApart(String zip) {
+    Future<MigrationData> restoreApart(String zip, {bool noRoom = false}) {
       final restoreDir = join(root.path, 'restore');
+      Database open(String dir) =>
+          Database(NativeDatabase(File(join(dir, 'database.sqlite'))));
       return Isolate.run(
-        () => stageBackup(
-          zip,
-          stagingDirPath: restoreDir,
-          openDatabase: (dir) =>
-              Database(NativeDatabase(File(join(dir, 'database.sqlite')))),
-        ),
+        () => noRoom
+            ? stageBackup(
+                zip,
+                stagingDirPath: restoreDir,
+                openDatabase: open,
+                writeFile: (path, _) async => throw FileSystemException(
+                  'Cannot write file',
+                  path,
+                  const OSError('No space left on device', 28),
+                ),
+              )
+            : stageBackup(zip, stagingDirPath: restoreDir, openDatabase: open),
       );
     }
 
@@ -473,6 +481,27 @@ void main() {
       final zip = await backUp(['1.yaml'], configMap: const {'version': 3});
 
       await expectLater(restoreApart(zip), invalid);
+      expect(Directory(join(root.path, 'restore')).existsSync(), isFalse);
+    });
+
+    test('no room to write the app set into its file is said as that, not '
+        'as a bad backup: nothing staged', () async {
+      await Directory(join(home, 'profiles')).create(recursive: true);
+      await writeV12Profile(
+        1,
+        '{"enable":true,"mode":"rejectSelected","rejectList":["org.example.bank"]}',
+      );
+      await profileFile(home, '1.yaml').writeAsString('mode: rule\n');
+      final zip = await backUp(['1.yaml'], configMap: const {'version': 3});
+
+      await expectLater(
+        restoreApart(zip, noRoom: true),
+        throwsA(
+          isA<BackupRefusedException>()
+              .having((e) => e.reason, 'reason', BackupRefusal.storage)
+              .having((e) => e.detail, 'detail', contains('No space')),
+        ),
+      );
       expect(Directory(join(root.path, 'restore')).existsSync(), isFalse);
     });
 

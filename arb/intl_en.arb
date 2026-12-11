@@ -226,6 +226,7 @@
   },
   "transferSuccess": "Data transferred",
   "backupFromNewerApp": "The backup comes from a newer version of the app; update this one first",
+  "backupNoRoom": "The backup could not be written out on this device. Free some storage and try again",
   "backupUnsupported": "This backup is from FlClash or another app Flint does not restore",
   "libRunning": "Running",
   "libNotAttached": "Selected {version} did not attach",

@@ -671,6 +671,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "backupFromNewerApp": MessageLookupByLibrary.simpleMessage(
       "The backup comes from a newer version of the app; update this one first",
     ),
+    "backupNoRoom": MessageLookupByLibrary.simpleMessage(
+      "The backup could not be written out on this device. Free some storage and try again",
+    ),
     "backupUnsupported": MessageLookupByLibrary.simpleMessage(
       "This backup is from FlClash or another app Flint does not restore",
     ),

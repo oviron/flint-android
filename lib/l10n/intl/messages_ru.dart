@@ -673,6 +673,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "backupFromNewerApp": MessageLookupByLibrary.simpleMessage(
       "Копия сделана более новой версией приложения: сначала обновите это",
     ),
+    "backupNoRoom": MessageLookupByLibrary.simpleMessage(
+      "Копию не удалось распаковать на этом устройстве. Освободите место и попробуйте снова",
+    ),
     "backupUnsupported": MessageLookupByLibrary.simpleMessage(
       "Эта копия из FlClash или другого приложения: Flint её не восстанавливает",
     ),
