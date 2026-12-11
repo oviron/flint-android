@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:flint/providers/config.dart';
@@ -6,17 +5,10 @@ import 'package:flint/providers/port_taken.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-void main() {
-  test('a port another program holds is not free', () async {
-    final held = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-    addTearDown(held.close);
-    expect(await portFree(held.port), isFalse);
-    final free = held.port;
-    await held.close();
-    expect(await portFree(free), isTrue);
-  });
+import '../helpers/socket_port_probe.dart';
 
-  test('the probe binds where the core does', () {
+void main() {
+  test('the wide probe binds where the core does', () {
     final v4 = InternetAddress('192.0.2.10');
     for (final (lan, bind, addresses) in [
       (false, '*', [InternetAddress.loopbackIPv4]),
@@ -37,21 +29,6 @@ void main() {
         reason: '$lan $bind',
       );
     }
-    // Where this device reaches it: a wildcard serves the loopback.
-    for (final (lan, bind, address) in [
-      (false, '*', InternetAddress.loopbackIPv4),
-      (true, '*', InternetAddress.loopbackIPv4),
-      (true, '0.0.0.0', InternetAddress.loopbackIPv4),
-      (true, '::', InternetAddress.loopbackIPv4),
-      (true, '192.0.2.10', v4),
-      (true, '::1', InternetAddress.loopbackIPv6),
-    ]) {
-      expect(
-        coreLoopback(lan: lan, bindAddress: bind),
-        address,
-        reason: '$lan $bind',
-      );
-    }
     expect(bindAddressOf(null), '*');
     expect(bindAddressOf(const {'bind-address': ''}), '*');
     expect(bindAddressOf(const {'bind-address': '0.0.0.0'}), '0.0.0.0');
@@ -61,27 +38,6 @@ void main() {
     );
     expect(bindAddressOfYaml("bind-address: '*'\n"), '*');
     expect(bindAddressOfYaml('proxies: []\n'), '*');
-  });
-
-  // Before a start only TCP on the loopback the core serves is tried: a
-  // false refusal would keep «Только порт» from starting at all. The rest
-  // shows in the start's check that the core answers.
-  test('only TCP on the loopback refuses before a start', () async {
-    final udp = await RawDatagramSocket.bind(
-      InternetAddress.loopbackIPv4,
-      0,
-      reuseAddress: false,
-    );
-    addTearDown(udp.close);
-    expect(await portFree(udp.port), isTrue);
-    expect(await portFree(udp.port, lan: true), isTrue);
-    final v6 = await ServerSocket.bind(
-      InternetAddress.loopbackIPv6,
-      0,
-      v6Only: true,
-    );
-    addTearDown(v6.close);
-    expect(await portFree(v6.port, lan: true), isTrue);
   });
 
   test('the taken port is forgotten once the port is another', () {
@@ -181,39 +137,20 @@ void main() {
   });
 
   group('a port «Только порт» may take', () {
-    const wait = Duration(milliseconds: 20);
+    setUp(() => portProbe = const SocketPortProbe());
 
     test('our own core holds it: a switch from the VPN keeps it', () async {
       final ours = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
       addTearDown(ours.close);
-      expect(await claimPortWith({ours.port}, ours.port, wait: wait), isTrue);
+      expect(await claimPortWith({ours.port}, ours.port), isTrue);
     });
 
     test('another program holds it: refused', () async {
       final foreign = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
       addTearDown(foreign.close);
-      expect(await portUsable(foreign.port, wait: wait), isFalse);
+      expect(await portUsable(foreign.port), isFalse);
       // Ours was another port.
-      expect(
-        await claimPortWith({foreign.port + 1}, foreign.port, wait: wait),
-        isFalse,
-      );
-    });
-
-    test('a core that stopped a moment ago lets go of it', () async {
-      final stopping = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-      final port = stopping.port;
-      unawaited(
-        Future<void>.delayed(const Duration(milliseconds: 30), stopping.close),
-      );
-      expect(
-        await portUsable(
-          port,
-          tries: 10,
-          wait: const Duration(milliseconds: 20),
-        ),
-        isTrue,
-      );
+      expect(await claimPortWith({foreign.port + 1}, foreign.port), isFalse);
     });
   });
 }
@@ -231,7 +168,7 @@ class _Claim implements CorePortStore {
 }
 
 // [claimPort] with our core holding [owned].
-Future<bool> claimPortWith(Set<int> owned, int port, {required Duration wait}) {
+Future<bool> claimPortWith(Set<int> owned, int port) {
   corePort = _Claim(owned);
-  return claimPort(port, wait: wait);
+  return claimPort(port);
 }

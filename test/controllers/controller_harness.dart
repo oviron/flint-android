@@ -25,6 +25,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart';
 
+import '../helpers/socket_port_probe.dart';
+
 // Drives the real controller code through a provider graph whose platform is
 // fake: the core, the service and the coordinator of accepted configs answer
 // as told and write down what they were asked, in one list, in order.
@@ -354,6 +356,7 @@ void setUpHome() {
       ).writeAsString(profileYaml);
     }
     corePort = _OwnedPorts();
+    portProbe = const SocketPortProbe();
   });
   tearDownAll(() => _home.delete(recursive: true));
   setUp(calls.clear);

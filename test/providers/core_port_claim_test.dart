@@ -6,6 +6,8 @@ import 'package:flint/models/models.dart';
 import 'package:flint/providers/port_taken.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/socket_port_probe.dart';
+
 /// The claim as Kotlin keeps it: for the life of the core's process.
 class _Claim implements CorePortStore {
   Set<int> ports = {};
@@ -73,6 +75,7 @@ void main() {
   setUp(() {
     claim = _Claim();
     corePort = claim;
+    portProbe = const SocketPortProbe();
     core = _Core();
   });
 
@@ -105,8 +108,6 @@ void main() {
     call: call,
     ok: ok,
     clearsOnFailure: clearsOnFailure,
-    tries: 1,
-    wait: Duration.zero,
   );
 
   Future<bool> setup(int port) async => !(await gate(
@@ -397,7 +398,7 @@ void main() {
     expect(await ownedCorePorts(), isEmpty);
     final foreign = await freePort();
     await another(foreign);
-    expect(await claimPort(foreign, tries: 1, wait: Duration.zero), isFalse);
+    expect(await claimPort(foreign), isFalse);
   });
 }
 
