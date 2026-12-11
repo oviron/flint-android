@@ -144,9 +144,15 @@ class FakeCore extends Fake implements CoreController {
   /// answering would.
   Object? stopListenerThrows;
 
+  /// Holds the next listeners' stop until it completes.
+  Completer<void>? holdStopListener;
+
   @override
   Future<bool> stopListener() async {
     calls.add('core.stopListener');
+    final hold = holdStopListener;
+    holdStopListener = null;
+    await hold?.future;
     listening = false;
     if (stopListenerThrows case final error?) {
       stopListenerThrows = null;
@@ -189,6 +195,7 @@ class FakeService extends Fake implements Service {
       startThrows = null;
       throw error;
     }
+    if (nativeStarting) nativeTakeovers++;
     nativeStarting = false;
     runTime = DateTime.now();
     return true;
@@ -201,6 +208,9 @@ class FakeService extends Fake implements Service {
 
   /// The stops that cancelled such a start.
   var nativeCancels = 0;
+
+  /// The app's starts that took over such a start.
+  var nativeTakeovers = 0;
 
   /// Android's consent given: true when the service's own start comes up.
   bool consent() {

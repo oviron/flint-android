@@ -298,6 +298,7 @@ class RunController {
   // of a start that did not run is the one told.
   Future<void> _stop({bool listeners = true, bool service = true}) async {
     final runState = _ref.read(runStateProvider.notifier)..stop();
+    final marked = _ref.read(runStateProvider);
     final tunnel = _ref.read(tunnelRunProvider.notifier)
       ..lost(false)
       ..down();
@@ -312,6 +313,9 @@ class RunController {
     if (plugin != null && id != null) {
       await _bestEffort('stop the service', () => plugin.stop(id));
     }
+    // The service told of a run meanwhile (a restore of its own came up):
+    // what it says shows, and is not cleared here.
+    if (!identical(_ref.read(runStateProvider), marked)) return;
     runState.report(null);
     tunnel.baseline(null);
     _ref.read(trafficsProvider.notifier).clear();

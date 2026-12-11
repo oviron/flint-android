@@ -80,6 +80,13 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
   Future<void> _bootstrap() async {
     final settings = ref.read(networkRulesSettingsProvider);
     _lastEnabled = settings.enabled;
+    if (settings.enabled) {
+      // What the service decided already, before the mirror's rebuild: the
+      // launch's auto-start waits for it.
+      final status = await _plugin.getStatus();
+      if (status != null) _onStatus(status);
+      _decisions.read();
+    }
     await _rebakeMirror();
     if (settings.enabled) {
       await _plugin.setEnabled(true);
@@ -273,8 +280,22 @@ class EngineDecisions {
   NetworkDecision? _decision;
   NetworkManualOverride? _override;
   var _held = false;
+  final _known = Completer<void>();
+
+  /// Whether Android's status was read, with a decision or none.
+  bool get known => _known.isCompleted;
+
+  /// Android's status was read and holds no decision.
+  void read() {
+    if (!known) _known.complete();
+  }
+
+  /// Done once the status is [known], or after [within] at the most.
+  Future<void> whenKnown({required Duration within}) =>
+      _known.future.timeout(within, onTimeout: () {});
 
   void heard(NetworkRuleStatus status) {
+    read();
     final number = status.number;
     final latest = _latest;
     if (number == null || (latest != null && number < latest)) return;

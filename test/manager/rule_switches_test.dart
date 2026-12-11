@@ -193,6 +193,29 @@ void main() {
       expect(decisions.allowsOwnStart(), isTrue);
     });
 
+    test(
+      'is known once the status was read, with a decision or none',
+      () async {
+        expect(decisions.known, isFalse);
+        decisions.read();
+        expect(decisions.known, isTrue);
+        await decisions.whenKnown(within: const Duration(seconds: 5));
+
+        final told = EngineDecisions();
+        told.heard(
+          NetworkRulesPlugin.parseStatus({'decision': 'STOP', 'number': 1}),
+        );
+        expect(told.known, isTrue);
+      },
+    );
+
+    test('is waited for no longer than it is given', () async {
+      await decisions
+          .whenKnown(within: const Duration(milliseconds: 10))
+          .timeout(const Duration(seconds: 5));
+      expect(decisions.known, isFalse);
+    });
+
     test('goes ahead where the rules want the VPN on or leave it', () {
       heard(1, 'START', profileId: 2);
       expect(decisions.allowsOwnStart(), isTrue);
