@@ -5,6 +5,8 @@ Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`
 ## [Unreleased]
 
 - **Notification settings:** the connection's notification channel is called «Connection» in your language in Android's settings, not SERVICE_CHANNEL.
+- **Scripts that return nothing:** an override script whose `main` returns no config is now an error, shown where the script's own errors are; before, the profile ran without the script's changes and nothing said so.
+- **Country flags in Diagnostics:** a connection's flag that could not be looked up, because the core was not up yet or its database had not downloaded, is looked up again the next time it is shown instead of staying blank until the app restarts.
 - **Exit means exit:** declining the disclaimer no longer counts as agreeing, and neither it nor the question about unreadable settings connects the core afterwards; subscriptions are updated only once the first-run questions are answered.
 - **Port login:** the old `fl-clash` login of the local port is kept only where v0.2.8 or older made its password, since other programs may have it saved there; a fresh install has the `flint` login alone.
 - **Starts and stops asked during launch:** a start the system asked for while the app was still starting (a reconnect, a network change) is no longer dropped, and a stop asked for then is no longer undone by the launch's own auto-start; both wait for the launch and run after it.

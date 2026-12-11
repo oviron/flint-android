@@ -60,4 +60,27 @@ void main() {
     binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     expect(detection.recheckDue, isTrue);
   });
+
+  test('the rechecks follow the lifecycle the app is told, binding or '
+      'not', () {
+    final container = ProviderContainer(
+      overrides: [appLifecycleProvider.overrideWith(_Lifecycle.new)],
+    );
+    addTearDown(container.dispose);
+    final detection = container.read(networkDetectionProvider.notifier);
+    detection.value = broken;
+    expect(detection.recheckDue, isFalse, reason: 'in the background');
+    (container.read(appLifecycleProvider.notifier) as _Lifecycle).move(
+      AppLifecycleState.resumed,
+    );
+    expect(detection.recheckDue, isTrue);
+  });
+}
+
+// A lifecycle the test moves by hand.
+class _Lifecycle extends AppLifecycle {
+  @override
+  AppLifecycleState? build() => AppLifecycleState.paused;
+
+  void move(AppLifecycleState next) => state = next;
 }

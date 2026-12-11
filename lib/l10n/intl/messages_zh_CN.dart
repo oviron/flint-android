@@ -2225,6 +2225,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "setScriptMissingTargets": m212,
     "setScriptName": MessageLookupByLibrary.simpleMessage("脚本名称"),
     "setScriptNameTaken": MessageLookupByLibrary.simpleMessage("已有同名脚本"),
+    "setScriptNoConfig": MessageLookupByLibrary.simpleMessage(
+      "脚本的 main 没有返回配置",
+    ),
     "setScriptNoProxies": MessageLookupByLibrary.simpleMessage(
       "脚本运行后配置中没有剩余服务器",
     ),

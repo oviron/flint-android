@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show FlutterView;
 
 import 'package:flutter/widgets.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -30,20 +31,48 @@ Future<T> overFlint<T>(
   // The focus change, and with it the keyboard's hide, goes out after the
   // microtasks of this turn: before [open], not after it.
   await Future<void>.delayed(Duration.zero);
+  // A scope holds the focus when no field does. Nothing tells that a
+  // keyboard a field just asked for is on its way, so after one let go a
+  // couple of frames are the only wait for it to show a height.
+  var left = wait;
+  if (focused != null && focused is! FocusScopeNode) {
+    final settle = _settle < wait ? _settle : wait;
+    await Future<void>.delayed(settle);
+    left -= settle;
+  }
   final view = binding.platformDispatcher.implicitView;
-  const step = Duration(milliseconds: 16);
-  // A scope holds the focus when no field does.
-  final settle = focused == null || focused is FocusScopeNode
-      ? Duration.zero
-      : step * 2;
-  for (
-    var waited = Duration.zero;
-    waited < wait && (waited < settle || (view?.viewInsets.bottom ?? 0) > 0);
-    waited += step
-  ) {
-    await Future<void>.delayed(step);
+  if (view != null && view.viewInsets.bottom > 0 && left > Duration.zero) {
+    await _keyboardDown(binding, view, within: left);
   }
   return open();
+}
+
+const _settle = Duration(milliseconds: 32);
+
+// Until [view] has no keyboard over it, which the system tells as a change
+// of its metrics, or for [within] at most.
+Future<void> _keyboardDown(
+  WidgetsBinding binding,
+  FlutterView view, {
+  required Duration within,
+}) {
+  final down = Completer<void>();
+  final watcher = _MetricsWatcher(() {
+    if (view.viewInsets.bottom == 0 && !down.isCompleted) down.complete();
+  });
+  binding.addObserver(watcher);
+  return down.future
+      .timeout(within, onTimeout: () {})
+      .whenComplete(() => binding.removeObserver(watcher));
+}
+
+class _MetricsWatcher with WidgetsBindingObserver {
+  _MetricsWatcher(this.changed);
+
+  final VoidCallback changed;
+
+  @override
+  void didChangeMetrics() => changed();
 }
 
 /// Flint's page in Android's settings, opened as [overFlint] says.

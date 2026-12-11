@@ -646,10 +646,10 @@ rules:
   - MATCH,PROXY
 ''';
 
-    tearDown(() => runningPackageName = 'io.github.oviron.flint');
+    tearDown(() => overrideRunningPackageName(null));
 
     test('a canary build writes its own package, not the stable one', () {
-      runningPackageName = 'io.github.oviron.flint.canary';
+      overrideRunningPackageName('io.github.oviron.flint.canary');
       final out = RoutingModel.fromYaml(
         y,
       ).copyWith(apps: const []).patchOnto(y);
@@ -659,7 +659,7 @@ rules:
     });
 
     test('no Flint build reads back as a user app', () {
-      runningPackageName = 'io.github.oviron.flint.canary';
+      overrideRunningPackageName('io.github.oviron.flint.canary');
       const written = '''
 tun:
   include-package: [io.github.oviron.flint, io.github.oviron.flint.dev, com.a]
