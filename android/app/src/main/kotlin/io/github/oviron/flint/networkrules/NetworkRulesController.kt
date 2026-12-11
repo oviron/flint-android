@@ -240,6 +240,11 @@ object NetworkRulesController {
             ),
         )
         if (override == null) actuate(resolution, active, number)
+        // "Connect at boot" waits for the rules' first decision (BootStart).
+        if (BootStarts.boot.decided(resolution.decision, resolution.startHeld())) {
+            GlobalState.log("network-rules: first decision leaves the VPN as it is; connect at boot starts it")
+            State.request { handleStartServiceAction(RunCause.System) }
+        }
     }
 
     // Each action carries this decision's [number] as its cause, so the run state it
