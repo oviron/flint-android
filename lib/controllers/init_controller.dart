@@ -1,7 +1,9 @@
 part of '../controller.dart';
 
 extension InitControllerExt on AppController {
-  Future<void> _init() async {
+  /// False when the app leaves instead: settings it cannot read, or the
+  /// disclaimer declined. Nothing connects or starts then.
+  Future<bool> _init() async {
     // Chained, not replaced: crash reports (Sentry) may have hooked these
     // already, or hook them later around ours; either way each error is
     // logged once and reported once.
@@ -27,9 +29,9 @@ extension InitControllerExt on AppController {
       previousOnError?.call(error, stack);
       return true;
     };
+    if (!await _settingsReadable()) return false;
+    if (!await _disclaimerAccepted()) return false;
     unawaited(autoUpdateProfiles());
-    await _handleFailedPreference();
-    await _handlerDisclaimer();
     await _askTelemetryConsent();
     await _connectCore();
     if (await _initCore()) await _initStatus();
@@ -37,11 +39,14 @@ extension InitControllerExt on AppController {
     // Once the launch has applied the profile and brought the tunnel up as
     // the settings say, so the check goes the way the app's requests go.
     unawaited(_ref.read(appUpdateProvider.notifier).maybeAutoCheck());
+    return true;
   }
 
-  Future<void> _handleFailedPreference() async {
+  // Settings that cannot be read end the launch whatever the answer: clearing
+  // them takes the next launch. Exiting does not stop this code by itself.
+  Future<bool> _settingsReadable() async {
     if (await preferences.isInit) {
-      return;
+      return true;
     }
     final res = await globalState.showMessage(
       title: appLocalizations.tip,
@@ -52,6 +57,7 @@ extension InitControllerExt on AppController {
       await file.safeDelete();
     }
     await handleExit();
+    return false;
   }
 
   Future<bool> showDisclaimer() async {
@@ -77,20 +83,21 @@ extension InitControllerExt on AppController {
         false;
   }
 
-  Future<void> _handlerDisclaimer() async {
+  // Declined, the app leaves and the next launch asks again.
+  Future<bool> _disclaimerAccepted() async {
     if (_ref.read(
       appSettingProvider.select((state) => state.disclaimerAccepted),
     )) {
-      return;
+      return true;
     }
-    final isDisclaimerAccepted = await showDisclaimer();
-    if (!isDisclaimerAccepted) {
+    if (!await showDisclaimer()) {
       await handleExit();
+      return false;
     }
     _ref
         .read(appSettingProvider.notifier)
         .update((state) => state.copyWith(disclaimerAccepted: true));
-    return;
+    return true;
   }
 
   // Asked once, after the disclaimer: nothing is sent before an answer.

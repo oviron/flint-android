@@ -90,7 +90,8 @@ class AppController {
       _ref.read(configTransactionsProvider);
 
   // Opens when the launch settles, pass or fail: until then the launch owns
-  // connecting the core.
+  // connecting the core. A launch that exits leaves it shut, so nothing
+  // asked for meanwhile runs.
   final _startup = Gate();
 
   // The launch's own start or apply is still to come. A start asked for
@@ -106,10 +107,11 @@ class AppController {
       commonPrint.attach(null);
       request.attach(null);
     });
+    var exited = false;
     try {
-      await _init();
+      exited = !await _init();
     } finally {
-      _startup.open();
+      if (!exited) _startup.open();
     }
   }
 }
