@@ -1,8 +1,11 @@
 import 'dart:math';
 
 import 'package:flint/enum/enum.dart';
+import 'package:flint/manager/network_rules_bridge.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/network_rules/plugin.dart';
 import 'package:flint/plugins/service.dart' show TunnelPhase;
+import 'package:flint/providers/network_rules_settings.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/tunnel_phase.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -48,9 +51,25 @@ Future<void> _interleaving(int seed) async {
   final decisions = <_Decision>[];
 
   // A start that throws is the start's own error, told to its caller.
+  // Since the service's own start began: whether a stop was asked for,
+  // and how many of its starts a stop had cancelled before. Only a stop
+  // asked for may cancel it.
+  var stopSinceService = false;
+  var cancelsBefore = 0;
+  void checkServiceStart() => expect(
+    h.service.nativeCancels == cancelsBefore || stopSinceService,
+    isTrue,
+    reason:
+        '#$seed: ${steps.join(', ')}: the service\'s own start ended '
+        'by no stop asked for',
+  );
+
   void ask(String step, Future<void> Function() run, {bool stop = false}) {
     steps.add(step);
-    if (stop) serviceLast = false;
+    if (stop) {
+      serviceLast = false;
+      stopSinceService = true;
+    }
     pending.add(run().catchError((Object _) {}));
   }
 
@@ -74,6 +93,18 @@ Future<void> _interleaving(int seed) async {
   // The app opens with no wish while the service restores a tunnel it
   // began bringing back before Flutter connected: it is left alone.
   final restoring = !autoRun && random.nextInt(3) == 0;
+  // With auto-start on and the rules on, the network's rule keeps the VPN
+  // off: the launch's own start does not override it.
+  final rulesKeepOff = autoRun && random.nextInt(3) == 0;
+  if (rulesKeepOff) {
+    steps.add('opens where the rules keep it off');
+    h.read(networkRulesSettingsProvider.notifier).setEnabled(true);
+    h
+        .read(engineDecisionsProvider)
+        .heard(
+          NetworkRulesPlugin.parseStatus({'decision': 'STOP', 'number': 1}),
+        );
+  }
   if (restoring) {
     steps.add('opens while the service restores');
     serviceLast = true;
@@ -83,6 +114,9 @@ Future<void> _interleaving(int seed) async {
   await h.controller.launch();
   if (restoring) {
     expect(h.service.stops, isEmpty, reason: '#$seed: the launch stopped it');
+  }
+  if (rulesKeepOff) {
+    expect(calls, isNot(contains('service.start')), reason: '#$seed: rules');
   }
   for (var i = 4 + random.nextInt(9); i > 0; i--) {
     // What the next start meets.
@@ -135,8 +169,11 @@ Future<void> _interleaving(int seed) async {
         final phase = random.nextBool()
             ? TunnelPhase.restoring
             : TunnelPhase.consent;
+        checkServiceStart();
         steps.add('service starts (${phase.name})');
         serviceLast = true;
+        stopSinceService = false;
+        cancelsBefore = h.service.nativeCancels;
         h.service.nativeStarting = true;
         // What an earlier start waited for is over by now.
         h.read(tunnelPhaseProvider.notifier)
@@ -188,6 +225,7 @@ Future<void> _interleaving(int seed) async {
   }
   await Future.wait(pending).timeout(_wait);
   await settle();
+  checkServiceStart();
   // The person answers a dialog still open.
   await consent();
   // The service brings back a tunnel lost with the core, as it does.

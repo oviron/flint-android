@@ -199,6 +199,9 @@ class FakeService extends Fake implements Service {
   /// cancels it, as the service's start ticket is.
   bool nativeStarting = false;
 
+  /// The stops that cancelled such a start.
+  var nativeCancels = 0;
+
   /// Android's consent given: true when the service's own start comes up.
   bool consent() {
     if (!nativeStarting) return false;
@@ -222,6 +225,7 @@ class FakeService extends Fake implements Service {
     calls.add('service.stop');
     stops.add(rebuild);
     stopRequests.add(request);
+    if (nativeStarting) nativeCancels++;
     nativeStarting = false;
     if (!rebuild) await holdFinalStop?.future;
     runTime = null;

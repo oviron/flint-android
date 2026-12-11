@@ -164,4 +164,58 @@ void main() {
       expect(stands(), isTrue);
     });
   });
+
+  // The app's own start (the launch's auto-start) while the rules are on:
+  // the current decision owns on and off, so it goes ahead only where the
+  // rules do not keep the VPN off.
+  group('a start of the app\'s own', () {
+    late EngineDecisions decisions;
+
+    void heard(
+      int number,
+      String decision, {
+      int? profileId,
+      bool held = false,
+      String? override,
+    }) => decisions.heard(
+      NetworkRulesPlugin.parseStatus({
+        'decision': decision,
+        'number': number,
+        'profileId': ?profileId,
+        'held': held,
+        'override': ?override,
+      }),
+    );
+
+    setUp(() => decisions = EngineDecisions());
+
+    test('goes ahead before any decision was told', () {
+      expect(decisions.allowsOwnStart(), isTrue);
+    });
+
+    test('goes ahead where the rules want the VPN on or leave it', () {
+      heard(1, 'START', profileId: 2);
+      expect(decisions.allowsOwnStart(), isTrue);
+      heard(2, 'LEAVE');
+      expect(decisions.allowsOwnStart(), isTrue);
+    });
+
+    test('does not where the rules keep the VPN off', () {
+      heard(1, 'START', profileId: 2);
+      heard(2, 'STOP');
+      expect(decisions.allowsOwnStart(), isFalse);
+    });
+
+    test('does not where the rules hold their start back', () {
+      heard(1, 'START', profileId: 3, held: true);
+      expect(decisions.allowsOwnStart(), isFalse);
+    });
+
+    test('follows the person\'s change by hand on this network', () {
+      heard(1, 'STOP', override: 'VPN_ON');
+      expect(decisions.allowsOwnStart(), isTrue);
+      heard(1, 'START', override: 'VPN_OFF');
+      expect(decisions.allowsOwnStart(), isFalse);
+    });
+  });
 }

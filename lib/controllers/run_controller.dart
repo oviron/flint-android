@@ -93,10 +93,13 @@ class RunController {
 
   /// The launch's turn, which does not wait for the launch: [on] when a
   /// tunnel runs already or starts with the app, unless something was
-  /// asked for meanwhile, which is newer. The profile is applied first,
+  /// asked for meanwhile, which is newer, and while it [stands] (the
+  /// network rules may keep the VPN off). The profile is applied first,
   /// whatever the port, and also when nothing starts.
-  Future<void> launchRun({required bool on}) {
-    if (on && _lane.wish == null) _lane.want(true, source: WishSource.launch);
+  Future<void> launchRun({required bool on, bool Function()? stands}) {
+    if (on && _lane.wish == null) {
+      _lane.want(true, source: WishSource.launch, stands: stands);
+    }
     return _lane.run(() => _reconcile(const _Turn(applying: true)));
   }
 
@@ -148,7 +151,7 @@ class RunController {
         '; stopping',
       );
       lane.failed(seq);
-      await _stop();
+      await _stop(service: _serviceMayStop);
     });
   }
 
@@ -228,8 +231,10 @@ class RunController {
         final id = _callNumber();
         if (id != null) await _service?.stop(id, rebuild: true);
       }
-      ran = await _bringUp(applying, wanted) ?? !rebuild;
-      if (ran && wish != null) _lane.carriedOut(wish.seq);
+      final up = await _bringUp(applying, wanted);
+      // Carried out only once the listeners and the service's start ran.
+      if (up == true && wish != null) _lane.carriedOut(wish.seq);
+      ran = up ?? !rebuild;
     } finally {
       if (!ran) await _failed(wish, rebuild: rebuild);
     }
@@ -274,17 +279,24 @@ class RunController {
     final up = _shown || _listenersUp || _endsServiceStart(_lane.wish);
     if (!up && !rebuild) return;
     commonPrint.log('the start did not run: a final stop');
-    await _stop(listeners: _listenersUp);
+    await _stop(listeners: _listenersUp, service: _serviceMayStop);
   }
+
+  // Whether a stop of the app's that no one asked for (a start that did
+  // not run, a refused apply) may reach the service: not while a start the
+  // service began itself is under way, which only a stop asked for ends.
+  bool get _serviceMayStop =>
+      _serviceStart == null || _endsServiceStart(_lane.wish);
 
   // A final stop. Off first, so a crash of the core meanwhile is no tunnel
   // lost to bring back; then the listeners, unless a start that did not
   // run closed them already ([listeners]); the service, stopped for good so
   // its recovery brings nothing back (:remote closes the core's
-  // connections once the tunnel is down); and what shows. Each step on its
+  // connections once the tunnel is down), unless a start of its own is
+  // left alone ([service]); and what shows. Each step on its
   // own: one that fails is logged and the next still runs, and the error
   // of a start that did not run is the one told.
-  Future<void> _stop({bool listeners = true}) async {
+  Future<void> _stop({bool listeners = true, bool service = true}) async {
     final runState = _ref.read(runStateProvider.notifier)..stop();
     final tunnel = _ref.read(tunnelRunProvider.notifier)
       ..lost(false)
@@ -295,10 +307,10 @@ class RunController {
       // which stays ours.
       await _bestEffort('close the listeners', _core.stopListener);
     }
-    final service = _service;
+    final plugin = service ? _service : null;
     final id = _callNumber();
-    if (service != null && id != null) {
-      await _bestEffort('stop the service', () => service.stop(id));
+    if (plugin != null && id != null) {
+      await _bestEffort('stop the service', () => plugin.stop(id));
     }
     runState.report(null);
     tunnel.baseline(null);
