@@ -4,8 +4,6 @@ import 'package:flint/ingest/xray.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// A govpn-shaped xray-JSON: a list of {remarks, outbounds:[xray-outbound]}.
-/// Bucket needles are ASCII here; real profiles pass their own (e.g. Cyrillic)
-/// needles as data via `buckets`; substring matching is encoding-agnostic.
 const _govpnLike = '''
 [
   {"remarks":"Main mode","outbounds":[
@@ -60,31 +58,10 @@ const _govpnReal = '''
 ''';
 
 void main() {
-  group('parseXrayJson buckets + naming', () {
-    test('deterministic prefix-bucket-NN names, vless only', () {
-      final ps = parseXrayJson(
-        _govpnLike,
-        prefix: 'govpn',
-        buckets: {
-          'antiblock': ['Antiblock'],
-          'backup': ['Backup'],
-        },
-        fingerprint: 'random',
-      );
-      // Main (1 vless; direct dropped), Antiblock (1 vless), Hysteria dropped.
-      expect(ps.map((p) => p['name']), ['govpn-main-01', 'govpn-antiblock-01']);
-    });
-
+  group('parseXrayJson conversion', () {
     test('reality + vision over raw -> tcp with flow kept', () {
-      final ps = parseXrayJson(
-        _govpnLike,
-        prefix: 'govpn',
-        buckets: {
-          'antiblock': ['Antiblock'],
-        },
-        fingerprint: 'random',
-      );
-      final main = ps.firstWhere((p) => p['name'] == 'govpn-main-01');
+      final ps = parseXrayJson(_govpnLike, fingerprint: 'random');
+      final main = ps.firstWhere((p) => p['name'] == 'Main mode');
       expect(main['type'], 'vless');
       expect(main['server'], '1.1.1.1');
       expect(main['port'], 443);
@@ -101,15 +78,8 @@ void main() {
     test(
       'xhttp -> alpn h2 + xhttp-opts, flow dropped, numeric short-id stringified',
       () {
-        final ps = parseXrayJson(
-          _govpnLike,
-          prefix: 'govpn',
-          buckets: {
-            'antiblock': ['Antiblock'],
-          },
-          fingerprint: 'random',
-        );
-        final anti = ps.firstWhere((p) => p['name'] == 'govpn-antiblock-01');
+        final ps = parseXrayJson(_govpnLike, fingerprint: 'random');
+        final anti = ps.firstWhere((p) => p['name'] == 'Antiblock LTE');
         expect(anti['network'], 'xhttp');
         expect(anti['alpn'], ['h2']);
         // No xmux: Xray's defaults spelled out, as for a share link.
@@ -133,58 +103,22 @@ void main() {
 
   group('parseXrayJson fingerprint policy', () {
     test('random forces client-fingerprint random (ignores upstream)', () {
-      final ps = parseXrayJson(
-        _govpnLike,
-        prefix: 'g',
-        buckets: {
-          'antiblock': ['Antiblock'],
-        },
-        fingerprint: 'random',
-      );
+      final ps = parseXrayJson(_govpnLike, fingerprint: 'random');
       for (final p in ps) {
         expect(p['client-fingerprint'], 'random');
       }
     });
 
     test('upstream passes the node fingerprint through', () {
-      final ps = parseXrayJson(
-        _govpnLike,
-        prefix: 'g',
-        buckets: {
-          'antiblock': ['Antiblock'],
-        },
-        fingerprint: 'upstream',
-      );
-      final main = ps.firstWhere((p) => p['name'] == 'g-main-01');
-      final anti = ps.firstWhere((p) => p['name'] == 'g-antiblock-01');
+      final ps = parseXrayJson(_govpnLike, fingerprint: 'upstream');
+      final main = ps.firstWhere((p) => p['name'] == 'Main mode');
+      final anti = ps.firstWhere((p) => p['name'] == 'Antiblock LTE');
       expect(main['client-fingerprint'], 'chrome');
       expect(anti['client-fingerprint'], 'safari');
     });
   });
 
-  group('parseXrayJson skip semantics', () {
-    test('skip needle drops a whole profile (e.g. balancer aggregates)', () {
-      const withAggregate = '''
-[
-  {"remarks":"Auto-select all","outbounds":[
-    {"protocol":"vless","settings":{"vnext":[{"address":"9.9.9.9","port":443,"users":[{"id":"dup"}]}]},
-      "streamSettings":{"network":"tcp","security":"reality","realitySettings":{"publicKey":"P","shortId":"aa"}}}]},
-  {"remarks":"Main","outbounds":[
-    {"protocol":"vless","settings":{"vnext":[{"address":"1.1.1.1","port":443,"users":[{"id":"real"}]}]},
-      "streamSettings":{"network":"tcp","security":"reality","realitySettings":{"publicKey":"P","shortId":"aa"}}}]}
-]
-''';
-      final ps = parseXrayJson(
-        withAggregate,
-        prefix: 'buzz',
-        buckets: {
-          'skip': ['Auto-select'],
-        },
-      );
-      expect(ps.map((p) => p['uuid']), ['real']);
-      expect(ps.single['name'], 'buzz-main-01');
-    });
-
+  group('parseXrayJson outbounds it leaves out', () {
     test('drops non-vless, direct/block/loopback, and empty vnext', () {
       const mixed = '''
 [
@@ -196,11 +130,11 @@ void main() {
   ]}
 ]
 ''';
-      expect(parseXrayJson(mixed, prefix: 'x', buckets: {}), isEmpty);
+      expect(parseXrayJson(mixed), isEmpty);
     });
   });
 
-  group('parseXrayJson without prefix (from-URL / UI)', () {
+  group('parseXrayJson naming', () {
     test('names come from remarks, deduped downstream-friendly', () {
       final ps = parseXrayJson(_govpnLike);
       expect(ps.length, 2); // both vless, hysteria dropped
@@ -244,42 +178,6 @@ void main() {
         expect(p['reality-opts']['public-key'], 'PBK');
       },
     );
-  });
-
-  group('parseXrayJson dropUnmatched (allowlist panels)', () {
-    const j = '''
-[
-  {"remarks":"Unknown flavor","outbounds":[
-    {"protocol":"vless","settings":{"vnext":[{"address":"9.9.9.9","port":443,"users":[{"id":"x"}]}]},
-      "streamSettings":{"network":"tcp","security":"reality","realitySettings":{"publicKey":"P","shortId":"aa"}}}]},
-  {"remarks":"Antiblock","outbounds":[
-    {"protocol":"vless","settings":{"vnext":[{"address":"2.2.2.2","port":443,"users":[{"id":"y"}]}]},
-      "streamSettings":{"network":"tcp","security":"reality","realitySettings":{"publicKey":"P","shortId":"aa"}}}]}
-]
-''';
-
-    test('default (denylist) folds an unmatched remark into main', () {
-      final ps = parseXrayJson(
-        j,
-        prefix: 'g',
-        buckets: {
-          'antiblock': ['Antiblock'],
-        },
-      );
-      expect(ps.map((p) => p['name']), ['g-main-01', 'g-antiblock-01']);
-    });
-
-    test('dropUnmatched drops a remark matching no bucket', () {
-      final ps = parseXrayJson(
-        j,
-        prefix: 'g',
-        buckets: {
-          'antiblock': ['Antiblock'],
-        },
-        dropUnmatched: true,
-      );
-      expect(ps.map((p) => p['name']), ['g-antiblock-01']);
-    });
   });
 
   test('xhttp reuseSettings + padding conversion', () {
