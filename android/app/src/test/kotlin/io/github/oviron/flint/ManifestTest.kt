@@ -102,4 +102,49 @@ class ManifestTest {
             .filterNot { "@xml/$it" in sources || "R.xml.$it" in sources }
         assertEquals(emptyList<String>(), unused)
     }
+
+    private fun parse(path: String): Element = DocumentBuilderFactory.newInstance()
+        .apply { isNamespaceAware = true }
+        .newDocumentBuilder()
+        .parse(File(path))
+        .documentElement
+
+    private fun components(root: Element): List<Element> =
+        listOf("activity", "activity-alias", "service", "receiver", "provider").flatMap { tag ->
+            val nodes = root.getElementsByTagName(tag)
+            (0 until nodes.length).map { nodes.item(it) as Element }
+        }
+
+    // Every component another app can reach, and what it must hold to reach it.
+    // A new exported component fails here until it is added with its reason.
+    private val exported = mapOf(
+        // The launcher and links (install-config) open the app's screen.
+        ".MainActivity" to "",
+        ".LauncherDefault" to "",
+        ".LauncherPirate" to "",
+        // Only a sibling build signed with Flint's key is answered (Siblings.isTrusted).
+        ".transfer.ExportActivity" to "",
+        ".TileService" to "android.permission.BIND_QUICK_SETTINGS_TILE",
+        // Flint's own broadcasts: a signature permission (common's manifest).
+        ".BroadcastReceiver" to "\${applicationId}.permission.RECEIVE_BROADCASTS",
+        // Only the system's documents UI may query it.
+        ".FilesProvider" to "android.permission.MANAGE_DOCUMENTS",
+    )
+
+    @Test
+    fun `what other apps can reach is what is meant`() {
+        val reachable = listOf("src/main/AndroidManifest.xml", "../service/src/main/AndroidManifest.xml")
+            .flatMap { components(parse(it)) }
+            .filter { it.getAttributeNS(android, "exported") == "true" }
+            .associate { it.getAttributeNS(android, "name") to it.getAttributeNS(android, "permission") }
+        assertEquals(exported, reachable)
+    }
+
+    @Test
+    fun `the broadcast permission is Flint's alone`() {
+        val common = parse("../common/src/main/AndroidManifest.xml")
+        val permission = common.getElementsByTagName("permission").item(0) as Element
+        assertEquals("\${applicationId}.permission.RECEIVE_BROADCASTS", permission.getAttributeNS(android, "name"))
+        assertEquals("signature", permission.getAttributeNS(android, "protectionLevel"))
+    }
 }
