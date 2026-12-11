@@ -120,12 +120,13 @@ class NetworkRulesPlugin {
       });
 
   /// Says the switch handed over as [request] was dropped in its turn (its
-  /// decision overridden by hand or superseded): the service expects its
-  /// profile no more.
-  Future<void> switchDropped(int request) => _channel.invokeMethod(
-    NetworkRulesMethod.switchDropped,
-    {'request': request},
-  );
+  /// decision overridden by hand or superseded), with [profileId] the profile
+  /// that runs, which the service then expects instead of the switch's.
+  Future<void> switchDropped(int request, int? profileId) =>
+      _channel.invokeMethod(NetworkRulesMethod.switchDropped, {
+        'request': request,
+        'profileId': profileId,
+      });
 
   /// [onSwitchProfile] gets the profile, the number the switch is named by,
   /// which its stop, start and [switchSettled] echo, and whether the tunnel

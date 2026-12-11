@@ -86,10 +86,13 @@ class NetworkRulesPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 result.success(request != null)
             }
 
-            // {request}: a switch the engine handed over, dropped in its turn.
+            // {request, profileId}: a switch the engine handed over, dropped in
+            // its turn, and the profile that runs.
             NetworkRulesMethod.SWITCH_DROPPED -> {
                 val request = call.argument<Number>("request")?.toLong()
-                if (request != null) NetworkRulesController.switchDropped(request)
+                if (request != null) {
+                    NetworkRulesController.switchDropped(request, call.argument<Number>("profileId")?.toLong())
+                }
                 result.success(request != null)
             }
 

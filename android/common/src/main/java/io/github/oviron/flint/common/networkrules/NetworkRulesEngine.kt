@@ -133,10 +133,15 @@ fun EngineProfile?.settled(request: Long, active: Long?): EngineProfile? =
     }
 
 // Dart dropped the switch it got as [request] in its turn (its decision
-// overridden or superseded): its profile is expected no more, so the one
-// running is not taken for a pick by hand. Detection arms again with the next
-// switch handed over.
-fun EngineProfile?.dropped(request: Long): EngineProfile? = if (this?.request == request) null else this
+// overridden or superseded), with [active] the profile that runs: that one is
+// expected now, so it is not taken for a pick by hand, and detection stays
+// armed against it (a later pick of another is the person's). Not known which
+// runs, none is expected.
+fun EngineProfile?.dropped(request: Long, active: Long?): EngineProfile? = when {
+    this?.request != request -> this
+    active == null -> null
+    else -> EngineProfile(active, active, echoed = true, request = request)
+}
 
 // A profile the person picked by hand: the [active] one, when it is not what the
 // engine handed to Dart ([engine]) nor, before Dart echoed that, the one the mirror

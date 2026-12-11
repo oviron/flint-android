@@ -520,12 +520,14 @@ class NetworkRulesEngineTest {
     @Test
     fun aDroppedSwitchIsExpectedNoMore() {
         val handed = engineProfileApplied(target = 7, active = 5, request = 9)
-        val dropped = handed.dropped(request = 9)
-        assertNull(dropped)
+        // The app says 6 runs as it drops the switch to 7.
+        val dropped = handed.dropped(request = 9, active = 6)
         assertNull(decideManualSwitch(active = 6, engine = dropped))
+        // Detection stays armed against what runs: a later pick of 8 is the person's.
+        assertEquals(8L, decideManualSwitch(active = 8, engine = dropped))
         // Another switch's drop leaves it; none, none.
-        assertEquals(handed, handed.dropped(request = 8))
-        assertNull(null.dropped(request = 9))
+        assertEquals(handed, handed.dropped(request = 8, active = 6))
+        assertNull(null.dropped(request = 9, active = 6))
     }
 
     @Test

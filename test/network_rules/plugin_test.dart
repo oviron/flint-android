@@ -214,9 +214,10 @@ void main() {
             calls.add(call);
             return true;
           });
-      await plugin.switchDropped(11);
+      await plugin.switchDropped(11, 1);
       expect(calls.single.method, 'switchDropped');
-      expect(calls.single.arguments, {'request': 11});
+      // With the profile that runs, which the service then expects.
+      expect(calls.single.arguments, {'request': 11, 'profileId': 1});
     });
   });
 }
