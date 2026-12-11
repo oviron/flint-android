@@ -118,7 +118,8 @@ abstract class ProfileEditRepo implements ProfileFileEditor {
 
   /// Takes back [done], as every edit is taken back ([undoneFile]): the
   /// file as it was while nothing changed it since. After another change
-  /// [redo] is made again on the file as it is; without one nothing is
+  /// [redo] is made again on the file as it is; it gives null when what it
+  /// takes back was changed since. Then, as without a [redo], nothing is
   /// taken back and the answer is [ProfileEdit.stale].
   Future<ProfileEdit> undo(
     int profileId,
@@ -140,11 +141,7 @@ abstract class ProfileEditRepo implements ProfileFileEditor {
         return ProfileEdit(error: errorText(e), before: now, after: now);
       }
       if (next == null || next == now) {
-        return ProfileEdit(
-          before: now,
-          after: now,
-          stale: next == null && redo == null,
-        );
+        return ProfileEdit(before: now, after: now, stale: next == null);
       }
       return _write(profileId, now, next);
     });

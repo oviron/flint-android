@@ -90,6 +90,23 @@ void main() {
     expect(io.model.appAssignment('org.example.claude'), isNull);
   });
 
+  testWidgets('undo leaves a route changed since and says so', (tester) async {
+    final io = await pumpEditor(
+      tester,
+      const AppsRoutingPage(profileId: profileId),
+    );
+    await tester.tap(find.text('Claude'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Через VPN').last);
+    await tester.pumpAndSettle();
+    // The YAML sends the app elsewhere before Undo is tapped.
+    io.model = io.model.withAppRoute('org.example.claude', toBlock);
+    await tester.tap(find.text('Отменить'));
+    await tester.pumpAndSettle();
+    expect(io.model.appRoute('org.example.claude'), toBlock);
+    expect(find.text('Отменить нельзя: профиль уже изменился'), findsOneWidget);
+  });
+
   testWidgets('a mode switch asks first', (tester) async {
     final io = await pumpEditor(
       tester,

@@ -92,14 +92,19 @@ class _AppsRoutingPageState extends ConsumerState<AppsRoutingPage>
     if (picked == null || !mounted) return;
     final dest = picked.dest;
     if (dest == shownAppRoute(m, own?.dest)) return;
+    RoutingModel routed(RoutingModel m) => dest == null
+        ? m.withoutAppRoute(p.packageName)
+        : m.withAppRoute(p.packageName, dest);
+    final left = routed(m).appAssignment(p.packageName);
     await applyWithUndo(
       context,
       widget.profileId,
-      change: (m) => dest == null
-          ? m.withoutAppRoute(p.packageName)
-          : m.withAppRoute(p.packageName, dest),
-      undo: (m) =>
-          m.withoutAppRoute(p.packageName).withAppRoutesRestored([?own]),
+      change: routed,
+      // Only while the app goes where this left it: a route changed since
+      // (in the YAML, say) is not undone over.
+      undo: (m) => m.appAssignment(p.packageName) == left
+          ? m.withoutAppRoute(p.packageName).withAppRoutesRestored([?own])
+          : null,
       message: l10n.edAAppRouted(p.label, appRouteLabel(l10n, m, dest)),
     );
   }
