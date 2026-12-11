@@ -82,20 +82,19 @@ val Intent.toPendingIntent: PendingIntent
     )
 
 
-// The channel of the service notification, made on first use.
-fun Context.startForegroundChannel(): String {
-    val manager = getSystemService(NotificationManager::class.java)
-    if (manager?.getNotificationChannel(GlobalState.NOTIFICATION_CHANNEL) == null) {
-        manager?.createNotificationChannel(
-            NotificationChannel(
-                GlobalState.NOTIFICATION_CHANNEL,
-                "SERVICE_CHANNEL",
-                NotificationManager.IMPORTANCE_LOW
-            )
-        )
-    }
-    return GlobalState.NOTIFICATION_CHANNEL
+// A notification channel of low importance, made on first use. Made again
+// each time, which the system takes as an update of its name only (the
+// person's settings of it stay): a name changed in an update, or another
+// language, shows in the system settings.
+fun Context.lowImportanceChannel(id: String, name: CharSequence): String {
+    getSystemService(NotificationManager::class.java)
+        ?.createNotificationChannel(NotificationChannel(id, name, NotificationManager.IMPORTANCE_LOW))
+    return id
 }
+
+// The channel of the service notification.
+fun Context.startForegroundChannel(): String =
+    lowImportanceChannel(GlobalState.NOTIFICATION_CHANNEL, getString(R.string.tunnel_channel))
 
 fun Service.startForeground(notification: Notification) {
     startForegroundChannel()

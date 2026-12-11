@@ -1751,6 +1751,7 @@
     }
   },
   "setScriptNoUrl": "The script has no link",
+  "setScriptNoConfig": "The script’s main returned no config",
   "setScriptEmptyDownload": "Nothing came from the link",
   "setScriptUpToDate": "The script has not changed",
   "setScriptUpdated": "Script updated",

@@ -32,6 +32,7 @@ private object ServiceMethod {
     const val SYNC_STATE = "syncState"
     const val START = "start"
     const val STOP = "stop"
+    // Dart's name for it; it kills :remote for a library swap (Service.killForLibrarySwap).
     const val REQUEST_STOP = "requestStop"
     const val EVENT = "event"
     const val CRASH = "crash"
@@ -91,7 +92,7 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
 
     private fun handleRequestStop(result: MethodChannel.Result) {
         launch {
-            Service.requestStop()
+            Service.killForLibrarySwap()
             launchAttachedMain { result.success(true) }
         }
     }

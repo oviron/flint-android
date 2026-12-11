@@ -1067,7 +1067,7 @@ final class LoadingProvider extends $NotifierProvider<Loading, bool> {
   }
 }
 
-String _$loadingHash() => r'f4c58da7e5869c3e114b76439f3169b31d2e5b71';
+String _$loadingHash() => r'bb4fea0467df3adee39f4e2ec605c14cbfba24ce';
 
 final class LoadingFamily extends $Family
     with $ClassFamilyOverride<Loading, bool, bool, bool, LoadingTag> {
@@ -1229,7 +1229,7 @@ final class NetworkDetectionProvider
   }
 }
 
-String _$networkDetectionHash() => r'fb50c844aa0d4758326ccdc3bbfd81543bd62392';
+String _$networkDetectionHash() => r'95826102fe36e857de9d7e29d7dba92eb9f92825';
 
 abstract class _$NetworkDetection extends $Notifier<NetworkDetectionState> {
   NetworkDetectionState build();

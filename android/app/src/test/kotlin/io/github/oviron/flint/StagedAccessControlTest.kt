@@ -2,6 +2,7 @@ package io.github.oviron.flint
 
 import io.github.oviron.flint.common.AccessControlMode
 import io.github.oviron.flint.common.SharedFiles
+import io.github.oviron.flint.common.gson
 import io.github.oviron.flint.common.networkrules.NetworkDecision
 import io.github.oviron.flint.common.networkrules.NetworkResolution
 import io.github.oviron.flint.common.networkrules.ProfileBundle
@@ -164,5 +165,25 @@ class StagedAccessControlTest {
         assertFalse(supersedesRebuild(res(NetworkDecision.START, 7), 7))
         assertTrue(supersedesRebuild(res(NetworkDecision.STOP, null), 7))
         assertTrue(supersedesRebuild(res(NetworkDecision.START, 8), 7))
+    }
+
+    // A network rule switching profiles while the VPN runs builds the tunnel
+    // again only when the new profile puts other apps in it.
+    @Test
+    fun `a switch needs a new tunnel only for other apps`() {
+        val same = gson.toJson(lastProfile.copy(rejectList = lastProfile.rejectList.reversed()))
+        val other = gson.toJson(lastProfile.copy(rejectList = listOf("org.example.bank")))
+        val cases = listOf(
+            Triple(lastProfile, same, false),
+            Triple(lastProfile, other, true),
+            // Nothing known of the new profile's apps: the tunnel stays.
+            Triple(lastProfile, null, false),
+            Triple(lastProfile, "not json {", false),
+            // Nothing known of the running tunnel's apps: build it with the known ones.
+            Triple(null, other, true),
+        )
+        for ((running, staged, needed) in cases) {
+            assertEquals("$running / $staged", needed, needsNewTunnel(running, staged))
+        }
     }
 }

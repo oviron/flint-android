@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'constant.dart';
+import 'error_text.dart';
 import 'groups_snapshot.dart';
+import 'print.dart';
 
 /// Stored data the app cannot read; only a reset gets past it.
 class DamagedLocalData implements Exception {
@@ -188,7 +191,12 @@ class Preferences {
       final raw = preferences?.getString('appUpdateCache');
       if (raw == null) return null;
       return (json.decode(raw) as Map).cast<String, dynamic>();
-    } catch (_) {
+    } catch (e) {
+      // None makes the updater ask GitHub again, so nothing is lost.
+      commonPrint.log(
+        'update cache unreadable: ${errorText(e)}',
+        logLevel: LogLevel.warning,
+      );
       return null;
     }
   }

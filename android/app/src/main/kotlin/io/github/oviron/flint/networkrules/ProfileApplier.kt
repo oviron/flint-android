@@ -16,9 +16,8 @@ import io.github.oviron.flint.common.networkrules.Rebuild
 import io.github.oviron.flint.common.networkrules.RebuildTarget
 import io.github.oviron.flint.common.networkrules.rebuildTunnel
 import io.github.oviron.flint.common.networkrules.HotSwitch
-import io.github.oviron.flint.parseAccessControl
+import io.github.oviron.flint.needsNewTunnel
 import io.github.oviron.flint.planStart
-import io.github.oviron.flint.sameTunnelApps
 import io.github.oviron.flint.supersedesRebuild
 import io.github.oviron.flint.sharedState
 import io.github.oviron.flint.tunnelAccessControl
@@ -82,7 +81,8 @@ internal object ProfileApplier {
             foreground != null -> foreground(profileTarget)
             running && resolution.decision != NetworkDecision.STOP &&
                 baked &&
-                needsNewTunnel(resolution.accessControl) -> restartWithProfile(profileTarget, resolution, cause)
+                needsNewTunnel(GlobalState.application.tunnelAccessControl(), resolution.accessControl) ->
+                restartWithProfile(profileTarget, resolution, cause)
             running -> applyProfileHot(profileTarget)
             // Cold boot: stage the profile's bundle so quickSetup boots it; it
             // becomes config.yaml and the applied profile once the core takes it.
@@ -181,13 +181,6 @@ internal object ProfileApplier {
 
         // As a recovery: no start toast.
         override suspend fun start(cause: RunCause) = State.handleStartServiceAction(cause, restoring = true)
-    }
-
-    // Whether the running tunnel was built with other apps than [staged] puts in
-    // it. An unknown set changes nothing: the tunnel stays as it is.
-    private fun needsNewTunnel(staged: String?): Boolean {
-        val target = parseAccessControl(staged) ?: return false
-        return !sameTunnelApps(GlobalState.application.tunnelAccessControl(), target)
     }
 
     private fun logSwitch(profileId: Long, asBaked: Boolean, switched: Boolean, unanswered: Boolean) {

@@ -2495,6 +2495,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "setScriptNameTaken": MessageLookupByLibrary.simpleMessage(
       "同じ名前のスクリプトがあります",
     ),
+    "setScriptNoConfig": MessageLookupByLibrary.simpleMessage(
+      "スクリプトの main が設定を返しませんでした",
+    ),
     "setScriptNoProxies": MessageLookupByLibrary.simpleMessage(
       "スクリプト適用後、設定にサーバーが残りません",
     ),

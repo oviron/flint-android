@@ -5,11 +5,7 @@ import org.json.JSONObject
 import java.util.UUID
 
 enum class LogLevel {
-    DEBUG, INFO, WARNING, ERROR, SILENT;
-
-    companion object {
-        fun fromOrdinal(o: Int): LogLevel = entries.getOrElse(o) { INFO }
-    }
+    DEBUG, INFO, WARNING, ERROR, SILENT
 }
 
 // Always writes to logcat; `:remote` additionally forwards to Go for the
@@ -20,6 +16,11 @@ object Logger {
 
     fun installRemoteForward(forward: (level: Int, tag: String, payload: String) -> Unit) {
         remoteForward = forward
+    }
+
+    // Logcat only from here on: what the forward reached is going away.
+    fun clearRemoteForward() {
+        remoteForward = null
     }
 
     fun log(level: LogLevel, tag: String, msg: String) {

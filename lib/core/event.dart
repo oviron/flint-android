@@ -83,3 +83,11 @@ class CoreEventManager {
 }
 
 final coreEventManager = CoreEventManager.instance;
+
+/// Whether a core error line is one of the delay probes url-test and
+/// fallback groups run, which fail by the dozen while the network changes:
+/// kept in the Logs, not shown as an error. The core gives a log line its
+/// level and text only, no kind, so the text is all there is to go by.
+bool isProbeNoise(String payload) =>
+    payload.contains('generate_204') ||
+    payload.contains('failed to get the second response');

@@ -1726,6 +1726,7 @@
     }
   },
   "setScriptNoUrl": "该脚本没有链接",
+  "setScriptNoConfig": "脚本的 main 没有返回配置",
   "setScriptEmptyDownload": "链接未返回内容",
   "setScriptUpToDate": "脚本没有变化",
   "setScriptUpdated": "脚本已更新",

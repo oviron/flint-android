@@ -68,6 +68,7 @@ class FakeDiagSource extends DiagSource {
          edits: _answeredHere,
          controller: _answeredHere,
          run: _answeredHere,
+         countries: _answeredHere,
        );
 
   // Every call that would reach the editor or the controllers is answered

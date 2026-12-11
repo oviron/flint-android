@@ -1726,6 +1726,7 @@
     }
   },
   "setScriptNoUrl": "У скрипта нет ссылки",
+  "setScriptNoConfig": "Функция main скрипта не вернула конфиг",
   "setScriptEmptyDownload": "По ссылке ничего не пришло",
   "setScriptUpToDate": "Скрипт не изменился",
   "setScriptUpdated": "Скрипт обновлён",

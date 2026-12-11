@@ -21,7 +21,6 @@ analyzer:
     - lib/models/generated/**
     - test/generated_migrations/**
     - build/**
-    - plugins/**
     - android/**
 
 linter:

@@ -6,6 +6,7 @@ import 'package:flint/network_rules/model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../generated_migrations/schema.dart';
+import '../helpers/db_fixtures.dart';
 
 Future<Map<int, int?>> _scriptIds(Database db) async {
   final rows = await db
@@ -26,13 +27,6 @@ Future<Map<int, int?>> _actionProfileIds(Database db) async {
       row.read<int>('id'): row.readNullable<int>('action_profile_id'),
   };
 }
-
-Profile _profile(int id, {int? scriptId}) => Profile(
-  id: id,
-  label: 'p$id',
-  autoUpdateDuration: const Duration(hours: 1),
-  scriptId: scriptId,
-);
 
 NetworkRule _rule(int id, int? profileId) => NetworkRule(
   id: id,
@@ -168,7 +162,7 @@ void main() {
 
     test('a profile pointing at a missing script is rejected', () async {
       await expectLater(
-        db.profiles.put(_profile(1, scriptId: 99).toCompanion()),
+        db.profiles.put(testProfile(1, scriptId: 99).toCompanion()),
         throwsA(isA<SqliteException>()),
       );
     });
@@ -177,7 +171,7 @@ void main() {
       test('restore (isOverride: $isOverride) clears dangling script and '
           'profile refs from a backup instead of failing', () async {
         await db.restore(
-          [_profile(1, scriptId: 5), _profile(2, scriptId: 99)],
+          [testProfile(1, scriptId: 5), testProfile(2, scriptId: 99)],
           [_script(5)],
           const [],
           const [],
