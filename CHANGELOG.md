@@ -4,6 +4,11 @@ Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`
 
 ## [Unreleased]
 
+- **Renames keep the rest of an edit:** renaming a node, group or list in an edit that also changed rules, scenarios or app routes no longer drops those changes without a word.
+- **List renames keep the file's layout:** renaming a list changes only its key and the rules that name it; its comments stay, and the other lists are left as written instead of being rewritten on one line.
+- **Via-VPN Override rules need a group:** a profile with Override rules sent via VPN and no proxy group to send them to is refused with a message saying so, at start, on a subscription update and when a network rule switches to it, instead of starting without those rules and letting their traffic go direct.
+- **Diagnostics rules checked first:** an Override rule added from a connection in Diagnostics is checked by the core before it is stored, as the editor's are; when the running profile does not start with it, the rule is taken back and Diagnostics says «the profile did not start with this change; the previous one keeps running».
+
 - **Apps outside the tunnel stay outside:** a tunnel could start with every app in it, so apps the profile routes around the VPN (`tun.include-package` or `exclude-package`) hit its catch-all rule instead: when the core did not answer while the list was read, and when a network rule started another profile with the app closed, which used the last profile's list. The list is now read from the profile file if the core does not answer, a list that cannot be read keeps the last one, a network rule starts a profile with that profile's list, and a rule that switches to a profile with other apps while the VPN runs builds the tunnel again with them. A start waits for the list instead of using the one it was last given.
 - **App lists from older versions:** a profile's app list that older versions kept apart from the profile moves into the profile file once (`tun.include-package` or `exclude-package`), on update or when an older backup is restored, so the Apps screen shows the apps the tunnel uses.
 - **Live update:** on Android 16 and newer, the connection can show as a live update: a timer in the status bar chip, on the lock screen and in Samsung's Now Bar. Turn it on in Settings → Advanced → Behaviour.
