@@ -158,7 +158,7 @@ String _listName(RoutingModel model, String id) {
   return id;
 }
 
-// «A и B», or «A, B и ещё 3» past [max] names.
+// «A and B», or «A, B and 3 more» past [max] names.
 String namesSummary(AppLocalizations l10n, List<String> names, {int max = 2}) {
   if (names.length <= 1) return names.join();
   if (names.length == 2) {

@@ -8,7 +8,7 @@ import 'package:flint/profile_routing/routing_undo.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flint/ui/screens/editor/common/common.dart';
+import 'package:flint/ui/screens/editor/common/edit_feedback.dart';
 
 // Pieces the routing pages share.
 

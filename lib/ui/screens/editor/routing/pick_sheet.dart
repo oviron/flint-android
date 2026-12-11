@@ -1,5 +1,5 @@
 import 'package:flint/ui/iskra/iskra.dart';
-import 'package:flint/ui/screens/editor/routing/common.dart';
+import 'package:flint/ui/screens/editor/routing/routing_pieces.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 

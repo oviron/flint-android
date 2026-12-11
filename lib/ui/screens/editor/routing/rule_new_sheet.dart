@@ -13,7 +13,7 @@ import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/profile_routing/routing_rule_presets.dart';
 import 'package:flint/profile_routing/rule_draft.dart';
 import 'package:flint/ui/iskra/iskra.dart';
-import 'package:flint/ui/screens/editor/routing/common.dart';
+import 'package:flint/ui/screens/editor/routing/routing_pieces.dart';
 import 'package:flint/ui/screens/editor/common/labels.dart';
 import 'package:flint/ui/screens/editor/routing/pick_sheet.dart';
 import 'package:flint/ui/screens/editor/routing/rule_new_fields.dart';
@@ -23,8 +23,8 @@ import 'package:flint/ui/yaml_refusal.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-// «Новое правило»: one sheet for every kind of rule. The value field works
-// out what was typed; presets apply at once with «Отменить», the rest saves
+// «New rule»: one sheet for every kind of rule. The value field works
+// out what was typed; presets apply at once with «Undo», the rest saves
 // with its own button and stays open when the core refuses it.
 Future<void> showNewRuleSheet(
   BuildContext context, {

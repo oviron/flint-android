@@ -10,12 +10,12 @@ import 'package:flint/providers/providers.dart';
 import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
-import 'package:flint/ui/screens/editor/profile/common.dart';
+import 'package:flint/ui/screens/editor/profile/profile_edits.dart';
 import 'package:flint/providers/profile_editor.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yaml/yaml.dart';
-import 'package:flint/ui/screens/editor/common/common.dart';
+import 'package:flint/ui/screens/editor/common/edit_feedback.dart';
 
 enum _ListMenu { delete }
 
@@ -23,7 +23,7 @@ const _behaviors = ['domain', 'ipcidr', 'classical'];
 
 /// One rule list: its name, where it comes from (a link or entries of its
 /// own), what is inside, how many entries the core loaded and where the
-/// list is used. Saved with its own «Сохранить».
+/// list is used. Saved with its own «Save».
 class ListFormScreen extends ConsumerStatefulWidget {
   final int profileId;
 

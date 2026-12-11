@@ -21,8 +21,8 @@ final class RuleDraft {
   final RuleAction op;
   final List<LogicalClause> clauses;
 
-  // «Точнее»: a destination port and a network (`TCP` or `UDP`) the address
-  // or IP must also match. Empty and null mean any.
+  // «More precise»: a destination port and a network (`TCP` or `UDP`) the
+  // address or IP must also match. Empty and null mean any.
   final String port;
   final String? network;
 

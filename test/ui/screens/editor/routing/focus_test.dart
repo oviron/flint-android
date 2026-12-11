@@ -2,9 +2,9 @@ import 'package:flint/profile_routing/rule_place.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
 import 'package:flint/ui/screens/editor/routing/apps_page.dart';
-import 'package:flint/ui/screens/editor/routing/common.dart';
+import 'package:flint/ui/screens/editor/routing/routing_pieces.dart';
 import 'package:flint/ui/screens/editor/routing/rule_list.dart';
-import 'package:flint/ui/screens/editor/profile/common.dart';
+import 'package:flint/ui/screens/editor/profile/profile_edits.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 

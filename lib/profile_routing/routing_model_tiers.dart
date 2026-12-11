@@ -35,7 +35,7 @@ List<RuleTier?> tiersInFile(List<RoutingRule> file, List<RoutingRule> lines) {
       belowPolicy = true;
       continue;
     }
-    // Recorded also for a line that becomes a safety rule with «Мимо VPN».
+    // Recorded also for a line that becomes a safety rule with «Bypass VPN».
     final asBypass = _modelRow(line, (_) => toBypass) ?? RawScenarioRule(line);
     if (isSafetyRule(asBypass)) {
       entries.add((

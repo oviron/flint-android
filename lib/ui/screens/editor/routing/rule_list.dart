@@ -4,14 +4,14 @@ import 'package:flint/profile_routing/routing_edits.dart';
 import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/editor/routing/app_route_sheet.dart';
-import 'package:flint/ui/screens/editor/routing/common.dart';
+import 'package:flint/ui/screens/editor/routing/routing_pieces.dart';
 import 'package:flint/ui/screens/editor/common/labels.dart';
 import 'package:flint/ui/screens/editor/routing/pick_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 
 // The rules of the profile's chain ([scenario] null) or of a scenario, top to
 // bottom. Dragging reorders, a swipe deletes, the pill or a tap opens the
-// rule's sheet; each applies at once with «Отменить».
+// rule's sheet; each applies at once with «Undo».
 class RuleList extends StatefulWidget {
   final int profileId;
   final String? scenario;
@@ -398,7 +398,7 @@ Destination? _ruleRoute(ScenarioRule r) => ruleDestination(readableRule(r));
 
 const _mostGroups = 6;
 
-// The profile's groups a rule may be sent to. The exit group is «Через VPN»
+// The profile's groups a rule may be sent to. The exit group is «Via VPN»
 // already, and a hidden group is not for picking.
 List<String> _ruleGroups(RoutingModel m) => [
   for (final g in m.groups)

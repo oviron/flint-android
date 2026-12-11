@@ -15,9 +15,9 @@ import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/ui/yaml_refusal.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flint/ui/screens/editor/common/common.dart';
+import 'package:flint/ui/screens/editor/common/edit_feedback.dart';
 
-/// «Через VPN», «Мимо VPN», «Блок» or the scenario's name.
+/// «Via VPN», «Bypass VPN», «Block» or the scenario's name.
 String destinationLabel(AppLocalizations l10n, Destination d) => switch (d) {
   ToVpn() => l10n.routeViaVpn,
   ToBypass() => l10n.routeDirect,
@@ -168,8 +168,8 @@ void showBlockingUse(BuildContext context, int profileId, BlockingUse use) {
   }
 }
 
-/// Deletes server or group [name] with «Отменить», unless something points
-/// to it (the toast says what, with «Показать») or the profile would be left
+/// Deletes server or group [name] with «Undo», unless something points
+/// to it (the toast says what, with «Show») or the profile would be left
 /// without nodes or groups. True when deleted.
 Future<bool> deleteFromProfile(
   BuildContext context,
@@ -194,7 +194,7 @@ Future<bool> deleteFromProfile(
     return false;
   }
   final next = group ? model.removeGroup(name) : model.removeServer(name);
-  // «Через VPN» override rules follow the exit group; deleting it would move
+  // «Via VPN» override rules follow the exit group; deleting it would move
   // them to another group without a word.
   final viaVpn = (await repo.storedOverrideRules(profileId)).any(
     (r) => ParsedRule.parseString(r.value).ruleTarget == overrideVpnTarget,

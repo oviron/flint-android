@@ -9,7 +9,7 @@ import 'package:flint/providers/database.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// «Дополнительно» of the profile editor: the rare things in one page.
+/// «More» of the profile editor: the rare things in one page.
 class EditorMoreScreen extends ConsumerWidget {
   final int profileId;
 

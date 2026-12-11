@@ -12,11 +12,11 @@ import 'package:flint/ui/screens/editor/profile/yaml_screen.dart';
 import 'package:flint/common/navigator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flint/ui/screens/editor/common/common.dart';
+import 'package:flint/ui/screens/editor/common/edit_feedback.dart';
 
 enum _RuleMenu { edit, up, down, delete }
 
-/// «Переопределение»: rules of one's own that are added on top of the
+/// «Override»: rules of one's own that are added on top of the
 /// profile and survive a subscription update, or a script; with an honest
 /// card of what an update keeps and what it replaces.
 class OverrideScreen extends ConsumerStatefulWidget {
@@ -29,12 +29,12 @@ class OverrideScreen extends ConsumerStatefulWidget {
 }
 
 class _OverrideScreenState extends ConsumerState<OverrideScreen> {
-  /// Whether the profile has a group for «Через VPN»; null until read.
+  /// Whether the profile has a group for «Via VPN»; null until read.
   bool? _hasGroups;
   final _selected = <int>{};
   bool _selecting = false;
 
-  /// «Скрипт» was picked but the script chosen earlier does not work: the
+  /// «Script» was picked but the script chosen earlier does not work: the
   /// scripts are shown to pick another, which turns the mode on.
   bool _pickingScript = false;
   late final ProfileEditRepo _repo;
@@ -48,7 +48,7 @@ class _OverrideScreenState extends ConsumerState<OverrideScreen> {
     });
   }
 
-  /// Shows [message] with «Отменить», which runs [undo] through the repo,
+  /// Shows [message] with «Undo», which runs [undo] through the repo,
   /// so it works after the screen is gone.
   void _offerUndo(String message, Future<void> Function(ProfileEditRepo) undo) {
     final repo = _repo;

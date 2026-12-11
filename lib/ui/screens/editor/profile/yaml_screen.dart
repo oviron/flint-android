@@ -12,7 +12,7 @@ import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/code_editor/code_editor.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
-import 'package:flint/ui/screens/editor/profile/common.dart';
+import 'package:flint/ui/screens/editor/profile/profile_edits.dart';
 import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,7 +20,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:re_editor/re_editor.dart';
 import 'package:yaml/yaml.dart';
-import 'package:flint/ui/screens/editor/common/common.dart';
+import 'package:flint/ui/screens/editor/common/edit_feedback.dart';
 
 enum _YamlMenu { undo, redo, copy, export, delete }
 
@@ -39,7 +39,7 @@ class YamlSave {
 enum _Outcome { failed, saved, closed }
 
 /// A YAML text to view and, when [save] is given, edit with its own
-/// «Сохранить». A refusal is shown over the code and the draft stays.
+/// «Save». A refusal is shown over the code and the draft stays.
 class YamlEditorScreen extends StatefulWidget {
   final String title;
   final String subtitle;
@@ -59,10 +59,10 @@ class YamlEditorScreen extends StatefulWidget {
   /// Shown over the code, e.g. the update warning.
   final Widget? banner;
 
-  /// Adds «Экспорт» to ⋮.
+  /// Adds «Export» to ⋮.
   final Future<void> Function()? onExport;
 
-  /// Adds «Удалить» to ⋮; the callback closes the screen when it deletes.
+  /// Adds «Delete» to ⋮; the callback closes the screen when it deletes.
   final Future<void> Function()? onDelete;
 
   const YamlEditorScreen({
@@ -331,7 +331,7 @@ class _YamlEditorScreenState extends State<YamlEditorScreen> {
   }
 }
 
-/// The profile file as YAML: «YAML · правка».
+/// The profile file as YAML: «YAML · editing».
 class ProfileYamlScreen extends ConsumerWidget {
   final int profileId;
 
@@ -382,7 +382,7 @@ class ProfileYamlScreen extends ConsumerWidget {
   }
 }
 
-/// The config the core runs for a profile, read-only («Итог»).
+/// The config the core runs for a profile, read-only («Result»).
 class CompiledYamlScreen extends ConsumerWidget {
   final int profileId;
 

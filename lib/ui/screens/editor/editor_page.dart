@@ -13,7 +13,8 @@ import 'package:flint/ui/screens/editor/common/labels.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flint/ui/screens/editor/common/common.dart';
+import 'package:flint/ui/screens/editor/common/edit_feedback.dart';
+import 'package:flint/ui/screens/editor/common/text_sheet.dart';
 
 // The profile editor: where the profile comes from, then its five parts.
 // There is no save button here: quick actions apply at once and each form

@@ -192,7 +192,7 @@ sealed class BlockingUse {
 
 /// A top-level rule targets it; [number] counts from 1 in `rules:`, where
 /// the editor goes, and [shown] counts it among the rules the person sees
-/// (the app routes are on «Приложения»).
+/// (the app routes are on «Apps»).
 final class RuleUse extends BlockingUse {
   final int number;
   final int shown;

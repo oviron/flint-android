@@ -3,10 +3,10 @@ import 'package:flint/profile_routing/routing_edits.dart';
 import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/profile_routing/routing_rule_presets.dart';
 import 'package:flint/ui/iskra/iskra.dart';
-import 'package:flint/ui/screens/editor/routing/common.dart';
+import 'package:flint/ui/screens/editor/routing/routing_pieces.dart';
 import 'package:flutter/widgets.dart';
 
-// The presets of the «new rule» sheet: rules added at once, with «Отменить».
+// The presets of the «new rule» sheet: rules added at once, with «Undo».
 
 const rulePresetOrder = [
   RulePreset.lanDirect,

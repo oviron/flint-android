@@ -6,16 +6,16 @@ import 'package:flint/profile_routing/routing_edits.dart';
 import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/editor/routing/app_route_sheet.dart';
-import 'package:flint/ui/screens/editor/routing/common.dart';
+import 'package:flint/ui/screens/editor/routing/routing_pieces.dart';
 import 'package:flint/ui/screens/editor/common/labels.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flint/common/leave_app.dart';
-import 'package:flint/ui/screens/editor/common/common.dart';
+import 'package:flint/ui/screens/editor/common/edit_feedback.dart';
 
 enum _AppsMenu { system, reset }
 
-// Which apps enter the tunnel (Все / Выбранные / Кроме) and where each app
+// Which apps enter the tunnel (All / Selected / All except) and where each app
 // goes. A route applies at once and can be undone from the toast.
 class AppsRoutingPage extends ConsumerStatefulWidget {
   final int profileId;

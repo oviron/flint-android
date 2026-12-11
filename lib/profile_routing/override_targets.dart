@@ -1,6 +1,6 @@
 import 'package:flint/profile_routing/exit_group.dart';
 
-/// The target an override rule stores for «Через VPN». It is resolved to the
+/// The target an override rule stores for «Via VPN». It is resolved to the
 /// profile's exit group each time the config is built, so the rule follows
 /// a subscription that renames or replaces its groups.
 const overrideVpnTarget = '@VPN';

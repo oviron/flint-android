@@ -4,18 +4,19 @@ import 'package:flint/profile_routing/routing_edits.dart';
 import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
-import 'package:flint/ui/screens/editor/routing/common.dart';
+import 'package:flint/ui/screens/editor/routing/routing_pieces.dart';
 import 'package:flint/ui/screens/editor/common/labels.dart';
 import 'package:flint/ui/screens/editor/routing/rule_list.dart';
 import 'package:flint/ui/screens/editor/routing/rule_new_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flint/ui/screens/editor/common/common.dart';
+import 'package:flint/ui/screens/editor/common/edit_feedback.dart';
+import 'package:flint/ui/screens/editor/common/text_sheet.dart';
 
 enum _ScenarioMenu { rename, delete }
 
-// One scenario: who uses it and its rules, in the same rows as «Правила».
-// Order, routes and deletion apply at once with «Отменить».
+// One scenario: who uses it and its rules, in the same rows as «Rules».
+// Order, routes and deletion apply at once with «Undo».
 class ScenarioPage extends ConsumerStatefulWidget {
   final int profileId;
   final String name;
