@@ -111,21 +111,49 @@ Map<String, dynamic> dropCoreDefaults(
   return config;
 }
 
+typedef _RealProfile = ({
+  Map<String, dynamic> config,
+  List<CachedProvider> cached,
+});
+
+/// The config the core runs, built away from the UI. Then the files of its
+/// http providers the cache still has under their old names move to the
+/// new ones ([moveLegacyProviderCache]); a move that fails is tried again by
+/// the next build.
 Future<Map<String, dynamic>> makeRealProfileTask(
   MakeRealProfileState data,
 ) async {
-  return await compute<MakeRealProfileState, Map<String, dynamic>>(
+  final built = await compute<MakeRealProfileState, _RealProfile>(
     _makeRealProfileTask,
     data,
   );
+  try {
+    await moveLegacyProviderCache(
+      join(data.profilesPath, 'providers'),
+      built.cached,
+    );
+  } catch (e) {
+    commonPrint.log('moveLegacyProviderCache: ${errorText(e)}');
+  }
+  return built.config;
 }
 
-Future<Map<String, dynamic>> _makeRealProfileTask(
-  MakeRealProfileState data,
-) async {
+Future<_RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
+  final cached = <CachedProvider>[];
+  // Where an http provider is cached, noted for the move of the old names.
+  String cachePath(
+    String type,
+    String name,
+    Map<Object?, Object?> provider,
+    Object? userAgent,
+  ) {
+    final key = providerCacheKey(name, provider, userAgent: userAgent);
+    cached.add((type: type, key: key));
+    return providerCachePath(join(data.profilesPath, 'providers'), type, key);
+  }
+
   final rawConfig = Map.from(data.rawConfig);
   final realPatchConfig = data.realPatchConfig;
-  final profilesPath = data.profilesPath;
   final overrideDns = data.overrideDns;
   final addedRules = data.addedRules;
   final appendSystemDns = data.appendSystemDns;
@@ -184,12 +212,11 @@ Future<Map<String, dynamic>> _makeRealProfileTask(
         continue;
       }
       if (provider['url'] is String) {
-        provider['path'] = providerCachePath(
-          join(profilesPath, 'providers'),
+        provider['path'] = cachePath(
           type,
           '$key',
           provider,
-          userAgent: rawConfig['global-ua'] ?? defaultUA,
+          rawConfig['global-ua'] ?? defaultUA,
         );
       }
       provider['proxy'] ??= 'DIRECT';
@@ -359,7 +386,7 @@ Future<Map<String, dynamic>> _makeRealProfileTask(
     rules = [..._withOnDemandLists(data, rawConfig, finalAddedRules), ...rules];
   }
   rawConfig['rules'] = rules;
-  return Map<String, dynamic>.from(rawConfig);
+  return (config: Map<String, dynamic>.from(rawConfig), cached: cached);
 }
 
 // The user's GEOSITE and GEOIP rules with lists downloaded on demand before
@@ -385,9 +412,7 @@ List<String> _withOnDemandLists(
     provider['path'] = providerCachePath(
       join(data.profilesPath, 'providers'),
       'rules',
-      name,
-      provider,
-      userAgent: rawConfig['global-ua'],
+      providerCacheKey(name, provider, userAgent: rawConfig['global-ua']),
     );
     ruleProviders[name] = provider;
   }
