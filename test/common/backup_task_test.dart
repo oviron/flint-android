@@ -13,12 +13,9 @@ import 'package:flint/common/future.dart';
 import 'package:flint/common/migration.dart';
 import 'package:flint/common/path.dart';
 import 'package:flint/common/restore_transaction.dart';
-import 'package:flint/common/yaml.dart';
 import 'package:flint/database/database.dart';
-import 'package:flint/ingest/synthesize.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/reapply.dart';
-import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flutter/widgets.dart';
@@ -26,6 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart';
 
 import '../generated_migrations/schema_v12.dart' as v12;
+import '../helpers/quick_start_fixtures.dart';
 
 String _sub(List<String> rules) => jsonEncode({
   'proxy-groups': [
@@ -272,30 +270,7 @@ void main() {
 
   // A local profile from a pasted link as versions before the fix wrote it:
   // Flint alone in the tunnel.
-  String flintAlone() =>
-      const RoutingModel(
-        exitGroup: quickStartExitGroup,
-        lists: [],
-        scenarios: [],
-        apps: [],
-        defaultRoute: toVpn,
-      ).patchOnto(
-        yaml.encode(
-          synthesize((
-            proxies: [
-              {
-                'name': 'n1',
-                'type': 'vless',
-                'server': '192.0.2.1',
-                'port': 443,
-              },
-            ],
-            groups: null,
-            skipped: 0,
-            refused: const [],
-          )),
-        ),
-      );
+  String flintAlone() => flintAloneFile(quickStartEnvelope());
 
   Future<void> writeLocalProfile(String text) async {
     await Directory(join(home, 'profiles')).create(recursive: true);

@@ -24,17 +24,15 @@ void main() {
     });
   });
 
-  // The running package is set once per process: these run in order.
-  group('AppBuild.channel', () {
-    test('is stable before the package is known', () {
-      expect(AppBuild.channel, BuildChannel.stable);
-      expect(AppBuild.isPre, isFalse);
-    });
+  // The running package is set once per process, so one test reads it
+  // before and after: two would depend on the order they run in.
+  test('AppBuild.channel is stable before the package is known, then '
+      'follows it', () {
+    expect(AppBuild.channel, BuildChannel.stable);
+    expect(AppBuild.isPre, isFalse);
 
-    test('follows the running package', () {
-      initRunningPackageName('io.github.oviron.flint.canary');
-      expect(AppBuild.channel, BuildChannel.canary);
-      expect(AppBuild.isPre, isTrue);
-    });
+    initRunningPackageName('io.github.oviron.flint.canary');
+    expect(AppBuild.channel, BuildChannel.canary);
+    expect(AppBuild.isPre, isTrue);
   });
 }

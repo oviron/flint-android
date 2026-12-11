@@ -5,43 +5,16 @@ import 'package:flint/common/constant.dart';
 import 'package:flint/common/print.dart';
 import 'package:flint/common/path.dart';
 import 'package:flint/common/quickstart_repair.dart';
-import 'package:flint/common/yaml.dart';
 import 'package:flint/database/database.dart';
-import 'package:flint/ingest/synthesize.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/reapply.dart';
-import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/services/quickstart_config_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart';
 import 'package:yaml/yaml.dart';
 
-String _envelope() => yaml.encode(
-  synthesize((
-    proxies: [
-      {'name': 'n1', 'type': 'vless', 'server': '192.0.2.1', 'port': 443},
-    ],
-    groups: null,
-    skipped: 0,
-    refused: const [],
-  )),
-);
-
-// What quick start wrote before the fix: the model's default mode,
-// whitelist, keeps Flint alone in the tunnel.
-String _flintAlone(String envelope, {String? sentinel}) {
-  final text = const RoutingModel(
-    exitGroup: quickStartExitGroup,
-    lists: [],
-    scenarios: [],
-    apps: [],
-    defaultRoute: toVpn,
-  ).patchOnto(envelope);
-  return sentinel == null
-      ? text
-      : text.replaceAll(runningPackageName, sentinel);
-}
+import '../helpers/quick_start_fixtures.dart';
 
 final _fetched = DateTime(2026, 12, 1, 12);
 
@@ -58,8 +31,8 @@ void main() {
   group('repairedQuickStartTunnel', () {
     test('a pasted link\'s profile lets every app in, its other lines '
         'untouched', () {
-      final envelope = _envelope();
-      final before = _flintAlone(envelope);
+      final envelope = quickStartEnvelope();
+      final before = flintAloneFile(envelope);
       expect(before, contains('include-package'));
       final after = repairedQuickStartTunnel(_profile(1), before)!;
       // What quick start writes now, and the old file less its tun lines.
@@ -78,24 +51,24 @@ void main() {
 
     test('takes the sentinel of any Flint build', () {
       for (final pkg in flintPackageNames) {
-        final text = _flintAlone(_envelope(), sentinel: pkg);
+        final text = flintAloneFile(quickStartEnvelope(), sentinel: pkg);
         expect(repairedQuickStartTunnel(_profile(1), text), isNotNull);
       }
     });
 
     test('a subscription of links is repaired the same way', () {
-      final envelope = _envelope();
+      final envelope = quickStartEnvelope();
       expect(
         repairedQuickStartTunnel(
           _profile(1, url: 'https://sub.example.com/s'),
-          _flintAlone(envelope),
+          flintAloneFile(envelope),
         ),
         applyQuickStartRouting(envelope),
       );
     });
 
     test('leaves what it cannot tell from a choice of the person', () {
-      final text = _flintAlone(_envelope());
+      final text = flintAloneFile(quickStartEnvelope());
       // Edited in the app.
       expect(
         repairedQuickStartTunnel(_profile(1, editedAt: _fetched), text),
@@ -123,7 +96,7 @@ void main() {
         // Another tun setting of the person's own.
         '$text  stack: gvisor\n',
         // Already every app.
-        applyQuickStartRouting(_envelope()),
+        applyQuickStartRouting(quickStartEnvelope()),
         // Not YAML.
         'tun: [\n',
       ];
@@ -147,7 +120,7 @@ void main() {
     final sub = _profile(1, url: 'https://sub.example.com/s');
 
     List<String> updated(String previous, {required bool synthesized}) {
-      final fresh = applyQuickStartRouting(_envelope());
+      final fresh = applyQuickStartRouting(quickStartEnvelope());
       final result = reapplyAppRouting(
         previous: profileBeforeUpdate(
           sub,
@@ -161,11 +134,14 @@ void main() {
     }
 
     test('a download of links lets every app in', () {
-      expect(updated(_flintAlone(_envelope()), synthesized: true), isEmpty);
+      expect(
+        updated(flintAloneFile(quickStartEnvelope()), synthesized: true),
+        isEmpty,
+      );
     });
 
     test('a Clash download keeps the profile as it was', () {
-      final text = _flintAlone(_envelope());
+      final text = flintAloneFile(quickStartEnvelope());
       expect(
         profileBeforeUpdate(sub, text, synthesized: false, hasOriginal: false),
         text,
@@ -174,7 +150,7 @@ void main() {
     });
 
     test('an earlier download kept decides as it does', () {
-      final text = _flintAlone(_envelope());
+      final text = flintAloneFile(quickStartEnvelope());
       expect(
         profileBeforeUpdate(sub, text, synthesized: true, hasOriginal: true),
         text,
@@ -182,7 +158,7 @@ void main() {
     });
 
     test('an edited one keeps the person\'s choice', () {
-      final text = _flintAlone(_envelope());
+      final text = flintAloneFile(quickStartEnvelope());
       expect(
         profileBeforeUpdate(
           sub.copyWith(editedAt: _fetched),
@@ -223,13 +199,13 @@ void main() {
     });
 
     test('repairs the file, moves its revision and marks no edit', () async {
-      final text = _flintAlone(_envelope());
+      final text = flintAloneFile(quickStartEnvelope());
       await db.profiles.put(_profile(1).toCompanion());
       File(path(1)).writeAsStringSync(text);
 
       await repair();
       final repaired = File(path(1)).readAsStringSync();
-      expect(repaired, applyQuickStartRouting(_envelope()));
+      expect(repaired, applyQuickStartRouting(quickStartEnvelope()));
       final profile = await row(1);
       expect(profile.editedAt, isNull);
       expect(profile.lastUpdateDate!.isAfter(_fetched), isTrue);
@@ -246,7 +222,7 @@ void main() {
     });
 
     test('leaves the other profiles and a missing file alone', () async {
-      final text = _flintAlone(_envelope());
+      final text = flintAloneFile(quickStartEnvelope());
       await db.profiles.put(_profile(1, editedAt: _fetched).toCompanion());
       await db.profiles.put(
         _profile(2, url: 'https://sub.example.com/s').toCompanion(),
@@ -277,7 +253,7 @@ void main() {
       await db.profiles.put(_profile(2).toCompanion());
       // Not UTF-8.
       File(path(1)).writeAsBytesSync([0xff, 0xfe, 0x00, 0xc3]);
-      File(path(2)).writeAsStringSync(_flintAlone(_envelope()));
+      File(path(2)).writeAsStringSync(flintAloneFile(quickStartEnvelope()));
 
       // Left for the next launch to try again.
       expect(await repair(), isFalse);
@@ -285,7 +261,7 @@ void main() {
       expect(File(path(1)).readAsBytesSync(), [0xff, 0xfe, 0x00, 0xc3]);
       expect(
         File(path(2)).readAsStringSync(),
-        applyQuickStartRouting(_envelope()),
+        applyQuickStartRouting(quickStartEnvelope()),
       );
       expect(lines.single, startsWith('quick start repair: profile 1 unread'));
     });
@@ -295,18 +271,21 @@ void main() {
       await db.profiles.put(
         _profile(1, url: 'https://sub.example.com/a').toCompanion(),
       );
-      File(path(1)).writeAsStringSync(_flintAlone(_envelope()));
+      File(path(1)).writeAsStringSync(flintAloneFile(quickStartEnvelope()));
       File(join(dir.path, originalFileName('1')))
         ..createSync(recursive: true)
         ..writeAsBytesSync([0xff, 0xfe]);
 
       expect(await repair(), isFalse);
-      expect(File(path(1)).readAsStringSync(), _flintAlone(_envelope()));
+      expect(
+        File(path(1)).readAsStringSync(),
+        flintAloneFile(quickStartEnvelope()),
+      );
     });
 
     test('nothing left unread: done', () async {
       await db.profiles.put(_profile(1).toCompanion());
-      File(path(1)).writeAsStringSync(_flintAlone(_envelope()));
+      File(path(1)).writeAsStringSync(flintAloneFile(quickStartEnvelope()));
 
       expect(await repair(), isTrue);
     });
@@ -324,7 +303,7 @@ void main() {
     });
 
     test('repairs a subscription whose last download was links', () async {
-      final text = _flintAlone(_envelope());
+      final text = flintAloneFile(quickStartEnvelope());
       await db.profiles.put(
         _profile(1, url: 'https://sub.example.com/a').toCompanion(),
       );
@@ -342,7 +321,7 @@ void main() {
       for (final id in [1, 2]) {
         expect(
           File(path(id)).readAsStringSync(),
-          applyQuickStartRouting(_envelope()),
+          applyQuickStartRouting(quickStartEnvelope()),
         );
       }
       // The download kept stays as it came.
@@ -357,7 +336,7 @@ void main() {
       await db.profiles.put(
         _profile(1).copyWith(lastUpdateDate: ahead).toCompanion(),
       );
-      File(path(1)).writeAsStringSync(_flintAlone(_envelope()));
+      File(path(1)).writeAsStringSync(flintAloneFile(quickStartEnvelope()));
 
       await repair(sync: false);
       expect((await row(1)).lastUpdateDate!.isAfter(ahead), isTrue);
@@ -371,12 +350,12 @@ void main() {
       await db.profiles.put(
         _profile(1).copyWith(lastUpdateDate: DateTime.now()).toCompanion(),
       );
-      File(path(1)).writeAsStringSync(_flintAlone(_envelope()));
+      File(path(1)).writeAsStringSync(flintAloneFile(quickStartEnvelope()));
 
       await repair();
       expect(
         File(path(1)).readAsStringSync(),
-        applyQuickStartRouting(_envelope()),
+        applyQuickStartRouting(quickStartEnvelope()),
       );
       expect((await row(1)).editedAt, isNull);
     });
