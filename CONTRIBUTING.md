@@ -16,7 +16,7 @@ Pull requests without DCO sign-off on all commits cannot be merged.
 
 - **Flutter:** stable channel (`3.50+`, Dart `^3.11.0`, see `pubspec.yaml`)
 - **Android SDK:** API 37 (`compileSdk 37`, `minSdk 29`) and NDK 28
-- **Native core:** `dart setup.dart android` downloads and verifies the pinned `libmihomo-android` `.aar` (SHA-256 + OpenPGP signature via `android/app/src/main/assets/oviron-signing.pub.asc`)
+- **Native core:** `dart setup.dart android` downloads the pinned `libmihomo-android` `.aar` and checks its SHA-256 and both signatures: the OpenPGP `.aar.asc` against `android/app/src/main/assets/oviron-signing.pub.asc`, and the hybrid Ed25519 + ML-DSA-65 `.aar.sig` against `android/app/src/main/assets/oviron-signing-hybrid.pub`. It needs `gpg` for the first and a JDK's `java`, such as the one Gradle builds with, for the second (it fetches the pinned BouncyCastle jar for ML-DSA).
 
 ```sh
 flutter pub get
