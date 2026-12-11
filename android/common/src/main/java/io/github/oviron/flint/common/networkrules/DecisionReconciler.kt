@@ -95,20 +95,28 @@ class DecisionReconciler<D>(private val log: (String) -> Unit = {}) {
     fun settled(phase: RunPhase, by: SettledBy, runningProfile: Long? = null): Replay<D>? {
         val latest = latest?.takeIf { phase != RunPhase.PENDING && by != SettledBy.Person } ?: return null
         return when (by) {
-            is SettledBy.Engine -> latest.takeIf { differs(phase) }?.let { replay ->
-                // Its own outcome, PENDING between heard or not: once is enough.
-                if (by.decision != replay.number) return@let replay
-                if (gaveUp != replay.number) {
-                    gaveUp = replay.number
-                    log("network-rules: decision ${replay.number} did not take; left until the next decision")
-                }
-                null
+            // Its own outcome, PENDING between heard or not: once is enough.
+            is SettledBy.Engine -> if (by.decision == latest.number) {
+                ownOutcome(latest.number, phase)
+            } else {
+                // An older decision's start or stop: on, off and the profile.
+                latest.takeIf { differs(phase) || otherProfile(phase, runningProfile) }
             }
             SettledBy.System -> latest.takeIf {
                 (differs(phase) || otherProfile(phase, runningProfile)) && replayedForSystem != it.number
             }?.also { replayedForSystem = it.number }
             SettledBy.Person -> null
         }
+    }
+
+    // A run state the latest decision ([number]) brought about itself is left
+    // as it is, and said once when it is not what the decision wants.
+    private fun ownOutcome(number: Long, phase: RunPhase): Replay<D>? {
+        if (differs(phase) && gaveUp != number) {
+            gaveUp = number
+            log("network-rules: decision $number did not take; left until the next decision")
+        }
+        return null
     }
 
     // Whether what runs in [phase] is not what the latest decision wants.
@@ -119,10 +127,11 @@ class DecisionReconciler<D>(private val log: (String) -> Unit = {}) {
     }
 
     // Whether the tunnel runs on another profile than the one the latest
-    // decision wants it on with.
+    // decision picks, whether it wants the VPN on or leaves it as it is: on and
+    // off stay as they are, the profile is switched.
     private fun otherProfile(phase: RunPhase, running: Long?): Boolean {
         val wanted = profile
-        return wants == true && phase == RunPhase.RUNNING &&
+        return wants != false && phase == RunPhase.RUNNING &&
             wanted != null && running != null && running != wanted
     }
 
