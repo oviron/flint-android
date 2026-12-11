@@ -132,6 +132,12 @@ fun EngineProfile?.settled(request: Long, active: Long?): EngineProfile? =
         this
     }
 
+// Dart dropped the switch it got as [request] in its turn (its decision
+// overridden or superseded): its profile is expected no more, so the one
+// running is not taken for a pick by hand. Detection arms again with the next
+// switch handed over.
+fun EngineProfile?.dropped(request: Long): EngineProfile? = if (this?.request == request) null else this
+
 // A profile the person picked by hand: the [active] one, when it is not what the
 // engine handed to Dart ([engine]) nor, before Dart echoed that, the one the mirror
 // showed then. Returns the profile id to pin, or null. Arms only after a

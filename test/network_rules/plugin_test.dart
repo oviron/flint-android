@@ -205,5 +205,18 @@ void main() {
         {'request': 10, 'profileId': null},
       ]);
     });
+
+    // A switch dropped in its turn is told apart from one that ended.
+    test('is said to have been dropped with its number', () async {
+      final calls = <MethodCall>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            calls.add(call);
+            return true;
+          });
+      await plugin.switchDropped(11);
+      expect(calls.single.method, 'switchDropped');
+      expect(calls.single.arguments, {'request': 11});
+    });
   });
 }
