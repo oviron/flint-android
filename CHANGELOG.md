@@ -4,6 +4,8 @@ Stable releases of Flint (`io.github.oviron.flint`). Canary builds (`canary-<N>`
 
 ## [Unreleased]
 
+- **Update errors in your language:** a failed app update says why (not from Flint's release page, too large, damaged, or not saved on the device) in the app's language, instead of an English technical message.
+- **Custom colour with a screen reader:** the colour wheel's hue, saturation and brightness can be read and adjusted with TalkBack, and with a keyboard (arrows for the shade, Page Up and Page Down for the hue).
 - **Exit means exit:** declining the disclaimer no longer counts as agreeing, and neither it nor the question about unreadable settings connects the core afterwards; subscriptions are updated only once the first-run questions are answered.
 - **Port login:** the old `fl-clash` login of the local port is kept only where v0.2.8 or older made its password, since other programs may have it saved there; a fresh install has the `flint` login alone.
 - **Starts and stops asked during launch:** a start the system asked for while the app was still starting (a reconnect, a network change) is no longer dropped, and a stop asked for then is no longer undone by the launch's own auto-start; both wait for the launch and run after it.
