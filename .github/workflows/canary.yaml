@@ -25,9 +25,6 @@ permissions:
   contents: read
 
 env:
-  FLUTTER_VERSION: 3.50.2
-  # Also ndkVersion in android/gradle/libs.versions.toml.
-  NDK_VERSION: 28.2.13676358
   CANARY_PACKAGE: io.github.oviron.flint.canary
   # SHA-256 of the release signing certificate (also in transfer/Siblings.kt).
   RELEASE_CERT_SHA256: 305a0187eab5bed4b2e07aad7d1daa497a9c5234aec72d9c9d26ea9e8a2a1940
@@ -43,11 +40,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
-        with:
-          channel: stable
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          cache: true
+        uses: ./.github/actions/setup-flutter
       - name: Flutter pub get
         run: flutter pub get
       - name: Flutter analyze
@@ -109,26 +102,11 @@ jobs:
           build-scan-publish: false
           gradle-home-cache-cleanup: true
 
-      - name: Cache Android NDK
-        id: ndk-cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: /usr/local/lib/android/sdk/ndk/${{ env.NDK_VERSION }}
-          key: ndk-${{ env.NDK_VERSION }}-${{ runner.os }}
-          restore-keys: |
-            ndk-${{ env.NDK_VERSION }}-
-
-      - name: Install Android NDK
-        if: steps.ndk-cache.outputs.cache-hit != 'true'
-        run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;${NDK_VERSION}"
+      - name: Setup Android NDK
+        uses: ./.github/actions/setup-ndk
 
       - name: Setup Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
-        with:
-          channel: stable
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          cache: true
+        uses: ./.github/actions/setup-flutter
 
       - name: Get Flutter Dependency
         run: flutter pub get
