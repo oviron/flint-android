@@ -241,7 +241,10 @@ class _AppServersActions extends ServersActions {
       fileVehicle: provider.vehicleType == 'File',
       readCurrent: () async =>
           await file.exists() ? await file.readAsBytes() : null,
-      write: (bytes) => _writeAtomic(file, bytes),
+      write: (bytes) async {
+        await file.parent.create(recursive: true);
+        await file.writeBytesAtomically(bytes);
+      },
       removeFile: file.safeDelete,
       reapply: () => _ref
           .read(profileApplierProvider)
@@ -263,18 +266,5 @@ class _AppServersActions extends ServersActions {
       partial: l10n.srvRuleFilePartial,
       refused: l10n.srvRuleFileRefused,
     );
-  }
-
-  // A reader never sees half a file: write beside it, then rename over it.
-  static Future<void> _writeAtomic(File file, Uint8List bytes) async {
-    await file.parent.create(recursive: true);
-    final tmp = File('${file.path}.import.tmp');
-    try {
-      await tmp.writeAsBytes(bytes, flush: true);
-      await tmp.rename(file.path);
-    } catch (_) {
-      await tmp.safeDelete();
-      rethrow;
-    }
   }
 }

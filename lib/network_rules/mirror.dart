@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flint/common/file.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart';
@@ -199,15 +200,7 @@ Future<void> writeNetworkRulesMirror(String homeDir, String content) async {
   if (!await dir.exists()) {
     await dir.create(recursive: true);
   }
-  // MirrorWriteQueue serializes writes, so a single reusable temp is race-free.
-  final tmp = File(join(homeDir, '$networkRulesMirrorFileName.tmp'));
-  try {
-    await tmp.writeAsString(content, flush: true);
-    await tmp.rename(join(homeDir, networkRulesMirrorFileName));
-  } catch (_) {
-    if (await tmp.exists()) {
-      await tmp.delete();
-    }
-    rethrow;
-  }
+  await File(
+    join(homeDir, networkRulesMirrorFileName),
+  ).writeAtomically(content);
 }
