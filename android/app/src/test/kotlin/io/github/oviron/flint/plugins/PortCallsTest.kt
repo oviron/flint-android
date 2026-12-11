@@ -21,11 +21,11 @@ class PortCallsTest {
     fun `a port another program holds is not usable, and answers`() {
         ServerSocket().use { held ->
             held.bind(InetSocketAddress(loopback, 0))
-            assertEquals(false, ask(PortMethod.PORT_USABLE, held.localPort))
-            assertEquals(true, ask(PortMethod.PORT_ANSWERS, held.localPort))
+            assertEquals(false, ask("portUsable", held.localPort))
+            assertEquals(true, ask("portAnswers", held.localPort))
             // A call that goes on with the port taken asks once.
             val once = mapOf("port" to held.localPort, "lan" to false, "bindAddress" to "*", "tries" to 1)
-            assertEquals(false, ask(PortMethod.PORT_USABLE, once))
+            assertEquals(false, ask("portUsable", once))
         }
     }
 
@@ -35,8 +35,8 @@ class PortCallsTest {
             it.bind(InetSocketAddress(loopback, 0))
             it.localPort
         }
-        assertEquals(true, ask(PortMethod.PORT_USABLE, port))
-        assertEquals(false, ask(PortMethod.PORT_ANSWERS, port))
+        assertEquals(true, ask("portUsable", port))
+        assertEquals(false, ask("portAnswers", port))
     }
 
     // Where the config binds alone: the loopback there is not where it listens.
@@ -45,13 +45,13 @@ class PortCallsTest {
         ServerSocket().use { held ->
             held.bind(InetSocketAddress(loopback, 0))
             val args = mapOf("port" to held.localPort, "lan" to true, "bindAddress" to "127.0.0.2")
-            assertEquals(false, ask(PortMethod.PORT_ANSWERS, args))
+            assertEquals(false, ask("portAnswers", args))
         }
     }
 
     @Test
     fun `a call without a port, or another call, answers nothing`() {
-        assertNull(ask(PortMethod.PORT_USABLE, mapOf("lan" to false)))
+        assertNull(ask("portUsable", mapOf("lan" to false)))
         assertNull(ask("getCorePorts", 7890))
     }
 }

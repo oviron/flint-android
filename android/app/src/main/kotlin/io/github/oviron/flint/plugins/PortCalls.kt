@@ -9,7 +9,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 // Mirrored in lib/plugins/method_names.dart (AppMethod).
-internal object PortMethod {
+private object PortMethod {
     const val PORT_USABLE = "portUsable"
     const val PORT_ANSWERS = "portAnswers"
 }
