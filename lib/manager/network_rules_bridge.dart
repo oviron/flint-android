@@ -42,7 +42,7 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
   );
 
   // What the engine decided last, for the start a switch carries.
-  final _decisions = EngineDecisions();
+  late final _decisions = ref.read(engineDecisionsProvider);
 
   @override
   void initState() {
@@ -196,6 +196,11 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
   Widget build(BuildContext context) => widget.child;
 }
 
+/// The engine's decisions as the service told them last.
+final engineDecisionsProvider = Provider<EngineDecisions>(
+  (_) => EngineDecisions(),
+);
+
 /// A network rule's profile switches with the app open, one at a time, and
 /// the mirror writes that wait for them. The mirror shows the active profile:
 /// one that showed the rule's profile and then the one before, after a
@@ -248,6 +253,9 @@ class EngineDecisions {
   int? _latest;
   var _starts = false;
   int? _profileId;
+  NetworkDecision? _decision;
+  NetworkManualOverride? _override;
+  var _held = false;
 
   void heard(NetworkRuleStatus status) {
     final number = status.number;
@@ -259,6 +267,26 @@ class EngineDecisions {
         status.manualOverride == null &&
         !status.held;
     _profileId = status.profileId;
+    _decision = status.decision;
+    _override = status.manualOverride;
+    _held = status.held;
+  }
+
+  /// Whether a start of the app's own (the launch's auto-start) may go
+  /// ahead while the rules are on: the current decision owns on and off, so
+  /// not where it keeps the VPN off (a stop, or a start held back) unless
+  /// the person turned it on there by hand. Before any decision, it may.
+  bool allowsOwnStart() {
+    if (_latest == null) return true;
+    return switch (_override) {
+      NetworkManualOverride.vpnOn => true,
+      NetworkManualOverride.vpnOff => false,
+      _ => switch (_decision) {
+        NetworkDecision.stop => false,
+        NetworkDecision.start => !_held,
+        _ => true,
+      },
+    };
   }
 
   /// Whether the start that decision [number] handed over with its switch to

@@ -7,11 +7,14 @@ import 'package:flint/providers/port_taken.dart';
 import 'package:flint/controllers/run_controller.dart';
 import 'package:flint/services/profile_queue.dart';
 import 'package:flint/ui/screens/home/tunnel_control.dart';
+import 'package:flint/manager/network_rules_bridge.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/network_rules/plugin.dart';
 import 'package:flint/providers/own_route.dart';
 import 'package:flint/plugins/service.dart' show TunnelPhase;
 import 'package:flint/providers/profile_refusal.dart';
 import 'package:flint/providers/tunnel_phase.dart';
+import 'package:flint/providers/network_rules_settings.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flutter/foundation.dart' show FlutterError;
 import 'package:flutter_test/flutter_test.dart';
@@ -556,6 +559,68 @@ void main() {
       expect(h.read(isStartProvider), isTrue);
     });
 
+    // A cold start with auto-start on: the first network's rule hands over a
+    // start, then the phone moves to a network whose rule keeps the VPN off.
+    // The tunnel is down, so the service sends no stop.
+    test('with the rules on, its auto-start does not override a network '
+        'that keeps the VPN off', () async {
+      final h = harness(
+        settings: const AppSettingProps(
+          disclaimerAccepted: true,
+          crashReports: false,
+          usageStats: false,
+          autoRun: true,
+        ),
+      );
+      h.read(networkRulesSettingsProvider.notifier).setEnabled(true);
+      final decisions = h.read(engineDecisionsProvider);
+      void heard(int number, String decision) => decisions.heard(
+        NetworkRulesPlugin.parseStatus({
+          'decision': decision,
+          'number': number,
+          'profileId': 1,
+        }),
+      );
+      heard(1, 'START');
+
+      final launch = h.controller.launch();
+      final start = h.run.want(
+        true,
+        source: WishSource.service,
+        request: 7,
+        stands: () => decisions.startStands(1, profileId: 1),
+      );
+      heard(2, 'STOP');
+      await Future.wait([launch, start]);
+
+      expect(calls, isNot(contains('service.start')));
+      expect(h.read(isStartProvider), isFalse);
+    });
+
+    test('with the rules on, a tunnel that runs already is the service\'s to '
+        'stop, not the launch\'s', () async {
+      final h = harness(
+        settings: const AppSettingProps(
+          disclaimerAccepted: true,
+          crashReports: false,
+          usageStats: false,
+          autoRun: true,
+        ),
+      );
+      h.service.runTime = DateTime.now();
+      h.read(networkRulesSettingsProvider.notifier).setEnabled(true);
+      h
+          .read(engineDecisionsProvider)
+          .heard(
+            NetworkRulesPlugin.parseStatus({'decision': 'STOP', 'number': 1}),
+          );
+
+      await h.controller.launch();
+
+      expect(h.service.stops, isEmpty);
+      expect(h.read(isStartProvider), isTrue);
+    });
+
     test('a stop asked for before a rule\'s start that no longer stands at '
         'its turn stays the last word', () async {
       final h = harness();
@@ -732,6 +797,59 @@ void main() {
   });
 
   group('a rule\'s start whose decision turns while it is under way', () {
+    // Android restores the tunnel; a rule hands Dart a start meanwhile, and
+    // the network then changes to one that leaves the VPN as it is.
+    test(
+      'during a restore of the service\'s own leaves the restore alone',
+      () async {
+        final h = harness();
+        await h.controller.launch();
+        h.service.nativeStarting = true;
+        h.read(tunnelPhaseProvider.notifier).set(TunnelPhase.restoring);
+        final held = h.core.holdListeners = Completer();
+        var stands = true;
+        calls.clear();
+
+        final start = h.run.want(
+          true,
+          source: WishSource.service,
+          request: 7,
+          stands: () => stands,
+        );
+        while (!calls.contains('core.startListener')) {
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+        stands = false;
+        held.complete();
+        await start.timeout(const Duration(seconds: 5));
+
+        expect(h.core.listening, isFalse);
+        expect(h.service.stops, isEmpty);
+        expect(h.service.consent(), isTrue);
+      },
+    );
+
+    test('a start the core did not come back for is not carried out: a later '
+        'decision still takes it back', () async {
+      final h = harness();
+      await h.controller.launch();
+      h.core.connected = false;
+      h.core.preloadAnswer = 'gone';
+      var stands = true;
+
+      await h.run
+          .want(
+            true,
+            source: WishSource.service,
+            request: 7,
+            stands: () => stands,
+          )
+          .timeout(const Duration(seconds: 5));
+      stands = false;
+
+      expect(h.read(statusQueueProvider).wish, isNull);
+    });
+
     test('before the listeners go up: nothing goes up', () async {
       final h = harness();
       await h.controller.launch();

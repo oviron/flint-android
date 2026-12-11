@@ -12,9 +12,11 @@ import 'package:flint/controllers/run_controller.dart';
 import 'package:flint/core/core.dart';
 import 'package:flint/database/database.dart';
 import 'package:flint/enum/enum.dart';
+import 'package:flint/manager/network_rules_bridge.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
+import 'package:flint/providers/network_rules_settings.dart';
 import 'package:flint/providers/plugins.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/vpn_reestablish_signal.dart';
@@ -182,8 +184,17 @@ class AppController {
     // A start or stop asked for meanwhile waits for this one.
     await _run.syncRunState();
     commonPrint.log('init status');
+    final running = _ref.read(isStartProvider);
+    final decisions = _ref.read(engineDecisionsProvider);
     await _run.launchRun(
-      on: _ref.read(isStartProvider) || _ref.read(appSettingProvider).autoRun,
+      on: running || _ref.read(appSettingProvider).autoRun,
+      // While the network rules are on, the current decision owns on and
+      // off: the auto-start does not bring the VPN up where it keeps it off.
+      stands: running
+          ? null
+          : () =>
+                !_ref.read(networkRulesSettingsProvider).enabled ||
+                decisions.allowsOwnStart(),
     );
   }
 
