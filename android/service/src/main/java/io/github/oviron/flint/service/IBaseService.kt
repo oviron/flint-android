@@ -1,6 +1,7 @@
 package io.github.oviron.flint.service
 
 import io.github.oviron.flint.common.BroadcastAction
+import io.github.oviron.flint.common.EXTRA_REVOKED
 import io.github.oviron.flint.common.EXTRA_RUN_TIME
 import io.github.oviron.flint.common.GlobalState
 import io.github.oviron.flint.common.sendBroadcast
@@ -27,13 +28,15 @@ interface IBaseService {
         if (!RemoteService.session.starting) BroadcastAction.SERVICE_CREATED.sendBroadcast()
     }
 
-    fun handleDestroy(requested: Boolean = false) {
+    // [revoked]: the app hears it as the person's off (RunCause.Revoke).
+    fun handleDestroy(requested: Boolean = false, revoked: Boolean = false) {
         if (destroyed) return
         destroyed = true
         GlobalState.log("Service destroy")
         if (requested) return
         BroadcastAction.SERVICE_DESTROYED.sendBroadcast {
             putExtra(EXTRA_RUN_TIME, RemoteService.session.runTime)
+            putExtra(EXTRA_REVOKED, revoked)
         }
     }
 
@@ -56,7 +59,7 @@ interface IBaseService {
     // of it, as it did not ask. onRevoke comes on a binder thread; the gate
     // keeps it out of the middle of a start's step.
     fun revoke() {
-        handleDestroy()
+        handleDestroy(revoked = true)
         gate.close(::tearDown)
     }
 }

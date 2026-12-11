@@ -100,6 +100,28 @@ class DecisionReconcilerTest {
         assertEquals(Replay(1, "B"), reconciler.settled(RunPhase.RUNNING, SettledBy.System, runningProfile = 1))
     }
 
+    // A rule that leaves the VPN on or off as it is but picks profile B: the
+    // boot start brought up A. On and off stay; the profile is switched.
+    @Test
+    fun `a start on another profile than a leave-as-is decision picks replays it`() {
+        reconciler.decided(1, wants = null, decision = "B", profile = 2)
+        assertEquals(Replay(1, "B"), reconciler.settled(RunPhase.RUNNING, SettledBy.System, runningProfile = 1))
+        assertNull(reconciler.settled(RunPhase.STOPPED, SettledBy.System))
+    }
+
+    // Without the app: decision 1's start of A is PENDING; decision 2 picks B,
+    // and its start is refused for that PENDING, its staged B dropped. A then
+    // comes up under decision 1's number: B is replayed over it.
+    @Test
+    fun `an older decision's start on another profile replays the latest`() {
+        reconciler.decided(1, wants = true, decision = "A", profile = 1)
+        reconciler.decided(2, wants = true, decision = "B", profile = 2)
+        assertEquals(Replay(2, "B"), reconciler.settled(RunPhase.RUNNING, engine(1), runningProfile = 1))
+        assertNull(reconciler.settled(RunPhase.RUNNING, engine(1), runningProfile = 2))
+        // The latest decision's own outcome is its own: not acted on again.
+        assertNull(reconciler.settled(RunPhase.RUNNING, engine(2), runningProfile = 1))
+    }
+
     @Test
     fun `a start of Android's or Flint's that is what the decision wants stays`() {
         reconciler.decided(1, wants = true, decision = "B", profile = 2)

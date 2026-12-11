@@ -315,7 +315,8 @@ object NetworkRulesController {
                 running = State.runState == RunState.START,
                 switchToApp = profileSwitchListener != null,
             ),
-            profile = resolution.profileId,
+            // Overridden, nor the profile: a pick by hand stays.
+            profile = resolution.profileId.takeUnless { overridden },
         )
     }
 
@@ -343,10 +344,11 @@ object NetworkRulesController {
         val by = when (val cause = transition.cause) {
             is RunCause.Engine -> SettledBy.Engine(cause.decision)
             RunCause.System -> SettledBy.System
-            RunCause.User, RunCause.Tile -> SettledBy.Person
+            RunCause.User, RunCause.Tile, RunCause.Revoke -> SettledBy.Person
         }
-        // What the core runs, for a start of Android's or Flint's on another profile.
-        val runningProfile = if (by == SettledBy.System && phase == RunPhase.RUNNING) runningProfile() else null
+        // What the core runs, for a start on another profile than the latest
+        // decision picks (Android's or Flint's, or an older decision's).
+        val runningProfile = if (by != SettledBy.Person && phase == RunPhase.RUNNING) runningProfile() else null
         var changed: NetworkRulesStatus? = null
         val replay = mutex.withLock {
             if (phase != RunPhase.PENDING) {
