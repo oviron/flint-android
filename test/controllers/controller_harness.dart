@@ -157,9 +157,13 @@ class FakeService extends Fake implements Service {
     return true;
   }
 
+  /// Whether each stop sent kept the service's recovery armed (a rebuild's).
+  final stops = <bool>[];
+
   @override
   Future<bool> stop(int request, {bool rebuild = false}) async {
     calls.add('service.stop');
+    stops.add(rebuild);
     runTime = null;
     return true;
   }

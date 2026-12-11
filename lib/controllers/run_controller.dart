@@ -69,7 +69,12 @@ class RunController {
         if (stillDue != null && !stillDue()) return;
         proceeding?.call();
         await handleStop(request: request, rebuild: true);
-        await _updateStatus(true, request: request);
+        _rebuilding = true;
+        try {
+          await _updateStatus(true, request: request);
+        } finally {
+          _rebuilding = false;
+        }
       }),
     );
   }
@@ -86,6 +91,10 @@ class RunController {
   // with a config the core took, what actually runs from the app. A
   // restart's shutdown takes them with the old process.
   bool _listenersUp = false;
+
+  // A rebuild's stop has gone out, with the service's recovery kept armed
+  // for the start that follows it.
+  bool _rebuilding = false;
 
   /// For an apply refused before any config of this run was taken: in its
   /// turn of the lane, without waiting for the launch (which may run it),
@@ -281,15 +290,23 @@ class RunController {
       // stay down.
       await _core.stopListener();
       _listenersUp = false;
-      if (before == null) {
+      if (before == null && !_rebuilding) {
         runState.revert(before);
         return false;
       }
-      // What ran before went with the listeners: shown off, as it is, and
-      // the service's tunnel, which would pass nothing, stopped too.
-      _ref.read(tunnelRunProvider.notifier).down();
-      await handleStop(request: request);
+      // What ran before (or the tunnel a rebuild stopped to build again)
+      // went with the listeners: a final stop of the service, so its
+      // recovery brings nothing back, and shown off at once. The listeners
+      // are down already; the port's reason stays as it was told.
+      final tunnel = _ref.read(tunnelRunProvider.notifier)
+        ..lost(false)
+        ..down();
+      if (id != null) await _service?.stop(id);
       runState.report(null);
+      tunnel.baseline(null);
+      _ref.read(trafficsProvider.notifier).clear();
+      _ref.read(totalTrafficProvider.notifier).value = const Traffic();
+      addCheckIp();
       return false;
     }
     _listenersUp = true;
