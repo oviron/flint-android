@@ -195,6 +195,45 @@ class NetworkRulesEngineTest {
         assertEquals(emptyMap<String, String>(), res.selectedMap)
     }
 
+    @Test
+    fun aProfileTheAppCouldNotBuildSaysWhy() {
+        val json = """
+            {"enabled":true,"defaultAction":"leaveAsIs",
+             "profiles":{"8":{"refused":"no proxy group","name":"Work"}},
+             "rules":[{"id":1,"actionVpn":"turnOn","actionProfileId":8,"priority":0,"enabled":true,
+                       "conditions":[{"kind":"any_cellular"}]}]}
+        """.trimIndent()
+        val mirror = NetworkRulesCodec.parse(json)
+        assertTrue(mirror.bundles.isEmpty())
+        assertEquals(mapOf(8L to ProfileRefusal("no proxy group", "Work")), mirror.refusals)
+        val res = NetworkRulesEngine.resolveFull(mirror, NetworkSnapshot(NetworkRuleType.CELLULAR))
+        assertEquals(8L, res.profileId)
+        assertNull(res.bundle)
+        assertEquals("no proxy group", res.refusal)
+        assertEquals("Work", res.profileName)
+    }
+
+    @Test
+    fun aStartForAProfileWithoutABundleDoesNotRun() {
+        val unbuilt = NetworkResolution(NetworkDecision.START, 8L, emptyMap(), null, ruleId = 1)
+        // Down: a start would bring the tunnel up on the profile before.
+        assertNull(actuationOf(unbuilt, up = false, settling = false))
+        // A start without a profile, or with one built, runs as before.
+        assertEquals(
+            NetworkDecision.START,
+            actuationOf(unbuilt.copy(profileId = null), up = false, settling = false),
+        )
+        assertEquals(
+            NetworkDecision.START,
+            actuationOf(unbuilt.copy(bundle = workBundle), up = false, settling = false),
+        )
+        // A stop is not held back by the profile.
+        assertEquals(
+            NetworkDecision.STOP,
+            actuationOf(unbuilt.copy(decision = NetworkDecision.STOP), up = true, settling = false),
+        )
+    }
+
     private val workBundle = ProfileBundle(
         dir = "7-1",
         accessControl = """{"enable":true,"mode":"acceptSelected","acceptList":["org.example.bank"]}""",

@@ -109,7 +109,7 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
       homeDir: await appPath.homeDirPath,
       cacheDir: await appPath.networkRulesCacheDirPath,
       content: json,
-      bundles: {for (final bundle in bake.bundles.values) bundle.dir},
+      bundles: {for (final bundle in bake.bundles.values) ?bundle.dir},
       sync: (paths) async => plugin?.syncFiles(paths),
       // A transaction of its own on the Android side, so no network rule's
       // switch reads a bundle while it goes; nothing is held across calls.

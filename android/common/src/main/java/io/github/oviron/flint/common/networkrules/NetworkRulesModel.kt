@@ -113,6 +113,8 @@ data class NetworkResolution(
     val ruleId: Int? = null,
     val accessControl: String? = null,
     val bundle: ProfileBundle? = null,
+    // Why the app could not build the profile, when it has no bundle for that.
+    val refusal: String? = null,
 )
 
 // What the person did by hand on the current network, which the engine stops
@@ -126,7 +128,12 @@ data class RulesMirror(
     val activeProfileId: Long? = null,
     // By profile id; a profile without one is not switched to without the app.
     val bundles: Map<Long, ProfileBundle> = emptyMap(),
+    // Why the app could not build a profile a rule names, by profile id.
+    val refusals: Map<Long, ProfileRefusal> = emptyMap(),
 )
+
+// A profile the app could not build for the rules: its name and why.
+data class ProfileRefusal(val reason: String, val name: String? = null)
 
 fun NetworkRule.specificity(): Int =
     conditions.maxOfOrNull { it.specificity } ?: 0

@@ -28,9 +28,13 @@ const networkRulesBundlePreviousName = 'previous.yaml';
 /// The mirror is the manifest that names the bundles: a new bake writes new
 /// directories, and the mirror's atomic rename switches to them, so the
 /// service never pairs a config with another revision's settings.
+///
+/// A profile a rule names that the app could not build has a refusal in
+/// place of a bundle ([NetworkRulesBundle.refused]): no directory, and why,
+/// so the service holds back a start of it and says so.
 @immutable
 class NetworkRulesBundle {
-  final String dir;
+  final String? dir;
   final int? revision;
   final String name;
   final Map<String, String> selectedMap;
@@ -40,23 +44,36 @@ class NetworkRulesBundle {
   final Map<String, Object?> accessControl;
   final bool hasPrevious;
 
+  /// Why the app could not build the profile; null for a bundle.
+  final String? refusal;
+
   const NetworkRulesBundle({
-    required this.dir,
+    required String this.dir,
     required this.revision,
     required this.name,
     required this.selectedMap,
     required this.accessControl,
     this.hasPrevious = false,
-  });
+  }) : refusal = null;
 
-  Map<String, Object?> toJson() => {
-    'bundle': dir,
-    'revision': ?revision,
-    'name': name,
-    'selectedMap': selectedMap,
-    'accessControl': accessControl,
-    'previous': hasPrevious,
-  };
+  const NetworkRulesBundle.refused({required this.name, required String reason})
+    : dir = null,
+      revision = null,
+      selectedMap = const {},
+      accessControl = const {},
+      hasPrevious = false,
+      refusal = reason;
+
+  Map<String, Object?> toJson() => refusal == null
+      ? {
+          'bundle': dir,
+          'revision': ?revision,
+          'name': name,
+          'selectedMap': selectedMap,
+          'accessControl': accessControl,
+          'previous': hasPrevious,
+        }
+      : {'refused': refusal, 'name': name};
 }
 
 String encodeNetworkRulesMirror({
