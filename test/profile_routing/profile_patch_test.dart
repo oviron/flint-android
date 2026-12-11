@@ -1,3 +1,4 @@
+import 'package:flint/enum/enum.dart';
 import 'package:flint/profile_routing/model_edits.dart';
 import 'package:flint/profile_routing/profile_patch.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
@@ -357,6 +358,85 @@ rules:
 
     test('an empty file takes what the model writes', () {
       expect(patchProfile('', before: before, after: after), after);
+    });
+  });
+
+  group('a rename with another change in one edit', () {
+    const file = '''
+proxy-groups:
+  - {name: VPN, type: select, proxies: [DIRECT]}
+  - {name: Video, type: select, proxies: [DIRECT]}
+rule-providers:
+  ads:
+    type: http
+    behavior: domain
+    url: https://lists.example.com/ads
+rules:
+  - DOMAIN,video.example,Video # films
+  - PROCESS-NAME,org.example.tv,Video
+  - RULE-SET,ads,REJECT
+  - MATCH,VPN
+''';
+    const rule = MatchRule(
+      action: RuleAction.DOMAIN,
+      value: 'block.example',
+      dest: toBlock,
+    );
+
+    RoutingModel withRule(RoutingModel m) =>
+        m.copyWith(globalRules: [rule, ...m.globalRules]);
+
+    RoutingModel films(RoutingModel m) => saveGroup(
+      m,
+      (m.groups.last as SmartGroup).copyWith(name: 'Films'),
+      original: 'Video',
+    );
+
+    RoutingModel adverts(RoutingModel m) {
+      final ads = m.lists.single;
+      return saveList(
+        m,
+        RoutingList(
+          id: 'adverts',
+          name: 'adverts',
+          kind: ads.kind,
+          url: ads.url,
+          behavior: ads.behavior,
+        ),
+        originalId: 'ads',
+      );
+    }
+
+    test('writes a rename alone in the lines that name it', () {
+      final out = patchModel(file, films, renamed: {'Video': 'Films'})!;
+      expect(
+        ProfileRulesDocument(out).ruleLines,
+        ProfileRulesDocument(file.replaceAll('Video', 'Films')).ruleLines,
+      );
+      expect(out, contains('  - DOMAIN,video.example,Films # films\n'));
+      expect(out, isNot(contains('Video')));
+    });
+
+    test('keeps the rule change of a group rename', () {
+      final out = patchModel(
+        file,
+        (m) => withRule(films(m)),
+        renamed: {'Video': 'Films'},
+      )!;
+      expect(out, contains('  - DOMAIN,video.example,Films # films\n'));
+      expect(out, contains('  - PROCESS-NAME,org.example.tv,Films\n'));
+      expect(out, contains('DOMAIN,block.example,REJECT'));
+    });
+
+    test('keeps the rule change of a list rename', () {
+      final out = patchModel(
+        file,
+        (m) => withRule(adverts(m)),
+        renamedLists: {'ads': 'adverts'},
+      )!;
+      expect(out, contains('  - RULE-SET,adverts,REJECT\n'));
+      expect(ProfileRulesDocument(out).ruleProviders.keys, ['adverts']);
+      expect(out, contains('DOMAIN,block.example,REJECT'));
     });
   });
 }

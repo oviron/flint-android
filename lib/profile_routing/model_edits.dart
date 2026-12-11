@@ -318,6 +318,8 @@ RoutingModel saveList(RoutingModel m, RoutingList list, {String? originalId}) {
   return next.copyWith(lists: lists);
 }
 
+// The rules keep the line they came from, so the patch knows them for the
+// same rules renamed and leaves them where they are.
 RoutingModel _renameList(RoutingModel m, String from, String to) {
   ScenarioRule ren(ScenarioRule r) => switch (r) {
     final ListRule l when l.listId == from => ListRule(
@@ -325,6 +327,7 @@ RoutingModel _renameList(RoutingModel m, String from, String to) {
       dest: l.dest,
       noResolve: l.noResolve,
       src: l.src,
+      origin: l.origin,
     ),
     final LogicRule l => LogicRule(
       op: l.op,
@@ -332,6 +335,7 @@ RoutingModel _renameList(RoutingModel m, String from, String to) {
       dest: l.dest,
       noResolve: l.noResolve,
       src: l.src,
+      origin: l.origin,
     ),
     RawScenarioRule(:final raw, :final priority) => RawScenarioRule(
       _renameRaw(raw, from, to),

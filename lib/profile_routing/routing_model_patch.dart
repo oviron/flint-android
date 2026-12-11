@@ -39,10 +39,54 @@ String? patchModel(
     renamed: renamed,
     renamedLists: renamedLists,
   );
-  // The rule lines follow a rename by themselves, and the model's rules
-  // still name what was renamed.
-  if (renamed.isNotEmpty || renamedLists.isNotEmpty) return named;
-  return patchRouting(named, was: model, now: next);
+  if (renamed.isEmpty && renamedLists.isEmpty) {
+    return patchRouting(named, was: model, now: next);
+  }
+  // The rule lines follow a rename by themselves. What else the change did
+  // to the routing is written on top, from the model the renamed file reads
+  // as; the lines the change kept as written are renamed in it too, so they
+  // are not taken for changes.
+  String rename(String line) => renamedRuleLine(line, renamed, renamedLists);
+  return patchRouting(
+    named,
+    was: RoutingModel.fromYaml(named),
+    now: _withLinesRenamed(next, rename),
+  );
+}
+
+// [m] with the rule lines it keeps as written passed through [rename].
+RoutingModel _withLinesRenamed(
+  RoutingModel m,
+  String Function(String line) rename,
+) {
+  RoutingRule line(RoutingRule r) => RoutingRule.parse(rename(r.serialize()));
+  ScenarioRule rule(ScenarioRule r) => r is RawScenarioRule
+      ? RawScenarioRule(line(r.raw), priority: r.priority, origin: r.origin)
+      : r;
+  return RoutingModel(
+    exitGroup: m.exitGroup,
+    lists: m.lists,
+    scenarios: [
+      for (final s in m.scenarios)
+        Scenario(
+          name: s.name,
+          rules: [for (final r in s.rules) rule(r)],
+          defaultDest: s.defaultDest,
+        ),
+    ],
+    apps: m.apps,
+    globalRules: [for (final r in m.globalRules) rule(r)],
+    defaultRoute: m.defaultRoute,
+    terminalRaw: switch (m.terminalRaw) {
+      final t? => line(t),
+      null => null,
+    },
+    afterMatch: [for (final r in m.afterMatch) PassthroughRule(rename(r.raw))],
+    servers: m.servers,
+    groups: m.groups,
+    tunnelMode: m.tunnelMode,
+    degenerateBoth: m.degenerateBoth,
+  );
 }
 
 /// [file], which reads as [was] but for its servers, groups and lists, with

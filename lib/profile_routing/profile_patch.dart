@@ -282,6 +282,14 @@ String _patchRules(
   return out;
 }
 
+/// [line] as a rename leaves it ([patchProfile]): the node or group in
+/// [renamed] and the list in [lists] it names take their new names.
+String renamedRuleLine(
+  String line,
+  Map<String, String> renamed,
+  Map<String, String> lists,
+) => _renameLine(line, renamed, lists) ?? line;
+
 // [line] with the renamed target or list changed in place (spacing around
 // commas kept, as the core trims it), or null when nothing in it is renamed.
 // Fields are found with the shared rule parser; a list inside a composite
