@@ -261,6 +261,35 @@ void main() {
       expect(calls, contains('core.startListener'));
       expect(h.read(isStartProvider), isFalse);
       expect(calls, contains('service.stop'));
+      // The listeners that did not start are stopped once, not again.
+      expect(calls.where((c) => c == 'core.stopListener'), hasLength(1));
+    });
+
+    test('a rebuild whose start fails ends as a final stop: off at once, '
+        'the service\'s recovery disarmed', () async {
+      final h = harness(
+        settings: const AppSettingProps(
+          disclaimerAccepted: true,
+          crashReports: false,
+          usageStats: false,
+          autoRun: true,
+        ),
+      );
+      await h.controller.launch();
+      h.core.listenersStart = false;
+      calls.clear();
+      h.service.stops.clear();
+
+      await h.run.rebuild().timeout(const Duration(seconds: 5));
+
+      // No word from Android needed: off on screen now.
+      expect(h.read(isStartProvider), isFalse);
+      expect(h.read(runStateProvider).runningSince, isNull);
+      // The rebuild's stop, then a final one.
+      expect(h.service.stops, [true, false]);
+      expect(h.read(tunnelRunProvider).lostToCrash, isFalse);
+      // Its own stop, and the failed start's: none more.
+      expect(calls.where((c) => c == 'core.stopListener'), hasLength(2));
     });
   });
 
