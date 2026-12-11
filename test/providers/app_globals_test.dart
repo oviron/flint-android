@@ -4,7 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// What used to be loose fields of GlobalState, now read from the graph.
+// What used to be loose fields of the app's global state, now read from the
+// graph.
 void main() {
   late ProviderContainer container;
 

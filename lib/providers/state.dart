@@ -187,7 +187,7 @@ class SystemColors {
   });
 }
 
-/// The defaults until launch reads the system's ([GlobalState.init]): the
+/// The defaults until launch reads the system's ([bootstrap]): the
 /// plugin can throw, and the theme reads this either way.
 final systemColorsProvider = Provider<SystemColors>(
   (_) => const SystemColors(),

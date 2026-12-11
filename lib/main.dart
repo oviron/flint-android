@@ -19,7 +19,7 @@ Future<void> main() async {
     WidgetsFlutterBinding.ensureInitialized();
     initIngest();
     final version = await system.version;
-    final container = await globalState.init(version);
+    final container = await bootstrap(version);
     HttpOverrides.global = FlintHttpOverrides();
     runApp(
       UncontrolledProviderScope(

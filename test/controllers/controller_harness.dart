@@ -282,11 +282,13 @@ void setUpHome() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
     await AppLocalizations.load(const Locale('en'));
-    globalState.packageInfo = PackageInfo(
-      appName: 'Flint',
-      packageName: 'flint.test',
-      version: '0.0.0',
-      buildNumber: '0',
+    appBuild = AppBuild(
+      packageInfo: PackageInfo(
+        appName: 'Flint',
+        packageName: 'flint.test',
+        version: '0.0.0',
+        buildNumber: '0',
+      ),
     );
     _home = await Directory.systemTemp.createTemp('flint_controller');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

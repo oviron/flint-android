@@ -29,7 +29,7 @@ class AppUpdateNotifier extends Notifier<UpdateState> {
 
   // Fixed by the installed package: canary never sees stable and back.
   late final UpdateChannel? _channel = system.isAndroid
-      ? updateChannelFor(globalState.packageInfo.packageName)
+      ? updateChannelFor(appBuild.packageInfo.packageName)
       : null;
 
   @override
@@ -51,7 +51,7 @@ class AppUpdateNotifier extends Notifier<UpdateState> {
       ref.read(ownRouteProvider).tunnel &&
       !ref.read(appliedCoreProvider).applying;
 
-  String get _currentVersion => globalState.packageInfo.version;
+  String get _currentVersion => appBuild.packageInfo.version;
 
   bool _isNewer(String candidate) {
     final channel = _channel;

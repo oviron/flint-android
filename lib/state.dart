@@ -22,40 +22,41 @@ import 'models/models.dart';
 /// The channel a build was made for (`APP_ENV`); a local build is dev.
 enum BuildChannel { stable, canary, dev }
 
-/// What the app needs before the provider graph exists: it builds the graph
-/// at launch ([init]). It keeps only what is fixed for the process and read
-/// where no graph is, the build's channel and the package's info (the
-/// updater, a request's User-Agent, the banner over the app). State that
-/// changes as the app runs lives in providers; the dialogs over the app are
-/// [UiHost]'s, the lane of profile writes is [profileQueueProvider]'s.
-class GlobalState {
-  static GlobalState? _instance;
+/// What is fixed for the process and read where no provider graph is: the
+/// channel the build was made for, and the package's info, which [bootstrap]
+/// reads before the graph (the updater, a request's User-Agent, the banner
+/// over the app read them). State that changes as the app runs lives in
+/// providers; the dialogs over the app are [UiHost]'s, the lane of profile
+/// writes is [profileQueueProvider]'s.
+@immutable
+class AppBuild {
+  final PackageInfo packageInfo;
 
-  // Fixed when the app is built, and read where there is no ref (the banner
-  // over the app, the updater).
-  final BuildChannel buildChannel = switch (const String.fromEnvironment(
+  const AppBuild({required this.packageInfo});
+
+  /// Any build but a stable release.
+  static bool get isPre => channel != BuildChannel.stable;
+
+  /// Fixed when the app is built (`APP_ENV`), so known before [bootstrap].
+  static final BuildChannel channel = switch (const String.fromEnvironment(
     'APP_ENV',
   )) {
     'stable' => BuildChannel.stable,
     'canary' => BuildChannel.canary,
     _ => BuildChannel.dev,
   };
+}
 
-  /// Any build but a stable release.
-  bool get isPre => buildChannel != BuildChannel.stable;
+/// This process's build, set once by [bootstrap].
+late final AppBuild appBuild;
 
-  // Read once at launch, before the graph, and fixed for the process; the
-  // updater and the user agent read it without a ref.
-  late final PackageInfo packageInfo;
+/// Builds the provider graph at launch: the system's colours, a restore cut
+/// off before, the stored settings brought up to date, the profiles and the
+/// last groups shown, and the strings of the language.
+Future<ProviderContainer> bootstrap(int version) => _Bootstrap().run(version);
 
-  GlobalState._internal();
-
-  factory GlobalState() {
-    _instance ??= GlobalState._internal();
-    return _instance!;
-  }
-
-  Future<ProviderContainer> init(int version) async {
+class _Bootstrap {
+  Future<ProviderContainer> run(int version) async {
     final colors = await _readSystemColors();
     return await _initData(version, colors);
   }
@@ -92,8 +93,8 @@ class GlobalState {
       systemUiOverlayStyle: const SystemUiOverlayStyle(),
     );
     final appStateOverrides = buildAppStateOverrides(appState);
-    packageInfo = await PackageInfo.fromPlatform();
-    runningPackageName = packageInfo.packageName;
+    appBuild = AppBuild(packageInfo: await PackageInfo.fromPlatform());
+    runningPackageName = appBuild.packageInfo.packageName;
     await _completeInterruptedRestore();
     final configMap = await preferences.getConfigMap();
     final config = await migrateStoredConfig(
@@ -181,6 +182,3 @@ class GlobalState {
     await app?.writeAccepted(snapshot, onlyIfAbsent: true);
   }
 }
-
-// Bypasses the Riverpod graph.
-final globalState = GlobalState();

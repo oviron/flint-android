@@ -173,7 +173,7 @@ final logDirectoryProvider = FutureProvider.autoDispose<String?>(
 
 /// The version of the installed app.
 final appVersionProvider = Provider<String>(
-  (ref) => globalState.packageInfo.version,
+  (ref) => appBuild.packageInfo.version,
 );
 
 /// When the WebDAV backup was last written; null when unbound or unknown.

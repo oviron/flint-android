@@ -67,7 +67,7 @@ class DeveloperView extends ConsumerWidget {
                 }
               },
             ),
-            if (globalState.isPre)
+            if (AppBuild.isPre)
               IskraRow(
                 title: l.crashTest,
                 danger: true,

@@ -191,5 +191,5 @@ class ConfigBuilder {
 final userAgentProvider = Provider<String>(
   (ref) => ref
       .watch(appSettingProvider.select((state) => state.userAgent))
-      .takeFirstValid([globalState.packageInfo.ua]),
+      .takeFirstValid([appBuild.packageInfo.ua]),
 );

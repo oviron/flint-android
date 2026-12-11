@@ -70,7 +70,7 @@ class UpdateDialog extends ConsumerWidget {
     return IskraDialog(
       title: l10n.updateAvailable(release.version),
       text:
-          '${globalState.packageInfo.version} → ${release.version}'
+          '${appBuild.packageInfo.version} → ${release.version}'
           '${release.size > 0 ? ' · ${release.size.traffic.show}' : ''}',
       content: Column(
         mainAxisSize: MainAxisSize.min,

@@ -191,7 +191,7 @@ class AppEnvManager extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final message = switch (globalState.buildChannel) {
+    final message = switch (AppBuild.channel) {
       BuildChannel.stable => null,
       _ when kDebugMode => 'DEBUG',
       BuildChannel.canary => 'CANARY',

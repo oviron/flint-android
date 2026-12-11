@@ -49,11 +49,13 @@ class _Update extends AppUpdateNotifier {
 
 void main() {
   setUpAll(() {
-    globalState.packageInfo = PackageInfo(
-      appName: 'Flint',
-      packageName: 'io.github.oviron.flint',
-      version: '0.2.7',
-      buildNumber: '1',
+    appBuild = AppBuild(
+      packageInfo: PackageInfo(
+        appName: 'Flint',
+        packageName: 'io.github.oviron.flint',
+        version: '0.2.7',
+        buildNumber: '1',
+      ),
     );
   });
 
