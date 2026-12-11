@@ -6,10 +6,8 @@ import android.net.ConnectivityManager
 import android.net.ProxyInfo
 import android.os.Binder
 import android.os.IBinder
-import android.os.Parcel
 import android.os.ParcelFileDescriptor
 import android.os.Process
-import android.os.RemoteException
 import android.os.UserManager
 import androidx.core.content.getSystemService
 import io.github.oviron.flint.common.AccessControlMode
@@ -50,13 +48,12 @@ class VpnService : SystemVpnService(), IBaseService,
         handleCreate()
     }
 
-    // Another VPN app took over, or the user hit Disconnect in the system VPN
-    // dialog. The default implementation only closes the fd; stopping outright
-    // is what drives the disconnect path that clears run state.
+    // Another VPN app took over, or the person hit Disconnect in the system VPN
+    // dialog. The platform's binder (onBind) calls this; the default only stops
+    // the service, leaving the tunnel and the app to be told.
     override fun onRevoke() {
         GlobalState.log("VPN revoked by the system, stopping")
-        stopSelf()
-        super.onRevoke()
+        revoke()
     }
 
     override fun onDestroy() {
@@ -137,32 +134,17 @@ class VpnService : SystemVpnService(), IBaseService,
     @Volatile
     override var destroyed = false
 
+    override val gate = RunGate()
+
     inner class LocalBinder : Binder() {
         fun getService(): VpnService = this@VpnService
-
-        // Not dead code: onBind hands this binder to the system's bind too (action
-        // android.net.VpnService), and the system revokes the VPN by sending it
-        // LAST_CALL_TRANSACTION, which Binder does not know. That is how a revoke
-        // is seen: the base class's binder, which would call onRevoke, is never
-        // returned.
-        override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
-            try {
-                val isSuccess = super.onTransact(code, data, reply, flags)
-                if (!isSuccess) {
-                    GlobalState.log("VpnService disconnected")
-                    handleDestroy()
-                }
-                return isSuccess
-            } catch (e: RemoteException) {
-                GlobalState.log("VpnService onTransact $e")
-                return false
-            }
-        }
     }
 
-    override fun onBind(intent: Intent): IBinder {
-        return binder
-    }
+    // The system binds with SERVICE_INTERFACE and revokes the VPN through the
+    // binder it got (LAST_CALL_TRANSACTION); only the platform's own binder turns
+    // that into onRevoke. RemoteService binds without the action and gets ours.
+    override fun onBind(intent: Intent): IBinder? =
+        if (isSystemVpnBind(intent.action)) super.onBind(intent) else binder
 
     @Suppress(
         "LongMethod",
@@ -170,8 +152,8 @@ class VpnService : SystemVpnService(), IBaseService,
         "CognitiveComplexMethod",
         "NestedBlockDepth",
     )
-    private suspend fun handleStart(options: VpnOptions) {
-        val fd = with(Builder()) {
+    private suspend fun handleStart(options: VpnOptions, run: Long) {
+        val tunnel = with(Builder()) {
             val cidr = IPV4_ADDRESS.toCIDR()
             addAddress(cidr.address, cidr.prefixLength)
             Logger.d(
@@ -244,61 +226,35 @@ class VpnService : SystemVpnService(), IBaseService,
                     )
                 }
             }
-            establishWithRetry().detachFd()
+            establishWithRetry()
         }
-        val error = Clash.startTUN(
-            fd = fd,
-            cb = tunBridge,
-            device = "Flint",
-            stack = options.stack,
-            address = options.address,
-            dns = options.dns,
-            mtu = options.mtu,
-        )
+        // Under the gate: a revoke that came while establish() waited ends the
+        // start here, and one that comes now waits until the core holds the tunnel.
+        val error = gate.whileOpen(run) {
+            Clash.startTUN(
+                fd = tunnel.detachFd(),
+                cb = tunBridge,
+                device = "Flint",
+                stack = options.stack,
+                address = options.address,
+                dns = options.dns,
+                mtu = options.mtu,
+            ).orEmpty() // null from the core is a tunnel that started
+        }
+        if (error == null) {
+            tunnel.close()
+            throw revokedDuringStart()
+        }
         // The core answers why it could not start the tunnel; the service then stops.
-        if (!error.isNullOrEmpty()) throw IllegalStateException("TUN start failed: $error")
-    }
-
-    // The routes the person listed, each that does not parse logged and left out.
-    // A family (IPv4, IPv6) listed of which none parses is no start: its routes
-    // would fall back to all of it, sending all of that traffic through a
-    // tunnel meant for a few networks. A route counts in the family it parses
-    // to (::ffff:192.0.2.1 is IPv4); one that does not parse, by its text.
-    // IPv6 counts only with IPv6 on, as its routes are not used otherwise.
-    private fun userRoutes(listed: List<String>, ipv6: Boolean): List<CIDR> {
-        val parsed = listed.map { route ->
-            route to runCatching { route.toCIDR() }
-                .onFailure { GlobalState.log("VPN route $route skipped: ${it.message}") }
-                .getOrNull()
-        }
-        val routes = parsed.mapNotNull { it.second }
-        fun isV6(entry: Pair<String, CIDR?>) =
-            entry.second?.let { it.address is Inet6Address } ?: (':' in entry.first)
-        val families = parsed.groupBy { isV6(it) }
-        for ((v6, entries) in families) {
-            if (v6 && !ipv6) continue
-            check(entries.any { it.second != null }) {
-                "None of the ${if (v6) "IPv6" else "IPv4"} VPN routes is valid"
-            }
-        }
-        return routes
+        if (error.isNotEmpty()) throw IllegalStateException("TUN start failed: $error")
     }
 
     // The routes of one family, or all of it ([any]) when none was listed for it.
-    // One the system refuses is left out; a family of which it refuses all is no
-    // start, for the same reason as above.
-    private fun Builder.addRoutes(routes: List<CIDR>, any: String) {
-        if (routes.isEmpty()) {
-            addRoute(any, 0)
-            return
-        }
-        val added = routes.count { route ->
-            runCatching { addRoute(route.address, route.prefixLength) }
-                .onFailure { GlobalState.log("VPN route ${route.address.hostAddress}/${route.prefixLength} skipped: $it") }
-                .isSuccess
-        }
-        check(added > 0) { "None of the VPN routes is valid" }
-    }
+    private fun Builder.addRoutes(routes: List<CIDR>, any: String) = addFamilyRoutes(
+        routes,
+        addAll = { addRoute(any, 0) },
+        add = { addRoute(it.address, it.prefixLength) },
+    )
 
     // Other profiles of this user (work, clone) get the VPN proxy too but cannot reach our loopback,
     // so their requests hang; the tunnel captures their traffic anyway.
@@ -306,7 +262,9 @@ class VpnService : SystemVpnService(), IBaseService,
         getSystemService<UserManager>()?.userProfiles?.any { it != Process.myUserHandle() } ?: false
     }.getOrDefault(true)
 
-    // establish() returns null for a moment while a previous tunnel (ours or another VPN's) is torn down.
+    // establish() returns null for a moment while a previous tunnel (ours or another
+    // VPN's) is torn down: platform behaviour, not ours, so it is waited out rather
+    // than failed. The attempts fit well inside LifecycleTimeouts.SERVICE_START_MS.
     private suspend fun Builder.establishWithRetry(): ParcelFileDescriptor {
         repeat(ESTABLISH_ATTEMPTS - 1) { attempt ->
             runCatching { establish() }
@@ -318,12 +276,12 @@ class VpnService : SystemVpnService(), IBaseService,
     }
 
     override suspend fun start(): String? = startOrStop {
-        loader.load()
-        handleStart(State.options ?: throw IllegalStateException("VPN options missing"))
+        val run = beginRun()
+        gate.whileOpen(run) { loader.load() } ?: throw revokedDuringStart()
+        handleStart(RemoteService.session.options ?: throw IllegalStateException("VPN options missing"), run)
     }
 
-    override fun stop() {
-        handleDestroy(requested = true)
+    override fun tearDown() {
         loader.cancel()
         if (Clash.isLoaded()) Clash.stopTun()
         stopSelf()
@@ -340,3 +298,6 @@ class VpnService : SystemVpnService(), IBaseService,
         private const val ESTABLISH_RETRY_MS = 300L
     }
 }
+
+// Whether a bind is the system's own (VpnService.SERVICE_INTERFACE), not RemoteService's.
+internal fun isSystemVpnBind(action: String?): Boolean = action == SystemVpnService.SERVICE_INTERFACE

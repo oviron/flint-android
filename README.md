@@ -156,7 +156,7 @@ flowchart LR
 
 ## License & Acknowledgements
 
-Released under the **GNU General Public License v3.0 (GPL-3.0)**. See [LICENSE](LICENSE).
+Released under the **GNU General Public License v3.0 (GPL-3.0)**. See [LICENSE](LICENSE). Bundled fonts, geo data and other third-party work are listed in [NOTICE.md](NOTICE.md).
 
 Flint for Android is a modified derivative work originally based on [chen08209/FlClash](https://github.com/chen08209/FlClash) (GPL-3.0), independently developed and maintained since May 2026.
 

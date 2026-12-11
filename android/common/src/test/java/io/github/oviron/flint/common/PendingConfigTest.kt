@@ -293,15 +293,6 @@ class PendingConfigTest {
     }
 
     @Test
-    fun `only the protocol's files are held back from other writers`() {
-        assertEquals(true, PendingConfig.isProtocolFile("config.yaml"))
-        assertEquals(true, PendingConfig.isProtocolFile("config.yaml.journal"))
-        assertEquals(true, PendingConfig.isProtocolFile("accepted.json"))
-        assertEquals(true, PendingConfig.isProtocolFile("accepted.unknown"))
-        assertEquals(false, PendingConfig.isProtocolFile("profiles/1.yaml"))
-    }
-
-    @Test
     fun `a snapshot that does not read names no profile`() {
         assertNull(PendingConfig.profileOf("{not json"))
         assertNull(PendingConfig.profileOf("""{"profileId":null}"""))

@@ -203,11 +203,6 @@ class PendingConfig(private val dir: File, private val disk: Disk = SyncedDisk) 
         private const val UNKNOWN_STATE = "unknown"
         private const val GENERATION = "generation"
 
-        // Files a writer from outside the protocol (the documents provider) must
-        // not touch.
-        fun isProtocolFile(name: String) =
-            name == NAME || name.startsWith("$NAME.") || name.startsWith("accepted.")
-
         // The profile a snapshot names; null for none or one that does not read.
         fun profileOf(snapshot: String?): Long? = snapshot?.let {
             runCatching {

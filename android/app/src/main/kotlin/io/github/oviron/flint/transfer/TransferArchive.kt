@@ -3,6 +3,7 @@ package io.github.oviron.flint.transfer
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.os.Build
+import io.github.oviron.flint.common.DartPrefs
 import io.github.oviron.flint.common.GeoKind
 import org.json.JSONObject
 import java.io.File
@@ -12,14 +13,10 @@ import java.util.zip.ZipOutputStream
 // Packs everything the other build needs into the backup archive the app restores
 // (lib/common/backup_task.dart), plus transfer.json with what a backup leaves out.
 object TransferArchive {
-    private const val PREFS = "FlutterSharedPreferences"
-    private const val PREFIX = "flutter."
-    private val extraKeys = setOf("happHwid", "inboundAuth")
-    private const val SNAPSHOT_PREFIX = "groupsSnapshot."
 
     fun write(context: Context, target: File) {
         val home = context.filesDir
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).all
+        val prefs = context.getSharedPreferences(DartPrefs.FILE, Context.MODE_PRIVATE).all
         ZipOutputStream(target.outputStream().buffered()).use { zip ->
             val db = File(home, "database.sqlite")
             if (db.exists()) {
@@ -28,16 +25,11 @@ object TransferArchive {
                 zip.putFile("database.sqlite", snapshot)
                 snapshot.delete()
             }
-            val config = JSONObject(prefs["${PREFIX}config"] as? String ?: "{}")
-                .put("version", prefs["${PREFIX}version"] ?: 0)
+            val config = JSONObject(DartPrefs.config(prefs) ?: "{}")
+                .put("version", DartPrefs.version(prefs))
             zip.putBytes("config.json", config.toString().toByteArray())
             val extras = JSONObject()
-            for ((key, value) in prefs) {
-                val name = key.removePrefix(PREFIX)
-                if (value is String && key.startsWith(PREFIX) && isExtra(name)) {
-                    extras.put(name, value)
-                }
-            }
+            for ((name, value) in DartPrefs.transferred(prefs)) extras.put(name, value)
             zip.putBytes("transfer.json", JSONObject().put("prefs", extras).toString().toByteArray())
             // The bundled databases as updated and those the core downloaded for a
             // profile, under the names the core reads, so the other build runs the
@@ -53,8 +45,6 @@ object TransferArchive {
             }
         }
     }
-
-    private fun isExtra(name: String) = name in extraKeys || name.startsWith(SNAPSHOT_PREFIX)
 
     // A consistent copy while the app may be writing; VACUUM INTO needs SQLite 3.27.
     private fun snapshotDatabase(db: File, to: File) {

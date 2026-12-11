@@ -9,6 +9,7 @@ import io.github.oviron.flint.common.RunCause
 import io.github.oviron.flint.common.stepAfterRemoteDeath
 import io.github.oviron.flint.common.isPirateIconEnabled
 import io.github.oviron.flint.common.LifecycleSequencer
+import io.github.oviron.flint.common.LifecycleTimeouts
 import io.github.oviron.flint.common.RecoveryBudget
 import io.github.oviron.flint.common.TunnelPhase
 import io.github.oviron.flint.common.TunnelPhaseTracker
@@ -25,9 +26,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
-
-// A restore that has not settled by then stops being shown as one.
-private const val RESTORE_PHASE_MS = 30_000L
 
 enum class RunState {
     START, PENDING, STOP
@@ -209,7 +207,7 @@ object State {
         GlobalState.log("Recovering the tunnel")
         val restore = tunnelPhase.restoreStarted()
         GlobalState.launch {
-            delay(RESTORE_PHASE_MS)
+            delay(LifecycleTimeouts.RESTORE_PHASE_MS)
             tunnelPhase.restoreTimedOut(restore)
         }
         handleStartServiceAction(RunCause.System, restoring = true)
