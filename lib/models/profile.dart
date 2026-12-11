@@ -257,7 +257,7 @@ extension ProfileExtension on Profile {
     // clash doc through so the native validateConfig surfaces an honest error.
     final ingested = await ingest(url);
     final meta = ingested.meta;
-    final synthesized = await artifactToConfigBytes(ingested.body);
+    final synthesized = await artifactToConfigBytes(ingested.normalized);
     final converted =
         synthesized ?? Uint8List.fromList(utf8.encode(ingested.body));
     notifyRefusedLinks(ingested.normalized.refused);

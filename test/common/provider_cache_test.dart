@@ -15,8 +15,11 @@ void main() {
     Map<String, Object> provider, {
     String name = 'blanc',
     Object? userAgent = 'clash.meta',
-  }) =>
-      providerCachePath('/p', 'proxies', name, provider, userAgent: userAgent);
+  }) => providerCachePath(
+    '/p',
+    'proxies',
+    providerCacheKey(name, provider, userAgent: userAgent),
+  );
 
   group('the path a provider is cached at', () {
     test('is the same for one request in any profile', () {
@@ -84,20 +87,20 @@ void main() {
           key: {
             'type': 'http',
             'url': url,
-            'path': providerCachePath(root.path, 'proxies', key, {
-              'url': url,
-            }, userAgent: 'ua'),
+            'path': providerCachePath(
+              root.path,
+              'proxies',
+              providerCacheKey(key, {'url': url}, userAgent: 'ua'),
+            ),
           },
       },
     };
 
-    String shared(String url) => providerCachePath(
-      root.path,
-      'proxies',
-      'any',
-      {'url': url},
-      userAgent: 'ua',
-    );
+    String keyOf(String url) =>
+        providerCacheKey('any', {'url': url}, userAgent: 'ua');
+
+    String shared(String url) =>
+        providerCachePath(root.path, 'proxies', keyOf(url));
 
     test('keeps a file another profile uses when one is deleted', () async {
       const url = 'https://sub.test/blanc';
@@ -244,22 +247,59 @@ void main() {
       },
     );
 
-    test(
-      'migrates shared 32-char md5 cache file to 64-char sha256 before sweep',
-      () async {
-        const url = 'https://sub.test/shared-legacy';
-        const legacyKey = '["$url",null,"ua"]';
-        final legacyPath = 'proxies/${_md5(legacyKey)}';
+    group('the files cached under their MD5 names', () {
+      const url = 'https://sub.test/shared-legacy';
+      final legacyPath = 'proxies/${_md5('["$url",null,"ua"]')}';
+
+      Future<void> move() => moveLegacyProviderCache(root.path, [
+        (type: 'proxies', key: keyOf(url)),
+      ]);
+
+      test('stay where they are while the path is computed', () async {
+        await write(legacyPath, 'cached-yaml');
+        shared(url);
+        expect(await file(legacyPath).exists(), isTrue);
+        expect(await File(shared(url)).exists(), isFalse);
+      });
+
+      test('move to their SHA-256 names with their remark groups', () async {
         await write(legacyPath, 'cached-yaml');
         await write('$legacyPath.remarks.json', '["group"]');
 
-        final migrated = shared(url);
-        expect(await File(migrated).readAsString(), 'cached-yaml');
+        await move();
+
+        expect(await File(shared(url)).readAsString(), 'cached-yaml');
         expect(
-          await File('$migrated.remarks.json').readAsString(),
+          await File('${shared(url)}.remarks.json').readAsString(),
           '["group"]',
         );
-      },
-    );
+        expect(await file(legacyPath).exists(), isFalse);
+        expect(await file('$legacyPath.remarks.json').exists(), isFalse);
+      });
+
+      test('finish a move cut short after the body', () async {
+        await put(shared(url), 'cached-yaml');
+        await write('$legacyPath.remarks.json', '["group"]');
+
+        await move();
+
+        expect(await File(shared(url)).readAsString(), 'cached-yaml');
+        expect(
+          await File('${shared(url)}.remarks.json').readAsString(),
+          '["group"]',
+        );
+        expect(await file('$legacyPath.remarks.json').exists(), isFalse);
+      });
+
+      test('give way to a file fetched since', () async {
+        await write(legacyPath, 'stale');
+        await put(shared(url), 'fresh');
+
+        await move();
+
+        expect(await File(shared(url)).readAsString(), 'fresh');
+        expect(await file(legacyPath).exists(), isFalse);
+      });
+    });
   });
 }

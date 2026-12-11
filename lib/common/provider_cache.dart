@@ -11,18 +11,16 @@ const _providerTypes = {
 };
 const _sidecar = '.remarks.json';
 
-/// Where an http provider is cached. Every profile shares the cache, keyed by
-/// what shapes the file: the request, and for a subscription the app converts
-/// (`xray`), the conversion and the provider's name, which its nodes carry.
-String providerCachePath(
-  String providersPath,
-  String type,
+/// What an http provider's cached file is keyed by: the request, and for a
+/// subscription the app converts (`xray`), the conversion and the provider's
+/// name, which its nodes carry.
+String providerCacheKey(
   String name,
   Map<Object?, Object?> provider, {
   required Object? userAgent,
 }) {
   final xray = provider['xray'];
-  final key = json.encode([
+  return json.encode([
     provider['url'],
     provider['header'],
     userAgent,
@@ -30,26 +28,61 @@ String providerCachePath(
     if (provider['size-limit'] case final limit? when '$limit' != '0') '$limit',
     if (xray != null) ...[xray, name],
   ]);
-  final shaPath = join(providersPath, type, _sha256Hex(key));
-  final md5Path = join(providersPath, type, _md5Hex(key));
-  _migrateSharedMd5(md5Path, shaPath);
-  return shaPath;
 }
 
-void _migrateSharedMd5(String md5Path, String shaPath) {
-  try {
-    final oldFile = File(md5Path);
-    final newFile = File(shaPath);
-    if (newFile.existsSync() || !oldFile.existsSync()) return;
-    newFile.parent.createSync(recursive: true);
-    oldFile.copySync(shaPath);
-    final oldSidecar = File('$md5Path$_sidecar');
-    if (oldSidecar.existsSync()) {
-      oldSidecar.copySync('$shaPath$_sidecar');
+/// Where the http provider of [key] ([providerCacheKey]) is cached. Every
+/// profile shares the cache.
+String providerCachePath(String providersPath, String type, String key) =>
+    join(providersPath, type, _sha256Hex(key));
+
+/// An http provider in the cache: its [type] folder and its key
+/// ([providerCacheKey]).
+typedef CachedProvider = ({String type, String key});
+
+// The caches found with no file under an MD5 name left.
+final _legacyGone = <String>{};
+
+/// The cache named its files by the MD5 of their key before it took the
+/// SHA-256. Moves what [providers] still have under the old names, the
+/// body and the remark groups each on its own, so a move cut short is
+/// finished by the next call; a file fetched since under the new name stays,
+/// and the old one goes. Once no file of the cache has an old name, a call
+/// does nothing.
+Future<void> moveLegacyProviderCache(
+  String providersPath,
+  Iterable<CachedProvider> providers,
+) => _serial(() async {
+  if (_legacyGone.contains(providersPath)) return;
+  for (final (:type, :key) in providers) {
+    final from = join(providersPath, type, _md5Hex(key));
+    final to = providerCachePath(providersPath, type, key);
+    for (final suffix in ['', _sidecar]) {
+      await _moveUnlessThere(File('$from$suffix'), '$to$suffix');
     }
-  } catch (_) {
-    // Non-fatal: cache will be re-fetched if migration fails.
   }
+  if (!await _hasLegacyFiles(providersPath)) _legacyGone.add(providersPath);
+});
+
+Future<void> _moveUnlessThere(File from, String to) async {
+  if (!await from.exists()) return;
+  if (await File(to).exists()) {
+    await from.delete();
+    return;
+  }
+  await from.rename(to);
+}
+
+final _legacyFile = RegExp(r'^[0-9a-f]{32}(\.remarks\.json)?$');
+
+Future<bool> _hasLegacyFiles(String providersPath) async {
+  for (final type in _providerTypes.values) {
+    final dir = Directory(join(providersPath, type));
+    if (!await dir.exists()) continue;
+    await for (final file in dir.list()) {
+      if (_legacyFile.hasMatch(basename(file.path))) return true;
+    }
+  }
+  return false;
 }
 
 String _sha256Hex(String input) =>

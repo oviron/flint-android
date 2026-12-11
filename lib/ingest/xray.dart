@@ -16,25 +16,19 @@ typedef SluggedXray = ({
   List<RemarkGroup> remarks,
 });
 
-// One profile of an xray-JSON array after a single walk: its remark, the flat
-// routing bucket (denylist folds unmatched into 'main'), and its converted but
-// still-unnamed proxies. Naming is a per-iterator concern, kept out of the walk.
-typedef _XrayProfile = ({
-  String remark,
-  String bucket,
-  List<Map<String, dynamic>> proxies,
-});
+// One profile of an xray-JSON array after a single walk: its remark and its
+// converted but still-unnamed proxies. Naming is a per-iterator concern, kept
+// out of the walk.
+typedef _XrayProfile = ({String remark, List<Map<String, dynamic>> proxies});
 
 // The single pass over an xray-JSON array. Each outbound is converted exactly
-// once here; the three public iterators differ only in how they name and shape
-// the result, so they can never diverge on proxy bodies again. An outbound
+// once here; the public iterators differ only in how they name and shape the
+// result, so they can never diverge on proxy bodies again. An outbound
 // refused for a setting the core would read otherwise is left out, and why
 // goes to [refused] under its profile's remark.
 List<_XrayProfile> _walkXray(
   String text, {
   required String fingerprint,
-  Map<String, List<String>>? buckets,
-  bool dropUnmatched = false,
   List<String>? refused,
 }) {
   final Object? decoded;
@@ -46,14 +40,10 @@ List<_XrayProfile> _walkXray(
   }
   if (decoded is! List) return const [];
 
-  final skipNeedles = buckets?['skip'] ?? const <String>[];
   final out = <_XrayProfile>[];
   for (final profile in decoded) {
     if (profile is! Map) continue;
     final remarks = '${profile['remarks'] ?? ''}';
-    if (skipNeedles.any(remarks.contains)) continue;
-    final bucket = _bucketFor(remarks, buckets, dropUnmatched);
-    if (bucket == null) continue;
     final obs = profile['outbounds'];
     if (obs is! List) continue;
     final proxies = <Map<String, dynamic>>[];
@@ -66,47 +56,22 @@ List<_XrayProfile> _walkXray(
         refused?.add(ShareLinkRefusal(e.problems, name: remarks).describe());
       }
     }
-    out.add((remark: remarks, bucket: bucket, proxies: proxies));
+    out.add((remark: remarks, proxies: proxies));
   }
   return out;
 }
 
-// Flat node list. With a prefix, names are deterministic `<prefix>-<bucket>-NN`
-// (provider-slice friendly); without one, names come from the remark (deduped
-// downstream). buckets/dropUnmatched drive the denylist/allowlist routing split.
+// Flat node list, named by the remark (deduped downstream).
 // [refused] collects why each refused outbound was refused.
 List<Map<String, dynamic>> parseXrayJson(
   String text, {
-  String? prefix,
-  Map<String, List<String>>? buckets,
   String fingerprint = 'upstream',
-  bool dropUnmatched = false,
   List<String>? refused,
-}) {
-  final profiles = _walkXray(
-    text,
-    fingerprint: fingerprint,
-    buckets: buckets,
-    dropUnmatched: dropUnmatched,
-    refused: refused,
-  );
-  final out = <Map<String, dynamic>>[];
-  final counters = <String, int>{};
-  for (final p in profiles) {
-    for (final proxy in p.proxies) {
-      final String name;
-      if (prefix != null) {
-        final n = (counters[p.bucket] ?? 0) + 1;
-        counters[p.bucket] = n;
-        name = '$prefix-${p.bucket}-${n.toString().padLeft(2, '0')}';
-      } else {
-        name = p.remark.isNotEmpty ? p.remark : 'node';
-      }
-      out.add({'name': name, ...proxy});
-    }
-  }
-  return out;
-}
+}) => [
+  for (final p in _walkXray(text, fingerprint: fingerprint, refused: refused))
+    for (final proxy in p.proxies)
+      {'name': p.remark.isNotEmpty ? p.remark : 'node', ...proxy},
+];
 
 // One group per profile, nodes named `<label> NN` and deduped across groups.
 // [refused] collects why each refused outbound was refused.
@@ -137,12 +102,9 @@ List<XrayGroup> parseXrayJsonGroups(
   return out;
 }
 
-SluggedXray slugXrayGroups(
-  String text,
-  String key, {
-  String fingerprint = 'upstream',
-}) {
-  final groups = parseXrayJsonGroups(text, fingerprint: fingerprint);
+// [groups] as the fetch normalized them ([parseXrayJsonGroups]), whatever
+// encoding the body came in.
+SluggedXray slugXrayGroups(List<XrayGroup> groups, String key) {
   final proxies = <Map<String, dynamic>>[];
   final remarks = <RemarkGroup>[];
   for (var i = 0; i < groups.length; i++) {
@@ -220,20 +182,6 @@ void injectRemarkGroups(
   // Reassign (not addAll): a getProfile list may be fixed-length. Parents were
   // mutated in place, so they carry over as the same references.
   config['proxy-groups'] = [...(config['proxy-groups'] as List), ...specs];
-}
-
-String? _bucketFor(
-  String remarks,
-  Map<String, List<String>>? buckets,
-  bool dropUnmatched,
-) {
-  if (buckets != null) {
-    for (final entry in buckets.entries) {
-      if (entry.key == 'skip') continue;
-      if (entry.value.any(remarks.contains)) return entry.key;
-    }
-  }
-  return dropUnmatched ? null : 'main';
 }
 
 Map<String, dynamic>? _convertOutbound(
