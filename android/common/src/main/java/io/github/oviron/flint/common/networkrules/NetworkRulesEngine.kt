@@ -7,15 +7,24 @@ import io.github.oviron.flint.common.RunCause
 // override is layered on by the runtime.
 object NetworkRulesEngine {
 
+    // The rules in the order they are checked (networkRuleComparator).
+    private fun order(rules: List<NetworkRule>): List<NetworkRule> = rules.sortedWith(networkRuleComparator)
+
     // Empty conditions => no match. Most-specific rule wins (see
     // networkRuleComparator), not creation order.
     fun evaluateRule(
         rules: List<NetworkRule>,
         snapshot: NetworkSnapshot,
         activeProfileId: Long? = null,
+    ): NetworkRule? = firstMatch(order(rules), snapshot, activeProfileId)
+
+    private fun firstMatch(
+        ordered: List<NetworkRule>,
+        snapshot: NetworkSnapshot,
+        activeProfileId: Long?,
     ): NetworkRule? {
         val ctx = MatchContext(snapshot, activeProfileId)
-        for (rule in rules.sortedWith(networkRuleComparator)) {
+        for (rule in ordered) {
             if (!rule.enabled || rule.conditions.isEmpty()) continue
             val matches = if (rule.matchMode == NetworkMatchMode.ANY) {
                 rule.conditions.any { it.matches(ctx) }
@@ -49,11 +58,25 @@ object NetworkRulesEngine {
         }
 
     // Full resolution incl. the profile-switch target of the matched rule.
-    fun resolveFull(mirror: RulesMirror, snapshot: NetworkSnapshot): NetworkResolution {
+    fun resolveFull(mirror: RulesMirror, snapshot: NetworkSnapshot): NetworkResolution =
+        resolveOrdered(mirror, order(mirror.rules), snapshot)
+
+    // [resolveFull], with every rule of the mirror in the order it checked them,
+    // the rules off too (NetworkRulesPreview hands the order to the app).
+    fun resolveWithOrder(mirror: RulesMirror, snapshot: NetworkSnapshot): Pair<NetworkResolution, List<NetworkRule>> {
+        val ordered = order(mirror.rules)
+        return resolveOrdered(mirror, ordered, snapshot) to ordered
+    }
+
+    private fun resolveOrdered(
+        mirror: RulesMirror,
+        ordered: List<NetworkRule>,
+        snapshot: NetworkSnapshot,
+    ): NetworkResolution {
         if (!mirror.enabled) {
             return NetworkResolution(NetworkDecision.LEAVE_AS_IS, null, emptyMap(), null)
         }
-        val matched = evaluateRule(mirror.rules, snapshot, mirror.activeProfileId)
+        val matched = firstMatch(ordered, snapshot, mirror.activeProfileId)
         val profileId = matched?.actionProfileId
         // The profile's settings come from its bundle alone, with its config.
         val bundle = profileId?.let { mirror.bundles[it] }
