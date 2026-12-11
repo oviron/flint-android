@@ -97,15 +97,16 @@ String encodeNetworkRulesMirror({
 /// on disk first ([sync]), then the mirror's rename, then the home dir's
 /// entry for it, after which no older mirror can come back. Only then are
 /// the bundles no mirror names pruned (the one just replaced keeps its own a
-/// round longer), under the lock the service opens a bundle under
-/// ([underHold]), so none goes while a start or a switch uses it.
+/// round longer): [prune] keeps the bundles it is given and deletes the rest
+/// as a transaction of the Android side's config coordinator, so none goes
+/// while a start or a switch uses it.
 Future<void> publishNetworkRulesMirror({
   required String homeDir,
   required String cacheDir,
   required String content,
   required Set<String> bundles,
   required Future<void> Function(List<String> paths) sync,
-  required Future<void> Function(Future<void> Function() step) underHold,
+  required Future<void> Function(Set<String> keep) prune,
 }) async {
   await sync([
     for (final bundle in bundles) ...[
@@ -118,9 +119,7 @@ Future<void> publishNetworkRulesMirror({
   final replaced = await readNetworkRulesMirrorBundles(homeDir);
   await writeNetworkRulesMirror(homeDir, content);
   await sync([homeDir]);
-  await underHold(
-    () => pruneNetworkRulesBundles(cacheDir, {...bundles, ...replaced}),
-  );
+  await prune({...bundles, ...replaced});
 }
 
 /// The bundle directories the mirror in [homeDir] names; none when there is
@@ -141,23 +140,6 @@ Future<Set<String>> readNetworkRulesMirrorBundles(String homeDir) async {
     return const {};
   } on FormatException {
     return const {};
-  }
-}
-
-/// Deletes from the cache folder [dir] every entry that is not a bundle
-/// directory in [keep]: the bundles of the mirror just written and of the
-/// one it replaced, which a switch that read it may still be copying from.
-/// Loose files are configs of the layout before bundles.
-Future<void> pruneNetworkRulesBundles(String dir, Set<String> keep) async {
-  final cache = Directory(dir);
-  if (!await cache.exists()) return;
-  await for (final entity in cache.list()) {
-    if (entity is Directory && keep.contains(basename(entity.path))) continue;
-    try {
-      await entity.delete(recursive: true);
-    } on FileSystemException {
-      // Best effort: the next publish tries again.
-    }
   }
 }
 

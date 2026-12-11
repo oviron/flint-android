@@ -349,6 +349,29 @@ void main() {
     expect(find.text('DNS-запросов нет'), findsOneWidget);
   });
 
+  testWidgets('a screen reader is told a DNS answer copies on long press', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    source.dns = [
+      DnsQuery(
+        domain: 'example.com',
+        type: 'A',
+        answers: const ['192.0.2.1'],
+        rcode: 'NOERROR',
+        time: DateTime(2026, 12, 8),
+      ),
+    ];
+    await pump(tester);
+    await tester.tap(segment('DNS'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSemantics(find.text('example.com')),
+      isSemantics(hasLongPressAction: true, onLongPressHint: 'Копировать'),
+    );
+    semantics.dispose();
+  });
+
   testWidgets('logs off explains why and turns logging on', (tester) async {
     final container = await pump(
       tester,
@@ -528,4 +551,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(tokens.single!.isCancelled, isTrue);
   });
+
+  // Every control of each part can be hit with a finger and is named for a
+  // screen reader.
+  for (final segment in DiagSegment.values) {
+    testWidgets('${segment.name} meets the tap target guidelines', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await pump(tester, segment: segment);
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      semantics.dispose();
+    });
+  }
 }

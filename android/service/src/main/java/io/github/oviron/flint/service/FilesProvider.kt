@@ -7,7 +7,6 @@ import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.DocumentsProvider
 import io.github.oviron.flint.common.DocumentRoot
-import io.github.oviron.flint.common.PendingConfig
 import io.github.oviron.flint.common.isPirateIconEnabled
 import java.io.File
 import java.io.FileNotFoundException
@@ -32,12 +31,18 @@ class FilesProvider : DocumentsProvider() {
             DocumentsContract.Root.COLUMN_SUMMARY,
             DocumentsContract.Root.COLUMN_DOCUMENT_ID
         )
+
+        // What the person owns of the app's files folder: their profiles and
+        // scripts. The rest (the config the core runs and its transaction, the
+        // cores, the database, telemetry and crash files) is Flint's.
+        private val EXPOSED = setOf("profiles", "scripts")
     }
 
-    // Only what is under the app's files folder is a document: an ID is a path,
-    // and one that leads out of it (`..`, a link) names nothing.
+    // Only the exposed folders are documents: an ID is a path, and one that
+    // leads out of them (`..`, a link) names nothing. Read-only: a profile
+    // changed behind the app's back would run without the checks it applies.
     private val documents: DocumentRoot
-        get() = DocumentRoot(context?.filesDir ?: throw FileNotFoundException("No files folder"))
+        get() = DocumentRoot(context?.filesDir ?: throw FileNotFoundException("No files folder"), EXPOSED)
 
     override fun onCreate(): Boolean {
         return true
@@ -93,32 +98,17 @@ class FilesProvider : DocumentsProvider() {
         signal: CancellationSignal?
     ): ParcelFileDescriptor {
         val file = documents.resolve(documentId)
-        val accessMode = ParcelFileDescriptor.parseMode(mode)
-        if (accessMode != ParcelFileDescriptor.MODE_READ_ONLY && isProtocolFile(file)) {
-            throw FileNotFoundException("${file.name} is written by Flint only")
-        }
-        return ParcelFileDescriptor.open(file, accessMode)
+        if (!DocumentRoot.isReadOnly(mode)) throw FileNotFoundException("${file.name} is read-only")
+        return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
     }
-
-    // config.yaml and its transaction (PendingConfig) change only under the app's
-    // lock, with the applied profile; read-only here.
-    private fun isProtocolFile(file: File): Boolean =
-        file.parentFile?.canonicalPath == context?.filesDir?.canonicalPath &&
-            PendingConfig.isProtocolFile(file.name)
 
     private fun includeFile(result: MatrixCursor, file: File) {
         result.newRow().apply {
             add(DocumentsContract.Document.COLUMN_DOCUMENT_ID, documents.idOf(file))
             add(DocumentsContract.Document.COLUMN_DISPLAY_NAME, file.name)
             add(DocumentsContract.Document.COLUMN_SIZE, file.length())
-            add(
-                DocumentsContract.Document.COLUMN_FLAGS,
-                if (isProtocolFile(file)) {
-                    0
-                } else {
-                    DocumentsContract.Document.FLAG_SUPPORTS_WRITE or DocumentsContract.Document.FLAG_SUPPORTS_DELETE
-                },
-            )
+            // No write, no delete, no create: what openDocument allows.
+            add(DocumentsContract.Document.COLUMN_FLAGS, 0)
             add(DocumentsContract.Document.COLUMN_MIME_TYPE, getDocumentType(file))
         }
     }

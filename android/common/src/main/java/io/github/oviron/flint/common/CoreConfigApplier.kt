@@ -1,12 +1,8 @@
 package io.github.oviron.flint.common
 
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.CoroutineContext
@@ -60,16 +56,15 @@ interface CorePorts {
         LocalPort.usable(port, lan, tries = tries, bindAddress = bindAddress)
 }
 
-// Claims the port, asks the core to apply config.yaml, records what port is
-// ours after its answer, and repairs a yes that comes after it was given up on.
-// The caller holds [lock] (ConfigApplyLock) around [claim] and [apply], with
-// config.yaml as it should run; the repair takes it again.
+// Claims the port, asks the core to apply config.yaml or a change of it, and
+// records what port is ours after its answer. A caller does both within one
+// turn of [ConfigCoordinator], with config.yaml as it should run. An answer
+// that comes after it was given up on changes nothing: the turn settled the
+// ask as unknown, and only a later apply the core takes makes what runs known.
 class CoreConfigApplier(
-    private val scope: CoroutineScope,
     private val readConfig: () -> String,
     private val ports: CorePorts,
     private val log: (String) -> Unit,
-    private val lock: Mutex = ConfigApplyLock.mutex,
     private val io: CoroutineContext = Dispatchers.IO,
 ) {
     // The port config.yaml opens, tried unless our core holds it already
@@ -87,10 +82,8 @@ class CoreConfigApplier(
 
     // The core opens the port of a config it takes, the service on or off; with
     // [claim] the claim on it follows the answer (portsAfterConfig), without it
-    // the caller keeps the claim. [repair] runs, under [lock], when the core says
-    // yes after it was given up on: the caller has put back what ran, or starts
-    // nothing, and the core runs a config nobody wants.
-    suspend fun apply(ask: CoreAsk, claim: PortClaim?, repair: suspend () -> Unit): CoreAnswer {
+    // the caller keeps the claim.
+    suspend fun apply(ask: CoreAsk, claim: PortClaim?): CoreAnswer {
         val reply = CompletableDeferred<String>()
         val text = when (ask.send { reply.complete(it) }) {
             Delivery.SENT -> withTimeoutOrNull(REPLY_TIMEOUT_MS) { reply.await() }
@@ -103,9 +96,6 @@ class CoreConfigApplier(
         }
         if (text == null) {
             log("${ask.name}: no answer")
-            reply.invokeOnCompletion { error ->
-                if (error == null && ask.refusal(reply.getCompleted()) == null) repairLate(ask.name, repair)
-            }
             return CoreAnswer.None
         }
         val reason = ask.refusal(text)
@@ -114,32 +104,9 @@ class CoreConfigApplier(
         return if (reason == null) CoreAnswer.Took else CoreAnswer.Refused(reason)
     }
 
-    private fun repairLate(name: String, repair: suspend () -> Unit) {
-        scope.launch {
-            lock.withLock {
-                log("$name: late yes")
-                repair()
-            }
-        }
-    }
-
     companion object {
         // The core may download a geo database while it parses the config (90 s each);
         // a core that never answers must not hold every later apply.
         const val REPLY_TIMEOUT_MS = 5 * 60_000L
     }
 }
-
-// Runs [step] under [lock], and when it does not go on, [settle]s within the
-// same hold: a repair of a late yes waits for the lock, and must find the state
-// the step leaves, not the one it was in.
-suspend fun settleUnder(lock: Mutex, step: suspend () -> Boolean, settle: () -> Unit): Boolean =
-    lock.withLock {
-        var going = false
-        try {
-            going = step()
-        } finally {
-            if (!going) settle()
-        }
-        going
-    }

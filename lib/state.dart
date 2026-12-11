@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:animations/animations.dart';
 import 'package:dynamic_color/dynamic_color.dart';
+import 'package:flint/common/restore_transaction.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/providers/app.dart';
 import 'package:flint/providers/config.dart';
@@ -109,6 +110,7 @@ class GlobalState {
     final appStateOverrides = buildAppStateOverrides(appState);
     packageInfo = await PackageInfo.fromPlatform();
     runningPackageName = packageInfo.packageName;
+    await _completeInterruptedRestore();
     final configMap = await preferences.getConfigMap();
     final config = await migrateStoredConfig(
       configMap,
@@ -138,6 +140,16 @@ class GlobalState {
           WidgetsBinding.instance.platformDispatcher.locale,
     );
     return container;
+  }
+
+  // A restore cut off after its commit began is finished before anything
+  // reads the settings, the rows or the profile files. One that cannot be,
+  // tried twice, stops the launch on its error (RestoreNotFinished): the app
+  // never starts on half-restored data, and the next launch tries again.
+  Future<void> _completeInterruptedRestore() async {
+    if (await completeInterruptedRestore(await appRestoreTarget())) {
+      commonPrint.log('finished an interrupted restore');
+    }
   }
 
   // The app sets the database migration took out of the profile rows go into
@@ -177,20 +189,7 @@ class GlobalState {
       revisionOf: (id) => profiles.getProfile(id)?.revision,
     );
     if (snapshot == null) return;
-    final plugin = app;
-    if (plugin == null) {
-      final home = await appPath.homeDirPath;
-      if (await readAcceptedSnapshot(home) == null) {
-        await writeAcceptedHere(home, snapshot: snapshot);
-      }
-      return;
-    }
-    final hold = await plugin.holdConfig();
-    try {
-      await plugin.writeAccepted(hold, snapshot, onlyIfAbsent: true);
-    } finally {
-      await plugin.releaseConfig(hold);
-    }
+    await app?.writeAccepted(snapshot, onlyIfAbsent: true);
   }
 
   Future<bool?> showMessage({

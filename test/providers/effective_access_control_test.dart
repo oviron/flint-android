@@ -98,4 +98,27 @@ rules:
 
     expect(acl.enable, isFalse);
   });
+
+  group('the set an apply is built with', () {
+    test('is read for the profile it applies, and a file that cannot be '
+        'read refuses it rather than take a set read before', () async {
+      await writeProfile('tun:\n  include-package:\n    - org.example.bank\n');
+      final first = await accessControlFor(profile, isGlobalMode: false);
+      expect(first.acceptList, ['org.example.bank']);
+
+      await writeProfile('tun: [not, a, map');
+      await expectLater(
+        accessControlFor(profile, isGlobalMode: false),
+        throwsA(isA<StateError>()),
+      );
+    });
+
+    test('global mode tunnels every app without reading the profile', () async {
+      await writeProfile('tun: [not, a, map');
+
+      final acl = await accessControlFor(profile, isGlobalMode: true);
+
+      expect(acl.enable, isFalse);
+    });
+  });
 }

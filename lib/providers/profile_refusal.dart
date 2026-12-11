@@ -70,7 +70,17 @@ class ApplyUnanswered extends ApplyOutcome {
   const ApplyUnanswered();
 }
 
-/// Nothing to go back to: report [reason] and stop the tunnel.
+/// Refused with no other profile to go back to, after a config was
+/// accepted in this run: the core keeps running the accepted config, so the
+/// tunnel stays as it is; report [reason].
+class ApplyKept extends ApplyOutcome {
+  final String reason;
+
+  const ApplyKept(this.reason);
+}
+
+/// Refused before any config was accepted in this run: nothing runs that
+/// the app knows of; report [reason] and stop the tunnel.
 class ApplyStop extends ApplyOutcome {
   final String reason;
 
@@ -102,13 +112,16 @@ class ProfileSwitchGuard {
     }
     if (restoring) _pending = null;
     if (attempted != current) return const ApplyStale();
-    if (restoring) return ApplyStop(failure);
     final keep = _lastGood;
-    if (keep != null && keep != attempted && profileIds.contains(keep)) {
+    // A refusal leaves the core on what it ran: once anything was accepted
+    // in this run, that is a config the app knows, and the tunnel stays.
+    if (keep == null) return ApplyStop(failure);
+    if (restoring) return ApplyKept(failure);
+    if (keep != attempted && profileIds.contains(keep)) {
       _pending = (reason: failure, kept: keep);
       return ApplyRollback(keep);
     }
-    return ApplyStop(failure);
+    return ApplyKept(failure);
   }
 }
 

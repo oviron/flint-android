@@ -35,9 +35,9 @@ class SettingsView extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           IskraSpace.pageX,
-          4,
+          IskraSpace.s1,
           IskraSpace.pageX,
-          32,
+          IskraSpace.s8,
         ),
         children: [
           const _ProfileCard(),
@@ -275,6 +275,12 @@ class _ConnectionCard extends ConsumerWidget {
 String netRulesSummary(AppLocalizations l, NetworkRulesNow now) {
   if (!now.enabled) return l.setOff;
   if (now.isManual) return l.setNetRulesManualSummary;
+  if (now.answer == NetworkRulesAnswer.waiting) {
+    return l.setNetRulesOnSummary(l.setNetRulesChecking);
+  }
+  if (now.answer == NetworkRulesAnswer.unavailable) {
+    return l.setNetRulesOnSummary(l.setNetRulesNoAnswer);
+  }
   return l.setNetRulesOnSummary(switch (now.decision) {
     NetworkDecision.start => l.setNetRulesWantOn,
     NetworkDecision.stop => l.setNetRulesWantOff,

@@ -271,7 +271,7 @@ class _Status extends ConsumerWidget {
           timer: utils.getTimeText(ref.watch(runTimeProvider)),
           footer: Column(
             mainAxisSize: MainAxisSize.min,
-            spacing: 6,
+            spacing: IskraSpace.s1_5,
             children: [
               ?modeBadge,
               _StatusLink(
@@ -310,7 +310,7 @@ class _Status extends ConsumerWidget {
           hintIcon: ok ? IskraIcons.shieldCheck : null,
           footer: Column(
             mainAxisSize: MainAxisSize.min,
-            spacing: 6,
+            spacing: IskraSpace.s1_5,
             children: [?modeBadge, const _TrafficLine()],
           ),
         );
@@ -688,7 +688,12 @@ class _CrashCard extends ConsumerWidget {
     try {
       await ref.read(pendingCrashesProvider.notifier).send();
       if (context.mounted) showIskraToast(context, l10n.reportSent);
-    } catch (_) {
+    } catch (e) {
+      // The toast says only that it failed; the log keeps why.
+      commonPrint.log(
+        'crash reports not sent: ${errorText(e)}',
+        logLevel: LogLevel.warning,
+      );
       if (context.mounted) showIskraToast(context, l10n.reportFailed);
     }
   }

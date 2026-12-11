@@ -1,13 +1,13 @@
 import 'dart:async';
 
 import 'package:flint/common/common.dart';
+import 'package:flint/dev/iskra_gallery.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/core/controller.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/common.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/state.dart';
-import 'package:flint/ui/iskra/gallery.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -87,7 +87,7 @@ class DeveloperView extends ConsumerWidget {
                 title: 'Iskra gallery',
                 trailing: const IskraTrailing.chevron(),
                 onTap: () =>
-                    Navigator.of(context).pushNamed(IskraGalleryPage.route),
+                    BaseNavigator.push<void>(context, const IskraGalleryPage()),
               ),
           ],
         ),

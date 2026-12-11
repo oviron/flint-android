@@ -12,6 +12,11 @@ import 'package:intl/intl.dart';
 import 'servers_actions.dart';
 import 'servers_logic.dart';
 
+// A provider's icon plate and the gap after it; its actions line up with the
+// name, past both.
+const _plate = 40.0;
+const _plateGap = IskraSpace.s3_5;
+
 /// The proxy and rule providers of the profile in use: update one, load one
 /// from a file, update all, and the traffic a subscription reports.
 class ProvidersPage extends ConsumerStatefulWidget {
@@ -259,7 +264,7 @@ class ProviderCard extends ConsumerWidget {
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: IskraSpace.s3 + 2,
+            spacing: _plateGap,
             children: [
               IskraIconPlate(
                 icon: provider.type == 'Rule'
@@ -295,7 +300,10 @@ class ProviderCard extends ConsumerWidget {
             ],
           ),
           Padding(
-            padding: const EdgeInsets.only(left: 54, top: IskraSpace.s3),
+            padding: const EdgeInsets.only(
+              left: _plate + _plateGap,
+              top: IskraSpace.s3,
+            ),
             child: Wrap(
               spacing: IskraSpace.s2,
               runSpacing: IskraSpace.s2,

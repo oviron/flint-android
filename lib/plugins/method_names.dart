@@ -38,6 +38,7 @@ abstract final class NetworkRulesMethod {
   static const reevaluate = 'reevaluate';
   static const resumeAutomation = 'resumeAutomation';
   static const switchSettled = 'switchSettled';
+  static const preview = 'preview';
   // Inbound (Kotlin → Dart)
   static const statusChanged = 'statusChanged';
   static const switchProfile = 'switchProfile';
@@ -85,13 +86,12 @@ abstract final class AppMethod {
   static const isPirateIconEnabled = 'isPirateIconEnabled';
   static const setPirateIconEnabled = 'setPirateIconEnabled';
   static const seedGeoDatabases = 'seedGeoDatabases';
-  static const holdConfig = 'holdConfig';
-  static const beginConfigApply = 'beginConfigApply';
-  static const endConfigApply = 'endConfigApply';
-  static const writeStartConfig = 'writeStartConfig';
+  static const applyConfig = 'applyConfig';
+  static const updateConfig = 'updateConfig';
+  static const readAccepted = 'readAccepted';
   static const writeAccepted = 'writeAccepted';
+  static const pruneNetworkRulesBundles = 'pruneNetworkRulesBundles';
   static const syncFiles = 'syncFiles';
-  static const releaseConfig = 'releaseConfig';
   static const getLiveUpdateState = 'getLiveUpdateState';
   static const openLiveUpdateSettings = 'openLiveUpdateSettings';
 }

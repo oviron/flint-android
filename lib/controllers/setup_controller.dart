@@ -168,9 +168,9 @@ extension SetupControllerExt on AppController {
       verify: !vpn,
     );
     if (system.isAndroid && vpn) {
-      await _tunnelAccessControl();
       // The service builds the tunnel from the state it was last sent: send
-      // the one with this app set now, not when a listener passes it on.
+      // the one with the app set accepted with the config now, not when a
+      // listener passes it on.
       await service?.syncState(this.sharedState.needSyncSharedState);
     }
     final started = await _handleStart(use, request);
@@ -259,44 +259,33 @@ extension SetupControllerExt on AppController {
   /// Hands the app's VPN options and test URL to what a start without the
   /// app runs: a new version of the accepted snapshot for the config in
   /// place, its app set and port kept (they go with the config). Nothing
-  /// when none was accepted, or nothing changed.
+  /// when none was accepted, or nothing changed. Made on the accepted config
+  /// the coordinator holds when it is written, never one replaced meanwhile.
   Future<void> publishAcceptedSettings() =>
-      globalState.profileQueue.run(() => _withConfigHold(_writeSettingsHeld));
-
-  Future<void> _writeSettingsHeld(int? hold) async {
-    final options = this.sharedState.vpnOptions;
-    final current = await readAcceptedSnapshot(await appPath.homeDirPath);
-    if (options == null || current == null) return;
-    final next = current.withSettings(
-      options: options,
-      testUrl: _ref.read(appSettingProvider.select((state) => state.testUrl)),
-      // Picks changed by hand since the apply go with the config they run on.
-      picks: (
-        profileId: _ref.read(currentProfileIdProvider),
-        revision: _ref.read(currentProfileProvider)?.revision,
-        selectedMap: _ref.read(selectedMapProvider),
-      ),
-    );
-    if (next == current) return;
-    if (hold == null) {
-      await writeAcceptedHere(await appPath.homeDirPath, snapshot: next);
-    } else {
-      await app!.writeAccepted(hold, next);
-    }
-  }
-
-  /// The app set the tunnel is built with, read before it is. A set that
-  /// cannot be read now keeps the last one read; with none, there is no
-  /// start rather than one that tunnels every app.
-  Future<AccessControlProps> _tunnelAccessControl() async {
-    try {
-      return await _ref.read(effectiveAccessControlProvider.future);
-    } catch (_) {
-      final last = _ref.read(effectiveAccessControlProvider).value;
-      if (last == null) rethrow;
-      return last;
-    }
-  }
+      globalState.profileQueue.run(() async {
+        final transactions = app;
+        final options = this.sharedState.vpnOptions;
+        if (transactions == null || options == null) return;
+        await onCurrentAccepted(transactions, (base) async {
+          final current = base.snapshot;
+          if (current == null) return null;
+          final next = current.withSettings(
+            options: options,
+            testUrl: _ref.read(
+              appSettingProvider.select((state) => state.testUrl),
+            ),
+            // Picks changed by hand since the apply go with the config they
+            // run on.
+            picks: (
+              profileId: _ref.read(currentProfileIdProvider),
+              revision: _ref.read(currentProfileProvider)?.revision,
+              selectedMap: _ref.read(selectedMapProvider),
+            ),
+          );
+          if (next == current) return null;
+          return transactions.writeAccepted(next, base: base.generation);
+        });
+      });
 
   /// Whether «Только порт» may listen on its port now: true with the VPN,
   /// which does not live by it. A port another program holds is reported.
@@ -330,60 +319,101 @@ extension SetupControllerExt on AppController {
     });
   }
 
-  // The core's change and the file written for it are one step under the hold.
-  Future<void> _updateConfig() => _withConfigHold(_updateConfigHeld);
-
-  Future<void> _updateConfigHeld(int? hold) async {
+  // The core's change and the config written for it are one transaction of
+  // the coordinator, built on the accepted config it holds.
+  Future<void> _updateConfig() async {
+    final transactions = app;
+    if (transactions == null) return;
     final updateParams = _ref.read(updateParamsProvider);
     final sent = sentUpdate(
       updateParams,
       profileSetsFindProcessMode: await _profileSetsFindProcessMode(),
     );
-    // A LAN opened on a port that runs without a login (the system proxy's)
-    // waits for the full apply that gives it one.
-    if (updateOpensUnauthenticated(
-      running: _ref.read(appliedCoreProvider).config,
-      systemProxy: _ref.read(vpnSettingProvider).systemProxy,
-      lan: sent.allowLan,
-      bindAddress: await _bindAddress(),
-    )) {
-      commonPrint.log('LAN update waits for the port to get a login');
-      return;
-    }
     final port = sent.mixedPort;
-    // Read before the core is asked: under the hold no switch without the
-    // app changes them, and the core's answer is then published in one step.
-    final home = await appPath.homeDirPath;
-    final runs = await readAppliedProfileId(home);
-    final accepted = await readAcceptedSnapshot(home);
     final applied = _ref.read(appliedCoreProvider.notifier);
     final listened = _ref.read(appliedCoreProvider).port;
     final changed = port != listened;
     final running = _ref.read(isStartProvider);
-    // With its listeners up, any update may open the port again (a new
-    // number, the LAN's bind address, or a port it could not take before):
-    // through the gate, tried unless ours. With them down, only a new port is
-    // tried, so a taken one is refused at once; the start opens it and tries
-    // it again then. Taken, «Только порт» keeps the port it has (the update
-    // that follows from it applies whatever else changed meanwhile); with the
-    // VPN it goes on.
     final vpn = _ref.read(vpnSettingProvider).enable;
-    final (:message, taken: _, :lost) = await coreController.updateConfig(
-      sent,
-      port: running || changed
-          ? PortUse(
-              port,
-              lan: sent.allowLan,
-              bindAddress: await _bindAddress(),
-              refuse: changed && !vpn,
-              moves: running,
-              // While «Только порт» runs it is its port: the core must
-              // answer on it after the update (a new port or the LAN's).
-              verify: running && !vpn,
-            )
-          : null,
-    );
-    if (lost) {
+    final options = this.sharedState.vpnOptions;
+    ({ConfigOutcome? outcome, bool lost})? sentTo;
+    Map<String, dynamic>? runs;
+    AccessControlProps? accessControl;
+    await onCurrentAccepted(transactions, (base) async {
+      final yaml = base.yaml;
+      final current = yaml == null ? null : decodeYamlMap(yaml);
+      // A LAN opened on a port that runs without a login (the system
+      // proxy's) waits for the full apply that gives it one.
+      if (updateOpensUnauthenticated(
+        running: current,
+        systemProxy: _ref.read(vpnSettingProvider).systemProxy,
+        lan: sent.allowLan,
+        bindAddress: bindAddressOf(current),
+      )) {
+        commonPrint.log('LAN update waits for the port to get a login');
+        sentTo = null;
+        return null;
+      }
+      accessControl = await _acceptedAccessControl(
+        base.snapshot,
+        isGlobalMode: sent.mode == Mode.global,
+      );
+      // What the core runs once it takes the update, and what a start
+      // without the app loads with it: the options and the port it took, in
+      // the snapshot of the same profile.
+      final next = await hotUpdateOn(
+        base,
+        sent,
+        (accepted) => options == null
+            ? accepted
+            : accepted.withSettings(
+                options: options,
+                testUrl: _ref.read(
+                  appSettingProvider.select((state) => state.testUrl),
+                ),
+                port: port,
+                accessControl: accessControl,
+              ),
+      );
+      runs = next.config;
+      Future<ConfigOutcome> call() => transactions.update(
+        base: base.generation,
+        params: sent,
+        yaml: next.yaml,
+        snapshot: next.snapshot,
+      );
+      // With its listeners up, any update may open the port again (a new
+      // number, the LAN's bind address, or a port it could not take
+      // before): through the gate, tried unless ours. With them down, only a
+      // new port is tried, so a taken one is refused at once; the start
+      // opens it and tries it again then. Taken, «Только порт» keeps the
+      // port it has (the update that follows from it applies whatever else
+      // changed meanwhile); with the VPN it goes on.
+      if (!running && !changed) {
+        final outcome = await call();
+        sentTo = (outcome: outcome, lost: false);
+        return outcome;
+      }
+      final (:result, taken: _, :lost) = await throughPortGate(
+        PortUse(
+          port,
+          lan: sent.allowLan,
+          bindAddress: bindAddressOf(current),
+          refuse: changed && !vpn,
+          moves: running,
+          // While «Только порт» runs it is its port: the core must answer
+          // on it after the update (a new port or the LAN's).
+          verify: running && !vpn,
+        ),
+        call: call,
+        ok: (outcome) => outcome is ConfigAccepted,
+      );
+      sentTo = (outcome: result, lost: lost);
+      return result;
+    });
+    final answer = sentTo;
+    if (answer == null) return;
+    if (answer.lost) {
       // The core took it and answers on no port. The settings go back to the
       // port and LAN that worked, and the update that follows from it hands
       // them to the core and writes them for a start without the app; with
@@ -405,38 +435,55 @@ extension SetupControllerExt on AppController {
       }
       return;
     }
-    if (message == null) {
-      final taken = _ref.read(portTakenProvider.notifier);
-      if (listened == null) {
-        taken.set(port);
-      } else {
-        taken.refuse(port, listened: listened);
-      }
-      return;
+    switch (answer.outcome) {
+      case null:
+        // The gate refused the port: nothing was sent.
+        final taken = _ref.read(portTakenProvider.notifier);
+        if (listened == null) {
+          taken.set(port);
+        } else {
+          taken.refuse(port, listened: listened);
+        }
+      case ConfigAccepted():
+        // Checked to answer on it, the port works now.
+        if (running && !vpn) _ref.read(portTakenProvider.notifier).worked(port);
+        applied.tookUpdate(
+          port: port,
+          lan: sent.allowLan,
+          config: runs,
+          accessControl: accessControl,
+        );
+      case ConfigUnresolved():
+        // An earlier apply is still in doubt and the core did not answer the
+        // fence either: nothing was sent. The next change asks again.
+        applied.forget();
+        throw coreNoReply;
+      case ConfigStale():
+        commonPrint.log('update not made: the accepted config kept changing');
+      case ConfigUnknown():
+        applied.forget();
+        throw coreNoReply;
+      case ConfigNotSent():
+        throw coreNoReply;
+      case ConfigRefused(:final reason):
+        throw reason;
     }
-    if (message.isNotEmpty) throw message;
-    // Checked to answer on it, the port works now.
-    if (running && !vpn) _ref.read(portTakenProvider.notifier).worked(port);
-    // What the core took, as it was sent, is what a start without the app
-    // loads next, with the options and the port it took in the snapshot of
-    // the same profile.
-    final next = applied.tookUpdate(
-      port: port,
-      lan: sent.allowLan,
-      appliedProfileId: runs,
-      withChanges: (start) => withHotChanges(start, sent),
-    );
-    final options = this.sharedState.vpnOptions;
-    if (next == null || accepted == null || options == null) return;
-    await _writeStartConfig(
-      hold,
-      await encodeYamlTask(next),
-      accepted.withSettings(
-        options: options,
-        testUrl: _ref.read(appSettingProvider.select((state) => state.testUrl)),
-        port: port,
-      ),
-    );
+  }
+
+  /// The app set that goes with the accepted config of [snapshot] after an
+  /// update in [isGlobalMode]: read for its profile while the profile is still
+  /// at the accepted revision, else the set accepted with it. A set that
+  /// cannot be read refuses the update.
+  Future<AccessControlProps?> _acceptedAccessControl(
+    AcceptedSnapshot? snapshot, {
+    required bool isGlobalMode,
+  }) async {
+    if (!system.isAndroid || snapshot == null) return null;
+    final profile = _ref.read(profilesProvider).getProfile(snapshot.profileId);
+    if (!isGlobalMode && profile?.revision != snapshot.revision) {
+      return snapshot.vpnOptions?.accessControlProps;
+    }
+    return accessControlFor(profile, isGlobalMode: isGlobalMode);
   }
 
   Future<bool> _profileSetsFindProcessMode() async {
@@ -445,67 +492,6 @@ extension SetupControllerExt on AppController {
     final file = File(await appPath.getProfilePath('$profileId'));
     return await file.exists() &&
         profileSetsKey(await file.readAsString(), 'find-process-mode');
-  }
-
-  /// Runs [body] holding the lock on config.yaml and the snapshot accepted
-  /// with it (lib's PendingConfig) that a start without the app and the
-  /// network rules' switch take too, so a change of what the core runs and
-  /// what is written for it are one step. [body] gets the hold's id; null off
-  /// Android, where the files are written as they are.
-  Future<T> _withConfigHold<T>(Future<T> Function(int? hold) body) async {
-    final plugin = app;
-    if (plugin == null) return body(null);
-    final hold = await plugin.holdConfig();
-    try {
-      return await body(hold);
-    } finally {
-      // Nothing when the apply ended it already.
-      await plugin.releaseConfig(hold);
-    }
-  }
-
-  Future<void> _beginConfigApply(
-    int? hold,
-    String yaml,
-    AcceptedSnapshot snapshot,
-  ) async {
-    if (hold == null) {
-      await File(await appPath.configFilePath).safeWriteAsStringAtomic(yaml);
-    } else if (!await app!.beginConfigApply(hold, yaml, snapshot)) {
-      throw 'config.yaml: hold $hold is gone';
-    }
-  }
-
-  /// Keeps the candidate with its [snapshot] ([keep]) or puts back what ran;
-  /// [unknown]: the core never answered, so what it runs is not known.
-  Future<void> _endConfigApply(
-    int? hold, {
-    required bool keep,
-    required AcceptedSnapshot snapshot,
-    bool unknown = false,
-  }) async {
-    if (hold != null) {
-      await app!.endConfigApply(hold, keep: keep, unknown: unknown);
-    } else if (keep || unknown) {
-      await writeAcceptedHere(
-        await appPath.homeDirPath,
-        snapshot: keep ? snapshot : null,
-        unknown: unknown,
-      );
-    }
-  }
-
-  Future<void> _writeStartConfig(
-    int? hold,
-    String yaml,
-    AcceptedSnapshot snapshot,
-  ) async {
-    if (hold == null) {
-      await File(await appPath.configFilePath).safeWriteAsStringAtomic(yaml);
-      await writeAcceptedHere(await appPath.homeDirPath, snapshot: snapshot);
-    } else {
-      await app!.writeStartConfig(hold, yaml, snapshot);
-    }
   }
 
   void addCheckIp() {
@@ -560,7 +546,8 @@ extension SetupControllerExt on AppController {
   /// (network rules) names the profile that ran before as
   /// [fallbackProfileId], applied next in the same step with the tunnel up.
   /// Otherwise a refused switch goes back to the last profile that worked.
-  /// A failure with nothing to go back to stops the tunnel unless
+  /// A refusal keeps the tunnel on the config the core accepted before;
+  /// only one before any config was accepted in this run stops it, unless
   /// [stopOnFailure] is off, for a caller that puts the previous state back
   /// and reports it itself (`ColdApplyQueue`, a profile edit).
   Future<bool> applyProfile({
@@ -569,9 +556,27 @@ extension SetupControllerExt on AppController {
     Future<void> Function()? onConfigApplied,
     bool stopOnFailure = true,
     int? fallbackProfileId,
+  }) async =>
+      await applyProfileVerdict(
+        silence: silence,
+        force: force,
+        onConfigApplied: onConfigApplied,
+        stopOnFailure: stopOnFailure,
+        fallbackProfileId: fallbackProfileId,
+      ) ==
+      ApplyVerdict.accepted;
+
+  /// [applyProfile], with what the core made of it: no answer is not a
+  /// refusal, so a caller that takes changes back does not guess.
+  Future<ApplyVerdict> applyProfileVerdict({
+    bool silence = false,
+    bool force = false,
+    Future<void> Function()? onConfigApplied,
+    bool stopOnFailure = true,
+    int? fallbackProfileId,
   }) async {
     if (!force && !await needSetup()) {
-      return true;
+      return ApplyVerdict.accepted;
     }
     var noServers = false;
     var onApplied = onConfigApplied;
@@ -645,7 +650,7 @@ extension SetupControllerExt on AppController {
         if (noServers) {
           globalState.showNotifier(appLocalizations.homeNoServersNotice);
         }
-        if (fellBack) return false;
+        if (fellBack) return ApplyVerdict.refused;
         if (refusal != null) {
           final kept =
               _ref.read(profilesProvider).getProfile(refusal.kept)?.realLabel ??
@@ -657,27 +662,33 @@ extension SetupControllerExt on AppController {
             appLocalizations.homeProfileRefused(refusal.reason, kept),
           );
         }
-        return true;
+        return ApplyVerdict.accepted;
       case ApplyStale() || ApplyRetry() || ApplyFallBack():
-        return false;
+        return ApplyVerdict.refused;
       case ApplyUnanswered():
         // The profile stays selected and the tunnel as it is; applying it
         // again is the person's call.
         globalState.showNotifier(appLocalizations.homeErrNoReplyTitle);
-        return false;
+        return ApplyVerdict.unknown;
       case ApplyRollback(:final keep):
         // A caller that puts its change back keeps the profile chosen.
-        if (!stopOnFailure) return false;
+        if (!stopOnFailure) return ApplyVerdict.refused;
         // Selecting it again applies it through fullSetup; the tunnel stays.
         _ref.read(currentProfileIdProvider.notifier).value = keep;
-        return false;
+        return ApplyVerdict.refused;
+      case ApplyKept(:final reason):
+        // The core runs the config it accepted before, and the tunnel stays.
+        if (stopOnFailure && reason.isNotEmpty) {
+          globalState.showNotifier(reason);
+        }
+        return ApplyVerdict.refused;
       case ApplyStop(:final reason):
-        if (!stopOnFailure) return false;
+        if (!stopOnFailure) return ApplyVerdict.refused;
         if (reason.isNotEmpty) globalState.showNotifier(reason);
         if (_ref.read(isStartProvider)) {
           await updateStatus(false);
         }
-        return false;
+        return ApplyVerdict.refused;
     }
   }
 
@@ -829,11 +840,14 @@ extension SetupControllerExt on AppController {
     final setupState = await _ref.read(setupStateProvider(profile?.id).future);
     AccessControlProps? accessControl;
     if (system.isAndroid) {
-      // Per-app ACL is off-graph (getConfig) and baked only at establish; resolve
-      // it before the accepted snapshot is built, or a just-edited (invalidated)
-      // set reads a stale `.value` and the tunnel re-establishes with the old
-      // list.
-      accessControl = await _tunnelAccessControl();
+      // The app set is read for this profile as it is now, before anything
+      // goes to the core, and goes with its config in the snapshot. One that
+      // cannot be read refuses the apply: the core and the tunnel keep what
+      // they run, rather than take another profile's set or every app.
+      accessControl = await accessControlFor(
+        profile,
+        isGlobalMode: patchConfig.mode == Mode.global,
+      );
     }
     final config = await getProfile(
       setupState: setupState,
@@ -853,89 +867,68 @@ extension SetupControllerExt on AppController {
         geoItemsInUse(config),
         await appPath.homeDirPath,
       );
+      final params = SetupParams(
+        selectedMap: _ref.read(selectedMapProvider),
+        testUrl: _ref.read(appSettingProvider.select((state) => state.testUrl)),
+      );
+      // What a start without the app reads goes with the config the core
+      // takes, as one: a refused profile never leaves its app set and picks
+      // in it. It is this profile's, whichever is chosen by now: its name,
+      // the picks it is given and the app set read for it before.
+      final snapshot = _acceptedFor(
+        profile,
+        params: params,
+        accessControl: accessControl,
+        port: port,
+      );
       // The candidate, the core's answer, keep-or-put-back and the snapshot
-      // accepted with it are one step under the lock the network rules'
-      // switch and a start without the app take (lib's PendingConfig).
-      final message = await _withConfigHold((hold) async {
-        final params = SetupParams(
-          selectedMap: _ref.read(selectedMapProvider),
-          testUrl: _ref.read(
-            appSettingProvider.select((state) => state.testUrl),
-          ),
-        );
-        // What a start without the app reads goes with the config the core
-        // takes, as one: a refused profile never leaves its app set and
-        // picks in it. It is this profile's, whichever is chosen by now: its
-        // name, the picks it is given and the app set read for it before.
-        final snapshot = _acceptedFor(
-          profile,
-          params: params,
-          accessControl: accessControl,
-          port: port,
-        );
-        await _beginConfigApply(hold, await encodeYamlTask(config), snapshot);
-        var settled = false;
-        try {
-          // The core opens the port with the config, the service on or off.
-          // Taken, it is said in «Только порт»; the core's own try at it fails.
-          Future<({String message, bool taken})> setup() =>
-              coreController.setupConfig(
-                setupState: setupState,
-                params: params,
-                port: PortUse(
-                  port,
-                  lan: config['allow-lan'] == true,
-                  bindAddress: bindAddressOf(config),
-                ),
-              );
-          // No reply: the core may still be on it. Asked again with the
-          // candidate still in place (the lock held), it answers after the
-          // first, so its answer says whether the candidate runs.
-          var answer = await setup();
-          if (answer.message == coreNoReply) {
-            commonPrint.log('setupConfig: no reply, asking again');
-            answer = await setup();
-          }
-          if (port > 0 && !_ref.read(vpnSettingProvider).enable) {
-            _ref
-                .read(portTakenProvider.notifier)
-                .set(answer.taken ? port : null);
-          }
-          applied = answer.message.isEmpty;
-          // A refused config leaves the core on the one it ran, which
-          // config.yaml and its snapshot hold again. No reply says nothing of
-          // what it runs: the files go back, no profile is known, and the
-          // next start applies one first.
-          final unanswered = answer.message == coreNoReply;
-          final previousProfileId = await readAppliedProfileId(
-            await appPath.homeDirPath,
-          );
-          final appliedProfileId = applied
-              ? profile?.id
-              : unanswered
-              ? null
-              : previousProfileId;
-          await _endConfigApply(
-            hold,
-            keep: applied,
-            snapshot: snapshot,
-            unknown: unanswered,
-          );
-          settled = true;
-          if (unanswered) _ref.read(appliedCoreProvider.notifier).forget();
-          // The core keeps open connections across configs, so the last
-          // profile's would go on through its servers.
-          if (previousProfileId != null &&
-              previousProfileId != appliedProfileId) {
-            coreController.closeAllConnections();
-          }
-          return answer.message;
-        } finally {
-          if (!settled) {
-            await _endConfigApply(hold, keep: false, snapshot: snapshot);
-          }
-        }
-      });
+      // accepted with it are one transaction of the coordinator, which a
+      // network rule's switch and a start without the app take turns with.
+      // The core opens the port with the config, the service on or off.
+      // Taken, it is said in «Только порт»; the core's own try at it fails.
+      final transactions = app;
+      if (transactions == null) throw 'config: no coordinator off Android';
+      final result = await applyBuiltConfig(
+        transactions,
+        yaml: await encodeYamlTask(config),
+        snapshot: snapshot,
+        setup: params,
+        port: PortUse(
+          port,
+          lan: config['allow-lan'] == true,
+          bindAddress: bindAddressOf(config),
+        ),
+      );
+      if (port > 0 && !_ref.read(vpnSettingProvider).enable) {
+        _ref.read(portTakenProvider.notifier).set(result.taken ? port : null);
+      }
+      final outcome = result.outcome;
+      applied = outcome is ConfigAccepted;
+      // A refused config leaves the core on the one it ran, which config.yaml
+      // and its snapshot hold again. No answer says nothing of what it runs:
+      // no profile is known until the core takes one, and the next start
+      // applies one first. It is not asked again.
+      final unanswered =
+          outcome is ConfigUnknown || outcome is ConfigUnresolved;
+      final message = switch (outcome) {
+        ConfigAccepted() => '',
+        ConfigRefused(:final reason) => reason.isEmpty ? coreNoReply : reason,
+        _ => coreNoReply,
+      };
+      if (unanswered) {
+        _ref.read(appliedCoreProvider.notifier).forget();
+      }
+      final previousProfileId = result.previousProfileId;
+      final appliedProfileId = applied
+          ? profile?.id
+          : unanswered
+          ? null
+          : previousProfileId;
+      // The core keeps open connections across configs, so the last
+      // profile's would go on through its servers.
+      if (previousProfileId != null && previousProfileId != appliedProfileId) {
+        coreController.closeAllConnections();
+      }
       if (applied) {
         _ref
             .read(appliedCoreProvider.notifier)
@@ -945,6 +938,7 @@ extension SetupControllerExt on AppController {
               port: port,
               lan: config['allow-lan'] == true,
               setupState: setupState,
+              accessControl: accessControl,
             );
       }
       _ref

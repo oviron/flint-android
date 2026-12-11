@@ -56,9 +56,9 @@ class SettingsPage extends StatelessWidget {
       body: ListView(
         padding: EdgeInsets.fromLTRB(
           header == null ? IskraSpace.pageX : 0,
-          4,
+          IskraSpace.s1,
           header == null ? IskraSpace.pageX : 0,
-          fab == null ? 32 : 96,
+          fab == null ? IskraSpace.s8 : IskraSize.fabClearance,
         ),
         children: header == null
             ? children
@@ -87,7 +87,12 @@ class SetHint extends StatelessWidget {
   const SetHint(
     this.text, {
     super.key,
-    this.padding = const EdgeInsets.fromLTRB(4, 8, 4, 0),
+    this.padding = const EdgeInsets.fromLTRB(
+      IskraSpace.s1,
+      IskraSpace.s2,
+      IskraSpace.s1,
+      0,
+    ),
   });
 
   @override
@@ -248,7 +253,7 @@ class _SetFormDialogState extends State<_SetFormDialog> {
       text: widget.text,
       content: Column(
         mainAxisSize: MainAxisSize.min,
-        spacing: 12,
+        spacing: IskraSpace.s3,
         children: [
           for (var i = 0; i < widget.fields.length; i++)
             IskraTextField(
@@ -428,7 +433,12 @@ class SetStringList extends StatelessWidget {
           ),
           if (items.isEmpty && emptyHint != null)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              padding: const EdgeInsets.fromLTRB(
+                IskraSpace.s4,
+                0,
+                IskraSpace.s4,
+                IskraSpace.s3,
+              ),
               child: Text(
                 emptyHint!,
                 style: IskraType.caption.copyWith(color: t.warn),
@@ -497,7 +507,12 @@ class _SetListEditorPageState extends State<SetListEditorPage> {
         if (widget.hint != null)
           SetHint(
             widget.hint!,
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+            padding: const EdgeInsets.fromLTRB(
+              IskraSpace.s1,
+              0,
+              IskraSpace.s1,
+              IskraSpace.s3,
+            ),
           ),
         SetStringList(
           items: _items,
@@ -592,7 +607,12 @@ class _SetMapEditorPageState extends State<SetMapEditorPage> {
         if (widget.hint != null)
           SetHint(
             widget.hint!,
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+            padding: const EdgeInsets.fromLTRB(
+              IskraSpace.s1,
+              0,
+              IskraSpace.s1,
+              IskraSpace.s3,
+            ),
           ),
         IskraCardList(
           children: [

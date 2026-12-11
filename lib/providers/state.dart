@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'app.dart';
+import 'applied_core.dart';
 import 'config.dart';
 import 'database.dart';
 import 'run_state.dart';
@@ -292,8 +293,11 @@ SharedState sharedState(Ref ref) {
     ),
   );
   final vpnSetting = ref.watch(vpnSettingProvider);
+  // The set accepted with the config the core runs, read for that profile
+  // at that revision: never the selection's, which on a failed read still
+  // holds the set of the profile chosen before.
   final effectiveAcl =
-      ref.watch(effectiveAccessControlProvider).value ??
+      ref.watch(appliedCoreProvider.select((state) => state.accessControl)) ??
       const AccessControlProps();
   final currentProfileName = currentProfileVM2.a;
   final selectedMap = currentProfileVM2.b;
@@ -424,6 +428,20 @@ Future<AccessControlProps> effectiveAccessControl(Ref ref) async {
     profileConfig: profileConfig,
   );
 }
+
+/// The app set the tunnel is built with for [profile] as it is now, read
+/// for that profile alone: the set an apply of it is accepted with. A profile
+/// whose set cannot be read is an error, never another profile's set or
+/// every app; the apply is then refused and the tunnel stays as it is.
+Future<AccessControlProps> accessControlFor(
+  Profile? profile, {
+  required bool isGlobalMode,
+}) async => resolveEffectiveAccessControl(
+  isGlobalMode: isGlobalMode,
+  profileConfig: isGlobalMode || profile == null
+      ? null
+      : await readProfileTunPackages(profile.id),
+);
 
 // The profile's tun keys: from the core, as it reads the file it runs, or
 // from the file itself when the core does not answer (restarting, busy).

@@ -1,12 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'iskra.dart';
+import 'package:flint/ui/iskra/iskra.dart';
+
+// lib/dev holds tools for building the app, not parts of it. Only code
+// behind kDebugMode reaches them, so a release build drops them.
 
 /// Every Iskra component on one page, for the people building screens and
 /// reviewing them. Debug builds only: opened from the developer screen.
 class IskraGalleryPage extends StatefulWidget {
-  static const route = '/iskra-gallery';
-
   const IskraGalleryPage({super.key});
 
   @override

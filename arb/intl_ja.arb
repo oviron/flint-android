@@ -106,7 +106,6 @@
   "vpnReestablishing": "変更を適用するため再接続しています。アクティブな接続が一瞬途切れます。",
   "vpnRestoringTunnel": "トンネルを復旧しています…",
   "unknownNetworkError": "不明なネットワークエラー",
-  "restoreException": "復元例外",
   "networkException": "ネットワーク例外、接続を確認してもう一度お試しください",
   "serverHttpError": "サーバーが HTTP {code} を返しました",
   "subscriptionUnreachable": "サブスクリプションのサーバーに接続できません",
@@ -1071,6 +1070,8 @@
   "setNetRulesWantOn": "VPN オン",
   "setNetRulesWantOff": "VPN オフ",
   "setNetRulesWantLeave": "VPN はそのまま",
+  "setNetRulesChecking": "ルールを確認中…",
+  "setNetRulesNoAnswer": "ルールサービスから応答がありません",
   "setAutoRun": "起動時に接続",
   "setAutoStart": "端末の起動時に接続",
   "setTile": "クイック設定タイル",
@@ -1331,6 +1332,18 @@
   "setBackupRestoreFile": "ファイルから復元",
   "setBackupDone": "バックアップを保存しました",
   "setRestoreDone": "データを復元しました",
+  "setRestoreNotApplied": "データは復元されましたが、コアが受け入れず以前の設定のまま動作しています: {reason}",
+  "@setRestoreNotApplied": {
+    "placeholders": {
+      "reason": {}
+    }
+  },
+  "restoreNotFinished": "復元が中断されて完了できず、データは途中まで復元された状態です: {reason}。アプリを再起動して完了してください。",
+  "@restoreNotFinished": {
+    "placeholders": {
+      "reason": {}
+    }
+  },
   "setSectionRestore": "復元時",
   "setRestoreMerge": "統合",
   "setRestoreReplace": "置き換え",

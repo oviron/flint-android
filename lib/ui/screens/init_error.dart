@@ -30,7 +30,7 @@ class InitErrorScreen extends StatelessWidget {
           IskraSpace.pageX,
           IskraSpace.s1,
           IskraSpace.pageX,
-          96,
+          IskraSize.fabClearance,
         ),
         children: [
           const EventCard(

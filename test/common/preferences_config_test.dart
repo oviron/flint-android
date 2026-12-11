@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flint/common/constant.dart';
 import 'package:flint/common/preferences.dart';
+import 'package:flint/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -35,4 +38,42 @@ void main() {
       expect(store.getString(damagedConfigKey), raw);
     });
   }
+
+  group('a restore holding the settings', () {
+    const before = Config(currentProfileId: 1, themeProps: defaultThemeProps);
+    const restored = Config(currentProfileId: 2, themeProps: defaultThemeProps);
+
+    Future<int?> storedProfile() async =>
+        (await preferences.getConfig())?.currentProfileId;
+
+    test(
+      'starts after the save in flight and keeps out the saves after',
+      () async {
+        final inFlight = preferences.saveConfig(before);
+        final events = <String>[];
+        final freed = Completer<void>();
+        final hold = preferences.holdConfig(() async {
+          events.add('held: ${await storedProfile()}');
+          // A save set off before the restore, read with the old settings.
+          expect(await preferences.saveConfig(before), isFalse);
+          unawaited(
+            preferences.whenConfigFree().then((_) {
+              events.add('free');
+              freed.complete();
+            }),
+          );
+          expect(await preferences.saveHeldConfig(restored), isTrue);
+          events.add('restored');
+        });
+        expect(await inFlight, isTrue);
+        await hold;
+        await freed.future;
+
+        expect(events, ['held: 1', 'restored', 'free']);
+        expect(await storedProfile(), 2);
+        // Free again: a save keeps what it is given.
+        expect(await preferences.saveConfig(restored), isTrue);
+      },
+    );
+  });
 }

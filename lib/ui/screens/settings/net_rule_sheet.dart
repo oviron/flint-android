@@ -283,8 +283,8 @@ class _NetRuleFormState extends ConsumerState<NetRuleForm> {
           ],
         ),
         Wrap(
-          spacing: 8,
-          runSpacing: 8,
+          spacing: IskraSpace.s2,
+          runSpacing: IskraSpace.s2,
           children: [
             for (var i = 0; i < _draft.conditions.length; i++)
               IskraChip.removable(
@@ -345,8 +345,8 @@ class _NetRuleFormState extends ConsumerState<NetRuleForm> {
           ),
         Wrap(
           alignment: WrapAlignment.end,
-          spacing: 8,
-          runSpacing: 8,
+          spacing: IskraSpace.s2,
+          runSpacing: IskraSpace.s2,
           children: [
             if (widget.initial != null)
               IskraButton.text(
@@ -384,7 +384,7 @@ class SetHintText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 4),
+    padding: const EdgeInsets.symmetric(horizontal: IskraSpace.s1),
     child: Text(
       text,
       style: IskraType.caption.copyWith(color: context.iskra.text2),
@@ -604,8 +604,8 @@ class _WifiPageState extends ConsumerState<_WifiPage> {
         ),
         if (recent.isNotEmpty)
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: IskraSpace.s2,
+            runSpacing: IskraSpace.s2,
             children: [
               for (final ssid in recent)
                 IskraChip.choice(

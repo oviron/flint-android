@@ -210,17 +210,22 @@ Future<void> releaseProviderCache(
 
 /// Takes in the cache the other local build of the app handed over in [from],
 /// its index included; files only this build used go with the next sweep.
-Future<void> importProviderCache(String providersPath, String from) => _serial(
-  () async {
-    if (!await Directory(from).exists()) return;
-    await for (final file in Directory(from).list(recursive: true)) {
-      if (file is! File) continue;
-      final target = File(join(providersPath, relative(file.path, from: from)));
-      await target.parent.create(recursive: true);
-      await file.copy(target.path);
-    }
-  },
-);
+/// Each file replaces its target by a rename, never half written; returns
+/// the files put in place, for the caller to sync.
+Future<List<String>> importProviderCache(String providersPath, String from) =>
+    _serial(() async {
+      final placed = <String>[];
+      if (!await Directory(from).exists()) return placed;
+      await for (final file in Directory(from).list(recursive: true)) {
+        if (file is! File) continue;
+        final target = join(providersPath, relative(file.path, from: from));
+        await Directory(dirname(target)).create(recursive: true);
+        final copy = await file.copy('$target.transfer');
+        await copy.rename(target);
+        placed.add(target);
+      }
+      return placed;
+    });
 
 // The cache files [config] uses, by path under [providersPath].
 List<String> _used(String providersPath, Map<String, dynamic> config) {

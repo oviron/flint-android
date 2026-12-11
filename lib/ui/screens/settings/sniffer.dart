@@ -227,7 +227,12 @@ class _ProtocolRow extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: IskraSize.row),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+                  padding: const EdgeInsets.fromLTRB(
+                    IskraSpace.s4,
+                    IskraSpace.s2_5,
+                    IskraSpace.s3,
+                    IskraSpace.s2_5,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
@@ -254,25 +259,14 @@ class _ProtocolRow extends StatelessWidget {
           width: 1,
           height: 32,
           color: t.line,
-          margin: const EdgeInsets.only(right: 12),
+          margin: const EdgeInsets.only(right: IskraSpace.s3),
         ),
-        // A 48 dp target around the 32 dp switch.
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => onToggle(!on),
-          child: Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: SizedBox(
-              height: IskraSize.touch,
-              child: Center(
-                child: IskraSwitch(
-                  value: on,
-                  onChanged: onToggle,
-                  semanticLabel: protocol,
-                ),
-              ),
-            ),
-          ),
+        IskraSwitch(
+          value: on,
+          onChanged: onToggle,
+          semanticLabel: protocol,
+          touchTarget: true,
+          targetPadding: const EdgeInsets.only(right: IskraSpace.s4),
         ),
       ],
     );

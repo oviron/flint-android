@@ -190,7 +190,7 @@ class _CoreVersionViewState extends ConsumerState<CoreVersionView> {
                     : bundledLabel,
                 style: IskraType.title.copyWith(color: t.text),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: IskraSpace.s1),
               Text(
                 problem != null
                     ? [problem.title, ?problem.detail].join('\n')

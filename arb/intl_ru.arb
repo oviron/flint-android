@@ -106,7 +106,6 @@
   "vpnReestablishing": "Переподключение для применения изменения. Активные соединения ненадолго прервутся.",
   "vpnRestoringTunnel": "Восстанавливаем туннель…",
   "unknownNetworkError": "Неизвестная сетевая ошибка",
-  "restoreException": "Ошибка восстановления",
   "networkException": "Ошибка сети, проверьте соединение и попробуйте ещё раз",
   "serverHttpError": "Сервер ответил HTTP {code}",
   "subscriptionUnreachable": "Сервер подписки недоступен",
@@ -1071,6 +1070,8 @@
   "setNetRulesWantOn": "VPN включён",
   "setNetRulesWantOff": "VPN выключен",
   "setNetRulesWantLeave": "VPN не трогают",
+  "setNetRulesChecking": "Проверка правил…",
+  "setNetRulesNoAnswer": "Служба правил не ответила",
   "setAutoRun": "Подключаться при открытии",
   "setAutoStart": "Подключаться при включении телефона",
   "setTile": "Плитка в шторке",
@@ -1331,6 +1332,18 @@
   "setBackupRestoreFile": "Восстановить из файла",
   "setBackupDone": "Копия сохранена",
   "setRestoreDone": "Данные восстановлены",
+  "setRestoreNotApplied": "Данные восстановлены, но ядро их не приняло и работает с прежним конфигом: {reason}",
+  "@setRestoreNotApplied": {
+    "placeholders": {
+      "reason": {}
+    }
+  },
+  "restoreNotFinished": "Восстановление прервалось и не завершилось, данные восстановлены наполовину: {reason}. Перезапустите приложение, чтобы его завершить.",
+  "@restoreNotFinished": {
+    "placeholders": {
+      "reason": {}
+    }
+  },
   "setSectionRestore": "При восстановлении",
   "setRestoreMerge": "Объединить",
   "setRestoreReplace": "Заменить",

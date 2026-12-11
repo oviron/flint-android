@@ -255,13 +255,22 @@ class DnsKeysView extends ConsumerWidget {
       children: [
         SetHint(
           l.setDnsKeysHint,
-          padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+          padding: const EdgeInsets.fromLTRB(
+            IskraSpace.s1,
+            0,
+            IskraSpace.s1,
+            IskraSpace.s3,
+          ),
         ),
         IskraCardList(
           children: [
+            // A checkbox row as IskraRow draws one: a button that the
+            // checkbox inside marks as checked or not.
             for (final key in allDnsKeys)
               Semantics(
-                checked: keys.contains(key),
+                container: true,
+                button: true,
+                enabled: true,
                 child: InkWell(
                   onTap: () => _set(
                     ref,
@@ -273,11 +282,11 @@ class DnsKeysView extends ConsumerWidget {
                     constraints: const BoxConstraints(minHeight: IskraSize.row),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 10,
+                        horizontal: IskraSpace.s4,
+                        vertical: IskraSpace.s2_5,
                       ),
                       child: Row(
-                        spacing: 14,
+                        spacing: IskraSpace.s3_5,
                         children: [
                           IskraCheckbox(value: keys.contains(key)),
                           Expanded(

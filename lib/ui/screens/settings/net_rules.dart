@@ -25,25 +25,14 @@ void resetNetRules(WidgetRef ref) {
 
 /// Network rules: a master switch, what happens now, the rules in the order
 /// they are checked, and what to do when none matches.
-class NetRulesView extends ConsumerStatefulWidget {
+///
+/// The location grant it shows is read again whenever the app returns to the
+/// front (AppStateManager), which is the only way it can change meanwhile.
+class NetRulesView extends ConsumerWidget {
   const NetRulesView({super.key});
 
   @override
-  ConsumerState<NetRulesView> createState() => _NetRulesViewState();
-}
-
-class _NetRulesViewState extends ConsumerState<NetRulesView> {
-  @override
-  void initState() {
-    super.initState();
-    // A grant made or revoked in system settings shows on entry.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.read(locationPermissionProvider.notifier).refresh();
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final settings = ref.watch(networkRulesSettingsProvider);
     final rules = orderNetworkRules(
@@ -77,7 +66,7 @@ class _NetRulesViewState extends ConsumerState<NetRulesView> {
           padded(
             SliverList.list(
               children: [
-                const SizedBox(height: 4),
+                const SizedBox(height: IskraSpace.s1),
                 IskraCardList(
                   children: [
                     IskraRow(
@@ -117,11 +106,10 @@ class _NetRulesViewState extends ConsumerState<NetRulesView> {
               itemCount: rules.length,
               itemBuilder: (_, i) {
                 final tie = equalNeighbourOf(rules, i);
+                final last = i == rules.length - 1;
                 return Padding(
                   key: ValueKey(rules[i].id),
-                  padding: EdgeInsets.only(
-                    bottom: i == rules.length - 1 ? 0 : IskraSpace.s3,
-                  ),
+                  padding: EdgeInsets.only(bottom: last ? 0 : IskraSpace.s3),
                   child: Opacity(
                     opacity: settings.enabled ? 1 : 0.5,
                     child: NetRuleCard(
@@ -177,7 +165,7 @@ class _NetRulesViewState extends ConsumerState<NetRulesView> {
                       ? notifier.setDefaultAction
                       : null,
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: IskraSpace.s8),
               ],
             ),
           ),
@@ -259,9 +247,17 @@ class _NowCard extends ConsumerWidget {
           )
         : null;
     final rule = now.rule;
-    final detail = rule == null
-        ? l.setNetNowDefault(decisionPhrase(l, now.decision))
-        : l.setNetNowRule(now.ruleNumber ?? 0, decisionPhrase(l, now.decision));
+    final detail = switch (now.answer) {
+      NetworkRulesAnswer.waiting => l.setNetRulesChecking,
+      NetworkRulesAnswer.unavailable => l.setNetRulesNoAnswer,
+      NetworkRulesAnswer.known when rule != null => l.setNetNowRule(
+        now.ruleNumber ?? 0,
+        decisionPhrase(l, now.decision),
+      ),
+      NetworkRulesAnswer.known => l.setNetNowDefault(
+        decisionPhrase(l, now.decision),
+      ),
+    };
     final status = IskraCard(
       padding: const EdgeInsets.all(IskraSpace.card),
       child: Column(
@@ -322,7 +318,12 @@ class _ManualPlate extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final t = context.iskra;
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 6, 4, 6),
+      padding: const EdgeInsets.fromLTRB(
+        IskraSpace.s3_5,
+        IskraSpace.s1_5,
+        IskraSpace.s1,
+        IskraSpace.s1_5,
+      ),
       decoration: BoxDecoration(
         color: t.warm,
         borderRadius: IskraRadius.all(IskraRadius.m),
@@ -408,7 +409,12 @@ class NetRuleCard extends ConsumerWidget {
         label: l.setNetRuleEdit(number),
         child: IskraCard(
           onTap: onTap,
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          padding: const EdgeInsets.fromLTRB(
+            IskraSpace.s4,
+            IskraSpace.s2,
+            IskraSpace.s4,
+            IskraSpace.s4,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -447,26 +453,17 @@ class NetRuleCard extends ConsumerWidget {
                       variant: IskraIconButtonVariant.muted,
                       onPressed: onLater,
                     ),
-                  // A 48 dp target around the 32 dp switch.
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => onToggle(!rule.enabled),
-                    child: SizedBox(
-                      height: IskraSize.touch,
-                      child: Center(
-                        child: IskraSwitch(
-                          value: rule.enabled,
-                          onChanged: onToggle,
-                        ),
-                      ),
-                    ),
+                  IskraSwitch(
+                    value: rule.enabled,
+                    onChanged: onToggle,
+                    touchTarget: true,
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: IskraSpace.s1),
               Wrap(
-                spacing: 6,
-                runSpacing: 8,
+                spacing: IskraSpace.s1_5,
+                runSpacing: IskraSpace.s2,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   if (rule.conditions.isEmpty)

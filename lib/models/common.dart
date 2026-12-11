@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
+import 'package:flint/state.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:intl/intl.dart';
 
@@ -549,14 +550,17 @@ extension ScriptExt on Script {
     return null;
   }
 
-  Future<Script> save(String content) async {
+  // In the lane of profile writes, as profile files: a refresh in the
+  // background never lands inside a restore or between a backup's copy of
+  // the database and its files.
+  Future<Script> save(String content) => globalState.profileQueue.run(() async {
     final file = File(await path);
     if (!await file.exists()) {
       await file.create(recursive: true);
     }
     await file.writeAsString(content);
     return copyWith(lastUpdateTime: DateTime.now());
-  }
+  });
 }
 
 final class DelayState {

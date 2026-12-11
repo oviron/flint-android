@@ -123,7 +123,7 @@ class _OnboardingInputState extends ConsumerState<OnboardingInput> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
-                  spacing: 14,
+                  spacing: IskraSpace.s3_5,
                   children: [
                     const IskraIconPlate(
                       icon: IskraIcons.clipboard,
@@ -397,7 +397,7 @@ class _Failed extends ConsumerWidget {
       children: [
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 14,
+          spacing: IskraSpace.s3_5,
           children: [
             const IskraIconPlate(
               icon: IskraIcons.warning,
@@ -416,7 +416,7 @@ class _Failed extends ConsumerWidget {
                     ),
                   ),
                   if (text != null) ...[
-                    const SizedBox(height: 6),
+                    const SizedBox(height: IskraSpace.s1_5),
                     Text(text, style: IskraType.bodyS.copyWith(color: t.text2)),
                   ],
                 ],
@@ -556,7 +556,10 @@ class _StepRow extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: IskraSize.row),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          padding: const EdgeInsets.symmetric(
+            horizontal: IskraSpace.s4,
+            vertical: IskraSpace.s2_5,
+          ),
           child: Row(
             spacing: IskraSpace.s3,
             children: [

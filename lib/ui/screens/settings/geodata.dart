@@ -174,7 +174,12 @@ class _GeodataViewState extends ConsumerState<GeodataView> {
       children: [
         SetHint(
           l.setGeodataHint,
-          padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
+          padding: const EdgeInsets.fromLTRB(
+            IskraSpace.s1,
+            0,
+            IskraSpace.s1,
+            IskraSpace.s1,
+          ),
         ),
         SectionHeader(l.setSectionGeoAuto),
         IskraSegmented<GeoUpdateInterval>(
@@ -208,7 +213,12 @@ class _GeodataViewState extends ConsumerState<GeodataView> {
         ),
         SetHint(
           source == null ? l.setGeoSourceMixed : l.setGeoSource(source),
-          padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
+          padding: const EdgeInsets.fromLTRB(
+            IskraSpace.s1,
+            IskraSpace.s3,
+            IskraSpace.s1,
+            0,
+          ),
         ),
       ],
     );

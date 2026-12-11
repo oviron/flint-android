@@ -1,0 +1,11 @@
+{
+  "comment": "What Dart's Preferences stores that the Android side reads (DartPrefs.kt). test/common/dart_prefs_test.dart writes these through Preferences and checks the store; DartPrefsTest.kt reads them as shared_preferences keeps them on Android (each key under flutter., ints as Long).",
+  "stored": {
+    "config": "{\"currentProfileId\":3}",
+    "version": 4,
+    "sharedState": "{\"stopTip\":\"Stop\",\"startTip\":\"Start\",\"currentProfileName\":\"Home\",\"stopText\":\"STOP\"}",
+    "happHwid": "hwid-1",
+    "inboundAuth": "flint:secret",
+    "groupsSnapshot.7": "[]"
+  }
+}

@@ -3,7 +3,9 @@ package io.github.oviron.flint.common.telemetry
 import android.content.Context
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import io.github.oviron.flint.common.GlobalState
 import java.io.File
+import java.io.IOException
 import java.net.URI
 
 // Where reports and statistics go, if anywhere: Flint's own Bugsink (Sentry
@@ -91,8 +93,15 @@ object TelemetryEndpoints {
             )
             RemoteEndpoints(json["enabled"]?.asBoolean == true, endpoints, fetchedAt)
         }
-    } catch (_: Exception) {
-        null
+    } catch (e: RuntimeException) {
+        // Gson's parse and its typed getters fail with runtime exceptions of their own.
+        unreadable("fetched", e)
+    }
+
+    // By type only: what came is not ours to copy into the log.
+    private fun unreadable(what: String, e: Exception): RemoteEndpoints? {
+        GlobalState.log("Telemetry endpoints ($what) do not read: ${e.javaClass.simpleName}")
+        return null
     }
 
     private fun JsonObject.section(name: String): JsonObject? = get(name)?.takeIf { it.isJsonObject }?.asJsonObject
@@ -124,8 +133,10 @@ object TelemetryEndpoints {
             } else {
                 null
             }
-        } catch (_: Exception) {
-            null
+        } catch (e: IOException) {
+            unreadable("stored", e)
+        } catch (e: RuntimeException) {
+            unreadable("stored", e)
         }
         cache = stamp to remote
         return remote

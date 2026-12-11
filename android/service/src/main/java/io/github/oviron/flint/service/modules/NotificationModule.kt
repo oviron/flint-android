@@ -20,7 +20,7 @@ import io.github.oviron.flint.common.startForeground
 import io.github.oviron.flint.common.notificationRefreshFlow
 import io.github.oviron.flint.common.toPendingIntent
 import io.github.oviron.flint.service.R
-import io.github.oviron.flint.service.State
+import io.github.oviron.flint.service.RemoteService
 import io.github.oviron.flint.service.models.NotificationParams
 import io.github.oviron.flint.service.models.getSpeedTrafficText
 import io.github.oviron.libmihomo.Clash
@@ -46,7 +46,7 @@ data class ExtendedNotificationParams(
 fun NotificationParams.toExtended(pirateIcon: Boolean): ExtendedNotificationParams =
     ExtendedNotificationParams(
         title, stopText, Clash.getSpeedTrafficText(appLocale(locale)), pirateIcon,
-        liveUpdate, State.runTime,
+        liveUpdate, RemoteService.session.runTime,
     )
 
 class NotificationModule(private val service: Service) : Module() {
@@ -65,13 +65,13 @@ class NotificationModule(private val service: Service) : Module() {
     // system refuses (a background start without an exemption) fails the start
     // instead of a coroutine nobody waits for: the caller then reports no tunnel.
     override fun onInstall() {
-        val first = State.notificationParamsFlow.value ?: NotificationParams()
+        val first = RemoteService.session.notificationParams.value ?: NotificationParams()
         // A refusal throws to the start, which logs it: ForegroundServiceStartNotAllowedException
         // (Android 12+) is one.
         service.startForeground(build(first.toExtendedOrBlank(service.isPirateIconEnabled())))
         scope.launch {
             notificationRefreshFlow(
-                service.screenOnFlow(), State.notificationParamsFlow, TICK_MS
+                service.screenOnFlow(), RemoteService.session.notificationParams, TICK_MS
             ).map { it.toExtended(service.isPirateIconEnabled()) }
                 .distinctUntilChanged()
                 .collect { extended ->
@@ -149,5 +149,5 @@ class NotificationModule(private val service: Service) : Module() {
 private fun NotificationParams.toExtendedOrBlank(pirateIcon: Boolean): ExtendedNotificationParams =
     runCatching { toExtended(pirateIcon) }
         .getOrDefault(
-            ExtendedNotificationParams(title, stopText, "", pirateIcon, liveUpdate, State.runTime)
+            ExtendedNotificationParams(title, stopText, "", pirateIcon, liveUpdate, RemoteService.session.runTime)
         )

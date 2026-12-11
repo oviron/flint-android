@@ -142,6 +142,14 @@ void main() {
       expect(find.text('Добавить профиль'), findsOneWidget);
     });
 
+    testWidgets('the sheet meets the tap target guidelines', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester);
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      semantics.dispose();
+    });
+
     testWidgets('reordering works without the drag gesture too', (
       tester,
     ) async {

@@ -2,8 +2,9 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/routing_model.dart';
 
-// Upstream chen08209/FlClash presets, adapted: REJECT for REJECT-DROP, no
-// desktop PROCESS-NAME-REGEX, LAN as this fork's GEOIP,private idiom.
+// Presets adapted from chen08209/FlClash (GPL-3.0, the same licence as this
+// project): REJECT for REJECT-DROP, no desktop PROCESS-NAME-REGEX, LAN as
+// the GEOIP,private idiom.
 enum RulePreset {
   blockQuicStunDot,
   lanDirect,

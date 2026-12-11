@@ -111,28 +111,16 @@ class _NetworkRulesBridgeState extends ConsumerState<NetworkRulesBridge> {
       content: json,
       bundles: {for (final bundle in bake.bundles.values) bundle.dir},
       sync: (paths) async => plugin?.syncFiles(paths),
-      underHold: (step) async {
-        if (plugin == null) return step();
-        final hold = await plugin.holdConfig();
-        try {
-          await step();
-        } finally {
-          await plugin.releaseConfig(hold);
-        }
-      },
+      // A transaction of its own on the Android side, so no network rule's
+      // switch reads a bundle while it goes; nothing is held across calls.
+      prune: (keep) async => plugin?.pruneNetworkRulesBundles(keep),
     );
   }
 
   // Bake the profiles' bundles BEFORE the mirror that names them, so the
   // resident never reads a rule whose bundle is absent.
   Future<void> _bake() async {
-    final rules = ref.read(networkRulesStreamProvider).value ?? const [];
-    _lastBake = (
-      rules: rules,
-      bundles: await appController.rebuildNetworkRulesCache(
-        networkRuleProfileIds(rules),
-      ),
-    );
+    _lastBake = await appController.rebuildNetworkRulesCache();
   }
 
   // Engine asked (Flutter alive) for a profile switch: route it through the

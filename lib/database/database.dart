@@ -92,7 +92,10 @@ class Database extends _$Database {
     bool isOverride = false,
     List<NetworkRule> networkRules = const [],
   }) async {
-    if (profiles.isEmpty &&
+    // Nothing to merge; an override with nothing still empties the tables,
+    // as the files of the rows it drops go too.
+    if (!isOverride &&
+        profiles.isEmpty &&
         scripts.isEmpty &&
         rules.isEmpty &&
         links.isEmpty &&

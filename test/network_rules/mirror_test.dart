@@ -233,32 +233,30 @@ void main() {
       expect(await readNetworkRulesMirrorBundles(home.path), isEmpty);
     });
 
-    test('a prune keeps the named bundles and drops the rest, loose configs '
-        'of the old layout too', () async {
-      await bundleDir('7-1');
-      await bundleDir('7-2');
-      await bundleDir('8-1');
-      await File(join(cache, '7.yaml')).writeAsString('mode: rule\n');
-      await File(join(cache, '7.previous.yaml')).writeAsString('mode: rule\n');
-
-      await pruneNetworkRulesBundles(cache, {'7-2', '8-1'});
-
-      final left = Directory(cache).listSync().map((e) => basename(e.path));
-      expect(left.toSet(), {'7-2', '8-1'});
-    });
-
     group('publish', () {
+      // The Android side's prune (SharedFiles.pruneNetworkRulesBundles).
+      Future<void> pruneHere(Set<String> keep) async {
+        final dir = Directory(cache);
+        if (!dir.existsSync()) return;
+        for (final entity in dir.listSync()) {
+          if (entity is Directory && keep.contains(basename(entity.path))) {
+            continue;
+          }
+          entity.deleteSync(recursive: true);
+        }
+      }
+
       Future<void> publish(
         Map<int, String> dirs, {
         Future<void> Function(List<String> paths)? sync,
-        Future<void> Function(Future<void> Function() step)? underHold,
+        Future<void> Function(Set<String> keep)? prune,
       }) => publishNetworkRulesMirror(
         homeDir: home.path,
         cacheDir: cache,
         content: mirror(dirs),
         bundles: dirs.values.toSet(),
         sync: sync ?? (_) async {},
-        underHold: underHold ?? (step) => step(),
+        prune: prune ?? pruneHere,
       );
 
       // Every bundle the mirror on disk names is on disk.
@@ -289,9 +287,9 @@ void main() {
                 ? 'bundle on disk, named: ${named('7-2')}'
                 : 'home on disk, named: ${named('7-2')}',
           ),
-          underHold: (step) async {
+          prune: (keep) async {
             events.add('prune');
-            await step();
+            await pruneHere(keep);
           },
         );
 
@@ -322,9 +320,9 @@ void main() {
               publish(
                 {7: '7-2'},
                 sync: (_) => step(),
-                underHold: (prune) async {
+                prune: (keep) async {
                   await step();
-                  await prune();
+                  await pruneHere(keep);
                 },
               ),
               throwsA(isA<FileSystemException>()),
@@ -341,25 +339,25 @@ void main() {
         },
       );
 
-      test('a bundle in use under the lock outlives the prune until the lock '
-          'is let go', () async {
+      test('a bundle a switch reads outlives the prune until its turn '
+          'ends', () async {
         await bundleDir('7-1');
         await publish({7: '7-1'});
         await bundleDir('7-2');
         await publish({7: '7-2'});
         await bundleDir('7-3');
-        // A switch reads 7-2 under the lock and still holds it.
+        // A switch reads 7-2 in a turn of the coordinator, still going.
         final reader = Completer<void>();
         final waiting = Completer<void>();
         final published = publish(
           {7: '7-3'},
-          underHold: (step) async {
+          prune: (keep) async {
             waiting.complete();
             await reader.future;
-            await step();
+            await pruneHere(keep);
           },
         );
-        // The mirror is published; the prune waits for the lock.
+        // The mirror is published; the prune waits for its turn.
         await waiting.future;
         expect(Directory(join(cache, '7-1')).existsSync(), isTrue);
         expect(await readNetworkRulesMirrorBundles(home.path), {'7-3'});
@@ -370,11 +368,6 @@ void main() {
         // The replaced mirror's bundle stays a round; the older one goes.
         expect(left.toSet(), {'7-2', '7-3'});
       });
-    });
-
-    test('a prune of a folder that is not there does nothing', () async {
-      await pruneNetworkRulesBundles(cache, const {});
-      expect(Directory(cache).existsSync(), isFalse);
     });
   });
 

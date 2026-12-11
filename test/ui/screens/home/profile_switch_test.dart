@@ -39,15 +39,26 @@ void main() {
       expect(done.refusal, (reason: 'bad key', kept: 1));
     });
 
-    test('a failed way back stops instead of claiming the old one stayed', () {
+    test('a failed way back keeps the tunnel on what the core runs, without '
+        'claiming the old one stayed', () {
       guard.finish(attempted: 2, current: 2, failure: 'bad', profileIds: ids);
-      final stop = guard.finish(
+      final kept = guard.finish(
         attempted: 1,
         current: 1,
         failure: 'network',
         profileIds: ids,
       );
-      expect((stop as ApplyStop).reason, 'network');
+      expect((kept as ApplyKept).reason, 'network');
+    });
+
+    test('a refused apply of the profile that runs keeps the tunnel', () {
+      final kept = guard.finish(
+        attempted: 1,
+        current: 1,
+        failure: 'bad dns',
+        profileIds: ids,
+      );
+      expect((kept as ApplyKept).reason, 'bad dns');
     });
 
     test('a refusal overtaken by a newer switch changes nothing', () {
@@ -60,15 +71,17 @@ void main() {
       expect(done.refusal, isNull);
     });
 
-    test('nothing good to go back to stops', () {
+    test('only a run in which nothing was accepted stops', () {
       final fresh = ProfileSwitchGuard();
       expect(
         fresh.finish(attempted: 2, current: 2, failure: 'x', profileIds: ids),
         isA<ApplyStop>(),
       );
+      // The profile accepted before was deleted: the core still runs its
+      // config, and the tunnel stays.
       expect(
         guard.finish(attempted: 2, current: 2, failure: 'x', profileIds: [2]),
-        isA<ApplyStop>(),
+        isA<ApplyKept>(),
       );
     });
 

@@ -263,9 +263,9 @@ object NetworkRulesController {
         changed?.let { publish(it) }
     }
 
-    // The bundle the mirror names for [profileId] now. Read under
-    // ConfigApplyLock by whoever applies it: the app prunes bundles under that
-    // lock too, so the bundle stays on disk until the lock is let go.
+    // The bundle the mirror names for [profileId] now. Read in a turn of the
+    // config coordinator by whoever applies it: bundles are pruned only in a
+    // turn too, so the bundle stays on disk until the turn ends.
     fun bundleOf(profileId: Long): ProfileBundle? = readMirror().bundles[profileId]
 
     // A mirror that cannot be read or parsed turns the rules off, and says so.
