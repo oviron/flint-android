@@ -73,13 +73,14 @@ extension BackupControllerExt on AppController {
   }
 
   // Staged and checked whole first, then committed as one recoverable
-  // transaction (restore_transaction.dart).
+  // transaction (restore_transaction.dart), then applied: throws when the
+  // core does not take what was restored, which stays restored.
   Future<void> restore(RestoreOption option, {bool fromSibling = false}) async {
-    final target = await appRestoreTarget();
+    final target = await appRestoreTarget(publish: _publishRestored);
     final hold = globalState.profileQueue;
     // A restore cut off before is finished first: this one stages where it
     // did.
-    await hold.run(() => completeInterruptedRestore(target));
+    await completeInterruptedRestore(target, lane: hold);
     final restoreStrategy = _ref.read(
       appSettingProvider.select((state) => state.restoreStrategy),
     );
@@ -108,26 +109,39 @@ extension BackupControllerExt on AppController {
     final config = option == RestoreOption.onlyProfiles || configMap == null
         ? null
         : _restoredConfig(configMap);
-    final profileBefore = _ref.read(currentProfileIdProvider);
-    await commitRestore(
-      target,
-      RestoreJournal(
-        override: isOverride,
-        fromSibling: fromSibling,
-        config: config,
-        restoredAt: DateTime.now(),
-      ),
-      hold: hold,
-    );
-    if (config != null) {
-      // A save of the settings set off meanwhile would put back the old ones
-      // over the restored; the change below saves these.
-      debouncer.cancel(FunctionTag.savePreferences);
-      _useConfig(config);
+    final switching = _ref.read(selfAppliedSwitchProvider.notifier);
+    try {
+      await commitRestore(
+        target,
+        RestoreJournal(
+          override: isOverride,
+          fromSibling: fromSibling,
+          config: config,
+          restoredAt: DateTime.now(),
+        ),
+        hold: hold,
+      );
+      // Before the first launch apply, that one takes it.
+      if (!_ref.read(initProvider)) return;
+      // Applied here, awaited, so the person is told what the core did.
+      if (!await applyProfile(force: true)) {
+        throw appLocalizations.setRestoreNotApplied(
+          _ref.read(profileApplyResultProvider)?.failure ??
+              appLocalizations.homeErrNoReplyTitle,
+        );
+      }
+    } finally {
+      switching.value = null;
     }
-    // A new current profile is applied as it changes; the same one may have
-    // a new file or new rows, which only an apply puts into what runs.
-    if (_ref.read(currentProfileIdProvider) == profileBefore) fullSetup();
+  }
+
+  // In the commit's turn of the lane: the restored settings in what the app
+  // reads; their change saves them again, as the commit kept them. The
+  // profile it picks is applied by restore, not by the switch it makes.
+  void _publishRestored(Config config) {
+    _ref.read(selfAppliedSwitchProvider.notifier).value =
+        config.currentProfileId;
+    _useConfig(config);
   }
 
   // Migrated and checked when it was staged; consent stays this install's,

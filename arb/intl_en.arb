@@ -1320,6 +1320,12 @@
   "setBackupRestoreFile": "Restore from a file",
   "setBackupDone": "Backup saved",
   "setRestoreDone": "Data restored",
+  "setRestoreNotApplied": "Data restored, but the core did not take it and keeps the previous config: {reason}",
+  "@setRestoreNotApplied": {
+    "placeholders": {
+      "reason": {}
+    }
+  },
   "setSectionRestore": "When restoring",
   "setRestoreMerge": "Merge",
   "setRestoreReplace": "Replace",

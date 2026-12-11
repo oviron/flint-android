@@ -1320,6 +1320,12 @@
   "setBackupRestoreFile": "Восстановить из файла",
   "setBackupDone": "Копия сохранена",
   "setRestoreDone": "Данные восстановлены",
+  "setRestoreNotApplied": "Данные восстановлены, но ядро их не приняло и работает с прежним конфигом: {reason}",
+  "@setRestoreNotApplied": {
+    "placeholders": {
+      "reason": {}
+    }
+  },
   "setSectionRestore": "При восстановлении",
   "setRestoreMerge": "Объединить",
   "setRestoreReplace": "Заменить",

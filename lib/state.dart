@@ -8,7 +8,6 @@ import 'dart:io';
 import 'package:animations/animations.dart';
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flint/common/restore_transaction.dart';
-import 'package:flint/enum/enum.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/providers/app.dart';
 import 'package:flint/providers/config.dart';
@@ -144,19 +143,12 @@ class GlobalState {
   }
 
   // A restore cut off after its commit began is finished before anything
-  // reads the settings, the rows or the profile files. One that fails again
-  // stays for the next launch and the next restore; the app starts on what
-  // there is, as it would have without.
+  // reads the settings, the rows or the profile files. One that cannot be,
+  // tried twice, stops the launch on its error (RestoreNotFinished): the app
+  // never starts on half-restored data, and the next launch tries again.
   Future<void> _completeInterruptedRestore() async {
-    try {
-      if (await completeInterruptedRestore(await appRestoreTarget())) {
-        commonPrint.log('finished an interrupted restore');
-      }
-    } catch (e) {
-      commonPrint.log(
-        'interrupted restore not finished: ${errorText(e)}',
-        logLevel: LogLevel.warning,
-      );
+    if (await completeInterruptedRestore(await appRestoreTarget())) {
+      commonPrint.log('finished an interrupted restore');
     }
   }
 

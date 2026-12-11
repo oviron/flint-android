@@ -462,115 +462,118 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m205(time) => "${time}に更新";
 
-  static String m206(count) => "${Intl.plural(count, other: '${count} 件のルール')}";
+  static String m206(reason) =>
+      "データは復元されましたが、コアが受け入れず以前の設定のまま動作しています: ${reason}";
 
-  static String m207(count) =>
-      "${Intl.plural(count, other: '${count} 件のルールを削除しますか?')}";
+  static String m207(count) => "${Intl.plural(count, other: '${count} 件のルール')}";
 
   static String m208(count) =>
+      "${Intl.plural(count, other: '${count} 件のルールを削除しますか?')}";
+
+  static String m209(count) =>
       "${Intl.plural(count, other: '${count} 件のルールを削除しました')}";
 
-  static String m209(name) => "スクリプト「${name}」を削除しますか?";
+  static String m210(name) => "スクリプト「${name}」を削除しますか?";
 
-  static String m210(names) => "ルールが参照するグループまたはプロキシが設定にありません: ${names}";
+  static String m211(names) => "ルールが参照するグループまたはプロキシが設定にありません: ${names}";
 
-  static String m211(error) => "新しいバージョンのスクリプトは検証に失敗したため、以前のものを使います: ${error}";
+  static String m212(error) => "新しいバージョンのスクリプトは検証に失敗したため、以前のものを使います: ${error}";
 
-  static String m212(count) =>
+  static String m213(count) =>
       "${Intl.plural(count, other: '${count} 件のスクリプト')}";
 
-  static String m213(profile) =>
+  static String m214(profile) =>
       "${profile} の YAML にサイト判別の設定がないため、Flint の設定が使われます";
 
-  static String m214(profile) => "${profile} の YAML に独自のサイト判別があり、それが使われます";
+  static String m215(profile) => "${profile} の YAML に独自のサイト判別があり、それが使われます";
 
-  static String m215(count) => "除外: ${count}";
+  static String m216(count) => "除外: ${count}";
 
-  static String m216(profile) => "サイト判別はオフです: ${profile} の YAML にもありません";
+  static String m217(profile) => "サイト判別はオフです: ${profile} の YAML にもありません";
 
-  static String m217(profile) =>
+  static String m218(profile) =>
       "${profile} の YAML に独自のサイト判別がありますが、Flint が置き換えます";
 
-  static String m218(ports) => "ポート ${ports}";
+  static String m219(ports) => "ポート ${ports}";
 
-  static String m219(protocol) => "${protocol}: ポートを編集";
+  static String m220(protocol) => "${protocol}: ポートを編集";
 
-  static String m220(protocol) => "${protocol} のポート";
+  static String m221(protocol) => "${protocol} のポート";
 
-  static String m221(profile) =>
+  static String m222(profile) =>
       "${profile} の YAML ではサイト判別がオフです。Flint はオンにしません";
 
-  static String m222(percent) => "現在 ${percent}%";
+  static String m223(percent) => "現在 ${percent}%";
 
-  static String m223(app) => "この端末の ${app} から";
+  static String m224(app) => "この端末の ${app} から";
 
-  static String m224(stack, mtu) => "スタック ${stack} · MTU ${mtu}";
+  static String m225(stack, mtu) => "スタック ${stack} · MTU ${mtu}";
 
-  static String m225(value) => "カスタム: ${value}";
+  static String m226(value) => "カスタム: ${value}";
 
-  static String m226(verge, cfw) =>
+  static String m227(verge, cfw) =>
       "サブスクリプションとプロバイダーの更新時に送信します。Verge は ${verge}、CFW は ${cfw}。";
 
-  static String m227(time) => "最後のバックアップ: ${time}";
-
-  static String m228(port) =>
-      "127.0.0.1:${port} を使うよう設定したアプリだけが Flint を通ります。その他は直接接続します。";
+  static String m228(time) => "最後のバックアップ: ${time}";
 
   static String m229(port) =>
+      "127.0.0.1:${port} を使うよう設定したアプリだけが Flint を通ります。その他は直接接続します。";
+
+  static String m230(port) =>
       "端末のすべての通信が Flint を通ります。「ポートのみ」では 127.0.0.1:${port} を使うよう設定したアプリだけが通ります。";
 
-  static String m230(size) => "${size}/秒";
+  static String m231(size) => "${size}/秒";
 
-  static String m231(mode) => "ルーティングモード: ${mode}";
+  static String m232(mode) => "ルーティングモード: ${mode}";
 
-  static String m232(count) => "${Intl.plural(count, other: '${count} ノード')}";
+  static String m233(count) => "${Intl.plural(count, other: '${count} ノード')}";
 
-  static String m233(name) => "${name} を固定";
+  static String m234(name) => "${name} を固定";
 
-  static String m234(pin) => "${pin} を固定";
+  static String m235(pin) => "${pin} を固定";
 
-  static String m235(pin, now) => "${pin} を固定 · 現在 ${now} 経由";
+  static String m236(pin, now) => "${pin} を固定 · 現在 ${now} 経由";
 
-  static String m236(name) => "${name} を更新しました";
+  static String m237(name) => "${name} を更新しました";
 
-  static String m237(name) => "${name} をファイルから読み込みました";
+  static String m238(name) => "${name} をファイルから読み込みました";
 
-  static String m238(count, n) => "${Intl.plural(count, other: '${n} ノード')}";
+  static String m239(count, n) => "${Intl.plural(count, other: '${n} ノード')}";
 
-  static String m239(used, total, left) => "${total} 中 ${used} · 残り ${left}";
+  static String m240(used, total, left) => "${total} 中 ${used} · 残り ${left}";
 
-  static String m240(count, n) => "${Intl.plural(count, other: '${n} 件のエントリ')}";
+  static String m241(count, n) => "${Intl.plural(count, other: '${n} 件のエントリ')}";
 
-  static String m241(ago) => "${ago}に更新";
+  static String m242(ago) => "${ago}に更新";
 
-  static String m242(held, total) =>
+  static String m243(held, total) =>
       "コアが受け付けたのは ${total} 件中 ${held} 件のため、ファイルは読み込まず元に戻しました";
 
-  static String m243(count) => "${Intl.plural(count, other: '${count} グループ内')}";
+  static String m244(count) => "${Intl.plural(count, other: '${count} グループ内')}";
 
-  static String m244(order) => "並べ替え: ${order}";
+  static String m245(order) => "並べ替え: ${order}";
 
-  static String m245(name) => "${name} の固定を解除";
+  static String m246(name) => "${name} の固定を解除";
 
-  static String m246(count) => "${Intl.plural(count, other: '残り${count}日')}";
+  static String m247(count) => "${Intl.plural(count, other: '残り${count}日')}";
 
-  static String m247(count) => "${Intl.plural(count, other: '残り${count}時間')}";
+  static String m248(count) => "${Intl.plural(count, other: '残り${count}時間')}";
 
-  static String m248(app) =>
+  static String m249(app) =>
       "ここのすべてのデータを ${app} のデータで置き換えますか？Android の権限はアプリごとに付与されるため、改めて確認されます。";
 
-  static String m249(app) => "${app} から移行";
+  static String m250(app) => "${app} から移行";
 
-  static String m250(error) => "トンネルを開始できませんでした: ${error}";
+  static String m251(error) => "トンネルを開始できませんでした: ${error}";
 
-  static String m251(version) => "Flint ${version} が利用可能です";
+  static String m252(version) => "Flint ${version} が利用可能です";
 
-  static String m252(need, have) =>
+  static String m253(need, have) =>
       "このバージョンには Android ${need} が必要ですが、この端末は Android ${have} です。Flint は現在のバージョンで引き続き動作します。";
 
-  static String m253(version) => "バージョン ${version} に更新";
+  static String m254(version) => "バージョン ${version} に更新";
 
-  static String m254(count) => "${count}年前";
+  static String m255(count) => "${count}年前";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -2430,6 +2433,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "「統合」はバックアップのプロファイル、スクリプト、ルールを現在のものに追加します。「置き換え」は現在のものを削除します。「すべて」を復元すると、設定はどちらの場合もバックアップのものになります。",
     ),
     "setRestoreMerge": MessageLookupByLibrary.simpleMessage("統合"),
+    "setRestoreNotApplied": m206,
     "setRestoreProfiles": MessageLookupByLibrary.simpleMessage("プロファイルのみ"),
     "setRestoreProfilesDesc": MessageLookupByLibrary.simpleMessage("設定は現在のまま"),
     "setRestoreReplace": MessageLookupByLibrary.simpleMessage("置き換え"),
@@ -2459,15 +2463,15 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "setRuleDeleted": MessageLookupByLibrary.simpleMessage("ルールを削除しました"),
     "setRules": MessageLookupByLibrary.simpleMessage("ルール"),
-    "setRulesCount": m206,
-    "setRulesDeleteConfirm": m207,
-    "setRulesDeleted": m208,
+    "setRulesCount": m207,
+    "setRulesDeleteConfirm": m208,
+    "setRulesDeleted": m209,
     "setRulesNone": MessageLookupByLibrary.simpleMessage("ルールなし"),
-    "setScriptDeleteConfirm": m209,
+    "setScriptDeleteConfirm": m210,
     "setScriptEmptyDownload": MessageLookupByLibrary.simpleMessage(
       "リンクから何も取得できませんでした",
     ),
-    "setScriptMissingTargets": m210,
+    "setScriptMissingTargets": m211,
     "setScriptName": MessageLookupByLibrary.simpleMessage("スクリプト名"),
     "setScriptNameTaken": MessageLookupByLibrary.simpleMessage(
       "同じ名前のスクリプトがあります",
@@ -2476,13 +2480,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "スクリプト適用後、設定にサーバーが残りません",
     ),
     "setScriptNoUrl": MessageLookupByLibrary.simpleMessage("スクリプトにリンクがありません"),
-    "setScriptRefused": m211,
+    "setScriptRefused": m212,
     "setScriptSync": MessageLookupByLibrary.simpleMessage("リンクから更新"),
     "setScriptUpToDate": MessageLookupByLibrary.simpleMessage("スクリプトは変わっていません"),
     "setScriptUpdated": MessageLookupByLibrary.simpleMessage("スクリプトを更新しました"),
     "setScripts": MessageLookupByLibrary.simpleMessage("スクリプト"),
     "setScriptsAdd": MessageLookupByLibrary.simpleMessage("スクリプトを追加"),
-    "setScriptsCount": m212,
+    "setScriptsCount": m213,
     "setScriptsEmpty": MessageLookupByLibrary.simpleMessage("スクリプトはありません"),
     "setScriptsEmptyText": MessageLookupByLibrary.simpleMessage(
       "スクリプトは読み込みのたびにプロファイルを変更し、ルール、グループ、ノードを追加します。ファイルかリンクから取得し、プロファイル編集の「上書き」で有効にします。",
@@ -2547,17 +2551,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "setSnifferEnableDesc": MessageLookupByLibrary.simpleMessage(
       "アプリが IP で接続してもドメインのルールが効きます: Chrome 独自の DNS、QUIC、HTTP/3",
     ),
-    "setSnifferFromFlint": m213,
-    "setSnifferFromProfile": m214,
+    "setSnifferFromFlint": m214,
+    "setSnifferFromProfile": m215,
     "setSnifferKeep": MessageLookupByLibrary.simpleMessage("プロファイルのまま"),
     "setSnifferMore": MessageLookupByLibrary.simpleMessage("詳細"),
     "setSnifferMoreDnsMapping": MessageLookupByLibrary.simpleMessage("DNS と照合"),
     "setSnifferMoreNoSkips": MessageLookupByLibrary.simpleMessage("除外なし"),
     "setSnifferMoreOverride": MessageLookupByLibrary.simpleMessage("アドレスを置き換え"),
     "setSnifferMorePureIp": MessageLookupByLibrary.simpleMessage("IP のみの接続"),
-    "setSnifferMoreSkips": m215,
-    "setSnifferNone": m216,
-    "setSnifferOverProfile": m217,
+    "setSnifferMoreSkips": m216,
+    "setSnifferNone": m217,
+    "setSnifferOverProfile": m218,
     "setSnifferOverrideDest": MessageLookupByLibrary.simpleMessage("アドレスを書き換え"),
     "setSnifferOverrideDestDesc": MessageLookupByLibrary.simpleMessage(
       "接続先を IP ではなく判別したドメインにします",
@@ -2568,8 +2572,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "setSnifferPolicyHint": MessageLookupByLibrary.simpleMessage(
       "置き換えを選ぶまで、Flint は YAML の設定に手を加えません。",
     ),
-    "setSnifferPorts": m218,
-    "setSnifferPortsEdit": m219,
+    "setSnifferPorts": m219,
+    "setSnifferPortsEdit": m220,
     "setSnifferPortsError": MessageLookupByLibrary.simpleMessage(
       "1〜65535 のポートか 8080-8880 のような範囲を指定してください",
     ),
@@ -2577,8 +2581,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "setSnifferPortsHelp": MessageLookupByLibrary.simpleMessage(
       "カンマ区切り。例: 80, 8080-8880",
     ),
-    "setSnifferPortsTitle": m220,
-    "setSnifferProfileOff": m221,
+    "setSnifferPortsTitle": m221,
+    "setSnifferProfileOff": m222,
     "setSnifferPureIp": MessageLookupByLibrary.simpleMessage("IP のみの接続も判別"),
     "setSnifferPureIpDesc": MessageLookupByLibrary.simpleMessage(
       "アプリが DNS を問い合わせていなくても",
@@ -2649,7 +2653,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setTestUrl": MessageLookupByLibrary.simpleMessage("遅延テストのアドレス"),
     "setTextScale": MessageLookupByLibrary.simpleMessage("文字サイズを指定"),
     "setTextScaleSystem": MessageLookupByLibrary.simpleMessage("現在はシステムと同じ"),
-    "setTextScaleValue": m222,
+    "setTextScaleValue": m223,
     "setThemeDark": MessageLookupByLibrary.simpleMessage("ダーク"),
     "setThemeLight": MessageLookupByLibrary.simpleMessage("ライト"),
     "setThemeSystem": MessageLookupByLibrary.simpleMessage("システム"),
@@ -2660,16 +2664,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "setTitle": MessageLookupByLibrary.simpleMessage("設定"),
     "setTransfer": MessageLookupByLibrary.simpleMessage("別の Flint ビルドから移行"),
     "setTransferAction": MessageLookupByLibrary.simpleMessage("移行"),
-    "setTransferDesc": m223,
+    "setTransferDesc": m224,
     "setTunnel": MessageLookupByLibrary.simpleMessage("トンネル"),
     "setTunnelResetText": MessageLookupByLibrary.simpleMessage(
       "IPv6、DNS 乗っ取り、VPN バイパス、スタック、MTU、ルーティングが既定値に戻ります。",
     ),
-    "setTunnelSummary": m224,
-    "setUaCustomHint": m225,
+    "setTunnelSummary": m225,
+    "setUaCustomHint": m226,
     "setUaCustomTitle": MessageLookupByLibrary.simpleMessage("カスタム User-Agent"),
     "setUaEdit": MessageLookupByLibrary.simpleMessage("カスタム User-Agent を編集"),
-    "setUaHint": m226,
+    "setUaHint": m227,
     "setUaStandard": MessageLookupByLibrary.simpleMessage("標準"),
     "setUpdatesNeverChecked": MessageLookupByLibrary.simpleMessage(
       "まだ確認していません",
@@ -2686,7 +2690,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setWebdavHint": MessageLookupByLibrary.simpleMessage(
       "バックアップはあなたの WebDAV サーバーに保存されます: アドレス、ログイン、パスワード",
     ),
-    "setWebdavLastBackup": m227,
+    "setWebdavLastBackup": m228,
     "setWebdavNotBound": MessageLookupByLibrary.simpleMessage("未連携"),
     "setWebdavOffline": MessageLookupByLibrary.simpleMessage("接続なし"),
     "setWebdavOnline": MessageLookupByLibrary.simpleMessage("接続済み"),
@@ -2703,13 +2707,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "setWebdavUser": MessageLookupByLibrary.simpleMessage("ログイン"),
     "setWorkMode": MessageLookupByLibrary.simpleMessage("動作モード"),
     "setWorkModePort": MessageLookupByLibrary.simpleMessage("ポートのみ"),
-    "setWorkModePortHint": m228,
+    "setWorkModePortHint": m229,
     "setWorkModePortShort": MessageLookupByLibrary.simpleMessage("ポートのみ"),
     "setWorkModeResetText": MessageLookupByLibrary.simpleMessage(
       "モード、ポート、LAN アクセス、システムプロキシが既定値に戻ります。",
     ),
     "setWorkModeVpn": MessageLookupByLibrary.simpleMessage("VPN — 端末全体"),
-    "setWorkModeVpnHint": m229,
+    "setWorkModeVpnHint": m230,
     "setWorkModeVpnShort": MessageLookupByLibrary.simpleMessage("VPN"),
     "sizeUnitB": MessageLookupByLibrary.simpleMessage("B"),
     "sizeUnitGb": MessageLookupByLibrary.simpleMessage("GB"),
@@ -2717,7 +2721,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "sizeUnitMb": MessageLookupByLibrary.simpleMessage("MB"),
     "sizeUnitTb": MessageLookupByLibrary.simpleMessage("TB"),
     "sourceIp": MessageLookupByLibrary.simpleMessage("送信元IP"),
-    "speedPerSecond": m230,
+    "speedPerSecond": m231,
     "srvCollapseAll": MessageLookupByLibrary.simpleMessage("すべてのグループを折りたたむ"),
     "srvDirectText": MessageLookupByLibrary.simpleMessage(
       "サーバーを経由せず直接通信します。モードを変えるまでグループは使われません。",
@@ -2736,7 +2740,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvLatencyHint": MessageLookupByLibrary.simpleMessage(
       "遅延をタップすると、そのノードだけをテストします。",
     ),
-    "srvModeChip": m231,
+    "srvModeChip": m232,
     "srvModeDirect": MessageLookupByLibrary.simpleMessage("プロキシなし"),
     "srvModeGlobal": MessageLookupByLibrary.simpleMessage("すべてプロキシ経由"),
     "srvModeRule": MessageLookupByLibrary.simpleMessage("ルールに従う"),
@@ -2746,34 +2750,34 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvNoServersTitle": MessageLookupByLibrary.simpleMessage(
       "このプロファイルにはサーバーがありません",
     ),
-    "srvNodeCount": m232,
-    "srvPinNode": m233,
-    "srvPinnedLine": m234,
-    "srvPinnedVia": m235,
+    "srvNodeCount": m233,
+    "srvPinNode": m234,
+    "srvPinnedLine": m235,
+    "srvPinnedVia": m236,
     "srvProviderBusy": MessageLookupByLibrary.simpleMessage("プロバイダーは更新中です"),
-    "srvProviderDone": m236,
+    "srvProviderDone": m237,
     "srvProviderFromFile": MessageLookupByLibrary.simpleMessage("ファイルから"),
     "srvProviderInline": MessageLookupByLibrary.simpleMessage(
       "組み込み、更新するものはありません",
     ),
-    "srvProviderLoaded": m237,
+    "srvProviderLoaded": m238,
     "srvProviderLocal": MessageLookupByLibrary.simpleMessage(
       "ローカルファイル、更新するものはありません",
     ),
     "srvProviderNoAnswer": MessageLookupByLibrary.simpleMessage(
       "コアが読み込みを確認しなかったため、ファイルは読み込まれませんでした",
     ),
-    "srvProviderNodeCount": m238,
+    "srvProviderNodeCount": m239,
     "srvProviderProfileChanged": MessageLookupByLibrary.simpleMessage(
       "プロファイルが切り替わったため、ファイルは読み込まれませんでした",
     ),
-    "srvProviderQuota": m239,
-    "srvProviderRuleCount": m240,
+    "srvProviderQuota": m240,
+    "srvProviderRuleCount": m241,
     "srvProviderUpdate": MessageLookupByLibrary.simpleMessage("更新"),
     "srvProviderUpdateNoAnswer": MessageLookupByLibrary.simpleMessage(
       "コアが更新を確認しませんでした",
     ),
-    "srvProviderUpdated": m241,
+    "srvProviderUpdated": m242,
     "srvProviders": MessageLookupByLibrary.simpleMessage("プロバイダー"),
     "srvProvidersDone": MessageLookupByLibrary.simpleMessage("プロバイダーを更新しました"),
     "srvProvidersEmpty": MessageLookupByLibrary.simpleMessage(
@@ -2801,7 +2805,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvRuleFileNotList": MessageLookupByLibrary.simpleMessage(
       "プロバイダーの形式のルールリストではありません",
     ),
-    "srvRuleFilePartial": m242,
+    "srvRuleFilePartial": m243,
     "srvRuleFileRefused": MessageLookupByLibrary.simpleMessage(
       "コアがファイルを受け付けなかったため、元のファイルに戻しました",
     ),
@@ -2818,9 +2822,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "すべてのグループのノード名から検索します。",
     ),
     "srvSearchHint": MessageLookupByLibrary.simpleMessage("ノード名"),
-    "srvSearchInGroups": m243,
+    "srvSearchInGroups": m244,
     "srvShowSelected": MessageLookupByLibrary.simpleMessage("選択中のノードを表示"),
-    "srvSort": m244,
+    "srvSort": m245,
     "srvSortDelay": MessageLookupByLibrary.simpleMessage("遅延"),
     "srvSortName": MessageLookupByLibrary.simpleMessage("名前"),
     "srvSortProfile": MessageLookupByLibrary.simpleMessage("プロファイルの順"),
@@ -2831,13 +2835,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "srvTypeRelay": MessageLookupByLibrary.simpleMessage("リレー"),
     "srvTypeSelect": MessageLookupByLibrary.simpleMessage("手動"),
     "srvTypeUrlTest": MessageLookupByLibrary.simpleMessage("自動"),
-    "srvUnpinNode": m245,
+    "srvUnpinNode": m246,
     "startVpn": MessageLookupByLibrary.simpleMessage("VPNを開始中…"),
     "stop": MessageLookupByLibrary.simpleMessage("停止"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("VPNを停止中…"),
-    "subDaysLeft": m246,
+    "subDaysLeft": m247,
     "subExpired": MessageLookupByLibrary.simpleMessage("期限切れ"),
-    "subHoursLeft": m247,
+    "subHoursLeft": m248,
     "subscriptionUnreachable": MessageLookupByLibrary.simpleMessage(
       "サブスクリプションのサーバーに接続できません",
     ),
@@ -2855,14 +2859,14 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tip": MessageLookupByLibrary.simpleMessage("ヒント"),
     "toggle": MessageLookupByLibrary.simpleMessage("トグル"),
-    "transferConfirm": m248,
-    "transferFrom": m249,
+    "transferConfirm": m249,
+    "transferFrom": m250,
     "transferSuccess": MessageLookupByLibrary.simpleMessage("データを移行しました"),
-    "tunnelStartFailed": m250,
+    "tunnelStartFailed": m251,
     "unknownNetworkError": MessageLookupByLibrary.simpleMessage("不明なネットワークエラー"),
     "unnamed": MessageLookupByLibrary.simpleMessage("無題"),
     "upToDate": MessageLookupByLibrary.simpleMessage("最新バージョンです"),
-    "updateAvailable": m251,
+    "updateAvailable": m252,
     "updateCheckFailed": MessageLookupByLibrary.simpleMessage(
       "アップデートの確認に失敗しました",
     ),
@@ -2875,7 +2879,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "updateInstalling": MessageLookupByLibrary.simpleMessage("アップデートをインストール中…"),
     "updateLater": MessageLookupByLibrary.simpleMessage("後で"),
-    "updateNeedsNewerAndroid": m252,
+    "updateNeedsNewerAndroid": m253,
     "updateOpenSettings": MessageLookupByLibrary.simpleMessage("設定を開く"),
     "updatePermissionBody": MessageLookupByLibrary.simpleMessage(
       "Flint からアップデートをインストールするには Android の権限が必要です。設定で許可してから戻ってください。",
@@ -2889,7 +2893,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateTapToInstall": MessageLookupByLibrary.simpleMessage(
       "タップして詳細を表示・インストール",
     ),
-    "updateToVersion": m253,
+    "updateToVersion": m254,
     "updates": MessageLookupByLibrary.simpleMessage("アップデート"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "userAgent": MessageLookupByLibrary.simpleMessage("User-Agent"),
@@ -2901,7 +2905,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "変更を適用するため再接続しています。アクティブな接続が一瞬途切れます。",
     ),
     "vpnRestoringTunnel": MessageLookupByLibrary.simpleMessage("トンネルを復旧しています…"),
-    "yearsAgo": m254,
+    "yearsAgo": m255,
     "zh_CN": MessageLookupByLibrary.simpleMessage("簡体字中国語"),
   };
 }

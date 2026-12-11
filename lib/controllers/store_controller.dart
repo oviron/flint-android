@@ -3,6 +3,8 @@ part of '../controller.dart';
 extension StoreControllerExt on AppController {
   void savePreferencesDebounce() {
     debouncer.call(FunctionTag.savePreferences, () async {
+      // Read once a restore holding the settings has published its own.
+      await preferences.whenConfigFree();
       await preferences.saveConfig(config);
     });
   }

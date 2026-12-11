@@ -1320,6 +1320,12 @@
   "setBackupRestoreFile": "从文件恢复",
   "setBackupDone": "备份已保存",
   "setRestoreDone": "数据已恢复",
+  "setRestoreNotApplied": "数据已恢复，但核心未接受，仍在使用之前的配置：{reason}",
+  "@setRestoreNotApplied": {
+    "placeholders": {
+      "reason": {}
+    }
+  },
   "setSectionRestore": "恢复时",
   "setRestoreMerge": "合并",
   "setRestoreReplace": "替换",

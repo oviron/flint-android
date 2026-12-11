@@ -8383,6 +8383,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Data restored, but the core did not take it and keeps the previous config: {reason}`
+  String setRestoreNotApplied(Object reason) {
+    return Intl.message(
+      'Data restored, but the core did not take it and keeps the previous config: $reason',
+      name: 'setRestoreNotApplied',
+      desc: '',
+      args: [reason],
+    );
+  }
+
   /// `When restoring`
   String get setSectionRestore {
     return Intl.message(

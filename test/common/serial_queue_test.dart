@@ -78,4 +78,29 @@ void main() {
 
     expect(log, ['newer:begin', 'newer:end', 'late']);
   });
+
+  test('a halted lane runs nothing more: waiting, later or inside', () async {
+    final queue = SerialQueue();
+    final ran = <String>[];
+    final gate = Completer<void>();
+    Object? inside;
+    final halting = queue.run(() async {
+      await gate.future;
+      queue.halt('half done');
+      await queue.run(() async => ran.add('inside')).catchError((Object e) {
+        inside = e;
+      });
+    });
+    final waiting = queue.run(() async => ran.add('waiting'));
+    gate.complete();
+    await halting;
+
+    await expectLater(waiting, throwsA('half done'));
+    expect(inside, 'half done');
+    await expectLater(
+      queue.run(() async => ran.add('later')),
+      throwsA('half done'),
+    );
+    expect(ran, isEmpty);
+  });
 }

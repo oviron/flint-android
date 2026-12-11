@@ -1320,6 +1320,12 @@
   "setBackupRestoreFile": "ファイルから復元",
   "setBackupDone": "バックアップを保存しました",
   "setRestoreDone": "データを復元しました",
+  "setRestoreNotApplied": "データは復元されましたが、コアが受け入れず以前の設定のまま動作しています: {reason}",
+  "@setRestoreNotApplied": {
+    "placeholders": {
+      "reason": {}
+    }
+  },
   "setSectionRestore": "復元時",
   "setRestoreMerge": "統合",
   "setRestoreReplace": "置き換え",
