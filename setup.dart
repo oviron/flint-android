@@ -5,7 +5,6 @@ import 'dart:io';
 
 import 'package:args/command_runner.dart';
 import 'package:crypto/crypto.dart';
-import 'package:cryptography/cryptography.dart';
 import 'package:path/path.dart';
 import 'package:yaml/yaml.dart';
 
@@ -248,27 +247,8 @@ class Build {
     if (!pubFile.existsSync()) {
       throw 'pinned hybrid pubkey missing: ${pubFile.path}';
     }
-    final pub = _parseHybridLines(
-      await pubFile.readAsLines(),
-      requireVersion: false,
-      label: pubFile.path,
-    );
-    final sig = _parseHybridLines(
-      await sigFile.readAsLines(),
-      requireVersion: true,
-      label: sigFile.path,
-    );
-    final ok = await Ed25519().verify(
-      await aar.readAsBytes(),
-      signature: Signature(
-        sig.ed25519,
-        publicKey: SimplePublicKey(pub.ed25519, type: KeyPairType.ed25519),
-      ),
-    );
-    if (!ok) {
-      throw 'Hybrid Ed25519 signature verification failed for ${aar.path}';
-    }
-
+    // One check of both signatures, Ed25519 and ML-DSA-65, and of the
+    // file's format: VerifyHybridSig refuses a file that does not parse.
     final bcJar = await _findOrFetchBcprovJar();
     final javaRes = await Process.run('java', [
       '-cp',
@@ -315,40 +295,6 @@ class Build {
           'expected $_bcprovSha256, got $actual';
     }
     return cachedTool.path;
-  }
-
-  static ({List<int> ed25519, List<int> mldsa65}) _parseHybridLines(
-    List<String> lines, {
-    required bool requireVersion,
-    required String label,
-  }) {
-    final nonEmpty = lines
-        .map((l) => l.trim())
-        .where((l) => l.isNotEmpty)
-        .toList();
-    final expected = requireVersion ? 3 : 2;
-    if (nonEmpty.length != expected) {
-      throw 'invalid hybrid format in $label: expected $expected lines';
-    }
-    if (requireVersion && nonEmpty[0] != 'v1') {
-      throw 'unsupported hybrid signature version in $label: ${nonEmpty[0]}';
-    }
-    final payload = requireVersion ? nonEmpty.sublist(1) : nonEmpty;
-    List<int>? ed;
-    List<int>? ml;
-    for (final line in payload) {
-      if (line.startsWith('ed25519:') && ed == null) {
-        ed = base64Decode(line.substring('ed25519:'.length));
-      } else if (line.startsWith('mldsa65:') && ml == null) {
-        ml = base64Decode(line.substring('mldsa65:'.length));
-      } else {
-        throw 'unexpected hybrid line in $label';
-      }
-    }
-    if (ed == null || ml == null) {
-      throw 'missing ed25519 or mldsa65 entry in $label';
-    }
-    return (ed25519: ed, mldsa65: ml);
   }
 
   static Future<void> _download(String url, File target) async {
@@ -413,16 +359,11 @@ class BuildAndroidCommand extends Command<void> {
           'three).',
     );
     argParser.addOption(
-      'env',
-      valueHelp: 'pre,stable',
-      help: 'APP_ENV value baked into env.json (default: pre)',
-    );
-    argParser.addOption(
       'canary',
       valueHelp: 'N',
       help:
           'Build canary number N: package io.github.oviron.flint.canary, '
-          'version X.Y.Z-canary.N, APP_ENV canary. Needs the release keystore.',
+          'version X.Y.Z-canary.N. Needs the release keystore.',
     );
     argParser.addFlag(
       'aar-only',
@@ -436,13 +377,6 @@ class BuildAndroidCommand extends Command<void> {
 
   @override
   String get description => 'build Android application (APK split-per-abi)';
-
-  Future<void> _writeEnvFile(String env) async {
-    final data = {'APP_ENV': env};
-    final envFile = File(join(current, 'env.json'));
-    await envFile.create();
-    await envFile.writeAsString(json.encode(data));
-  }
 
   /// `version` of pubspec.yaml as its name and build number.
   (String, String) _readPubspecVersion() {
@@ -495,12 +429,6 @@ class BuildAndroidCommand extends Command<void> {
         (canary == null || canary < 1 || canary > 999999999)) {
       throw 'Invalid canary number: $canaryArg';
     }
-    if (canary != null && argResults?['env'] != null) {
-      throw '--canary sets APP_ENV itself; drop --env';
-    }
-    final env = canary != null
-        ? 'canary'
-        : (argResults?['env'] as String?) ?? 'pre';
     // A canary is named after the release line it was cut from and ordered by
     // its number alone; the number is also the base of its versionCode.
     final (pubspecVersion, pubspecBuild) = _readPubspecVersion();
@@ -521,7 +449,6 @@ class BuildAndroidCommand extends Command<void> {
     }
 
     await Build.fetchAars();
-    await _writeEnvFile(env);
 
     final items = arch == null
         ? Build.androidItems
@@ -532,7 +459,7 @@ class BuildAndroidCommand extends Command<void> {
     // obfuscates names (GPL sources, and crash reports must read as they
     // come): the mapping only lists what R8 removed.
     final symbols = Directory(
-      join(current, 'build', 'symbols', '$version+$buildNumber-$env'),
+      join(current, 'build', 'symbols', '$version+$buildNumber'),
     );
 
     await Build.exec(
@@ -544,7 +471,6 @@ class BuildAndroidCommand extends Command<void> {
         '--split-per-abi',
         '--target-platform',
         flutterTargets,
-        '--dart-define-from-file=env.json',
         if (canary != null) ...[
           '--build-name',
           version,

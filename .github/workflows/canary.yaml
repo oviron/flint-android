@@ -26,8 +26,6 @@ permissions:
 
 env:
   CANARY_PACKAGE: io.github.oviron.flint.canary
-  # SHA-256 of the release signing certificate (also in transfer/Siblings.kt).
-  RELEASE_CERT_SHA256: 305a0187eab5bed4b2e07aad7d1daa497a9c5234aec72d9c9d26ea9e8a2a1940
   # How many canary prereleases (and their tags) are kept.
   CANARY_KEEP: 50
 
@@ -59,7 +57,6 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-          submodules: recursive
 
       - name: Version
         id: version
@@ -119,23 +116,8 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
           N: ${{ steps.version.outputs.number }}
         run: |
-          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)/"
-          declare -A ABI_CODE=([armeabi-v7a]=1 [arm64-v8a]=2 [x86_64]=4)
-          for abi in armeabi-v7a arm64-v8a x86_64; do
-            apk="dist/Flint-$VERSION-android-$abi.apk"
-            [ -f "$apk" ] || { echo "::error::missing $apk"; exit 1; }
-            badging=$("${BUILD_TOOLS}aapt2" dump badging "$apk" | head -n1)
-            echo "$badging"
-            expected="package: name='$CANARY_PACKAGE' versionCode='$(( ABI_CODE[$abi] * 1000 + N ))' versionName='$VERSION'"
-            [[ "$badging" == "$expected"* ]] || { echo "::error::$apk: expected $expected"; exit 1; }
-            certs=$("${BUILD_TOOLS}apksigner" verify --print-certs "$apk")
-            grep -q "certificate SHA-256 digest: $RELEASE_CERT_SHA256" <<< "$certs" \
-              || { echo "::error::$apk is not signed with the release key"; exit 1; }
-            "${BUILD_TOOLS}zipalign" -P 16 -c 4 "$apk" \
-              || { echo "::error::$apk native libs are not 16-KB aligned"; exit 1; }
-            kb=$(du -k "$apk" | cut -f1)
-            [ "$kb" -le 97280 ] || { echo "::error::$apk exceeds the 95 MB budget"; exit 1; }
-          done
+          bash scripts/check_apks.sh --package "$CANARY_PACKAGE" \
+            --version "$VERSION" --build "$N" --release-cert
 
       - name: Upload
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

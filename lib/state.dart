@@ -9,6 +9,7 @@ import 'package:flint/providers/app.dart';
 import 'package:flint/providers/config.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/providers/state.dart';
+import 'package:flint/update/model.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -19,13 +20,26 @@ import 'database/database.dart';
 import 'l10n/l10n.dart';
 import 'models/models.dart';
 
-/// The channel a build was made for (`APP_ENV`); a local build is dev.
-enum BuildChannel { stable, canary, dev }
+/// The channel of a build, told by the package it is installed as: the
+/// one Gradle picked when it built it.
+enum BuildChannel {
+  stable,
+  canary,
+  dev;
+
+  /// A package of no updating channel, such as a local `.dev` build, is dev.
+  static BuildChannel ofPackage(String installedPackage) =>
+      switch (updateChannelFor(installedPackage)) {
+        UpdateChannel.stable => stable,
+        UpdateChannel.canary => canary,
+        null => dev,
+      };
+}
 
 /// What is fixed for the process and read where no provider graph is: the
-/// channel the build was made for, and the package's info, which [bootstrap]
-/// reads before the graph (the updater, a request's User-Agent, the banner
-/// over the app read them). State that changes as the app runs lives in
+/// channel of the build, and the package's info, which [bootstrap] reads
+/// before the graph (the updater, a request's User-Agent, the banner over
+/// the app read them). State that changes as the app runs lives in
 /// providers; the dialogs over the app are [UiHost]'s, the lane of profile
 /// writes is [profileQueueProvider]'s.
 @immutable
@@ -37,14 +51,9 @@ class AppBuild {
   /// Any build but a stable release.
   static bool get isPre => channel != BuildChannel.stable;
 
-  /// Fixed when the app is built (`APP_ENV`), so known before [bootstrap].
-  static final BuildChannel channel = switch (const String.fromEnvironment(
-    'APP_ENV',
-  )) {
-    'stable' => BuildChannel.stable,
-    'canary' => BuildChannel.canary,
-    _ => BuildChannel.dev,
-  };
+  /// The channel of the running package. Read before [bootstrap] sets the
+  /// package, it is stable: no banner and no forced crash.
+  static BuildChannel get channel => BuildChannel.ofPackage(runningPackageName);
 }
 
 /// This process's build, set once by [bootstrap].
