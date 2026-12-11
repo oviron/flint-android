@@ -28,6 +28,12 @@ void resetBackup(WidgetRef ref) {
       );
 }
 
+/// The WebDAV client of [DAVProps]: one per server and login, which checks
+/// the connection once.
+final davClientProvider = Provider.family<DAVClient, DAVProps>(
+  (_, dav) => DAVClient(dav),
+);
+
 /// Backups to WebDAV and to a file, how a restore treats what is here, and
 /// moving data over from the other build.
 class BackupView extends ConsumerStatefulWidget {
@@ -38,17 +44,6 @@ class BackupView extends ConsumerStatefulWidget {
 }
 
 class _BackupViewState extends ConsumerState<BackupView> {
-  DAVClient? _client;
-  DAVProps? _clientFor;
-
-  DAVClient? _clientOf(DAVProps? dav) {
-    if (dav != _clientFor) {
-      _clientFor = dav;
-      _client = dav == null ? null : DAVClient(dav);
-    }
-    return _client;
-  }
-
   AppLocalizations get _l => AppLocalizations.of(context);
 
   void _done(String message) {
@@ -211,7 +206,7 @@ class _BackupViewState extends ConsumerState<BackupView> {
   Widget build(BuildContext context) {
     final l = _l;
     final dav = ref.watch(davSettingProvider);
-    final client = _clientOf(dav);
+    final client = dav == null ? null : ref.watch(davClientProvider(dav));
     final busy = ref.watch(loadingProvider(LoadingTag.backup_restore));
     final strategy = ref.watch(
       appSettingProvider.select((s) => s.restoreStrategy),
