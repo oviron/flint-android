@@ -79,11 +79,26 @@ void main() {
     expect(calls, isEmpty);
   });
 
-  test('no service to ask leaves nothing decided', () async {
+  test('while the engine thinks, Now says it is waiting', () async {
+    final c = container();
+    c.read(networkRulesSettingsProvider.notifier).setEnabled(true);
+    final now = c.read(networkRulesNowProvider);
+    expect(now.answer, NetworkRulesAnswer.waiting);
+    expect(now.rule, isNull);
+    await c.read(networkRulesPreviewProvider.future);
+    expect(c.read(networkRulesNowProvider).answer, NetworkRulesAnswer.known);
+  });
+
+  test('no service to ask leaves Now saying so', () async {
     messenger.setMockMethodCallHandler(channel, null);
     final c = container();
     c.read(networkRulesSettingsProvider.notifier).setEnabled(true);
-    expect(await c.read(networkRulesPreviewProvider.future), isNull);
-    expect(c.read(networkRulesNowProvider).decision, NetworkDecision.leaveAsIs);
+    await expectLater(
+      c.read(networkRulesPreviewProvider.future),
+      throwsA(isA<MissingPluginException>()),
+    );
+    final now = c.read(networkRulesNowProvider);
+    expect(now.answer, NetworkRulesAnswer.unavailable);
+    expect(now.decision, NetworkDecision.leaveAsIs);
   });
 }

@@ -1061,6 +1061,8 @@
   "setNetRulesWantOn": "VPN on",
   "setNetRulesWantOff": "VPN off",
   "setNetRulesWantLeave": "VPN left as is",
+  "setNetRulesChecking": "Checking the rules…",
+  "setNetRulesNoAnswer": "No answer from the rules service",
   "setAutoRun": "Connect when Flint opens",
   "setAutoStart": "Connect when the phone starts",
   "setTile": "Quick Settings tile",

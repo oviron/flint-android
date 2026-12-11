@@ -1061,6 +1061,8 @@
   "setNetRulesWantOn": "VPN オン",
   "setNetRulesWantOff": "VPN オフ",
   "setNetRulesWantLeave": "VPN はそのまま",
+  "setNetRulesChecking": "ルールを確認中…",
+  "setNetRulesNoAnswer": "ルールサービスから応答がありません",
   "setAutoRun": "起動時に接続",
   "setAutoStart": "端末の起動時に接続",
   "setTile": "クイック設定タイル",

@@ -247,9 +247,17 @@ class _NowCard extends ConsumerWidget {
           )
         : null;
     final rule = now.rule;
-    final detail = rule == null
-        ? l.setNetNowDefault(decisionPhrase(l, now.decision))
-        : l.setNetNowRule(now.ruleNumber ?? 0, decisionPhrase(l, now.decision));
+    final detail = switch (now.answer) {
+      NetworkRulesAnswer.waiting => l.setNetRulesChecking,
+      NetworkRulesAnswer.unavailable => l.setNetRulesNoAnswer,
+      NetworkRulesAnswer.known when rule != null => l.setNetNowRule(
+        now.ruleNumber ?? 0,
+        decisionPhrase(l, now.decision),
+      ),
+      NetworkRulesAnswer.known => l.setNetNowDefault(
+        decisionPhrase(l, now.decision),
+      ),
+    };
     final status = IskraCard(
       padding: const EdgeInsets.all(IskraSpace.card),
       child: Column(

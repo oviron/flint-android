@@ -7,6 +7,18 @@ import 'package:flint/network_rules/plugin.dart';
 
 export 'engine.dart';
 
+/// Whether [NetworkRulesNow.decision] is known: the service reported it or
+/// its engine previewed it. Until then it is only the leave-as-is default.
+enum NetworkRulesAnswer {
+  known,
+
+  /// The engine has been asked and has not answered yet.
+  waiting,
+
+  /// There was no engine to ask, or it failed.
+  unavailable,
+}
+
 class NetworkRulesNow {
   /// The master switch.
   final bool enabled;
@@ -30,6 +42,8 @@ class NetworkRulesNow {
   /// rules for a named network cannot match.
   final bool needsLocationPermission;
 
+  final NetworkRulesAnswer answer;
+
   const NetworkRulesNow({
     required this.enabled,
     required this.snapshot,
@@ -38,6 +52,7 @@ class NetworkRulesNow {
     this.ruleNumber,
     this.manualOverride,
     this.needsLocationPermission = false,
+    this.answer = NetworkRulesAnswer.known,
   });
 
   /// "Manual until the network changes", with "Resume automation" offered.
@@ -47,13 +62,14 @@ class NetworkRulesNow {
 /// Builds [NetworkRulesNow]. The resident service's [reported] status is the
 /// truth for the network, the decision, the matched rule and the override;
 /// until it reports, its engine's [preview] for [snapshot] stands in, and
-/// before that nothing is decided.
+/// before that, or when the preview [failed], nothing is decided.
 NetworkRulesNow describeNetworkRulesNow({
   required bool enabled,
   required List<NetworkRule> rules,
   required NetworkSnapshot snapshot,
   NetworkRuleStatus? reported,
   NetworkRulePreview? preview,
+  bool failed = false,
   required bool locationGranted,
 }) {
   if (!enabled) {
@@ -88,5 +104,10 @@ NetworkRulesNow describeNetworkRulesNow({
         current.type == NetworkType.wifi &&
         current.ssid == null &&
         !locationGranted,
+    answer: reported != null || preview != null
+        ? NetworkRulesAnswer.known
+        : failed
+        ? NetworkRulesAnswer.unavailable
+        : NetworkRulesAnswer.waiting,
   );
 }

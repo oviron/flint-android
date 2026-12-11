@@ -27,6 +27,7 @@ void main() {
     NetworkSnapshot snapshot = home,
     NetworkRuleStatus? reported,
     NetworkRulePreview? preview,
+    bool failed = false,
     bool locationGranted = true,
   }) => describeNetworkRulesNow(
     enabled: enabled,
@@ -34,6 +35,7 @@ void main() {
     snapshot: snapshot,
     reported: reported,
     preview: preview,
+    failed: failed,
     locationGranted: locationGranted,
   );
 
@@ -90,12 +92,24 @@ void main() {
       expect(now.ruleNumber, isNull);
     });
 
-    test('before any answer nothing is decided', () {
+    test('before any answer nothing is decided, and it says so', () {
       final now = describe();
       expect(now.enabled, true);
       expect(now.snapshot, home);
+      expect(now.answer, NetworkRulesAnswer.waiting);
       expect(now.decision, NetworkDecision.leaveAsIs);
       expect(now.rule, isNull);
+      expect(describe(failed: true).answer, NetworkRulesAnswer.unavailable);
+    });
+
+    test('a report or a preview is a known answer', () {
+      expect(describe(reported: status()).answer, NetworkRulesAnswer.known);
+      expect(
+        describe(
+          preview: const NetworkRulePreview(decision: NetworkDecision.start),
+        ).answer,
+        NetworkRulesAnswer.known,
+      );
     });
 
     test('the service report wins over the preview', () {

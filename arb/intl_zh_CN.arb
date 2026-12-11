@@ -1061,6 +1061,8 @@
   "setNetRulesWantOn": "VPN 开启",
   "setNetRulesWantOff": "VPN 关闭",
   "setNetRulesWantLeave": "VPN 保持不变",
+  "setNetRulesChecking": "正在检查规则…",
+  "setNetRulesNoAnswer": "规则服务无响应",
   "setAutoRun": "打开时连接",
   "setAutoStart": "手机开机时连接",
   "setTile": "快捷设置图块",

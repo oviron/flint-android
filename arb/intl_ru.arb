@@ -1061,6 +1061,8 @@
   "setNetRulesWantOn": "VPN включён",
   "setNetRulesWantOff": "VPN выключен",
   "setNetRulesWantLeave": "VPN не трогают",
+  "setNetRulesChecking": "Проверка правил…",
+  "setNetRulesNoAnswer": "Служба правил не ответила",
   "setAutoRun": "Подключаться при открытии",
   "setAutoStart": "Подключаться при включении телефона",
   "setTile": "Плитка в шторке",

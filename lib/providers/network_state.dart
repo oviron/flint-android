@@ -52,7 +52,7 @@ class LastNetworkRuleStatus extends _$LastNetworkRuleStatus {
 }
 
 /// What the service's engine decides before the service reports; null while
-/// it reports, while the rules are off, and where there is no service to ask.
+/// it reports or the rules are off. Fails where there is no service to ask.
 final networkRulesPreviewProvider =
     FutureProvider.autoDispose<NetworkRulePreview?>((ref) async {
       final settings = ref.watch(networkRulesSettingsProvider);
@@ -72,27 +72,27 @@ final networkRulesPreviewProvider =
           mirror: mirror,
           snapshot: snapshot,
         );
-      } on MissingPluginException {
-        return null;
       } on PlatformException catch (e) {
         commonPrint.log(
           'network rules preview failed: ${errorText(e)}',
           logLevel: LogLevel.warning,
         );
-        return null;
+        rethrow;
       }
-    });
+    }, retry: (_, _) => null);
 
 /// What network rules are doing now, for Home and the rules page.
 @riverpod
 NetworkRulesNow networkRulesNow(Ref ref) {
   final settings = ref.watch(networkRulesSettingsProvider);
+  final preview = ref.watch(networkRulesPreviewProvider);
   return describeNetworkRulesNow(
     enabled: settings.enabled,
     rules: ref.watch(networkRulesStreamProvider).value ?? const [],
     snapshot: ref.watch(currentNetworkSnapshotProvider),
     reported: ref.watch(lastNetworkRuleStatusProvider),
-    preview: ref.watch(networkRulesPreviewProvider).value,
+    preview: preview.value,
+    failed: preview.hasError,
     locationGranted:
         ref.watch(locationPermissionProvider) ==
         LocationPermissionState.granted,

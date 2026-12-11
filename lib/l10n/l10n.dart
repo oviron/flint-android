@@ -6943,6 +6943,26 @@ class AppLocalizations {
     );
   }
 
+  /// `Checking the rules…`
+  String get setNetRulesChecking {
+    return Intl.message(
+      'Checking the rules…',
+      name: 'setNetRulesChecking',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No answer from the rules service`
+  String get setNetRulesNoAnswer {
+    return Intl.message(
+      'No answer from the rules service',
+      name: 'setNetRulesNoAnswer',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Connect when Flint opens`
   String get setAutoRun {
     return Intl.message(

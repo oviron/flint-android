@@ -2825,12 +2825,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "setNetRuleName": MessageLookupByLibrary.simpleMessage("Название"),
     "setNetRuleNameHint": MessageLookupByLibrary.simpleMessage("Необязательно"),
     "setNetRuleNew": MessageLookupByLibrary.simpleMessage("Новое правило"),
+    "setNetRulesChecking": MessageLookupByLibrary.simpleMessage(
+      "Проверка правил…",
+    ),
     "setNetRulesEmpty": MessageLookupByLibrary.simpleMessage("Правил пока нет"),
     "setNetRulesEmptyText": MessageLookupByLibrary.simpleMessage(
       "Например: дома по Wi-Fi выключать VPN, в мобильной сети — включать.",
     ),
     "setNetRulesManualSummary": MessageLookupByLibrary.simpleMessage(
       "Вкл · вручную до смены сети",
+    ),
+    "setNetRulesNoAnswer": MessageLookupByLibrary.simpleMessage(
+      "Служба правил не ответила",
     ),
     "setNetRulesOnSummary": m198,
     "setNetRulesResetText": MessageLookupByLibrary.simpleMessage(

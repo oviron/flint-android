@@ -2099,6 +2099,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setNetRuleName": MessageLookupByLibrary.simpleMessage("名称"),
     "setNetRuleNameHint": MessageLookupByLibrary.simpleMessage("可选"),
     "setNetRuleNew": MessageLookupByLibrary.simpleMessage("新规则"),
+    "setNetRulesChecking": MessageLookupByLibrary.simpleMessage("正在检查规则…"),
     "setNetRulesEmpty": MessageLookupByLibrary.simpleMessage("暂无规则"),
     "setNetRulesEmptyText": MessageLookupByLibrary.simpleMessage(
       "例如：在家用 Wi-Fi 下关闭 VPN，移动数据时开启。",
@@ -2106,6 +2107,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "setNetRulesManualSummary": MessageLookupByLibrary.simpleMessage(
       "开 · 手动，直到网络变化",
     ),
+    "setNetRulesNoAnswer": MessageLookupByLibrary.simpleMessage("规则服务无响应"),
     "setNetRulesOnSummary": m198,
     "setNetRulesResetText": MessageLookupByLibrary.simpleMessage(
       "规则会保留。总开关和“都不匹配时”将恢复默认值。",

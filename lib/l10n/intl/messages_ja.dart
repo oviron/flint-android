@@ -2348,12 +2348,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "setNetRuleName": MessageLookupByLibrary.simpleMessage("名前"),
     "setNetRuleNameHint": MessageLookupByLibrary.simpleMessage("任意"),
     "setNetRuleNew": MessageLookupByLibrary.simpleMessage("新しいルール"),
+    "setNetRulesChecking": MessageLookupByLibrary.simpleMessage("ルールを確認中…"),
     "setNetRulesEmpty": MessageLookupByLibrary.simpleMessage("ルールはまだありません"),
     "setNetRulesEmptyText": MessageLookupByLibrary.simpleMessage(
       "例: 自宅の Wi-Fi では VPN をオフ、モバイル通信ではオン。",
     ),
     "setNetRulesManualSummary": MessageLookupByLibrary.simpleMessage(
       "オン · ネットワークが変わるまで手動",
+    ),
+    "setNetRulesNoAnswer": MessageLookupByLibrary.simpleMessage(
+      "ルールサービスから応答がありません",
     ),
     "setNetRulesOnSummary": m198,
     "setNetRulesResetText": MessageLookupByLibrary.simpleMessage(
