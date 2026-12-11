@@ -11,6 +11,7 @@ import 'package:flint/ui/ui_host.dart';
 import 'package:flint/core/core.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/manager/core_log_settings.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/profile_routing/rule_lists.dart';
 import 'package:flint/providers/app.dart';
@@ -89,15 +90,12 @@ class _CoreContainerState extends ConsumerState<CoreManager>
       reapplyOnColdChange(prev, next, _coldQueue.changed);
       _coldQueue.seen();
     });
-    ref.listenManual(
-      appSettingProvider.select((state) => state.inAppLogsEnabled),
-      (prev, next) {
-        next ? _core.startLog() : _core.stopLog();
-      },
-      fireImmediately: true,
+    followCoreLogSettings(
+      listen: ref.listenManual,
+      read: ref.read,
+      core: _core,
+      logFilePath: _logFilePath,
     );
-    // Strict order: path first, then enable; else file sink opens without path.
-    unawaited(_bootLogging());
     ref.listenManual(coreFailureProvider, (_, reason) {
       if (reason != null &&
           WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
@@ -115,43 +113,12 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     });
     ref.listenManual(coreStatusProvider, (prev, next) {
       if (next == CoreStatus.connected) {
-        unawaited(_applyLogSettings());
         _core.subscribeConnections();
       } else {
         _core.unsubscribeConnections();
         _seenIds.clear();
       }
     }, fireImmediately: true);
-  }
-
-  // Re-applied on every fresh core, not just at boot: these live in the core
-  // process and die with it.
-  Future<void> _applyLogSettings() async {
-    await _initLogFilePath();
-    final s = ref.read(appSettingProvider);
-    final core = ref.read(patchClashConfigProvider).logLevel;
-    _core.setLogcatLevel(s.logcatLevel.cappedBy(core));
-    _core.setFileLevel(s.fileLogLevel.cappedBy(core));
-    _core.setFileEnabled(s.fileLogEnabled);
-  }
-
-  Future<void> _bootLogging() async {
-    await _applyLogSettings();
-    if (!mounted) return;
-    // The sinks get no more than the log level set allows: the core hands
-    // them every event, whatever its own level.
-    ref.listenManual(
-      _logcatLevelProvider,
-      (prev, next) => _core.setLogcatLevel(next),
-    );
-    ref.listenManual(
-      _fileLogLevelProvider,
-      (prev, next) => _core.setFileLevel(next),
-    );
-    ref.listenManual(
-      appSettingProvider.select((state) => state.fileLogEnabled),
-      (prev, next) => _core.setFileEnabled(next),
-    );
   }
 
   @override
@@ -184,17 +151,18 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     super.dispose();
   }
 
-  Future<void> _initLogFilePath() async {
-    if (app == null) return;
+  Future<String?> _logFilePath() async {
+    if (app == null) return null;
     try {
       final dir = await app!.getLogDirectory();
-      if (dir == null || dir.isEmpty) return;
-      _core.setLogFilePath(join(dir, 'debug.log'));
+      if (dir == null || dir.isEmpty) return null;
+      return join(dir, 'debug.log');
     } catch (e) {
       commonPrint.log(
         'log file path init failed: ${errorText(e)}',
         logLevel: LogLevel.warning,
       );
+      return null;
     }
   }
 
@@ -252,15 +220,3 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     _core.markLost();
   }
 }
-
-final _logcatLevelProvider = Provider.autoDispose<LogLevel>(
-  (ref) => ref
-      .watch(appSettingProvider.select((s) => s.logcatLevel))
-      .cappedBy(ref.watch(patchClashConfigProvider.select((c) => c.logLevel))),
-);
-
-final _fileLogLevelProvider = Provider.autoDispose<LogLevel>(
-  (ref) => ref
-      .watch(appSettingProvider.select((s) => s.fileLogLevel))
-      .cappedBy(ref.watch(patchClashConfigProvider.select((c) => c.logLevel))),
-);

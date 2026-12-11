@@ -98,7 +98,14 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
             calls.add(call);
-            return {'decision': 'STOP', 'ruleId': 7};
+            return {
+              'decision': 'STOP',
+              'ruleId': 7,
+              'order': [
+                {'id': 7, 'tier': 2},
+                {'id': 3, 'tier': 1},
+              ],
+            };
           });
       final preview = await const NetworkRulesPlugin().preview(
         mirror: '{"enabled":true}',
@@ -112,6 +119,8 @@ void main() {
       });
       expect(preview?.decision, NetworkDecision.stop);
       expect(preview?.ruleId, 7);
+      // The engine's order is the app's.
+      expect(preview?.order, [(id: 7, tier: 2), (id: 3, tier: 1)]);
     });
 
     test('the default action comes with no rule', () async {

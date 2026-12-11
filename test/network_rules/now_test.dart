@@ -20,6 +20,8 @@ void main() {
     priority: 5,
   );
   const rules = [anyWifiOn, homeOff];
+  // As the engine ranks them: the exact SSID first.
+  const order = [(id: 2, tier: 2), (id: 1, tier: 1)];
 
   NetworkRulesNow describe({
     bool enabled = true,
@@ -71,6 +73,7 @@ void main() {
         preview: const NetworkRulePreview(
           decision: NetworkDecision.stop,
           ruleId: 2,
+          order: order,
         ),
       );
       expect(now.enabled, true);
@@ -115,7 +118,10 @@ void main() {
     test('the service report wins over the preview', () {
       final now = describe(
         snapshot: const NetworkSnapshot.none(),
-        preview: const NetworkRulePreview(decision: NetworkDecision.stop),
+        preview: const NetworkRulePreview(
+          decision: NetworkDecision.stop,
+          order: order,
+        ),
         reported: status(
           snapshot: home,
           decision: NetworkDecision.start,
@@ -125,6 +131,19 @@ void main() {
       expect(now.snapshot, home);
       expect(now.decision, NetworkDecision.start);
       expect(now.rule, anyWifiOn);
+      expect(now.ruleNumber, 2);
+    });
+
+    // The app keeps no order of its own: whatever the engine says goes.
+    test('the rule is numbered in the engine\'s order', () {
+      final now = describe(
+        reported: status(),
+        preview: const NetworkRulePreview(
+          decision: NetworkDecision.stop,
+          order: [(id: 1, tier: 1), (id: 2, tier: 1)],
+        ),
+      );
+      expect(now.rule, homeOff);
       expect(now.ruleNumber, 2);
     });
 

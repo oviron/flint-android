@@ -1,72 +1,53 @@
 package io.github.oviron.flint.common.modules
 
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import java.util.concurrent.atomic.AtomicBoolean
+import io.github.oviron.flint.common.GlobalState
 
 interface ModuleLoaderScope {
     fun <T : Module> install(module: T): T
 }
 
 interface ModuleLoader {
-    /**
-     * Awaits all module installs. Callers (VpnService.start, CommonService.start)
-     * MUST NOT proceed to invariant-dependent work that relies on a module being
-     * installed before this returns.
-     */
+    // Installs the modules [moduleLoader] lists, in order, on the caller's
+    // thread: they are installed when it returns, and the first that fails
+    // throws to the caller (a start the system refuses to put in the
+    // foreground fails the start this way).
     fun load()
 
+    // Uninstalls what load installed, the last first, a module whose install
+    // failed included.
     fun cancel()
 }
 
-fun CoroutineScope.moduleLoader(block: suspend ModuleLoaderScope.() -> Unit): ModuleLoader {
-    val modules = mutableListOf<Module>()
-    var job: Job? = null
-    val loaded = AtomicBoolean(false)
-    // Per-loader (per-service) mutex. Was previously a file-level singleton,
-    // which globally serialized module installs across VpnService /
-    // CommonService / RemoteService.
-    val mutex = Mutex()
+// The modules [block] lists, made afresh for each load. A loader belongs to one
+// service: load and cancel hold its lock, so a cancel never lands in the middle
+// of a load and each runs once per load (the service's RunGate orders its
+// start with its teardown on top of this; onDestroy cancels outside the gate).
+fun moduleLoader(block: ModuleLoaderScope.() -> Unit): ModuleLoader = object : ModuleLoader {
+    private val lock = Any()
+    private val installed = mutableListOf<Module>()
+    private var loaded = false
 
-    return object : ModuleLoader {
-        override fun load() {
-            if (!loaded.compareAndSet(false, true)) return
-            // runBlocking inside the service start() path so callers can rely
-            // on "modules are installed by the time load() returns" as a
-            // synchronous invariant. The mutex.withLock keeps install order
-            // sequential and protects against concurrent cancel.
-            runBlocking(Dispatchers.IO) {
-                val installJob = launch {
-                    mutex.withLock {
-                        val scope = object : ModuleLoaderScope {
-                            override fun <T : Module> install(module: T): T {
-                                modules.add(module)
-                                return module
-                            }
-                        }
-                        scope.block()
-                        for (module in modules) module.install()
-                    }
-                }
-                job = installJob
-                installJob.join()
-            }
+    override fun load() = synchronized(lock) {
+        if (loaded) return
+        loaded = true
+        val modules = mutableListOf<Module>()
+        object : ModuleLoaderScope {
+            override fun <T : Module> install(module: T): T = module.also(modules::add)
+        }.block()
+        for (module in modules) {
+            installed += module
+            module.install()
         }
+    }
 
-        override fun cancel() {
-            if (!loaded.compareAndSet(true, false)) return
-            launch(Dispatchers.IO) {
-                job?.cancel()
-                mutex.withLock {
-                    modules.asReversed().forEach { it.uninstall() }
-                    modules.clear()
-                }
-            }
+    override fun cancel() = synchronized(lock) {
+        if (!loaded) return
+        loaded = false
+        // One that fails must not keep the rest, or the teardown after it, from running.
+        installed.asReversed().forEach { module ->
+            runCatching { module.uninstall() }
+                .onFailure { GlobalState.log("${module.javaClass.simpleName} uninstall failed: $it") }
         }
+        installed.clear()
     }
 }

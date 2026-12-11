@@ -32,7 +32,7 @@ class NetworkRulesNow {
   /// The rule that matched; null when the default action applies.
   final NetworkRule? rule;
 
-  /// 1-based position of [rule] in [orderNetworkRules], the order the rules
+  /// 1-based position of [rule] in [rankNetworkRules], the order the rules
   /// are evaluated and listed in.
   final int? ruleNumber;
 
@@ -62,7 +62,8 @@ class NetworkRulesNow {
 /// Builds [NetworkRulesNow]. The resident service's [reported] status is the
 /// truth for the network, the decision, the matched rule and the override;
 /// until it reports, its engine's [preview] for [snapshot] stands in, and
-/// before that, or when the preview [failed], nothing is decided.
+/// before that, or when the preview [failed], nothing is decided. The rule's
+/// number is its place in the engine's order, which the preview carries.
 NetworkRulesNow describeNetworkRulesNow({
   required bool enabled,
   required List<NetworkRule> rules,
@@ -79,20 +80,24 @@ NetworkRulesNow describeNetworkRulesNow({
       decision: NetworkDecision.leaveAsIs,
     );
   }
-  final ordered = orderNetworkRules(rules);
+  final ordered = [
+    for (final (:rule, tier: _) in rankNetworkRules(rules, preview?.order))
+      rule,
+  ];
   final NetworkSnapshot current;
   final NetworkDecision decision;
-  final NetworkRule? rule;
+  final int? ruleId;
   if (reported != null) {
     current = reported.snapshot;
     decision = reported.decision;
-    rule = ordered.where((r) => r.id == reported.ruleId).firstOrNull;
+    ruleId = reported.ruleId;
   } else {
     current = snapshot;
     decision = preview?.decision ?? NetworkDecision.leaveAsIs;
-    rule = ordered.where((r) => r.id == preview?.ruleId).firstOrNull;
+    ruleId = preview?.ruleId;
   }
-  final index = rule == null ? -1 : ordered.indexOf(rule);
+  final index = ordered.indexWhere((r) => r.id == ruleId);
+  final rule = index < 0 ? null : ordered[index];
   return NetworkRulesNow(
     enabled: true,
     snapshot: current,

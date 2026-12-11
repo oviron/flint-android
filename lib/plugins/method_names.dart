@@ -68,6 +68,9 @@ abstract final class AppMethod {
   static const getSdkInt = 'getSdkInt';
   static const getCorePorts = 'getCorePorts';
   static const setCorePorts = 'setCorePorts';
+  // PortCalls.kt
+  static const portUsable = 'portUsable';
+  static const portAnswers = 'portAnswers';
   static const requestBatteryExemption = 'requestBatteryExemption';
   static const moveTaskToBack = 'moveTaskToBack';
   static const getPackages = 'getPackages';

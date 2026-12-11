@@ -251,6 +251,7 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
                 val handled = handleQueryCall(call, result, applicationContext, underlyingNetworks) ||
                     handleLauncherIconCall(applicationContext, activityRef?.get(), call, result) ||
                     handleLiveUpdateCall(applicationContext, activityRef?.get(), call, result) ||
+                    handlePortCall(scope, call, result) ||
                     handleConfigCall(applicationContext, scope, call, result)
                 if (!handled) result.notImplemented()
             }

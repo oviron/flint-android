@@ -38,7 +38,14 @@ class NetworkRulePreview {
   /// The id of the rule that matched; null when the default action applies.
   final int? ruleId;
 
-  const NetworkRulePreview({required this.decision, this.ruleId});
+  /// Every rule in the order the engine checks them.
+  final List<NetworkRuleRank> order;
+
+  const NetworkRulePreview({
+    required this.decision,
+    this.ruleId,
+    this.order = const [],
+  });
 }
 
 class NetworkRulesPlugin {
@@ -81,6 +88,11 @@ class NetworkRulesPlugin {
     return NetworkRulePreview(
       decision: _decision(raw['decision'] as String?),
       ruleId: raw['ruleId'] as int?,
+      order: [
+        for (final rank in raw['order'] as List? ?? const [])
+          if (rank case {'id': final int id, 'tier': final int tier})
+            (id: id, tier: tier),
+      ],
     );
   }
 

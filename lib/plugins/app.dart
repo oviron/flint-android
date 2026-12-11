@@ -69,6 +69,32 @@ class App implements ConfigTransactions {
   Future<void> setCorePorts(Set<int> ports) =>
       methodChannel.invokeMethod<bool>(AppMethod.setCorePorts, ports.toList());
 
+  /// Whether our core may listen on [port]: free where it binds, now or
+  /// within [tries] (null: LocalPort.usable's own count).
+  Future<bool?> portUsable(
+    int port, {
+    required bool lan,
+    required String bindAddress,
+    int? tries,
+  }) => methodChannel.invokeMethod<bool>(AppMethod.portUsable, {
+    'port': port,
+    'lan': lan,
+    'bindAddress': bindAddress,
+    'tries': ?tries,
+  });
+
+  /// Whether our core answers on [port] where this device reaches it
+  /// (LocalPort.answers).
+  Future<bool?> portAnswers(
+    int port, {
+    required bool lan,
+    required String bindAddress,
+  }) => methodChannel.invokeMethod<bool>(AppMethod.portAnswers, {
+    'port': port,
+    'lan': lan,
+    'bindAddress': bindAddress,
+  });
+
   /// The Android API level the app runs on.
   Future<int> getSdkInt() async =>
       await methodChannel.invokeMethod<int>(AppMethod.getSdkInt) ?? 0;
