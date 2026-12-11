@@ -34,6 +34,28 @@ class SessionGateTest {
         assertEquals(listOf("startListener"), core)
     }
 
+    // endSession is one-way: the new session's first (synchronous) call can
+    // arrive before the old session's end. That call ends the old session
+    // itself, so a late call of it is refused whatever the order.
+    @Test
+    fun `a call of a newer session ends every older one`() {
+        call(11, "initClash")
+        assertNull(call(10, "stopListener"))
+        gate.end(10) // the old end, arriving last
+        call(11, "startListener")
+        assertEquals(listOf("initClash", "startListener"), core)
+    }
+
+    // An app process started afresh numbers above the old one: its calls run.
+    @Test
+    fun `a restarted app process's calls pass`() {
+        call(10, "a")
+        gate.end(10)
+        call(5_000, "b")
+        call(5_000, "c")
+        assertEquals(listOf("a", "b", "c"), core)
+    }
+
     // The end of an old session arriving late does not end a newer one.
     @Test
     fun `ending an older session ends nothing newer`() {
