@@ -53,12 +53,8 @@ CLAUDE.md
 /android/app/release
 /android/**/.cxx
 /android/**/build
-/android/common/**/.**/
-/android/common/local.*
-/android/core/**/jniLibs/
 
-#Flint
-/libclash/
+# Flint: native libraries setup.dart unpacks, and the local build environment
 /android/app/src/main/jniLibs/
 /env.json
 devtools_options.yaml

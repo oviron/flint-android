@@ -40,6 +40,10 @@ ln -s ../../scripts/pre-commit.sh .git/hooks/pre-commit
 - `dart run dart_code_linter:metrics check-unused-code lib` (also `check-unused-files`, `check-unused-l10n`) is the dead-code check CI runs.
 - `bash scripts/check_minified.sh` checks what R8 made of a release build, after `dart setup.dart android --arch arm64`.
 
+### Running from the IDE
+
+The tracked `.run/main.dart.run.xml` run configuration passes `--dart-define-from-file env.json`. `env.json` is not in git; `dart setup.dart android` writes it (`{"APP_ENV": "pre"}` by default, see `--env`). Create that file by hand, or run the setup script once, before using the configuration.
+
 ### Generated code
 
 - Freezed, JSON and Drift code (`lib/**/generated/`) comes from `dart run build_runner build --delete-conflicting-outputs`. Commit the result.
@@ -78,6 +82,8 @@ Other workflows: `dco.yaml` fails a pull request from a fork with a commit lacki
 `.github/workflows/canary.yaml` publishes a canary build (prerelease `canary-<N>`, package `io.github.oviron.flint.canary`) on each push to the `canary` branch. It runs analysis and tests, checks the package, version, signing certificate, alignment and size of every APK, keeps the last 50 canaries, and is reserved for the maintainer. See [Release channels](README.md#release-channels).
 
 ## Documentation
+
+[`docs/ingestion.md`](docs/ingestion.md) describes the pipeline every link, subscription and pasted list goes through before it becomes servers.
 
 `README.ru.md` is a hand-kept translation of `README.md`. Change both in the same pull request; CI fails when their section structure differs. `CONTRIBUTING.md`, `SECURITY.md` and the other project documents are English only.
 
