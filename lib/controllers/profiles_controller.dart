@@ -26,7 +26,14 @@ final profilesControllerProvider = Provider<ProfilesController>(
 class ProfilesController {
   final Ref _ref;
 
-  ProfilesController(this._ref);
+  ProfilesController(this._ref) {
+    _ref.onDispose(() => _autoUpdates?.cancel());
+  }
+
+  /// How often the subscriptions due are looked for while the app runs.
+  static const autoUpdateEvery = Duration(minutes: 20);
+
+  Timer? _autoUpdates;
 
   SerialQueue get _profileQueue => _ref.read(profileQueueProvider);
 
@@ -60,6 +67,18 @@ class ProfilesController {
         unawaited(_run.updateStatus(false));
       }
     }
+  }
+
+  /// Updates the subscriptions due now, then looks again every
+  /// [autoUpdateEvery], each time once the last round is done.
+  void scheduleAutoUpdates() {
+    _autoUpdates?.cancel();
+    Future<void> round() async {
+      await autoUpdateProfiles();
+      _autoUpdates = Timer(autoUpdateEvery, () => unawaited(round()));
+    }
+
+    unawaited(round());
   }
 
   Future<void> autoUpdateProfiles() async {

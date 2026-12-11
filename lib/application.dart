@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
-import 'package:flint/controllers/profiles_controller.dart';
 import 'package:flint/controllers/run_controller.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/ui/ui_host.dart';
@@ -33,7 +32,6 @@ class Application extends ConsumerStatefulWidget {
 class ApplicationState extends ConsumerState<Application> {
   // Read here once: the exit in dispose runs when the graph may be gone.
   late final AppController _controller = ref.read(appControllerProvider);
-  Timer? _autoUpdateProfilesTaskTimer;
   bool _preHasVpn = false;
 
   final _pageTransitionsTheme = const PageTransitionsTheme(
@@ -78,16 +76,8 @@ class ApplicationState extends ConsumerState<Application> {
         );
         return;
       }
-      _autoUpdateProfilesTask();
       _controller.initLink();
       unawaited(app?.initShortcuts());
-    });
-  }
-
-  void _autoUpdateProfilesTask() {
-    _autoUpdateProfilesTaskTimer = Timer(const Duration(minutes: 20), () async {
-      await ref.read(profilesControllerProvider).autoUpdateProfiles();
-      _autoUpdateProfilesTask();
     });
   }
 
@@ -170,7 +160,6 @@ class ApplicationState extends ConsumerState<Application> {
   @override
   void dispose() {
     linkManager.destroy();
-    _autoUpdateProfilesTaskTimer?.cancel();
     unawaited(_controller.handleExit());
     super.dispose();
   }

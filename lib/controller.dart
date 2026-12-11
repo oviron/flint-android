@@ -101,7 +101,7 @@ class AppController {
     };
     if (!await _settingsReadable()) return false;
     if (!await _disclaimerAccepted()) return false;
-    unawaited(_profiles.autoUpdateProfiles());
+    _profiles.scheduleAutoUpdates();
     await _askTelemetryConsent();
     await _run.connectCore();
     if (await _run.initCore()) await _initStatus();
