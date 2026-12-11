@@ -4,14 +4,7 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Profile _profile(int id) => Profile(
-  id: id,
-  label: 'p$id',
-  url: '',
-  autoUpdateDuration: const Duration(hours: 1),
-);
-
-Rule _rule(int id) => Rule(id: id, value: 'DOMAIN,r$id.example,DIRECT');
+import '../helpers/db_fixtures.dart';
 
 Future<Set<String>> _linkIds(Database db) async {
   final rows = await db.select(db.profileRuleLinks).get();
@@ -51,9 +44,9 @@ void main() {
 
     setUp(() async {
       db = Database(NativeDatabase.memory());
-      await db.profiles.put(_profile(1).toCompanion());
-      await db.rulesDao.putGlobalRule(_rule(10));
-      await db.rulesDao.putProfileAddedRule(1, _rule(11));
+      await db.profiles.put(testProfile(1).toCompanion());
+      await db.rulesDao.putGlobalRule(testRule(10));
+      await db.rulesDao.putProfileAddedRule(1, testRule(11));
     });
 
     tearDown(() => db.close());
@@ -79,9 +72,9 @@ void main() {
       test('restore (isOverride: $isOverride) drops orphans from a backup '
           'instead of failing', () async {
         await db.restore(
-          [_profile(1), _profile(2)],
+          [testProfile(1), testProfile(2)],
           const [],
-          [_rule(10), _rule(11), _rule(12)],
+          [testRule(10), testRule(11), testRule(12)],
           [
             globalLink,
             profileLink,

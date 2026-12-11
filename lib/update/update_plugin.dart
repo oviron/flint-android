@@ -8,6 +8,7 @@ import 'package:flint/common/print.dart';
 import 'package:flint/common/system.dart';
 import 'package:flint/plugins/method_names.dart';
 import 'package:flint/update/update_client.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 enum ApkInstallResult { installed, cancelled }
@@ -95,7 +96,7 @@ class UpdatePlugin implements DirectHttpTransport {
       final body = raw?['body'] as String? ?? '';
       return DirectGetResponse(statusCode: statusCode, body: body);
     } on PlatformException catch (e) {
-      throw _mapPlatformError(e, url);
+      throw mapPlatformError(e, url);
     }
   }
 
@@ -151,7 +152,7 @@ class UpdatePlugin implements DirectHttpTransport {
       if (cancelToken?.isCancelled == true) {
         throw _cancelled(url);
       }
-      throw _mapPlatformError(e, url);
+      throw mapPlatformError(e, url);
     } finally {
       completed = true;
       _progressListeners.remove(id);
@@ -176,17 +177,47 @@ class UpdatePlugin implements DirectHttpTransport {
     );
   }
 
-  static Object _mapPlatformError(PlatformException e, String url) {
+  /// The reason a refused install stands for, from the code the native
+  /// side (UpdatePlugin.kt, UpdateInstallReceiver.kt) answers with. Null
+  /// where there is nothing to say beyond that the install failed, and for
+  /// a release that needs a newer Android, which is told apart.
+  static UpdateException? mapInstallError(PlatformException e) {
+    final failure = switch (e.code) {
+      'verification_blocked' => switch (e.details) {
+        {'reason': 'network'} => UpdateFailure.verificationOffline,
+        _ => UpdateFailure.verificationBlocked,
+      },
+      'verification_failed' => UpdateFailure.notThisApp,
+      'permission_denied' => UpdateFailure.permission,
+      'already_installing' => UpdateFailure.busy,
+      // The installer's own refusals (UpdateInstallReceiver.installFailure).
+      'install_blocked' => UpdateFailure.installBlocked,
+      'install_storage' => UpdateFailure.storage,
+      'install_incompatible' => UpdateFailure.incompatible,
+      // Something installed is in the way; the file itself checked out.
+      'install_conflict' => UpdateFailure.conflict,
+      _ => null,
+    };
+    return failure == null
+        ? null
+        : UpdateException(failure, '${e.code}: ${e.message}');
+  }
+
+  /// The error a native download failure stands for. The native message
+  /// stays in the exception for the logs; what the person reads comes from
+  /// the reason.
+  @visibleForTesting
+  static Object mapPlatformError(PlatformException e, String url) {
     final msg = e.message ?? 'Network error';
+    UpdateException refused(UpdateFailure failure) =>
+        UpdateException(failure, '${e.code}: $msg');
     return switch (e.code) {
       'cancelled' => _cancelled(url),
       'tls_error' => HandshakeException(msg),
-      'storage_error' ||
-      'size_limit' ||
-      'untrusted_url' ||
-      'redirect_error' ||
-      'invalid_path' ||
-      'invalid_args' => UpdateException(msg),
+      'storage_error' || 'invalid_path' => refused(UpdateFailure.storage),
+      'size_limit' => refused(UpdateFailure.tooLarge),
+      'untrusted_url' || 'redirect_error' => refused(UpdateFailure.untrusted),
+      'invalid_args' => refused(UpdateFailure.invalid),
       _ => SocketException(msg),
     };
   }

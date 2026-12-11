@@ -122,6 +122,27 @@ void main() {
     expect(find.textContaining('matched', findRichText: true), findsOneWidget);
   });
 
+  for (final (answer, text) in const [
+    (NetworkRulesAnswer.waiting, 'Checking the rules…'),
+    (NetworkRulesAnswer.unavailable, 'No answer from the rules service'),
+  ]) {
+    testWidgets('«Now» claims no decision while ${answer.name}', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        now: NetworkRulesNow(
+          enabled: true,
+          snapshot: const NetworkSnapshot.wifi(ssid: 'HOME'),
+          decision: NetworkDecision.leaveAsIs,
+          answer: answer,
+        ),
+      );
+      expect(find.text(text), findsOneWidget);
+      expect(find.textContaining('Nothing matched'), findsNothing);
+    });
+  }
+
   testWidgets('a rule reads as its conditions joined by «or» and the action', (
     tester,
   ) async {

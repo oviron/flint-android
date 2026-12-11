@@ -43,15 +43,18 @@ class _NeverFetch implements FetchStrategy {
 }
 
 void main() {
-  setUp(resetIngestRegistry);
-
   test(
     'Happ module on: /happ?token resolves to /api/sub -> 5 groups / 11 nodes',
     () async {
-      registerResolver(HappResolver());
-      registerFetchStrategy(_FakePanel());
+      final registry = IngestRegistry(
+        resolvers: [HappResolver()],
+        fetchStrategy: _FakePanel(),
+      );
 
-      final res = await ingest('https://links.clovpn.org/happ?token=x');
+      final res = await ingest(
+        'https://links.clovpn.org/happ?token=x',
+        registry: registry,
+      );
       expect(res.normalized.groups!.length, 5);
       expect(res.normalized.proxies.length, 11);
       expect(res.meta.userinfo, contains('total=100'));
@@ -61,18 +64,23 @@ void main() {
   test(
     'Happ module off: /happ is fetched raw -> HTML -> empty (fails cleanly)',
     () async {
-      registerFetchStrategy(_FakePanel()); // core only, no resolver
+      // The core only, no resolver.
+      final registry = IngestRegistry(fetchStrategy: _FakePanel());
 
-      final res = await ingest('https://links.clovpn.org/happ?token=x');
+      final res = await ingest(
+        'https://links.clovpn.org/happ?token=x',
+        registry: registry,
+      );
       expect(res.normalized.proxies, isEmpty);
       expect(res.normalized.groups, isNull);
     },
   );
 
   test('inline share link normalizes without any fetch', () async {
-    registerFetchStrategy(_NeverFetch());
-
-    final res = await ingest('vless://u@h:443?security=tls#n');
+    final res = await ingest(
+      'vless://u@h:443?security=tls#n',
+      registry: IngestRegistry(fetchStrategy: _NeverFetch()),
+    );
     expect(res.normalized.proxies.length, 1);
   });
 }

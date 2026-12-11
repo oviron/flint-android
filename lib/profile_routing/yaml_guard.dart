@@ -50,18 +50,47 @@ class YamlSectionException extends ProfileRulesWriteException {
 
 /// Runs [write], a change of [section] of the file [yaml]. What yaml_edit
 /// throws holds the file, keys and all, in its text: none of it gets out.
+/// Only what a file of an unexpected shape raises is turned into a
+/// refusal: yaml_edit's parse, path, alias and self-check errors, and a
+/// cast of a node that is not what the edit expects. Any other error is a
+/// mistake of the app and goes on as it is.
 T writingSection<T>(String yaml, String section, T Function() write) {
-  try {
-    return write();
-  } on ProfileRulesWriteException {
-    rethrow;
-  } catch (_) {
+  Never refuse() {
     final anchored = _anchoredSections(yaml);
     throw YamlSectionException(
       anchored.isEmpty || anchored.contains(section) ? section : anchored.first,
       anchors: anchored.isNotEmpty,
     );
   }
+
+  try {
+    return write();
+  } on ProfileRulesWriteException {
+    rethrow;
+  } on FormatException {
+    // YamlException and yaml_edit's AliasException among them.
+    refuse();
+  } on ArgumentError {
+    refuse();
+  } on UnsupportedError {
+    refuse();
+  } on AssertionError {
+    refuse();
+  } on TypeError {
+    refuse();
+  }
+}
+
+/// [patched], which yaml_edit made of [original], with a plain `/` where
+/// yaml_edit wrote `\/` in double quotes, which the core's YAML parser
+/// refuses; lines [original] already had are left exactly as they were.
+String unescapeNewSlashes(String original, String patched) {
+  if (!patched.contains(r'\/')) return patched;
+  final had = original.split('\n').toSet();
+  return [
+    for (final line in patched.split('\n'))
+      had.contains(line) ? line : line.replaceAll(r'\/', '/'),
+  ].join('\n');
 }
 
 final _anchor = RegExp(r'(?:[:?-]\s+|[\[{]\s*|,\s+)[&*][^\s,\[\]{}]');

@@ -1,6 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:flint/enum/enum.dart';
+import 'package:flint/ui/ui_host.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/library/model.dart';
 import 'package:flint/library/providers.dart';
@@ -10,7 +11,6 @@ import 'package:flint/providers/database.dart';
 import 'package:flint/providers/location_permission.dart';
 import 'package:flint/providers/network_rules.dart';
 import 'package:flint/providers/providers.dart';
-import 'package:flint/state.dart';
 import 'package:flint/ui/iskra/theme.dart';
 import 'package:flint/ui/screens/settings/logic.dart';
 import 'package:flint/ui/screens/settings/providers.dart';
@@ -116,7 +116,7 @@ Future<ProviderContainer> pumpSettings(
     UncontrolledProviderScope(
       container: container,
       child: MaterialApp(
-        navigatorKey: globalState.navigatorKey,
+        navigatorKey: uiHost.navigatorKey,
         localizationsDelegates: const [
           AppLocalizations.delegate,
           GlobalMaterialLocalizations.delegate,

@@ -64,7 +64,8 @@ void main() {
       }
     });
 
-    test('inlines profile-switch action with selectedMap and name', () {
+    test('names each profile\'s bundle, with the settings of its config, '
+        'apart from the rules', () {
       final json = encodeNetworkRulesMirror(
         enabled: true,
         defaultAction: DefaultNetworkAction.leaveAsIs,
@@ -76,12 +77,15 @@ void main() {
             priority: 0,
           ),
         ],
-        selectedMaps: const {
-          7: {'GLOBAL': 'us'},
-        },
-        profileNames: const {7: 'Work'},
-        accessControls: const {
-          7: {'enable': true, 'mode': 'acceptSelected'},
+        bundles: const {
+          7: NetworkRulesBundle(
+            dir: '7-1700',
+            revision: 1700,
+            name: 'Work',
+            selectedMap: {'GLOBAL': 'us'},
+            accessControl: {'enable': true, 'mode': 'acceptSelected'},
+            hasPrevious: true,
+          ),
         },
         activeProfileId: 2,
       );
@@ -91,13 +95,22 @@ void main() {
       expect(rule['actionVpn'], 'turnOn');
       expect(rule.containsKey('action'), isFalse);
       expect(rule['actionProfileId'], 7);
-      expect(rule['actionSelectedMap'], {'GLOBAL': 'us'});
-      expect(rule['actionProfileName'], 'Work');
+      // The rule names the profile only: its settings live in its bundle.
+      expect(rule.keys.where((k) => k.startsWith('action')), [
+        'actionVpn',
+        'actionProfileId',
+      ]);
       // A start of profile 7 without the app tunnels its apps, not the
-      // last profile's.
-      expect(rule['actionAccessControl'], {
-        'enable': true,
-        'mode': 'acceptSelected',
+      // last profile's, and runs its config of the same bake.
+      expect(decoded['profiles'], {
+        '7': {
+          'bundle': '7-1700',
+          'revision': 1700,
+          'name': 'Work',
+          'selectedMap': {'GLOBAL': 'us'},
+          'accessControl': {'enable': true, 'mode': 'acceptSelected'},
+          'previous': true,
+        },
       });
     });
 
@@ -145,6 +158,23 @@ void main() {
         {'kind': 'any_cellular'},
       ]);
     });
+
+    test('a profile the app could not build says why, with no bundle', () {
+      const refused = NetworkRulesBundle.refused(
+        name: 'Work',
+        reason: 'no proxy group',
+      );
+      expect(refused.dir, isNull);
+      final json = encodeNetworkRulesMirror(
+        enabled: true,
+        defaultAction: DefaultNetworkAction.leaveAsIs,
+        rules: const [],
+        bundles: const {7: refused},
+      );
+      expect((jsonDecode(json) as Map)['profiles'], {
+        '7': {'refused': 'no proxy group', 'name': 'Work'},
+      });
+    });
   });
 
   group('writeNetworkRulesMirror', () {
@@ -177,6 +207,184 @@ void main() {
         await File(join(nested, networkRulesMirrorFileName)).exists(),
         true,
       );
+    });
+  });
+
+  group('bundles', () {
+    late Directory home;
+    late String cache;
+    setUp(() async {
+      home = await Directory.systemTemp.createTemp('nr_bundles');
+      cache = join(home.path, 'network-rules-cache');
+    });
+    tearDown(() => home.delete(recursive: true));
+
+    Future<void> bundleDir(String name) async {
+      await Directory(join(cache, name)).create(recursive: true);
+      await File(
+        join(cache, name, networkRulesBundleConfigName),
+      ).writeAsString('mode: rule\n');
+    }
+
+    String mirror(Map<int, String> dirs) => encodeNetworkRulesMirror(
+      enabled: true,
+      defaultAction: DefaultNetworkAction.leaveAsIs,
+      rules: const [],
+      bundles: {
+        for (final MapEntry(:key, :value) in dirs.entries)
+          key: NetworkRulesBundle(
+            dir: value,
+            revision: null,
+            name: '$key',
+            selectedMap: const {},
+            accessControl: const {'enable': false},
+          ),
+      },
+    );
+
+    test('the bundles a mirror names are read back', () async {
+      expect(await readNetworkRulesMirrorBundles(home.path), isEmpty);
+      await writeNetworkRulesMirror(home.path, mirror({7: '7-1', 8: '8-1'}));
+      expect(await readNetworkRulesMirrorBundles(home.path), {'7-1', '8-1'});
+      await writeNetworkRulesMirror(home.path, '{"profiles": ');
+      expect(await readNetworkRulesMirrorBundles(home.path), isEmpty);
+    });
+
+    group('publish', () {
+      // The Android side's prune (SharedFiles.pruneNetworkRulesBundles).
+      Future<void> pruneHere(Set<String> keep) async {
+        final dir = Directory(cache);
+        if (!dir.existsSync()) return;
+        for (final entity in dir.listSync()) {
+          if (entity is Directory && keep.contains(basename(entity.path))) {
+            continue;
+          }
+          entity.deleteSync(recursive: true);
+        }
+      }
+
+      Future<void> publish(
+        Map<int, String> dirs, {
+        Future<void> Function(List<String> paths)? sync,
+        Future<void> Function(Set<String> keep)? prune,
+      }) => publishNetworkRulesMirror(
+        homeDir: home.path,
+        cacheDir: cache,
+        content: mirror(dirs),
+        bundles: dirs.values.toSet(),
+        sync: sync ?? (_) async {},
+        prune: prune ?? pruneHere,
+      );
+
+      // Every bundle the mirror on disk names is on disk.
+      Future<void> expectWhole() async {
+        for (final dir in await readNetworkRulesMirrorBundles(home.path)) {
+          expect(
+            File(join(cache, dir, networkRulesBundleConfigName)).existsSync(),
+            isTrue,
+            reason: dir,
+          );
+        }
+      }
+
+      test('bundles go on disk before the mirror names them, and are '
+          'pruned only once no older mirror can come back', () async {
+        await bundleDir('7-1');
+        await publish({7: '7-1'});
+        await bundleDir('7-2');
+        final events = <String>[];
+        bool named(String dir) => File(
+          join(home.path, networkRulesMirrorFileName),
+        ).readAsStringSync().contains(dir);
+
+        await publish(
+          {7: '7-2'},
+          sync: (paths) async => events.add(
+            paths.contains(join(cache, '7-2'))
+                ? 'bundle on disk, named: ${named('7-2')}'
+                : 'home on disk, named: ${named('7-2')}',
+          ),
+          prune: (keep) async {
+            events.add('prune');
+            await pruneHere(keep);
+          },
+        );
+
+        expect(events, [
+          'bundle on disk, named: false',
+          'home on disk, named: true',
+          'prune',
+        ]);
+        await expectWhole();
+      });
+
+      test(
+        'a power loss at any step leaves a mirror whose bundles are there',
+        () async {
+          for (var at = 1; at <= 3; at++) {
+            await Directory(
+              cache,
+            ).delete(recursive: true).catchError((_) => Directory(cache));
+            await bundleDir('7-1');
+            await publish({7: '7-1'});
+            await bundleDir('7-2');
+            var steps = 0;
+            Future<void> step() async {
+              if (++steps == at) throw const FileSystemException('power loss');
+            }
+
+            await expectLater(
+              publish(
+                {7: '7-2'},
+                sync: (_) => step(),
+                prune: (keep) async {
+                  await step();
+                  await pruneHere(keep);
+                },
+              ),
+              throwsA(isA<FileSystemException>()),
+              reason: 'step $at',
+            );
+            await expectWhole();
+            // The next publishes prune what this one left, the replaced
+            // mirror's bundles a round later.
+            await publish({7: '7-2'});
+            await publish({7: '7-2'});
+            await expectWhole();
+            expect(Directory(join(cache, '7-1')).existsSync(), isFalse);
+          }
+        },
+      );
+
+      test('a bundle a switch reads outlives the prune until its turn '
+          'ends', () async {
+        await bundleDir('7-1');
+        await publish({7: '7-1'});
+        await bundleDir('7-2');
+        await publish({7: '7-2'});
+        await bundleDir('7-3');
+        // A switch reads 7-2 in a turn of the coordinator, still going.
+        final reader = Completer<void>();
+        final waiting = Completer<void>();
+        final published = publish(
+          {7: '7-3'},
+          prune: (keep) async {
+            waiting.complete();
+            await reader.future;
+            await pruneHere(keep);
+          },
+        );
+        // The mirror is published; the prune waits for its turn.
+        await waiting.future;
+        expect(Directory(join(cache, '7-1')).existsSync(), isTrue);
+        expect(await readNetworkRulesMirrorBundles(home.path), {'7-3'});
+
+        reader.complete();
+        await published;
+        final left = Directory(cache).listSync().map((e) => basename(e.path));
+        // The replaced mirror's bundle stays a round; the older one goes.
+        expect(left.toSet(), {'7-2', '7-3'});
+      });
     });
   });
 

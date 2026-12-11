@@ -1,9 +1,10 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flint/controllers/backup_controller.dart';
 import 'package:flint/common/common.dart';
+import 'package:flint/ui/ui_host.dart';
 import 'package:flint/common/dav_client.dart';
-import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
@@ -15,7 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'providers.dart';
 import 'widgets.dart';
 
-/// Back to the defaults of «Резервные копии»; the WebDAV binding stays.
+/// Back to the defaults of "Backups"; the WebDAV binding stays.
 void resetBackup(WidgetRef ref) {
   ref
       .read(appSettingProvider.notifier)
@@ -27,6 +28,13 @@ void resetBackup(WidgetRef ref) {
       );
 }
 
+/// The WebDAV client of [DAVProps] while the page shows it: one per server
+/// and login, which checks the connection when it is made, so each opening
+/// of the page checks it anew.
+final davClientProvider = Provider.autoDispose.family<DAVClient, DAVProps>(
+  (_, dav) => DAVClient(dav),
+);
+
 /// Backups to WebDAV and to a file, how a restore treats what is here, and
 /// moving data over from the other build.
 class BackupView extends ConsumerStatefulWidget {
@@ -37,17 +45,6 @@ class BackupView extends ConsumerStatefulWidget {
 }
 
 class _BackupViewState extends ConsumerState<BackupView> {
-  DAVClient? _client;
-  DAVProps? _clientFor;
-
-  DAVClient? _clientOf(DAVProps? dav) {
-    if (dav != _clientFor) {
-      _clientFor = dav;
-      _client = dav == null ? null : DAVClient(dav);
-    }
-    return _client;
-  }
-
   AppLocalizations get _l => AppLocalizations.of(context);
 
   void _done(String message) {
@@ -107,32 +104,17 @@ class _BackupViewState extends ConsumerState<BackupView> {
     return values?.first;
   }
 
-  Future<String?> _passphraseIfEncrypted() async {
-    final format = await detectBackupFormat(await appPath.backupFilePath);
-    if (!format.encrypted) return '';
-    // The page may be gone by now: no context to ask on, so no restore.
+  // Asked only for an encrypted copy. The page may be gone by then: no
+  // context to ask on, so no restore.
+  Future<String?> _askPassphrase() async {
     if (!mounted) return null;
     return _passphrase(confirm: false);
   }
 
-  Future<void> _decryptAndRestore(
-    RestoreOption option,
-    String passphrase,
-  ) async {
-    final path = await appPath.backupFilePath;
-    final decrypted = decryptedBackupPath(path);
-    await tellingRefusal(() async {
-      if (await decryptBackupFileTask(path, decrypted, passphrase)) {
-        await File(decrypted).rename(path);
-      }
-    });
-    await appController.restore(option);
-  }
-
   Future<bool?> _run(Future<bool> Function() action, String title) {
-    return appController.loadingRun<bool>(
+    return uiHost.loadingRun<bool>(
       action,
-      tag: LoadingTag.backup_restore,
+      loading: ref.read(loadingProvider(LoadingTag.backup_restore).notifier),
       title: title,
     );
   }
@@ -143,7 +125,7 @@ class _BackupViewState extends ConsumerState<BackupView> {
     final passphrase = await _passphrase(confirm: true);
     if (passphrase == null || passphrase.isEmpty) return;
     final ok = await _run(() async {
-      final path = await appController.backup();
+      final path = await ref.read(backupControllerProvider).backup();
       if (path.isEmpty) return false;
       final encrypted = '$path.enc';
       try {
@@ -158,31 +140,26 @@ class _BackupViewState extends ConsumerState<BackupView> {
   }
 
   Future<void> _restoreFromDav(DAVClient client) async {
-    // Read before the first await: the page may be gone after it.
+    // Read before the first await: the page may be gone after it, and the
+    // restore, once asked, goes on without it.
     final l = _l;
+    final backup = ref.read(backupControllerProvider);
     final option = await _askWhat();
     if (option == null) return;
-    await withBackupArchive(await appPath.backupFilePath, () async {
-      final downloaded = await _run(() async {
-        await client.restore();
-        return true;
-      }, l.setWebdavRestore);
-      if (downloaded != true) return;
-      final passphrase = await _passphraseIfEncrypted();
-      if (passphrase == null) return;
-      final ok = await _run(() async {
-        await _decryptAndRestore(option, passphrase);
-        return true;
-      }, l.setWebdavRestore);
-      if (ok == true) _done(l.setRestoreDone);
-    });
+    final ok = await backup.downloadAndRestore(
+      option,
+      download: client.restore,
+      passphrase: _askPassphrase,
+      title: l.setWebdavRestore,
+    );
+    if (ok == true) _done(l.setRestoreDone);
   }
 
   Future<void> _backupToFile() async {
     // Read before the first await: the page may be gone after it.
     final l = _l;
     final ok = await _run(() async {
-      final path = await appController.backup();
+      final path = await ref.read(backupControllerProvider).backup();
       if (path.isEmpty) return false;
       return picker.saveFileWithPath(utils.getBackupFileName(), path);
     }, l.setBackupMake);
@@ -192,20 +169,18 @@ class _BackupViewState extends ConsumerState<BackupView> {
   Future<void> _restoreFromFile() async {
     // Read before the first await: the page may be gone after it.
     final l = _l;
+    final backup = ref.read(backupControllerProvider);
     final option = await _askWhat();
     if (option == null) return;
     final target = await appPath.backupFilePath;
     await withBackupArchive(target, () async {
-      final picked = await appController.safeRun(
-        () => picker.pickFileTo(target),
-      );
+      final picked = await uiHost.safeRun(() => picker.pickFileTo(target));
       if (picked != true) return;
-      final passphrase = await _passphraseIfEncrypted();
-      if (passphrase == null) return;
-      final ok = await _run(() async {
-        await _decryptAndRestore(option, passphrase);
-        return true;
-      }, l.setBackupRestoreFile);
+      final ok = await backup.restoreArchive(
+        option,
+        passphrase: _askPassphrase,
+        title: l.setBackupRestoreFile,
+      );
       if (ok == true) _done(l.setRestoreDone);
     });
   }
@@ -220,9 +195,9 @@ class _BackupViewState extends ConsumerState<BackupView> {
       confirmLabel: l.setTransferAction,
     );
     if (!ok) return;
-    final res = await appController.loadingRun<bool>(
-      appController.transferFromSibling,
-      tag: LoadingTag.backup_restore,
+    final res = await uiHost.loadingRun<bool>(
+      ref.read(backupControllerProvider).transferFromSibling,
+      loading: ref.read(loadingProvider(LoadingTag.backup_restore).notifier),
       title: l.transferFrom(sibling),
     );
     if (res == true) _done(l.transferSuccess);
@@ -232,7 +207,7 @@ class _BackupViewState extends ConsumerState<BackupView> {
   Widget build(BuildContext context) {
     final l = _l;
     final dav = ref.watch(davSettingProvider);
-    final client = _clientOf(dav);
+    final client = dav == null ? null : ref.watch(davClientProvider(dav));
     final busy = ref.watch(loadingProvider(LoadingTag.backup_restore));
     final strategy = ref.watch(
       appSettingProvider.select((s) => s.restoreStrategy),
@@ -295,8 +270,8 @@ class _BackupViewState extends ConsumerState<BackupView> {
                 )
               else
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                  spacing: IskraSpace.s2,
+                  runSpacing: IskraSpace.s2,
                   children: [
                     IskraButton.secondary(
                       label: l.setWebdavBackup,
@@ -399,7 +374,7 @@ class _DavStatus extends StatelessWidget {
         final done = snapshot.connectionState == ConnectionState.done;
         final online = snapshot.data == true;
         return Row(
-          spacing: 6,
+          spacing: IskraSpace.s1_5,
           children: [
             IskraDot(
               tone: !done
@@ -540,8 +515,8 @@ class _WebDavFormState extends ConsumerState<_WebDavForm> {
         IskraTextField(label: l.setWebdavFile, controller: _file, mono: true),
         Wrap(
           alignment: WrapAlignment.end,
-          spacing: 8,
-          runSpacing: 8,
+          spacing: IskraSpace.s2,
+          runSpacing: IskraSpace.s2,
           children: [
             if (widget.dav != null)
               IskraButton.text(label: l.setWebdavUnbind, onPressed: _unbind),

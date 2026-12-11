@@ -6,7 +6,7 @@ import 'package:flint/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // A core that never answers a call.
-class _SilentCore extends CoreHandlerInterface {
+class _SilentCore extends CoreHandler {
   @override
   final Completer<dynamic> completer = Completer()..complete();
 

@@ -1,4 +1,8 @@
+import 'dart:io';
+
 import 'package:flint/common/network.dart';
+import 'package:flint/common/print.dart';
+import 'package:flint/enum/enum.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -40,10 +44,16 @@ void main() {
       expect(await isLocalNetworkHost('example.com', lookup: lookup), isFalse);
     });
 
-    test('a failed lookup is not local', () async {
+    test('a failed lookup is not local, and logged without the host', () async {
+      final logged = <String>[];
+      commonPrint.attach((text, level) {
+        if (level == LogLevel.warning) logged.add(text);
+      });
+      addTearDown(() => commonPrint.attach(null));
       Future<List<String>> lookup(String host) async =>
-          throw Exception('no dns');
+          throw const SocketException('no dns');
       expect(await isLocalNetworkHost('nas.lan', lookup: lookup), isFalse);
+      expect(logged, ['local network lookup failed: socket']);
     });
   });
 }

@@ -5,8 +5,8 @@ import 'package:flint/profile_routing/reapply.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/target_validation.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
-import 'package:flint/services/routing_edits.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_edits.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 String _doc(List<String> rules) =>
@@ -470,7 +470,7 @@ void main() {
 
       test('in the editor: released, given a route, undone', () {
         final m = RoutingModel.fromYaml(theirs);
-        final none = m.withoutAppRoute('org.web').toYaml(theirs);
+        final none = m.withoutAppRoute('org.web').patchOnto(theirs);
         var released = releasedApps(const {}, before: theirs, after: none);
         expect(released, hasLength(1));
         // An edit of something else keeps it.
@@ -479,14 +479,14 @@ void main() {
           before: none,
           after: RoutingModel.fromYaml(
             none,
-          ).withAppRoute('org.mail', toBlock).toYaml(none),
+          ).withAppRoute('org.mail', toBlock).patchOnto(none),
         );
         expect(released, hasLength(1));
         // A route of any kind, or «Отменить», takes it back.
         for (final dest in const [toVpn, toBlock, ToGroup('Work')]) {
           final again = RoutingModel.fromYaml(
             none,
-          ).withAppRoute('org.web', dest).toYaml(none);
+          ).withAppRoute('org.web', dest).patchOnto(none);
           expect(releasedApps(released, before: none, after: again), isEmpty);
         }
       });
@@ -526,7 +526,7 @@ void main() {
       test('is the one the editor keeps', () {
         final saved = RoutingModel.fromYaml(
           theirs,
-        ).withAppRoute('org.web', toVpn).toYaml(theirs);
+        ).withAppRoute('org.web', toVpn).patchOnto(theirs);
         final updated = update(
           original: theirs,
           previous: saved,
@@ -548,7 +548,7 @@ void main() {
         // Saved and updated again, it stays.
         expect(
           ProfileRulesDocument(
-            RoutingModel.fromYaml(updated).toYaml(updated),
+            RoutingModel.fromYaml(updated).patchOnto(updated),
           ).ruleLines,
           ProfileRulesDocument(saved).ruleLines,
         );
@@ -581,7 +581,7 @@ void main() {
         );
         final saved = RoutingModel.fromYaml(
           fresh,
-        ).withAppRoute(chrome, toBlock).toYaml(fresh);
+        ).withAppRoute(chrome, toBlock).patchOnto(fresh);
         final blocked = ['PROCESS-NAME,$chrome,REJECT', domain, 'MATCH,PROXY'];
         expect(ProfileRulesDocument(saved).ruleLines, blocked);
         for (final original in [fresh, null]) {

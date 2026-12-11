@@ -40,7 +40,7 @@ String dnsServerTag(AppLocalizations l, String server) =>
 /// `DNSModeMapping`): `hosts` is not among them and stops the core.
 const supportedDnsModes = [DnsMode.fakeIp, DnsMode.normal, DnsMode.redirHost];
 
-/// «Все 15 ключей», «3 из 15», «Ничего».
+/// "All 15 keys", "3 of 15", "Nothing".
 String dnsKeysSummary(AppLocalizations l, Set<String> keys) {
   final count = allDnsKeys.where(keys.contains).length;
   if (count == 0) return l.setDnsKeysNone;
@@ -159,7 +159,7 @@ class DnsView extends ConsumerWidget {
   }
 }
 
-/// «Добавлять системный DNS»: works with the profile's DNS and with Flint's.
+/// "Add the system DNS": works with the profile's DNS and with Flint's.
 class _AppendSystemRow extends ConsumerWidget {
   final bool value;
 
@@ -255,13 +255,22 @@ class DnsKeysView extends ConsumerWidget {
       children: [
         SetHint(
           l.setDnsKeysHint,
-          padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+          padding: const EdgeInsets.fromLTRB(
+            IskraSpace.s1,
+            0,
+            IskraSpace.s1,
+            IskraSpace.s3,
+          ),
         ),
         IskraCardList(
           children: [
+            // A checkbox row as IskraRow draws one: a button that the
+            // checkbox inside marks as checked or not.
             for (final key in allDnsKeys)
               Semantics(
-                checked: keys.contains(key),
+                container: true,
+                button: true,
+                enabled: true,
                 child: InkWell(
                   onTap: () => _set(
                     ref,
@@ -273,11 +282,11 @@ class DnsKeysView extends ConsumerWidget {
                     constraints: const BoxConstraints(minHeight: IskraSize.row),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 10,
+                        horizontal: IskraSpace.s4,
+                        vertical: IskraSpace.s2_5,
                       ),
                       child: Row(
-                        spacing: 14,
+                        spacing: IskraSpace.s3_5,
                         children: [
                           IskraCheckbox(value: keys.contains(key)),
                           Expanded(

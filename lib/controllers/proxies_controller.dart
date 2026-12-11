@@ -1,27 +1,65 @@
-part of '../controller.dart';
+import 'dart:async';
 
-final _groupsEpoch = ReadEpoch();
+import 'package:flint/common/common.dart';
+import 'package:flint/common/read_epoch.dart';
+import 'package:flint/core/core.dart';
+import 'package:flint/core/interface.dart' show CoreNoAnswer;
+import 'package:flint/enum/enum.dart';
+import 'package:flint/models/models.dart';
+import 'package:flint/providers/database.dart';
+import 'package:flint/providers/plugins.dart';
+import 'package:flint/providers/providers.dart';
+import 'package:flint/ui/ui_host.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-extension ProxiesControllerExt on AppController {
+final proxiesControllerProvider = Provider<ProxiesController>(
+  ProxiesController.new,
+);
+
+/// The groups and nodes of the running config: reads them from the core,
+/// switches nodes, measures delays and updates providers.
+class ProxiesController {
+  final Ref _ref;
+
+  ProxiesController(this._ref) {
+    _ref.onDispose(() {
+      _readGroups.cancel();
+      _changeProxy.cancel();
+    });
+  }
+
+  final _readGroups = Debouncer('reading the groups');
+  final _changeProxy = Debouncer('switching the node');
+
+  CoreController get _core => _ref.read(coreControllerProvider);
+
+  UiHost get _ui => _ref.read(uiHostProvider);
+
+  // A group poll that began on an older config must not answer for a newer
+  // one: an apply replaces the epoch before and after it builds.
+  final _epoch = ReadEpoch();
+
+  /// Turns away the answers of group reads begun before now.
+  void newConfig() => _epoch.replace();
+
+  String _realTestUrl(String? url) => _ref.read(realTestUrlProvider(url));
+
   void updateGroupsDebounce([Duration? duration]) {
-    debouncer.call(FunctionTag.updateGroups, updateGroups, duration: duration);
+    _readGroups(updateGroups, delay: duration);
   }
 
   void changeProxyDebounce(String groupName, String proxyName) {
-    debouncer.call(FunctionTag.changeProxy, (
-      String groupName,
-      String proxyName,
-    ) async {
+    _changeProxy(() async {
       await changeProxy(groupName: groupName, proxyName: proxyName);
       await updateGroups();
-    }, args: [groupName, proxyName]);
+    });
   }
 
   /// Reads the groups from the core and shows them; returns what it read,
   /// null when the core did not answer. A read that began before an apply
   /// replaced the config is not shown.
   Future<List<Group>?> updateGroups() async {
-    final read = _groupsEpoch.begin();
+    final read = _epoch.begin();
     try {
       final sortType = _ref.read(
         proxiesStyleSettingProvider.select((state) => state.sortType),
@@ -34,13 +72,13 @@ extension ProxiesControllerExt on AppController {
         currentProfileProvider.select((state) => state?.selectedMap ?? {}),
       );
       // An empty list is an answer: a profile without groups has none.
-      final groups = await coreController.getProxiesGroups(
+      final groups = await _core.getProxiesGroups(
         selectedMap: selectedMap,
         sortType: sortType,
         delayMap: delayMap,
         defaultTestUrl: testUrl,
       );
-      if (!_groupsEpoch.isCurrent(read)) return groups;
+      if (!_epoch.isCurrent(read)) return groups;
       _confirmRead();
       // Polled every few seconds: an unchanged list must not rebuild the tiles.
       if (listEquality.equals(groups, _ref.read(groupsProvider))) return groups;
@@ -57,7 +95,7 @@ extension ProxiesControllerExt on AppController {
       return null;
     } catch (e) {
       // A profile without groups lands here on every poll: report the change once.
-      if (!_groupsEpoch.isCurrent(read)) return const [];
+      if (!_epoch.isCurrent(read)) return const [];
       _confirmRead();
       if (_ref.read(groupsProvider).isNotEmpty) {
         commonPrint.log('updateGroups error: ${errorText(e)}');
@@ -110,22 +148,22 @@ extension ProxiesControllerExt on AppController {
     required String groupName,
     required String proxyName,
   }) async {
-    final error = await coreController.changeProxy(
+    final error = await _core.changeProxy(
       ChangeProxyParams(groupName: groupName, proxyName: proxyName),
     );
     // The core refused the switch, so the old node still carries the traffic:
     // tearing its connections down would drop live sessions for nothing. The
     // app already stored the pick, so say why the node on screen is not live.
     if (error.isNotEmpty) {
-      globalState.showNotifier(error);
+      _ui.showNotifier(error);
       return;
     }
     if (_ref.read(appSettingProvider).closeConnections) {
-      coreController.closeAllConnections();
+      _core.closeAllConnections();
     } else {
-      coreController.resetConnections();
+      _core.resetConnections();
     }
-    addCheckIp();
+    _ref.read(checkIpNumProvider.notifier).add();
   }
 
   // Computed-selected group: tapping the active node clears the pin (toggle
@@ -137,7 +175,7 @@ extension ProxiesControllerExt on AppController {
   }) {
     final isComputedSelected = groupType.isComputedSelected;
     if (!isComputedSelected && groupType != GroupType.Selector) {
-      globalState.showNotifier(appLocalizations.notSelectedTip);
+      _ui.showNotifier(appLocalizations.notSelectedTip);
       return false;
     }
     final current = _ref.read(getProxyNameProvider(groupName));
@@ -156,9 +194,9 @@ extension ProxiesControllerExt on AppController {
   Future<void> updateProviders() async {
     // The list is published with the profile it came from; an apply landing
     // while it is read leaves that unknown, which refuses an import.
-    final before = await preferences.getAppliedProfileId();
-    final providers = await coreController.getExternalProviders();
-    final after = await preferences.getAppliedProfileId();
+    final before = await loadAppliedProfileId();
+    final providers = await _core.getExternalProviders();
+    final after = await loadAppliedProfileId();
     _ref.read(providersProvider.notifier).value = providers;
     _ref.read(providersProfileIdProvider.notifier).value = before == after
         ? after
@@ -174,13 +212,13 @@ extension ProxiesControllerExt on AppController {
         _ref.read(isUpdatingProvider(provider.updatingKey).notifier).value =
             true;
       }
-      final message = await coreController.updateExternalProvider(
+      final message = await _core.updateExternalProvider(
         name: provider.name,
         type: provider.type,
       );
       if (message.isNotEmpty) return message;
       setProvider(
-        await coreController.getExternalProvider(provider.name, provider.type),
+        await _core.getExternalProvider(provider.name, provider.type),
       );
       return '';
     } finally {
@@ -194,21 +232,20 @@ extension ProxiesControllerExt on AppController {
   Future<void> testProxyDelay(String proxyName, [String? testUrl]) async {
     final state = computeRealSelectedProxyState(
       proxyName,
-      groups: groups,
+      groups: _ref.read(groupsProvider),
       selectedMap: _ref.read(selectedMapProvider),
     );
     if (state.proxyName.isEmpty) return;
     final url = getDelayTestUrl(
       proxyName: state.proxyName,
-      testUrl: state.testUrl.takeFirstValid([getRealTestUrl(testUrl)]),
+      testUrl: state.testUrl.takeFirstValid([_realTestUrl(testUrl)]),
     );
     setDelay(Delay(url: url, name: state.proxyName, value: 0));
-    globalState.delayTests++;
-    try {
-      setDelay(await coreController.getDelay(url, state.proxyName));
-    } finally {
-      globalState.delayTests--;
-    }
+    await _ref
+        .read(delayTestsProvider.notifier)
+        .during(
+          () async => setDelay(await _core.getDelay(url, state.proxyName)),
+        );
   }
 
   /// Tests [testedGroups] the way the core picks: one round for the whole
@@ -216,7 +253,7 @@ extension ProxiesControllerExt on AppController {
   /// member. A node the core leaves unanswered settles as a timeout.
   Future<void> testGroupsDelay(List<Group> testedGroups) async {
     if (testedGroups.isEmpty) return;
-    final allGroups = groups;
+    final allGroups = _ref.read(groupsProvider);
     final selectedMap = _ref.read(selectedMapProvider);
     final pending = <Delay>{};
     for (final group in testedGroups) {
@@ -227,9 +264,7 @@ extension ProxiesControllerExt on AppController {
           selectedMap: selectedMap,
         );
         if (state.proxyName.isEmpty) continue;
-        final url = state.testUrl.takeFirstValid([
-          getRealTestUrl(group.testUrl),
-        ]);
+        final url = state.testUrl.takeFirstValid([_realTestUrl(group.testUrl)]);
         pending.add(
           Delay(
             name: state.proxyName,
@@ -240,12 +275,11 @@ extension ProxiesControllerExt on AppController {
       }
     }
     setDelays(pending);
-    globalState.delayTests++;
-    try {
-      final results = await coreController
+    await _ref.read(delayTestsProvider.notifier).during(() async {
+      final results = await _core
           .testGroups(
             testedGroups.map((group) => group.name).toList(),
-            getRealTestUrl(null),
+            _realTestUrl(null),
           )
           .catchError((e) {
             commonPrint.log(
@@ -256,8 +290,16 @@ extension ProxiesControllerExt on AppController {
           });
       setDelays(settleDelays(pending: pending, results: results));
       await updateGroups();
-    } finally {
-      globalState.delayTests--;
+    });
+  }
+
+  void changeMode(Mode mode) {
+    _ref
+        .read(patchClashConfigProvider.notifier)
+        .update((state) => state.copyWith(mode: mode));
+    if (mode == Mode.global) {
+      updateCurrentGroupName(GroupName.GLOBAL.name);
     }
+    _ref.read(checkIpNumProvider.notifier).add();
   }
 }

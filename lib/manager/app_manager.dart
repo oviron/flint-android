@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flint/controllers/run_controller.dart';
+import 'package:flint/controllers/proxies_controller.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
@@ -14,6 +16,7 @@ import 'package:flint/ui/screens/home/onboarding_controller.dart';
 import 'package:flint/state.dart';
 import 'package:flint/update/providers.dart';
 import 'package:flint/common/active_polling.dart';
+import 'package:flint/manager/traffic_manager.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -36,7 +39,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     ref.listenManual(checkIpProvider, (prev, next) {
-      if (prev != next && next.a) {
+      if (prev != next && next.init) {
         ref.read(networkDetectionProvider.notifier).startCheck();
       }
     });
@@ -52,7 +55,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
         verified: checkWorked(
           next,
           vpn: ref.read(vpnSettingProvider).enable,
-          started: globalState.startTime,
+          started: ref.read(runStateProvider).startTime,
         ),
       )) {
         unawaited(app?.requestBatteryExemption());
@@ -65,12 +68,12 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
     });
     ref.listenManual(configProvider, (prev, next) {
       if (prev != next) {
-        appController.savePreferencesDebounce();
+        ref.read(appControllerProvider).savePreferencesDebounce();
       }
     });
     ref.listenManual(needUpdateGroupsProvider, (prev, next) {
       if (prev != next) {
-        appController.updateGroupsDebounce();
+        ref.read(proxiesControllerProvider).updateGroupsDebounce();
       }
     });
   }
@@ -88,7 +91,9 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
       all: ref.read(groupsProvider),
     );
     if (server == null) return;
-    await appController.testProxyDelay(server.name, server.testUrl);
+    await ref
+        .read(proxiesControllerProvider)
+        .testProxyDelay(server.name, server.testUrl);
     if (!mounted) return;
     final delay = ref.read(
       getDelayProvider(proxyName: server.name, testUrl: server.testUrl),
@@ -121,31 +126,29 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
       // One-way on purpose: gating the repair on isStartProvider made a wrong
       // value self-confirming, but letting the pull also stop things made it
       // race an in-flight start. Stops come from the service push.
-      unawaited(appController.syncRunStateUp());
+      unawaited(ref.read(runControllerProvider).syncRunStateUp());
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (wasBackground) {
-          appController.clearDelay();
+          ref.read(proxiesControllerProvider).clearDelay();
         }
-        appController.tryCheckIp();
-        appController.tryStartCore();
+        ref.read(runControllerProvider).tryCheckIp();
+        ref.read(runControllerProvider).tryStartCore();
         // Pick up a location grant/revoke made in system Settings while we
         // were backgrounded, so the network-rules banner never lies.
         ref.read(locationPermissionProvider.notifier).refresh();
         unawaited(ref.read(appUpdateProvider.notifier).maybeAutoCheck());
       });
-    } else {
-      globalState.stopUpdateTasks();
     }
   }
 
   @override
   void didChangePlatformBrightness() {
-    appController.updateBrightness();
+    ref.read(appControllerProvider).updateBrightness();
   }
 
   @override
   Widget build(BuildContext context) {
-    return _GroupsPolling(child: widget.child);
+    return _GroupsPolling(child: TrafficManager(child: widget.child));
   }
 }
 
@@ -173,8 +176,8 @@ class _GroupsPollingState extends ConsumerState<_GroupsPolling>
   @override
   Future<void> poll() async {
     if (!_pages.contains(ref.read(currentPageLabelProvider))) return;
-    if (!ref.read(isStartProvider) || globalState.delayTests > 0) return;
-    await appController.updateGroups();
+    if (!ref.read(isStartProvider) || ref.read(delayTestsProvider) > 0) return;
+    await ref.read(proxiesControllerProvider).updateGroups();
   }
 
   @override
@@ -188,7 +191,7 @@ class AppEnvManager extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final message = switch (globalState.buildChannel) {
+    final message = switch (AppBuild.channel) {
       BuildChannel.stable => null,
       _ when kDebugMode => 'DEBUG',
       BuildChannel.canary => 'CANARY',
@@ -226,9 +229,9 @@ bool askBatteryNow({
 }) => checkDone && started && !onboarding && verified;
 
 /// The check says what runs works: with the VPN ([vpn]), its answer came by
-/// the tunnel ([CheckRoute.works]); in «Только порт», the core answered through the port, which a
-/// check by the tunnel does not tell. The same rule the onboarding's check
-/// keeps. Only a check of the start that runs ([started]) counts: one that
+/// the tunnel ([CheckRoute.works]); in "Port only", the core answered
+/// through the port, which a check by the tunnel does not tell. The same
+/// rule the onboarding's check keeps. Only a check of the start that runs ([started]) counts: one that
 /// ran under the mode before a switch tells nothing of this one.
 bool checkWorked(
   NetworkDetectionState check, {

@@ -1,13 +1,14 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flint/providers/plugins.dart';
+import 'package:flint/controllers/proxies_controller.dart';
+import 'package:flint/controllers/profile_applier.dart';
+import 'package:flint/services/profile_queue.dart';
 import 'package:flint/common/common.dart';
-import 'package:flint/controller.dart';
-import 'package:flint/core/core.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
-import 'package:flint/state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yaml/yaml.dart';
 
@@ -89,22 +90,25 @@ class _AppServersActions extends ServersActions {
   _AppServersActions(this._ref);
 
   @override
-  bool select(Group group, String proxyName) => appController.selectGroupMember(
-    groupName: group.name,
-    proxyName: proxyName,
-    groupType: group.type,
-  );
+  bool select(Group group, String proxyName) => _ref
+      .read(proxiesControllerProvider)
+      .selectGroupMember(
+        groupName: group.name,
+        proxyName: proxyName,
+        groupType: group.type,
+      );
 
   @override
   Future<void> testNode(String proxyName, String? testUrl) =>
-      appController.testProxyDelay(proxyName, testUrl);
+      _ref.read(proxiesControllerProvider).testProxyDelay(proxyName, testUrl);
 
   @override
   Future<void> testGroups(List<Group> groups) =>
-      appController.testGroupsDelay(groups);
+      _ref.read(proxiesControllerProvider).testGroupsDelay(groups);
 
   @override
-  void changeMode(Mode mode) => appController.changeMode(mode);
+  void changeMode(Mode mode) =>
+      _ref.read(proxiesControllerProvider).changeMode(mode);
 
   @override
   void changeSort(ProxiesSortType type) => _ref
@@ -113,7 +117,7 @@ class _AppServersActions extends ServersActions {
 
   @override
   void rememberOpenGroup(String name) =>
-      appController.updateCurrentGroupName(name);
+      _ref.read(proxiesControllerProvider).updateCurrentGroupName(name);
 
   final _locks = ProviderLocks();
 
@@ -137,17 +141,17 @@ class _AppServersActions extends ServersActions {
   }
 
   Future<DateTime?> _loadedAt(ExternalProvider provider) async =>
-      (await coreController.getExternalProvider(
-        provider.name,
-        provider.type,
-      ))?.updateAt;
+      (await _ref
+              .read(coreControllerProvider)
+              .getExternalProvider(provider.name, provider.type))
+          ?.updateAt;
 
   // Every update goes through the lock and the confirmation rule.
   Future<String> _update(ExternalProvider provider) => _locked(
     provider,
     () => confirmedProviderAction(
       loadedAt: () => _loadedAt(provider),
-      act: () => appController.updateProvider(provider),
+      act: () => _ref.read(proxiesControllerProvider).updateProvider(provider),
       noAnswer: appLocalizations.srvProviderUpdateNoAnswer,
     ),
   );
@@ -155,7 +159,7 @@ class _AppServersActions extends ServersActions {
   @override
   Future<String> updateProvider(ExternalProvider provider) async {
     final message = await _update(provider);
-    appController.updateGroupsDebounce();
+    _ref.read(proxiesControllerProvider).updateGroupsDebounce();
     return message;
   }
 
@@ -164,7 +168,7 @@ class _AppServersActions extends ServersActions {
     List<ExternalProvider> providers,
   ) async {
     final messages = await updateAll(providers, _locks, _update);
-    appController.updateGroupsDebounce();
+    _ref.read(proxiesControllerProvider).updateGroupsDebounce();
     return messages;
   }
 
@@ -180,17 +184,16 @@ class _AppServersActions extends ServersActions {
       // Profile applies run in this queue, so none lands between the check
       // and the load; the lock keeps the provider's other buttons out.
       serialize: (task) =>
-          _locked(provider, () => globalState.profileQueue.run(task)),
+          _locked(provider, () => _ref.read(profileQueueProvider).run(task)),
       stillTarget: (pinned) async {
-        if (await preferences.getAppliedProfileId() != pinned) return false;
+        if (await loadAppliedProfileId() != pinned) return false;
         // A rule set is reloaded by applying the selected profile again.
         if (rules && _ref.read(currentProfileIdProvider) != pinned) {
           return false;
         }
-        final held = await coreController.getExternalProvider(
-          provider.name,
-          provider.type,
-        );
+        final held = await _ref
+            .read(coreControllerProvider)
+            .getExternalProvider(provider.name, provider.type);
         return held != null && held.path == provider.path;
       },
       load: (bytes, pinned) => rules
@@ -199,10 +202,12 @@ class _AppServersActions extends ServersActions {
               loadedAt: () => _loadedAt(provider),
               act: () => sideLoadProviderData(
                 bytes: bytes,
-                load: (data) => coreController.sideLoadExternalProvider(
-                  providerName: provider.name,
-                  data: data,
-                ),
+                load: (data) => _ref
+                    .read(coreControllerProvider)
+                    .sideLoadExternalProvider(
+                      providerName: provider.name,
+                      data: data,
+                    ),
               ),
               noAnswer: appLocalizations.srvProviderNoAnswer,
             ),
@@ -210,11 +215,15 @@ class _AppServersActions extends ServersActions {
     );
     if (message == null) return null;
     if (message.isEmpty) {
-      appController.setProvider(
-        await coreController.getExternalProvider(provider.name, provider.type),
-      );
+      _ref
+          .read(proxiesControllerProvider)
+          .setProvider(
+            await _ref
+                .read(coreControllerProvider)
+                .getExternalProvider(provider.name, provider.type),
+          );
     }
-    appController.updateGroupsDebounce();
+    _ref.read(proxiesControllerProvider).updateGroupsDebounce();
     return message;
   }
 
@@ -232,15 +241,19 @@ class _AppServersActions extends ServersActions {
       fileVehicle: provider.vehicleType == 'File',
       readCurrent: () async =>
           await file.exists() ? await file.readAsBytes() : null,
-      write: (bytes) => _writeAtomic(file, bytes),
+      write: (bytes) async {
+        await file.parent.create(recursive: true);
+        await file.writeBytesAtomically(bytes);
+      },
       removeFile: file.safeDelete,
-      reapply: () => appController.applyProfile(force: true, silence: true),
+      reapply: () => _ref
+          .read(profileApplierProvider)
+          .applyProfile(force: true, silence: true),
       held: () async {
-        if (await preferences.getAppliedProfileId() != pinned) return null;
-        final held = await coreController.getExternalProvider(
-          provider.name,
-          provider.type,
-        );
+        if (await loadAppliedProfileId() != pinned) return null;
+        final held = await _ref
+            .read(coreControllerProvider)
+            .getExternalProvider(provider.name, provider.type);
         return held == null
             ? null
             : (count: held.count, updatedAt: held.updateAt);
@@ -252,18 +265,5 @@ class _AppServersActions extends ServersActions {
       partial: l10n.srvRuleFilePartial,
       refused: l10n.srvRuleFileRefused,
     );
-  }
-
-  // A reader never sees half a file: write beside it, then rename over it.
-  static Future<void> _writeAtomic(File file, Uint8List bytes) async {
-    await file.parent.create(recursive: true);
-    final tmp = File('${file.path}.import.tmp');
-    try {
-      await tmp.writeAsBytes(bytes, flush: true);
-      await tmp.rename(file.path);
-    } catch (_) {
-      await tmp.safeDelete();
-      rethrow;
-    }
   }
 }

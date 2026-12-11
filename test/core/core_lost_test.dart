@@ -5,7 +5,7 @@ import 'package:flint/enum/enum.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // A core as CoreLib keeps it: connected once its completer completes.
-class _Core extends CoreHandlerInterface {
+class _Core extends CoreHandler {
   Completer<dynamic> _connected = Completer()..complete();
   final asked = <Object>[];
 

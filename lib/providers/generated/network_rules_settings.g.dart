@@ -20,7 +20,7 @@ final class NetworkRulesSettingsProvider
         argument: null,
         retry: null,
         name: r'networkRulesSettingsProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -42,7 +42,7 @@ final class NetworkRulesSettingsProvider
 }
 
 String _$networkRulesSettingsHash() =>
-    r'6bba910ddc954d857e5f61a41df8b7d2fbcebcad';
+    r'4f75f127b21aefb67bafdac138923342f3087b5a';
 
 abstract class _$NetworkRulesSettings extends $Notifier<NetworkRulesProps> {
   NetworkRulesProps build();

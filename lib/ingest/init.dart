@@ -2,7 +2,7 @@ import 'package:flint/common/request.dart';
 import 'package:flint/ingest/happ/happ_module.dart';
 import 'package:flint/ingest/registry.dart';
 
-// The raw honest GET both strategies build on. Flattens dio's multi-value
+// The raw honest GET a fetch strategy builds on. Flattens dio's multi-value
 // headers to lowercased single values for the pipeline's meta lookup.
 Future<FetchResult> requestRawFetch(
   String url, {
@@ -20,11 +20,9 @@ Future<FetchResult> requestRawFetch(
   return (body: resp.data ?? '', headers: flat);
 }
 
-// Call once at startup (idempotent: resets first, so a hot restart re-registers
-// cleanly). The registerHappModule line is the module's only on/off switch:
-// drop it and every non-Happ format still ingests through the core.
-void initIngest() {
-  resetIngestRegistry();
-  registerFetchStrategy(const CoreFetchStrategy(requestRawFetch));
-  registerHappModule(requestRawFetch);
-}
+/// The registry the app ingests with. A top-level final rather than a
+/// provider: [Profile.update] and the subscription materializer ingest
+/// without a Ref. It is built from code and never changes, so there is no
+/// state to reset. To turn the Happ module off, build it with no resolver
+/// and a strategy that calls [requestRawFetch] once.
+final IngestRegistry appIngestRegistry = happIngestRegistry(requestRawFetch);

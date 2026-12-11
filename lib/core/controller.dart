@@ -11,26 +11,19 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
 
+/// What the app asks of the core, through [CoreHandler]'s calls.
 class CoreController {
-  static CoreController? _instance;
-  late CoreHandlerInterface _interface;
+  final CoreHandler _interface;
 
-  CoreController._internal() {
-    _interface = coreLib!;
-  }
-
-  factory CoreController() {
-    _instance ??= CoreController._internal();
-    return _instance!;
-  }
+  CoreController(this._interface);
 
   bool get isCompleted => _interface.completer.isCompleted;
 
-  /// See [CoreHandlerInterface.markLost].
+  /// See [CoreHandler.markLost].
   void markLost() => _interface.markLost();
 
-  Future<String> preload() {
-    return _interface.preload();
+  Future<String> preload(SharedState state) {
+    return _interface.preload(state);
   }
 
   Future<bool> init(int version) async {
@@ -55,6 +48,17 @@ class CoreController {
     return res;
   }
 
+  /// The core's verdict on a group or subscription filter: '' when it
+  /// compiles it, else why not; [coreNoReply] when it does not answer in
+  /// time, which is no verdict.
+  Future<String> validateFilter(String filter) => _interface
+      .validateFilter(filter)
+      .withTimeout(
+        timeout: profileValidationTimeoutDuration,
+        tag: 'validateFilter',
+        onTimeout: () => coreNoReply,
+      );
+
   Future<String> validateConfigWithData(String data) async {
     final path = await appPath.tempFilePath;
     final file = File(path);
@@ -69,47 +73,6 @@ class CoreController {
     } finally {
       await file.safeDelete();
     }
-  }
-
-  /// Hands the core [updateParams]; a new port goes through the gate
-  /// ([port], [throughPortGate]), none when the port stays. `message` is
-  /// null when the gate refused it, or ([lost]) when the core, having taken
-  /// it, did not answer on its port.
-  Future<({String? message, bool taken, bool lost})> updateConfig(
-    UpdateParams updateParams, {
-    PortUse? port,
-  }) async {
-    if (port == null) {
-      return (
-        message: await _interface.updateConfig(updateParams),
-        taken: false,
-        lost: false,
-      );
-    }
-    final (:result, :taken, :lost) = await throughPortGate(
-      port,
-      call: () => _interface.updateConfig(updateParams),
-      ok: (message) => message.isEmpty,
-    );
-    return (message: result, taken: taken, lost: lost);
-  }
-
-  /// Applies the config written for the core, which opens its [port] with
-  /// it whether the service runs or not; never refused. Refused by the
-  /// core, it runs its default config, which opens none.
-  Future<({String message, bool taken})> setupConfig({
-    required SetupParams params,
-    required SetupState setupState,
-    required PortUse port,
-  }) async {
-    final (:result, :taken, lost: _) = await throughPortGate(
-      port,
-      call: () => _interface.setupConfig(params),
-      ok: (message) => message.isEmpty,
-      clearsOnFailure: true,
-      tries: 1,
-    );
-    return (message: result ?? '', taken: taken);
   }
 
   Future<List<Group>> getProxiesGroups({
@@ -131,7 +94,7 @@ class CoreController {
   }
 
   /// The adapter type of every proxy the core runs, providers' included,
-  /// by name («Direct», «Shadowsocks», «Selector»…), with the provider it
+  /// by name ("Direct", "Shadowsocks", "Selector"…), with the provider it
   /// came from. The core keeps one proxy per name here: where a provider's
   /// node shares a name with another, only one of them is listed.
   Future<Map<String, CoreProxy>> getProxyTypes() async {
@@ -246,7 +209,7 @@ class CoreController {
 
   /// Starts the core's listeners, which open the port of its config
   /// ([port]); false when the gate refused it, the core said no or did not
-  /// answer. «Только порт» is checked to answer on its port too
+  /// answer. "Port only" is checked to answer on its port too
   /// ([PortUse.verify]).
   Future<({bool started, bool taken})> startListener({
     required PortUse port,
@@ -393,6 +356,7 @@ class CoreController {
   }
 }
 
-// JNI bridge wrapper; promote after globalState/appController to avoid a
-// half-Riverpod state.
-final coreController = CoreController();
+/// The app's one core. The controllers reach it through
+/// `coreControllerProvider`, which tests replace; code outside the graph (the
+/// core's own model helpers, the managers' log levels) uses it here.
+final coreController = CoreController(CoreLib());

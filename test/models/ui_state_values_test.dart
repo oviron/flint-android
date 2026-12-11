@@ -17,13 +17,6 @@ void main() {
   );
 
   test('collections compare by content, as a select needs', () {
-    // Built apart, not const: equal values, not one canonical instance.
-    VM2<List<String>, Map<String, String>> pair(String item) =>
-        VM2(List.of([item]), Map.of({'k': 'v'}));
-    expect(pair('a'), pair('a'));
-    expect(pair('a').hashCode, pair('a').hashCode);
-    expect(pair('a'), isNot(pair('b')));
-
     const vpn = VpnState(stack: TunStack.mixed, vpnProps: VpnProps());
     final sameRoutes = VpnState(
       stack: TunStack.mixed,
@@ -81,10 +74,6 @@ void main() {
   });
 
   test('equality of generic values is symmetric across type arguments', () {
-    const wide = VM2<num, String>(1, 'a');
-    const narrow = VM2<int, String>(1, 'a');
-    expect(wide == narrow, narrow == wide);
-    expect(wide == narrow, isFalse);
     final wideResult = Result<num>.success(1);
     final narrowResult = Result<int>.success(1);
     expect(wideResult == narrowResult, narrowResult == wideResult);

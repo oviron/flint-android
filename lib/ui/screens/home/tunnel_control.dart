@@ -1,12 +1,11 @@
 import 'dart:async';
 
-import 'package:flint/controller.dart';
+import 'package:flint/controllers/run_controller.dart';
 import 'package:flint/plugins/service.dart';
 import 'package:flint/providers/core_failure.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/tunnel_phase.dart';
 import 'package:flint/providers/vpn_reestablish_signal.dart';
-import 'package:flint/state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Starts and stops the tunnel for Home and onboarding, and tells how a start
@@ -14,7 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 abstract class TunnelControl {
   bool get isStart;
 
-  /// False in «Только порт»: a start brings up the proxy port, not a VPN.
+  /// False in "Port only": a start brings up the proxy port, not a VPN.
   bool get vpnEnabled;
 
   /// Asks for the tunnel and waits until the service says whether it came
@@ -31,15 +30,16 @@ final tunnelControlProvider = Provider<TunnelControl>(
     vpnEnabled: () => ref.read(vpnSettingProvider).enable,
     waitingForConsent: () =>
         ref.read(tunnelPhaseProvider) == TunnelPhase.consent,
-    // handleStart marks the start before it asks the service.
-    startRequested: () => globalState.startTime != null,
+    // A start is marked in the run state before the service is asked.
+    startRequested: () => ref.read(runStateProvider).startTime != null,
     coreFailed: () => ref.read(coreFailureProvider) != null,
     requestStart: () {
       ref.read(tunnelRecreateProvider.notifier).newConnection();
-      return appController.updateStatus(true, isInit: !ref.read(initProvider));
+      // After the launch: its auto-start, when it made one, is this start.
+      return ref.read(runControllerProvider).ensureStatus(true);
     },
-    requestRestart: () => appController.restartCore(true),
-    requestStop: () => appController.updateStatus(false),
+    requestRestart: () => ref.read(runControllerProvider).restartCore(true),
+    requestStop: () => ref.read(runControllerProvider).updateStatus(false),
     listen: service?.addListener,
     unlisten: service?.removeListener,
     // A check that ran while Android's dialog was open saw the direct IP.
@@ -56,7 +56,7 @@ class AppTunnelControl implements TunnelControl {
   final bool Function() _coreFailed;
   final Future<void> Function() _requestStart;
 
-  /// A start after the core failed: as «Перезапустить», and with the VPN.
+  /// A start after the core failed: as "Restart", and with the VPN.
   final Future<void> Function()? _requestRestart;
   final Future<void> Function() _requestStop;
 
@@ -189,7 +189,7 @@ class _RunStateWaiter with ServiceListener {
 }
 
 /// True while Home's start is in flight, so the button can say
-/// «Подключаемся…» before the tunnel exists.
+/// "Connecting…" before the tunnel exists.
 class HomeStarting extends Notifier<bool> {
   @override
   bool build() => false;

@@ -1,12 +1,10 @@
-import 'dart:math' as math;
-
-import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../icons.dart';
 import '../tokens.dart';
 import '../typography.dart';
 import 'controls.dart';
+import 'layout.dart';
 import 'surfaces.dart';
 
 /// What sits at the end of an [IskraRow].
@@ -200,7 +198,12 @@ class IskraRow extends StatelessWidget {
         children: [
           ..._start(t),
           Expanded(
-            child: _BesideOrBelow(gap: 14, children: [main, trailing.child]),
+            child: IskraBesideOrBelow(
+              gap: 14,
+              below: 6,
+              main: main,
+              end: trailing.child,
+            ),
           ),
         ],
       );
@@ -345,7 +348,7 @@ class IskraRow extends StatelessWidget {
 }
 
 /// A section header (`.section-h`): spaced capitals, with an optional
-/// action at the end (e.g. «Добавить», «Закрыть все»).
+/// action at the end (e.g. "Add", "Close all").
 class SectionHeader extends StatelessWidget {
   final String title;
 
@@ -460,127 +463,4 @@ class IskraOption extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Lays out a row's text and the widget at its end side by side, or the
-/// widget under the text when beside it the text's longest word would not
-/// fit.
-class _BesideOrBelow extends MultiChildRenderObjectWidget {
-  final double gap;
-
-  const _BesideOrBelow({required this.gap, required super.children})
-    : assert(children.length == 2);
-
-  @override
-  RenderObject createRenderObject(BuildContext context) =>
-      _RenderBesideOrBelow(gap: gap);
-
-  @override
-  void updateRenderObject(
-    BuildContext context,
-    _RenderBesideOrBelow renderObject,
-  ) {
-    renderObject.gap = gap;
-  }
-}
-
-class _BesideOrBelowParentData extends ContainerBoxParentData<RenderBox> {}
-
-class _RenderBesideOrBelow extends RenderBox
-    with
-        ContainerRenderObjectMixin<RenderBox, _BesideOrBelowParentData>,
-        RenderBoxContainerDefaultsMixin<RenderBox, _BesideOrBelowParentData> {
-  _RenderBesideOrBelow({required double gap}) : _gap = gap;
-
-  /// Space between the text and the widget under it.
-  static const _below = 6.0;
-
-  double _gap;
-  set gap(double value) {
-    if (value == _gap) return;
-    _gap = value;
-    markNeedsLayout();
-  }
-
-  RenderBox get _main => firstChild!;
-  RenderBox get _end => lastChild!;
-
-  @override
-  void setupParentData(RenderBox child) {
-    if (child.parentData is! _BesideOrBelowParentData) {
-      child.parentData = _BesideOrBelowParentData();
-    }
-  }
-
-  // The size, and where the text and the end widget go.
-  (Size, Offset, Offset) _arrange(
-    BoxConstraints constraints,
-    ChildLayouter layoutChild,
-  ) {
-    final width = constraints.maxWidth;
-    final end = layoutChild(_end, BoxConstraints(maxWidth: width));
-    final beside = width - end.width - _gap;
-    if (!width.isFinite ||
-        beside >= _main.getMinIntrinsicWidth(double.infinity)) {
-      final main = layoutChild(
-        _main,
-        BoxConstraints(maxWidth: math.max(0, beside)),
-      );
-      final height = math.max(main.height, end.height);
-      return (
-        constraints.constrain(Size(width, height)),
-        Offset(0, (height - main.height) / 2),
-        Offset(width - end.width, (height - end.height) / 2),
-      );
-    }
-    final main = layoutChild(_main, BoxConstraints(maxWidth: width));
-    return (
-      constraints.constrain(Size(width, main.height + _below + end.height)),
-      Offset.zero,
-      Offset(0, main.height + _below),
-    );
-  }
-
-  @override
-  void performLayout() {
-    final (arranged, main, end) = _arrange(
-      constraints,
-      ChildLayoutHelper.layoutChild,
-    );
-    size = arranged;
-    (_main.parentData! as _BesideOrBelowParentData).offset = main;
-    (_end.parentData! as _BesideOrBelowParentData).offset = end;
-  }
-
-  @override
-  Size computeDryLayout(BoxConstraints constraints) =>
-      _arrange(constraints, ChildLayoutHelper.dryLayoutChild).$1;
-
-  @override
-  double computeMinIntrinsicWidth(double height) => math.max(
-    _main.getMinIntrinsicWidth(height),
-    _end.getMinIntrinsicWidth(height),
-  );
-
-  @override
-  double computeMaxIntrinsicWidth(double height) =>
-      _main.getMaxIntrinsicWidth(height) +
-      _gap +
-      _end.getMaxIntrinsicWidth(height);
-
-  @override
-  double computeMinIntrinsicHeight(double width) =>
-      getDryLayout(BoxConstraints(maxWidth: width)).height;
-
-  @override
-  double computeMaxIntrinsicHeight(double width) =>
-      computeMinIntrinsicHeight(width);
-
-  @override
-  void paint(PaintingContext context, Offset offset) =>
-      defaultPaint(context, offset);
-
-  @override
-  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
-      defaultHitTestChildren(result, position: position);
 }

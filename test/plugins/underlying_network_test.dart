@@ -50,4 +50,14 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(heard, ['101']);
   });
+
+  test('a listener that stopped hears nothing more', () async {
+    messenger.setMockMethodCallHandler(_channel, (_) async => null);
+    final heard = <String>[];
+    final stop = App().listenUnderlyingNetwork(heard.add);
+    await _push('101');
+    stop();
+    await _push('102');
+    expect(heard, ['101']);
+  });
 }

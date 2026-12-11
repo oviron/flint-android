@@ -12,7 +12,7 @@
   <a href="https://github.com/oviron/flint-android/releases/latest"><img src="https://img.shields.io/github/v/release/oviron/flint-android?style=flat-square&color=FF6B00&logo=github" alt="Latest Release"></a>
   <a href="https://github.com/oviron/flint-android/actions/workflows/build.yaml"><img src="https://img.shields.io/github/actions/workflow/status/oviron/flint-android/build.yaml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=CI" alt="CI Status"></a>
   <a href="https://github.com/oviron/flint-android/releases/latest"><img src="https://img.shields.io/badge/Android-10%2B%20(API%2029%E2%80%9337)-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 10+"></a>
-  <a href="https://github.com/oviron/libmihomo-android"><img src="https://img.shields.io/badge/core-mihomo%20v1.19.34%20JNI-162B3D?style=flat-square" alt="mihomo JNI"></a>
+  <a href="https://github.com/oviron/libmihomo-android"><img src="https://img.shields.io/badge/core-mihomo%20JNI-162B3D?style=flat-square" alt="mihomo JNI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/oviron/flint-android?style=flat-square&color=2B6CB0" alt="GPL-3.0 License"></a>
 </p>
 
@@ -62,12 +62,12 @@ Looking for macOS, Windows, or Linux? See the companion desktop client: **[oviro
 
 - **Paste-and-go onboarding:** paste a share link (`VLESS`, `Hysteria2`, `TUIC`, `Trojan`, `Shadowsocks`, `VMess`), base64 subscription, URL, or scan a QR code. Flint generates a leak-hardened full-tunnel profile and verifies connectivity with an HTTP-204 probe before showing *Connected*.
 - **Visual routing constructor:** edit Lists, Scenarios, per-app rules, and exit behavior in plain language over a lossless YAML round-trip, while keeping raw proxy-group, rule, provider, and DNS editors available under *Advanced*.
-- **Per-profile app routing:** *All*, *Selected*, or *Except* modes via `tun.include-package` / `tun.exclude-package`, applied natively through `VpnService.Builder` (keeping banking and local apps outside the tunnel) with automatic tunnel re-establish when rules change.
-- **Network Rules:** resident foreground observer (`NetworkRulesService`) that automatically toggles VPN or switches profiles based on your current network (*Named Wi-Fi*, *Any Wi-Fi*, *Any Cellular*).
-- **On-device core swaps & bundled GeoSite:** runs the `oviron/mihomo` `compat` build of `mihomo v1.19.34` out of the box (Xray-style fingerprints such as `chrome155`) and supports swapping to the upstream or `full` build directly in Settings. Ships with a bundled GeoSite baseline + background auto-update so the first connection never stalls when GitHub is blocked.
-- **Subscriptions & quotas:** Xray/V2Ray subscription ingest with per-group organization and traffic/expiry quota display (`Subscription-Userinfo`).
-- **Built-in diagnostics:** live history of resolved DNS queries, on-demand IP quality & exit check via `WithSpecialProxy` over HTTPS-only sources (works even on strict `MATCH,REJECT` profiles), configurable tunnel MTU (default `1400`), and Android 17 (`API 37`) `ACCESS_LOCAL_NETWORK` support.
-- **Encrypted backups & transport hardening:** WebDAV backups are encrypted client-side with `AES-256-GCM` + `Argon2id` (with full backward compatibility for legacy plaintext `backup.zip` archives), provider cache filenames use SHA-256, release builds trust system CAs only, VLESS REALITY enables `support-x25519mlkem768` for PQ-capable fingerprints (`firefox`, `chrome155`), and WireGuard profiles without `pre-shared-key` emit a non-blocking warning recommending a 256-bit PSK.
+- **Per-profile app routing:** *All*, *Selected*, or *Except* modes, applied by Android itself (keeping banking and local apps outside the tunnel), and the tunnel is re-established automatically when the rules change.
+- **Network Rules:** a background observer that automatically toggles VPN or switches profiles based on your current network (*Named Wi-Fi*, *Any Wi-Fi*, *Any Cellular*).
+- **On-device core swaps & bundled GeoSite:** runs the `oviron/mihomo` `compat` build of mihomo out of the box (Xray-style fingerprints such as `chrome155`) and supports swapping to the upstream or `full` build directly in Settings. Ships with a bundled GeoSite baseline + background auto-update so the first connection never stalls when GitHub is blocked.
+- **Subscriptions & quotas:** Xray/V2Ray subscription ingest with per-group organization and traffic/expiry quota display.
+- **Built-in diagnostics:** live history of resolved DNS queries, on-demand IP quality & exit check over HTTPS-only sources (works even on strict `MATCH,REJECT` profiles), a configurable tunnel MTU, and support for the Android 17 local-network permission.
+- **Encrypted backups & transport hardening:** WebDAV backups are encrypted client-side with `AES-256-GCM` + `Argon2id` (with full backward compatibility for legacy plaintext `backup.zip` archives), release builds trust system CAs only, VLESS REALITY uses post-quantum key exchange where the fingerprint supports it, and WireGuard profiles without `pre-shared-key` emit a non-blocking warning recommending a 256-bit PSK.
 - **In-app auto-updates:** stable builds check GitHub Releases daily and canary builds hourly, each only within its own channel (or manually in *General Settings*). Updates download directly over the physical network with automatic local-proxy fallback when the VPN is active, and are checked against the GitHub SHA-256 digest, matching ABI, monotonic version code, package and signing certificate before installing via Android `PackageInstaller`.
 - **Material You & Captain Flint icon:** adaptive light/dark/AMOLED themes, dynamic colors, multi-language localization (`en`, `ru`, `ja`, `zh_CN`), and an optional **Captain Flint** pirate icon in *Theme* settings applied across the launcher (including Material You monochrome), splash screen, Quick Settings tile, widget, shortcut, Recents, and notifications where supported by the OS.
 
@@ -156,7 +156,7 @@ flowchart LR
 
 ## License & Acknowledgements
 
-Released under the **GNU General Public License v3.0 (GPL-3.0)**. See [LICENSE](LICENSE).
+Released under the **GNU General Public License v3.0 (GPL-3.0)**. See [LICENSE](LICENSE). Bundled fonts, geo data and other third-party work are listed in [NOTICE.md](NOTICE.md).
 
 Flint for Android is a modified derivative work originally based on [chen08209/FlClash](https://github.com/chen08209/FlClash) (GPL-3.0), independently developed and maintained since May 2026.
 

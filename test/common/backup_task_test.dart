@@ -4,19 +4,28 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+
 import 'package:drift/native.dart';
 import 'package:flint/common/app_localizations.dart';
 import 'package:flint/common/backup_task.dart';
+import 'package:flint/common/constant.dart';
+import 'package:flint/common/future.dart';
 import 'package:flint/common/migration.dart';
 import 'package:flint/common/path.dart';
+import 'package:flint/common/restore_transaction.dart';
+import 'package:flint/common/yaml.dart';
 import 'package:flint/database/database.dart';
+import 'package:flint/ingest/synthesize.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/reapply.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart';
+
+import '../generated_migrations/schema_v12.dart' as v12;
 
 String _sub(List<String> rules) => jsonEncode({
   'proxy-groups': [
@@ -84,6 +93,7 @@ void main() {
     await writeBackup(
       zip,
       homeDirPath: home,
+      databasePath: join(home, 'database.sqlite'),
       configMap: configMap,
       fileNames: fileNames,
       tempFilePath: () async => join(root.path, 'temp${temps++}'),
@@ -91,13 +101,43 @@ void main() {
     return zip;
   }
 
-  Future<MigrationData> restoreTo(String zip, String to) => restoreBackup(
-    zip,
-    restoreDirPath: join(root.path, 'restore'),
-    homeDirPath: to,
-    openDatabase: (dir) =>
-        Database(NativeDatabase(File(join(dir, 'database.sqlite')))),
-  );
+  Database openAt(String dir, {String name = 'database.sqlite'}) =>
+      Database(NativeDatabase(File(join(dir, name))));
+
+  // Staged, then committed to [to] as the app does.
+  Future<MigrationData> restoreTo(String zip, String to) async {
+    final staging = join(to, 'restore');
+    final data = await stageBackup(
+      zip,
+      stagingDirPath: staging,
+      openDatabase: openAt,
+    );
+    await Directory(to).create(recursive: true);
+    final db = openAt(to);
+    try {
+      await commitRestore(
+        RestoreTarget(
+          homeDirPath: to,
+          stagingDirPath: staging,
+          database: db,
+          saveConfig: (_) async {},
+          importPreferences: (_) async {},
+          sync: (_) async {},
+          openStaged: openAt,
+        ),
+        RestoreJournal(
+          override: true,
+          fromSibling: false,
+          config: null,
+          restoredAt: DateTime.utc(2026, 6),
+        ),
+        hold: SerialQueue(),
+      );
+    } finally {
+      await db.close();
+    }
+    return data;
+  }
 
   Future<void> restore(String zip, String to) async {
     final data = await restoreTo(zip, to);
@@ -154,22 +194,218 @@ void main() {
     expect(await update(home), contains('PROCESS-NAME,org.web,DIRECT'));
   });
 
+  test('a backup takes the database as it was at one moment, with the files '
+      'of its rows', () async {
+    await Directory(join(home, 'profiles')).create(recursive: true);
+    await writeProfile();
+    final live = openAt(home);
+    final snapshot = join(root.path, 'snapshot.sqlite');
+
+    final files = await snapshotDatabase(live, snapshot);
+    // Added after the copy: neither its row nor its file goes in.
+    await live.profiles.put(
+      const Profile(
+        id: 2,
+        label: 'p2',
+        url: 'https://subs.test/2',
+        autoUpdateDuration: Duration(hours: 1),
+      ).toCompanion(),
+    );
+    await live.close();
+
+    expect(files, profileBackupFiles(1));
+    expect(await databaseUserVersion(File(snapshot)), databaseSchemaVersion);
+    final copy = openAt(dirname(snapshot), name: basename(snapshot));
+    expect((await copy.profilesDao.all().get()).map((item) => item.id), [1]);
+    await copy.close();
+  });
+
+  // A database as schema v12 kept it: profile [id]'s app set in its row.
+  Future<void> writeV12Profile(int id, String acl) async {
+    final db = v12.DatabaseAtV12(
+      NativeDatabase(File(join(home, 'database.sqlite'))),
+    );
+    await db.customStatement(
+      'INSERT INTO profiles (id, label, url, overwrite_type, '
+      'auto_update_duration_millis, auto_update, selected_map, '
+      'access_control_props) '
+      "VALUES ($id, 'p$id', '', 'standard', 3600000, 1, '{}', '$acl')",
+    );
+    await db.close();
+  }
+
+  test('a backup with app sets in its rows brings each into its own file, '
+      'in the restore folder before any working file is replaced', () async {
+    await Directory(join(home, 'profiles')).create(recursive: true);
+    await writeV12Profile(
+      1,
+      '{"enable":true,"mode":"rejectSelected","rejectList":["org.example.bank"]}',
+    );
+    await profileFile(home, '1.yaml').writeAsString('mode: rule\n');
+    final zip = await backUp(['1.yaml'], configMap: const {'version': 3});
+    final restored = join(root.path, 'restored');
+
+    await restore(zip, restored);
+
+    final doc = ProfileRulesDocument(
+      profileFile(restored, '1.yaml').readAsStringSync(),
+    );
+    expect(doc.excludedPackages, ['org.example.bank']);
+  });
+
+  test('an app set whose profile file the backup lacks never goes into a '
+      'file of this device', () async {
+    await Directory(join(home, 'profiles')).create(recursive: true);
+    await writeV12Profile(
+      1,
+      '{"enable":true,"mode":"rejectSelected","rejectList":["org.example.bank"]}',
+    );
+    final zip = await backUp(const [], configMap: const {'version': 3});
+    final restored = join(root.path, 'restored');
+    await profileFile(restored, '1.yaml').create(recursive: true);
+    await profileFile(restored, '1.yaml').writeAsString('mode: rule\n');
+
+    await restoreTo(zip, restored);
+
+    expect(profileFile(restored, '1.yaml').readAsStringSync(), 'mode: rule\n');
+  });
+
+  // A local profile from a pasted link as versions before the fix wrote it:
+  // Flint alone in the tunnel.
+  String flintAlone() =>
+      const RoutingModel(
+        exitGroup: quickStartExitGroup,
+        lists: [],
+        scenarios: [],
+        apps: [],
+        defaultRoute: toVpn,
+      ).patchOnto(
+        yaml.encode(
+          synthesize((
+            proxies: [
+              {
+                'name': 'n1',
+                'type': 'vless',
+                'server': '192.0.2.1',
+                'port': 443,
+              },
+            ],
+            groups: null,
+            skipped: 0,
+            refused: const [],
+          )),
+        ),
+      );
+
+  Future<void> writeLocalProfile(String text) async {
+    await Directory(join(home, 'profiles')).create(recursive: true);
+    final db = openAt(home);
+    await db.profiles.put(
+      const Profile(
+        id: 1,
+        label: 'p1',
+        autoUpdateDuration: Duration(hours: 1),
+      ).toCompanion(),
+    );
+    await db.close();
+    await profileFile(home, '1.yaml').writeAsString(text);
+  }
+
+  test('a pasted link\'s profile from an older backup lets every app into '
+      'the tunnel', () async {
+    final text = flintAlone();
+    await writeLocalProfile(text);
+    final zip = await backUp(['1.yaml'], configMap: const {'version': 4});
+    final restored = join(root.path, 'restored');
+
+    await restore(zip, restored);
+
+    final now = profileFile(restored, '1.yaml').readAsStringSync();
+    expect(ProfileRulesDocument(now).includedPackages, isEmpty);
+    expect(now, text.substring(0, text.indexOf('tun:')));
+  });
+
+  test('a backup written since is restored as it is', () async {
+    final text = flintAlone();
+    await writeLocalProfile(text);
+    final zip = await backUp(['1.yaml']);
+    final restored = join(root.path, 'restored');
+
+    await restore(zip, restored);
+
+    expect(profileFile(restored, '1.yaml').readAsStringSync(), text);
+  });
+
+  test('an empty whitelist an older version kept apart stays the person\'s '
+      'choice', () async {
+    await Directory(join(home, 'profiles')).create(recursive: true);
+    await writeV12Profile(
+      1,
+      '{"enable":true,"mode":"acceptSelected","acceptList":[]}',
+    );
+    final text = flintAlone();
+    await profileFile(home, '1.yaml').writeAsString(text);
+    final zip = await backUp(['1.yaml'], configMap: const {'version': 3});
+    final restored = join(root.path, 'restored');
+
+    await restore(zip, restored);
+
+    expect(
+      ProfileRulesDocument(
+        profileFile(restored, '1.yaml').readAsStringSync(),
+      ).includedPackages,
+      [runningPackageName],
+    );
+  });
+
   group('a backup no Flint release wrote is refused, not half restored', () {
     // In an isolate of its own, as restoreTask runs it: the app's strings
     // are not loaded there.
-    Future<MigrationData> restoreApart(String zip) {
+    // [noRoomAt]: where the device runs out of room (ENOSPC): 'mkdir' of
+    // the restore folder, 'unpack' of the archive, or 'write' of a profile.
+    Future<MigrationData> restoreApart(String zip, {String? noRoomAt}) {
       final restoreDir = join(root.path, 'restore');
-      final to = home;
+      Database open(String dir) =>
+          Database(NativeDatabase(File(join(dir, 'database.sqlite'))));
+      Never full(String path) => throw FileSystemException(
+        'Cannot write file',
+        path,
+        const OSError('No space left on device', 28),
+      );
       return Isolate.run(
-        () => restoreBackup(
-          zip,
-          restoreDirPath: restoreDir,
-          homeDirPath: to,
-          openDatabase: (dir) =>
-              Database(NativeDatabase(File(join(dir, 'database.sqlite')))),
-        ),
+        () => switch (noRoomAt) {
+          'mkdir' => stageBackup(
+            zip,
+            stagingDirPath: restoreDir,
+            openDatabase: open,
+            createDir: (dir) async => full(dir.path),
+          ),
+          'unpack' => stageBackup(
+            zip,
+            stagingDirPath: restoreDir,
+            openDatabase: open,
+            extract: (_, to) async {
+              // Part of it out before the room runs out.
+              await File(join(to, 'config.json')).writeAsString('{}');
+              full(join(to, 'database.sqlite'));
+            },
+          ),
+          'write' => stageBackup(
+            zip,
+            stagingDirPath: restoreDir,
+            openDatabase: open,
+            writeFile: (path, _) async => full(path),
+          ),
+          _ => stageBackup(zip, stagingDirPath: restoreDir, openDatabase: open),
+        },
       );
     }
+
+    final noRoom = throwsA(
+      isA<BackupRefusedException>()
+          .having((e) => e.reason, 'reason', BackupRefusal.storage)
+          .having((e) => e.detail, 'detail', contains('No space')),
+    );
 
     final refused = throwsA(
       isA<BackupRefusedException>().having(
@@ -257,6 +493,64 @@ void main() {
       await expectLater(restoreApart(zip), invalid);
     });
 
+    test('an app set that cannot move into its file (an anchor in tun) '
+        'refuses the backup: nothing staged, nothing lost', () async {
+      await Directory(join(home, 'profiles')).create(recursive: true);
+      await writeV12Profile(
+        1,
+        '{"enable":true,"mode":"rejectSelected","rejectList":["org.example.bank"]}',
+      );
+      await profileFile(home, '1.yaml').writeAsString(
+        'apps: &apps\n  - org.example.a\ntun:\n  include-package: *apps\n'
+        'rules:\n  - MATCH,DIRECT\n',
+      );
+      final zip = await backUp(['1.yaml'], configMap: const {'version': 3});
+
+      await expectLater(restoreApart(zip), invalid);
+      expect(Directory(join(root.path, 'restore')).existsSync(), isFalse);
+    });
+
+    test('no room to write the app set into its file is said as that, not '
+        'as a bad backup: nothing staged', () async {
+      await Directory(join(home, 'profiles')).create(recursive: true);
+      await writeV12Profile(
+        1,
+        '{"enable":true,"mode":"rejectSelected","rejectList":["org.example.bank"]}',
+      );
+      await profileFile(home, '1.yaml').writeAsString('mode: rule\n');
+      final zip = await backUp(['1.yaml'], configMap: const {'version': 3});
+
+      await expectLater(restoreApart(zip, noRoomAt: 'write'), noRoom);
+      expect(Directory(join(root.path, 'restore')).existsSync(), isFalse);
+    });
+
+    for (final at in ['mkdir', 'unpack']) {
+      test('no room at the $at of the restore folder is said as that, with '
+          'nothing left there', () async {
+        await Directory(join(home, 'profiles')).create(recursive: true);
+        await writeProfile();
+        final zip = await backUp(['1.yaml']);
+
+        await expectLater(restoreApart(zip, noRoomAt: at), noRoom);
+        expect(Directory(join(root.path, 'restore')).existsSync(), isFalse);
+      });
+    }
+
+    test('a profile file that is not text is a bad backup, not a full '
+        'device', () async {
+      await Directory(join(home, 'profiles')).create(recursive: true);
+      await writeV12Profile(
+        1,
+        '{"enable":true,"mode":"rejectSelected","rejectList":["org.example.bank"]}',
+      );
+      // Not UTF-8: reading it as text fails, with no error of the system.
+      await profileFile(home, '1.yaml').writeAsBytes([0xff, 0xfe, 0x00, 0xc3]);
+      final zip = await backUp(['1.yaml'], configMap: const {'version': 3});
+
+      await expectLater(restoreApart(zip), invalid);
+      expect(Directory(join(root.path, 'restore')).existsSync(), isFalse);
+    });
+
     test('a config that is not JSON', () async {
       final zip = join(root.path, 'backup.zip');
       final archive = Archive()
@@ -318,10 +612,9 @@ void main() {
           'database.sqlite': List.filled(100, 0),
         });
         await expectLater(
-          restoreBackup(
+          stageBackup(
             zip,
-            restoreDirPath: join(root.path, 'restore'),
-            homeDirPath: home,
+            stagingDirPath: join(root.path, 'restore'),
             openDatabase: (_) => throw SqliteException(
               extendedResultCode: 14,
               message: 'cannot open',

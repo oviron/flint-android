@@ -1,57 +1,69 @@
-name: 问题反馈 / Bug report
-title: "[BUG] "
-description: 反馈你遇到的问题 / Report the issue you are experiencing
-
+name: Bug report
+description: Something in Flint for Android does not work as expected
+title: "[Bug] "
+labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        ## 在提交问题之前，请确认以下事项：
-        1. 请务必给issue填写一个简洁明了的标题，以便他人快速检索
-        2. 请确保[已有的问题](https://github.com/chen08209/FlClash/issues?q=is%3Aissue) 中没有人提交过相似issue，否则请在已有的issue下进行讨论
-        3. 请务必按照模板规范详细描述问题，否则issue将会被直接关闭
-        ## Before submitting the issue, please make sure of the following checklist:
-        1. Please be sure to fill in a concise and clear title for the issue so that others can quickly search
-        2. Please make sure there is no similar issue in the [existing issues](https://github.com/chen08209/FlClash/issues?q=is%3Aissue), otherwise please discuss under the existing issue
-        3. Please describe the problem in detail according to the template specification, otherwise issue will be closed directly.
+        Search the [existing issues](https://github.com/oviron/flint-android/issues?q=is%3Aissue) first.
+        Do not post subscription links, tokens, server addresses or keys: replace them with placeholders.
   - type: textarea
     id: description
     attributes:
-      label: 问题描述 / Describe the bug
-      description: 详细清晰地描述你遇到的问题，并配合截图 / Describe the problem you encountered in detail and clearly, and provide screenshots
+      label: What happened
+      description: What you did, what you expected and what you got. Screenshots help.
     validations:
       required: true
   - type: textarea
+    id: steps
     attributes:
-      label: 软件版本 / Version
-      description: 请提供Flint的具体版本 / Please provide the specific version of Flint.
-    validations:
-      required: true
-  - type: textarea
-    attributes:
-      label: 复现步骤 / To Reproduce
-      description: 请提供复现问题的步骤 / Steps to reproduce the behavior
-    validations:
-      required: true
-  - type: dropdown
-    attributes:
-      label: 操作系统 / OS
-      options:
-        - Android
-        - Windows
-        - MacOS
-        - Linux
+      label: Steps to reproduce
     validations:
       required: true
   - type: input
+    id: version
     attributes:
-      label: 操作系统版本 / OS Version
-      description: 请提供你的操作系统版本，Linux请额外提供桌面环境及窗口系统 / Please provide your OS version, for Linux, please also provide the desktop environment and window system
+      label: Flint version
+      description: Settings, About. For example 0.2.8.
     validations:
       required: true
+  - type: dropdown
+    id: channel
+    attributes:
+      label: Release channel
+      options:
+        - Stable
+        - Canary
+        - Dev (local build)
+    validations:
+      required: true
+  - type: input
+    id: android
+    attributes:
+      label: Android version and device
+      description: For example Android 15, Pixel 8.
+    validations:
+      required: true
+  - type: input
+    id: core
+    attributes:
+      label: Core build
+      description: The core build in use (compat, upstream or full), if you swapped it in Settings.
+  - type: dropdown
+    id: profile-type
+    attributes:
+      label: Profile type
+      description: What the affected profile was made from.
+      options:
+        - Subscription URL
+        - Pasted or shared links
+        - Local file or YAML
+        - Xray JSON
+        - Not related to a profile
   - type: textarea
+    id: log
     attributes:
-      label: 日志(勿上传日志文件，请粘贴日志内容) / Log (Do not upload the log file, paste the log content directly)
-      description: 请提供完整或相关部分的Debug日志（请在“软件左侧菜单”->“设置”->“日志等级”调整到debug / Please provide a complete or relevant Debug log (please adjust it to debug in the left menu of software-> Settings-> Log Level)
-    validations:
-      required: true
+      label: Log
+      description: Set the log level to debug in Settings, reproduce the problem and paste the relevant lines here (paste text, do not attach the file). Remove anything private.
+      render: text

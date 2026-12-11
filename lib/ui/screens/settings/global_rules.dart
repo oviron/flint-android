@@ -8,7 +8,7 @@ import 'package:flint/providers/config.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/profile_routing/override_targets.dart';
 import 'package:flint/ui/iskra/iskra.dart';
-import 'package:flint/ui/screens/editor/b/override_rule_sheet.dart';
+import 'package:flint/ui/screens/editor/profile/override_rule_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -16,7 +16,7 @@ import 'logic.dart';
 import 'widgets.dart';
 
 /// Rules for all profiles deleted on screen and kept in the database until
-/// «Отменить» runs out: deleting there also drops each rule's profile
+/// "Undo" runs out: deleting there also drops each rule's profile
 /// exclusions and order, which putting it back could not restore. Kept
 /// here, not in the page, so leaving and coming back shows the same.
 final pendingRuleDeletesProvider =
@@ -38,13 +38,24 @@ void putGlobalRule(ProviderContainer container, Rule rule) {
   final before = (container.read(globalRulesProvider).value ?? const <Rule>[])
       .where((r) => r.id == rule.id)
       .firstOrNull;
-  container.read(settingsUndoJournalProvider).record(() async {
-    if (before == null) {
-      notifier.delAll([rule.id]);
-    } else {
-      notifier.put(before);
-    }
-  }, rules: {rule.id});
+  // Saved as it was, the rule changes nothing to take back or apply.
+  if (before == rule) return;
+  // A new rule goes into every profile, the one in use included. Taken
+  // back only while the rule is still this save: a later save stays.
+  container
+      .read(settingsUndoJournalProvider)
+      .record(
+        () async {
+          if (before == null) {
+            notifier.delAll([rule.id]);
+          } else {
+            notifier.put(before);
+          }
+        },
+        rules: {rule.id},
+        adds: before == null,
+        written: () async => _stored(container, rule.id) == rule,
+      );
   notifier.put(rule);
 }
 
@@ -56,13 +67,25 @@ void deleteGlobalRules(ProviderContainer container, Set<int> ids) {
     for (final r in container.read(globalRulesProvider).value ?? const <Rule>[])
       if (ids.contains(r.id)) r,
   ];
-  container.read(settingsUndoJournalProvider).record(() async {
-    for (final rule in removed) {
-      notifier.put(rule);
-    }
-  }, rules: ids);
+  // Put back only while none of them was saved again since.
+  container
+      .read(settingsUndoJournalProvider)
+      .record(
+        () async {
+          for (final rule in removed) {
+            notifier.put(rule);
+          }
+        },
+        rules: ids,
+        written: () async => ids.every((id) => _stored(container, id) == null),
+      );
   notifier.delAll(ids);
 }
+
+Rule? _stored(ProviderContainer container, int id) =>
+    (container.read(globalRulesProvider).value ?? const <Rule>[])
+        .where((r) => r.id == id)
+        .firstOrNull;
 
 /// Rules added over every profile; they survive subscription updates.
 class GlobalRulesView extends ConsumerStatefulWidget {
@@ -73,10 +96,10 @@ class GlobalRulesView extends ConsumerStatefulWidget {
 }
 
 class _GlobalRulesViewState extends ConsumerState<GlobalRulesView> {
-  /// Picked for deleting together; null outside «Выбрать».
+  /// Picked for deleting together; null outside "Select".
   Set<int>? _picked;
 
-  // The same rule sheet as a profile's override; «Через VPN» goes to each
+  // The same rule sheet as a profile's override; "Via VPN" goes to each
   // profile's own exit group.
   Future<void> _edit([Rule? rule]) async {
     final l = AppLocalizations.of(context);
@@ -221,7 +244,7 @@ class _GlobalRulesViewState extends ConsumerState<GlobalRulesView> {
                     child: OnDemandListsCard(),
                   ),
                   Padding(
-                    padding: const EdgeInsets.only(top: 48),
+                    padding: const EdgeInsets.only(top: IskraSpace.s12),
                     child: EmptyState(
                       icon: IskraIcons.rules,
                       title: l.setGlobalRulesEmpty,
@@ -240,9 +263,9 @@ class _GlobalRulesViewState extends ConsumerState<GlobalRulesView> {
             : ReorderableListView.builder(
                 padding: const EdgeInsets.fromLTRB(
                   IskraSpace.pageX,
-                  4,
+                  IskraSpace.s1,
                   IskraSpace.pageX,
-                  96,
+                  IskraSize.fabClearance,
                 ),
                 header: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -250,7 +273,12 @@ class _GlobalRulesViewState extends ConsumerState<GlobalRulesView> {
                     const OnDemandListsCard(),
                     SetHint(
                       l.setGlobalRulesHint,
-                      padding: const EdgeInsets.fromLTRB(4, 12, 4, 12),
+                      padding: const EdgeInsets.fromLTRB(
+                        IskraSpace.s1,
+                        IskraSpace.s3,
+                        IskraSpace.s1,
+                        IskraSpace.s3,
+                      ),
                     ),
                   ],
                 ),

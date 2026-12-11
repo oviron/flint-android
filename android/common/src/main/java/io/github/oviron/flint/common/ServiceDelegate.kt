@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
@@ -19,6 +20,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 class ServiceDelegate<T>(
     private val intent: Intent,
     private val onServiceDisconnected: ((String) -> Unit)? = null,
+    // Every unbind, asked for or not: calls still waiting on the service
+    // will get no reply through it (a regular unbind runs no disconnect).
+    private val onUnbound: (() -> Unit)? = null,
     private val interfaceCreator: (IBinder) -> T,
 ) : CoroutineScope by CoroutineScope(SupervisorJob() + Dispatchers.Default) {
 
@@ -27,6 +31,10 @@ class ServiceDelegate<T>(
     private var _serviceState = MutableStateFlow<Pair<T?, String>?>(null)
 
     val serviceState: StateFlow<Pair<T?, String>?> = _serviceState
+
+    // bind and unbind come from any thread (a caller, the binding's own
+    // coroutine on a disconnect): the lock keeps one binding job at a time.
+    private val lock = Any()
     private var job: Job? = null
 
     private fun handleBind(data: Pair<IBinder?, String>) {
@@ -40,7 +48,7 @@ class ServiceDelegate<T>(
         }
     }
 
-    fun bind() {
+    fun bind() = synchronized(lock) {
         if (_bindingState.compareAndSet(false, true)) {
             job?.cancel()
             job = null
@@ -67,22 +75,33 @@ class ServiceDelegate<T>(
     ): Result<R> = useBound(serviceState, timeoutMillis, block)
 
     fun unbind() {
-        if (_bindingState.compareAndSet(true, false)) {
-            job?.cancel()
-            job = null
-            _serviceState.value = null
+        synchronized(lock) {
+            if (_bindingState.compareAndSet(true, false)) {
+                job?.cancel()
+                job = null
+                _serviceState.value = null
+            }
         }
+        onUnbound?.invoke()
+    }
+
+    // For a delegate that is done with for good: unbinds it and ends its scope,
+    // which would otherwise outlive it. unbind alone keeps it for a later bind.
+    fun close() {
+        unbind()
+        cancel()
     }
 }
 
 // Runs [block] on the service once [state] has bound it. A null that [block]
 // returns is its answer, not an unbound service: only a missing binder fails.
+// A caller cancelled meanwhile stops; a service not bound in time is a failure.
 @PublishedApi
 internal suspend inline fun <T, R> useBound(
     state: StateFlow<Pair<T?, String>?>,
     timeoutMillis: Long,
     crossinline block: suspend (T) -> R,
-): Result<R> = runCatching {
+): Result<R> = runCatchingCancellable {
     withTimeout(timeoutMillis) {
         val (service, reason) = state.filterNotNull().first()
         if (service == null) throw IllegalStateException(reason)

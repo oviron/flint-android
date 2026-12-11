@@ -1,11 +1,14 @@
 import 'package:flint/common/inbound_auth.dart';
+import 'package:flint/common/preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  setUp(() {
+  setUp(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     SharedPreferences.setMockInitialValues({});
+    // The app keeps its first store: each test starts it empty.
+    await (await preferences.sharedPreferencesCompleter.future)?.clear();
   });
 
   test(
@@ -16,13 +19,23 @@ void main() {
       final auth = config['authentication'];
       expect(auth, isA<List<dynamic>>());
       final logins = [for (final e in auth as List<dynamic>) '$e'];
-      expect(logins.first, startsWith('flint:'));
-      // The old login still works, with the same password; it is not shown.
-      expect(logins, hasLength(2));
-      expect(logins.last, logins.first.replaceFirst('flint:', 'fl-clash:'));
-      expect(shownInboundAuth(logins), [logins.first]);
+      // A password made now has no old login.
+      expect(logins, hasLength(1));
+      expect(logins.single, startsWith('flint:'));
     },
   );
+
+  test('a password an older build made keeps its old login too', () async {
+    // As v0.2.8 left it: the password alone.
+    final prefs = await preferences.sharedPreferencesCompleter.future;
+    await prefs!.setString(inboundAuthKey, 'made-up-secret');
+    final config = <String, dynamic>{'mixed-port': 7890};
+    await ensureInboundAuth(config, systemProxy: false);
+    final logins = [for (final e in config['authentication']) '$e'];
+    // The old login still works, with the same password; it is not shown.
+    expect(logins, ['flint:made-up-secret', 'fl-clash:made-up-secret']);
+    expect(shownInboundAuth(logins), ['flint:made-up-secret']);
+  });
 
   test('a profile\'s own login is shown whatever its name', () {
     expect(shownInboundAuth(['fl-clash:a', 'bob:b']), ['fl-clash:a', 'bob:b']);

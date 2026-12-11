@@ -1,136 +1,88 @@
 import 'dart:async';
-import 'dart:convert';
-// dart:ffi only here to type-check flutter_js's `rawResult` which is a native
-// Pointer on some platforms; needed by handleEvaluate's switch below.
-import 'dart:ffi' as ffi;
+import 'dart:io';
 
-import 'package:animations/animations.dart';
 import 'package:dynamic_color/dynamic_color.dart';
-import 'package:flint/core/port_gate.dart';
-import 'package:flint/core/core.dart';
-import 'package:flint/plugins/service.dart';
+import 'package:flint/common/quickstart_repair.dart';
+import 'package:flint/common/restore_transaction.dart';
+import 'package:flint/plugins/app.dart';
 import 'package:flint/providers/app.dart';
 import 'package:flint/providers/config.dart';
 import 'package:flint/providers/database.dart';
+import 'package:flint/providers/state.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_js/flutter_js.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import 'common/common.dart';
 import 'database/database.dart';
 import 'l10n/l10n.dart';
 import 'models/models.dart';
-import 'ui/iskra/iskra.dart';
-
-typedef UpdateTasks = List<FutureOr<void> Function()>;
 
 /// The channel a build was made for (`APP_ENV`); a local build is dev.
 enum BuildChannel { stable, canary, dev }
 
-class GlobalState {
-  static GlobalState? _instance;
-  final navigatorKey = GlobalKey<NavigatorState>();
-  Timer? timer;
-  final BuildChannel buildChannel = switch (const String.fromEnvironment(
+/// What is fixed for the process and read where no provider graph is: the
+/// channel the build was made for, and the package's info, which [bootstrap]
+/// reads before the graph (the updater, a request's User-Agent, the banner
+/// over the app read them). State that changes as the app runs lives in
+/// providers; the dialogs over the app are [UiHost]'s, the lane of profile
+/// writes is [profileQueueProvider]'s.
+@immutable
+class AppBuild {
+  final PackageInfo packageInfo;
+
+  const AppBuild({required this.packageInfo});
+
+  /// Any build but a stable release.
+  static bool get isPre => channel != BuildChannel.stable;
+
+  /// Fixed when the app is built (`APP_ENV`), so known before [bootstrap].
+  static final BuildChannel channel = switch (const String.fromEnvironment(
     'APP_ENV',
   )) {
     'stable' => BuildChannel.stable,
     'canary' => BuildChannel.canary,
     _ => BuildChannel.dev,
   };
+}
 
-  /// Any build but a stable release.
-  bool get isPre => buildChannel != BuildChannel.stable;
-  late final PackageInfo packageInfo;
-  // The default until the system's accent is read: the plugin can throw, and
-  // the theme reads this either way.
-  Color accentColor = const Color(defaultPrimaryColor);
-  bool needInitStatus = true;
-  // The primary color of the wallpaper palette, per brightness.
-  ({Color light, Color dark})? wallpaperPrimary;
-  DateTime? startTime;
-  // Start/stop requests run in call order: a stop's awaits overlapping the next
-  // start's could otherwise reach the service after it.
-  final statusQueue = SerialQueue();
+/// This process's build, set once by [bootstrap].
+late final AppBuild appBuild;
 
-  // The tunnel was running when the core's process died; a restart of the
-  // core brings it back. Cleared once a tunnel is up again or by a stop
-  // asked for, so a refused consent or a stop by hand is never undone.
-  bool tunnelLostToCrash = false;
-  UpdateTasks tasks = [];
-  SetupState? lastSetupState;
-  VpnState? lastVpnState;
-  // Baked into the tunnel at establish and written by the Android side, keyed
-  // by the tunnel's start time; null while down.
-  AccessControlProps? tunnelAccessControl;
-  DateTime? tunnelAccessControlStart;
-  // The one lane for what reads, writes or applies a profile: config applies,
-  // editor saves, subscription updates and the Network Rules bake. A slower
-  // apply cannot land after a newer one, an edit never puts a file back over
-  // one saved meanwhile, and an apply that updates its subscription on the way
-  // runs that inside its own turn.
-  final profileQueue = SerialQueue();
+/// Builds the provider graph at launch: the system's colours, a restore cut
+/// off before, the stored settings brought up to date, the profiles and the
+/// last groups shown, and the strings of the language.
+Future<ProviderContainer> bootstrap(int version) => _Bootstrap().run(version);
 
-  // Counter reading taken when the tunnel came up, so usage can be reported for
-  // this session. Null after a cold start into a running tunnel — the baseline
-  // is gone with the old isolate, and we say so rather than invent one.
-  HealthStats? healthBaseline;
-
-  // Set while a profile apply is rebuilding the core config: the IP check and
-  // the updater's second try wait for it.
-  bool bootstrappingConfig = false;
-
-  // The port last handed to the core, by a config or an update. Whether the
-  // core holds it is the claim in `corePort`.
-  int? listenedPort;
-
-  // Whether the LAN could use the port, as last handed to the core with it.
-  bool? listenedLan;
-
-  // The config the core took last in this session (config.yaml holds it for
-  // a start without the app), with the hot changes it took since; null before
-  // one was taken, when a start applies one first.
-  Map<String, dynamic>? startConfig;
-
-  // The profile [startConfig] belongs to.
-  int? startConfigProfileId;
-
-  // Delay tests in flight. The groups poll waits for them: a re-sort by delay
-  // would move a spinning tile, and a new pick would land before its delays.
-  int delayTests = 0;
-
-  GlobalState._internal();
-
-  factory GlobalState() {
-    _instance ??= GlobalState._internal();
-    return _instance!;
+class _Bootstrap {
+  Future<ProviderContainer> run(int version) async {
+    final colors = await _readSystemColors();
+    return await _initData(version, colors);
   }
 
-  Future<ProviderContainer> init(int version) async {
-    await _initDynamicColor();
-    return await _initData(version);
-  }
-
-  Future<void> _initDynamicColor() async {
+  Future<SystemColors> _readSystemColors() async {
+    ({Color light, Color dark})? wallpaper;
+    Color? accent;
     try {
       final palette = await DynamicColorPlugin.getCorePalette();
       if (palette != null) {
-        wallpaperPrimary = (
+        wallpaper = (
           light: palette.toColorScheme().primary,
           dark: palette.toColorScheme(brightness: Brightness.dark).primary,
         );
       }
-      final accent = await DynamicColorPlugin.getAccentColor();
-      if (accent != null) accentColor = accent;
+      accent = await DynamicColorPlugin.getAccentColor();
     } catch (e) {
       commonPrint.log('dynamic color unavailable: $e');
     }
+    return SystemColors(
+      accent: accent ?? const Color(defaultPrimaryColor),
+      wallpaper: wallpaper,
+    );
   }
 
-  Future<ProviderContainer> _initData(int version) async {
+  Future<ProviderContainer> _initData(int version, SystemColors colors) async {
     final appState = AppState(
       brightness: WidgetsBinding.instance.platformDispatcher.platformBrightness,
       version: version,
@@ -141,12 +93,26 @@ class GlobalState {
       systemUiOverlayStyle: const SystemUiOverlayStyle(),
     );
     final appStateOverrides = buildAppStateOverrides(appState);
-    packageInfo = await PackageInfo.fromPlatform();
-    runningPackageName = packageInfo.packageName;
+    appBuild = AppBuild(packageInfo: await PackageInfo.fromPlatform());
+    initRunningPackageName(appBuild.packageInfo.packageName);
+    await _completeInterruptedRestore();
     final configMap = await preferences.getConfigMap();
-    final config = await migrateStoredConfig(configMap);
+    final config = await migrateStoredConfig(
+      configMap,
+      seedAccepted: _seedAccepted,
+      repairProfiles: () => repairQuickStartTunnels(
+        database.profilesDao,
+        profilePath: (id) => appPath.getProfilePath('$id'),
+        sync: (paths) async => app?.syncFiles(paths),
+      ),
+    );
+    await _moveStoredAccessControl();
     final configOverrides = buildConfigOverrides(config);
-    final overrides = <Override>[...appStateOverrides, ...configOverrides];
+    final overrides = <Override>[
+      ...appStateOverrides,
+      ...configOverrides,
+      systemColorsProvider.overrideWithValue(colors),
+    ];
     final container = ProviderContainer(overrides: overrides);
     final profiles = await database.profilesDao.all().get();
     container.read(profilesProvider.notifier).setAndReorder(profiles);
@@ -166,185 +132,54 @@ class GlobalState {
     return container;
   }
 
-  Future<void> startUpdateTasks([UpdateTasks? tasks]) async {
-    if (timer != null && timer!.isActive == true) return;
-    if (tasks != null) {
-      this.tasks = tasks;
+  // A restore cut off after its commit began is finished before anything
+  // reads the settings, the rows or the profile files. One that cannot be,
+  // tried twice, stops the launch on its error (RestoreNotFinished): the app
+  // never starts on half-restored data, and the next launch tries again.
+  Future<void> _completeInterruptedRestore() async {
+    if (await completeInterruptedRestore(await appRestoreTarget())) {
+      commonPrint.log('finished an interrupted restore');
     }
-    if (this.tasks.isEmpty) {
-      return;
-    }
-    await executorUpdateTask();
-    timer = Timer(const Duration(seconds: 1), () async {
-      unawaited(startUpdateTasks());
-    });
   }
 
-  Future<void> executorUpdateTask() async {
-    for (final task in tasks) {
-      await task();
-    }
-    timer = null;
-  }
-
-  void stopUpdateTasks() {
-    if (timer == null || timer?.isActive == false) return;
-    timer?.cancel();
-    timer = null;
-  }
-
-  /// Starts what runs: the core's listeners, which open its [port], then
-  /// the service. False, with nothing started, when the gate refused the
-  /// port.
-  Future<bool> handleStart(PortUse port, [UpdateTasks? tasks]) async {
-    final before = startTime;
-    startTime ??= DateTime.now();
-    commonPrint.log(
-      'handleStart startTime: before=$before after=$startTime '
-      'tasks=${tasks?.length ?? this.tasks.length}',
-    );
-    final (:started, taken: _) = await coreController.startListener(port: port);
-    if (!started) {
-      startTime = before;
-      // Refused, or the core did not answer on its port: its listeners
-      // stay down.
-      await coreController.stopListener();
-      return false;
-    }
-    // The first start asks for the VPN in Android's own dialog.
-    final starter = service;
-    if (starter != null) await overFlint(starter.start);
-    unawaited(startUpdateTasks(tasks));
-    return true;
-  }
-
-  Future<void> updateStartTime() async {
-    final fromService = await service?.getRunTime();
-    commonPrint.log(
-      'updateStartTime service.getRunTime=$fromService '
-      'previous=$startTime',
-    );
-    startTime = fromService;
-  }
-
-  Future<void> handleStop() async {
-    commonPrint.log('handleStop startTime=$startTime');
-    startTime = null;
-    // Only the tunnel closes: the core keeps its port (listener.Cleanup),
-    // which stays ours.
-    await coreController.stopListener();
-    // :remote closes the core's connections once the tunnel is down
-    // (stopWithCore), whoever asked for the stop.
-    await service?.stop();
-    stopUpdateTasks();
-  }
-
-  Future<bool?> showMessage({
-    required InlineSpan message,
-    BuildContext? context,
-    String? title,
-    String? confirmText,
-    String? cancelText,
-    bool cancelable = true,
-    bool? dismissible,
-  }) async {
-    return await showCommonDialog<bool>(
-      context: context,
-      dismissible: dismissible,
-      child: Builder(
-        builder: (context) => IskraDialog(
-          title: title ?? appLocalizations.tip,
-          content: ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 200),
-            child: SingleChildScrollView(
-              child: SelectableText.rich(
-                TextSpan(
-                  style: IskraType.bodyS.copyWith(color: context.iskra.text2),
-                  children: [message],
-                ),
-              ),
-            ),
-          ),
-          actions: [
-            if (cancelable)
-              IskraButton.text(
-                label: cancelText ?? appLocalizations.cancel,
-                onPressed: () => Navigator.of(context).pop(false),
-              ),
-            IskraButton.primary(
-              label: confirmText ?? appLocalizations.confirm,
-              onPressed: () => Navigator.of(context).pop(true),
-            ),
-          ],
-        ),
+  // The app sets the database migration took out of the profile rows go into
+  // the profile files, at every launch while any is left (one whose file is
+  // missing stays). The file and its directory entry are on disk before the
+  // set is cleared, so a power loss in between moves it again.
+  Future<void> _moveStoredAccessControl() async {
+    final stored = await database.profilesDao.storedAccessControl();
+    if (stored.isEmpty) return;
+    await moveStoredAccessControl(
+      stored,
+      passByFailures: true,
+      readProfile: (id) async {
+        final file = File(await appPath.getProfilePath('$id'));
+        return await file.exists() ? file.readAsString() : null;
+      },
+      writeProfile: (id, yaml) async {
+        final file = File(await appPath.getProfilePath('$id'));
+        await file.writeAtomically(yaml);
+        await app?.syncFiles([file.path, file.parent.path]);
+      },
+      clear: (id, {required edited}) => database.profilesDao.clearAccessControl(
+        id,
+        editedAt: edited ? DateTime.now() : null,
       ),
     );
   }
 
-  Future<T?> showCommonDialog<T>({
-    required Widget child,
-    BuildContext? context,
-    bool? dismissible,
-    bool filter = true,
-  }) async {
-    return await showModal<T>(
-      useRootNavigator: false,
-      context: context ?? globalState.navigatorKey.currentContext!,
-      configuration: FadeScaleTransitionConfiguration(
-        barrierColor: Colors.black38,
-        barrierDismissible: dismissible ?? true,
-      ),
-      builder: (_) => child,
-      filter: filter ? commonFilter : null,
+  // The first accepted snapshot of an upgraded install, from what older builds
+  // kept in the preferences, so a start without the app always has one to
+  // run; kept on disk by the Android side only when it has none yet.
+  Future<void> _seedAccepted() async {
+    final legacy = await preferences.legacyStartState();
+    final profiles = await database.profilesDao.all().get();
+    final snapshot = legacyAcceptedSnapshot(
+      sharedState: legacy.sharedState,
+      appliedProfileId: legacy.appliedProfileId,
+      revisionOf: (id) => profiles.getProfile(id)?.revision,
     );
-  }
-
-  void showNotifier(String text, {MessageActionState? actionState}) {
-    if (text.isEmpty) {
-      return;
-    }
-    navigatorKey.currentContext?.showNotifier(text, actionState: actionState);
-  }
-
-  Future<void> openUrl(String url) async {
-    final res = await showMessage(
-      message: TextSpan(text: url),
-      title: appLocalizations.externalLink,
-      confirmText: appLocalizations.go,
-    );
-    if (res != true) {
-      return;
-    }
-    unawaited(overFlint(() => launchUrl(Uri.parse(url))));
-  }
-
-  Future<Map<String, dynamic>> handleEvaluate(
-    String scriptContent,
-    Map<String, dynamic> config,
-  ) async {
-    if (config['proxy-providers'] == null) {
-      config['proxy-providers'] = {};
-    }
-    final configJs = json.encode(config);
-    final runtime = getJavascriptRuntime();
-    try {
-      final res = await runtime.evaluateAsync('''
-        $scriptContent
-        main($configJs)
-      ''');
-      if (res.isError) {
-        throw res.stringResult;
-      }
-      final value = switch (res.rawResult is ffi.Pointer) {
-        true => runtime.convertValue<Map<String, dynamic>>(res),
-        false => Map<String, dynamic>.from(res.rawResult),
-      };
-      return value ?? config;
-    } finally {
-      runtime.dispose();
-    }
+    if (snapshot == null) return;
+    await app?.writeAccepted(snapshot, onlyIfAbsent: true);
   }
 }
-
-// Bypasses the Riverpod graph.
-final globalState = GlobalState();

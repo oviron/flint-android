@@ -17,13 +17,20 @@ part 'rules.dart';
 part 'scripts.dart';
 
 /// Restoring a database written by a newer schema would run migrations backwards.
-const databaseSchemaVersion = 12;
+const databaseSchemaVersion = 13;
 
 /// The schema of the first Flint release; [Database] does not upgrade older.
 const oldestDatabaseSchemaVersion = 11;
 
 @DriftDatabase(
-  tables: [Profiles, Scripts, Rules, ProfileRuleLinks, NetworkRules],
+  tables: [
+    Profiles,
+    Scripts,
+    Rules,
+    ProfileRuleLinks,
+    NetworkRules,
+    LegacyAccessControls,
+  ],
   daos: [ProfilesDao, ScriptsDao, RulesDao, NetworkRulesDao],
 )
 class Database extends _$Database {
@@ -40,13 +47,30 @@ class Database extends _$Database {
       if (from < oldestDatabaseSchemaVersion) {
         throw UnsupportedError('Database schema v$from is not supported');
       }
+      // v13: a profile's own app set leaves its row. Taken out first, into a
+      // table of its own, for the move into the profile file
+      // (moveStoredAccessControl); in the same transaction as the rebuild,
+      // so a set is never lost between the two.
+      if (from < 13) {
+        await m.createTable(legacyAccessControls);
+        await customStatement(
+          'INSERT INTO legacy_access_controls '
+          '(profile_id, access_control_props) '
+          'SELECT id, access_control_props FROM profiles '
+          'WHERE access_control_props IS NOT NULL',
+        );
+      }
       // v12: the Servers screen keeps one open group in currentGroupName;
-      // the set of unfolded groups of the old proxies tab goes. A rebuild,
-      // as SQLite before 3.35 cannot drop a column in place. editedAt keeps
-      // an edit apart from the last fetch of the subscription.
-      if (from < 12) {
+      // the set of unfolded groups of the old proxies tab goes. editedAt
+      // keeps an edit apart from the last fetch of the subscription. v13:
+      // the app set's column goes. One rebuild for both, as SQLite before
+      // 3.35 cannot drop a column in place.
+      if (from < 13) {
         await m.alterTable(
-          TableMigration(profiles, newColumns: [profiles.editedAt]),
+          TableMigration(
+            profiles,
+            newColumns: [if (from < 12) profiles.editedAt],
+          ),
         );
       }
     },
@@ -68,7 +92,10 @@ class Database extends _$Database {
     bool isOverride = false,
     List<NetworkRule> networkRules = const [],
   }) async {
-    if (profiles.isEmpty &&
+    // Nothing to merge; an override with nothing still empties the tables,
+    // as the files of the rows it drops go too.
+    if (!isOverride &&
+        profiles.isEmpty &&
         scripts.isEmpty &&
         rules.isEmpty &&
         links.isEmpty &&

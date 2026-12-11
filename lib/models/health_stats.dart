@@ -46,7 +46,8 @@ class HealthStats {
       final decoded = jsonDecode(raw);
       if (decoded is! Map) return null;
       return HealthStats.fromJson(Map<String, dynamic>.from(decoded));
-    } catch (_) {
+    } on FormatException {
+      // Not JSON: the framework had no snapshot to give.
       return null;
     }
   }

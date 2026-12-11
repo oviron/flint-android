@@ -1,26 +1,87 @@
-// Dart writes the full rule set + settings to a JSON file the resident reads as
-// its source of truth (schema mirrored by NetworkRulesCodec.kt).
+// Dart writes the full rule set + settings, and the bundles of the profiles
+// the rules switch to, to a JSON file the resident reads as its source of
+// truth (schema mirrored by NetworkRulesCodec.kt).
 
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flint/common/file.dart';
 import 'package:flint/enum/enum.dart';
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart';
 
 import 'model.dart';
 
 // The resident service reads it by this name (SharedFiles.kt).
 const networkRulesMirrorFileName = 'network-rules.json';
-const networkRulesMirrorVersion = 3;
+const networkRulesMirrorVersion = 4;
+
+// In a bundle's directory: the baked config, and the build on the scripts
+// the profile ran before their refresh (SharedFiles.kt).
+const networkRulesBundleConfigName = 'config.yaml';
+const networkRulesBundlePreviousName = 'previous.yaml';
+
+/// What a switch without the app needs of one profile, published as one
+/// unit: the directory of its baked config ([dir], in the cache folder, never
+/// written again once the mirror names it), the profile revision it was baked
+/// from, and the name, proxy picks and app set that go with that config.
+/// The mirror is the manifest that names the bundles: a new bake writes new
+/// directories, and the mirror's atomic rename switches to them, so the
+/// service never pairs a config with another revision's settings.
+///
+/// A profile a rule names that the app could not build has a refusal in
+/// place of a bundle ([NetworkRulesBundle.refused]): no directory, and why,
+/// so the service holds back a start of it and says so.
+@immutable
+class NetworkRulesBundle {
+  final String? dir;
+  final int? revision;
+  final String name;
+  final Map<String, String> selectedMap;
+
+  /// The app set, as `AccessControlProps` JSON; a profile whose set cannot
+  /// be read has no bundle.
+  final Map<String, Object?> accessControl;
+  final bool hasPrevious;
+
+  /// Why the app could not build the profile; null for a bundle.
+  final String? refusal;
+
+  const NetworkRulesBundle({
+    required String this.dir,
+    required this.revision,
+    required this.name,
+    required this.selectedMap,
+    required this.accessControl,
+    this.hasPrevious = false,
+  }) : refusal = null;
+
+  const NetworkRulesBundle.refused({required this.name, required String reason})
+    : dir = null,
+      revision = null,
+      selectedMap = const {},
+      accessControl = const {},
+      hasPrevious = false,
+      refusal = reason;
+
+  Map<String, Object?> toJson() => refusal == null
+      ? {
+          'bundle': dir,
+          'revision': ?revision,
+          'name': name,
+          'selectedMap': selectedMap,
+          'accessControl': accessControl,
+          'previous': hasPrevious,
+        }
+      : {'refused': refusal, 'name': name};
+}
 
 String encodeNetworkRulesMirror({
   required bool enabled,
   required DefaultNetworkAction defaultAction,
   required List<NetworkRule> rules,
-  Map<int, Map<String, String>> selectedMaps = const {},
-  Map<int, String> profileNames = const {},
-  Map<int, Map<String, Object?>> accessControls = const {},
+  Map<int, NetworkRulesBundle> bundles = const {},
   int? activeProfileId,
 }) {
   return jsonEncode({
@@ -28,6 +89,10 @@ String encodeNetworkRulesMirror({
     'enabled': enabled,
     'defaultAction': defaultAction.name,
     'activeProfileId': ?activeProfileId,
+    'profiles': {
+      for (final MapEntry(:key, :value) in bundles.entries)
+        '$key': value.toJson(),
+    },
     'rules': [
       for (final r in rules)
         {
@@ -36,21 +101,64 @@ String encodeNetworkRulesMirror({
           'match': r.matchMode.name,
           'actionVpn': r.action.vpn.name,
           if (r.action.profileId != null) 'actionProfileId': r.action.profileId,
-          if (r.action.profileId != null &&
-              selectedMaps[r.action.profileId] != null)
-            'actionSelectedMap': selectedMaps[r.action.profileId],
-          if (r.action.profileId != null &&
-              profileNames[r.action.profileId] != null)
-            'actionProfileName': profileNames[r.action.profileId],
-          if (r.action.profileId != null &&
-              accessControls[r.action.profileId] != null)
-            'actionAccessControl': accessControls[r.action.profileId],
           'priority': r.priority,
           'enabled': r.enabled,
           'conditions': [for (final c in r.conditions) c.toJson()],
         },
     ],
   });
+}
+
+/// Publishes [content] as the mirror in [homeDir], the manifest of [bundles]
+/// (directories of [cacheDir]), so a power loss at any step leaves a mirror
+/// whose bundles are all on disk: the bundles' files and directory entries go
+/// on disk first ([sync]), then the mirror's rename, then the home dir's
+/// entry for it, after which no older mirror can come back. Only then are
+/// the bundles no mirror names pruned (the one just replaced keeps its own a
+/// round longer): [prune] keeps the bundles it is given and deletes the rest
+/// as a transaction of the Android side's config coordinator, so none goes
+/// while a start or a switch uses it.
+Future<void> publishNetworkRulesMirror({
+  required String homeDir,
+  required String cacheDir,
+  required String content,
+  required Set<String> bundles,
+  required Future<void> Function(List<String> paths) sync,
+  required Future<void> Function(Set<String> keep) prune,
+}) async {
+  await sync([
+    for (final bundle in bundles) ...[
+      join(cacheDir, bundle, networkRulesBundleConfigName),
+      join(cacheDir, bundle, networkRulesBundlePreviousName),
+      join(cacheDir, bundle),
+    ],
+    cacheDir,
+  ]);
+  final replaced = await readNetworkRulesMirrorBundles(homeDir);
+  await writeNetworkRulesMirror(homeDir, content);
+  await sync([homeDir]);
+  await prune({...bundles, ...replaced});
+}
+
+/// The bundle directories the mirror in [homeDir] names; none when there is
+/// no mirror or it does not read.
+Future<Set<String>> readNetworkRulesMirrorBundles(String homeDir) async {
+  try {
+    final mirror = jsonDecode(
+      await File(join(homeDir, networkRulesMirrorFileName)).readAsString(),
+    );
+    final profiles = mirror is Map ? mirror['profiles'] : null;
+    if (profiles is! Map) return const {};
+    return {
+      for (final bundle in profiles.values)
+        if (bundle is Map && bundle['bundle'] is String)
+          bundle['bundle'] as String,
+    };
+  } on FileSystemException {
+    return const {};
+  } on FormatException {
+    return const {};
+  }
 }
 
 // Serializes mirror writes so the newest state commits last: while a write
@@ -92,15 +200,7 @@ Future<void> writeNetworkRulesMirror(String homeDir, String content) async {
   if (!await dir.exists()) {
     await dir.create(recursive: true);
   }
-  // MirrorWriteQueue serializes writes, so a single reusable temp is race-free.
-  final tmp = File(join(homeDir, '$networkRulesMirrorFileName.tmp'));
-  try {
-    await tmp.writeAsString(content, flush: true);
-    await tmp.rename(join(homeDir, networkRulesMirrorFileName));
-  } catch (_) {
-    if (await tmp.exists()) {
-      await tmp.delete();
-    }
-    rethrow;
-  }
+  await File(
+    join(homeDir, networkRulesMirrorFileName),
+  ).writeAtomically(content);
 }

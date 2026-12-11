@@ -6,7 +6,7 @@ import 'package:flint/profile_routing/provider_spec.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/yaml_guard.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _secret = 's3cr3t-k3y';
@@ -125,13 +125,35 @@ more: {proxies: *all}
       () => writingSection<void>(
         'proxies: []\nrules: ["${RuleAction.DOMAIN_WILDCARD.value},*.x,DIRECT"]\n',
         'proxies',
-        () => throw StateError('any'),
+        () => throw const FormatException('any'),
       ),
       throwsA(
         isA<YamlSectionException>()
             .having((e) => e.section, 'section', 'proxies')
             .having((e) => e.anchors, 'anchors', isFalse),
       ),
+    );
+  });
+
+  test('a file of another shape is refused as the section', () {
+    expect(
+      () => writingSection<void>(
+        '- a\n- b\n',
+        'rules',
+        () => (const <Object>[] as Object) as Map,
+      ),
+      throwsA(isA<YamlSectionException>()),
+    );
+  });
+
+  test('a mistake of the app is not taken for the file', () {
+    expect(
+      () => writingSection<void>(
+        'rules: []\n',
+        'rules',
+        () => throw StateError('a bug'),
+      ),
+      throwsStateError,
     );
   });
 }

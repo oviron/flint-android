@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:flint/common/own_probe.dart';
-import 'package:flint/controller.dart';
+import 'package:flint/profile_routing/checked_write.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
@@ -63,7 +63,19 @@ class FakeDiagSource extends DiagSource {
   }) : overrideRules = [
          for (var i = 0; i < overrides.length; i++)
            Rule(id: 1000 + i, value: overrides[i]),
-       ];
+       ],
+       super(
+         edits: _answeredHere,
+         controller: _answeredHere,
+         run: _answeredHere,
+         core: _answeredHere,
+         countries: _answeredHere,
+       );
+
+  // Every call that would reach the editor or the controllers is answered
+  // by this fake itself.
+  static Never _answeredHere() =>
+      throw UnimplementedError('FakeDiagSource answers this itself');
 
   List<TrackerInfo> active;
   List<DnsQuery> dns;
@@ -236,22 +248,34 @@ class FakeDiagSource extends DiagSource {
   /// Stands for the core config builder: [overrides] come first, as the
   /// builder puts the Override rules before the profile's.
   @override
-  Future<String?> editRules(
+  Future<({String? error, Future<String?> Function()? undo})> editRules(
     int profileId,
     List<RoutingRule>? Function(List<RoutingRule> rules) edit, {
     CoreRulesCheck? check,
   }) async {
     final next = edit(rules);
-    if (next == null) return null;
+    if (next == null) return (error: null, undo: null);
     final refusal = check?.call([
       for (final r in overrideRules) _built(r.value),
       for (final r in next) r.serialize(),
     ], 'Proxy');
-    if (refusal != null) return refusal;
-    if (writeError != null) return writeError;
+    if (refusal != null) return (error: refusal, undo: null);
+    if (writeError != null) return (error: writeError, undo: null);
+    return (error: null, undo: write(next));
+  }
+
+  /// Writes [next] as the rules and gives their undo: the rules back as
+  /// they were while nothing changed them since.
+  Future<String?> Function() write(List<RoutingRule> next) {
+    final before = rules;
     writes++;
     rules = next;
-    return null;
+    return () async {
+      if (!identical(rules, next)) return 'changed since';
+      writes++;
+      rules = before;
+      return null;
+    };
   }
 }
 

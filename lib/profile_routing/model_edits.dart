@@ -5,7 +5,7 @@ import 'package:flint/ingest/normalize.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/yaml_guard.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:yaml/yaml.dart';
 import 'package:yaml_edit/yaml_edit.dart';
 
@@ -192,7 +192,7 @@ sealed class BlockingUse {
 
 /// A top-level rule targets it; [number] counts from 1 in `rules:`, where
 /// the editor goes, and [shown] counts it among the rules the person sees
-/// (the app routes are on «Приложения»).
+/// (the app routes are on «Apps»).
 final class RuleUse extends BlockingUse {
   final int number;
   final int shown;
@@ -318,6 +318,8 @@ RoutingModel saveList(RoutingModel m, RoutingList list, {String? originalId}) {
   return next.copyWith(lists: lists);
 }
 
+// The rules keep the line they came from, so the patch knows them for the
+// same rules renamed and leaves them where they are.
 RoutingModel _renameList(RoutingModel m, String from, String to) {
   ScenarioRule ren(ScenarioRule r) => switch (r) {
     final ListRule l when l.listId == from => ListRule(
@@ -325,6 +327,7 @@ RoutingModel _renameList(RoutingModel m, String from, String to) {
       dest: l.dest,
       noResolve: l.noResolve,
       src: l.src,
+      origin: l.origin,
     ),
     final LogicRule l => LogicRule(
       op: l.op,
@@ -332,6 +335,7 @@ RoutingModel _renameList(RoutingModel m, String from, String to) {
       dest: l.dest,
       noResolve: l.noResolve,
       src: l.src,
+      origin: l.origin,
     ),
     RawScenarioRule(:final raw, :final priority) => RawScenarioRule(
       _renameRaw(raw, from, to),

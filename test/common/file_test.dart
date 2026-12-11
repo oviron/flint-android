@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flint/common/file.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -52,4 +53,23 @@ void main() {
       expect(leftovers, isEmpty);
     },
   );
+
+  test('writeBytesAtomically puts the bytes in place, no temp left', () async {
+    final f = File(p.join(tmpDir.path, 'b.bin'));
+    await f.writeAsString('old');
+    final bytes = Uint8List.fromList([0, 1, 2, 255]);
+    await f.writeBytesAtomically(bytes);
+    expect(await f.readAsBytes(), bytes);
+    expect(tmpDir.listSync().map((e) => p.basename(e.path)), ['b.bin']);
+  });
+
+  test('a write that cannot land throws and leaves no temp behind', () async {
+    final target = Directory(p.join(tmpDir.path, 'taken'));
+    await File(p.join(target.path, 'inside')).create(recursive: true);
+    await expectLater(
+      File(target.path).writeBytesAtomically([1, 2, 3]),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(tmpDir.listSync().map((e) => p.basename(e.path)), ['taken']);
+  });
 }

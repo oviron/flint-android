@@ -1,7 +1,7 @@
 import 'package:flint/common/common.dart';
+import 'package:flint/ui/ui_host.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/providers/providers.dart';
-import 'package:flint/state.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/update/model.dart';
 import 'package:flint/update/providers.dart';
@@ -13,7 +13,7 @@ import 'logic.dart';
 import 'providers.dart';
 import 'widgets.dart';
 
-/// Back to the defaults of «О программе».
+/// Back to the defaults of "About".
 void resetAbout(WidgetRef ref) {
   ref
       .read(appSettingProvider.notifier)
@@ -79,13 +79,14 @@ class _AboutViewState extends ConsumerState<AboutView> {
     final autoCheck = ref.watch(
       appSettingProvider.select((s) => s.autoCheckUpdate),
     );
+    const upstreamUrl = 'https://github.com/$upstreamRepository';
     Widget link(String title, String url, {String? subtitle}) => IskraRow(
       title: title,
       subtitle: subtitle,
       trailing: IskraTrailing.widget(
         IskraIcon(IskraIcons.external, size: 20, color: t.text3),
       ),
-      onTap: () => globalState.openUrl(url),
+      onTap: () => uiHost.openUrl(url),
     );
     return SettingsPage(
       title: l.setAbout,
@@ -216,12 +217,20 @@ class _AboutViewState extends ConsumerState<AboutView> {
             ),
           ],
         ),
-        InkWell(
-          onTap: () =>
-              globalState.openUrl('https://github.com/$upstreamRepository'),
-          child: SetHint(
-            l.forkOf(upstreamRepository),
-            padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
+        Semantics(
+          link: true,
+          linkUrl: Uri.parse(upstreamUrl),
+          child: InkWell(
+            onTap: () => uiHost.openUrl(upstreamUrl),
+            child: SetHint(
+              l.forkOf(upstreamRepository),
+              padding: const EdgeInsets.fromLTRB(
+                IskraSpace.s1,
+                IskraSpace.s3,
+                IskraSpace.s1,
+                IskraSpace.s1,
+              ),
+            ),
           ),
         ),
       ],

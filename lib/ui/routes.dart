@@ -2,18 +2,19 @@ import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/providers/profile_editor.dart';
 import 'package:flint/providers/providers.dart';
-import 'package:flint/services/rule_place.dart';
+import 'package:flint/profile_routing/rule_place.dart';
 import 'package:flint/ui/screens/diag/diag_logic.dart';
 import 'package:flint/ui/screens/diag/diagnostics_view.dart';
-import 'package:flint/ui/screens/editor/a/apps_page.dart';
-import 'package:flint/ui/screens/editor/a/editor_page.dart';
-import 'package:flint/ui/screens/editor/a/rules_page.dart';
-import 'package:flint/ui/screens/editor/b/editor_more_screen.dart';
-import 'package:flint/ui/screens/editor/b/groups_screen.dart';
-import 'package:flint/ui/screens/editor/b/list_form_screen.dart';
-import 'package:flint/ui/screens/editor/b/nodes_screen.dart';
-import 'package:flint/ui/screens/editor/b/override_screen.dart';
-import 'package:flint/ui/screens/editor/b/yaml_screen.dart';
+import 'package:flint/ui/screens/editor/routing/apps_page.dart';
+import 'package:flint/ui/screens/editor/editor_page.dart';
+import 'package:flint/ui/screens/editor/routing/rules_page.dart';
+import 'package:flint/ui/screens/editor/profile/editor_more_screen.dart';
+import 'package:flint/ui/screens/editor/profile/groups_screen.dart';
+import 'package:flint/ui/screens/editor/profile/list_form_screen.dart';
+import 'package:flint/ui/screens/editor/profile/node_form_screen.dart';
+import 'package:flint/ui/screens/editor/profile/nodes_screen.dart';
+import 'package:flint/ui/screens/editor/profile/override_screen.dart';
+import 'package:flint/ui/screens/editor/profile/yaml_screen.dart';
 import 'package:flint/ui/screens/home/profiles_sheet.dart';
 import 'package:flint/ui/screens/settings/core_version.dart';
 import 'package:flint/ui/screens/settings/logging.dart';
@@ -45,23 +46,23 @@ abstract final class IskraRoutes {
     DiagnosticsView(initialSegment: segment),
   );
 
-  /// Settings › Правила по сети.
+  /// Settings › Network rules.
   static Future<void> openNetworkRules(BuildContext context) =>
       BaseNavigator.push<void>(context, const NetRulesView());
 
-  /// Settings › Режим работы.
+  /// Settings › Work mode.
   static Future<void> openWorkMode(BuildContext context) =>
       BaseNavigator.push<void>(context, const WorkModeView());
 
-  /// Settings › Ядро › Версия ядра.
+  /// Settings › Core › Core version.
   static Future<void> openCoreVersion(BuildContext context) =>
       BaseNavigator.push<void>(context, const CoreVersionView());
 
-  /// Settings › Логирование.
+  /// Settings › Logging.
   static Future<void> openLogging(BuildContext context) =>
       BaseNavigator.push<void>(context, const LoggingView());
 
-  /// Settings › Скрипты.
+  /// Settings › Scripts.
   static Future<void> openScripts(BuildContext context) =>
       BaseNavigator.push<void>(context, const ScriptsSettingsView());
 
@@ -94,7 +95,7 @@ abstract final class IskraRoutes {
       place = await ProviderScope.containerOf(
         context,
         listen: false,
-      ).read(profileEditorIoProvider).rulePlace(profileId, rule);
+      ).read(profileEditRepoProvider).rulePlace(profileId, rule);
       if (!context.mounted) return;
     }
     await BaseNavigator.push(context, switch (place) {
@@ -111,15 +112,25 @@ abstract final class IskraRoutes {
     });
   }
 
-  /// The profile's nodes («Узлы»).
+  /// The profile's nodes ("Nodes").
   static Future<void> openNodes(BuildContext context, int profileId) =>
       BaseNavigator.push(context, NodesScreen(profileId: profileId));
+
+  /// The form of node [nodeName] of the profile.
+  static Future<void> openNodeForm(
+    BuildContext context,
+    int profileId,
+    String nodeName,
+  ) => BaseNavigator.push(
+    context,
+    NodeFormScreen(profileId: profileId, nodeName: nodeName),
+  );
 
   /// The profile's groups.
   static Future<void> openGroups(BuildContext context, int profileId) =>
       BaseNavigator.push(context, GroupsScreen(profileId: profileId));
 
-  /// «Дополнительно» of the profile editor: override, YAML, export, delete.
+  /// "More" of the profile editor: override, YAML, export, delete.
   static Future<void> openEditorMore(BuildContext context, int profileId) =>
       BaseNavigator.push(context, EditorMoreScreen(profileId: profileId));
 

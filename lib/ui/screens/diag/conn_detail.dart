@@ -6,7 +6,7 @@ import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/override_targets.dart';
 import 'package:flint/providers/providers.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/yaml_refusal.dart';
 import 'package:material_ui/material_ui.dart';
@@ -91,7 +91,7 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
         notice = l10n.diagServerAddress;
       } else {
         final line = addressRoutingRule(rule, dest, routes.exitGroup);
-        // «Через VPN» in the Override is stored as `@VPN` and goes to the
+        // "Via VPN" in the Override is stored as `@VPN` and goes to the
         // exit group of each config built, so it follows a subscription that
         // renames its groups.
         final stored = viaOverride && dest is ToVpn
@@ -134,19 +134,13 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
           undo = () =>
               source.takeBackOverrideRule(profileId, added, replaced: replaces);
         } else {
-          AddressPlacement? placed;
-          error = await source.editRules(
+          final placed = await source.editRules(
             profileId,
-            (rules) => (placed = placeAddressRule(rules, line)).rules,
+            (rules) => placeAddressRule(rules, line).rules,
             check: check,
           );
-          final at = placed;
-          if (at != null) {
-            undo = () => source.editRules(
-              profileId,
-              (rules) => unplaceAddressRule(rules, line, at.replaced, at.index),
-            );
-          }
+          error = placed.error;
+          undo = placed.undo;
         }
         refused = error;
         final v = verdict;
@@ -155,7 +149,6 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
             shadow,
           ),
           (RuleVerdict(missing: true), _) => l10n.diagRuleMissing,
-          (_, final String e) when e == l10n.diagApplyFailed => e,
           (_, final String e) => l10n.diagRuleFailed(e),
           _ => null,
         };
@@ -236,7 +229,7 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
     final l10n = AppLocalizations.of(context);
     final t = context.iskra;
     final profile = ref.watch(currentProfileProvider);
-    // Outside «По правилам» the core ignores the profile's rules, so a rule
+    // Outside "By rules" the core ignores the profile's rules, so a rule
     // for this address would claim an effect it does not have.
     final mode = ref.watch(patchClashConfigProvider.select((c) => c.mode));
     final modeNote = isCoreOwn(_info)
@@ -279,7 +272,7 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
         body: ListView(
           padding: const EdgeInsets.fromLTRB(
             IskraSpace.pageX,
-            4,
+            IskraSpace.s1,
             IskraSpace.pageX,
             IskraSpace.s6,
           ),
@@ -322,8 +315,8 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
               Semantics(
                 label: l10n.diagRuleFor(rule.value),
                 child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                  spacing: IskraSpace.s2,
+                  runSpacing: IskraSpace.s2,
                   children: [
                     for (final (dest, label) in [
                       (toVpn, l10n.routeViaVpn),
@@ -345,7 +338,12 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
+                padding: const EdgeInsets.fromLTRB(
+                  IskraSpace.s1,
+                  IskraSpace.s3,
+                  IskraSpace.s1,
+                  0,
+                ),
                 child: Text(
                   profile == null
                       ? l10n.diagNoProfile

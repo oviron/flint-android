@@ -1,14 +1,16 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flint/common/common.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
+import 'package:flint/plugins/config_transactions.dart';
 import 'package:flint/plugins/method_names.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
-class App {
+class App implements ConfigTransactions {
   static App? _instance;
   late MethodChannel methodChannel;
   Function()? onExit;
@@ -18,7 +20,9 @@ class App {
 
   /// Hears the identity of the networks under the VPN: the one now, which
   /// was told before anyone listened, then each change.
-  void listenUnderlyingNetwork(void Function(String id) heard) {
+  /// Tells [heard] the network under the VPN now and at each change, until
+  /// the function it returns is called.
+  void Function() listenUnderlyingNetwork(void Function(String id) heard) {
     _onUnderlyingNetwork = heard;
     _heardUnderlying = false;
     unawaited(
@@ -30,6 +34,9 @@ class App {
           })
           .catchError((Object _) {}),
     );
+    return () {
+      if (identical(_onUnderlyingNetwork, heard)) _onUnderlyingNetwork = null;
+    };
   }
 
   App._internal() {
@@ -222,52 +229,96 @@ class App {
     return [...?(answer?['seeded'] as List?)?.cast<String>()];
   }
 
-  /// Takes the lock on config.yaml and the applied profile that a start
-  /// without the app and the network rules' switch take too, for one change
-  /// of what the core runs: the id of the hold. A candidate left by a process
-  /// that died goes back first.
-  Future<int> holdConfig() async =>
-      (await methodChannel.invokeMethod<int>(AppMethod.holdConfig))!;
+  @override
+  Future<({ConfigOutcome outcome, int? previousProfileId})> apply({
+    required String yaml,
+    required AcceptedSnapshot snapshot,
+    required SetupParams setup,
+  }) async {
+    final answer = await _transaction(AppMethod.applyConfig, {
+      'yaml': yaml,
+      'snapshot': jsonEncode(snapshot),
+      'setup': jsonEncode(setup),
+    });
+    return (
+      outcome: ConfigOutcome.fromMap(answer),
+      previousProfileId: (answer['previousProfileId'] as num?)?.toInt(),
+    );
+  }
 
-  /// Puts [yaml] in place of config.yaml under hold [id] while the core
-  /// decides on it.
-  Future<bool> beginConfigApply(int id, String yaml) async =>
-      await methodChannel.invokeMethod<bool>(AppMethod.beginConfigApply, {
-        'id': id,
-        'yaml': yaml,
-      }) ??
-      false;
+  @override
+  Future<ConfigOutcome> update({
+    required int base,
+    required UpdateParams params,
+    String? yaml,
+    AcceptedSnapshot? snapshot,
+  }) async => ConfigOutcome.fromMap(
+    await _transaction(AppMethod.updateConfig, {
+      'base': base,
+      'params': jsonEncode(params),
+      'yaml': ?yaml,
+      if (snapshot != null) 'snapshot': jsonEncode(snapshot),
+    }),
+  );
 
-  /// Keeps the candidate of hold [id] ([keep]) with [applied] as the profile
-  /// that runs when [setApplied], or puts back what was there; then lets go.
-  Future<bool> endConfigApply(
-    int id, {
-    required bool keep,
-    bool setApplied = false,
-    int? applied,
-  }) async =>
-      await methodChannel.invokeMethod<bool>(AppMethod.endConfigApply, {
-        'id': id,
-        'keep': keep,
-        'setApplied': setApplied,
-        'applied': applied,
-      }) ??
-      false;
+  @override
+  Future<AcceptedConfig> accepted() async {
+    final answer = await _transaction(AppMethod.readAccepted, const {});
+    final snapshot = answer['snapshot'];
+    return AcceptedConfig(
+      generation: (answer['generation'] as num?)?.toInt() ?? 0,
+      yaml: answer['yaml'] as String?,
+      snapshot: snapshot is String ? _snapshotOf(snapshot) : null,
+      unknownOp: (answer['unknownOp'] as num?)?.toInt(),
+    );
+  }
 
-  /// Writes [yaml], a change the core took under hold [id], as config.yaml.
-  Future<bool> writeStartConfig(int id, String yaml) async =>
-      await methodChannel.invokeMethod<bool>(AppMethod.writeStartConfig, {
-        'id': id,
-        'yaml': yaml,
-      }) ??
-      false;
+  @override
+  Future<ConfigOutcome> writeAccepted(
+    AcceptedSnapshot snapshot, {
+    int? base,
+    bool onlyIfAbsent = false,
+  }) async => ConfigOutcome.fromMap(
+    await _transaction(AppMethod.writeAccepted, {
+      'snapshot': jsonEncode(snapshot),
+      'base': ?base,
+      'onlyIfAbsent': onlyIfAbsent,
+    }),
+  );
 
-  /// Lets go of hold [id]; a candidate it never settled goes back.
-  Future<bool> releaseConfig(int id) async =>
-      await methodChannel.invokeMethod<bool>(AppMethod.releaseConfig, {
-        'id': id,
-      }) ??
-      false;
+  @override
+  Future<void> pruneNetworkRulesBundles(Set<String> keep) =>
+      methodChannel.invokeMethod<void>(AppMethod.pruneNetworkRulesBundles, {
+        'keep': [...keep],
+      });
+
+  // One transaction's answer; a call that fails throws why.
+  Future<Map<Object?, Object?>> _transaction(
+    String method,
+    Map<String, Object?> arguments,
+  ) async =>
+      await methodChannel.invokeMapMethod<Object?, Object?>(
+        method,
+        arguments,
+      ) ??
+      const {};
+
+  static AcceptedSnapshot? _snapshotOf(String text) {
+    try {
+      return switch (jsonDecode(text)) {
+        final Map<String, Object?> json => AcceptedSnapshot.fromJson(json),
+        _ => null,
+      };
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// Puts [paths], files and directories, on disk: data and directory
+  /// entries survive a power loss once this returns. Dart cannot sync a
+  /// directory itself.
+  Future<void> syncFiles(List<String> paths) =>
+      methodChannel.invokeMethod<void>(AppMethod.syncFiles, {'paths': paths});
 
   /// Asks once for the exemption from battery optimization; the system's
   /// dialog, if Android shows one.

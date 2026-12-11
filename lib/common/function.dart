@@ -1,31 +1,37 @@
 import 'dart:async';
 
+import 'package:flint/common/error_text.dart';
+import 'package:flint/common/print.dart';
 import 'package:flint/enum/enum.dart';
 
+/// Runs an action once calls to it stop coming for [delay]: the last call's
+/// action, as it captured what it needs. Each user keeps its own. Nothing
+/// awaits the action, so what it throws is logged under [name] here.
 class Debouncer {
-  final Map<FunctionTag, Timer?> _operations = {};
+  final String name;
+  final Duration delay;
+  Timer? _timer;
 
-  void call(
-    FunctionTag tag,
-    Function func, {
-    List<dynamic>? args,
-    Duration? duration,
-  }) {
-    final timer = _operations[tag];
-    if (timer != null) {
-      timer.cancel();
-    }
-    _operations[tag] = Timer(duration ?? const Duration(milliseconds: 600), () {
-      _operations[tag]?.cancel();
-      _operations.remove(tag);
-      Function.apply(func, args);
+  Debouncer(this.name, {this.delay = const Duration(milliseconds: 600)});
+
+  void call(FutureOr<void> Function() action, {Duration? delay}) {
+    _timer?.cancel();
+    _timer = Timer(delay ?? this.delay, () {
+      _timer = null;
+      unawaited(
+        Future.sync(action).catchError((Object e, StackTrace s) {
+          commonPrint.log(
+            '$name failed: ${errorText(e)}\n$s',
+            logLevel: LogLevel.warning,
+          );
+        }),
+      );
     });
   }
 
-  void cancel(dynamic tag) {
-    _operations[tag]?.cancel();
-    _operations[tag] = null;
+  /// Drops the call waiting to run, for an owner that goes away.
+  void cancel() {
+    _timer?.cancel();
+    _timer = null;
   }
 }
-
-final debouncer = Debouncer();

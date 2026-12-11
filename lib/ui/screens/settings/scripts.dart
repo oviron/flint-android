@@ -1,15 +1,16 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flint/providers/plugins.dart';
 import 'package:flint/common/common.dart';
-import 'package:flint/core/core.dart';
-import 'package:flint/state.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/cold_config.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/providers/script_rollbacks.dart';
+import 'package:flint/services/profile_queue.dart';
+import 'package:flint/services/script_evaluator.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:material_ui/material_ui.dart';
@@ -88,18 +89,22 @@ Future<String?> checkScriptForProfiles(
 }) async {
   for (final profileId in scriptUsers(container, script.id)) {
     try {
-      final raw = await (loadConfig ?? coreController.getConfig)(profileId);
-      final built = await (evaluate ?? globalState.handleEvaluate)(
-        content,
-        raw,
-      );
+      final raw =
+          await (loadConfig ??
+              container.read(coreControllerProvider).getConfig)(profileId);
+      final built =
+          await (evaluate ?? container.read(scriptEvaluatorProvider).evaluate)(
+            content,
+            raw,
+          );
       final problem = await scriptedConfigProblem(
         built,
         before: raw,
         validate:
             validate ??
-            (c) async =>
-                coreController.validateConfigWithData(await encodeYamlTask(c)),
+            (c) async => container
+                .read(coreControllerProvider)
+                .validateConfigWithData(await encodeYamlTask(c)),
       );
       if (problem != null) return problem;
     } catch (e) {
@@ -124,6 +129,7 @@ Future<ScriptRefreshResult> refreshScript(
 }) async {
   final busy = isUpdatingProvider(script.updatingKey);
   if (container.read(busy)) return (outcome: ScriptRefresh.busy, error: null);
+  final lane = container.read(profileQueueProvider);
   final hold = container.listen(busy, (_, _) {});
   container.read(busy.notifier).value = true;
   final generations = container.read(scriptGenerationsProvider);
@@ -164,16 +170,35 @@ Future<ScriptRefreshResult> refreshScript(
       markScriptChanged(container, script.id);
       container
           .read(scriptsProvider.notifier)
-          .put(await (save ?? (s, c) => s.save(c))(current, previous!));
+          .put(
+            await (save ?? (s, c) => s.save(c, lane: lane))(current, previous!),
+          );
     }
 
     if (previous != null) {
-      // For the profile in use, through the settings apply that follows.
+      // For the profile in use, through the settings apply that follows;
+      // only while the script still holds this version, not a later one.
       container
           .read(settingsUndoJournalProvider)
-          .record(restore, script: script.id);
+          .record(
+            restore,
+            script: script.id,
+            written: () async {
+              final stored =
+                  (container.read(scriptsProvider).value ?? const <Script>[])
+                      .get(script.id);
+              return stored != null &&
+                  await (contentOf ?? (s) => s.content)(stored) == content;
+            },
+          );
     }
-    final saved = await (save ?? (s, c) => s.save(c))(current, content);
+    // In the profile lane, where a take-back of an earlier version checks
+    // and writes as one step: neither lands inside the other.
+    final saved = await container
+        .read(settingsUndoJournalProvider)
+        .lane(
+          () => (save ?? (s, c) => s.save(c, lane: lane))(current, content),
+        );
     if (gone()) {
       // Deleted while the file was written: take the file back out too.
       // (A manual edit cannot land here: the editor does not open while a
@@ -205,8 +230,10 @@ Future<void> _deleteScriptFiles(int id) async {
   try {
     await File(await appPath.getScriptPath(id.toString())).safeDelete();
     await File(await getScriptRemoteUrlPath(id)).safeDelete();
-  } catch (_) {
-    // A file already gone or unreachable is no reason to keep the record.
+  } catch (e) {
+    // A file already gone or unreachable is no reason to keep the record;
+    // the log says which, since its space is not given back.
+    commonPrint.log('script $id files not removed: ${errorText(e)}');
   }
 }
 
@@ -327,17 +354,42 @@ class _ScriptsSettingsViewState extends ConsumerState<ScriptsSettingsView> {
     final oldContent = await script?.content;
     var next = script?.copyWith(label: name) ?? Script.create(label: name);
     final saved = next;
-    container.read(settingsUndoJournalProvider).record(() async {
-      if (script == null || oldContent == null) {
-        await deleteScripts(container, [saved]);
-      } else {
-        markScriptChanged(container, script.id);
-        container
-            .read(scriptsProvider.notifier)
-            .put(await script.save(oldContent));
-      }
-    }, script: saved.id);
-    next = await next.save(content);
+    container
+        .read(settingsUndoJournalProvider)
+        .record(
+          () async {
+            if (script == null || oldContent == null) {
+              await deleteScripts(container, [saved]);
+            } else {
+              markScriptChanged(container, script.id);
+              container
+                  .read(scriptsProvider.notifier)
+                  .put(
+                    await script.save(
+                      oldContent,
+                      lane: container.read(profileQueueProvider),
+                    ),
+                  );
+            }
+          },
+          script: saved.id,
+          // Only while the script still holds this save, not a later one.
+          written: () async {
+            final stored =
+                (container.read(scriptsProvider).value ?? const <Script>[]).get(
+                  saved.id,
+                );
+            return stored != null && await stored.content == content;
+          },
+        );
+    // In the profile lane, as the take-back of an earlier save runs there.
+    final unsaved = next;
+    next = await container
+        .read(settingsUndoJournalProvider)
+        .lane(
+          () =>
+              unsaved.save(content, lane: container.read(profileQueueProvider)),
+        );
     final url = _editingUrl;
     if (url != null) {
       if (url.isEmpty) {
@@ -397,7 +449,7 @@ class _ScriptsSettingsViewState extends ConsumerState<ScriptsSettingsView> {
       children: [
         if (scripts.isEmpty)
           Padding(
-            padding: const EdgeInsets.only(top: 80),
+            padding: const EdgeInsets.only(top: IskraSpace.s20),
             child: EmptyState(
               icon: IskraIcons.code,
               title: l.setScriptsEmpty,
@@ -414,7 +466,12 @@ class _ScriptsSettingsViewState extends ConsumerState<ScriptsSettingsView> {
         else ...[
           SetHint(
             l.setScriptsHint,
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+            padding: const EdgeInsets.fromLTRB(
+              IskraSpace.s1,
+              0,
+              IskraSpace.s1,
+              IskraSpace.s3,
+            ),
           ),
           IskraCardList(
             children: [

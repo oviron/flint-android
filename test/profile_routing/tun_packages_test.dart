@@ -2,7 +2,7 @@ import 'package:flint/common/constant.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/config.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yaml/yaml.dart';
 
@@ -54,8 +54,8 @@ void main() {
   });
 
   test("another Flint build's sentinel stands for the running build", () {
-    runningPackageName = 'io.github.oviron.flint.canary';
-    addTearDown(() => runningPackageName = 'io.github.oviron.flint');
+    overrideRunningPackageName('io.github.oviron.flint.canary');
+    addTearDown(() => overrideRunningPackageName(null));
     const doc =
         'tun:\n  enable: true\n  exclude-package:\n    - io.github.oviron.flint\n';
     final acl = aclFromTunYaml(_asMap(doc));
@@ -130,7 +130,7 @@ void main() {
       const doc = 'tun:\n  enable: true\n';
       final out = RoutingModel.fromYaml(
         doc,
-      ).copyWith(tunnelMode: TunnelMode.all).toYaml(doc);
+      ).copyWith(tunnelMode: TunnelMode.all).patchOnto(doc);
       final back = ProfileRulesDocument(out);
       expect(back.includedPackages, isEmpty);
       expect(back.excludedPackages, isEmpty);
@@ -140,7 +140,7 @@ void main() {
       const doc = 'tun:\n  enable: true\n';
       final out = RoutingModel.fromYaml(
         doc,
-      ).copyWith(tunnelMode: TunnelMode.all).toYaml(doc);
+      ).copyWith(tunnelMode: TunnelMode.all).patchOnto(doc);
       expect(RoutingModel.fromYaml(out).tunnelMode, TunnelMode.all);
     });
 
@@ -162,7 +162,7 @@ rules:
       final m = RoutingModel.fromYaml(allModeProfile);
       expect(m.tunnelMode, TunnelMode.all);
       expect(m.apps.single.dest, toBypass);
-      final out = m.toYaml(allModeProfile);
+      final out = m.patchOnto(allModeProfile);
       final back = ProfileRulesDocument(out);
       expect(
         back.rules.map((r) => r.serialize()),
@@ -183,7 +183,7 @@ rules:
           AppAssignment(packageName: 'com.bank.app', dest: toBypass),
         ],
       );
-      final out = m.toYaml(doc);
+      final out = m.patchOnto(doc);
       expect(
         ProfileRulesDocument(out).rules.map((r) => r.serialize()),
         contains('PROCESS-NAME,com.bank.app,DIRECT'),
@@ -226,7 +226,7 @@ rules:
       final normalized = RoutingModel.fromYaml(
         doc,
       ).copyWith(tunnelMode: TunnelMode.whitelist, degenerateBoth: false);
-      final back = ProfileRulesDocument(normalized.toYaml(doc));
+      final back = ProfileRulesDocument(normalized.patchOnto(doc));
       expect(back.includedPackages, ['com.a']);
       expect(back.excludedPackages, isEmpty);
     });
@@ -279,19 +279,10 @@ rules:
   });
 
   group('resolveEffectiveAccessControl', () {
-    const enabledGui = AccessControlProps(
-      enable: true,
-      mode: AccessControlMode.acceptSelected,
-      acceptList: ['com.only'],
-    );
-
-    test('all mode ignores the global filter and disables the ACL', () {
-      // Both tun keys absent (TunnelMode.all). "All apps" must mean all apps,
-      // never the stale global Tools filter.
+    test('all mode disables the ACL', () {
+      // Both tun keys absent (TunnelMode.all): "all apps" means all apps.
       final acl = resolveEffectiveAccessControl(
         isGlobalMode: false,
-        guiAcl: enabledGui,
-        profileAcl: null,
         profileConfig: _asMap('tun:\n  enable: true\nmode: rule\n'),
       );
       expect(acl.enable, isFalse);
@@ -300,8 +291,6 @@ rules:
     test('legacy profile with no tun section also disables the ACL', () {
       final acl = resolveEffectiveAccessControl(
         isGlobalMode: false,
-        guiAcl: enabledGui,
-        profileAcl: null,
         profileConfig: _asMap('mode: rule\n'),
       );
       expect(acl.enable, isFalse);
@@ -310,33 +299,14 @@ rules:
     test('global routing mode disables the ACL', () {
       final acl = resolveEffectiveAccessControl(
         isGlobalMode: true,
-        guiAcl: enabledGui,
-        profileAcl: null,
         profileConfig: _asMap('tun:\n  include-package:\n    - com.a\n'),
       );
       expect(acl.enable, isFalse);
     });
 
-    test('an enabled per-profile ACL wins', () {
-      const profileAcl = AccessControlProps(
-        enable: true,
-        mode: AccessControlMode.rejectSelected,
-        rejectList: ['com.blocked'],
-      );
-      final acl = resolveEffectiveAccessControl(
-        isGlobalMode: false,
-        guiAcl: enabledGui,
-        profileAcl: profileAcl,
-        profileConfig: _asMap('tun:\n  enable: true\nmode: rule\n'),
-      );
-      expect(acl, profileAcl);
-    });
-
     test('whitelist config yields an accept-list from the tun packages', () {
       final acl = resolveEffectiveAccessControl(
         isGlobalMode: false,
-        guiAcl: enabledGui,
-        profileAcl: null,
         profileConfig: _asMap('tun:\n  include-package:\n    - com.y\n'),
       );
       expect(acl.enable, isTrue);
@@ -347,8 +317,6 @@ rules:
     test('unreadable profile config disables the ACL', () {
       final acl = resolveEffectiveAccessControl(
         isGlobalMode: false,
-        guiAcl: enabledGui,
-        profileAcl: null,
         profileConfig: null,
       );
       expect(acl.enable, isFalse);
@@ -357,8 +325,6 @@ rules:
     test('both tun keys present subtract exclude from include', () {
       final acl = resolveEffectiveAccessControl(
         isGlobalMode: false,
-        guiAcl: enabledGui,
-        profileAcl: null,
         profileConfig: _asMap(
           'tun:\n'
           '  include-package:\n    - com.a\n    - com.b\n'
@@ -377,8 +343,6 @@ rules:
           '  exclude-package:\n    - com.b\n';
       final acl = resolveEffectiveAccessControl(
         isGlobalMode: false,
-        guiAcl: enabledGui,
-        profileAcl: null,
         profileConfig: _asMap(yaml),
       );
       expect(acl.enable, isTrue);
@@ -390,16 +354,9 @@ rules:
       expect(m.apps.where((a) => a.dest is! ToBypass), isEmpty);
     });
 
-    test('a disabled per-profile ACL falls through to the tun packages', () {
-      const disabledProfile = AccessControlProps(
-        enable: false,
-        mode: AccessControlMode.acceptSelected,
-        acceptList: ['com.ignored'],
-      );
+    test('blacklist config yields a reject-list from the tun packages', () {
       final acl = resolveEffectiveAccessControl(
         isGlobalMode: false,
-        guiAcl: enabledGui,
-        profileAcl: disabledProfile,
         profileConfig: _asMap('tun:\n  exclude-package:\n    - com.b\n'),
       );
       expect(acl.enable, isTrue);

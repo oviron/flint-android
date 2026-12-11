@@ -8,9 +8,9 @@ import 'package:flint/plugins/service.dart';
 import 'package:flint/providers/vpn_reestablish_signal.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/tunnel_phase.dart';
-import 'package:flint/state.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'generated/app.g.dart';
@@ -124,14 +124,6 @@ class LocalIp extends _$LocalIp with AutoDisposeNotifierMixin {
 }
 
 @Riverpod(keepAlive: true)
-class RunTime extends _$RunTime with AutoDisposeNotifierMixin {
-  @override
-  int? build() {
-    return null;
-  }
-}
-
-@Riverpod(keepAlive: true)
 class Init extends _$Init with AutoDisposeNotifierMixin {
   @override
   bool build() {
@@ -196,6 +188,25 @@ class GroupsReadFor extends _$GroupsReadFor with AutoDisposeNotifierMixin {
   int? build() => null;
 }
 
+/// Delay tests in flight. The groups poll waits for them: a re-sort by delay
+/// would move a spinning tile, and a new pick would land before its delays.
+class DelayTests extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  /// Runs [test] counted as in flight.
+  Future<T> during<T>(Future<T> Function() test) async {
+    state++;
+    try {
+      return await test();
+    } finally {
+      if (ref.mounted) state--;
+    }
+  }
+}
+
+final delayTestsProvider = NotifierProvider<DelayTests, int>(DelayTests.new);
+
 @Riverpod(keepAlive: true)
 class DelayDataSource extends _$DelayDataSource with AutoDisposeNotifierMixin {
   @override
@@ -236,41 +247,52 @@ class _CoreStatus extends _$CoreStatus with AutoDisposeNotifierMixin {
 
 @Riverpod(keepAlive: true)
 class Loading extends _$Loading with AutoDisposeNotifierMixin {
-  DateTime? _start;
-  Timer? _timer;
+  /// How long a load shows at least: one that ends sooner would flash the
+  /// spinner for a frame, which reads as a glitch.
+  static const minShown = Duration(seconds: 1);
+
+  Timer? _minimum;
+  bool _stopped = false;
 
   @override
   bool build(LoadingTag tag) {
+    ref.onDispose(() => _minimum?.cancel());
     return false;
   }
 
   void start() {
-    _timer?.cancel();
-    _timer = null;
-    _start = DateTime.now();
+    _minimum?.cancel();
+    _stopped = false;
+    _minimum = Timer(minShown, () {
+      _minimum = null;
+      if (_stopped) value = false;
+    });
     value = true;
   }
 
   Future<void> stop() async {
-    if (_start == null) {
-      value = false;
+    if (_minimum?.isActive ?? false) {
+      _stopped = true;
       return;
     }
-    final startedAt = _start!;
-    final elapsed = DateTime.now().difference(_start!).inMilliseconds;
-    const minDuration = 1000;
-    if (elapsed >= minDuration) {
-      value = false;
-      return;
-    }
-    _timer = Timer(Duration(milliseconds: minDuration - elapsed), () {
-      if (_start != startedAt) {
-        return;
-      }
-      value = false;
-    });
+    value = false;
   }
 }
+
+/// Where the app is in its lifecycle, as Flutter tells it; null before it
+/// has said. A provider, so what depends on it is tested without a binding.
+class AppLifecycle extends Notifier<AppLifecycleState?> {
+  @override
+  AppLifecycleState? build() {
+    final listener = AppLifecycleListener(onStateChange: (s) => state = s);
+    ref.onDispose(listener.dispose);
+    return WidgetsBinding.instance.lifecycleState;
+  }
+}
+
+final appLifecycleProvider = NotifierProvider<AppLifecycle, AppLifecycleState?>(
+  AppLifecycle.new,
+);
 
 @riverpod
 class IsUpdating extends _$IsUpdating with AutoDisposeNotifierMixin {
@@ -288,6 +310,7 @@ class NetworkDetection extends _$NetworkDetection
   int _generation = 0;
   Timer? _brokenRecheck;
   bool _inFront = true;
+  final _check = Debouncer('checking the IP', delay: commonDuration);
 
   /// How often a tunnel that passes nothing is checked again, so the state
   /// clears by itself once traffic goes through. Only while the app is in
@@ -310,16 +333,14 @@ class NetworkDetection extends _$NetworkDetection
     // While the tunnel passes nothing, look again now and then, keeping
     // what is shown until the answer differs.
     listenSelf((_, next) => _followBroken(next));
-    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    final lifecycle = ref.read(appLifecycleProvider);
     _inFront = lifecycle == null || lifecycle == AppLifecycleState.resumed;
-    final listener = AppLifecycleListener(
-      onStateChange: (next) {
-        _inFront = next == AppLifecycleState.resumed;
-        _followBroken(state);
-      },
-    );
+    ref.listen(appLifecycleProvider, (_, next) {
+      _inFront = next == AppLifecycleState.resumed;
+      _followBroken(state);
+    });
     ref.onDispose(() {
-      listener.dispose();
+      _check.cancel();
       _brokenRecheck?.cancel();
     });
     return const NetworkDetectionState(isLoading: true, ipInfo: null);
@@ -355,9 +376,7 @@ class NetworkDetection extends _$NetworkDetection
   }
 
   void startCheck() {
-    debouncer.call(FunctionTag.checkIp, () {
-      _checkIp();
-    }, duration: commonDuration);
+    _check(_checkIp);
   }
 
   /// A [quiet] check keeps the last answer on screen until its own comes.
@@ -376,7 +395,7 @@ class NetworkDetection extends _$NetworkDetection
     commonPrint.log('checkIp start');
     if (!quiet) state = state.copyWith(isLoading: true, ipInfo: null);
     _preIsStart = isStart;
-    final ranUnder = globalState.startTime;
+    final ranUnder = ref.read(runStateProvider).startTime;
     final (result: res, :route) = await request.checkRoute(
       cancelToken: _cancelToken,
     );
@@ -424,7 +443,6 @@ List<Override> buildAppStateOverrides(AppState appState) {
     groupsProvider.overrideWithBuild((_, _) => appState.groups),
     checkIpNumProvider.overrideWithBuild((_, _) => appState.checkIpNum),
     systemBrightnessProvider.overrideWithBuild((_, _) => appState.brightness),
-    runTimeProvider.overrideWithBuild((_, _) => appState.runTime),
     providersProvider.overrideWithBuild((_, _) => appState.providers),
     localIpProvider.overrideWithBuild((_, _) => appState.localIp),
     requestsProvider.overrideWithBuild((_, _) => appState.requests),

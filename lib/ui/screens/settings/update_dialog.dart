@@ -1,6 +1,5 @@
 import 'package:flint/common/num.dart';
 import 'package:flint/l10n/l10n.dart';
-import 'package:flint/models/common.dart';
 import 'package:flint/state.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/update/model.dart';
@@ -8,7 +7,7 @@ import 'package:flint/update/providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// The update: what is new and «Установить», its download and install, or
+/// The update: what is new and "Install", its download and install, or
 /// that the app is up to date.
 Future<void> showUpdateDialog(BuildContext context) => showDialog<void>(
   context: context,
@@ -70,7 +69,7 @@ class UpdateDialog extends ConsumerWidget {
     return IskraDialog(
       title: l10n.updateAvailable(release.version),
       text:
-          '${globalState.packageInfo.version} → ${release.version}'
+          '${appBuild.packageInfo.version} → ${release.version}'
           '${release.size > 0 ? ' · ${release.size.traffic.show}' : ''}',
       content: Column(
         mainAxisSize: MainAxisSize.min,

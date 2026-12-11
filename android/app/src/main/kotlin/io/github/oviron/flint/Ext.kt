@@ -10,12 +10,16 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
-import androidx.core.content.edit
 import androidx.core.graphics.drawable.toBitmap
+import com.google.gson.JsonParseException
+import io.github.oviron.flint.common.DartPrefs
 import io.github.oviron.flint.common.GeoSeed
 import io.github.oviron.flint.common.PendingConfig
 import io.github.oviron.flint.common.GlobalState
+import io.github.oviron.flint.common.SharedFiles
+import io.github.oviron.flint.models.AcceptedSnapshot
 import io.github.oviron.flint.models.SharedState
+import io.github.oviron.flint.models.withAccepted
 import io.github.oviron.flint.service.models.AccessControlProps
 import io.github.oviron.flint.common.gson
 import io.flutter.embedding.engine.FlutterEngine
@@ -32,45 +36,60 @@ import kotlin.coroutines.resume
 
 private const val ICON_TTL_DAYS = 1L
 
-// Flutter's shared_preferences plugin namespaces all keys with the
-// "flutter." prefix in the FlutterSharedPreferences XML. The Dart-side
-// key is "sharedState"; see lib/common/preferences.dart.
-private const val SHARED_PREFS_NAME = "FlutterSharedPreferences"
-private const val SHARED_STATE_PREFS_KEY = "flutter.sharedState"
-
+// What a start without the app runs: the app's settings as Dart saved them,
+// with what was accepted with config.yaml (the profile, its picks and its VPN
+// options and apps) read whole from the accepted snapshot.
 val Application.sharedState: SharedState
     get() {
-        try {
-            val sp = getSharedPreferences(SHARED_PREFS_NAME, MODE_PRIVATE)
-            val res = sp.getString(SHARED_STATE_PREFS_KEY, "")
-            return gson.fromJson(res, SharedState::class.java)
-        } catch (_: Exception) {
-            return SharedState()
+        val settings = try {
+            val all = getSharedPreferences(DartPrefs.FILE, MODE_PRIVATE).all
+            gson.fromJson(DartPrefs.sharedState(all) ?: "", SharedState::class.java) ?: SharedState()
+        } catch (e: JsonParseException) {
+            // Dart owns the value; a start without the app runs on the defaults
+            // rather than not at all. Logged by type only: it holds the settings.
+            GlobalState.log("Shared state does not read, using defaults: ${e.javaClass.simpleName}")
+            SharedState()
         }
+        return settings.withAccepted(acceptedSnapshot())
     }
 
-// The state a start without the app reads, when such a start brought up
-// another profile than the app last saved: a restore then rebuilds that one.
-fun Application.saveSharedState(state: SharedState) {
-    getSharedPreferences(SHARED_PREFS_NAME, MODE_PRIVATE).edit {
-        putString(SHARED_STATE_PREFS_KEY, gson.toJson(state))
-    }
+// The snapshot accepted with config.yaml; null before any, or one that does
+// not read.
+fun Application.acceptedSnapshot(): AcceptedSnapshot? = try {
+    pendingConfig().readAccepted()?.let { gson.fromJson(it, AcceptedSnapshot::class.java) }
+} catch (e: IOException) {
+    unreadable("accepted snapshot", e)
+} catch (e: JsonParseException) {
+    unreadable("accepted snapshot", e)
+}
+
+// By type only: these files hold the profile's settings.
+private fun unreadable(what: String, e: Exception): Nothing? {
+    GlobalState.log("The $what does not read: ${e.javaClass.simpleName}")
+    return null
 }
 
 // The app list a tunnel was established with, for a UI that restarts under it.
-private const val TUNNEL_ACL_PREFS_KEY = "flutter.tunnelAccessControl"
-
+// This side writes it, so it is a file of its own, not a Dart preference.
 fun Application.tunnelAccessControl(): AccessControlProps? = try {
-    getSharedPreferences(SHARED_PREFS_NAME, MODE_PRIVATE)
-        .getString(TUNNEL_ACL_PREFS_KEY, null)
-        ?.let { gson.fromJson(it, AccessControlProps::class.java) }
-} catch (_: com.google.gson.JsonParseException) {
-    null
+    File(filesDir, SharedFiles.TUNNEL_APPS).takeIf { it.isFile }
+        ?.let { gson.fromJson(it.readText(), AccessControlProps::class.java) }
+} catch (e: IOException) {
+    unreadable("tunnel's app list", e)
+} catch (e: JsonParseException) {
+    unreadable("tunnel's app list", e)
 }
 
 fun Application.saveTunnelAccessControl(props: AccessControlProps) {
-    getSharedPreferences(SHARED_PREFS_NAME, MODE_PRIVATE).edit {
-        putString(TUNNEL_ACL_PREFS_KEY, gson.toJson(props))
+    val target = File(filesDir, SharedFiles.TUNNEL_APPS)
+    val tmp = File(filesDir, "${SharedFiles.TUNNEL_APPS}.tmp")
+    try {
+        tmp.writeText(gson.toJson(props))
+        if (!tmp.renameTo(target)) GlobalState.log("cannot save the tunnel's apps")
+    } catch (e: IOException) {
+        GlobalState.log("cannot save the tunnel's apps: $e")
+    } finally {
+        tmp.delete()
     }
 }
 
@@ -81,23 +100,9 @@ fun Context.seedGeoDatabases(): GeoSeed.Result =
         for ((name, error) in it.failed) GlobalState.log("geo seed $name: $error")
     }
 
-// config.yaml and the applied profile, changed together (PendingConfig).
-fun Context.pendingConfig() = PendingConfig(filesDir) { GlobalState.application.saveAppliedProfileId(it) }
-
-// The profile the core last took, shared with lib/state.dart.
-private const val APPLIED_PROFILE_PREFS_KEY = "flutter.appliedProfileId"
-
-fun Application.appliedProfileId(): Long? =
-    getSharedPreferences(SHARED_PREFS_NAME, MODE_PRIVATE).run {
-        if (contains(APPLIED_PROFILE_PREFS_KEY)) getLong(APPLIED_PROFILE_PREFS_KEY, 0) else null
-    }
-
-// Written to disk before it returns: config.yaml's transaction ends only after it.
-fun Application.saveAppliedProfileId(profileId: Long?) {
-    val prefs = getSharedPreferences(SHARED_PREFS_NAME, MODE_PRIVATE).edit()
-    if (profileId == null) prefs.remove(APPLIED_PROFILE_PREFS_KEY) else prefs.putLong(APPLIED_PROFILE_PREFS_KEY, profileId)
-    if (!prefs.commit()) throw IOException("cannot save the applied profile")
-}
+// config.yaml and the snapshot accepted with it, changed together
+// (PendingConfig) in turns of CoreApply.coordinator only.
+fun Context.pendingConfig() = PendingConfig(filesDir)
 
 private var lastToast: Toast? = null
 
@@ -127,14 +132,26 @@ suspend fun PackageManager.getPackageIconPath(packageName: String): String =
             val icon = getApplicationIcon(packageName)
             saveDrawableToFile(icon, iconFile)
             iconFile.absolutePath
-        } catch (_: Exception) {
-            val defaultIconFile = File(iconDir, "default_icon.webp")
-            if (!defaultIconFile.exists()) {
-                saveDrawableToFile(defaultActivityIcon, defaultIconFile)
-            }
-            defaultIconFile.absolutePath
+        } catch (_: PackageManager.NameNotFoundException) {
+            // Uninstalled since the list was read: the default icon is the answer.
+            defaultIconPath(iconDir)
+        } catch (e: IOException) {
+            GlobalState.log("App icon not cached: ${e.javaClass.simpleName}")
+            defaultIconPath(iconDir)
+        } catch (e: RuntimeException) {
+            // An icon resource the app's own package cannot load.
+            GlobalState.log("App icon not drawn: ${e.javaClass.simpleName}")
+            defaultIconPath(iconDir)
         }
     }
+
+private suspend fun PackageManager.defaultIconPath(iconDir: File): String {
+    val defaultIconFile = File(iconDir, "default_icon.webp")
+    if (!defaultIconFile.exists()) {
+        saveDrawableToFile(defaultActivityIcon, defaultIconFile)
+    }
+    return defaultIconFile.absolutePath
+}
 
 private suspend fun saveDrawableToFile(drawable: Drawable, file: File) {
     val bitmap = withContext(Dispatchers.Default) {

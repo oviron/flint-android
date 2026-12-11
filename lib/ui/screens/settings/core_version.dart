@@ -2,7 +2,6 @@ import 'package:flint/common/common.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/library/model.dart';
 import 'package:flint/library/providers.dart';
-import 'package:flint/models/common.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:material_ui/material_ui.dart';
@@ -42,7 +41,7 @@ String runningCoreLabel(RunningCore running, String? bundled) =>
   );
 }
 
-/// «v0.3.14-compat.2 · работает», or the version that will run.
+/// "v0.3.14-compat.2 · running", or the version that will run.
 String coreVersionSummary(BuildContext context, WidgetRef ref) {
   final l = AppLocalizations.of(context);
   final bundled =
@@ -102,7 +101,7 @@ class _CoreVersionViewState extends ConsumerState<CoreVersionView> {
     );
   }
 
-  /// [confirm] is off for the ⋮ «Сбросить», which has asked already.
+  /// [confirm] is off for the ⋮ "Reset", which has asked already.
   Future<void> _resetToBundled({bool confirm = true}) =>
       _guard('reset', () async {
         if (confirm && !await _confirmSwitch()) return;
@@ -190,7 +189,7 @@ class _CoreVersionViewState extends ConsumerState<CoreVersionView> {
                     : bundledLabel,
                 style: IskraType.title.copyWith(color: t.text),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: IskraSpace.s1),
               Text(
                 problem != null
                     ? [problem.title, ?problem.detail].join('\n')

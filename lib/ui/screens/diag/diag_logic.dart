@@ -7,7 +7,7 @@ import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/rule_input.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 
 /// The four parts of Diagnostics.
@@ -85,11 +85,11 @@ Future<(T, Map<String, TrackerInfo>)> probesOfOwnTurn<T>({
 /// Where the check's answer went, by what the shared IP check
 /// ([Request.checkRoute], as on Home) found of [route]: the core's record of
 /// the app's own request, routed by the person's rules. One around the
-/// tunnel went out directly. Without the tunnel («Только порт») only the
+/// tunnel went out directly. Without the tunnel ("Port only") only the
 /// core's own probe answers ([answered]), and where it left ([coreProbe],
 /// one exit per connection of it seen while the check ran) is told when
 /// exactly one was seen. An answer whose route was not confirmed, or a
-/// tunnel that passed nothing, is unknown. «Без прокси» ([directMode]) sends
+/// tunnel that passed nothing, is unknown. "No proxy" ([directMode]) sends
 /// everything out directly.
 RouteKind? probeRoute(
   List<ChainExit?> coreProbe, {
@@ -133,7 +133,7 @@ String? ruleText(TrackerInfo info) {
   return '${info.rule},${info.rulePayload}';
 }
 
-/// Newest first for «по времени»; the model's own order for the others.
+/// Newest first for "By time"; the model's own order for the others.
 List<TrackerInfo> sortedConnections(TrackerInfosState state) {
   final list = state.list;
   if (state.sortType != ConnectionsSortType.none) return list;
@@ -167,7 +167,7 @@ AddressRule? addressRuleFor(TrackerInfo info) {
   return AddressRule(type!, ip);
 }
 
-/// The `rules:` line for [rule] to [dest]; «через VPN» is the profile's exit
+/// The `rules:` line for [rule] to [dest]; "Via VPN" is the profile's exit
 /// group, as the editors write it. IP rules skip DNS, as new rules do.
 TypedRule addressRoutingRule(
   AddressRule rule,
@@ -229,28 +229,6 @@ AddressPlacement placeAddressRule(List<RoutingRule> rules, TypedRule line) {
     }
   }
   return (rules: List.of(rules)..insert(end, line), index: end, replaced: null);
-}
-
-/// Undoes [placeAddressRule]: where [line] still stands at its [index], what
-/// it [replaced] goes back there exactly (a copy of it elsewhere does not
-/// count); otherwise the first [line] found is undone the same way.
-List<RoutingRule> unplaceAddressRule(
-  List<RoutingRule> rules,
-  TypedRule line,
-  RoutingRule? replaced,
-  int index,
-) {
-  final at = index < rules.length && rules[index] == line
-      ? index
-      : rules.indexOf(line);
-  if (at == -1) return rules;
-  final next = List.of(rules);
-  if (replaced == null) {
-    next.removeAt(at);
-  } else {
-    next[at] = replaced;
-  }
-  return next;
 }
 
 /// Whether an address rule for [profile] goes into its Override: a

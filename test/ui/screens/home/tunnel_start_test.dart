@@ -203,7 +203,7 @@ void main() {
       isLoading: false,
       ipInfo: IpInfo(ip: '203.0.113.5', countryCode: 'NL'),
     );
-    container.read(runTimeProvider.notifier).value = 1000;
+    container.read(runStateProvider.notifier).report(DateTime.now());
     expect(container.read(networkDetectionProvider).ipInfo, isNull);
     expect(container.read(networkDetectionProvider).isLoading, isTrue);
   });

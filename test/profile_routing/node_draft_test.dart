@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flint/profile_routing/node_draft.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // Made-up hosts and keys. Each node carries keys the form does not know
@@ -175,7 +175,7 @@ void main() {
         );
         final yaml = base
             .updateNode(name, draft.toProxy())
-            .toYaml('mode: rule\nproxies:\n  - ${_flow(entry.value)}\n');
+            .patchOnto('mode: rule\nproxies:\n  - ${_flow(entry.value)}\n');
         final read = RoutingModel.fromYaml(
           yaml,
         ).servers.whereType<NodeSource>().single.proxy;

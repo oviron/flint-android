@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import io.github.oviron.flint.common.Components
 import io.github.oviron.flint.common.GlobalState
+import io.github.oviron.flint.common.networkrules.NetworkRulesPreview
 import io.github.oviron.flint.networkrules.NetworkRulesController
 import io.github.oviron.flint.networkrules.NetworkRulesManager
 import io.github.oviron.flint.networkrules.NetworkRulesStatus
@@ -21,6 +22,8 @@ private object NetworkRulesMethod {
     const val RESUME_AUTOMATION = "resumeAutomation"
     const val STATUS_CHANGED = "statusChanged"
     const val SWITCH_PROFILE = "switchProfile"
+    const val SWITCH_SETTLED = "switchSettled"
+    const val PREVIEW = "preview"
 }
 
 class NetworkRulesPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
@@ -36,7 +39,9 @@ class NetworkRulesPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         )
         channel.setMethodCallHandler(this)
         NetworkRulesController.statusListener = { pushStatus(it) }
-        NetworkRulesController.profileSwitchListener = { pushSwitchProfile(it) }
+        NetworkRulesController.profileSwitchListener = { profileId, request, start ->
+            pushSwitchProfile(profileId, request, start)
+        }
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -71,6 +76,25 @@ class NetworkRulesPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 result.success(true)
             }
 
+            // {request, profileId}: where a switch the engine handed over ended.
+            NetworkRulesMethod.SWITCH_SETTLED -> {
+                val request = call.argument<Number>("request")?.toLong()
+                if (request != null) {
+                    NetworkRulesController.switchSettled(request, call.argument<Number>("profileId")?.toLong())
+                }
+                result.success(request != null)
+            }
+
+            // {mirror, type, ssid}: what the rules decide there, before the
+            // service has reported.
+            NetworkRulesMethod.PREVIEW -> result.success(
+                NetworkRulesPreview.answer(
+                    call.argument<String>("mirror").orEmpty(),
+                    call.argument<String>("type"),
+                    call.argument<String>("ssid"),
+                ),
+            )
+
             else -> result.notImplemented()
         }
     }
@@ -85,10 +109,15 @@ class NetworkRulesPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         }
     }
 
-    private fun pushSwitchProfile(profileId: Long) {
+    // [request] names the switch for Dart to echo in its start, stop and
+    // switchSettled; [start]: Dart starts the tunnel once the switch has ended.
+    private fun pushSwitchProfile(profileId: Long, request: Long, start: Boolean) {
         mainHandler.post {
             try {
-                channel.invokeMethod(NetworkRulesMethod.SWITCH_PROFILE, profileId)
+                channel.invokeMethod(
+                    NetworkRulesMethod.SWITCH_PROFILE,
+                    mapOf("profileId" to profileId, "request" to request, "start" to start),
+                )
             } catch (e: Throwable) {
                 GlobalState.log("NetworkRulesPlugin switchProfile push failed: $e")
             }

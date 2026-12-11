@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="Flint">Flint</string>
+    <!-- The channel of the tunnel's notification, as system settings list it. -->
+    <string name="tunnel_channel">Connection</string>
 </resources>

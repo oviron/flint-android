@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:flint/common/task.dart';
 import 'package:flint/ingest/normalize.dart';
 import 'package:flint/ingest/synthesize.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 
 // Subscription display name + provider key, derived without a second fetch:
 // profile-title (plain or `base64:`) -> Content-Disposition filename -> URL host
@@ -50,14 +50,16 @@ String? normalizeSubKey(String raw) {
 }
 
 // Full-tunnel routing overlay via the same RoutingModel writer as the edit path
-// (docs II.9), so paste-and-go and edit never drift.
+// (docs II.9), so paste-and-go and edit never drift. Every app enters the
+// tunnel: the model's default mode, whitelist, would keep Flint alone in it.
 String applyQuickStartRouting(String envelopeYaml) => const RoutingModel(
   exitGroup: quickStartExitGroup,
   lists: [],
   scenarios: [],
   apps: [],
   defaultRoute: toVpn,
-).toYaml(envelopeYaml);
+  tunnelMode: TunnelMode.all,
+).patchOnto(envelopeYaml);
 
 // Converts a non-clash artifact to hardened config bytes, or null when it yields
 // no proxies. One owner for the import switch: normalize decides the format,

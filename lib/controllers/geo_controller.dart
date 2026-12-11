@@ -1,10 +1,38 @@
-part of '../controller.dart';
+import 'dart:async';
+import 'dart:io';
+import 'dart:math' show max;
+import 'dart:typed_data';
 
-extension GeoControllerExt on AppController {
+import 'package:flint/common/common.dart';
+import 'package:flint/controllers/profile_applier.dart';
+import 'package:flint/controllers/run_controller.dart';
+import 'package:flint/core/core.dart';
+import 'package:flint/enum/enum.dart';
+import 'package:flint/library/swap.dart';
+import 'package:flint/providers/plugins.dart';
+import 'package:flint/providers/profile_refusal.dart';
+import 'package:flint/providers/providers.dart';
+import 'package:flutter/foundation.dart' show compute;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+final geoControllerProvider = Provider<GeoController>(GeoController.new);
+
+/// Updates and imports the geo databases the running config uses.
+class GeoController {
+  final Ref _ref;
+
+  GeoController(this._ref);
+
+  CoreController get _core => _ref.read(coreControllerProvider);
+
+  RunController get _run => _ref.read(runControllerProvider);
+
+  ProfileApplier get _applier => _ref.read(profileApplierProvider);
+
   /// Brings the databases of the running config up to date through the
   /// core; '' when done, else why not.
   Future<String> updateGeoDatabases() async {
-    final message = await coreController.updateGeoDatabases();
+    final message = await _core.updateGeoDatabases();
     if (message.isNotEmpty) {
       commonPrint.log('geo update: $message', logLevel: LogLevel.warning);
     }
@@ -35,7 +63,7 @@ extension GeoControllerExt on AppController {
     }
     // A GeoSite file without a category the running profile uses would only
     // stop it: said before anything is replaced.
-    final running = globalState.startConfig;
+    final running = _ref.read(appliedCoreProvider).config;
     if (item == geoSite && running != null) {
       final lacking = geositeCategoriesInUse(
         running,
@@ -75,9 +103,12 @@ extension GeoControllerExt on AppController {
   // not, or null. One it loaded is kept until its process is fresh.
   Future<String?> _runWithGeo({required bool replacing}) async {
     if (replacing) {
-      await recycleRemote(wasRunning: _ref.read(isStartProvider));
+      await recycleRemote(
+        wasRunning: _ref.read(isStartProvider),
+        recycle: _run.coreRecycle,
+      );
     } else {
-      await applyProfile(force: true);
+      await _applier.applyProfile(force: true);
     }
     if (_ref.read(coreStatusProvider) != CoreStatus.connected) {
       return appLocalizations.coreServiceDisconnected;

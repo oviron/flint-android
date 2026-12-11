@@ -8,6 +8,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flint/services/profile_queue.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/core/interface.dart';
 import 'package:flint/models/models.dart';
@@ -103,7 +104,9 @@ final scriptRestorerProvider = Provider<ScriptRestorer>(
     // A refresh still running for it drops what it fetched.
     final generations = ref.read(scriptGenerationsProvider);
     generations[scriptId] = (generations[scriptId] ?? 0) + 1;
-    ref.read(scriptsProvider.notifier).put(await script.save(content));
+    ref
+        .read(scriptsProvider.notifier)
+        .put(await script.save(content, lane: ref.read(profileQueueProvider)));
   },
 );
 

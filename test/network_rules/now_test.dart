@@ -1,4 +1,3 @@
-import 'package:flint/enum/enum.dart';
 import 'package:flint/network_rules/now.dart';
 import 'package:flint/network_rules/plugin.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,17 +23,19 @@ void main() {
 
   NetworkRulesNow describe({
     bool enabled = true,
-    DefaultNetworkAction defaultAction = DefaultNetworkAction.leaveAsIs,
     List<NetworkRule> rules = rules,
     NetworkSnapshot snapshot = home,
     NetworkRuleStatus? reported,
+    NetworkRulePreview? preview,
+    bool failed = false,
     bool locationGranted = true,
   }) => describeNetworkRulesNow(
     enabled: enabled,
-    defaultAction: defaultAction,
     rules: rules,
     snapshot: snapshot,
     reported: reported,
+    preview: preview,
+    failed: failed,
     locationGranted: locationGranted,
   );
 
@@ -65,8 +66,13 @@ void main() {
       expect(now.isManual, false);
     });
 
-    test('before the service reports, previews the matched rule', () {
-      final now = describe();
+    test('before the service reports, its engine previews the rule', () {
+      final now = describe(
+        preview: const NetworkRulePreview(
+          decision: NetworkDecision.stop,
+          ruleId: 2,
+        ),
+      );
       expect(now.enabled, true);
       expect(now.snapshot, home);
       expect(now.decision, NetworkDecision.stop);
@@ -76,28 +82,40 @@ void main() {
       expect(now.isManual, false);
     });
 
-    test('no matching rule: the default action, no rule', () {
+    test('a preview of the default action names no rule', () {
       final now = describe(
         snapshot: const NetworkSnapshot.cellular(),
-        defaultAction: DefaultNetworkAction.turnOn,
+        preview: const NetworkRulePreview(decision: NetworkDecision.start),
       );
       expect(now.decision, NetworkDecision.start);
       expect(now.rule, isNull);
       expect(now.ruleNumber, isNull);
     });
 
-    test('a disabled rule keeps its number but does not match', () {
-      final now = describe(
-        rules: [anyWifiOn, homeOff.copyWith(enabled: false)],
-      );
-      expect(now.rule, anyWifiOn);
-      expect(now.ruleNumber, 2);
-      expect(now.decision, NetworkDecision.start);
+    test('before any answer nothing is decided, and it says so', () {
+      final now = describe();
+      expect(now.enabled, true);
+      expect(now.snapshot, home);
+      expect(now.answer, NetworkRulesAnswer.waiting);
+      expect(now.decision, NetworkDecision.leaveAsIs);
+      expect(now.rule, isNull);
+      expect(describe(failed: true).answer, NetworkRulesAnswer.unavailable);
     });
 
-    test('the service report wins over the local preview', () {
+    test('a report or a preview is a known answer', () {
+      expect(describe(reported: status()).answer, NetworkRulesAnswer.known);
+      expect(
+        describe(
+          preview: const NetworkRulePreview(decision: NetworkDecision.start),
+        ).answer,
+        NetworkRulesAnswer.known,
+      );
+    });
+
+    test('the service report wins over the preview', () {
       final now = describe(
         snapshot: const NetworkSnapshot.none(),
+        preview: const NetworkRulePreview(decision: NetworkDecision.stop),
         reported: status(
           snapshot: home,
           decision: NetworkDecision.start,

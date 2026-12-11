@@ -1,9 +1,12 @@
 import 'dart:math' as math;
 
+import 'package:flint/l10n/l10n.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The colour wheel of «Свой цвет»: hue on the ring, saturation and
+/// The colour wheel of "Custom colour": hue on the ring, saturation and
 /// brightness in the square inside.
 @immutable
 class Palette extends StatefulWidget {
@@ -132,6 +135,104 @@ class _PaletteState extends State<Palette> {
     isSquare = false;
   }
 
+  // One step of a screen reader's swipe or a key: fine enough to reach any
+  // shade, coarse enough that a few steps show a change.
+  static const _hueStep = 5.0;
+  static const _shadeStep = 0.05;
+
+  double _steppedHue(int steps) => (colorHue + steps * _hueStep) % 360;
+
+  double _steppedShade(double value, int steps) =>
+      (value + steps * _shadeStep).clamp(0.0, 1.0);
+
+  void _adjust({int hue = 0, int saturation = 0, int value = 0}) {
+    colorHue = _steppedHue(hue);
+    colorSaturation = _steppedShade(colorSaturation, saturation);
+    colorValue = _steppedShade(colorValue, value);
+    _handleChange();
+  }
+
+  // The arrows move the dot in the square as it is drawn: left and right
+  // for saturation, up and down for brightness. Page Up and Page Down turn
+  // the ring.
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.arrowRight) {
+      _adjust(saturation: 1);
+    } else if (key == LogicalKeyboardKey.arrowLeft) {
+      _adjust(saturation: -1);
+    } else if (key == LogicalKeyboardKey.arrowUp) {
+      _adjust(value: 1);
+    } else if (key == LogicalKeyboardKey.arrowDown) {
+      _adjust(value: -1);
+    } else if (key == LogicalKeyboardKey.pageUp) {
+      _adjust(hue: 1);
+    } else if (key == LogicalKeyboardKey.pageDown) {
+      _adjust(hue: -1);
+    } else {
+      return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
+
+  // The wheel is drawn and dragged, which a screen reader cannot use: each
+  // of its three values is also a slider it can read and step.
+  List<Widget> _sliders(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final percent = NumberFormat.percentPattern(
+      Localizations.localeOf(context).toString(),
+    );
+    String degrees(double hue) => '${hue.round()}°';
+    Widget slider({
+      required String label,
+      required String value,
+      required String increased,
+      required String decreased,
+      required VoidCallback onIncrease,
+      required VoidCallback onDecrease,
+    }) => Positioned.fill(
+      child: Semantics(
+        slider: true,
+        label: label,
+        value: value,
+        increasedValue: increased,
+        decreasedValue: decreased,
+        onIncrease: onIncrease,
+        onDecrease: onDecrease,
+        child: const SizedBox.expand(),
+      ),
+    );
+    return [
+      slider(
+        label: l.setAccentHue,
+        value: degrees(colorHue),
+        increased: degrees(_steppedHue(1)),
+        decreased: degrees(_steppedHue(-1)),
+        onIncrease: () => _adjust(hue: 1),
+        onDecrease: () => _adjust(hue: -1),
+      ),
+      slider(
+        label: l.setAccentSaturation,
+        value: percent.format(colorSaturation),
+        increased: percent.format(_steppedShade(colorSaturation, 1)),
+        decreased: percent.format(_steppedShade(colorSaturation, -1)),
+        onIncrease: () => _adjust(saturation: 1),
+        onDecrease: () => _adjust(saturation: -1),
+      ),
+      slider(
+        label: l.setAccentBrightness,
+        value: percent.format(colorValue),
+        increased: percent.format(_steppedShade(colorValue, 1)),
+        decreased: percent.format(_steppedShade(colorValue, -1)),
+        onIncrease: () => _adjust(value: 1),
+        onDecrease: () => _adjust(value: -1),
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder(
@@ -152,6 +253,7 @@ class _PaletteState extends State<Palette> {
             key: renderBoxKey,
             child: Focus(
               focusNode: _focusNode,
+              onKeyEvent: _onKey,
               child: MouseRegion(
                 cursor: WidgetStateMouseCursor.clickable,
                 child: Stack(
@@ -191,6 +293,7 @@ class _PaletteState extends State<Palette> {
                         thickness: _thickness,
                       ),
                     ),
+                    ..._sliders(context),
                   ],
                 ),
               ),

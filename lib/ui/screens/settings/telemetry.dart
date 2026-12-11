@@ -1,13 +1,13 @@
 import 'dart:async';
 
 import 'package:flint/common/common.dart';
+import 'package:flint/ui/ui_host.dart';
 import 'package:flint/controller.dart';
+import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/providers.dart';
-import 'package:flint/state.dart';
 import 'package:flint/telemetry/providers.dart';
-import 'package:flint/telemetry/telemetry.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,7 +25,7 @@ String telemetrySummary(AppLocalizations l, AppSettingProps app) =>
       (false, false) => l.setTelemetryOff,
     };
 
-/// Settings › Отчёты и статистика: what is sent, the switches, the queue and
+/// Settings › Reports and statistics: what is sent, the switches, the queue and
 /// a way to tell the developers about a problem.
 class TelemetryView extends ConsumerWidget {
   const TelemetryView({super.key});
@@ -42,7 +42,7 @@ class TelemetryView extends ConsumerWidget {
       // The app's listener writes the answer to the native side and brings
       // the switches back to what it holds; the queue is read after that.
       ref.read(appSettingProvider.notifier).update(change);
-      await telemetry.settled;
+      await ref.read(telemetryProvider).settled;
       if (!context.mounted) return;
       ref.invalidate(telemetryQueueProvider);
     }
@@ -92,7 +92,7 @@ class TelemetryView extends ConsumerWidget {
               title: l.setTelemetryClear,
               subtitle: l.setTelemetryClearDesc,
               onTap: () async {
-                await telemetry.clearQueues();
+                await ref.read(telemetryProvider).clearQueues();
                 ref.invalidate(telemetryQueueProvider);
                 if (context.mounted) {
                   showIskraToast(context, l.setTelemetryCleared);
@@ -103,7 +103,7 @@ class TelemetryView extends ConsumerWidget {
               icon: IskraIcons.external,
               title: l.setTelemetryPrivacy,
               trailing: const IskraTrailing.chevron(),
-              onTap: () => globalState.openUrl(privacyUrl),
+              onTap: () => uiHost.openUrl(privacyUrl),
             ),
           ],
         ),
@@ -134,14 +134,14 @@ Future<void> showReportProblem(BuildContext context) {
   );
 }
 
-class _ReportForm extends StatefulWidget {
+class _ReportForm extends ConsumerStatefulWidget {
   const _ReportForm();
 
   @override
-  State<_ReportForm> createState() => _ReportFormState();
+  ConsumerState<_ReportForm> createState() => _ReportFormState();
 }
 
-class _ReportFormState extends State<_ReportForm> {
+class _ReportFormState extends ConsumerState<_ReportForm> {
   final _text = TextEditingController();
   // The log names servers and groups: sent only when asked for.
   bool _withLog = false;
@@ -159,12 +159,19 @@ class _ReportFormState extends State<_ReportForm> {
     if (message.isEmpty) return;
     setState(() => _sending = true);
     try {
-      final log = _withLog ? await appController.reportLog() : null;
-      await telemetry.sendReport(message, log: log);
+      final log = _withLog
+          ? await ref.read(appControllerProvider).reportLog()
+          : null;
+      await ref.read(telemetryProvider).sendReport(message, log: log);
       if (!mounted) return;
       showIskraToast(context, l.reportSent);
       Navigator.of(context).pop();
     } catch (e) {
+      // The toast says only that it failed; the log keeps why.
+      commonPrint.log(
+        'report not sent: ${errorText(e)}',
+        logLevel: LogLevel.warning,
+      );
       if (!mounted) return;
       setState(() => _sending = false);
       showIskraToast(context, l.reportFailed);

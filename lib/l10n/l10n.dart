@@ -849,16 +849,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Recovery exception`
-  String get restoreException {
-    return Intl.message(
-      'Recovery exception',
-      name: 'restoreException',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Network exception, please check your connection and try again`
   String get networkException {
     return Intl.message(
@@ -1668,6 +1658,16 @@ class AppLocalizations {
     );
   }
 
+  /// `The backup could not be written out on this device. Free some storage and try again`
+  String get backupNoRoom {
+    return Intl.message(
+      'The backup could not be written out on this device. Free some storage and try again',
+      name: 'backupNoRoom',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `This backup is from FlClash or another app Flint does not restore`
   String get backupUnsupported {
     return Intl.message(
@@ -1843,6 +1843,126 @@ class AppLocalizations {
     return Intl.message(
       'Could not install update',
       name: 'updateInstallFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The update did not come from Flint's release page`
+  String get updateErrUntrusted {
+    return Intl.message(
+      'The update did not come from Flint\'s release page',
+      name: 'updateErrUntrusted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The update is larger than allowed`
+  String get updateErrTooLarge {
+    return Intl.message(
+      'The update is larger than allowed',
+      name: 'updateErrTooLarge',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The downloaded update is damaged. Try again.`
+  String get updateErrDamaged {
+    return Intl.message(
+      'The downloaded update is damaged. Try again.',
+      name: 'updateErrDamaged',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not save the update on this device`
+  String get updateErrStorage {
+    return Intl.message(
+      'Could not save the update on this device',
+      name: 'updateErrStorage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Android needs a network connection to verify the update's developer. Connect and try again.`
+  String get updateErrVerificationOffline {
+    return Intl.message(
+      'Android needs a network connection to verify the update\'s developer. Connect and try again.',
+      name: 'updateErrVerificationOffline',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Android's developer verification blocked this update`
+  String get updateErrVerificationBlocked {
+    return Intl.message(
+      'Android\'s developer verification blocked this update',
+      name: 'updateErrVerificationBlocked',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The downloaded file is not an update of this Flint, so it was not installed`
+  String get updateErrNotThisApp {
+    return Intl.message(
+      'The downloaded file is not an update of this Flint, so it was not installed',
+      name: 'updateErrNotThisApp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Flint is not allowed to install apps. Allow it in Settings, then try again.`
+  String get updateErrPermission {
+    return Intl.message(
+      'Flint is not allowed to install apps. Allow it in Settings, then try again.',
+      name: 'updateErrPermission',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This phone blocked the update: a device policy or Android's app checks refused it`
+  String get updateErrInstallBlocked {
+    return Intl.message(
+      'This phone blocked the update: a device policy or Android\'s app checks refused it',
+      name: 'updateErrInstallBlocked',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This update does not work on this phone`
+  String get updateErrIncompatible {
+    return Intl.message(
+      'This update does not work on this phone',
+      name: 'updateErrIncompatible',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Android could not install the update: it clashes with another installed app`
+  String get updateErrConflict {
+    return Intl.message(
+      'Android could not install the update: it clashes with another installed app',
+      name: 'updateErrConflict',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `An update is already being installed`
+  String get updateErrBusy {
+    return Intl.message(
+      'An update is already being installed',
+      name: 'updateErrBusy',
       desc: '',
       args: [],
     );
@@ -3418,16 +3538,6 @@ class AppLocalizations {
     return Intl.message(
       'The system bills tunnelled traffic to the app it came from, and Flint releases its wake lock 20 s after the screen goes off. The numbers here come from the system\'s own counters.',
       name: 'diagBatteryText',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `The core did not apply the profile with this rule; the profile is back as it was. Open connections may have dropped.`
-  String get diagApplyFailed {
-    return Intl.message(
-      'The core did not apply the profile with this rule; the profile is back as it was. Open connections may have dropped.',
-      name: 'diagApplyFailed',
       desc: '',
       args: [],
     );
@@ -6141,16 +6251,6 @@ class AppLocalizations {
     );
   }
 
-  /// `The core didn't accept it: {error}`
-  String edASaveFailed(Object error) {
-    return Intl.message(
-      'The core didn\'t accept it: $error',
-      name: 'edASaveFailed',
-      desc: '',
-      args: [error],
-    );
-  }
-
   /// `The scenarios of this profile use YAML anchors. Change them in the YAML editor`
   String get edAScenarioAnchors {
     return Intl.message(
@@ -6476,6 +6576,76 @@ class AppLocalizations {
       desc: '',
       args: [],
     );
+  }
+
+  /// `Russia`
+  String get edACountryRU {
+    return Intl.message('Russia', name: 'edACountryRU', desc: '', args: []);
+  }
+
+  /// `United States`
+  String get edACountryUS {
+    return Intl.message(
+      'United States',
+      name: 'edACountryUS',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Germany`
+  String get edACountryDE {
+    return Intl.message('Germany', name: 'edACountryDE', desc: '', args: []);
+  }
+
+  /// `Netherlands`
+  String get edACountryNL {
+    return Intl.message(
+      'Netherlands',
+      name: 'edACountryNL',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `United Kingdom`
+  String get edACountryGB {
+    return Intl.message(
+      'United Kingdom',
+      name: 'edACountryGB',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `France`
+  String get edACountryFR {
+    return Intl.message('France', name: 'edACountryFR', desc: '', args: []);
+  }
+
+  /// `Finland`
+  String get edACountryFI {
+    return Intl.message('Finland', name: 'edACountryFI', desc: '', args: []);
+  }
+
+  /// `Sweden`
+  String get edACountrySE {
+    return Intl.message('Sweden', name: 'edACountrySE', desc: '', args: []);
+  }
+
+  /// `Türkiye`
+  String get edACountryTR {
+    return Intl.message('Türkiye', name: 'edACountryTR', desc: '', args: []);
+  }
+
+  /// `Japan`
+  String get edACountryJP {
+    return Intl.message('Japan', name: 'edACountryJP', desc: '', args: []);
+  }
+
+  /// `Singapore`
+  String get edACountrySG {
+    return Intl.message('Singapore', name: 'edACountrySG', desc: '', args: []);
   }
 
   /// `1 to 65535`
@@ -6948,6 +7118,26 @@ class AppLocalizations {
     return Intl.message(
       'VPN left as is',
       name: 'setNetRulesWantLeave',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Checking the rules…`
+  String get setNetRulesChecking {
+    return Intl.message(
+      'Checking the rules…',
+      name: 'setNetRulesChecking',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No answer from the rules service`
+  String get setNetRulesNoAnswer {
+    return Intl.message(
+      'No answer from the rules service',
+      name: 'setNetRulesNoAnswer',
       desc: '',
       args: [],
     );
@@ -8103,6 +8293,31 @@ class AppLocalizations {
     );
   }
 
+  /// `Hue`
+  String get setAccentHue {
+    return Intl.message('Hue', name: 'setAccentHue', desc: '', args: []);
+  }
+
+  /// `Saturation`
+  String get setAccentSaturation {
+    return Intl.message(
+      'Saturation',
+      name: 'setAccentSaturation',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Brightness`
+  String get setAccentBrightness {
+    return Intl.message(
+      'Brightness',
+      name: 'setAccentBrightness',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Screen`
   String get setSectionScreen {
     return Intl.message('Screen', name: 'setSectionScreen', desc: '', args: []);
@@ -8400,6 +8615,26 @@ class AppLocalizations {
       name: 'setRestoreDone',
       desc: '',
       args: [],
+    );
+  }
+
+  /// `Data restored, but the core did not take it and keeps the previous config: {reason}`
+  String setRestoreNotApplied(Object reason) {
+    return Intl.message(
+      'Data restored, but the core did not take it and keeps the previous config: $reason',
+      name: 'setRestoreNotApplied',
+      desc: '',
+      args: [reason],
+    );
+  }
+
+  /// `A restore was cut off and could not be finished, so the data is half restored: {reason}. Start the app again to finish it.`
+  String restoreNotFinished(Object reason) {
+    return Intl.message(
+      'A restore was cut off and could not be finished, so the data is half restored: $reason. Start the app again to finish it.',
+      name: 'restoreNotFinished',
+      desc: '',
+      args: [reason],
     );
   }
 
@@ -10916,6 +11151,16 @@ class AppLocalizations {
     return Intl.message(
       'The script has no link',
       name: 'setScriptNoUrl',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The script’s main returned no config`
+  String get setScriptNoConfig {
+    return Intl.message(
+      'The script’s main returned no config',
+      name: 'setScriptNoConfig',
       desc: '',
       args: [],
     );
@@ -13640,6 +13885,26 @@ class AppLocalizations {
     return Intl.message(
       'The regular expression has an error',
       name: 'edBErrFilter',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `“{name}”, {key}: the core did not answer, so the regular expression was not checked`
+  String edBFilterUnchecked(Object key, Object name) {
+    return Intl.message(
+      '“$name”, $key: the core did not answer, so the regular expression was not checked',
+      name: 'edBFilterUnchecked',
+      desc: '',
+      args: [key, name],
+    );
+  }
+
+  /// `The core did not answer, so the regular expression was not checked. Try again`
+  String get edBErrFilterUnchecked {
+    return Intl.message(
+      'The core did not answer, so the regular expression was not checked. Try again',
+      name: 'edBErrFilterUnchecked',
       desc: '',
       args: [],
     );

@@ -21,18 +21,29 @@ class CoreNoAnswer implements Exception {
   String toString() => coreNoReply;
 }
 
-mixin CoreInterface {
-  Future<bool> init(InitParams params);
+/// The core did not connect in time, so it was not asked at all: unlike a
+/// connected core that did not reply, nothing is known of its state.
+class CoreNotConnected extends CoreNoAnswer {
+  const CoreNotConnected(super.method);
+}
 
-  Future<String> preload();
+/// The core answered a lookup with an error instead of a value, such as a
+/// database it cannot read.
+class CoreLookupFailed implements Exception {
+  final String message;
 
-  Future<bool> shutdown(bool isUser);
+  const CoreLookupFailed(this.message);
 
-  Future<bool> get isInit;
+  @override
+  String toString() => message;
+}
 
-  Future<String> validateConfig(String path);
-
-  Future<Result<dynamic>> getConfig(String path);
+/// The core's calls over a transport, [invoke]: the service's channel in
+/// `CoreLib`, a fake in tests. What is shared, waiting for the core and
+/// reading its replies, is here.
+abstract class CoreHandler {
+  /// Connects the service and hands it [state], what it runs a tunnel by.
+  Future<String> preload(SharedState state);
 
   Future<String> asyncTestDelay(String url, String proxyName);
 
@@ -45,81 +56,16 @@ mixin CoreInterface {
   /// debounced config sync.
   Future<String> probeCurrentProxyIp({String mode = ''});
 
-  Future<String> updateConfig(UpdateParams updateParams);
-
-  Future<String> setupConfig(SetupParams setupParams);
-
   Future<ProxiesData> getProxies();
 
   Future<String> changeProxy(ChangeProxyParams changeProxyParams);
-
-  Future<bool> startListener();
-
-  Future<bool> stopListener();
-
-  Future<String> getExternalProviders();
-
-  Future<String> getExternalProvider(String name, String type);
-
-  Future<String> updateGeoDatabases();
-
-  Future<String> sideLoadExternalProvider({
-    required String providerName,
-    required String data,
-  });
-
-  Future<String> updateExternalProvider(String name, String type);
 
   FutureOr<String> getTraffic();
 
   FutureOr<String> getTotalTraffic();
 
-  FutureOr<String> getCountryCode(String ip);
-
   FutureOr<String> getMemory();
 
-  Future<void> resetTraffic();
-
-  FutureOr<void> startLog();
-
-  FutureOr<void> stopLog();
-
-  FutureOr<void> setLogcatLevel(LogLevel level);
-
-  FutureOr<void> setFileLevel(LogLevel level);
-
-  FutureOr<void> setFileEnabled(bool enabled);
-
-  FutureOr<void> setLogFilePath(String path);
-
-  FutureOr<void> forwardHostLog({
-    required LogLevel level,
-    required String tag,
-    required String payload,
-  });
-
-  Future<bool> crash();
-
-  FutureOr<String> getConnections();
-
-  FutureOr<bool> subscribeConnections();
-
-  FutureOr<bool> unsubscribeConnections();
-
-  FutureOr<bool> closeConnection(String id);
-
-  FutureOr<String> deleteFile(String path);
-
-  FutureOr<bool> closeAllConnections();
-
-  FutureOr<String> getDnsQueries();
-
-  FutureOr<bool> clearDnsQueries();
-
-  FutureOr<bool> resetConnections();
-}
-
-abstract class CoreHandlerInterface with CoreInterface {
   Completer<dynamic> get completer;
 
   /// Forgets a core whose process died: the next start connects afresh.
@@ -129,6 +75,9 @@ abstract class CoreHandlerInterface with CoreInterface {
 
   FutureOr<bool> destroy();
 
+  /// The core's reply to [method]; null when a connected core did not
+  /// reply. Throws [CoreNotConnected] when the core does not connect within
+  /// 10 s, so a caller that must tell the two apart can.
   Future<T?> _invoke<T>({
     required ActionMethod method,
     dynamic data,
@@ -141,7 +90,7 @@ abstract class CoreHandlerInterface with CoreInterface {
         'Invoke pre ${method.name} timeout ${errorText(e)}',
         logLevel: LogLevel.error,
       );
-      return null;
+      throw CoreNotConnected(method.name);
     }
     if (kDebugMode && watchExecution) {
       commonPrint.log('Invoke ${method.name} ${DateTime.now()}');
@@ -155,6 +104,25 @@ abstract class CoreHandlerInterface with CoreInterface {
         commonPrint.log('Invoke ${method.name} ${elapsedMilliseconds}ms');
       },
     );
+  }
+
+  // For a call whose caller takes no reply as [fallback]: a core not
+  // connected is no reply to it either.
+  Future<T> _invokeOr<T>(
+    ActionMethod method,
+    T fallback, {
+    dynamic data,
+  }) async {
+    try {
+      return await _invoke<T>(method: method, data: data) ?? fallback;
+    } on CoreNotConnected {
+      return fallback;
+    }
+  }
+
+  // For a call nobody awaits: a core not connected is logged already.
+  void _send(ActionMethod method, [dynamic data]) {
+    unawaited(_invokeOr<Object?>(method, null, data: data));
   }
 
   Future<T?> invoke<T>({
@@ -173,16 +141,9 @@ abstract class CoreHandlerInterface with CoreInterface {
     };
   }
 
-  @override
-  Future<bool> init(InitParams params) async {
-    return await _invoke<bool>(
-          method: ActionMethod.initClash,
-          data: json.encode(params),
-        ) ??
-        false;
-  }
+  Future<bool> init(InitParams params) =>
+      _invokeOr<bool>(ActionMethod.initClash, false, data: json.encode(params));
 
-  @override
   Future<bool> shutdown(bool isUser);
 
   /// Closes every connection the core holds, then stops it: a restart the
@@ -193,34 +154,28 @@ abstract class CoreHandlerInterface with CoreInterface {
     return shutdown(isUser);
   }
 
-  @override
-  Future<bool> get isInit async {
-    return await _invoke<bool>(method: ActionMethod.getIsInit) ?? false;
-  }
+  Future<bool> get isInit => _invokeOr<bool>(ActionMethod.getIsInit, false);
 
   // No reply is no verdict: [coreNoReply], which callers take as a refusal,
   // never '' (taken).
-  @override
-  Future<String> validateConfig(String path) async {
-    return await _invoke<String>(
-          method: ActionMethod.validateConfig,
-          data: path,
-        ) ??
-        coreNoReply;
-  }
+  Future<String> validateConfig(String path) =>
+      _invokeOr<String>(ActionMethod.validateConfig, coreNoReply, data: path);
+
+  /// Whether the core compiles [filter], a `filter` or `exclude-filter` of a
+  /// group or a subscription, as a start would: '' when it does, else why
+  /// not. No reply is no verdict either: the filter is not taken as
+  /// compiling.
+  Future<String> validateFilter(String filter) =>
+      _invokeOr<String>(ActionMethod.validateFilter, coreNoReply, data: filter);
 
   // No reply leaves it unknown whether the core took the change: it is not
   // kept, as for a refusal.
-  @override
-  Future<String> updateConfig(UpdateParams updateParams) async {
-    return await _invoke<String>(
-          method: ActionMethod.updateConfig,
-          data: json.encode(updateParams),
-        ) ??
-        coreNoReply;
-  }
+  Future<String> updateConfig(UpdateParams updateParams) => _invokeOr<String>(
+    ActionMethod.updateConfig,
+    coreNoReply,
+    data: json.encode(updateParams),
+  );
 
-  @override
   Future<Result<dynamic>> getConfig(String path) async {
     final res = await _invoke(method: ActionMethod.getConfig, data: path);
     // No reply is no profile: an empty one would build a config without
@@ -231,201 +186,139 @@ abstract class CoreHandlerInterface with CoreInterface {
 
   // No reply leaves it unknown which config the core is on, so it is not a
   // success; [coreNoReply] tells it from a refusal of the config.
-  @override
-  Future<String> setupConfig(SetupParams setupParams) async {
-    return await _invoke<String>(
-          method: ActionMethod.setupConfig,
-          data: json.encode(setupParams),
-        ) ??
-        coreNoReply;
-  }
+  Future<String> setupConfig(SetupParams setupParams) => _invokeOr<String>(
+    ActionMethod.setupConfig,
+    coreNoReply,
+    data: json.encode(setupParams),
+  );
 
-  @override
-  Future<bool> crash() async {
-    return await _invoke<bool>(method: ActionMethod.crash) ?? false;
-  }
+  Future<bool> crash() => _invokeOr<bool>(ActionMethod.crash, false);
 
   // Every database the running config uses, one at a time with the core's
   // own schedule; '' when done.
-  @override
   Future<String> updateGeoDatabases() async {
-    final result = await _invoke<Result<dynamic>>(
-      method: ActionMethod.updateGeoDatabases,
+    final result = await _invokeOr<Result<dynamic>?>(
+      ActionMethod.updateGeoDatabases,
+      null,
     );
     return result == null ? coreNoReply : geoUpdateAnswer(result);
   }
 
-  @override
   Future<String> sideLoadExternalProvider({
     required String providerName,
     required String data,
-  }) async {
-    return await _invoke<String>(
-          method: ActionMethod.sideLoadExternalProvider,
-          data: json.encode({'providerName': providerName, 'data': data}),
-        ) ??
-        '';
-  }
+  }) => _invokeOr<String>(
+    ActionMethod.sideLoadExternalProvider,
+    '',
+    data: json.encode({'providerName': providerName, 'data': data}),
+  );
 
-  @override
-  Future<bool> resetConnections() async {
-    return await _invoke<bool>(method: ActionMethod.resetConnections) ?? false;
-  }
+  Future<bool> resetConnections() =>
+      _invokeOr<bool>(ActionMethod.resetConnections, false);
 
-  @override
-  Future<String> deleteFile(String path) async {
-    return await _invoke<String>(method: ActionMethod.deleteFile, data: path) ??
-        '';
-  }
+  Future<String> deleteFile(String path) =>
+      _invokeOr<String>(ActionMethod.deleteFile, '', data: path);
 
   Future<void>? _trafficReset;
 
-  @override
   // Awaited on the stop path; a hung core must not hold it for the 3 min default.
-  Future<void> resetTraffic() => _trafficReset = _invoke(
-    method: ActionMethod.resetTraffic,
+  Future<void> resetTraffic() => _trafficReset = _invokeOr<Object?>(
+    ActionMethod.resetTraffic,
+    null,
   ).withTimeout(timeout: const Duration(seconds: 5), onTimeout: () => null);
 
   // A start waits on this so the previous stop's reset cannot zero the new session.
   Future<void> get pendingTrafficReset => _trafficReset ?? Future.value();
 
-  @override
-  void startLog() {
-    _invoke(method: ActionMethod.startLog);
-  }
+  void startLog() => _send(ActionMethod.startLog);
 
-  @override
-  void stopLog() {
-    _invoke<bool>(method: ActionMethod.stopLog);
-  }
+  void stopLog() => _send(ActionMethod.stopLog);
 
-  @override
-  void setLogcatLevel(LogLevel level) {
-    _invoke(method: ActionMethod.setLogcatLevel, data: level.index);
-  }
+  void setLogcatLevel(LogLevel level) =>
+      _send(ActionMethod.setLogcatLevel, level.index);
 
-  @override
-  void setFileLevel(LogLevel level) {
-    _invoke(method: ActionMethod.setFileLevel, data: level.index);
-  }
+  void setFileLevel(LogLevel level) =>
+      _send(ActionMethod.setFileLevel, level.index);
 
-  @override
-  void setFileEnabled(bool enabled) {
-    _invoke(method: ActionMethod.setFileEnabled, data: enabled);
-  }
+  void setFileEnabled(bool enabled) =>
+      _send(ActionMethod.setFileEnabled, enabled);
 
-  @override
-  void setLogFilePath(String path) {
-    _invoke(method: ActionMethod.setLogFilePath, data: path);
-  }
+  void setLogFilePath(String path) => _send(ActionMethod.setLogFilePath, path);
 
-  @override
   void forwardHostLog({
     required LogLevel level,
     required String tag,
     required String payload,
-  }) {
-    _invoke(
-      method: ActionMethod.forwardHostLog,
-      data: json.encode({'level': level.index, 'tag': tag, 'payload': payload}),
-    );
-  }
+  }) => _send(
+    ActionMethod.forwardHostLog,
+    json.encode({'level': level.index, 'tag': tag, 'payload': payload}),
+  );
 
-  @override
-  Future<bool> startListener() async {
-    return await _invoke<bool>(method: ActionMethod.startListener) ?? false;
-  }
+  Future<bool> startListener() =>
+      _invokeOr<bool>(ActionMethod.startListener, false);
 
-  @override
-  Future<bool> stopListener() async {
-    return await _invoke<bool>(method: ActionMethod.stopListener) ?? false;
-  }
+  Future<bool> stopListener() =>
+      _invokeOr<bool>(ActionMethod.stopListener, false);
 
-  @override
+  /// The country code of [ip]; '' when the core knows none for it. Unlike
+  /// the other reads it throws when the core could not look: not connected
+  /// ([CoreNotConnected]), no reply ([CoreNoAnswer]) or a database it cannot
+  /// read ([CoreLookupFailed]), so a cache keeps none of those.
   Future<String> getCountryCode(String ip) async {
     final result = await _invoke<Result<dynamic>>(
       method: ActionMethod.getCountryCode,
       data: ip,
     );
+    if (result == null) throw const CoreNoAnswer('getCountryCode');
     // A core without a readable MMDB says why instead of a code.
-    if (result == null || result.isError) {
-      if (result != null) {
-        commonPrint.log(
-          'getCountryCode: ${result.message}',
-          logLevel: LogLevel.warning,
-        );
-      }
-      return '';
+    if (result.isError) {
+      commonPrint.log(
+        'getCountryCode: ${result.message}',
+        logLevel: LogLevel.warning,
+      );
+      throw CoreLookupFailed(result.message);
     }
     final code = result.data;
     return code is String ? code : '';
   }
 
-  @override
-  Future<String> getExternalProviders() async {
-    return await _invoke<String>(method: ActionMethod.queryExternalProviders) ??
-        '[]';
-  }
+  Future<String> getExternalProviders() =>
+      _invokeOr<String>(ActionMethod.queryExternalProviders, '[]');
 
-  @override
-  Future<String> getExternalProvider(String name, String type) async {
-    return await _invoke<String>(
-          method: ActionMethod.getExternalProvider,
-          data: json.encode({'name': name, 'type': type}),
-        ) ??
-        '';
-  }
+  Future<String> getExternalProvider(String name, String type) =>
+      _invokeOr<String>(
+        ActionMethod.getExternalProvider,
+        '',
+        data: json.encode({'name': name, 'type': type}),
+      );
 
-  @override
-  Future<String> updateExternalProvider(String name, String type) async {
-    return await _invoke<String>(
-          method: ActionMethod.updateExternalProvider,
-          data: json.encode({'name': name, 'type': type}),
-        ) ??
-        '';
-  }
+  Future<String> updateExternalProvider(String name, String type) =>
+      _invokeOr<String>(
+        ActionMethod.updateExternalProvider,
+        '',
+        data: json.encode({'name': name, 'type': type}),
+      );
 
-  @override
-  Future<String> getConnections() async {
-    return await _invoke<String>(method: ActionMethod.getConnections) ?? '';
-  }
+  Future<String> getConnections() =>
+      _invokeOr<String>(ActionMethod.getConnections, '');
 
-  @override
-  Future<bool> subscribeConnections() async {
-    return await _invoke<bool>(method: ActionMethod.subscribeConnections) ??
-        false;
-  }
+  Future<bool> subscribeConnections() =>
+      _invokeOr<bool>(ActionMethod.subscribeConnections, false);
 
-  @override
-  Future<bool> unsubscribeConnections() async {
-    return await _invoke<bool>(method: ActionMethod.unsubscribeConnections) ??
-        false;
-  }
+  Future<bool> unsubscribeConnections() =>
+      _invokeOr<bool>(ActionMethod.unsubscribeConnections, false);
 
-  @override
-  Future<bool> closeConnection(String id) async {
-    return await _invoke<bool>(
-          method: ActionMethod.closeConnection,
-          data: id,
-        ) ??
-        false;
-  }
+  Future<bool> closeConnection(String id) =>
+      _invokeOr<bool>(ActionMethod.closeConnection, false, data: id);
 
-  @override
-  Future<bool> closeAllConnections() async {
-    return await _invoke<bool>(method: ActionMethod.closeAllConnections) ??
-        false;
-  }
+  Future<bool> closeAllConnections() =>
+      _invokeOr<bool>(ActionMethod.closeAllConnections, false);
 
-  @override
-  Future<String> getDnsQueries() async {
-    return await _invoke<String>(method: ActionMethod.getDnsQueries) ?? '';
-  }
+  Future<String> getDnsQueries() =>
+      _invokeOr<String>(ActionMethod.getDnsQueries, '');
 
-  @override
-  Future<bool> clearDnsQueries() async {
-    return await _invoke<bool>(method: ActionMethod.clearDnsQueries) ?? false;
-  }
+  Future<bool> clearDnsQueries() =>
+      _invokeOr<bool>(ActionMethod.clearDnsQueries, false);
 }
 
 /// The core's answer to updateGeoDatabases as the app says it: '' when every

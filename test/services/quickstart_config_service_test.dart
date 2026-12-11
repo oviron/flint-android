@@ -2,9 +2,11 @@ import 'dart:convert';
 
 import 'package:flint/common/yaml.dart';
 import 'package:flint/ingest/synthesize.dart';
+import 'package:flint/models/models.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/services/quickstart_config_service.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yaml/yaml.dart';
 
 String _b64(String s) => base64.encode(utf8.encode(s));
 
@@ -51,6 +53,39 @@ void main() {
       // The envelope's nodes and exit group survive untouched.
       expect(full, contains('n1'));
       expect(ProfileRulesDocument(full).proxyGroups.single.name, 'PROXY');
+    });
+
+    // A pasted key is the whole device's VPN: no tun package list, which
+    // the VPN service reads as every app (an empty whitelist would keep
+    // Flint alone in the tunnel and let every other app bypass it).
+    test('a pasted link sends every app through the tunnel', () async {
+      final bytes = await artifactToConfigBytes(
+        'vless://uuid-1@1.2.3.4:443?security=tls&type=tcp#node',
+      );
+      final text = utf8.decode(bytes!);
+      expect(text, isNot(contains('include-package')));
+      expect(text, isNot(contains('exclude-package')));
+      final doc = ProfileRulesDocument(text);
+      expect(doc.includedPackages, isEmpty);
+      expect(doc.excludedPackages, isEmpty);
+      final config = Map<String, dynamic>.from(loadYaml(text) as Map);
+      expect(aclFromTunYaml(config), isNull);
+      expect(
+        resolveEffectiveAccessControl(
+          isGlobalMode: false,
+          profileConfig: config,
+        ).enable,
+        false,
+      );
+    });
+
+    test('a pasted base64 list sends every app through the tunnel', () async {
+      final bytes = await artifactToConfigBytes(
+        _b64('vless://u1@1.2.3.4:443?security=tls&type=tcp#a\n'),
+      );
+      final text = utf8.decode(bytes!);
+      expect(text, isNot(contains('include-package')));
+      expect(text, isNot(contains('exclude-package')));
     });
 
     test('assigns unique non-empty names', () {

@@ -1,13 +1,14 @@
 import 'dart:async';
 
+import 'package:flint/providers/plugins.dart';
+import 'package:flint/controllers/backup_controller.dart';
 import 'package:flint/common/common.dart';
+import 'package:flint/dev/iskra_gallery.dart';
 import 'package:flint/controller.dart';
-import 'package:flint/core/controller.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/common.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/state.dart';
-import 'package:flint/ui/iskra/gallery.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -56,15 +57,17 @@ class DeveloperView extends ConsumerWidget {
               title: l.logsTest,
               onTap: () {
                 for (var i = 0; i < 1000; i++) {
-                  appController.addLog(
-                    Log.app(
-                      '[$i]${utils.generateRandomString(maxLength: 200, minLength: 20)}',
-                    ),
-                  );
+                  ref
+                      .read(appControllerProvider)
+                      .addLog(
+                        Log.app(
+                          '[$i]${utils.generateRandomString(maxLength: 200, minLength: 20)}',
+                        ),
+                      );
                 }
               },
             ),
-            if (globalState.isPre)
+            if (AppBuild.isPre)
               IskraRow(
                 title: l.crashTest,
                 danger: true,
@@ -77,17 +80,20 @@ class DeveloperView extends ConsumerWidget {
                     confirmLabel: l.crashTest,
                     danger: true,
                   );
-                  if (ok) unawaited(coreController.crash());
+                  if (ok) unawaited(ref.read(coreControllerProvider).crash());
                 },
               ),
-            IskraRow(title: l.pruneCache, onTap: appController.shakingStore),
+            IskraRow(
+              title: l.pruneCache,
+              onTap: ref.read(backupControllerProvider).shakingStore,
+            ),
             // A tool for building screens: debug builds only.
             if (kDebugMode)
               IskraRow(
                 title: 'Iskra gallery',
                 trailing: const IskraTrailing.chevron(),
                 onTap: () =>
-                    Navigator.of(context).pushNamed(IskraGalleryPage.route),
+                    BaseNavigator.push<void>(context, const IskraGalleryPage()),
               ),
           ],
         ),

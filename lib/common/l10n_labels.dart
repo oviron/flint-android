@@ -18,7 +18,7 @@ String modeLabel(AppLocalizations l10n, Mode mode) => switch (mode) {
   Mode.direct => l10n.srvModeDirect,
 };
 
-/// How a group picks its node, in words: «Вручную», «Резерв».
+/// How a group picks its node, in words: "Manual", "Fallback".
 String groupTypeLabel(AppLocalizations l10n, GroupType type) => switch (type) {
   GroupType.Selector => l10n.srvTypeSelect,
   GroupType.URLTest => l10n.srvTypeUrlTest,

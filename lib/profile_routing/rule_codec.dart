@@ -126,7 +126,7 @@ final class AppToSubRuleRoute extends RoutingRule {
   int get hashCode => Object.hash(packageName, subRuleName);
 }
 
-// The app a line of `rules:` routes as the editor has it, on «Приложения»: a
+// The app a line of `rules:` routes as the editor has it, on «Apps»: a
 // PROCESS-NAME rule or one sent to a scenario; null for any other line, which
 // the editor shows among the rules.
 String? appRoutePackage(RoutingRule r) => switch (r) {

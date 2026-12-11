@@ -11,7 +11,7 @@ import 'palette.dart';
 import 'settings_view.dart';
 import 'widgets.dart';
 
-/// Back to the defaults of «Оформление». The pirate icon stays: it changes
+/// Back to the defaults of "Appearance". The pirate icon stays: it changes
 /// the launcher, not the look of the app.
 void resetAppearance(WidgetRef ref) {
   ref.read(themeSettingProvider.notifier).update((_) => defaultThemeProps);
@@ -22,7 +22,7 @@ void resetAppearance(WidgetRef ref) {
 bool removable(int? color) =>
     color != null && !defaultPrimaryColors.contains(color);
 
-/// What to call an accent: «синий», or «синий #1A73E8» for a colour the
+/// What to call an accent: "blue", or "blue #1A73E8" for a colour the
 /// person added, as there may be several blues.
 String accentName(AppLocalizations l, int argb) {
   final name = _colorName(l, argb);
@@ -185,8 +185,8 @@ class AppearanceView extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.all(IskraSpace.card),
                 child: Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
+                  spacing: IskraSpace.s3,
+                  runSpacing: IskraSpace.s3,
                   children: [
                     for (final color in theme.primaryColors)
                       _Swatch(
@@ -206,7 +206,12 @@ class AppearanceView extends ConsumerWidget {
               ),
               if (removable(theme.primaryColor))
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+                  padding: const EdgeInsets.fromLTRB(
+                    IskraSpace.s1,
+                    0,
+                    IskraSpace.s1,
+                    IskraSpace.s2,
+                  ),
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: IskraButton.text(
@@ -252,7 +257,12 @@ class AppearanceView extends ConsumerWidget {
             ),
             if (scale.enable)
               Padding(
-                padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                padding: const EdgeInsets.fromLTRB(
+                  IskraSpace.s2,
+                  0,
+                  IskraSpace.s2,
+                  IskraSpace.s2,
+                ),
                 child: Slider(
                   min: minTextScale,
                   max: maxTextScale,
@@ -291,7 +301,7 @@ class AppearanceView extends ConsumerWidget {
   }
 }
 
-/// A round accent sample; without [color] it is the dashed «Свой цвет».
+/// A round accent sample; without [color] it is the dashed "Custom colour".
 class _Swatch extends StatelessWidget {
   final Color? color;
   final String label;
@@ -309,6 +319,9 @@ class _Swatch extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.iskra;
     final fill = color;
+    // The selection ring, and a gap of 1 px between it and the sample.
+    const ring = 2.0;
+    const inset = ring + 1;
     return Semantics(
       button: true,
       selected: selected,
@@ -321,12 +334,12 @@ class _Swatch extends StatelessWidget {
         child: Container(
           width: 48,
           height: 48,
-          padding: const EdgeInsets.all(3),
+          padding: const EdgeInsets.all(inset),
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(
               color: selected ? t.text : Colors.transparent,
-              width: 2,
+              width: ring,
             ),
           ),
           child: fill == null

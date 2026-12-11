@@ -25,7 +25,7 @@ void _update(WidgetRef ref, SnifferSettings Function(SnifferSettings) apply) {
 void _updateConfig(WidgetRef ref, Sniffer Function(Sniffer) apply) =>
     _update(ref, (s) => s.copyWith(config: apply(s.config)));
 
-/// «Распознавание сайтов»: the sniffer Flint adds when the profile has none,
+/// "Site detection": the sniffer Flint adds when the profile has none,
 /// or puts over the profile's when asked to.
 class SnifferView extends ConsumerWidget {
   const SnifferView({super.key});
@@ -173,7 +173,7 @@ String snifferSourceText(
   SnifferSource.none => l.setSnifferNone(profile),
 };
 
-/// «Подставлять адрес, чистый IP, сверка с DNS · исключений нет».
+/// "Substitute the address, plain IP, check against DNS · no exceptions".
 String snifferMoreSummary(AppLocalizations l, Sniffer s) {
   final on = [
     if (s.overrideDest) l.setSnifferMoreOverride,
@@ -227,7 +227,12 @@ class _ProtocolRow extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: IskraSize.row),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+                  padding: const EdgeInsets.fromLTRB(
+                    IskraSpace.s4,
+                    IskraSpace.s2_5,
+                    IskraSpace.s3,
+                    IskraSpace.s2_5,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
@@ -254,25 +259,14 @@ class _ProtocolRow extends StatelessWidget {
           width: 1,
           height: 32,
           color: t.line,
-          margin: const EdgeInsets.only(right: 12),
+          margin: const EdgeInsets.only(right: IskraSpace.s3),
         ),
-        // A 48 dp target around the 32 dp switch.
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => onToggle(!on),
-          child: Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: SizedBox(
-              height: IskraSize.touch,
-              child: Center(
-                child: IskraSwitch(
-                  value: on,
-                  onChanged: onToggle,
-                  semanticLabel: protocol,
-                ),
-              ),
-            ),
-          ),
+        IskraSwitch(
+          value: on,
+          onChanged: onToggle,
+          semanticLabel: protocol,
+          touchTarget: true,
+          targetPadding: const EdgeInsets.only(right: IskraSpace.s4),
         ),
       ],
     );

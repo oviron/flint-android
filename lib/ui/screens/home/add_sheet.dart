@@ -1,12 +1,13 @@
 import 'dart:async';
 
+import 'package:flint/controllers/profiles_controller.dart';
 import 'package:flint/common/common.dart';
+import 'package:flint/ui/ui_host.dart';
 import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/ingest/normalize.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/ui/screens/scan/scan_screen.dart';
-import 'package:flint/state.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/routes.dart';
 import 'package:material_ui/material_ui.dart';
@@ -50,10 +51,10 @@ Future<String?> scanCode(BuildContext context) =>
 /// as onboarding; a subscription address is only added, as before.
 void importText(WidgetRef ref, String text) {
   // The steps show on Home: close the sheets over it first.
-  globalState.navigatorKey.currentState?.popUntil((route) => route.isFirst);
-  appController.toPage(PageLabel.dashboard);
+  uiHost.navigatorKey.currentState?.popUntil((route) => route.isFirst);
+  ref.read(appControllerProvider).toPage(PageLabel.dashboard);
   if (isSubscriptionUrl(text)) {
-    unawaited(appController.addProfileFromText(text));
+    unawaited(ref.read(profilesControllerProvider).addProfileFromText(text));
   } else {
     unawaited(ref.read(onboardingProvider.notifier).submit(text));
   }
@@ -108,13 +109,15 @@ class _AddProfileSheetBodyState extends ConsumerState<AddProfileSheetBody> {
 
   void _file() {
     Navigator.of(context).pop();
-    unawaited(appController.addProfileFormFile());
+    unawaited(ref.read(profilesControllerProvider).addProfileFormFile());
   }
 
   Future<void> _empty(String label) async {
     Navigator.of(context).pop();
-    final profile = await appController.addEmptyProfile(label);
-    final host = globalState.navigatorKey.currentContext;
+    final profile = await ref
+        .read(profilesControllerProvider)
+        .addEmptyProfile(label);
+    final host = uiHost.navigatorKey.currentContext;
     if (profile == null || host == null || !host.mounted) return;
     await IskraRoutes.openProfileEditor(host, profile.id);
   }
@@ -135,7 +138,7 @@ class _AddProfileSheetBodyState extends ConsumerState<AddProfileSheetBody> {
             padding: const EdgeInsets.all(IskraSpace.card),
             onTap: () => _import(clipboard),
             child: Row(
-              spacing: 14,
+              spacing: IskraSpace.s3_5,
               children: [
                 const IskraIconPlate(icon: IskraIcons.clipboard, accent: true),
                 Expanded(
@@ -212,7 +215,7 @@ class _AddProfileSheetBodyState extends ConsumerState<AddProfileSheetBody> {
   }
 }
 
-/// The «Ссылка» page of the add sheet: an address typed by hand.
+/// The "Link" page of the add sheet: an address typed by hand.
 class AddLinkPage extends ConsumerStatefulWidget {
   const AddLinkPage({super.key});
 

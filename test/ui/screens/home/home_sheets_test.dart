@@ -1,4 +1,5 @@
 import 'package:flint/l10n/l10n.dart';
+import 'package:flint/providers/profile_update_errors.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/home/home_view.dart';
@@ -140,6 +141,14 @@ void main() {
       expect(find.bySemanticsLabel('Активный'), findsOneWidget);
       expect(find.bySemanticsLabel('Перетащить'), findsWidgets);
       expect(find.text('Добавить профиль'), findsOneWidget);
+    });
+
+    testWidgets('the sheet meets the tap target guidelines', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester);
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      semantics.dispose();
     });
 
     testWidgets('reordering works without the drag gesture too', (

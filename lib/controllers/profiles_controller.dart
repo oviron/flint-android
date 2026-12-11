@@ -1,6 +1,62 @@
-part of '../controller.dart';
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 
-extension ProfilesControllerExt on AppController {
+import 'package:flint/common/common.dart';
+import 'package:flint/providers/plugins.dart';
+import 'package:flint/core/controller.dart';
+import 'package:flint/controllers/config_builder.dart';
+import 'package:flint/controllers/profile_applier.dart';
+import 'package:flint/controllers/profile_write_controller.dart';
+import 'package:flint/controllers/run_controller.dart';
+import 'package:flint/enum/enum.dart';
+import 'package:flint/ingest/normalize.dart';
+import 'package:flint/models/models.dart';
+import 'package:flint/providers/database.dart';
+import 'package:flint/providers/providers.dart';
+import 'package:flint/services/profile_queue.dart';
+import 'package:flint/services/quickstart_config_service.dart';
+import 'package:flint/ui/ui_host.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+final profilesControllerProvider = Provider<ProfilesController>(
+  ProfilesController.new,
+);
+
+/// Adds, imports, updates, orders and deletes profiles.
+class ProfilesController {
+  final Ref _ref;
+
+  ProfilesController(this._ref) {
+    _ref.onDispose(() => _autoUpdates?.cancel());
+  }
+
+  /// How often the subscriptions due are looked for while the app runs.
+  static const autoUpdateEvery = Duration(minutes: 20);
+
+  Timer? _autoUpdates;
+
+  CoreController get _core => _ref.read(coreControllerProvider);
+
+  SerialQueue get _profileQueue => _ref.read(profileQueueProvider);
+
+  UiHost get _ui => _ref.read(uiHostProvider);
+
+  Loading? _loading(LoadingTag? tag) =>
+      tag == null ? null : _ref.read(loadingProvider(tag).notifier);
+
+  Gate get _startup => _ref.read(startupGateProvider);
+
+  RunController get _run => _ref.read(runControllerProvider);
+
+  ProfileApplier get _applier => _ref.read(profileApplierProvider);
+
+  ConfigBuilder get _builder => _ref.read(configBuilderProvider);
+
+  ProfileWriteController get _writes =>
+      _ref.read(profileWriteControllerProvider);
+
   Future<void> deleteProfile(int id) async {
     _ref.read(profilesProvider.notifier).del(id);
     unawaited(clearEffect(id));
@@ -12,9 +68,21 @@ extension ProfilesControllerExt on AppController {
         _ref.read(currentProfileIdProvider.notifier).value = updateId;
       } else {
         _ref.read(currentProfileIdProvider.notifier).value = null;
-        unawaited(updateStatus(false));
+        unawaited(_run.updateStatus(false));
       }
     }
+  }
+
+  /// Updates the subscriptions due now, then looks again every
+  /// [autoUpdateEvery], each time once the last round is done.
+  void scheduleAutoUpdates() {
+    _autoUpdates?.cancel();
+    Future<void> round() async {
+      await autoUpdateProfiles();
+      _autoUpdates = Timer(autoUpdateEvery, () => unawaited(round()));
+    }
+
+    unawaited(round());
   }
 
   Future<void> autoUpdateProfiles() async {
@@ -41,29 +109,12 @@ extension ProfilesControllerExt on AppController {
     // the loop above skips it; re-applying re-runs the provider prefetch.
     final currentId = _ref.read(currentProfileIdProvider);
     if (currentId != null && await _profileHasXrayProviders(currentId)) {
-      applyProfileDebounce(silence: true);
+      _applier.applyProfileDebounce(silence: true);
     }
   }
 
   Future<bool> _profileHasXrayProviders(int id) async =>
-      (await _proxyProviders(id)).any((p) => p.raw['xray'] != null);
-
-  Future<Iterable<ProviderSpec>> _proxyProviders(int id) async {
-    try {
-      final raw = await File(
-        await appPath.getProfilePath(id.toString()),
-      ).readAsString();
-      return ProfileRulesDocument(raw).proxyProviders.values;
-    } catch (e) {
-      // Read as none: the xray providers of a file profile are not
-      // fetched again, which the log says.
-      commonPrint.log(
-        'profile $id providers unreadable, no xray re-apply: ${errorText(e)}',
-        logLevel: LogLevel.warning,
-      );
-      return const [];
-    }
-  }
+      (await _builder.proxyProviders(id)).any((p) => p.raw['xray'] != null);
 
   void putProfile(Profile profile) {
     _ref.read(profilesProvider.notifier).put(profile);
@@ -90,13 +141,17 @@ extension ProfilesControllerExt on AppController {
     Future<String?> update() => _startup.after(
       () => _ref
           .read(profileQueueProvider)
-          .run(() => updateProfileChecked(profile.id)),
+          .run(() => _writes.updateProfileChecked(profile.id)),
     );
     final refusal = showLoading
         ? await whileUpdating(profile.id, update)
         : await update();
     if (refusal != null) throw refusal;
   }
+
+  /// [updateProfile], shown as updating on its row.
+  Future<void> updateProfileShown(Profile profile) =>
+      updateProfile(profile, showLoading: true);
 
   // Shows the profile as updating while [task] runs.
   Future<T> whileUpdating<T>(int profileId, Future<T> Function() task) async {
@@ -155,16 +210,20 @@ extension ProfilesControllerExt on AppController {
   }
 
   Future<void> addProfileFormURL(String url) async {
-    if (globalState.navigatorKey.currentState?.canPop() ?? false) {
-      globalState.navigatorKey.currentState?.popUntil((route) => route.isFirst);
+    if (_ui.navigatorKey.currentState?.canPop() ?? false) {
+      _ui.navigatorKey.currentState?.popUntil((route) => route.isFirst);
     }
-    toPage(PageLabel.dashboard);
-    final profile = await loadingRun(tag: LoadingTag.profiles, () async {
-      return await Profile.normal(
-        url: url,
-        label: _getLabelFromURL(url),
-      ).update();
-    }, title: appLocalizations.addProfile);
+    _ref.read(currentPageLabelProvider.notifier).value = PageLabel.dashboard;
+    final profile = await _ui.loadingRun(
+      loading: _loading(LoadingTag.profiles),
+      () async {
+        return await Profile.normal(
+          url: url,
+          label: _getLabelFromURL(url),
+        ).update(lane: _profileQueue, validate: _core.validateConfig);
+      },
+      title: appLocalizations.addProfile,
+    );
     if (profile != null) {
       putProfile(profile);
     }
@@ -178,19 +237,23 @@ extension ProfilesControllerExt on AppController {
     if (isSubscriptionUrl(text)) {
       return addProfileFormURL(text);
     }
-    if (globalState.navigatorKey.currentState?.canPop() ?? false) {
-      globalState.navigatorKey.currentState?.popUntil((route) => route.isFirst);
+    if (_ui.navigatorKey.currentState?.canPop() ?? false) {
+      _ui.navigatorKey.currentState?.popUntil((route) => route.isFirst);
     }
-    toPage(PageLabel.dashboard);
-    final profile = await loadingRun(tag: LoadingTag.profiles, () async {
-      final bytes = await _quickStartBytes(text);
-      if (bytes == null) {
-        throw _noServersReason(text);
-      }
-      return await Profile.normal(
-        label: _quickStartLabel(text),
-      ).saveFile(bytes);
-    }, title: appLocalizations.addProfile);
+    _ref.read(currentPageLabelProvider.notifier).value = PageLabel.dashboard;
+    final profile = await _ui.loadingRun(
+      loading: _loading(LoadingTag.profiles),
+      () async {
+        final bytes = await _quickStartBytes(text);
+        if (bytes == null) {
+          throw _noServersReason(text);
+        }
+        return await Profile.normal(
+          label: _quickStartLabel(text),
+        ).saveFile(bytes, lane: _profileQueue, validate: _core.validateConfig);
+      },
+      title: appLocalizations.addProfile,
+    );
     if (profile != null) {
       putProfile(profile);
       await _connectQuickStart(profile);
@@ -207,7 +270,7 @@ extension ProfilesControllerExt on AppController {
         return await Profile.normal(
           url: text,
           label: _getLabelFromURL(text),
-        ).update();
+        ).update(lane: _profileQueue, validate: _core.validateConfig);
       }
       final bytes = await _quickStartBytes(text);
       if (bytes == null) {
@@ -215,7 +278,7 @@ extension ProfilesControllerExt on AppController {
       }
       return await Profile.normal(
         label: _quickStartLabel(text),
-      ).saveFile(bytes);
+      ).saveFile(bytes, lane: _profileQueue, validate: _core.validateConfig);
     } on ProfileImportError {
       rethrow;
     } on NetworkFailure catch (e) {
@@ -229,7 +292,9 @@ extension ProfilesControllerExt on AppController {
   /// [ProfileImportError] with the core's reason.
   Future<Profile> importProfileFile(Uint8List bytes, String name) async {
     try {
-      return await Profile.normal(label: name).saveFile(bytes);
+      return await Profile.normal(
+        label: name,
+      ).saveFile(bytes, lane: _profileQueue, validate: _core.validateConfig);
     } catch (e) {
       throw ProfileImportError(errorText(e));
     }
@@ -238,11 +303,17 @@ extension ProfilesControllerExt on AppController {
   /// Saves an empty profile for someone who builds the nodes and rules
   /// themselves.
   Future<Profile?> addEmptyProfile(String label) async {
-    final profile = await loadingRun(tag: LoadingTag.profiles, () async {
-      return await Profile.normal(
-        label: label,
-      ).saveFile(Uint8List.fromList(utf8.encode('proxies: []\n')));
-    }, title: appLocalizations.addProfile);
+    final profile = await _ui.loadingRun(
+      loading: _loading(LoadingTag.profiles),
+      () async {
+        return await Profile.normal(label: label).saveFile(
+          Uint8List.fromList(utf8.encode('proxies: []\n')),
+          lane: _profileQueue,
+          validate: _core.validateConfig,
+        );
+      },
+      title: appLocalizations.addProfile,
+    );
     if (profile != null) putProfile(profile);
     return profile;
   }
@@ -251,9 +322,9 @@ extension ProfilesControllerExt on AppController {
   // then checks the tunnel and says whether a page loads through it.
   Future<void> _connectQuickStart(Profile profile) async {
     _ref.read(currentProfileIdProvider.notifier).value = profile.id;
-    if (!await applyProfile(force: true)) return;
+    if (!await _applier.applyProfile(force: true)) return;
     // Home checks the tunnel itself once it is up.
-    await updateStatus(true);
+    await _run.updateStatus(true);
   }
 
   Future<Uint8List?> _quickStartBytes(String text) async {
@@ -283,16 +354,24 @@ extension ProfilesControllerExt on AppController {
   }
 
   Future<void> addProfileFormFile() async {
-    final file = await safeRun(picker.pickFile);
+    final file = await _ui.safeRun(picker.pickFile);
     if (file == null) {
       return;
     }
-    if (globalState.navigatorKey.currentContext?.mounted != true) return;
-    globalState.navigatorKey.currentState?.popUntil((route) => route.isFirst);
-    toPage(PageLabel.dashboard);
-    final profile = await loadingRun(tag: LoadingTag.profiles, () async {
-      return await Profile.normal(label: file.name).saveFile(file.bytes);
-    }, title: appLocalizations.addProfile);
+    if (_ui.navigatorKey.currentContext?.mounted != true) return;
+    _ui.navigatorKey.currentState?.popUntil((route) => route.isFirst);
+    _ref.read(currentPageLabelProvider.notifier).value = PageLabel.dashboard;
+    final profile = await _ui.loadingRun(
+      loading: _loading(LoadingTag.profiles),
+      () async {
+        return await Profile.normal(label: file.name).saveFile(
+          file.bytes,
+          lane: _profileQueue,
+          validate: _core.validateConfig,
+        );
+      },
+      title: appLocalizations.addProfile,
+    );
     if (profile != null) {
       putProfile(profile);
     }

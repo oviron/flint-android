@@ -162,6 +162,7 @@ enum ActionMethod {
   getIsInit,
   shutdown,
   validateConfig,
+  validateFilter,
   updateConfig,
   getConfig,
   resetTraffic,
@@ -200,26 +201,6 @@ enum ActionMethod {
   setFileEnabled,
   setLogFilePath,
   forwardHostLog,
-}
-
-enum FunctionTag {
-  updateConfig,
-  setupConfig,
-  updateStatus,
-  updateGroups,
-  addCheckIpNum,
-  applyProfile,
-  savePreferences,
-  changeProxy,
-  checkIp,
-  handleWill,
-  updateDelay,
-  autoLaunch,
-  renderPause,
-  updatePageIndex,
-  pageChange,
-  loadedProvider,
-  saveSharedFile,
 }
 
 enum GeodataLoader { standard, memconservative }

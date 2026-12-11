@@ -36,7 +36,7 @@ class IskraTextField extends StatefulWidget {
   /// Red line under the box; replaces [helper] and turns the border red.
   final String? error;
 
-  /// A chip at the end showing a detected type («Домен»); tap to change.
+  /// A chip at the end showing a detected type ("Domain"); tap to change.
   final String? typeChip;
   final VoidCallback? onTypeChipTap;
 
@@ -359,17 +359,21 @@ class _IskraSearchFieldState extends State<IskraSearchField> {
     final t = context.iskra;
     final focused = _focus.hasFocus;
     final style = IskraType.body.copyWith(color: t.text);
+    final border = focused ? 2.0 : 1.0;
+    // The border is drawn over the field rather than around it, so the text
+    // field, and what TalkBack can press, is the whole 48 px height; the
+    // padding keeps the contents where a border around them would put them.
     return AnimatedContainer(
       duration: IskraMotion.fast,
       height: IskraSize.touch,
-      padding: EdgeInsets.only(left: focused ? 15 : 16),
+      padding: EdgeInsets.only(left: 16 + 1, right: border),
       decoration: BoxDecoration(
         color: t.surface,
         borderRadius: IskraRadius.all(IskraRadius.pill),
-        border: Border.all(
-          color: focused ? t.accent : t.line,
-          width: focused ? 2 : 1,
-        ),
+      ),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: IskraRadius.all(IskraRadius.pill),
+        border: Border.all(color: focused ? t.accent : t.line, width: border),
       ),
       child: Row(
         spacing: 10,
@@ -379,16 +383,23 @@ class _IskraSearchFieldState extends State<IskraSearchField> {
             // Its own node: alone on a page it would be read as all of it.
             child: Semantics(
               container: true,
-              child: TextField(
-                controller: _controller,
-                focusNode: _focus,
-                autofocus: widget.autofocus,
-                onChanged: widget.onChanged,
-                onSubmitted: widget.onSubmitted,
-                textInputAction: TextInputAction.search,
-                style: style,
-                cursorColor: t.accent,
-                decoration: _bare(widget.hint, style.copyWith(color: t.text3)),
+              child: SizedBox(
+                height: IskraSize.touch,
+                child: TextField(
+                  controller: _controller,
+                  focusNode: _focus,
+                  autofocus: widget.autofocus,
+                  onChanged: widget.onChanged,
+                  onSubmitted: widget.onSubmitted,
+                  textInputAction: TextInputAction.search,
+                  textAlignVertical: TextAlignVertical.center,
+                  style: style,
+                  cursorColor: t.accent,
+                  decoration: _bare(
+                    widget.hint,
+                    style.copyWith(color: t.text3),
+                  ),
+                ),
               ),
             ),
           ),

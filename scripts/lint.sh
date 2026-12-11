@@ -40,13 +40,10 @@ run_dart() {
     fail "flutter not found in PATH"
     return
   fi
-  out="$("$flutter" analyze --no-pub 2>&1)"
-  filtered="$(printf '%s\n' "$out" | grep -E '^\s+(error|warning)' | grep -v 'plugins/' || true)"
-  printf '%s\n' "$out" | tail -3
-  if [[ -z "$filtered" ]]; then
-    ok "flutter analyze clean (app code)"
+  if "$flutter" analyze --no-pub --fatal-infos; then
+    ok "flutter analyze clean"
   else
-    fail "flutter analyze reported issues in app code"
+    fail "flutter analyze reported issues"
   fi
 }
 

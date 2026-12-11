@@ -5,7 +5,7 @@ import 'package:flint/core/interface.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _GatedCore extends CoreHandlerInterface {
+class _GatedCore extends CoreHandler {
   final gate = Completer<void>();
   final invoked = <ActionMethod>[];
 
@@ -80,7 +80,7 @@ void main() {
   });
 }
 
-class _StoppingCore extends CoreHandlerInterface {
+class _StoppingCore extends CoreHandler {
   final invoked = <Object>[];
 
   @override

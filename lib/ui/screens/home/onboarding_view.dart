@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flint/common/common.dart';
-import 'package:flint/controller.dart';
+import 'package:flint/ui/ui_host.dart';
 import 'package:flint/providers/core_failure.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/l10n/l10n.dart';
@@ -11,7 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'add_sheet.dart';
-import 'home_view.dart';
+import 'home_notices.dart';
 import 'onboarding_controller.dart';
 
 /// Home without a profile: add one, then watch the first connection get
@@ -29,7 +29,7 @@ class OnboardingView extends ConsumerWidget {
 }
 
 class OnboardingInput extends ConsumerStatefulWidget {
-  /// The text to edit again after «Изменить».
+  /// The text to edit again after "Edit".
   final String text;
 
   const OnboardingInput({super.key, this.text = ''});
@@ -76,7 +76,7 @@ class _OnboardingInputState extends ConsumerState<OnboardingInput> {
 
   // A file goes through the same steps as a link, named after the file.
   Future<void> _file() async {
-    final file = await appController.safeRun(picker.pickFile);
+    final file = await uiHost.safeRun(picker.pickFile);
     if (file == null) return;
     unawaited(
       ref.read(onboardingProvider.notifier).submitFile(file.bytes, file.name),
@@ -123,7 +123,7 @@ class _OnboardingInputState extends ConsumerState<OnboardingInput> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
-                  spacing: 14,
+                  spacing: IskraSpace.s3_5,
                   children: [
                     const IskraIconPlate(
                       icon: IskraIcons.clipboard,
@@ -161,7 +161,7 @@ class _OnboardingInputState extends ConsumerState<OnboardingInput> {
             ),
           ),
         ],
-        // «Или другим способом» only where there is a first way above.
+        // "Or another way" only where there is a first way above.
         if (clipboard != null)
           SectionHeader(l10n.homeOtherWays)
         else
@@ -397,7 +397,7 @@ class _Failed extends ConsumerWidget {
       children: [
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 14,
+          spacing: IskraSpace.s3_5,
           children: [
             const IskraIconPlate(
               icon: IskraIcons.warning,
@@ -416,7 +416,7 @@ class _Failed extends ConsumerWidget {
                     ),
                   ),
                   if (text != null) ...[
-                    const SizedBox(height: 6),
+                    const SizedBox(height: IskraSpace.s1_5),
                     Text(text, style: IskraType.bodyS.copyWith(color: t.text2)),
                   ],
                 ],
@@ -473,7 +473,7 @@ class OnboardingSteps extends StatelessWidget {
     }
 
     final titles = {
-      // «Ссылка распознана» reads wrong beside a cross.
+      // "Link recognised" reads wrong beside a cross.
       OnboardingStep.link:
           state.step(OnboardingStep.link) != OnboardingStepState.failed
           ? l10n.homeStepLink
@@ -556,7 +556,10 @@ class _StepRow extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: IskraSize.row),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          padding: const EdgeInsets.symmetric(
+            horizontal: IskraSpace.s4,
+            vertical: IskraSpace.s2_5,
+          ),
           child: Row(
             spacing: IskraSpace.s3,
             children: [

@@ -7,7 +7,7 @@ import 'package:flint/ui/iskra/iskra.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// The IP quality sheet. Nothing is sent until «Проверить» is tapped, and
+/// The IP quality sheet. Nothing is sent until "Check" is tapped, and
 /// closing the sheet cancels a check that is still running: the check lives
 /// as long as the sheet watches it.
 Future<void> showDiagIpQualitySheet(
@@ -35,7 +35,7 @@ class DiagIpQualityBody extends ConsumerWidget {
       IpQualityIdle() => Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12,
+        spacing: IskraSpace.s3,
         children: [
           Text(
             l10n.ipQualityIntro(ip),
@@ -60,7 +60,7 @@ class DiagIpQualityBody extends ConsumerWidget {
         ],
       ),
       IpQualityChecking() => const Padding(
-        padding: EdgeInsets.symmetric(vertical: 48),
+        padding: EdgeInsets.symmetric(vertical: IskraSpace.s12),
         child: Center(child: IskraSpinner()),
       ),
       IpQualityChecked(:final report) => _Result(report: report, onRetry: run),
@@ -109,7 +109,7 @@ class _Result extends StatelessWidget {
                     ),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: IskraSpace.s4),
         IskraButton.secondary(
           label: l10n.ipQualityRetry,
           icon: IskraIcons.refresh,

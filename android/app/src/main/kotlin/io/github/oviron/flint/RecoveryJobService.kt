@@ -77,14 +77,14 @@ object RecoveryNotice {
 // Nothing to recover: this process already holds a live :remote, and :remote finds
 // the tunnel running. No bind when either is missing; then the recovery check runs.
 private suspend fun isTunnelAlive(): Boolean =
-    State.runStateFlow.value == RunState.START && Service.isConnected && Service.isTunnelUp()
+    State.runState == RunState.START && Service.isConnected && Service.isTunnelUp()
 
 // Held until the start settles so the process is not frozen or killed halfway through it.
 private suspend fun recoverAndSettle() {
     val recovering = CompletableDeferred<Boolean>()
     State.request { recovering.complete(handleRecoveryCheck()) }
     if (recovering.await()) {
-        withTimeoutOrNull(START_WAIT_MS) { State.runStateFlow.first { it == RunState.START } }
+        withTimeoutOrNull(START_WAIT_MS) { State.runStateFlow.first { it.state == RunState.START } }
     }
 }
 

@@ -63,8 +63,8 @@ RuleSource ruleSourceOf(RuleAction type) {
   return RuleSource.address;
 }
 
-// The ways to compare a domain, offered under «Точнее»: with subdomains, the
-// domain only, a word in it, a regex.
+// The ways to compare a domain, offered under «More precise»: with
+// subdomains, the domain only, a word in it, a regex.
 const domainMatchTypes = [
   RuleAction.DOMAIN_SUFFIX,
   RuleAction.DOMAIN,

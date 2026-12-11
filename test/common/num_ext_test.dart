@@ -1,5 +1,7 @@
 import 'package:flint/common/num.dart';
+import 'package:flint/l10n/l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   group('fixed', () {
@@ -19,6 +21,13 @@ void main() {
       expect(1024.traffic.unit, 'KB');
       expect((1024 * 1024).traffic.unit, 'MB');
       expect((1536 * 1024).traffic.value, '1.5');
+    });
+
+    test('a size reads in the language of the app', () async {
+      await AppLocalizations.load(const Locale('ru'));
+      expect(4300000.traffic.show, '4,1 МБ');
+      await AppLocalizations.load(const Locale('en'));
+      expect(4300000.traffic.show, '4.1 MB');
     });
   });
 }

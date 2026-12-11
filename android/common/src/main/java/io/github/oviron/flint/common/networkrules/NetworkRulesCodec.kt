@@ -19,6 +19,8 @@ object NetworkRulesCodec {
                 defaultAction = parseDefaultAction(root.optString("defaultAction")),
                 rules = parseRules(root.getAsJsonArray("rules")),
                 activeProfileId = root.optLongOrNull("activeProfileId"),
+                bundles = parseBundles(root.getAsJsonObjectOrNull("profiles")),
+                refusals = parseRefusals(root.getAsJsonObjectOrNull("profiles")),
             )
         } catch (e: Exception) {
             onError(e)
@@ -54,11 +56,51 @@ object NetworkRulesCodec {
         priority = obj.optInt("priority", 0),
         enabled = obj.optBoolean("enabled", true),
         actionProfileId = obj.optLongOrNull("actionProfileId"),
-        actionSelectedMap = parseStringMap(obj.getAsJsonObjectOrNull("actionSelectedMap")),
-        actionProfileName = obj.optString("actionProfileName"),
-        actionAccessControl = obj.getAsJsonObjectOrNull("actionAccessControl")?.toString(),
         matchMode = parseMatchMode(obj.optString("match")),
     )
+
+    // A bundle without its directory or app set is unknown and left out, so
+    // its profile is not switched to.
+    private fun parseBundles(obj: JsonObject?): Map<Long, ProfileBundle> {
+        if (obj == null) return emptyMap()
+        val out = LinkedHashMap<Long, ProfileBundle>()
+        for ((key, value) in obj.entrySet()) {
+            val bundle = runCatching { parseBundle(value.asJsonObject) }.getOrNull() ?: continue
+            key.toLongOrNull()?.let { out[it] = bundle }
+        }
+        return out
+    }
+
+    // The profiles the app could not build, with why: an entry with only a
+    // refusal in place of a bundle.
+    private fun parseRefusals(obj: JsonObject?): Map<Long, ProfileRefusal> {
+        if (obj == null) return emptyMap()
+        val out = LinkedHashMap<Long, ProfileRefusal>()
+        for ((key, value) in obj.entrySet()) {
+            val refusal = runCatching {
+                val entry = value.asJsonObject
+                entry.optString("refused")?.let { ProfileRefusal(it, entry.optString("name")) }
+            }.getOrNull() ?: continue
+            key.toLongOrNull()?.let { out[it] = refusal }
+        }
+        return out
+    }
+
+    private fun parseBundle(obj: JsonObject): ProfileBundle? {
+        val dir = obj.optString("bundle")?.takeIf(::isBundleName) ?: return null
+        val accessControl = obj.getAsJsonObjectOrNull("accessControl")?.toString() ?: return null
+        return ProfileBundle(
+            dir = dir,
+            accessControl = accessControl,
+            revision = obj.optLongOrNull("revision"),
+            name = obj.optString("name"),
+            selectedMap = parseStringMap(obj.getAsJsonObjectOrNull("selectedMap")),
+            hasPrevious = obj.optBoolean("previous", false),
+        )
+    }
+
+    // One directory inside the cache, never a path out of it.
+    private fun isBundleName(name: String) = name.isNotEmpty() && name.all { it.isLetterOrDigit() || it == '-' }
 
     private fun parseMatchMode(value: String?): NetworkMatchMode =
         if (value == "any") NetworkMatchMode.ANY else NetworkMatchMode.ALL

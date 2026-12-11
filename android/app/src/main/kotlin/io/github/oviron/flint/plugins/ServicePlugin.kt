@@ -32,6 +32,7 @@ private object ServiceMethod {
     const val SYNC_STATE = "syncState"
     const val START = "start"
     const val STOP = "stop"
+    // Dart's name for it; it kills :remote for a library swap (Service.killForLibrarySwap).
     const val REQUEST_STOP = "requestStop"
     const val EVENT = "event"
     const val CRASH = "crash"
@@ -83,15 +84,15 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
         ServiceMethod.INVOKE_ACTION -> handleInvokeAction(call, result)
         ServiceMethod.GET_RUN_TIME -> handleGetRunTime(result)
         ServiceMethod.SYNC_STATE -> handleSyncState(call, result)
-        ServiceMethod.START -> handleStart(result)
-        ServiceMethod.STOP -> handleStop(result)
+        ServiceMethod.START -> handleStart(call, result)
+        ServiceMethod.STOP -> handleStop(call, result)
         ServiceMethod.REQUEST_STOP -> handleRequestStop(result)
         else -> result.notImplemented()
     }
 
     private fun handleRequestStop(result: MethodChannel.Result) {
         launch {
-            Service.requestStop()
+            Service.killForLibrarySwap()
             launchAttachedMain { result.success(true) }
         }
     }
@@ -102,9 +103,13 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
             result.error("NULL_ARG", "invokeAction expects a String payload", null)
             return
         }
-        val complete = pendingCalls.register { launchAttachedMain { result.success(it) } }
+        // null is Dart's "no reply": a call :remote cannot answer, or an unbind, gets it at once.
+        // Its session, taken now: a shutdown that comes before it is sent ends it.
+        val session = Service.session
+        val call = pendingCalls.register { launchAttachedMain { result.success(it) } }
         launch {
-            Service.invokeAction(data, complete).onFailure { complete(null) }
+            Service.invokeAction(data, call, failed = { call(null) }, sendIf = call::sendIfOpen, session = session)
+                .onFailure { call(null) }
         }
     }
 
@@ -113,13 +118,19 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
         result.success(true)
     }
 
-    private fun handleStart(result: MethodChannel.Result) {
-        State.handleStartService()
+    // The argument is the call's number: a request handed over (TilePlugin,
+    // NetworkRulesPlugin) or one of Dart's own.
+    private fun handleStart(call: MethodCall, result: MethodChannel.Result) {
+        State.handleStartService((call.arguments as? Number)?.toLong())
         result.success(true)
     }
 
-    private fun handleStop(result: MethodChannel.Result) {
-        State.handleStopService()
+    private fun handleStop(call: MethodCall, result: MethodChannel.Result) {
+        // {request, rebuild}: [rebuild] when Dart's start follows.
+        State.handleStopService(
+            call.argument<Number>("request")?.toLong(),
+            rebuild = call.argument<Boolean>("rebuild") == true,
+        )
         result.success(true)
     }
 
@@ -172,10 +183,15 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
                     }
                 }
             }
-            State.runStateFlow.filter { it != RunState.PENDING }.collect {
-                val runTime = if (it == RunState.START) State.runTime else 0L
+            // With the number of Dart's call it settles, if any: news of an
+            // earlier call is told from the answer to the last.
+            State.runStateFlow.filter { it.state != RunState.PENDING }.collect {
+                val runTime = if (it.state == RunState.START) State.runTime else 0L
                 launchAttachedMain {
-                    flutterMethodChannel.invokeMethod(ServiceMethod.RUN_STATE, runTime)
+                    flutterMethodChannel.invokeMethod(
+                        ServiceMethod.RUN_STATE,
+                        mapOf("runTime" to runTime, "request" to it.request, "start" to it.byStart),
+                    )
                 }
             }
         }
@@ -193,6 +209,8 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
             }
         }
         Service.onServiceDisconnected = ::onServiceDisconnected
+        // A regular unbind (shutdown at a core restart) runs no disconnect handler.
+        Service.onUnbound = pendingCalls::failAll
         startRunStatePush()
     }
 

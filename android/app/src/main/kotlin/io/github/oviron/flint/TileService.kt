@@ -7,6 +7,7 @@ import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import io.github.oviron.flint.common.GlobalState
+import io.github.oviron.flint.common.RunCause
 import io.github.oviron.flint.common.QuickAction
 import io.github.oviron.flint.common.isPirateIconEnabled
 import io.github.oviron.flint.common.quickIntent
@@ -41,7 +42,7 @@ class TileService : TileService() {
 
     override fun onTileAdded() {
         super.onTileAdded()
-        updateTile(State.runStateFlow.value)
+        updateTile(State.runState)
     }
 
     override fun onStartListening() {
@@ -51,7 +52,7 @@ class TileService : TileService() {
         scope?.launch {
             State.handleSyncState()
             State.runStateFlow.collect {
-                updateTile(it)
+                updateTile(it.state)
             }
         }
     }
@@ -61,7 +62,7 @@ class TileService : TileService() {
     @SuppressLint("StartActivityAndCollapseDeprecated")
     private fun handleToggle() {
         if (!State.sharedState.quickTileCollapsePanel) {
-            State.request { handleToggleAction(fromTile = true) }
+            State.request { handleToggleAction(RunCause.Tile) }
             return
         }
         val intent = QuickAction.TOGGLE.quickIntent

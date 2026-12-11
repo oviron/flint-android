@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flint/controllers/geo_controller.dart';
 import 'package:flint/common/common.dart';
-import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
@@ -80,7 +80,7 @@ class _GeodataViewState extends ConsumerState<GeodataView> {
     final l = AppLocalizations.of(context);
     final error = await runGeoUpdate(
       ProviderScope.containerOf(context, listen: false),
-      update: appController.updateGeoDatabases,
+      update: ref.read(geoControllerProvider).updateGeoDatabases,
     );
     if (!mounted || error == null) return;
     if (error.isEmpty) {
@@ -103,7 +103,7 @@ class _GeodataViewState extends ConsumerState<GeodataView> {
     final path = await appPath.tempFilePath;
     if (!await picker.pickFileTo(path)) return;
     try {
-      await appController.importGeoDatabase(item, path);
+      await ref.read(geoControllerProvider).importGeoDatabase(item, path);
       container
         ..invalidate(geoFileInfoProvider(item))
         ..invalidate(geoCategoriesProvider);
@@ -174,7 +174,12 @@ class _GeodataViewState extends ConsumerState<GeodataView> {
       children: [
         SetHint(
           l.setGeodataHint,
-          padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
+          padding: const EdgeInsets.fromLTRB(
+            IskraSpace.s1,
+            0,
+            IskraSpace.s1,
+            IskraSpace.s1,
+          ),
         ),
         SectionHeader(l.setSectionGeoAuto),
         IskraSegmented<GeoUpdateInterval>(
@@ -208,7 +213,12 @@ class _GeodataViewState extends ConsumerState<GeodataView> {
         ),
         SetHint(
           source == null ? l.setGeoSourceMixed : l.setGeoSource(source),
-          padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
+          padding: const EdgeInsets.fromLTRB(
+            IskraSpace.s1,
+            IskraSpace.s3,
+            IskraSpace.s1,
+            0,
+          ),
         ),
       ],
     );

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flint/common/http.dart';
+import 'package:flint/providers/own_route.dart';
 import 'package:flint/common/request.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
@@ -82,7 +82,7 @@ class QuickStartVerification extends Notifier<QuickStartVerifyStatus> {
     state = QuickStartVerifyStatus.verifying;
     // The route the check was asked for: read after it, a VPN turned off
     // meanwhile would judge the tunnel's answer as a direct one.
-    final tunnel = OwnRoute.tunnel;
+    final tunnel = ref.read(ownRouteProvider).tunnel;
     final (result: probe, :route) = await ref.read(quickStartProbeProvider)();
     final verdict = decideVerifyStatus(probe, route: route, tunnel: tunnel);
     if (run != _run || state != QuickStartVerifyStatus.verifying) {

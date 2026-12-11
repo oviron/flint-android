@@ -1,7 +1,10 @@
 import 'dart:async';
 
+import 'package:flint/core/controller.dart';
+import 'package:flint/providers/plugins.dart';
+import 'package:flint/providers/own_route.dart';
+import 'package:flint/controllers/proxies_controller.dart';
 import 'package:flint/common/common.dart';
-import 'package:flint/controller.dart';
 import 'package:flint/core/core.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
@@ -22,6 +25,9 @@ class GlobalProxyWatchdogManager extends ConsumerStatefulWidget {
 class _GlobalProxyWatchdogManagerState
     extends ConsumerState<GlobalProxyWatchdogManager>
     with WidgetsBindingObserver {
+  // Read once: the core is the app's for as long as this lives.
+  late final CoreController _core = ref.read(coreControllerProvider);
+
   static const _checkInterval = Duration(seconds: 30);
   static const _probeTimeout = Duration(seconds: 8);
   static const _switchCooldown = Duration(minutes: 2);
@@ -79,8 +85,8 @@ class _GlobalProxyWatchdogManagerState
 
   bool get _enabled => watchdogOn(
     init: ref.read(initProvider),
-    running: ref.read(runTimeProvider) != null,
-    tunnel: OwnRoute.tunnel,
+    running: ref.read(isStartProvider),
+    tunnel: ref.read(ownRouteProvider).tunnel,
     coreConnected: ref.read(coreStatusProvider) == CoreStatus.connected,
     mode: ref.read(patchClashConfigProvider).mode,
     global: ref.read(groupsProvider).getGroup(GroupName.GLOBAL.name)?.type,
@@ -105,10 +111,7 @@ class _GlobalProxyWatchdogManagerState
       );
       if (group == null || selected == null || selected.isEmpty) return;
       final ok = await answers(
-        () => coreController.getDelay(
-          group.testUrl.takeFirstValid([url]),
-          selected,
-        ),
+        () => _core.getDelay(group.testUrl.takeFirstValid([url]), selected),
         timeout: _probeTimeout,
       );
       // The VPN stopped or GLOBAL was left meanwhile: the probe says nothing.
@@ -141,8 +144,8 @@ class _GlobalProxyWatchdogManagerState
 
   Future<void> _resetProxyPath() async {
     _log('global watchdog resetting stale proxy connections');
-    coreController.resetConnections();
-    coreController.closeAllConnections();
+    _core.resetConnections();
+    _core.closeAllConnections();
   }
 
   Future<void> _trySwitchGlobalProxy(String defaultTestUrl) async {
@@ -180,12 +183,13 @@ class _GlobalProxyWatchdogManagerState
         'global watchdog switching GLOBAL from '
         '$currentProxyName to ${proxy.name} (${delay.value}ms)',
       );
-      appController.updateCurrentSelectedMap(GroupName.GLOBAL.name, proxy.name);
-      await appController.changeProxy(
-        groupName: GroupName.GLOBAL.name,
-        proxyName: proxy.name,
-      );
-      appController.updateGroupsDebounce();
+      ref
+          .read(proxiesControllerProvider)
+          .updateCurrentSelectedMap(GroupName.GLOBAL.name, proxy.name);
+      await ref
+          .read(proxiesControllerProvider)
+          .changeProxy(groupName: GroupName.GLOBAL.name, proxyName: proxy.name);
+      ref.read(proxiesControllerProvider).updateGroupsDebounce();
       _failureCount = 0;
       return;
     }
@@ -199,11 +203,11 @@ class _GlobalProxyWatchdogManagerState
   }) async {
     try {
       final pending = Delay(url: testUrl, name: proxyName, value: 0);
-      appController.setDelay(pending);
-      final delay = await coreController
+      ref.read(proxiesControllerProvider).setDelay(pending);
+      final delay = await _core
           .getDelay(testUrl, proxyName)
           .timeout(_probeTimeout);
-      appController.setDelay(delay);
+      ref.read(proxiesControllerProvider).setDelay(delay);
       return delay;
     } catch (e) {
       _log('global watchdog candidate $proxyName failed: ${errorText(e)}');
@@ -233,7 +237,7 @@ Future<bool> answers(
 
 /// Whether the GLOBAL watchdog looks after the selected proxy: with the VPN's
 /// tunnel up, the core connected, in GLOBAL mode with a GLOBAL to pick in
-/// ([global], its type). Without the tunnel («Только порт») the port's
+/// ([global], its type). Without the tunnel ("Port only") the port's
 /// clients are the person's own business.
 bool watchdogOn({
   required bool init,

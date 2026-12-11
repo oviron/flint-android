@@ -239,6 +239,7 @@ const _$ActionMethodEnumMap = {
   ActionMethod.getIsInit: 'getIsInit',
   ActionMethod.shutdown: 'shutdown',
   ActionMethod.validateConfig: 'validateConfig',
+  ActionMethod.validateFilter: 'validateFilter',
   ActionMethod.updateConfig: 'updateConfig',
   ActionMethod.getConfig: 'getConfig',
   ActionMethod.resetTraffic: 'resetTraffic',

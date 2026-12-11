@@ -16,11 +16,9 @@ class NetworkRulesEngineTest {
         id: Int = 0,
         name: String? = null,
         profileId: Long? = null,
-        selectedMap: Map<String, String> = emptyMap(),
-        profileName: String? = null,
         matchMode: NetworkMatchMode = NetworkMatchMode.ALL,
     ) = NetworkRule(
-        id, name, conditions, action, priority, enabled, profileId, selectedMap, profileName, matchMode,
+        id, name, conditions, action, priority, enabled, profileId, matchMode,
     )
 
     @Test
@@ -167,14 +165,9 @@ class NetworkRulesEngineTest {
             enabled = true,
             defaultAction = DefaultNetworkAction.LEAVE_AS_IS,
             rules = listOf(
-                rule(
-                    listOf(NetworkCondition.AnyCellular),
-                    NetworkRuleAction.LEAVE,
-                    profileId = 7,
-                    selectedMap = mapOf("GLOBAL" to "us"),
-                    profileName = "Work",
-                ),
+                rule(listOf(NetworkCondition.AnyCellular), NetworkRuleAction.LEAVE, profileId = 7),
             ),
+            bundles = mapOf(7L to workBundle),
         )
         val res = NetworkRulesEngine.resolveFull(mirror, NetworkSnapshot(NetworkRuleType.CELLULAR))
         // vpn=LEAVE + default LEAVE_AS_IS => no VPN change, but the profile switches.
@@ -182,7 +175,72 @@ class NetworkRulesEngineTest {
         assertEquals(7L, res.profileId)
         assertEquals(mapOf("GLOBAL" to "us"), res.selectedMap)
         assertEquals("Work", res.profileName)
+        assertEquals(workBundle.accessControl, res.accessControl)
+        assertEquals(workBundle, res.bundle)
     }
+
+    @Test
+    fun aProfileWithoutABundleHasNoSettingsToSwitchWith() {
+        val mirror = RulesMirror(
+            enabled = true,
+            defaultAction = DefaultNetworkAction.LEAVE_AS_IS,
+            rules = listOf(rule(listOf(NetworkCondition.AnyCellular), NetworkRuleAction.TURN_ON, profileId = 8)),
+            bundles = mapOf(7L to workBundle),
+        )
+        val res = NetworkRulesEngine.resolveFull(mirror, NetworkSnapshot(NetworkRuleType.CELLULAR))
+        assertEquals(NetworkDecision.START, res.decision)
+        assertEquals(8L, res.profileId)
+        assertNull(res.bundle)
+        assertNull(res.accessControl)
+        assertEquals(emptyMap<String, String>(), res.selectedMap)
+    }
+
+    @Test
+    fun aProfileTheAppCouldNotBuildSaysWhy() {
+        val json = """
+            {"enabled":true,"defaultAction":"leaveAsIs",
+             "profiles":{"8":{"refused":"no proxy group","name":"Work"}},
+             "rules":[{"id":1,"actionVpn":"turnOn","actionProfileId":8,"priority":0,"enabled":true,
+                       "conditions":[{"kind":"any_cellular"}]}]}
+        """.trimIndent()
+        val mirror = NetworkRulesCodec.parse(json)
+        assertTrue(mirror.bundles.isEmpty())
+        assertEquals(mapOf(8L to ProfileRefusal("no proxy group", "Work")), mirror.refusals)
+        val res = NetworkRulesEngine.resolveFull(mirror, NetworkSnapshot(NetworkRuleType.CELLULAR))
+        assertEquals(8L, res.profileId)
+        assertNull(res.bundle)
+        assertEquals("no proxy group", res.refusal)
+        assertEquals("Work", res.profileName)
+    }
+
+    @Test
+    fun aStartForAProfileWithoutABundleDoesNotRun() {
+        val unbuilt = NetworkResolution(NetworkDecision.START, 8L, emptyMap(), null, ruleId = 1)
+        // Down: a start would bring the tunnel up on the profile before.
+        assertNull(actuationOf(unbuilt, up = false, settling = false))
+        // A start without a profile, or with one built, runs as before.
+        assertEquals(
+            NetworkDecision.START,
+            actuationOf(unbuilt.copy(profileId = null), up = false, settling = false),
+        )
+        assertEquals(
+            NetworkDecision.START,
+            actuationOf(unbuilt.copy(bundle = workBundle), up = false, settling = false),
+        )
+        // A stop is not held back by the profile.
+        assertEquals(
+            NetworkDecision.STOP,
+            actuationOf(unbuilt.copy(decision = NetworkDecision.STOP), up = true, settling = false),
+        )
+    }
+
+    private val workBundle = ProfileBundle(
+        dir = "7-1",
+        accessControl = """{"enable":true,"mode":"acceptSelected","acceptList":["org.example.bank"]}""",
+        revision = 1700,
+        name = "Work",
+        selectedMap = mapOf("GLOBAL" to "us"),
+    )
 
     @Test
     fun resolveFullNoMatchHasNoProfile() {
@@ -195,13 +253,13 @@ class NetworkRulesEngineTest {
     }
 
     @Test
-    fun codecParsesV2ProfileFields() {
+    fun codecReadsAProfileFromItsBundle() {
         val json = """
-            {"version":2,"enabled":true,"defaultAction":"leaveAsIs","activeProfileId":3,
-             "rules":[{"id":1,"actionVpn":"turnOn","action":"turnOn","actionProfileId":7,
-                       "actionSelectedMap":{"GLOBAL":"us"},"actionProfileName":"Work",
-                       "actionAccessControl":{"enable":true,"mode":"acceptSelected","acceptList":["org.example.bank"]},
-                       "priority":0,"enabled":true,
+            {"version":4,"enabled":true,"defaultAction":"leaveAsIs","activeProfileId":3,
+             "profiles":{"7":{"bundle":"7-1700","revision":1700,"name":"Work",
+                              "selectedMap":{"GLOBAL":"us"},"previous":true,
+                              "accessControl":{"enable":true,"mode":"acceptSelected","acceptList":["org.example.bank"]}}},
+             "rules":[{"id":1,"actionVpn":"turnOn","actionProfileId":7,"priority":0,"enabled":true,
                        "conditions":[{"kind":"any_cellular"}]}]}
         """.trimIndent()
         val mirror = NetworkRulesCodec.parse(json)
@@ -215,6 +273,21 @@ class NetworkRulesEngineTest {
             """{"enable":true,"mode":"acceptSelected","acceptList":["org.example.bank"]}""",
             res.accessControl,
         )
+        assertEquals("7-1700", res.bundle?.dir)
+        assertEquals(1700L, res.bundle?.revision)
+        assertTrue(res.bundle!!.hasPrevious)
+    }
+
+    @Test
+    fun codecLeavesOutABundleWithoutItsAppsOrWithAPathOut() {
+        val json = """
+            {"version":4,"enabled":true,"defaultAction":"leaveAsIs",
+             "profiles":{"7":{"bundle":"7-1700","name":"Work"},
+                         "8":{"bundle":"../8","accessControl":{"enable":false}},
+                         "9":{"bundle":"9-1","accessControl":{"enable":false}}},
+             "rules":[]}
+        """.trimIndent()
+        assertEquals(setOf(9L), NetworkRulesCodec.parse(json).bundles.keys)
     }
 
     @Test
@@ -376,29 +449,75 @@ class NetworkRulesEngineTest {
     }
 
     @Test
+    fun `a start the rule wants goes with the profile switch handed to the app`() {
+        // Config A loaded, the rule wants the VPN on with B: a start apart from
+        // the switch could bring the tunnel up on A before B is applied.
+        assertEquals(true, startGoesWithSwitch(switchHandedToApp = true, act = NetworkDecision.START))
+        assertEquals(false, startGoesWithSwitch(switchHandedToApp = false, act = NetworkDecision.START))
+        assertEquals(false, startGoesWithSwitch(switchHandedToApp = true, act = NetworkDecision.STOP))
+        assertEquals(false, startGoesWithSwitch(switchHandedToApp = true, act = null))
+    }
+
+    @Test
     fun manualSwitchArmsOnlyAfterAForegroundApply() {
+        val echoed = EngineProfile(id = 7, from = 6, echoed = true)
         // No prior foreground apply: unarmed, never a manual switch.
-        assertNull(decideManualSwitch(active = 7, lastEngineProfileId = null, guardUntil = 0, now = 100))
+        assertNull(decideManualSwitch(active = 7, engine = null))
         // Active equals what the engine applied: not manual.
-        assertNull(decideManualSwitch(active = 7, lastEngineProfileId = 7, guardUntil = 0, now = 100))
-        // Divergent but inside the guard window: engine-attributed, not manual.
-        assertNull(decideManualSwitch(active = 8, lastEngineProfileId = 7, guardUntil = 200, now = 100))
+        assertNull(decideManualSwitch(active = 7, engine = echoed))
         // Null active (headless apply): unattributable, not manual.
-        assertNull(decideManualSwitch(active = null, lastEngineProfileId = 7, guardUntil = 200, now = 300))
-        // Divergent, armed, outside the window: the user switched by hand.
-        assertEquals(8L, decideManualSwitch(active = 8, lastEngineProfileId = 7, guardUntil = 200, now = 300))
+        assertNull(decideManualSwitch(active = null, engine = echoed))
+        // Divergent after Dart echoed the engine's pick: the user switched by hand.
+        assertEquals(8L, decideManualSwitch(active = 8, engine = echoed))
+    }
+
+    @Test
+    fun anApplyDartHasNotEchoedIsNoManualPickHoweverLongItTakes() {
+        // The engine handed profile 7 to Dart while 6 ran.
+        val handed = engineProfileApplied(target = 7, active = 6)
+        assertEquals(EngineProfile(id = 7, from = 6, echoed = false), handed)
+        // The mirror still shows 6, a second or a minute later: not a pick.
+        assertNull(decideManualSwitch(active = 6, engine = handed))
+        assertEquals(handed, handed.seen(active = 6))
+        // A profile that is neither is the person's.
+        assertEquals(8L, decideManualSwitch(active = 8, engine = handed))
+        // The echo arrives: from then on a change is the person's.
+        val echoed = handed.seen(active = 7)
+        assertEquals(true, echoed?.echoed)
+        assertNull(decideManualSwitch(active = 7, engine = echoed))
+        assertEquals(6L, decideManualSwitch(active = 6, engine = echoed))
+        // Handed while the mirror already shows it: echoed at once.
+        assertEquals(true, engineProfileApplied(target = 7, active = 7).echoed)
+    }
+
+    @Test
+    fun aRollbackDartSettlesForTheEnginesSwitchIsNoManualPick() {
+        // The engine hands B (7) to Dart with request 4 while A (6) runs; Dart applies
+        // it, the mirror echoes B, then the core refuses B and Dart rolls back to A.
+        val echoed = engineProfileApplied(target = 7, active = 6, request = 4).seen(active = 7)
+        assertEquals(6L, decideManualSwitch(active = 6, engine = echoed))
+        // Dart says where request 4 ended: A is the engine's outcome, not a pick.
+        val settled = echoed.settled(request = 4, active = 6)
+        assertNull(decideManualSwitch(active = 6, engine = settled))
+        // A pick after that is the person's.
+        assertEquals(8L, decideManualSwitch(active = 8, engine = settled))
+        // Another request's word changes nothing.
+        assertEquals(echoed, echoed.settled(request = 5, active = 6))
     }
 
     @Test
     fun aNewNetworkTakesTheActiveProfileAsItsBaseline() {
+        val echoed = EngineProfile(id = 7, from = 6, echoed = true)
         // A switch made on the old network is not carried over as manual.
-        assertEquals(8L, rebaseOnNetworkChange(lastEngineProfileId = 7, active = 8, guardUntil = 200, now = 300))
-        assertNull(decideManualSwitch(active = 8, lastEngineProfileId = 8, guardUntil = 200, now = 300))
-        // Inside the guard window Dart has not echoed the engine's apply yet: keep it.
-        assertEquals(7L, rebaseOnNetworkChange(lastEngineProfileId = 7, active = 6, guardUntil = 200, now = 100))
+        val rebased = rebaseOnNetworkChange(echoed, active = 8)
+        assertEquals(EngineProfile(id = 8, from = 8, echoed = true), rebased)
+        assertNull(decideManualSwitch(active = 8, engine = rebased))
+        // Dart has not echoed the engine's apply yet: keep waiting for it.
+        val handed = EngineProfile(id = 7, from = 6, echoed = false)
+        assertEquals(handed, rebaseOnNetworkChange(handed, active = 6))
         // Unarmed stays unarmed, and no active profile disarms.
-        assertNull(rebaseOnNetworkChange(lastEngineProfileId = null, active = 8, guardUntil = 0, now = 300))
-        assertNull(rebaseOnNetworkChange(lastEngineProfileId = 7, active = null, guardUntil = 200, now = 300))
+        assertNull(rebaseOnNetworkChange(null, active = 8))
+        assertNull(rebaseOnNetworkChange(echoed, active = null))
     }
 
     @Test

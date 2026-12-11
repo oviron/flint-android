@@ -1,5 +1,5 @@
+import 'package:flint/controllers/proxies_controller.dart';
 import 'package:flint/common/l10n_labels.dart';
-import 'package:flint/controller.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/l10n/l10n.dart';
 import 'package:flint/models/models.dart';
@@ -69,7 +69,9 @@ class ServerSheetBody extends ConsumerWidget {
                   title: modeLabel(l10n, m),
                   subtitle: modeHint(l10n, m),
                   selected: m == mode,
-                  onTap: m == mode ? null : () => appController.changeMode(m),
+                  onTap: m == mode
+                      ? null
+                      : () => ref.read(proxiesControllerProvider).changeMode(m),
                 ),
             ],
           ),
@@ -110,7 +112,7 @@ class ServerSheetBody extends ConsumerWidget {
 }
 
 /// The members of [groupName]. In a manual group a tap picks; in an auto
-/// or fallback group the pin is its own button, with «Вернуть авто» on the
+/// or fallback group the pin is its own button, with "Back to auto" on the
 /// plate above. A member that is a group opens one page deeper.
 class GroupMembers extends ConsumerWidget {
   final String groupName;
@@ -161,11 +163,13 @@ class GroupMembers extends ConsumerWidget {
             now: group.realNow.isEmpty || group.realNow == pin
                 ? null
                 : group.realNow,
-            onUnpin: () => appController.selectGroupMember(
-              groupName: group.name,
-              proxyName: pin,
-              groupType: group.type,
-            ),
+            onUnpin: () => ref
+                .read(proxiesControllerProvider)
+                .selectGroupMember(
+                  groupName: group.name,
+                  proxyName: pin,
+                  groupType: group.type,
+                ),
           ),
         members,
       ],
@@ -197,11 +201,13 @@ class _MemberRow extends ConsumerWidget {
     final selected = manual
         ? ref.watch(getSelectedProxyNameProvider(group.name)) == proxy.name
         : group.realNow == proxy.name;
-    void pick() => appController.selectGroupMember(
-      groupName: group.name,
-      proxyName: proxy.name,
-      groupType: group.type,
-    );
+    void pick() => ref
+        .read(proxiesControllerProvider)
+        .selectGroupMember(
+          groupName: group.name,
+          proxyName: proxy.name,
+          groupType: group.type,
+        );
     return MemberRow(
       name: proxy.name,
       note: nested == null

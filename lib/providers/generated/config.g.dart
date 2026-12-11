@@ -20,7 +20,7 @@ final class AppSettingProvider
         argument: null,
         retry: null,
         name: r'appSettingProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -41,7 +41,7 @@ final class AppSettingProvider
   }
 }
 
-String _$appSettingHash() => r'520a3125e1d0baca1fb65abb2110ad4419f8b2d9';
+String _$appSettingHash() => r'cca7e9612971f5b324cdaf5e264190093b2fae55';
 
 abstract class _$AppSetting extends $Notifier<AppSettingProps> {
   AppSettingProps build();
@@ -71,7 +71,7 @@ final class VpnSettingProvider extends $NotifierProvider<VpnSetting, VpnProps> {
         argument: null,
         retry: null,
         name: r'vpnSettingProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -92,7 +92,7 @@ final class VpnSettingProvider extends $NotifierProvider<VpnSetting, VpnProps> {
   }
 }
 
-String _$vpnSettingHash() => r'dd0ff8720c2c4f22fc973305de8c87bcbee4536e';
+String _$vpnSettingHash() => r'8d95bba05b9e2a878fbd62a42c8be64bc35bbbea';
 
 abstract class _$VpnSetting extends $Notifier<VpnProps> {
   VpnProps build();
@@ -123,7 +123,7 @@ final class NetworkSettingProvider
         argument: null,
         retry: null,
         name: r'networkSettingProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -144,7 +144,7 @@ final class NetworkSettingProvider
   }
 }
 
-String _$networkSettingHash() => r'fa204b5ad21bc3e73c07aa6989f68c288ca20aaf';
+String _$networkSettingHash() => r'48ff6a35d0ed5654ec369de2a82d9b0ad9383194';
 
 abstract class _$NetworkSetting extends $Notifier<NetworkProps> {
   NetworkProps build();
@@ -175,7 +175,7 @@ final class ThemeSettingProvider
         argument: null,
         retry: null,
         name: r'themeSettingProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -196,7 +196,7 @@ final class ThemeSettingProvider
   }
 }
 
-String _$themeSettingHash() => r'47c656bdac6ea1320d54c4599ce1fde993e989a1';
+String _$themeSettingHash() => r'576bcc4ccdd138e7dc2d590367988ad92aff41d5';
 
 abstract class _$ThemeSetting extends $Notifier<ThemeProps> {
   ThemeProps build();
@@ -227,7 +227,7 @@ final class CurrentProfileIdProvider
         argument: null,
         retry: null,
         name: r'currentProfileIdProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -248,7 +248,7 @@ final class CurrentProfileIdProvider
   }
 }
 
-String _$currentProfileIdHash() => r'98ff7a3a0b8ed420d086993839f4d629df7590a6';
+String _$currentProfileIdHash() => r'dd7a008261b2fb31cefcad404af4d462c28e744b';
 
 abstract class _$CurrentProfileId extends $Notifier<int?> {
   int? build();
@@ -279,7 +279,7 @@ final class DavSettingProvider
         argument: null,
         retry: null,
         name: r'davSettingProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -300,7 +300,7 @@ final class DavSettingProvider
   }
 }
 
-String _$davSettingHash() => r'5c85725b0d988c8f44ef6ba373953e551e09e857';
+String _$davSettingHash() => r'038c47e598e92ab388365979a1e5d3ccf58ba91d';
 
 abstract class _$DavSetting extends $Notifier<DAVProps?> {
   DAVProps? build();
@@ -330,7 +330,7 @@ final class OverrideDnsProvider extends $NotifierProvider<OverrideDns, bool> {
         argument: null,
         retry: null,
         name: r'overrideDnsProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -351,7 +351,7 @@ final class OverrideDnsProvider extends $NotifierProvider<OverrideDns, bool> {
   }
 }
 
-String _$overrideDnsHash() => r'3d49994fa23389530643e8c80e588a58f14eec92';
+String _$overrideDnsHash() => r'b9186da7251229b99bdd5595042cf47bd09710d7';
 
 abstract class _$OverrideDns extends $Notifier<bool> {
   bool build();
@@ -382,7 +382,7 @@ final class ProxiesStyleSettingProvider
         argument: null,
         retry: null,
         name: r'proxiesStyleSettingProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -404,7 +404,7 @@ final class ProxiesStyleSettingProvider
 }
 
 String _$proxiesStyleSettingHash() =>
-    r'af5e94bbe4145170f8a8c4771830b115a89e8c3c';
+    r'c0bca1e8bddf5e1a0bf26e651fac642ad4d52a1a';
 
 abstract class _$ProxiesStyleSetting extends $Notifier<ProxiesStyleProps> {
   ProxiesStyleProps build();
@@ -435,7 +435,7 @@ final class PatchClashConfigProvider
         argument: null,
         retry: null,
         name: r'patchClashConfigProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -456,7 +456,7 @@ final class PatchClashConfigProvider
   }
 }
 
-String _$patchClashConfigHash() => r'720e3d9004c5b762590dd80eb478645f90e5786f';
+String _$patchClashConfigHash() => r'395c25e0dd9afab9717d1e01e7c4045fdfd269a4';
 
 abstract class _$PatchClashConfig extends $Notifier<ClashConfig> {
   ClashConfig build();
@@ -487,7 +487,7 @@ final class _ConfigProvider extends $FunctionalProvider<Config, Config, Config>
         argument: null,
         retry: null,
         name: r'configProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -514,4 +514,4 @@ final class _ConfigProvider extends $FunctionalProvider<Config, Config, Config>
   }
 }
 
-String _$_configHash() => r'ffa45dea2adecad187c0d1783a19e0738587beb5';
+String _$_configHash() => r'adda759eaf77b0a4c6ac481d6a813e8edff8b849';

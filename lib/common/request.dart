@@ -7,21 +7,60 @@ import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/common/own_probe.dart';
-import 'package:flint/controller.dart';
 import 'package:flint/core/core.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
-import 'package:flint/state.dart';
 
 /// [Request.checkIp]'s error while a config is being applied: try again
 /// once it is.
 const checkIpBusy = 'config is being applied';
 
+/// What the app's own requests read of the app's run, at each request. The
+/// client is reached from code outside the provider graph (the ingest
+/// pipeline), so the graph hands it this ([Request.attach]).
+abstract interface class RunView {
+  /// The User-Agent of a subscription's request.
+  String get userAgent;
+
+  bool get isStart;
+
+  Mode get mode;
+
+  /// A profile's apply is rebuilding the core's config.
+  bool get applyingConfig;
+
+  /// The VPN's tunnel takes the app's requests (`OwnRoute.tunnel`).
+  bool get tunnel;
+}
+
+// Before the app attaches its run: stopped, and the app's name for a client.
+class _NoRun implements RunView {
+  const _NoRun();
+
+  @override
+  String get userAgent => appName;
+
+  @override
+  bool get isStart => false;
+
+  @override
+  Mode get mode => Mode.rule;
+
+  @override
+  bool get applyingConfig => false;
+
+  @override
+  bool get tunnel => false;
+}
+
 class Request {
   late final Dio dio;
   late final Dio _clashDio;
-  String? userAgent;
+  RunView _run = const _NoRun();
+
+  /// Reads the app's run from [run] from now on; null goes back to none.
+  void attach(RunView? run) => _run = run ?? const _NoRun();
 
   Request() {
     dio = Dio(BaseOptions(headers: {'User-Agent': browserUa}));
@@ -30,7 +69,7 @@ class Request {
     _clashDio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) =>
-            handler.next(withUserAgent(options, appController.ua)),
+            handler.next(withUserAgent(options, _run.userAgent)),
       ),
     );
   }
@@ -51,7 +90,11 @@ class Request {
     required bool subscription,
   }) {
     commonPrint.log('$source error ${errorText(error)}');
-    final message = describeNetworkError(error, subscription: subscription);
+    final message = describeNetworkError(
+      error,
+      subscription: subscription,
+      throughVpn: _run.tunnel,
+    );
     if (message == null) throw error;
     throw NetworkFailure(
       message,
@@ -150,12 +193,10 @@ class Request {
     // Running (tunnel or port only) → the core's probe (mode-aware target,
     // bypasses user rules: its exit, never a route). Stopped → the sites
     // below, direct.
-    if (appController.isStart) {
+    if (_run.isStart) {
       try {
         final info = _coreProbeInfo(
-          await coreController.probeCurrentProxyIp(
-            mode: appController.mode.name,
-          ),
+          await coreController.probeCurrentProxyIp(mode: _run.mode.name),
         );
         if (info != null) return Result.success(info);
       } catch (e) {
@@ -163,10 +204,10 @@ class Request {
       }
       // While a config is applied the fallback below goes direct, and its
       // answer would pass for the tunnel's: say there is none yet.
-      if (globalState.bootstrappingConfig) return Result.error(checkIpBusy);
-      // Without the tunnel («Только порт») the sites below see the phone's
+      if (_run.applyingConfig) return Result.error(checkIpBusy);
+      // Without the tunnel ("Port only") the sites below see the phone's
       // own address, which is not the one of the proxy.
-      if (!OwnRoute.tunnel) return Result.success(null);
+      if (!_run.tunnel) return Result.success(null);
     }
 
     return _askSites(cancelToken);
@@ -199,15 +240,11 @@ class Request {
     // off while it waited for its turn, or while it ran, ends it.
     ({Result<IpInfo?> result, CheckRoute route}) cancelled() =>
         (result: Result<IpInfo?>.error('cancelled'), route: CheckRoute.none);
-    return _checkTurns.takeFor(
-      () => (appController.isStart, OwnRoute.tunnel),
-      () async {
-        if (cancelToken?.isCancelled ?? false) return cancelled();
-        onTurn?.call();
-        return _checkRoute(cancelToken: cancelToken, onAppAnswer: onAppAnswer);
-      },
-      stale: cancelled,
-    );
+    return _checkTurns.takeFor(() => (_run.isStart, _run.tunnel), () async {
+      if (cancelToken?.isCancelled ?? false) return cancelled();
+      onTurn?.call();
+      return _checkRoute(cancelToken: cancelToken, onAppAnswer: onAppAnswer);
+    }, stale: cancelled);
   }
 
   Future<({Result<IpInfo?> result, CheckRoute route})> _checkRoute({
@@ -217,13 +254,13 @@ class Request {
     final watch = Stopwatch()..start();
     Future<OwnCheck> appProbe() =>
         _ownCheck(answered: (_) => onAppAnswer?.call(watch.elapsed));
-    if (!appController.isStart || !OwnRoute.tunnel) {
+    if (!_run.isStart || !_run.tunnel) {
       final result = await checkIp(cancelToken: cancelToken);
       _logCheck(result, CheckRoute.none);
       return (result: result, route: CheckRoute.none);
     }
     final Future<IpInfo?> core = coreController
-        .probeCurrentProxyIp(mode: appController.mode.name)
+        .probeCurrentProxyIp(mode: _run.mode.name)
         .then<IpInfo?>(_coreProbeInfo)
         .catchError((Object e) {
           commonPrint.log('probeCurrentProxyIp failed: ${errorText(e)}');
@@ -245,7 +282,7 @@ class Request {
         route: CheckRoute.none,
       );
     }
-    if (globalState.bootstrappingConfig) {
+    if (_run.applyingConfig) {
       final busy = Result<IpInfo?>.error(checkIpBusy);
       _logCheck(busy, CheckRoute.none);
       return (result: busy, route: CheckRoute.none);
@@ -382,13 +419,13 @@ class NetworkFailure implements Exception {
 String? describeNetworkError(
   Object error, {
   bool subscription = false,
-  bool? throughVpn,
+  bool throughVpn = false,
 }) {
   // Through the VPN the phone's network is the tunnel's, which the core
   // answers for: a connection to a subscription it could not take on to the
   // server breaks off, before an answer or during TLS, and the server is what
   // is out of reach, not the phone's network.
-  String lost() => subscription && (throughVpn ?? OwnRoute.tunnel)
+  String lost() => subscription && throughVpn
       ? appLocalizations.subscriptionUnreachable
       : appLocalizations.networkException;
   String? broke(Object? cause) => switch (cause) {
@@ -573,7 +610,7 @@ bool _outsideTunnel(String? address) {
 }
 
 /// How an IP check ended, for the log: by the route its answer took
-/// ([route]), never «ok» for a tunnel that passed nothing.
+/// ([route]), never "ok" for a tunnel that passed nothing.
 String checkIpOutcome(
   Result<IpInfo?> res, {
   CheckRoute route = CheckRoute.none,

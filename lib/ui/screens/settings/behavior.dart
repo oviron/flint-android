@@ -8,7 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'providers.dart';
 import 'widgets.dart';
 
-/// Back to the defaults of «Поведение».
+/// Back to the defaults of "Behaviour".
 void resetBehavior(WidgetRef ref) {
   ref
       .read(appSettingProvider.notifier)

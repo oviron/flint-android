@@ -22,23 +22,34 @@ extension FileExt on File {
     return await writeAsString(str);
   }
 
-  // Atomic write: a reader never observes a torn/partial file. Writes to a
-  // per-call temp then renames over the target; concurrent writers each land a
-  // complete payload and the last rename wins.
+  /// [writeAtomically], with the folder made first if it is missing.
+  /// Concurrent writers each land a complete payload; the last rename wins.
   Future<File> safeWriteAsStringAtomic(String str) async {
     if (!await parent.exists()) {
       await parent.create(recursive: true);
     }
+    await writeAtomically(str);
+    return this;
+  }
+
+  /// Puts [str] in place of this file whole or not at all: its data on disk
+  /// (flushed) before a rename over the file. It never falls back to
+  /// copying over the file, which a cut could leave half written; a rename
+  /// that fails leaves the file as it was and throws. The rename's directory
+  /// entry is the caller's to put on disk where it must survive a power
+  /// loss.
+  Future<void> writeAtomically(String str) =>
+      _replaceWith((tmp) => tmp.writeAsString(str, flush: true));
+
+  /// [writeAtomically] for bytes.
+  Future<void> writeBytesAtomically(List<int> bytes) =>
+      _replaceWith((tmp) => tmp.writeAsBytes(bytes, flush: true));
+
+  Future<void> _replaceWith(Future<File> Function(File tmp) write) async {
     final tmp = File('$path.${_atomicWriteSeq++}.tmp');
     try {
-      await tmp.writeAsString(str, flush: true);
-      try {
-        await tmp.rename(path);
-      } on FileSystemException {
-        await tmp.copy(path);
-        await tmp.delete();
-      }
-      return this;
+      await write(tmp);
+      await tmp.rename(path);
     } catch (_) {
       await tmp.safeDelete();
       rethrow;

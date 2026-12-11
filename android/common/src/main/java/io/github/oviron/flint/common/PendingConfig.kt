@@ -1,158 +1,233 @@
 package io.github.oviron.flint.common
 
-import kotlinx.coroutines.sync.Mutex
+import com.google.gson.JsonParser
 import java.io.File
 import java.io.IOException
 
-// config.yaml in [dir] is what a start without the app loads, and the applied
-// profile names whose config it is: the two change together, only for a config
-// the core took. A transaction keeps them so through a crash at any point:
+// What a start without the app runs is one accepted snapshot in [dir]:
+// config.yaml, the config the core loads, and accepted.json, what was accepted
+// with it (the profile and its revision, picks and VPN options, its app set
+// included; a JSON object whose "profileId" names the profile), stamped with
+// the generation the core took the config as. Both change together, only for
+// a config the core took, and accepted.json is never written over in part:
+// each version replaces the last whole. A transaction keeps them so through a
+// crash or a power loss at any point, each step on disk before the next
+// ([Disk]):
 //
 // 1. [begin] copies config.yaml to config.yaml.before (if there is one), writes
-//    the journal (state "pending") and puts the candidate in place.
-// 2. [commit] writes the journal again as "committed" with the applied profile,
-//    then [settle]s: saves the profile, drops the copy and the journal.
-//    [rollback] puts back the copy, or no file when there was none, and drops
-//    the journal.
+//    the journal (state "pending", with its generation and the candidate
+//    snapshot) and puts the candidate config in place, all before the core is
+//    asked.
+// 2. [commit] writes the journal again as "committed", then [settle]s: the
+//    snapshot the journal holds becomes accepted.json, then the copy and the
+//    journal go. The journal is the last to go, so a settle cut short at any
+//    step is done again from it. [rollback] puts back the copy, or no file when
+//    there was none, and drops the journal.
+// 3. With no answer, [leaveUnknown] keeps the journal open as "unknown", the
+//    candidate in place and the copy beside it, until [resolve] learns from the
+//    core whether that generation ran.
 //
 // [recover] finishes what a dead process left: a committed journal is settled
-// again, a pending one is rolled back, a copy without a journal goes. Every
-// step can run twice. Callers hold [ConfigApplyLock]; [saveApplied] records the
-// applied profile (null: none known).
-class PendingConfig(private val dir: File, private val saveApplied: (Long?) -> Unit) {
+// again, a pending one becomes unknown (the core may have taken it before the
+// process died), a copy without a journal goes. Every step can run twice. Only
+// a turn of [ConfigCoordinator] uses it, after [recover].
+//
+// accepted.unknown says the core may run something other than the snapshot and
+// holds the generation of the apply in doubt; the applied profile is then not
+// known. config.generation holds the last generation handed out: the core
+// refuses a generation at or below the one it runs, so they only rise, across
+// process lifetimes too.
+class PendingConfig(private val dir: File, private val disk: Disk = SyncedDisk) {
     val file = File(dir, NAME)
+    val accepted = File(dir, ACCEPTED)
+    private val unknown = File(dir, UNKNOWN)
     private val before = File(dir, "$NAME.before")
     private val journal = File(dir, "$NAME.journal")
+    private val counter = File(dir, "$NAME.generation")
 
-    // What the journal holds: a transaction, its state and, once committed, the
-    // applied profile to record.
-    private data class Entry(
-        val id: Long,
-        val state: String,
-        val hadBefore: Boolean,
-        val setApplied: Boolean = false,
-        val applied: Long? = null,
-    )
+    // What the journal holds: a transaction (its generation), its state and the
+    // snapshot it accepts once committed.
+    private data class Entry(val id: Long, val state: String, val hadBefore: Boolean, val snapshot: String?)
 
-    // The transaction left open, if any: its id.
+    // The transaction left open, if any: its generation.
     fun openId(): Long? = readJournal()?.id
+
+    // The generation of an apply whose answer never came, still open.
+    fun openUnknown(): Long? = readJournal()?.takeIf { it.state == UNKNOWN_STATE }?.id
+
+    // The accepted snapshot, as written, without its generation; null when none
+    // was accepted yet.
+    fun readAccepted(): String? = readStamped()?.let { stamped ->
+        runCatching { JsonParser.parseString(stamped).asJsonObject.apply { remove(GENERATION) }.toString() }
+            .getOrDefault(stamped)
+    }
+
+    // The generation the accepted config was taken as; 0 for none, or one
+    // accepted before generations were kept.
+    fun acceptedGeneration(): Long = generationOf(readStamped())
+
+    // The profile the core runs: the snapshot's, unless what runs is not known.
+    fun appliedProfileId(): Long? = if (unknown.exists()) null else profileOf(readAccepted())
+
+    // The apply in doubt, while what the core runs is not known because of it;
+    // 0 for a mark that names none (an older build's).
+    fun unknownOp(): Long? = if (!unknown.exists()) null else runCatching { unknown.readText().trim().toLong() }.getOrDefault(0L)
+
+    // A generation never handed out before, kept on disk before it is used.
+    fun issueGeneration(): Long {
+        val last = maxOf(
+            runCatching { counter.readText().trim().toLong() }.getOrDefault(0L),
+            acceptedGeneration(),
+            openId() ?: 0L,
+            unknownOp() ?: 0L,
+        )
+        val next = last + 1
+        dir.mkdirs()
+        disk.write(counter) { it.writeText(next.toString()) }
+        return next
+    }
+
+    // The core runs config.yaml, as accepted.
+    fun markKnown() = disk.delete(unknown)
+
+    // What the core runs is not known since [op] went unanswered. The first
+    // such apply stays named until it is resolved.
+    fun markUnknown(op: Long) {
+        if (unknown.exists()) return
+        dir.mkdirs()
+        disk.write(unknown) { it.writeText(op.toString()) }
+    }
 
     fun recover() {
         val entry = readJournal()
         when (entry?.state) {
-            null -> before.delete()
+            null -> disk.delete(before)
             COMMITTED -> settle(entry)
-            else -> undo(entry)
+            // The process died while the core decided: it may have taken it.
+            PENDING -> leaveUnknown(entry.id)
+            else -> markUnknown(entry.id)
         }
     }
 
-    fun begin(id: Long, write: (File) -> Unit) {
+    fun begin(id: Long, snapshot: String, write: (File) -> Unit) {
         recover()
+        if (openUnknown() != null) throw IOException("generation ${openUnknown()} is unresolved")
         dir.mkdirs()
         val hadBefore = file.exists()
-        if (hadBefore) file.copyTo(before, overwrite = true)
-        writeJournal(Entry(id, PENDING, hadBefore))
-        replace(write)
+        if (hadBefore) disk.write(before) { file.copyTo(it, overwrite = true) }
+        writeJournal(Entry(id, PENDING, hadBefore, snapshot))
+        disk.write(file, write)
     }
 
-    // Keeps the candidate of transaction [id]; with [setApplied], [applied] is the
-    // profile that runs now.
-    fun commit(id: Long, setApplied: Boolean, applied: Long?) {
+    // Keeps the candidate config and snapshot of transaction [id].
+    fun commit(id: Long) {
         val entry = readJournal()?.takeIf { it.id == id } ?: throw IOException("no transaction $id")
-        val committed = entry.copy(state = COMMITTED, setApplied = setApplied, applied = applied)
+        val committed = entry.copy(state = COMMITTED)
         writeJournal(committed)
         settle(committed)
     }
 
+    // Puts back what ran before transaction [id]: the core refused it or never
+    // got it.
     fun rollback(id: Long) {
         val entry = readJournal()?.takeIf { it.id == id } ?: return
         undo(entry)
     }
 
-    // A change the core already took (a hot update of the running config).
-    fun write(write: (File) -> Unit) {
-        recover()
-        dir.mkdirs()
-        replace(write)
+    // No answer to transaction [id]: the mark goes on disk first, then the
+    // journal stays open as unknown, the candidate in place, until [resolve].
+    fun leaveUnknown(id: Long) {
+        val entry = readJournal()?.takeIf { it.id == id } ?: return
+        markUnknown(id)
+        if (entry.state != UNKNOWN_STATE) writeJournal(entry.copy(state = UNKNOWN_STATE))
     }
 
+    // The core said whether the apply in doubt ran ([ran]): an open one is kept
+    // or put back, and what runs is known again.
+    // The journal says "committed" before a file changes, so a power loss at
+    // any step recovers to the candidate with its snapshot, never one with
+    // the other's.
+    fun resolve(ran: Boolean) {
+        readJournal()?.let { entry ->
+            if (ran) {
+                val committed = entry.copy(state = COMMITTED)
+                writeJournal(committed)
+                settle(committed)
+            } else {
+                undo(entry)
+            }
+        }
+        markKnown()
+    }
+
+    // A change the core already took (a config applied in place again) as
+    // generation [id]: the accepted snapshot is stamped with it.
+    fun stampAccepted(id: Long) {
+        val stamped = readStamped() ?: return
+        disk.write(accepted) { it.writeText(stamp(stamped, id)) }
+    }
+
+    // A new version of the snapshot for the config in place, such as VPN
+    // options changed since it was accepted, with the same generation; with
+    // [onlyIfAbsent], only when none was accepted yet (the first snapshot of an
+    // upgraded install).
+    fun writeAccepted(snapshot: String, onlyIfAbsent: Boolean = false) {
+        recover()
+        if (onlyIfAbsent && accepted.exists()) return
+        val generation = acceptedGeneration()
+        dir.mkdirs()
+        disk.write(accepted) { it.writeText(stamp(snapshot, generation)) }
+    }
+
+    private fun readStamped(): String? = if (accepted.exists()) accepted.readText() else null
+
     private fun settle(entry: Entry) {
-        if (entry.setApplied) saveApplied(entry.applied)
-        before.delete()
-        journal.delete()
+        entry.snapshot?.let { snapshot -> disk.write(accepted) { it.writeText(stamp(snapshot, entry.id)) } }
+        disk.delete(unknown)
+        disk.delete(before)
+        disk.delete(journal)
     }
 
     private fun undo(entry: Entry) {
         when {
-            before.exists() -> if (!before.renameTo(file)) throw IOException("cannot restore $file")
+            before.exists() -> disk.rename(before, file)
             // Restored already by a step that died before dropping the journal.
             entry.hadBefore -> Unit
-            else -> file.delete()
+            else -> disk.delete(file)
         }
-        journal.delete()
+        disk.delete(journal)
     }
 
-    // A journal that does not read (cut short) is one whose step never finished:
-    // its write is the rename below, so it is the copy's leftover alone.
+    // A journal that does not read is none: its write is a rename of a whole
+    // file, so a cut-short write leaves the one before or nothing.
     private fun readJournal(): Entry? =
         if (!journal.exists()) null else runCatching { gson.fromJson(journal.readText(), Entry::class.java) }.getOrNull()
 
-    private fun writeJournal(entry: Entry) {
-        val tmp = File(dir, "$NAME.journal.tmp")
-        tmp.writeText(gson.toJson(entry))
-        if (!tmp.renameTo(journal)) throw IOException("cannot write $journal")
-    }
-
-    private fun replace(write: (File) -> Unit) {
-        val tmp = File(dir, "$NAME.tmp")
-        try {
-            write(tmp)
-            if (!tmp.renameTo(file)) throw IOException("cannot replace $file")
-        } finally {
-            tmp.delete()
-        }
-    }
+    private fun writeJournal(entry: Entry) = disk.write(journal) { it.writeText(gson.toJson(entry)) }
 
     companion object {
         const val NAME = "config.yaml"
+        const val ACCEPTED = SharedFiles.ACCEPTED_SNAPSHOT
+        private const val UNKNOWN = SharedFiles.ACCEPTED_UNKNOWN
         private const val PENDING = "pending"
         private const val COMMITTED = "committed"
+        private const val UNKNOWN_STATE = "unknown"
+        private const val GENERATION = "generation"
 
-        // Files a writer from outside the protocol (the documents provider) must
-        // not touch.
-        fun isProtocolFile(name: String) = name == NAME || name.startsWith("$NAME.")
+        // The profile a snapshot names; null for none or one that does not read.
+        fun profileOf(snapshot: String?): Long? = snapshot?.let {
+            runCatching {
+                JsonParser.parseString(it).asJsonObject.get("profileId")?.takeUnless { id -> id.isJsonNull }?.asLong
+            }.getOrNull()
+        }
+
+        private fun generationOf(stamped: String?): Long = stamped?.let {
+            runCatching { JsonParser.parseString(it).asJsonObject.get(GENERATION)?.asLong }.getOrNull()
+        } ?: 0L
+
+        // [snapshot] with [generation] in it; one that does not read stays as it is.
+        private fun stamp(snapshot: String, generation: Long): String = runCatching {
+            JsonParser.parseString(snapshot).asJsonObject.apply { addProperty(GENERATION, generation) }.toString()
+        }.getOrDefault(snapshot)
     }
-}
-
-// Puts [candidate], if any, in place of config.yaml while [apply] asks the core,
-// and keeps it only when [took] says the core took it; [applied] is then the
-// profile that runs.
-suspend fun <T> PendingConfig.trying(
-    id: Long,
-    candidate: File?,
-    applied: Long?,
-    apply: suspend () -> T,
-    took: (T) -> Boolean,
-): T {
-    if (candidate == null) return apply()
-    begin(id) { candidate.copyTo(it, overwrite = true) }
-    val answer = try {
-        apply()
-    } catch (e: Throwable) {
-        rollback(id)
-        throw e
-    }
-    if (took(answer)) commit(id, setApplied = true, applied = applied) else rollback(id)
-    return answer
-}
-
-// One apply at a time across the app's apply, the headless Network Rules switch
-// and a start without the app: candidate, the core's answer, keep or put back,
-// and the applied profile go as one step. [nextId] numbers the transactions.
-object ConfigApplyLock {
-    val mutex = Mutex()
-    private var last = 0L
-
-    @Synchronized
-    fun nextId(): Long = maxOf(System.currentTimeMillis(), last + 1).also { last = it }
 }

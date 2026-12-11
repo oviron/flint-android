@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'constant.dart';
+import 'error_text.dart';
 import 'groups_snapshot.dart';
+import 'print.dart';
 
 /// Stored data the app cannot read; only a reset gets past it.
 class DamagedLocalData implements Exception {
@@ -18,6 +21,15 @@ class DamagedLocalData implements Exception {
 
 /// Where the text of a config that did not decode is kept.
 const damagedConfigKey = 'config.damaged';
+
+// Keys the Android side reads too (DartPrefs.kt). Both sides are checked
+// against test/fixtures/dart_prefs.json (test/common/dart_prefs_test.dart,
+// DartPrefsTest.kt).
+const versionKey = 'version';
+const sharedStateKey = 'sharedState';
+const inboundAuthKey = 'inboundAuth';
+const happHwidKey = 'happHwid';
+const groupsSnapshotKeyPrefix = 'groupsSnapshot.';
 
 class Preferences {
   static Preferences? _instance;
@@ -39,17 +51,26 @@ class Preferences {
 
   Future<int> getVersion() async {
     final preferences = await sharedPreferencesCompleter.future;
-    return preferences?.getInt('version') ?? 0;
+    return preferences?.getInt(versionKey) ?? 0;
   }
 
   Future<void> setVersion(int version) async {
     final preferences = await sharedPreferencesCompleter.future;
-    await preferences?.setInt('version', version);
+    await preferences?.setInt(versionKey, version);
   }
 
+  /// The app's own settings a start without it reads (Ext.kt): the texts,
+  /// the tile and the language. What runs with config.yaml (the profile, its
+  /// picks and the VPN options) is not among them: it is the snapshot the
+  /// Android side accepted with the config (accepted.dart).
   Future<void> saveShareState(SharedState shareState) async {
     final preferences = await sharedPreferencesCompleter.future;
-    await preferences?.setString('sharedState', json.encode(shareState));
+    await preferences?.setString(
+      sharedStateKey,
+      json.encode(
+        shareState.copyWith(setupParams: null, vpnOptions: null).toJson(),
+      ),
+    );
   }
 
   /// The stored config; null when there is none (a fresh install). A config
@@ -78,74 +99,90 @@ class Preferences {
     return Config.fromJson(configMap);
   }
 
-  Future<bool> saveConfig(Config config) async {
-    final preferences = await sharedPreferencesCompleter.future;
-    return preferences?.setString(configKey, json.encode(config)) ?? false;
+  /// Keeps [config]; false, and not kept, while a restore holds the settings
+  /// ([holdConfig]): it was read before the restored ones.
+  Future<bool> saveConfig(Config config) =>
+      _configHold != null ? Future.value(false) : _writeConfig(config);
+
+  /// The settings write of the restore that holds them.
+  Future<bool> saveHeldConfig(Config config) {
+    assert(_configHold != null, 'saveHeldConfig outside holdConfig');
+    return _writeConfig(config);
+  }
+
+  /// Runs [body] as the only writer of the settings, once the write in
+  /// flight has landed: [saveConfig] keeps nothing meanwhile, and
+  /// [whenConfigFree] waits for it to end.
+  Future<T> holdConfig<T>(Future<T> Function() body) async {
+    // Inline, so no other hold starts between the check and this one.
+    for (var other = _configHold; other != null; other = _configHold) {
+      await other.future;
+    }
+    final hold = _configHold = Completer<void>();
+    try {
+      await _configWrites;
+      return await body();
+    } finally {
+      _configHold = null;
+      hold.complete();
+    }
+  }
+
+  /// When no restore holds the settings; a save that reads them after this
+  /// reads what such a restore published.
+  Future<void> whenConfigFree() async {
+    for (var hold = _configHold; hold != null; hold = _configHold) {
+      await hold.future;
+    }
+  }
+
+  Completer<void>? _configHold;
+  Future<void> _configWrites = Future.value();
+
+  // One at a time, so a hold can wait for the one in flight.
+  Future<bool> _writeConfig(Config config) {
+    final write = _configWrites.then((_) async {
+      final preferences = await sharedPreferencesCompleter.future;
+      return await preferences?.setString(configKey, json.encode(config)) ??
+          false;
+    });
+    _configWrites = write.then((_) {}, onError: (_) {});
+    return write;
   }
 
   Future<String?> getInboundAuth() async {
     final preferences = await sharedPreferencesCompleter.future;
-    return preferences?.getString('inboundAuth');
+    return preferences?.getString(inboundAuthKey);
   }
 
   Future<bool> setInboundAuth(String value) async {
     final preferences = await sharedPreferencesCompleter.future;
-    return preferences?.setString('inboundAuth', value) ?? false;
+    return preferences?.setString(inboundAuthKey, value) ?? false;
   }
 
   Future<String?> getHwid() async {
     final preferences = await sharedPreferencesCompleter.future;
-    return preferences?.getString('happHwid');
+    return preferences?.getString(happHwidKey);
   }
 
   Future<bool> setHwid(String value) async {
     final preferences = await sharedPreferencesCompleter.future;
-    return preferences?.setString('happHwid', value) ?? false;
+    return preferences?.setString(happHwidKey, value) ?? false;
   }
 
   Future<void> saveGroupsSnapshot(int profileId, List<Group> groups) async {
     final preferences = await sharedPreferencesCompleter.future;
     await preferences?.setString(
-      'groupsSnapshot.$profileId',
+      '$groupsSnapshotKeyPrefix$profileId',
       encodeGroupsSnapshot(groups),
     );
   }
 
   Future<List<Group>> getGroupsSnapshot(int profileId) async {
     final preferences = await sharedPreferencesCompleter.future;
-    final raw = preferences?.getString('groupsSnapshot.$profileId');
+    final raw = preferences?.getString('$groupsSnapshotKeyPrefix$profileId');
     if (raw == null) return const [];
     return decodeGroupsSnapshot(raw);
-  }
-
-  // Written by the Android side at each establish (Ext.kt), so reread from disk.
-  Future<AccessControlProps?> getTunnelAccessControl() async {
-    final preferences = await sharedPreferencesCompleter.future;
-    await preferences?.reload();
-    final raw = preferences?.getString('tunnelAccessControl');
-    if (raw == null) return null;
-    try {
-      return AccessControlProps.fromJson(json.decode(raw));
-    } catch (_) {
-      return null;
-    }
-  }
-
-  // The profile the core last took; null after a failed apply left it on its
-  // default. On disk, as the core outlives the UI and Network Rules writes it too.
-  Future<int?> getAppliedProfileId() async {
-    final preferences = await sharedPreferencesCompleter.future;
-    await preferences?.reload();
-    return preferences?.getInt('appliedProfileId');
-  }
-
-  Future<void> setAppliedProfileId(int? profileId) async {
-    final preferences = await sharedPreferencesCompleter.future;
-    if (profileId == null) {
-      await preferences?.remove('appliedProfileId');
-    } else {
-      await preferences?.setInt('appliedProfileId', profileId);
-    }
   }
 
   Future<Map<String, dynamic>?> getAppUpdateCache() async {
@@ -154,7 +191,12 @@ class Preferences {
       final raw = preferences?.getString('appUpdateCache');
       if (raw == null) return null;
       return (json.decode(raw) as Map).cast<String, dynamic>();
-    } catch (_) {
+    } catch (e) {
+      // None makes the updater ask GitHub again, so nothing is lost.
+      commonPrint.log(
+        'update cache unreadable: ${errorText(e)}',
+        logLevel: LogLevel.warning,
+      );
       return null;
     }
   }
@@ -171,15 +213,39 @@ class Preferences {
     final preferences = await sharedPreferencesCompleter.future;
     if (preferences == null) return;
     for (final key in preferences.getKeys()) {
-      if (key.startsWith('groupsSnapshot.')) await preferences.remove(key);
+      if (key.startsWith(groupsSnapshotKeyPrefix)) {
+        await preferences.remove(key);
+      }
     }
     for (final MapEntry(:key, :value) in values.entries) {
       if (value is String &&
-          (key == 'happHwid' ||
-              key == 'inboundAuth' ||
-              key.startsWith('groupsSnapshot.'))) {
+          (key == happHwidKey ||
+              key == inboundAuthKey ||
+              key.startsWith(groupsSnapshotKeyPrefix))) {
         await preferences.setString(key, value);
       }
+    }
+  }
+
+  /// What builds before preferences version 4 kept here of what a start
+  /// without the app runs: the whole shared state, and the profile the
+  /// Android side recorded as applied. Read once, by the step to version 4,
+  /// which every install from v0.2.8 (version 2) takes; it can go with that
+  /// step once no such install is left to upgrade.
+  Future<({String? sharedState, int? appliedProfileId})>
+  legacyStartState() async {
+    final preferences = await sharedPreferencesCompleter.future;
+    await preferences?.reload();
+    return (
+      sharedState: preferences?.getString(sharedStateKey),
+      appliedProfileId: preferences?.getInt('appliedProfileId'),
+    );
+  }
+
+  Future<void> removeKeys(List<String> keys) async {
+    final preferences = await sharedPreferencesCompleter.future;
+    for (final key in keys) {
+      await preferences?.remove(key);
     }
   }
 

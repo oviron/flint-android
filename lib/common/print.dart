@@ -1,12 +1,15 @@
 import 'package:flint/common/redact.dart';
-import 'package:flint/controller.dart';
-import 'package:flint/core/core.dart';
 import 'package:flint/enum/enum.dart';
-import 'package:flint/models/models.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// Where an app log line goes besides logcat once the app runs: the Logs
+/// screen and the core's debug file. [text] is already cleaned of links.
+typedef LogSink = void Function(String text, LogLevel level);
 
 class CommonPrint {
   static CommonPrint? _instance;
+
+  LogSink? _sink;
 
   CommonPrint._internal();
 
@@ -15,28 +18,15 @@ class CommonPrint {
     return _instance!;
   }
 
+  /// Sends every line from now on to [sink] as well; null stops that. The
+  /// logger is reached from everywhere, the core layer included, so it knows
+  /// the app only through this.
+  void attach(LogSink? sink) => _sink = sink;
+
   void log(String? message, {LogLevel logLevel = LogLevel.info}) {
     final text = redactLinks(message ?? '');
-    final payload = '[APP] $text';
-    debugPrint(payload);
-    if (!appController.isAttach) {
-      return;
-    }
-    // The Logs screen gets what a person can act on; the app's own
-    // debugging stays in logcat and the core's debug file.
-    if (showsInAppLogs(logLevel)) {
-      appController.addLog(Log.app(text).copyWith(logLevel: logLevel));
-    }
-    // Skip if core not connected; logcat + ring buffer already captured it.
-    try {
-      if (coreController.isCompleted) {
-        coreController.forwardHostLog(
-          level: logLevel,
-          tag: 'dart',
-          payload: payload,
-        );
-      }
-    } catch (_) {}
+    debugPrint('[APP] $text');
+    _sink?.call(text, logLevel);
   }
 }
 

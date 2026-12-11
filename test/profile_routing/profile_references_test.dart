@@ -214,8 +214,8 @@ void main() {
     });
   });
 
-  test('every problem of a config is listed, not the first', () {
-    final problems = allProfileProblems({
+  test('every problem of a config is listed, not the first', () async {
+    final problems = await allProfileProblems({
       'proxy-groups': [
         {
           'name': 'VPN',
@@ -225,7 +225,7 @@ void main() {
         },
       ],
       'rules': ['DOMAIN,a.example,Gone', 'MATCH,'],
-    });
+    }, (_) async => 'missing closing )');
     expect(problems.map((p) => p.runtimeType.toString()), [
       'BadRule',
       'BadFilter',
@@ -296,29 +296,32 @@ void main() {
     expect(mended.difference(added), isEmpty);
   });
 
-  test('mending one of two circles through a group is no new problem', () {
-    Set<String> problems(Map<String, List<String>> g) => {
-      for (final p in allProfileProblems({
-        'proxy-groups': [
-          for (final MapEntry(:key, :value) in g.entries)
-            {'name': key, 'type': 'select', 'proxies': value},
-        ],
-      }))
-        if (p is Cycle) p.names.join('>'),
-    };
-    final before = problems({
-      'A': ['B'],
-      'B': ['A', 'C'],
-      'C': ['A'],
-    });
-    final mended = problems({
-      'A': ['B'],
-      'B': ['C'],
-      'C': ['A'],
-    });
-    expect(mended.difference(before), isEmpty);
-    expect(mended, isNotEmpty);
-  });
+  test(
+    'mending one of two circles through a group is no new problem',
+    () async {
+      Future<Set<String>> problems(Map<String, List<String>> g) async => {
+        for (final p in await allProfileProblems({
+          'proxy-groups': [
+            for (final MapEntry(:key, :value) in g.entries)
+              {'name': key, 'type': 'select', 'proxies': value},
+          ],
+        }, (_) async => ''))
+          if (p is Cycle) p.names.join('>'),
+      };
+      final before = await problems({
+        'A': ['B'],
+        'B': ['A', 'C'],
+        'C': ['A'],
+      });
+      final mended = await problems({
+        'A': ['B'],
+        'B': ['C'],
+        'C': ['A'],
+      });
+      expect(mended.difference(before), isEmpty);
+      expect(mended, isNotEmpty);
+    },
+  );
 }
 
 List<String>? _firstCycle(Map<dynamic, dynamic> config) =>

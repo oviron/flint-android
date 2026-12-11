@@ -1,7 +1,8 @@
 import 'dart:async';
+import 'package:flint/controllers/run_controller.dart';
+import 'package:flint/controllers/config_updater.dart';
 import 'package:flint/common/common.dart';
-import 'package:flint/state.dart';
-import 'package:flint/controller.dart';
+import 'package:flint/ui/ui_host.dart';
 import 'package:flint/core/core.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
@@ -32,6 +33,10 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
   DateTime? _runningSince;
   bool _crashed = false;
   bool _opened = false;
+  final _saveShared = Debouncer(
+    'saving the shared state',
+    delay: const Duration(seconds: 1),
+  );
 
   // Labels only: never a server's name or address (PRIVACY.md).
   Map<String, Object?> _connectionProps() {
@@ -113,17 +118,13 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
         }
       }
     });
-    // The saved state is what a start without the app builds the tunnel
-    // from: it is written once the app set is read, never with a guess.
-    ref.listenManual(effectiveAccessControlProvider, (prev, next) {
-      if (next is AsyncData) _saveSharedState();
-    });
     service?.addListener(this);
   }
 
   @override
   void dispose() {
     service?.removeListener(this);
+    _saveShared.cancel();
     super.dispose();
   }
 
@@ -133,17 +134,18 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
     super.onServiceEvent(event);
   }
 
+  // A start without the app reads the app's own settings, and the VPN options
+  // in the snapshot accepted with config.yaml: a change of them goes to that
+  // snapshot, whose profile, picks and app set stay those of its config.
   void _saveSharedState() {
-    debouncer.call(FunctionTag.saveSharedFile, () async {
-      final acl = ref.read(effectiveAccessControlProvider);
-      // Being read, or never read: the state would carry a set it guessed.
-      if (acl.isLoading || !acl.hasValue) return;
-      // Another profile's state waits for the core to take it: its apply
-      // saves it then.
-      final current = ref.read(currentProfileIdProvider);
-      if (current != await preferences.getAppliedProfileId()) return;
-      unawaited(preferences.saveShareState(ref.read(sharedStateProvider)));
-    }, duration: const Duration(seconds: 1));
+    _saveShared(() async {
+      await preferences.saveShareState(ref.read(sharedStateProvider));
+      try {
+        await ref.read(configUpdaterProvider).publishAcceptedSettings();
+      } catch (e) {
+        commonPrint.log('accepted settings: ${errorText(e)}');
+      }
+    });
   }
 
   static String _bucket(int n) => switch (n) {
@@ -170,7 +172,7 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
 
   @override
   void onStartFailed(String error) {
-    globalState.showNotifier(appLocalizations.tunnelStartFailed(error));
+    uiHost.showNotifier(appLocalizations.tunnelStartFailed(error));
     telemetry.track('vpn_start', {
       'result': 'error',
       'error_kind': startErrorKind(error),
@@ -181,20 +183,23 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
 
   @override
   void onRunStateChanged(DateTime? startTime) {
-    unawaited(appController.applyRunState(startTime));
-    final since = _runningSince;
-    if (startTime != null && since == null) {
-      // A start reported late, when the app opens over a running tunnel, is
-      // not a start.
-      if (DateTime.now().difference(startTime) < const Duration(minutes: 1)) {
+    unawaited(ref.read(runControllerProvider).applyRunState(startTime));
+    switch (runReportFor(
+      startTime: startTime,
+      runningSince: _runningSince,
+      crashed: _crashed,
+      now: DateTime.now(),
+    )) {
+      case RunStarted():
         telemetry.track('vpn_start', {'result': 'ok', ..._connectionProps()});
-      }
-    } else if (startTime == null && since != null) {
-      telemetry.track('vpn_stop', {
-        'minutes': DateTime.now().difference(since).inMinutes,
-        'reason': _crashed ? 'crash' : 'stop',
-      });
-      _crashed = false;
+      case RunStopped(:final minutes, :final crashed):
+        telemetry.track('vpn_stop', {
+          'minutes': minutes,
+          'reason': crashed ? 'crash' : 'stop',
+        });
+        _crashed = false;
+      case null:
+        break;
     }
     _runningSince = startTime;
     super.onRunStateChanged(startTime);
@@ -204,4 +209,46 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
   Widget build(BuildContext context) {
     return widget.child;
   }
+}
+
+/// What a run state the service reports tells the usage statistics.
+sealed class RunReport {
+  const RunReport();
+}
+
+/// A tunnel that came up now.
+final class RunStarted extends RunReport {
+  const RunStarted();
+}
+
+/// A tunnel that went down after [minutes], by a crash of the core or not.
+final class RunStopped extends RunReport {
+  final int minutes;
+  final bool crashed;
+
+  const RunStopped({required this.minutes, required this.crashed});
+}
+
+/// The report of a run state with [startTime] (null: stopped) after one
+/// [runningSince]; [crashed] when the core crashed meanwhile. A start
+/// reported late, when the app opens over a running tunnel, is not a start;
+/// a state that repeats the last one reports nothing.
+RunReport? runReportFor({
+  required DateTime? startTime,
+  required DateTime? runningSince,
+  required bool crashed,
+  required DateTime now,
+}) {
+  if (startTime != null && runningSince == null) {
+    return now.difference(startTime) < const Duration(minutes: 1)
+        ? const RunStarted()
+        : null;
+  }
+  if (startTime == null && runningSince != null) {
+    return RunStopped(
+      minutes: now.difference(runningSince).inMinutes,
+      crashed: crashed,
+    );
+  }
+  return null;
 }

@@ -20,16 +20,18 @@ class TilePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         channel.setMethodCallHandler(null)
     }
 
-    // [restoring]: a recovery start, which Dart starts without a toast.
-    fun handleStart(restoring: Boolean = false) {
-        channel.invokeMethodOnMainThread<Any>("start", restoring)
+    // [restoring]: a recovery start, which Dart starts without a toast. [request]
+    // numbers the start for Dart to echo in its own start (State.handleStartService).
+    fun handleStart(restoring: Boolean, request: Long) {
+        channel.invokeMethodOnMainThread<Any>("start", mapOf("restoring" to restoring, "request" to request))
     }
 
-    fun handleStop() {
-        channel.invokeMethodOnMainThread<Any>("stop", null)
+    // [request]: for Dart to echo in its stop.
+    fun handleStop(request: Long) {
+        channel.invokeMethodOnMainThread<Any>("stop", request)
     }
 
 
-    @Suppress("EmptyFunctionBlock")
-    override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) { /* handled in Dart */ }
+    // Only Kotlin calls on this channel; Dart answers them and has nothing to ask.
+    override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) = result.notImplemented()
 }

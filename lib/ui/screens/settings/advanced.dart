@@ -35,7 +35,7 @@ class AdvancedView extends ConsumerWidget {
     resetLogging(ref);
   }
 
-  Future<void> _clearData(BuildContext context) async {
+  Future<void> _clearData(BuildContext context, WidgetRef ref) async {
     final l = AppLocalizations.of(context);
     final ok = await showIskraDialog(
       context: context,
@@ -45,7 +45,7 @@ class AdvancedView extends ConsumerWidget {
       confirmLabel: l.actionReset,
       danger: true,
     );
-    if (ok) await appController.handleClear();
+    if (ok) await ref.read(appControllerProvider).handleClear();
   }
 
   @override
@@ -156,7 +156,7 @@ class AdvancedView extends ConsumerWidget {
               icon: IskraIcons.trash,
               title: l.setClearData,
               danger: true,
-              onTap: () => _clearData(context),
+              onTap: () => _clearData(context, ref),
             ),
           ],
         ),

@@ -89,7 +89,7 @@ class LiveUpdateSystem extends Notifier<({bool supported, bool allowed})> {
   }
 }
 
-/// «Подключаться при включении телефона»: the boot receiver is enabled.
+/// "Connect when the phone starts": the boot receiver is enabled.
 /// Null where there is no such receiver.
 final autoStartProvider = NotifierProvider<AutoStart, bool?>(AutoStart.new);
 
@@ -120,9 +120,7 @@ final profileRuleCountProvider = FutureProvider.autoDispose.family<int?, int>((
 ) async {
   ref.watch(profileProvider(profileId).select((p) => p?.revision));
   try {
-    final model = await ref
-        .read(profileEditorIoProvider)
-        .readRouting(profileId);
+    final model = await ref.read(profileEditRepoProvider).readModel(profileId);
     return model.globalRules.length;
   } on Exception catch (e) {
     commonPrint.log('routing rules unreadable: $e', logLevel: LogLevel.warning);
@@ -175,7 +173,7 @@ final logDirectoryProvider = FutureProvider.autoDispose<String?>(
 
 /// The version of the installed app.
 final appVersionProvider = Provider<String>(
-  (ref) => globalState.packageInfo.version,
+  (ref) => appBuild.packageInfo.version,
 );
 
 /// When the WebDAV backup was last written; null when unbound or unknown.

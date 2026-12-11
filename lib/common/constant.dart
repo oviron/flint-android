@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:collection/collection.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/models/models.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 const appName = 'Flint';
 const coreName = 'clash.meta';
@@ -15,8 +16,25 @@ const packageName = 'io.github.oviron.flint';
 const canaryPackageName = '$packageName.canary';
 // Every Flint build that can run on one device: stable, canary, local dev.
 const flintPackageNames = {packageName, canaryPackageName, '$packageName.dev'};
-// The package of this running build, set at startup from PackageInfo.
-String runningPackageName = packageName;
+
+/// The package of this running build, set once at startup from
+/// PackageInfo ([initRunningPackageName]); [packageName] before that.
+String get runningPackageName => _runningPackageName ?? packageName;
+String? _runningPackageName;
+
+/// Sets [runningPackageName] at startup. A package can only be what it is:
+/// another one later is a mistake.
+void initRunningPackageName(String name) {
+  final set = _runningPackageName;
+  if (set != null && set != name) {
+    throw StateError('The running package is $set already, not $name');
+  }
+  _runningPackageName = name;
+}
+
+/// Runs a test as [name]'s build; null goes back to before startup.
+@visibleForTesting
+void overrideRunningPackageName(String? name) => _runningPackageName = name;
 const maxTextScale = 1.4;
 const minTextScale = 0.8;
 
@@ -55,8 +73,8 @@ const ruleListEquality = ListEquality<Rule>();
 const scriptListEquality = ListEquality<Script>();
 const profileListEquality = ListEquality<Profile>();
 
-// The Iskra coral. The accent shipped before it is moved here on upgrade
-// (`migrateLegacyAccent`).
+// The Iskra coral. The accent shipped before it, up to v0.2.8, is moved here
+// on upgrade (`migrateLegacyAccent`).
 const defaultPrimaryColor = 0xFFFF9A69;
 const legacyDefaultPrimaryColor = 0XFFD8C0C3;
 

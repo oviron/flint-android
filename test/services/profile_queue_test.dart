@@ -170,14 +170,20 @@ void main() {
         'interleave safely', () async {
       final log = <String>[];
       final coreBusy = Completer<String?>();
+      final diagAtCore = Completer<void>();
       // Diagnostics adds a rule; the core is slow and then refuses it.
       final diag = edit(
         (raw) => raw.replaceFirst(']', ', diag]'),
-        core: () => coreBusy.future,
+        core: () {
+          diagAtCore.complete();
+          return coreBusy.future;
+        },
         log: log,
         name: 'diag',
       );
-      await pumpEventQueue();
+      // Waited for, not pumped: the write does file work a busy run may not
+      // finish within a fixed number of event-loop turns.
+      await diagAtCore.future;
       // Meanwhile the editor saves and the subscription updates; the update
       // writes its download through the same lane from inside its turn, as
       // `Profile.saveFile` does.

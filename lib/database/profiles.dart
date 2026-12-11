@@ -36,14 +36,29 @@ class Profiles extends Table {
 
   IntColumn get order => integer().nullable()();
 
-  TextColumn get accessControlProps =>
-      text().map(const AccessControlPropsConverter()).nullable()();
-
   TextColumn get appFilterStash =>
       text().map(const AppFilterStashConverter()).nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
+}
+
+/// A profile's own app set as databases before schema v13 kept it in the
+/// profile's row, taken out of the row by that migration and kept here until
+/// it is moved into the profile file (moveStoredAccessControl): one that
+/// cannot be moved yet, its file missing, stays.
+@DataClassName('LegacyAccessControl')
+class LegacyAccessControls extends Table {
+  @override
+  String get tableName => 'legacy_access_controls';
+
+  IntColumn get profileId => integer()();
+
+  TextColumn get accessControlProps =>
+      text().map(const AccessControlPropsConverter())();
+
+  @override
+  Set<Column> get primaryKey => {profileId};
 }
 
 class AppFilterStashConverter extends TypeConverter<AppFilterStash?, String?> {
@@ -96,7 +111,7 @@ class SubscriptionInfoConverter
   }
 }
 
-@DriftAccessor(tables: [Profiles])
+@DriftAccessor(tables: [Profiles, LegacyAccessControls])
 class ProfilesDao extends DatabaseAccessor<Database> with _$ProfilesDaoMixin {
   ProfilesDao(super.attachedDatabase);
 
@@ -108,6 +123,35 @@ class ProfilesDao extends DatabaseAccessor<Database> with _$ProfilesDaoMixin {
     ]);
     return stmt.map((item) => item.toProfile());
   }
+
+  /// The app sets still kept apart from the profile files.
+  Future<List<({int profileId, AccessControlProps acl})>>
+  storedAccessControl() async => [
+    for (final row in await select(legacyAccessControls).get())
+      if (row.accessControlProps case final acl?)
+        (profileId: row.profileId, acl: acl),
+  ];
+
+  /// Drops the app set kept for [profileId], moved or with nothing to move;
+  /// with [editedAt], the profile file changed for it then. One transaction.
+  Future<void> clearAccessControl(int profileId, {DateTime? editedAt}) =>
+      transaction(() async {
+        await (delete(
+          legacyAccessControls,
+        )..where((t) => t.profileId.equals(profileId))).go();
+        if (editedAt != null) {
+          await (update(profiles)..where((t) => t.id.equals(profileId))).write(
+            ProfilesCompanion(editedAt: Value(editedAt)),
+          );
+        }
+      });
+
+  /// Records that the file of [profileId] was written anew at [at], not
+  /// edited by the person: its revision moves, its edit time stays.
+  Future<void> setFileWritten(int profileId, DateTime at) =>
+      (update(profiles)..where((t) => t.id.equals(profileId))).write(
+        ProfilesCompanion(lastUpdateDate: Value(at)),
+      );
 
   Future<void> setAll(Iterable<Profile> profiles) async {
     await batch((b) async {
@@ -172,7 +216,6 @@ extension RawProfilExt on RawProfile {
       overwriteType: overwriteType,
       scriptId: scriptId,
       order: order,
-      accessControlProps: accessControlProps,
       appFilterStash: appFilterStash,
     );
   }
@@ -194,7 +237,6 @@ extension ProfilesCompanionExt on Profile {
       overwriteType: overwriteType,
       scriptId: Value(scriptId),
       order: Value(order ?? this.order),
-      accessControlProps: Value(accessControlProps),
       appFilterStash: Value(appFilterStash),
     );
   }

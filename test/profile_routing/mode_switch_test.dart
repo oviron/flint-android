@@ -1,4 +1,4 @@
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 RoutingModel _model(TunnelMode mode, List<AppAssignment> apps) => RoutingModel(
@@ -103,9 +103,16 @@ void main() {
         newMode: TunnelMode.blacklist,
       );
       // Leaving whitelist stashes its include; entering blacklist restores its
-      // own stashed exclude, not the whitelist apps.
+      // own stashed exclude, not the whitelist apps, which keep their routes.
       expect(r.stashInclude, ['a', 'b']);
-      expect(_pkgs(r.model), ['x']);
+      expect(
+        [
+          for (final a in r.model.apps)
+            if (a.dest is ToBypass) a.packageName,
+        ],
+        ['x'],
+      );
+      expect(_pkgs(r.model), ['a', 'b', 'x']);
     });
 
     test('all -> whitelist with an empty stash yields no apps', () {

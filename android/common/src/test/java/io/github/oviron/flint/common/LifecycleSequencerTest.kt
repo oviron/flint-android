@@ -31,7 +31,7 @@ class LifecycleSequencerTest {
         val before = sequencer.startTicket()
         assertFalse(sequencer.isCancelled(before))
 
-        sequencer.cancelStarts()
+        sequencer.cancelStarts(RunCause.User)
         val after = sequencer.startTicket()
 
         assertTrue(sequencer.isCancelled(before))

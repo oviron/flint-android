@@ -1,3 +1,4 @@
+export 'accepted.dart';
 export 'app_localizations.dart';
 export 'backup_crypto.dart';
 export 'backup_task.dart';

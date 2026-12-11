@@ -1,4 +1,5 @@
 import 'package:collection/collection.dart';
+import 'package:flint/common/future.dart';
 import 'package:flint/database/database.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/network_rules/model.dart';
@@ -47,6 +48,20 @@ Set<int> networkRuleProfileIds(List<NetworkRule> rules) => {
   for (final r in rules)
     if (r.enabled && r.action.profileId != null) r.action.profileId!,
 };
+
+/// Reads the rules ([rules]) and bakes the profiles they switch to ([bake])
+/// in one turn of [lane], the profile lane: a restore or an edit that holds
+/// it is seen whole, never its files with the rules from before it. Always
+/// waits its turn: set off by a change an apply makes, it reads once that
+/// settles.
+Future<({List<NetworkRule> rules, Map<int, B> bundles})> bakeInTurn<B>(
+  SerialQueue lane, {
+  required Future<List<NetworkRule>> Function() rules,
+  required Future<Map<int, B>> Function(Set<int> profileIds) bake,
+}) => lane.run(() async {
+  final read = await rules();
+  return (rules: read, bundles: await bake(networkRuleProfileIds(read)));
+}, reentrant: false);
 
 /// Repository facade with CRUD + reorder. keepAlive because the engine
 /// needs to keep watching even when no UI page is mounted.

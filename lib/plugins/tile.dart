@@ -6,10 +6,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 abstract mixin class TileListener {
-  /// [restoring]: the service brings back a tunnel that died.
-  void onStart({bool restoring = false}) {}
+  /// [restoring]: the service brings back a tunnel that died. [request]: the
+  /// number the start that carries it out echoes to the service.
+  void onStart({bool restoring = false, int? request}) {}
 
-  void onStop() {}
+  void onStop({int? request}) {}
 }
 
 class Tile {
@@ -23,14 +24,21 @@ class Tile {
 
   final ObserverList<TileListener> _listeners = ObserverList<TileListener>();
 
+  // A start comes as {restoring, request}, a stop as its request.
   Future<void> _methodCallHandler(MethodCall call) async {
+    final args = call.arguments is Map
+        ? (call.arguments as Map).cast<String, Object?>()
+        : const <String, Object?>{};
     for (final TileListener listener in _listeners) {
       switch (call.method) {
         case 'start':
-          listener.onStart(restoring: call.arguments == true);
+          listener.onStart(
+            restoring: args['restoring'] == true,
+            request: args['request'] as int?,
+          );
           break;
         case 'stop':
-          listener.onStop();
+          listener.onStop(request: call.arguments as int?);
           break;
       }
     }

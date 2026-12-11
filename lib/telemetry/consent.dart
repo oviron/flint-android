@@ -1,5 +1,5 @@
 import 'package:flint/common/common.dart';
-import 'package:flint/state.dart';
+import 'package:flint/ui/ui_host.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,7 +9,7 @@ enum TelemetryChoice { all, crashesOnly, none }
 /// Asks once whether Flint may send crash reports and statistics. Every
 /// answer is a button: nothing is ticked for the person.
 Future<TelemetryChoice> showTelemetryConsent() async {
-  return await globalState.showCommonDialog<TelemetryChoice>(
+  return await uiHost.showCommonDialog<TelemetryChoice>(
         dismissible: false,
         child: Builder(
           builder: (context) => IskraDialog(

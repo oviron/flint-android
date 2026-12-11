@@ -218,11 +218,20 @@ bool inTunnelSubnet(String ip) {
 
 /// The app's own probe ([probe]), by the tunnel, and whether the core
 /// listed its very connection ([listedProbe]), which is what proves the
-/// tunnel carried it; null when the list could not be read. [OwnCheck.listed]
-/// is the core's record of that connection, with where the core sent it by
-/// the person's rules (null unless it was listed). The core lists open connections only: the list
-/// ([connections]) is read while the probe runs, and once it has answered
-/// while its connection is still open, which is closed only after. [log] hears what was not found, by ports only.
+/// tunnel carried it; null when the list could not be read.
+/// [OwnCheck.listed] is the core's record of that connection, with where
+/// the core sent it by the person's rules (null unless it was listed).
+///
+/// The core lists open connections only, so the list ([connections]) is
+/// read while the probe runs, and again once it has answered, its
+/// connection kept open until then. [log] hears what was not found, by
+/// ports only.
+///
+/// Reading the list on a timer is the only way: the core sends no event
+/// when a connection opens or closes, only a snapshot each second
+/// (`subscribeConnections`), and a site may close the probe's connection
+/// right after its answer. Hence a read every [every] while the probe runs,
+/// and three reads 100 ms apart after it for a list that lags the answer.
 Future<OwnCheck> ownCheck({
   required Future<OwnProbe?> Function(void Function(String kind) failed) probe,
   required Future<List<TrackerInfo>> Function() connections,
@@ -289,7 +298,7 @@ Future<OwnCheck> ownCheck({
   return (probe: answer, seen: seen, listed: record);
 }
 
-/// «core tunnel connections to :443 ×2 from ports 53600, 53602»: what the
+/// "core tunnel connections to :443 ×2 from ports 53600, 53602": what the
 /// core listed by the tunnel to [port], by ports only.
 String tunnelPortsTo(Iterable<TrackerInfo> connections, int port) {
   final from = [
@@ -302,7 +311,7 @@ String tunnelPortsTo(Iterable<TrackerInfo> connections, int port) {
       '${from.isEmpty ? '' : ' from ports ${from.take(10).join(', ')}'}';
 }
 
-/// «timeout ×3, status 429 ×1»: the kinds of [failures], counted.
+/// "timeout ×3, status 429 ×1": the kinds of [failures], counted.
 String failureCounts(List<String> failures) {
   if (failures.isEmpty) return 'none';
   final counts = <String, int>{};

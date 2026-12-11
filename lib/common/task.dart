@@ -321,17 +321,18 @@ Future<Map<String, dynamic>> _makeRealProfileTask(
 
     finalAddedRules = [];
     int droppedMatchPlaceholderCount = 0;
-    var droppedVpnCount = 0;
     final exitGroup = exitGroupOfConfig(rawConfig);
+    // A rule sent via VPN goes to the exit group of this config. Without
+    // one the build is refused: left out, the rule would let its traffic
+    // fall to the rules below, often straight past the VPN.
+    final viaVpn = parsedNewRules
+        .where((r) => r.ruleTarget == overrideVpnTarget)
+        .length;
+    if (viaVpn > 0 && exitGroup == null) throw NoExitGroupException(viaVpn);
     for (int i = 0; i < parsedNewRules.length; i++) {
       final parsed = parsedNewRules[i];
       if (parsed.ruleTarget == overrideVpnTarget) {
-        // «Через VPN»: the exit group of this config, or nothing to route to.
-        if (exitGroup != null) {
-          finalAddedRules.add(parsed.copyWith(ruleTarget: exitGroup).value);
-        } else {
-          droppedVpnCount++;
-        }
+        finalAddedRules.add(parsed.copyWith(ruleTarget: exitGroup).value);
         continue;
       }
       final isMatchPlaceholder = parsed.ruleTarget?.toUpperCase() == 'MATCH';
@@ -352,13 +353,6 @@ Future<Map<String, dynamic>> _makeRealProfileTask(
         'Dropped $droppedMatchPlaceholderCount added rule(s) with target=MATCH: '
         'no concrete MATCH rule in base config to derive replacement target. '
         'These would have produced an invalid mihomo config.',
-        logLevel: LogLevel.warning,
-      );
-    }
-    if (droppedVpnCount > 0) {
-      commonPrint.log(
-        'Dropped $droppedVpnCount added rule(s) via VPN: the config has no '
-        'proxy group to send them to.',
         logLevel: LogLevel.warning,
       );
     }
@@ -413,24 +407,43 @@ List<String> _stringsAt(Map<dynamic, dynamic> config, String key) {
   return value is List ? value.whereType<String>().toList() : [];
 }
 
-Future<List<String>> shakingProfileTask(
-  VM2<Iterable<int>, Iterable<int>> data,
-) async {
-  return await compute<
-    VM3<Iterable<int>, Iterable<int>, RootIsolateToken>,
-    List<String>
-  >(_shakingProfileTask, VM3(data.a, data.b, RootIsolateToken.instance!));
+typedef _ShakeArgs = ({
+  Iterable<int> profileIds,
+  Iterable<int> scriptIds,
+  RootIsolateToken token,
+});
+
+Future<List<String>> shakingProfileTask({
+  required Iterable<int> profileIds,
+  required Iterable<int> scriptIds,
+}) async {
+  return await compute<_ShakeArgs, List<String>>(_shakingProfileTask, (
+    profileIds: profileIds,
+    scriptIds: scriptIds,
+    token: RootIsolateToken.instance!,
+  ));
 }
 
-Future<List<String>> _shakingProfileTask(
-  VM3<Iterable<int>, Iterable<int>, RootIsolateToken> data,
-) async {
-  final profileIds = data.a;
-  final scriptIds = data.b;
-  final token = data.c;
+Future<List<String>> _shakingProfileTask(_ShakeArgs args) async {
+  final (:profileIds, :scriptIds, :token) = args;
   BackgroundIsolateBinaryMessenger.ensureInitialized(token);
-  final profilesDir = Directory(await appPath.profilesPath);
-  final scriptsDir = Directory(await appPath.scriptsDirPath);
+  return storeFilesExcept(
+    profilesDir: await appPath.profilesPath,
+    scriptsDir: await appPath.scriptsDirPath,
+    profileIds: profileIds,
+    scriptIds: scriptIds,
+  );
+}
+
+/// The files in [profilesDir] and [scriptsDir] of no profile in [profileIds]
+/// and no script in [scriptIds]; what is kept beside a profile file, in
+/// folders, stays.
+List<String> storeFilesExcept({
+  required String profilesDir,
+  required String scriptsDir,
+  required Iterable<int> profileIds,
+  required Iterable<int> scriptIds,
+}) {
   final List<String> targets = [];
   void scanDirectory(
     Directory dir,
@@ -454,8 +467,8 @@ Future<List<String>> _shakingProfileTask(
     }
   }
 
-  scanDirectory(profilesDir, profileIds, skipProvidersFolder: true);
-  scanDirectory(scriptsDir, scriptIds);
+  scanDirectory(Directory(profilesDir), profileIds, skipProvidersFolder: true);
+  scanDirectory(Directory(scriptsDir), scriptIds);
   return targets;
 }
 

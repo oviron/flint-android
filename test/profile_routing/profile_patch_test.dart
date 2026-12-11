@@ -1,9 +1,9 @@
+import 'package:flint/enum/enum.dart';
 import 'package:flint/profile_routing/model_edits.dart';
-import 'package:flint/profile_routing/profile_edit.dart';
 import 'package:flint/profile_routing/profile_patch.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // Every form saves through patchProfile. A profile with apps in the tunnel,
@@ -110,8 +110,8 @@ String _edit(
   final m = RoutingModel.fromYaml(_profile);
   return patchProfile(
     _profile,
-    before: m.toYaml(_profile),
-    after: change(m).toYaml(_profile),
+    before: m.sectionsToYaml(_profile),
+    after: change(m).sectionsToYaml(_profile),
     renamed: renamed,
   );
 }
@@ -298,12 +298,12 @@ rules:
     final m = RoutingModel.fromYaml(spaced);
     final out = patchProfile(
       spaced,
-      before: m.toYaml(spaced),
+      before: m.sectionsToYaml(spaced),
       after: saveGroup(
         m,
         (m.groups.first as SmartGroup).copyWith(name: 'Работа'),
         original: 'VPN',
-      ).toYaml(spaced),
+      ).sectionsToYaml(spaced),
       renamed: {'VPN': 'Работа'},
     );
     expect(out, contains('  - DOMAIN-SUFFIX,a.example, Работа\n'));
@@ -324,13 +324,13 @@ rules:
     final m = RoutingModel.fromYaml(empty);
     final out = patchProfile(
       empty,
-      before: m.toYaml(empty),
+      before: m.sectionsToYaml(empty),
       after: m
           .updateNode('A', {
             ...(m.servers.first as NodeSource).proxy,
             'port': 2,
           })
-          .toYaml(empty),
+          .sectionsToYaml(empty),
     );
     expect(out, contains('rule-providers: {} # filled by the subscription\n'));
     expect(out, contains('port: 2'));
@@ -358,6 +358,151 @@ rules:
 
     test('an empty file takes what the model writes', () {
       expect(patchProfile('', before: before, after: after), after);
+    });
+  });
+
+  group('a rename with another change in one edit', () {
+    const file = '''
+proxy-groups:
+  - {name: VPN, type: select, proxies: [DIRECT]}
+  - {name: Video, type: select, proxies: [DIRECT]}
+rule-providers:
+  ads:
+    type: http
+    behavior: domain
+    url: https://lists.example.com/ads
+rules:
+  - DOMAIN,video.example,Video # films
+  - PROCESS-NAME,org.example.tv,Video
+  - RULE-SET,ads,REJECT
+  - MATCH,VPN
+''';
+    const rule = MatchRule(
+      action: RuleAction.DOMAIN,
+      value: 'block.example',
+      dest: toBlock,
+    );
+
+    RoutingModel withRule(RoutingModel m) =>
+        m.copyWith(globalRules: [rule, ...m.globalRules]);
+
+    RoutingModel films(RoutingModel m) => saveGroup(
+      m,
+      (m.groups.last as SmartGroup).copyWith(name: 'Films'),
+      original: 'Video',
+    );
+
+    RoutingModel adverts(RoutingModel m) {
+      final ads = m.lists.single;
+      return saveList(
+        m,
+        RoutingList(
+          id: 'adverts',
+          name: 'adverts',
+          kind: ads.kind,
+          url: ads.url,
+          behavior: ads.behavior,
+        ),
+        originalId: 'ads',
+      );
+    }
+
+    test('writes a rename alone in the lines that name it', () {
+      final out = patchModel(file, films, renamed: {'Video': 'Films'})!;
+      expect(
+        ProfileRulesDocument(out).ruleLines,
+        ProfileRulesDocument(file.replaceAll('Video', 'Films')).ruleLines,
+      );
+      expect(out, contains('  - DOMAIN,video.example,Films # films\n'));
+      expect(out, isNot(contains('Video')));
+    });
+
+    test('keeps the rule change of a group rename', () {
+      final out = patchModel(
+        file,
+        (m) => withRule(films(m)),
+        renamed: {'Video': 'Films'},
+      )!;
+      expect(out, contains('  - DOMAIN,video.example,Films # films\n'));
+      expect(out, contains('  - PROCESS-NAME,org.example.tv,Films\n'));
+      expect(out, contains('DOMAIN,block.example,REJECT'));
+    });
+
+    test('keeps the rule change of a list rename', () {
+      final out = patchModel(
+        file,
+        (m) => withRule(adverts(m)),
+        renamedLists: {'ads': 'adverts'},
+      )!;
+      expect(out, contains('  - RULE-SET,adverts,REJECT\n'));
+      expect(out, contains('rule-providers:\n  adverts:\n    type: http\n'));
+      expect(out, contains('DOMAIN,block.example,REJECT'));
+    });
+  });
+
+  group('a renamed list', () {
+    const file = '''
+rule-providers:
+  # mine
+  ads:
+    type: http # from the list site
+    behavior: domain
+    url: https://lists.example.com/ads
+  video:
+    type: http
+    behavior: domain
+    url: https://lists.example.com/video
+proxy-groups:
+  - {name: VPN, type: select, proxies: [DIRECT]}
+rules:
+  - RULE-SET,ads,REJECT
+  - RULE-SET,video,VPN
+  - MATCH,VPN
+''';
+
+    String rename(String file, String from, String to) => patchModel(file, (m) {
+      final list = m.lists.firstWhere((l) => l.id == from);
+      return saveList(
+        m,
+        RoutingList(
+          id: to,
+          name: to,
+          kind: list.kind,
+          url: list.url,
+          behavior: list.behavior,
+        ),
+        originalId: from,
+      );
+    }, renamedLists: {from: to})!;
+
+    test('changes its key and the lines naming it, nothing else', () {
+      expect(
+        rename(file, 'ads', 'adverts'),
+        file
+            .replaceFirst('  ads:\n', '  adverts:\n')
+            .replaceFirst('RULE-SET,ads,', 'RULE-SET,adverts,'),
+      );
+    });
+
+    test('in a flow map keeps the others as written', () {
+      const flow = '''
+rule-providers: {ads: {type: http, behavior: domain, url: https://lists.example.com/ads}, video: {type: http, behavior: domain, url: https://lists.example.com/video}}
+rules:
+  - RULE-SET,ads,REJECT
+  - MATCH,DIRECT
+''';
+      expect(
+        rename(flow, 'ads', 'adverts'),
+        flow
+            .replaceFirst('{ads:', '{adverts:')
+            .replaceFirst('RULE-SET,ads,', 'RULE-SET,adverts,'),
+      );
+    });
+
+    test('to a name YAML must quote is quoted', () {
+      final out = rename(file, 'video', 'video: hd');
+      expect(out, contains('  "video: hd":\n    type: http\n'));
+      expect(out, contains('  ads:\n    type: http # from the list site\n'));
     });
   });
 }

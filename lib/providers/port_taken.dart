@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 export 'package:flint/core/port_gate.dart';
 
-/// The local port another program holds, which «Только порт» could not take;
+/// The local port another program holds, which "Port only" could not take;
 /// null when there is none. Gone once the port or the LAN is another, a
 /// start or a change on it went through, or it is found free again.
 class PortTaken extends Notifier<int?> {
@@ -22,7 +22,7 @@ class PortTaken extends Notifier<int?> {
 
   void set(int? port) => state = port;
 
-  /// A port or LAN change the core took while «Только порт» ran, after which
+  /// A port or LAN change the core took while "Port only" ran, after which
   /// it answered on no port ([port]): the settings go back to the port and
   /// LAN that worked ([listened], [lan]), which the update that follows
   /// hands the core and the file a start without the app loads, and [port]
@@ -34,7 +34,7 @@ class PortTaken extends Notifier<int?> {
     state = port;
   }
 
-  /// A new [port] for «Только порт» while it runs, which another program
+  /// A new [port] for "Port only" while it runs, which another program
   /// holds: the setting goes back to the port the core listens on
   /// ([listened]), so what is kept and shown is what runs, and [port] is
   /// reported.

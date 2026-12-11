@@ -321,7 +321,7 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView>
             const SliverPadding(
               padding: EdgeInsets.fromLTRB(
                 IskraSpace.pageX,
-                4,
+                IskraSpace.s1,
                 IskraSpace.pageX,
                 0,
               ),
@@ -395,7 +395,7 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView>
       ConnectionsSortType.speed => l10n.diagSortSpeed,
     };
     return Row(
-      spacing: 4,
+      spacing: IskraSpace.s1,
       children: [
         Expanded(
           child: IskraSearchField(
@@ -538,7 +538,12 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView>
           ],
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
+          padding: const EdgeInsets.fromLTRB(
+            IskraSpace.s1,
+            IskraSpace.s3,
+            IskraSpace.s1,
+            0,
+          ),
           child: Text(
             l10n.diagMemoryAndIp(memory == null ? '…' : bytesText(memory), ip),
             style: IskraType.caption.copyWith(color: t.text2),
@@ -604,7 +609,7 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView>
     return [
       _box(
         Row(
-          spacing: 4,
+          spacing: IskraSpace.s1,
           children: [
             Expanded(
               child: IskraSearchField(
@@ -642,7 +647,12 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView>
         if (fakeIp)
           _box(
             Padding(
-              padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
+              padding: const EdgeInsets.fromLTRB(
+                IskraSpace.s1,
+                IskraSpace.s3,
+                IskraSpace.s1,
+                0,
+              ),
               child: Text(
                 l10n.diagFakeIpHint,
                 style: IskraType.caption.copyWith(color: t.text2),
@@ -694,7 +704,7 @@ class _DiagnosticsViewState extends ConsumerState<DiagnosticsView>
     return [
       _box(
         Row(
-          spacing: 4,
+          spacing: IskraSpace.s1,
           children: [
             Expanded(
               child: IskraSearchField(

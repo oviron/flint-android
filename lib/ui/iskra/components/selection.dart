@@ -39,7 +39,8 @@ class IskraSegmented<T> extends StatelessWidget {
       textScaler: MediaQuery.textScalerOf(context),
       maxLines: 1,
     )..layout();
-    final width = text.width + (segment.icon == null ? 0 : 24) + 16;
+    // With the margin each segment takes from the gap between them.
+    final width = text.width + (segment.icon == null ? 0 : 24) + 16 + 4;
     text.dispose();
     return width.ceil();
   }
@@ -52,16 +53,15 @@ class IskraSegmented<T> extends StatelessWidget {
         ? Duration.zero
         : IskraMotion.fast;
     final bar = Container(
-      // The segments take up the rest of the 4 px above and below, to be
-      // 48 px tall to the touch.
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      // The segments take up the rest of the 4 px around them and half the
+      // gap between them, so even a short one is 48 px to the touch.
+      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
       decoration: BoxDecoration(
         color: t.surface,
         borderRadius: IskraRadius.all(IskraRadius.pill),
         border: Border.all(color: t.line),
       ),
       child: Row(
-        spacing: 4,
         children: [
           // Each segment gets room in proportion to its label, as with
           // `flex: 1 1 auto` in the design: if all fit, none is cut.
@@ -129,7 +129,7 @@ class _SegmentButton<T> extends StatelessWidget {
           duration: duration,
           curve: IskraMotion.ease,
           height: 44,
-          margin: const EdgeInsets.symmetric(vertical: 2),
+          margin: const EdgeInsets.all(2),
           padding: const EdgeInsets.symmetric(horizontal: 6),
           decoration: BoxDecoration(
             color: selected ? t.accent : Colors.transparent,
@@ -388,13 +388,13 @@ class IskraChip extends StatelessWidget {
 
 /// Where traffic goes, as drawn by [RoutePill].
 enum RouteKind {
-  /// «Через VPN»: accent.
+  /// "Via VPN": accent.
   vpn,
 
-  /// «Мимо VPN»: outlined.
+  /// "Bypass VPN": outlined.
   direct,
 
-  /// «Блок»: danger.
+  /// "Block": danger.
   block,
 
   /// A scenario group by name: info.

@@ -47,16 +47,18 @@ fun bindAddressOf(yaml: String): String =
     topLevelBind.find(yaml)?.groupValues?.get(1)?.takeIf { it.isNotBlank() } ?: "*"
 
 /**
- * Whether the core may open [port]: ours already ([owned]), or free now. Only a port
- * found free becomes ours once the core has it.
+ * Whether the core may open [port]: ours already ([owned]), or free now ([free], by
+ * default a probe on [bindAddress]). Only a port found free becomes ours once the core
+ * has it. The probe is no default lambda: Kotlin 2.3's compiler fails on a suspend
+ * default that reads another parameter.
  */
 suspend fun mayListen(
     port: Int,
     lan: Boolean,
     owned: Set<Int>,
     bindAddress: String = "*",
-    free: suspend (Int, Boolean) -> Boolean = { p, l -> LocalPort.usable(p, l, bindAddress = bindAddress) },
-): Boolean = port in owned || free(port, lan)
+    free: (suspend (Int, Boolean) -> Boolean)? = null,
+): Boolean = port in owned || (free?.invoke(port, lan) ?: LocalPort.usable(port, lan, bindAddress = bindAddress))
 
 /**
  * Whether a start goes on once the core took its config: with the VPN always
@@ -78,3 +80,22 @@ fun corePortAt(yaml: String, fallbackPort: Int): CorePortAt = CorePortAt(
     lan = allowLanOf(yaml),
     bindAddress = bindAddressOf(yaml),
 )
+
+/**
+ * The port a start without the app opens: [ours] when it was free or ours already,
+ * [verify] for «Port only», whose start is the core answering on it.
+ */
+data class PortStart(val port: Int, val ours: Boolean, val at: CorePortAt, val verify: Boolean) {
+    companion object {
+        /** No port settings to go by: nothing to try or check. */
+        val NONE = PortStart(0, false, CorePortAt(0, false, "*"), verify = false)
+    }
+}
+
+/**
+ * Whether a start goes on with the port at [at] ([free]: free or ours). «Port only»
+ * is its port: one another program holds is no start (null). With the VPN ([vpn]) the
+ * port is a side door: the start goes on, and the port is not taken as ours.
+ */
+fun portStartOf(at: CorePortAt, free: Boolean, vpn: Boolean): PortStart? =
+    if (free || vpn) PortStart(at.port, free, at, verify = !vpn) else null

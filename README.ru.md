@@ -12,7 +12,7 @@
   <a href="https://github.com/oviron/flint-android/releases/latest"><img src="https://img.shields.io/github/v/release/oviron/flint-android?style=flat-square&color=FF6B00&logo=github" alt="Последний релиз"></a>
   <a href="https://github.com/oviron/flint-android/actions/workflows/build.yaml"><img src="https://img.shields.io/github/actions/workflow/status/oviron/flint-android/build.yaml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=CI" alt="Статус CI"></a>
   <a href="https://github.com/oviron/flint-android/releases/latest"><img src="https://img.shields.io/badge/Android-10%2B%20(API%2029%E2%80%9337)-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 10+"></a>
-  <a href="https://github.com/oviron/libmihomo-android"><img src="https://img.shields.io/badge/core-mihomo%20v1.19.34%20JNI-162B3D?style=flat-square" alt="mihomo JNI"></a>
+  <a href="https://github.com/oviron/libmihomo-android"><img src="https://img.shields.io/badge/core-mihomo%20JNI-162B3D?style=flat-square" alt="mihomo JNI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/oviron/flint-android?style=flat-square&color=2B6CB0" alt="Лицензия GPL-3.0"></a>
 </p>
 
@@ -62,11 +62,11 @@ Flint запускает [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo)
 
 - **Быстрый старт «вставил и работает»:** достаточно вставить ссылку (`VLESS`, `Hysteria2`, `TUIC`, `Trojan`, `Shadowsocks`, `VMess`), base64-подписку, URL или отсканировать QR-код. Приложение соберёт защищённый профиль и проверит реальную связность через HTTP-204, прежде чем показать статус «Подключено».
 - **Конструктор маршрутизации:** понятный редактор списков, сценариев, приложений и точек выхода с сохранением исходного YAML без потерь; для продвинутой настройки доступны редакторы групп, правил, провайдеров и DNS.
-- **Раздельное туннелирование по приложениям на профиль:** режимы *Все*, *Только выбранные* и *Кроме выбранных* через `tun.include-package` / `tun.exclude-package` на уровне `VpnService.Builder` (банковские и локальные приложения остаются вне туннеля), с автоматическим переподнятием туннеля при изменении списка.
-- **Сетевые правила (Network Rules):** фоновый наблюдатель (`NetworkRulesService`), который сам включает/выключает VPN или меняет профиль в зависимости от сети (*конкретный Wi-Fi*, *любой Wi-Fi*, *мобильная сеть*).
-- **Смена ядра на телефоне и встроенная база GeoSite:** из коробки работает сборка `compat` из `oviron/mihomo` (`mihomo v1.19.34` с отпечатками в стиле Xray, например `chrome155`), а в «Версии ядра» можно переключиться на апстрим или сборку `full`. В APK вшита базовая база GeoSite с фоновым автообновлением — первое подключение не зависнет в сети с заблокированным GitHub.
-- **Подписки и квоты:** импорт Xray/V2Ray-подписок с группировкой и отображением остатка трафика и срока действия (`Subscription-Userinfo`).
-- **Диагностика:** история DNS-запросов ядра, проверка выходного IP через `WithSpecialProxy` (работает даже на белых списках с `MATCH,REJECT`), настраиваемый MTU туннеля (по умолчанию `1400`) и поддержка разрешения локальной сети Android 17 (`API 37`).
+- **Раздельное туннелирование по приложениям на профиль:** режимы *Все*, *Только выбранные* и *Кроме выбранных* средствами самого Android (банковские и локальные приложения остаются вне туннеля), с автоматическим переподнятием туннеля при изменении списка.
+- **Сетевые правила (Network Rules):** фоновый наблюдатель который сам включает/выключает VPN или меняет профиль в зависимости от сети (*конкретный Wi-Fi*, *любой Wi-Fi*, *мобильная сеть*).
+- **Смена ядра на телефоне и встроенная база GeoSite:** из коробки работает сборка `compat` из `oviron/mihomo` (ядро mihomo с отпечатками в стиле Xray, например `chrome155`), а в «Версии ядра» можно переключиться на апстрим или сборку `full`. В APK вшита базовая база GeoSite с фоновым автообновлением — первое подключение не зависнет в сети с заблокированным GitHub.
+- **Подписки и квоты:** импорт Xray/V2Ray-подписок с группировкой и отображением остатка трафика и срока действия.
+- **Диагностика:** история DNS-запросов ядра, проверка выходного IP (работает даже на белых списках с `MATCH,REJECT`), настраиваемый MTU туннеля и поддержка разрешения на доступ к локальной сети в Android 17.
 - **Встроенное автообновление:** stable-сборки проверяют GitHub Releases раз в сутки, canary — раз в час, каждая только в своём канале (или вручную в *Общих настройках*). APK скачивается напрямую через физическую сеть с автоматическим фоллбэком на локальный прокси при включённом VPN; перед установкой через `PackageInstaller` проверяются SHA-256 digest, ABI, рост `versionCode`, пакет и сертификат подписи.
 - **Material You и иконка «Капитан Флинт»:** светлая, тёмная и чисто-чёрная AMOLED-темы, динамические цвета, локализация (`ru`, `en`, `ja`, `zh_CN`), а также опциональная пиратская иконка в настройках темы — для лаунчера (включая монохром Material You), заставки, плитки быстрых настроек, виджета, ярлыка, Recents и уведомлений (где позволяет оболочка).
 
@@ -147,9 +147,15 @@ flowchart LR
 | **[oviron/mihomo](https://github.com/oviron/mihomo/blob/compat/README.ru.md)** | Слои патчей поверх `MetaCubeX/mihomo` (`utls` / `compat` / `full`) | Временный форк до апстрима |
 | **[oviron/utls](https://github.com/oviron/utls/blob/oviron/README.ru.md)** | Firefox 158, Chrome 155, фикс P-256 key share и zstd CVE | Временный форк до апстрима |
 
+## Участие и безопасность
+
+- [CONTRIBUTING.md](CONTRIBUTING.md): настройка окружения, проверки CI и требование **Developer Certificate of Origin (DCO)** (`git commit -s`). Файл на английском.
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md): правила сообщества.
+- [SECURITY.md](SECURITY.md): как сообщить об уязвимости приватно через GitHub Security Advisories.
+
 ## Лицензия и благодарности
 
-Распространяется под лицензией **GNU General Public License v3.0 (GPL-3.0)**. См. [LICENSE](LICENSE).
+Распространяется под лицензией **GNU General Public License v3.0 (GPL-3.0)**. См. [LICENSE](LICENSE). Шрифты, геоданные и прочие сторонние материалы перечислены в [NOTICE.md](NOTICE.md).
 
 Flint для Android — модифицированная производная работа на базе [chen08209/FlClash](https://github.com/chen08209/FlClash) (GPL-3.0), развивается самостоятельно с мая 2026 года.
 

@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flint/l10n/l10n.dart';
+import 'package:flint/ui/ui_host.dart';
 import 'package:flint/common/picker.dart';
-import 'package:flint/controller.dart';
 import 'package:flint/ingest/normalize.dart';
 import 'package:flint/ui/iskra/iskra.dart';
 import 'package:flint/ui/screens/scan/scan_controller.dart';
@@ -60,7 +60,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
     _picking = true;
     try {
       await controller.stop();
-      final text = await appController.safeRun(picker.pickerConfigQRCode);
+      final text = await uiHost.safeRun(picker.pickerConfigQRCode);
       if (text != null && text.isNotEmpty) _finish(text);
     } finally {
       _picking = false;
@@ -140,7 +140,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
           ),
           SafeArea(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
+              padding: const EdgeInsets.symmetric(horizontal: IskraSpace.s1),
               child: Row(
                 children: [
                   _OnCamera(

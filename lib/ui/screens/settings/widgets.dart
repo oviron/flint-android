@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 
 import 'logic.dart';
 
-/// A settings subpage: back, title, ⋮ «Сбросить», and a padded list.
+/// A settings subpage: back, title, ⋮ "Reset", and a padded list.
 class SettingsPage extends StatelessWidget {
   final String title;
   final String? subtitle;
@@ -56,9 +56,9 @@ class SettingsPage extends StatelessWidget {
       body: ListView(
         padding: EdgeInsets.fromLTRB(
           header == null ? IskraSpace.pageX : 0,
-          4,
+          IskraSpace.s1,
           header == null ? IskraSpace.pageX : 0,
-          fab == null ? 32 : 96,
+          fab == null ? IskraSpace.s8 : IskraSize.fabClearance,
         ),
         children: header == null
             ? children
@@ -87,7 +87,12 @@ class SetHint extends StatelessWidget {
   const SetHint(
     this.text, {
     super.key,
-    this.padding = const EdgeInsets.fromLTRB(4, 8, 4, 0),
+    this.padding = const EdgeInsets.fromLTRB(
+      IskraSpace.s1,
+      IskraSpace.s2,
+      IskraSpace.s1,
+      0,
+    ),
   });
 
   @override
@@ -139,7 +144,7 @@ class SetField {
 
 /// A dialog with [fields]; returns their values (trimmed unless a field
 /// says not), or null on cancel.
-/// [resetTo] adds «Сбросить», which returns those values at once.
+/// [resetTo] adds "Reset", which returns those values at once.
 Future<List<String>?> showSetFormDialog(
   BuildContext context, {
   required String title,
@@ -248,7 +253,7 @@ class _SetFormDialogState extends State<_SetFormDialog> {
       text: widget.text,
       content: Column(
         mainAxisSize: MainAxisSize.min,
-        spacing: 12,
+        spacing: IskraSpace.s3,
         children: [
           for (var i = 0; i < widget.fields.length; i++)
             IskraTextField(
@@ -428,7 +433,12 @@ class SetStringList extends StatelessWidget {
           ),
           if (items.isEmpty && emptyHint != null)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              padding: const EdgeInsets.fromLTRB(
+                IskraSpace.s4,
+                0,
+                IskraSpace.s4,
+                IskraSpace.s3,
+              ),
               child: Text(
                 emptyHint!,
                 style: IskraType.caption.copyWith(color: t.warn),
@@ -452,7 +462,7 @@ class SetListEditorPage extends StatefulWidget {
   /// A short type under a value, e.g. «DoH».
   final String? Function(String value)? tagOf;
 
-  /// The default list; set, ⋮ «Сбросить» brings it back.
+  /// The default list; set, ⋮ "Reset" brings it back.
   final List<String>? resetTo;
 
   /// Said under the list while it is empty and must not be.
@@ -497,7 +507,12 @@ class _SetListEditorPageState extends State<SetListEditorPage> {
         if (widget.hint != null)
           SetHint(
             widget.hint!,
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+            padding: const EdgeInsets.fromLTRB(
+              IskraSpace.s1,
+              0,
+              IskraSpace.s1,
+              IskraSpace.s3,
+            ),
           ),
         SetStringList(
           items: _items,
@@ -513,7 +528,7 @@ class _SetListEditorPageState extends State<SetListEditorPage> {
   }
 }
 
-/// A page editing a map of strings («ключ → значение»); every change is
+/// A page editing a map of strings ("key → value"); every change is
 /// written at once.
 class SetMapEditorPage extends StatefulWidget {
   final String title;
@@ -524,7 +539,7 @@ class SetMapEditorPage extends StatefulWidget {
   final String keyLabel;
   final String valueLabel;
 
-  /// The default map; set, ⋮ «Сбросить» brings it back.
+  /// The default map; set, ⋮ "Reset" brings it back.
   final Map<String, String>? resetTo;
 
   const SetMapEditorPage({
@@ -592,7 +607,12 @@ class _SetMapEditorPageState extends State<SetMapEditorPage> {
         if (widget.hint != null)
           SetHint(
             widget.hint!,
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+            padding: const EdgeInsets.fromLTRB(
+              IskraSpace.s1,
+              0,
+              IskraSpace.s1,
+              IskraSpace.s3,
+            ),
           ),
         IskraCardList(
           children: [

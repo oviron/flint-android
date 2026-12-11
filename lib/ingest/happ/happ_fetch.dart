@@ -1,3 +1,4 @@
+import 'package:flint/common/print.dart';
 import 'package:flint/ingest/happ/happ_identity.dart';
 import 'package:flint/ingest/normalize.dart';
 import 'package:flint/ingest/registry.dart';
@@ -28,9 +29,11 @@ class HappFetchStrategy implements FetchStrategy {
             return null;
           },
         );
+    // The Happ try is a second chance: its failure is no news, the honest
+    // fetch's result or error is what is told.
     final happFuture = _happIdentity(
       base: headers,
-    ).then((h) => _tryFetch(url, h)).catchError((_) => null);
+    ).then((h) => _tryFetch(url, h)).catchError(_secondChanceLost);
     final [honest, happ] = await Future.wait([honestFuture, happFuture]);
 
     if (happ != null &&
@@ -48,9 +51,18 @@ class HappFetchStrategy implements FetchStrategy {
   ) async {
     try {
       return await _rawFetch(url, headers: headers);
-    } catch (_) {
-      return null;
+    } catch (e) {
+      // Whatever the panel or the network threw: the honest fetch speaks.
+      return _secondChanceLost(e);
     }
+  }
+
+  // The Happ try failed. Said in the log only, since the honest fetch's
+  // result or error is what the person is told; only the kind of error,
+  // since what a panel answers may carry the subscription's token.
+  static FetchResult? _secondChanceLost(Object e) {
+    commonPrint.log('happ fetch failed: ${e.runtimeType}');
+    return null;
   }
 
   // Compare bodies by node count across formats. A clash document normalizes to
@@ -61,12 +73,13 @@ class HappFetchStrategy implements FetchStrategy {
     return normalize(body).proxies.length;
   }
 
+  // A body that does not parse as YAML has no proxies to count.
   int _clashProxyCount(String body) {
     try {
       final doc = loadYaml(body);
       final proxies = doc is Map ? doc['proxies'] : null;
       return proxies is List ? proxies.length : 0;
-    } catch (_) {
+    } on YamlException {
       return 0;
     }
   }

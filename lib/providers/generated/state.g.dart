@@ -171,7 +171,7 @@ final class IsStartProvider extends $FunctionalProvider<bool, bool, bool>
   }
 }
 
-String _$isStartHash() => r'f8bcefa8515c44fbe14876a5fc6676110508e9b2';
+String _$isStartHash() => r'643768997c3032421594723af958f9bd68e570c2';
 
 @ProviderFor(realTestUrl)
 final realTestUrlProvider = RealTestUrlFamily._();
@@ -666,8 +666,13 @@ final class GetSelectedProxyNameFamily extends $Family
 final checkIpProvider = CheckIpProvider._();
 
 final class CheckIpProvider
-    extends $FunctionalProvider<VM2<bool, int>, VM2<bool, int>, VM2<bool, int>>
-    with $Provider<VM2<bool, int>> {
+    extends
+        $FunctionalProvider<
+          ({int checks, bool init}),
+          ({int checks, bool init}),
+          ({int checks, bool init})
+        >
+    with $Provider<({int checks, bool init})> {
   CheckIpProvider._()
     : super(
         from: null,
@@ -684,24 +689,25 @@ final class CheckIpProvider
 
   @$internal
   @override
-  $ProviderElement<VM2<bool, int>> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<({int checks, bool init})> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
 
   @override
-  VM2<bool, int> create(Ref ref) {
+  ({int checks, bool init}) create(Ref ref) {
     return checkIp(ref);
   }
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(VM2<bool, int> value) {
+  Override overrideWithValue(({int checks, bool init}) value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<VM2<bool, int>>(value),
+      providerOverride: $SyncValueProvider<({int checks, bool init})>(value),
     );
   }
 }
 
-String _$checkIpHash() => r'e11c5e5957097038679cdb5b79ef9ecc4e41614b';
+String _$checkIpHash() => r'8642f2970b5edd2131129fb969d6bf531614e44d';
 
 @ProviderFor(genColorScheme)
 final genColorSchemeProvider = GenColorSchemeFamily._();
@@ -766,7 +772,7 @@ final class GenColorSchemeProvider
   }
 }
 
-String _$genColorSchemeHash() => r'751b5ab321f772de86de10acb55f0fb405bbd8a5';
+String _$genColorSchemeHash() => r'1adf3bde165bc9b2e6e736fe363988771d2dfe6b';
 
 final class GenColorSchemeFamily extends $Family
     with
@@ -884,11 +890,11 @@ final needUpdateGroupsProvider = NeedUpdateGroupsProvider._();
 final class NeedUpdateGroupsProvider
     extends
         $FunctionalProvider<
-          VM2<bool, ProxiesSortType>,
-          VM2<bool, ProxiesSortType>,
-          VM2<bool, ProxiesSortType>
+          ({bool onProxies, ProxiesSortType sort}),
+          ({bool onProxies, ProxiesSortType sort}),
+          ({bool onProxies, ProxiesSortType sort})
         >
-    with $Provider<VM2<bool, ProxiesSortType>> {
+    with $Provider<({bool onProxies, ProxiesSortType sort})> {
   NeedUpdateGroupsProvider._()
     : super(
         from: null,
@@ -905,25 +911,26 @@ final class NeedUpdateGroupsProvider
 
   @$internal
   @override
-  $ProviderElement<VM2<bool, ProxiesSortType>> $createElement(
+  $ProviderElement<({bool onProxies, ProxiesSortType sort})> $createElement(
     $ProviderPointer pointer,
   ) => $ProviderElement(pointer);
 
   @override
-  VM2<bool, ProxiesSortType> create(Ref ref) {
+  ({bool onProxies, ProxiesSortType sort}) create(Ref ref) {
     return needUpdateGroups(ref);
   }
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(VM2<bool, ProxiesSortType> value) {
+  Override overrideWithValue(({bool onProxies, ProxiesSortType sort}) value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<VM2<bool, ProxiesSortType>>(value),
+      providerOverride:
+          $SyncValueProvider<({bool onProxies, ProxiesSortType sort})>(value),
     );
   }
 }
 
-String _$needUpdateGroupsHash() => r'50af7df354517f6c54b059e2f46e394533934658';
+String _$needUpdateGroupsHash() => r'68d46e7d8b0d89b4588d086ee5372831bfc19422';
 
 @ProviderFor(sharedState)
 final sharedStateProvider = SharedStateProvider._();
@@ -964,7 +971,7 @@ final class SharedStateProvider
   }
 }
 
-String _$sharedStateHash() => r'19121ffadc1349bdf725d3b74629b95e53ccbb9a';
+String _$sharedStateHash() => r'93f2358b2f7c5b2953eb3cea88f5dc0a89df0bb0';
 
 @ProviderFor(profile)
 final profileProvider = ProfileFamily._();
@@ -1264,4 +1271,4 @@ final class EffectiveAccessControlProvider
 }
 
 String _$effectiveAccessControlHash() =>
-    r'b0a61c0c2e67ff84d4f87d418ccaece24b182010';
+    r'dae05adf93331d25d5a9447fd73392073d4001dc';

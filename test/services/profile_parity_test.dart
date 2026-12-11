@@ -1,7 +1,7 @@
 import 'package:flint/enum/enum.dart';
 import 'package:flint/profile_routing/rule_codec.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
-import 'package:flint/services/routing_model.dart';
+import 'package:flint/profile_routing/routing_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // A sanitized copy of the FULL power-user profile shape: multi-node exit,
@@ -131,7 +131,7 @@ void main() {
   });
 
   group('the full profile round-trips through the bridge', () {
-    final out = model.toYaml(_fullProfile);
+    final out = model.patchOnto(_fullProfile);
     final back = RoutingModel.fromYaml(out);
 
     test('servers, groups and routing survive re-materialization', () {
@@ -160,7 +160,7 @@ void main() {
     });
 
     test('materialize is idempotent', () {
-      final twice = RoutingModel.fromYaml(out).toYaml(out);
+      final twice = RoutingModel.fromYaml(out).patchOnto(out);
       expect(
         ProfileRulesDocument(twice).proxyGroups.map((g) => g.name),
         ProfileRulesDocument(out).proxyGroups.map((g) => g.name),
@@ -224,7 +224,7 @@ void main() {
         // 5. Rename the exit group; the exit selection follows (Groups step).
         m = m.renameGroup('VPN', 'Exit');
 
-        final out = m.toYaml(_fullProfile);
+        final out = m.patchOnto(_fullProfile);
         final back = RoutingModel.fromYaml(out);
         expect(
           back.groups
@@ -249,7 +249,7 @@ void main() {
         expect(back.exitGroup, 'Exit');
         expect(back.groups.any((g) => g.name == 'Exit'), isTrue);
         // The whole edited profile is still valid and stable on re-materialize.
-        final twice = back.toYaml(out);
+        final twice = back.patchOnto(out);
         expect(
           ProfileRulesDocument(twice).rules.map((r) => r.serialize()),
           ProfileRulesDocument(out).rules.map((r) => r.serialize()),

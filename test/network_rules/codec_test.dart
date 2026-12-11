@@ -37,4 +37,20 @@ void main() {
       );
     });
   });
+
+  group('NetworkCondition json', () {
+    test('a profile gate, a match mode and Not round-trip', () {
+      for (final condition in const <NetworkCondition>[
+        ProfileIs(7),
+        WifiNamed('Airport', match: WifiMatch.prefix),
+        Not(WifiNamed('Home')),
+      ]) {
+        expect(NetworkCondition.fromJson(condition.toJson()), condition);
+      }
+    });
+
+    test('an exact Wi-Fi leaves the match out, as older builds wrote it', () {
+      expect(const WifiNamed('Home').toJson().containsKey('match'), false);
+    });
+  });
 }

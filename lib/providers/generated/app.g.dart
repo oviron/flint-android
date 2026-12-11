@@ -488,57 +488,6 @@ abstract class _$LocalIp extends $Notifier<String?> {
   }
 }
 
-@ProviderFor(RunTime)
-final runTimeProvider = RunTimeProvider._();
-
-final class RunTimeProvider extends $NotifierProvider<RunTime, int?> {
-  RunTimeProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'runTimeProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$runTimeHash();
-
-  @$internal
-  @override
-  RunTime create() => RunTime();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(int? value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<int?>(value),
-    );
-  }
-}
-
-String _$runTimeHash() => r'665a3a58487bb59aa54c3f797db0627986aa878f';
-
-abstract class _$RunTime extends $Notifier<int?> {
-  int? build();
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<int?, int?>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<int?, int?>,
-              int?,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, build);
-  }
-}
-
 @ProviderFor(Init)
 final initProvider = InitProvider._();
 
@@ -1118,7 +1067,7 @@ final class LoadingProvider extends $NotifierProvider<Loading, bool> {
   }
 }
 
-String _$loadingHash() => r'f4c58da7e5869c3e114b76439f3169b31d2e5b71';
+String _$loadingHash() => r'bb4fea0467df3adee39f4e2ec605c14cbfba24ce';
 
 final class LoadingFamily extends $Family
     with $ClassFamilyOverride<Loading, bool, bool, bool, LoadingTag> {
@@ -1280,7 +1229,7 @@ final class NetworkDetectionProvider
   }
 }
 
-String _$networkDetectionHash() => r'e3ac927ab78dbeb2b70b3e09cef779f9bc8038ef';
+String _$networkDetectionHash() => r'95826102fe36e857de9d7e29d7dba92eb9f92825';
 
 abstract class _$NetworkDetection extends $Notifier<NetworkDetectionState> {
   NetworkDetectionState build();

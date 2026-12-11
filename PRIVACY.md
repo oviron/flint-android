@@ -61,7 +61,19 @@ IP addresses, host names, UUIDs, e-mail addresses, the values of fields
 such as `password` or `uuid`, and long key-like strings are replaced with
 placeholders such as `<host>`.
 
-## Reporting a problem
+## Location
+
+Flint asks for location access only when you add a network rule that
+matches a Wi-Fi network by its name: Android shows the name of the
+connected Wi-Fi only to apps with location access, and while Flint is
+closed only with access all the time. A refusal leaves such rules unable
+to tell networks apart; nothing else changes. Rules for any Wi-Fi, mobile
+data or Ethernet need no location access.
+
+Flint reads the Wi-Fi name and nothing else with it: not where you are.
+The name stays on the phone and is used only to pick the profile your
+rule names.
+
 
 **Settings › Reports and statistics › Report a problem** sends your text to
 the developers straight away. The app's log goes with it only if you turn

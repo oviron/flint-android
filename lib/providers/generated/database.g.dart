@@ -46,7 +46,7 @@ final class ProfilesStreamProvider
   }
 }
 
-String _$profilesStreamHash() => r'483907aa6c324209b5202369300a4a53230f83db';
+String _$profilesStreamHash() => r'e6bbc90cdb8b0218a2c4a4ad7ccefc8c80da5364';
 
 @ProviderFor(addedRuleStream)
 final addedRuleStreamProvider = AddedRuleStreamFamily._();
@@ -102,7 +102,7 @@ final class AddedRuleStreamProvider
   }
 }
 
-String _$addedRuleStreamHash() => r'491968ce795e56d4516a95676fcf46d575b3495f';
+String _$addedRuleStreamHash() => r'5333a9ddfe3671e70b3862c2c1f10e8d786c0f30';
 
 final class AddedRuleStreamFamily extends $Family
     with $FunctionalFamilyOverride<Stream<List<Rule>>, int> {
@@ -154,7 +154,7 @@ final class ProfilesProvider
   }
 }
 
-String _$profilesHash() => r'926febfa72bbda746dc28a9b13c36023c0500683';
+String _$profilesHash() => r'5d4b26b7f83b48f22ce9299c8917d48cd3a1b84f';
 
 abstract class _$Profiles extends $Notifier<List<Profile>> {
   List<Profile> build();
@@ -198,7 +198,7 @@ final class ScriptsProvider
   Scripts create() => Scripts();
 }
 
-String _$scriptsHash() => r'a784e9986eae864229a1035cc28ce4f3ec4644a0';
+String _$scriptsHash() => r'c21719dd4c2ec65e784213d169eb0f87fb964ff7';
 
 abstract class _$Scripts extends $StreamNotifier<List<Script>> {
   Stream<List<Script>> build();
@@ -242,7 +242,7 @@ final class GlobalRulesProvider
   GlobalRules create() => GlobalRules();
 }
 
-String _$globalRulesHash() => r'3ed947f389649a86d5c6d78d8c02ba5b8d0f7119';
+String _$globalRulesHash() => r'b9e3aec66c5ff0165a01ab06d986538df59377ad';
 
 abstract class _$GlobalRules extends $StreamNotifier<List<Rule>> {
   Stream<List<Rule>> build();
@@ -303,7 +303,7 @@ final class ProfileAddedRulesProvider
   }
 }
 
-String _$profileAddedRulesHash() => r'af8b43f44e92f49229d1066b3e2a7cb343a3c24e';
+String _$profileAddedRulesHash() => r'99295bf4b486de844c8efe491f89c5fc38eb32d4';
 
 final class ProfileAddedRulesFamily extends $Family
     with
@@ -394,7 +394,7 @@ final class ProfileDisabledRuleIdsProvider
 }
 
 String _$profileDisabledRuleIdsHash() =>
-    r'0656af610ad40f45921c56f6fa5ada9535ea720d';
+    r'1be59d3e04bd704a23f0b7f390d1cd8cafd4292a';
 
 final class ProfileDisabledRuleIdsFamily extends $Family
     with

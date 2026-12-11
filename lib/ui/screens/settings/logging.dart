@@ -11,7 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'providers.dart';
 import 'widgets.dart';
 
-/// Back to the defaults of «Логирование».
+/// Back to the defaults of "Logging".
 void resetLogging(WidgetRef ref) {
   ref
       .read(patchClashConfigProvider.notifier)

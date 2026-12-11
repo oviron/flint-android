@@ -3,20 +3,19 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flint/common/common.dart';
-import 'package:flint/core/controller.dart';
+import 'package:flint/common/quickstart_repair.dart';
+import 'package:flint/ui/ui_host.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/ingest/pipeline.dart';
 import 'package:flint/profile_routing/reapply.dart';
 import 'package:flint/profile_routing/target_validation.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
 import 'package:flint/services/quickstart_config_service.dart';
-import 'package:flint/state.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:yaml/yaml.dart';
 
 import 'clash_config.dart';
 import 'config.dart';
-import 'state.dart';
 
 part 'generated/profile.freezed.dart';
 part 'generated/profile.g.dart';
@@ -29,7 +28,7 @@ void notifyRefusedLinks(List<String> refused) {
     appLocalizations,
     nothingImported: false,
   );
-  if (message != null) globalState.showNotifier(message);
+  if (message != null) uiHost.showNotifier(message);
 }
 
 @freezed
@@ -74,7 +73,7 @@ abstract class Profile with _$Profile {
     @Default('') String label,
     String? currentGroupName,
     @Default('') String url,
-    // When the subscription or file was last fetched: «Обновлён» and the
+    // When the subscription or file was last fetched: "Updated" and the
     // auto-update schedule.
     DateTime? lastUpdateDate,
     // When the person last edited it in the app; with [lastUpdateDate] it
@@ -87,7 +86,6 @@ abstract class Profile with _$Profile {
     @Default(OverwriteType.standard) OverwriteType overwriteType,
     int? scriptId,
     int? order,
-    AccessControlProps? accessControlProps,
     AppFilterStash? appFilterStash,
   }) = _Profile;
 
@@ -180,7 +178,7 @@ extension ProfilesExt on List<Profile> {
     }
   }
 
-  VM2<List<Profile>, Profile> copyAndAddProfile(Profile profile) {
+  ({List<Profile> profiles, Profile added}) copyAndAddProfile(Profile profile) {
     final List<Profile> profilesTemp = List.from(this);
     final index = profilesTemp.indexWhere(
       (element) => element.id == profile.id,
@@ -193,7 +191,7 @@ extension ProfilesExt on List<Profile> {
     } else {
       profilesTemp[index] = updateProfile;
     }
-    return VM2(profilesTemp, updateProfile);
+    return (profiles: profilesTemp, added: updateProfile);
   }
 }
 
@@ -221,13 +219,17 @@ extension ProfileExtension on Profile {
 
   String get updatingKey => profileUpdatingKey(id);
 
-  Future<Profile?> checkAndUpdateAndCopy() async {
+  /// [lane], [validate]: as for [update].
+  Future<Profile?> checkAndUpdateAndCopy({
+    required SerialQueue lane,
+    required Future<String> Function(String path) validate,
+  }) async {
     final mFile = await _getFile(false);
     final isExists = await mFile.exists();
     if (isExists || url.isEmpty) {
       return null;
     }
-    return update();
+    return update(lane: lane, validate: validate);
   }
 
   Future<File> _getFile([bool autoCreate = true]) async {
@@ -244,17 +246,25 @@ extension ProfileExtension on Profile {
     return _getFile();
   }
 
-  Future<Profile> update() async {
+  /// [lane]: the lane of profile writes ([profileQueueProvider]);
+  /// [validate]: the core's check of a config file, '' when it takes it.
+  Future<Profile> update({
+    required SerialQueue lane,
+    required Future<String> Function(String path) validate,
+  }) async {
     // One ingestion path: resolve any wrapper, dual-fetch (honest + Happ, the
     // richer wins), and normalize. Convert to a self-contained config, or pass a
     // clash doc through so the native validateConfig surfaces an honest error.
     final ingested = await ingest(url);
     final meta = ingested.meta;
+    final synthesized = await artifactToConfigBytes(ingested.body);
     final converted =
-        await artifactToConfigBytes(ingested.body) ??
-        Uint8List.fromList(utf8.encode(ingested.body));
+        synthesized ?? Uint8List.fromList(utf8.encode(ingested.body));
     notifyRefusedLinks(ingested.normalized.refused);
-    final bytes = await _reapplyAppRouting(converted);
+    final bytes = await _reapplyAppRouting(
+      converted,
+      synthesized: synthesized != null,
+    );
     _notifyDanglingTargets(bytes);
     final updated = await copyWith(
       label: label.takeFirstValid([
@@ -265,7 +275,7 @@ extension ProfileExtension on Profile {
       autoUpdateDuration: meta.updateHours != null && meta.updateHours! > 0
           ? Duration(hours: meta.updateHours!)
           : autoUpdateDuration,
-    ).saveFile(bytes);
+    ).saveFile(bytes, lane: lane, validate: validate);
     await (await originalFile).safeWriteAsBytes(converted);
     return updated;
   }
@@ -290,7 +300,7 @@ extension ProfileExtension on Profile {
         configTargets(content),
       );
       if (dangling.isNotEmpty) {
-        globalState.showNotifier(
+        uiHost.showNotifier(
           appLocalizations.appRoutingDanglingTargets(dangling.length),
         );
       }
@@ -302,26 +312,35 @@ extension ProfileExtension on Profile {
   // Carry the user's per-app routing across a subscription refresh
   // (prefer-user); the raw download would otherwise drop it. Best-effort:
   // any failure falls back to the untouched download.
-  Future<Uint8List> _reapplyAppRouting(Uint8List freshBytes) async {
+  // [synthesized]: the download was links quick start converted, not a
+  // Clash document.
+  Future<Uint8List> _reapplyAppRouting(
+    Uint8List freshBytes, {
+    required bool synthesized,
+  }) async {
     try {
       final mFile = await _getFile(false);
       if (!await mFile.exists()) return freshBytes;
       final original = await originalFile;
+      final hasOriginal = await original.exists();
       final result = reapplyAppRouting(
-        previous: await mFile.readAsString(),
+        previous: profileBeforeUpdate(
+          this,
+          await mFile.readAsString(),
+          synthesized: synthesized,
+          hasOriginal: hasOriginal,
+        ),
         fresh: utf8.decode(freshBytes),
-        original: await original.exists()
-            ? await original.readAsString()
-            : null,
+        original: hasOriginal ? await original.readAsString() : null,
         released: await readReleasedApps(),
       );
       if (!result.changed) return freshBytes;
       if (result.rerouted > 0) {
-        globalState.showNotifier(
+        uiHost.showNotifier(
           appLocalizations.edAAppsRerouted(result.rerouted, result.exit),
         );
       } else if (result.overlaid + result.conflicts > 0) {
-        globalState.showNotifier(
+        uiHost.showNotifier(
           appLocalizations.appRoutingRulesReapplied(
             result.overlaid,
             result.conflicts,
@@ -335,24 +354,28 @@ extension ProfileExtension on Profile {
     }
   }
 
-  Future<Profile> saveFile(Uint8List bytes) async {
+  /// [lane]: the lane of profile writes ([profileQueueProvider]);
+  /// [validate]: the core's check of a config file, '' when it takes it.
+  Future<Profile> saveFile(
+    Uint8List bytes, {
+    required SerialQueue lane,
+    required Future<String> Function(String path) validate,
+  }) async {
     final path = await appPath.tempFilePath;
     final tempFile = File(path);
     await tempFile.safeWriteAsBytes(bytes);
     try {
-      final message = await coreController
-          .validateConfig(path)
-          .withTimeout(
-            timeout: profileValidationTimeoutDuration,
-            tag: 'validateConfig',
-          );
+      final message = await validate(path).withTimeout(
+        timeout: profileValidationTimeoutDuration,
+        tag: 'validateConfig',
+      );
       if (message.isNotEmpty) {
         throw message;
       }
       final mFile = await file;
       // Inside an apply or an edit that updates the subscription it runs in
       // that turn.
-      await globalState.profileQueue.run(() => tempFile.copy(mFile.path));
+      await lane.run(() => tempFile.copy(mFile.path));
       _logImportWarnings(bytes);
       return copyWith(lastUpdateDate: DateTime.now());
     } finally {
@@ -370,8 +393,11 @@ extension ProfileExtension on Profile {
           commonPrint.log(warning, logLevel: LogLevel.warning);
         }
       }
-    } catch (_) {
-      // Non-blocking best-effort warning scan.
+    } catch (e) {
+      // Only a warning: the import goes on, and says itself what is wrong
+      // with a file that cannot be read. The log gets the kind of error
+      // alone, since a YAML error quotes the file, keys and all.
+      commonPrint.log('cipher warning scan skipped: ${e.runtimeType}');
     }
   }
 }

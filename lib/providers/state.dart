@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flint/providers/plugins.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/core/controller.dart';
 import 'package:flint/enum/enum.dart';
@@ -11,8 +12,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'app.dart';
+import 'applied_core.dart';
 import 'config.dart';
 import 'database.dart';
+import 'run_state.dart';
 
 part 'generated/state.g.dart';
 
@@ -93,7 +96,7 @@ VpnState vpnState(Ref ref) {
 
 @riverpod
 bool isStart(Ref ref) {
-  return ref.watch(runTimeProvider.select((state) => state != null));
+  return ref.watch(runStateProvider.select((s) => s.runningSince != null));
 }
 
 @riverpod
@@ -165,11 +168,30 @@ String? getSelectedProxyName(Ref ref, String groupName) {
 }
 
 @riverpod
-VM2<bool, int> checkIp(Ref ref) {
+({bool init, int checks}) checkIp(Ref ref) {
   final isInit = ref.watch(initProvider);
   final checkIpNum = ref.watch(checkIpNumProvider);
-  return VM2(isInit, checkIpNum);
+  return (init: isInit, checks: checkIpNum);
 }
+
+/// The system's colors, read once at launch: its accent, and the primary
+/// color of the wallpaper palette per brightness.
+@immutable
+class SystemColors {
+  final Color accent;
+  final ({Color light, Color dark})? wallpaper;
+
+  const SystemColors({
+    this.accent = const Color(defaultPrimaryColor),
+    this.wallpaper,
+  });
+}
+
+/// The defaults until launch reads the system's ([bootstrap]): the
+/// plugin can throw, and the theme reads this either way.
+final systemColorsProvider = Provider<SystemColors>(
+  (_) => const SystemColors(),
+);
 
 @riverpod
 ColorScheme genColorScheme(
@@ -178,26 +200,27 @@ ColorScheme genColorScheme(
   Color? color,
   bool ignoreConfig = false,
 }) {
-  final vm2 = ref.watch(
+  final (primaryColor, schemeVariant) = ref.watch(
     themeSettingProvider.select(
-      (state) => VM2(state.primaryColor, state.schemeVariant),
+      (state) => (state.primaryColor, state.schemeVariant),
     ),
   );
-  if (color == null && (ignoreConfig == true || vm2.a == null)) {
+  if (color == null && (ignoreConfig == true || primaryColor == null)) {
+    final system = ref.watch(systemColorsProvider);
     return ColorScheme.fromSeed(
-      seedColor: switch (globalState.wallpaperPrimary) {
-        null => globalState.accentColor,
+      seedColor: switch (system.wallpaper) {
+        null => system.accent,
         final wallpaper when brightness == Brightness.dark => wallpaper.dark,
         final wallpaper => wallpaper.light,
       },
       brightness: brightness,
-      dynamicSchemeVariant: vm2.b,
+      dynamicSchemeVariant: schemeVariant,
     );
   }
   return ColorScheme.fromSeed(
-    seedColor: color ?? Color(vm2.a!),
+    seedColor: color ?? Color(primaryColor!),
     brightness: brightness,
-    dynamicSchemeVariant: vm2.b,
+    dynamicSchemeVariant: schemeVariant,
   );
 }
 
@@ -221,21 +244,25 @@ Brightness currentBrightness(Ref ref) {
 }
 
 @riverpod
-VM2<bool, ProxiesSortType> needUpdateGroups(Ref ref) {
+({bool onProxies, ProxiesSortType sort}) needUpdateGroups(Ref ref) {
   final isProxies = ref.watch(
     currentPageLabelProvider.select((state) => state == PageLabel.proxies),
   );
   final sortType = ref.watch(
     proxiesStyleSettingProvider.select((state) => state.sortType),
   );
-  return VM2(isProxies, sortType);
+  return (onProxies: isProxies, sort: sortType);
 }
 
 @riverpod
 SharedState sharedState(Ref ref) {
-  final currentProfileVM2 = ref.watch(
+  // A record compares the map by identity, so this reruns more often than
+  // the selection changes; SharedState compares deeply, and listeners hear
+  // only a real change.
+  final (currentProfileName, selectedMap) = ref.watch(
     currentProfileProvider.select(
-      (state) => VM2(state?.label ?? '', state?.selectedMap ?? {}),
+      (state) =>
+          (state?.label ?? '', state?.selectedMap ?? const <String, String>{}),
     ),
   );
   final testUrl = ref.watch(
@@ -271,11 +298,12 @@ SharedState sharedState(Ref ref) {
     ),
   );
   final vpnSetting = ref.watch(vpnSettingProvider);
+  // The set accepted with the config the core runs, read for that profile
+  // at that revision: never the selection's, which on a failed read still
+  // holds the set of the profile chosen before.
   final effectiveAcl =
-      ref.watch(effectiveAccessControlProvider).value ??
-      vpnSetting.accessControlProps;
-  final currentProfileName = currentProfileVM2.a;
-  final selectedMap = currentProfileVM2.b;
+      ref.watch(appliedCoreProvider.select((state) => state.accessControl)) ??
+      const AccessControlProps();
   return SharedState(
     currentProfileName: currentProfileName,
     stopText: appLocalizations.stop,
@@ -367,7 +395,9 @@ Future<DnsSource?> dnsSource(Ref ref) async {
   Map<String, dynamic>? profileConfig;
   if (!overrideDns && profile != null) {
     try {
-      profileConfig = await coreController.getConfig(profile.id);
+      profileConfig = await ref
+          .read(coreControllerProvider)
+          .getConfig(profile.id);
     } catch (e) {
       commonPrint.log('dnsSource: yaml read failed: ${errorText(e)}');
     }
@@ -384,12 +414,8 @@ Future<AccessControlProps> effectiveAccessControl(Ref ref) async {
   final isGlobalMode =
       ref.watch(patchClashConfigProvider.select((state) => state.mode)) ==
       Mode.global;
-  final guiAcl = ref.watch(
-    vpnSettingProvider.select((state) => state.accessControlProps),
-  );
   final profileId = ref.watch(currentProfileIdProvider);
   final profile = ref.watch(currentProfileProvider);
-  final profileAcl = profile?.accessControlProps;
 
   // An app set that cannot be known is an error, never "no apps": that one
   // puts every app in the tunnel. On an error the last known set stands
@@ -398,25 +424,44 @@ Future<AccessControlProps> effectiveAccessControl(Ref ref) async {
     throw StateError('profile $profileId is not loaded');
   }
   Map<String, dynamic>? profileConfig;
-  if (!isGlobalMode && profile != null && !(profileAcl?.enable ?? false)) {
-    profileConfig = await readProfileTunPackages(profile.id);
+  if (!isGlobalMode && profile != null) {
+    profileConfig = await readProfileTunPackages(
+      profile.id,
+      core: ref.read(coreControllerProvider),
+    );
   }
 
   return resolveEffectiveAccessControl(
     isGlobalMode: isGlobalMode,
-    guiAcl: guiAcl,
-    profileAcl: profileAcl,
     profileConfig: profileConfig,
   );
 }
+
+/// The app set the tunnel is built with for [profile] as it is now, read
+/// for that profile alone: the set an apply of it is accepted with. A profile
+/// whose set cannot be read is an error, never another profile's set or
+/// every app; the apply is then refused and the tunnel stays as it is.
+Future<AccessControlProps> accessControlFor(
+  Profile? profile, {
+  required bool isGlobalMode,
+  required CoreController core,
+}) async => resolveEffectiveAccessControl(
+  isGlobalMode: isGlobalMode,
+  profileConfig: isGlobalMode || profile == null
+      ? null
+      : await readProfileTunPackages(profile.id, core: core),
+);
 
 // The profile's tun keys: from the core, as it reads the file it runs, or
 // from the file itself when the core does not answer (restarting, busy).
 // Throws a [StateError] when neither can read it: an error is not retried,
 // so a start waiting on the app set is not held up by retries.
-Future<Map<String, dynamic>?> readProfileTunPackages(int profileId) async {
+Future<Map<String, dynamic>?> readProfileTunPackages(
+  int profileId, {
+  required CoreController core,
+}) async {
   try {
-    return await coreController.getConfig(profileId);
+    return await core.getConfig(profileId);
   } catch (e) {
     commonPrint.log(
       'effectiveAccessControl: core read failed, reading the file: '

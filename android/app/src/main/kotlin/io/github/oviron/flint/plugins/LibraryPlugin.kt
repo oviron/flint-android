@@ -19,6 +19,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 
 // Method-name constants, mirrored on the Dart side in lib/plugins/method_names.dart
 // (LibraryMethod). Renames here MUST land in the same PR as the Dart-side rename.
@@ -75,23 +76,20 @@ class LibraryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 )
             )
 
-            LibraryMethod.SET_ACTIVE -> {
+            LibraryMethod.SET_ACTIVE -> written(result) {
                 ActiveLibs.setActive(
                     applicationContext,
                     call.argument<String>("label")!!,
                     call.argument<String>("dir"),
                 )
-                result.success(true)
             }
 
-            LibraryMethod.CLEAR_ACTIVE -> {
+            LibraryMethod.CLEAR_ACTIVE -> written(result) {
                 ActiveLibs.setActive(applicationContext, call.argument<String>("label")!!, null)
-                result.success(true)
             }
 
-            LibraryMethod.CLEAR_LOAD_FAILURE -> {
+            LibraryMethod.CLEAR_LOAD_FAILURE -> written(result) {
                 ActiveLibs.clearFailure(applicationContext, call.argument<String>("label")!!)
-                result.success(true)
             }
 
             LibraryMethod.INSTALL_FROM_AAR -> handleInstall(call, result)
@@ -142,11 +140,20 @@ class LibraryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         }
     }
 
+    // A selection not written is not made: Dart hears it failed.
+    private fun written(result: Result, write: () -> Unit) {
+        try {
+            write()
+            result.success(true)
+        } catch (e: IOException) {
+            result.error("write_failed", e.message, null)
+        }
+    }
+
+    // Only cores that can be loaded count as installed (ActiveLibs.installed).
     private fun listInstalled(): List<Map<String, Any>> {
-        val root = File(applicationContext.filesDir, "libs")
-        if (!root.isDirectory) return emptyList()
-        return root.listFiles { f -> f.isDirectory && !f.name.endsWith(".tmp") }
-            ?.mapNotNull { d ->
+        return ActiveLibs.installed(applicationContext)
+            .mapNotNull { d ->
                 val sep = d.name.indexOf("-v")
                 if (sep <= 0) return@mapNotNull null
                 mapOf(
@@ -155,7 +162,7 @@ class LibraryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                     "dir" to d.absolutePath,
                     "sizeBytes" to d.walkTopDown().filter { it.isFile }.map { it.length() }.sum(),
                 )
-            } ?: emptyList()
+            }
     }
 
     private fun bundledVersions(): Map<String, String> = buildMap {

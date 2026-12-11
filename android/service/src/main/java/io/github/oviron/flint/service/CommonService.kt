@@ -38,6 +38,8 @@ class CommonService : Service(), IBaseService,
     @Volatile
     override var destroyed = false
 
+    override val gate = RunGate()
+
     inner class LocalBinder : Binder() {
         fun getService(): CommonService = this@CommonService
     }
@@ -46,10 +48,12 @@ class CommonService : Service(), IBaseService,
         return binder
     }
 
-    override suspend fun start(): String? = startOrStop { loader.load() }
+    override suspend fun start(): String? = startOrStop {
+        val run = beginRun()
+        gate.whileOpen(run) { loader.load() } ?: throw revokedDuringStart()
+    }
 
-    override fun stop() {
-        handleDestroy(requested = true)
+    override fun tearDown() {
         loader.cancel()
         stopSelf()
     }

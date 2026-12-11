@@ -106,7 +106,6 @@
   "vpnReestablishing": "Reconnecting to apply the change. Active connections briefly drop.",
   "vpnRestoringTunnel": "Restoring the tunnel…",
   "unknownNetworkError": "Unknown network error",
-  "restoreException": "Recovery exception",
   "networkException": "Network exception, please check your connection and try again",
   "serverHttpError": "Server responded with HTTP {code}",
   "subscriptionUnreachable": "The subscription server can't be reached",
@@ -227,6 +226,7 @@
   },
   "transferSuccess": "Data transferred",
   "backupFromNewerApp": "The backup comes from a newer version of the app; update this one first",
+  "backupNoRoom": "The backup could not be written out on this device. Free some storage and try again",
   "backupUnsupported": "This backup is from FlClash or another app Flint does not restore",
   "libRunning": "Running",
   "libNotAttached": "Selected {version} did not attach",
@@ -258,6 +258,18 @@
   "updateReleaseBuildsOnly": "Updates are delivered to release builds",
   "updateCheckFailed": "Could not check for updates",
   "updateInstallFailed": "Could not install update",
+  "updateErrUntrusted": "The update did not come from Flint's release page",
+  "updateErrTooLarge": "The update is larger than allowed",
+  "updateErrDamaged": "The downloaded update is damaged. Try again.",
+  "updateErrStorage": "Could not save the update on this device",
+  "updateErrVerificationOffline": "Android needs a network connection to verify the update's developer. Connect and try again.",
+  "updateErrVerificationBlocked": "Android's developer verification blocked this update",
+  "updateErrNotThisApp": "The downloaded file is not an update of this Flint, so it was not installed",
+  "updateErrPermission": "Flint is not allowed to install apps. Allow it in Settings, then try again.",
+  "updateErrInstallBlocked": "This phone blocked the update: a device policy or Android's app checks refused it",
+  "updateErrIncompatible": "This update does not work on this phone",
+  "updateErrConflict": "Android could not install the update: it clashes with another installed app",
+  "updateErrBusy": "An update is already being installed",
   "updateNeedsNewerAndroid": "This version needs Android {need}; your device has Android {have}. Flint keeps working on this version.",
   "updatePermissionTitle": "Allow app installs",
   "updatePermissionBody": "Android requires permission to install updates from Flint. Allow it in Settings, then return here.",
@@ -541,7 +553,6 @@
   "diagDurationSeconds": "{seconds} s",
   "diagBatteryTitle": "Why the VPN barely shows in battery use",
   "diagBatteryText": "The system bills tunnelled traffic to the app it came from, and Flint releases its wake lock 20 s after the screen goes off. The numbers here come from the system's own counters.",
-  "diagApplyFailed": "The core did not apply the profile with this rule; the profile is back as it was. Open connections may have dropped.",
   "diagUndoFailed": "Could not undo: {error}",
   "diagExportShown": "Export the lines shown",
   "diagRuleShadowed": "It would not take effect: “{rule}” comes first. Change or remove that rule in the profile or in Override.",
@@ -955,7 +966,6 @@
   "edAAddCondition": "Add condition",
   "edAMatchWhen": "Match when",
   "edANoScenarioForCombined": "A combined rule can't go to a scenario",
-  "edASaveFailed": "The core didn't accept it: {error}",
   "edAScenarioAnchors": "The scenarios of this profile use YAML anchors. Change them in the YAML editor",
   "edASectionAnchors": "The “{section}” section of this profile uses YAML anchors. Change it in the YAML editor",
   "edASectionNotWritten": "The “{section}” section couldn't be written. Change it in the YAML editor",
@@ -994,6 +1004,17 @@
   "edAAllTypes": "What to compare",
   "edAPickCategory": "Choose a category",
   "edAPickCountry": "Choose a country",
+  "edACountryRU": "Russia",
+  "edACountryUS": "United States",
+  "edACountryDE": "Germany",
+  "edACountryNL": "Netherlands",
+  "edACountryGB": "United Kingdom",
+  "edACountryFR": "France",
+  "edACountryFI": "Finland",
+  "edACountrySE": "Sweden",
+  "edACountryTR": "Türkiye",
+  "edACountryJP": "Japan",
+  "edACountrySG": "Singapore",
   "edAPortInvalid": "1 to 65535",
   "edADiscardTitle": "Leave without saving?",
   "edADiscardText": "The rule is not complete, so it cannot be saved.",
@@ -1062,6 +1083,8 @@
   "setNetRulesWantOn": "VPN on",
   "setNetRulesWantOff": "VPN off",
   "setNetRulesWantLeave": "VPN left as is",
+  "setNetRulesChecking": "Checking the rules…",
+  "setNetRulesNoAnswer": "No answer from the rules service",
   "setAutoRun": "Connect when Flint opens",
   "setAutoStart": "Connect when the phone starts",
   "setTile": "Quick Settings tile",
@@ -1283,6 +1306,9 @@
   "setColorWhite": "white",
   "setColorBlack": "black",
   "setAccentCustom": "Custom colour",
+  "setAccentHue": "Hue",
+  "setAccentSaturation": "Saturation",
+  "setAccentBrightness": "Brightness",
   "setSectionScreen": "Screen",
   "setPureBlack": "Black background",
   "setPureBlackDesc": "For OLED screens",
@@ -1322,6 +1348,18 @@
   "setBackupRestoreFile": "Restore from a file",
   "setBackupDone": "Backup saved",
   "setRestoreDone": "Data restored",
+  "setRestoreNotApplied": "Data restored, but the core did not take it and keeps the previous config: {reason}",
+  "@setRestoreNotApplied": {
+    "placeholders": {
+      "reason": {}
+    }
+  },
+  "restoreNotFinished": "A restore was cut off and could not be finished, so the data is half restored: {reason}. Start the app again to finish it.",
+  "@restoreNotFinished": {
+    "placeholders": {
+      "reason": {}
+    }
+  },
   "setSectionRestore": "When restoring",
   "setRestoreMerge": "Merge",
   "setRestoreReplace": "Replace",
@@ -1722,6 +1760,7 @@
     }
   },
   "setScriptNoUrl": "The script has no link",
+  "setScriptNoConfig": "The script’s main returned no config",
   "setScriptEmptyDownload": "Nothing came from the link",
   "setScriptUpToDate": "The script has not changed",
   "setScriptUpdated": "Script updated",
@@ -2383,6 +2422,14 @@
     }
   },
   "edBErrFilter": "The regular expression has an error",
+  "edBFilterUnchecked": "“{name}”, {key}: the core did not answer, so the regular expression was not checked",
+  "@edBFilterUnchecked": {
+    "placeholders": {
+      "key": {},
+      "name": {}
+    }
+  },
+  "edBErrFilterUnchecked": "The core did not answer, so the regular expression was not checked. Try again",
   "edBListMixedMrs": "An .mrs file holds only domains or only IPs. Pick which",
   "setGlobalVpnNoGroups": "“Via VPN” has nowhere to go in profiles without groups: {names}. Pick “Bypass VPN” or “Block” for a rule of every profile.",
   "@setGlobalVpnNoGroups": {

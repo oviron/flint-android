@@ -30,6 +30,17 @@ class NetworkRuleStatus {
   bool get overridden => manualOverride != null;
 }
 
+/// What the rules decide on a network, as the resident service's engine
+/// works it out.
+class NetworkRulePreview {
+  final NetworkDecision decision;
+
+  /// The id of the rule that matched; null when the default action applies.
+  final int? ruleId;
+
+  const NetworkRulePreview({required this.decision, this.ruleId});
+}
+
 class NetworkRulesPlugin {
   const NetworkRulesPlugin();
 
@@ -53,16 +64,54 @@ class NetworkRulesPlugin {
     return raw == null ? null : _parse(raw);
   }
 
+  /// Asks the service's engine what the rules in [mirror] (as
+  /// encodeNetworkRulesMirror writes them) decide on [snapshot], to show
+  /// before the service reports. The app keeps no engine of its own.
+  Future<NetworkRulePreview?> preview({
+    required String mirror,
+    required NetworkSnapshot snapshot,
+  }) async {
+    final raw = await _channel
+        .invokeMapMethod<String, dynamic>(NetworkRulesMethod.preview, {
+          'mirror': mirror,
+          'type': snapshot.type.name.toUpperCase(),
+          'ssid': snapshot.ssid,
+        });
+    if (raw == null) return null;
+    return NetworkRulePreview(
+      decision: _decision(raw['decision'] as String?),
+      ruleId: raw['ruleId'] as int?,
+    );
+  }
+
+  /// Says where the profile switch handed over as [request] ended: with
+  /// [profileId] chosen, the rule's or, refused, the one before; null when
+  /// it is neither, a profile picked by hand meanwhile, say.
+  Future<void> switchSettled(int request, int? profileId) =>
+      _channel.invokeMethod(NetworkRulesMethod.switchSettled, {
+        'request': request,
+        'profileId': profileId,
+      });
+
+  /// [onSwitchProfile] gets the profile, the number the switch is named by,
+  /// which its stop, start and [switchSettled] echo, and whether the tunnel
+  /// is to start once it has ended.
   void setHandlers({
     required void Function(NetworkRuleStatus status) onStatus,
-    required void Function(int profileId) onSwitchProfile,
+    required void Function(int profileId, int request, bool start)
+    onSwitchProfile,
   }) {
     _channel.setMethodCallHandler((call) async {
       switch (call.method) {
         case NetworkRulesMethod.statusChanged:
           onStatus(_parse((call.arguments as Map).cast<String, dynamic>()));
         case NetworkRulesMethod.switchProfile:
-          onSwitchProfile(call.arguments as int);
+          final args = (call.arguments as Map).cast<String, dynamic>();
+          onSwitchProfile(
+            args['profileId'] as int,
+            args['request'] as int,
+            args['start'] == true,
+          );
       }
       return null;
     });
