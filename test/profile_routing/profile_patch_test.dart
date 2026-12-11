@@ -435,8 +435,74 @@ rules:
         renamedLists: {'ads': 'adverts'},
       )!;
       expect(out, contains('  - RULE-SET,adverts,REJECT\n'));
-      expect(ProfileRulesDocument(out).ruleProviders.keys, ['adverts']);
+      expect(out, contains('rule-providers:\n  adverts:\n    type: http\n'));
       expect(out, contains('DOMAIN,block.example,REJECT'));
+    });
+  });
+
+  group('a renamed list', () {
+    const file = '''
+rule-providers:
+  # mine
+  ads:
+    type: http # from the list site
+    behavior: domain
+    url: https://lists.example.com/ads
+  video:
+    type: http
+    behavior: domain
+    url: https://lists.example.com/video
+proxy-groups:
+  - {name: VPN, type: select, proxies: [DIRECT]}
+rules:
+  - RULE-SET,ads,REJECT
+  - RULE-SET,video,VPN
+  - MATCH,VPN
+''';
+
+    String rename(String file, String from, String to) => patchModel(file, (m) {
+      final list = m.lists.firstWhere((l) => l.id == from);
+      return saveList(
+        m,
+        RoutingList(
+          id: to,
+          name: to,
+          kind: list.kind,
+          url: list.url,
+          behavior: list.behavior,
+        ),
+        originalId: from,
+      );
+    }, renamedLists: {from: to})!;
+
+    test('changes its key and the lines naming it, nothing else', () {
+      expect(
+        rename(file, 'ads', 'adverts'),
+        file
+            .replaceFirst('  ads:\n', '  adverts:\n')
+            .replaceFirst('RULE-SET,ads,', 'RULE-SET,adverts,'),
+      );
+    });
+
+    test('in a flow map keeps the others as written', () {
+      const flow = '''
+rule-providers: {ads: {type: http, behavior: domain, url: https://lists.example.com/ads}, video: {type: http, behavior: domain, url: https://lists.example.com/video}}
+rules:
+  - RULE-SET,ads,REJECT
+  - MATCH,DIRECT
+''';
+      expect(
+        rename(flow, 'ads', 'adverts'),
+        flow
+            .replaceFirst('{ads:', '{adverts:')
+            .replaceFirst('RULE-SET,ads,', 'RULE-SET,adverts,'),
+      );
+    });
+
+    test('to a name YAML must quote is quoted', () {
+      final out = rename(file, 'video', 'video: hd');
+      expect(out, contains('  "video: hd":\n    type: http\n'));
+      expect(out, contains('  ads:\n    type: http # from the list site\n'));
     });
   });
 }

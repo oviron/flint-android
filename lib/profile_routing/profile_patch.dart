@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:collection/collection.dart';
 import 'package:flint/common/yaml.dart';
 import 'package:flint/enum/enum.dart';
@@ -37,9 +39,20 @@ String patchProfile(
   if (_root(yaml) == null || was == null || now == null) {
     throw YamlSectionException(_touched(was, now), anchors: false);
   }
-  final text = renamed.isEmpty && renamedLists.isEmpty
+  var text = renamed.isEmpty && renamedLists.isEmpty
       ? yaml
       : _patchRules(yaml, renamed, renamedLists);
+  // A renamed provider is renamed where it stands, its value, comments and
+  // the others around it as written; its value is then synced as any.
+  final keyed = <String, bool>{};
+  for (final (section, renames) in [
+    ('proxy-providers', renamed),
+    ('rule-providers', renamedLists),
+  ]) {
+    final next = _renameKeys(text, section, renames);
+    keyed[section] = next != null;
+    text = next ?? text;
+  }
   // A rename inside quotes may leave text that does not parse.
   final file = _root(text);
   if (file == null) throw YamlSectionException('rules', anchors: false);
@@ -53,9 +66,58 @@ String patchProfile(
     ('proxy-providers', renamed),
     ('rule-providers', renamedLists),
   ]) {
-    write(section, () => _syncMap(editor, file, section, was, now, renames));
+    write(
+      section,
+      () => _syncMap(
+        editor,
+        file,
+        section,
+        was,
+        now,
+        renames,
+        renamedInFile: keyed[section]!,
+      ),
+    );
   }
   return unescapeNewSlashes(text, editor.toString());
+}
+
+// [yaml] with the keys of [section] that [renames] names renamed in place,
+// or null when there is nothing to rename or a key is not plainly there.
+String? _renameKeys(String yaml, String section, Map<String, String> renames) {
+  if (renames.isEmpty) return null;
+  final map = _root(yaml)?.nodes[section];
+  if (map is! YamlMap) return null;
+  final spans = <({int start, int end, String to})>[];
+  for (final key in map.nodes.keys) {
+    if (key is! YamlScalar) return null;
+    final to = renames['${key.value}'];
+    if (to == null) continue;
+    spans.add((start: key.span.start.offset, end: key.span.end.offset, to: to));
+  }
+  if (spans.length != renames.keys.where(map.containsKey).length) return null;
+  if (spans.isEmpty) return null;
+  var out = yaml;
+  for (final s in spans..sort((a, b) => b.start - a.start)) {
+    out = out.replaceRange(s.start, s.end, _yamlKey(s.to));
+  }
+  final read = _root(out)?[section];
+  return read is YamlMap && spans.every((s) => read.containsKey(s.to))
+      ? out
+      : null;
+}
+
+// [name] as a key: plain when YAML reads it back as written, else quoted.
+String _yamlKey(String name) {
+  try {
+    final read = loadYaml('$name: 0');
+    if (read is YamlMap && read.length == 1 && read.keys.single == name) {
+      return name;
+    }
+  } on YamlException {
+    // Quoted below.
+  }
+  return jsonEncode(name);
 }
 
 const _sections = [
@@ -152,18 +214,23 @@ void _syncList(
 }
 
 // A map of named values (providers): the same, by key; of a value that
-// changed, only the keys that did are written.
+// changed, only the keys that did are written. [renamedInFile]: the file has
+// the new keys already ([_renameKeys]).
 void _syncMap(
   YamlEditor editor,
   YamlMap file,
   String section,
   YamlMap was,
   YamlMap now,
-  Map<String, String> renamed,
-) {
+  Map<String, String> renamed, {
+  required bool renamedInFile,
+}) {
   final before = {
     for (final e in _keyed(was, section).entries)
-      renamed[e.key] ?? e.key: (from: e.key, value: e.value),
+      renamed[e.key] ?? e.key: (
+        from: renamedInFile ? renamed[e.key] ?? e.key : e.key,
+        value: e.value,
+      ),
   };
   final after = _keyed(now, section);
   if (file[section] is! YamlMap) {
