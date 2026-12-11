@@ -42,7 +42,7 @@ String runningCoreLabel(RunningCore running, String? bundled) =>
   );
 }
 
-/// «v0.3.14-compat.2 · работает», or the version that will run.
+/// "v0.3.14-compat.2 · running", or the version that will run.
 String coreVersionSummary(BuildContext context, WidgetRef ref) {
   final l = AppLocalizations.of(context);
   final bundled =
@@ -102,7 +102,7 @@ class _CoreVersionViewState extends ConsumerState<CoreVersionView> {
     );
   }
 
-  /// [confirm] is off for the ⋮ «Сбросить», which has asked already.
+  /// [confirm] is off for the ⋮ "Reset", which has asked already.
   Future<void> _resetToBundled({bool confirm = true}) =>
       _guard('reset', () async {
         if (confirm && !await _confirmSwitch()) return;

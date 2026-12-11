@@ -319,7 +319,7 @@ class _Status extends ConsumerWidget {
   }
 }
 
-/// «🇳🇱 45.142.164.71 · ↓ 12 КБ/с ↑ 3 КБ/с ›»: opens diagnostics.
+/// "🇳🇱 45.142.164.71 · ↓ 12 KB/s ↑ 3 KB/s ›": opens diagnostics.
 class _TrafficLine extends ConsumerWidget {
   const _TrafficLine();
 
@@ -444,7 +444,7 @@ class _ReasonLine extends ConsumerWidget {
   }
 }
 
-/// «Ядро не запустилось» with Restart; also on the first run, before any
+/// "The core didn't start" with Restart; also on the first run, before any
 /// profile exists.
 class CoreFailedCard extends ConsumerWidget {
   const CoreFailedCard({super.key});
@@ -531,13 +531,13 @@ class _CheckFailedCard extends ConsumerWidget {
   }
 }
 
-/// «Только порт» could not take its port: another program holds it.
+/// "Port only" could not take its port: another program holds it.
 class _PortTakenCard extends ConsumerWidget {
   const _PortTakenCard();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Shown while «Только порт» runs too: a new port it was refused.
+    // Shown while "Port only" runs too: a new port it was refused.
     final port = ref.watch(portTakenProvider);
     if (port == null) return const SizedBox.shrink();
     return _PortTakenReport(port: port);

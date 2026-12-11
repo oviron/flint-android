@@ -72,7 +72,7 @@ HomeTunnel homeTunnel({
 /// tunnel. A REJECT default route is the profile's choice (a list of what may
 /// go through the VPN), not a broken internet: then the latency of the
 /// server card's node ([server]), tested once the check ends, tells whether
-/// the server answers. In «Без прокси» ([directMode]) an answer the core sent
+/// the server answers. In "No proxy" ([directMode]) an answer the core sent
 /// out directly is what the mode does, not a way around the VPN.
 HomeCheck homeCheck(
   NetworkDetectionState detection, {

@@ -29,7 +29,7 @@ class OnboardingView extends ConsumerWidget {
 }
 
 class OnboardingInput extends ConsumerStatefulWidget {
-  /// The text to edit again after «Изменить».
+  /// The text to edit again after "Edit".
   final String text;
 
   const OnboardingInput({super.key, this.text = ''});
@@ -161,7 +161,7 @@ class _OnboardingInputState extends ConsumerState<OnboardingInput> {
             ),
           ),
         ],
-        // «Или другим способом» only where there is a first way above.
+        // "Or another way" only where there is a first way above.
         if (clipboard != null)
           SectionHeader(l10n.homeOtherWays)
         else
@@ -473,7 +473,7 @@ class OnboardingSteps extends StatelessWidget {
     }
 
     final titles = {
-      // «Ссылка распознана» reads wrong beside a cross.
+      // "Link recognised" reads wrong beside a cross.
       OnboardingStep.link:
           state.step(OnboardingStep.link) != OnboardingStepState.failed
           ? l10n.homeStepLink

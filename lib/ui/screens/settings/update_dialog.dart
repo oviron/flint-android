@@ -8,7 +8,7 @@ import 'package:flint/update/providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// The update: what is new and «Установить», its download and install, or
+/// The update: what is new and "Install", its download and install, or
 /// that the app is up to date.
 Future<void> showUpdateDialog(BuildContext context) => showDialog<void>(
   context: context,

@@ -26,7 +26,7 @@ String telemetrySummary(AppLocalizations l, AppSettingProps app) =>
       (false, false) => l.setTelemetryOff,
     };
 
-/// Settings › Отчёты и статистика: what is sent, the switches, the queue and
+/// Settings › Reports and statistics: what is sent, the switches, the queue and
 /// a way to tell the developers about a problem.
 class TelemetryView extends ConsumerWidget {
   const TelemetryView({super.key});

@@ -40,7 +40,7 @@ String dnsServerTag(AppLocalizations l, String server) =>
 /// `DNSModeMapping`): `hosts` is not among them and stops the core.
 const supportedDnsModes = [DnsMode.fakeIp, DnsMode.normal, DnsMode.redirHost];
 
-/// «Все 15 ключей», «3 из 15», «Ничего».
+/// "All 15 keys", "3 of 15", "Nothing".
 String dnsKeysSummary(AppLocalizations l, Set<String> keys) {
   final count = allDnsKeys.where(keys.contains).length;
   if (count == 0) return l.setDnsKeysNone;
@@ -159,7 +159,7 @@ class DnsView extends ConsumerWidget {
   }
 }
 
-/// «Добавлять системный DNS»: works with the profile's DNS and with Flint's.
+/// "Add the system DNS": works with the profile's DNS and with Flint's.
 class _AppendSystemRow extends ConsumerWidget {
   final bool value;
 

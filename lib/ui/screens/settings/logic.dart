@@ -52,7 +52,7 @@ final _userAgentPattern = RegExp(r'^[\x20-\x7E]+$');
 /// A User-Agent goes into an HTTP header: printable ASCII on one line.
 bool isValidUserAgent(String value) => _userAgentPattern.hasMatch(value);
 
-/// The MTU values offered as segments; anything else is «Своё».
+/// The MTU values offered as segments; anything else is "Custom".
 const mtuPresets = [1280, 1400, 1500];
 const minMtu = 1280;
 const maxMtu = 9000;
@@ -210,7 +210,7 @@ String? geoSourceOf(Iterable<String> urls) {
   return common;
 }
 
-/// Counts taps on the version in «О программе»; seven in a row, each within
+/// Counts taps on the version in "About"; seven in a row, each within
 /// [window] of the last, turn on developer mode.
 class TapStreak {
   static const needed = 7;
@@ -295,7 +295,7 @@ bool listenAddressValid(String value) {
 }
 
 /// The names of the profiles with no proxy group, read from their files
-/// ([readYaml]: null for none): there an Override rule «Через VPN» has no
+/// ([readYaml]: null for none): there an Override rule "Via VPN" has no
 /// group to go to, and the config builder leaves it out.
 Future<List<String>> profilesWithoutGroups(
   Iterable<({String name, int id})> profiles,

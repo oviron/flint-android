@@ -91,7 +91,7 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
         notice = l10n.diagServerAddress;
       } else {
         final line = addressRoutingRule(rule, dest, routes.exitGroup);
-        // «Через VPN» in the Override is stored as `@VPN` and goes to the
+        // "Via VPN" in the Override is stored as `@VPN` and goes to the
         // exit group of each config built, so it follows a subscription that
         // renames its groups.
         final stored = viaOverride && dest is ToVpn
@@ -229,7 +229,7 @@ class _DiagConnectionViewState extends ConsumerState<DiagConnectionView> {
     final l10n = AppLocalizations.of(context);
     final t = context.iskra;
     final profile = ref.watch(currentProfileProvider);
-    // Outside «По правилам» the core ignores the profile's rules, so a rule
+    // Outside "By rules" the core ignores the profile's rules, so a rule
     // for this address would claim an effect it does not have.
     final mode = ref.watch(patchClashConfigProvider.select((c) => c.mode));
     final modeNote = isCoreOwn(_info)

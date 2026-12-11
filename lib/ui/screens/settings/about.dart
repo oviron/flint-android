@@ -13,7 +13,7 @@ import 'logic.dart';
 import 'providers.dart';
 import 'widgets.dart';
 
-/// Back to the defaults of «О программе».
+/// Back to the defaults of "About".
 void resetAbout(WidgetRef ref) {
   ref
       .read(appSettingProvider.notifier)

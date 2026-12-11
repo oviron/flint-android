@@ -89,7 +89,7 @@ class LiveUpdateSystem extends Notifier<({bool supported, bool allowed})> {
   }
 }
 
-/// «Подключаться при включении телефона»: the boot receiver is enabled.
+/// "Connect when the phone starts": the boot receiver is enabled.
 /// Null where there is no such receiver.
 final autoStartProvider = NotifierProvider<AutoStart, bool?>(AutoStart.new);
 

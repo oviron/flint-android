@@ -14,7 +14,7 @@ import 'widgets.dart';
 
 enum _ScriptMenu { undo, redo, importUrl, importFile }
 
-/// A script: its name and its JavaScript. «Сохранить» hands both to
+/// A script: its name and its JavaScript. "Save" hands both to
 /// [onSave]; leaving asks [onLeave] whether that may happen. The code can be
 /// taken from a link ([onRemoteDownload]) or a file ([onLocalImport]).
 class ScriptEditorScreen extends StatefulWidget {
@@ -27,7 +27,7 @@ class ScriptEditorScreen extends StatefulWidget {
   final ValueChanged<String> onRemoteDownload;
   final VoidCallback onLocalImport;
 
-  /// Picks the file «Из файла» loads; the system's picker when null.
+  /// Picks the file "From file" loads; the system's picker when null.
   final Future<PickedFile?> Function()? pickFile;
 
   const ScriptEditorScreen({
@@ -52,7 +52,7 @@ class _ScriptEditorScreenState extends State<ScriptEditorScreen> {
     ..addListener(_changed);
   late final _find = IskraFindController(_code);
 
-  // What the title, «Сохранить» and the menu show; the editor also notifies
+  // What the title, "Save" and the menu show; the editor also notifies
   // moves of the cursor, which change none of them.
   late (bool, bool, bool, String) _shown = _now;
 

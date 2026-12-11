@@ -279,7 +279,7 @@ final class TrafficShow {
 }
 
 extension TrafficShowExt on TrafficShow {
-  /// «4,2 МБ»: the number and the unit as the app's language writes them.
+  /// "4.2 MB": the number and the unit as the app's language writes them.
   String get show {
     final label = switch (unit.trim()) {
       'B' => appLocalizations.sizeUnitB,

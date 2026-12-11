@@ -32,11 +32,11 @@ class DiagCheckState {
   /// connection; null when that could not be seen.
   final RouteKind? route;
 
-  /// The check ran in «Без прокси», where going out directly is the mode's
+  /// The check ran in "No proxy", where going out directly is the mode's
   /// own result, not a warning.
   final bool directMode;
 
-  /// The check ran without the tunnel («Только порт»): what got through went
+  /// The check ran without the tunnel ("Port only"): what got through went
   /// by the core's proxy, not by a VPN.
   final bool portOnly;
 
@@ -145,7 +145,7 @@ class DiagCheck extends Notifier<DiagCheckState> {
 final diagCheckProvider =
     NotifierProvider.autoDispose<DiagCheck, DiagCheckState>(DiagCheck.new);
 
-/// The «Проверка» card at the top of Diagnostics.
+/// The "Check" card at the top of Diagnostics.
 class DiagCheckCard extends ConsumerWidget {
   const DiagCheckCard({super.key});
 
@@ -199,7 +199,7 @@ class DiagCheckCard extends ConsumerWidget {
           },
           ok: check.internetMs != null,
           // Reached, but not through the VPN: said so, never shown green,
-          // unless «Без прокси» asked for exactly that.
+          // unless "No proxy" asked for exactly that.
           warn:
               check.route != RouteKind.vpn &&
               !(check.directMode && check.route == RouteKind.direct),

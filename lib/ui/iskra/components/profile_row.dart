@@ -5,7 +5,7 @@ import '../tokens.dart';
 import '../typography.dart';
 import 'layout.dart';
 
-/// The profile row of Home (`.profile-row`): «Mobile.yaml · обновлён …» with
+/// The profile row of Home (`.profile-row`): "Mobile.yaml · updated …" with
 /// a caret; opens the profiles sheet. [error] turns the detail red.
 class ProfileRow extends StatelessWidget {
   final String name;

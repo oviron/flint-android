@@ -25,7 +25,7 @@ void _update(WidgetRef ref, SnifferSettings Function(SnifferSettings) apply) {
 void _updateConfig(WidgetRef ref, Sniffer Function(Sniffer) apply) =>
     _update(ref, (s) => s.copyWith(config: apply(s.config)));
 
-/// «Распознавание сайтов»: the sniffer Flint adds when the profile has none,
+/// "Site detection": the sniffer Flint adds when the profile has none,
 /// or puts over the profile's when asked to.
 class SnifferView extends ConsumerWidget {
   const SnifferView({super.key});
@@ -173,7 +173,7 @@ String snifferSourceText(
   SnifferSource.none => l.setSnifferNone(profile),
 };
 
-/// «Подставлять адрес, чистый IP, сверка с DNS · исключений нет».
+/// "Substitute the address, plain IP, check against DNS · no exceptions".
 String snifferMoreSummary(AppLocalizations l, Sniffer s) {
   final on = [
     if (s.overrideDest) l.setSnifferMoreOverride,

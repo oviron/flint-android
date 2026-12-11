@@ -16,8 +16,8 @@ class IskraSheetPage {
   final String? crumb;
   final WidgetBuilder builder;
 
-  /// Icon buttons in the header before the close button, e.g. «Обновить
-  /// все».
+  /// Icon buttons in the header before the close button, e.g. "Update
+  /// all".
   final List<Widget> actions;
 
   /// Sits before the title, e.g. the plate of the app the sheet is about.
@@ -37,7 +37,7 @@ enum IskraSheetDismiss {
   /// A × button.
   close,
 
-  /// A «Готово» text button, for sheets that apply as you go.
+  /// A "Done" text button, for sheets that apply as you go.
   done,
 
   /// Nothing; the content closes the sheet itself.
@@ -346,7 +346,7 @@ Future<bool> showIskraDialog({
 /// What to do with an unsaved form, from [showSaveChangesDialog].
 enum SaveChoice { save, discard }
 
-/// Asks «Сохранить изменения?» when someone leaves a form with edits.
+/// Asks "Save changes?" when someone leaves a form with edits.
 /// Returns null when they stay on the form.
 Future<SaveChoice?> showSaveChangesDialog(BuildContext context) {
   final l10n = AppLocalizations.of(context);
@@ -368,7 +368,7 @@ Future<SaveChoice?> showSaveChangesDialog(BuildContext context) {
   );
 }
 
-/// The ⋮ of a settings page app bar holding «Сбросить»; asks first, then
+/// The ⋮ of a settings page app bar holding "Reset"; asks first, then
 /// calls [onReset].
 class IskraResetMenuButton extends StatelessWidget {
   final VoidCallback onReset;

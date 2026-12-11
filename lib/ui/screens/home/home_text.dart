@@ -13,7 +13,7 @@ String modeHint(AppLocalizations l10n, Mode mode) => switch (mode) {
   Mode.direct => l10n.homeModeDirectHint,
 };
 
-/// «Wi‑Fi HOME», «мобильная сеть».
+/// "Wi‑Fi HOME", "mobile data".
 String networkLabel(AppLocalizations l10n, NetworkSnapshot network) {
   final ssid = network.ssid;
   return switch (network.type) {
@@ -34,7 +34,7 @@ IskraIcons networkIcon(NetworkSnapshot network) => switch (network.type) {
   NetworkType.ethernet || NetworkType.none => IskraIcons.globe,
 };
 
-/// «10 дней назад»; null when [time] is unknown.
+/// "10 days ago"; null when [time] is unknown.
 String? agoText(AppLocalizations l10n, DateTime? time, {DateTime? now}) {
   if (time == null) return null;
   final passed = (now ?? DateTime.now()).difference(time);
@@ -44,7 +44,7 @@ String? agoText(AppLocalizations l10n, DateTime? time, {DateTime? now}) {
   return l10n.justNow;
 }
 
-/// «↓ 12 КБ/с ↑ 3 КБ/с»; a narrow screen may break it between the two.
+/// "↓ 12 KB/s ↑ 3 KB/s"; a narrow screen may break it between the two.
 String speedText(AppLocalizations l10n, Traffic traffic) {
   String one(String arrow, num bytes) =>
       '$arrow ${l10n.speedPerSecond(bytes.traffic.show)}'.replaceAll(

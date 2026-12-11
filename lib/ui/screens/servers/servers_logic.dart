@@ -19,7 +19,7 @@ String sortLabel(AppLocalizations l10n, ProxiesSortType type) => switch (type) {
   ProxiesSortType.name => l10n.srvSortName,
 };
 
-/// The route the strip shows. In «Всё через прокси» traffic goes through
+/// The route the strip shows. In "Everything via proxy" traffic goes through
 /// GLOBAL whatever group comes first in the profile.
 List<String> routeChain(Mode mode, List<Group> visible, List<Group> all) {
   final global = GroupName.GLOBAL.name;
@@ -197,9 +197,9 @@ Future<String> confirmedProviderAction({
 /// and the core does not stamp a load time on it to confirm by.
 bool canUpdate(ExternalProvider provider) => provider.vehicleType == 'HTTP';
 
-/// «Обновить все»: every provider that can be updated ([canUpdate]) ends in
+/// "Update all": every provider that can be updated ([canUpdate]) ends in
 /// the result; the others are left out, not counted as failures. One
-/// already busy (its own «Обновить» or «Из файла») is waited for and its
+/// already busy (its own "Update" or "From file") is waited for and its
 /// answer counts; the rest are started with [start]. Returns the refusals
 /// by name.
 Future<List<UpdatingMessage>> updateAll(
@@ -408,7 +408,7 @@ Future<String> importRuleFile({
 }
 
 /// One operation per provider at a time, whichever button started it: a
-/// single update, «Обновить все» or a load from a file.
+/// single update, "Update all" or a load from a file.
 class ProviderLocks {
   final _running = <String, Future<String>>{};
 

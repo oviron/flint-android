@@ -10,7 +10,7 @@ import 'core_version.dart';
 import 'logic.dart';
 import 'widgets.dart';
 
-/// Back to the defaults of «Ядро».
+/// Back to the defaults of "Core".
 void resetCore(WidgetRef ref) {
   ref
       .read(appSettingProvider.notifier)

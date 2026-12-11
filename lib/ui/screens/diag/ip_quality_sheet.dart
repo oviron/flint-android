@@ -7,7 +7,7 @@ import 'package:flint/ui/iskra/iskra.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// The IP quality sheet. Nothing is sent until «Проверить» is tapped, and
+/// The IP quality sheet. Nothing is sent until "Check" is tapped, and
 /// closing the sheet cancels a check that is still running: the check lives
 /// as long as the sheet watches it.
 Future<void> showDiagIpQualitySheet(

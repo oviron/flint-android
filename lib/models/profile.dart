@@ -75,7 +75,7 @@ abstract class Profile with _$Profile {
     @Default('') String label,
     String? currentGroupName,
     @Default('') String url,
-    // When the subscription or file was last fetched: «Обновлён» and the
+    // When the subscription or file was last fetched: "Updated" and the
     // auto-update schedule.
     DateTime? lastUpdateDate,
     // When the person last edited it in the app; with [lastUpdateDate] it

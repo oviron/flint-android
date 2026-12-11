@@ -146,7 +146,7 @@ class DiagSource {
   /// Saves the log lines shown; false when the picker was dismissed.
   Future<bool> exportLogs(List<Log> logs) => controller().exportLogs(logs);
 
-  /// The group «через VPN» means in [profileId], and the addresses of its
+  /// The group "Via VPN" means in [profileId], and the addresses of its
   /// own servers, which must stay outside the tunnel.
   Future<({String exitGroup, Set<String> servers})> profileRoutes(
     int profileId,
@@ -162,7 +162,7 @@ class DiagSource {
     );
   }
 
-  /// The «Переопределение» rules [profileId] owns, first first.
+  /// The "Override" rules [profileId] owns, first first.
   Future<List<Rule>> ownOverrideRules(int profileId) =>
       database.rulesDao.allProfileAddedRules(profileId).get();
 

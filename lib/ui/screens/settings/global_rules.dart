@@ -16,7 +16,7 @@ import 'logic.dart';
 import 'widgets.dart';
 
 /// Rules for all profiles deleted on screen and kept in the database until
-/// «Отменить» runs out: deleting there also drops each rule's profile
+/// "Undo" runs out: deleting there also drops each rule's profile
 /// exclusions and order, which putting it back could not restore. Kept
 /// here, not in the page, so leaving and coming back shows the same.
 final pendingRuleDeletesProvider =
@@ -96,10 +96,10 @@ class GlobalRulesView extends ConsumerStatefulWidget {
 }
 
 class _GlobalRulesViewState extends ConsumerState<GlobalRulesView> {
-  /// Picked for deleting together; null outside «Выбрать».
+  /// Picked for deleting together; null outside "Select".
   Set<int>? _picked;
 
-  // The same rule sheet as a profile's override; «Через VPN» goes to each
+  // The same rule sheet as a profile's override; "Via VPN" goes to each
   // profile's own exit group.
   Future<void> _edit([Rule? rule]) async {
     final l = AppLocalizations.of(context);
