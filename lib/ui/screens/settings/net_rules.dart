@@ -35,8 +35,9 @@ class NetRulesView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final settings = ref.watch(networkRulesSettingsProvider);
-    final rules = orderNetworkRules(
+    final rules = rankNetworkRules(
       ref.watch(networkRulesStreamProvider).value ?? const [],
+      ref.watch(networkRulesPreviewProvider).value?.order,
     );
     final now = ref.watch(networkRulesNowProvider);
     final notifier = ref.read(networkRulesSettingsProvider.notifier);
@@ -80,7 +81,7 @@ class NetRulesView extends ConsumerWidget {
                 ),
                 if (settings.enabled) ...[
                   const SizedBox(height: IskraSpace.s3),
-                  _NowCard(now: now, rules: rules),
+                  _NowCard(now: now, rules: [for (final r in rules) r.rule]),
                 ],
                 SectionHeader(
                   l.setRules,
@@ -105,17 +106,18 @@ class NetRulesView extends ConsumerWidget {
             SliverList.builder(
               itemCount: rules.length,
               itemBuilder: (_, i) {
+                final rule = rules[i].rule;
                 final tie = equalNeighbourOf(rules, i);
                 final last = i == rules.length - 1;
                 return Padding(
-                  key: ValueKey(rules[i].id),
+                  key: ValueKey(rule.id),
                   padding: EdgeInsets.only(bottom: last ? 0 : IskraSpace.s3),
                   child: Opacity(
                     opacity: settings.enabled ? 1 : 0.5,
                     child: NetRuleCard(
-                      rule: rules[i],
+                      rule: rule,
                       number: i + 1,
-                      matched: settings.enabled && now.rule?.id == rules[i].id,
+                      matched: settings.enabled && now.rule?.id == rule.id,
                       tieHint: tie == null
                           ? null
                           : tie < i
@@ -129,11 +131,10 @@ class NetRulesView extends ConsumerWidget {
                           : () => move(i, 1),
                       onTap: () => showNetRuleSheet(
                         context,
-                        initial: rules[i],
+                        initial: rule,
                         number: i + 1,
                       ),
-                      onToggle: (v) =>
-                          repo.update(rules[i].copyWith(enabled: v)),
+                      onToggle: (v) => repo.update(rule.copyWith(enabled: v)),
                     ),
                   ),
                 );

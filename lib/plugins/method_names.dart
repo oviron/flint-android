@@ -38,6 +38,7 @@ abstract final class NetworkRulesMethod {
   static const reevaluate = 'reevaluate';
   static const resumeAutomation = 'resumeAutomation';
   static const switchSettled = 'switchSettled';
+  static const switchDropped = 'switchDropped';
   static const preview = 'preview';
   // Inbound (Kotlin → Dart)
   static const statusChanged = 'statusChanged';
@@ -68,6 +69,9 @@ abstract final class AppMethod {
   static const getSdkInt = 'getSdkInt';
   static const getCorePorts = 'getCorePorts';
   static const setCorePorts = 'setCorePorts';
+  // PortCalls.kt
+  static const portUsable = 'portUsable';
+  static const portAnswers = 'portAnswers';
   static const requestBatteryExemption = 'requestBatteryExemption';
   static const moveTaskToBack = 'moveTaskToBack';
   static const getPackages = 'getPackages';

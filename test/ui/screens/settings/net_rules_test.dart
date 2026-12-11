@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flint/enum/enum.dart';
 import 'package:flint/network_rules/now.dart';
+import 'package:flint/network_rules/plugin.dart';
 import 'package:flint/providers/location_permission.dart';
 import 'package:flint/providers/network_rules.dart';
 import 'package:flint/providers/network_rules_settings.dart';
@@ -18,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../iskra/iskra_host.dart';
 import 'settings_host.dart';
 import '../../finders.dart';
+import '../../../helpers/fake_permissions.dart';
 
 const _home = NetworkRule(
   id: 1,
@@ -69,15 +71,6 @@ NetworkRulesNow _now({NetworkManualOverride? manual, bool location = false}) =>
       manualOverride: manual,
       needsLocationPermission: location,
     );
-
-// Location granted and on, as permission_handler reports it.
-void _grantLocation() {
-  const channel = MethodChannel('flutter.baseflow.com/permissions/methods');
-  final messenger =
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-  messenger.setMockMethodCallHandler(channel, (_) async => 1);
-  addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-}
 
 void main() {
   late _FakeRepo repo;
@@ -183,7 +176,8 @@ void main() {
     expect(find.text('The VPN was turned on by hand'), findsOneWidget);
     await tester.tap(find.text('Resume automation'));
     await tester.pumpAndSettle();
-    expect(calls, ['resumeAutomation']);
+    // The page also asks the engine for the order of the rules.
+    expect(calls.where((m) => m != 'preview'), ['resumeAutomation']);
   });
 
   testWidgets('an unnamed Wi-Fi asks for location access instead', (
@@ -317,7 +311,7 @@ void main() {
 
   group('condition pages', () {
     testWidgets('a Wi-Fi by name is added through its page', (tester) async {
-      _grantLocation();
+      FakePermissions().install();
       await pump(tester);
       await tester.tap(find.text('Add'));
       await tester.pumpAndSettle();
@@ -384,9 +378,12 @@ void main() {
       priority: 2,
     );
 
+    // As the engine ranks them (NetworkRulesPreview.kt).
+    const order = [(id: 1, tier: 2), (id: 2, tier: 2), (id: 3, tier: 1)];
+
     test('trade places; a general rule cannot pass an exact one', () {
-      final ordered = orderNetworkRules([prefix, exact, general]);
-      expect(ordered.map((r) => r.id), [1, 2, 3]);
+      final ordered = rankNetworkRules([general, exact, prefix], order);
+      expect(ordered.map((r) => r.rule.id), [1, 2, 3]);
       expect(moveAmongEqual(ordered, 0, 1), [2, 1, 3]);
       expect(moveAmongEqual(ordered, 1, -1), [2, 1, 3]);
       expect(moveAmongEqual(ordered, 1, 1), isNull);
@@ -396,10 +393,42 @@ void main() {
       expect(equalNeighbourOf(ordered, 2), isNull);
     });
 
+    // Until the engine has answered, or for a rule added since, the stored
+    // order shows and nothing moves.
+    test('rules the engine has not ranked follow, and do not move', () {
+      final ordered = rankNetworkRules(
+        [general, exact, prefix],
+        const [
+          (id: 2, tier: 2),
+          (id: 9, tier: 2), // removed meanwhile
+        ],
+      );
+      expect(ordered.map((r) => r.rule.id), [2, 3, 1]);
+      expect(ordered.map((r) => r.tier), [2, null, null]);
+      expect(moveAmongEqual(ordered, 1, 1), isNull);
+      expect(equalNeighbourOf(ordered, 0), isNull);
+      expect(rankNetworkRules([general, exact], null).map((r) => r.rule.id), [
+        3,
+        2,
+      ]);
+    });
+
     testWidgets('the order of a tie is set on the card and explained', (
       tester,
     ) async {
-      await pump(tester, rules: const [prefix, exact, general]);
+      await pump(
+        tester,
+        // Stored in another order: the engine's goes.
+        rules: const [general, exact, prefix],
+        overrides: {
+          networkRulesPreviewProvider: networkRulesPreviewProvider.overrideWith(
+            (_) async => const NetworkRulePreview(
+              decision: NetworkDecision.leaveAsIs,
+              order: order,
+            ),
+          ),
+        },
+      );
       expect(
         find.text('As specific as rule 2: this one is above and checked first'),
         findsOneWidget,

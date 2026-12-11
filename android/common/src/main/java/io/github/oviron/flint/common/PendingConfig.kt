@@ -33,8 +33,8 @@ import java.io.IOException
 // a turn of [ConfigCoordinator] uses it, after [recover].
 //
 // accepted.unknown says the core may run something other than the snapshot and
-// holds the generation of the apply in doubt; the applied profile is then not
-// known. config.generation holds the last generation handed out: the core
+// holds the generation of the apply in doubt, with the port claim it leaves if
+// it ran; the applied profile is then not known. config.generation holds the last generation handed out: the core
 // refuses a generation at or below the one it runs, so they only rise, across
 // process lifetimes too.
 class PendingConfig(private val dir: File, private val disk: Disk = SyncedDisk) {
@@ -45,9 +45,16 @@ class PendingConfig(private val dir: File, private val disk: Disk = SyncedDisk) 
     private val journal = File(dir, "$NAME.journal")
     private val counter = File(dir, "$NAME.generation")
 
-    // What the journal holds: a transaction (its generation), its state and the
-    // snapshot it accepts once committed.
-    private data class Entry(val id: Long, val state: String, val hadBefore: Boolean, val snapshot: String?)
+    // What the journal holds: a transaction (its generation), its state, the
+    // snapshot it accepts once committed and the port claim it leaves should
+    // the core take it (Asking), null when nothing would change it.
+    private data class Entry(
+        val id: Long,
+        val state: String,
+        val hadBefore: Boolean,
+        val snapshot: String?,
+        val portsIfRan: Set<Int>? = null,
+    )
 
     // The transaction left open, if any: its generation.
     fun openId(): Long? = readJournal()?.id
@@ -71,15 +78,25 @@ class PendingConfig(private val dir: File, private val disk: Disk = SyncedDisk) 
 
     // The apply in doubt, while what the core runs is not known because of it;
     // 0 for a mark that names none (an older build's).
-    fun unknownOp(): Long? = if (!unknown.exists()) null else runCatching { unknown.readText().trim().toLong() }.getOrDefault(0L)
+    fun unknownOp(): Long? =
+        if (!unknown.exists()) null else runCatching { unknown.readLines().first().trim().toLong() }.getOrDefault(0L)
 
-    // A generation never handed out before, kept on disk before it is used.
-    fun issueGeneration(): Long {
+    // The port claim the apply in doubt leaves should it turn out to run; null
+    // when it named none (a caller that keeps the claim, an older build's mark).
+    fun unknownPorts(): Set<Int>? = if (!unknown.exists()) null else runCatching {
+        unknown.readLines().getOrNull(1)?.removePrefix(PORTS)?.split(',')?.filter { it.isNotBlank() }
+            ?.map { it.trim().toInt() }?.toSet()
+    }.getOrNull()
+
+    // A generation never handed out before, kept on disk before it is used;
+    // above [after] too, a generation the core holds that this side lost.
+    fun issueGeneration(after: Long = 0L): Long {
         val last = maxOf(
             runCatching { counter.readText().trim().toLong() }.getOrDefault(0L),
             acceptedGeneration(),
             openId() ?: 0L,
             unknownOp() ?: 0L,
+            after,
         )
         val next = last + 1
         dir.mkdirs()
@@ -90,12 +107,14 @@ class PendingConfig(private val dir: File, private val disk: Disk = SyncedDisk) 
     // The core runs config.yaml, as accepted.
     fun markKnown() = disk.delete(unknown)
 
-    // What the core runs is not known since [op] went unanswered. The first
-    // such apply stays named until it is resolved.
-    fun markUnknown(op: Long) {
+    // What the core runs is not known since [op] went unanswered; [ports]: the
+    // claim it leaves if it ran. The first such apply stays named until it is
+    // resolved.
+    fun markUnknown(op: Long, ports: Set<Int>? = null) {
         if (unknown.exists()) return
         dir.mkdirs()
-        disk.write(unknown) { it.writeText(op.toString()) }
+        val mark = if (ports == null) "$op" else "$op\n$PORTS${ports.joinToString(",")}"
+        disk.write(unknown) { it.writeText(mark) }
     }
 
     fun recover() {
@@ -105,7 +124,7 @@ class PendingConfig(private val dir: File, private val disk: Disk = SyncedDisk) 
             COMMITTED -> settle(entry)
             // The process died while the core decided: it may have taken it.
             PENDING -> leaveUnknown(entry.id)
-            else -> markUnknown(entry.id)
+            else -> markUnknown(entry.id, entry.portsIfRan)
         }
     }
 
@@ -134,11 +153,20 @@ class PendingConfig(private val dir: File, private val disk: Disk = SyncedDisk) 
         undo(entry)
     }
 
-    // No answer to transaction [id]: the mark goes on disk first, then the
-    // journal stays open as unknown, the candidate in place, until [resolve].
+    // Transaction [id] is about to be asked of the core: the claim it leaves
+    // should the core take it ([portsIfRan]) goes in the journal first, so a
+    // process that dies while the core decides leaves it with the doubt.
+    fun asking(id: Long, portsIfRan: Set<Int>?) {
+        val entry = readJournal()?.takeIf { it.id == id } ?: return
+        writeJournal(entry.copy(portsIfRan = portsIfRan))
+    }
+
+    // No answer to transaction [id]: the mark goes on disk first, with the
+    // claim it leaves if it ran, then the journal stays open as unknown, the
+    // candidate in place, until [resolve].
     fun leaveUnknown(id: Long) {
         val entry = readJournal()?.takeIf { it.id == id } ?: return
-        markUnknown(id)
+        markUnknown(id, entry.portsIfRan)
         if (entry.state != UNKNOWN_STATE) writeJournal(entry.copy(state = UNKNOWN_STATE))
     }
 
@@ -213,6 +241,7 @@ class PendingConfig(private val dir: File, private val disk: Disk = SyncedDisk) 
         private const val COMMITTED = "committed"
         private const val UNKNOWN_STATE = "unknown"
         private const val GENERATION = "generation"
+        private const val PORTS = "ports:"
 
         // The profile a snapshot names; null for none or one that does not read.
         fun profileOf(snapshot: String?): Long? = snapshot?.let {

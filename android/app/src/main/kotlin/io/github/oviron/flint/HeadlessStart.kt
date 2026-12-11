@@ -1,5 +1,6 @@
 package io.github.oviron.flint
 
+import io.github.oviron.flint.common.ConfigAsk
 import io.github.oviron.flint.common.ConfigCoordinator
 import io.github.oviron.flint.common.ConfigOutcome
 import io.github.oviron.flint.common.CoreAnswer
@@ -54,15 +55,17 @@ internal object HeadlessStart {
             return false
         }
         var start: PortStart? = null
-        val ask: suspend (Long) -> CoreAnswer = ask@{ generation ->
+        val ask: ConfigAsk = ask@{ generation ->
             // No port to start on (said already): the core is not asked.
             val claimed = claimPort(plan) ?: return@ask CoreAnswer.NotSent
+            // Asked again past a generation the core holds: one start, one toast.
+            val first = start == null
             start = claimed
             Service.bind()
             State.syncState()
-            RunToasts.starting(cause, restoring)
+            if (first) RunToasts.starting(cause, restoring)
             val quick = CoreApply.quickSetup(app.filesDir, plan.state.setupParams, generation)
-            CoreApply.applier.apply(quick, PortClaim(claimed.at, claimed.ours))
+            CoreApply.applier.apply(quick, PortClaim(claimed.at, claimed.ours), this)
         }
         // The staged profile's config is accepted with its apps, picks and name
         // once the core takes it.
@@ -76,15 +79,15 @@ internal object HeadlessStart {
         when {
             claimed == null || outcome == ConfigOutcome.NotSent -> GlobalState.log("quick setup: no start")
             // No answer: the start is over, and a quickSetup that still lands
-            // must not leave the port of a config nobody starts open. The core
-            // takes the stop after the apply it is still on.
+            // leaves no listeners running. The core takes the stop after the
+            // apply it is still on; the port its config opens stays open.
             outcome is ConfigOutcome.Unknown -> {
                 GlobalState.log("quick setup: no answer, no start")
                 closeCoreListeners("quick-setup-unknown-${outcome.op}")
             }
-            // Refused, the core opens no port and the tunnel does not start.
+            // Refused, the core keeps what it ran and the tunnel does not start.
             outcome is ConfigOutcome.Refused -> RunToasts.refused(outcome.reason)
-            // Stopped meanwhile: the port the core opened with the config closes.
+            // Stopped meanwhile: the listeners stop, the port stays the core's.
             lifecycle.isCancelled(ticket) -> closeCoreListeners("start-cancelled")
             outcome is ConfigOutcome.Accepted -> {
                 // The tunnel's options are the plan's, the port of the config
@@ -154,8 +157,13 @@ internal suspend fun establishPlanned(planned: Planned, commit: suspend (VpnOpti
         commit(now)
     }
 
-// Closes the core's listeners, for a config it took that no start follows.
-suspend fun closeCoreListeners(id: String) {
-    CorePort.record(emptySet())
-    Service.invokeAction(gson.toJson(mapOf("id" to id, "method" to "stopListener", "data" to "")), null)
+// Stops the core's listeners, for a config it took that no start follows;
+// [send] hands the core its action. stopListener closes only the TUN listener:
+// the core keeps the port its config opened (listener.Cleanup), so the claim
+// on it stays as it is.
+suspend fun closeCoreListeners(
+    id: String,
+    send: suspend (action: String) -> Unit = { Service.invokeAction(it, null) },
+) {
+    send(gson.toJson(mapOf("id" to id, "method" to "stopListener", "data" to "")))
 }

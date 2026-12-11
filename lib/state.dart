@@ -1,14 +1,13 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:dynamic_color/dynamic_color.dart';
-import 'package:flint/common/quickstart_repair.dart';
 import 'package:flint/common/restore_transaction.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/providers/app.dart';
 import 'package:flint/providers/config.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/providers/state.dart';
+import 'package:flint/update/model.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -19,13 +18,26 @@ import 'database/database.dart';
 import 'l10n/l10n.dart';
 import 'models/models.dart';
 
-/// The channel a build was made for (`APP_ENV`); a local build is dev.
-enum BuildChannel { stable, canary, dev }
+/// The channel of a build, told by the package it is installed as: the
+/// one Gradle picked when it built it.
+enum BuildChannel {
+  stable,
+  canary,
+  dev;
+
+  /// A package of no updating channel, such as a local `.dev` build, is dev.
+  static BuildChannel ofPackage(String installedPackage) =>
+      switch (updateChannelFor(installedPackage)) {
+        UpdateChannel.stable => stable,
+        UpdateChannel.canary => canary,
+        null => dev,
+      };
+}
 
 /// What is fixed for the process and read where no provider graph is: the
-/// channel the build was made for, and the package's info, which [bootstrap]
-/// reads before the graph (the updater, a request's User-Agent, the banner
-/// over the app read them). State that changes as the app runs lives in
+/// channel of the build, and the package's info, which [bootstrap] reads
+/// before the graph (the updater, a request's User-Agent, the banner over
+/// the app read them). State that changes as the app runs lives in
 /// providers; the dialogs over the app are [UiHost]'s, the lane of profile
 /// writes is [profileQueueProvider]'s.
 @immutable
@@ -37,14 +49,9 @@ class AppBuild {
   /// Any build but a stable release.
   static bool get isPre => channel != BuildChannel.stable;
 
-  /// Fixed when the app is built (`APP_ENV`), so known before [bootstrap].
-  static final BuildChannel channel = switch (const String.fromEnvironment(
-    'APP_ENV',
-  )) {
-    'stable' => BuildChannel.stable,
-    'canary' => BuildChannel.canary,
-    _ => BuildChannel.dev,
-  };
+  /// The channel of the running package. Read before [bootstrap] sets the
+  /// package, it is stable: no banner and no forced crash.
+  static BuildChannel get channel => BuildChannel.ofPackage(runningPackageName);
 }
 
 /// This process's build, set once by [bootstrap].
@@ -97,16 +104,17 @@ class _Bootstrap {
     initRunningPackageName(appBuild.packageInfo.packageName);
     await _completeInterruptedRestore();
     final configMap = await preferences.getConfigMap();
-    final config = await migrateStoredConfig(
+    // The files and their directory entries are on disk before a row says
+    // they changed, so a power loss in between moves or repairs them again.
+    final config = await migrateInstall(
       configMap,
-      seedAccepted: _seedAccepted,
-      repairProfiles: () => repairQuickStartTunnels(
-        database.profilesDao,
-        profilePath: (id) => appPath.getProfilePath('$id'),
+      profiles: MigratedProfiles(
+        rows: database.profilesDao,
+        filePath: (id) => appPath.getProfilePath('$id'),
         sync: (paths) async => app?.syncFiles(paths),
       ),
+      seedAccepted: _seedAccepted,
     );
-    await _moveStoredAccessControl();
     final configOverrides = buildConfigOverrides(config);
     final overrides = <Override>[
       ...appStateOverrides,
@@ -140,32 +148,6 @@ class _Bootstrap {
     if (await completeInterruptedRestore(await appRestoreTarget())) {
       commonPrint.log('finished an interrupted restore');
     }
-  }
-
-  // The app sets the database migration took out of the profile rows go into
-  // the profile files, at every launch while any is left (one whose file is
-  // missing stays). The file and its directory entry are on disk before the
-  // set is cleared, so a power loss in between moves it again.
-  Future<void> _moveStoredAccessControl() async {
-    final stored = await database.profilesDao.storedAccessControl();
-    if (stored.isEmpty) return;
-    await moveStoredAccessControl(
-      stored,
-      passByFailures: true,
-      readProfile: (id) async {
-        final file = File(await appPath.getProfilePath('$id'));
-        return await file.exists() ? file.readAsString() : null;
-      },
-      writeProfile: (id, yaml) async {
-        final file = File(await appPath.getProfilePath('$id'));
-        await file.writeAtomically(yaml);
-        await app?.syncFiles([file.path, file.parent.path]);
-      },
-      clear: (id, {required edited}) => database.profilesDao.clearAccessControl(
-        id,
-        editedAt: edited ? DateTime.now() : null,
-      ),
-    );
   }
 
   // The first accepted snapshot of an upgraded install, from what older builds

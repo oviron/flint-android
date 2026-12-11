@@ -69,14 +69,10 @@ class CorePortClaimTest {
         // The app's config holds 7890; a rule switches to a profile on 7891.
         val owned = setOf(7890)
         val free = mayListen(7891, lan = false, owned = owned) { _, _ -> true }
-        assertEquals(setOf(7891), portsAfterConfig(7891, taken = !free, took = true))
+        assertEquals(setOf(7891), portsAfter(7891, taken = !free))
         // Another program holds 7891: the core runs the profile without it.
         val held = mayListen(7891, lan = false, owned = owned) { _, _ -> false }
-        assertEquals(emptySet<Int>(), portsAfterConfig(7891, taken = !held, took = true))
-        // Refused, the core runs its defaults, which open no port.
-        assertEquals(emptySet<Int>(), portsAfterConfig(7891, taken = false, took = false))
-        // No answer: nothing is known, the claim stays.
-        assertEquals(null, portsAfterConfig(7891, taken = false, took = null))
+        assertEquals(emptySet<Int>(), portsAfter(7891, taken = !held))
         // The profile on our own port: no try, still ours.
         var probed = 0
         assertTrue(mayListen(7890, lan = false, owned = owned) { _, _ -> probed++; false })

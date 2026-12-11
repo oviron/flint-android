@@ -7,15 +7,24 @@ import io.github.oviron.flint.common.RunCause
 // override is layered on by the runtime.
 object NetworkRulesEngine {
 
+    // The rules in the order they are checked (networkRuleComparator).
+    private fun order(rules: List<NetworkRule>): List<NetworkRule> = rules.sortedWith(networkRuleComparator)
+
     // Empty conditions => no match. Most-specific rule wins (see
     // networkRuleComparator), not creation order.
     fun evaluateRule(
         rules: List<NetworkRule>,
         snapshot: NetworkSnapshot,
         activeProfileId: Long? = null,
+    ): NetworkRule? = firstMatch(order(rules), snapshot, activeProfileId)
+
+    private fun firstMatch(
+        ordered: List<NetworkRule>,
+        snapshot: NetworkSnapshot,
+        activeProfileId: Long?,
     ): NetworkRule? {
         val ctx = MatchContext(snapshot, activeProfileId)
-        for (rule in rules.sortedWith(networkRuleComparator)) {
+        for (rule in ordered) {
             if (!rule.enabled || rule.conditions.isEmpty()) continue
             val matches = if (rule.matchMode == NetworkMatchMode.ANY) {
                 rule.conditions.any { it.matches(ctx) }
@@ -49,11 +58,25 @@ object NetworkRulesEngine {
         }
 
     // Full resolution incl. the profile-switch target of the matched rule.
-    fun resolveFull(mirror: RulesMirror, snapshot: NetworkSnapshot): NetworkResolution {
+    fun resolveFull(mirror: RulesMirror, snapshot: NetworkSnapshot): NetworkResolution =
+        resolveOrdered(mirror, order(mirror.rules), snapshot)
+
+    // [resolveFull], with every rule of the mirror in the order it checked them,
+    // the rules off too (NetworkRulesPreview hands the order to the app).
+    fun resolveWithOrder(mirror: RulesMirror, snapshot: NetworkSnapshot): Pair<NetworkResolution, List<NetworkRule>> {
+        val ordered = order(mirror.rules)
+        return resolveOrdered(mirror, ordered, snapshot) to ordered
+    }
+
+    private fun resolveOrdered(
+        mirror: RulesMirror,
+        ordered: List<NetworkRule>,
+        snapshot: NetworkSnapshot,
+    ): NetworkResolution {
         if (!mirror.enabled) {
             return NetworkResolution(NetworkDecision.LEAVE_AS_IS, null, emptyMap(), null)
         }
-        val matched = evaluateRule(mirror.rules, snapshot, mirror.activeProfileId)
+        val matched = firstMatch(ordered, snapshot, mirror.activeProfileId)
         val profileId = matched?.actionProfileId
         // The profile's settings come from its bundle alone, with its config.
         val bundle = profileId?.let { mirror.bundles[it] }
@@ -109,6 +132,17 @@ fun EngineProfile?.settled(request: Long, active: Long?): EngineProfile? =
         this
     }
 
+// Dart dropped the switch it got as [request] in its turn (its decision
+// overridden or superseded), with [active] the profile that runs: that one is
+// expected now, so it is not taken for a pick by hand, and detection stays
+// armed against it (a later pick of another is the person's). Not known which
+// runs, none is expected.
+fun EngineProfile?.dropped(request: Long, active: Long?): EngineProfile? = when {
+    this?.request != request -> this
+    active == null -> null
+    else -> EngineProfile(active, active, echoed = true, request = request)
+}
+
 // A profile the person picked by hand: the [active] one, when it is not what the
 // engine handed to Dart ([engine]) nor, before Dart echoed that, the one the mirror
 // showed then. Returns the profile id to pin, or null. Arms only after a
@@ -118,6 +152,13 @@ fun decideManualSwitch(active: Long?, engine: EngineProfile?): Long? = when {
     !engine.echoed && active == engine.from -> null
     else -> active
 }
+
+// A profile the person picked after a decision made with [decidedWith] active:
+// the mirror shows another one ([active]) that the engine did not hand over
+// ([engine]). Unlike decideManualSwitch it needs no apply of the engine's to
+// arm it: a replay of the decision would switch the pick back.
+fun pickedSince(decidedWith: Long?, active: Long?, engine: EngineProfile?): Boolean =
+    active != null && active != decidedWith && active != engine?.id
 
 // A manual switch belongs to the network it was made on: a new network starts from the
 // active profile, unless the engine's own apply is still awaiting Dart's echo.
@@ -138,32 +179,52 @@ fun overrideAfterTransition(
     cause: RunCause,
 ): ManualOverride? = when (cause) {
     RunCause.User, RunCause.Tile -> overrideAfterManualToggle(current, running, desired)
-    is RunCause.Engine, RunCause.System -> current
+    // Disconnect in Android's dialog, or another VPN app: off by hand until the
+    // network changes, whatever the rule wants, an earlier VPN_ON included, so
+    // no later start of Flint's own (auto-start at launch) brings it back.
+    RunCause.Revoke -> if (running) current else ManualOverride.VPN_OFF
+    is RunCause.Engine, RunCause.System, RunCause.FoundGone -> current
 }
 
-// The VPN call [decision] needs now, or null. [settling] (PENDING) may be a start
-// waiting for consent, which a STOP must cancel; for a stop under way it is a no-op.
-fun actuation(decision: NetworkDecision, up: Boolean, settling: Boolean): NetworkDecision? =
+// The VPN call [decision] needs now, or null. A STOP is carried out whatever the
+// tunnel looks like: off, a start may still be on its way (waiting for consent
+// or the notification permission, queued in the app behind its launch), and the
+// stop cancels it; with nothing to end it ends nothing.
+fun actuation(decision: NetworkDecision, up: Boolean): NetworkDecision? =
     when (decision) {
         NetworkDecision.START -> decision.takeIf { !up }
-        NetworkDecision.STOP -> decision.takeIf { up || settling }
+        NetworkDecision.STOP -> decision
         NetworkDecision.LEAVE_AS_IS -> null
     }
 
 // What [resolution] does to the tunnel ([actuation]), but that a start for a
 // profile the app published no bundle for does not run: it would bring the
 // tunnel up on the profile that ran before.
-fun actuationOf(resolution: NetworkResolution, up: Boolean, settling: Boolean): NetworkDecision? {
-    val act = actuation(resolution.decision, up, settling)
-    val unbuilt = resolution.profileId != null && resolution.bundle == null
-    return if (act == NetworkDecision.START && unbuilt) null else act
+fun actuationOf(resolution: NetworkResolution, up: Boolean): NetworkDecision? {
+    val act = actuation(resolution.decision, up)
+    return if (act == NetworkDecision.START && resolution.startHeld()) null else act
 }
+
+// A start the rules want for a profile the app published no bundle for: held
+// back ([actuationOf]), and told as held, so the app does not bring the VPN up
+// for it with a start an older decision handed over.
+fun NetworkResolution.startHeld(): Boolean =
+    decision == NetworkDecision.START && profileId != null && bundle == null
 
 // Whether the start [act] calls for goes to the app with the profile switch
 // handed to it, to run once the switch ends: a start of its own could bring
 // the tunnel up on the profile loaded before.
 fun startGoesWithSwitch(switchHandedToApp: Boolean, act: NetworkDecision?): Boolean =
     switchHandedToApp && act == NetworkDecision.START
+
+// Whether the engine runs the start [resolution] wants itself, with the tunnel
+// [running] or not: not one held back for a profile the app could not build,
+// nor one that goes with the profile switch handed to the app ([switchToApp]).
+fun engineStartsItself(resolution: NetworkResolution, running: Boolean, switchToApp: Boolean): Boolean {
+    val target = resolution.profileId?.takeIf { running || resolution.decision == NetworkDecision.START }
+    val withSwitch = startGoesWithSwitch(target != null && switchToApp, actuationOf(resolution, running))
+    return !resolution.startHeld() && !withSwitch
+}
 
 // The tunnel state the engine wants on this network, or null when it leaves
 // the tunnel alone.

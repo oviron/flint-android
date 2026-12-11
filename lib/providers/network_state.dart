@@ -51,15 +51,13 @@ class LastNetworkRuleStatus extends _$LastNetworkRuleStatus {
       const NetworkRulesPlugin().resumeAutomation();
 }
 
-/// What the service's engine decides before the service reports; null while
-/// it reports or the rules are off. Fails where there is no service to ask.
+/// What the service's engine makes of the rules: the order it checks them
+/// in, which the rules page lists, and its decision, which stands in until
+/// the service reports. Asked with the rules off too, for the order. Fails
+/// where there is no service to ask.
 final networkRulesPreviewProvider =
     FutureProvider.autoDispose<NetworkRulePreview?>((ref) async {
       final settings = ref.watch(networkRulesSettingsProvider);
-      if (!settings.enabled ||
-          ref.watch(lastNetworkRuleStatusProvider) != null) {
-        return null;
-      }
       final mirror = encodeNetworkRulesMirror(
         enabled: true,
         defaultAction: settings.defaultAction,

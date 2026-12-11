@@ -68,7 +68,7 @@ class ProfilesController {
         _ref.read(currentProfileIdProvider.notifier).value = updateId;
       } else {
         _ref.read(currentProfileIdProvider.notifier).value = null;
-        unawaited(_run.updateStatus(false));
+        unawaited(_run.want(false));
       }
     }
   }
@@ -244,9 +244,9 @@ class ProfilesController {
     final profile = await _ui.loadingRun(
       loading: _loading(LoadingTag.profiles),
       () async {
-        final bytes = await _quickStartBytes(text);
+        final (:bytes, :refused) = await _quickStartBytes(text);
         if (bytes == null) {
-          throw _noServersReason(text);
+          throw _noServersReason(refused);
         }
         return await Profile.normal(
           label: _quickStartLabel(text),
@@ -272,9 +272,9 @@ class ProfilesController {
           label: _getLabelFromURL(text),
         ).update(lane: _profileQueue, validate: _core.validateConfig);
       }
-      final bytes = await _quickStartBytes(text);
+      final (:bytes, :refused) = await _quickStartBytes(text);
       if (bytes == null) {
-        throw ProfileImportError(_noServersReason(text));
+        throw ProfileImportError(_noServersReason(refused));
       }
       return await Profile.normal(
         label: _quickStartLabel(text),
@@ -324,26 +324,30 @@ class ProfilesController {
     _ref.read(currentProfileIdProvider.notifier).value = profile.id;
     if (!await _applier.applyProfile(force: true)) return;
     // Home checks the tunnel itself once it is up.
-    await _run.updateStatus(true);
+    await _run.want(true);
   }
 
-  Future<Uint8List?> _quickStartBytes(String text) async {
+  // The config pasted [text] gives, read once; no bytes when it gives no
+  // server, with the links it refused and why.
+  Future<({Uint8List? bytes, List<String> refused})> _quickStartBytes(
+    String text,
+  ) async {
     if (isClashDocument(text)) {
-      return Uint8List.fromList(utf8.encode(text));
+      return (
+        bytes: Uint8List.fromList(utf8.encode(text)),
+        refused: <String>[],
+      );
     }
-    final bytes = await artifactToConfigBytes(text);
-    if (bytes != null) notifyRefusedLinks(normalize(text).refused);
-    return bytes;
+    final normalized = normalize(text);
+    final bytes = await artifactToConfigBytes(normalized);
+    if (bytes != null) notifyRefusedLinks(normalized.refused);
+    return (bytes: bytes, refused: normalized.refused);
   }
 
   // Why pasted text gave no server: the refusals of its links, when they
   // were refused, rather than that there was nothing to import.
-  String _noServersReason(String text) {
-    return refusalMessage(
-          normalize(text).refused,
-          appLocalizations,
-          nothingImported: true,
-        ) ??
+  String _noServersReason(List<String> refused) {
+    return refusalMessage(refused, appLocalizations, nothingImported: true) ??
         appLocalizations.quickStartNoServers;
   }
 

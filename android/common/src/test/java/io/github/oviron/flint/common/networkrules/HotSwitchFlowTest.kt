@@ -1,10 +1,12 @@
 package io.github.oviron.flint.common.networkrules
 
 import io.github.oviron.flint.common.ConfigCoordinator
+import io.github.oviron.flint.common.ConfigOutcome
 import io.github.oviron.flint.common.CoreAsk
 import io.github.oviron.flint.common.CoreConfigApplier
 import io.github.oviron.flint.common.CorePorts
 import io.github.oviron.flint.common.Delivery
+import io.github.oviron.flint.common.FakeCore
 import io.github.oviron.flint.common.PendingConfig
 import io.github.oviron.flint.common.setupConfigRefusal
 import kotlinx.coroutines.test.TestScope
@@ -12,7 +14,9 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.nio.file.Files
@@ -222,6 +226,48 @@ class HotSwitchFlowTest {
 
         assertEquals(previous, result.switchedTo)
         assertEquals(1, asked.size)
+    }
+
+    @Test
+    fun `a switch the core is past already goes again past it, not on to the next candidate`() = runTest {
+        config.file.writeText("mixed-port: 7890\n# A\n")
+        val baked = file("b", 7891)
+        script += Delivery.SENT to """{"code":0,"data":"stale generation 1 ≤ 40"}"""
+
+        val result = switch(B, baked, file("b.previous", 7891))
+
+        assertEquals(baked, result.switchedTo)
+        assertEquals(2, asked.size)
+        assertEquals(41L, generations.last())
+        assertEquals(B, config.appliedProfileId())
+        // The refusal changed nothing in the core: no claim was dropped.
+        assertEquals(listOf(setOf(7891)), ports)
+    }
+
+    @Test
+    fun `a switch that lands late cannot undo the app's apply that came after it`() = runTest {
+        val core = FakeCore()
+        coordinator = ConfigCoordinator(config, backgroundScope) { core.fence(it) }
+        config.file.writeText("mixed-port: 7890\n# A\n")
+        val b = file("b", 7891)
+        script += Delivery.SENT to null
+        assertEquals(true, switch(B, b).unanswered)
+        val lost = generations.last()
+
+        // The app applies C; its turn first fences the switch out.
+        val app = coordinator!!.turn {
+            tryCandidate(snapshot(C), { it.writeText("app") }) { core.answer(it, "app") }
+        }
+        assertTrue(app is ConfigOutcome.Accepted)
+
+        // The switch reaches the core only now: refused, and its yes is never heard.
+        assertFalse(core.apply(lost, b.readText()))
+        lateReply!!(yes)
+        advanceUntilIdle()
+
+        assertEquals("app", core.content)
+        assertEquals("app", config.file.readText())
+        assertEquals(C, config.appliedProfileId())
     }
 
     private companion object {

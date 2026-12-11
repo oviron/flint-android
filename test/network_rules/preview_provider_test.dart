@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flint/network_rules/now.dart';
+import 'package:flint/network_rules/plugin.dart';
 import 'package:flint/providers/location_permission.dart';
 import 'package:flint/providers/network_rules.dart';
 import 'package:flint/providers/network_rules_settings.dart';
@@ -29,7 +30,13 @@ void main() {
     calls = [];
     messenger.setMockMethodCallHandler(channel, (call) async {
       calls.add(call);
-      return {'decision': 'STOP', 'ruleId': 2};
+      return {
+        'decision': 'STOP',
+        'ruleId': 2,
+        'order': [
+          {'id': 2, 'tier': 2},
+        ],
+      };
     });
   });
 
@@ -73,10 +80,34 @@ void main() {
     expect((mirror['rules'] as List).single['id'], 2);
   });
 
-  test('the engine is not asked while the rules are off', () async {
+  // The rules page lists them in the engine's order, on or off.
+  test('with the rules off the engine is asked for the order alone', () async {
     final c = container();
-    expect(await c.read(networkRulesPreviewProvider.future), isNull);
-    expect(calls, isEmpty);
+    final preview = await c.read(networkRulesPreviewProvider.future);
+    expect(preview?.order, [(id: 2, tier: 2)]);
+    final now = c.read(networkRulesNowProvider);
+    expect(now.enabled, isFalse);
+    expect(now.decision, NetworkDecision.leaveAsIs);
+    expect(now.rule, isNull);
+  });
+
+  test('the order is asked for while the service reports', () async {
+    final c = container();
+    c.read(networkRulesSettingsProvider.notifier).setEnabled(true);
+    c
+        .read(lastNetworkRuleStatusProvider.notifier)
+        .update(
+          const NetworkRuleStatus(
+            snapshot: NetworkSnapshot.wifi(ssid: 'Home'),
+            decision: NetworkDecision.stop,
+            reason: '',
+            ruleId: 2,
+          ),
+        );
+    await c.read(networkRulesPreviewProvider.future);
+    final now = c.read(networkRulesNowProvider);
+    expect(now.rule, _homeOff);
+    expect(now.ruleNumber, 1);
   });
 
   test('while the engine thinks, Now says it is waiting', () async {

@@ -103,11 +103,12 @@ class ConfigUpdater {
               ),
       );
       runs = next.config;
-      Future<ConfigOutcome> call() => transactions.update(
+      Future<ConfigOutcome> call([Set<int>? portsIfRan]) => transactions.update(
         base: base.generation,
         params: sent,
         yaml: next.yaml,
         snapshot: next.snapshot,
+        portsIfRan: portsIfRan,
       );
       // Taken, "Port only" keeps the port it has: the update that follows
       // from it applies whatever else changed meanwhile.
@@ -148,7 +149,7 @@ class ConfigUpdater {
           lan == null ||
           (listened == port && lan == sent.allowLan)) {
         _ref.read(portTakenProvider.notifier).set(port);
-        unawaited(_run.updateStatus(false));
+        unawaited(_run.want(false));
       } else {
         _ref
             .read(portTakenProvider.notifier)

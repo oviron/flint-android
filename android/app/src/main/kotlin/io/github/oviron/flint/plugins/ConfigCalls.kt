@@ -40,15 +40,18 @@ private fun MethodCall.snapshot(): String {
 
 private fun MethodCall.long(name: String): Long? = argument<Number>(name)?.toLong()
 
+// The claim the app's hot update leaves should the core take it (lib/core/port_gate.dart).
+private fun MethodCall.portsIfRan(): Set<Int>? = argument<List<Number>>("portsIfRan")?.map { it.toInt() }?.toSet()
+
 // The outcome as Dart reads it (lib/plugins/config_transactions.dart).
-private fun ConfigOutcome.toMap(previousProfileId: Long? = null): Map<String, Any?> = when (this) {
+private fun ConfigOutcome.toMap(previousProfileId: Long? = null, taken: Boolean? = null): Map<String, Any?> = when (this) {
     is ConfigOutcome.Accepted -> mapOf("outcome" to "accepted", "generation" to generation)
     is ConfigOutcome.Refused -> mapOf("outcome" to "refused", "reason" to refusalMessage(reason))
     ConfigOutcome.NotSent -> mapOf("outcome" to "notSent")
     is ConfigOutcome.Unknown -> mapOf("outcome" to "unknown", "op" to op)
     is ConfigOutcome.Stale -> mapOf("outcome" to "stale", "generation" to generation)
     is ConfigOutcome.Unresolved -> mapOf("outcome" to "unresolved", "op" to op)
-} + ("previousProfileId" to previousProfileId)
+} + ("previousProfileId" to previousProfileId) + ("taken" to taken)
 
 // The app's side of the config: each call is one whole transaction, a turn of
 // the coordinator, answered with its outcome. Nothing is held between calls,
@@ -118,18 +121,24 @@ fun handleConfigCall(context: Context, scope: CoroutineScope, call: MethodCall, 
 
 // A profile's config built by the app: in place of config.yaml while the
 // core decides, kept with its snapshot once it takes it. [setup] is the JSON
-// of the picks and test URL the core applies it with.
+// of the picks and test URL the core applies it with. The port it opens is
+// tried here, in the turn: after an apply in doubt is settled, so a port our
+// core holds counts as ours, and with the candidate in place. The claim on it
+// is kept here alone; Dart hears whether another program holds it.
 private suspend fun applyConfig(coordinator: ConfigCoordinator, call: MethodCall): Map<String, Any?> {
     val yaml = call.argument<String>("yaml").orEmpty()
     val snapshot = call.snapshot()
     val setup = call.argument<String>("setup").orEmpty()
     return coordinator.turn {
         val previous = appliedProfileId()
+        // Null when no port was tried: an apply in doubt asks nothing.
+        var taken: Boolean? = null
         val outcome = tryCandidate(snapshot, { it.writeText(yaml) }) { generation ->
-            // The app tries and claims the port itself (lib/core/port_gate.dart).
-            CoreApply.applier.apply(CoreApply.action("app-$generation", "setupConfig", setup, generation), claim = null)
+            val claim = CoreApply.applier.claim(tries = 1)
+            taken = !claim.free
+            CoreApply.applier.apply(CoreApply.action("app-$generation", "setupConfig", setup, generation), claim, this)
         }
-        outcome.toMap(previousProfileId = previous)
+        outcome.toMap(previousProfileId = previous, taken = taken)
     }
 }
 
@@ -141,8 +150,10 @@ private suspend fun updateConfig(coordinator: ConfigCoordinator, call: MethodCal
     val params = call.argument<String>("params").orEmpty()
     val yaml = call.argument<String>("yaml")
     val snapshot = call.argument<String>("snapshot")?.let { call.snapshot() }
+    val portsIfRan = call.portsIfRan()
     return coordinator.turn {
         changeOnTop(base, snapshot, yaml?.let { text -> { file: File -> file.writeText(text) } }) { generation ->
+            sending(portsIfRan)
             CoreApply.applier.apply(CoreApply.action("app-$generation", "updateConfig", params, generation), claim = null)
         }.toMap()
     }

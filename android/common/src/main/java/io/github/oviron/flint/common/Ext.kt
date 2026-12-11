@@ -60,6 +60,9 @@ val BroadcastAction.action: String
 
 const val EXTRA_RUN_TIME = "runTime"
 
+// SERVICE_DESTROYED by a revoke (RunCause.Revoke), not by the system.
+const val EXTRA_REVOKED = "revoked"
+
 fun BroadcastAction.sendBroadcast(extras: Intent.() -> Unit = {}) {
     val intent = Intent().apply {
         action = this@sendBroadcast.action

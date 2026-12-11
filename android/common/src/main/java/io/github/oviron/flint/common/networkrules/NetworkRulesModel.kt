@@ -27,7 +27,7 @@ sealed interface NetworkCondition {
     fun matches(ctx: MatchContext): Boolean
 
     // A named Wi-Fi (2) wins over a type-level clause (1) regardless of user
-    // priority. Mirror of the Dart NetworkCondition.specificity.
+    // priority.
     data class WifiNamed(val ssid: String, val match: WifiMatch = WifiMatch.EXACT) :
         NetworkCondition {
         override val specificity = 2
@@ -138,8 +138,8 @@ data class ProfileRefusal(val reason: String, val name: String? = null)
 fun NetworkRule.specificity(): Int =
     conditions.maxOfOrNull { it.specificity } ?: 0
 
-// Most specific first, then lower user priority, then lower id. Keep in sync
-// with the Dart compareNetworkRules.
+// Most specific first, then lower user priority, then lower id. The app lists
+// the rules in this order too, as NetworkRulesPreview hands it.
 val networkRuleComparator: Comparator<NetworkRule> =
     compareByDescending<NetworkRule> { it.specificity() }
         .thenBy { it.priority }

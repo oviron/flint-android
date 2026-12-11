@@ -92,45 +92,126 @@ class RunStateNotifier extends Notifier<RunState> {
   }
 }
 
+/// Who asked for a [RunWish].
+enum WishSource {
+  /// The person, in the app.
+  user,
+
+  /// A request the service handed over: the tile, a network rule.
+  service,
+
+  /// The launch, for a tunnel that runs or starts with the app.
+  launch,
+
+  /// A start that did not run, on behalf of the wish it carried out.
+  failure,
+}
+
+/// Whether what runs should run: the last word, by [seq], whatever order
+/// the lane then carries the wishes out in.
+@immutable
+class RunWish {
+  final bool on;
+
+  /// Numbered when asked for; a higher one is newer.
+  final int seq;
+  final WishSource source;
+
+  /// The number the service handed over with it, which the start or stop
+  /// carrying it out echoes; none for the app's own.
+  final int? request;
+
+  /// Asked until the wish is carried out: false when what asked for it
+  /// has changed its mind since (a network rule's start a later decision
+  /// does not want), and the word goes back to the wish before it.
+  final bool Function()? stands;
+
+  const RunWish({
+    required this.on,
+    required this.seq,
+    required this.source,
+    this.request,
+    this.stands,
+  });
+
+  @override
+  String toString() =>
+      'wish #$seq ${on ? 'on' : 'off'} (${source.name}'
+      '${request == null ? '' : ', request $request'})';
+}
+
 /// The lane start and stop requests run in, in call order: a stop's awaits
 /// overlapping the next start's could otherwise reach the service after it.
 class StatusQueue extends SerialQueue {
-  // The last start (true) or stop asked for, as it came; null before any.
-  bool? _asked;
+  // The newest wish without a guard, then the guarded ones asked since,
+  // oldest first: one whose guard fails gives the word back to the one
+  // before it.
+  final _wishes = <RunWish>[];
+  int _seq = 0;
 
-  // The number of the last wish recorded; each one gets the next.
-  int _wishes = 0;
-
-  /// The number of the last wish recorded, for one recorded later on its
-  /// behalf ([askFor]).
-  int get lastWish => _wishes;
-
-  /// Records a start or stop asked for now, before it runs in turn: the
-  /// last word on what runs, whatever order the lane then runs them in.
-  void ask(bool isStart) {
-    _asked = isStart;
-    _wishes++;
+  /// What runs should do: the newest wish that still stands; null before
+  /// anything was asked. A guarded wish that no longer stands is dropped
+  /// for good.
+  RunWish? get wish {
+    while (_wishes.isNotEmpty) {
+      final last = _wishes.last;
+      if (last.stands?.call() != false) return last;
+      commonPrint.log('$last no longer stands');
+      _wishes.removeLast();
+    }
+    return null;
   }
 
-  /// Records [isStart] on behalf of the wish numbered [since] (a rebuild's
-  /// final stop, for what was asked when it began): only when nothing was
-  /// asked since, which is the newer word. True when it was recorded.
-  bool askFor(bool isStart, {required int since}) {
-    if (_wishes != since) {
-      commonPrint.log('wish kept: a newer one was asked for meanwhile');
+  /// Records what is asked for now, before its turn: the newest wish.
+  RunWish want(
+    bool on, {
+    WishSource source = WishSource.user,
+    int? request,
+    bool Function()? stands,
+  }) {
+    final wish = RunWish(
+      on: on,
+      seq: ++_seq,
+      source: source,
+      request: request,
+      stands: stands,
+    );
+    commonPrint.log('$wish');
+    if (stands == null) _wishes.clear();
+    _wishes.add(wish);
+    return wish;
+  }
+
+  /// The wish numbered [seq] was carried out: it holds from now on, its
+  /// guard asked no more, and the wishes before it are done with.
+  void carriedOut(int seq) {
+    final i = _wishes.indexWhere((w) => w.seq == seq);
+    if (i < 0) return;
+    final done = _wishes[i];
+    _wishes
+      ..removeRange(0, i + 1)
+      ..insert(
+        0,
+        RunWish(
+          on: done.on,
+          seq: done.seq,
+          source: done.source,
+          request: done.request,
+        ),
+      );
+  }
+
+  /// The start carried out for the wish numbered [seq] did not run: off on
+  /// its behalf, unless a newer one was asked for meanwhile, which stays
+  /// the last word. True when it was turned off.
+  bool failed(int? seq) {
+    final last = wish;
+    if (last?.seq != seq) {
+      commonPrint.log('a failed start leaves the newer $last');
       return false;
     }
-    ask(isStart);
+    want(false, source: WishSource.failure);
     return true;
-  }
-
-  /// Whether a restore may run: it brings back a tunnel that died, so one
-  /// that comes after a stop was asked for (the core died while the stop
-  /// waited for it) brings nothing back.
-  bool mayRestore() {
-    if (_asked != false) return true;
-    commonPrint.log('restore dropped: a stop was asked for');
-    return false;
   }
 }
 

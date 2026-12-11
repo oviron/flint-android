@@ -7,9 +7,10 @@ import java.net.ServerSocket
 import java.net.Socket
 
 /**
- * Whether «Port only» may listen on its local port, for a start that runs
- * without the app's own check (the tile with the app closed). The core
- * reports a port it could not take only in its log, and runs on all the same.
+ * Whether «Port only» may listen on its local port, for every start: the app
+ * asks here (PortCalls), a start without it (the tile with the app closed)
+ * directly. The core reports a port it could not take only in its log, and
+ * runs on all the same.
  */
 object LocalPort {
     private val loopback = InetAddress.getByName("127.0.0.1")

@@ -13,6 +13,7 @@ void main() {
         'reason': 'matched',
         'ruleId': 4,
         'override': 'VPN_OFF',
+        'number': 12,
       });
       expect(s.snapshot.type.name, 'wifi');
       expect(s.snapshot.ssid, 'Home');
@@ -21,6 +22,22 @@ void main() {
       expect(s.ruleId, 4);
       expect(s.manualOverride, NetworkManualOverride.vpnOff);
       expect(s.overridden, true);
+      // The engine's decision number orders it against a switch's start.
+      expect(s.number, 12);
+      expect(s.held, isFalse);
+    });
+
+    // A start the service holds back: the rule's profile has no config.
+    test('a held start names its profile', () {
+      final s = NetworkRulesPlugin.parseStatus(const {
+        'decision': 'START',
+        'number': 13,
+        'profileId': 8,
+        'held': true,
+      });
+      expect(s.decision, NetworkDecision.start);
+      expect(s.held, isTrue);
+      expect(s.profileId, 8);
     });
 
     test('override direction maps each wire value', () {
@@ -98,7 +115,14 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
             calls.add(call);
-            return {'decision': 'STOP', 'ruleId': 7};
+            return {
+              'decision': 'STOP',
+              'ruleId': 7,
+              'order': [
+                {'id': 7, 'tier': 2},
+                {'id': 3, 'tier': 1},
+              ],
+            };
           });
       final preview = await const NetworkRulesPlugin().preview(
         mirror: '{"enabled":true}',
@@ -112,6 +136,8 @@ void main() {
       });
       expect(preview?.decision, NetworkDecision.stop);
       expect(preview?.ruleId, 7);
+      // The engine's order is the app's.
+      expect(preview?.order, [(id: 7, tier: 2), (id: 3, tier: 1)]);
     });
 
     test('the default action comes with no rule', () async {
@@ -141,11 +167,11 @@ void main() {
     });
 
     test('comes with the number the switch is named by', () async {
-      final switches = <(int, int, bool)>[];
+      final switches = <(int, int, bool, int?)>[];
       plugin.setHandlers(
         onStatus: (_) {},
-        onSwitchProfile: (profileId, request, start) =>
-            switches.add((profileId, request, start)),
+        onSwitchProfile: (profileId, request, start, number) =>
+            switches.add((profileId, request, start, number)),
       );
       Future<void> push(Map<String, Object> arguments) =>
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -159,8 +185,9 @@ void main() {
       await push({'profileId': 4, 'request': 9, 'start': false});
       // The tunnel down, the rule wants it up with the profile: the start
       // goes with the switch.
-      await push({'profileId': 5, 'request': 10, 'start': true});
-      expect(switches, [(4, 9, false), (5, 10, true)]);
+      // With the number of the decision it belongs to.
+      await push({'profileId': 5, 'request': 10, 'start': true, 'number': 7});
+      expect(switches, [(4, 9, false, null), (5, 10, true, 7)]);
     });
 
     test('is said to have ended with its number and the profile', () async {
@@ -177,6 +204,20 @@ void main() {
         {'request': 9, 'profileId': 2},
         {'request': 10, 'profileId': null},
       ]);
+    });
+
+    // A switch dropped in its turn is told apart from one that ended.
+    test('is said to have been dropped with its number', () async {
+      final calls = <MethodCall>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            calls.add(call);
+            return true;
+          });
+      await plugin.switchDropped(11, 1);
+      expect(calls.single.method, 'switchDropped');
+      // With the profile that runs, which the service then expects.
+      expect(calls.single.arguments, {'request': 11, 'profileId': 1});
     });
   });
 }

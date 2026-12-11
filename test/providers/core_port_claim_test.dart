@@ -6,6 +6,8 @@ import 'package:flint/models/models.dart';
 import 'package:flint/providers/port_taken.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/socket_port_probe.dart';
+
 /// The claim as Kotlin keeps it: for the life of the core's process.
 class _Claim implements CorePortStore {
   Set<int> ports = {};
@@ -73,6 +75,7 @@ void main() {
   setUp(() {
     claim = _Claim();
     corePort = claim;
+    portProbe = const SocketPortProbe();
     core = _Core();
   });
 
@@ -98,16 +101,8 @@ void main() {
   Future<({T? result, bool taken, bool lost})> gate<T>(
     PortUse use,
     Future<T> Function() call,
-    bool Function(T) ok, {
-    bool clearsOnFailure = false,
-  }) => throughPortGate(
-    use,
-    call: call,
-    ok: ok,
-    clearsOnFailure: clearsOnFailure,
-    tries: 1,
-    wait: Duration.zero,
-  );
+    bool Function(T) ok,
+  ) => throughPortGate(use, call: (_) => call(), ok: ok);
 
   Future<bool> setup(int port) async => !(await gate(
     PortUse(port),
@@ -380,16 +375,11 @@ void main() {
     expect(claim.ports, isEmpty);
   });
 
-  test('a config the core refuses leaves no port ours', () async {
+  test('a config the core refuses leaves the port it holds ours', () async {
     final port = await freePort();
     expect(await setup(port), isTrue);
-    await gate(
-      PortUse(port),
-      () async => 'bad config',
-      (m) => m.isEmpty,
-      clearsOnFailure: true,
-    );
-    expect(claim.ports, isEmpty);
+    await gate(PortUse(port), () async => 'bad config', (m) => m.isEmpty);
+    expect(claim.ports, {port});
   });
 
   test('an unreadable claim is no claim', () async {
@@ -397,7 +387,7 @@ void main() {
     expect(await ownedCorePorts(), isEmpty);
     final foreign = await freePort();
     await another(foreign);
-    expect(await claimPort(foreign, tries: 1, wait: Duration.zero), isFalse);
+    expect(await claimPort(foreign), isFalse);
   });
 }
 

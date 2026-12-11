@@ -40,6 +40,44 @@ class ManualOverrideByCauseTest {
         )
     }
 
+    // Disconnect in Android's VPN dialog, or another VPN app taking over, is an
+    // explicit off: the rules do not bring the VPN back (and with the app open,
+    // Android's consent dialog with it) until the network changes.
+    @Test
+    fun `a revoke is an off by hand`() {
+        assertEquals(
+            ManualOverride.VPN_OFF,
+            overrideAfterTransition(null, running = false, desired = true, cause = RunCause.Revoke),
+        )
+    }
+
+    // Whatever the rule wants: leaving the VPN as it is, a later launch with
+    // auto-start must not bring it back (and Android's consent dialog); and an
+    // earlier VPN_ON on a network that keeps it off gives way to the off.
+    @Test
+    fun `a revoke is an off by hand whatever the decision`() {
+        for (desired in listOf(true, false, null)) {
+            for (current in listOf(null, ManualOverride.VPN_ON, ManualOverride.PROFILE)) {
+                assertEquals(
+                    "$desired $current",
+                    ManualOverride.VPN_OFF,
+                    overrideAfterTransition(current, running = false, desired = desired, cause = RunCause.Revoke),
+                )
+            }
+        }
+    }
+
+    // A sync with :remote found the tunnel gone, without knowing why: no change
+    // by hand is made of it (a revoke reported for it sets its own).
+    @Test
+    fun `a stop a sync found overrides nothing`() {
+        assertNull(overrideAfterTransition(null, running = false, desired = true, cause = RunCause.FoundGone))
+        assertEquals(
+            ManualOverride.VPN_ON,
+            overrideAfterTransition(ManualOverride.VPN_ON, running = false, desired = false, cause = RunCause.FoundGone),
+        )
+    }
+
     @Test
     fun `a crash right after the engine's start overrides nothing`() {
         // :remote dies once the rule turned the VPN on: STOP, then a recovery START.

@@ -69,6 +69,32 @@ class App implements ConfigTransactions {
   Future<void> setCorePorts(Set<int> ports) =>
       methodChannel.invokeMethod<bool>(AppMethod.setCorePorts, ports.toList());
 
+  /// Whether our core may listen on [port]: free where it binds, now or
+  /// within [tries] (null: LocalPort.usable's own count).
+  Future<bool?> portUsable(
+    int port, {
+    required bool lan,
+    required String bindAddress,
+    int? tries,
+  }) => methodChannel.invokeMethod<bool>(AppMethod.portUsable, {
+    'port': port,
+    'lan': lan,
+    'bindAddress': bindAddress,
+    'tries': ?tries,
+  });
+
+  /// Whether our core answers on [port] where this device reaches it
+  /// (LocalPort.answers).
+  Future<bool?> portAnswers(
+    int port, {
+    required bool lan,
+    required String bindAddress,
+  }) => methodChannel.invokeMethod<bool>(AppMethod.portAnswers, {
+    'port': port,
+    'lan': lan,
+    'bindAddress': bindAddress,
+  });
+
   /// The Android API level the app runs on.
   Future<int> getSdkInt() async =>
       await methodChannel.invokeMethod<int>(AppMethod.getSdkInt) ?? 0;
@@ -230,7 +256,7 @@ class App implements ConfigTransactions {
   }
 
   @override
-  Future<({ConfigOutcome outcome, int? previousProfileId})> apply({
+  Future<({ConfigOutcome outcome, int? previousProfileId, bool? taken})> apply({
     required String yaml,
     required AcceptedSnapshot snapshot,
     required SetupParams setup,
@@ -243,6 +269,7 @@ class App implements ConfigTransactions {
     return (
       outcome: ConfigOutcome.fromMap(answer),
       previousProfileId: (answer['previousProfileId'] as num?)?.toInt(),
+      taken: answer['taken'] as bool?,
     );
   }
 
@@ -252,12 +279,14 @@ class App implements ConfigTransactions {
     required UpdateParams params,
     String? yaml,
     AcceptedSnapshot? snapshot,
+    Set<int>? portsIfRan,
   }) async => ConfigOutcome.fromMap(
     await _transaction(AppMethod.updateConfig, {
       'base': base,
       'params': jsonEncode(params),
       'yaml': ?yaml,
       if (snapshot != null) 'snapshot': jsonEncode(snapshot),
+      'portsIfRan': ?portsIfRan?.toList(),
     }),
   );
 

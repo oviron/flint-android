@@ -239,12 +239,8 @@ rules:
       acceptList: ['com.a', 'com.b'],
     );
 
-    test('order, sort and filters are not a change', () {
-      final other = accept.copyWith(
-        acceptList: ['com.b', 'com.a'],
-        sort: AccessSortType.name,
-        isFilterSystemApp: false,
-      );
+    test('the order of the list is not a change', () {
+      final other = accept.copyWith(acceptList: ['com.b', 'com.a']);
       expect(accept.sameTunnelApps(other), isTrue);
     });
 

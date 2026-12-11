@@ -7,15 +7,16 @@ import 'package:flint/providers/own_route.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/controllers/config_builder.dart';
-import 'package:flint/controllers/profile_applier.dart';
 import 'package:flint/controllers/profiles_controller.dart';
 import 'package:flint/controllers/run_controller.dart';
 import 'package:flint/core/core.dart';
 import 'package:flint/database/database.dart';
 import 'package:flint/enum/enum.dart';
+import 'package:flint/manager/network_rules_bridge.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/plugins/app.dart';
 import 'package:flint/profile_routing/yaml_rules_io.dart';
+import 'package:flint/providers/network_rules_settings.dart';
 import 'package:flint/providers/plugins.dart';
 import 'package:flint/providers/providers.dart';
 import 'package:flint/providers/vpn_reestablish_signal.dart';
@@ -48,8 +49,6 @@ class AppController {
   Gate get _startup => _ref.read(startupGateProvider);
 
   RunController get _run => _ref.read(runControllerProvider);
-
-  ProfileApplier get _applier => _ref.read(profileApplierProvider);
 
   ProfilesController get _profiles => _ref.read(profilesControllerProvider);
 
@@ -185,14 +184,24 @@ class AppController {
     // A start or stop asked for meanwhile waits for this one.
     await _run.syncRunState();
     commonPrint.log('init status');
-    final status = _ref.read(isStartProvider)
-        ? true
-        : _ref.read(appSettingProvider).autoRun;
-    if (status == true) {
-      await _run.startApplying();
-    } else {
-      await _applier.applyProfile(force: true);
+    final running = _ref.read(isStartProvider);
+    final decisions = _ref.read(engineDecisionsProvider);
+    final rules = _ref.read(networkRulesSettingsProvider).enabled;
+    if (rules && !running && _ref.read(appSettingProvider).autoRun) {
+      // The auto-start decides on the rules' current status, which the
+      // bridge reads as the app opens; not on none.
+      await decisions.whenKnown();
     }
+    await _run.launchRun(
+      on: running || _ref.read(appSettingProvider).autoRun,
+      // While the network rules are on, the current decision owns on and
+      // off: the auto-start does not bring the VPN up where it keeps it off.
+      stands: running
+          ? null
+          : () =>
+                !_ref.read(networkRulesSettingsProvider).enabled ||
+                decisions.allowsOwnStart(),
+    );
   }
 
   Future<List<Package>> getPackages() async {

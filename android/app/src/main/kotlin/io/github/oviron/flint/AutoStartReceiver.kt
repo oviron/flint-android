@@ -27,7 +27,12 @@ val BOOT_ACTIONS = setOf(
 
 class AutoStartReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action !in BOOT_ACTIONS) return
+        if (!startsAtBoot(intent.action)) return
         State.request { handleStartServiceAction(RunCause.System) }
     }
 }
+
+// Whether "connect at boot" starts the tunnel on [action], network rules on or
+// off: their first decision may never come (a boot in airplane mode reports no
+// network), and the engine replays it over this start once that has settled.
+internal fun startsAtBoot(action: String?): Boolean = action in BOOT_ACTIONS

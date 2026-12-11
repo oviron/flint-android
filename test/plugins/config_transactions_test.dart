@@ -61,13 +61,13 @@ class _Coordinator implements ConfigTransactions {
   }
 
   @override
-  Future<({ConfigOutcome outcome, int? previousProfileId})> apply({
+  Future<({ConfigOutcome outcome, int? previousProfileId, bool? taken})> apply({
     required String yaml,
     required AcceptedSnapshot snapshot,
     required SetupParams setup,
   }) async {
     applies.add(yaml);
-    return (outcome: _next(), previousProfileId: 3);
+    return (outcome: _next(), previousProfileId: 3, taken: false);
   }
 
   @override
@@ -76,6 +76,7 @@ class _Coordinator implements ConfigTransactions {
     required UpdateParams params,
     String? yaml,
     AcceptedSnapshot? snapshot,
+    Set<int>? portsIfRan,
   }) async {
     updates.add((base: base, yaml: yaml, snapshot: snapshot));
     return _next();
@@ -98,34 +99,6 @@ void main() {
   setUp(() {
     coordinator = _Coordinator();
     corePort = _Claim();
-  });
-
-  group('an apply is one transaction with one outcome', () {
-    Future<({ConfigOutcome outcome, int? previousProfileId, bool taken})>
-    apply() => applyBuiltConfig(
-      coordinator,
-      yaml: 'mixed-port: 0\n',
-      snapshot: _snapshot,
-      setup: const SetupParams(selectedMap: {}, testUrl: ''),
-      port: const PortUse(0),
-    );
-
-    test('a core that does not answer is asked once, and what runs is '
-        'unknown', () async {
-      coordinator.answers.add(const ConfigUnknown(42));
-
-      final result = await apply();
-
-      expect(result.outcome, const ConfigUnknown(42));
-      expect(coordinator.applies, hasLength(1));
-    });
-
-    test('a yes says which profile ran before', () async {
-      final result = await apply();
-
-      expect(result.outcome, isA<ConfigAccepted>());
-      expect(result.previousProfileId, 3);
-    });
   });
 
   group('a hot update is built on the accepted config its owner holds', () {

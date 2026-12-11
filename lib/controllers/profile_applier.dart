@@ -239,12 +239,12 @@ class ProfileApplier {
         if (_ref.read(isStartProvider)) {
           // Not a stop asked for: what runs is looked at in its turn, after
           // whatever (a restart's start) came first.
-          final stop = _run.stopIfNothingRuns();
-          // Inside a turn of the profile lane (an edit's apply) and not of
-          // the status lane, the stop waits for that turn to end rather
-          // than hold it: what the status lane runs meanwhile (a restart, a
-          // start) may be waiting for the profile lane.
-          if (_profileQueue.inTurn && !_ref.read(statusQueueProvider).inTurn) {
+          final stop = _run.refused();
+          // Inside a turn of the profile lane (an edit's apply), the stop
+          // waits for that turn to end rather than hold it: what the status
+          // lane runs meanwhile (a restart, a start) may be waiting for the
+          // profile lane.
+          if (_profileQueue.inTurn) {
             unawaited(
               stop.catchError((Object e) {
                 commonPrint.log(
@@ -356,23 +356,21 @@ class ProfileApplier {
       // The candidate, the core's answer, keep-or-put-back and the snapshot
       // accepted with it are one transaction of the coordinator, which a
       // network rule's switch and a start without the app take turns with.
-      // The core opens the port with the config, the service on or off.
-      // Taken, it is said in "Port only"; the core's own try at it fails.
+      // The core opens the port with the config, the service on or off;
+      // the coordinator tries it and keeps the claim on it. Taken, it is
+      // said in "Port only"; the core's own try at it fails.
       final transactions = _transactions;
       if (transactions == null) throw 'config: no coordinator off Android';
-      final result = await applyBuiltConfig(
-        transactions,
+      final result = await transactions.apply(
         yaml: await encodeYamlTask(config),
         snapshot: snapshot,
         setup: params,
-        port: PortUse(
-          port,
-          lan: config['allow-lan'] == true,
-          bindAddress: bindAddressOf(config),
-        ),
       );
       if (port > 0 && !_ref.read(vpnSettingProvider).enable) {
-        _ref.read(portTakenProvider.notifier).set(result.taken ? port : null);
+        // Not tried (an apply in doubt asks nothing): the warning stays.
+        if (result.taken case final taken?) {
+          _ref.read(portTakenProvider.notifier).set(taken ? port : null);
+        }
       }
       final outcome = result.outcome;
       applied = outcome is ConfigAccepted;

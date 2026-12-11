@@ -213,73 +213,85 @@ void main() {
     });
   });
 
-  group('a restore from the service', () {
+  group('the wish', () {
     late StatusQueue lane;
-    late List<String> ran;
 
-    setUp(() {
-      lane = container.read(statusQueueProvider);
-      ran = [];
+    setUp(() => lane = container.read(statusQueueProvider));
+
+    test('is the last one recorded, whatever order the lane runs them in', () {
+      expect(lane.wish, isNull);
+      final start = lane.want(true, source: WishSource.service, request: 7);
+      final stop = lane.want(false);
+
+      expect(stop.seq, greaterThan(start.seq));
+      expect(lane.wish, same(stop));
+      expect(start.request, 7);
+      expect(stop.request, isNull);
     });
 
-    // As the app asks: a start or stop is recorded when it comes, a restore
-    // weighed in its turn; each runs in turn.
-    Future<void> ask(
-      String name,
-      bool isStart, {
-      bool restoring = false,
-    }) async {
-      if (!restoring) lane.ask(isStart);
-      await lane.run(() async {
-        if (restoring && !lane.mayRestore()) return;
-        ran.add(name);
+    test('a start that did not run turns it off on its behalf', () {
+      final start = lane.want(true);
+
+      expect(lane.failed(start.seq), isTrue);
+
+      expect(lane.wish?.on, isFalse);
+      expect(lane.wish?.source, WishSource.failure);
+      expect(lane.wish!.seq, greaterThan(start.seq));
+    });
+
+    test('a newer wish outlives the failure of an older one', () {
+      final older = lane.want(true);
+      final newer = lane.want(true);
+
+      expect(lane.failed(older.seq), isFalse);
+
+      expect(lane.wish, same(newer));
+    });
+
+    test('a failure before anything was asked turns it off', () {
+      expect(lane.failed(null), isTrue);
+      expect(lane.wish?.on, isFalse);
+    });
+
+    group('with a guard', () {
+      var stands = true;
+      setUp(() => stands = true);
+
+      test('that fails gives the word back to the wish before it, for '
+          'good', () {
+        final off = lane.want(false);
+        lane.want(true, source: WishSource.service, stands: () => stands);
+
+        stands = false;
+        expect(lane.wish, same(off));
+        stands = true;
+        expect(lane.wish, same(off));
       });
-    }
 
-    test('queued behind a stop asked for, brings nothing back', () async {
-      final stopping = Completer<void>();
-      lane.ask(false);
-      final stop = lane.run(() async {
-        ran.add('stop');
-        // The core dies while the stop waits for its listeners.
-        await stopping.future;
+      test('that still stands is the newest word', () {
+        lane.want(false);
+        final on = lane.want(true, stands: () => stands);
+
+        expect(lane.wish, same(on));
       });
-      await pumpEventQueue();
-      final restore = ask('restore', true, restoring: true);
-      stopping.complete();
-      await Future.wait([stop, restore]);
-      expect(ran, ['stop']);
-    });
 
-    test('of a tunnel asked to run goes ahead', () async {
-      await ask('start', true);
-      await ask('restore', true, restoring: true);
-      expect(ran, ['start', 'restore']);
-    });
+      test('once carried out holds, whatever its guard says later', () {
+        lane.want(false);
+        final on = lane.want(true, stands: () => stands);
 
-    test('before anything was asked for goes ahead', () async {
-      await ask('restore', true, restoring: true);
-      expect(ran, ['restore']);
-    });
+        lane.carriedOut(on.seq);
+        stands = false;
 
-    test('after a stop and then a start goes ahead', () async {
-      await ask('stop', false);
-      await ask('start', true);
-      await ask('restore', true, restoring: true);
-      expect(ran, ['stop', 'start', 'restore']);
-    });
+        expect(lane.wish?.seq, on.seq);
+        expect(lane.wish?.on, isTrue);
+      });
 
-    test('a wish recorded for an earlier one does not cover a newer one', () {
-      lane.ask(true);
-      final since = lane.lastWish;
-      // A start asked for while what began at [since] still runs.
-      lane.ask(true);
-      expect(lane.askFor(false, since: since), isFalse);
-      expect(lane.mayRestore(), isTrue);
+      test('is dropped with the rest by a newer wish without one', () {
+        lane.want(true, stands: () => stands);
+        final off = lane.want(false);
 
-      final now = lane.lastWish;
-      expect(lane.askFor(false, since: now), isTrue);
-      expect(lane.mayRestore(), isFalse);
+        expect(lane.wish, same(off));
+      });
     });
   });
 

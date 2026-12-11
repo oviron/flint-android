@@ -6,7 +6,6 @@ import android.net.ConnectivityManager
 import android.net.ProxyInfo
 import android.os.Binder
 import android.os.IBinder
-import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.os.UserManager
 import androidx.core.content.getSystemService
@@ -25,7 +24,6 @@ import io.github.oviron.libmihomo.TunInterface
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
@@ -152,7 +150,7 @@ class VpnService : SystemVpnService(), IBaseService,
         "CognitiveComplexMethod",
         "NestedBlockDepth",
     )
-    private suspend fun handleStart(options: VpnOptions, run: Long) {
+    private fun handleStart(options: VpnOptions, run: Long) {
         val tunnel = with(Builder()) {
             val cidr = IPV4_ADDRESS.toCIDR()
             addAddress(cidr.address, cidr.prefixLength)
@@ -226,7 +224,7 @@ class VpnService : SystemVpnService(), IBaseService,
                     )
                 }
             }
-            establishWithRetry()
+            establishTunnel { establish() }
         }
         // Under the gate: a revoke that came while establish() waited ends the
         // start here, and one that comes now waits until the core holds the tunnel.
@@ -262,19 +260,6 @@ class VpnService : SystemVpnService(), IBaseService,
         getSystemService<UserManager>()?.userProfiles?.any { it != Process.myUserHandle() } ?: false
     }.getOrDefault(true)
 
-    // establish() returns null for a moment while a previous tunnel (ours or another
-    // VPN's) is torn down: platform behaviour, not ours, so it is waited out rather
-    // than failed. The attempts fit well inside LifecycleTimeouts.SERVICE_START_MS.
-    private suspend fun Builder.establishWithRetry(): ParcelFileDescriptor {
-        repeat(ESTABLISH_ATTEMPTS - 1) { attempt ->
-            runCatching { establish() }
-                .onFailure { GlobalState.log("VPN establish attempt ${attempt + 1} failed: $it") }
-                .getOrNull()?.let { return it }
-            delay(ESTABLISH_RETRY_MS)
-        }
-        return establish() ?: throw IllegalStateException("Establish VPN rejected by system")
-    }
-
     override suspend fun start(): String? = startOrStop {
         val run = beginRun()
         gate.whileOpen(run) { loader.load() } ?: throw revokedDuringStart()
@@ -294,10 +279,17 @@ class VpnService : SystemVpnService(), IBaseService,
         private const val DNS6 = "fdfe:dcba:9876::2"
         private const val NET_ANY = "0.0.0.0"
         private const val NET_ANY6 = "::"
-        private const val ESTABLISH_ATTEMPTS = 3
-        private const val ESTABLISH_RETRY_MS = 300L
     }
 }
+
+// The tunnel [establish] gives, asked once. Android answers null when the app is
+// not prepared: the person never allowed the VPN or took the permission back
+// (another VPN app was allowed since), which asking again does not change. A
+// setting the system refuses throws, and its message is the start's answer.
+internal fun <T : Any> establishTunnel(establish: () -> T?): T =
+    establish() ?: throw IllegalStateException(
+        "VPN permission is not granted: allow Flint as the VPN and connect again"
+    )
 
 // Whether a bind is the system's own (VpnService.SERVICE_INTERFACE), not RemoteService's.
 internal fun isSystemVpnBind(action: String?): Boolean = action == SystemVpnService.SERVICE_INTERFACE

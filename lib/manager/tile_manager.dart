@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flint/providers/plugins.dart';
 import 'package:flint/controllers/run_controller.dart';
+import 'package:flint/manager/network_rules_bridge.dart';
 import 'package:flint/common/app_localizations.dart';
 import 'package:flint/core/controller.dart';
 import 'package:flint/plugins/app.dart';
@@ -31,7 +32,11 @@ class _TileContainerState extends ConsumerState<TileManager> with TileListener {
   bool get isStart => ref.read(isStartProvider);
 
   @override
-  Future<void> onStart({bool restoring = false, int? request}) async {
+  Future<void> onStart({
+    bool restoring = false,
+    int? request,
+    int? decision,
+  }) async {
     if (!restoring) ref.read(tunnelRecreateProvider.notifier).newConnection();
     if (showsStartTip(
       isStart: isStart,
@@ -40,19 +45,32 @@ class _TileContainerState extends ConsumerState<TileManager> with TileListener {
     )) {
       unawaited(app?.tip(appLocalizations.startVpn));
     }
+    final run = ref.read(runControllerProvider);
     unawaited(
-      ref
-          .read(runControllerProvider)
-          .ensureStatus(true, request: request, restoring: restoring),
+      restoring
+          ? run.recover(request: request)
+          : run.want(
+              true,
+              source: WishSource.service,
+              request: request,
+              // A network rule's start goes once a later decision does not
+              // want it, also while it waits for the launch.
+              stands: ruleStartGuard(
+                ref.read(engineDecisionsProvider),
+                decision,
+              ),
+            ),
     );
-    super.onStart(restoring: restoring, request: request);
+    super.onStart(restoring: restoring, request: request, decision: decision);
   }
 
   @override
   Future<void> onStop({int? request}) async {
     if (isStart) unawaited(app?.tip(appLocalizations.stopVpn));
     unawaited(
-      ref.read(runControllerProvider).ensureStatus(false, request: request),
+      ref
+          .read(runControllerProvider)
+          .want(false, source: WishSource.service, request: request),
     );
     super.onStop(request: request);
   }

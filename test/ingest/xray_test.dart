@@ -63,7 +63,7 @@ void main() {
     });
 
     test('slug naming yields key-rNN-MM across groups', () {
-      final slugged = slugXrayGroups(_sample, 'k');
+      final slugged = slugXrayGroups(parseXrayJsonGroups(_sample), 'k');
       expect(slugged.proxies.map((p) => p['name']).toList(), [
         'k-r01-01',
         'k-r02-01',

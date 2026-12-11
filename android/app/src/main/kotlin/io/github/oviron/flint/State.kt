@@ -6,6 +6,7 @@ import io.github.oviron.flint.common.HandedOver
 import io.github.oviron.flint.common.RebuildRecovery
 import io.github.oviron.flint.common.RemoteDeathStep
 import io.github.oviron.flint.common.RunCause
+import io.github.oviron.flint.common.revokeEnds
 import io.github.oviron.flint.common.stepAfterRemoteDeath
 import io.github.oviron.flint.common.isPirateIconEnabled
 import io.github.oviron.flint.common.LifecycleSequencer
@@ -78,6 +79,20 @@ object State {
     // Written under runLock; ServicePlugin reads it without.
     @Volatile
     var runTime: Long = 0
+
+    // The run a sync with :remote last found gone; under runLock.
+    private var endedRunTime: Long = 0
+
+    // Hears a revoke of the person's run (NetworkRulesController), however the
+    // report and a sync with :remote fell; called under runLock, so it takes no
+    // lock of State's.
+    @Volatile
+    var revokeListener: (() -> Unit)? = null
+
+    // Whether a start of the rules' decision numbered so still goes on, once
+    // Android's consent dialog returns (NetworkRulesController).
+    @Volatile
+    var engineStartCheck: ((Long) -> Boolean)? = null
 
     // A UI process restarted without Flutter still needs the tile's profile name and collapse choice.
     @Volatile
@@ -159,8 +174,13 @@ object State {
             if (runState == RunState.PENDING) return
             // Neither call throws; no answer reads as 0, a stopped tunnel.
             Service.bind()
+            val before = runTime
             runTime = Service.getRunTime()
-            emit(if (runTime == 0L) RunState.STOP else RunState.START, RunCause.System)
+            // A revoke may be reported for it after this (revokeEnds).
+            if (before != 0L && runTime == 0L) endedRunTime = before
+            // Found gone, it is not known why (a revoke, a death): FoundGone, which
+            // the rules start nothing over; found up, it is the system's.
+            if (runTime == 0L) emit(RunState.STOP, RunCause.FoundGone) else emit(RunState.START, RunCause.System)
         }
     }
 
@@ -228,7 +248,7 @@ object State {
         if (flutterEngine != null) {
             // Dart sets up the start itself; a staged headless start must not linger for a later one.
             StagedStart.clear()
-            tilePlugin?.handleStart(restoring, handedOver.handOver(start = true, cause = cause))
+            tilePlugin?.handleStart(restoring, handedOver.handOver(start = true, cause = cause), cause)
             return
         }
         runLock.withLock {
@@ -246,6 +266,13 @@ object State {
     suspend fun handleStopServiceAction(cause: RunCause, session: Long = 0L) {
         if (session == 0L) tunnelPhase.cancelRestore()
         runLock.withLock {
+            // The person's off holds whether this report or a sync that found
+            // the run gone came first; the stop below may find it stale.
+            if (cause == RunCause.Revoke && revokeEnds(session, runTime, endedRunTime)) {
+                // A start launched since the sync found the run gone does not run.
+                lifecycle.cancelStarts(cause)
+                revokeListener?.invoke()
+            }
             val stale = session != 0L && session != runTime
             // A revoke disarms recovery; a late report about an earlier tunnel must not
             // stop or disarm the one running now. A fresh UI process knows no tunnel.
@@ -261,6 +288,10 @@ object State {
             StagedStart.clear()
             // A stop during PENDING still cancels the start that is waiting to commit.
             if (runState == RunState.STOP) {
+                // Nothing runs, but a start asked for before may still wait for
+                // runLock: it does not run after a stop asked for. A report that
+                // a service went is no such stop.
+                if (session == 0L) lifecycle.cancelStarts(cause)
                 return
             }
             RunToasts.stopping(cause)
@@ -368,7 +399,9 @@ object State {
                 val options = (if (pending) planned?.options else sharedState.vpnOptions) ?: return@launch
                 // The consent dialog stays open as long as the user leaves it, so it is awaited
                 // outside runLock; PENDING keeps other starts and stops out meanwhile.
-                if (options.enable && !prepareVpn()) return@launch
+                // A rule's start that waited on the dialog, open as long as the
+                // person leaves it, goes on only if the rules still want it.
+                if (options.enable && !prepareVpn() || engineStartCheck.refuses(cause)) return@launch
                 // The tunnel is built with [built] and its app set saved, the
                 // same options; commitStartLocked checks the ticket, so a stop
                 // that came while a start without the app waited for its turn
@@ -397,7 +430,7 @@ object State {
         if (ready) {
             emit(RunState.PENDING, cause, request, byStart = true)
         } else if (pending && runState == RunState.PENDING) {
-            // Stopped meanwhile: the core's port closes and the state goes back.
+            // Stopped meanwhile: the core's listeners stop and the state goes back.
             closeCoreListeners("start-cancelled")
             emit(RunState.STOP, lifecycle.endedBy(ticket, cause), request, byStart = true)
         }
@@ -477,4 +510,12 @@ object State {
             }
         }
     }
+}
+
+// Whether this check (State.engineStartCheck) refuses a start of [cause]: a
+// rule's start the rules no longer want; any other start goes on.
+private fun ((Long) -> Boolean)?.refuses(cause: RunCause): Boolean {
+    if (cause !is RunCause.Engine || this?.invoke(cause.decision) != false) return false
+    GlobalState.log("network-rules: decision ${cause.decision} no longer wants its start")
+    return true
 }

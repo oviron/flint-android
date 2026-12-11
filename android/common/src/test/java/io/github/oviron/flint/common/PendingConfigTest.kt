@@ -259,6 +259,54 @@ class PendingConfigTest {
     }
 
     @Test
+    fun `a generation past one the core holds is handed out above it, and never below the last`() {
+        val dir = home()
+        assertEquals(1L, config(dir).issueGeneration())
+        assertEquals(41L, config(dir).issueGeneration(after = 40))
+        // Kept on disk: a restart goes on above it.
+        assertEquals(42L, config(dir).issueGeneration())
+        assertEquals(43L, config(dir).issueGeneration(after = 5))
+    }
+
+    @Test
+    fun `an apply in doubt keeps the ports it leaves ours if it ran, and an older mark names none`() {
+        val dir = home()
+        config(dir).markUnknown(12, setOf(7890))
+        assertEquals(12L, config(dir).unknownOp())
+        assertEquals(setOf(7890), config(dir).unknownPorts())
+        config(dir).resolve(ran = true)
+        assertNull(config(dir).unknownPorts())
+
+        config(dir).markUnknown(13, emptySet())
+        assertEquals(emptySet<Int>(), config(dir).unknownPorts())
+        config(dir).resolve(ran = false)
+
+        config(dir).markUnknown(14)
+        assertEquals(14L, config(dir).unknownOp())
+        assertNull(config(dir).unknownPorts())
+        config(dir).resolve(ran = false)
+
+        // An older build's mark: the generation alone.
+        File(dir, SharedFiles.ACCEPTED_UNKNOWN).writeText("15")
+        assertEquals(15L, config(dir).unknownOp())
+        assertNull(config(dir).unknownPorts())
+    }
+
+    @Test
+    fun `a process that died while the core decided leaves the doubt with the claim its apply leaves`() {
+        val dir = home()
+        config(dir).apply {
+            begin(9, snapshot(7)) { it.writeText("new") }
+            asking(9, setOf(7891))
+        }
+
+        config(dir).recover()
+
+        assertEquals(9L, config(dir).unknownOp())
+        assertEquals(setOf(7891), config(dir).unknownPorts())
+    }
+
+    @Test
     fun `a copy without its journal is left over and goes`() {
         val dir = home("current")
         File(dir, "config.yaml.before").writeText("stale")

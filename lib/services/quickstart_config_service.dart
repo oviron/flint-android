@@ -61,11 +61,10 @@ String applyQuickStartRouting(String envelopeYaml) => const RoutingModel(
   tunnelMode: TunnelMode.all,
 ).patchOnto(envelopeYaml);
 
-// Converts a non-clash artifact to hardened config bytes, or null when it yields
-// no proxies. One owner for the import switch: normalize decides the format,
-// synthesize builds the envelope.
-Future<Uint8List?> artifactToConfigBytes(String text) async {
-  final normalized = normalize(text);
+// Converts what a non-clash artifact normalized to into hardened config bytes,
+// or null when it yields no proxies. One owner for the import switch: normalize
+// decides the format, synthesize builds the envelope.
+Future<Uint8List?> artifactToConfigBytes(Normalized normalized) async {
   if (normalized.proxies.isEmpty) return null;
   final envelope = await encodeYamlTask(synthesize(normalized));
   return Uint8List.fromList(utf8.encode(applyQuickStartRouting(envelope)));

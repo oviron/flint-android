@@ -16,7 +16,7 @@ Pull requests without DCO sign-off on all commits cannot be merged.
 
 - **Flutter:** stable channel (`3.50+`, Dart `^3.11.0`, see `pubspec.yaml`)
 - **Android SDK:** API 37 (`compileSdk 37`, `minSdk 29`) and NDK 28
-- **Native core:** `dart setup.dart android` downloads and verifies the pinned `libmihomo-android` `.aar` (SHA-256 + OpenPGP signature via `android/app/src/main/assets/oviron-signing.pub.asc`)
+- **Native core:** `dart setup.dart android` downloads the pinned `libmihomo-android` `.aar` and checks its SHA-256 and both signatures: the OpenPGP `.aar.asc` against `android/app/src/main/assets/oviron-signing.pub.asc`, and the hybrid Ed25519 + ML-DSA-65 `.aar.sig` against `android/app/src/main/assets/oviron-signing-hybrid.pub`. It needs `gpg` for the first and a JDK's `java`, such as the one Gradle builds with, for the second (it fetches the pinned BouncyCastle jar for ML-DSA).
 
 ```sh
 flutter pub get
@@ -35,14 +35,11 @@ ln -s ../../scripts/pre-commit.sh .git/hooks/pre-commit
 ### Checks beyond `flutter test`
 
 - `scripts/lint.sh` runs detekt on the Kotlin sources (needs `detekt` installed) and `flutter analyze`; `scripts/lint.sh kotlin` or `dart` runs one of them.
-- Kotlin unit tests: `flutter build apk --config-only` once (it writes the Gradle wrapper and `local.properties`), then `cd android && ./gradlew :common:testDebugUnitTest :app:testDebugUnitTest`.
+- Kotlin unit tests: `flutter build apk --config-only` once (it writes the Gradle wrapper and `local.properties`), then `cd android && ./gradlew :common:testDebugUnitTest :service:testDebugUnitTest :app:testDebugUnitTest`.
 - `python3 scripts/check_locale_parity.py` checks that every `arb/` file has the same keys.
 - `dart run dart_code_linter:metrics check-unused-code lib` (also `check-unused-files`, `check-unused-l10n`) is the dead-code check CI runs.
 - `bash scripts/check_minified.sh` checks what R8 made of a release build, after `dart setup.dart android --arch arm64`.
-
-### Running from the IDE
-
-The tracked `.run/main.dart.run.xml` run configuration passes `--dart-define-from-file env.json`. `env.json` is not in git; `dart setup.dart android` writes it (`{"APP_ENV": "pre"}` by default, see `--env`). Create that file by hand, or run the setup script once, before using the configuration.
+- `bash scripts/check_apks.sh --package <id> --version <X.Y.Z> --build <N>` checks the three split APKs of `dart setup.dart android` (one per ABI, package, version, alignment, size and, with `--release-cert`, the release signature); the build and canary workflows run it.
 
 ### Generated code
 
@@ -75,7 +72,7 @@ The tracked `.run/main.dart.run.xml` run configuration passes `--dart-define-fro
 8. `shellcheck` — `scripts/*.sh`
 9. `secrets-scan` — `gitleaks` across the repository history
 10. `minified` (pull requests) — an arm64 release build and the R8 check
-11. `build` (push to `main` and tags) — split-ABI APKs, 16-KB native page-size alignment and the APK size budget; on `v*` tags also an emulator smoke test, signed APKs and the GitHub Release
+11. `build` (push to `main` and tags) — split-ABI APKs checked by `scripts/check_apks.sh` (each ABI present, package, version, 16-KB native page-size alignment, size budget, release signature) and the R8 check; on `v*` tags also an emulator smoke test, signed APKs and the GitHub Release
 
 Other workflows: `dco.yaml` fails a pull request from a fork with a commit lacking `Signed-off-by`; `codeql.yaml` runs CodeQL on the Java/Kotlin sources.
 

@@ -73,12 +73,15 @@ class CoreConfigApplierTest {
     }
 
     @Test
-    fun `a refusal says why and leaves no port ours`() = runTest {
+    fun `a refusal says why and leaves the claim as it is`() = runTest {
+        // The core runs the config it ran, on the port it held.
+        owned = setOf(7890)
+        yaml = "mixed-port: 7891\n"
         val applier = applier()
         val answer = applier.apply(ask("proxy group missing"), applier.claim())
 
         assertEquals(CoreAnswer.Refused("proxy group missing"), answer)
-        assertEquals(listOf(emptySet<Int>()), recorded)
+        assertTrue(recorded.isEmpty())
     }
 
     @Test
@@ -164,5 +167,34 @@ class CoreConfigApplierTest {
         assertEquals(CoreAnswer.Refused(refused), applier.apply(setupConfig(refused), null))
         // No claim given: the port is left to the caller.
         assertTrue(recorded.isEmpty())
+    }
+
+    @Test
+    fun `a generation the core is past is no refusal and leaves the claim as it is`() = runTest {
+        val applier = applier()
+
+        val answer = applier.apply(ask("stale generation 3 ≤ 7"), applier.claim())
+
+        // The core read nothing and changed nothing: its port is still ours.
+        assertEquals(CoreAnswer.Behind(7), answer)
+        assertTrue(recorded.isEmpty())
+    }
+
+    @Test
+    fun `the turn hears the claim the config leaves if it runs before the core gets it`() = runTest {
+        val applier = applier()
+        val heard = mutableListOf<Set<Int>?>()
+        var sentAfter = -1
+        val turn = Asking { heard += it }
+        val noted = CoreAsk("test", { onReply -> sentAfter = heard.size; onReply(""); Delivery.SENT }, ::quickSetupRefusal)
+
+        applier.apply(noted, applier.claim(), turn)
+        free = false
+        applier.apply(ask(null, Delivery.UNKNOWN), applier.claim(), turn)
+        // Without a claim the caller tells the turn itself.
+        applier.apply(ask(""), null, turn)
+
+        assertEquals(1, sentAfter)
+        assertEquals(listOf(setOf(7890), emptySet<Int>()), heard)
     }
 }

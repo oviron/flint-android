@@ -25,6 +25,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart';
 
+import '../helpers/socket_port_probe.dart';
+
 // Drives the real controller code through a provider graph whose platform is
 // fake: the core, the service and the coordinator of accepted configs answer
 // as told and write down what they were asked, in one list, in order.
@@ -83,6 +85,7 @@ class FakeCore extends Fake implements CoreController {
   Future<void> shutdown(bool isUser) async {
     calls.add('core.shutdown');
     connected = false;
+    listening = false;
   }
 
   @override
@@ -112,6 +115,9 @@ class FakeCore extends Fake implements CoreController {
   /// Whether the listeners open their port when started.
   bool listenersStart = true;
 
+  /// Whether the listeners are open now.
+  bool listening = false;
+
   /// Holds the listeners' start until it completes.
   Completer<void>? holdListeners;
 
@@ -130,6 +136,7 @@ class FakeCore extends Fake implements CoreController {
     final started = listenerAnswers.isNotEmpty
         ? listenerAnswers.removeAt(0)
         : listenersStart;
+    if (started) listening = true;
     return (started: started, taken: false);
   }
 
@@ -137,9 +144,16 @@ class FakeCore extends Fake implements CoreController {
   /// answering would.
   Object? stopListenerThrows;
 
+  /// Holds the next listeners' stop until it completes.
+  Completer<void>? holdStopListener;
+
   @override
   Future<bool> stopListener() async {
     calls.add('core.stopListener');
+    final hold = holdStopListener;
+    holdStopListener = null;
+    await hold?.future;
+    listening = false;
     if (stopListenerThrows case final error?) {
       stopListenerThrows = null;
       throw error;
@@ -181,12 +195,36 @@ class FakeService extends Fake implements Service {
       startThrows = null;
       throw error;
     }
+    if (nativeStarting) nativeTakeovers++;
+    nativeStarting = false;
+    runTime = DateTime.now();
+    return true;
+  }
+
+  /// A start the service began itself (a restore, the tile's without the
+  /// app), waiting for Android's consent: Dart sees only its phase. A stop
+  /// cancels it, as the service's start ticket is.
+  bool nativeStarting = false;
+
+  /// The stops that cancelled such a start.
+  var nativeCancels = 0;
+
+  /// The app's starts that took over such a start.
+  var nativeTakeovers = 0;
+
+  /// Android's consent given: true when the service's own start comes up.
+  bool consent() {
+    if (!nativeStarting) return false;
+    nativeStarting = false;
     runTime = DateTime.now();
     return true;
   }
 
   /// Whether each stop sent kept the service's recovery armed (a rebuild's).
   final stops = <bool>[];
+
+  /// The number each stop was sent with.
+  final stopRequests = <int>[];
 
   /// Holds a final stop (not a rebuild's) until it completes, as Android
   /// takes its time to answer.
@@ -196,6 +234,9 @@ class FakeService extends Fake implements Service {
   Future<bool> stop(int request, {bool rebuild = false}) async {
     calls.add('service.stop');
     stops.add(rebuild);
+    stopRequests.add(request);
+    if (nativeStarting) nativeCancels++;
+    nativeStarting = false;
     if (!rebuild) await holdFinalStop?.future;
     runTime = null;
     return true;
@@ -220,12 +261,16 @@ class FakeTransactions implements ConfigTransactions {
   /// Holds an apply in the core until it completes.
   Completer<void>? holdApply;
 
+  /// Whether the coordinator finds the port of the next apply another
+  /// program's; null when it tried none.
+  bool? portTaken = false;
+
   /// The hot updates sent.
   final updates = <UpdateParams>[];
   var _generation = 0;
 
   @override
-  Future<({ConfigOutcome outcome, int? previousProfileId})> apply({
+  Future<({ConfigOutcome outcome, int? previousProfileId, bool? taken})> apply({
     required String yaml,
     required AcceptedSnapshot snapshot,
     required SetupParams setup,
@@ -238,12 +283,17 @@ class FakeTransactions implements ConfigTransactions {
     }
     final previous = acceptedProfileId;
     if (refuse[id] case final reason?) {
-      return (outcome: ConfigRefused(reason), previousProfileId: previous);
+      return (
+        outcome: ConfigRefused(reason),
+        previousProfileId: previous,
+        taken: portTaken,
+      );
     }
     acceptedProfileId = id;
     return (
       outcome: ConfigAccepted(++_generation),
       previousProfileId: previous,
+      taken: portTaken,
     );
   }
 
@@ -253,6 +303,7 @@ class FakeTransactions implements ConfigTransactions {
     required UpdateParams params,
     String? yaml,
     AcceptedSnapshot? snapshot,
+    Set<int>? portsIfRan,
   }) async {
     updates.add(params);
     return ConfigAccepted(++_generation);
@@ -290,13 +341,16 @@ class RecordingUi extends UiHost {
   }
 }
 
+/// The claims the app wrote itself, in order.
+final claimRecords = <Set<int>>[];
+
 // Every port is the core's own: nothing is probed on this machine.
 class _OwnedPorts implements CorePortStore {
   @override
   Future<Set<int>> owned() async => {7890};
 
   @override
-  Future<void> record(Set<int> ports) async {}
+  Future<void> record(Set<int> ports) async => claimRecords.add(ports);
 }
 
 /// One test's graph and its fakes.
@@ -354,9 +408,13 @@ void setUpHome() {
       ).writeAsString(profileYaml);
     }
     corePort = _OwnedPorts();
+    portProbe = const SocketPortProbe();
   });
   tearDownAll(() => _home.delete(recursive: true));
-  setUp(calls.clear);
+  setUp(() {
+    calls.clear();
+    claimRecords.clear();
+  });
 }
 
 Harness harness({

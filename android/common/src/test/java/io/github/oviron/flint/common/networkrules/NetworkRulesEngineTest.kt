@@ -2,6 +2,7 @@ package io.github.oviron.flint.common.networkrules
 
 import com.google.gson.JsonParser
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -217,21 +218,32 @@ class NetworkRulesEngineTest {
     fun aStartForAProfileWithoutABundleDoesNotRun() {
         val unbuilt = NetworkResolution(NetworkDecision.START, 8L, emptyMap(), null, ruleId = 1)
         // Down: a start would bring the tunnel up on the profile before.
-        assertNull(actuationOf(unbuilt, up = false, settling = false))
+        assertNull(actuationOf(unbuilt, up = false))
         // A start without a profile, or with one built, runs as before.
         assertEquals(
             NetworkDecision.START,
-            actuationOf(unbuilt.copy(profileId = null), up = false, settling = false),
+            actuationOf(unbuilt.copy(profileId = null), up = false),
         )
         assertEquals(
             NetworkDecision.START,
-            actuationOf(unbuilt.copy(bundle = workBundle), up = false, settling = false),
+            actuationOf(unbuilt.copy(bundle = workBundle), up = false),
         )
         // A stop is not held back by the profile.
         assertEquals(
             NetworkDecision.STOP,
-            actuationOf(unbuilt.copy(decision = NetworkDecision.STOP), up = true, settling = false),
+            actuationOf(unbuilt.copy(decision = NetworkDecision.STOP), up = true),
         )
+    }
+
+    // Dart hears it, so a start an older decision handed over with another
+    // profile's switch does not run in its place.
+    @Test
+    fun aStartForAProfileWithoutABundleIsHeld() {
+        val unbuilt = NetworkResolution(NetworkDecision.START, 8L, emptyMap(), null, ruleId = 1)
+        assertTrue(unbuilt.startHeld())
+        assertFalse(unbuilt.copy(profileId = null).startHeld())
+        assertFalse(unbuilt.copy(bundle = workBundle).startHeld())
+        assertFalse(unbuilt.copy(decision = NetworkDecision.STOP).startHeld())
     }
 
     private val workBundle = ProfileBundle(
@@ -434,18 +446,20 @@ class NetworkRulesEngineTest {
         )
     }
 
+    // A tunnel that looks off may still have a start on its way: one waiting
+    // for consent or the notification permission, or one Dart has queued. The
+    // stop is carried out all the same; with nothing to end it ends nothing.
     @Test
-    fun stopReachesAStartStillWaitingToCommit() {
-        assertEquals(NetworkDecision.STOP, actuation(NetworkDecision.STOP, up = false, settling = true))
-        assertEquals(NetworkDecision.STOP, actuation(NetworkDecision.STOP, up = true, settling = false))
-        assertNull(actuation(NetworkDecision.STOP, up = false, settling = false))
+    fun aStopIsCarriedOutWhateverTheTunnelLooksLike() {
+        assertEquals(NetworkDecision.STOP, actuation(NetworkDecision.STOP, up = true))
+        assertEquals(NetworkDecision.STOP, actuation(NetworkDecision.STOP, up = false))
     }
 
     @Test
     fun startOnlyWhenTheTunnelIsDown() {
-        assertEquals(NetworkDecision.START, actuation(NetworkDecision.START, up = false, settling = false))
-        assertNull(actuation(NetworkDecision.START, up = true, settling = false))
-        assertNull(actuation(NetworkDecision.LEAVE_AS_IS, up = false, settling = true))
+        assertEquals(NetworkDecision.START, actuation(NetworkDecision.START, up = false))
+        assertNull(actuation(NetworkDecision.START, up = true))
+        assertNull(actuation(NetworkDecision.LEAVE_AS_IS, up = false))
     }
 
     @Test
@@ -469,6 +483,51 @@ class NetworkRulesEngineTest {
         assertNull(decideManualSwitch(active = null, engine = echoed))
         // Divergent after Dart echoed the engine's pick: the user switched by hand.
         assertEquals(8L, decideManualSwitch(active = 8, engine = echoed))
+    }
+
+    @Test
+    fun theEngineRunsAStartItselfUnlessHeldOrCarriedByTheSwitch() {
+        val start = NetworkResolution(NetworkDecision.START, 8L, emptyMap(), null, bundle = workBundle)
+        // Down, the app open: the switch to 8 carries the start.
+        assertFalse(engineStartsItself(start, running = false, switchToApp = true))
+        // Without the app, or up already (a switch without a start), its own.
+        assertTrue(engineStartsItself(start, running = false, switchToApp = false))
+        assertTrue(engineStartsItself(start, running = true, switchToApp = true))
+        // No profile picked: its own; one the app could not build: held.
+        assertTrue(engineStartsItself(start.copy(profileId = null), running = false, switchToApp = true))
+        assertFalse(engineStartsItself(start.copy(bundle = null), running = false, switchToApp = false))
+    }
+
+    // A replay waits for a stop to land; the person may pick a profile
+    // meanwhile, which the app writes to the mirror. That is a pick by hand
+    // whether or not an apply of the engine's armed the detection, and the
+    // replay must not switch it back.
+    @Test
+    fun aProfilePickedSinceTheDecisionIsThePersonsUnlessTheEngineHandedItOver() {
+        // Decided with 6 running; 9 picked since, no apply of the engine's yet.
+        assertTrue(pickedSince(decidedWith = 6, active = 9, engine = null))
+        // The engine's own switch to 7, before and after the app echoed it.
+        assertFalse(pickedSince(decidedWith = 6, active = 7, engine = engineProfileApplied(7, 6)))
+        assertFalse(pickedSince(decidedWith = 6, active = 7, engine = EngineProfile(7, 6, echoed = true)))
+        // Nothing changed, or no profile known.
+        assertFalse(pickedSince(decidedWith = 6, active = 6, engine = null))
+        assertFalse(pickedSince(decidedWith = 6, active = null, engine = null))
+    }
+
+    // The engine applied 6 and handed the app a switch to 7, queued behind it;
+    // a later decision with no switch came, and the app dropped 7 in its turn.
+    // 6 runs: no pick by hand, so the rules do not freeze on this network.
+    @Test
+    fun aDroppedSwitchIsExpectedNoMore() {
+        val handed = engineProfileApplied(target = 7, active = 5, request = 9)
+        // The app says 6 runs as it drops the switch to 7.
+        val dropped = handed.dropped(request = 9, active = 6)
+        assertNull(decideManualSwitch(active = 6, engine = dropped))
+        // Detection stays armed against what runs: a later pick of 8 is the person's.
+        assertEquals(8L, decideManualSwitch(active = 8, engine = dropped))
+        // Another switch's drop leaves it; none, none.
+        assertEquals(handed, handed.dropped(request = 8, active = 6))
+        assertNull(null.dropped(request = 9, active = 6))
     }
 
     @Test

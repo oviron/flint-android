@@ -19,12 +19,26 @@ class NetworkRuleStatus {
   /// Set while a manual change holds until the network changes.
   final NetworkManualOverride? manualOverride;
 
+  /// The engine's decision number, which grows with each decision; a change
+  /// by hand is told with the number of the decision it overrides.
+  final int? number;
+
+  /// The profile the matched rule switches to; null when it picks none.
+  final int? profileId;
+
+  /// A start the service holds back: the rule's profile has no config the
+  /// app could build, and the VPN does not come up on another one.
+  final bool held;
+
   const NetworkRuleStatus({
     required this.snapshot,
     required this.decision,
     required this.reason,
     this.ruleId,
     this.manualOverride,
+    this.number,
+    this.profileId,
+    this.held = false,
   });
 
   bool get overridden => manualOverride != null;
@@ -38,7 +52,14 @@ class NetworkRulePreview {
   /// The id of the rule that matched; null when the default action applies.
   final int? ruleId;
 
-  const NetworkRulePreview({required this.decision, this.ruleId});
+  /// Every rule in the order the engine checks them.
+  final List<NetworkRuleRank> order;
+
+  const NetworkRulePreview({
+    required this.decision,
+    this.ruleId,
+    this.order = const [],
+  });
 }
 
 class NetworkRulesPlugin {
@@ -81,6 +102,11 @@ class NetworkRulesPlugin {
     return NetworkRulePreview(
       decision: _decision(raw['decision'] as String?),
       ruleId: raw['ruleId'] as int?,
+      order: [
+        for (final rank in raw['order'] as List? ?? const [])
+          if (rank case {'id': final int id, 'tier': final int tier})
+            (id: id, tier: tier),
+      ],
     );
   }
 
@@ -93,12 +119,22 @@ class NetworkRulesPlugin {
         'profileId': profileId,
       });
 
+  /// Says the switch handed over as [request] was dropped in its turn (its
+  /// decision overridden by hand or superseded), with [profileId] the profile
+  /// that runs, which the service then expects instead of the switch's.
+  Future<void> switchDropped(int request, int? profileId) =>
+      _channel.invokeMethod(NetworkRulesMethod.switchDropped, {
+        'request': request,
+        'profileId': profileId,
+      });
+
   /// [onSwitchProfile] gets the profile, the number the switch is named by,
   /// which its stop, start and [switchSettled] echo, and whether the tunnel
-  /// is to start once it has ended.
+  /// is to start once it has ended, and the number of the decision it belongs
+  /// to ([NetworkRuleStatus.number]).
   void setHandlers({
     required void Function(NetworkRuleStatus status) onStatus,
-    required void Function(int profileId, int request, bool start)
+    required void Function(int profileId, int request, bool start, int? number)
     onSwitchProfile,
   }) {
     _channel.setMethodCallHandler((call) async {
@@ -111,6 +147,7 @@ class NetworkRulesPlugin {
             args['profileId'] as int,
             args['request'] as int,
             args['start'] == true,
+            args['number'] as int?,
           );
       }
       return null;
@@ -130,6 +167,9 @@ class NetworkRulesPlugin {
       reason: (map['reason'] as String?) ?? '',
       ruleId: map['ruleId'] as int?,
       manualOverride: _override(map['override'] as String?),
+      number: map['number'] as int?,
+      profileId: map['profileId'] as int?,
+      held: map['held'] == true,
     );
   }
 

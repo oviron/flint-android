@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlin.coroutines.EmptyCoroutineContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -35,6 +36,11 @@ class FakeCore {
         content = config
         return true
     }
+
+    // The answer to an ask numbered [generation], as CoreConfigApplier reads
+    // the core's reply: a refused one names the generation the core is at.
+    fun answer(generation: Long, config: String): CoreAnswer =
+        if (apply(generation, config)) CoreAnswer.Took else CoreAnswer.Behind(maxOf(running, fence))
 
     fun fence(generation: Long): Long {
         fence = maxOf(fence, generation)
@@ -64,9 +70,12 @@ class ConfigCoordinatorTest {
     private var fenceAnswers = true
     private val fenced = mutableListOf<Long>()
 
+    // The port claims the coordinator recorded.
+    private val recorded = mutableListOf<Set<Int>>()
+
     private fun snapshot(profileId: Long) = """{"profileId":$profileId}"""
 
-    private fun TestScope.coordinator(scope: CoroutineScope = backgroundScope) = ConfigCoordinator(config, scope) { generation ->
+    private fun TestScope.coordinator(scope: CoroutineScope = backgroundScope) = ConfigCoordinator(config, scope, record = { recorded += it }) { generation ->
         fenced += generation
         if (fenceAnswers) core.fence(generation) else null
     }
@@ -79,10 +88,10 @@ class ConfigCoordinatorTest {
 
     @Test
     fun `every apply is numbered, and a generation is never handed out twice, across restarts too`() = runTest {
-        val first = coordinator().turn { tryCandidate(snapshot(7), { it.writeText("a") }, ::takes) }
+        val first = coordinator().turn { tryCandidate(snapshot(7), { it.writeText("a") }) { takes(it) } }
         // A new process: its own coordinator on the same files.
         val second = ConfigCoordinator(PendingConfig(dir), backgroundScope) { core.fence(it) }
-            .turn { tryCandidate(snapshot(8), { it.writeText("b") }, ::takes) }
+            .turn { tryCandidate(snapshot(8), { it.writeText("b") }) { takes(it) } }
 
         val a = (first as ConfigOutcome.Accepted).generation
         val b = (second as ConfigOutcome.Accepted).generation
@@ -106,7 +115,7 @@ class ConfigCoordinatorTest {
         assertTrue(a is ConfigOutcome.Unknown)
 
         // Full apply B: the next turn first fences A out, then applies.
-        val b = coordinator.turn { tryCandidate(snapshot(9), { it.writeText("b") }, ::takes) }
+        val b = coordinator.turn { tryCandidate(snapshot(9), { it.writeText("b") }) { takes(it) } }
         assertTrue(b is ConfigOutcome.Accepted)
 
         // A reaches the core now: refused.
@@ -217,7 +226,7 @@ class ConfigCoordinatorTest {
         val coordinator = coordinator(CoroutineScope(coroutineContext + parent))
 
         val failed = runCatching { coordinator.turn { throw java.io.IOException("disk full") } }
-        val next = coordinator.turn { tryCandidate(snapshot(7), { it.writeText("new") }, ::takes) }
+        val next = coordinator.turn { tryCandidate(snapshot(7), { it.writeText("new") }) { takes(it) } }
 
         assertTrue(failed.exceptionOrNull() is java.io.IOException)
         assertTrue(next is ConfigOutcome.Accepted)
@@ -289,7 +298,7 @@ class ConfigCoordinatorTest {
         val coordinator = coordinator()
         val base = coordinator.turn { generation }
         // A network rule's switch took another profile meanwhile.
-        coordinator.turn { tryCandidate(snapshot(9), { it.writeText("switched") }, ::takes) }
+        coordinator.turn { tryCandidate(snapshot(9), { it.writeText("switched") }) { takes(it) } }
 
         var askedCore = false
         val outcome = coordinator.turn {
@@ -305,7 +314,7 @@ class ConfigCoordinatorTest {
     fun `new settings for a config replaced since are not written`() = runTest {
         val coordinator = coordinator()
         val base = coordinator.turn { generation }
-        coordinator.turn { tryCandidate(snapshot(9), { it.writeText("switched") }, ::takes) }
+        coordinator.turn { tryCandidate(snapshot(9), { it.writeText("switched") }) { takes(it) } }
 
         val outcome = coordinator.turn { writeAccepted(base, snapshot(3)) }
 
@@ -319,4 +328,241 @@ class ConfigCoordinatorTest {
 
         assertEquals(3L, config.appliedProfileId())
     }
+
+    // The core runs a generation this side no longer knows of (its counter
+    // and snapshot lost while the core ran on): it refuses the ask unread.
+    private fun coreAhead() {
+        core.apply(40, "lost")
+    }
+
+    @Test
+    fun `an ask the core is past already goes again numbered past it, never as a refusal`() = runTest {
+        coreAhead()
+        val asked = mutableListOf<Long>()
+
+        val outcome = coordinator().turn {
+            tryCandidate(snapshot(7), { it.writeText("new") }) { generation ->
+                asked += generation
+                core.answer(generation, config.file.readText())
+            }
+        }
+
+        assertEquals(ConfigOutcome.Accepted(41), outcome)
+        assertEquals(listOf(1L, 41L), asked)
+        assertEquals("new", core.content)
+        assertEquals("new", config.file.readText())
+        assertEquals(7L, config.appliedProfileId())
+        assertEquals(listOf("accepted.json", "config.yaml", "config.yaml.generation"), files())
+    }
+
+    @Test
+    fun `a config applied in place again goes past a generation the core holds too`() = runTest {
+        coreAhead()
+
+        val outcome = coordinator().turn { applyInPlace { core.answer(it, config.file.readText()) } }
+
+        assertEquals(ConfigOutcome.Accepted(41), outcome)
+        assertEquals("old", core.content)
+        assertEquals(41L, config.acceptedGeneration())
+    }
+
+    @Test
+    fun `a core still past the second ask is asked no more, and nothing changed`() = runTest {
+        var asks = 0
+
+        val outcome = coordinator().turn {
+            tryCandidate(snapshot(7), { it.writeText("new") }) { asks++; CoreAnswer.Behind(1_000L * asks) }
+        }
+
+        assertEquals(ConfigOutcome.NotSent, outcome)
+        assertEquals(2, asks)
+        assertEquals("old", config.file.readText())
+        assertEquals(3L, config.appliedProfileId())
+        assertNull(config.unknownOp())
+    }
+
+    @Test
+    fun `a start in doubt the core did run leaves its port ours once the fence says so`() = runTest {
+        val coordinator = coordinator()
+        coordinator.turn {
+            applyInPlace { generation ->
+                sending(setOf(7890))
+                core.apply(generation, "old")
+                CoreAnswer.None
+            }
+        }
+        assertTrue(recorded.isEmpty())
+
+        coordinator.turn { }
+
+        assertEquals(listOf(setOf(7890)), recorded)
+    }
+
+    @Test
+    fun `an apply in doubt the core never ran leaves the claim as it is`() = runTest {
+        val coordinator = coordinator()
+        coordinator.turn { tryCandidate(snapshot(7), { it.writeText("new") }) { sending(setOf(7891)); CoreAnswer.None } }
+
+        coordinator.turn { }
+
+        assertTrue(recorded.isEmpty())
+    }
+
+    @Test
+    fun `a second start in «Port only» takes the port a late quickSetup opened for ours`() = runTest {
+        // The claim as the tile reads it, and the port: busy once our core holds it.
+        val owned = mutableSetOf<Int>()
+        var busy = false
+        val ports = object : CorePorts {
+            override fun owned() = owned.toSet()
+
+            override fun record(ports: Set<Int>) {
+                owned.clear()
+                owned += ports
+            }
+
+            override suspend fun free(port: Int, lan: Boolean, bindAddress: String, tries: Int) = !busy
+        }
+        val applier = CoreConfigApplier({ config.file.readText() }, ports, log = {}, io = EmptyCoroutineContext)
+        val coordinator = ConfigCoordinator(config, backgroundScope, record = ports::record) { core.fence(it) }
+        config.file.writeText("mixed-port: 7890\n")
+        var late: (() -> Unit)? = null
+
+        // The first start: quickSetup answers only after the start gave up on it.
+        val first = coordinator.turn {
+            applyInPlace { generation ->
+                val quick = CoreAsk("quick setup $generation", { onReply ->
+                    late = {
+                        core.apply(generation, "mixed-port: 7890")
+                        busy = true
+                        onReply("")
+                    }
+                    Delivery.SENT
+                }, ::quickSetupRefusal)
+                applier.apply(quick, applier.claim(), this)
+            }
+        }
+        assertTrue(first is ConfigOutcome.Unknown)
+        late!!()
+
+        // The second start: its turn fences the first, which ran.
+        val claim = coordinator.turn { applier.claim() }
+
+        assertTrue(claim.free)
+        assertEquals(PortStart(7890, ours = true, at = claim.at, verify = true), portStartOf(claim.at, claim.free, vpn = false))
+    }
+
+    @Test
+    fun `a process that died while the core took a candidate leaves its port ours, settled by the fence`() = runTest {
+        val generation = config.issueGeneration()
+        config.begin(generation, snapshot(7)) { it.writeText("new") }
+        config.asking(generation, setOf(7891))
+        core.apply(generation, "new")
+
+        coordinator().turn { }
+
+        assertEquals(7L, config.appliedProfileId())
+        assertEquals(listOf(setOf(7891)), recorded)
+    }
+
+    @Test
+    fun `a «Port only» start after the app's apply that ran late takes its port for ours`() = runTest {
+        val owned = mutableSetOf<Int>()
+        var busy = false
+        val ports = object : CorePorts {
+            override fun owned() = owned.toSet()
+
+            override fun record(ports: Set<Int>) {
+                owned.clear()
+                owned += ports
+            }
+
+            override suspend fun free(port: Int, lan: Boolean, bindAddress: String, tries: Int) = !busy
+        }
+        val applier = CoreConfigApplier({ config.file.readText() }, ports, log = {}, io = EmptyCoroutineContext)
+        val coordinator = ConfigCoordinator(config, backgroundScope, record = ports::record) { core.fence(it) }
+        var late: (() -> Unit)? = null
+
+        // The app's apply, as ConfigCalls hands it on: the app keeps the claim
+        // and says what it would be; the core answers after the turn gave up.
+        val first = coordinator.turn {
+            tryCandidate(snapshot(7), { it.writeText("mixed-port: 7890\n") }) { generation ->
+                sending(setOf(7890))
+                val setup = CoreAsk("setupConfig app-$generation", { onReply ->
+                    late = {
+                        core.apply(generation, "mixed-port: 7890\n")
+                        busy = true
+                        onReply("""{"code":0,"data":""}""")
+                    }
+                    Delivery.SENT
+                }, ::setupConfigRefusal)
+                applier.apply(setup, claim = null)
+            }
+        }
+        assertTrue(first is ConfigOutcome.Unknown)
+        late!!()
+
+        val claim = coordinator.turn { applier.claim() }
+
+        assertEquals(7L, config.appliedProfileId())
+        assertTrue(claim.free)
+        assertEquals(PortStart(7890, ours = true, at = claim.at, verify = true), portStartOf(claim.at, claim.free, vpn = false))
+    }
+
+    @Test
+    fun `an apply retried after one that ran late keeps the port its core holds, and «Port only» starts on it`() =
+        runTest {
+            val owned = mutableSetOf<Int>()
+            var busy = false
+            val ports = object : CorePorts {
+                override fun owned() = owned.toSet()
+
+                override fun record(ports: Set<Int>) {
+                    owned.clear()
+                    owned += ports
+                }
+
+                override suspend fun free(port: Int, lan: Boolean, bindAddress: String, tries: Int) = !busy
+            }
+            val applier = CoreConfigApplier({ config.file.readText() }, ports, log = {}, io = EmptyCoroutineContext)
+            val coordinator = ConfigCoordinator(config, backgroundScope, record = ports::record) { core.fence(it) }
+            val yes = """{"code":0,"data":""}"""
+            var late: (() -> Unit)? = null
+
+            // The app's apply as ConfigCalls asks it: the port tried within the
+            // turn, after a doubt is settled, with the candidate in place.
+            suspend fun appApply(reply: (generation: Long, onReply: (String) -> Unit) -> Unit) = coordinator.turn {
+                tryCandidate(snapshot(7), { it.writeText("mixed-port: 7891\n") }) { generation ->
+                    val claim = applier.claim(tries = 1)
+                    val setup = CoreAsk("setupConfig app-$generation", { onReply ->
+                        reply(generation, onReply)
+                        Delivery.SENT
+                    }, ::setupConfigRefusal)
+                    applier.apply(setup, claim, this)
+                }
+            }
+
+            // Answered only after the turn gave up on it: the core opens 7891.
+            val first = appApply { generation, onReply ->
+                late = {
+                    core.apply(generation, "mixed-port: 7891\n")
+                    busy = true
+                    onReply(yes)
+                }
+            }
+            assertTrue(first is ConfigOutcome.Unknown)
+            late!!()
+
+            // Applied again: its turn settles the first, so 7891 is our core's.
+            val retried = appApply { generation, onReply ->
+                core.apply(generation, "mixed-port: 7891\n")
+                onReply(yes)
+            }
+            val claim = coordinator.turn { applier.claim() }
+
+            assertTrue(retried is ConfigOutcome.Accepted)
+            assertEquals(setOf(7891), owned)
+            assertTrue(claim.free)
+            assertEquals(PortStart(7891, ours = true, at = claim.at, verify = true), portStartOf(claim.at, claim.free, vpn = false))
+        }
 }

@@ -33,6 +33,10 @@ sealed interface ConfigOutcome {
     data class Unresolved(val op: Long) : ConfigOutcome
 }
 
+// How a turn asks the core under a generation; it tells the turn the claim
+// the config leaves before the core gets it (Asking).
+typealias ConfigAsk = suspend Asking.(generation: Long) -> CoreAnswer
+
 // The one owner of what the core is asked to run and of what is kept for a
 // start without the app (config.yaml and its accepted snapshot, PendingConfig).
 // The app's applies, its hot updates, a start without the app and a network
@@ -48,10 +52,13 @@ sealed interface ConfigOutcome {
 // land over a newer config. One that went unanswered is settled at the start
 // of the next turn with [fence]: the core is fenced at a newer generation, so
 // the one in doubt can no longer land, and says which generation it runs; the
-// candidate is then kept if that is it, or put back.
+// candidate is then kept if that is it, or put back. A core that refuses an
+// ask unread as stale holds a generation this side lost: the ask goes once
+// more, numbered past it, and is never taken as a refusal of the config.
 class ConfigCoordinator(
     private val config: PendingConfig,
     scope: CoroutineScope,
+    private val record: (ports: Set<Int>) -> Unit = {},
     private val fence: suspend (generation: Long) -> Long?,
 ) {
     private val turns = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job]))
@@ -67,11 +74,15 @@ class ConfigCoordinator(
     }.await()
 
     // The generation still in doubt after asking the core; null once known.
+    // One that ran leaves the port claim an answer would have ([record]).
     private suspend fun settleDoubt(): Long? {
         val doubt = config.openUnknown() ?: config.unknownOp() ?: return null
         val applied = runCatching { fence(config.issueGeneration()) }.getOrNull() ?: return doubt
-        if (config.openId() == null && applied == doubt) config.stampAccepted(doubt)
-        config.resolve(ran = applied == doubt)
+        val ran = applied == doubt
+        val ports = config.unknownPorts()
+        if (config.openId() == null && ran) config.stampAccepted(doubt)
+        config.resolve(ran)
+        if (ran) ports?.let(record)
         return null
     }
 
@@ -103,36 +114,69 @@ class ConfigCoordinator(
         suspend fun tryCandidate(
             snapshot: String,
             write: (File) -> Unit,
-            ask: suspend (generation: Long) -> CoreAnswer,
+            ask: ConfigAsk,
         ): ConfigOutcome {
             doubt?.let { return ConfigOutcome.Unresolved(it) }
-            val generation = config.issueGeneration()
+            return candidate(config.issueGeneration(), snapshot, write, ask, again = true)
+        }
+
+        // [tryCandidate] as [generation]; [again]: one more ask past a
+        // generation the core holds.
+        private suspend fun candidate(
+            generation: Long,
+            snapshot: String,
+            write: (File) -> Unit,
+            ask: ConfigAsk,
+            again: Boolean,
+        ): ConfigOutcome {
             try {
                 config.begin(generation, snapshot, write)
             } catch (e: IOException) {
                 config.rollback(generation)
                 throw e
             }
-            return when (val answer = runCatching { ask(generation) }.getOrDefault(CoreAnswer.None)) {
+            // The claim it leaves goes in the journal before the core gets it.
+            val asking = Asking { config.asking(generation, it) }
+            return when (val answer = runCatching { asking.ask(generation) }.getOrDefault(CoreAnswer.None)) {
                 CoreAnswer.Took -> ConfigOutcome.Accepted(generation).also { config.commit(generation) }
                 is CoreAnswer.Refused -> ConfigOutcome.Refused(answer.reason).also { config.rollback(generation) }
                 CoreAnswer.NotSent -> ConfigOutcome.NotSent.also { config.rollback(generation) }
                 CoreAnswer.None -> ConfigOutcome.Unknown(generation).also { config.leaveUnknown(generation) }
+                is CoreAnswer.Behind -> {
+                    config.rollback(generation)
+                    pastCore(answer, again) { candidate(it, snapshot, write, ask, again = false) }
+                }
             }
         }
 
         // Has the core take the config in place as it is ([ask]), under a new
         // generation the accepted snapshot is stamped with once it does.
-        suspend fun applyInPlace(ask: suspend (generation: Long) -> CoreAnswer): ConfigOutcome {
+        suspend fun applyInPlace(ask: ConfigAsk): ConfigOutcome {
             doubt?.let { return ConfigOutcome.Unresolved(it) }
-            val generation = config.issueGeneration()
-            return when (val answer = runCatching { ask(generation) }.getOrDefault(CoreAnswer.None)) {
+            return inPlace(config.issueGeneration(), ask, again = true)
+        }
+
+        private suspend fun inPlace(generation: Long, ask: ConfigAsk, again: Boolean): ConfigOutcome {
+            var portsIfRan: Set<Int>? = null
+            val asking = Asking { portsIfRan = it }
+            return when (val answer = runCatching { asking.ask(generation) }.getOrDefault(CoreAnswer.None)) {
                 CoreAnswer.Took -> ConfigOutcome.Accepted(generation).also { config.stampAccepted(generation) }
                 is CoreAnswer.Refused -> ConfigOutcome.Refused(answer.reason)
                 CoreAnswer.NotSent -> ConfigOutcome.NotSent
-                CoreAnswer.None -> ConfigOutcome.Unknown(generation).also { config.markUnknown(generation) }
+                CoreAnswer.None -> ConfigOutcome.Unknown(generation).also { config.markUnknown(generation, portsIfRan) }
+                is CoreAnswer.Behind -> pastCore(answer, again) { inPlace(it, ask, again = false) }
             }
         }
+
+        // The core refused the ask unread: it holds a generation at or above it
+        // that this side lost (its counter and snapshot gone while the core
+        // ran on). Nothing changed, so the ask goes once more ([retry]),
+        // numbered past it; still behind, it is taken as never sent.
+        private suspend fun pastCore(
+            answer: CoreAnswer.Behind,
+            again: Boolean,
+            retry: suspend (generation: Long) -> ConfigOutcome,
+        ): ConfigOutcome = if (again) retry(config.issueGeneration(after = answer.bound)) else ConfigOutcome.NotSent
 
         // A change of the running config ([ask], a hot update) built on
         // generation [base]: made only on that generation and while what runs
@@ -144,7 +188,7 @@ class ConfigCoordinator(
             base: Long,
             snapshot: String?,
             write: ((File) -> Unit)?,
-            ask: suspend (generation: Long) -> CoreAnswer,
+            ask: ConfigAsk,
         ): ConfigOutcome {
             doubt?.let { return ConfigOutcome.Unresolved(it) }
             if (base != generation) return ConfigOutcome.Stale(generation)

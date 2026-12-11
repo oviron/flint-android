@@ -8,12 +8,21 @@ object NetworkRulesPreview {
 
     // [type] is a NetworkRuleType name; anything else is no network. A mirror
     // that does not parse turns the rules off, as it does for the service.
+    // "order" is every rule in the order the engine checks them, each with its
+    // tier (specificity): the app lists and numbers them in it, and only rules
+    // of one tier trade places, by their priority.
     fun answer(mirror: String, type: String?, ssid: String?): Map<String, Any?> {
         val snapshot = NetworkSnapshot(
             NetworkRuleType.entries.firstOrNull { it.name == type } ?: NetworkRuleType.NONE,
             ssid,
         )
-        val resolution = NetworkRulesEngine.resolveFull(NetworkRulesCodec.parse(mirror), snapshot)
-        return mapOf("decision" to resolution.decision.name, "ruleId" to resolution.ruleId)
+        val (resolution, ordered) = NetworkRulesEngine.resolveWithOrder(NetworkRulesCodec.parse(mirror), snapshot)
+        return mapOf(
+            "decision" to resolution.decision.name,
+            "ruleId" to resolution.ruleId,
+            "order" to ordered.map {
+                mapOf("id" to it.id, "tier" to it.specificity())
+            },
+        )
     }
 }
