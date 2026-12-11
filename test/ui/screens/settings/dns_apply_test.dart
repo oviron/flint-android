@@ -1,11 +1,9 @@
-import 'package:flint/common/future.dart';
 import 'package:flint/enum/enum.dart';
 import 'package:flint/profile_routing/profile_references.dart';
 import 'package:flint/providers/cold_config.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/database.dart';
 import 'package:flint/providers/providers.dart';
-import 'package:flint/services/profile_queue.dart';
 import 'package:flint/ui/screens/settings/dns.dart';
 import 'package:flint/ui/screens/settings/logic.dart';
 import 'package:flint/ui/screens/settings/widgets.dart';
@@ -172,8 +170,6 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           profilesProvider.overrideWithBuild((_, _) => const []),
-          // The save runs in the profile lane; this test's own.
-          profileQueueProvider.overrideWithValue(SerialQueue()),
           scriptsProvider.overrideWith(
             () => FakeScripts([
               Script(id: 1, label: 'a', lastUpdateTime: DateTime(2026)),
