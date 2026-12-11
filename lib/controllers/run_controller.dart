@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flint/services/profile_queue.dart';
 import 'package:flint/providers/own_route.dart';
 import 'package:flint/common/common.dart';
 import 'package:flint/controllers/profile_applier.dart';
@@ -457,7 +458,10 @@ class RunController {
 
   Future<void> _restartCore(bool start) async {
     _ref.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
-    await _core.shutdown(true);
+    // Not while an apply or an update is with the core: the old process
+    // could take it after the new one took the restart's. In turn with the
+    // profile lane; asked from within its turn, it runs there.
+    await _ref.read(profileQueueProvider).run(() => _core.shutdown(true));
     _proxies.clearDelay();
     await connectCore();
     // Nothing to set up or start without it; Home says why.

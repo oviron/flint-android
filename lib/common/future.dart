@@ -45,6 +45,12 @@ class SerialQueue {
   /// that no task may build on, until the app starts again.
   void halt(Object reason) => _halted ??= reason;
 
+  /// Whether the caller runs inside this lane's current turn.
+  bool get inTurn {
+    final caller = Zone.current[_zoneKey];
+    return caller != null && identical(caller, _running);
+  }
+
   Future<T> run<T>(Future<T> Function() task, {bool reentrant = true}) {
     final caller = Zone.current[_zoneKey];
     if (reentrant && caller != null && identical(caller, _running)) {

@@ -174,6 +174,9 @@ class FakeTransactions implements ConfigTransactions {
   /// The accepted config, as the coordinator holds it now.
   AcceptedConfig? acceptedNow;
 
+  /// Holds an apply in the core until it completes.
+  Completer<void>? holdApply;
+
   /// The hot updates sent.
   final updates = <UpdateParams>[];
   var _generation = 0;
@@ -186,6 +189,10 @@ class FakeTransactions implements ConfigTransactions {
   }) async {
     final id = snapshot.profileId;
     calls.add('apply $id');
+    if (holdApply case final hold?) {
+      await hold.future;
+      calls.add('apply $id answered');
+    }
     final previous = acceptedProfileId;
     if (refuse[id] case final reason?) {
       return (outcome: ConfigRefused(reason), previousProfileId: previous);

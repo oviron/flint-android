@@ -237,7 +237,23 @@ class ProfileApplier {
         if (!stopOnFailure) return ApplyVerdict.refused;
         if (reason.isNotEmpty) _ui.showNotifier(reason);
         if (_ref.read(isStartProvider)) {
-          await _run.stopInTurn();
+          final stop = _run.stopInTurn();
+          // Inside a turn of the profile lane (an edit's apply) and not of
+          // the status lane, the stop waits for that turn to end rather
+          // than hold it: what the status lane runs meanwhile (a restart, a
+          // start) may be waiting for the profile lane.
+          if (_profileQueue.inTurn && !_ref.read(statusQueueProvider).inTurn) {
+            unawaited(
+              stop.catchError((Object e) {
+                commonPrint.log(
+                  'stop after a refused apply: ${errorText(e)}',
+                  logLevel: LogLevel.warning,
+                );
+              }),
+            );
+          } else {
+            await stop;
+          }
         }
         return ApplyVerdict.refused;
     }

@@ -361,25 +361,51 @@ void main() {
   group('a backup no Flint release wrote is refused, not half restored', () {
     // In an isolate of its own, as restoreTask runs it: the app's strings
     // are not loaded there.
-    Future<MigrationData> restoreApart(String zip, {bool noRoom = false}) {
+    // [noRoomAt]: where the device runs out of room (ENOSPC): 'mkdir' of
+    // the restore folder, 'unpack' of the archive, or 'write' of a profile.
+    Future<MigrationData> restoreApart(String zip, {String? noRoomAt}) {
       final restoreDir = join(root.path, 'restore');
       Database open(String dir) =>
           Database(NativeDatabase(File(join(dir, 'database.sqlite'))));
+      Never full(String path) => throw FileSystemException(
+        'Cannot write file',
+        path,
+        const OSError('No space left on device', 28),
+      );
       return Isolate.run(
-        () => noRoom
-            ? stageBackup(
-                zip,
-                stagingDirPath: restoreDir,
-                openDatabase: open,
-                writeFile: (path, _) async => throw FileSystemException(
-                  'Cannot write file',
-                  path,
-                  const OSError('No space left on device', 28),
-                ),
-              )
-            : stageBackup(zip, stagingDirPath: restoreDir, openDatabase: open),
+        () => switch (noRoomAt) {
+          'mkdir' => stageBackup(
+            zip,
+            stagingDirPath: restoreDir,
+            openDatabase: open,
+            createDir: (dir) async => full(dir.path),
+          ),
+          'unpack' => stageBackup(
+            zip,
+            stagingDirPath: restoreDir,
+            openDatabase: open,
+            extract: (_, to) async {
+              // Part of it out before the room runs out.
+              await File(join(to, 'config.json')).writeAsString('{}');
+              full(join(to, 'database.sqlite'));
+            },
+          ),
+          'write' => stageBackup(
+            zip,
+            stagingDirPath: restoreDir,
+            openDatabase: open,
+            writeFile: (path, _) async => full(path),
+          ),
+          _ => stageBackup(zip, stagingDirPath: restoreDir, openDatabase: open),
+        },
       );
     }
+
+    final noRoom = throwsA(
+      isA<BackupRefusedException>()
+          .having((e) => e.reason, 'reason', BackupRefusal.storage)
+          .having((e) => e.detail, 'detail', contains('No space')),
+    );
 
     final refused = throwsA(
       isA<BackupRefusedException>().having(
@@ -494,14 +520,34 @@ void main() {
       await profileFile(home, '1.yaml').writeAsString('mode: rule\n');
       final zip = await backUp(['1.yaml'], configMap: const {'version': 3});
 
-      await expectLater(
-        restoreApart(zip, noRoom: true),
-        throwsA(
-          isA<BackupRefusedException>()
-              .having((e) => e.reason, 'reason', BackupRefusal.storage)
-              .having((e) => e.detail, 'detail', contains('No space')),
-        ),
+      await expectLater(restoreApart(zip, noRoomAt: 'write'), noRoom);
+      expect(Directory(join(root.path, 'restore')).existsSync(), isFalse);
+    });
+
+    for (final at in ['mkdir', 'unpack']) {
+      test('no room at the $at of the restore folder is said as that, with '
+          'nothing left there', () async {
+        await Directory(join(home, 'profiles')).create(recursive: true);
+        await writeProfile();
+        final zip = await backUp(['1.yaml']);
+
+        await expectLater(restoreApart(zip, noRoomAt: at), noRoom);
+        expect(Directory(join(root.path, 'restore')).existsSync(), isFalse);
+      });
+    }
+
+    test('a profile file that is not text is a bad backup, not a full '
+        'device', () async {
+      await Directory(join(home, 'profiles')).create(recursive: true);
+      await writeV12Profile(
+        1,
+        '{"enable":true,"mode":"rejectSelected","rejectList":["org.example.bank"]}',
       );
+      // Not UTF-8: reading it as text fails, with no error of the system.
+      await profileFile(home, '1.yaml').writeAsBytes([0xff, 0xfe, 0x00, 0xc3]);
+      final zip = await backUp(['1.yaml'], configMap: const {'version': 3});
+
+      await expectLater(restoreApart(zip), invalid);
       expect(Directory(join(root.path, 'restore')).existsSync(), isFalse);
     });
 

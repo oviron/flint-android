@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flint/controllers/run_controller.dart';
+import 'package:flint/services/profile_queue.dart';
 import 'package:flint/ui/screens/home/tunnel_control.dart';
 import 'package:flint/models/models.dart';
 import 'package:flint/providers/own_route.dart';
@@ -103,6 +105,69 @@ void main() {
     expect(checks(), before + 2);
     h.controller.connectivityChanged([ConnectivityResult.mobile]);
     expect(checks(), before + 2, reason: 'the VPN went');
+  });
+
+  group('a restart of the core', () {
+    test('waits for an apply in flight before it lets the core go', () async {
+      final h = harness();
+      await h.controller.launch();
+      calls.clear();
+      h.transactions.holdApply = Completer();
+
+      final apply = h.applier.applyProfile(force: true);
+      while (!calls.contains('apply 1')) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      final restart = h.run.restartCore();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(calls, isNot(contains('core.shutdown')));
+
+      h.transactions.holdApply!.complete();
+      h.transactions.holdApply = null;
+      await Future.wait([apply, restart]).timeout(const Duration(seconds: 5));
+
+      expect(
+        calls.indexOf('apply 1 answered'),
+        lessThan(calls.indexOf('core.shutdown')),
+      );
+    });
+
+    test('asked from within a turn of the profile lane runs there', () async {
+      final h = harness();
+      await h.controller.launch();
+      calls.clear();
+
+      await h
+          .read(profileQueueProvider)
+          .run(() => h.run.restartCore())
+          .timeout(const Duration(seconds: 5));
+
+      expect(calls, contains('core.shutdown'));
+    });
+
+    test('an edit\'s apply that must stop the tunnel while a restart waits '
+        'for it: neither waits for the other', () async {
+      final h = harness();
+      // The tunnel runs on no config this run accepted: a refusal stops it.
+      h.read(runStateProvider.notifier).report(DateTime.now());
+      h.read(startupGateProvider).open();
+      h.transactions.refuse[first.id] = 'bad rule';
+      final edit = Completer<void>();
+
+      final editing = h.read(profileQueueProvider).run(() async {
+        await edit.future;
+        await h.applier.applyProfile(force: true);
+      });
+      final restart = h.run.restartCore();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      edit.complete();
+
+      await Future.wait([editing, restart]).timeout(const Duration(seconds: 5));
+      // The stop the refusal asked for runs once the restart is through.
+      await h.run.updateStatus(false).timeout(const Duration(seconds: 5));
+      expect(calls, contains('core.shutdown'));
+      expect(calls, contains('core.stopListener'));
+    });
   });
 
   group('while the launch runs', () {
