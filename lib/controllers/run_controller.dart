@@ -22,14 +22,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 final runControllerProvider = Provider<RunController>(RunController.new);
 
 /// Brings what runs, the core's listeners and the service's tunnel, to the
-/// last wish ([StatusQueue.wish]). Every entry point records a wish (a
-/// recovery, a rebuild and a refused apply ask nothing of their own) and
-/// queues a turn of the status lane; each turn weighs the latest wish
-/// against what actually runs and makes the one move between them: a
-/// start, a final stop, a rebuild, or nothing. A start is judged by what
-/// came up (the listeners, and the start through), and one that did not
-/// run ends as a final stop with the wish off on its behalf. Also connects
-/// the core and mirrors the run state the service reports.
+/// last wish ([StatusQueue.wish]). Each entry point records a wish (a
+/// recovery, a rebuild and a refused apply ask none of their own) and
+/// queues a turn of the status lane, which weighs the latest wish against
+/// what actually runs and makes the one move between them: a start, a
+/// final stop, a rebuild, or nothing. A start that did not come up ends as
+/// a final stop with the wish off on its behalf. Also connects the core and
+/// mirrors the run state the service reports.
 class RunController {
   final Ref _ref;
 
@@ -88,13 +87,12 @@ class RunController {
   }
 
   /// Builds the tunnel again for options it takes only when established:
-  /// its stop, which keeps the service's recovery armed, and its start, as
-  /// one turn of the lane after the launch. Only of a tunnel that runs and
-  /// is still wished on: a stop asked for since is the last word, which its
-  /// own turn carries out. What brought it may have changed back by its
-  /// turn: then [stillDue] says so, and the tunnel stays. [proceeding]
-  /// hears when it goes ahead. [request]: the network rule's switch it is
-  /// for. A start that does not run ends it as a final stop.
+  /// its stop, which keeps the service's recovery armed, and its start, in
+  /// one turn after the launch. Only of a tunnel that shows as running and
+  /// is still wished on (a stop asked for since has its own turn), and only
+  /// while [stillDue] says what brought it has not changed back.
+  /// [proceeding] hears when it goes ahead. [request]: the network rule's
+  /// switch it is for. A start that does not run ends it as a final stop.
   Future<void> rebuild({
     int? request,
     bool Function()? stillDue,
@@ -106,7 +104,11 @@ class RunController {
       if (stillDue != null && !stillDue()) return;
       proceeding?.call();
       await forRequest(request, () async {
-        await _stopForRebuild();
+        _ref.read(runStateProvider.notifier).stop();
+        await _core.stopListener();
+        _listenersUp = false;
+        final id = _callNumber();
+        if (id != null) await _service?.stop(id, rebuild: true);
         await _start(wish, applying: false, rebuilt: true);
       });
     }),
@@ -176,8 +178,8 @@ class RunController {
       _ref.read(isStartProvider) && _core.isCompleted && _listenersUp;
 
   // Brings what runs up for [wish]. One that does not come up, or throws,
-  // ends as a final stop on its behalf. One the core gone keeps from
-  // running leaves the wish to a restart, which Home offers, unless a
+  // ends as a final stop on its behalf. One a core that did not come back
+  // kept from running leaves the wish to the restart Home offers, unless a
   // rebuild's stop went out before it.
   Future<void> _start(
     RunWish? wish, {
@@ -194,49 +196,39 @@ class RunController {
   }
 
   // True once the listeners are up and the start is through; null when the
-  // core it needs did not come back. [applying]: the profile is applied
-  // first, whatever the port (the launch's start, a restarted core's).
-  // Otherwise "Port only" is its port, and one another program holds is no
-  // start; a core gone is brought back with the run; with no config the
-  // core took this session, one is applied before anything goes up; else
-  // the listeners go up on the config it runs and the profile is applied
-  // again after.
+  // core it needs did not come back. [applying]: the profile goes first,
+  // whatever the port (the launch's start, a restarted core's). Otherwise
+  // "Port only" does not start on a port another program holds, a core
+  // gone comes back first, and the profile goes first when the core runs
+  // none of this session's; else it is applied again after.
   Future<bool?> _bringUp({required bool applying}) async {
     // A start clears a stop asked for once the tunnel is up.
     await _core.pendingTrafficReset;
     if (!applying) {
       if (!await _portIsFree()) return false;
+      if (_core.isCompleted && _ref.read(appliedCoreProvider).config != null) {
+        final up = await _listen();
+        if (up) _applier.applyProfileDebounce(force: true, silence: true);
+        return up;
+      }
       // A new core runs no config yet, whatever the old one took.
-      applying =
-          !_core.isCompleted || _ref.read(appliedCoreProvider).config == null;
       if (!_core.isCompleted && !await _reconnect()) return null;
     }
+    // Up on the config it applied, which decides the port. What they
+    // throw, the apply takes for its own failure: no start all the same.
     var up = false;
-    if (applying) {
-      // The listeners and the tunnel up on the config it applied: they
-      // decide on its port. What they throw, the apply takes for its own
-      // failure: the start did not run all the same.
-      await _applier.applyProfile(
-        force: true,
-        onConfigApplied: () async {
-          _markTunnelState();
-          up = await _listen();
-        },
-      );
-    } else {
-      _markTunnelState();
-      up = await _listen();
-      if (up) _applier.applyProfileDebounce(force: true, silence: true);
-    }
+    await _applier.applyProfile(
+      force: true,
+      onConfigApplied: () async => up = await _listen(),
+    );
     return up;
   }
 
   // The one end of a start that did not run: the wish off on behalf of
-  // [wish], unless a newer one was asked for meanwhile, which its own turn
-  // carries out; and a final stop of whatever is or may be up (listeners
-  // still open, a run shown, a rebuild's stop that left the service's
-  // recovery armed), so the recovery brings nothing back. The reason (a
-  // port taken, a refusal) stays as it was told.
+  // [wish], unless a newer one has its own turn coming, and a final stop of
+  // whatever is or may be up (open listeners, a run shown, the service's
+  // recovery a rebuild's stop left armed). The reason (a port taken, a
+  // refusal) stays as it was told.
   Future<void> _failed(RunWish? wish, {required bool rebuilt}) async {
     _lane.failed(wish?.seq);
     if (!_shown && !_listenersUp && !rebuilt) return;
@@ -279,16 +271,6 @@ class RunController {
     }
   }
 
-  // A rebuild's stop: the service keeps its recovery armed until the start
-  // that follows settles.
-  Future<void> _stopForRebuild() async {
-    _ref.read(runStateProvider.notifier).stop();
-    await _core.stopListener();
-    _listenersUp = false;
-    final id = _callNumber();
-    if (id != null) await _service?.stop(id, rebuild: true);
-  }
-
   Future<void> _bestEffort(String step, Future<void> Function() run) async {
     try {
       await run();
@@ -309,6 +291,7 @@ class RunController {
   // core does not answer on it: "Port only" does not start on one another
   // program holds.
   Future<bool> _listen() async {
+    _markTunnelState();
     final config = _ref.read(patchClashConfigProvider);
     final vpn = _ref.read(vpnSettingProvider).enable;
     final use = PortUse(
